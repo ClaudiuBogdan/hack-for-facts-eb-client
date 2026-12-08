@@ -1,0 +1,144 @@
+# Studies
+
+Long-form, data-driven publications by Transparenta.eu: a narrative article, a methodology page and a locality
+explorer per study, every number traceable to its publisher. The first is „România dincolo de granițele
+administrative” (`populatia-si-mobilitatea-romaniei`). Progress and open questions: [TRACKER.md](TRACKER.md). Visual
+rules: `DESIGN.md` §Editorial & long-form (Studies).
+
+## Decisions (owner, 7 December 2026)
+
+| Area | Decision |
+|---|---|
+| Addresses | `/studii`, `/studii/<slug>`, `/studii/<slug>/metodologie`, `/studii/<slug>/exploreaza`, `/studii/<slug>/editii`. `/studies/*` answers 301 to the same path under `/studii`. Slugs are Romanian and never translated. |
+| Article | One long page per study; each chapter is a section at a stable Romanian anchor (`#romania-metropolitana`). Never rename an anchor after publication. |
+| Languages | English is the same address with `?lang=en` (the site's rule). Romanian ships first: while a study has no English chapters, its `?lang=en` twin shows the Romanian text with `lang="ro"`, a notice, and is `noindex,follow` with no hreflang. |
+| Explorer | The selection lives in search keys (`?siruta=…&compara=…`). A selection is a view-state variant: `noindex,follow`, no canonical (D1, `docs/seo-agent-readiness.md`). Only the bare explorer is indexed. No per-locality pages: those searches belong to `/entities/$cui` and `/ins/teritorii/$siruta`. |
+| Drafts | Work stays on local `dev` and ships when the owner deploys it. `status` in `registry/study-index.ts` is the only switch: a draft answers 404 in every production build (the deployed `dev` included) and renders only under `yarn dev` (`import.meta.env.DEV`, as `/development` does). No environment variable. `/studii` itself answers 404 while no study is published. |
+| Prose | MDX, one file per chapter per language, with a fixed set of components. Interface text is Lingui; a study's own words (titles, summaries, captions, sources) are `{ ro, en }` records beside its MDX. A recorded exception to "all text in Lingui" (DESIGN.md decision log). |
+| Interactivity | Prose hydrates normally. Every figure has a static view rendered on the server; its interactive view loads when the figure nears the viewport and replaces the static view in the same box. |
+| Editions and corrections (8 Dec) | Every study has `/studii/<slug>/editii`: its history newest first (`StudyMeta.revisions`). A correction is a new dated entry naming the claims it changed, never an edit of an old one. The article's footer ends with a colophon (edition, date) linking to it. |
+| Site notice (8 Dec) | The site-wide „Lucrăm încă la această pagină” band does not show under `/studii` (`page-notice-scope.ts`): a published study is verified and edition-dated, and a draft carries its own draft band. |
+| English labels (8 Dec) | Interface labels stay in the reader's language inside a Romanian-only article; no `lang` overrides on them. |
+| Maps (8 Dec) | Study maps reuse the site's public map component, as the entity page map does, rather than a studies-only map; the studies become layers that map can show. |
+| Prepared, inert until launch | Studies child sitemap (`/sitemap-studii-1.xml`, published studies only), CDN cache nomination of published pages, downloads with `Dataset` JSON-LD (after the reuse check), markdown for agents (generated at build time). |
+
+## Code
+
+```
+src/routes/studii/                      thin route files (eager) + *.lazy.tsx components
+  route.tsx                             404 while no study is visible
+  index.tsx                             catalogue
+  $slug/route.tsx                       404 for an unknown slug or a hidden draft
+  $slug/{index,metodologie,exploreaza,editii}.tsx
+src/routes/studies.$.tsx                301 → /studii/*
+src/features/studies/
+  registry/study-index.ts               slugs and statuses: one literal status constant per study
+  registry/study-types.ts               StudyMeta, StudyChapter, StudyClaim, StudySource, LocalizedText, localized()
+  registry/study-figure-types.ts        StudyFigureDefinition (static view, interactive loader, table)
+  registry/study-catalog.ts             each study's bundle (content, figures, chapter glob) behind its status
+  lib/studies-route-contract.ts         explorer search contract (lazySchema)
+  lib/study-head.ts, study-route-head.ts  heads: indexing rules, Article/WebPage + BreadcrumbList JSON-LD
+  lib/study-page-loader.ts              what loaders return; the article's hydration preload
+  lib/study-chapter-content.ts          chapter files, the article's one language, preload/read cache
+  lib/study-figures.ts                  figures module preload/read cache
+  lib/study-format.ts                   numbers and dates in the reader's language
+  components/                           pages and editorial primitives (Figure, Claim, sources, notices)
+  content/<slug>/index.ts               STUDY (metadata), CLAIMS, SOURCES
+  content/<slug>/chapters/<id>.<ro|en>.mdx
+  content/<slug>/figures/               FIGURES registry, static and interactive views, their data
+```
+
+### Keeping the landing light
+
+Every route file's eager part is in the code every page loads (`docs/route-contracts.md`). The studies routes keep
+only `beforeLoad`, `validateSearch` (a lazy schema), `head`, `headers` and a loader that imports its work. The
+start-up guard (`src/routes/-route-tree-weight.test.ts`, family `studies`) is an allowlist: only
+`registry/study-index.ts`, `registry/study-types.ts`, the route contract and the head builders may be reachable at
+start-up; any other studies module, a new one included, fails it. Measured on 8 December 2026 against the build
+before studies: the landing loads one more chunk (`study-index`, 402 bytes) and about 6 KB more route tree.
+
+### Drafts are not in the public assets
+
+A 404 is not enough: the deployed `dev` is a production build, and a draft's chunks would still sit in
+`.output/public`. Two layers keep them out:
+
+- `study-catalog.ts` holds each study's bundle (its content module, figures module and chapter glob) behind
+  `<STATUS constant> === 'published' || import.meta.env.DEV`. Both are known when the bundle is built, so a
+  production build drops a draft's branch: no code references the draft.
+- That alone still emits the chunks the bundler discovered, unreferenced but served (measured 8 December 2026).
+  `config/studies-drafts-plugin.ts` therefore works in a production build, reading `STUDY_INDEX`, the same switch:
+  it sends any import that lands under a draft's `content/<slug>/` to one empty module (from any feature, workers
+  included), empties any draft module that reaches the graph another way, and fails the build if an emitted asset
+  (`new URL(…, import.meta.url)`, `?url`) comes from a draft folder. `yarn dev` is untouched.
+- `public/` is copied verbatim and no plugin sees it: a draft's data never goes there (see Data extracts).
+
+A new study copies the pattern: its own status constant in `study-index.ts`, its own gated entry in the catalog.
+Check after a build:
+
+```bash
+grep -rlaE "dincolo de granițele|M01\.residents" .output/public   # no output while the study is a draft
+```
+
+### Rendering and hydration
+
+- The article's loader preloads every written chapter's MDX and the study's figures module, so the server renders
+  the whole study: prose, numbers, static figures, captions, sources and table alternatives.
+- In the browser the router hydrates without running loaders and waits only for route chunks
+  (`@tanstack/router-core` `ssr-client`). The article's lazy component therefore carries a `preload`
+  (`preloadArticleForHydration`) that loads the same chapters and figures before hydration, read from the address
+  and `<html lang>`. Without it, hydration would suspend on the prose.
+- One language per article (`articleLocale`): English only once every written chapter has an English file,
+  Romanian otherwise, never a mix. The loader, the hydration preload and the page all use it, so they load the
+  same files.
+- Figures: `StudyFigure` renders the static view; once the figure is within a screen of the viewport, it renders
+  the interactive view inside `Suspense` with the static view as the fallback. Nothing blanks or moves. An error
+  boundary keeps the static view if the interactive chunk fails to load or throws.
+- Links between studies pages keep `?lang` and drop any other view state (`keepStudyLanguage`).
+- Ruled out (Fable review, 7 Dec): keeping chapters as dehydrated server HTML until they scroll into view. Any update
+  above a suspended boundary (theme, sidebar, Clerk loading) replaced the server HTML with the fallback, and clicks
+  inside were dropped (React 19.2.8 experiment).
+- Loader data carries metadata, claims and sources only. A figure's data comes from its own module or from a
+  versioned extract file, never from loader data (it would be written into the HTML twice).
+
+### Indexing
+
+`buildStudyHead` (`lib/study-head.ts`) wraps `buildRouteHead`:
+
+- a draft is `noindex,follow` everywhere;
+- a published study's Romanian page is indexed, with canonical, `Article` (or `WebPage`) and `BreadcrumbList`;
+- an untranslated study's English twin is `noindex,follow`, and neither language's page names hreflang alternates
+  (`translated` means "has a complete English edition", whatever the reader's language);
+- an explorer selection is `noindex,follow` (D1). SIRUTA codes are numbers in the contract, so the app's search
+  codec writes `?siruta=179132`, not a quoted string.
+
+## Content rules
+
+- **Numbers come from the claim ledger.** A chapter prints a number only through `<Claim id="…" />`; a figure names
+  the claims it draws. Claim ids are the research register's (`M01`, `M03`…), split by measure (`M01.residents`,
+  `M01.domicile`). Counts are claims too (`GEO.units`, 1,255 authorities). `content.test.ts` checks each share
+  against its numerator and denominator, that every claim and figure names listed sources, that the description
+  fits 160 characters, and that no decimal, thousands separator, percent or "milioane" is typed into prose,
+  titles or summaries. A law's number, a date and the law's own "100 de municipii" are not measurements.
+- **Copy the register, never compute a new finding here.** The source of truth is the research repository
+  (`hack-for-facts-eb-scrapper/experimental/romania-commuting-study`: `metro100/facts.md`, `synthesis/citations.md`,
+  `synthesis/audit.md`). Unfinished research stays out. Each fact's wording rules travel with it (for example M01:
+  residents and domicile in separate sentences, the difference is not growth, the lists are not association
+  membership).
+- **Keep the distinctions explicit**: resident vs registered domicile; statutory territory vs functional urban area;
+  observed journeys vs inferred mobility; employment location vs employee residence; school location vs pupil
+  residence; missing vs zero; historical vs current.
+- **Sources carry reuse terms.** `StudySource.reuse` is `unverified` until checked against the research's
+  `SOURCES.md` and the publisher. A study cannot be published, and no download ships, while a source is unverified
+  (`content.test.ts`).
+- **Publishing** is a commit: set the study's status constant to `'published'` in `study-index.ts` and `status`
+  in its `STUDY`, set `publishedAt`, and make sure no chapter is still unwritten.
+
+## Data extracts (next iterations)
+
+Large data (all 3,181 local authorities, map geometry) will be compact, versioned extracts generated by a
+reproducible script (`scripts/studies/`) from the research repository, written to
+`public/data/studii/<slug>/<edition>/` with a manifest (source ids, hashes, licences). `public/` is published as is,
+draft or not, so the script writes a study's extracts there only once the study is published; a draft reads them
+from a non-public location under `yarn dev`. No runtime code reads the
+research checkout. An edition folder is immutable once deployed: it gets a year-long immutable cache rule in
+`nitro.config.ts` (as `/geojson/**` has), so a correction is a new edition, never an edited file.

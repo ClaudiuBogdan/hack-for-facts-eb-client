@@ -8,6 +8,8 @@ const NO_NOTICE = new Set([
   '',
   // The map page (owner, 25 November 2026).
   'map',
+  // Studies: a published study is verified and edition-dated, and a draft shows its own draft band (owner, 8 December 2026).
+  'studii',
   // Legal, account and utility pages.
   'privacy', 'terms', 'cookie-policy', 'cookies', 'sign-in', 'sign-up', 'settings', 'unsubscribe', 'alerts', 'share',
   // Internal: admin, local prototypes, the error test page.
