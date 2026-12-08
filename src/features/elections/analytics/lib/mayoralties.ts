@@ -1,28 +1,35 @@
 import { BUCHAREST_MUNICIPALITY_SIRUTA } from '@/features/statistics/lib/territory'
 import type { MayorTable } from '@/schemas/election-uat-table'
-import type { MayoraltyPair } from '@/schemas/elections-search'
+import { isAvailableMayoraltyPair, type MayoraltyPair } from '@/schemas/elections-search'
 import { ballotName, PARTY_ACRONYMS, placeName } from './display-name'
 import { NAMED_LINES, lineLabel, lineOfCompetitor, normaliseLabel } from './lines'
 import { localLineByName, localPartyByKey, localPartyFamilies } from './local-party-families'
 
-const BALLOT_DAYS = {
-  '2004': ['06-06', '06-13', '06-20', '06-27'],
-  '2012': ['06-10', '06-24'],
-  '2016': ['06-05', '06-19'],
-  '2024': ['06-09', '06-23', '07-07'],
+const OCCURRENCES = {
+  '2004': ['ro:local:2004:2004-06-06', 'ro:local:2004:2004-06-13', 'ro:local:2004:2004-06-20', 'ro:local:2004:2004-06-27'],
+  '2012': ['ro:local:2012:2012-06-10', 'ro:local:2012:2012-06-24'],
+  '2016': ['ro:local:2016:2016-06-05', 'ro:local:2016:2016-06-19'],
+  '2020': ['ro:local:2020:2020-09-27', 'ro:local:2020:2020-10-11', 'ro:local:2020:2021-01-24'],
+  '2024': ['ro:local:2024:2024-06-09', 'ro:local:2024:2024-06-23', 'ro:local:2024:2024-07-07'],
 } as const
 
 export function mayoraltyEditions(pair: MayoraltyPair): readonly (readonly string[])[] {
-  if (pair.includes('2020')) return []
-  return pair.split('-').map((year) => BALLOT_DAYS[year as keyof typeof BALLOT_DAYS].map((day) => `ro:local:${year}:${year}-${day}`))
+  if (!isAvailableMayoraltyPair(pair)) return []
+  return pair.split('-').map((year) => OCCURRENCES[year as keyof typeof OCCURRENCES])
 }
 
-// The local 2024 event registry assigns these contests to their own runoff/repeat.
-// Every table includes the full territory roster, even on a day when only one UAT voted.
-const EFFECTIVE_2024: Readonly<Record<string, string>> = { '6468': '2024-06-23', '116046': '2024-06-23', '63286': '2024-07-07' }
+export function isDerivedMayoraltyYear(year: string): year is '2020' | '2024' {
+  return year === '2020' || year === '2024'
+}
+
+// Each ballot returns the whole roster. Only the decisive date can supply a locality's leader.
+const DECISIVE_BALLOTS: Readonly<Record<'2020' | '2024', { readonly general: string; readonly repeats: Readonly<Record<string, string>> }>> = {
+  '2020': { general: '2020-09-27', repeats: { '34262': '2020-10-11', '151996': '2020-10-11', '158010': '2020-10-11', '51056': '2021-01-24' } },
+  '2024': { general: '2024-06-09', repeats: { '6468': '2024-06-23', '116046': '2024-06-23', '63286': '2024-07-07' } },
+}
 
 type Winner = { readonly key: string; readonly label: string; readonly families: readonly string[] }
-type EditionPlace = { readonly name: string; readonly county: string | null; readonly winner: Winner | null; readonly annulled: boolean }
+type EditionPlace = { readonly name: string; readonly county: string | null; readonly winner: Winner | null; readonly winnerIssues: readonly string[]; readonly annulled: boolean }
 export type MayoraltyStatus = 'kept' | 'changed' | 'incomparable' | 'missing'
 export type MayoraltyPlace = {
   readonly unmatched: boolean
@@ -71,8 +78,8 @@ function editionPlaces(tables: readonly MayorTable[]) {
   const unmatched = new Set<string>()
   for (const table of [...tables].sort((a, b) => a.occurrenceKey.localeCompare(b.occurrenceKey))) {
     for (const key of table.unmatched.placeKeys) unmatched.add(key.slice(4))
-    const date = table.occurrenceKey.slice(-10)
-    const derived = date.startsWith('2024-')
+    const [, , year, date] = table.occurrenceKey.split(':')
+    const derived = isDerivedMayoraltyYear(year) ? DECISIVE_BALLOTS[year] : undefined
     const column = derived ? 'leader' : 'awarded'
     const defaultQuality = table.qualityDefaults.find((q) => q.column === column)
     const exceptions = new Map(table.qualityExceptions.filter(({ quality }) => quality.column === column).map(({ placeIndex, quality }) => [placeIndex, quality]))
@@ -82,12 +89,13 @@ function editionPlaces(tables: readonly MayorTable[]) {
       const quality = exceptions.get(i) ?? defaultQuality
       const annulled = quality?.issues.includes('CONTAINS_ANNULLED_CONTEST') === true
       const index = table[column][i]
-      const applicable = !derived || date === (EFFECTIVE_2024[siruta] ?? '2024-06-09')
+      const applicable = !derived || date === (derived.repeats[siruta] ?? derived.general)
       const eligible = quality && !annulled && applicable && (!derived || (table.tied[i] === false && quality.finality === 'final'))
       const winner = eligible && index != null ? winners[index] : null
       places.set(siruta, {
         name: table.name[i], county: table.countyCode[i] ?? null,
-        winner: winner ?? previous?.winner ?? null, annulled: annulled || previous?.annulled === true,
+        winner: winner ?? previous?.winner ?? null, winnerIssues: winner && quality ? quality.issues : previous?.winnerIssues ?? [],
+        annulled: annulled || previous?.annulled === true,
       })
     })
   }
@@ -112,10 +120,13 @@ export function compareMayoralties(beforeDays: readonly MayorTable[], afterDays:
   codes.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
   const places: MayoraltyPlace[] = []
   const counties = new Map<string, MayoraltyCounts>()
+  const issues = new Set<string>()
   const totals = emptyCounts()
   for (const siruta of codes) {
     const earlier = before.places.get(siruta)
     const later = after.places.get(siruta)
+    for (const issue of earlier?.winnerIssues ?? []) issues.add(issue)
+    for (const issue of later?.winnerIssues ?? []) issues.add(issue)
     const first = earlier?.winner ?? null
     const last = later?.winner ?? null
     const historical = unmatched.has(siruta)
@@ -129,7 +140,7 @@ export function compareMayoralties(beforeDays: readonly MayorTable[], afterDays:
       counties.set(county, counts)
     }
   }
-  return { places, counties, totals, unmatched: unmatched.size }
+  return { places, counties, totals, unmatched: unmatched.size, issues: [...issues] }
 }
 
 export function keptShare(counts: MayoraltyCounts | undefined): number | null {

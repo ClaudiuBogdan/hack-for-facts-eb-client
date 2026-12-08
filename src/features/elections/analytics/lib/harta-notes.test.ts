@@ -28,6 +28,7 @@ describe('hartaNotes, the older elections', () => {
     const facts = hartaNotes({ maps: [] }).facts.join(' ')
     expect(facts).toContain('Consiliile județene')
     expect(facts).toContain('Președinte')
+    expect(facts).toContain('În 2020 și 2024 folosim „primul la voturi')
     expect(facts).toContain('Localitățile istorice fără județ sunt numărate numai în totalul național.')
   })
 })

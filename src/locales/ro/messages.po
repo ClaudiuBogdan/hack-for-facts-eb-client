@@ -36039,10 +36039,6 @@ msgstr "Linii bugetare agregate anual"
 msgid "Linia câștigătoare în {year}"
 msgstr "Linia câștigătoare în {year}"
 
-#: src/features/elections/analytics/components/mayoralty-section.tsx:67
-msgid "Linia politică în 2024 (rezultat derivat din voturi)"
-msgstr "Linia politică în 2024 (rezultat derivat din voturi)"
-
 #: src/features/national-budget/home/components/person-debt.tsx:244
 #~ msgid "Linia punctată e valoarea de referință din tratatele UE, 3% din PIB; UE o aplică deficitului calculat după metoda ei (ESA), puțin diferit de cel cash."
 #~ msgstr "Linia punctată e valoarea de referință din tratatele UE, 3% din PIB; UE o aplică deficitului calculat după metoda ei (ESA), puțin diferit de cel cash."
@@ -46027,10 +46023,6 @@ msgstr "Pentru {said}, cifrele formularului IFRS vin din fișierul Ministerului 
 #~ msgid "Pentru {year}, legea bugetului de stat a aprobat cheltuieli de {0}."
 #~ msgstr "Pentru {year}, legea bugetului de stat a aprobat cheltuieli de {0}."
 
-#: src/features/elections/analytics/components/mayoralty-section.tsx:168
-msgid "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
-msgstr "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
-
 #: src/features/national-budget/home/components/person-debt.tsx:40
 #~ msgid "Pentru 2025, cifrele cash sunt cele din buletinul pe decembrie 2025, publicat de minister în ianuarie 2026. Deficitul după ESA 2010, din notificarea Eurostat din 21 octombrie 2026, e 7,8% din PIB."
 #~ msgstr "Pentru 2025, cifrele cash sunt cele din buletinul pe decembrie 2025, publicat de minister în ianuarie 2026. Deficitul după ESA 2010, din notificarea Eurostat din 21 octombrie 2026, e 7,8% din PIB."
@@ -46143,10 +46135,6 @@ msgstr "Pentru firmă: în {year} a câștigat {contracts}, toate de la această
 #: src/features/procurement/lib/contract-text.ts:342
 msgid "Pentru firmă: în {year} a câștigat un singur contract, de la această instituție."
 msgstr "Pentru firmă: în {year} a câștigat un singur contract, de la această instituție."
-
-#: src/features/elections/analytics/lib/harta-notes.ts:53
-msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
-msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
 
 #: src/features/procurement/lib/supplier-text.ts:248
 #~ msgid "Pentru un contract, datele SEAP nu arată dacă a avut parteneri."
@@ -48014,10 +48002,6 @@ msgstr "Primarii"
 #: src/features/landing/lib/search-filters.ts:54
 msgid "Primării"
 msgstr "Primării"
-
-#: src/features/elections/analytics/components/mayoralty-section.tsx:167
-msgid "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
-msgstr "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
 
 #: src/features/landing/lib/landing-groups.ts:95
 msgid "Primării, ministere, școli și spitale, comparate după venituri și cheltuieli."
@@ -63661,3 +63645,23 @@ msgstr "Σ POP201D / Σ POP108D × 1.000"
 #: src/features/statistics/lib/territory-derived.ts:134
 msgid "Σ POP206D / Σ POP108D × 1.000"
 msgstr "Σ POP206D / Σ POP108D × 1.000"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:168
+msgid "Comparația sare peste alegerile din 2020."
+msgstr "Comparația sare peste alegerile din 2020."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:67
+msgid "Linia politică în {year} (rezultat derivat din voturi)"
+msgstr "Linia politică în {year} (rezultat derivat din voturi)"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:171
+msgid "Pentru {year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "Pentru {year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:170
+msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
+msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."

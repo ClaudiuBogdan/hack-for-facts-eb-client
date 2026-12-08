@@ -37,6 +37,8 @@ const OTHER_MEMBERS: Readonly<Partial<Record<Line, readonly string[]>>> = {
   adu: ['usr', 'pmp', 'party:forta-dreptei'],
 }
 
+const USR_PLUS_MEMBERS = ['usr', 'party:partidul-libertate-unitate-si-solidaritate'] as const
+
 // Exact normalized local ballot names. The members are printed on the lists in the local 2024
 // fixtures or named in the Hartă history spec (Dolj and Buzău). Keep each list's own flow key.
 // An unreviewed name containing a party acronym is insufficient to identify its members.
@@ -44,7 +46,7 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA ELECTORALA PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA PSD PRO BUZAU': ['psd', 'pro'],
-  'ALIANTA PNL USR PLUS': ['pnl', 'usr', 'party:partidul-libertate-unitate-si-solidaritate'],
+  'ALIANTA PNL USR PLUS': ['pnl', ...USR_PLUS_MEMBERS],
   'ALIANTA PENTRU INTORSURA BUZAULUI USR PNL': ['usr', 'pnl'],
   'ALIANTA TIMISOARA UNITA USR PMP FORTA DREPTEI UDMR': ['usr', 'pmp', 'party:forta-dreptei', 'udmr'],
   'ALIANTA UNITI PENTRU FLORESTI USR ARI': ['usr', 'party:ari'],
@@ -60,6 +62,24 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'ALIANTA ELECTORALA UIPS FORTA DREPTEI': ['party:uniunea-independenta-pentru-sighisoara', 'party:forta-dreptei'],
   'ALIANTA MISCAREA NOI PLOIESTENII REPER': ['party:partidul-miscarea-noi-ploiestenii', 'reper'],
   'ALIANTA USR SENS': ['usr', 'party:partidul-sanatate-educatie-natura-sustenabilitate'],
+  // Printed-member ballot names from the 2016 and 2020 local mayor tables.
+  'PSD PRO ROMANIA': ['psd', 'pro'],
+  'ALIANTA PSD PRO RAMNICU SARAT': ['psd', 'pro'],
+  'ALIANTA ELECTORALA PSD ALDE': ['psd', 'alde'],
+  'ALIANTA ELECTORALA PSD ALDE CARLOGANI': ['psd', 'alde'],
+  'ALIANTA ELECTORALA PSD ALDE MILCOV': ['psd', 'alde'],
+  'ALIANTA ELECTORALA PSD ALDE SPRANCENATA': ['psd', 'alde'],
+  'ALIANTA ELECTORALA PSD ALDE PENTRU BUDESTI': ['psd', 'alde'],
+  'ALIANTA ELECTORALA ALDE PSD PENTRU LIVEZILE': ['psd', 'alde'],
+  'ALIANTA ELECTORALA ALDE PSD PENTRU ROMULI': ['psd', 'alde'],
+  'ALIANTA ELECTORALA ALDE PSD PENTRU SINMIHAIU DE CIMPIE': ['psd', 'alde'],
+  'ALIANTA ELECTORALA SOCIAL LIBERALA PSD ALDE BRAN': ['psd', 'alde'],
+  'ALIANTA SOCIAL LIBERALA PSD ALDE': ['psd', 'alde'],
+  'ALIANTA PNL USR OLTENITA': ['pnl', 'usr'],
+  'ALIANTA PARTIDUL NATIONAL LIBERAL UNIUNEA SALVATI ROMANIA PARTIDUL LIBERTATE UNITATE SI SOLIDARITATE PNL USR PLUS': ['pnl', ...USR_PLUS_MEMBERS],
+  'ALIANTA UNIUNEA SALVATI ROMANIA PARTIDUL LIBERTATE UNITATE SI SOLIDARITATE ALIANTA USR PLUS': USR_PLUS_MEMBERS,
+  'ALIANTA USR PLUS BRAILA': USR_PLUS_MEMBERS,
+  'ALIANTA ELECTORALA PSD UNPR': ['psd', 'party:uniunea-nationala-pentru-progresul-romaniei'],
 }
 
 // PDL and PNL approved their merger at the joint congress on 26 July 2014.
