@@ -13,7 +13,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ReactNode } from 'react'
+import { renderToString } from 'react-dom/server'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LegalActDetail } from '@/schemas/legal'
 import {
   render as renderShared,
   screen,
@@ -25,6 +28,7 @@ import {
 import { LegalRenderFailureError } from '../../lib/legal-render-error'
 import type { LegalRenderData } from '../../lib/tldf/schemas'
 import {
+  LEGAL_ACT_NEWER_VERSION_NOTICE,
   legalActDetailV2Fixture,
   legalActDetailV2LatestNotAvailableFixture,
   legalActDetailV2NoKnownFormFixture,
@@ -623,5 +627,114 @@ describe('ActReadingLayout on legal_v2', () => {
         ),
       ).toBeInTheDocument()
     })
+  })
+})
+
+/**
+ * The server's notices about the act's text (spec 2026-12-08, the owner's form B): a newer version on the Portal is
+ * one sentence inside the consolidation box under the default text; without that box, and for every other kind, a
+ * warning under the version selector with the act's Portal page. A version the reader chose gets the sentence that
+ * stays true there, with no count.
+ */
+describe('ActReadingLayout: the act\'s notices', () => {
+  beforeEach(() => {
+    vi.mocked(fetchLegalRender).mockClear()
+    vi.mocked(resolveLegalDocument).mockClear()
+    nextServedForm = undefined
+  })
+
+  const DEFAULT_SENTENCE = 'Portalul listează și 4 versiuni mai noi, ultima: Consolidarea din 08.08.2026. Nu sunt încă disponibile aici.'
+  const CHOSEN_SENTENCE = 'Nici cea mai nouă versiune de aici nu este ultima de pe Portal: acolo este listată Consolidarea din 08.08.2026.'
+  const CHECK_LINK = 'Verifică pe Portalul Legislativ (legislatie.just.ro)'
+  const withNotices = (act: LegalActDetail, notices: LegalActDetail['notices'] = [LEGAL_ACT_NEWER_VERSION_NOTICE]): LegalActDetail => ({ ...act, notices })
+  const consolidationNote = async () =>
+    (await screen.findByText(/Formă consolidată neoficială, cu caracter informativ\./)).closest('[role="note"]') as HTMLElement
+
+  it('says a newer version inside the consolidation box under the default text, once, with no link of its own, outside the text', async () => {
+    const { container } = render(<ActReadingLayout act={withNotices(legalActDetailV2Fixture)} lead={null} fisa={null} />)
+    const note = await consolidationNote()
+    expect(within(note).getByText(DEFAULT_SENTENCE)).toBeInTheDocument()
+    expect(screen.getAllByText(DEFAULT_SENTENCE)).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: CHECK_LINK })).not.toBeInTheDocument()
+    await waitFor(() => expect(readerText(container).length).toBeGreaterThan(100))
+    expect(readerText(container)).not.toMatch(/Portalul listează/)
+    // The Portal's label, a date and a count only: never the act's title.
+    expect(within(note).getByText(DEFAULT_SENTENCE).textContent).not.toMatch(/Hotărârea|HOTĂRÂRE/)
+  })
+
+  it('says it as a warning with the act\'s Portal page when the text shown is not a consolidation', async () => {
+    const { container } = render(<ActReadingLayout act={withNotices(legalActDetailV2UnbridgedFixture)} lead={null} fisa={null} />)
+    await waitFor(() => expect(readerText(container).length).toBeGreaterThan(100))
+    const note = screen.getByText(DEFAULT_SENTENCE).closest('[role="note"]') as HTMLElement
+    expect(note).not.toHaveTextContent(/Formă consolidată neoficială/)
+    expect(within(note).getByRole('link', { name: CHECK_LINK })).toHaveAttribute(
+      'href',
+      'https://legislatie.just.ro/Public/DetaliiDocumentAfis/234679',
+    )
+    // In the box about the text shown, under the version selector.
+    expect(note.closest('aside')).toHaveAccessibleName('Despre textul afișat')
+  })
+
+  it('says the chosen version\'s sentence, never the count, for a version the reader chose', async () => {
+    const { container } = render(
+      <ActReadingLayout act={withNotices(legalActDetailV2Fixture)} docOverride="f900011" lead={null} fisa={null} />,
+    )
+    await waitFor(() => expect(readerText(container).length).toBeGreaterThan(100))
+    expect(screen.getByText(CHOSEN_SENTENCE).closest('[role="note"]')).not.toHaveTextContent(/versiuni mai noi/)
+    expect(screen.queryByText(DEFAULT_SENTENCE)).not.toBeInTheDocument()
+  })
+
+  it('says the chosen version\'s sentence inside the box when the version chosen is a consolidation', async () => {
+    nextServedForm = {
+      documentId: 'f900011',
+      versionKind: 'consolidare',
+      caveat: 'unofficial_consolidation',
+      portalLabelRaw: null,
+      portalLabelDate: '2023-01-05',
+      sourceUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/5551',
+    }
+    render(<ActReadingLayout act={withNotices(legalActDetailV2Fixture)} docOverride="f900011" lead={null} fisa={null} />)
+    expect(await consolidationNote()).toHaveTextContent(CHOSEN_SENTENCE)
+    expect(screen.queryByText(DEFAULT_SENTENCE)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['names the default version itself', 'f900012'],
+    ['is refused', '54260'],
+  ])('says the default text\'s sentence when ?doc= %s', async (_case, doc) => {
+    render(<ActReadingLayout act={withNotices(legalActDetailV2Fixture)} docOverride={doc} lead={null} fisa={null} />)
+    expect(await consolidationNote()).toHaveTextContent(DEFAULT_SENTENCE)
+    expect(screen.queryByText(CHOSEN_SENTENCE)).not.toBeInTheDocument()
+  })
+
+  it('keeps every other notice as a warning under the box, in the order served', async () => {
+    const differ = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, kind: 'text_may_differ', newestListedDate: null, newestListedLabel: null, newerVersions: null }
+    const second = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, newestListedLabel: 'Consolidarea din 01.07.2026' }
+    render(
+      <ActReadingLayout act={withNotices(legalActDetailV2Fixture, [differ, LEGAL_ACT_NEWER_VERSION_NOTICE, second])} lead={null} fisa={null} />,
+    )
+    const box = await consolidationNote()
+    const notes = within(box.closest('aside') as HTMLElement).getAllByRole('note')
+    expect(notes.map((note) => note === box)).toEqual([true, false, false])
+    expect(box).toHaveTextContent(DEFAULT_SENTENCE)
+    expect(notes[1]).toHaveTextContent('Textul de aici poate diferi de cel de pe Portalul Legislativ.')
+    expect(notes[2]).toHaveTextContent('Portalul listează și 4 versiuni mai noi, ultima: Consolidarea din 01.07.2026. Nu sunt încă disponibile aici.')
+  })
+
+  it('adds nothing to the box without notices', async () => {
+    render(<ActReadingLayout act={legalActDetailV2Fixture} lead={null} fisa={null} />)
+    const box = await consolidationNote()
+    expect(within(box.closest('aside') as HTMLElement).getAllByRole('note')).toEqual([box])
+    expect(screen.queryByText(/Portalul listează|Nici cea mai nouă versiune|Verifică pe Portalul/)).not.toBeInTheDocument()
+  })
+
+  it('is in the server-rendered HTML, before the text loads', () => {
+    const html = renderToString(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <ActReadingLayout act={withNotices(legalActDetailV2Fixture)} lead={null} fisa={null} />
+      </QueryClientProvider>,
+    )
+    expect(html).toContain(DEFAULT_SENTENCE)
+    expect(html).toContain('href="https://legislatie.just.ro/Public/DetaliiDocumentAfis/234679"')
   })
 })

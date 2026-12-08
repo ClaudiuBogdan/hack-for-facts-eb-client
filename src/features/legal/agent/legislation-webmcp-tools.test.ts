@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parseAppSearch } from '@/lib/router-search-codec'
 import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
 import type { LegalActsPage, LegalOutlineEntry, LegalSearchActHit, LegalSearchResultData, LegalSearchSectionHit } from '@/schemas/legal'
-import { legalActDetailV2Fixture, legalActDetailV2LatestNotAvailableFixture } from '../mocks/fixtures/legal-act-detail'
+import { LEGAL_ACT_NEWER_VERSION_NOTICE, legalActDetailV2Fixture, legalActDetailV2LatestNotAvailableFixture } from '../mocks/fixtures/legal-act-detail'
 import { defaultReadingOf, findVersion } from '../lib/legal-versions'
 import { browseFilter, finderBrowseQueryKey, NO_SEARCH_FILTERS, readSearchFilters, searchOfFilters } from '../lib/search-filters'
 import {
@@ -379,6 +379,24 @@ describe('get_legal_act', () => {
   it('says the latest form has no text, and that the edition shown is the latest one that has', async () => {
     const out = await read({ act: legalActDetailV2LatestNotAvailableFixture })
     expect(out['edition']).toMatchObject({ shown: { documentId: 'f900012', defaultBasis: 'latest_available' }, serverDefaultBasis: 'latest_not_available', newerFormsWithoutText: 1 })
+  })
+
+  it('lists the server\'s notices beside the count of newer forms without text, with the Portal page only when it is the Portal\'s public page', async () => {
+    const differ = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, kind: 'text_may_differ', portalUrl: 'https://legislatie.just.ro/api/acts/234679', pageId: null, newestListedDate: null, newestListedLabel: null, newerVersions: null }
+    const elsewhere = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, portalUrl: 'https://example.org/Public/DetaliiDocumentAfis/234679', newerVersions: null }
+    const act = { ...legalActDetailV2Fixture, notices: [LEGAL_ACT_NEWER_VERSION_NOTICE, differ, elsewhere] }
+    const out = await read({ act })
+    expect(out['edition']).toMatchObject({
+      newerFormsWithoutText: 0,
+      notices: [
+        { kind: 'newer_version_not_served', portalUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/234679', newestListedDate: '2026-08-08', newestListedLabel: 'Consolidarea din 08.08.2026', newerVersions: 4 },
+        { kind: 'text_may_differ', portalUrl: null, newestListedDate: null, newestListedLabel: null, newerVersions: null },
+        { kind: 'newer_version_not_served', portalUrl: null, newestListedDate: '2026-08-08', newestListedLabel: 'Consolidarea din 08.08.2026', newerVersions: null },
+      ],
+    })
+    // Only the fields the page's sentence is made of: no page or document id.
+    expect(Object.keys((out['edition'] as { readonly notices: readonly Record<string, unknown>[] }).notices[0] ?? {}).sort()).toEqual(['kind', 'newerVersions', 'newestListedDate', 'newestListedLabel', 'portalUrl'])
+    expect((await read())['edition']).toMatchObject({ notices: [] })
   })
 
   it('reports a text that failed by its kind', async () => {
