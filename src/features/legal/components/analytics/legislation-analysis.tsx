@@ -448,7 +448,7 @@ const MATRIX_BANDS = ['legi_ordonante', 'hotarari', 'ordine', 'decizii', 'decret
 const MATRIX_REST = ['code', 'ambiguous', 'outside_corpus', 'no_target_in_title'] as const
 
 /** „Legături": who amends what, the most amended, the most named by a court; the link counts by kind. */
-function LinksView({ base }: { readonly base: LegalAnalyticsArgs }) {
+export function LinksView({ base }: { readonly base: LegalAnalyticsArgs }) {
   const answer = useLegalAnalytics('links', base)
   if (answer.error) return <AnalyticsProblem error={answer.error} />
   // The view names acts: only an answer read since this view mounted is shown (the server's privacy gate is
