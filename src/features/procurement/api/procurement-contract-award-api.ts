@@ -175,6 +175,9 @@ export interface WinnerContractAwardsRequest {
   readonly page: number
 }
 
+/** A code with no published awards is the API's NOT_FOUND: an answer, not a fault, so neither read reports it. */
+const WINNER_NONE_CODES = ['NOT_FOUND'] as const
+
 /** A winner's list as read: found, or none for the code — refused, unknown or not in the API's form, all alike. */
 export type WinnerContractAwardsRead = { readonly kind: 'found'; readonly awards: WinnerContractAwards } | { readonly kind: 'missing' }
 
@@ -189,7 +192,7 @@ export async function fetchWinnerContractAwards(request: WinnerContractAwardsReq
   const window = request.year === null ? {} : { from: `${request.year}-01-01`, to: `${request.year}-12-31` }
   const variables = { winnerFiscalCode: request.code, ...window, sort: request.sort, page: request.page, pageSize: CA_PAGE_SIZE }
   const read = () =>
-    graphqlQuery<unknown>(PROCUREMENT_WINNER_CONTRACT_AWARDS_QUERY, variables, { operationName: 'ProcurementWinnerContractAwards', auth: request.page > 1 ? 'gated' : 'none', signal }).then((data) => winnerContractAwardsResponseSchema.parse(data))
+    graphqlQuery<unknown>(PROCUREMENT_WINNER_CONTRACT_AWARDS_QUERY, variables, { operationName: 'ProcurementWinnerContractAwards', auth: request.page > 1 ? 'gated' : 'none', expectedErrorCodes: WINNER_NONE_CODES, signal }).then((data) => winnerContractAwardsResponseSchema.parse(data))
   try {
     return { kind: 'found', awards: mapWinnerContractAwards(await readPair(read, signal)) }
   } catch (error) {

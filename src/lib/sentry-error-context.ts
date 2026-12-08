@@ -1,3 +1,5 @@
+import { SENTRY_GRAPHQL_OPERATIONS } from "./sentry-graphql-operations";
+
 const errorDescriptions = {
   browser_error: "Browser error",
   graphql_timeout: "GraphQL request timed out",
@@ -17,39 +19,7 @@ const workers = ["map-analytics-group-boundary"] as const;
 // Only names defined by the app go to Sentry. A name from an unknown
 // document or an API error body can contain request data.
 const operations: ReadonlySet<unknown> = new Set([
-  "AggregatedLineItems",
-  "BudgetApprovedRecords",
-  "BudgetApprovedSeries",
-  "BudgetApprovedTotals",
-  "BudgetExecutionObservations",
-  "BudgetNationalCatalog",
-  "BudgetNationalExecutionSeries",
-  "BudgetNationalExecutionSeriesEvidence",
-  "Datasets",
-  "ElectionsChamberCounties",
-  "ElectionsCountyTurnout",
-  "ElectionsPresidentCounties",
-  "EntityAnalytics",
-  "EntityIdentity",
-  "EntitySearch",
-  "GetDatasets",
-  "GetEntityBudget",
-  "GetEntityLineItems",
-  "GetEntityMetadata",
-  "GetEntityRelationships",
-  "GetEntityReports",
-  "GetHeatmapCountyData",
-  "GetHeatmapUATData",
-  "LegislationFinderSearch",
-  "MapPopulation",
-  "PnrrCapabilities",
-  "PnrrOverview",
-  "PnrrProject",
-  "PnrrProjects",
-  "ProcurementContractAward",
-  "ProcurementContractAwards",
-  "ProcurementDaPurchase",
-  "ProcurementDaPurchases",
+  ...SENTRY_GRAPHQL_OPERATIONS,
   "fetch_grouped_series",
   "read_json_from_local_storage",
 ]);
