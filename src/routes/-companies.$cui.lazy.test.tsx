@@ -61,7 +61,7 @@ const PROFILE = { cui: '2816464', legalName: 'DEDEMAN SRL' }
 
 async function routePage() {
   const { Route } = await import('./companies.$cui.lazy')
-  return Route as unknown as { options: { component: ComponentType; notFoundComponent: ComponentType } }
+  return Route as unknown as { options: { component: ComponentType; notFoundComponent?: ComponentType } }
 }
 
 describe('/companies/$cui page', () => {
@@ -104,26 +104,8 @@ describe('/companies/$cui page', () => {
     expect(pageProps).toHaveBeenCalledWith({ profile: PROFILE, cui: '2816464', search: { masura: 'profit' } })
   })
 
-  it('answers the server path’s not-found in the page’s frame, naming the CUI only when it is one', async () => {
+  it('leaves the not-found page to the route file, which has it before this file loads', async () => {
     const { options } = await routePage()
-    render(<options.notFoundComponent />)
-    expect(screen.getByText('No company 2816464')).toBeInTheDocument()
-  })
-
-  it('titles a not-found tab as not found, never with the CUI asked (CSEO-032)', async () => {
-    const { options } = await routePage()
-    render(<options.notFoundComponent />)
-    const titles = vi.mocked(useClientDocumentTitle).mock.calls.map(([title]) => String(title))
-    expect(titles[titles.length - 1]).toBe('Firmă negăsită')
-  })
-
-  it('not-found title carries no long code: a personal code in the address is never repeated', async () => {
-    routeParams.current = { cui: '1234567890123' }
-    const { options } = await routePage()
-    render(<options.notFoundComponent />)
-    expect(screen.getByText('No company at all')).toBeInTheDocument()
-    const titles = vi.mocked(useClientDocumentTitle).mock.calls.map(([title]) => String(title))
-    expect(titles.length).toBeGreaterThan(0)
-    expect(titles.join(' ')).not.toContain('1234567890123')
+    expect(options.notFoundComponent).toBeUndefined()
   })
 })

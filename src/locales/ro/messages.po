@@ -28776,7 +28776,7 @@ msgstr "Firma i-a vândut și direct: {purchases}."
 #~ msgid "firmă mijlocie, 50–249 de salariați"
 #~ msgstr "firmă mijlocie, 50–249 de salariați"
 
-#: src/routes/companies.$cui.lazy.tsx:27
+#: src/features/private-companies/components/profile/company-route-not-found.tsx:18
 msgid "Firmă negăsită"
 msgstr "Firmă negăsită"
 
