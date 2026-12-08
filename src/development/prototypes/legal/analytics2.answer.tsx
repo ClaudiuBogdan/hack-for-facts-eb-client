@@ -44,11 +44,19 @@ const ROW_NAME: Readonly<Record<DataTab, string>> = {
   dinamica: 'Versiuni listate',
 }
 
-/** What the reader should know about a tab's rows, said once under its table. */
-function coverage(q: Question2, head: LegalAnalyticsHead | undefined): string {
+/**
+ * What the reader should know about a tab's rows, said once under its table. The families' line names its two
+ * remainders from the answer itself: acts with no issuer in the source, and issuers outside the reviewed list.
+ */
+function coverage(q: Question2, head: LegalAnalyticsHead | undefined, answer: { readonly rows: readonly { readonly key: string | null; readonly acts: number }[]; readonly total: number }): string {
   if (q.vedere === 'felul') return readingSentence(head?.rules['felul'])
-  if (q.vedere === 'emitent') return t`Emitenții sunt linii (denumiri succesive unite); la legi, ordonanțe și decrete emitentul e derivat din tip și dată.`
-  if (q.vedere === 'tip') return t`Tipul normalizat al actului. „Tip nerecunoscut”: acte fără tip declarat în sursă (LEG-PDYY).`
+  const derived = t`La legi, ordonanțe și decrete emitentul e derivat din tip și dată.`
+  if (q.vedere === 'emitent' && q.familii) {
+    const share = (key: string) => pct((answer.rows.find((row) => row.key === key)?.acts ?? 0) / Math.max(answer.total, 1))
+    return `${t`Familiile grupează emitenții după o listă verificată; ${share('fara_emitent')} din acte nu au emitent în sursă, ${share('altele')} au un emitent din afara listei.`} ${derived}`
+  }
+  if (q.vedere === 'emitent') return `${t`Emitenții sunt linii (denumiri succesive unite).`} ${derived}`
+  if (q.vedere === 'tip') return t`Tipul normalizat al actului. „Tip nerecunoscut”: acte fără tip declarat în sursă.`
   return t`Versiuni listate de Portal: datele distincte la care Portalul a listat o versiune consolidată (neoficială).`
 }
 
@@ -159,7 +167,7 @@ function RankAnswer({ q, move, head }: { readonly q: Question2; readonly move: M
     )
   return (
     <div>
-      <RankedTable rows={rows} total={b.total} limit={b.lens === 'issuer' ? 50 : 30} caption={ROW_NAME[tab]} denominator={coverage(q, head)} truncated={b.truncated} pickedKey={pickedKey(q)} onPick={(key) => move(pick(q, key))} />
+      <RankedTable rows={rows} total={b.total} limit={b.lens === 'issuer' ? 50 : 30} caption={ROW_NAME[tab]} denominator={coverage(q, head, b)} truncated={b.truncated} pickedKey={pickedKey(q)} onPick={(key) => move(pick(q, key))} />
       <button type="button" onClick={download} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-0">
         <Download className="size-3.5" aria-hidden="true" />
         {t`Descarcă tabelul (CSV)`}

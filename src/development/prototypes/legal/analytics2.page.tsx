@@ -70,12 +70,16 @@ function useQuestion2(): readonly [Question2, Move] {
   return [readQuestion2(search), move] as const
 }
 
-/** The limits the layer discloses, each with its issue; behind the marker and in the source line. */
+/**
+ * The limits the layer discloses, in plain words; behind the marker and in the source line. The issue ids stay
+ * out of the page (the tracker is private): LEG-X3AV, LEG-Z3MP, LEG-7TA6 and LEG-8M38, LEG-PDYY and LEG-F7RR,
+ * in this order.
+ */
 const DISCLOSED_LIMITS: readonly string[] = [
-  'Consolidările Portalului sunt neoficiale și alese de el (LEG-X3AV).',
-  'Versiunile mai noi din Portal nu sunt toate servite aici (LEG-Z3MP).',
-  'O parte din actele publicate nu sunt încă în corpus (LEG-7TA6); unele acte păstrează un text mai vechi (LEG-8M38).',
-  '„Tip nerecunoscut”: acte fără tip declarat în sursă (LEG-PDYY). Patru legi-cod apar „neîncadrate” la ce fac (LEG-F7RR).',
+  'Consolidările Portalului sunt neoficiale, iar Portalul alege ce acte consolidează.',
+  'Versiunile mai noi din Portal nu sunt toate servite aici.',
+  'O parte din actele publicate nu sunt încă în corpus, iar unele acte păstrează un text mai vechi.',
+  '„Tip nerecunoscut” înseamnă acte fără tip declarat în sursă. Patru legi care sunt coduri apar „neîncadrate” la ce fac.',
 ]
 
 export function AnalysisPage2() {
@@ -110,7 +114,7 @@ export function AnalysisPage2() {
         </RuledFrame>
       ) : (
         <>
-          <Figures summary={s} error={summary.error} series={years.data?.data} q={q} head={h} />
+          <Figures summary={s} error={summary.error} series={years.data?.data} q={q} />
           <section className="border-b" aria-label={t`Răspunsul`}>
             <RuledFrame className="py-10 sm:py-14">
               {s && s.total === 0 ? (
@@ -263,13 +267,11 @@ function Figures({
   error,
   series,
   q,
-  head,
 }: {
   readonly summary: LegalAnalyticsSummary | undefined
   readonly error: unknown
   readonly series: LegalAnalyticsSeries | undefined
   readonly q: Question2
-  readonly head: LegalAnalyticsHead | undefined
 }) {
   const s = summary
   // the fullest year among the selection's own years: the band's read, cut to the period
@@ -277,12 +279,14 @@ function Figures({
   const fullest = bars ? fullestYear(bars) : null
   const rules = s?.felul.find((r) => r.key === 'rule-making')?.acts ?? 0
   const cells: readonly FigureCell[] = [
-    { key: 'acts', value: s ? fmt(s.total) : null, label: t`acte`, detail: s && head && s.total !== head.totals.acts ? t`din ${fmt(head.totals.acts)} publicate` : undefined },
+    // the denominator is the answer's own population, never the head's total
+    { key: 'acts', value: s ? fmt(s.total) : null, label: t`acte`, detail: s && s.total !== s.population ? (q.populatie === 'stoc' ? t`din ${fmt(s.population)} din legislația așa cum este` : t`din ${fmt(s.population)} publicate`) : undefined },
     { key: 'year', value: series ? (fullest ? String(fullest.year) : '—') : null, label: t`anul cu cele mai multe`, detail: fullest ? t`${fmt(fullest.acts)} acte` : undefined },
     {
       key: 'rules',
       value: s ? shareText(rules, s.total) : null,
-      label: t`stabilesc reguli`,
+      // firm placements only: the uncertain ones may set rules too, so the share is a floor (legislation session, 8 December)
+      label: t`stabilesc reguli (încadrate ferm)`,
       detail: s && s.total > 0 && q.populatie === 'flux' ? t`${shareText(s.uncertain, s.total)} încadrare nesigură · ${shareText(s.unplaced, s.total)} neîncadrate` : undefined,
     },
     { key: 'versions', value: s ? shareText(s.withVersions, s.total) : null, label: t`au versiuni consolidate`, detail: s ? t`${fmt(s.withVersions)} acte` : undefined },
