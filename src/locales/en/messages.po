@@ -1100,11 +1100,6 @@ msgstr "{0} · ranked {rank} of {total}"
 msgid "{0} · revizie CAEN nepublicată de ANAF"
 msgstr "{0} · CAEN revision not published by ANAF"
 
-#. placeholder {0}: status.label()
-#: src/features/elections/analytics/components/mayoralty-section.tsx:73
-msgid "{0} · scrutin anulat"
-msgstr "{0} · ballot annulled"
-
 #. placeholder {0}: selector.code
 #: src/features/private-companies/lib/company-activity-text.ts:329
 msgid "{0} (ANAF, revizie nepublicată)"
@@ -43446,10 +43441,6 @@ msgstr "a minimum population"
 #~ msgid "O presupunere: codul CAEN din datele fiscale ANAF, potrivit cu activitățile din ediția ONRC. Nu e o informație publicată de ONRC."
 #~ msgstr "An assumption: the CAEN code in ANAF's fiscal data, matched with the activities in the ONRC edition. Not information ONRC publishes."
 
-#: src/features/elections/analytics/lib/harta-notes.ts:54
-msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
-msgstr "A mayoralty is kept when the winning lines share at least one political family, in the reading Transparenta.eu uses for Parties. An alliance continues the family of each member party, and families continue through renames and mergers. Alliances without documented membership and changes between two independents are not comparable. The share is computed from the kept and changed mayoralties."
-
 #: src/routes/procurement/procedures/$id.tsx:69
 msgid "O procedură de achiziție publică din SEAP: ce s-a cerut, cui s-a atribuit, cu cât și când."
 msgstr "A public procurement procedure from SEAP: what was asked for, to whom it was awarded, for how much, and when."
@@ -63666,6 +63657,30 @@ msgstr "For {year} we use “first by votes — elected under the single-round r
 msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
 msgstr "For 2020 and 2024 we use “first by votes — elected under the single-round rule (derived from votes)”."
 
+#: src/features/elections/analytics/components/mayoralty-section.tsx:27
+msgid "același candidat independent, reales"
+msgstr "same independent candidate, re-elected"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:28
+msgid "Același candidat independent, reales: {count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana."
+msgstr "Same independent candidate, re-elected: {count}. They stay under “Not comparable”: “Kept” follows the political family, not the person."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:54
+msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
+msgstr "A mayoralty is kept if the winning lines share at least one political family, as Transparenta.eu reads them under Parties. An alliance continues the family of each member party, and families carry over through renames and mergers. Alliances without documented membership and changes between two independents are not comparable; when the same independent candidate (same name on the ballot, in the same locality) wins twice, the table says so, but the mayoralty stays not comparable. The share is computed from the kept and changed mayoralties."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:55
+msgid "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
+msgstr "Local alliances whose members Transparenta.eu documented (8 December 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD and PPU-SL (Europa Liberă, 22 September 2020); PRO Caraș-Severin (2020): PSD, PRO România and ALDE (reper24, 21 July 2020); Alianța Social Liberală (Ilfov, 2020): PSD and ALDE (Expresul de Buftea, 4 October 2020); Alianța Maghiară din Transilvania (2020): the Hungarian Civic Party and the Hungarian People's Party of Transylvania (MTI, 20 October 2020), merged into a single party on 1 November 2022 (Telex, 2 November 2022); Alianța Electorală MPP–EMNP (2016): the Hungarian Civic Party and the Hungarian People's Party of Transylvania (ProTV, 6 June 2016). The first three rest on press reports only. Comunitatea Rușilor Lipoveni din România is a single organisation, not an alliance (BEC, Decision no. 10/2020; ProTV, 7 June 2016)."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:32
+msgid "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
+msgstr "Ranking withheld, because the source does not identify every candidate on the deciding ballot: {count}. They are counted under “Missing”."
+
 #: src/features/elections/analytics/lib/harta-notes.ts:53
-msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
-msgstr "For mayoralties and flows we use the last declared mandate for each locality in 2004, 2012 and 2016. For 2020 and 2024 we use “first by votes — elected under the single-round rule (derived from votes)”, on the date of the deciding ballot, only if the result is final and untied. An annulled ballot awards no mayoralty."
+msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria. Dacă la votul decisiv sursa nu identifică toți candidații, nu stabilim primul la voturi, iar primăria apare la „Lipsă” (Moldova Nouă, la repetarea din 24 ianuarie 2021)."
+msgstr "For mayoralties and flows we use the last declared mandate for each locality in 2004, 2012 and 2016. For 2020 and 2024 we use “first by votes — elected under the single-round rule (derived from votes)”, on the date of the deciding ballot, only if the result is final and untied. An annulled ballot awards no mayoralty. If the source does not identify every candidate on the deciding ballot, we do not set who came first, and the mayoralty shows as “Missing” (Moldova Nouă, at the repeat of 24 January 2021)."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:31
+msgid "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"
+msgstr "the deciding ballot is in the data, but the source does not identify every candidate, so we do not set who came first"

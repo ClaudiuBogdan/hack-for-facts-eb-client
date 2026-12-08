@@ -30,6 +30,12 @@ describe('hartaNotes, the older elections', () => {
     expect(facts).toContain('Președinte')
     expect(facts).toContain('În 2020 și 2024 folosim „primul la voturi')
     expect(facts).toContain('Localitățile istorice fără județ sunt numărate numai în totalul național.')
+    // Researched alliance members carry their sources (owner, 8 December 2026).
+    expect(facts).toContain('Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020)')
+    expect(facts).toContain('Comunitatea Rușilor Lipoveni din România este o singură organizație')
+    expect(facts).toContain('MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016)')
+    expect(facts).toContain('o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)')
+    expect(facts).toContain('sursa nu identifică toți candidații')
   })
 })
 

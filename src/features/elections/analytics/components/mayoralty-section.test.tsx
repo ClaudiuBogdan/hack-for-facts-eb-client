@@ -1,14 +1,18 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { createTestQueryClient, render, screen } from '@/test/test-utils'
 import { MayoraltySection } from './mayoralty-section'
-import { compareMayoralties } from '../lib/mayoralties'
+import { compareMayoralties, type MayoraltyComparison } from '../lib/mayoralties'
 
 const geometryImport = vi.hoisted(() => vi.fn())
 vi.mock('@/components/maps/uat/uat-map-geometry', async (original) => {
   geometryImport()
   return original()
 })
-vi.mock('../api/elections-analytics-api', () => ({ fetchMayoralties: async () => compareMayoralties([], []) }))
+const served = vi.hoisted(() => ({ comparison: null as MayoraltyComparison | null }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchMayoralties: async () => served.comparison ?? compareMayoralties([], []) }))
+afterEach(() => {
+  served.comparison = null
+})
 
 it('imports UAT geometry only when a county is shown in locality mode', async () => {
   const props = { section: 'primarii', county: 'CJ', pair: '2016-2024', onPair: vi.fn(), onCounty: vi.fn() } as const
@@ -40,4 +44,26 @@ it('opens Fluxuri on 2020 → 2024 when the address omits the pair', async () =>
   render(<MayoraltySection section="fluxuri" pair={undefined} county={undefined} localities={false} onPair={vi.fn()} onCounty={vi.fn()} />)
   expect(screen.getByRole('combobox', { name: 'Alegerile comparate' })).toHaveDisplayValue('2020 → 2024')
   expect(await screen.findByText('Fluxuri între alegeri')).toBeInTheDocument()
+})
+
+it('explains a re-elected independent and a withheld ranking in the row and under the totals, without moving the counts', async () => {
+  const independent = { key: 'ind', label: 'Ana Exemplu', families: ['ind'] }
+  const place = { unmatched: false, county: 'B', annulled: false } as const
+  served.comparison = {
+    places: [
+      { ...place, siruta: '179141', name: 'Sectorul 1', before: independent, after: independent, status: 'incomparable', note: 'same-independent' },
+      { ...place, siruta: '179150', name: 'Sectorul 2', before: { key: 'pnl', label: 'PNL', families: ['pnl'] }, after: null, status: 'missing', annulled: true, note: 'ranking-withheld' },
+    ],
+    counties: new Map([['B', { kept: 0, changed: 0, incomparable: 1, missing: 1 }]]),
+    totals: { kept: 0, changed: 0, incomparable: 1, missing: 1 }, unmatched: 0, issues: [],
+  }
+  render(<MayoraltySection section="primarii" pair="2020-2024" county="B" localities onPair={vi.fn()} onCounty={vi.fn()} />, { queryClient: createTestQueryClient() })
+  expect(await screen.findByText('Necomparabil · același candidat independent, reales')).toBeInTheDocument()
+  expect(screen.getByText('Lipsă · scrutin anulat · votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi')).toBeInTheDocument()
+  expect(screen.getByText('Același candidat independent, reales: 1. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana.')).toBeInTheDocument()
+  const withheld = screen.getByText('Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: 1. Sunt numărate la „Lipsă”.')
+  // The counts sit directly under the totals they explain, before the map and the table.
+  const totals = screen.getByText('Necomparabil', { selector: 'dt' }).closest('dl')
+  expect(totals?.nextElementSibling).toHaveTextContent('Același candidat independent, reales: 1.')
+  expect(totals?.nextElementSibling?.nextElementSibling).toBe(withheld)
 })
