@@ -36154,7 +36154,6 @@ msgstr "Links"
 msgid "lipsă"
 msgstr "missing"
 
-#: src/features/elections/analytics/components/mayoralty-section.tsx:22
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:142
 msgid "Lipsă"
 msgstr "Lipsă"
@@ -63684,3 +63683,8 @@ msgstr "For mayoralties and flows we use the last declared mandate for each loca
 #: src/features/elections/analytics/components/mayoralty-section.tsx:31
 msgid "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"
 msgstr "the deciding ballot is in the data, but the source does not identify every candidate, so we do not set who came first"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:22
+msgctxt "mayoralty status"
+msgid "Lipsă"
+msgstr "Missing"

@@ -36150,7 +36150,6 @@ msgstr "Linkuri"
 msgid "lipsă"
 msgstr "lipsă"
 
-#: src/features/elections/analytics/components/mayoralty-section.tsx:22
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:142
 msgid "Lipsă"
 msgstr ""
@@ -63680,3 +63679,8 @@ msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiec
 #: src/features/elections/analytics/components/mayoralty-section.tsx:31
 msgid "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"
 msgstr "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:22
+msgctxt "mayoralty status"
+msgid "Lipsă"
+msgstr "Lipsă"
