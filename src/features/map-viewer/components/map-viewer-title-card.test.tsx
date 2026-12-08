@@ -37,6 +37,28 @@ describe('MapViewerTitleCard', () => {
     expect(document.querySelector('[data-title-scrim]')).toBeNull()
   })
 
+  for (const look of ['refined', 'editorial'] as const) {
+    it(`${look}: on a phone, a full-width bar with a bottom border, opaque, no card; the options button a 44 px target`, () => {
+      render(card(look))
+      const block = document.querySelector(`[data-title-look="${look}"]`)!
+      const phone = block.className.split(/\s+/u).filter((name) => !name.startsWith('md:'))
+      expect(phone).toEqual(expect.arrayContaining(['flex', 'border-b', 'bg-background']))
+      for (const name of phone) expect(name).not.toMatch(/^(rounded|shadow|backdrop-blur|ring|bg-background\/|border$|border-border)/u)
+      expect(screen.getByRole('button', { name: 'Options' })).toHaveClass('size-11', 'md:hidden')
+      expect(screen.getByRole('heading', { level: 1, name: 'Harta de test' })).toHaveClass('truncate')
+    })
+  }
+
+  it('refined: from md, still the floating card', () => {
+    render(card('refined'))
+    expect(document.querySelector('[data-title-look="refined"]')).toHaveClass('md:rounded-xl', 'md:border', 'md:bg-background/95', 'md:shadow-sm', 'md:backdrop-blur', 'md:px-4', 'md:py-3')
+  })
+
+  it('editorial: from md, no box', () => {
+    render(card('editorial'))
+    expect(document.querySelector('[data-title-look="editorial"]')).toHaveClass('md:border-0', 'md:bg-transparent', 'md:p-1')
+  })
+
   it('editorial: the scrim is sized from the measured text block', () => {
     vi.stubGlobal('ResizeObserver', undefined)
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {

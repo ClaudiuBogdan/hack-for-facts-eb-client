@@ -6,7 +6,7 @@ import { desktopFitPadding, fitPaddingKey, phoneFitPadding, type FitPadding, typ
  * The full-bleed viewer: the map (or the table) fills the frame, and everything else floats on it in fixed places, the
  * same in both views, so a switch of view never moves a control.
  *
- * - top left: the head (title card; on a phone, the title chip with the options button);
+ * - top left: the head (title card; on a phone, a bar across the top, edge to edge, with the options button);
  * - top right, from `md`: the controls, and under them the details, which scroll inside the room left and never cover
  *   the controls;
  * - bottom left: the legend; bottom right, from `md`: the source line, above the map's credits.
@@ -109,7 +109,7 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
       <div data-slot="body" className="absolute inset-0">
         {body(layout)}
       </div>
-      <div ref={headRef} data-slot="head" className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] md:top-3 md:left-3 md:max-w-[min(25rem,calc(50%-1.5rem))]">
+      <div ref={headRef} data-slot="head" className="absolute top-0 right-0 left-0 z-20 md:top-3 md:right-auto md:left-3 md:max-w-[min(25rem,calc(50%-1.5rem))]">
         {head}
       </div>
       {/* The column is the room the details may take: it lets the map through; only its cards take the pointer. */}

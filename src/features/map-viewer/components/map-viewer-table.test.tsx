@@ -720,6 +720,12 @@ describe('MapViewerTable interaction', () => {
     expect(group.closest('tr')?.className).toMatch(/(^|\s)bg-muted(\s|$)/)
     expect(group.closest('tr')?.className).not.toMatch(/bg-foreground\/10/)
     expect(group.className).not.toMatch(/border-l-foreground/)
+    // The pinned name is opaque in both, so the cells scrolling under it never show through; the cells themselves scroll.
+    expect(selected.className).toMatch(/(^|\s)bg-background(\s|$)/)
+    expect(group.className).toMatch(/(^|\s)bg-muted(\s|$)/)
+    for (const row of [selectedRow, group.closest('tr')!]) {
+      for (const cell of [...row.children].slice(1)) expect(cell.className).not.toMatch(/\bsticky\b/)
+    }
   })
 
   it('marks a selected UAT row the same way', () => {
@@ -733,30 +739,39 @@ describe('MapViewerTable interaction', () => {
 })
 
 describe('MapViewerTable on a phone', () => {
-  it('keeps the name and the active series in view and scrolls the other columns inside the table', () => {
+  it('keeps only the name in view and scrolls every series column inside the table, the active one too', () => {
     renderTable()
     const table = screen.getByRole('table')
     const scroller = table.parentElement!
     expect(scroller.className).toMatch(/\boverflow-(x-)?auto\b/)
     const headers = screen.getAllByRole('columnheader')
-    // The name column: pinned at the left, with a fixed width on a phone (9rem) …
+    // The name column: pinned at the left, above the cells scrolling under it, with a fixed width on a phone (9rem) …
     expect(headers[0]?.className).toMatch(/\bsticky\b/)
     expect(headers[0]?.className).toMatch(/\bleft-0\b/)
+    expect(headers[0]?.className).toMatch(/(^|\s)z-30(\s|$)/)
+    expect(headers[0]?.className).toMatch(/(^|\s)border-r(\s|$)/)
     expect(headers[0]?.className).toMatch(/(^|\s)w-36(\s|$)/)
     expect(headers[0]?.className).toMatch(/(^|\s)max-w-36(\s|$)/)
-    // … and the active series pinned right after it, at that width; the other series are not pinned.
+    // … and every series header sticks to the top only, under the name's header: the active one is not pinned left.
     expect(headers[1]).toHaveTextContent('Cheltuieli')
-    expect(headers[1]?.className).toMatch(/\bsticky\b/)
-    expect(headers[1]?.className).toMatch(/(^|\s)left-36(\s|$)/)
     expect(headers[2]).toHaveTextContent('Altele')
-    expect(headers[2]?.className).not.toMatch(/left-36/)
+    for (const header of headers.slice(1)) {
+      expect(header.className).toMatch(/(^|\s)sticky top-0(\s|$)/)
+      expect(header.className).toMatch(/(^|\s)z-20(\s|$)/)
+      expect(header.className).not.toMatch(/(^|\s)(sm:)?left-/)
+      expect(header.className).not.toMatch(/(^|\s)z-30(\s|$)/)
+    }
     for (const rowHeader of screen.getAllByRole('rowheader')) {
       expect(rowHeader.className).toMatch(/\bsticky\b/)
       expect(rowHeader.className).toMatch(/\bleft-0\b/)
+      expect(rowHeader.className).toMatch(/(^|\s)z-10(\s|$)/)
+      expect(rowHeader.className).toMatch(/(^|\s)border-r(\s|$)/)
       const cells = [...(rowHeader.closest('tr')?.children ?? [])]
-      expect(cells[1]?.className).toMatch(/\bsticky\b/)
-      expect(cells[1]?.className).toMatch(/(^|\s)left-36(\s|$)/)
-      expect(cells[2]?.className).not.toMatch(/\bsticky\b/)
+      for (const cell of cells.slice(1)) {
+        expect(cell.className).not.toMatch(/\bsticky\b/)
+        expect(cell.className).not.toMatch(/(^|\s)(sm:)?left-/)
+        expect(cell.className).not.toMatch(/(^|\s)z-/)
+      }
     }
     // The table's root never grows past its container: the page does not scroll sideways.
     const root = scroller.closest('[data-map-viewer-table]')
@@ -766,26 +781,47 @@ describe('MapViewerTable on a phone', () => {
     expect(screen.getByRole('searchbox').className).toMatch(/\btext-base\b/)
   })
 
-  it('caps the active column on a phone and wraps its label and notes', () => {
+  it('never caps the active column, and keeps every value on one line; only a note may wrap, at spaces', () => {
     renderTable({ filtered: new Map([['expenses', new Map([['1002', '30']])]]) })
-    const active = screen.getAllByRole('columnheader')[1]!
+    const headers = screen.getAllByRole('columnheader')
+    const active = headers[1]!
     expect(active).toHaveTextContent('Cheltuieli')
-    expect(active.className).toMatch(/(^|\s)max-w-\[8rem\](\s|$)/)
-    expect(active.className).toMatch(/(^|\s)sm:max-w-none(\s|$)/)
-    const label = within(active).getByText('Cheltuieli')
-    expect(label.className).toMatch(/(^|\s)whitespace-normal(\s|$)/)
-    expect(label.className).toMatch(/\[overflow-wrap:anywhere\]/)
-    // Alba is removed by the map's filters: its note wraps inside the capped column.
+    // The active header is as wide as any other: no phone cap on it or on its button.
+    expect(active.className).not.toMatch(/max-w-/)
+    expect(within(active).getByRole('button').className).toBe(within(headers[2]!).getByRole('button').className)
+    for (const rowHeader of screen.getAllByRole('rowheader')) {
+      for (const cell of [...(rowHeader.closest('tr')?.children ?? [])].slice(1)) {
+        expect(cell.className).not.toMatch(/max-w-/)
+        const content = cell.firstElementChild!
+        expect(content.className).not.toMatch(/max-w-|overflow-wrap|break-|whitespace-normal/)
+        // The value, a number and its unit, never breaks.
+        const value = content.firstElementChild
+        if (value) expect(value).toHaveClass('whitespace-nowrap')
+        expect(value?.className ?? '').not.toMatch(/sm:whitespace|overflow-wrap|break-/)
+      }
+    }
+    // Alba is removed by the map's filters: its note is in the active cell, free to wrap at its spaces only.
     const cell = [...(screen.getByRole('rowheader', { name: /^Comuna Alba/ }).closest('tr')?.children ?? [])][1]!
-    expect(cell.className).toMatch(/(^|\s)max-w-\[8rem\](\s|$)/)
-    const content = cell.firstElementChild!
-    expect(content.className).toMatch(/(^|\s)max-w-28(\s|$)/)
-    expect(content.className).toMatch(/(^|\s)whitespace-normal(\s|$)/)
-    expect(content.className).toMatch(/\[overflow-wrap:anywhere\]/)
-    expect(within(cell as HTMLElement).getByText(EXCLUDED)).toBeInTheDocument()
-    // The other series keep their width and scroll.
-    const other = [...(screen.getByRole('rowheader', { name: /^Comuna Alba/ }).closest('tr')?.children ?? [])][2]!
-    expect(other.className).not.toMatch(/max-w-\[8rem\]/)
+    const note = within(cell as HTMLElement).getByText(EXCLUDED)
+    expect(note.className).not.toMatch(/whitespace-nowrap|overflow-wrap|break-/)
+    expect(note.parentElement?.className).not.toMatch(/whitespace-nowrap|overflow-wrap|break-/)
+    // The note adds no width of its own: it wraps into the width the value gives the column.
+    expect(note).toHaveClass('self-stretch', '[contain:inline-size]')
+  })
+
+  it('limits every value column’s label to 9rem and two lines, wrapped at spaces, so the values size the column', () => {
+    renderTable()
+    for (const header of screen.getAllByRole('columnheader').slice(1)) {
+      const button = within(header).getByRole('button')
+      const label = button.firstElementChild!
+      // The label takes the width the values give the column, at most 9rem, and adds none of its own.
+      expect(button).toHaveClass('w-full', 'justify-end')
+      expect(button.className).not.toMatch(/max-w-\[14rem\]|max-w-28/)
+      expect(label).toHaveClass('max-w-[9rem]', 'flex-1', 'line-clamp-2', 'whitespace-normal', '[contain:inline-size]')
+      expect(label.className).not.toMatch(/overflow-wrap|break-/)
+      // The whole label on hover, when two lines cut it.
+      expect(label).toHaveAttribute('title', label.textContent)
+    }
   })
 
   it('breaks a long group name inside the name column instead of widening it', () => {

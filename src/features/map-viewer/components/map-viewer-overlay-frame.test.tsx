@@ -132,7 +132,12 @@ describe('MapViewerOverlayFrame', () => {
     const root = document.querySelector('[data-viewer-frame]') as HTMLElement
     expect(root.style.maxHeight).toBe('')
     expect(root.querySelector('[data-slot="phone-map-room"]')).toBeNull()
-    expect(root.querySelector('[data-slot="head"]')).toHaveClass('absolute', 'top-2', 'left-2')
+    // The head is a bar across the frame's top, edge to edge; from `md` the card in the top-left corner again.
+    const head = root.querySelector('[data-slot="head"]')
+    expect(head).toHaveClass('absolute', 'top-0', 'right-0', 'left-0', 'md:top-3', 'md:left-3', 'md:right-auto')
+    expect(head).not.toHaveClass('top-2')
+    expect(head).not.toHaveClass('left-2')
+    expect(head?.className).not.toMatch(/(^|\s)max-w-\[calc\(100%-1rem\)\]/u)
     expect(root.querySelector('[data-slot="legend"]')?.parentElement).toHaveClass('absolute', 'bottom-2', 'left-2')
   })
 })

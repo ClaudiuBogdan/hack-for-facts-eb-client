@@ -284,15 +284,16 @@ export function useMapViewerUatNames(mapViewType: MapViewerModel['mapViewType'])
   return { ready: entries !== undefined || data !== undefined || Boolean(error), metadata }
 }
 
-function ValueCell({ part, capped }: Readonly<{ part: MapViewerHover | null; capped: boolean }>) {
+function ValueCell({ part }: Readonly<{ part: MapViewerHover | null }>) {
   // A series computed per group has no value of a UAT's own.
   if (!part) return <span aria-hidden="true" className="text-muted-foreground">–</span>
   return (
-    // The pinned column is capped on a phone: its text wraps, a word too long for it breaks.
-    <div className={cn('flex flex-col items-end', capped && 'max-w-28 whitespace-normal [overflow-wrap:anywhere] sm:max-w-none')}>
-      <span className={cn('tabular-nums', capped ? 'sm:whitespace-nowrap' : 'whitespace-nowrap', part.missing ? 'text-muted-foreground' : 'font-medium')}>{part.value}</span>
+    // The value, a number and its unit, stays on one line and sizes the column; a note adds no width of its own
+    // (inline-size containment) and wraps at its spaces into that width.
+    <div className="flex flex-col items-end">
+      <span className={cn('tabular-nums whitespace-nowrap', part.missing ? 'text-muted-foreground' : 'font-medium')}>{part.value}</span>
       {part.notes.map((note) => (
-        <span key={note} className="text-xs text-muted-foreground">
+        <span key={note} className="self-stretch text-xs text-muted-foreground [contain:inline-size]">
           {note}
         </span>
       ))}
@@ -319,14 +320,12 @@ function TableSkeleton() {
 
 const SEGMENT =
   'h-9 rounded-none border-foreground/25 bg-background px-2.5 text-sm font-normal text-muted-foreground shadow-none hover:bg-background hover:text-foreground data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground data-[state=on]:hover:text-background'
-// The name and the active series stay in view; the other columns scroll under them, inside the table's own box. The
-// name column has a fixed width so the active column can be pinned right after it: a name too long for it breaks
-// rather than widening it. The left border is the selected row's mark, transparent otherwise so nothing moves.
+// Only the name stays in view; every series column scrolls under it, inside the table's own box. The name column has
+// a fixed width: a name too long for it breaks rather than widening it. The left border is the selected row's mark,
+// transparent otherwise so nothing moves.
 const STICKY_NAME =
   'sticky left-0 z-10 w-36 min-w-36 max-w-36 border-r border-l-2 border-l-transparent text-left align-top [overflow-wrap:anywhere] sm:w-56 sm:min-w-56 sm:max-w-56'
-// Capped on a phone, so the two pinned columns leave room for the others to scroll.
-const STICKY_ACTIVE = 'sticky left-36 max-w-[8rem] border-r sm:left-56 sm:max-w-none'
-// Pinned cells are opaque, so the columns scrolling under them do not show through: a selected row's tint is
+// The pinned name is opaque, so the columns scrolling under it do not show through: a selected row's tint is
 // layered over the background.
 const SELECTED_STICKY = 'bg-background bg-linear-to-r from-foreground/10 to-foreground/10'
 
@@ -373,8 +372,8 @@ const MapViewerTableRow = memo(function MapViewerTableRow({ row, columns, isSele
         {row.kind === 'uat' && showCounty && row.countyName ? <span className="block text-xs text-muted-foreground">{row.countyName}</span> : null}
       </th>
       {columns.map((column) => (
-        <TableCell key={column.id} className={cn('border-b px-2 py-2 text-right align-top', column.active && cn(STICKY_ACTIVE, 'z-10', stickyBackground))}>
-          <ValueCell part={cellOf(row, column)} capped={column.active} />
+        <TableCell key={column.id} className="border-b px-2 py-2 text-right align-top">
+          <ValueCell part={cellOf(row, column)} />
         </TableCell>
       ))}
     </TableRow>
@@ -587,14 +586,21 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
                     key={column.id}
                     scope="col"
                     aria-sort={ariaSortOf(column.id)}
-                    className={cn('sticky top-0 z-20 min-w-[7rem] border-b bg-background px-2 py-2 text-right align-top text-xs font-medium text-muted-foreground', column.active && cn(STICKY_ACTIVE, 'z-30 text-foreground'))}
+                    className={cn('sticky top-0 z-20 min-w-[7rem] border-b bg-background px-2 py-2 text-right align-top text-xs font-medium text-muted-foreground', column.active && 'text-foreground')}
                   >
                     <button
                       type="button"
                       onClick={() => toggleSort(column.id)}
-                      className={cn('ml-auto inline-flex items-center justify-end gap-1 text-right hover:text-foreground', column.active ? 'max-w-28 sm:max-w-[14rem]' : 'max-w-[14rem]')}
+                      className="flex w-full items-center justify-end gap-1 text-right hover:text-foreground"
                     >
-                      <span className={cn('line-clamp-2 whitespace-normal [overflow-wrap:anywhere]', column.active && 'font-semibold')}>{column.label}</span>
+                      {/* The values size the column: the label adds no width of its own (inline-size containment) and
+                          wraps at its spaces into what they leave, at most 9rem and two lines. */}
+                      <span
+                        title={column.label}
+                        className={cn('line-clamp-2 max-w-[9rem] flex-1 whitespace-normal [contain:inline-size]', column.active && 'font-semibold')}
+                      >
+                        {column.label}
+                      </span>
                       <SortIcon direction={ariaSortOf(column.id)} />
                     </button>
                   </th>
