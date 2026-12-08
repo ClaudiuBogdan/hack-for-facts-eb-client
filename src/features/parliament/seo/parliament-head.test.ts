@@ -160,3 +160,19 @@ describe('a group’s roster view, as the route reads it (Codex review, round 2)
     expect(isGroupViewFiltered(parseGroupDetailSearch({ q: 'ion' }))).toBe(true)
   })
 })
+
+describe('committees of one name in two legislatures (GSC-001 A5)', () => {
+  it('never share a title: the legislature is in it', () => {
+    const facts = (legislature: string): ParliamentRecordFacts => ({
+      kind: 'committee',
+      path: `/parlament/comisii/cdep%3A0%3A${legislature}%3A16`,
+      name: 'Comisia Parlamentului României pentru Integrare Europeană',
+      chamber: 'camera',
+      legislature,
+    })
+    const first = titleOf(buildParliamentRecordHead({ facts: facts('1992'), siteUrl: SITE, locale: 'ro' }))
+    const second = titleOf(buildParliamentRecordHead({ facts: facts('1996'), siteUrl: SITE, locale: 'ro' }))
+    expect(first).not.toBe(second)
+    expect(first).toBe('Comisia Parlamentului României pentru Integrare Europeană — Camera Deputaților, legislatura 1992 — Transparenta.eu')
+  })
+})
