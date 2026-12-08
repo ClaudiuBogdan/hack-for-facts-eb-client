@@ -278,19 +278,25 @@ test.describe('Public map viewer page', () => {
     expect(errors).toEqual([])
   })
 
-  test('at 1920 px the Analysis view is one centred column: equal room on both sides, the title and the view switch on its edges (owner, round 11)', async ({
+  test('at 1920 px the Analysis report is one centred column, while the title and the view switch stay where the Map view has them (owner, rounds 11 and 12)', async ({
     browser,
     page,
   }) => {
-    type Box = { readonly left: number; readonly right: number; readonly width: number }
+    type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly width: number }
     const boxes = (target: Page) =>
       target.evaluate(() => {
         const box = (selector: string): Box | null => {
           const rect = document.querySelector(selector)?.getBoundingClientRect()
-          return rect ? { left: rect.left, right: rect.right, width: rect.width } : null
+          return rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width } : null
         }
-        return { frame: box('[data-viewer-frame]'), report: box('[data-analysis-report]'), title: box('[data-viewer-frame] h1'), settings: box('[data-slot="controls"] [aria-controls]') }
+        return {
+          frame: box('[data-viewer-frame]'),
+          report: box('[data-analysis-report]'),
+          title: box('[data-viewer-frame] h1'),
+          views: box('[data-slot="controls"] [role="radiogroup"]'),
+        }
       })
+    const placed = (box: Box | null) => box && [box.left, box.top, box.right, box.bottom]
     // The server's HTML at 1280 px draws the report for its default width (1024 px): no redraw once measured.
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
     const serverPage = await context.newPage()
@@ -298,23 +304,24 @@ test.describe('Public map viewer page', () => {
     expect((await boxes(serverPage)).report?.width).toBe(1024)
     await context.close()
 
+    await answerBrowserReads(page)
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.goto('/maps/public/T9tableRows1?view=analysis')
     await waitForHydration(page)
     await expect(page.getByRole('region', { name: 'Distribuție', exact: true })).toBeVisible()
-    const { frame, report, title, settings } = await boxes(page)
-    if (!frame || !report || !title || !settings) throw new Error(`missing a box: ${JSON.stringify({ frame, report, title, settings })}`)
+    const { frame, report, title, views } = await boxes(page)
+    if (!frame || !report || !title || !views) throw new Error(`missing a box: ${JSON.stringify({ frame, report, title, views })}`)
     expect(report.width).toBe(1024)
     expect(Math.abs(report.left - frame.left - (frame.right - report.right))).toBeLessThanOrEqual(3)
-    expect(Math.abs(title.left - report.left)).toBeLessThanOrEqual(1)
-    expect(Math.abs(settings.right - report.right)).toBeLessThanOrEqual(1)
 
-    // The Table view keeps the full width, its title on the frame's left.
-    await page.getByLabel('Vizualizare', { exact: true }).getByRole('radio', { name: 'Tabel' }).click()
-    await expect(page).toHaveURL(/[?&]view=table(?:&|$)/u)
-    await expect.poll(async () => Math.round(((await boxes(page)).title?.left ?? 0) - frame.left)).toBe(16)
+    // The Map view: the same title and view switch, in the same place (within 1 px).
+    await page.getByLabel('Vizualizare', { exact: true }).getByRole('radio', { name: 'Hartă' }).click()
+    await expect(page).not.toHaveURL(/[?&]view=/u)
+    const within = (a: readonly number[] | null, b: readonly number[] | null) => a != null && b != null && a.every((value, index) => Math.abs(value - b[index]!) <= 1)
+    await expect.poll(async () => within(placed((await boxes(page)).title), placed(title))).toBe(true)
+    await expect.poll(async () => within(placed((await boxes(page)).views), placed(views))).toBe(true)
     expect(errors).toEqual([])
   })
 

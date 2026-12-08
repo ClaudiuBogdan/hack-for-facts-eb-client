@@ -72,9 +72,9 @@ import { useMapViewerPage } from './use-map-viewer-page'
  *   height (`isFullHeightPage`) and the page is a flex column whose frame takes the rest (`flex-1`), on a phone too (down
  *   to the bottom dock): the chip at the top, the legend at the bottom, the map between them. Plain CSS: the server's HTML has the final sizes, and hydration never changes them.
  * - Romania is fitted into the frame; the cards float over its corners. The table fills the same frame under the same
- *   cards. From `md` the analysis reads as the site's other pages (owner, round 11): one centred column, the title on
- *   its left edge, the view switch and the settings button on its right edge, the report below (`MapViewerOverlayFrame`'s
- *   `column`).
+ *   cards. From `md` the analysis report reads as the site's other pages (owner, round 11): one centred column
+ *   (`MapViewerOverlayFrame`'s `column`), while the title and the controls stay where the Map and Table views have them
+ *   (owner, round 12), so a switch of view moves neither.
  *
  * Everything the reader chooses is in the address (`parseMapViewerPageSearch`): the view, the series, the outlines
  * and names, and the selected UAT (`selectedSiruta`, today's key) or group. `MapViewerPageShell` is the look itself,

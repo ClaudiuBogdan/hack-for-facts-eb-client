@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@/test/test-utils'
-import { COLUMN_BOX, COLUMN_INSET, CONTROLS_IN_COLUMN, HEAD_IN_COLUMN, MapViewerOverlayFrame, type MapViewerOverlayLayout } from './map-viewer-overlay-frame'
+import { COLUMN_BOX, COLUMN_INSET, MapViewerOverlayFrame, type MapViewerOverlayLayout } from './map-viewer-overlay-frame'
 
 /** Boxes by slot, as a 1200 × 800 desktop frame would lay them out. */
 const BOXES: Record<string, [number, number, number, number]> = {
@@ -157,44 +157,47 @@ describe('MapViewerOverlayFrame column (the Analysis view)', () => {
   const head = () => document.querySelector('[data-slot="head"]')
   const right = () => document.querySelector('[data-slot="right"]')
 
-  it('from md, puts the title on the column’s left edge and the controls on its right edge, the same nodes as in the other views', () => {
+  it('sets the column on the frame but leaves the title and the controls where the other views have them, the same nodes', () => {
     const { rerender } = render(inColumn({ column: false }))
     const title = screen.getByRole('heading', { name: 'Harta de test' })
     const controls = screen.getByRole('button', { name: 'Map | Table' })
-    expect(head()).toHaveClass('md:left-3')
-    expect(head()).not.toHaveClass(HEAD_IN_COLUMN)
-    expect(right()).not.toHaveClass(CONTROLS_IN_COLUMN)
+    const headClasses = head()?.className
+    const rightClasses = right()?.className
+    expect(root()).not.toHaveClass(COLUMN_INSET)
 
     rerender(inColumn())
     expect(root()).toHaveClass('[--column-reserve:0px]', COLUMN_INSET)
-    // The h1's left edge, not the slot's, on the column's: the editorial block's own 4 px padding taken back.
-    expect(head()).toHaveClass(HEAD_IN_COLUMN)
-    expect(head()).not.toHaveClass('md:left-3')
-    expect(right()).toHaveClass(CONTROLS_IN_COLUMN, 'top-3')
+    expect(head()?.className).toBe(headClasses)
+    expect(right()?.className).toBe(rightClasses)
+    expect(head()).toHaveClass('md:left-3')
+    expect(right()).toHaveClass('top-3', 'right-3')
     expect(screen.getByRole('heading', { name: 'Harta de test' })).toBe(title)
     expect(screen.getByRole('button', { name: 'Map | Table' })).toBe(controls)
   })
 
-  it('with the settings panel open, keeps the column and the controls left of the panel, through the reserve alone', () => {
-    render(inColumn({ panel: true }))
+  it('with the settings panel open, keeps the column clear of it through the reserve, the controls left of it as in the other views', () => {
+    const { rerender } = render(inColumn({ column: false, panel: true }))
+    const rightClasses = right()?.className
+    rerender(inColumn({ panel: true }))
     expect(root()).toHaveClass('md:[--column-reserve:23.25rem]')
-    expect(right()).toHaveClass(CONTROLS_IN_COLUMN)
-    expect(right()).not.toHaveClass('md:right-93')
+    expect(right()).toHaveClass('md:right-93')
+    expect(right()?.className).toBe(rightClasses)
   })
 
   it('with the details card, leaves the controls above it on the frame’s right and keeps the column clear of it from lg', () => {
-    render(inColumn({ details: true }))
+    const { rerender } = render(inColumn({ column: false, details: true }))
+    const rightClasses = right()?.className
+    rerender(inColumn({ details: true }))
     expect(root()).toHaveClass('lg:[--column-reserve:24rem]')
     expect(root()).not.toHaveClass('md:[--column-reserve:23.25rem]')
     expect(right()).toHaveClass('right-3')
-    expect(right()).not.toHaveClass(CONTROLS_IN_COLUMN)
+    expect(right()?.className).toBe(rightClasses)
     expect(screen.getByRole('complementary', { name: 'Cluj-Napoca' }).closest('[data-slot="details"]')?.previousElementSibling).toHaveAttribute('data-slot', 'controls')
   })
 
   it('changes nothing below md: the phone’s bar across the top', () => {
     render(inColumn())
     expect(head()).toHaveClass('absolute', 'top-0', 'right-0', 'left-0')
-    for (const name of [...(head()?.classList ?? []), ...(right()?.classList ?? [])]) if (/column/u.test(name)) expect(name).toMatch(/^md:/u)
     expect(COLUMN_BOX.split(' ').every((name) => name.startsWith('md:'))).toBe(true)
   })
 })
