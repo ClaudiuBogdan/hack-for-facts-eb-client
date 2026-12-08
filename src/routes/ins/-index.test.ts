@@ -20,8 +20,13 @@ vi.mock('@/lib/http-cache', () => ({
   createNoStoreHeaders: () => ({ 'Cache-Control': 'no-store' }),
   createPublicPageCacheHeaders: publicHeadersMock,
 }))
+vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => ORIGIN }))
 
-type LoaderData = { readonly hub?: { readonly failures: readonly unknown[] } }
+const ORIGIN = 'https://transparenta.eu'
+
+type LoaderData = { readonly hub?: { readonly failures: readonly unknown[] }; readonly siteUrl?: string }
+type HeadInput = { readonly loaderData?: LoaderData; readonly match: { readonly context: { readonly locale: 'ro' | 'en' }; readonly search: Record<string, unknown> } }
+type Head = { readonly meta: ReadonlyArray<Record<string, unknown>>; readonly links?: ReadonlyArray<Record<string, unknown>> }
 type LoaderInput = {
   readonly context: { readonly queryClient: { readonly prefetchQuery: typeof prefetchQueryMock } }
   readonly abortController: AbortController
@@ -32,9 +37,14 @@ async function importRoute() {
   return Route as unknown as {
     loader: (input: LoaderInput) => Promise<LoaderData>
     headers: (input: { readonly loaderData?: LoaderData }) => Record<string, string>
-    head: () => { readonly meta: ReadonlyArray<Record<string, unknown>> }
+    head: (input: HeadInput) => Head
   }
 }
+
+const headInput = (locale: 'ro' | 'en' = 'ro', search: Record<string, unknown> = {}): HeadInput => ({
+  loaderData: { siteUrl: ORIGIN },
+  match: { context: { locale }, search },
+})
 
 const input = (): LoaderInput => ({
   context: { queryClient: { prefetchQuery: prefetchQueryMock } },
@@ -65,7 +75,7 @@ describe('/ins loader', () => {
   it('reads under the page’s own key in the browser and returns at once, so a hover preload is not thrown away', async () => {
     const route = await importRoute()
     prefetchQueryMock.mockImplementation(() => new Promise(() => {}))
-    await expect(route.loader(input())).resolves.toEqual({})
+    await expect(route.loader(input())).resolves.toEqual({ siteUrl: ORIGIN })
     expect(prefetchQueryMock).toHaveBeenCalledTimes(1)
     expect(prefetchQueryMock.mock.calls[0][0]).toMatchObject({ queryKey: ['statistics', 'hub-v1'] })
     expect(fetchStatisticsHubMock).not.toHaveBeenCalled()
@@ -77,7 +87,7 @@ describe('/ins loader', () => {
     const route = await importRoute()
     const data = await asServerRender(() => route.loader(input()))
     expect(fetchStatisticsHubMock).toHaveBeenCalledWith(expect.any(AbortSignal))
-    expect(data).toEqual({ hub })
+    expect(data).toEqual({ hub, siteUrl: ORIGIN })
     expect(prefetchQueryMock).not.toHaveBeenCalled()
     expect(route.headers({ loaderData: data })).toEqual({ 'Cache-Control': 'public', Vary: 'Accept-Encoding, Cookie' })
   })
@@ -87,9 +97,9 @@ describe('/ins loader', () => {
     const partial = hubData({ failures: ['counties'] })
     fetchStatisticsHubMock.mockResolvedValueOnce(partial).mockResolvedValueOnce(complete)
     const route = await importRoute()
-    expect(await asServerRender(() => route.loader(input()))).toEqual({ hub: partial })
-    expect(await asServerRender(() => route.loader(input()))).toEqual({ hub: complete })
-    expect(await asServerRender(() => route.loader(input()))).toEqual({ hub: complete })
+    expect(await asServerRender(() => route.loader(input()))).toEqual({ hub: partial, siteUrl: ORIGIN })
+    expect(await asServerRender(() => route.loader(input()))).toEqual({ hub: complete, siteUrl: ORIGIN })
+    expect(await asServerRender(() => route.loader(input()))).toEqual({ hub: complete, siteUrl: ORIGIN })
     expect(fetchStatisticsHubMock).toHaveBeenCalledTimes(2)
   })
 
@@ -105,12 +115,22 @@ describe('/ins loader', () => {
 
   it('names the hub for the tab and for a shared link’s card', async () => {
     const route = await importRoute()
-    const { meta } = route.head()
+    const { meta } = route.head(headInput())
     expect(meta).toContainEqual({ title: 'Statistici INS — Transparenta.eu' })
     expect(meta).toContainEqual({ property: 'og:title', content: 'Statistici INS — Transparenta.eu' })
     expect(meta.find((tag) => tag.property === 'og:description')?.content).toEqual(
       meta.find((tag) => tag.name === 'description')?.content,
     )
+  })
+
+  it('names its own address as the canonical, in the request’s language, whatever its maps show (GSC-001 T2)', async () => {
+    const route = await importRoute()
+    expect(route.head(headInput()).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins' }])
+    expect(route.head(headInput('en')).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins?lang=en' }])
+    expect(route.head(headInput('ro', { indicator: 'somaj', judet: 'CJ' })).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/ins' }])
+    expect(route.head(headInput('ro', { indicator: 'somaj' })).meta.some((tag) => tag.name === 'robots')).toBe(false)
+    // No origin read: no canonical rather than one the browser would name differently.
+    expect(route.head({ loaderData: {}, match: { context: { locale: 'ro' }, search: {} } }).links).toBeUndefined()
   })
 
   it('serves a render with a failed section uncached', async () => {
