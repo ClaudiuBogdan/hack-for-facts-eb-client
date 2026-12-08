@@ -34,7 +34,13 @@ In all three a section page has its own title as the page's `h1` (today every Pa
 - Parts: the hubs' shared parts and Parliament's own cards and vote head are imported, not copied. The two bars and
   the way-back line are drawn here, with the class strings of `HomeSectionNav`, `ParliamentTabNav` and `HubWayHome`,
   because the shared ones cannot point at another page.
-- Section names and order are today's. Renaming or reordering them is a separate decision.
+- Section names and order are today's. Renaming or reordering them is a separate decision. Each section page's
+  title and description are today's list title and description, word for word.
+- New words, to be reviewed when the main page's content is decided: the hub look's lede, "Mergi direct la", the
+  panel title "Ultimele voturi din plen", the two figures' notes, the bills band's lede, and the skin look's
+  "Secțiunile Parlamentului" with its votes band's description.
+- The figures are the two seat counts only. The hub's list of groups holds the unaffiliated members as an entry of
+  its own, so its length is not a number of parliamentary groups and is not shown as one.
 - Only the votes section shows a list (first 20 rows and the title search). The other five show their title and a
   link to today's page. On the votes list, filters, sorting and later pages are today's and are not drawn.
 - Only the head and one band of the main page are drawn. What the main page shows below is decided after the
@@ -44,6 +50,22 @@ In all three a section page has its own title as the page's `h1` (today every Pa
 - The strip marked "Prototype controls" is the prototype's switch, not part of any design.
 - Links inside the prototype stay in the prototype (the same model and look). The "Deschide pagina de azi" links and
   the bill rows lead to today's real pages.
+
+## Measured on the votes section (8 December 2026 UTC, dev data)
+
+Distance from the top of the page (below the prototype's own strip) to the section's title and to its first row:
+
+| | 1440 px: title / first row | 360 px: title / first row |
+|---|---|---|
+| Today (site notice dismissed) | 598 / at the bottom edge of a 900 px screen (not measured) | 604 / below a 780 px screen (not measured) |
+| A, front-door look | 88 / 311 | 72 / 297 |
+| B, front-door look | 97 / 320 | 81 / 306 |
+| C, front-door look | 89 / 313 | 73 / 298 |
+| A, Parliament skin | 72 / 300 | 72 / 306 |
+| B, Parliament skin | 84 / 312 | 84 / 318 |
+| C, Parliament skin | 73 / 301 | 73 / 307 |
+
+The prototype's list has the title search only; today's list also has a sort control and a filter button beside it.
 
 ## Known limits of each model, as built
 

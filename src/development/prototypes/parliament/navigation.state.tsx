@@ -16,8 +16,9 @@ export type NavSection = {
   readonly id: SectionId
   /** The name in the bar today. */
   readonly label: string
-  /** The page's own title: today the list's `h2`, here its `h1`. */
+  /** The list's title today (an `h2` under the main page's `h1`), word for word; here it is the page's `h1`. */
   readonly title: string
+  /** The list's description today, word for word. */
   readonly description: string
   readonly icon: LucideIcon
   /** The address the section would have (owner, 8 Dec 2026: one address per section). */
@@ -32,7 +33,7 @@ export const SECTIONS: readonly NavSection[] = [
     id: 'voturi',
     label: 'Voturi',
     title: 'Voturile din Parlament',
-    description: 'Divizările din Camera Deputaților, Senat și ședințele comune, într-o singură listă, de la cea mai recentă.',
+    description: 'Divizările din Camera Deputaților, Senat și ședințele comune, într-o singură listă — de la cea mai recentă.',
     icon: Vote,
     address: '/parlament/voturi',
     today: '/parlament?tab=voturi',
@@ -40,8 +41,8 @@ export const SECTIONS: readonly NavSection[] = [
   {
     id: 'stenograme',
     label: 'Stenograme',
-    title: 'Stenogramele ședințelor',
-    description: 'Intervențiile din plen, transcrise cuvânt cu cuvânt, pe zile, vorbitori și subiecte.',
+    title: 'Stenogramele Parlamentului',
+    description: 'Transcrierile oficiale ale dezbaterilor din plen — ședință cu ședință, sau intervenție cu intervenție.',
     icon: MessageSquareText,
     address: '/parlament/stenograme',
     today: '/parlament/stenograme',
@@ -50,7 +51,7 @@ export const SECTIONS: readonly NavSection[] = [
     id: 'proiecte',
     label: 'Proiecte',
     title: 'Proiecte de lege',
-    description: 'Proiectele legislative în parcurs, cu etape, documente și voturi asociate.',
+    description: 'Proiectele și propunerile legislative din Parlament, cu etapa la care au ajuns — caută după titlu sau după număr.',
     icon: ScrollText,
     address: '/parlament/proiecte',
     today: '/parlament?tab=proiecte',
@@ -59,7 +60,7 @@ export const SECTIONS: readonly NavSection[] = [
     id: 'grupuri',
     label: 'Grupuri',
     title: 'Parlamentari',
-    description: 'Deputații și senatorii, cu grupul din care fac parte și județul care îi reprezintă.',
+    description: 'Deputații și senatorii, cu grupul din care fac parte și județul pe care îl reprezintă.',
     icon: UsersRound,
     address: '/parlament/grupuri',
     today: '/parlament?tab=grupuri',
@@ -68,7 +69,7 @@ export const SECTIONS: readonly NavSection[] = [
     id: 'comisii',
     label: 'Comisii',
     title: 'Comisii parlamentare',
-    description: 'Comisiile permanente, speciale și comune ale celor două camere, cu componență și proiecte.',
+    description: 'Comisiile permanente, speciale și comune ale celor două Camere — componență, conducere și proiectele repartizate.',
     icon: Landmark,
     address: '/parlament/comisii',
     today: '/parlament/comisii',
@@ -77,7 +78,7 @@ export const SECTIONS: readonly NavSection[] = [
     id: 'agenda',
     label: 'Ordinea de zi',
     title: 'Ordinea de zi',
-    description: 'Ce și-a propus plenul Camerei Deputaților să ia în discuție, ședință cu ședință.',
+    description: 'Ce și-a propus plenul Camerei Deputaților să ia în discuție, ședință cu ședință, din 2001 până azi.',
     icon: CalendarDays,
     address: '/parlament/agenda',
     today: '/parlament/agenda',
@@ -123,7 +124,9 @@ function patchFor(target: NavTarget): Record<string, string | undefined> {
 export function realAddress(state: NavState): string {
   if (state.screen === 'principal') return '/parlament'
   if (state.screen === 'sectiune') return state.section.address
-  return '/parlament/voturi/$camera/$vot'
+  // A vote page keeps today's address. Without a clicked row the screen shows the Chamber's latest vote.
+  const vote = parseVoteKey(state.vote)
+  return vote ? `/parlament/voturi/${vote.chamber}/${vote.voteId}` : '/parlament/voturi/camera/<ultimul vot>'
 }
 
 const ACTIVE_WHEN_SAME_SCREEN = { exact: true, includeSearch: true } as const
@@ -190,13 +193,24 @@ export function ProtoSwitch({ patch, active, children }: { readonly patch: Recor
  * card): a click on any link inside goes to `to` in the prototype instead, so the reader stays in the model being
  * tried. Keyboard activation of a link fires a click too, so it is covered.
  */
-export function Reroute({ to, className, children }: { readonly to: NavTarget; readonly className?: string; readonly children: ReactNode }) {
+export function Reroute({
+  to,
+  className,
+  children,
+}: {
+  /** Where a click goes; a function chooses by the clicked link's own address (a breadcrumb has several). */
+  readonly to: NavTarget | ((href: string) => NavTarget)
+  readonly className?: string
+  readonly children: ReactNode
+}) {
   const navigate = useNavigate()
   const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
-    if (!(event.target instanceof Element) || !event.target.closest('a')) return
+    const link = event.target instanceof Element ? event.target.closest('a') : null
+    if (!link) return
     event.preventDefault()
     event.stopPropagation()
-    void navigate({ to: '.', search: ((previous: Record<string, unknown>) => ({ ...previous, ...patchFor(to) })) as never, hash: '' })
+    const target = typeof to === 'function' ? to(link.getAttribute('href') ?? '') : to
+    void navigate({ to: '.', search: ((previous: Record<string, unknown>) => ({ ...previous, ...patchFor(target) })) as never, hash: '' })
   }
   return (
     <div className={className} onClickCapture={onClickCapture}>

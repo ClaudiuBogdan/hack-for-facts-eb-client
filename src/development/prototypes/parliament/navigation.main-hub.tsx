@@ -139,30 +139,15 @@ export function MainPageHub({ model }: { readonly model: NavModel }) {
   const hub = useParliamentHub()
   const freshness = useParliamentFreshness()
   const counts = hub.data?.memberCountByChamber
-  const groups = hub.data?.groups ?? []
   const lastLoaded = freshness.data?.lastLoadedAt
   const latestVote = formatParliamentVoteDay(freshness.data?.latestVoteDate)
 
+  // Only the two seat counts: the hub's list of groups holds the unaffiliated members as an entry of its own, so its
+  // length is not a number of parliamentary groups.
   const facts: readonly HubFact[] = counts
     ? [
         { key: 'camera', value: counts.camera, digits: 0, label: 'Deputați', note: 'locuri ocupate la Camera Deputaților', link: sectionLink('grupuri') },
         { key: 'senat', value: counts.senat, digits: 0, label: 'Senatori', note: 'locuri ocupate la Senat', link: sectionLink('grupuri') },
-        {
-          key: 'grupuri-camera',
-          value: groups.filter((group) => group.chamber === 'camera').length,
-          digits: 0,
-          label: 'Grupuri la Cameră',
-          note: 'grupuri parlamentare în legislatura curentă',
-          link: sectionLink('grupuri'),
-        },
-        {
-          key: 'grupuri-senat',
-          value: groups.filter((group) => group.chamber === 'senat').length,
-          digits: 0,
-          label: 'Grupuri la Senat',
-          note: 'grupuri parlamentare în legislatura curentă',
-          link: sectionLink('grupuri'),
-        },
       ]
     : []
 

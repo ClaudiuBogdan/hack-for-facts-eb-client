@@ -125,7 +125,8 @@ export function RecordPage({ model, look, vote }: { readonly model: NavModel; re
         <>
           {/* Not pinned here: the vote's own head pins itself at the top from `lg`, and two pinned bars would collide. */}
           <SectionBar look={look} current={section} sticky={false} />
-          <Reroute to={{ screen: 'sectiune', section: 'voturi' }}>
+          {/* Today's band: "Parlament" leads to the main page, the two "Voturi" links to the votes section. */}
+          <Reroute to={(href) => (href.includes('tab=prezentare') ? { screen: 'principal' } : { screen: 'sectiune', section: 'voturi' })}>
             <VoteDetailBreadcrumb chamber={detail.data?.chamber ?? chamber} divisionLabel={detail.data ? divisionLabel : undefined} />
           </Reroute>
         </>
