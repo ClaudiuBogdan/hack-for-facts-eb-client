@@ -1,8 +1,8 @@
 # GSC-001: Pages Google cannot tell apart — "Duplicate without user-selected canonical"
 
 **Status:** the three reported families are fixed and live (prod 7 December 2026, 21:58Z, main 49f09e17d). The audit's
-A1, A2, A3, A5 and A6 are fixed on `fix/gsc-audit-20261208` (owner's choice, 8 December 2026); A4, A7 and the items under
-"To do" are open.
+A1, A2, A3, A5 and A6 are fixed on `fix/gsc-audit-20261208` (owner's choice, 8 December 2026); A7's canonicals on
+`fix/small-fixes-20261208` (8 December 2026). A4, A7's policy titles and the other items under "To do" are open.
 **Owner:** client SEO session (work reference gsc-duplicates-20261207). **Priority:** P1 for record pages served as a
 generic shell; P2/P3 for the rest (see the audit).
 **Related:** `src/lib/page-head.ts` (`buildRouteHead`), `src/features/parliament/seo/`, `docs/seo-agent-readiness.md`,
@@ -77,13 +77,13 @@ within a pattern too (two records with one title or canonical): about 195 addres
 | A3 | `/maps/editor`, `/maps/datasets` (and their `$id`, `new`) | Generic shell, no canonical, **no noindex** (`ssr: false`). | P2 — user tools, as the charts editor was. | `head: () => ({ meta: [{ name: 'robots', content: 'noindex,follow' }] })`, as `/charts/$chartId`. |
 |  | ↳ **Fixed (67ec3788d).** |  |  |  |
 | A4 | PNRR: `/pnrr/proiecte/$projectKey`, `/pnrr/organizatii/$cui`, `/pnrr/judete/$countySiruta` and the lists | Own title (raw key: "Proiect PNRR pnrr-project-v1:…") but **no canonical**, no H1 (`ssr: false`). | P2 — no canonical to consolidate query variants; thin titles. | Self-canonical via `buildRouteHead`; a project/organisation name in the title (a server read), or noindex until then. |
-|  | ↳ **Open: To do T1.** |  |  |  |
+|  | ↳ **Open: To do T1. Checked 8 December 2026: a self-canonical alone fixes none of them. All eight `pnrr_.*` routes are `ssr: false`, so no loader runs on the server to carry the request's origin. Six (`judete`, `judete/$countySiruta`, `organizatii`, `proiecte`, `surse`, `verificare`) only redirect in the browser to a `/pnrr` tab, answering 200 with a shell; the project and organisation pages are drawn in the browser only, one shell per record.** |  |  |  |
 | A5 | Parliament committees of the same name in two legislatures (`cdep:0:1992:16`, `cdep:0:1996:16`) | One title, two canonicals (the description names the legislature). From the 7 December change. | P2 | Put the legislature in the committee title (`parliament-head.ts`). |
 |  | ↳ **Fixed (f27492184).** |  |  |  |
 | A6 | Election contests (`/alegeri/contest/ro:european:2007:…`, `…2009…`, `…2014…`) | Own canonicals, but one title and H1 for all ("România · Parlamentul European", H1 "România"). | P2 | Put the year or date in the contest's title and H1. |
 |  | ↳ **Fixed (6d7bd0fc7 + review fix): the title and H1 name the ballot day; a locality is named with its county (`VICTORIA (IAȘI)`), since two localities share names.** |  |  |  |
 | A7 | `/ins`, `/ins/seturi`, `/ins/comparatii`, `/provocare/termeni-si-conditii`; `/privacy`, `/cookie-policy` (also titled "Transparenta.eu") | Indexable, no canonical. | P3 — single pages, but listed in the section sitemap. | `buildRouteHead` (or `buildPageHead`) with a self-canonical; the policy pages their own titles. |
-|  | ↳ **Open: To do T2.** |  |  |  |
+|  | ↳ **Canonicals fixed (`fix/small-fixes-20261208`): each page names its own address from the request's origin (read in the loader, as `/cookies` does), in the request's language; the terms, Romanian only, name one address in both, as a link (they had sent `<meta name="canonical">`). The catalog's search, filters and later pages, and a chosen comparison, are `noindex,follow` with no canonical, as the INS set and place pages already were; the hub's map choices keep its canonical. Open: the policy pages' titles (To do T2).** |  |  |  |
 
 ### Checked and fine
 
@@ -122,8 +122,8 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 
 | # | What | Where | Note |
 |---|---|---|---|
-| T1 | A4: PNRR pages name no canonical; titles are raw keys ("Proiect PNRR pnrr-project-v1:…") | `src/routes/pnrr_.*` (`ssr: false`) | Self-canonical via `buildRouteHead`; a name needs a server read, or `noindex,follow` until then. |
-| T2 | A7: `/ins`, `/ins/seturi`, `/ins/comparatii`, `/provocare/termeni-si-conditii` name no canonical; `/privacy`, `/cookie-policy` also titled "Transparenta.eu" | their route files | All are in the section sitemap. |
+| T1 | A4: PNRR pages name no canonical; titles are raw keys ("Proiect PNRR pnrr-project-v1:…") | `src/routes/pnrr_.*` (`ssr: false`) | Self-canonical via `buildRouteHead`; a name needs a server read, or `noindex,follow` until then. The six redirecting addresses need a choice: a server redirect (no `ssr: false`) or a canonical to `/pnrr`. |
+| T2 | A7: `/privacy`, `/cookie-policy` titled "Transparenta.eu" (their canonicals, and the INS and terms pages', fixed on `fix/small-fixes-20261208`) | their route files | A title and description in both languages; the unused `head()` in their `.lazy.tsx` files holds English drafts. |
 | T3 | Classification pages' body draws only in the browser: the raw HTML has the head and the "work in progress" notice, no code text, no H1 | `ClassificationExplorer` (useQuery + browser lists) | Titles and canonicals now tell codes apart; server-render the code's name and chapter at least. |
 | T4 | Learning lessons and path outlines render a pending shell in the raw HTML though the loader read the MDX | `$lessonId.lazy.tsx`, the path page | Render the public text on the server; defer only progress-dependent controls. |
 | T5 | Learning pages have no way in for a crawler: the hub is not indexed and there are no sitemap entries | learning hub, `child-sitemaps.ts` | A public path list for guests, or sitemap entries for paths and lessons. |
