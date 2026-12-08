@@ -1,4 +1,5 @@
 import { populationMethodologyReference } from '@/lib/population-methodology';
+import { neutralizeSpreadsheetFormula } from '@/lib/spreadsheet-formula'
 import { lazy, Suspense, useMemo, useState, useEffect, useCallback } from 'react'
 import { createLazyFileRoute, getRouteApi } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -153,12 +154,13 @@ function EntityAnalyticsPage() {
         'per_capita_amount',
         'population_methodology',
       ]
+      // The text cells guarded against spreadsheet formulas; the numbers written as they are.
       const rows = all.map((d, index) => [
-        d.entity_cui,
-        d.entity_name,
-        d.entity_type ?? '',
-        d.county_code ?? '',
-        d.county_name ?? '',
+        neutralizeSpreadsheetFormula(d.entity_cui),
+        neutralizeSpreadsheetFormula(d.entity_name),
+        neutralizeSpreadsheetFormula(d.entity_type ?? ''),
+        neutralizeSpreadsheetFormula(d.county_code ?? ''),
+        neutralizeSpreadsheetFormula(d.county_name ?? ''),
         String(d.population ?? ''),
         String(d.total_amount),
         d.per_capita_amount == null ? '' : String(d.per_capita_amount),
