@@ -135,7 +135,8 @@ export function UnusualRuleExplainer({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-8 items-center gap-1.5 px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          // Level with the presets, also when the „Altul…” field's error makes their box taller.
+          className="inline-flex h-8 items-center gap-1.5 self-start px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Info className="size-4" aria-hidden="true" />
           {t`How we choose`}

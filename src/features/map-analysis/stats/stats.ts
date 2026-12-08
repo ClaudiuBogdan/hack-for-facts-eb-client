@@ -194,7 +194,7 @@ export function niceEdges(min: number, max: number, target: number, minBins: num
   const range = max - min
   if (!(range > 0)) return [min, max]
   const magnitude = Math.floor(Math.log10(range / Math.max(1, target)))
-  let best: { edges: number[]; distance: number; count: number; span: number } | undefined
+  let best: { edges: number[]; distance: number; count: number } | undefined
   for (let power = magnitude - 1; power <= magnitude + 2; power += 1) {
     for (const fraction of NICE_STEPS) {
       const step = fraction * 10 ** power
@@ -204,14 +204,13 @@ export function niceEdges(min: number, max: number, target: number, minBins: num
       const count = last - first
       if (count < minBins || count > maxBins) continue
       const distance = Math.abs(count - target)
-      // Equally close to the target: fewer bins win (the larger step); with the same count, the tighter span (edges
-      // 2…18, not 0…20); else the first found.
-      const span = count * step
-      if (best && !(distance < best.distance || (distance === best.distance && (count < best.count || (count === best.count && span < best.span))))) continue
+      // Equally close to the target: fewer bins win (the larger step); with the same count, the first found, which is
+      // the tighter span (edges 2…18, not 0…20): the steps are tried in ascending order, and a span is count × step.
+      if (best && !(distance < best.distance || (distance === best.distance && count < best.count))) continue
       const edges = Array.from({ length: count + 1 }, (_, index) => tidy((first + index) * step))
       // Rounding to 12 digits merges edges of a range narrower than about 1e-11 of its values: not a round step then.
       if (edges.some((edge, index) => index > 0 && !(edge > edges[index - 1]!))) continue
-      best = { edges, distance, count, span }
+      best = { edges, distance, count }
     }
   }
   if (best) return best.edges

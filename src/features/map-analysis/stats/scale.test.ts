@@ -133,3 +133,26 @@ describe('axes beyond the happy path (audit P7)', () => {
     expect(axisValue(axis, 0.25)).toBe(150)
   })
 })
+
+describe('axes at the ends of the doubles (Astra r2, blocking)', () => {
+  it('keeps an axis around 1e308 or Number.MAX_VALUE finite, with a short list of finite ticks', () => {
+    for (const value of [1e308, Number.MAX_VALUE]) {
+      for (const scale of ['log', 'linear'] as const) {
+        const axis = axisFor(scale, value, value, 6)
+        expect(Number.isFinite(axis.min) && Number.isFinite(axis.max)).toBe(true)
+        expect(axis.max).toBeGreaterThanOrEqual(value)
+        expect(axis.min).toBeLessThanOrEqual(value)
+        expect(axis.ticks.length).toBeGreaterThan(0)
+        expect(axis.ticks.length).toBeLessThanOrEqual(12)
+        for (const tick of axis.ticks) expect(Number.isFinite(tick)).toBe(true)
+      }
+    }
+  })
+
+  it('never runs without end on a bound that is not finite: the tick code clamps it to the largest double', () => {
+    expect(logTicks(1e300, Number.POSITIVE_INFINITY, 6).every(Number.isFinite)).toBe(true)
+    expect(logTicks(Number.MIN_VALUE, Number.MAX_VALUE, 6).length).toBeLessThanOrEqual(6)
+    expect(linearTicks(-Number.MAX_VALUE, Number.MAX_VALUE, 6).every(Number.isFinite)).toBe(true)
+    expect(linearTicks(0, Number.POSITIVE_INFINITY, 6).every(Number.isFinite)).toBe(true)
+  })
+})

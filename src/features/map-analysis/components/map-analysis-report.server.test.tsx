@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { act } from 'react'
+import { act, Profiler } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { createDefaultAnalysisReportSettings } from '@/schemas/advanced-map-analytics'
@@ -34,10 +34,20 @@ describe('MapAnalysisReport on the server', () => {
     const sectionBefore = container.querySelector('[data-report-section="distribution"]')
     const onRecoverableError = vi.fn()
     let root: ReturnType<typeof hydrateRoot> | undefined
+    // Every section in the hydration render, as the server sent them (Task 7, 13: only a mount in the browser spreads them).
+    const commits: string[][] = []
+    const record = () => commits.push([...container.querySelectorAll('[data-report-section]')].map((node) => node.getAttribute('data-report-section')!))
     await act(async () => {
-      root = hydrateRoot(container, report(), { onRecoverableError })
+      root = hydrateRoot(
+        container,
+        <Profiler id="report" onRender={record}>
+          {report()}
+        </Profiler>,
+        { onRecoverableError },
+      )
     })
     expect(onRecoverableError).not.toHaveBeenCalled()
+    expect(commits[0]).toEqual(SECTIONS)
     // The server's nodes were kept, not replaced.
     expect(container.querySelector('[data-report-section="distribution"]')).toBe(sectionBefore)
     // Measured (the test environment's observer reports 1024 px): no longer clipped.

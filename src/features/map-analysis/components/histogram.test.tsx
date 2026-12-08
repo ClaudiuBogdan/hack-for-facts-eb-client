@@ -96,6 +96,27 @@ describe('HistogramChart', () => {
     expect(list.getAttribute('aria-activedescendant')).toBeNull()
   })
 
+  it('lets go of the focused bar when the bins change under it: 40 bins, End, then fewer bins (Astra r1 2)', () => {
+    // A hundred values in [0, 1) and one at 1,000: Freedman–Diaconis asks for thousands of bins, so it takes 40 (step 25).
+    const values = sortNumbers([...Array.from({ length: 100 }, (_, index) => index / 100), 1000])
+    const props = (maxBins: number) => {
+      const histogram = buildHistogram(values, { scale: 'linear', maxBins })
+      const axis = axisOver('linear', histogram.bins[0]!.x0, histogram.bins[histogram.bins.length - 1]!.x1, 6)
+      return { histogram, axis, summary: summarize(values)!, unit: 'RON', kind: 'uat' as const, band: { kind: 'none' } as const, width: 640, selected: null, onSelect: vi.fn() }
+    }
+    const wide = props(40)
+    expect(wide.histogram.bins).toHaveLength(40)
+    const { rerender } = render(<HistogramChart {...wide} />)
+    const list = screen.getByRole('listbox')
+    fireEvent.keyDown(list, { key: 'End' })
+    expect(list.getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[39]!.id)
+    const narrow = props(8)
+    expect(narrow.histogram.bins.length).toBeLessThan(40)
+    expect(() => rerender(<HistogramChart {...narrow} />)).not.toThrow()
+    expect(screen.getAllByRole('option')).toHaveLength(narrow.histogram.bins.length)
+    expect(screen.getByRole('listbox').getAttribute('aria-activedescendant')).toBeNull()
+  })
+
   it('draws the map’s colours under the axis as a 4 px band at 60 % opacity', () => {
     const { container } = chart('linear', {
       kind: 'classes',

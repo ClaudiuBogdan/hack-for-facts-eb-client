@@ -26355,6 +26355,10 @@ msgstr "Evolution of Top 15 UATs"
 msgid "exactly 0"
 msgstr "exactly 0"
 
+#: src/features/map-analysis/stats/format.ts:71
+msgid "exactly {exact}"
+msgstr "exactly {exact}"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:692
 #: src/features/learning/components/interactive/RedFlagCards.tsx:111
 msgid "Example:"
@@ -57907,6 +57911,10 @@ msgstr "The actual value of goods & services you receive."
 msgid "The analysis' sections"
 msgstr "The analysis' sections"
 
+#: src/features/advanced-map-analytics/components/map-analysis-editor-view-loader.tsx:24
+msgid "The analysis could not be loaded."
+msgstr "The analysis could not be loaded."
+
 #: src/features/learning/components/interactive/HandsOnExplorer.tsx:210
 msgid "The answer is:"
 msgstr "The answer is:"
@@ -58223,6 +58231,10 @@ msgstr "The places farthest from the trend"
 msgid "The places in the chosen range"
 msgstr "The places in the chosen range"
 
+#: src/features/map-analysis/components/relations-section.tsx:168
+msgid "The places with values in both series"
+msgstr "The places with values in both series"
+
 #: src/components/filters/MapFilter.tsx:243
 #~ msgid "The preset defines income, expenses and classifications. Select custom filters to edit them. Amount bounds apply to the final preset result."
 #~ msgstr "The preset defines income, expenses and classifications. Select custom filters to edit them. Amount bounds apply to the final preset result."
@@ -58424,6 +58436,10 @@ msgstr "These materials are part of the project"
 #: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:111
 msgid "These snapshots are local only and are not synced to your account."
 msgstr "These snapshots are local only and are not synced to your account."
+
+#: src/features/map-analysis/components/relations-section.tsx:105
+msgid "They cannot be compared: “{seriesLabel}” and “{versusLabel}” have one value per group, but of different group sets."
+msgstr "They cannot be compared: “{seriesLabel}” and “{versusLabel}” have one value per group, but of different group sets."
 
 #: src/features/map-analysis/components/relations-section.tsx:81
 msgid "They cannot be compared: “{seriesLabel}” has one value per group, and “{versusLabel}” one per UAT."

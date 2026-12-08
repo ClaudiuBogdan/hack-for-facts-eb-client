@@ -96,10 +96,15 @@ export function perInhabitantSeriesOf(all: readonly ReportSeries[], active: Repo
   return all.find((entry) => entry.id !== active.id && entry.domain === active.domain && isFinancialPerCapita(entry.definition))
 }
 
+/** Two series of the same places: both per UAT, or both per group of the same group set. */
+export function isSameDomain(a: Pick<ReportSeries, 'domain' | 'groupWorkspaceId'>, b: Pick<ReportSeries, 'domain' | 'groupWorkspaceId'>): boolean {
+  return a.domain === b.domain && (a.domain !== 'group' || a.groupWorkspaceId === b.groupWorkspaceId)
+}
+
 /**
  * The series the report opens on „față de”: the one asked for when it can be chosen; else Population when it shares
- * the report series' domain; else the next series of that domain; else any other series (the section then says the two
- * cannot be compared).
+ * the report series' domain (`isSameDomain`); else the next series of that domain; else any other series (the section
+ * then says the two cannot be compared).
  */
 export function resolveVersusId(all: readonly ReportSeries[], activeId: string | undefined, requestedId?: string, authorDefaultId?: string): string | undefined {
   const active = all.find((entry) => entry.id === activeId)
@@ -108,7 +113,7 @@ export function resolveVersusId(all: readonly ReportSeries[], activeId: string |
   for (const wanted of [requestedId, authorDefaultId]) {
     if (wanted !== undefined && others.some((entry) => entry.id === wanted)) return wanted
   }
-  const sameDomain = others.filter((entry) => entry.domain === active.domain)
+  const sameDomain = others.filter((entry) => isSameDomain(entry, active))
   return (sameDomain.find(isPopulationSeries) ?? sameDomain[0] ?? others.find(isPopulationSeries) ?? others[0])?.id
 }
 

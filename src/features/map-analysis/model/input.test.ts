@@ -9,7 +9,7 @@ function vector(count: number): ReportVector {
   return { keys: Array.from({ length: count }, (_, index) => String(index + 1)), values: Float64Array.from({ length: count }, (_, index) => index + 1) }
 }
 
-type DefaultInput = Pick<MapAnalysisInput, 'series' | 'vectors' | 'activeSeriesId'>
+type DefaultInput = Pick<MapAnalysisInput, 'series' | 'vectors' | 'activeSeriesId' | 'uatMeta'>
 
 /** The TEST map's shape: a grouped series of four groups (the map's active one), Cheltuieli, and Population. */
 function input(counts: Readonly<Record<string, number>>, activeSeriesId: string | undefined): DefaultInput {
@@ -17,6 +17,8 @@ function input(counts: Readonly<Record<string, number>>, activeSeriesId: string 
     series: [series('expenses-metro', 'group'), series('expenses'), series('population')],
     vectors: new Map(Object.entries(counts).map(([id, count]) => [id, vector(count)])),
     activeSeriesId,
+    // The places not known: every value counts.
+    uatMeta: new Map(),
   }
 }
 
@@ -50,7 +52,26 @@ describe('resolveDefaultSeriesId', () => {
 
   it('counts a series without values as empty, and has nothing to open on a map without series', () => {
     expect(resolveDefaultSeriesId(input({}, 'expenses-metro'))).toBe('expenses-metro')
-    expect(resolveDefaultSeriesId({ series: [], vectors: new Map(), activeSeriesId: undefined })).toBeUndefined()
+    expect(resolveDefaultSeriesId({ series: [], vectors: new Map(), activeSeriesId: undefined, uatMeta: new Map() })).toBeUndefined()
+  })
+
+  it('counts only the values of the map’s places, as the report analyses them: 7 on the map and 1 off it are 7 (Astra r1 8)', () => {
+    // The active series has 8 values, one of them for a code the map has no place for; the other series 20 on the map.
+    const places = new Map(Array.from({ length: 20 }, (_, index) => [String(index + 1), { name: `P${index + 1}`, county: 'Cluj' }]))
+    const active: ReportVector = { keys: [...vector(7).keys, '999'], values: Float64Array.from([1, 2, 3, 4, 5, 6, 7, 8]) }
+    const map: DefaultInput = {
+      series: [series('expenses'), series('population')],
+      vectors: new Map([
+        ['expenses', active],
+        ['population', vector(20)],
+      ]),
+      activeSeriesId: 'expenses',
+      uatMeta: places,
+    }
+    expect(resolveDefaultSeriesId(map)).toBe('population')
+    // A group series' values are the groups', never filtered by the places.
+    const grouped: DefaultInput = { ...map, series: [series('expenses', 'group'), series('population')], vectors: new Map([['expenses', active], ['population', vector(7)]]) }
+    expect(resolveDefaultSeriesId(grouped)).toBe('expenses')
   })
 })
 

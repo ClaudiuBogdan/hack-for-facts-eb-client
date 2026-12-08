@@ -41,7 +41,8 @@ export interface SeriesFacts {
   readonly scale: ValueScale
   readonly nameOf: (key: string) => PlaceName
   /** Selects the place (a SIRUTA code, or a group id for a group series) on the map, on the analysed series. */
-  readonly onShow: (key: string) => void
+  /** Absent: the host cannot show this series' places (or groups) on its map, so no list offers a link to it. */
+  readonly onShow?: (key: string) => void
 }
 
 /** The words under an axis: the unit, and that the scale is logarithmic when it is. */

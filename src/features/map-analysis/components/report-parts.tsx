@@ -40,15 +40,19 @@ export function SectionNote({ children, className }: Readonly<{ children: ReactN
 
 /**
  * The charts' tooltip: beside the pointer, flipped to stay inside the chart. For the pointer only; the same facts are
- * in each chart's table or list.
+ * in each chart's table or list. A chart that keeps it mounted between points hides it with `hidden` (a node added or
+ * removed under the page's `:has()` rules recalculates the style of the whole page).
  */
-export function ChartTip({ x, y, boxWidth, children }: Readonly<{ x: number; y: number; boxWidth: number; children: ReactNode }>) {
+export function ChartTip({ x, y, boxWidth, hidden = false, children }: Readonly<{ x: number; y: number; boxWidth: number; hidden?: boolean; children: ReactNode }>) {
   const toRight = x < boxWidth / 2
   const above = y > 76
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute z-10 w-max max-w-56 rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md"
+      className={cn(
+        'pointer-events-none absolute z-10 w-max max-w-56 rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md',
+        hidden && 'invisible',
+      )}
       style={{
         left: toRight ? Math.min(x + 12, Math.max(0, boxWidth - 120)) : undefined,
         right: toRight ? undefined : Math.max(0, boxWidth - x + 12),
@@ -61,19 +65,20 @@ export function ChartTip({ x, y, boxWidth, children }: Readonly<{ x: number; y: 
   )
 }
 
-/** A tooltip's lines: the value leads, the name follows, the rest is quiet. */
+/**
+ * A tooltip's lines: the value leads, the name follows, the rest is quiet. Each line keeps its element from one point to
+ * the next (an empty one is hidden), so moving between points changes only text.
+ */
 export function TipLines({ value, name, lines }: Readonly<{ value: string; name?: string; lines?: readonly (string | undefined)[] }>) {
   return (
     <>
       <p className="font-semibold tabular-nums">{value}</p>
-      {name ? <p className="break-words">{name}</p> : null}
-      {lines?.map((line) =>
-        line ? (
-          <p key={line} className="text-muted-foreground tabular-nums">
-            {line}
-          </p>
-        ) : null,
-      )}
+      {name !== undefined ? <p className="break-words">{name}</p> : null}
+      {lines?.map((line, index) => (
+        <p key={index} hidden={!line} className="text-muted-foreground tabular-nums">
+          {line}
+        </p>
+      ))}
     </>
   )
 }

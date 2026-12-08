@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
-import { render, screen, within } from '@/test/test-utils'
+import { fireEvent, render, screen, within } from '@/test/test-utils'
 import type { ReportGroupRow } from '../model/input'
 import { axisFor, axisOver } from '../stats/scale'
 import type { GroupStripContext } from './group-strip'
@@ -124,5 +124,28 @@ describe('GroupsSection', () => {
     expect(Number(strip.querySelector('rect')!.getAttribute('x'))).toBeLessThan(Number(zeroDot.getAttribute('cx')))
     const median = strip.querySelector('line.stroke-foreground\\/45')!
     expect(median.getAttribute('x1')).toBe(zeroDot.getAttribute('cx'))
+  })
+  it('leaves every member’s dot untouched while the pointer moves over them: only the ring and the tooltip follow it (Astra r1 12)', () => {
+    const members = Array.from({ length: 40 }, (_, index) => ({ key: String(2001 + index), value: 10 + index * 20 }))
+    renderGroups([{ ...ROWS[0]!, members, membersWithValue: 40, memberCount: 40 }])
+    const svg = document.querySelector('[data-group-strip] svg')!
+    const dots = () => [...svg.querySelectorAll('circle:not([data-hit]):not([data-hover-ring])')]
+    const before = dots()
+    expect(before).toHaveLength(40)
+    const marks = new Set<Node>(before)
+    const changes = new MutationObserver(() => {})
+    changes.observe(svg, { attributes: true, subtree: true, childList: true })
+    const hits = [...svg.querySelectorAll('circle[data-hit]')]
+    fireEvent.pointerEnter(hits[3]!)
+    fireEvent.pointerLeave(hits[3]!)
+    fireEvent.pointerEnter(hits[17]!)
+    const touched = changes.takeRecords().filter((record) => marks.has(record.target) || [...record.removedNodes].some((node) => marks.has(node)))
+    changes.disconnect()
+    expect(touched).toEqual([])
+    expect(dots()).toEqual(before)
+    // The hovered member gets its ring on top, and its tooltip.
+    const ring = svg.querySelector('circle[data-hover-ring]')!
+    expect(ring.getAttribute('cx')).toBe(hits[17]!.getAttribute('cx'))
+    expect(screen.getByText('Localitatea 2018, Cluj')).toBeInTheDocument()
   })
 })

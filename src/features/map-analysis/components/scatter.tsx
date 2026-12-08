@@ -1,4 +1,5 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
+import { cn } from '@/lib/utils'
 import type { ReportPairs } from '../model/report-model'
 import { formatTick, formatValue, residualText } from '../stats/format'
 import { axisPosition, type Axis } from '../stats/scale'
@@ -94,7 +95,13 @@ export function ScatterChart({ pairs, xAxis, yAxis, trend, far, xLabel, yLabel, 
   const xOf = (value: number) => MARGIN.left + axisPosition(xAxis, value) * plotWidth
   const yOf = (value: number) => MARGIN.top + (1 - axisPosition(yAxis, value)) * plotHeight
   const baseline = MARGIN.top + plotHeight
-  const markedName = marked >= 0 ? nameOf(pairs.keys[marked]!) : undefined
+  const ringShown = marked >= 0 && Number.isFinite(xs[marked]!) && Number.isFinite(ys[marked]!)
+  const tipShown = hovered >= 0
+  // Between points the tooltip keeps the last point's text, hidden: putting text into an empty one adds nodes.
+  const lastTip = useRef(-1)
+  if (tipShown) lastTip.current = hovered
+  const tip = tipShown ? hovered : lastTip.current < n ? lastTip.current : -1
+  const tipName = tip >= 0 ? nameOf(pairs.keys[tip]!) : undefined
   const xCaption = axisCaption(xUnit, xAxis)
   const yCaption = axisCaption(yUnit, yAxis)
 
@@ -169,25 +176,29 @@ export function ScatterChart({ pairs, xAxis, yAxis, trend, far, xLabel, yLabel, 
             {label.text}
           </text>
         ))}
-        {marked >= 0 && Number.isFinite(xs[marked]!) && Number.isFinite(ys[marked]!) ? (
-          <circle cx={MARGIN.left + xs[marked]!} cy={MARGIN.top + ys[marked]!} r={6} className="fill-primary stroke-foreground" strokeWidth={1.5} />
-        ) : null}
+        {/* Always there, hidden when no point is marked: the hover moves it, never adds or removes it. */}
+        <circle
+          cx={ringShown ? MARGIN.left + xs[marked]! : 0}
+          cy={ringShown ? MARGIN.top + ys[marked]! : 0}
+          r={6}
+          className={cn('fill-primary stroke-foreground', !ringShown && 'invisible')}
+          strokeWidth={1.5}
+        />
       </svg>
 
       <div className="absolute touch-pan-y" style={{ left: MARGIN.left, top: MARGIN.top, width: plotWidth, height: plotHeight }} {...handlers} />
 
-      {hovered >= 0 && markedName ? (
-        <ChartTip x={MARGIN.left + xs[hovered]!} y={MARGIN.top + ys[hovered]!} boxWidth={width}>
-          <TipLines
-            value={formatValue(pairs.y[hovered]!, yUnit)}
-            name={markedName.context ? `${markedName.name}, ${markedName.context}` : markedName.name}
-            lines={[
-              `${xLabel}: ${formatValue(pairs.x[hovered]!, xUnit)}`,
-              trend && Number.isFinite(trend.residuals[hovered]!) ? residualText(trend.residuals[hovered]!, trend.yScale, yUnit) : undefined,
-            ]}
-          />
-        </ChartTip>
-      ) : null}
+      {/* Mounted with the chart, hidden between points: the hover changes its text and place only. */}
+      <ChartTip x={tip >= 0 ? MARGIN.left + xs[tip]! : 0} y={tip >= 0 ? MARGIN.top + ys[tip]! : 0} boxWidth={width} hidden={!tipShown}>
+        <TipLines
+          value={tip >= 0 ? formatValue(pairs.y[tip]!, yUnit) : ''}
+          name={!tipName ? '' : tipName.context ? `${tipName.name}, ${tipName.context}` : tipName.name}
+          lines={[
+            tip >= 0 ? `${xLabel}: ${formatValue(pairs.x[tip]!, xUnit)}` : undefined,
+            tip >= 0 && trend && Number.isFinite(trend.residuals[tip]!) ? residualText(trend.residuals[tip]!, trend.yScale, yUnit) : undefined,
+          ]}
+        />
+      </ChartTip>
     </div>
   )
 }

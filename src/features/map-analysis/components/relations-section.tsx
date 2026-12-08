@@ -1,14 +1,14 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChoiceSelect } from '@/components/ui/choice-select'
 import type { ReportSeries, ReportVector } from '../model/input'
-import { EMPTY_VECTOR, pairVectors } from '../model/report-model'
+import { EMPTY_VECTOR, isSameDomain, pairVectors } from '../model/report-model'
 import { correlationWord, countText, formatCorrelation, formatCount, formatValue, hasVisibleRelationship, isOnTrend, residualText } from '../stats/format'
 import { axisFor } from '../stats/scale'
 import { autoScale, fitTrend, MIN_VALUES, rankResiduals, sortNumbers, spearman, type ValueScale } from '../stats/stats'
-import { PlaceTable } from './place-table'
+import { PlaceTable, type PlaceRow } from './place-table'
 import { LIST_LIMIT, NARROW_WIDTH, type SeriesFacts } from './report-layout'
-import { ReportSection, SectionNote } from './report-parts'
+import { ReportSection, SectionNote, ShowAllButton, TableToggle } from './report-parts'
 import { ScatterChart } from './scatter'
 
 /**
@@ -34,7 +34,10 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
   const { series, vector, kind, scale, nameOf, onShow } = facts
   const unit = series.unit
   const [activeKey, setActiveKey] = useState<string | undefined>(undefined)
-  const comparable = versus !== undefined && versus.domain === series.domain
+  const [tableOpen, setTableOpen] = useState(false)
+  const [showAllPairs, setShowAllPairs] = useState(false)
+  const tableId = useId()
+  const comparable = versus !== undefined && isSameDomain(versus, series)
   const pairs = useMemo(() => pairVectors(comparable ? versusVector : EMPTY_VECTOR, vector), [comparable, versusVector, vector])
   const narrow = width < NARROW_WIDTH
   const computed = useMemo(() => {
@@ -65,6 +68,30 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
     return { xAxis, yAxis, trend, hidden: fitted !== undefined && !related, far, onTrend: trend !== undefined && far.length === 0, flat, rho, leftOut }
   }, [narrow, pairs, scale, unit])
 
+  // The lists' rows, formatted once per data: pointing at a row (`activeKey`) redraws that row only (`PlaceTable`).
+  const versusUnit = versus?.unit
+  const pairRows = useMemo<PlaceRow[]>(() => {
+    if (!tableOpen) return []
+    const count = showAllPairs ? pairs.keys.length : Math.min(LIST_LIMIT, pairs.keys.length)
+    // The largest value of the series analysed first (the pairs come in its ascending order).
+    return Array.from({ length: count }, (_, offset) => pairs.keys.length - 1 - offset).map((index) => ({
+      key: pairs.keys[index]!,
+      place: nameOf(pairs.keys[index]!),
+      value: formatValue(pairs.y[index]!, unit),
+      extra: formatValue(pairs.x[index]!, versusUnit),
+    }))
+  }, [nameOf, pairs, showAllPairs, tableOpen, unit, versusUnit])
+  const farRows = useMemo<PlaceRow[]>(() => {
+    if (!computed?.trend) return []
+    const trend = computed.trend
+    return computed.far.map((rank) => ({
+      key: pairs.keys[rank.index]!,
+      place: nameOf(pairs.keys[rank.index]!),
+      value: formatValue(pairs.y[rank.index]!, unit),
+      extra: residualText(rank.residual, trend.yScale, unit),
+    }))
+  }, [computed, nameOf, pairs.keys, pairs.y, unit])
+
   const picker =
     options.length > 0 && versus ? (
       <label className="flex items-center gap-2 text-sm">
@@ -79,6 +106,15 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
       </label>
     ) : undefined
 
+  // The scatter's equivalent for a keyboard or a screen reader: every pair, with both values.
+  const controls =
+    picker || computed ? (
+      <>
+        {picker}
+        {computed ? <TableToggle open={tableOpen} onToggle={() => setTableOpen(!tableOpen)} controls={tableId} /> : null}
+      </>
+    ) : undefined
+
   const seriesLabel = series.label
   const versusLabel = versus?.label ?? ''
   const pairCount = countText(kind, pairs.keys.length)
@@ -89,9 +125,11 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
   } else if (!comparable) {
     body = (
       <SectionNote>
-        {series.domain === 'group'
-          ? t`They cannot be compared: “${seriesLabel}” has one value per group, and “${versusLabel}” one per UAT.`
-          : t`They cannot be compared: “${seriesLabel}” has one value per UAT, and “${versusLabel}” one per group.`}
+        {series.domain === versus.domain
+          ? t`They cannot be compared: “${seriesLabel}” and “${versusLabel}” have one value per group, but of different group sets.`
+          : series.domain === 'group'
+            ? t`They cannot be compared: “${seriesLabel}” has one value per group, and “${versusLabel}” one per UAT.`
+            : t`They cannot be compared: “${seriesLabel}” has one value per UAT, and “${versusLabel}” one per group.`}
       </SectionNote>
     )
   } else if (!computed) {
@@ -148,6 +186,22 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
           {leftOut > 0 ? ` ${t`${leftOutCount} with values of 0 or less have no place on a logarithmic scale.`}` : ''}
         </p>
 
+        {tableOpen ? (
+          <div id={tableId} className="mt-4">
+            <PlaceTable
+              label={t`The places with values in both series`}
+              kind={kind}
+              valueHead={series.label}
+              extraHead={versus.label}
+              rows={pairRows}
+              onShow={onShow}
+              activeKey={activeKey}
+              onActive={setActiveKey}
+            />
+            <ShowAllButton shown={LIST_LIMIT} total={pairs.keys.length} expanded={showAllPairs} onToggle={() => setShowAllPairs(!showAllPairs)} />
+          </div>
+        ) : null}
+
         {trend && far.length > 0 ? (
           <div className="mt-5">
             <h4 className="text-sm font-semibold">{t`Far from the trend`}</h4>
@@ -157,12 +211,7 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
                 kind={kind}
                 valueHead={series.label}
                 extraHead={t`Against the trend`}
-                rows={far.map((rank) => ({
-                  key: pairs.keys[rank.index]!,
-                  place: nameOf(pairs.keys[rank.index]!),
-                  value: formatValue(pairs.y[rank.index]!, series.unit),
-                  extra: residualText(rank.residual, trend.yScale, series.unit),
-                }))}
+                rows={farRows}
                 onShow={onShow}
                 activeKey={activeKey}
                 onActive={setActiveKey}
@@ -179,7 +228,7 @@ export function RelationsSection({ facts, versus, versusVector, options, width, 
       id="relations"
       title={t`Relations`}
       lead={versus ? t`How “${seriesLabel}” relates to “${versusLabel}”.` : t`How the series relates to another series of the map.`}
-      controls={picker}
+      controls={controls}
     >
       {body}
     </ReportSection>

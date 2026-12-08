@@ -58,13 +58,16 @@ export function reportSeriesOf({
   readonly allSeries: AdvancedMapAnalyticsUrlState['series']
 }): ReportSeries[] {
   return series.map((entry) => {
-    const domain = domainsBySeriesId.get(entry.id)?.type ?? (entry.definition.type === 'map-grouped-value-series' ? 'group' : 'uat')
+    const known = domainsBySeriesId.get(entry.id)
+    const domain = known?.type ?? (entry.definition.type === 'map-grouped-value-series' ? 'group' : 'uat')
     const period = seriesPeriodText(entry.id, allSeries)
+    const groupWorkspaceId = domain === 'group' ? (known?.type === 'group' ? known.groupWorkspaceId : entry.definition.groupWorkspaceId?.trim() || undefined) : undefined
     return {
       id: entry.id,
       label: entry.label,
       unit: entry.unit?.trim() || undefined,
       domain: domain === 'group' ? 'group' : 'uat',
+      ...(groupWorkspaceId ? { groupWorkspaceId } : {}),
       ...(period ? { period } : {}),
       definition: entry.definition,
     }
@@ -164,16 +167,25 @@ export function mapSeriesIdOf(mapState: Pick<AdvancedMapAnalyticsUrlState, 'seri
  * The series the Analysis view shows, which the page then makes its active series (so the map, the table and the report
  * agree): the address's `series` when the reader may choose it; else the report's default rule — the author's default,
  * else the map's own series unless it has fewer than 8 values, else the fullest (`resolveReportSeriesId`). The map's
- * own series is the saved one, never the model's active one, so the answer does not depend on itself.
+ * own series is the saved one, never the model's active one, so the answer does not depend on itself. Values count
+ * only for the map's places (`names`, the report's own), as the report counts them.
  *
- * Undefined until the values are in: a count read while some series are still loading could pick a series and then
- * another one.
+ * Undefined until the values and the names are in: a count read while some series are still loading could pick a
+ * series and then another one.
  */
-export function resolveAnalysisSeriesId(model: MapViewerModel, requestedSeriesId: string | undefined): string | undefined {
-  if (model.status !== 'ready') return undefined
+export function resolveAnalysisSeriesId(
+  model: MapViewerModel,
+  requestedSeriesId: string | undefined,
+  names: { readonly ready: boolean; readonly metadata: ReadonlyMap<string, unknown> },
+): string | undefined {
+  if (model.status !== 'ready' || !names.ready) return undefined
   const series = reportSeriesOf({ series: model.series, domainsBySeriesId: model.tableData.domainsBySeriesId, allSeries: model.mapState.series })
   const vectors = reportVectorsOf(series, model.tableData.unfilteredValuesBySeriesId)
-  return resolveReportSeriesId({ series, vectors, activeSeriesId: mapSeriesIdOf(model.mapState, undefined) }, requestedSeriesId, model.mapState.analysisReport.defaultSeriesId)
+  return resolveReportSeriesId(
+    { series, vectors, activeSeriesId: mapSeriesIdOf(model.mapState, undefined), uatMeta: names.metadata },
+    requestedSeriesId,
+    model.mapState.analysisReport.defaultSeriesId,
+  )
 }
 
 /**

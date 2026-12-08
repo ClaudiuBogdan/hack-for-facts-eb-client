@@ -10,8 +10,6 @@ describe('map-editor-search', () => {
     const searchWithMapKeys = '?currency=EUR&version=1&mapName=Snapshot%20A';
     expect(hasMapEditorSearchParams(searchWithMapKeys)).toBe(true);
 
-    expect(hasMapEditorSearchParams('?analysisReport=%7B%7D')).toBe(true);
-
     const searchWithGlobalKeysOnly = '?currency=EUR&inflation_adjusted=true';
     expect(hasMapEditorSearchParams(searchWithGlobalKeysOnly)).toBe(false);
   });
@@ -25,6 +23,15 @@ describe('map-editor-search', () => {
       aScale: 'log',
       aK: 2,
     });
+  });
+
+  it('keeps a draft with edits when the address has only `analysisReport` (Astra r1 1): no migration starts', () => {
+    // A migration replaces the draft with the address's map; `{}` would be an empty map with default settings.
+    expect(hasMapEditorSearchParams('?analysisReport=%7B%7D')).toBe(false);
+    expect(hasMapEditorSearchParams('?currency=EUR&analysisReport=%7B%7D&aSeries=s1')).toBe(false);
+    // With a real legacy key it migrates, and `analysisReport` leaves the address with the rest.
+    expect(hasMapEditorSearchParams('?analysisReport=%7B%7D&series=%5B%5D')).toBe(true);
+    expect(stripMapEditorSearchParams({ analysisReport: {}, series: [], currency: 'EUR' })).toEqual({ currency: 'EUR' });
   });
 
   it('strips only map editor keys and keeps global keys', () => {

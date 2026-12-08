@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
   MapAnalysisReport,
   type MapAnalysisReader,
+  type MapAnalysisReportProps,
   type MapAnalysisShowTarget,
 } from '@/features/map-analysis/components/map-analysis-report';
 import type { AnalysisReportSettings } from '@/schemas/advanced-map-analytics';
@@ -27,9 +28,11 @@ export interface MapAnalysisEditorViewProps {
   /** Present when the author may change the settings (not read-only, not a preview). */
   readonly onSettingsChange?: (next: AnalysisReportSettings) => void;
   readonly onShowOnMap: (target: MapAnalysisShowTarget) => void;
+  /** Whether the editor can show such a target on its map (`MapAnalysisReportProps.canShowOnMap`). */
+  readonly canShowOnMap?: MapAnalysisReportProps['canShowOnMap'];
 }
 
-export function MapAnalysisEditorView({ sources, settings, onSettingsChange, onShowOnMap }: Readonly<MapAnalysisEditorViewProps>) {
+export function MapAnalysisEditorView({ sources, settings, onSettingsChange, onShowOnMap, canShowOnMap }: Readonly<MapAnalysisEditorViewProps>) {
   const search = useSearch({ strict: false }) as Record<string, unknown>;
   const navigate = useNavigate();
   const reader = useEditorAnalysisReader(search);
@@ -66,6 +69,7 @@ export function MapAnalysisEditorView({ sources, settings, onSettingsChange, onS
       reader={reader}
       onReaderChange={onReaderChange}
       onShowOnMap={onShowOnMap}
+      canShowOnMap={canShowOnMap}
       authorControls={
         onAuthorChange ? (
           <MapAnalysisSettingsPopover

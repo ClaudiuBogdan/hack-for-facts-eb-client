@@ -75,7 +75,9 @@ export interface HistogramChartProps {
 }
 
 export function HistogramChart({ histogram, axis, summary, unit, kind, band, width, selected, onSelect }: Readonly<HistogramChartProps>) {
-  const [active, setActive] = useState<{ column: number; x: number; y: number } | null>(null)
+  // The column pointed at, with the bins it is one of: new bins (a resize, another scale) let it go.
+  const [pointed, setActive] = useState<{ histogram: Histogram; column: number; x: number; y: number } | null>(null)
+  const active = pointed !== null && pointed.histogram === histogram ? pointed : null
   const listId = useId()
   const columns = useMemo(() => histogramColumns(histogram, unit), [histogram, unit])
   const extras = columns.length - histogram.bins.length
@@ -104,6 +106,8 @@ export function HistogramChart({ histogram, axis, summary, unit, kind, band, wid
     const bin = histogram.bins[column.bin!]!
     const from = xOf(bin.x0)
     const to = xOf(bin.x1)
+    // A bin of one value (the values above zero all alike, beside the zeros' column) is a bar as wide as that column's.
+    if (!(bin.x1 > bin.x0)) return { x: from - (EXTRA_WIDTH - 8) / 2, width: EXTRA_WIDTH - 8 }
     // A 1 px surface gap between neighbours; a bar is never thinner than 1 px.
     return { x: from + 0.5, width: Math.max(1, to - from - 1) }
   })
@@ -120,13 +124,13 @@ export function HistogramChart({ histogram, axis, summary, unit, kind, band, wid
 
   const tipAnchor = (column: number) => {
     const rect = rects[column]!
-    return { column, x: rect.x + rect.width / 2, y: yOf(columns[column]!.count) }
+    return { histogram, column, x: rect.x + rect.width / 2, y: yOf(columns[column]!.count) }
   }
 
   const onPointerMove = (event: PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.ownerSVGElement!.getBoundingClientRect()
     const column = columnAt(event.clientX - box.left)
-    setActive((previous) => (column === null ? null : previous?.column === column ? previous : tipAnchor(column)))
+    setActive((previous) => (column === null ? null : previous?.histogram === histogram && previous.column === column ? previous : tipAnchor(column)))
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

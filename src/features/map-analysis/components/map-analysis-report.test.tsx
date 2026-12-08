@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Profiler, useState } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, within } from '@/test/test-utils'
@@ -643,5 +643,213 @@ describe('MapAnalysisReport: the maths audits', () => {
     const bars = within(section('Distribution')).getAllByRole('option')
     expect(bars[0]!.getAttribute('aria-label')).toMatch(/^from \S+ to under \S+ RON: /u)
     expect(bars[bars.length - 1]!.getAttribute('aria-label')).toMatch(/^from \S+ to \S+ RON, inclusive: /u)
+  })
+})
+
+describe('MapAnalysisReport: the Astra review (r1)', () => {
+  function withVector(id: string, keys: readonly string[], values: readonly number[], input = reportInput()): MapAnalysisInput {
+    const vectors = new Map(input.vectors)
+    vectors.set(id, buildReportVector(new Map(keys.map((key, index) => [key, String(values[index])]))))
+    return { ...input, vectors }
+  }
+
+  it('keeps the zero column and the scale switch on a logarithmic scale when the values above zero are alike (Astra r1 3)', () => {
+    const keys = Array.from({ length: 8 }, (_, index) => String(5001 + index))
+    const input = onMap(withVector('expenses', keys, [0, 10, 10, 10, 10, 10, 10, 10]), keys)
+    renderReport({ input, reader: { seriesId: 'expenses', scale: 'log' } })
+    const distribution = section('Distribution')
+    expect(within(distribution).queryByText(/have the same value/u)).toBeNull()
+    expect(within(distribution).getByRole('radio', { name: 'Logarithmic' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(distribution).getByRole('radio', { name: 'Linear' })).toBeEnabled()
+    const bars = within(distribution).getAllByRole('option')
+    expect(bars[0]).toHaveAttribute('aria-label', 'exactly 0: 1 UAT')
+    expect(bars[1]!.getAttribute('aria-label')).toMatch(/: 7 UATs$/u)
+    expect(bars).toHaveLength(2)
+  })
+
+  it('sends a group pin on the analysed series when the grouped series shows another value than the row (Astra r1 4)', async () => {
+    // The row shows the members' total; a grouped series made with „first member” would show one member's value.
+    const input = reportInput()
+    const series = input.series.map((entry) =>
+      entry.id === 'expenses-metro' ? { ...entry, definition: { ...entry.definition, aggregation: 'first' } as unknown as typeof entry.definition } : entry,
+    )
+    const { user, onShowOnMap } = renderReport({ input: { ...input, series }, reader: { seriesId: 'expenses' } })
+    await user.click(within(section('Groups')).getByRole('button', { name: 'Show on the map: Zona north' }))
+    expect(onShowOnMap).toHaveBeenLastCalledWith({ kind: 'group', seriesId: 'expenses', key: 'north' })
+  })
+
+  it('sends a member pin on the analysed series when the members’ series is not one the map offers (Astra r1 5)', async () => {
+    const input = reportInput()
+    const source = input.series.find((entry) => entry.id === 'expenses')!
+    const vectors = new Map(input.vectors)
+    vectors.delete('expenses')
+    const { user, onShowOnMap } = renderReport({
+      input: { ...input, series: input.series.filter((entry) => entry.id !== 'expenses'), vectors, groups: { ...input.groups!, member: { ...source, vector: input.vectors.get('expenses')! } } },
+      reader: { seriesId: 'expenses-metro' },
+    })
+    const groups = section('Groups')
+    await user.click(within(groups).getByRole('button', { name: 'Zona west' }))
+    await user.click(within(groups).getByRole('button', { name: 'Show on the map: Localitatea 40' }))
+    expect(onShowOnMap).toHaveBeenLastCalledWith({ kind: 'place', seriesId: 'expenses-metro', key: '1040' })
+  })
+
+  it('claims no share of the map’s places when they could not be read, and leaves out no value (Astra r1 9)', () => {
+    renderReport({ input: { ...reportInput(), uatMeta: new Map() }, reader: { seriesId: 'expenses' } })
+    expect(document.querySelector('[data-report-meta]')?.textContent).toBe('2025 · RON · 40 of ? UATs have data')
+    expect(headline()).toBe('1 unusual UAT: 1 far above, 0 far below.')
+  })
+
+  it('compares no group series with one of another group set, even with the same group ids (Astra r1 10)', () => {
+    const input = reportInput()
+    const metro = input.series.find((entry) => entry.id === 'expenses-metro')!
+    const other = { ...metro, id: 'other-set', label: 'Alt set', groupWorkspaceId: 'ws-other', definition: { ...metro.definition, id: 'other-set' } }
+    const series = [...input.series.map((entry) => (entry.id === 'expenses-metro' ? { ...entry, groupWorkspaceId: 'ws-metro' } : entry)), other]
+    const vectors = new Map(input.vectors)
+    const groupIds = ['north', 'south', 'east', 'west', 'g5', 'g6', 'g7', 'g8']
+    vectors.set('expenses-metro', buildReportVector(new Map(groupIds.map((id, index) => [id, String(100 + index * 10)]))))
+    vectors.set('other-set', buildReportVector(new Map(groupIds.map((id, index) => [id, String(5 + index)]))))
+    renderReport({ input: { ...input, series, vectors }, reader: { seriesId: 'expenses-metro', versusId: 'other-set' } })
+    const relations = section('Relations')
+    expect(within(relations).queryByText(/^Spearman ρ = /u)).toBeNull()
+    expect(within(relations).getByText('They cannot be compared: “Cheltuieli pe zone” and “Alt set” have one value per group, but of different group sets.')).toBeInTheDocument()
+  })
+
+  it('opens „față de” on a series of the same group set, not on one of another (Astra r1 10)', () => {
+    const input = reportInput()
+    const metro = input.series.find((entry) => entry.id === 'expenses-metro')!
+    const other = { ...metro, id: 'other-set', label: 'Alt set', groupWorkspaceId: 'ws-other' }
+    const series = [...input.series.map((entry) => (entry.id === 'expenses-metro' ? { ...entry, groupWorkspaceId: 'ws-metro' } : entry)), other]
+    renderReport({ input: { ...input, series }, reader: { seriesId: 'expenses-metro' } })
+    expect(within(section('Relations')).getByText('How “Cheltuieli pe zone” relates to “Populație”.')).toBeInTheDocument()
+  })
+
+  it('has a table of the paired places with both series’ values, for the keyboard (Astra r1 11)', async () => {
+    const keys = ['1001', '1002', '1003']
+    const { user } = renderReport({ input: withVector('population', keys, [1500, 2500, 3500]), reader: { seriesId: 'expenses' } })
+    const relations = section('Relations')
+    expect(within(relations).getByText('3 UATs with values in both series')).toBeInTheDocument()
+    const toggle = within(relations).getByRole('button', { name: 'Table' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const table = within(relations).getByRole('table', { name: 'The places with values in both series' })
+    expect(table.closest('[id]')?.id).toBe(toggle.getAttribute('aria-controls'))
+    const heads = within(table).getAllByRole('columnheader').map((head) => head.textContent)
+    expect(heads).toContain('Cheltuieli')
+    expect(heads).toContain('Populație')
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(3)
+    // The largest value of the series analysed first; each row with both values and a link to the map.
+    expect(rows[0]).toHaveTextContent('Localitatea 3')
+    expect(rows[0]).toHaveTextContent(/RON\s*102/u)
+    expect(rows[0]).toHaveTextContent(/3\.5k loc\./u)
+    expect(within(rows[2]!).getByRole('button', { name: 'Show on the map: Localitatea 1' })).toBeInTheDocument()
+  })
+
+  it('keeps „Cum alegem” on the presets’ row when the „Altul…” field says its k is wrong (Task 7, 17)', async () => {
+    const { user } = renderReport({ reader: { seriesId: 'expenses' } })
+    const unusual = section('Unusual values')
+    await user.click(within(unusual).getByRole('radio', { name: 'Other…' }))
+    const field = within(unusual).getByRole('textbox', { name: 'k, from 1 to 6' })
+    await user.clear(field)
+    await user.type(field, '9{Enter}')
+    expect(within(unusual).getByRole('alert')).toBeInTheDocument()
+    // The controls' row centres its items: the alert under the presets makes their box taller, so the explainer starts
+    // at the top, level with the presets, instead of sliding down to the box's middle.
+    expect(within(unusual).getByRole('button', { name: 'How we choose' })).toHaveClass('self-start')
+  })
+})
+
+describe('MapAnalysisReport: spread over tasks (Task 7, 13)', () => {
+  it('mounted in the browser, draws Distribution first and each later section in a render of its own, in their order', () => {
+    const commits: string[][] = []
+    render(
+      <Profiler id="report" onRender={() => commits.push([...document.querySelectorAll('[data-report-section]')].map((node) => node.getAttribute('data-report-section')!))}>
+        <MapAnalysisReport input={reportInput()} settings={createDefaultAnalysisReportSettings()} reader={{ seriesId: 'expenses' }} onReaderChange={() => {}} onShowOnMap={() => {}} />
+      </Profiler>,
+    )
+    expect(commits[0]).toEqual(['distribution'])
+    expect(commits[commits.length - 1]).toEqual(['distribution', 'unusual', 'groups', 'relations'])
+    const firstCommit = ['unusual', 'groups', 'relations'].map((id) => commits.findIndex((sections) => sections.includes(id)))
+    expect(firstCommit[0]).toBeGreaterThan(0)
+    expect(firstCommit[1]).toBeGreaterThan(firstCommit[0]!)
+    expect(firstCommit[2]).toBeGreaterThan(firstCommit[1]!)
+  })
+})
+
+describe('MapAnalysisReport: the Astra review (r2)', () => {
+  function withExpenses(values: readonly number[]): MapAnalysisInput {
+    const input = reportInput()
+    const keys = values.map((_, index) => String(6001 + index))
+    const vectors = new Map(input.vectors)
+    vectors.set('expenses', buildReportVector(new Map(values.map((value, index) => [keys[index]!, String(value)]))))
+    return onMap({ ...input, vectors }, keys)
+  }
+
+  it('draws a logarithmic Distribution of one zero and seven values at the top of the doubles (blocking)', () => {
+    for (const top of [1e308, Number.MAX_VALUE]) {
+      const { unmount } = renderReport({ input: withExpenses([0, ...Array.from({ length: 7 }, () => top)]), reader: { seriesId: 'expenses', scale: 'log' } })
+      const bars = within(section('Distribution')).getAllByRole('option')
+      expect(bars).toHaveLength(2)
+      expect(bars[1]!.getAttribute('aria-label')).toMatch(/: 7 UATs$/u)
+      unmount()
+    }
+  })
+
+  it('offers no group pin the host cannot show, and still the members’ pins', async () => {
+    const canShowOnMap = vi.fn((target: Pick<MapAnalysisShowTarget, 'kind' | 'seriesId'>) => target.kind === 'place')
+    const view = render(
+      <MapAnalysisReport input={reportInput()} settings={createDefaultAnalysisReportSettings()} reader={{ seriesId: 'expenses' }} onReaderChange={() => {}} onShowOnMap={() => {}} canShowOnMap={canShowOnMap} />,
+    )
+    const groups = section('Groups')
+    expect(within(groups).queryByRole('button', { name: 'Show on the map: Zona north' })).toBeNull()
+    await userEvent.setup().click(within(groups).getByRole('button', { name: 'Zona north' }))
+    expect(within(groups).queryByRole('button', { name: 'Show the group on the map' })).toBeNull()
+    expect(within(groups).getByRole('button', { name: 'Show on the map: Localitatea 1' })).toBeInTheDocument()
+    expect(canShowOnMap).toHaveBeenCalledWith({ kind: 'group', seriesId: 'expenses-metro' })
+    view.unmount()
+  })
+
+  it('offers no pin the host cannot show in any section, not only in Groups (re-review Minor 3)', async () => {
+    // A grouped series analysed: its own values are groups, listed in Distribution; the host shows places only.
+    const canShowOnMap = (target: Pick<MapAnalysisShowTarget, 'kind' | 'seriesId'>) => target.kind === 'place'
+    render(
+      <MapAnalysisReport input={reportInput()} settings={createDefaultAnalysisReportSettings()} reader={{ seriesId: 'expenses-metro' }} onReaderChange={() => {}} onShowOnMap={() => {}} canShowOnMap={canShowOnMap} />,
+    )
+    const list = within(section('Distribution')).getByRole('list', { name: 'Every value of the series' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(list).queryAllByRole('button', { name: /^Show on the map/u })).toEqual([])
+    const groups = section('Groups')
+    await userEvent.setup().click(within(groups).getByRole('button', { name: 'Zona west' }))
+    expect(within(groups).getByRole('button', { name: 'Show on the map: Localitatea 40' })).toBeInTheDocument()
+  })
+
+  it('offers no pin in the unusual and relations lists when the host cannot show the places either', () => {
+    render(
+      <MapAnalysisReport input={reportInput()} settings={createDefaultAnalysisReportSettings()} reader={{ seriesId: 'expenses', k: 1.5 }} onReaderChange={() => {}} onShowOnMap={() => {}} canShowOnMap={() => false} />,
+    )
+    expect(within(section('Unusual values')).getAllByRole('row').length).toBeGreaterThan(1)
+    expect(within(section('Unusual values')).queryAllByRole('button', { name: /^Show on the map/u })).toEqual([])
+    expect(within(section('Relations')).getByRole('table', { name: 'The places farthest from the trend' })).toBeInTheDocument()
+    expect(within(section('Relations')).queryAllByRole('button', { name: /^Show on the map/u })).toEqual([])
+  })
+
+  it('offers the link to the population comparison only once Relations is there (nit)', () => {
+    const seen: { readonly link: boolean; readonly relations: boolean }[] = []
+    render(
+      <Profiler
+        id="report"
+        onRender={() =>
+          seen.push({
+            link: screen.queryByRole('button', { name: 'See below which places stand out against the population' }) !== null,
+            relations: document.querySelector('[data-report-section="relations"]') !== null,
+          })
+        }
+      >
+        <MapAnalysisReport input={reportInput()} settings={createDefaultAnalysisReportSettings()} reader={{ seriesId: 'expenses', k: 1.5 }} onReaderChange={() => {}} onShowOnMap={() => {}} />
+      </Profiler>,
+    )
+    expect(seen.some((commit) => commit.link)).toBe(true)
+    expect(seen.filter((commit) => commit.link && !commit.relations)).toEqual([])
   })
 })

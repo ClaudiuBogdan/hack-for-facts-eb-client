@@ -202,6 +202,21 @@ describe('the report’s formats after the maths audits', () => {
     expect(plain(formatBinRange(0, 10, false, undefined))).toBe('from 0 to under 10')
   })
 
+  it('writes a bin of one value as that value, not as a range from it to itself (Astra r1 3)', () => {
+    setLocale('ro')
+    expect(plain(formatBinRange(10, 10, true, 'RON'))).toBe('exactly 10 RON')
+    expect(plain(formatBinRange(10, 10, true, undefined))).toBe('exactly 10')
+  })
+
+  it('writes a bin of one value with every digit it needs to read back as itself (Astra r2)', () => {
+    setLocale('ro')
+    expect(plain(formatBinRange(0.001, 0.001, true, undefined))).toBe('exactly 0,001')
+    expect(plain(formatBinRange(12_589_254.1179, 12_589_254.1179, true, 'RON'))).toBe('exactly 12.589.254,1179 RON')
+    expect(plain(formatBinRange(1e308, 1e308, true, undefined))).toBe('exactly 1E308')
+    setLocale('en')
+    expect(plain(formatBinRange(0.001, 0.001, true, undefined))).toBe('exactly 0.001')
+  })
+
   it('has a visible relationship from |ρ| = 0.2, where the word stops saying none', () => {
     expect(hasVisibleRelationship(0.2)).toBe(true)
     expect(hasVisibleRelationship(-0.2)).toBe(true)

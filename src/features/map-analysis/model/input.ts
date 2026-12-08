@@ -1,6 +1,7 @@
 import type { GroupAggregate } from '@/lib/map-series/group-aggregate'
 import type { MapSupportedSeries } from '@/schemas/advanced-map-analytics'
 import { MIN_VALUES } from '../stats/stats'
+import { placesOnMap } from './report-model'
 
 /**
  * What the Analysis report reads, the same from either host: the public page builds it from its `MapViewerModel`, the
@@ -17,6 +18,8 @@ export interface ReportSeries {
   readonly unit: string | undefined
   /** Whether the series has a value per UAT (or county) or per group of the active set. */
   readonly domain: ReportDomain
+  /** A group series': the group set its groups are of. Two group series compare only within one set. */
+  readonly groupWorkspaceId?: string
   /** The period as the head line writes it („2025”); absent when the series has none to tell. */
   readonly period?: string
   readonly definition: MapSupportedSeries
@@ -104,15 +107,24 @@ export interface MapAnalysisInput {
   readonly sourceLabel: string
 }
 
+/** What the default series is chosen from: the choosable series, their values, the active one, and the map's places. */
+export type ReportSeriesChoice = Pick<MapAnalysisInput, 'series' | 'vectors' | 'activeSeriesId'> & { readonly uatMeta: ReadonlyMap<string, unknown> }
+
 /**
  * The series the report opens on when the reader chose none: the author's default when it is on the map; else the map's
  * active series, unless it has fewer than `MIN_VALUES` values (a group series of four groups); then the choosable series
- * with the most values. A tie keeps the active series, else the first in the list.
+ * with the most values. A tie keeps the active series, else the first in the list. A per-UAT series counts only the
+ * values of the map's places (`placesOnMap`), as the report analyses them.
  */
-export function resolveDefaultSeriesId(input: Pick<MapAnalysisInput, 'series' | 'vectors' | 'activeSeriesId'>, authorDefault?: string): string | undefined {
-  const { series, vectors, activeSeriesId } = input
+export function resolveDefaultSeriesId(input: ReportSeriesChoice, authorDefault?: string): string | undefined {
+  const { series, vectors, activeSeriesId, uatMeta } = input
   if (authorDefault !== undefined && series.some((entry) => entry.id === authorDefault)) return authorDefault
-  const countOf = (id: string) => vectors.get(id)?.values.length ?? 0
+  const domains = new Map(series.map((entry) => [entry.id, entry.domain]))
+  const countOf = (id: string) => {
+    const vector = vectors.get(id)
+    if (!vector) return 0
+    return (domains.get(id) === 'uat' ? placesOnMap(vector, uatMeta) : vector).values.length
+  }
   const active = series.find((entry) => entry.id === activeSeriesId)
   if (active && countOf(active.id) >= MIN_VALUES) return active.id
   let fullest = active
@@ -126,7 +138,7 @@ export function resolveDefaultSeriesId(input: Pick<MapAnalysisInput, 'series' | 
  * The series the report analyses: the reader's choice when it is on the map, else `resolveDefaultSeriesId`. A host
  * builds the input's class band and group rows for this series, so it calls this with the same arguments as the report.
  */
-export function resolveReportSeriesId(input: Pick<MapAnalysisInput, 'series' | 'vectors' | 'activeSeriesId'>, readerSeriesId: string | undefined, authorDefault?: string): string | undefined {
+export function resolveReportSeriesId(input: ReportSeriesChoice, readerSeriesId: string | undefined, authorDefault?: string): string | undefined {
   if (readerSeriesId !== undefined && input.series.some((entry) => entry.id === readerSeriesId)) return readerSeriesId
   return resolveDefaultSeriesId(input, authorDefault)
 }

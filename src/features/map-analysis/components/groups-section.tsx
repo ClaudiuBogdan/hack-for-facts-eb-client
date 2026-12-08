@@ -62,8 +62,10 @@ export interface GroupsSectionProps {
   /** What the strip's dots are: „Cheltuieli, pe UAT”. */
   readonly stripLabel: string
   readonly nameOf: (key: string) => PlaceName
-  readonly onShowGroup: (groupId: string) => void
-  readonly onShowPlace: (key: string) => void
+  /** Absent: the host cannot show the groups on its map, so no group gets a link to it. */
+  readonly onShowGroup?: (groupId: string) => void
+  /** Absent: the host cannot show the members on its map. */
+  readonly onShowPlace?: (key: string) => void
 }
 
 export function GroupsSection({ workspaceLabel, rows, unit, memberUnit, valueLabel, showPartial = true, strip, stripLabel, nameOf, onShowGroup, onShowPlace }: Readonly<GroupsSectionProps>) {
@@ -173,7 +175,7 @@ export function GroupsSection({ workspaceLabel, rows, unit, memberUnit, valueLab
                   {strip ? <GroupStrip row={row} context={strip} nameOf={nameOf} /> : null}
                 </div>
                 <div role="cell" className="col-start-2 row-start-1 hidden justify-self-end @min-[46rem]:col-start-auto @min-[46rem]:row-start-auto @min-[46rem]:block">
-                  <MapLink name={row.label} onClick={() => onShowGroup(row.id)} />
+                  {onShowGroup ? <MapLink name={row.label} onClick={() => onShowGroup(row.id)} /> : null}
                 </div>
               </div>
               {isOpen ? (
@@ -191,20 +193,22 @@ export function GroupsSection({ workspaceLabel, rows, unit, memberUnit, valueLab
                             <span className={cn('tabular-nums whitespace-nowrap', member.value === undefined && 'text-muted-foreground')}>
                               {member.value === undefined ? t`no data` : formatValue(member.value, memberUnit)}
                             </span>
-                            <MapLink name={place.name} onClick={() => onShowPlace(member.key)} />
+                            {onShowPlace ? <MapLink name={place.name} onClick={() => onShowPlace(member.key)} /> : null}
                           </li>
                         )
                       })}
                       {/* Below 46 rem the row has no room for its own link to the map. */}
-                      <li className="@min-[46rem]:hidden">
-                        <button
-                          type="button"
-                          onClick={() => onShowGroup(row.id)}
-                          className="inline-flex h-9 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {t`Show the group on the map`}
-                        </button>
-                      </li>
+                      {onShowGroup ? (
+                        <li className="@min-[46rem]:hidden">
+                          <button
+                            type="button"
+                            onClick={() => onShowGroup(row.id)}
+                            className="inline-flex h-9 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {t`Show the group on the map`}
+                          </button>
+                        </li>
+                      ) : null}
                     </ul>
                   </div>
                 </div>

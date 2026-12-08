@@ -218,6 +218,20 @@ describe('editorReportSeriesOf', () => {
     });
     expect(series.find((entry) => entry.id === 'expenses-metro')?.domain).toBe('group');
   });
+
+  it('gives a group series the set its groups are of, so Relations pairs only within one set (Astra r1 10)', () => {
+    const fromData = editorReportSeriesOf({
+      choosableSeries: mapState.series,
+      allSeries: mapState.series,
+      displayUnitsBySeriesId: new Map(),
+      domainsBySeriesId: new Map([['expenses-metro', { type: 'group', groupWorkspaceId: 'ws-from-data' }]]),
+    });
+    expect(fromData.find((entry) => entry.id === 'expenses-metro')?.groupWorkspaceId).toBe('ws-from-data');
+    expect(fromData.find((entry) => entry.id === 'expenses')?.groupWorkspaceId).toBeUndefined();
+    // Before the data says, the grouped series' own set.
+    const fromSeries = editorReportSeriesOf({ choosableSeries: mapState.series, allSeries: mapState.series, displayUnitsBySeriesId: new Map(), domainsBySeriesId: new Map() });
+    expect(fromSeries.find((entry) => entry.id === 'expenses-metro')?.groupWorkspaceId).toBe('ws-test-metro');
+  });
 });
 
 describe('buildEditorClassBand', () => {

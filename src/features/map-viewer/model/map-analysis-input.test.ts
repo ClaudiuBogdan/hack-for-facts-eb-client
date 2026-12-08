@@ -76,6 +76,15 @@ describe('the public page’s Analysis input', () => {
     ])
   })
 
+  it('gives a group series the set its groups are of, so Relations pairs only within one set (Astra r1 10)', () => {
+    const model = modelOf()
+    const series = reportSeriesOf({ series: model.series, domainsBySeriesId: model.tableData.domainsBySeriesId, allSeries: mapState.series })
+    expect(series.find((entry) => entry.id === 'expenses-metro')?.groupWorkspaceId).toBe('ws-test-metro')
+    expect(series.find((entry) => entry.id === 'expenses')?.groupWorkspaceId).toBeUndefined()
+    const fromData = reportSeriesOf({ series: model.series, domainsBySeriesId: new Map([['expenses-metro', { type: 'group', groupWorkspaceId: 'ws-from-data' }]]), allSeries: mapState.series })
+    expect(fromData.find((entry) => entry.id === 'expenses-metro')?.groupWorkspaceId).toBe('ws-from-data')
+  })
+
   it('reads every series’ values before value filters, as the table does', () => {
     const { result } = renderHook(() => useMapAnalysisInput(modelOf(), NAMES))
     // The filtered values hold one UAT; the report counts all 14.
@@ -119,29 +128,48 @@ describe('the public page’s Analysis input', () => {
 })
 
 describe('resolveAnalysisSeriesId', () => {
+  /** The names were read, and none is known: every value counts (the places' own test is below). */
+  const KNOWN = { ready: true, metadata: new Map<string, MapViewerUatName>() }
+
   it('opens on the address’s series, else the map’s own one when it has 8 values or more', () => {
-    expect(resolveAnalysisSeriesId(modelOf(), 'population-2021')).toBe('population-2021')
-    expect(resolveAnalysisSeriesId(modelOf(), undefined)).toBe('expenses')
+    expect(resolveAnalysisSeriesId(modelOf(), 'population-2021', KNOWN)).toBe('population-2021')
+    expect(resolveAnalysisSeriesId(modelOf(), undefined, KNOWN)).toBe('expenses')
     // A series the reader may not choose is no choice.
-    expect(resolveAnalysisSeriesId(modelOf(), 'nope')).toBe('expenses')
+    expect(resolveAnalysisSeriesId(modelOf(), 'nope', KNOWN)).toBe('expenses')
   })
 
   it('opens on the fullest series when the map’s own has fewer than 8 values, whatever the model shows now', () => {
     const groupFirst = { ...mapState, activeSeriesId: 'expenses-metro' }
     expect(mapSeriesIdOf(groupFirst, undefined)).toBe('expenses-metro')
     // The answer is the same whether the model already shows it or not: it never depends on itself.
-    expect(resolveAnalysisSeriesId(modelOf({ mapState: groupFirst, activeSeriesId: 'expenses-metro' }), undefined)).toBe('expenses')
-    expect(resolveAnalysisSeriesId(modelOf({ mapState: groupFirst, activeSeriesId: 'expenses' }), undefined)).toBe('expenses')
+    expect(resolveAnalysisSeriesId(modelOf({ mapState: groupFirst, activeSeriesId: 'expenses-metro' }), undefined, KNOWN)).toBe('expenses')
+    expect(resolveAnalysisSeriesId(modelOf({ mapState: groupFirst, activeSeriesId: 'expenses' }), undefined, KNOWN)).toBe('expenses')
   })
 
   it('opens on the author’s default when there is one', () => {
     const authored = { ...mapState, analysisReport: { ...mapState.analysisReport, defaultSeriesId: 'population-2021' } }
-    expect(resolveAnalysisSeriesId(modelOf({ mapState: authored }), undefined)).toBe('population-2021')
-    expect(resolveAnalysisSeriesId(modelOf({ mapState: authored }), 'expenses')).toBe('expenses')
+    expect(resolveAnalysisSeriesId(modelOf({ mapState: authored }), undefined, KNOWN)).toBe('population-2021')
+    expect(resolveAnalysisSeriesId(modelOf({ mapState: authored }), 'expenses', KNOWN)).toBe('expenses')
+  })
+
+  it('counts only the values of the map’s places, as the report does, and decides nothing before their names (Astra r1 8)', () => {
+    // The map's own series has 8 values, one of them for a code the map has no place for; Populație has 20 on the map.
+    const codes = Array.from({ length: 20 }, (_, index) => String(3001 + index))
+    const unfiltered: MapSeriesVectorCache = new Map([
+      ['expenses', new Map([...codes.slice(0, 7).map((code, index) => [code, String(100 + index)] as const), ['9999', '500'] as const])],
+      ['population-2021', new Map(codes.map((code, index) => [code, String(1000 + index)] as const))],
+    ])
+    const names = { ready: true, metadata: new Map(codes.map((code) => [code, { uatName: code, countyName: 'Cluj' }] as const)) }
+    // Without the set, the map's own series is Cheltuieli.
+    const ungrouped = { ...mapState, activeGroupWorkspaceId: undefined }
+    expect(mapSeriesIdOf(ungrouped, undefined)).toBe('expenses')
+    const model = modelOf({ unfiltered, mapState: ungrouped })
+    expect(resolveAnalysisSeriesId(model, undefined, names)).toBe('population-2021')
+    expect(resolveAnalysisSeriesId(model, undefined, { ...names, ready: false })).toBeUndefined()
   })
 
   it('decides nothing until the values are in', () => {
-    expect(resolveAnalysisSeriesId(modelOf({ status: 'loading' }), undefined)).toBeUndefined()
+    expect(resolveAnalysisSeriesId(modelOf({ status: 'loading' }), undefined, KNOWN)).toBeUndefined()
   })
 })
 

@@ -40,13 +40,23 @@ async function serverHtml({ read, search, names = true }: { read: unknown; searc
   )
 }
 
+/** The names of every place the TEST map's values are for: the report counts only the map's places (Astra r1 8). */
+const ALL_PLACES = publicRead.data.groupedSeriesData.payload.data
+  .trim()
+  .split('\n')
+  .slice(1)
+  .map((row) => {
+    const code = row.split(',')[0]!
+    return code === '155243' ? [code, 'Municipiu Timișoara', 'Timiș'] : [code, `UAT ${code}`, 'Test']
+  })
+
 /** The page as the server streams it, once every lazy part (the Analysis view's code) has arrived. */
-async function streamedHtml({ read, search }: { read: unknown; search: Record<string, unknown> }): Promise<string> {
+async function streamedHtml({ read, search, names = [['155243', 'Municipiu Timișoara', 'Timiș']] }: { read: unknown; search: Record<string, unknown>; names?: unknown }): Promise<string> {
   const { MapViewerPublicPage } = await import('./map-viewer-public-page')
   const { renderToReadableStream } = await import('react-dom/server')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['advanced-map-analytics', 'public', '73dyMJXG1FLg'], decodePublicMapPayload(read))
-  client.setQueryData(['map-viewer-uat-names', 'UAT'], [['155243', 'Municipiu Timișoara', 'Timiș']])
+  client.setQueryData(['map-viewer-uat-names', 'UAT'], names)
   const stream = await renderToReadableStream(
     <QueryClientProvider client={client}>
       <MapViewerPublicPage publicId="73dyMJXG1FLg" search={search} onSearchChange={() => {}} />
@@ -107,7 +117,7 @@ describe('MapViewerPublicPage on the server (spec §12)', () => {
       withoutPopulation(state)
       state.activeSeriesId = 'expenses-metro'
     })
-    const html = await streamedHtml({ read, search: { view: 'analysis' } })
+    const html = await streamedHtml({ read, search: { view: 'analysis' }, names: ALL_PLACES })
     expect(html).toContain('Analysis: Cheltuieli<')
     for (const section of ['distribution', 'unusual', 'groups', 'relations']) expect(html).toContain(`data-report-section="${section}"`)
     expect(html).toContain('Timișoara și vecinii')

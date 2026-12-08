@@ -97,14 +97,21 @@ export function editorReportSeriesOf(params: {
   readonly domainsBySeriesId: MapSeriesDomainCache;
 }): ReportSeries[] {
   return params.choosableSeries.map((series) => {
-    const domain =
-      params.domainsBySeriesId.get(series.id)?.type ?? (series.type === 'map-grouped-value-series' ? 'group' : 'uat');
+    const known = params.domainsBySeriesId.get(series.id);
+    const domain = known?.type ?? (series.type === 'map-grouped-value-series' ? 'group' : 'uat');
     const period = seriesPeriodText(series.id, params.allSeries);
+    const groupWorkspaceId =
+      domain === 'group'
+        ? known?.type === 'group'
+          ? known.groupWorkspaceId
+          : series.groupWorkspaceId?.trim() || undefined
+        : undefined;
     return {
       id: series.id,
       label: resolveSeriesDisplayLabel(series),
       unit: params.displayUnitsBySeriesId.get(series.id),
       domain: domain === 'group' ? 'group' : 'uat',
+      ...(groupWorkspaceId ? { groupWorkspaceId } : {}),
       ...(period ? { period } : {}),
       definition: series,
     };
@@ -351,7 +358,7 @@ export function useMapAnalysisEditorInput(
   );
   const uatMeta = useMemo(() => editorReportPlacesOf(uatMetadataBySirutaCode), [uatMetadataBySirutaCode]);
 
-  const analysedId = resolveReportSeriesId({ series, vectors, activeSeriesId }, readerSeriesId, authorDefaultSeriesId);
+  const analysedId = resolveReportSeriesId({ series, vectors, activeSeriesId, uatMeta }, readerSeriesId, authorDefaultSeriesId);
   const analysed = series.find((entry) => entry.id === analysedId);
   const member = useMemo(
     () => editorReportMemberSeriesOf({ analysed, series, allSeries, unfilteredValuesBySeriesId, displayUnitsBySeriesId }),

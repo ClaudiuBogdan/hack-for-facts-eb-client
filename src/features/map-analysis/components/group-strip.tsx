@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { cn } from '@/lib/utils'
+import { useMemo, useState } from 'react'
 import type { ReportGroupRow } from '../model/input'
 import { formatTick, formatValue } from '../stats/format'
 import { axisPosition, type Axis } from '../stats/scale'
@@ -43,43 +42,57 @@ export interface GroupStripContext {
 export function GroupStrip({ row, context, nameOf }: Readonly<{ row: ReportGroupRow; context: GroupStripContext; nameOf: (key: string) => PlaceName }>) {
   const [ref, width] = useElementWidth<HTMLDivElement>()
   const [hovered, setHovered] = useState<string | null>(null)
-  const { plotLeft, axisX, xOf } = stripGeometry(context, width)
-  // A quartile or the median of 0 or less sits in the „≤ 0” lane with those members: the band from the lane's left edge
-  // (or to its right edge), the median at its centre.
-  const bandX = (value: number, laneEdge?: 'start' | 'end') => {
-    if (context.zeroLane && !(value > 0)) return laneEdge === 'start' ? STRIP_PAD : laneEdge === 'end' ? STRIP_PAD + ZERO_LANE : xOf(value)
-    const x = axisX(value)
-    return Number.isFinite(x) ? x : plotLeft
-  }
   const middle = STRIP_HEIGHT / 2
-  const dots = row.members.flatMap((member) => (member.value === undefined || !Number.isFinite(xOf(member.value)) ? [] : [{ key: member.key, value: member.value, x: xOf(member.value) }]))
-  const tip = dots.find((dot) => dot.key === hovered)
-  const tipName = tip ? nameOf(tip.key) : undefined
-  return (
-    <div ref={ref} className="relative" style={{ height: STRIP_HEIGHT }} data-group-strip="">
-      {width > 0 ? (
-        <svg width={width} height={STRIP_HEIGHT} className="block overflow-visible" aria-hidden="true">
+  // The positions and every mark, built once per row, axis and width: a hover adds a ring and a tooltip, nothing else.
+  const { dots, marks, hits } = useMemo(() => {
+    const { plotLeft, axisX, xOf } = stripGeometry(context, width)
+    // A quartile or the median of 0 or less sits in the „≤ 0” lane with those members: the band from the lane's left
+    // edge (or to its right edge), the median at its centre.
+    const bandX = (value: number, laneEdge?: 'start' | 'end') => {
+      if (context.zeroLane && !(value > 0)) return laneEdge === 'start' ? STRIP_PAD : laneEdge === 'end' ? STRIP_PAD + ZERO_LANE : xOf(value)
+      const x = axisX(value)
+      return Number.isFinite(x) ? x : plotLeft
+    }
+    const placed = row.members.flatMap((member) => (member.value === undefined || !Number.isFinite(xOf(member.value)) ? [] : [{ key: member.key, value: member.value, x: xOf(member.value) }]))
+    return {
+      dots: placed,
+      marks: (
+        <>
           <rect x={bandX(context.q1, 'start')} y={middle - 8} width={Math.max(0, bandX(context.q3, 'end') - bandX(context.q1, 'start'))} height={16} className="fill-foreground/[0.07]" />
           {context.zeroLane ? <line x1={STRIP_PAD} x2={STRIP_PAD + ZERO_LANE} y1={middle} y2={middle} className="stroke-foreground/20" /> : null}
           <line x1={plotLeft} x2={width - STRIP_PAD} y1={middle} y2={middle} className="stroke-foreground/20" />
           <line x1={bandX(context.median)} x2={bandX(context.median)} y1={middle - 8} y2={middle + 8} className="stroke-foreground/45" />
           {/* The largest member is drawn last, on top; each dot wears a ring of the surface so neighbours stay apart. */}
-          {[...dots].reverse().map((dot) => (
-            <circle key={dot.key} cx={dot.x} cy={middle} r={hovered === dot.key ? 5.5 : 4.5} className={cn('fill-primary', hovered === dot.key ? 'stroke-foreground' : 'stroke-background')} strokeWidth={1.5} />
+          {[...placed].reverse().map((dot) => (
+            <circle key={dot.key} cx={dot.x} cy={middle} r={4.5} className="fill-primary stroke-background" strokeWidth={1.5} />
           ))}
-          {dots.map((dot) => (
-            <circle
-              key={`hit-${dot.key}`}
-              data-hit=""
-              cx={dot.x}
-              cy={middle}
-              r={12}
-              fill="transparent"
-              onPointerEnter={() => setHovered(dot.key)}
-              onPointerLeave={() => setHovered((previous) => (previous === dot.key ? null : previous))}
-              onPointerDown={() => setHovered(dot.key)}
-            />
-          ))}
+        </>
+      ),
+      hits: placed.map((dot) => (
+        <circle
+          key={`hit-${dot.key}`}
+          data-hit=""
+          cx={dot.x}
+          cy={middle}
+          r={12}
+          fill="transparent"
+          onPointerEnter={() => setHovered(dot.key)}
+          onPointerLeave={() => setHovered((previous) => (previous === dot.key ? null : previous))}
+          onPointerDown={() => setHovered(dot.key)}
+        />
+      )),
+    }
+  }, [context, middle, row.members, width])
+  const tip = hovered === null ? undefined : dots.find((dot) => dot.key === hovered)
+  const tipName = tip ? nameOf(tip.key) : undefined
+  return (
+    <div ref={ref} className="relative" style={{ height: STRIP_HEIGHT }} data-group-strip="">
+      {width > 0 ? (
+        <svg width={width} height={STRIP_HEIGHT} className="block overflow-visible" aria-hidden="true">
+          {marks}
+          {/* The pointed member, on top of the others. */}
+          {tip ? <circle data-hover-ring="" cx={tip.x} cy={middle} r={5.5} className="pointer-events-none fill-primary stroke-foreground" strokeWidth={1.5} /> : null}
+          {hits}
         </svg>
       ) : null}
       {tip && tipName ? (

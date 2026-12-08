@@ -258,16 +258,17 @@ describe('MapViewerPublicPage', () => {
   })
 
   it('opens the Analysis report from the address, on the page’s own values and the places’ names', async () => {
-    renderPage({ search: { view: 'analysis' } })
+    renderPage({ search: { view: 'analysis' }, allPlaces: true })
     expect(await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })).toBeInTheDocument()
-    for (const name of ['Distribution', 'Unusual values', 'Groups', 'Relations']) expect(screen.getByRole('region', { name })).toBeInTheDocument()
+    // The sections after the first come one render after another (Task 7, 13).
+    for (const name of ['Distribution', 'Unusual values', 'Groups', 'Relations']) expect(await screen.findByRole('region', { name })).toBeInTheDocument()
     // The group set's rows, named as the map names them.
     expect(within(screen.getByRole('region', { name: 'Groups' })).getByText('Timișoara și vecinii')).toBeInTheDocument()
     expect(fetchGrouped).not.toHaveBeenCalled()
   })
 
   it('lays the Analysis view out in the centred column from md, and leaves the Table view full width (owner, round 11)', async () => {
-    renderPage({ search: { view: 'analysis' } })
+    renderPage({ search: { view: 'analysis' }, allPlaces: true })
     const frame = () => document.querySelector('[data-viewer-frame]') as HTMLElement
     const scrollBox = () => document.querySelector('[data-analysis-report]')?.parentElement as HTMLElement
     await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })
@@ -356,6 +357,30 @@ describe('MapViewerPublicPage', () => {
     expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', JSON.stringify({ kind: 'uat', siruta: '155243' }))
   })
 
+  it('opens the map on a view that holds the place shown from the report, not the view the reader had zoomed elsewhere (Astra r1 7)', async () => {
+    const { lastSearch } = renderPage({ search: { view: 'analysis', series: 'expenses-metro', mapCenter: [46.77, 23.6], mapZoom: 11 } })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    fireEvent.click(within(groups).getByRole('button', { name: 'Timișoara și vecinii' }))
+    fireEvent.click(within(groups).getByRole('button', { name: 'Show on the map: Timișoara' }))
+    expect(lastSearch()).toMatchObject({ series: 'expenses', selectedSiruta: '155243' })
+    expect(lastSearch().mapCenter).toBeUndefined()
+    expect(lastSearch().mapZoom).toBeUndefined()
+    // No saved view: the map opens fitted to the place (the coordinator's ruling, r2), selected.
+    const map = await screen.findByTestId('map')
+    expect(map).toHaveAttribute('data-start-view', JSON.stringify({ fitSiruta: ['155243'] }))
+    expect(map).toHaveAttribute('data-selected', JSON.stringify({ kind: 'uat', siruta: '155243' }))
+  })
+
+  it('opens the map fitted to a group’s members when the report shows the group, its saved view dropped (r2)', async () => {
+    const { lastSearch } = renderPage({ search: { view: 'analysis', series: 'expenses', mapCenter: [46.77, 23.6], mapZoom: 11 } })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    fireEvent.click(within(groups).getAllByRole('button', { name: 'Show on the map: Timișoara și vecinii' })[0]!)
+    expect(lastSearch()).toMatchObject({ series: 'expenses-metro', selectedGroup: 'g-tm' })
+    expect(lastSearch().mapCenter).toBeUndefined()
+    const members = decodePublicMapPayload(recordedRead()).lastSnapshot.config.groupWorkspaces.flatMap((set) => set.groups).find((group) => group.id === 'g-tm')!.memberSirutaCodes
+    expect(await screen.findByTestId('map')).toHaveAttribute('data-start-view', JSON.stringify({ fitSiruta: members }))
+  })
+
   it('drops a selection when the reader picks another series in the report, as on the map', async () => {
     // A touch screen's picker is its own select.
     matching(...DESKTOP, '(pointer: coarse)')
@@ -372,7 +397,7 @@ describe('MapViewerPublicPage', () => {
       state.activeSeriesId = 'expenses-metro'
     })
     matching(...DESKTOP)
-    const { lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read })
+    const { lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read, allPlaces: true })
     expect(await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })).toBeInTheDocument()
     // The selection from the address waited for the values: the series the view settled on did not drop it.
     await act(async () => {})
@@ -380,6 +405,55 @@ describe('MapViewerPublicPage', () => {
     // Back to the map: the series analysed goes into the address with the view.
     fireEvent.click(within(screen.getAllByLabelText('View')[0]!).getByRole('radio', { name: 'Map' }))
     expect(lastSearch()).toMatchObject({ view: undefined, series: 'expenses' })
+  })
+
+  it('keeps the address’s group when the places’ names come after the values and the view settles its series then (Astra r1 8)', async () => {
+    const read = recordedRead((state) => {
+      state.activeSeriesId = 'expenses-metro'
+    })
+    matching(...DESKTOP)
+    const shapes = geometry.data
+    geometry.data = undefined
+    try {
+      const { client, lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read })
+      // The values are in (the group's details count its members only from them), the names are not: the view waits,
+      // on the map's saved series. Checked: with the settling flag off, the group is dropped here.
+      expect(await screen.findByText('5 of 5 members have data')).toBeInTheDocument()
+      expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument()
+      expect(lastSearch().selectedGroup).toBe('g-tm')
+      await act(async () => {
+        client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, ALL_PLACES)
+      })
+      expect(await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })).toBeInTheDocument()
+      await act(async () => {})
+      expect(lastSearch().selectedGroup).toBe('g-tm')
+    } finally {
+      geometry.data = shapes
+    }
+  })
+
+  it('drops the address’s group with a series the reader picks while the places’ names are on their way (Astra r2)', async () => {
+    const read = recordedRead((state) => {
+      state.activeSeriesId = 'expenses-metro'
+    })
+    matching(...DESKTOP)
+    const shapes = geometry.data
+    geometry.data = undefined
+    try {
+      const { client, lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read })
+      expect(await screen.findByText('5 of 5 members have data')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
+      fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Data series' })).getByRole('radio', { name: /^Cheltuieli(?! pe)/u }))
+      // In the same address change as the series.
+      expect(lastSearch()).toMatchObject({ series: 'expenses', selectedGroup: undefined })
+      await act(async () => {
+        client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, ALL_PLACES)
+      })
+      await act(async () => {})
+      expect(lastSearch().selectedGroup).toBeUndefined()
+    } finally {
+      geometry.data = shapes
+    }
   })
 
   it('selects the UAT of today’s shared links (selectedSiruta), and clears it into the address', async () => {

@@ -15,6 +15,19 @@ export interface Axis {
 
 const NICE = [1, 2, 2.5, 5, 10] as const
 
+/** No axis has more ticks than this: a guard on every tick loop, whatever bounds it is given. */
+const MAX_TICKS = 100
+
+/** A bound kept within the finite doubles (an axis padded past the largest one would reach Infinity). */
+function finite(value: number): number {
+  return Math.min(Number.MAX_VALUE, Math.max(-Number.MAX_VALUE, value))
+}
+
+/** A logarithmic bound kept within the positive finite doubles. */
+function finitePositive(value: number): number {
+  return Math.min(Number.MAX_VALUE, Math.max(Number.MIN_VALUE, value))
+}
+
 function tidy(value: number): number {
   return Number.parseFloat(value.toPrecision(12)) + 0
 }
@@ -29,11 +42,16 @@ export function niceStep(rough: number): number {
 
 /** Multiples of a round step within `[min, max]`, about `target` of them. */
 export function linearTicks(min: number, max: number, target: number): number[] {
-  if (!(max > min)) return [min]
-  const step = niceStep((max - min) / Math.max(1, target))
-  const first = Math.ceil(min / step - 1e-9)
-  const last = Math.floor(max / step + 1e-9)
-  return Array.from({ length: last - first + 1 }, (_, index) => tidy((first + index) * step))
+  const low = finite(min)
+  const high = finite(max)
+  if (!(high > low)) return [low]
+  // A range past the largest double (from −max to max) has no round step: the two bounds alone.
+  const step = niceStep((high - low) / Math.max(1, target))
+  const first = Math.ceil(low / step - 1e-9)
+  const last = Math.floor(high / step + 1e-9)
+  const count = last - first + 1
+  if (!Number.isFinite(step) || !(count >= 1) || count > MAX_TICKS) return [low, high]
+  return Array.from({ length: count }, (_, index) => tidy((first + index) * step))
 }
 
 /**
@@ -43,23 +61,25 @@ export function linearTicks(min: number, max: number, target: number): number[] 
  * - otherwise 1, 2 and 5 times each power (1, 1.5, 2, 3, 4, 5 and 7 under 0.6 of a decade), thinned evenly to at most
  *   `target` when there are more, keeping the first: [5, 50, 500] for 5–600 and a target of 3.
  */
-export function logTicks(min: number, max: number, target: number): number[] {
-  if (!(min > 0) || !(max > min)) return [min]
+export function logTicks(lowest: number, highest: number, target: number): number[] {
+  if (!(lowest > 0) || !(highest > lowest)) return [lowest]
+  const min = finitePositive(lowest)
+  const max = finitePositive(highest)
   const firstPower = Math.ceil(Math.log10(min) - 1e-9)
   const lastPower = Math.floor(Math.log10(max) + 1e-9)
   const decades = lastPower - firstPower + 1
   if (decades >= 3 || (decades === 2 && target <= 2)) {
     const every = Math.max(1, Math.ceil(decades / Math.max(1, target)))
     const ticks: number[] = []
-    for (let power = firstPower; power <= lastPower; power += every) ticks.push(tidy(10 ** power))
+    for (let power = firstPower; power <= lastPower && ticks.length < MAX_TICKS; power += every) ticks.push(tidy(10 ** power))
     return ticks
   }
   const multiples = Math.log10(max / min) < 0.6 ? [1, 1.5, 2, 3, 4, 5, 7] : [1, 2, 5]
   const ticks: number[] = []
-  for (let power = Math.floor(Math.log10(min)); power <= lastPower + 1; power += 1) {
+  for (let power = Math.floor(Math.log10(min)); power <= lastPower + 1 && ticks.length < MAX_TICKS; power += 1) {
     for (const multiple of multiples) {
       const value = tidy(multiple * 10 ** power)
-      if (value >= min * (1 - 1e-9) && value <= max * (1 + 1e-9)) ticks.push(value)
+      if (Number.isFinite(value) && value >= min * (1 - 1e-9) && value <= max * (1 + 1e-9)) ticks.push(value)
     }
   }
   if (ticks.length <= target || ticks.length <= 2) return ticks
@@ -80,16 +100,18 @@ export function axisOver(scale: ValueScale, min: number, max: number, tickTarget
  * length in log10 (never rounded out to a whole decade, which would leave a chart half empty).
  */
 export function axisFor(scale: ValueScale, min: number, max: number, tickTarget: number): Axis {
+  // The padded bounds stay finite: an axis around the largest doubles would otherwise end at Infinity.
   if (scale === 'log' && min > 0) {
-    if (!(max > min)) return axisOver('log', min / 2, max * 2, tickTarget)
+    if (!(max > min)) return axisOver('log', finitePositive(min / 2), finitePositive(max * 2), tickTarget)
     const pad = 10 ** (Math.log10(max / min) * 0.04)
-    return axisOver('log', min / pad, max * pad, tickTarget)
+    return axisOver('log', finitePositive(min / pad), finitePositive(max * pad), tickTarget)
   }
   if (!(max > min)) {
     const room = Math.abs(min) > 0 ? Math.abs(min) * 0.5 : 1
-    return axisOver('linear', min >= 0 ? Math.max(0, min - room) : min - room, max + room, tickTarget)
+    return axisOver('linear', finite(min >= 0 ? Math.max(0, min - room) : min - room), finite(max + room), tickTarget)
   }
   const step = niceStep((max - min) / Math.max(1, tickTarget))
+  if (!Number.isFinite(step)) return axisOver('linear', min, max, tickTarget)
   const fromZero = min >= 0 && min <= (max - min) / 2
   const low = fromZero ? 0 : tidy(Math.floor(min / step + 1e-9) * step)
   const high = tidy(Math.ceil(max / step - 1e-9) * step)

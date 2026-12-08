@@ -126,8 +126,8 @@ import { AdvancedMapAnalyticsSeriesEditorModal } from '@/components/maps/advance
 import { AdvancedMapAnalyticsWarningsModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal';
 import type { MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report';
 import { selectChoosableSeries } from '@/features/map-viewer/model/map-viewer-model';
-import { MapAnalysisEditorView } from './map-analysis-editor-view';
 import type { MapAnalysisEditorSources } from './map-analysis-editor-input';
+import { MapAnalysisEditorViewLoader } from './map-analysis-editor-view-loader';
 import {
   MapAnalyticsEntityDetailsPanel,
   type MapAnalyticsEntityDetailsSelection,
@@ -154,6 +154,7 @@ import {
   duplicateSeriesAfterSource,
   ensureActiveSeriesSelectionForGroupWorkspace,
   filterSeriesByGroupWorkspace,
+  isSeriesInGroupWorkspace,
   normalizePastedMapSeries,
   reorderSeriesByIds,
   resolveSeriesDisplayLabel,
@@ -2917,6 +2918,23 @@ export function MapAnalyticsWorkspace({
 
     return metadataBySirutaCode;
   }, [geoJsonFeatures]);
+  // Analiză names the places as the public page does, with their type („Municipiu Timișoara”); the editor's own lists
+  // and the group import keep the bare names.
+  const analysisPlaceNamesBySirutaCode = useMemo(() => {
+    const names = new Map<string, { readonly uatName: string; readonly countyName: string }>();
+    for (const feature of geoJsonFeatures) {
+      const properties = feature?.properties ?? undefined;
+      const sirutaCode = String(properties?.natcode ?? '').trim();
+      if (!sirutaCode) {
+        continue;
+      }
+      names.set(sirutaCode, {
+        uatName: resolveUatDisplayTitle(properties, `UAT ${sirutaCode}`),
+        countyName: typeof properties?.county === 'string' ? properties.county.trim() : '',
+      });
+    }
+    return names;
+  }, [geoJsonFeatures]);
   const groupWorkspaceImportReferences = useMemo(
     () =>
       Array.from(uatMetadataBySirutaCode.entries()).map(([sirutaCode, metadata]) => ({
@@ -3577,11 +3595,18 @@ export function MapAnalyticsWorkspace({
 
   // „Arată pe hartă" from Analiză: the map, on the series the report names (an ordinary edit when it is not the active
   // one), centred on the place with its details open; a group's details open on its main member, as a click on the
-  // group opens them. A series of no set cannot be shown while a set is active (the editor lists the set's series
-  // only): the map then keeps its series rather than saving one it cannot show.
+  // group opens them. A place on a series of no set while a set is active (the editor shows the set's series only): the
+  // set is turned off and the series made active, in one edit.
+  // The editor shows a group only on a series of the active set (a series of no set is shown with the set off): a group
+  // target on another series is not offered (Astra r2).
+  const canShowAnalysisTargetOnMap = useCallback(
+    (target: Pick<MapAnalysisShowTarget, 'kind' | 'seriesId'>) =>
+      target.kind === 'place' || enabledSeries.some((series) => series.id === target.seriesId),
+    [enabledSeries]
+  );
   const showAnalysisTargetOnMap = useCallback(
     (target: MapAnalysisShowTarget) => {
-      if (!mapState.series.some((series) => series.id === target.seriesId)) {
+      if (!mapState.series.some((series) => series.id === target.seriesId) || !canShowAnalysisTargetOnMap(target)) {
         return;
       }
       setActiveView('map');
@@ -3599,8 +3624,24 @@ export function MapAnalyticsWorkspace({
           ? group && (group.primarySirutaCode ?? getOrderedManualGroupMemberCodes(group)[0])
           : target.key;
 
+      const targetSeries = mapState.series.find((series) => series.id === target.seriesId);
       if (target.seriesId !== activeSeriesId && enabledSeries.some((series) => series.id === target.seriesId)) {
         makeSeriesMain(target.seriesId);
+      } else if (
+        target.kind === 'place' &&
+        target.seriesId !== activeSeriesId &&
+        targetSeries?.enabled &&
+        mapState.activeGroupWorkspaceId !== undefined &&
+        isSeriesInGroupWorkspace(targetSeries, undefined)
+      ) {
+        // As turning the set off does: no group of it stays open or in the making.
+        setSelectedSeriesId(target.seriesId);
+        updateState((draft) => {
+          draft.activeGroupWorkspaceId = undefined;
+          draft.activeSeriesId = target.seriesId;
+        });
+        setActiveManualGroupId(undefined);
+        setIsManualGroupCreateMode(false);
       }
 
       if (shouldUseEntityDetailsPanel) {
@@ -3634,6 +3675,7 @@ export function MapAnalyticsWorkspace({
     },
     [
       activeSeriesId,
+      canShowAnalysisTargetOnMap,
       enabledSeries,
       geoJsonFeatures,
       isReadOnly,
@@ -3646,6 +3688,7 @@ export function MapAnalyticsWorkspace({
       setActiveView,
       shouldUseEntityDetailsPanel,
       uatMetadataBySirutaCode,
+      updateState,
     ]
   );
 
@@ -3714,7 +3757,7 @@ export function MapAnalyticsWorkspace({
     groupValuesBySeriesId,
     // Group sets are made of UATs: a county map has none to compare (as on the public page).
     activeGroupWorkspace: mapViewType === 'UAT' ? activeGroupWorkspace : undefined,
-    uatMetadataBySirutaCode,
+    uatMetadataBySirutaCode: analysisPlaceNamesBySirutaCode,
     mapViewType,
     hasValueFilters: mapState.valueFilters.rules.some((rule) => rule.enabled),
     classBand: {
@@ -4296,11 +4339,12 @@ export function MapAnalyticsWorkspace({
                   {(analyticsError ?? geoJsonError)?.message}
                 </div>
               ) : (
-                <MapAnalysisEditorView
+                <MapAnalysisEditorViewLoader
                   sources={analysisSources}
                   settings={mapState.analysisReport}
                   onSettingsChange={isReadOnly || isPreviewLayout ? undefined : updateAnalysisReport}
                   onShowOnMap={showAnalysisTargetOnMap}
+                  canShowOnMap={canShowAnalysisTargetOnMap}
                 />
               )}
             </div>

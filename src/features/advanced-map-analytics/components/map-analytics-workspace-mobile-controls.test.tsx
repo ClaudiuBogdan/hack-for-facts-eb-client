@@ -141,6 +141,13 @@ function clickEmptyGroupWorkspaceAddButton() {
 
 type TestMapState = ReturnType<typeof createMapState>;
 
+/** Analiză's view arrives with its own code (a lazy part): its module in, and the render that shows it done. */
+async function settleAnalysisView() {
+  await act(async () => {
+    await import('./map-analysis-editor-view');
+  });
+}
+
 async function renderEditableWorkspace(
   initialState: TestMapState,
   {
@@ -182,6 +189,7 @@ async function renderEditableWorkspace(
   }
 
   const { unmount, rerender } = render(<Harness />);
+  await settleAnalysisView();
   return {
     unmount,
     rerender: () => rerender(<Harness />),
@@ -748,6 +756,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       />
     );
 
+    await settleAnalysisView();
     expect(screen.getByTestId('map-analysis-report')).toBeInTheDocument();
     expect(screen.queryByTestId('interactive-map')).not.toBeInTheDocument();
   });
@@ -5132,6 +5141,16 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     expect(latestReportProps?.input.groups?.rows.map((row) => row.id)).toEqual(['grp_north', 'grp_south']);
   });
 
+  it('names the places in Analiză as the public page does, with their type (Task 7, 16)', async () => {
+    const typed = FEATURES.map((feature, index) =>
+      index === 0 ? { ...feature, properties: { ...feature.properties, natLevName: 'Municipiu resedinta de judet' } } : feature
+    );
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: typed }, isLoading: false, error: null };
+    await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    expect(latestReportProps?.input.uatMeta.get('1001')).toEqual({ name: 'Municipiu Mapped UAT', county: 'Test county' });
+    expect(latestReportProps?.input.uatMeta.get('2002')).toEqual({ name: 'Second UAT', county: 'Alt county' });
+  });
+
   it('keeps the reader’s choices in the editor’s address, never in the map', async () => {
     const { getState, rerender } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
     const before = getState();
@@ -5179,6 +5198,7 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     render(
       <MapAnalyticsWorkspace mode="public" mapState={analysisState()} setMapState={vi.fn()} capabilities={{ readOnly: true }} />
     );
+    await settleAnalysisView();
     expect(screen.getByTestId('map-analysis-report')).toBeInTheDocument();
     expect(latestReportProps?.authorControls).toBeUndefined();
     expect(screen.queryByRole('button', { name: 'Analysis settings' })).not.toBeInTheDocument();
@@ -5207,17 +5227,32 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     });
   });
 
-  it('keeps the map’s series, unchanged, when it already shows the place’s or cannot show it', async () => {
+  it('shows a place on a series of no set: the set goes and that series is made active, in the same edit (Astra r1 6)', async () => {
     const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
-    const before = getState();
+    expect(getState().activeGroupWorkspaceId).toBe('manual-map-groups');
     act(() => {
-      // A series of no set: the editor shows the active set's series only.
+      // A series of no set: the editor shows the active set's series only, so the set is turned off for it.
       latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_first', key: '1001' });
     });
     expect(getState().activeView).toBe('map');
-    expect(getState().activeSeriesId).toBe('series_grouped');
-    expect(hashOf(getState())).toBe(hashOf(before));
+    expect(getState().activeSeriesId).toBe('series_first');
+    expect(getState().activeGroupWorkspaceId).toBeUndefined();
     expect(within(await screen.findByTestId('map-entity-details-panel')).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
+  });
+
+  it('offers no group pin on a series of no set while a set is active: the editor cannot show both (Astra r2)', async () => {
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    const canShow = latestReportProps?.canShowOnMap;
+    expect(canShow).toBeDefined();
+    expect(canShow?.({ kind: 'group', seriesId: 'series_first' })).toBe(false);
+    expect(canShow?.({ kind: 'group', seriesId: 'series_grouped' })).toBe(true);
+    expect(canShow?.({ kind: 'place', seriesId: 'series_first' })).toBe(true);
+    // A group target it cannot show changes nothing, should one arrive.
+    const before = getState();
+    act(() => {
+      latestReportProps?.onShowOnMap({ kind: 'group', seriesId: 'series_first', key: 'grp_north' });
+    });
+    expect(getState()).toBe(before);
   });
 
   it('shows a group on the map through its main member’s details', async () => {
@@ -5338,6 +5373,7 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
       );
     }
     render(<ReadOnlyHarness />);
+    await settleAnalysisView();
     const before = latest;
     act(() => {
       latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_bound', key: '2002' });

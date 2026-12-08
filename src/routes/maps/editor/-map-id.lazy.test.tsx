@@ -98,6 +98,26 @@ describe('MapEditorRouteComponent', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
+  it('keeps a draft with edits when the address carries only `analysisReport` (Astra r1 1)', async () => {
+    const actual = await vi.importActual<typeof import('@/features/advanced-map-analytics/map-editor-search')>(
+      '@/features/advanced-map-analytics/map-editor-search'
+    );
+    hasMapEditorSearchParamsMock.mockImplementation(actual.hasMapEditorSearchParams);
+    stripMapEditorSearchParamsMock.mockImplementation(actual.stripMapEditorSearchParams);
+    const before = window.location.href;
+    window.history.replaceState(null, '', '/maps/editor/map_1?analysisReport=%7B%7D');
+    mockedSearch = { analysisReport: {} };
+    try {
+      const { MapEditorRouteComponent } = await import('./$mapId.lazy');
+      render(<MapEditorRouteComponent />);
+      expect(screen.getByTestId('map-editor-page')).toBeInTheDocument();
+      expect(mapEditorPagePropsSpy.mock.calls[0]?.[0]).toMatchObject({ mapState: expect.objectContaining({ mapName: 'Draft map' }) });
+      expect(replaceDraftMock).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, '', before);
+    }
+  });
+
   it('migrates legacy editor search into draft store and strips URL params', async () => {
     mockedSearch = {
       ...AdvancedMapAnalyticsUrlStateSchema.parse({

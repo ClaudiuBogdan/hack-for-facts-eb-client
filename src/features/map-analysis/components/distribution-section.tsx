@@ -64,7 +64,7 @@ function SummaryRow({ summary, series, kind }: Readonly<{ summary: Summary; seri
 }
 
 /** Fewer than eight values: no histogram to draw, so every value is shown, the largest first. */
-function FewValues({ vector, unit, nameOf, onShow }: Readonly<{ vector: ReportVector; unit: string | undefined; nameOf: (key: string) => PlaceName; onShow: (key: string) => void }>) {
+function FewValues({ vector, unit, nameOf, onShow }: Readonly<{ vector: ReportVector; unit: string | undefined; nameOf: (key: string) => PlaceName; onShow?: (key: string) => void }>) {
   const max = Math.max(0, ...vector.values)
   const rows = vector.keys.map((key, index) => ({ key, value: vector.values[index]! })).reverse()
   return (
@@ -79,7 +79,7 @@ function FewValues({ vector, unit, nameOf, onShow }: Readonly<{ vector: ReportVe
               <span className="block h-full bg-primary" style={{ width: `${max > 0 && row.value > 0 ? Math.max(1, (row.value / max) * 100) : 0}%` }} />
             </span>
             <span className="justify-self-end font-medium tabular-nums whitespace-nowrap">{formatValue(row.value, unit)}</span>
-            <MapLink name={place.name} onClick={() => onShow(row.key)} />
+            {onShow ? <MapLink name={place.name} onClick={() => onShow(row.key)} /> : <span aria-hidden="true" />}
           </li>
         )
       })}
@@ -119,6 +119,9 @@ export function DistributionSection({ facts, histogram, axis, band, width, canLo
   const [showAll, setShowAll] = useState(false)
   const tableId = useId()
   const few = summary.n < MIN_VALUES
+  // Every value the same. Not the histogram's `constant`: on a logarithmic scale that says only the values above zero
+  // are alike, and the zeros or negatives beside them still have their column.
+  const alike = summary.min === summary.max
   const columns = useMemo(() => histogramColumns(histogram, series.unit), [histogram, series.unit])
   const selectedColumn = selected !== null ? columns[selected] : undefined
   const selectedRange = (() => {
@@ -145,7 +148,7 @@ export function DistributionSection({ facts, histogram, axis, band, width, canLo
       title={t`Distribution`}
       lead={few ? t`Every value of the series, the largest first.` : t`How many ${nounInSentence} have values in each range.`}
       controls={
-        few || histogram.constant ? undefined : (
+        few || alike ? undefined : (
           <>
             <Segments<ValueScale>
               value={scale}
@@ -169,7 +172,7 @@ export function DistributionSection({ facts, histogram, axis, band, width, canLo
           <SectionNote>{t`There are only ${count}: too few for a histogram.`}</SectionNote>
           <FewValues vector={vector} unit={series.unit} nameOf={nameOf} onShow={onShow} />
         </>
-      ) : histogram.constant ? (
+      ) : alike ? (
         <SectionNote>{t`All ${count} have the same value: ${minValue}.`}</SectionNote>
       ) : (
         <>

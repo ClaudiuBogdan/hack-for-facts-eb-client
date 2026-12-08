@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { t } from '@lingui/core/macro'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,51 @@ export interface PlaceRow {
 const PLACE_GRID = 'grid grid-cols-[minmax(0,1fr)_auto_2.25rem] gap-x-3 @2xl:grid-cols-[1.5rem_minmax(0,1.3fr)_minmax(0,1fr)_auto_auto_2rem] @2xl:gap-x-5'
 const PLACE_LINE = 'col-span-full grid grid-cols-subgrid items-center'
 
+/** One row; memoised, so pointing at a row redraws that row and the one it leaves, not the whole list. */
+const PlaceTableRow = memo(function PlaceTableRow({
+  row,
+  index,
+  active,
+  onShow,
+  onActive,
+}: Readonly<{ row: PlaceRow; index: number; active: boolean; onShow?: (key: string) => void; onActive?: (key: string | undefined) => void }>) {
+  const Icon = row.side === 'high' ? ArrowUp : row.side === 'low' ? ArrowDown : undefined
+  return (
+    <div
+      role="row"
+      className={cn(PLACE_LINE, 'border-t py-1.5 text-sm @2xl:py-1', active && 'bg-muted/60')}
+      onMouseEnter={() => onActive?.(row.key)}
+      onFocus={() => onActive?.(row.key)}
+    >
+      {/* Below 42 rem the rank is not drawn, but a screen reader keeps it, so each value stays under its own head. */}
+      <span role="cell" className="sr-only text-xs text-muted-foreground tabular-nums @2xl:not-sr-only">
+        {index + 1}
+      </span>
+      <span role="cell" className="col-start-1 row-start-1 min-w-0 truncate font-medium @2xl:col-start-auto @2xl:row-start-auto">
+        {row.place.name}
+      </span>
+      <span role="cell" className="col-start-1 row-start-2 min-w-0 truncate text-xs text-muted-foreground @2xl:col-start-auto @2xl:row-start-auto @2xl:text-sm">
+        {row.place.context}
+      </span>
+      <span role="cell" className="col-start-2 row-start-1 justify-self-end font-medium tabular-nums whitespace-nowrap @2xl:col-start-auto @2xl:row-start-auto">
+        {row.value}
+      </span>
+      <span
+        role="cell"
+        // Below 42 rem it spans the name's column too, so a long figure never narrows the name above it.
+        className="col-span-2 col-start-1 row-start-2 flex items-center justify-self-end gap-1 text-xs text-muted-foreground tabular-nums whitespace-nowrap @2xl:col-span-1 @2xl:col-start-auto @2xl:row-start-auto @2xl:text-sm @2xl:text-foreground"
+      >
+        {Icon ? <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
+        {row.extraNote ? <span className="sr-only">{row.extraNote}</span> : null}
+        {row.extra}
+      </span>
+      <span role="cell" className="col-start-3 row-span-2 row-start-1 @2xl:col-start-auto @2xl:row-span-1 @2xl:row-start-auto">
+        {onShow ? <MapLink name={row.place.name} onClick={() => onShow(row.key)} className="@2xl:size-8" /> : null}
+      </span>
+    </div>
+  )
+})
+
 export function PlaceTable({
   label,
   kind,
@@ -39,7 +85,8 @@ export function PlaceTable({
   valueHead: string
   extraHead?: string
   rows: readonly PlaceRow[]
-  onShow: (key: string) => void
+  /** Absent: no row links to the map (the host cannot show these places). */
+  onShow?: (key: string) => void
   activeKey?: string
   onActive?: (key: string | undefined) => void
 }>) {
@@ -67,43 +114,9 @@ export function PlaceTable({
         </span>
         <span role="columnheader" />
       </div>
-      {rows.map((row, index) => {
-        const Icon = row.side === 'high' ? ArrowUp : row.side === 'low' ? ArrowDown : undefined
-        return (
-          <div
-            key={row.key}
-            role="row"
-            className={cn(PLACE_LINE, 'border-t py-1.5 text-sm @2xl:py-1', activeKey === row.key && 'bg-muted/60')}
-            onMouseEnter={() => onActive?.(row.key)}
-            onFocus={() => onActive?.(row.key)}
-          >
-            <span role="cell" className="hidden text-xs text-muted-foreground tabular-nums @2xl:block">
-              {index + 1}
-            </span>
-            <span role="cell" className="col-start-1 row-start-1 min-w-0 truncate font-medium @2xl:col-start-auto @2xl:row-start-auto">
-              {row.place.name}
-            </span>
-            <span role="cell" className="col-start-1 row-start-2 min-w-0 truncate text-xs text-muted-foreground @2xl:col-start-auto @2xl:row-start-auto @2xl:text-sm">
-              {row.place.context}
-            </span>
-            <span role="cell" className="col-start-2 row-start-1 justify-self-end font-medium tabular-nums whitespace-nowrap @2xl:col-start-auto @2xl:row-start-auto">
-              {row.value}
-            </span>
-            <span
-              role="cell"
-              // Below 42 rem it spans the name's column too, so a long figure never narrows the name above it.
-              className="col-span-2 col-start-1 row-start-2 flex items-center justify-self-end gap-1 text-xs text-muted-foreground tabular-nums whitespace-nowrap @2xl:col-span-1 @2xl:col-start-auto @2xl:row-start-auto @2xl:text-sm @2xl:text-foreground"
-            >
-              {Icon ? <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" /> : null}
-              {row.extraNote ? <span className="sr-only">{row.extraNote}</span> : null}
-              {row.extra}
-            </span>
-            <span role="cell" className="col-start-3 row-span-2 row-start-1 @2xl:col-start-auto @2xl:row-span-1 @2xl:row-start-auto">
-              <MapLink name={row.place.name} onClick={() => onShow(row.key)} className="@2xl:size-8" />
-            </span>
-          </div>
-        )
-      })}
+      {rows.map((row, index) => (
+        <PlaceTableRow key={row.key} row={row} index={index} active={activeKey === row.key} onShow={onShow} onActive={onActive} />
+      ))}
     </div>
   )
 }

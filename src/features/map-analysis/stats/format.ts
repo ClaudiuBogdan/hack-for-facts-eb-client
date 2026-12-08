@@ -39,6 +39,21 @@ export function formatCount(value: number): string {
   return formatNumber(value)
 }
 
+/**
+ * A value written to read back as itself, where a rounded tick would say another value („0,001”, not „0”): every
+ * significant digit of the shortest text that names the double, in the page's language; scientific from 10^15, and
+ * below 10^-6.
+ */
+export function formatExact(value: number): string {
+  const magnitude = Math.abs(value)
+  const digits = magnitude.toExponential().split('e')[0]!.replace('.', '').length
+  const scientific = magnitude !== 0 && (magnitude >= 1e15 || magnitude < 1e-6)
+  return new Intl.NumberFormat(getUserLocale() === 'ro' ? 'ro-RO' : 'en-US', {
+    maximumSignificantDigits: Math.min(21, Math.max(1, digits)),
+    ...(scientific ? { notation: 'scientific' as const } : {}),
+  }).format(value)
+}
+
 /** „10 mil. – 12,59 mil. RON”: the unit once, at the end. */
 export function formatRange(from: number, to: number, unit: string | undefined): string {
   return `${formatTick(from)} – ${formatTick(to)}${unitSuffix(unit)}`
@@ -50,6 +65,11 @@ export function formatRange(from: number, to: number, unit: string | undefined):
  */
 export function formatBinRange(from: number, to: number, last: boolean, unit: string | undefined): string {
   const low = formatTick(from)
+  // A bin of one value (on a logarithmic scale, the values above zero all alike), written exactly.
+  if (!(to > from)) {
+    const exact = `${formatExact(to)}${unitSuffix(unit)}`
+    return t`exactly ${exact}`
+  }
   const high = `${formatTick(to)}${unitSuffix(unit)}`
   return last ? t`from ${low} to ${high}, inclusive` : t`from ${low} to under ${high}`
 }
@@ -152,16 +172,16 @@ function timesText(factor: number): string {
   return formatNumber(Math.round(factor * 10 ** digits) / 10 ** digits)
 }
 
-/**
- * How far a point is from the trend, in the reader's terms: on a logarithmic axis a residual is a factor („de 4,2 ori
- * peste tendință”), on a linear one a difference in the series' unit („12 mil. RON sub tendință”).
- */
 /** A residual that reads as nothing („de 1 ori”, „0 RON”): on the trend, above or below it by rounding only. */
 export function isOnTrend(residual: number, yScale: 'linear' | 'log', unit: string | undefined): boolean {
   if (yScale === 'log') return timesText(10 ** Math.abs(residual)) === timesText(1)
   return formatValue(Math.abs(residual), unit) === formatValue(0, unit)
 }
 
+/**
+ * How far a point is from the trend, in the reader's terms: on a logarithmic axis a residual is a factor („de 4,2 ori
+ * peste tendință”), on a linear one a difference in the series' unit („12 mil. RON sub tendință”).
+ */
 export function residualText(residual: number, yScale: 'linear' | 'log', unit: string | undefined): string {
   if (isOnTrend(residual, yScale, unit)) return t`on the trend`
   if (yScale === 'log') {

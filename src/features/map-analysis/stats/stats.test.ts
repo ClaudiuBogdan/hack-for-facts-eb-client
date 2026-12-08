@@ -784,3 +784,40 @@ describe('round 2: ties, fences and merged log edges', () => {
     expect(sumOfCounts(histogram.bins)).toBe(8)
   })
 })
+
+// The mutation re-run after the fix wave (analytics-math-tests.md, „Re-run after the fix wave”): one test per survivor.
+describe('the unusual rule after the fix wave: survivors of the re-run', () => {
+  it('R1b the fence tolerance is relative: Q1 1,000,000.1, Q3 1,000,000.2, k 1.5 → fence 1,000,000.35, a value on it is usual', () => {
+    // n = 9, so Q1 and Q3 are the 3rd and 7th values (type 7). In decimals the fence is 1,000,000.2 + 1.5 × 0.1 =
+    // 1,000,000.35 exactly. In doubles it comes out one ulp (1.16e-10) below, which a 1e-12 absolute tolerance does not
+    // cover. FENCE_TOLERANCE's doc: "relative to the size of the numbers the fence is made from"; fences are inclusive.
+    const values = [0, 0.05, 0.1, 0.12, 0.15, 0.18, 0.2, 0.25, 0.35].map((offset) => 1_000_000 + offset)
+    expect(findUnusual(sortNumbers(values), 'linear', 1.5)).toMatchObject({ status: 'ok', highCount: 0 })
+  })
+
+  it('R3a falls back to the raw rule on every value when the values above zero are all alike', () => {
+    // Doc: "with … all of them alike, the rule falls back to linear on every value". Raw, n = 16: Q1 (position 3.75) = 0,
+    // Q3 (position 11.25) = 5, IQR 5, fences −15 and 20 at k = 3: nothing unusual, nothing counted apart.
+    const values = sortNumbers([...Array.from({ length: 8 }, () => 0), ...Array.from({ length: 8 }, () => 5)])
+    expect(findUnusual(values, 'log', 3)).toMatchObject({ scale: 'linear', status: 'ok', zeros: 0, lowStart: 0, lowCount: 0, highCount: 0 })
+  })
+
+  it('R3b counts the zeros and the negatives apart, each on its own', () => {
+    // One negative, two zeros and eight positives (1 … 34) on log: lowStart 3, zeros 2, negatives 1.
+    expect(findUnusual(sortNumbers([-5, 0, 0, 1, 2, 3, 5, 8, 13, 21, 34]), 'log', 3)).toMatchObject({ scale: 'log', lowStart: 3, zeros: 2, negatives: 1 })
+  })
+
+  it('R3c with IQR = 0 a value that differs from the shared one by any amount is outside', () => {
+    // [4, 5 × 6, 5.0000000005]: Q1 = Q3 = 5 (positions 1.75 and 5.25). Doc: "every value that really differs from it,
+    // by any amount, is outside", so 4 is low and 5.0000000005 is high.
+    expect(findUnusual(sortNumbers([4, 5, 5, 5, 5, 5, 5, 5.0000000005]), 'linear', 3)).toMatchObject({ status: 'concentrated', lowCount: 1, highCount: 1 })
+  })
+})
+
+describe('log histogram edges as shown', () => {
+  it('R2a rounds a log edge to 12 significant digits: 10^7.1 shows as 12,589,254.1179', () => {
+    // 10^7.1 = 12,589,254.117 941 67…; to 12 significant digits, 12,589,254.1179. The fixture's log bins step by 0.1
+    // decade from 6.3 to 9.5, so 7.1 is an edge.
+    expect(buildHistogram(fixtureExpenses(), { scale: 'log' }).bins.some((bin) => bin.x0 === 12_589_254.1179)).toBe(true)
+  })
+})
