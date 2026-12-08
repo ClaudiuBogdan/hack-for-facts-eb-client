@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro'
-import { formatRange } from '../stats/format'
+import { formatBinRange } from '../stats/format'
 import type { Histogram } from '../stats/stats'
 
 /** A column of the histogram: what a logarithmic scale leaves out (below zero, zero) first, then the bins. */
@@ -15,6 +15,6 @@ export function histogramColumns(histogram: Histogram, unit: string | undefined)
   return [
     ...(histogram.negatives > 0 ? [{ kind: 'negative' as const, count: histogram.negatives, label: t`below 0` }] : []),
     ...(histogram.zeros > 0 ? [{ kind: 'zero' as const, count: histogram.zeros, label: t`exactly 0` }] : []),
-    ...histogram.bins.map((bin, index) => ({ kind: 'bin' as const, count: bin.count, bin: index, label: formatRange(bin.x0, bin.x1, unit) })),
+    ...histogram.bins.map((bin, index) => ({ kind: 'bin' as const, count: bin.count, bin: index, label: formatBinRange(bin.x0, bin.x1, index === histogram.bins.length - 1, unit) })),
   ]
 }

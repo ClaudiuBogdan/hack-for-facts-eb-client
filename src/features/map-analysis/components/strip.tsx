@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { t } from '@lingui/core/macro'
 import type { ReportVector } from '../model/input'
-import { formatFactor, formatTick, formatValue } from '../stats/format'
+import { formatTick, formatValue, medianFactorText } from '../stats/format'
 import { axisPosition, hashUnit, type Axis } from '../stats/scale'
 import type { Summary, Unusual } from '../stats/stats'
 import { DotCanvas, type DotLayer } from './dot-canvas'
@@ -69,16 +69,17 @@ export function StripChart({ vector, axis, summary, unusual, unit, nameOf, width
     return { xs: px, ys: py }
   }, [axis, laneHeight, laneOffset, n, plotWidth, vector, zeroLane])
 
-  const isUnusual = (index: number) => index < unusual.lowEnd || index >= unusual.highStart
+  // The values left out of a logarithmic rule (`[0, lowStart)`, 0 or less) are neither usual nor far: drawn as usual.
+  const isUnusual = (index: number) => (index >= unusual.lowStart && index < unusual.lowEnd) || index >= unusual.highStart
   const layers = useMemo<DotLayer[]>(() => {
     const usual: number[] = []
     const far: number[] = []
-    for (let index = 0; index < n; index += 1) (index < unusual.lowEnd || index >= unusual.highStart ? far : usual).push(index)
+    for (let index = 0; index < n; index += 1) ((index >= unusual.lowStart && index < unusual.lowEnd) || index >= unusual.highStart ? far : usual).push(index)
     return [
       { x: xs, y: ys, order: usual, token: 'muted-foreground', alpha: n > 800 ? 0.3 : 0.55, radius: narrow ? 1.6 : 1.9 },
       { x: xs, y: ys, order: far, token: 'primary', alpha: 0.8, radius: narrow ? 2.4 : 2.8 },
     ]
-  }, [n, narrow, unusual.highStart, unusual.lowEnd, xs, ys])
+  }, [n, narrow, unusual.highStart, unusual.lowEnd, unusual.lowStart, xs, ys])
 
   const { hovered, handlers } = useNearestDot(xs, ys, 14)
   const activeIndex = activeKey === undefined ? -1 : vector.keys.indexOf(activeKey)
@@ -121,7 +122,7 @@ export function StripChart({ vector, axis, summary, unusual, unit, nameOf, width
   const extremes = narrow
     ? []
     : [
-        { index: unusual.lowCount > 0 ? 0 : -1, low: true },
+        { index: unusual.lowCount > 0 ? unusual.lowStart : -1, low: true },
         { index: unusual.highCount > 0 ? n - 1 : -1, low: false },
       ].flatMap(({ index, low }) => {
         if (index < 0 || !Number.isFinite(xs[index]!)) return []
@@ -137,7 +138,7 @@ export function StripChart({ vector, axis, summary, unusual, unit, nameOf, width
       })
   const markedName = marked >= 0 ? nameOf(vector.keys[marked]!) : undefined
   const markedValue = marked >= 0 ? vector.values[marked]! : 0
-  const factor = summary.median > 0 ? formatFactor(markedValue / summary.median) : undefined
+  const factor = marked >= 0 ? medianFactorText(markedValue, summary.median) : undefined
 
   return (
     <div className="relative select-none" style={{ height }} data-chart="strip">

@@ -1,5 +1,14 @@
 import { useMemo } from 'react'
-import { resolveReportSeriesId, type ClassBand, type MapAnalysisInput, type ReportPlace, type ReportSeries, type ReportVector } from '@/features/map-analysis/model/input'
+import { resolveSeriesDisplayLabel, resolveSeriesDisplayUnit } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils'
+import {
+  resolveReportSeriesId,
+  type ClassBand,
+  type MapAnalysisInput,
+  type ReportMemberSeries,
+  type ReportPlace,
+  type ReportSeries,
+  type ReportVector,
+} from '@/features/map-analysis/model/input'
 import { buildGroupRows, buildReportVector, EMPTY_VECTOR, memberSeriesIdOf, numbersByKey } from '@/features/map-analysis/model/report-model'
 import { mapDecimalToRenderNumber } from '@/lib/map-series/decimal'
 import type { MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces'
@@ -19,7 +28,9 @@ import type { MapViewerUatName } from './map-viewer-uat-names'
  * - The units are the table's and the legend's (`model.series`), the period the title card's (`seriesPeriodText`).
  * - The group rows take each group's value and counts from the model (`groupAggregates`: `aggregateGroupMembers`, and
  *   the server's value for a per-inhabitant group), never recomputed.
- * - The class band is the legend's own source (`buildLegendScale`, or the bins preset's classes).
+ * - The class band is the legend's own source (`buildLegendScale`, or the bins preset's classes), and only when the map
+ *   colours the analysed values at their own level (per UAT, or per group).
+ * - A grouped series' members are read from its source, whether or not the map offers that source, as the table does.
  */
 
 type RawVector = ReadonlyMap<string, string | undefined>
@@ -68,11 +79,18 @@ export function reportPlacesOf(names: ReadonlyMap<string, MapViewerUatName>): Ma
   return new Map([...names].map(([code, name]) => [code, { name: name.uatName, county: name.countyName }]))
 }
 
-/** The colours the map gives its active series, from the legend's own source (the bins preset's classes, or its ramp). */
+/**
+ * The colours the map gives its active series, from the legend's own source (the bins preset's classes, or its ramp).
+ * None when the map colours another level than the analysed values': a per-UAT series of the active set colours each
+ * group by its total, so no colour on the band is a UAT's own.
+ */
 export function buildMapClassBand(
   model: Pick<MapViewerModel, 'status' | 'activeSeriesId' | 'bins' | 'valuesBySiruta' | 'groupAggregates' | 'activeGroupWorkspace' | 'series'>,
+  analysedDomain: ReportSeries['domain'] | undefined,
 ): ClassBand {
-  if (model.status !== 'ready' || model.activeSeriesId === undefined) return { kind: 'none' }
+  if (model.status !== 'ready' || model.activeSeriesId === undefined || analysedDomain === undefined) return { kind: 'none' }
+  const colouredBy = (modelColouringGroupWorkspace(model)?.groups.length ?? 0) > 0 ? 'group' : 'uat'
+  if (colouredBy !== analysedDomain) return { kind: 'none' }
   const { bins } = model
   if (bins.binsCanApply) {
     const classes = (bins.activeBinsPreset?.config.bins ?? [])
@@ -93,12 +111,43 @@ export function buildMapClassBand(
   return { kind: 'ramp', min, max, colors: scale.colors }
 }
 
-/** The map's active group set, one row per group for the model's active series, its members read from `memberVector`. */
-export function reportGroupsOf(model: Pick<MapViewerModel, 'activeGroupWorkspace' | 'groupAggregates'>, memberVector: ReportVector | undefined): MapAnalysisInput['groups'] {
+/**
+ * The series a group's members are read from (`memberSeriesIdOf`): the analysed series itself, or a grouped series'
+ * source, which the map may not offer (switched off) but whose values it has, as the table reads them. Its unit is its
+ * display unit, else the analysed series'.
+ */
+export function reportMemberSeriesOf({
+  analysed,
+  series,
+  vectors,
+  allSeries,
+  unfilteredValuesBySeriesId,
+  unitsBySeriesId,
+}: {
+  readonly analysed: ReportSeries | undefined
+  readonly series: readonly ReportSeries[]
+  readonly vectors: ReadonlyMap<string, ReportVector>
+  readonly allSeries: AdvancedMapAnalyticsUrlState['series']
+  readonly unfilteredValuesBySeriesId: MapSeriesVectorCache
+  readonly unitsBySeriesId: ReadonlyMap<string, string | undefined> | undefined
+}): ReportMemberSeries | undefined {
+  const id = analysed ? memberSeriesIdOf(analysed) : undefined
+  if (id === undefined) return undefined
+  const vector = vectors.get(id) ?? reportVectorOf(unfilteredValuesBySeriesId.get(id))
+  const offered = series.find((entry) => entry.id === id)
+  if (offered) return { ...offered, vector }
+  const definition = allSeries.find((entry) => entry.id === id)
+  if (!definition) return undefined
+  const unit = resolveSeriesDisplayUnit(definition, new Map(unitsBySeriesId ?? []))?.trim() || analysed?.unit
+  return { id, label: resolveSeriesDisplayLabel(definition), unit, domain: 'uat', definition, vector }
+}
+
+/** The map's active group set, one row per group for the model's active series, its members read from `member`. */
+export function reportGroupsOf(model: Pick<MapViewerModel, 'activeGroupWorkspace' | 'groupAggregates'>, member: ReportMemberSeries | undefined): MapAnalysisInput['groups'] {
   const workspace = model.activeGroupWorkspace
   if (!workspace || workspace.groups.length === 0) return undefined
-  const rows = buildGroupRows({ activeGroupWorkspace: workspace, groupAggregates: model.groupAggregates }, memberVector ? numbersByKey(memberVector) : undefined)
-  return { workspaceLabel: workspace.label, rows }
+  const rows = buildGroupRows({ activeGroupWorkspace: workspace, groupAggregates: model.groupAggregates }, member ? numbersByKey(member.vector) : undefined)
+  return { workspaceLabel: workspace.label, rows, ...(member ? { member } : {}) }
 }
 
 /** The series the map shows for an address's `series` (the model's own rule): the asked one, else the saved one. */
@@ -139,13 +188,17 @@ export function useMapAnalysisInput(model: MapViewerModel, names: ReadonlyMap<st
   const vectors = useMemo(() => reportVectorsOf(series, unfilteredValuesBySeriesId), [series, unfilteredValuesBySeriesId])
   const uatMeta = useMemo(() => reportPlacesOf(names), [names])
 
+  const unitsBySeriesId = model.tableData.unitsBySeriesId
   const analysed = series.find((entry) => entry.id === activeSeriesId)
-  const memberSeriesId = analysed ? memberSeriesIdOf(analysed) : undefined
-  const memberVector = memberSeriesId === undefined ? undefined : vectors.get(memberSeriesId)
-  const groups = useMemo(() => reportGroupsOf({ activeGroupWorkspace, groupAggregates }, memberVector), [activeGroupWorkspace, groupAggregates, memberVector])
+  const member = useMemo(
+    () => reportMemberSeriesOf({ analysed, series, vectors, allSeries, unfilteredValuesBySeriesId, unitsBySeriesId }),
+    [allSeries, analysed, series, unfilteredValuesBySeriesId, unitsBySeriesId, vectors],
+  )
+  const groups = useMemo(() => reportGroupsOf({ activeGroupWorkspace, groupAggregates }, member), [activeGroupWorkspace, groupAggregates, member])
+  const analysedDomain = analysed?.domain
   const classBand = useMemo(
-    () => buildMapClassBand({ status, activeSeriesId, bins, valuesBySiruta, groupAggregates, activeGroupWorkspace, series: modelSeries }),
-    [activeGroupWorkspace, activeSeriesId, bins, groupAggregates, modelSeries, status, valuesBySiruta],
+    () => buildMapClassBand({ status, activeSeriesId, bins, valuesBySiruta, groupAggregates, activeGroupWorkspace, series: modelSeries }, analysedDomain),
+    [activeGroupWorkspace, activeSeriesId, analysedDomain, bins, groupAggregates, modelSeries, status, valuesBySiruta],
   )
 
   const placeKind = model.mapViewType === 'County' ? 'county' : 'uat'

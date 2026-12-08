@@ -55,8 +55,21 @@ export interface ReportGroupRow {
   readonly status: GroupAggregate['status']
   readonly membersWithValue: number | undefined
   readonly memberCount: number | undefined
+  /**
+   * The group's first member (its primary one, else the first in its saved order) has no value in the members' series:
+   * a grouped series made with `first` then shows another member's value.
+   */
+  readonly firstMemberMissing?: boolean
   /** The members, with the value each has in the series the group is made from; the largest first, those without last. */
   readonly members: readonly ReportGroupMember[]
+}
+
+/**
+ * The per-UAT series a group's members are read from (`memberSeriesIdOf`), with its values: the analysed series itself,
+ * or a grouped series' source, which the map need not offer (a source switched off is still read, as the table reads it).
+ */
+export interface ReportMemberSeries extends ReportSeries {
+  readonly vector: ReportVector
 }
 
 export interface MapAnalysisInput {
@@ -64,7 +77,10 @@ export interface MapAnalysisInput {
   readonly series: readonly ReportSeries[]
   /** The series the map shows; the report opens on it unless it has too few values (`resolveDefaultSeriesId`). */
   readonly activeSeriesId?: string
-  /** Every choosable series' values **before value filters**: the report describes the whole series, as the table does. */
+  /**
+   * Every choosable series' values **before value filters**: the report describes the whole series, as the table does.
+   * A value for a code that is not one of the map's places (`uatMeta`) is left out of the report.
+   */
   readonly vectors: ReadonlyMap<string, ReportVector>
   /** The map's places by SIRUTA code (or county code on a county map); its size is the count „din N” is out of. */
   readonly uatMeta: ReadonlyMap<string, ReportPlace>
@@ -74,7 +90,12 @@ export interface MapAnalysisInput {
    * The map's active group set, its rows built for the analysed series (values and counts from the host's own group
    * aggregates, `aggregateGroupMembers` and the server's group values, never recomputed). Absent: no active set.
    */
-  readonly groups?: { readonly workspaceLabel: string; readonly rows: readonly ReportGroupRow[] }
+  readonly groups?: {
+    readonly workspaceLabel: string
+    readonly rows: readonly ReportGroupRow[]
+    /** The members' series, when the analysed series has one; kept the same object while its values are. */
+    readonly member?: ReportMemberSeries
+  }
   /** The map's colours for the analysed series. */
   readonly classBand: ClassBand
   /** The map has value filters on: the head says they do not apply here. */

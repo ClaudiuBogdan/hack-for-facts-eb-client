@@ -72,6 +72,7 @@ export function MapAnalysisEditorView({ sources, settings, onSettingsChange, onS
             settings={settings}
             series={input.series}
             hasGroups={(input.groups?.rows.length ?? 0) > 0}
+            countyMap={input.placeKind === 'county'}
             onChange={onAuthorChange}
           />
         ) : undefined

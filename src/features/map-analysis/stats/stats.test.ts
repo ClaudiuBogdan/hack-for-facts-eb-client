@@ -25,6 +25,7 @@ import {
   spearman,
   summarize,
   trendAt,
+  unusualRuleScale,
   upperBound,
 } from './stats'
 
@@ -255,9 +256,10 @@ describe('findUnusual', () => {
     expect(rankUnusual(values, unusual).map((rank) => values[rank.index])).toEqual([1000, 5])
   })
 
-  it('never uses the logarithmic rule on a series with a zero or a negative', () => {
+  it('falls back to the raw rule on every value when fewer than 8 values are above zero', () => {
+    // Seven values above zero: too few to rule on their log10, so the rule takes all nine as they are.
     const unusual = findUnusual(sortNumbers([-1000, 0, 10, 100, 1000, 2000, 3000, 4000, 5000]), 'log', TUKEY_K)
-    expect(unusual.scale).toBe('linear')
+    expect(unusual).toMatchObject({ scale: 'linear', lowStart: 0, zeros: 0, negatives: 0 })
     expect(Number.isFinite(unusual.lower)).toBe(true)
   })
 
@@ -507,5 +509,278 @@ describe('the unusual rule’s presets', () => {
     // The distances follow the k applied, not the one asked for.
     const [farthest] = rankUnusual(values, findUnusual(values, 'linear', 0))
     expect(farthest!.distance).toBeCloseTo((30 - 12.25) / 4.5, 12)
+  })
+})
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The four maths audits of 8 Dec: each expected value is derived by hand or with numpy (type-7 quantiles), as noted.
+// ---------------------------------------------------------------------------------------------------------------------
+
+describe('the unusual rule compares in log space, with inclusive fences (audit C1, I-1, M-1)', () => {
+  it('counts only the two values that differ when six of eight are 5 (recompute I-1)', () => {
+    // Q1 = Q3 = 5 under any quantile definition, so IQR = 0: only 1 and 1000 differ from the shared value.
+    const values = sortNumbers([1, 5, 5, 5, 5, 5, 5, 1000])
+    expect(autoScale(values)).toBe('log')
+    const unusual = findUnusual(values, 'log', TUKEY_K)
+    expect(unusual).toMatchObject({ status: 'concentrated', scale: 'log', lowCount: 1, highCount: 1 })
+    expect(countUnusualForPresets(values, 'log')).toEqual({ wide: 2, moderate: 2, extreme: 2 })
+    expect(rankUnusual(values, unusual).map((rank) => values[rank.index])).toEqual([1000, 1])
+  })
+
+  it('counts 12 below and 22 above for 12 × 1, 66 × 5 and 22 larger values (methodology C1)', () => {
+    // 5·60^(i/22) for i = 1…22 are all above 5; with 66 of 100 values at 5, Q1 = Q3 = 5 and every other value differs.
+    const larger = Array.from({ length: 22 }, (_, index) => 5 * 60 ** ((index + 1) / 22))
+    const values = sortNumbers([...Array.from({ length: 12 }, () => 1), ...Array.from({ length: 66 }, () => 5), ...larger])
+    expect(autoScale(values)).toBe('log')
+    expect(findUnusual(values, 'log', 3)).toMatchObject({ status: 'concentrated', lowCount: 12, highCount: 22 })
+  })
+
+  it('calls a value exactly on a log fence usual (recompute M-1)', () => {
+    // Log10: Q1 = log 2 (rank 3 of 9), Q3 = log 50 (rank 7), so the upper fence at k = 1.5 is log 50 + 1.5·log 25 =
+    // log(50 · 125) = log 6250, exactly the largest value.
+    expect(findUnusual(sortNumbers([1, 2, 2, 2, 2, 50, 50, 50, 6250]), 'log', TUKEY_K)).toMatchObject({ status: 'ok', lowCount: 0, highCount: 0 })
+  })
+
+  it('keeps the TEST map’s figures: 180 (179 high, 1 low), 126, 83, 53 on log10, 329 on raw values (numpy)', () => {
+    const values = fixtureExpenses()
+    const scale = unusualRuleScale(values)
+    expect(scale).toBe('log')
+    expect(findUnusual(values, scale, 1.5)).toMatchObject({ lowCount: 1, highCount: 179, lowStart: 0, zeros: 0 })
+    expect(countUnusualForPresets(values, scale)).toEqual({ wide: 180, moderate: 126, extreme: 53 })
+    expect(findUnusual(values, scale, 2.5)).toMatchObject({ lowCount: 0, highCount: 83 })
+    expect(findUnusual(values, 'linear', 1.5)).toMatchObject({ lowCount: 0, highCount: 329 })
+  })
+})
+
+describe('zeros and negatives stay out of a logarithmic rule (audit I1, I2)', () => {
+  it('rules the TEST map with one value set to 0 on the log10 of the rest: 53 at k = 3, the 0 counted apart', () => {
+    // numpy on log10 of the 3,185 positive values: 53 high at k = 3; 179 high and 0 low at k = 1.5.
+    const values = fixtureExpenses()
+    values[0] = 0
+    values.sort()
+    expect(autoScale(values)).toBe('linear')
+    expect(unusualRuleScale(values)).toBe('log')
+    expect(findUnusual(values, unusualRuleScale(values), 3)).toMatchObject({ status: 'ok', scale: 'log', lowStart: 1, zeros: 1, negatives: 0, lowCount: 0, highCount: 53 })
+    expect(findUnusual(values, 'log', 1.5)).toMatchObject({ lowCount: 0, highCount: 179 })
+  })
+
+  it('no longer calls most of a 40 % zero series’ non-zero places unusual (numpy on the positives)', () => {
+    // 600 positive integers (a 1 % growth from 100, plus 3, 5, 9 and three values in the tens of millions) and 400
+    // zeros. numpy on log10 of the 600: 0 low and 1 high at k = 3, 2 low and 3 high at k = 1.5. The raw rule on all
+    // 1,000 values would call 112 of the 600 unusual at k = 3.
+    const positives: number[] = [3, 5, 9, 50_000_000, 80_000_000, 400_000_000]
+    for (let value = 100, step = 0; step < 594; step += 1) {
+      positives.push(value)
+      value += Math.floor((value + 99) / 100)
+    }
+    const values = sortNumbers([...Array.from({ length: 400 }, () => 0), ...positives])
+    expect(unusualRuleScale(values)).toBe('log')
+    expect(findUnusual(values, 'log', 3)).toMatchObject({ scale: 'log', zeros: 400, lowStart: 400, lowCount: 0, highCount: 1 })
+    expect(findUnusual(values, 'log', 1.5)).toMatchObject({ lowCount: 2, highCount: 3 })
+    expect(findUnusual(values, 'linear', 3).highCount).toBe(112)
+    const ranks = rankUnusual(values, findUnusual(values, 'log', 1.5))
+    // Distances past a fence in IQRs of log10 (numpy): 1.885, 1.359, 1.205, 0.235 and 0.068.
+    expect(ranks.map((rank) => values[rank.index])).toEqual([400_000_000, 80_000_000, 50_000_000, 3, 5])
+  })
+
+  it('keeps the raw rule on every value when the positives are not skewed', () => {
+    // Positives 50–57 span less than a decade: linear. On all nine: Q1 = 51, Q3 = 55, IQR 4, fences 45 and 61, so the
+    // 0 is far below.
+    const values = sortNumbers([0, 50, 51, 52, 53, 54, 55, 56, 57])
+    expect(unusualRuleScale(values)).toBe('linear')
+    expect(findUnusual(values, unusualRuleScale(values), TUKEY_K)).toMatchObject({ scale: 'linear', lowStart: 0, zeros: 0, lowCount: 1, highCount: 0, lower: 45, upper: 61 })
+  })
+})
+
+describe('a side that does not vary beyond rounding (recompute M-2, M-3)', () => {
+  const y = [1.5, 2.25, 3.1, 4.7, 5.3, 6.9, 7.2, 8.8]
+
+  it('gives no trend for x = 0.1 eight times, nor for a flat y', () => {
+    expect(fitTrend(y.map(() => 0.1), y, 'linear', 'linear')).toBeUndefined()
+    expect(fitTrend(y.map(() => 3), y, 'log', 'linear')).toBeUndefined()
+    expect(fitTrend(y, y.map(() => 0.7), 'linear', 'linear')).toBeUndefined()
+  })
+
+  it('gives no Pearson r for a side of 0.1s', () => {
+    expect(pearson([0.1, 0.1, 0.1], [1, 2, 3])).toBeUndefined()
+    expect(pearson([1, 2, 3], [0.7, 0.7, 0.7])).toBeUndefined()
+  })
+
+  it('still fits a line on values far from zero that do vary', () => {
+    // x = 10^12 + 0…9 and y = 1, 3, …, 19: an exact line of slope 2.
+    const x = Array.from({ length: 10 }, (_, index) => 1e12 + index)
+    const trend = fitTrend(x, x.map((_, index) => 2 * index + 1), 'linear', 'linear')!
+    expect(trend.slope).toBeCloseTo(2, 9)
+    expect(pearson(x, x.map((_, index) => 2 * index + 1))).toBeCloseTo(1, 12)
+  })
+})
+
+describe('bin steps (audit S26, M-4)', () => {
+  it('prefers the larger step when two counts are equally close to the target', () => {
+    // [0, 100], target 15: step 5 gives 20 bins and step 10 gives 10, both 5 away; the larger step wins.
+    expect(niceEdges(0, 100, 15, MIN_BINS, MAX_BINS)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+  })
+
+  it('falls back to equal bins when 12-digit rounding would merge the edges', () => {
+    // 1 + i·10^-12 for i = 0…7: a round step would round every edge to 1. Freedman–Diaconis asks for 2, the clamp 8.
+    const values = sortNumbers(Array.from({ length: 8 }, (_, index) => 1 + index * 1e-12))
+    const histogram = buildHistogram(values, { scale: 'linear' })
+    expect(histogram.bins).toHaveLength(MIN_BINS)
+    for (const bin of histogram.bins) expect(bin.x1).toBeGreaterThan(bin.x0)
+    expect(sumOfCounts(histogram.bins)).toBe(8)
+  })
+})
+
+// The tests audit's proposals (P0–P6): each kills a mutant the suite let live.
+
+describe('decileSkewness, exact (audit P0)', () => {
+  it('[1..9, 100]: P10 1.9, P50 5.5, P90 18.1 → (18.1 + 1.9 − 11) / 16.2 = 5/9 (numpy; Bowley would give 0)', () => {
+    expect(decileSkewness(sortNumbers([1, 2, 3, 4, 5, 6, 7, 8, 9, 100]))).toBeCloseTo(5 / 9, 12)
+    expect(decileSkewness(sortNumbers([-100, -9, -8, -7, -6, -5, -4, -3, -2, -1]))).toBeCloseTo(-5 / 9, 12)
+  })
+})
+
+describe('autoScale boundaries (audit P1)', () => {
+  it('is logarithmic at exactly 8 values (MIN_VALUES is inclusive)', () => {
+    // Log10 values 0..7: decile skewness 0; raw deciles 7.3, 5500, 3.7e6: skewness ≈ 0.997 (numpy, type 7).
+    expect(autoScale(sortNumbers([1, 10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000]))).toBe('log')
+  })
+
+  it('is logarithmic for a skewed series spanning between one and two decades', () => {
+    // max ÷ min = 50; Kelly raw 0.852, Kelly log10 0.372 (numpy): log.
+    expect(autoScale(sortNumbers([1, 1.2, 1.5, 2, 3, 5, 10, 20, 50]))).toBe('log')
+  })
+
+  it('is logarithmic for a moderate right tail (Kelly 0.433 ≥ 0.3)', () => {
+    // numpy: raw Kelly 0.4331, log10 Kelly 0.0215, max ÷ min 15.
+    expect(autoScale(sortNumbers([2, 3, 4, 5, 6, 7, 8, 10, 14, 30]))).toBe('log')
+  })
+
+  it('stays linear when the log10 values are less symmetric than the raw ones (a low tail)', () => {
+    // numpy: raw Kelly 0.3295, log10 Kelly −0.4926: |log| > raw → linear.
+    expect(autoScale(sortNumbers([1, 2, 30, 35, 40, 45, 50, 70, 120, 150]))).toBe('linear')
+  })
+})
+
+describe('Freedman–Diaconis main branch, exact (audit P2)', () => {
+  it('1..100: IQR 49.5, h = 2·49.5/∛100, range 99 → ⌈∛100⌉ = 5', () => {
+    expect(freedmanDiaconisCount(sortNumbers(Array.from({ length: 100 }, (_, index) => index + 1)))).toBe(5)
+  })
+
+  it('the TEST map on log10 asks for 61 bins (numpy: range 3.1083 decades, IQR of log10)', () => {
+    const logs = Float64Array.from(fixtureExpenses(), (value) => Math.log10(value))
+    expect(freedmanDiaconisCount(logs)).toBe(61)
+  })
+})
+
+describe('niceEdges exact edges (audit P3)', () => {
+  it('picks the 2.5 step when it hits the target exactly', () => {
+    // Steps in range for [0, 100] within 8–40 bins: 2.5 (40), 5 (20), 10 (10); target 40 → 2.5.
+    expect(niceEdges(0, 100, 40, 8, 40)).toEqual(Array.from({ length: 41 }, (_, index) => index * 2.5))
+  })
+
+  it('searches a power below the magnitude when the target is below the clamp', () => {
+    // magnitude = ⌊log10 4304⌋ = 3; in-clamp counts come from steps 200 (22), 250 (18), 500 (9); target 1 → 500.
+    expect(niceEdges(17, 4321, 1, 8, 40)).toEqual([0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500])
+  })
+
+  it('keeps round edges when Freedman–Diaconis asks for far more than 40 bins (FD = 137,947 by numpy)', () => {
+    // 1..20 and 1,000,000: target clamped to 40 → step 25,000 gives exactly 40 bins, the first [0, 25,000) with 20 values.
+    const histogram = buildHistogram(sortNumbers([...Array.from({ length: 20 }, (_, index) => index + 1), 1_000_000]), { scale: 'linear' })
+    expect(histogram.bins).toHaveLength(40)
+    expect(histogram.bins[0]).toMatchObject({ x0: 0, x1: 25_000, count: 20 })
+    expect(histogram.bins[39]).toMatchObject({ x1: 1_000_000, count: 1 })
+  })
+})
+
+describe('findUnusual boundaries (audit P4)', () => {
+  it('counts a value exactly on the lower fence as usual, one just below it as unusual', () => {
+    // Sorted [-3.5, 2..10]: Q1 = 3.25, Q3 = 7.75, IQR 4.5, lower fence 3.25 − 6.75 = −3.5 (numpy).
+    expect(findUnusual(sortNumbers([-3.5, 2, 3, 4, 5, 6, 7, 8, 9, 10]), 'linear', 1.5)).toMatchObject({ lower: -3.5, lowCount: 0 })
+    expect(findUnusual(sortNumbers([-3.6, 2, 3, 4, 5, 6, 7, 8, 9, 10]), 'linear', 1.5)).toMatchObject({ lowCount: 1 })
+  })
+
+  it('never logs a zero minimum: it is counted apart and the rule runs on the log10 of the rest', () => {
+    // The audit's P4b, under the lead's ruling 2. Log10 of the eight positives: 0..7, Q1 = 1.75, Q3 = 5.25, IQR 3.5,
+    // fences −3.5 and 10.5: nothing unusual, and the 0 is not called unusual but counted apart.
+    const values = sortNumbers([0, 1, 10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000])
+    expect(findUnusual(values, 'log', 1.5)).toMatchObject({ scale: 'log', lowStart: 1, zeros: 1, lowCount: 0, highCount: 0 })
+    expect(Math.log10(findUnusual(values, 'log', 1.5).upper!)).toBeCloseTo(10.5, 12)
+  })
+
+  it('applies the rule at exactly 8 values', () => {
+    // Q1 = 2.75, Q3 = 6.25 (type 7, n = 8), IQR 3.5, upper fence 11.5: 100 is unusual.
+    expect(findUnusual(sortNumbers([1, 2, 3, 4, 5, 6, 7, 100]), 'linear', 1.5)).toMatchObject({ status: 'ok', highCount: 1, upper: 11.5 })
+  })
+
+  it('the TEST map at k = 2.5 gives 83, and the raw presets 329 / 286 / 234 (numpy)', () => {
+    const values = fixtureExpenses()
+    expect(findUnusual(values, autoScale(values), 2.5)).toMatchObject({ lowCount: 0, highCount: 83 })
+    expect(countUnusualForPresets(values, 'linear')).toEqual({ wide: 329, moderate: 286, extreme: 234 })
+  })
+
+  it('breaks a tie in distance with the larger value first', () => {
+    // [-20, 2..8, 30]: Q1 3, Q3 7, IQR 4, fences −3 and 13; both ends 4.25 IQRs out.
+    const values = sortNumbers([-20, 2, 3, 4, 5, 6, 7, 8, 30])
+    const ranks = rankUnusual(values, findUnusual(values, 'linear', 1.5))
+    expect(ranks.map((rank) => [rank.index, rank.distance])).toEqual([
+      [8, 4.25],
+      [0, 4.25],
+    ])
+  })
+})
+
+describe('pearson exact (audit P5)', () => {
+  it('x 1..5, y 2,4,5,4,5: r = 6 / √60', () => {
+    expect(pearson([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])).toBeCloseTo(6 / Math.sqrt(60), 12)
+  })
+
+  it('has no answer for 2 pairs', () => {
+    expect(pearson([1, 2], [2, 1])).toBeUndefined()
+  })
+})
+
+describe('fitTrend on noisy data (audit P6)', () => {
+  const x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  const y = [5, 7, 10, 11, 13, 15, 18, 19, 21, 23]
+
+  it('slope 328/165, intercept 49/15, r² 26896/27027 (exact fractions; numpy polyfit / corrcoef² agree)', () => {
+    const trend = fitTrend(x, y, 'linear', 'linear')!
+    expect(trend.slope).toBeCloseTo(328 / 165, 12)
+    expect(trend.intercept).toBeCloseTo(49 / 15, 12)
+    expect(trend.r2).toBeCloseTo(26896 / 27027, 12)
+  })
+
+  it('needs 8 pairs: 7 give no trend', () => {
+    expect(fitTrend(x.slice(0, 7), y.slice(0, 7), 'linear', 'linear')).toBeUndefined()
+    expect(fitTrend(x.slice(0, 8), y.slice(0, 8), 'linear', 'linear')).toBeDefined()
+  })
+
+  it('ranks equal-size residuals by index (a convention)', () => {
+    expect(rankResiduals([1, -1, 0.5], 3).map((rank) => rank.index)).toEqual([0, 1, 2])
+  })
+})
+
+// Round 2 of the maths fixes (the re-review of 8 Dec).
+describe('round 2: ties, fences and merged log edges', () => {
+  it('between steps with the same bin count, prefers the tighter span (M-2)', () => {
+    // [2, 18], target 8: step 2 gives 2…18 in 8 bins, step 2.5 gives 0…20 in 8 bins; same count, so the tighter span.
+    expect(niceEdges(2, 18, 8, MIN_BINS, MAX_BINS)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18])
+    // Different counts at the same distance still go to the larger step (ruling 9).
+    expect(niceEdges(0, 100, 15, MIN_BINS, MAX_BINS)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+  })
+
+  it('calls a value just past a log fence unusual (M-9)', () => {
+    // The fence is log 6250 (see "calls a value exactly on a log fence usual"); 6251 is past it, Q1 and Q3 unchanged.
+    expect(findUnusual(sortNumbers([1, 2, 2, 2, 2, 50, 50, 50, 6251]), 'log', TUKEY_K)).toMatchObject({ lowCount: 0, highCount: 1 })
+  })
+
+  it('keeps distinct bin edges on a log scale when 12-digit rounding would merge them (ruling 11, M-9)', () => {
+    // 10^6 · (1 + i·10^-11): the edges 10^e differ only past the 12th digit, so they are shown as they are.
+    const values = sortNumbers(Array.from({ length: 8 }, (_, index) => 1_000_000 * (1 + index * 1e-11)))
+    const histogram = buildHistogram(values, { scale: 'log' })
+    expect(histogram.bins.length).toBeGreaterThanOrEqual(MIN_BINS)
+    for (const bin of histogram.bins) expect(bin.x1).toBeGreaterThan(bin.x0)
+    expect(sumOfCounts(histogram.bins)).toBe(8)
   })
 })

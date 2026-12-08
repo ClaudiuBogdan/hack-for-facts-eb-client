@@ -98,3 +98,38 @@ describe('hashUnit', () => {
     expect(new Set(values.map((value) => Math.floor(value * 20))).size).toBeGreaterThanOrEqual(4)
   })
 })
+
+// The tests audit's proposals (P7, 8 Dec). P7a, P7b and P7e pin the code's conventions, now written in its doc comments;
+// the others come by hand from the rules.
+describe('axes beyond the happy path (audit P7)', () => {
+  it('thins fine log ticks to the target, keeping the first', () => {
+    // 100–390 is under 0.6 decades: 100, 150, 200, 300; 4 > 3 → every second.
+    expect(logTicks(100, 390, 3)).toEqual([100, 200])
+  })
+
+  it('two decades and a target of 3 use 1-2-5 multiples, thinned evenly', () => {
+    // 5–600: powers 10 and 100 only (2 decades), target 3 → 5, 10, 20, 50, 100, 200, 500 → every third.
+    expect(logTicks(5, 600, 3)).toEqual([5, 50, 500])
+  })
+
+  it('starts at zero for values in the lower third of [0, max], not above it', () => {
+    expect(axisFor('linear', 30, 100, 5).min).toBe(0)
+    expect(axisFor('linear', 34, 100, 5).min).toBe(20)
+  })
+
+  it('pads a log axis by exactly 4 % of its decades', () => {
+    const axis = axisFor('log', 1, 10_000, 5)
+    expect(Math.log10(axis.min)).toBeCloseTo(-0.16, 12)
+    expect(Math.log10(axis.max)).toBeCloseTo(4.16, 12)
+  })
+
+  it('gives a single value half its size either side', () => {
+    expect(axisFor('linear', 5, 5, 4)).toMatchObject({ min: 2.5, max: 7.5 })
+  })
+
+  it('places and reads values on a linear axis that does not start at zero', () => {
+    const axis = axisOver('linear', 100, 300, 4)
+    expect(axisPosition(axis, 150)).toBe(0.25)
+    expect(axisValue(axis, 0.25)).toBe(150)
+  })
+})

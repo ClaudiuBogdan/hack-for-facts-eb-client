@@ -1,9 +1,10 @@
 import { useId, useMemo, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { X } from 'lucide-react'
+import { isFinancialPerCapita } from '@/lib/map-series/financial-groups'
 import { cn } from '@/lib/utils'
-import type { ClassBand, ReportVector } from '../model/input'
-import { countText, entityNoun, entityNounInSentence, formatCount, formatShare, formatTick, formatValue, type EntityKind } from '../stats/format'
+import type { ClassBand, ReportSeries, ReportVector } from '../model/input'
+import { countText, entityNoun, entityNounInSentence, formatBinRange, formatCount, formatShare, formatValue, type EntityKind } from '../stats/format'
 import type { Axis } from '../stats/scale'
 import { MIN_VALUES, type Histogram, type Summary, type ValueScale } from '../stats/stats'
 import { HistogramCaption, HistogramChart } from './histogram'
@@ -17,26 +18,48 @@ import { MapLink, ReportSection, SectionNote, Segments, ShowAllButton, TableTogg
  * colours under the axis, a summary row, the bin table as its equivalent; a bar's places listed under the chart.
  */
 
-function SummaryRow({ summary, unit, kind }: Readonly<{ summary: Summary; unit: string | undefined; kind: EntityKind }>) {
-  // In two columns (a phone) the pairs read across: the ends, the quartiles, the two centres.
+/** A rate per place (per inhabitant, a percentage, any unit „per” something): its mean is not the rate of the whole. */
+function isRate(series: ReportSeries): boolean {
+  const unit = series.unit ?? ''
+  return isFinancialPerCapita(series.definition) || unit.includes('%') || unit.includes('/')
+}
+
+/** What the mean is not, in a muted line under the row: pulled up by the largest values; for a rate, not the whole's. */
+function meanNote(summary: Summary, series: ReportSeries, kind: EntityKind): string | undefined {
+  const nouns = entityNounInSentence(kind)
+  const parts = [
+    summary.mean > summary.median ? t`The mean is pulled up by the largest values.` : undefined,
+    isRate(series) ? t`It is the plain mean across the ${nouns}, not the value of all of them together.` : undefined,
+  ].filter((part): part is string => part !== undefined)
+  return parts.length > 0 ? parts.join(' ') : undefined
+}
+
+function SummaryRow({ summary, series, kind }: Readonly<{ summary: Summary; series: ReportSeries; kind: EntityKind }>) {
+  const unit = series.unit
+  // In two columns (a phone) the pairs read across: the ends, the quartiles, the two centres. With ties, Q1 and Q3 are
+  // values a quarter of the places reach or pass, so the words say „at most” and „at least”.
   const items = [
     { key: 'min', label: t`Minimum`, value: formatValue(summary.min, unit), order: 'order-1' },
-    { key: 'q1', label: t`Q1 · a quarter are below`, value: formatValue(summary.q1, unit), order: 'order-3' },
+    { key: 'q1', label: t`Q1 · a quarter have at most`, value: formatValue(summary.q1, unit), order: 'order-3' },
     { key: 'median', label: t`Median`, value: formatValue(summary.median, unit), strong: true, order: 'order-5' },
-    { key: 'q3', label: t`Q3 · a quarter are above`, value: formatValue(summary.q3, unit), order: 'order-4' },
+    { key: 'q3', label: t`Q3 · a quarter have at least`, value: formatValue(summary.q3, unit), order: 'order-4' },
     { key: 'max', label: t`Maximum`, value: formatValue(summary.max, unit), order: 'order-2' },
     { key: 'mean', label: t`Mean`, value: formatValue(summary.mean, unit), order: 'order-6' },
     { key: 'n', label: entityNoun(kind), value: formatCount(summary.n), order: 'order-7' },
   ]
+  const note = meanNote(summary, series, kind)
   return (
-    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3 @md:grid-cols-4 @4xl:grid-cols-[repeat(7,auto)] @4xl:justify-between">
-      {items.map((item) => (
-        <div key={item.key} className={cn('min-w-0 @md:order-none', item.order)}>
-          <dt className="text-xs text-muted-foreground">{item.label}</dt>
-          <dd className={cn('text-sm tabular-nums whitespace-nowrap', item.strong ? 'font-semibold' : 'font-medium')}>{item.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3 @md:grid-cols-4 @4xl:grid-cols-[repeat(7,auto)] @4xl:justify-between">
+        {items.map((item) => (
+          <div key={item.key} className={cn('min-w-0 @md:order-none', item.order)}>
+            <dt className="text-xs text-muted-foreground">{item.label}</dt>
+            <dd className={cn('text-sm tabular-nums whitespace-nowrap', item.strong ? 'font-semibold' : 'font-medium')}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {note ? <p className="mt-2 text-xs text-muted-foreground">{note}</p> : null}
+    </>
   )
 }
 
@@ -166,7 +189,7 @@ export function DistributionSection({ facts, histogram, axis, band, width, canLo
           />
           <HistogramCaption unit={series.unit} axis={axis} band={band} />
           {leftOut ? <p className="mt-2 text-sm text-muted-foreground">{leftOut}</p> : null}
-          <SummaryRow summary={summary} unit={series.unit} kind={kind} />
+          <SummaryRow summary={summary} series={series} kind={kind} />
           {/* Always there, so a screen reader hears the chosen range's count line, not the list under it. */}
           <p className="sr-only" aria-live="polite">
             {selectedColumn ? `${countText(kind, selectedColumn.count)} · ${selectedColumn.label}` : ''}
@@ -222,7 +245,9 @@ export function DistributionSection({ facts, histogram, axis, band, width, canLo
                   {columns.map((column) => (
                     <tr key={`${column.kind}-${column.bin ?? ''}`} className="border-b last:border-b-0">
                       <th scope="row" className="py-1 pr-3 text-left font-normal tabular-nums">
-                        {column.kind === 'bin' ? `${formatTick(histogram.bins[column.bin!]!.x0)} – ${formatTick(histogram.bins[column.bin!]!.x1)}` : column.label}
+                        {column.kind === 'bin'
+                          ? formatBinRange(histogram.bins[column.bin!]!.x0, histogram.bins[column.bin!]!.x1, column.bin === histogram.bins.length - 1, undefined)
+                          : column.label}
                       </th>
                       <td className="px-3 py-1 text-right tabular-nums">{formatCount(column.count)}</td>
                       <td className="py-1 pl-3 text-right text-muted-foreground tabular-nums">{formatShare(column.count, summary.n)}</td>

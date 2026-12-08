@@ -15,7 +15,7 @@ import { MapLink, ReportSection } from './report-parts'
  * members as dots on one shared axis. The values and counts are the host's own (`aggregateGroupMembers`, the server's
  * per-inhabitant group values), never recomputed here.
  *
- * One markup, two layouts (container queries): from 42 rem a table with sortable column heads; below, each group is a
+ * One markup, two layouts (container queries): from 46 rem a table with sortable column heads; below, each group is a
  * small block (name and value, the count, the strip under them) and the order is chosen in a picker.
  */
 
@@ -51,8 +51,12 @@ export interface GroupsSectionProps {
   readonly rows: readonly ReportGroupRow[]
   /** The unit of the groups' own values. */
   readonly unit: string | undefined
-  /** The value column's name: „Total”, or „Pe locuitor” for a per-inhabitant series. */
+  /** The unit of the members' values: their own series' (a grouped series' source). */
+  readonly memberUnit: string | undefined
+  /** The value column's name: „Total”, „Pe locuitor”, „Primul membru” or „Valoare”, by what the value is. */
   readonly valueLabel: string
+  /** Whether a group with members missing gets the partial mark: not when its value is one member's own. */
+  readonly showPartial?: boolean
   /** Absent when the groups' members have no per-UAT values to draw (a calculation over groups). */
   readonly strip: GroupStripContext | undefined
   /** What the strip's dots are: „Cheltuieli, pe UAT”. */
@@ -62,7 +66,7 @@ export interface GroupsSectionProps {
   readonly onShowPlace: (key: string) => void
 }
 
-export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, stripLabel, nameOf, onShowGroup, onShowPlace }: Readonly<GroupsSectionProps>) {
+export function GroupsSection({ workspaceLabel, rows, unit, memberUnit, valueLabel, showPartial = true, strip, stripLabel, nameOf, onShowGroup, onShowPlace }: Readonly<GroupsSectionProps>) {
   const [sort, setSort] = useState<GroupSort>({ key: 'value', descending: true })
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const sorted = useMemo(() => sortGroupRows(rows, sort), [rows, sort])
@@ -139,7 +143,10 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
         {sorted.map((row) => {
           const isOpen = open.has(row.id)
           const members = membersText(row)
-          const partial = row.status === 'partial'
+          // A „first member” value is one member's: missing others do not change it, a missing first member does.
+          const standIn = !showPartial && row.firstMemberMissing === true
+          const partial = showPartial ? row.status === 'partial' : standIn
+          const standInText = t`The first member has no value: another member’s value stands in.`
           return (
             <div key={row.id} role="rowgroup" className="border-t first:border-t-0 @min-[46rem]:first:border-t">
               <div role="row" className={cn(ROW, 'py-2.5 @min-[46rem]:py-1.5')}>
@@ -158,7 +165,8 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
                   <ValueCell row={row} unit={unit} />
                 </div>
                 <div role="cell" className="col-span-2 flex items-center gap-1.5 pl-4 text-xs text-muted-foreground tabular-nums @min-[46rem]:col-span-1 @min-[46rem]:pl-0 @min-[46rem]:text-sm">
-                  {partial ? <span className="size-1.5 shrink-0 rounded-full bg-status-partial-fg" aria-hidden="true" /> : null}
+                  {partial ? <span className="size-1.5 shrink-0 rounded-full bg-status-partial-fg" aria-hidden="true" title={standIn ? standInText : undefined} /> : null}
+                  {standIn ? <span className="sr-only">{standInText}</span> : null}
                   {members ?? <span aria-hidden="true">–</span>}
                 </div>
                 <div role="cell" className="col-span-2 mt-1 min-w-0 @min-[46rem]:col-span-1 @min-[46rem]:mt-0">
@@ -181,7 +189,7 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
                               {place.context ? <span className="text-muted-foreground">{`, ${place.context}`}</span> : null}
                             </span>
                             <span className={cn('tabular-nums whitespace-nowrap', member.value === undefined && 'text-muted-foreground')}>
-                              {member.value === undefined ? t`no data` : formatValue(member.value, strip?.unit)}
+                              {member.value === undefined ? t`no data` : formatValue(member.value, memberUnit)}
                             </span>
                             <MapLink name={place.name} onClick={() => onShowPlace(member.key)} />
                           </li>

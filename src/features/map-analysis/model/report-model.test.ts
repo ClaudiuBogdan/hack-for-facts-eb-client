@@ -158,6 +158,21 @@ describe('buildGroupRows and sortGroupRows', () => {
     expect(rows[0]!.members).toEqual([{ key: '2', value: 500 }, { key: '1', value: 100 }, { key: '3', value: undefined }])
   })
 
+  it('says when a group’s first member has no value, so another member’s value stands in for „first” (round 2, M-8)', () => {
+    // g1's first member is its primary one, '3', which has no value; g2 has no primary, so its first member is '5' by
+    // the member order, and it has one.
+    const ordered = {
+      ...workspace,
+      groups: [
+        { ...workspace.groups[0]!, primarySirutaCode: '3' },
+        { ...workspace.groups[1]!, memberOrder: ['5', '4'] },
+      ],
+    } as MapGroupWorkspace
+    const firstRows = buildGroupRows({ activeGroupWorkspace: ordered, groupAggregates: aggregates }, memberValues)
+    expect(firstRows.map((row) => row.firstMemberMissing)).toEqual([true, false])
+    expect(rows.map((row) => row.firstMemberMissing)).toEqual([false, false, false])
+  })
+
   it('has no rows without an active group set', () => {
     expect(buildGroupRows({ activeGroupWorkspace: undefined, groupAggregates: new Map() }, undefined)).toEqual([])
   })

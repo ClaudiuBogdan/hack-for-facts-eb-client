@@ -49,11 +49,22 @@ function renderReport({
 }
 
 const section = (name: string) => screen.getByRole('region', { name })
+
+/** The input with `keys` added to the map's places, so their values count (a value off the map is left out). */
+function onMap(input: MapAnalysisInput, keys: readonly string[]): MapAnalysisInput {
+  const uatMeta = new Map(input.uatMeta)
+  keys.forEach((key, index) => uatMeta.set(key, { name: `Loc ${key}`, county: index % 2 === 0 ? 'Cluj' : 'Arad' }))
+  return { ...input, uatMeta }
+}
 const headline = () => document.querySelector('[data-unusual-headline]')?.textContent
 
-/** A touch screen, where the series pickers are the phone's own selects. Returns the restore. */
+/**
+ * A touch screen, where the series pickers are the phone's own selects. Returns the restore, which puts back the setup's
+ * own `matchMedia` untouched (a spy's restore would drop that mock's implementation for the tests after it).
+ */
 function withCoarsePointer(): () => void {
-  const spy = vi.spyOn(window, 'matchMedia').mockImplementation(
+  const original = window.matchMedia
+  const coarse = vi.fn(
     (query: string) =>
       ({
         matches: query === '(pointer: coarse)',
@@ -66,7 +77,10 @@ function withCoarsePointer(): () => void {
         dispatchEvent: vi.fn(),
       }) as unknown as MediaQueryList,
   )
-  return () => spy.mockRestore()
+  window.matchMedia = coarse
+  return () => {
+    window.matchMedia = original
+  }
 }
 
 describe('MapAnalysisReport: the head', () => {
@@ -179,7 +193,7 @@ describe('MapAnalysisReport: the unusual rule', () => {
     const input = reportInput()
     const vectors = new Map(input.vectors)
     vectors.set('expenses', buildReportVector(new Map(keys.map((key, index) => [key, String(values[index])]))))
-    const { user } = renderReport({ input: { ...input, vectors }, reader: { k: 1.5 } })
+    const { user } = renderReport({ input: onMap({ ...input, vectors }, keys), reader: { k: 1.5 } })
     const unusual = section('Unusual values')
     const list = () => within(unusual).getByRole('table', { name: 'The unusual values, the farthest first' })
     expect(headline()).toBe('12 unusual UATs: 12 far above, 0 far below.')
@@ -288,8 +302,9 @@ describe('MapAnalysisReport: alike values', () => {
   function withExpenses(values: readonly number[]) {
     const input = reportInput()
     const vectors = new Map(input.vectors)
-    vectors.set('expenses', buildReportVector(new Map(values.map((value, index) => [String(4001 + index), String(value)]))))
-    return { ...input, vectors }
+    const keys = values.map((_, index) => String(4001 + index))
+    vectors.set('expenses', buildReportVector(new Map(values.map((value, index) => [keys[index]!, String(value)]))))
+    return onMap({ ...input, vectors }, keys)
   }
 
   it('counts what differs when half or more are alike, never „zero variance”, and offers no preset that changes nothing', () => {
@@ -354,8 +369,9 @@ describe('MapAnalysisReport: distribution', () => {
   it('offers no logarithmic scale where no value is above zero', () => {
     const input = reportInput()
     const vectors = new Map(input.vectors)
-    vectors.set('expenses', buildReportVector(new Map(Array.from({ length: 12 }, (_, index) => [String(3001 + index), String(-index - 1)]))))
-    renderReport({ input: { ...input, vectors }, reader: { seriesId: 'expenses', scale: 'log' } })
+    const keys = Array.from({ length: 12 }, (_, index) => String(3001 + index))
+    vectors.set('expenses', buildReportVector(new Map(keys.map((key, index) => [key, String(-index - 1)]))))
+    renderReport({ input: onMap({ ...input, vectors }, keys), reader: { seriesId: 'expenses', scale: 'log' } })
     const distribution = section('Distribution')
     expect(within(distribution).getByRole('radio', { name: 'Logarithmic' })).toBeDisabled()
     expect(within(distribution).getByRole('radio', { name: 'Linear' })).toHaveAttribute('aria-checked', 'true')
@@ -403,5 +419,229 @@ describe('MapAnalysisReport: distribution', () => {
     expect(onChange).toHaveBeenLastCalledWith({ seriesId: 'population' })
     expect(screen.getByRole('heading', { level: 2, name: 'Analysis: Populație' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: "Close the range's list" })).toBeNull()
+  })
+})
+
+// The four maths audits of 8 Dec. Expected counts are by hand from the fixture's stated derivation, or numpy as noted.
+describe('MapAnalysisReport: the maths audits', () => {
+  const UNRELATED = Array.from({ length: 40 }, (_, index) => 1000 + ((index * 17) % 40) * 13)
+
+  function withVector(id: string, keys: readonly string[], values: readonly number[], input = reportInput()): MapAnalysisInput {
+    const vectors = new Map(input.vectors)
+    vectors.set(id, buildReportVector(new Map(keys.map((key, index) => [key, String(values[index])]))))
+    return { ...input, vectors }
+  }
+
+  it('gives no ρ from fewer than 8 pairs, and says why (ruling 3)', () => {
+    const keys = ['1001', '1002', '1003', '1004', '1005']
+    const input = withVector('population', keys, [10, 20, 30, 40, 50])
+    renderReport({ input })
+    const relations = section('Relations')
+    expect(within(relations).queryByText(/^Spearman ρ = /u)).toBeNull()
+    expect(within(relations).getByText('Too few places with values in both series to measure how they relate: it takes at least 8.')).toBeInTheDocument()
+    expect(within(relations).getByText('5 UATs with values in both series')).toBeInTheDocument()
+  })
+
+  it('draws no trend and lists no place far from it when the word is „no visible relationship” (ruling 3)', () => {
+    // ρ = −0.0206 for these 40 pairs (numpy on average ranks).
+    renderReport({ input: withVector('population', reportInput().vectors.get('expenses')!.keys.slice().sort(), UNRELATED) })
+    const relations = section('Relations')
+    expect(within(relations).getByText(`Spearman ρ = −0.02`)).toBeInTheDocument()
+    expect(within(relations).getByText('no visible relationship')).toBeInTheDocument()
+    expect(within(relations).queryByRole('heading', { name: 'Far from the trend' })).toBeNull()
+    expect(within(relations).getByText('No trend line: the two series show no visible relationship.')).toBeInTheDocument()
+  })
+
+  it('counts and analyses only the places on the map (ruling 7)', () => {
+    // 40 places on the map plus a 41st code that is not: the head says 40 of 40, and its huge value is not unusual.
+    const input = reportInput()
+    const expenses = input.vectors.get('expenses')!
+    const keys = [...expenses.keys, '9999']
+    const values = [...expenses.values, 1_000_000]
+    renderReport({ input: withVector('expenses', keys, values, input) })
+    expect(document.querySelector('[data-report-meta]')?.textContent).toBe('2025 · RON · 40 of 40 UATs have data')
+    expect(headline()).toBe('1 unusual UAT: 1 far above, 0 far below.')
+  })
+
+  it('reads the members of a grouped series from its source even when the map does not offer it (ruling 5)', async () => {
+    const input = reportInput()
+    const source = input.series.find((entry) => entry.id === 'expenses')!
+    const vectors = new Map(input.vectors)
+    vectors.delete('expenses')
+    const { user } = renderReport({
+      input: {
+        ...input,
+        series: input.series.filter((entry) => entry.id !== 'expenses'),
+        vectors,
+        groups: { ...input.groups!, member: { ...source, vector: input.vectors.get('expenses')! } },
+      },
+      reader: { seriesId: 'expenses-metro' },
+    })
+    const groups = section('Groups')
+    expect(groups.querySelectorAll('[data-group-strip]')).toHaveLength(4)
+    await user.click(within(groups).getByRole('button', { name: 'Zona west' }))
+    // The west group's largest member is the 40th place, 250 RON.
+    const member = within(groups).getByText('Localitatea 40').closest('li')!
+    expect(member).toHaveTextContent(/RON/u)
+    expect(member).toHaveTextContent(/250/u)
+    expect(within(groups).queryByText('no data')).toBeNull()
+  })
+
+  it('heads a „first member” group value as such, with no partial mark (ruling 8)', () => {
+    const input = reportInput()
+    const series = input.series.map((entry) =>
+      entry.id === 'expenses-metro' ? { ...entry, definition: { ...entry.definition, aggregation: 'first' } as unknown as typeof entry.definition } : entry,
+    )
+    const rows = input.groups!.rows.map((row) => ({ ...row, status: 'partial' as const, membersWithValue: 9 }))
+    renderReport({ input: { ...input, series, groups: { ...input.groups!, rows } }, reader: { seriesId: 'expenses-metro' } })
+    const groups = section('Groups')
+    expect(within(groups).getByRole('columnheader', { name: 'First member' })).toBeInTheDocument()
+    expect(groups.querySelector('.bg-status-partial-fg')).toBeNull()
+  })
+
+  // Round 2 of the maths fixes (the re-review of 8 Dec).
+  it('marks a „first member” group whose first member has no value, as a sum’s partial group is marked (round 2, M-8, M-9)', () => {
+    const input = reportInput()
+    const series = input.series.map((entry) =>
+      entry.id === 'expenses-metro' ? { ...entry, definition: { ...entry.definition, aggregation: 'first' } as unknown as typeof entry.definition } : entry,
+    )
+    const rows = input.groups!.rows.map((row, index) => ({ ...row, status: 'partial' as const, membersWithValue: 9, firstMemberMissing: index === 0 }))
+    const first = renderReport({ input: { ...input, series, groups: { ...input.groups!, rows } }, reader: { seriesId: 'expenses-metro' } })
+    const marks = section('Groups').querySelectorAll('.bg-status-partial-fg')
+    expect(marks).toHaveLength(1)
+    expect(within(section('Groups')).getByText('The first member has no value: another member’s value stands in.')).toBeInTheDocument()
+    first.unmount()
+    // A sum's partial group keeps its mark: the control for the test above.
+    renderReport({ input: { ...input, groups: { ...input.groups!, rows: rows.map((row) => ({ ...row, firstMemberMissing: false })) } }, reader: { seriesId: 'expenses-metro' } })
+    expect(section('Groups').querySelectorAll('.bg-status-partial-fg')).toHaveLength(4)
+  })
+
+  it('heads a per-inhabitant group value „Per inhabitant”, a percentage „Value”, a sum „Total” (ruling 8)', () => {
+    const input = reportInput()
+    const perCapitaSource = { ...input.series[1]!, unit: 'RON/capita', definition: { ...input.series[1]!.definition, filter: { normalization: 'per_capita' } } as unknown as (typeof input.series)[number]['definition'] }
+    const { unmount } = renderReport({ input: { ...input, series: [input.series[0]!, perCapitaSource, ...input.series.slice(2)] }, reader: { seriesId: 'expenses-metro' } })
+    expect(within(section('Groups')).getByRole('columnheader', { name: 'Per inhabitant' })).toBeInTheDocument()
+    unmount()
+    const percent = input.series.map((entry) => (entry.id === 'expenses' ? { ...entry, unit: '%' } : entry))
+    const second = renderReport({ input: { ...input, series: percent }, reader: { seriesId: 'expenses' } })
+    expect(within(section('Groups')).getByRole('columnheader', { name: 'Value' })).toBeInTheDocument()
+    second.unmount()
+    renderReport({ reader: { seriesId: 'expenses' } })
+    expect(within(section('Groups')).getByRole('columnheader', { name: 'Total' })).toBeInTheDocument()
+  })
+
+  it('words the list of the alike state as its headline does (ruling 8)', () => {
+    const keys = Array.from({ length: 9 }, (_, index) => String(4001 + index))
+    renderReport({ input: onMap(withVector('expenses', keys, [0, 0, 0, 0, 0, 0, 0, 5, 1000]), keys), reader: { seriesId: 'expenses' } })
+    const unusual = section('Unusual values')
+    const list = within(unusual).getByRole('table', { name: 'The values that differ, the farthest first' })
+    expect(within(list).getAllByText('higher')).toHaveLength(2)
+    expect(within(unusual).queryByText('far above')).toBeNull()
+  })
+
+  it('counts the zeros of a skewed series apart from the rule, and says so (ruling 2)', () => {
+    // „Investiții”: 3 zeros and 37 values from 10^(1 + 3·3/39) to 10^4, even on log10: the rule runs on their log10.
+    renderReport({ reader: { seriesId: 'with-zeros' } })
+    const unusual = section('Unusual values')
+    expect(within(unusual).getByText('3 UATs with the value 0 are left out of the rule: it compares how many times larger the values are, which needs values above 0.')).toBeInTheDocument()
+    expect(headline()).toBe('No unusual value: all the values above zero lie between the fences.')
+  })
+
+  it('names the shared value of the values above zero when the zeros are left out of an alike rule (ruling 2)', async () => {
+    // 100 zeros, 12 × 1, 66 × 5 and 22 values 5·60^(i/22): the overall median is (0 + 1) / 2 = 0.5, but the rule runs on
+    // the 100 values above zero, where 66 share 5 and 12 + 22 = 34 differ.
+    const larger = Array.from({ length: 22 }, (_, index) => 5 * 60 ** ((index + 1) / 22))
+    const values = [...Array.from({ length: 100 }, () => 0), ...Array.from({ length: 12 }, () => 1), ...Array.from({ length: 66 }, () => 5), ...larger]
+    const keys = values.map((_, index) => String(5001 + index))
+    const { user } = renderReport({ input: onMap(withVector('expenses', keys, values), keys), reader: { seriesId: 'expenses' } })
+    expect(headline()).toMatch(/^At least half of the values above zero have the same value \(RON\s5\)\. 34 UATs have another\.$/u)
+    await user.click(within(section('Unusual values')).getByRole('button', { name: 'How we choose' }))
+    const popover = await screen.findByRole('dialog')
+    expect(within(popover).getByText('At least half of the values above zero are the same, so the rule lists every value that differs from them, whatever k.')).toBeInTheDocument()
+  })
+
+  it('measures each value of the alike list against the shared value the headline names (round 2, M-7)', async () => {
+    // Shared value 5: the value 1 is ×0,2 of it and lower; the largest, 5·60 = 300, is ×60 and higher.
+    const larger = Array.from({ length: 22 }, (_, index) => 5 * 60 ** ((index + 1) / 22))
+    const values = [...Array.from({ length: 100 }, () => 0), ...Array.from({ length: 12 }, () => 1), ...Array.from({ length: 66 }, () => 5), ...larger]
+    const keys = values.map((_, index) => String(5001 + index))
+    const { user } = renderReport({ input: onMap(withVector('expenses', keys, values), keys), reader: { seriesId: 'expenses' } })
+    // The twelve 1s rank below fourteen of the larger values: the whole list holds them.
+    await user.click(within(section('Unusual values')).getByRole('button', { name: 'Show all (34)' }))
+    const list = within(section('Unusual values')).getByRole('table', { name: 'The values that differ, the farthest first' })
+    expect(within(list).getAllByRole('columnheader').map((head) => head.textContent)).toContain('Against the shared value')
+    const rows = within(list).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent('×60')
+    expect(rows[0]).toHaveTextContent('higher')
+    const low = rows.find((row) => row.textContent?.includes('lower'))!
+    expect(low).toHaveTextContent('×0.2')
+  })
+
+  it('says a flat „față de” series is why there is no ρ, not too few points (round 2, M-1)', () => {
+    renderReport({ input: withVector('population', [...reportInput().vectors.get('expenses')!.keys].sort(), Array.from({ length: 40 }, () => 1000)) })
+    const relations = section('Relations')
+    expect(within(relations).queryByText(/^Spearman ρ = /u)).toBeNull()
+    expect(within(relations).getByText('We cannot measure the relationship: “Populație” has the same value in every place.')).toBeInTheDocument()
+    expect(within(relations).queryByText('Too few points for a trend.')).toBeNull()
+  })
+
+  it('lists no place far from a trend every point lies on (round 2, M-6)', () => {
+    // Population = expenses × 20 exactly: ρ = 1 and every residual is 0 on the scales shown.
+    const expenses = reportInput().vectors.get('expenses')!
+    renderReport({ input: withVector('population', expenses.keys, [...expenses.values].map((value) => value * 20)) })
+    const relations = section('Relations')
+    expect(within(relations).getByText('very strong relationship')).toBeInTheDocument()
+    expect(within(relations).queryByRole('heading', { name: 'Far from the trend' })).toBeNull()
+    expect(within(relations).getByText('Every point lies on the trend.')).toBeInTheDocument()
+  })
+
+  it('gives ρ from 8 pairs, not from 7 (round 2, M-9)', () => {
+    const keys = ['1001', '1002', '1003', '1004', '1005', '1006', '1007', '1008']
+    const seven = renderReport({ input: withVector('population', keys.slice(0, 7), [10, 20, 30, 40, 50, 60, 70]) })
+    expect(within(section('Relations')).queryByText(/^Spearman ρ = /u)).toBeNull()
+    seven.unmount()
+    renderReport({ input: withVector('population', keys, [10, 20, 30, 40, 50, 60, 70, 80]) })
+    // Both rise with the key on these eight places: ρ = 1.
+    expect(within(section('Relations')).getByText('Spearman ρ = 1')).toBeInTheDocument()
+  })
+
+  it('has no mean note when the mean is not above the median (round 2, M-9)', () => {
+    // 10 values symmetric about 50: mean = median = 50, a linear series of no rate.
+    const keys = Array.from({ length: 10 }, (_, index) => String(6001 + index))
+    renderReport({ input: onMap(withVector('expenses', keys, [10, 20, 30, 40, 45, 55, 60, 70, 80, 90]), keys), reader: { seriesId: 'expenses' } })
+    expect(within(section('Distribution')).queryByText('The mean is pulled up by the largest values.')).toBeNull()
+  })
+
+  it('keeps a county map’s values, keyed by the counties’ codes as its places are (ruling 7)', () => {
+    const codes = ['AB', 'AR', 'AG', 'B', 'BC', 'BH', 'BN', 'BR', 'BT', 'BV']
+    const input = reportInput()
+    const uatMeta = new Map(codes.map((code) => [code, { name: `Județul ${code}`, county: '' }]))
+    renderReport({ input: { ...withVector('expenses', codes, codes.map((_, index) => 100 + index), input), uatMeta, placeKind: 'county' }, reader: { seriesId: 'expenses' } })
+    expect(document.querySelector('[data-report-meta]')?.textContent).toBe('2025 · RON · 10 of 10 counties have data')
+  })
+
+  it('labels the quartiles so they stay true with ties, and says what pulls the mean (ruling 8)', () => {
+    renderReport({ reader: { seriesId: 'expenses' } })
+    const distribution = section('Distribution')
+    expect(within(distribution).getByText('Q1 · a quarter have at most')).toBeInTheDocument()
+    expect(within(distribution).getByText('Q3 · a quarter have at least')).toBeInTheDocument()
+    // Mean 4956 ÷ 40 = 123.9 against a median of 119.5: pulled up by the three large values.
+    expect(within(distribution).getByText('The mean is pulled up by the largest values.')).toBeInTheDocument()
+  })
+
+  it('says a per-inhabitant mean is the plain mean of the places, not the whole’s (ruling 8)', () => {
+    const input = reportInput()
+    const perCapita = { ...input.series[1]!, id: 'per-capita', label: 'Cheltuieli pe locuitor', unit: 'RON/capita', definition: { ...input.series[1]!.definition, id: 'per-capita', filter: { normalization: 'per_capita' } } as unknown as (typeof input.series)[number]['definition'] }
+    const vectors = new Map(input.vectors)
+    vectors.set('per-capita', input.vectors.get('expenses')!)
+    renderReport({ input: { ...input, series: [...input.series, perCapita], vectors }, reader: { seriesId: 'per-capita' } })
+    expect(within(section('Distribution')).getByText('The mean is pulled up by the largest values. It is the plain mean across the UATs, not the value of all of them together.')).toBeInTheDocument()
+  })
+
+  it('names each bin with its lower edge in and its upper edge out, the last with both in (ruling 8)', () => {
+    renderReport({ reader: { seriesId: 'expenses' } })
+    const bars = within(section('Distribution')).getAllByRole('option')
+    expect(bars[0]!.getAttribute('aria-label')).toMatch(/^from \S+ to under \S+ RON: /u)
+    expect(bars[bars.length - 1]!.getAttribute('aria-label')).toMatch(/^from \S+ to \S+ RON, inclusive: /u)
   })
 })

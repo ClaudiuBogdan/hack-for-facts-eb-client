@@ -31,10 +31,10 @@ beforeEach(() => {
 });
 afterEach(() => restoreMatchMedia());
 
-async function open(settings: AnalysisReportSettings = createDefaultAnalysisReportSettings(), hasGroups = true) {
+async function open(settings: AnalysisReportSettings = createDefaultAnalysisReportSettings(), hasGroups = true, countyMap = false) {
   const onChange = vi.fn();
   const user = userEvent.setup();
-  render(<MapAnalysisSettingsPopover settings={settings} series={SERIES} hasGroups={hasGroups} onChange={onChange} />);
+  render(<MapAnalysisSettingsPopover settings={settings} series={SERIES} hasGroups={hasGroups} countyMap={countyMap} onChange={onChange} />);
   await user.click(screen.getByRole('button', { name: 'Analysis settings' }));
   return { user, onChange, dialog: await screen.findByRole('dialog') };
 }
@@ -91,5 +91,12 @@ describe('MapAnalysisSettingsPopover', () => {
     expect(groups).toBeDisabled();
     expect(groups).toHaveAttribute('aria-checked', 'false');
     expect(within(dialog).getByText('The map has no active group set.')).toBeInTheDocument();
+  });
+
+  it('says why a county map has no groups, not that no set is active (Task 5 N-3)', async () => {
+    const { dialog } = await open(createDefaultAnalysisReportSettings(), false, true);
+    expect(within(dialog).getByRole('switch', { name: /Groups/ })).toBeDisabled();
+    expect(within(dialog).getByText('A county map has no groups: group sets are made of UATs.')).toBeInTheDocument();
+    expect(within(dialog).queryByText('The map has no active group set.')).toBeNull();
   });
 });

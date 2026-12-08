@@ -68,6 +68,102 @@ msgstr " and "
 #~ msgid "— forma consolidată, în vigoare, a fiecărui act;"
 #~ msgstr "— the consolidated form in force of each act;"
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:103
+msgid "A county map has no groups: group sets are made of UATs."
+msgstr "A county map has no groups: group sets are made of UATs."
+
+#: src/features/map-analysis/components/unusual-section.tsx:111
+msgid "Against the shared value"
+msgstr "Against the shared value"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:148
+msgid "At least half of the values above zero are the same, so the rule lists every value that differs from them, whatever k."
+msgstr "At least half of the values above zero are the same, so the rule lists every value that differs from them, whatever k."
+
+#: src/features/map-analysis/components/relations-section.tsx:100
+msgid "Every point lies on the trend."
+msgstr "Every point lies on the trend."
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:79
+msgid "First member"
+msgstr "First member"
+
+#: src/features/map-analysis/stats/format.ts:53
+msgid "from {low} to under {high}"
+msgstr "from {low} to under {high}"
+
+#: src/features/map-analysis/stats/format.ts:53
+msgid "from {low} to {high}, inclusive"
+msgstr "from {low} to {high}, inclusive"
+
+#: src/features/map-analysis/components/unusual-section.tsx:99
+msgid "higher"
+msgstr "higher"
+
+#: src/features/map-analysis/components/distribution-section.tsx:33
+msgid "It is the plain mean across the {nouns}, not the value of all of them together."
+msgstr "It is the plain mean across the {nouns}, not the value of all of them together."
+
+#: src/features/map-analysis/components/unusual-section.tsx:99
+msgid "lower"
+msgstr "lower"
+
+#: src/features/map-analysis/components/relations-section.tsx:102
+msgid "No trend line: the two series show no visible relationship."
+msgstr "No trend line: the two series show no visible relationship."
+
+#: src/features/map-analysis/components/unusual-section.tsx:73
+msgid "No unusual value: all the values above zero lie between the fences."
+msgstr "No unusual value: all the values above zero lie between the fences."
+
+#: src/features/map-analysis/stats/format.ts:145
+msgid "on the trend"
+msgstr "on the trend"
+
+#: src/features/map-analysis/components/distribution-section.tsx:46
+msgid "Q1 · a quarter have at most"
+msgstr "Q1 · a quarter have at most"
+
+#: src/features/map-analysis/components/distribution-section.tsx:48
+msgid "Q3 · a quarter have at least"
+msgstr "Q3 · a quarter have at least"
+
+#: src/features/map-analysis/components/groups-section.tsx:148
+msgid "The first member has no value: another member’s value stands in."
+msgstr "The first member has no value: another member’s value stands in."
+
+#: src/features/map-analysis/components/distribution-section.tsx:32
+msgid "The mean is pulled up by the largest values."
+msgstr "The mean is pulled up by the largest values."
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:154
+msgid "The series' values above zero differ in size by many times over, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much. Values of 0 or less are left out of the rule."
+msgstr "The series' values above zero differ in size by many times over, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much. Values of 0 or less are left out of the rule."
+
+#: src/features/map-analysis/components/unusual-section.tsx:89
+msgid "The values that differ, the farthest first"
+msgstr "The values that differ, the farthest first"
+
+#: src/features/map-analysis/components/relations-section.tsx:122
+msgid "Too few places with values in both series to measure how they relate: it takes at least {min}."
+msgstr "Too few places with values in both series to measure how they relate: it takes at least {min}."
+
+#: src/features/map-analysis/stats/format.ts:62
+msgid "under {least}"
+msgstr "under {least}"
+
+#: src/features/map-analysis/components/relations-section.tsx:113
+msgid "We cannot measure the relationship: “{flatLabel}” has the same value in every place."
+msgstr "We cannot measure the relationship: “{flatLabel}” has the same value in every place."
+
+#: src/features/map-analysis/components/unusual-section.tsx:26
+msgid "{leftOutCount, plural, one {{leftOut} is left out of the rule: it compares how many times larger the values are, which needs values above 0.} other {{leftOut} are left out of the rule: it compares how many times larger the values are, which needs values above 0.}}"
+msgstr "{leftOutCount, plural, one {{leftOut} is left out of the rule: it compares how many times larger the values are, which needs values above 0.} other {{leftOut} are left out of the rule: it compares how many times larger the values are, which needs values above 0.}}"
+
+#: src/features/map-analysis/components/unusual-section.tsx:71
+msgid "{total, plural, one {At least half of the values above zero have the same value ({median}). {others} has another.} other {At least half of the values above zero have the same value ({median}). {others} have another.}}"
+msgstr "{total, plural, one {At least half of the values above zero have the same value ({median}). {others} has another.} other {At least half of the values above zero have the same value ({median}). {others} have another.}}"
+
 #: src/features/elections/analytics/components/partide-charts.tsx:249
 msgid "— mandate"
 msgstr "— seats"
@@ -49580,14 +49676,6 @@ msgstr "Strength"
 #: src/features/parliament/components/member-interventii-tab.tsx:180
 msgid "Puteți consulta și lista completă de voturi din <0>{0}</0> sau puteți <1>căuta în toate stenogramele Parlamentului</1>."
 msgstr "Puteți consulta și lista completă de voturi din <0>{0}</0> sau puteți <1>căuta în toate stenogramele Parlamentului</1>."
-
-#: src/features/map-analysis/components/distribution-section.tsx:24
-msgid "Q1 · a quarter are below"
-msgstr "Q1 · a quarter are below"
-
-#: src/features/map-analysis/components/distribution-section.tsx:26
-msgid "Q3 · a quarter are above"
-msgstr "Q3 · a quarter are above"
 
 #: src/features/procurement/components/procurement-detail-sections.tsx:674
 #~ msgid "Quantity"

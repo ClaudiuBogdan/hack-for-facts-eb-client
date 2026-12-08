@@ -10,6 +10,7 @@ import {
   resolveReportSeriesId,
   type ClassBand,
   type MapAnalysisInput,
+  type ReportMemberSeries,
   type ReportPlace,
   type ReportSeries,
   type ReportVector,
@@ -48,7 +49,9 @@ import type {
  * - The group rows are the analysed series' own, by the public page's rule (`buildGroupAggregates`:
  *   `aggregateGroupMembers`, and the server's value for a per-inhabitant group). The server has those values only for
  *   the map's active series, so another per-inhabitant series shows its groups as not added up.
- * - The class band is the map's colours, so only when the analysed series is the one the map shows.
+ * - The class band is the map's colours, so only when the analysed series is the one the map shows, and the map colours
+ *   it at its own level (per UAT, or per group: `coloursGroups`).
+ * - A grouped series' members are read from its source, whether or not readers may choose that source.
  */
 
 type RawVector = ReadonlyMap<string, string | undefined>;
@@ -121,10 +124,39 @@ export function editorReportPlacesOf(
   return new Map([...metadata].map(([code, entry]) => [code, { name: entry.uatName, county: entry.countyName }]));
 }
 
+/**
+ * The series a group's members are read from (`memberSeriesIdOf`): the analysed series itself, or a grouped series'
+ * source, which readers may not be offered (switched off) but whose values the editor has. Its unit is its display unit.
+ */
+export function editorReportMemberSeriesOf(params: {
+  readonly analysed: ReportSeries | undefined;
+  readonly series: readonly ReportSeries[];
+  readonly allSeries: readonly MapSupportedSeries[];
+  readonly unfilteredValuesBySeriesId: MapSeriesVectorCache;
+  readonly displayUnitsBySeriesId: ReadonlyMap<string, string | undefined>;
+}): ReportMemberSeries | undefined {
+  const id = params.analysed ? memberSeriesIdOf(params.analysed) : undefined;
+  if (id === undefined) return undefined;
+  const vector = editorReportVectorOf(params.unfilteredValuesBySeriesId.get(id));
+  const offered = params.series.find((entry) => entry.id === id);
+  if (offered) return { ...offered, vector };
+  const definition = params.allSeries.find((entry) => entry.id === id);
+  if (!definition) return undefined;
+  return {
+    id,
+    label: resolveSeriesDisplayLabel(definition),
+    unit: params.displayUnitsBySeriesId.get(id) ?? params.analysed?.unit,
+    domain: 'uat',
+    definition,
+    vector,
+  };
+}
+
 /** The map's active group set, one row per group for the analysed series. */
 export function editorReportGroupsOf(params: {
   readonly workspace: MapGroupWorkspace | undefined;
   readonly analysed: ReportSeries | undefined;
+  readonly member: ReportMemberSeries | undefined;
   readonly allSeries: readonly MapSupportedSeries[];
   readonly unfilteredValuesBySeriesId: MapSeriesVectorCache;
   readonly displayUnitsBySeriesId: ReadonlyMap<string, string | undefined>;
@@ -142,14 +174,12 @@ export function editorReportGroupsOf(params: {
     activeSeries: analysed?.definition,
     domainsBySeriesId: params.domainsBySeriesId,
   });
-  const memberSeriesId = analysed ? memberSeriesIdOf(analysed) : undefined;
-  const memberVector =
-    memberSeriesId === undefined ? undefined : editorReportVectorOf(params.unfilteredValuesBySeriesId.get(memberSeriesId));
+  const { member } = params;
   const rows = buildGroupRows(
     { activeGroupWorkspace: workspace, groupAggregates },
-    memberVector ? numbersByKey(memberVector) : undefined
+    member ? numbersByKey(member.vector) : undefined
   );
-  return { workspaceLabel: workspace.label, rows };
+  return { workspaceLabel: workspace.label, rows, ...(member ? { member } : {}) };
 }
 
 /** What the editor colours its active series with: the bins preset's classes, or the ramp the fill normalises on. */
@@ -161,12 +191,14 @@ export interface EditorClassBandSource {
   readonly colorRangeMax: string;
   /** The map has a value to colour. */
   readonly hasValues: boolean;
+  /** The map colours its groups (render units), not each UAT: the band fits only a series of groups. */
+  readonly coloursGroups: boolean;
 }
 
 const FALLBACK_GRADIENT = { startColor: '#fff7bc', endColor: '#d7301f' };
 const HEATMAP_STOPS = 11;
 
-export function buildEditorClassBand(source: EditorClassBandSource): ClassBand {
+export function buildEditorClassBand(source: Omit<EditorClassBandSource, 'coloursGroups'>): ClassBand {
   const config = source.activeBinsPreset?.config;
   if (source.binsCanApply) {
     const classes = (config?.bins ?? [])
@@ -303,7 +335,7 @@ export function useMapAnalysisEditorInput(
     mapViewType,
     hasValueFilters,
   } = sources;
-  const { binsCanApply, activeBinsPreset, colorRangeMin, colorRangeMax, hasValues } = sources.classBand;
+  const { binsCanApply, activeBinsPreset, colorRangeMin, colorRangeMax, hasValues, coloursGroups } = sources.classBand;
 
   const displayUnitsBySeriesId = useMemo(
     () => editorDisplayUnitsOf({ allSeries, unitsBySeriesId, displayUnitOverridesBySeriesId }),
@@ -321,11 +353,16 @@ export function useMapAnalysisEditorInput(
 
   const analysedId = resolveReportSeriesId({ series, vectors, activeSeriesId }, readerSeriesId, authorDefaultSeriesId);
   const analysed = series.find((entry) => entry.id === analysedId);
+  const member = useMemo(
+    () => editorReportMemberSeriesOf({ analysed, series, allSeries, unfilteredValuesBySeriesId, displayUnitsBySeriesId }),
+    [allSeries, analysed, displayUnitsBySeriesId, series, unfilteredValuesBySeriesId]
+  );
   const groups = useMemo(
     () =>
       editorReportGroupsOf({
         workspace: activeGroupWorkspace,
         analysed,
+        member,
         allSeries,
         unfilteredValuesBySeriesId,
         displayUnitsBySeriesId,
@@ -339,10 +376,13 @@ export function useMapAnalysisEditorInput(
       displayUnitsBySeriesId,
       domainsBySeriesId,
       groupValuesBySeriesId,
+      member,
       unfilteredValuesBySeriesId,
     ]
   );
-  const isActive = analysedId !== undefined && analysedId === activeSeriesId;
+  // The map's colours fit the values analysed only for the series it shows, coloured at that series' own level.
+  const isActive =
+    analysedId !== undefined && analysedId === activeSeriesId && (analysed?.domain === 'group') === coloursGroups;
   const classBand = useMemo<ClassBand>(
     () =>
       isActive

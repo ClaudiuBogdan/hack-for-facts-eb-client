@@ -34,10 +34,12 @@ export interface MapAnalysisSettingsPopoverProps {
   readonly series: readonly ReportSeries[];
   /** The map has an active group set with groups: „Grupuri" can show. */
   readonly hasGroups: boolean;
+  /** A county map, which has no groups at all (sets are made of UATs). */
+  readonly countyMap?: boolean;
   readonly onChange: (next: AnalysisReportSettings) => void;
 }
 
-export function MapAnalysisSettingsPopover({ settings, series, hasGroups, onChange }: Readonly<MapAnalysisSettingsPopoverProps>) {
+export function MapAnalysisSettingsPopover({ settings, series, hasGroups, countyMap = false, onChange }: Readonly<MapAnalysisSettingsPopoverProps>) {
   const options = series.map((entry) => ({ value: entry.id, label: entry.label }));
   const onMap = (seriesId: string | undefined) =>
     seriesId !== undefined && series.some((entry) => entry.id === seriesId) ? seriesId : AUTOMATIC;
@@ -98,7 +100,9 @@ export function MapAnalysisSettingsPopover({ settings, series, hasGroups, onChan
                 <span>
                   {sectionLabel(key)}
                   {unavailable ? (
-                    <span className="block text-xs text-muted-foreground">{t`The map has no active group set.`}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {countyMap ? t`A county map has no groups: group sets are made of UATs.` : t`The map has no active group set.`}
+                    </span>
                   ) : null}
                 </span>
                 <Switch

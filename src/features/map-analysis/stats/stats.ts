@@ -99,7 +99,8 @@ const MIN_LOG_RATIO = 10
  * - every value is above zero (a zero or a negative is never logged);
  * - there are at least `MIN_VALUES` values;
  * - the values span at least one order of magnitude (max ÷ min ≥ 10);
- * - the spread has a long right tail (decile skewness ≥ 0.3), and its logarithm is more even than it is.
+ * - the spread has a long right tail (decile skewness ≥ 0.3), and its log10 values are closer to symmetric than the raw
+ *   ones: |Kelly skewness of the log10 values| < Kelly skewness of the raw values (a symmetry test, not one of evenness).
  */
 export function autoScale(sorted: ArrayLike<number>): ValueScale {
   const n = sorted.length
@@ -193,7 +194,7 @@ export function niceEdges(min: number, max: number, target: number, minBins: num
   const range = max - min
   if (!(range > 0)) return [min, max]
   const magnitude = Math.floor(Math.log10(range / Math.max(1, target)))
-  let best: { edges: number[]; distance: number } | undefined
+  let best: { edges: number[]; distance: number; count: number; span: number } | undefined
   for (let power = magnitude - 1; power <= magnitude + 2; power += 1) {
     for (const fraction of NICE_STEPS) {
       const step = fraction * 10 ** power
@@ -203,12 +204,18 @@ export function niceEdges(min: number, max: number, target: number, minBins: num
       const count = last - first
       if (count < minBins || count > maxBins) continue
       const distance = Math.abs(count - target)
-      if (best && best.distance <= distance) continue
-      best = { edges: Array.from({ length: count + 1 }, (_, index) => tidy((first + index) * step)), distance }
+      // Equally close to the target: fewer bins win (the larger step); with the same count, the tighter span (edges
+      // 2…18, not 0…20); else the first found.
+      const span = count * step
+      if (best && !(distance < best.distance || (distance === best.distance && (count < best.count || (count === best.count && span < best.span))))) continue
+      const edges = Array.from({ length: count + 1 }, (_, index) => tidy((first + index) * step))
+      // Rounding to 12 digits merges edges of a range narrower than about 1e-11 of its values: not a round step then.
+      if (edges.some((edge, index) => index > 0 && !(edge > edges[index - 1]!))) continue
+      best = { edges, distance, count, span }
     }
   }
   if (best) return best.edges
-  // No round step fits (cannot happen for a range above zero and minBins·2.5 ≤ maxBins): equal parts of the range.
+  // No round step fits (minBins·2.5 > maxBins on a narrow chart, or a range too narrow for 12 digits): equal parts.
   const count = Math.min(maxBins, Math.max(minBins, Math.round(target)))
   return Array.from({ length: count + 1 }, (_, index) => min + (range * index) / count)
 }
@@ -249,6 +256,10 @@ export function buildHistogram(sorted: ArrayLike<number>, options: HistogramOpti
   const minBins = Math.min(MIN_BINS, maxBins)
   const target = Math.min(maxBins, Math.max(minBins, freedmanDiaconisCount(transformed)))
   const edges = niceEdges(low, high, target, minBins, maxBins)
+  // The edges in the values' own unit; on a log scale rounded to 12 digits unless that would merge two of them.
+  const raised = log ? edges.map((edge) => 10 ** edge) : edges
+  const tidied = log ? raised.map(tidy) : raised
+  const shown = tidied.every((edge, index) => index === 0 || edge > tidied[index - 1]!) ? tidied : raised
 
   const bins: HistogramBin[] = []
   let start = 0
@@ -257,8 +268,8 @@ export function buildHistogram(sorted: ArrayLike<number>, options: HistogramOpti
     // The upper edge is exclusive, except the last bin's, which holds the maximum.
     const end = lastBin ? binned : lowerBound(transformed, edges[index + 1]!)
     bins.push({
-      x0: log ? tidy(10 ** edges[index]!) : edges[index]!,
-      x1: log ? tidy(10 ** edges[index + 1]!) : edges[index + 1]!,
+      x0: shown[index]!,
+      x1: shown[index + 1]!,
       start: from + start,
       end: from + end,
       count: end - start,
@@ -287,10 +298,19 @@ export interface Unusual {
   readonly scale: ValueScale
   /** The multiplier the fences were drawn with. */
   readonly k: number
-  /** The fences, in the values' own unit; absent for `too_few` and `constant`. */
+  /** The fences, in the values' own unit, for display only (the rule compares on its own scale); absent for `too_few` and `constant`. */
   readonly lower?: number
   readonly upper?: number
-  /** The sorted values at `[0, lowEnd)` are far below, those at `[highStart, n)` far above. */
+  /** The fences and the IQR on the rule's scale (log10 units on a logarithmic one); absent with `lower` and `upper`. */
+  readonly rule?: { readonly lower: number; readonly upper: number; readonly iqr: number }
+  /**
+   * The sorted values at `[0, lowStart)` are left out of the rule and counted apart: the zeros and negatives of a series
+   * ruled on the log10 of its positive values (`zeros`, `negatives`). 0 on a linear rule, which takes every value.
+   */
+  readonly lowStart: number
+  readonly zeros: number
+  readonly negatives: number
+  /** The sorted values at `[lowStart, lowEnd)` are far below, those at `[highStart, n)` far above. */
   readonly lowEnd: number
   readonly highStart: number
   readonly lowCount: number
@@ -298,48 +318,96 @@ export interface Unusual {
 }
 
 /**
- * Tukey's fences (the report passes the reader's or the author's k, `DEFAULT_UNUSUAL_K` by default): a value is unusual when it lies below Q1 − k·IQR or above Q3 + k·IQR. The quartiles are
- * taken on log10 values when the series' own scale is logarithmic (`autoScale`: skewed and all above zero), on the raw
- * values otherwise. The scale is the series', never the one the reader switched the chart to: the count does not move
- * with a display choice.
+ * The scale the unusual rule runs on: `autoScale` of the values above zero. A zero or a negative never decides it, so one
+ * place reporting 0 does not switch a whole skewed series to raw values (audit, methodology I1 and I2).
  *
- * With IQR = 0 the fences are the quartile itself, so every value that differs from it is outside (`concentrated`): the
- * counts are true, and the caller words them differently („N au altă valoare”).
+ * The decision still has hard thresholds (max ÷ min ≥ 10, Kelly ≥ 0.3): two near-identical series can fall either side
+ * of one and get different counts. That is accepted; no smoothing makes a yes/no rule continuous.
+ */
+export function unusualRuleScale(sorted: ArrayLike<number>): ValueScale {
+  const from = upperBound(sorted, 0)
+  return autoScale(Array.prototype.slice.call(sorted, from) as number[])
+}
+
+/**
+ * The rule's comparisons allow this much, relative to the size of the numbers the fence is made from, so a value that is
+ * on a fence in exact arithmetic is not pushed out by one ulp of rounding (10^(log10 5) is 5 plus one ulp). Fences are
+ * inclusive: only a value past a fence by more than this is unusual.
+ */
+const FENCE_TOLERANCE = 1e-12
+
+/**
+ * Tukey's fences (the report passes the reader's or the author's k, `DEFAULT_UNUSUAL_K` by default): a value is unusual
+ * when it lies below Q1 − k·IQR or above Q3 + k·IQR; a value on a fence is not. Pass the series' rule scale
+ * (`unusualRuleScale`), never the one the reader switched the chart to: the count does not move with a display choice.
+ *
+ * - Linear: the quartiles and the comparisons are on the raw values, every value included.
+ * - Logarithmic: the quartiles, the fences and the comparisons are all on log10 values (never converted back to compare).
+ *   Only the values above zero enter the rule; the zeros and negatives are counted apart (`zeros`, `negatives`),
+ *   as the histogram counts them. With fewer than `MIN_VALUES` values above zero, or all of them alike, the rule falls
+ *   back to linear on every value.
+ *
+ * With IQR = 0 (`concentrated`) at least half the values share one value, and every value that really differs from it
+ * is outside: the comparison is then exact, on the raw values. The caller words the counts differently („N au altă
+ * valoare”).
  *
  * `k` is kept within 1–6; a k that is not a finite number is `DEFAULT_UNUSUAL_K`. `Unusual.k` is the k applied.
  */
 export function findUnusual(sorted: ArrayLike<number>, scale: ValueScale, requestedK: number): Unusual {
   const k = Number.isFinite(requestedK) ? Math.min(ANALYSIS_REPORT_UNUSUAL_K_MAX, Math.max(ANALYSIS_REPORT_UNUSUAL_K_MIN, requestedK)) : DEFAULT_UNUSUAL_K
   const n = sorted.length
-  const none = { scale, k, lowEnd: 0, highStart: n, lowCount: 0, highCount: 0 }
-  if (n < MIN_VALUES) return { status: 'too_few', ...none }
-  if (sorted[0] === sorted[n - 1]) return { status: 'constant', ...none }
-  const log = scale === 'log' && sorted[0]! > 0
-  // On a logarithmic scale the quartiles are those of the log10 values (interpolated in log space).
-  const transformed = log ? Float64Array.from(sorted, (value) => Math.log10(value)) : sorted
+  const none = { k, lowStart: 0, zeros: 0, negatives: 0, lowEnd: 0, highStart: n, lowCount: 0, highCount: 0 }
+  if (n < MIN_VALUES) return { status: 'too_few', scale, ...none }
+  if (sorted[0] === sorted[n - 1]) return { status: 'constant', scale, ...none }
+  const from = upperBound(sorted, 0)
+  const log = scale === 'log' && n - from >= MIN_VALUES && sorted[from]! < sorted[n - 1]!
+  const start = log ? from : 0
+  const ruled = n - start
+  // The values the rule compares, ascending: log10 of the positives on a logarithmic rule, the raw values otherwise.
+  const transformed = new Float64Array(ruled)
+  for (let index = 0; index < ruled; index += 1) transformed[index] = log ? Math.log10(sorted[start + index]!) : sorted[start + index]!
   const low = quantileSorted(transformed, 0.25)
   const high = quantileSorted(transformed, 0.75)
   const iqr = high - low
   const lowerFence = low - k * iqr
   const upperFence = high + k * iqr
-  const lower = log ? 10 ** lowerFence : lowerFence
-  const upper = log ? 10 ** upperFence : upperFence
-  const lowEnd = lowerBound(sorted, lower)
-  const highStart = upperBound(sorted, upper)
+  let lowEnd: number
+  let highStart: number
+  let lower: number
+  let upper: number
+  if (iqr > 0) {
+    const tolerance = FENCE_TOLERANCE * Math.max(Math.abs(low), Math.abs(high), k * iqr)
+    lowEnd = start + lowerBound(transformed, lowerFence - tolerance)
+    highStart = start + upperBound(transformed, upperFence + tolerance)
+    lower = log ? 10 ** lowerFence : lowerFence
+    upper = log ? 10 ** upperFence : upperFence
+  } else {
+    // The shared value itself, read from the raw values: what differs from it, by any amount, is outside.
+    const raw = Array.prototype.slice.call(sorted, start) as number[]
+    lower = quantileSorted(raw, 0.25)
+    upper = quantileSorted(raw, 0.75)
+    lowEnd = start + lowerBound(raw, lower)
+    highStart = start + upperBound(raw, upper)
+  }
+  const negatives = log ? lowerBound(sorted, 0) : 0
   return {
     status: iqr > 0 ? 'ok' : 'concentrated',
     scale: log ? 'log' : 'linear',
     k,
     lower,
     upper,
+    rule: { lower: lowerFence, upper: upperFence, iqr },
+    lowStart: start,
+    zeros: start - negatives,
+    negatives,
     lowEnd,
     highStart,
-    lowCount: lowEnd,
+    lowCount: lowEnd - start,
     highCount: n - highStart,
   }
 }
 
-/** How many values each preset would call unusual, on the series' own scale: the counts „Cum alegem” shows. */
+/** How many values each preset would call unusual, on the series' rule scale: the counts „Cum alegem” shows. */
 export function countUnusualForPresets(sorted: ArrayLike<number>, scale: ValueScale): Record<UnusualPresetId, number> {
   const count = (k: number) => {
     const unusual = findUnusual(sorted, scale, k)
@@ -359,16 +427,13 @@ export interface UnusualRank {
 
 /** The unusual values, the farthest past its fence first; ties keep the larger value first. */
 export function rankUnusual(sorted: ArrayLike<number>, unusual: Unusual): UnusualRank[] {
-  if (unusual.lower === undefined || unusual.upper === undefined) return []
+  if (unusual.rule === undefined) return []
   const log = unusual.scale === 'log'
   const read = log ? Math.log10 : (value: number) => value
-  const lower = read(unusual.lower)
-  const upper = read(unusual.upper)
-  // IQR back from the fences: upper − lower = IQR · (1 + 2k).
-  const iqr = (upper - lower) / (1 + 2 * unusual.k)
+  const { lower, upper, iqr } = unusual.rule
   const unit = iqr > 0 ? iqr : 1
   const ranks: UnusualRank[] = []
-  for (let index = 0; index < unusual.lowEnd; index += 1) {
+  for (let index = unusual.lowStart; index < unusual.lowEnd; index += 1) {
     ranks.push({ index, side: 'low', distance: (lower - read(sorted[index]!)) / unit })
   }
   for (let index = unusual.highStart; index < sorted.length; index += 1) {
@@ -397,15 +462,29 @@ export function averageRanks(values: ArrayLike<number>): Float64Array {
   return ranks
 }
 
-/** Pearson's r; undefined with fewer than 3 pairs or when either side does not vary. */
+/**
+ * Whether a side's sum of squared deviations is rounding noise, not variation: below what a few ulps of its largest
+ * value would give over `n` values. The float mean of eight 0.1s is one ulp off 0.1, so a constant side has a sum of
+ * squares of about 1e-33, not 0.
+ */
+function negligibleSpread(sumOfSquares: number, n: number, largest: number): boolean {
+  const noise = 4 * Number.EPSILON * largest
+  return !(sumOfSquares > n * noise * noise)
+}
+
+/** Pearson's r; undefined with fewer than 3 pairs or when either side does not vary (beyond rounding). */
 export function pearson(x: ArrayLike<number>, y: ArrayLike<number>): number | undefined {
   const n = Math.min(x.length, y.length)
   if (n < 3) return undefined
   let meanX = 0
   let meanY = 0
+  let largestX = 0
+  let largestY = 0
   for (let index = 0; index < n; index += 1) {
     meanX += x[index]!
     meanY += y[index]!
+    largestX = Math.max(largestX, Math.abs(x[index]!))
+    largestY = Math.max(largestY, Math.abs(y[index]!))
   }
   meanX /= n
   meanY /= n
@@ -419,7 +498,7 @@ export function pearson(x: ArrayLike<number>, y: ArrayLike<number>): number | un
     sxx += dx * dx
     syy += dy * dy
   }
-  if (!(sxx > 0) || !(syy > 0)) return undefined
+  if (negligibleSpread(sxx, n, largestX) || negligibleSpread(syy, n, largestY)) return undefined
   return Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)))
 }
 
@@ -455,7 +534,7 @@ export function trendAt(trend: Pick<Trend, 'xScale' | 'yScale' | 'slope' | 'inte
 /**
  * Ordinary least squares on the scales shown: y′ = a + b·x′, where x′ and y′ are log10 on a logarithmic axis. A pair
  * with a value a logarithmic axis cannot show (≤ 0) is left out. Undefined with fewer than `MIN_VALUES` pairs or when
- * x does not vary.
+ * either side does not vary (beyond rounding): a flat y has no relation to x to show.
  */
 export function fitTrend(x: ArrayLike<number>, y: ArrayLike<number>, xScale: ValueScale, yScale: ValueScale): Trend | undefined {
   const total = Math.min(x.length, y.length)
@@ -481,6 +560,8 @@ export function fitTrend(x: ArrayLike<number>, y: ArrayLike<number>, xScale: Val
   let sxy = 0
   let sxx = 0
   let syy = 0
+  let largestX = 0
+  let largestY = 0
   for (let index = 0; index < total; index += 1) {
     const a = tx[index]!
     const b = ty[index]!
@@ -488,8 +569,10 @@ export function fitTrend(x: ArrayLike<number>, y: ArrayLike<number>, xScale: Val
     sxy += (a - meanX) * (b - meanY)
     sxx += (a - meanX) ** 2
     syy += (b - meanY) ** 2
+    largestX = Math.max(largestX, Math.abs(a))
+    largestY = Math.max(largestY, Math.abs(b))
   }
-  if (!(sxx > 0)) return undefined
+  if (negligibleSpread(sxx, n, largestX) || negligibleSpread(syy, n, largestY)) return undefined
   const slope = sxy / sxx
   const intercept = meanY - slope * meanX
   const residuals = new Float64Array(total)
@@ -501,7 +584,7 @@ export function fitTrend(x: ArrayLike<number>, y: ArrayLike<number>, xScale: Val
     residuals[index] = residual
     if (Number.isFinite(residual)) sse += residual * residual
   }
-  return { xScale, yScale, slope, intercept, n, r2: syy > 0 ? Math.max(0, 1 - sse / syy) : 1, residuals }
+  return { xScale, yScale, slope, intercept, n, r2: Math.max(0, 1 - sse / syy), residuals }
 }
 
 export interface ResidualRank {

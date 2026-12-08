@@ -1,13 +1,12 @@
 import { useMemo, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
-import { isFinancialPerCapita } from '@/lib/map-series/financial-groups'
 import { cn } from '@/lib/utils'
 import type { AnalysisReportSettings } from '@/schemas/advanced-map-analytics'
-import { resolveReportSeriesId, type MapAnalysisInput } from '../model/input'
-import { EMPTY_VECTOR, isPopulationSeries, isRawMoney, memberSeriesIdOf, perInhabitantSeriesOf, resolveVersusId } from '../model/report-model'
+import { resolveReportSeriesId, type MapAnalysisInput, type ReportSeries, type ReportVector } from '../model/input'
+import { EMPTY_VECTOR, groupValueKind, isPopulationSeries, isRawMoney, memberSeriesIdOf, perInhabitantSeriesOf, placesOnMap, resolveVersusId, type GroupValueKind } from '../model/report-model'
 import { countText, formatCount, type EntityKind } from '../stats/format'
 import { axisFor, axisOver, type Axis } from '../stats/scale'
-import { autoScale, buildHistogram, countUnusualForPresets, findUnusual, rankUnusual, summarize, type ValueScale } from '../stats/stats'
+import { autoScale, buildHistogram, countUnusualForPresets, findUnusual, rankUnusual, summarize, unusualRuleScale, type ValueScale } from '../stats/stats'
 import { DistributionSection } from './distribution-section'
 import type { GroupStripContext } from './group-strip'
 import { GroupsSection } from './groups-section'
@@ -69,15 +68,28 @@ export interface MapAnalysisReportProps {
   readonly className?: string
 }
 
+/** The group value column's head, by what the value is (`groupValueKind`). */
+function groupValueLabel(kind: GroupValueKind): string {
+  if (kind === 'per_inhabitant') return t`Per inhabitant`
+  if (kind === 'first') return t`First member`
+  if (kind === 'value') return t`Value`
+  return t`Total`
+}
+
 export function MapAnalysisReport({ input, settings, reader, onReaderChange, onShowOnMap, authorControls, className }: Readonly<MapAnalysisReportProps>) {
   // The sections are drawn for a default width until measured, so the server's HTML has them (`REPORT_DEFAULT_WIDTH`).
   const [measure, width, measured] = useElementWidth<HTMLDivElement>(REPORT_DEFAULT_WIDTH)
 
   const seriesId = resolveReportSeriesId(input, reader.seriesId, settings.defaultSeriesId)
   const series = input.series.find((entry) => entry.id === seriesId)
-  const vector = (series ? input.vectors.get(series.id) : undefined) ?? EMPTY_VECTOR
+  const uatMeta = input.uatMeta
+  // Only the map's places count: a value for a code the map has no place for is left out (a group series is the groups').
+  const onTheMap = (found: ReportVector | undefined, domain: ReportSeries['domain'] | undefined) => (found && domain === 'uat' ? placesOnMap(found, uatMeta) : found)
+  const vector = onTheMap(series ? input.vectors.get(series.id) : undefined, series?.domain) ?? EMPTY_VECTOR
   const summary = useMemo(() => summarize(vector.values), [vector])
   const ownScale = useMemo(() => autoScale(vector.values), [vector])
+  // The unusual rule's scale is decided on the values above zero; a zero or a negative is counted apart from the rule.
+  const ruleScale = useMemo(() => unusualRuleScale(vector.values), [vector])
   const canLog = (summary?.max ?? 0) > 0
   const scale: ValueScale = reader.scale === 'log' ? (canLog ? 'log' : 'linear') : (reader.scale ?? ownScale)
 
@@ -95,12 +107,11 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
 
   // The rule follows the series' own scale, never the one shown, so the count does not move with a display choice.
   const k = resolveUnusualK(reader.k, settings.unusualK)
-  const unusual = useMemo(() => findUnusual(vector.values, ownScale, k), [k, ownScale, vector])
+  const unusual = useMemo(() => findUnusual(vector.values, ruleScale, k), [k, ruleScale, vector])
   const ranks = useMemo(() => rankUnusual(vector.values, unusual), [unusual, vector])
-  const presetCounts = useMemo(() => countUnusualForPresets(vector.values, ownScale), [ownScale, vector])
+  const presetCounts = useMemo(() => countUnusualForPresets(vector.values, ruleScale), [ruleScale, vector])
 
   const groupRows = input.groups?.rows
-  const uatMeta = input.uatMeta
   const domain = series?.domain
   const nameOf = useMemo(() => {
     const groupLabels = new Map((groupRows ?? []).map((row) => [row.id, row.label]))
@@ -115,10 +126,14 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
     return (key: string): PlaceName => (domain === 'group' ? (groupOf(key) ?? placeOf(key)) : (placeOf(key) ?? groupOf(key))) ?? { name: `UAT ${key}`, context: '' }
   }, [domain, groupRows, uatMeta])
 
-  // „Grupuri”: the members' values come from the per-UAT series the groups are made from.
+  // „Grupuri”: the members' values come from the per-UAT series the groups are made from: the host's, which it reads
+  // even when the map does not offer that series, else the map's own series of that id.
   const memberSeriesId = series ? memberSeriesIdOf(series) : undefined
-  const memberSeries = input.series.find((entry) => entry.id === memberSeriesId)
-  const memberVector = memberSeriesId === undefined ? undefined : memberSeriesId === series?.id ? vector : input.vectors.get(memberSeriesId)
+  const hostMember = input.groups?.member?.id === memberSeriesId ? input.groups?.member : undefined
+  const memberSeries: ReportSeries | undefined = hostMember ?? input.series.find((entry) => entry.id === memberSeriesId)
+  const memberVector =
+    memberSeriesId === undefined ? undefined : memberSeriesId === series?.id ? vector : onTheMap(hostMember?.vector ?? input.vectors.get(memberSeriesId), 'uat')
+  const memberUnit = memberSeries?.unit ?? series?.unit
   const stripContext = useMemo<GroupStripContext | undefined>(() => {
     if (!memberVector || memberVector.values.length === 0) return undefined
     const memberSummary = summarize(memberVector.values)
@@ -129,18 +144,18 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
     const lowest = memberScale === 'log' ? (memberVector.values.find((value) => value > 0) ?? 1) : memberSummary.min
     return {
       axis: own ? axis : axisFor(memberScale, lowest, memberSummary.max, 4),
-      unit: memberSeries?.unit ?? series?.unit,
+      unit: memberUnit,
       q1: memberSummary.q1,
       median: memberSummary.median,
       q3: memberSummary.q3,
       zeroLane: memberScale === 'log' && !(memberVector.values[0]! > 0),
     }
-  }, [axis, memberSeries?.unit, memberVector, scale, series?.unit, vector])
+  }, [axis, memberUnit, memberVector, scale, vector])
 
   // „Relații”.
   const versusId = resolveVersusId(input.series, series?.id, reader.versusId, settings.defaultVersusId)
   const versus = input.series.find((entry) => entry.id === versusId)
-  const versusVector = (versus ? input.vectors.get(versus.id) : undefined) ?? EMPTY_VECTOR
+  const versusVector = onTheMap(versus ? input.vectors.get(versus.id) : undefined, versus?.domain) ?? EMPTY_VECTOR
   const versusOptions = useMemo(() => input.series.filter((entry) => entry.id !== series?.id), [input.series, series?.id])
 
   if (!series) {
@@ -189,6 +204,7 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
   const facts: SeriesFacts | undefined = summary ? { series, vector, summary, kind, scale, nameOf, onShow } : undefined
   const memberLabel = memberSeries?.label ?? ''
   const groups = input.groups
+  const valueKind = groupValueKind(series, memberSeries)
 
   return (
     <div ref={measure} data-analysis-report="" className={cn('@container w-full max-w-5xl', className)}>
@@ -219,7 +235,9 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
               workspaceLabel={groups.workspaceLabel}
               rows={groups.rows}
               unit={series.unit}
-              valueLabel={isFinancialPerCapita(series.definition) ? t`Per inhabitant` : t`Total`}
+              memberUnit={memberUnit}
+              valueLabel={groupValueLabel(valueKind)}
+              showPartial={valueKind !== 'first'}
               strip={stripContext}
               stripLabel={memberSeries ? t`${memberLabel}, per UAT` : t`Members, per UAT`}
               nameOf={nameOf}

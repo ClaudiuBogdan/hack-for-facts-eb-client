@@ -5105,6 +5105,12 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
   }
 
   beforeEach(() => {
+    // The shared mocks start clean here too: a call or a search left by an earlier describe must not count.
+    vi.clearAllMocks();
+    navigateMock.mockReset();
+    mockRouterSearch = {};
+    latestReportProps = undefined;
+    mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = { data: { type: 'FeatureCollection', features: FEATURES }, isLoading: false, error: null };
     seriesData('series_grouped');
   });
@@ -5251,6 +5257,21 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     expect(latestReportProps?.input.groups).toBeUndefined();
     await user.click(screen.getByRole('button', { name: 'Analysis settings' }));
     expect(within(await screen.findByRole('dialog')).getByRole('switch', { name: /Groups/ })).toBeDisabled();
+  });
+
+  it('draws the map’s colours under the series analysed only at the level the map colours them (maths round 2, M-9)', async () => {
+    // The set's groups are coloured by their values (render units): the grouped series gets the band ...
+    mockRouterSearch = { aSeries: 'series_grouped' };
+    const grouped = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    expect(latestReportProps?.input.classBand.kind).not.toBe('none');
+    grouped.unmount();
+    // ... a per-UAT series of the set, coloured by its groups' totals on the map, gets none.
+    mockRouterSearch = { aSeries: 'series_bound' };
+    seriesData('series_bound');
+    const state = analysisState();
+    state.activeSeriesId = 'series_bound';
+    await renderEditableWorkspace(state, { parseLikeStore: true });
+    expect(latestReportProps?.input.classBand).toEqual({ kind: 'none' });
   });
 
   it('offers Grupuri on a UAT map with an active group set', async () => {

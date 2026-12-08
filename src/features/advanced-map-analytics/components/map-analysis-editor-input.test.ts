@@ -79,7 +79,7 @@ function sourcesOf(overrides: Partial<MapAnalysisEditorSources> = {}): MapAnalys
     uatMetadataBySirutaCode: new Map([['2001', { uatName: 'Localitatea 1', countyName: 'Cluj' }]]),
     mapViewType: 'UAT',
     hasValueFilters: false,
-    classBand: { binsCanApply: false, activeBinsPreset: undefined, colorRangeMin: '100', colorRangeMax: '500', hasValues: true },
+    classBand: { binsCanApply: false, activeBinsPreset: undefined, colorRangeMin: '100', colorRangeMax: '500', hasValues: true, coloursGroups: false },
     ...overrides,
   };
 }
@@ -173,6 +173,38 @@ describe('the editor’s Analysis input', () => {
     expect(result.current.sourceLabel).toBe('Source: Population · Transparenta.eu');
     expect(result.current.hasValueFilters).toBe(true);
     expect(result.current.placeKind).toBe('county');
+  });
+});
+
+// The datapath audit of 8 Dec (Important 1 and 2).
+describe('the editor’s Analysis input after the datapath audit', () => {
+  it('reads a grouped series’ members from its source when the map does not offer that source (ruling 5)', () => {
+    const sources = sourcesOf({
+      choosableSeries: selectChoosableSeries(mapState.series, mapState.activeGroupWorkspaceId).filter((series) => series.id !== 'expenses'),
+      activeSeriesId: 'expenses-metro',
+    });
+    const { result } = renderHook(() => useMapAnalysisEditorInput(sources, 'expenses-metro', undefined));
+    const member = result.current.groups?.member;
+    expect(member).toMatchObject({ id: 'expenses', label: 'Cheltuieli', unit: 'RON', domain: 'uat' });
+    expect(member?.vector.keys).toHaveLength(14);
+    const row = result.current.groups?.rows.find((entry) => entry.id === 'g-tm');
+    expect(row?.members.filter((entry) => entry.value !== undefined)).toEqual([
+      { key: metro.memberSirutaCodes[0], value: 500 },
+      { key: metro.memberSirutaCodes[1], value: 300 },
+    ]);
+  });
+
+  it('gives the colour band only when the map colours the values analysed, at their level (ruling 6)', () => {
+    const band = (coloursGroups: boolean, activeSeriesId: string) =>
+      renderHook(() =>
+        useMapAnalysisEditorInput(sourcesOf({ activeSeriesId, classBand: { ...sourcesOf().classBand, coloursGroups } }), activeSeriesId, undefined)
+      ).result.current.classBand;
+    // The map colours each UAT by its own value.
+    expect(band(false, 'expenses').kind).toBe('ramp');
+    // The map colours each group by its total: no colour is a UAT's own.
+    expect(band(true, 'expenses')).toEqual({ kind: 'none' });
+    // The grouped series, coloured by group as analysed.
+    expect(band(true, 'expenses-metro').kind).toBe('ramp');
   });
 });
 

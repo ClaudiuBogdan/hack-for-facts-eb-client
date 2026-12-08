@@ -66,7 +66,8 @@ export function evaluateGroupedValueSeries(params: {
   return vector;
 }
 
-function getOrderedMemberCodes(
+/** A group's members in its saved order (`memberOrder` first, the rest after): the order „first” reads them in. */
+export function getOrderedMemberCodes(
   memberSirutaCodes: string[],
   memberOrder: string[] | undefined
 ): string[] {

@@ -119,7 +119,16 @@ export function UnusualRuleExplainer({
   counts,
   kind,
   alike,
-}: Readonly<{ k: number; scale: ValueScale; counts: Readonly<Record<UnusualPresetId, number>>; kind: EntityKind; alike: boolean }>) {
+  leftOut = false,
+}: Readonly<{
+  k: number
+  scale: ValueScale
+  counts: Readonly<Record<UnusualPresetId, number>>
+  kind: EntityKind
+  alike: boolean
+  /** Values of 0 or less were left out of a logarithmic rule. */
+  leftOut?: boolean
+}>) {
   const times = formatNumber(k)
   return (
     <Popover>
@@ -135,7 +144,11 @@ export function UnusualRuleExplainer({
       <PopoverContent align="end" collisionPadding={12} className="w-80 max-w-[calc(100vw-1.5rem)] space-y-2 p-3 text-sm">
         {alike ? (
           <>
-            <p>{t`At least half of the values are the same, so the rule lists every value that differs from them, whatever k.`}</p>
+            <p>
+              {leftOut
+                ? t`At least half of the values above zero are the same, so the rule lists every value that differs from them, whatever k.`
+                : t`At least half of the values are the same, so the rule lists every value that differs from them, whatever k.`}
+            </p>
             <p className="text-muted-foreground">{t`The rule and the count do not change when you choose another scale for the chart.`}</p>
           </>
         ) : (
@@ -143,7 +156,9 @@ export function UnusualRuleExplainer({
             <p>{t`A value is unusual when it lies outside the middle half of the values (from Q1 to Q3) by more than ${times} times the width of that half.`}</p>
             <p className="text-muted-foreground">
               {scale === 'log'
-                ? t`The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much.`
+                ? leftOut
+                  ? t`The series' values above zero differ in size by many times over, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much. Values of 0 or less are left out of the rule.`
+                  : t`The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much.`
                 : t`The distances are measured on the values as they are.`}
             </p>
             <p className="text-muted-foreground">{t`A smaller k finds more values; a larger one, only the extremes. The rule and the count do not change when you choose another scale for the chart.`}</p>

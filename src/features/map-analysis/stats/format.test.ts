@@ -1,7 +1,22 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { i18n } from '@lingui/core'
 import { formatNumber } from '@/lib/utils'
-import { correlationWord, countText, formatCorrelation, formatCount, formatFactor, formatShare, formatTick, formatValue, residualText, unusualCountText } from './format'
+import {
+  correlationWord,
+  countText,
+  formatBinRange,
+  formatCorrelation,
+  formatCount,
+  formatFactor,
+  formatRange,
+  formatShare,
+  formatTick,
+  formatValue,
+  hasVisibleRelationship,
+  medianFactorText,
+  residualText,
+  unusualCountText,
+} from './format'
 
 /** The page's language, as `formatNumber` reads it (the test stand-in's `i18n` is a plain object). */
 function setLocale(locale: string) {
@@ -111,5 +126,119 @@ describe('formatShare, formatFactor and formatCorrelation', () => {
     expect(formatCorrelation(-0.414)).toBe(`−${formatNumber(0.41)}`)
     expect(formatCorrelation(0.926)).toBe(formatNumber(0.93))
     expect(formatCorrelation(-0.004)).toBe(formatNumber(0))
+  })
+})
+
+// The four maths audits of 8 Dec: the expected texts are written by hand from CLDR's compact patterns (ro „mii”, „mil.”,
+// „mld.”, decimal comma; en-US „K”, „M”, „B”) and the rulings' wording.
+describe('the report’s formats after the maths audits', () => {
+  const before = i18n.locale
+  afterEach(() => setLocale(before))
+
+  it('switches „mii / mil. / mld.” at 1,000 and 1,000,000, Intl rounding 999,999 up to 1 mil.', () => {
+    setLocale('ro')
+    expect(plain(formatTick(999.5))).toBe('999,5')
+    expect(plain(formatTick(1000))).toBe('1 mii')
+    expect(plain(formatTick(999_999))).toBe('1 mil.')
+    expect(plain(formatTick(1_000_000))).toBe('1 mil.')
+    expect(plain(formatValue(999.5, 'RON'))).toBe('999,5 RON')
+    expect(plain(formatValue(1000, 'RON'))).toBe('1 mii RON')
+    expect(plain(formatValue(999_999, 'RON'))).toBe('1 mil. RON')
+    expect(plain(formatValue(1_000_000, 'RON'))).toBe('1 mil. RON')
+  })
+
+  it('writes ticks and money in one convention in English: K, M, B (datapath Minor 5)', () => {
+    setLocale('en')
+    expect(formatTick(1_000_000_000)).toBe('1B')
+    expect(plain(formatValue(1_000_000_000, 'RON'))).toBe('RON 1B')
+    expect(formatTick(199_530_000)).toBe('199.53M')
+    expect(formatTick(3010)).toBe('3.01K')
+    expect(plain(formatRange(199_530_000, 251_190_000, 'RON'))).toBe('199.53M – 251.19M RON')
+  })
+
+  it('leaves the Romanian ticks as they were', () => {
+    setLocale('ro')
+    expect(plain(formatTick(199_530_000))).toBe('199,53 mil.')
+    expect(plain(formatRange(10_000_000, 12_590_000, 'RON'))).toBe('10 mil. – 12,59 mil. RON')
+    expect(plain(formatRange(1, 2.5, '%'))).toBe('1 – 2,5%')
+    expect(plain(formatRange(1000, 2000, 'RON/capita'))).toBe('1 mii – 2 mii RON/capita')
+  })
+
+  it('says a share below 0.1 % as „under 0.1%”, never „0%” (methodology M3)', () => {
+    setLocale('ro')
+    expect(formatShare(1, 3186)).toBe('under 0,1%')
+    expect(formatShare(0, 3186)).toBe('0%')
+    expect(formatShare(4, 3186)).toBe('0,1%')
+    setLocale('en')
+    expect(formatShare(1, 3186)).toBe('under 0.1%')
+  })
+
+  it('says a factor below 0.01 as „< ×0,01”, and none for a value or a median of 0 or less (methodology M4)', () => {
+    setLocale('ro')
+    expect(formatFactor(0.004)).toBe('< ×0,01')
+    expect(formatFactor(0.01)).toBe('×0,01')
+    expect(formatFactor(0)).toBe('–')
+    expect(formatFactor(-2.5)).toBe('–')
+    expect(medianFactorText(1, 250)).toBe('< ×0,01')
+    expect(medianFactorText(0, 250)).toBeUndefined()
+    expect(medianFactorText(-500, 250)).toBeUndefined()
+    expect(medianFactorText(500, 0)).toBeUndefined()
+    expect(medianFactorText(500, 250)).toBe('×2')
+  })
+
+  it('says a residual of 0, or one that rounds to nothing, as on the trend (tests F10, F17)', () => {
+    setLocale('ro')
+    expect(residualText(0, 'log', 'RON')).toBe('on the trend')
+    expect(residualText(0, 'linear', 'RON')).toBe('on the trend')
+    expect(residualText(-1e-15, 'log', 'RON')).toBe('on the trend')
+    expect(residualText(1e-9, 'linear', 'RON')).toBe('on the trend')
+    expect(residualText(Math.log10(1.5), 'log', 'RON')).toBe('1,5 times above the trend')
+  })
+
+  it('writes a bin with its lower edge in and its upper edge out, the last bin with both in (methodology M10)', () => {
+    setLocale('ro')
+    expect(plain(formatBinRange(10_000_000, 12_590_000, false, 'RON'))).toBe('from 10 mil. to under 12,59 mil. RON')
+    expect(plain(formatBinRange(10_000_000, 12_590_000, true, 'RON'))).toBe('from 10 mil. to 12,59 mil. RON, inclusive')
+    expect(plain(formatBinRange(0, 10, false, undefined))).toBe('from 0 to under 10')
+  })
+
+  it('has a visible relationship from |ρ| = 0.2, where the word stops saying none', () => {
+    expect(hasVisibleRelationship(0.2)).toBe(true)
+    expect(hasVisibleRelationship(-0.2)).toBe(true)
+    expect(hasVisibleRelationship(0.19)).toBe(false)
+    expect(correlationWord(0.19)).toBe('no visible relationship')
+  })
+})
+
+// The tests audit's proposals (P8): independent of the code, by hand.
+describe('formats, exact (audit P8)', () => {
+  const before = i18n.locale
+  afterEach(() => setLocale(before))
+
+  it('rounds a share to the nearest tenth: 2/3 → 66,7%', () => {
+    setLocale('ro')
+    expect(formatShare(2, 3)).toBe('66,7%')
+  })
+
+  it('keeps the minus on a correlation that rounds to −0,01', () => {
+    setLocale('ro')
+    expect(formatCorrelation(-0.007)).toBe('−0,01')
+  })
+
+  it('writes a range with the unit once, at the end', () => {
+    setLocale('ro')
+    expect(plain(formatRange(10_000_000, 12_590_000, 'RON'))).toBe('10 mil. – 12,59 mil. RON')
+  })
+})
+
+// Round 2 of the maths fixes: the word follows ρ as printed, two decimals (M-5).
+describe('the correlation word follows ρ as printed', () => {
+  it('counts 0.197, printed 0,2, as a visible relationship, and 0.194, printed 0,19, as none', () => {
+    expect(hasVisibleRelationship(0.197)).toBe(true)
+    expect(correlationWord(0.197)).toBe('weak relationship')
+    expect(hasVisibleRelationship(-0.194)).toBe(false)
+    expect(correlationWord(-0.194)).toBe('no visible relationship')
+    // The same at the other bands: 0.795 prints 0,8.
+    expect(correlationWord(0.795)).toBe('very strong relationship')
   })
 })

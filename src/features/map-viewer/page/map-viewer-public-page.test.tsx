@@ -7,6 +7,7 @@ import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/
 import { MapSeriesRequestError } from '@/lib/api/map-series'
 import publicRead from '../model/__fixtures__/public-read-test-map.json'
 import { COLUMN_BOX, COLUMN_INSET } from '../components/map-viewer-overlay-frame'
+import { mapViewerUatNamesQueryOptions, type MapViewerUatNameEntry } from '../model/map-viewer-uat-names'
 import { MapViewerPublicPage } from './map-viewer-public-page'
 
 const fetchPayload = vi.hoisted(() => vi.fn())
@@ -120,6 +121,19 @@ function recordedRead(edit?: (state: RecordedState) => void): unknown {
 }
 
 const PUBLIC_ID = '73dyMJXG1FLg'
+
+/**
+ * Every place the TEST map's values are for, as the server's names list gives them: the Analysis report counts only
+ * the map's places, and the stand-in shapes have two.
+ */
+const ALL_PLACES: MapViewerUatNameEntry[] = publicRead.data.groupedSeriesData.payload.data
+  .trim()
+  .split('\n')
+  .slice(1)
+  .map((row) => {
+    const code = row.split(',')[0]!
+    return [code, `UAT ${code}`, 'Test']
+  })
 const TITLE = 'TEST public map viewer 2026-12-06'
 const UNAVAILABLE = "This map isn't public (or no longer is)"
 
@@ -166,9 +180,11 @@ function renderPage({
   seeded = true,
   onUnavailable,
   onAvailable,
-}: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean; onUnavailable?: () => void; onAvailable?: () => void } = {}) {
+  allPlaces = false,
+}: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean; onUnavailable?: () => void; onAvailable?: () => void; allPlaces?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['geoJsonData', 'UAT', '/geojson/uat-2026-10-28.json'], geometry.data)
+  if (allPlaces) client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, ALL_PLACES)
   if (seeded) client.setQueryData(['advanced-map-analytics', 'public', PUBLIC_ID], decodePublicMapPayload(read))
   const searches: Record<string, unknown>[] = []
   let changes = 0
@@ -270,7 +286,7 @@ describe('MapViewerPublicPage', () => {
 
   it('writes a preset of the unusual rule as aK, every other key kept, and the author’s k again as no key', async () => {
     matching(...DESKTOP)
-    const { lastSearch } = renderPage({ search: { view: 'analysis', lang: 'en', selectedGroup: 'g-tm' } })
+    const { lastSearch } = renderPage({ search: { view: 'analysis', lang: 'en', selectedGroup: 'g-tm' }, allPlaces: true })
     const unusual = await screen.findByRole('region', { name: 'Unusual values' })
     fireEvent.click(within(unusual).getByRole('radio', { name: 'Wide' }))
     expect(lastSearch()).toMatchObject({ view: 'analysis', lang: 'en', selectedGroup: 'g-tm', aK: 1.5 })
@@ -281,7 +297,7 @@ describe('MapViewerPublicPage', () => {
   })
 
   it('reads aK off the 0.5 steps as no choice: the author’s k applies', async () => {
-    renderPage({ search: { view: 'analysis', aK: 2.3 } })
+    renderPage({ search: { view: 'analysis', aK: 2.3 }, allPlaces: true })
     const unusual = await screen.findByRole('region', { name: 'Unusual values' })
     expect(within(unusual).getByRole('radio', { name: 'Extremes only' })).toHaveAttribute('aria-checked', 'true')
   })

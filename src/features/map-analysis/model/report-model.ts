@@ -1,6 +1,7 @@
 import { mapDecimalToRenderNumber } from '@/lib/map-series/decimal'
 import { isFinancialPerCapita } from '@/lib/map-series/financial-groups'
-import type { GroupAggregate } from '@/lib/map-series/group-aggregate'
+import { seriesGroupAggregation, type GroupAggregate } from '@/lib/map-series/group-aggregate'
+import { getOrderedMemberCodes } from '@/lib/map-series/grouping'
 import type { MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
 import type { ValueScale } from '../stats/stats'
 import type { ClassBand, ReportGroupRow, ReportSeries, ReportVector } from './input'
@@ -25,6 +26,29 @@ export function buildReportVector(raw: RawVector | undefined): ReportVector {
   }
   entries.sort((a, b) => a.value - b.value || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
   return { keys: entries.map((entry) => entry.key), values: Float64Array.from(entries, (entry) => entry.value) }
+}
+
+/** The last filter of each vector, so a render with the same vector and places gets the same object back. */
+const onMapCache = new WeakMap<ReportVector, { readonly places: ReadonlyMap<string, unknown>; readonly result: ReportVector }>()
+
+/**
+ * The vector's values for the map's places only: a code with no place on the map is out of the count and the
+ * statistics. The same object when every key is a place, or when the places are not known yet (none).
+ */
+export function placesOnMap(vector: ReportVector, places: ReadonlyMap<string, unknown>): ReportVector {
+  if (places.size === 0 || vector.keys.every((key) => places.has(key))) return vector
+  const cached = onMapCache.get(vector)
+  if (cached && cached.places === places) return cached.result
+  const keys: string[] = []
+  const values: number[] = []
+  vector.keys.forEach((key, index) => {
+    if (!places.has(key)) return
+    keys.push(key)
+    values.push(vector.values[index]!)
+  })
+  const result: ReportVector = { keys, values: Float64Array.from(values) }
+  onMapCache.set(vector, { places, result })
+  return result
 }
 
 export function numbersByKey(vector: ReportVector): Map<string, number> {
@@ -122,6 +146,26 @@ export function memberSeriesIdOf(series: ReportSeries): string | undefined {
 }
 
 /**
+ * What a group's value is, for its column head: the members' sum („Total”), the server's per-inhabitant value, the first
+ * member's value (a grouped series made with `first`), or a value that is not a sum (a percentage, a rate, a calculation
+ * over groups). `member` is the series the members are read from (`memberSeriesIdOf`).
+ */
+export type GroupValueKind = 'total' | 'per_inhabitant' | 'first' | 'value'
+
+export function groupValueKind(series: ReportSeries, member: Pick<ReportSeries, 'unit' | 'definition'> | undefined): GroupValueKind {
+  const definition = series.definition
+  if (definition.type === 'map-grouped-value-series') {
+    if (definition.aggregation === 'first') return 'first'
+    if (!member) return 'value'
+    const aggregation = seriesGroupAggregation(member.definition, member.unit)
+    return aggregation === 'server' ? 'per_inhabitant' : aggregation === 'sum' ? 'total' : 'value'
+  }
+  if (series.domain === 'group') return 'value'
+  const aggregation = seriesGroupAggregation(definition, series.unit)
+  return aggregation === 'server' ? 'per_inhabitant' : aggregation === 'sum' ? 'total' : 'value'
+}
+
+/**
  * One row per group of the map's active set, for the analysed series: the value and the member counts are the host's
  * own (`aggregateGroupMembers` and the server's group values), never recomputed here.
  */
@@ -132,6 +176,7 @@ export function buildGroupRows(source: ReportGroupSource, memberValues: Readonly
     const members = group.memberSirutaCodes
       .map((key) => ({ key, value: memberValues?.get(key) }))
       .sort((a, b) => (b.value ?? Number.NEGATIVE_INFINITY) - (a.value ?? Number.NEGATIVE_INFINITY) || (a.key < b.key ? -1 : 1))
+    const firstKey = group.primarySirutaCode ?? getOrderedMemberCodes(group.memberSirutaCodes, group.memberOrder)[0]
     return {
       id: group.id,
       label: group.label?.trim() || group.id,
@@ -139,6 +184,7 @@ export function buildGroupRows(source: ReportGroupSource, memberValues: Readonly
       status: aggregate?.status ?? 'empty',
       membersWithValue: aggregate?.membersWithValue,
       memberCount: aggregate?.memberCount,
+      firstMemberMissing: memberValues !== undefined && firstKey !== undefined && memberValues.get(firstKey) === undefined,
       members,
     }
   })

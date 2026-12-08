@@ -31,6 +31,7 @@ function renderGroups(rows: readonly ReportGroupRow[] = ROWS, strip: GroupStripC
       workspaceLabel="Zone"
       rows={rows}
       unit="RON"
+      memberUnit="RON"
       valueLabel="Total"
       strip={strip}
       stripLabel="Cheltuieli, per UAT"

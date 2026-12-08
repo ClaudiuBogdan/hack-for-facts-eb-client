@@ -37,8 +37,11 @@ export function linearTicks(min: number, max: number, target: number): number[] 
 }
 
 /**
- * Ticks of a logarithmic axis within `[min, max]`: the powers of ten; with fewer than three of them, also 2 and 5
- * times each; with more than `target`, every second or third power.
+ * Ticks of a logarithmic axis within `[min, max]`:
+ * - with three powers of ten or more in range (or two, for a target of 2 or less): the powers alone, every n-th one,
+ *   n = ⌈powers ÷ target⌉, so there are at most `target`;
+ * - otherwise 1, 2 and 5 times each power (1, 1.5, 2, 3, 4, 5 and 7 under 0.6 of a decade), thinned evenly to at most
+ *   `target` when there are more, keeping the first: [5, 50, 500] for 5–600 and a target of 3.
  */
 export function logTicks(min: number, max: number, target: number): number[] {
   if (!(min > 0) || !(max > min)) return [min]

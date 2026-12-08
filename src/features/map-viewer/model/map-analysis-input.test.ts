@@ -88,7 +88,8 @@ describe('the public page’s Analysis input', () => {
   it('takes a group’s value and counts from the model (the server’s per-inhabitant value), never summing its members', () => {
     const memberValues = new Map([['expenses', new Map([[metroMembers[0]!, '500'], [metroMembers[1]!, '300']])]])
     const groupAggregates = new Map<string, MapViewerGroupAggregate>([['g-tm', { value: '42.5', status: 'partial', membersWithValue: 2, memberCount: 5 }]])
-    const groups = reportGroupsOf({ activeGroupWorkspace: workspace, groupAggregates }, reportVectorOf(memberValues.get('expenses')))
+    const member = { id: 'expenses', label: 'Cheltuieli', unit: 'RON', domain: 'uat' as const, definition: mapState.series[0]!, vector: reportVectorOf(memberValues.get('expenses')) }
+    const groups = reportGroupsOf({ activeGroupWorkspace: workspace, groupAggregates }, member)
     const row = groups?.rows.find((entry) => entry.id === 'g-tm')
     expect(groups?.workspaceLabel).toBe('Zone metropolitane (TEST)')
     expect(row).toMatchObject({ label: 'Timișoara și vecinii', value: 42.5, status: 'partial', membersWithValue: 2, memberCount: 5 })
@@ -141,5 +142,51 @@ describe('resolveAnalysisSeriesId', () => {
 
   it('decides nothing until the values are in', () => {
     expect(resolveAnalysisSeriesId(modelOf({ status: 'loading' }), undefined)).toBeUndefined()
+  })
+})
+
+// The datapath audit of 8 Dec (Important 1 and 2).
+describe('the public page’s Analysis input after the datapath audit', () => {
+  const classesBins = {
+    activeBinsPreset: { config: { bins: [{ id: 'low', min: 0, max: 400, color: '#fde68a', label: 'sub 400' }, { id: 'high', min: 400, max: null, color: '#b91c1c', label: 'peste 400' }] } },
+    binsClassification: { palette: [] },
+    binsCanApply: true,
+    activeNoDataConfig: undefined,
+  } as unknown as MapViewerModel['bins']
+
+  it('reads a grouped series’ members from its source when the map does not offer that source (ruling 5)', () => {
+    const model = modelOf({
+      series: modelOf().series.filter((entry) => entry.id !== 'expenses'),
+      activeSeriesId: 'expenses-metro',
+      activeSeriesDomain: 'group',
+      groupAggregates: new Map<string, MapViewerGroupAggregate>([['g-tm', { value: '800', status: 'partial', membersWithValue: 2, memberCount: metroMembers.length }]]),
+      tableData: { ...modelOf().tableData, unitsBySeriesId: new Map([['expenses', 'RON']]) },
+    })
+    const { result } = renderHook(() => useMapAnalysisInput(model, NAMES))
+    expect(result.current.series.map((entry) => entry.id)).toEqual(['population-2021', 'expenses-metro'])
+    const member = result.current.groups?.member
+    expect(member).toMatchObject({ id: 'expenses', label: 'Cheltuieli', unit: 'RON', domain: 'uat' })
+    expect(member?.vector.keys).toHaveLength(14)
+    const row = result.current.groups?.rows.find((entry) => entry.id === 'g-tm')
+    // Two members have values, as the row's count says: the list agrees with it.
+    expect(row?.members.filter((entry) => entry.value !== undefined)).toEqual([
+      { key: metroMembers[0], value: 500 },
+      { key: metroMembers[1], value: 300 },
+    ])
+    expect(row?.membersWithValue).toBe(2)
+  })
+
+  it('gives the colour band only when the map colours the values analysed, at their level (ruling 6)', () => {
+    const [expenses, population, metro] = modelOf().series
+    const inSet = { ...expenses!, definition: { ...expenses!.definition, groupWorkspaceId: 'ws-test-metro' } as typeof expenses.definition }
+    // A per-UAT series of no set: the map colours each UAT by its own value.
+    const perUat = renderHook(() => useMapAnalysisInput(modelOf({ bins: classesBins }), NAMES))
+    expect(perUat.result.current.classBand.kind).toBe('classes')
+    // A per-UAT series of the active set: the map colours each group by its total, so no colour is a UAT's own.
+    const grouped = renderHook(() => useMapAnalysisInput(modelOf({ bins: classesBins, series: [inSet, population!, metro!] }), NAMES))
+    expect(grouped.result.current.classBand).toEqual({ kind: 'none' })
+    // The grouped series itself: groups coloured by the values analysed.
+    const groups = renderHook(() => useMapAnalysisInput(modelOf({ bins: classesBins, activeSeriesId: 'expenses-metro', activeSeriesDomain: 'group' }), NAMES))
+    expect(groups.result.current.classBand.kind).toBe('classes')
   })
 })

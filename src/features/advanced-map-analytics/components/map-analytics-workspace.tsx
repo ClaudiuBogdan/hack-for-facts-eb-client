@@ -3788,6 +3788,7 @@ export function MapAnalyticsWorkspace({
       colorRangeMin,
       colorRangeMax,
       hasValues: activeHeatmapData.length > 0,
+      coloursGroups: activeMapRenderUnitContext !== undefined,
     },
   };
   const canCreateManualGroups = !isReadOnly && !isPreviewLayout && mapViewType === 'UAT';
