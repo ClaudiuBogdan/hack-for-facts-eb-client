@@ -102,7 +102,7 @@ export function MapAnalyticsAboutDialog({
             'md:h-auto md:max-h-[90dvh] md:max-w-5xl md:rounded-lg md:border'
           )}
         >
-          <div className={cn(modalHeaderClassName, 'shrink-0 pr-12')}>
+          <div className={cn(modalHeaderClassName, 'shrink-0 md:pr-12')}>
             <DialogTitle className="text-xl">{t`About this map`}</DialogTitle>
           </div>
 

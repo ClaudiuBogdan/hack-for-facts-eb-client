@@ -313,6 +313,26 @@ describe('BudgetItemAnalytics', () => {
     )
   })
 
+  it("keeps the top header clear of the dialog's 44 px phone close button", () => {
+    render(<BudgetItemAnalytics {...defaultAnalyticsProps} />)
+
+    const header = screen.getByTestId('budget-item-analytics').firstElementChild
+    expect(header).toContainElement(screen.getByRole('heading', { level: 2 }))
+    expect(header?.className).toMatch(/max-md:pr-14/)
+  })
+
+  it('fits a 360 px dialog: shrinks as a grid item and lets the period row wrap on phones', () => {
+    render(<BudgetItemAnalytics {...defaultAnalyticsProps} />)
+
+    expect(screen.getByTestId('budget-item-analytics').className).toMatch(/\bmin-w-0\b/)
+    for (const name of ['Selected period: 2025', '2016-2026 yearly']) {
+      const period = screen.getByRole('button', { name })
+      expect(period.className).toMatch(/max-md:whitespace-normal/)
+      expect(period.className).toMatch(/max-md:min-w-0/)
+      expect(period.parentElement?.parentElement?.className).toMatch(/max-md:flex-wrap/)
+    }
+  })
+
   it('switches both chart and map to commitments mode', () => {
     render(<BudgetItemAnalytics {...defaultAnalyticsProps} />)
 

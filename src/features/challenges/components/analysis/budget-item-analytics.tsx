@@ -493,11 +493,12 @@ function AnalyticsControls({ context }: BudgetItemAnalyticsSectionProps) {
       ) : null}
 
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-        <div className="flex min-w-[280px] items-center justify-between gap-3 rounded-full border border-border/60 px-4 py-2">
+        {/* On a phone the label and the two periods stack, and a long period wraps instead of widening the dialog. */}
+        <div className="flex min-w-[280px] items-center justify-between gap-3 rounded-full border border-border/60 px-4 py-2 max-md:min-w-0 max-md:flex-wrap max-md:rounded-2xl">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {copy.timeframeLabel}
           </span>
-          <div className="flex rounded-full bg-muted p-1">
+          <div className="flex rounded-full bg-muted p-1 max-md:w-full max-md:rounded-2xl">
             <Button
               type="button"
               size="sm"
@@ -506,7 +507,7 @@ function AnalyticsControls({ context }: BudgetItemAnalyticsSectionProps) {
                   ? 'default'
                   : 'ghost'
               }
-              className="rounded-full tabular-nums"
+              className="rounded-full tabular-nums max-md:h-auto max-md:min-h-11 max-md:min-w-0 max-md:flex-1 max-md:whitespace-normal max-md:rounded-xl"
               onClick={() =>
                 context.analyticsProps.onAnalyticsViewChange?.({
                   timeframe: 'selected',
@@ -523,7 +524,7 @@ function AnalyticsControls({ context }: BudgetItemAnalyticsSectionProps) {
                   ? 'default'
                   : 'ghost'
               }
-              className="rounded-full tabular-nums"
+              className="rounded-full tabular-nums max-md:h-auto max-md:min-h-11 max-md:min-w-0 max-md:flex-1 max-md:whitespace-normal max-md:rounded-xl"
               onClick={() =>
                 context.analyticsProps.onAnalyticsViewChange?.({
                   timeframe: 'all',
@@ -770,7 +771,7 @@ function AnalyticsChartSection({ context }: BudgetItemAnalyticsSectionProps) {
             {context.subjectLabel}
           </p>
         </div>
-        <Button asChild variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+        <Button asChild variant="ghost" size="icon" className="h-8 w-8 shrink-0 rounded-full">
           <Link
             to="/charts/$chartId"
             params={{ chartId: context.chartSearch.chart.id }}
@@ -925,7 +926,7 @@ function MapSection({ context }: BudgetItemAnalyticsSectionProps) {
           type="button"
           variant="ghost"
           size="icon"
-          className="h-8 w-8 rounded-full"
+          className="h-8 w-8 shrink-0 rounded-full"
           onClick={handleOpenMapPage}
           aria-label={copy.openMapPage}
           title={copy.openMapPage}
@@ -1082,10 +1083,12 @@ export function BudgetItemAnalytics({
 
   return (
     <div
-      className={cn('flex flex-col', className)}
+      // A grid item in the dialog: without min-w-0 its widest row sets the dialog's width.
+      className={cn('flex min-w-0 flex-col', className)}
       data-testid="budget-item-analytics"
     >
-      <div className="border-b px-6 py-5">
+      {/* In the analytics dialog this header sits under the dialog's 44 px phone close button. */}
+      <div className="border-b px-6 py-5 max-md:pr-14">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
           {resolvedContext.title}
         </p>
