@@ -87,25 +87,61 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'ALIANTA ELECTORALA PSD UNPR': ['psd', 'party:uniunea-nationala-pentru-progresul-romaniei'],
 }
 
-// Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Each holds only for the
-// local edition its sources cover (ballot dates starting with one of `dates`). Sources are in the Hartă notes
-// (harta-notes.ts); CMM, PRO Caraș-Severin and ASL rest on press reports only.
+// Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Each membership holds
+// only for the local edition its sources cover (ballot dates starting with one of `dates`); a name reused in another
+// edition by a different alliance gets its own entry. Sources are in the Hartă notes (harta-notes.ts).
+type ResearchedEdition = { readonly members: readonly string[]; readonly dates: readonly string[] }
 const EDITION_2016 = ['2016-'] as const
 const EDITION_2020 = ['2020-', '2021-'] as const
-const RESEARCHED_MEMBERS: Readonly<Record<string, { readonly members: readonly string[]; readonly dates: readonly string[] }>> = {
-  'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': { members: ['psd', 'party:partidul-national-taranesc-crestin-democrat', 'party:partidul-umanist-social-liberal'], dates: EDITION_2020 },
-  'PRO CARAS SEVERIN': { members: ['psd', 'pro', 'alde'], dates: EDITION_2020 },
-  'ALIANTA SOCIAL LIBERALA': { members: ['psd', 'alde'], dates: EDITION_2020 },
-  'ALIANTA ELECTORALA MPP EMNP': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2016 },
-  'ALIANTA MAGHIARA DIN TRANSILVANIA': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2020 },
-  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG AMT EMSZ': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2020 },
+const EDITION_2024 = ['2024-'] as const
+const PPU_SL = 'party:partidul-umanist-social-liberal'
+const PNTCD = 'party:partidul-national-taranesc-crestin-democrat'
+const in2020 = (members: readonly string[]): readonly ResearchedEdition[] => [{ members, dates: EDITION_2020 }]
+const each2020 = (names: readonly string[], members: readonly string[]) => Object.fromEntries(names.map((name) => [name, in2020(members)]))
+
+// Bistrița-Năsăud 2020: BEJ nr. 6 registered each „Alianța pentru <localitate>" of PSD, ALDE and PRO România by its own
+// decision of 10 August 2020. Each of these names won exactly one mayoralty, so the name identifies the place.
+const BISTRITA_NASAUD_2020 = [
+  'BECLEAN', 'BISTRITA BARGAULUI', 'BUDACU DE JOS', 'BUDESTI', 'CAIANU MIC', 'CHIUZA', 'CICEU GIURGESTI', 'CICEU MIHAIESTI', 'COSBUC',
+  'DUMITRA', 'DUMITRITA', 'GALATII BISTRITEI', 'ILVA MICA', 'JOSENII BARGAULUI', 'LECHINTA', 'LIVEZILE', 'MAGURA ILVEI', 'MAIERU',
+  'MARISELU', 'MILAS', 'MONOR', 'NEGRILESTI', 'NIMIGEA', 'PARVA', 'POIANA ILVEI', 'PRUNDU BARGAULUI', 'REBRA', 'RODNA', 'ROMULI', 'SALVA',
+  'SIEU', 'SIEU ODORHEI', 'SIEUT', 'SILIVASU DE CAMPIE', 'SINMIHAIU DE CAMPIE', 'SINTEREAG', 'TARLISUA', 'TEACA', 'TELCIU',
+  'TIHA BARGAULUI', 'URIU', 'ZAGRA',
+].map((place) => `ALIANTA PENTRU ${place}`)
+// Prahova 2020: PSD and PPU-SL (Newsweek, 11 September 2020; no BEJ decision was found online).
+const PRAHOVA_2020 = ['BAICOI', 'BOLDESTI SCAENI', 'CEPTURA', 'FANTANELE', 'MAGURENI', 'PODENII NOI', 'RAFOV', 'STEFESTI', 'TALEA', 'VALENII DE MUNTE']
+  .map((place) => `ALIANTA PENTRU ${place}`)
+
+const RESEARCHED_MEMBERS: Readonly<Record<string, readonly ResearchedEdition[]>> = {
+  'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': in2020(['psd', PNTCD, PPU_SL]),
+  'PRO CARAS SEVERIN': in2020(['psd', 'pro', 'alde']),
+  'ALIANTA SOCIAL LIBERALA': in2020(['psd', 'alde']),
+  'ALIANTA ELECTORALA MPP EMNP': [{ members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2016 }],
+  'ALIANTA MAGHIARA DIN TRANSILVANIA': in2020(HUNGARIAN_CIVIC_MEMBERS),
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG AMT EMSZ': in2020(HUNGARIAN_CIVIC_MEMBERS),
   // The merged party since 1 November 2022.
-  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG': { members: HUNGARIAN_CIVIC_MEMBERS, dates: ['2024-'] },
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG': [{ members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2024 }],
+  ...each2020(BISTRITA_NASAUD_2020, ['psd', 'alde', 'pro']),
+  ...each2020(PRAHOVA_2020, ['psd', PPU_SL]),
+  // Neamț 2020: the BEJ nr. 29 list of registered alliances (13 August 2020).
+  ...each2020(['ALIANTA ELECTORALA ALIANTA PENTRU BICAZ 2020', 'ALIANTA ELECTORALA ALIANTA PENTRU TARGU NEAMT 2020'], ['psd', PPU_SL]),
+  // Press reports. "P.r." in Balș is PRO România by context (the owner accepted the reading).
+  ...each2020(['ALIANTA PRO STARCHIOJD', 'ALIANTA ELECTORALA PSD P R BALS'], ['psd', 'pro']),
+  'ALIANTA ELECTORALA PSD PPU SOCIAL LIBERAL': in2020(['psd', PPU_SL]),
+  'PSD PNTCD': in2020(['psd', PNTCD]),
+  // The ballot misspells „Alianța".
+  'ALINTA PARTIDUL NATIONAL LIBERAL UNIUNEA SALVATI ROMANIA PARTIDUL LIBERTATE UNITATE SI SOLIDARITATE PNL USR PLUS': in2020(['pnl', ...USR_PLUS_MEMBERS]),
+  // PRO România with Partidul București 2020, and PSD with "Partidul Republican" (Cenei, Șag): the second party's identity is
+  // not established, so only the established members are recorded.
+  'ALIANTA PRO BUCURESTI 2020': in2020(['pro']),
+  'ALIANTA PENTRU CENEI': in2020(['psd']),
+  // Șag: PSD, ALDE and Partidul Republican in 2020 (press); PSD and PUSL in 2024 (BEJ nr. 37 Timiș, Decizia 65/19.04.2024).
+  'ALIANTA PENTRU SAG': [{ members: ['psd', 'alde'], dates: EDITION_2020 }, { members: ['psd', PPU_SL], dates: EDITION_2024 }],
 }
 
 function listMembers(name: string, ballotDate: string): readonly string[] {
   const researched = RESEARCHED_MEMBERS[name]
-  if (researched) return researched.dates.some((prefix) => ballotDate.startsWith(prefix)) ? researched.members : []
+  if (researched) return researched.find(({ dates }) => dates.some((prefix) => ballotDate.startsWith(prefix)))?.members ?? []
   return MEMBERS_BY_NAME[name] ?? []
 }
 
