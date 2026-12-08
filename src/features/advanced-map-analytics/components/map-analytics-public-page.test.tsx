@@ -10,6 +10,7 @@ const mapAnalyticsPublicViewMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: Readonly<{ to: string; children: ReactNode }>) => <a href={to}>{children}</a>,
+  useCanGoBack: () => false,
 }));
 
 vi.mock('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics', () => ({
@@ -185,12 +186,12 @@ describe('MapAnalyticsPublicPage', () => {
     const { MapAnalyticsPublicPage } = await import('./map-analytics-public-page');
     render(<MapAnalyticsPublicPage publicId="map1" />);
 
-    expect(screen.getByText('Public map unavailable')).toBeInTheDocument();
-    expect(screen.getByText('The map could not be loaded. Try again later.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "We couldn't load the map" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(
       screen.queryByText('Public map detail response missing grouped-series bundled data.')
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to homepage' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/');
   });
 
   it('shows the not-found card, without the API message, when the read answers 404', async () => {
@@ -206,10 +207,9 @@ describe('MapAnalyticsPublicPage', () => {
     const { MapAnalyticsPublicPage } = await import('./map-analytics-public-page');
     render(<MapAnalyticsPublicPage publicId="map1" />);
 
-    expect(screen.getByText('Public map unavailable')).toBeInTheDocument();
-    expect(screen.getByText('This map does not exist or is no longer public.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "This map isn't public (or no longer is)" })).toBeInTheDocument();
     expect(screen.queryByText(/internal map ID/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to homepage' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/');
   });
 });
 

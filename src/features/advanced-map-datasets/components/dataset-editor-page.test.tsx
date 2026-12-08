@@ -32,6 +32,10 @@ const mocks = vi.hoisted(() => ({
   auth: { current: { isLoaded: true, isSignedIn: true, user: { id: 'user-1' } } as MockAuthState },
   uatDirectory: { current: undefined as AdvancedMapDatasetUatDirectory | undefined },
   datasetDetail: { current: undefined as AdvancedMapDatasetDetail | undefined },
+  datasetError: { current: null as (Error & { status?: number }) | null },
+  uatError: { current: null as Error | null },
+  datasetRefetch: vi.fn(),
+  uatRefetch: vi.fn(),
   navigate: vi.fn(),
   createMutateAsync: vi.fn(),
   replaceRowsMutateAsync: vi.fn(),
@@ -45,6 +49,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => mocks.navigate,
   useBlocker: () => ({ status: 'idle', reset: vi.fn(), proceed: vi.fn() }),
+  Link: ({ children, to }: Readonly<{ children: ReactNode; to: string }>) => <a href={to}>{children}</a>,
+  useCanGoBack: () => false,
 }));
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -101,7 +107,8 @@ vi.mock('@/features/advanced-map-datasets/hooks/use-advanced-map-datasets', () =
     data: enabled ? mocks.datasetDetail.current : undefined,
     isFetching: false,
     isLoading: false,
-    error: null,
+    error: enabled ? mocks.datasetError.current : null,
+    refetch: mocks.datasetRefetch,
   }),
   useCreateAdvancedMapDatasetMutation: () => ({ mutateAsync: mocks.createMutateAsync, isPending: false }),
   useReplaceAdvancedMapDatasetRowsMutation: () => ({ mutateAsync: mocks.replaceRowsMutateAsync, isPending: false }),
@@ -111,8 +118,8 @@ vi.mock('@/features/advanced-map-datasets/hooks/use-advanced-map-datasets', () =
 vi.mock('@/features/advanced-map-datasets/hooks/use-advanced-map-dataset-uat-directory', () => ({
   useAdvancedMapDatasetUatDirectoryQuery: () => ({
     data: mocks.uatDirectory.current,
-    error: null,
-    refetch: vi.fn(),
+    error: mocks.uatError.current,
+    refetch: mocks.uatRefetch,
   }),
 }));
 
@@ -336,6 +343,10 @@ beforeEach(() => {
   mocks.auth.current = SIGNED_IN;
   mocks.uatDirectory.current = uatDirectory;
   mocks.datasetDetail.current = undefined;
+  mocks.datasetError.current = null;
+  mocks.uatError.current = null;
+  mocks.datasetRefetch.mockReset();
+  mocks.uatRefetch.mockReset();
   vi.mocked(consumeDatasetCloneHandoff).mockClear();
   mocks.createMutateAsync.mockReset();
   mocks.createMutateAsync.mockImplementation((input: AdvancedMapDatasetCreateInput) => createAdvancedMapDataset(input));
@@ -354,6 +365,49 @@ beforeEach(() => {
 afterEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
+});
+
+describe('AdvancedMapDatasetEditorPage — state screens', () => {
+  it('shows a signed-out reader the maps sign-in scene', () => {
+    mocks.auth.current = { isLoaded: true, isSignedIn: false, user: null };
+    renderPage({ mode: 'new', resource: nextResource() });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in to edit your data series' })).toBeInTheDocument();
+    expect(document.querySelector('[data-character="key"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See the local budgets map' })).toHaveAttribute('href', '/map');
+  });
+
+  it.each([404, 400])('shows a data series that is unknown, not the reader’s or a mistyped id (%s) as the site’s 404', (status) => {
+    mocks.datasetError.current = Object.assign(new Error('Dataset not found'), { status });
+    renderPage({ mode: 'edit', resource: 'dataset:missing', datasetId: 'missing' });
+
+    expect(screen.getByRole('heading', { level: 1, name: "This data series isn't among yours" })).toBeInTheDocument();
+    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(document.querySelector('[data-character="search"]')).not.toBeNull();
+    expect(screen.queryByText('Dataset not found')).not.toBeInTheDocument();
+  });
+
+  it('shows a failed read as the torn page, without the API message, and reads it again on retry', () => {
+    mocks.datasetError.current = Object.assign(new Error('Internal failure'), { status: 500 });
+    renderPage({ mode: 'edit', resource: 'dataset:broken', datasetId: 'broken' });
+
+    expect(screen.getByRole('heading', { level: 1, name: "We couldn't load the data series" })).toBeInTheDocument();
+    expect(screen.queryByText('Internal failure')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mocks.datasetRefetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a failed localities list as the torn page, and reads it again on retry', () => {
+    mocks.uatDirectory.current = undefined;
+    mocks.uatError.current = new Error('GeoJSON failed');
+    renderPage({ mode: 'new', resource: nextResource() });
+
+    expect(screen.getByRole('heading', { level: 1, name: "We couldn't load the list of localities" })).toBeInTheDocument();
+    expect(screen.queryByText('GeoJSON failed')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mocks.uatRefetch).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('AdvancedMapDatasetEditorPage — new data series readiness', () => {

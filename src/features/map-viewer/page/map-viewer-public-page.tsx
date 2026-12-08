@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { publicMapQueryKey } from '@/features/advanced-map-analytics/hooks/public-map-read'
 import { stringifyAppSearch } from '@/lib/router-search-codec'
 import { cn } from '@/lib/utils'
 import { MapViewerAboutDialog, type MapViewerAboutAt } from '../components/map-viewer-about-dialog'
@@ -375,6 +376,7 @@ export interface MapViewerPublicPageProps {
 export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavailable, onAvailable }: Readonly<MapViewerPublicPageProps>) {
   const { view, settings, selected, viewport } = parseMapViewerPageSearch(search)
   const { model, body } = useMapViewerPage(publicId, settings.seriesId)
+  const queryClient = useQueryClient()
   // The route's head names the map on the server path; after a client navigation the page names the tab itself.
   // An unavailable map (unpublished since the cache read it) no longer names the tab.
   const unavailable = body === 'unavailable'
@@ -412,7 +414,11 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
     return `${window.location.origin}${window.location.pathname}${stringifyAppSearch(withMapViewerPageViewport(search, pending))}`
   }
 
-  if (body === 'unavailable' || body === 'error') return <MapAnalyticsPublicMapUnavailable isNotFound={body === 'unavailable'} />
+  if (body === 'unavailable' || body === 'error') {
+    // A failed read is the map's own query: its retry reads the map again (the values have their own, `ValuesFailedState`).
+    const retry = () => void queryClient.refetchQueries({ queryKey: publicMapQueryKey(publicId) })
+    return <MapAnalyticsPublicMapUnavailable isNotFound={body === 'unavailable'} onRetry={retry} />
+  }
 
   return (
     <MapViewerPageShell

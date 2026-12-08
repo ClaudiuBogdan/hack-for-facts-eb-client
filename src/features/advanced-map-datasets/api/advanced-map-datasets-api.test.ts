@@ -113,4 +113,25 @@ describe('advanced map datasets api', () => {
     expect(init.body).toBe(JSON.stringify({ unit: null }));
   });
 
+  it('keeps the HTTP status of an error body without the API envelope (a Fastify validation 400)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      text: vi.fn().mockResolvedValue(
+        JSON.stringify({
+          statusCode: 400,
+          code: 'FST_ERR_VALIDATION',
+          error: 'Bad Request',
+          message: 'params/id must match format "uuid"',
+        })
+      ),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getAdvancedMapDataset, AdvancedMapDatasetsApiError } = await import('./advanced-map-datasets-api');
+
+    const failure = await getAdvancedMapDataset('nope').catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(AdvancedMapDatasetsApiError);
+    expect(failure).toMatchObject({ status: 400, code: 'FST_ERR_VALIDATION', message: 'params/id must match format "uuid"' });
+  });
 });

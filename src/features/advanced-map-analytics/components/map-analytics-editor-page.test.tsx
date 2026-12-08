@@ -70,6 +70,8 @@ vi.mock('@/features/advanced-map-analytics/store/map-editor-draft-store', () => 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
   useBlocker: (...args: unknown[]) => useBlockerMock(...args),
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+  useCanGoBack: () => false,
 }));
 
 vi.mock('./map-analytics-workspace', () => ({
@@ -280,15 +282,43 @@ describe('MapAnalyticsEditorPage', () => {
       />
     );
 
-    expect(screen.getByText('Sign in required')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in to open this map' })).toBeInTheDocument();
+    expect(document.querySelector('[data-character="key"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('shows API error message when bundled grouped-series data is missing', async () => {
+  it.each([404, 403])('shows a map that is unknown or not the reader’s (%s) as the site’s 404', async (status) => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      data: null,
+      error: Object.assign(new Error('Map not found'), { status }),
+      refetch: vi.fn(),
+    });
+
+    const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
+    render(
+      <MapAnalyticsEditorPage
+        mapId="ama_doesnotexist"
+        mapState={AdvancedMapAnalyticsUrlStateSchema.parse({})}
+        setMapState={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: "This map isn't among your maps" })).toBeInTheDocument();
+    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(document.querySelector('[data-character="search"]')).not.toBeNull();
+    expect(screen.queryByText('Map not found')).not.toBeInTheDocument();
+  });
+
+  it('shows a failed read as the torn page, without the API message, and retries the read', async () => {
+    const refetch = vi.fn();
     useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
     useMapQueryMock.mockReturnValue({
       isLoading: false,
       data: null,
       error: new Error('Owner map detail response missing grouped-series bundled data.'),
+      refetch,
     });
 
     const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
@@ -300,9 +330,13 @@ describe('MapAnalyticsEditorPage', () => {
       />
     );
 
+    expect(screen.getByRole('heading', { level: 1, name: "We couldn't load the map" })).toBeInTheDocument();
+    expect(document.querySelector('[data-character="torn"]')).not.toBeNull();
     expect(
-      screen.getByText('Owner map detail response missing grouped-series bundled data.')
-    ).toBeInTheDocument();
+      screen.queryByText('Owner map detail response missing grouped-series bundled data.')
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('resolves with server snapshot when no newer draft timestamp exists', async () => {

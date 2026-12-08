@@ -305,6 +305,12 @@ export function parseApiEnvelope(payload: unknown): z.infer<typeof ApiEnvelopeSc
   return ApiEnvelopeSchema.parse(payload);
 }
 
+/** The envelope, or null for a body in another shape (a gateway's or the framework's own error, such as Fastify's 400). */
+export function safeParseApiEnvelope(payload: unknown): z.infer<typeof ApiEnvelopeSchema> | null {
+  const result = ApiEnvelopeSchema.safeParse(payload);
+  return result.success ? result.data : null;
+}
+
 export function normalizeAdvancedMapDatasetConnection(raw: unknown): AdvancedMapDatasetConnection {
   const record = readRecord(raw);
   const nodes = Array.isArray(record.nodes) ? record.nodes : [];

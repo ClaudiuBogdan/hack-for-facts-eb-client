@@ -5126,6 +5126,10 @@ msgstr "Collected"
 msgid "A negative rate means deaths exceed births even if total population may still grow via migration."
 msgstr "A negative rate means deaths exceed births even if total population may still grow via migration."
 
+#: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:19
+msgid "A page drawn in pixels, holding up a key"
+msgstr "A page drawn in pixels, holding up a key"
+
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:9
 msgid "error.updateAvailable"
@@ -31362,6 +31366,15 @@ msgstr "The history is not available right now."
 msgid "Istoricul nu este disponibil pentru acest act."
 msgstr "Istoricul nu este disponibil pentru acest act."
 
+#: src/routes/maps/editor/new.lazy.tsx:270
+msgid "It may have been cut short when it was copied. You can still start an empty map."
+msgstr "It may have been cut short when it was copied. You can still start an empty map."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:286
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1071
+msgid "It may have been deleted or belong to another account, or the link may have a typo."
+msgstr "It may have been deleted or belong to another account, or the link may have a typo."
+
 #: src/features/procurement/lib/home-categories.ts:37
 msgid "IT și telecomunicații"
 msgstr "IT and telecommunications"
@@ -31381,6 +31394,11 @@ msgstr "Italy"
 #: src/components/charts/components/series-config/SeriesFilter.tsx:983
 msgid "Item Amount"
 msgstr "Item Amount"
+
+#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:97
+#: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:17
+msgid "Its author may have made it private or deleted it, or the link may have a typo."
+msgstr "Its author may have made it private or deleted it, or the link may have a typo."
 
 #. placeholder {0}: source.editionId
 #. placeholder {1}: civilDateText(source.sourcePublishedAt, locale)
@@ -40046,6 +40064,10 @@ msgstr "Only {coverage} of {grain} have a known supplier location. Maps and area
 msgid "Only for UAT boundaries"
 msgstr "Only for UAT boundaries"
 
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:276
+msgid "Only its author can edit a map. If it is yours, sign in with the account you made it with."
+msgstr "Only its author can edit a map. If it is yours, sign in with the account you made it with."
+
 #: src/components/charts/components/views/SeriesConfigView.tsx:553
 msgid "Only observations with values"
 msgstr "Only observations with values"
@@ -48477,6 +48499,10 @@ msgstr "Seat:"
 msgid "See the budget analysis for the selected entity."
 msgstr "See the budget analysis for the selected entity."
 
+#: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:31
+msgid "See the local budgets map"
+msgstr "See the local budgets map"
+
 #: src/routes/index.tsx:54
 #~ msgid "See-through, clear"
 #~ msgstr "See-through, clear"
@@ -49616,6 +49642,10 @@ msgstr "Sign in required"
 msgid "Sign in required to manage notifications"
 msgstr "Sign in required to manage notifications"
 
+#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:402
+msgid "Sign in to add your own data"
+msgstr "Sign in to add your own data"
+
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:140
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:240
 msgid "Sign in to answer this section and save your progress."
@@ -49634,13 +49664,29 @@ msgstr "Sign in to chat with the agent about Romanian public data."
 msgid "Sign in to create and manage alerts for your entities."
 msgstr "Sign in to create and manage alerts for your entities."
 
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1059
+msgid "Sign in to edit your data series"
+msgstr "Sign in to edit your data series"
+
 #: src/features/notifications/components/EntityNotificationBell.tsx:71
 msgid "Sign in to get notifications"
 msgstr "Sign in to get notifications"
 
+#: src/routes/maps/editor/new.lazy.tsx:260
+msgid "Sign in to make a map"
+msgstr "Sign in to make a map"
+
+#: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:253
+msgid "Sign in to make your own maps"
+msgstr "Sign in to make your own maps"
+
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:538
 msgid "Sign in to manage email notifications for entities you follow in the campaign."
 msgstr "Sign in to manage email notifications for entities you follow in the campaign."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:275
+msgid "Sign in to open this map"
+msgstr "Sign in to open this map"
 
 #: src/features/notifications/components/EntityNotificationBell.tsx:93
 msgid "Sign in to receive updates about <0>{entityName}</0>:"
@@ -50084,6 +50130,10 @@ msgstr "Some values could not be calculated."
 #: src/features/map-viewer/map/map-viewer-layers.ts:411
 msgid "Some values divide by zero and are left out."
 msgstr "Some values divide by zero and are left out."
+
+#: src/features/advanced-map-analytics/components/maps-state-scenes.tsx:72
+msgid "Something went wrong along the way. Try again; if it still fails, come back a little later."
+msgstr "Something went wrong along the way. Try again; if it still fails, come back a little later."
 
 #: src/features/statistics/lib/landing-constants.ts:59
 #~ msgid "Șomeri înregistrați (pondere)"
@@ -52511,6 +52561,11 @@ msgstr "The map's colour classes could not be applied."
 msgid "The map's filters leave out every UAT."
 msgstr "The map's filters leave out every UAT."
 
+#: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:254
+#: src/routes/maps/editor/new.lazy.tsx:261
+msgid "The maps you make stay private until you choose to publish them."
+msgstr "The maps you make stay private until you choose to publish them."
+
 #: src/features/procurement/components/procurement-info-sheet.tsx:55
 #~ msgid "The maximum a framework agreement allows, counted once per framework. An upper bound on commitment — never money spent, never added to awarded values."
 #~ msgstr "The maximum a framework agreement allows, counted once per framework. An upper bound on commitment — never money spent, never added to awarded values."
@@ -52748,6 +52803,14 @@ msgstr "This classification has no subcategories"
 msgid "This data build carries no quality check for {grain}, so {measure} answers are withheld."
 msgstr "This data build carries no quality check for {grain}, so {measure} answers are withheld."
 
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1070
+msgid "This data series isn't among yours"
+msgstr "This data series isn't among yours"
+
+#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:96
+msgid "This data series isn't public (or no longer is)"
+msgstr "This data series isn't public (or no longer is)"
+
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:550
 msgid "This dataset does not currently expose any persisted rows."
 msgstr "This dataset does not currently expose any persisted rows."
@@ -52831,6 +52894,18 @@ msgstr "This map is private. Only you can open it."
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:79
 msgid "This map is public. Anyone with the link sees the saved version."
 msgstr "This map is public. Anyone with the link sees the saved version."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:285
+msgid "This map isn't among your maps"
+msgstr "This map isn't among your maps"
+
+#: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:16
+msgid "This map isn't public (or no longer is)"
+msgstr "This map isn't public (or no longer is)"
+
+#: src/routes/maps/editor/new.lazy.tsx:269
+msgid "This map link can't be read"
+msgstr "This map link can't be read"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:84
 msgid "This name appears as the map title for viewers."
@@ -55458,6 +55533,11 @@ msgstr "Upload CSV file"
 msgid "Upload file"
 msgstr "Upload file"
 
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1060
+#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:403
+msgid "Upload your own figures by locality and draw them on a map. They stay private until you choose to publish them."
+msgstr "Upload your own figures by locality and draw them on a map. They stay private until you choose to publish them."
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:37
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:90
 msgid "Uploaded dataset"
@@ -57327,6 +57407,32 @@ msgstr "We could not load the dataset catalog."
 msgid "We could not verify the source history for this selection. Refresh the source before continuing."
 msgstr "We could not verify the source history for this selection. Refresh the source before continuing."
 
+#: src/routes/maps/editor/new.lazy.tsx:279
+msgid "We couldn't create the map"
+msgstr "We couldn't create the map"
+
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1074
+#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:90
+msgid "We couldn't load the data series"
+msgstr "We couldn't load the data series"
+
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1082
+msgid "We couldn't load the list of localities"
+msgstr "We couldn't load the list of localities"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:292
+#: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:21
+msgid "We couldn't load the map"
+msgstr "We couldn't load the map"
+
+#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:411
+msgid "We couldn't load your data series"
+msgstr "We couldn't load your data series"
+
+#: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:263
+msgid "We couldn't load your maps"
+msgstr "We couldn't load your maps"
+
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:13
 msgid "error.validationIssue"
@@ -57777,6 +57883,10 @@ msgstr "Your map will be accessible to anyone with the link. You can change this
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:628
 msgid "Your map will only be visible to you. Public links will no longer work."
 msgstr "Your map will only be visible to you. Public links will no longer work."
+
+#: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:16
+msgid "Your maps"
+msgstr "Your maps"
 
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:489
 msgid "Your name or organization"

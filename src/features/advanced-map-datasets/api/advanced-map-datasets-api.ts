@@ -7,6 +7,7 @@ import {
   normalizeAdvancedMapDatasetDetail,
   normalizeAdvancedMapDatasetPublicDetail,
   parseApiEnvelope,
+  safeParseApiEnvelope,
   type AdvancedMapDatasetConnection,
   type AdvancedMapDatasetDetail,
   type AdvancedMapDatasetJsonItem,
@@ -124,15 +125,17 @@ function buildApiError(status: number, payload: unknown, rawText: string): Advan
     );
   }
 
-  const envelope = parseApiEnvelope(payload);
+  // Not every error body is the API's envelope (Fastify's validation 400 has no `ok`): the status is kept either way.
+  const envelope = safeParseApiEnvelope(payload);
   const record = asRecord(payload);
   const message =
-    envelope.message ??
-    envelope.error ??
+    envelope?.message ??
+    envelope?.error ??
     (typeof record.message === 'string' ? record.message : undefined) ??
     fallbackMessage;
+  const code = envelope?.code ?? (typeof record.code === 'string' ? record.code : undefined);
 
-  return new AdvancedMapDatasetsApiError(message, status, envelope.code, envelope.details);
+  return new AdvancedMapDatasetsApiError(message, status, code, envelope?.details);
 }
 
 async function ownerRequest(pathname: string, init: RequestInit = {}): Promise<unknown> {

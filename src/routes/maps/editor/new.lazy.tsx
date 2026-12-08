@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus } from 'lucide-react';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { AuthSignInButton, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import { parseSearchParamJson } from '@/lib/router-search';
 import { Analytics } from '@/lib/analytics';
 import { t } from '@lingui/core/macro';
@@ -12,6 +11,8 @@ import {
   type AdvancedMapAnalyticsUrlState,
 } from '@/schemas/advanced-map-analytics';
 import { useMapEditorStorageFallbackWarning } from '@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning';
+import { MapsSignInScene } from '@/features/advanced-map-analytics/components/maps-sign-in-scene';
+import { MapsFailedScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
 import { consumeMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff';
 import {
   useCreateAdvancedMapAnalyticsMapMutation,
@@ -255,54 +256,27 @@ export function NewMapRouteComponent() {
 
   if (!isSignedIn) {
     return (
-      <div className="container mx-auto py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t`Sign in required`}</CardTitle>
-            <CardDescription>{t`You need to be signed in to create a map.`}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AuthSignInButton>
-              <Button>{t`Sign In`}</Button>
-            </AuthSignInButton>
-          </CardContent>
-        </Card>
-      </div>
+      <MapsSignInScene
+        title={t`Sign in to make a map`}
+        lede={t`The maps you make stay private until you choose to publish them.`}
+      />
     );
   }
 
   if (cloneStateResolution.status === 'invalid' && !hasTriggeredCreationRef.current && !errorMessage) {
     return (
-      <div className="container mx-auto py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t`Invalid map link`}</CardTitle>
-            <CardDescription>
-              {t`The shared map configuration is invalid or unreadable. You can still create an empty map.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={handleCreateEmptyMap}>{t`Create empty map`}</Button>
-          </CardContent>
-        </Card>
-      </div>
+      <MapsFailedScene
+        title={t`This map link can't be read`}
+        lede={t`It may have been cut short when it was copied. You can still start an empty map.`}
+        onRetry={handleCreateEmptyMap}
+        retry={{ label: t`Create empty map`, icon: <Plus aria-hidden="true" /> }}
+      />
     );
   }
 
   if (errorMessage) {
-    return (
-      <div className="container mx-auto py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t`Failed to create map`}</CardTitle>
-            <CardDescription>{errorMessage}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={handleRetryLastAttempt}>{t`Retry`}</Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    // The API's reason is often the only one the reader gets (a limit, a permission): kept, under the actions.
+    return <MapsFailedScene title={t`We couldn't create the map`} onRetry={handleRetryLastAttempt} detail={errorMessage} />;
   }
 
   return (

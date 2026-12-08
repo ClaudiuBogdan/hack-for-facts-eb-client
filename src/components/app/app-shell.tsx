@@ -127,15 +127,22 @@ export function AppShell({
                         className={cn(
                           "flex min-h-0 min-w-0 flex-1 flex-col md:pb-0",
                           fullHeight && "min-h-dvh",
+                          // A state scene (not found, failed, sign in) is no full-bleed viewer: it sits as the 404 does.
+                          "has-[[data-error-scene]]:min-h-0",
                           hideMobileBottomDock
                             ? "pb-0"
                             : "pb-[calc(env(safe-area-inset-bottom)+4.5rem)]"
                         )}
                       >
-                        <div className="flex min-h-full min-w-0 flex-1 flex-col">
+                        <div className="flex min-h-full min-w-0 flex-1 flex-col [&:has([data-error-scene])>[data-page-notice]]:hidden">
                           <AnalyticsPageviewBridge />
-                          {/* Every page but the landing and the no-data ones, for now (owner, 24 November 2026). */}
-                          {pageNotice && <PageNotice key={pageNotice} id={pageNotice} contentClassName="mx-auto max-w-6xl px-4 md:px-6" />}
+                          {/* Every page but the landing and the no-data ones, for now (owner, 24 November 2026); hidden under
+                              a state scene (`data-error-scene`), as on the router's not-found. */}
+                          {pageNotice && (
+                            <div data-page-notice="">
+                              <PageNotice key={pageNotice} id={pageNotice} contentClassName="mx-auto max-w-6xl px-4 md:px-6" />
+                            </div>
+                          )}
                           {/* D6: a retired publication's answers leave every view that shows them. */}
                           <PublicationScope>
                             <SessionOutlet />

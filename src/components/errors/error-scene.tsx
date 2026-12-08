@@ -36,7 +36,9 @@ export function ErrorScene({
 }) {
   const id = useId().replace(/[^\w-]/g, '')
   return (
-    <div className="@container relative w-full bg-background" role={alert ? 'alert' : undefined} aria-labelledby={`${id}-title`}>
+    // `data-error-scene`: the app shell hides its page notice and its full-height floor while a scene is shown (CSS `:has`,
+    // so the server's HTML is already right), as it does for the router's not-found.
+    <div data-error-scene="" className="@container relative w-full bg-background" role={alert ? 'alert' : undefined} aria-labelledby={`${id}-title`}>
       <section className="relative border-b">
         <TwoLayerLattice idPrefix={id} />
         <RuledFrame className="flex min-h-[70svh] items-center py-14 @3xl:py-20">

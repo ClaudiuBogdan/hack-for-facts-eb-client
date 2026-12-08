@@ -76,6 +76,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => navigate,
   Link: ({ children }: { children: unknown }) => <a href="/">{children as never}</a>,
+  useCanGoBack: () => false,
 }))
 // No WebGL in jsdom: the map is a marked box that reports its selection.
 vi.mock('../map/map-viewer-map-lazy', () => ({
@@ -126,6 +127,7 @@ function recordedRead(edit?: (state: RecordedState) => void): unknown {
 
 const PUBLIC_ID = '73dyMJXG1FLg'
 const TITLE = 'TEST public map viewer 2026-12-06'
+const UNAVAILABLE = "This map isn't public (or no longer is)"
 
 function wide(on: boolean) {
   vi.mocked(window.matchMedia).mockImplementation(
@@ -440,11 +442,22 @@ describe('MapViewerPublicPage', () => {
     expect(frame().className).not.toContain('max-md:')
   })
 
-  it('shows the map unavailable card for an unknown or unpublished map', async () => {
+  it('shows the map unavailable scene for an unknown or unpublished map', async () => {
     fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Public map not found', 404))
     renderPage({ seeded: false })
-    expect(await screen.findByText('Public map unavailable')).toBeInTheDocument()
-    expect(screen.getByText('This map does not exist or is no longer public.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: UNAVAILABLE })).toBeInTheDocument()
+    expect(screen.getByText('Its author may have made it private or deleted it, or the link may have a typo.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('shows a read that failed for another reason as the torn page, whose retry reads the map again', async () => {
+    fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Service unavailable', 503))
+    renderPage({ seeded: false })
+    expect(await screen.findByRole('heading', { level: 1, name: "We couldn't load the map" })).toBeInTheDocument()
+    expect(screen.queryByText('Service unavailable')).not.toBeInTheDocument()
+    fetchPayload.mockResolvedValue(publicRead.data)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { level: 1, name: TITLE })).toBeInTheDocument()
   })
 
   it("shows the unavailable card once a refetch confirms the cached map is gone (404), leaves the map's title and says so (Astra 1)", async () => {
@@ -456,7 +469,7 @@ describe('MapViewerPublicPage', () => {
     await act(async () => {
       await client.refetchQueries({ queryKey: ['advanced-map-analytics', 'public', PUBLIC_ID] })
     })
-    expect(await screen.findByText('Public map unavailable')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: UNAVAILABLE })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: TITLE })).not.toBeInTheDocument()
     expect(document.title).toBe('Transparenta.eu')
     expect(onUnavailable).toHaveBeenCalledTimes(1)
@@ -468,12 +481,12 @@ describe('MapViewerPublicPage', () => {
     const refetch = () => act(async () => void (await client.refetchQueries({ queryKey: ['advanced-map-analytics', 'public', PUBLIC_ID] })))
     fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Public map not found', 404))
     await refetch()
-    expect(await screen.findByText('Public map unavailable')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: UNAVAILABLE })).toBeInTheDocument()
     // The reader comes back while the API is down: the copy the cache still holds is not shown again.
     fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Service unavailable', 503))
     await refetch()
     await refetch()
-    expect(screen.getByText('Public map unavailable')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: UNAVAILABLE })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: TITLE })).not.toBeInTheDocument()
     // Republished: the map is shown again, and the route is told (it makes the head again).
     onAvailable.mockClear()

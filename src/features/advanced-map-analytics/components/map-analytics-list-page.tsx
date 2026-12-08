@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Copy,
@@ -14,13 +14,6 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,13 +26,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AuthSignInButton, useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import {
   useAdvancedMapAnalyticsMapQuery,
   useAdvancedMapAnalyticsMapsQuery,
   useAdvancedMapAnalyticsSnapshotsQuery,
 } from "@/features/advanced-map-analytics/hooks/use-advanced-map-analytics";
-import type { AdvancedMapAnalyticsApiError } from "@/features/advanced-map-analytics/api/advanced-map-analytics-api";
+import { MapsSignInScene } from "@/features/advanced-map-analytics/components/maps-sign-in-scene";
+import { MapsFailedScene } from "@/features/advanced-map-analytics/components/maps-state-scenes";
 import { useMapEditorStorageFallbackWarning } from "@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning";
 import { stripMapEditorSearchParams } from "@/features/advanced-map-analytics/map-editor-search";
 import { createMapCloneHandoff } from "@/features/advanced-map-analytics/store/map-clone-handoff";
@@ -182,15 +176,6 @@ export function MapAnalyticsListPage() {
 
   const maps = mapsQuery.data ?? [];
 
-  const forbiddenError = useMemo(() => {
-    if (!mapsQuery.error) {
-      return null;
-    }
-
-    const error = mapsQuery.error as AdvancedMapAnalyticsApiError;
-    return error.status === 403 ? error : null;
-  }, [mapsQuery.error]);
-
   const createMapFromState = (
     state?: unknown,
     mapDescription?: string | null,
@@ -264,47 +249,20 @@ export function MapAnalyticsListPage() {
 
   if (!isSignedIn) {
     return (
-      <div className="mx-auto max-w-xl px-6 py-20">
-        <Card className="mx-auto max-w-md text-center">
-          <CardHeader className="space-y-3">
-            <CardTitle className="text-lg font-medium">{t`Sign in required`}</CardTitle>
-            <CardDescription>
-              {t`You need to be signed in to access the map editor.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AuthSignInButton>
-              <Button className="w-full">{t`Sign In`}</Button>
-            </AuthSignInButton>
-          </CardContent>
-        </Card>
-      </div>
+      <MapsSignInScene
+        title={t`Sign in to make your own maps`}
+        lede={t`The maps you make stay private until you choose to publish them.`}
+      />
     );
   }
 
-  if (forbiddenError) {
-    return (
-      <div className="mx-auto max-w-xl px-6 py-20">
-        <Card className="mx-auto max-w-md border-destructive/20 text-center">
-          <CardHeader className="space-y-3">
-            <CardTitle className="text-lg font-medium">{t`Access denied`}</CardTitle>
-            <CardDescription>{forbiddenError.message}</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-    );
-  }
-
+  // The list's read answers no 403 of its own: any failure is one to retry.
   if (mapsQuery.error) {
     return (
-      <div className="mx-auto max-w-xl px-6 py-20">
-        <Card className="mx-auto max-w-md border-destructive/20 text-center">
-          <CardHeader className="space-y-3">
-            <CardTitle className="text-lg font-medium">{t`Failed to load maps`}</CardTitle>
-            <CardDescription>{mapsQuery.error.message}</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+      <MapsFailedScene
+        title={t`We couldn't load your maps`}
+        onRetry={() => void mapsQuery.refetch()}
+      />
     );
   }
 

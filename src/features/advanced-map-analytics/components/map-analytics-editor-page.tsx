@@ -2,16 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { UnsavedChangesDialog } from '@/components/alerts/components/UnsavedChangesDialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { AuthSignInButton, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import { type AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import { MapAnalyticsWorkspace } from '@/features/advanced-map-analytics/components/map-analytics-workspace';
 import { MapAnalyticsOwnerConfigModal } from '@/features/advanced-map-analytics/components/map-analytics-owner-config-modal';
 import { MapAnalyticsAboutDialog } from '@/features/advanced-map-analytics/components/map-analytics-about-dialog';
 import { MapAnalyticsSaveSnapshotDialog } from '@/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog';
 import { MapAnalyticsLocalSnapshotsModal } from '@/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal';
+import { MapsSignInScene } from '@/features/advanced-map-analytics/components/maps-sign-in-scene';
+import { MapsFailedScene, MapsMissingScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
 import {
   useAdvancedMapAnalyticsMapQuery,
   useSaveAdvancedMapAnalyticsSnapshotMutation,
@@ -271,46 +271,25 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
 
   if (!isSignedIn) {
     return (
-      <div className="container mx-auto py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t`Sign in required`}</CardTitle>
-            <CardDescription>{t`You need to be signed in to access map editor.`}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AuthSignInButton>
-              <Button>{t`Sign In`}</Button>
-            </AuthSignInButton>
-          </CardContent>
-        </Card>
-      </div>
+      <MapsSignInScene
+        title={t`Sign in to open this map`}
+        lede={t`Only its author can edit a map. If it is yours, sign in with the account you made it with.`}
+      />
     );
   }
 
-  if (forbiddenError) {
+  // The API answers 404 alike for an unknown map and for another account's; a 403 is no more the reader's.
+  if (forbiddenError || mapQuery.error?.status === 404) {
     return (
-      <div className="container mx-auto py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t`Access denied`}</CardTitle>
-            <CardDescription>{forbiddenError.message}</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+      <MapsMissingScene
+        title={t`This map isn't among your maps`}
+        lede={t`It may have been deleted or belong to another account, or the link may have a typo.`}
+      />
     );
   }
 
   if (mapQuery.error) {
-    return (
-      <div className="container mx-auto py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t`Failed to load map`}</CardTitle>
-            <CardDescription>{mapQuery.error.message}</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-    );
+    return <MapsFailedScene title={t`We couldn't load the map`} onRetry={() => void mapQuery.refetch()} />;
   }
 
   if (!mapQuery.data) {

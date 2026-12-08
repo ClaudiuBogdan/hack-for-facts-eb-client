@@ -130,4 +130,39 @@ describe("MapAnalyticsListPage", () => {
       screen.queryByRole("button", { name: "Delete" }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows a signed-out reader the maps sign-in scene, with the public map beside sign-in", async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: false });
+    mapsQueryMock.mockReturnValue({ isLoading: false, error: null, data: undefined });
+    const { MapAnalyticsListPage } = await import("./map-analytics-list-page");
+    render(<MapAnalyticsListPage />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign in to make your own maps" }),
+    ).toBeInTheDocument();
+    expect(document.querySelector('[data-character="key"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      linkPropsSpy.mock.calls.some((call) => (call[0] as Record<string, unknown>).to === "/map"),
+    ).toBe(true);
+  });
+
+  it("shows a failed list as the torn page, without the API message, and reads it again on retry", async () => {
+    const refetch = vi.fn();
+    mapsQueryMock.mockReturnValue({
+      isLoading: false,
+      error: Object.assign(new Error("Internal failure"), { status: 500 }),
+      data: undefined,
+      refetch,
+    });
+    const { MapAnalyticsListPage } = await import("./map-analytics-list-page");
+    render(<MapAnalyticsListPage />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "We couldn't load your maps" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Internal failure")).not.toBeInTheDocument();
+    screen.getByRole("button", { name: "Try again" }).click();
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
 });

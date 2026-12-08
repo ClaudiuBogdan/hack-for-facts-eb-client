@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
  * - `torn` (error): torn across, arms up, a drop of sweat; while `mended`
  *   (reload pointed at), the lower half rejoins in four steps.
  * - `fresh` (a new version): written on, waving, sparkles round it.
+ * - `key` (sign in first): calm, a small smile, it holds up a key; it blinks.
  *
  * The vocabulary is the consent cookie's: whole cells, `crispEdges`, a fixed
  * material palette, motion in `steps()`, nothing moving under reduced motion.
@@ -20,7 +21,7 @@ import { cn } from '@/lib/utils'
  * chunk failed to load, so it can fetch nothing.
  */
 
-export type CharacterMood = 'search' | 'torn' | 'fresh'
+export type CharacterMood = 'search' | 'torn' | 'fresh' | 'key'
 
 type Paths = readonly { readonly d: string; readonly fill: string; readonly opacity?: number }[]
 
@@ -107,7 +108,37 @@ const DRAWN = {
     limbs: [...FEET, ...limb(['A.', '.A', '.A'], -2, 8), ...limb(['AA'], 16, 12)],
     sheet: [...at(WRITTEN, 0, 0), ...face(['.E.', 'E.E'], 3, 7), ...face(['.E.', 'E.E'], 10, 7), ...CHEEKS_HIGH, ...face(['EEEEE', 'ErrrE', '.EEE.'], 5, 11)],
   },
+  key: {
+    limbs: [...FEET, ...limb(['AA'], -2, 12), ...limb(['A', 'A'], -2, 13), ...limb(['AA'], 16, 11)],
+    sheet: [...at(SHEET, 0, 0), ...CHEEKS, ...face(['E...E', '.EEE.'], 6, 11)],
+  },
 } as const
+
+/** The key, its bow in the raised hand and its bit up; 3-unit cells. */
+const KEY = sprite(
+  [
+    '..KKK..',
+    '..KyK..',
+    '..KyKK.',
+    '..KyyyK',
+    '..KyKK.',
+    '..KyK..',
+    '..KyKK.',
+    '..KyyyK',
+    '..KyKK.',
+    '..KyK..',
+    '.KKyKK.',
+    'KyyyyyK',
+    'Kyy.yyK',
+    'Kyy.yyK',
+    'KyyyyyK',
+    '.KKKKK.',
+  ],
+  { K: 'currentColor', y: '#f5b82e' },
+  106,
+  26,
+  3,
+)
 
 /** The magnifier, its handle down-left to the raised hand; 3-unit cells. */
 const LENS = sprite(
@@ -179,8 +210,9 @@ function useGaze(target: RefObject<SVGSVGElement | null>, enabled: boolean) {
 function Layer({ paths, className }: { readonly paths: Paths; readonly className?: string }) {
   return (
     <g className={className}>
-      {paths.map(({ d, fill, opacity }) => (
-        <path key={fill} d={d} fill={fill} fillOpacity={opacity} />
+      {/* Two sprites in one layer can share a colour (the feet and an arm): the key is the place, not the fill. */}
+      {paths.map(({ d, fill, opacity }, index) => (
+        <path key={index} d={d} fill={fill} fillOpacity={opacity} />
       ))}
     </g>
   )
@@ -233,6 +265,12 @@ export function PageCharacter({
               <g className="tpz-page-bob text-primary">
                 <Layer paths={QUESTION} />
               </g>
+            </>
+          ) : mood === 'key' ? (
+            <>
+              <Layer paths={[...face(TALL_EYE, 4, 6), ...face(TALL_EYE, 11, 6)]} className="tpz-page-open" />
+              <Layer paths={DRAWN.search.shut} className="tpz-page-shut" />
+              <Layer paths={KEY} />
             </>
           ) : (
             SPARKLES.map((paths, index) => (

@@ -5126,6 +5126,10 @@ msgstr "A încasat"
 msgid "A negative rate means deaths exceed births even if total population may still grow via migration."
 msgstr "O rată negativă înseamnă că decesele depășesc nașterile, chiar dacă populația totală poate continua să crească prin migrație."
 
+#: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:19
+msgid "A page drawn in pixels, holding up a key"
+msgstr "O filă desenată în pixeli, care ține în sus o cheie"
+
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:9
 msgid "error.updateAvailable"
@@ -31358,6 +31362,15 @@ msgstr "Istoricul nu e disponibil acum."
 msgid "Istoricul nu este disponibil pentru acest act."
 msgstr ""
 
+#: src/routes/maps/editor/new.lazy.tsx:270
+msgid "It may have been cut short when it was copied. You can still start an empty map."
+msgstr "Poate s-a tăiat când a fost copiat. Poți totuși porni o hartă goală."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:286
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1071
+msgid "It may have been deleted or belong to another account, or the link may have a typo."
+msgstr "Poate a fost ștearsă sau e a altui cont, ori linkul are o greșeală."
+
 #: src/features/procurement/lib/home-categories.ts:37
 msgid "IT și telecomunicații"
 msgstr "IT și telecomunicații"
@@ -31377,6 +31390,11 @@ msgstr "Italia"
 #: src/components/charts/components/series-config/SeriesFilter.tsx:983
 msgid "Item Amount"
 msgstr "Valoare element"
+
+#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:97
+#: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:17
+msgid "Its author may have made it private or deleted it, or the link may have a typo."
+msgstr "Poate autorul a făcut-o privată sau a șters-o, ori linkul are o greșeală."
 
 #. placeholder {0}: source.editionId
 #. placeholder {1}: civilDateText(source.sourcePublishedAt, locale)
@@ -40042,6 +40060,10 @@ msgstr "Doar {coverage} din {grain} au o locație cunoscută a furnizorului. Hă
 msgid "Only for UAT boundaries"
 msgstr "Doar pentru limitele UAT"
 
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:276
+msgid "Only its author can edit a map. If it is yours, sign in with the account you made it with."
+msgstr "Doar autorul poate edita o hartă. Dacă e a ta, intră cu contul cu care ai făcut-o."
+
 #: src/components/charts/components/views/SeriesConfigView.tsx:553
 msgid "Only observations with values"
 msgstr "Doar observații cu valori"
@@ -48473,6 +48495,10 @@ msgstr "Sediul:"
 msgid "See the budget analysis for the selected entity."
 msgstr "Vezi analiza bugetară pentru entitatea selectată."
 
+#: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:31
+msgid "See the local budgets map"
+msgstr "Vezi harta bugetelor locale"
+
 #: src/routes/index.tsx:54
 #~ msgid "See-through, clear"
 #~ msgstr "Ușor de înțeles, clar"
@@ -49612,6 +49638,10 @@ msgstr "Autentificare necesară"
 msgid "Sign in required to manage notifications"
 msgstr "Este necesară autentificarea pentru a gestiona notificările"
 
+#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:402
+msgid "Sign in to add your own data"
+msgstr "Intră în cont ca să-ți adaugi datele"
+
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:140
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:240
 msgid "Sign in to answer this section and save your progress."
@@ -49630,13 +49660,29 @@ msgstr "Autentifică-te pentru a discuta cu agentul despre datele publice din Ro
 msgid "Sign in to create and manage alerts for your entities."
 msgstr "Autentificați-vă pentru a crea și gestiona alerte pentru entitățile dvs."
 
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1059
+msgid "Sign in to edit your data series"
+msgstr "Intră în cont ca să-ți editezi seriile de date"
+
 #: src/features/notifications/components/EntityNotificationBell.tsx:71
 msgid "Sign in to get notifications"
 msgstr "Autentificați-vă pentru a primi notificări"
 
+#: src/routes/maps/editor/new.lazy.tsx:260
+msgid "Sign in to make a map"
+msgstr "Intră în cont ca să faci o hartă"
+
+#: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:253
+msgid "Sign in to make your own maps"
+msgstr "Intră în cont ca să-ți faci hărți"
+
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:538
 msgid "Sign in to manage email notifications for entities you follow in the campaign."
 msgstr "Autentificati-va pentru a gestiona notificarile prin email pentru entitatile pe care le urmariti in campanie."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:275
+msgid "Sign in to open this map"
+msgstr "Intră în cont ca să deschizi harta"
 
 #: src/features/notifications/components/EntityNotificationBell.tsx:93
 msgid "Sign in to receive updates about <0>{entityName}</0>:"
@@ -50080,6 +50126,10 @@ msgstr "Unele valori nu au putut fi calculate."
 #: src/features/map-viewer/map/map-viewer-layers.ts:411
 msgid "Some values divide by zero and are left out."
 msgstr "Unele valori nu se pot calcula (împărțire la zero) și au fost omise."
+
+#: src/features/advanced-map-analytics/components/maps-state-scenes.tsx:72
+msgid "Something went wrong along the way. Try again; if it still fails, come back a little later."
+msgstr "Ceva n-a mers pe drum. Încearcă din nou; dacă tot nu merge, revino puțin mai târziu."
 
 #: src/features/statistics/lib/landing-constants.ts:59
 #~ msgid "Șomeri înregistrați (pondere)"
@@ -52507,6 +52557,11 @@ msgstr "Clasele de culoare ale hărții nu au putut fi aplicate."
 msgid "The map's filters leave out every UAT."
 msgstr "Filtrele hărții exclud toate UAT-urile."
 
+#: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:254
+#: src/routes/maps/editor/new.lazy.tsx:261
+msgid "The maps you make stay private until you choose to publish them."
+msgstr "Hărțile pe care le creezi rămân private până alegi să le publici."
+
 #: src/features/procurement/components/procurement-info-sheet.tsx:55
 #~ msgid "The maximum a framework agreement allows, counted once per framework. An upper bound on commitment — never money spent, never added to awarded values."
 #~ msgstr "Valoarea maximă permisă de un acord-cadru, numărată o singură dată pentru fiecare acord. O limită superioară a angajamentului — niciodată bani cheltuiți și niciodată adăugată la valorile atribuite."
@@ -52744,6 +52799,14 @@ msgstr "Această clasificare nu are subcategorii"
 msgid "This data build carries no quality check for {grain}, so {measure} answers are withheld."
 msgstr "Această versiune a datelor nu are verificare de calitate pentru {grain}, așa că răspunsurile despre {measure} sunt reținute."
 
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1070
+msgid "This data series isn't among yours"
+msgstr "Seria asta de date nu e printre ale tale"
+
+#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:96
+msgid "This data series isn't public (or no longer is)"
+msgstr "Seria asta de date nu e (sau nu mai e) publică"
+
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:550
 msgid "This dataset does not currently expose any persisted rows."
 msgstr "Acest set de date nu expune în prezent niciun rând persistent."
@@ -52827,6 +52890,18 @@ msgstr "Harta este privată. Doar tu o poți deschide."
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:79
 msgid "This map is public. Anyone with the link sees the saved version."
 msgstr "Harta este publică. Oricine are linkul vede versiunea salvată."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:285
+msgid "This map isn't among your maps"
+msgstr "Harta asta nu e printre hărțile tale"
+
+#: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:16
+msgid "This map isn't public (or no longer is)"
+msgstr "Harta asta nu e (sau nu mai e) publică"
+
+#: src/routes/maps/editor/new.lazy.tsx:269
+msgid "This map link can't be read"
+msgstr "Linkul hărții nu poate fi citit"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:84
 msgid "This name appears as the map title for viewers."
@@ -55454,6 +55529,11 @@ msgstr "Încarcă fișier CSV"
 msgid "Upload file"
 msgstr "Încarcă fișier"
 
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1060
+#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:403
+msgid "Upload your own figures by locality and draw them on a map. They stay private until you choose to publish them."
+msgstr "Încarcă cifrele tale pe localități și desenează-le pe hartă. Rămân private până alegi să le publici."
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:37
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:90
 msgid "Uploaded dataset"
@@ -57323,6 +57403,32 @@ msgstr "Catalogul de seturi de date nu a putut fi încărcat."
 msgid "We could not verify the source history for this selection. Refresh the source before continuing."
 msgstr "Istoricul sursei pentru această selecție nu a putut fi verificat. Reîmprospătează sursa înainte de a continua."
 
+#: src/routes/maps/editor/new.lazy.tsx:279
+msgid "We couldn't create the map"
+msgstr "Nu am putut crea harta"
+
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1074
+#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:90
+msgid "We couldn't load the data series"
+msgstr "Nu am putut încărca seria de date"
+
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1082
+msgid "We couldn't load the list of localities"
+msgstr "Nu am putut încărca lista localităților"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:292
+#: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:21
+msgid "We couldn't load the map"
+msgstr "Nu am putut încărca harta"
+
+#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:411
+msgid "We couldn't load your data series"
+msgstr "Nu am putut încărca seriile tale de date"
+
+#: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:263
+msgid "We couldn't load your maps"
+msgstr "Nu am putut încărca hărțile tale"
+
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:13
 msgid "error.validationIssue"
@@ -57773,6 +57879,10 @@ msgstr "Harta ta va fi accesibilă oricui cu linkul. Poți schimba acest lucru o
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:628
 msgid "Your map will only be visible to you. Public links will no longer work."
 msgstr "Harta ta va fi vizibilă doar pentru tine. Linkurile publice nu vor mai funcționa."
+
+#: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:16
+msgid "Your maps"
+msgstr "Hărțile tale"
 
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:489
 msgid "Your name or organization"

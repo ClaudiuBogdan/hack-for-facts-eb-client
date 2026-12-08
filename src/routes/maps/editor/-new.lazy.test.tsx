@@ -16,6 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
     useSearch: () => mockedSearch,
   }),
   useNavigate: () => navigateMock,
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
 
 vi.mock('@/lib/auth', () => ({
@@ -182,7 +183,9 @@ describe('NewMapRouteComponent', () => {
     const { NewMapRouteComponent } = await import('./new.lazy');
     render(<NewMapRouteComponent />);
 
-    expect(screen.getByText('Sign in required')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in to make a map' })).toBeInTheDocument();
+    expect(document.querySelector('[data-character="key"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
     expect(createMapMutateAsyncMock).not.toHaveBeenCalled();
   });
 
@@ -193,8 +196,11 @@ describe('NewMapRouteComponent', () => {
     render(<NewMapRouteComponent />);
 
     await waitFor(() => {
-      expect(screen.getByText('Failed to create map')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: "We couldn't create the map" })).toBeInTheDocument();
     });
+    expect(document.querySelector('[data-character="torn"]')).not.toBeNull();
+    // The API's reason is the only one the reader gets: kept, under the actions.
+    expect(screen.getByText('Create failed')).toBeInTheDocument();
 
     expect(createMapMutateAsyncMock).toHaveBeenCalledTimes(1);
   });
@@ -213,12 +219,12 @@ describe('NewMapRouteComponent', () => {
     render(<NewMapRouteComponent />);
 
     await waitFor(() => {
-      expect(screen.getByText('Failed to create map')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: "We couldn't create the map" })).toBeInTheDocument();
     });
 
     expect(createMapMutateAsyncMock).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     await waitFor(() => {
       expect(createMapMutateAsyncMock).toHaveBeenCalledTimes(2);
@@ -233,7 +239,7 @@ describe('NewMapRouteComponent', () => {
     const { NewMapRouteComponent } = await import('./new.lazy');
     render(<NewMapRouteComponent />);
 
-    expect(screen.getByText('Invalid map link')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "This map link can't be read" })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create empty map' })).toBeInTheDocument();
     expect(createMapMutateAsyncMock).not.toHaveBeenCalled();
   });
@@ -246,7 +252,7 @@ describe('NewMapRouteComponent', () => {
     const { NewMapRouteComponent } = await import('./new.lazy');
     render(<NewMapRouteComponent />);
 
-    expect(screen.getByText('Invalid map link')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "This map link can't be read" })).toBeInTheDocument();
     expect(createMapMutateAsyncMock).not.toHaveBeenCalled();
   });
 
@@ -288,13 +294,13 @@ describe('NewMapRouteComponent', () => {
     render(<NewMapRouteComponent />);
 
     await waitFor(() => {
-      expect(screen.getByText('Failed to create map')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: "We couldn't create the map" })).toBeInTheDocument();
     });
 
     expect(createMapMutateAsyncMock).toHaveBeenCalledTimes(1);
     expect(saveSnapshotMutateAsyncMock).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     await waitFor(() => {
       expect(saveSnapshotMutateAsyncMock).toHaveBeenCalledTimes(2);

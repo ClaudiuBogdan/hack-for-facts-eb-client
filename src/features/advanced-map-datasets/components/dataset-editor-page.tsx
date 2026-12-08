@@ -2,7 +2,7 @@ import { useBlocker, useNavigate } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, ChevronDown, Copy, Database, Download, FileJson, FileSpreadsheet, HardDrive, Loader2, Redo2, Save, Search, Undo2, Upload } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Copy, Download, FileJson, FileSpreadsheet, HardDrive, Loader2, Redo2, Save, Search, Undo2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { plural, t } from '@lingui/core/macro';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,9 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { AuthSignInButton, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
+import { MapsSignInScene } from '@/features/advanced-map-analytics/components/maps-sign-in-scene';
+import { MapsFailedScene, MapsMissingScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
 import type { PublicMapViewport } from '@/features/advanced-map-analytics/hooks/use-public-map-viewport';
 import {
   useAdvancedMapDatasetOwnerDetailQuery,
@@ -1053,42 +1055,23 @@ export function AdvancedMapDatasetEditorPage({
 
   if (!isSignedIn) {
     return (
-      <div className="container mx-auto max-w-md py-16">
-        <Card>
-          <CardHeader className="items-center space-y-3 pb-3 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <Database className="h-5 w-5 text-primary" />
-            </div>
-            <CardTitle className="text-base font-semibold">{t`Sign in required`}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {t`You need to be signed in to edit custom data series.`}
-            </p>
-          </CardHeader>
-          <CardContent>
-            <AuthSignInButton>
-              <Button className="w-full">{t`Sign in`}</Button>
-            </AuthSignInButton>
-          </CardContent>
-        </Card>
-      </div>
+      <MapsSignInScene
+        title={t`Sign in to edit your data series`}
+        lede={t`Upload your own figures by locality and draw them on a map. They stay private until you choose to publish them.`}
+      />
     );
   }
 
   if (mode === 'edit' && datasetQuery.error) {
-    return (
-      <div className="container mx-auto max-w-md py-16">
-        <Card className="border-destructive/30">
-          <CardHeader className="items-center space-y-3 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-              <Database className="h-5 w-5 text-destructive" />
-            </div>
-            <CardTitle className="text-base font-semibold">{t`Failed to load data series`}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {datasetQuery.error.message}
-            </p>
-          </CardHeader>
-        </Card>
-      </div>
+    // The API answers 404 alike for an unknown data series and for another account's, and 400 for an id that cannot be
+    // one (a mistyped link).
+    return [400, 403, 404].includes(datasetQuery.error.status) ? (
+      <MapsMissingScene
+        title={t`This data series isn't among yours`}
+        lede={t`It may have been deleted or belong to another account, or the link may have a typo.`}
+      />
+    ) : (
+      <MapsFailedScene title={t`We couldn't load the data series`} onRetry={() => void datasetQuery.refetch()} />
     );
   }
 
@@ -1096,31 +1079,7 @@ export function AdvancedMapDatasetEditorPage({
   // has to be recoverable — otherwise both modes wait forever on data that is
   // never coming.
   if (uatDirectoryQuery.error) {
-    return (
-      <div className="container mx-auto max-w-md py-16">
-        <Card className="border-destructive/30">
-          <CardHeader className="items-center space-y-3 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-              <Database className="h-5 w-5 text-destructive" />
-            </div>
-            <CardTitle className="text-base font-semibold">{t`Failed to load the UAT reference list`}</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              {uatDirectoryQuery.error.message}
-            </p>
-          </CardHeader>
-          <CardContent>
-            <Button
-              className="w-full"
-              onClick={() => {
-                void uatDirectoryQuery.refetch();
-              }}
-            >
-              {t`Try again`}
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <MapsFailedScene title={t`We couldn't load the list of localities`} onRetry={() => void uatDirectoryQuery.refetch()} />;
   }
 
   // No field is editable before the draft has its rows: an early edit would stamp the draft as used

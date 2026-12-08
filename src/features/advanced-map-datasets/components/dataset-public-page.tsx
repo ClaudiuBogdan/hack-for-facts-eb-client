@@ -9,6 +9,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { createDatasetCloneHandoff } from '@/features/advanced-map-datasets/store/dataset-clone-handoff';
 import { useAdvancedMapDatasetPublicDetailQuery } from '@/features/advanced-map-datasets/hooks/use-advanced-map-datasets';
+import { MapsFailedScene, MapsMissingScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
 import { getUserLocale } from '@/lib/utils';
 import { UploadedMapDatasetDialog } from '@/features/advanced-map-analytics/components/uploaded-map-dataset-dialog';
 import { createAdvancedMapStateFromUploadedDataset } from '@/features/advanced-map-analytics/uploaded-map-dataset';
@@ -82,39 +83,19 @@ export function AdvancedMapDatasetPublicPage({ publicId }: Readonly<AdvancedMapD
     );
   }
 
-  if (!hasValidPublicId) {
-    return (
-      <div className="container mx-auto max-w-md py-12">
-        <Card className="border-destructive/20 text-center">
-          <CardHeader className="space-y-4">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-              <Database className="h-8 w-8 text-destructive" />
-            </div>
-            <div>
-              <CardTitle className="text-xl">{t`Invalid data series link`}</CardTitle>
-              <CardDescription>{t`The public dataset link is malformed.`}</CardDescription>
-            </div>
-          </CardHeader>
-        </Card>
-      </div>
-    );
+  // A malformed link, and the API's 404 (unknown, or no longer public) or refusal of the id, are the same not-found;
+  // any other failure is one to retry.
+  const error = publicDatasetQuery.error;
+  if (error && ![400, 403, 404].includes(error.status)) {
+    return <MapsFailedScene title={t`We couldn't load the data series`} onRetry={() => void publicDatasetQuery.refetch()} />;
   }
 
-  if (publicDatasetQuery.error || !publicDatasetQuery.data) {
+  if (!hasValidPublicId || !publicDatasetQuery.data) {
     return (
-      <div className="container mx-auto max-w-md py-12">
-        <Card className="border-destructive/20 text-center">
-          <CardHeader className="space-y-4">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-              <Database className="h-8 w-8 text-destructive" />
-            </div>
-            <div>
-              <CardTitle className="text-xl">{t`Failed to load data series`}</CardTitle>
-              <CardDescription>{publicDatasetQuery.error?.message ?? t`Dataset not found.`}</CardDescription>
-            </div>
-          </CardHeader>
-        </Card>
-      </div>
+      <MapsMissingScene
+        title={t`This data series isn't public (or no longer is)`}
+        lede={t`Its author may have made it private or deleted it, or the link may have a typo.`}
+      />
     );
   }
 

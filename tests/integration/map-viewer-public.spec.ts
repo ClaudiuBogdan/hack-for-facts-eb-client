@@ -137,11 +137,39 @@ test.describe('Public map viewer page', () => {
     expect(waiting).not.toContain('Municipiu Timișoara')
   })
 
-  test('an unknown map is a 404 with the public map unavailable card', async ({ page }) => {
+  test('an unknown map is a 404 with the site’s not-found scene', async ({ page }) => {
     const response = await page.goto('/maps/public/noSuchMap000')
     expect(response?.status()).toBe(404)
-    await expect(page.getByText('Harta publică nu este disponibilă')).toBeVisible()
-    await expect(page.getByText('Harta nu există sau nu mai este publică.')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Harta asta nu e (sau nu mai e) publică' })).toBeVisible()
+    await expect(page.getByText('Poate autorul a făcut-o privată sau a șters-o, ori linkul are o greșeală.')).toBeVisible()
+    await expect(page.locator('[data-character="search"]')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/')
+  })
+
+  test('an unknown map reached in the app sits as the direct load does: no page notice, no empty band above the footer', async ({ page }) => {
+    // Where the scene's bottom rule ends and the footer starts, and whether the page notice shows.
+    const layout = async () => {
+      await expect(page.getByRole('heading', { level: 1, name: 'Harta asta nu e (sau nu mai e) publică' })).toBeVisible()
+      const scene = await page.locator('[data-error-scene]').boundingBox()
+      const footer = await page.locator('footer').first().boundingBox()
+      return { gap: Math.round((footer?.y ?? 0) - ((scene?.y ?? 0) + (scene?.height ?? 0))), notice: await page.getByText('Lucrăm încă la această pagină').isVisible() }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/maps/public/noSuchMap000')
+    const direct = await layout()
+
+    // The browser's read of the other map answers the API's 404 (the server read only the TEST map's).
+    await page.route(/\/api\/v1\/advanced-map-analytics\/public\/noSuchMap111(?:\?|$)/u, (route) =>
+      route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'NotFoundError', message: 'Public map not found' }) }),
+    )
+    await answerBrowserReads(page)
+    await page.goto(PATH)
+    await waitForHydration(page)
+    await page.evaluate(() => (window as unknown as { __TSR_ROUTER__: { navigate: (options: unknown) => Promise<void> } }).__TSR_ROUTER__.navigate({ to: '/maps/public/$mapId', params: { mapId: 'noSuchMap111' } }))
+    const inApp = await layout()
+
+    expect(direct.notice).toBe(false)
+    expect(inApp).toEqual(direct)
   })
 
   test('a bad view in the address falls back to the map, never a server error', async ({ page }) => {

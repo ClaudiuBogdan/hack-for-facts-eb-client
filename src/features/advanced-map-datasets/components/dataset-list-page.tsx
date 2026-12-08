@@ -19,13 +19,6 @@ import { toast } from "sonner";
 import { t } from "@lingui/core/macro";
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -42,7 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AuthSignInButton, useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
 import { getUserLocale } from "@/lib/utils";
 import {
   useAdvancedMapDatasetsOwnerListQuery,
@@ -52,6 +45,8 @@ import {
 import { createDatasetCloneHandoff } from "@/features/advanced-map-datasets/store/dataset-clone-handoff";
 import { getAdvancedMapDataset } from "@/features/advanced-map-datasets/api/advanced-map-datasets-api";
 import { UploadedMapDatasetDialog } from "@/features/advanced-map-analytics/components/uploaded-map-dataset-dialog";
+import { MapsSignInScene } from "@/features/advanced-map-analytics/components/maps-sign-in-scene";
+import { MapsFailedScene } from "@/features/advanced-map-analytics/components/maps-state-scenes";
 import {
   createAdvancedMapStateFromUploadedDataset,
   getPreferredUploadedMapDatasetReference,
@@ -403,40 +398,19 @@ export function AdvancedMapDatasetListPage() {
 
   if (!isSignedIn) {
     return (
-      <div className="mx-auto max-w-xl px-6 py-20">
-        <Card className="mx-auto max-w-md text-center">
-          <CardHeader className="space-y-3">
-            <CardTitle className="text-lg font-medium">
-              {t`Sign in required`}
-            </CardTitle>
-            <CardDescription>
-              {t`You need to be signed in to manage custom data series.`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AuthSignInButton>
-              <Button className="w-full">{t`Sign In`}</Button>
-            </AuthSignInButton>
-          </CardContent>
-        </Card>
-      </div>
+      <MapsSignInScene
+        title={t`Sign in to add your own data`}
+        lede={t`Upload your own figures by locality and draw them on a map. They stay private until you choose to publish them.`}
+      />
     );
   }
 
   if (ownerDatasetsQuery.error) {
     return (
-      <div className="mx-auto max-w-xl px-6 py-20">
-        <Card className="mx-auto max-w-md border-destructive/20 text-center">
-          <CardHeader className="space-y-3">
-            <CardTitle className="text-lg font-medium">
-              {t`Failed to load data series`}
-            </CardTitle>
-            <CardDescription>
-              {ownerDatasetsQuery.error.message}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+      <MapsFailedScene
+        title={t`We couldn't load your data series`}
+        onRetry={() => void ownerDatasetsQuery.refetch()}
+      />
     );
   }
 
