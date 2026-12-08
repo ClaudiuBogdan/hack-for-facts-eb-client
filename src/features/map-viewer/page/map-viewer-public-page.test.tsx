@@ -6,6 +6,7 @@ import { decodePublicMapPayload } from '@/features/advanced-map-analytics/api/ad
 import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
 import { MapSeriesRequestError } from '@/lib/api/map-series'
 import publicRead from '../model/__fixtures__/public-read-test-map.json'
+import { COLUMN_BOX, COLUMN_INSET } from '../components/map-viewer-overlay-frame'
 import { MapViewerPublicPage } from './map-viewer-public-page'
 
 const fetchPayload = vi.hoisted(() => vi.fn())
@@ -247,6 +248,24 @@ describe('MapViewerPublicPage', () => {
     // The group set's rows, named as the map names them.
     expect(within(screen.getByRole('region', { name: 'Groups' })).getByText('Timișoara și vecinii')).toBeInTheDocument()
     expect(fetchGrouped).not.toHaveBeenCalled()
+  })
+
+  it('lays the Analysis view out in the centred column from md, and leaves the Table view full width (owner, round 11)', async () => {
+    renderPage({ search: { view: 'analysis' } })
+    const frame = () => document.querySelector('[data-viewer-frame]') as HTMLElement
+    const scrollBox = () => document.querySelector('[data-analysis-report]')?.parentElement as HTMLElement
+    await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })
+    expect(frame()).toHaveClass(COLUMN_INSET)
+    expect(scrollBox()).toHaveClass(...COLUMN_BOX.split(' '), 'px-3', 'pb-12')
+    expect(scrollBox()).not.toHaveClass('md:px-4')
+    // The report fills the column: its own cap is the column's width.
+    expect(document.querySelector('[data-analysis-report]')).toHaveClass('w-full', 'max-w-5xl')
+
+    fireEvent.click(within(screen.getAllByLabelText('View')[0]!).getByRole('radio', { name: 'Table' }))
+    expect(frame()).not.toHaveClass(COLUMN_INSET)
+    const table = document.querySelector('[data-map-viewer-table]')?.closest('.overflow-auto') as HTMLElement
+    expect(table).toHaveClass('px-3', 'md:px-4')
+    expect(table).not.toHaveClass(COLUMN_BOX.split(' ')[0]!)
   })
 
   it('writes a preset of the unusual rule as aK, every other key kept, and the author’s k again as no key', async () => {
@@ -594,6 +613,9 @@ describe('MapViewerPublicPage', () => {
     renderPage({ search: { view }, read })
     const failure = await screen.findByTestId('values-failed')
     expect(within(failure).getByRole('alert')).toBeInTheDocument()
+    // In the Analysis view, centred in the column (its width), not in the room right of the column's left edge.
+    if (view === 'analysis') expect(failure).toHaveClass('md:max-w-5xl')
+    else expect(failure).not.toHaveClass('md:max-w-5xl')
     expect(screen.queryByRole('status', { name: 'Loading…' })).not.toBeInTheDocument()
     // One alert on the page: the title card's is for the map view.
     expect(screen.getAllByRole('alert')).toHaveLength(1)

@@ -16,7 +16,7 @@ import { MapViewerDescription } from '../components/map-viewer-description'
 import { MapViewerDetails } from '../components/map-viewer-details'
 import { MapViewerLegend, MapViewerSourceLine } from '../components/map-viewer-legend'
 import { MapViewerOptionsSheet } from '../components/map-viewer-options-sheet'
-import { MapViewerOverlayFrame } from '../components/map-viewer-overlay-frame'
+import { COLUMN_BOX, MapViewerOverlayFrame } from '../components/map-viewer-overlay-frame'
 import { MapViewerZoomControls } from '../components/map-viewer-zoom-controls'
 import { MapViewerSettings, MapViewerSettingsButton, MapViewerSettingsPanel } from '../components/map-viewer-settings-panel'
 import type { MapViewerSettingsState } from '../components/map-viewer-settings-search'
@@ -71,8 +71,10 @@ import { useMapViewerPage } from './use-map-viewer-page'
  * - The frame fills the window under the data notice: the app shell makes this page's main area at least the window's
  *   height (`isFullHeightPage`) and the page is a flex column whose frame takes the rest (`flex-1`), on a phone too (down
  *   to the bottom dock): the chip at the top, the legend at the bottom, the map between them. Plain CSS: the server's HTML has the final sizes, and hydration never changes them.
- * - Romania is fitted into the frame; the cards float over its corners. The table and the analysis fill the same frame
- *   under the same cards, so a switch of view moves no control.
+ * - Romania is fitted into the frame; the cards float over its corners. The table fills the same frame under the same
+ *   cards. From `md` the analysis reads as the site's other pages (owner, round 11): one centred column, the title on
+ *   its left edge, the view switch and the settings button on its right edge, the report below (`MapViewerOverlayFrame`'s
+ *   `column`).
  *
  * Everything the reader chooses is in the address (`parseMapViewerPageSearch`): the view, the series, the outlines
  * and names, and the selected UAT (`selectedSiruta`, today's key) or group. `MapViewerPageShell` is the look itself,
@@ -145,11 +147,11 @@ export function ValuesFailed({ className }: Readonly<{ className?: string }>) {
  * requests behind it (the series data, the population and its shapes; `isFailedMapValuesQuery`). The map view says it
  * in its title card from `md`.
  */
-function ValuesFailedState({ mapViewType }: Readonly<{ mapViewType: MapViewerModel['mapViewType'] }>) {
+function ValuesFailedState({ mapViewType, className }: Readonly<{ mapViewType: MapViewerModel['mapViewType']; className?: string }>) {
   const queryClient = useQueryClient()
   const retry = () => void queryClient.refetchQueries({ type: 'active', predicate: (query) => isFailedMapValuesQuery(query, mapViewType) })
   return (
-    <div data-testid="values-failed" className="grid place-items-center gap-3 py-12 text-center">
+    <div data-testid="values-failed" className={cn('grid place-items-center gap-3 py-12 text-center', className)}>
       <ValuesFailed className="justify-center" />
       <Button type="button" variant="outline" size="sm" onClick={retry}>
         {t`Try again`}
@@ -300,11 +302,16 @@ export function MapViewerPageShell({
   ) : undefined
 
   // The table and the analysis: a scroll box under the top cards (their rows never pass behind them), beside the
-  // details card from 1024 px and the settings panel from `md`.
+  // details card from 1024 px and the settings panel from `md`. The analysis, from `md`, in the frame's centred column
+  // (`COLUMN_BOX`, whose reserve keeps the same cards clear); the table full width.
+  const inColumn = shownView === 'analysis'
   const besideCards = (topClear: number, content: ReactNode) => (
     <div className="h-full bg-background">
       <div
-        className={cn('absolute inset-x-0 bottom-0 overflow-auto overscroll-contain px-3 pb-12 md:px-4', selected && 'lg:pr-96', panelOpen && 'md:pr-93 lg:pr-93')}
+        className={cn(
+          'absolute inset-x-0 bottom-0 overflow-auto overscroll-contain px-3 pb-12',
+          inColumn ? COLUMN_BOX : ['md:px-4', selected && 'lg:pr-96', panelOpen && 'md:pr-93 lg:pr-93'],
+        )}
         style={{ top: topClear }}
       >
         {content}
@@ -316,6 +323,7 @@ export function MapViewerPageShell({
     <div data-map-viewer-page="" className="flex flex-1 flex-col">
       <MapViewerOverlayFrame
         className={frameClassName}
+        column={inColumn}
         head={head}
         controls={
           <div className="flex items-center gap-2">
@@ -366,7 +374,7 @@ export function MapViewerPageShell({
                   tapTooltip={false}
                 />
               ) : null}
-              {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState mapViewType={model.mapViewType} />) : null}
+              {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState mapViewType={model.mapViewType} className={inColumn ? 'md:max-w-5xl' : undefined} />) : null}
               {shownView === 'table' && model.status !== 'error'
                 ? besideCards(topClear, <MapViewerTable model={model} mode="page" height={PAGE_MAP_HEIGHT} selected={selected} onSelect={onSelectedChange} />)
                 : null}
