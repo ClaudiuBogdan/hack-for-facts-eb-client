@@ -61651,14 +61651,6 @@ msgstr "Number of mayoralties for each change"
 msgid "Păstrată"
 msgstr "Kept"
 
-#: src/features/elections/analytics/components/mayoralty-section.tsx:140
-msgid "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
-msgstr "For 2024 we use “first by votes — elected under the single-round rule (derived from votes)”."
-
-#: src/features/elections/analytics/lib/harta-notes.ts:52
-msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
-msgstr "For mayoralties and flows we use the last declared mandate for each locality in 2004, 2012 and 2016. For 2024 we use “first by votes — elected under the single-round rule (derived from votes)”, on the date of the deciding ballot, only if the result is final and untied. An annulled ballot awards no mayoralty."
-
 #: src/features/elections/analytics/components/mayoralty-section.tsx:107
 msgid "Pondere păstrată"
 msgstr "Share kept"
@@ -61666,10 +61658,6 @@ msgstr "Share kept"
 #: src/features/elections/analytics/components/mayoralty-section.tsx:98
 msgid "Ponderea primăriilor păstrate dintre cele comparabile"
 msgstr "Share of comparable mayoralties that were kept"
-
-#: src/features/elections/analytics/components/mayoralty-section.tsx:139
-msgid "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
-msgstr "The 2020 mayors are not in the data yet. The comparison goes from 2016 to 2024."
 
 #. placeholder {0}: countyName(county)
 #. placeholder {1}: yearLabel(pair)
@@ -62128,10 +62116,6 @@ msgstr "National referendum · {date} · question {number}"
 #: src/features/elections/analytics/components/locality-measure-map.tsx:68
 msgid "Date parțiale"
 msgstr "Partial data"
-
-#: src/features/elections/analytics/components/mayoralty-section.tsx:67
-msgid "Linia politică în 2024 (rezultat derivat din voturi)"
-msgstr "Political line in 2024 (result derived from votes)"
 
 #: src/features/elections/analytics/components/locality-measure-map.tsx:47
 msgid "Locul în județ"
@@ -62612,3 +62596,22 @@ msgstr "suppliers"
 msgid "nu pot fi citite"
 msgstr "cannot be read"
 
+#: src/features/elections/analytics/components/mayoralty-section.tsx:168
+msgid "Comparația sare peste alegerile din 2020."
+msgstr "This comparison skips the 2020 election."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:67
+msgid "Linia politică în {year} (rezultat derivat din voturi)"
+msgstr "Political line in {year} (result derived from votes)"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:171
+msgid "Pentru {year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "For {year} we use “first by votes — elected under the single-round rule (derived from votes)”."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:170
+msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "For 2020 and 2024 we use “first by votes — elected under the single-round rule (derived from votes)”."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
+msgstr "For mayoralties and flows we use the last declared mandate for each locality in 2004, 2012 and 2016. For 2020 and 2024 we use “first by votes — elected under the single-round rule (derived from votes)”, on the date of the deciding ballot, only if the result is final and untied. An annulled ballot awards no mayoralty."

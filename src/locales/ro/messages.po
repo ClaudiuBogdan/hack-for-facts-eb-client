@@ -61656,14 +61656,6 @@ msgstr "Numărul de primării pentru fiecare trecere"
 msgid "Păstrată"
 msgstr "Păstrată"
 
-#: src/features/elections/analytics/components/mayoralty-section.tsx:140
-msgid "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
-msgstr "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
-
-#: src/features/elections/analytics/lib/harta-notes.ts:52
-msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
-msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
-
 #: src/features/elections/analytics/components/mayoralty-section.tsx:107
 msgid "Pondere păstrată"
 msgstr "Pondere păstrată"
@@ -61671,10 +61663,6 @@ msgstr "Pondere păstrată"
 #: src/features/elections/analytics/components/mayoralty-section.tsx:98
 msgid "Ponderea primăriilor păstrate dintre cele comparabile"
 msgstr "Ponderea primăriilor păstrate dintre cele comparabile"
-
-#: src/features/elections/analytics/components/mayoralty-section.tsx:139
-msgid "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
-msgstr "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
 
 #. placeholder {0}: countyName(county)
 #. placeholder {1}: yearLabel(pair)
@@ -62133,10 +62121,6 @@ msgstr "Referendum național · {date} · întrebarea {number}"
 #: src/features/elections/analytics/components/locality-measure-map.tsx:68
 msgid "Date parțiale"
 msgstr "Date parțiale"
-
-#: src/features/elections/analytics/components/mayoralty-section.tsx:67
-msgid "Linia politică în 2024 (rezultat derivat din voturi)"
-msgstr "Linia politică în 2024 (rezultat derivat din voturi)"
 
 #: src/features/elections/analytics/components/locality-measure-map.tsx:47
 msgid "Locul în județ"
@@ -62617,3 +62601,22 @@ msgstr "furnizori"
 msgid "nu pot fi citite"
 msgstr "nu pot fi citite"
 
+#: src/features/elections/analytics/components/mayoralty-section.tsx:168
+msgid "Comparația sare peste alegerile din 2020."
+msgstr "Comparația sare peste alegerile din 2020."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:67
+msgid "Linia politică în {year} (rezultat derivat din voturi)"
+msgstr "Linia politică în {year} (rezultat derivat din voturi)"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:171
+msgid "Pentru {year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "Pentru {year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:170
+msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
+msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
