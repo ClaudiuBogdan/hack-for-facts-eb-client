@@ -77,15 +77,13 @@ async function page() {
 }
 
 describe('the Analysis view through hydration', () => {
-  it('keeps the server’s sections while the view’s code arrives, never swapping in the skeleton', async () => {
-    // The server's render, with the view's code at hand (a first render starts a lazy view's load, the second has it).
-    renderToString(await page())
-    await import('./map-viewer-analysis')
-    await new Promise((resolve) => setTimeout(resolve, 0))
+  it('keeps the server’s sections through hydration: a guard against making the Analysis view lazy again', async () => {
+    // The server's render.
     const html = renderToString(await page())
     expect(html).toContain('data-report-section="distribution"')
 
-    // The browser: a fresh module graph, the page's own code loaded; a chunk of its own would arrive only when let.
+    // The browser: a fresh module graph, the page's own code loaded. The gate stands for a lazy chunk: were the view
+    // split off again, its code would arrive only when the gate opens, after hydration, and the skeleton would show.
     vi.resetModules()
     const element = await page()
     chunk.close()

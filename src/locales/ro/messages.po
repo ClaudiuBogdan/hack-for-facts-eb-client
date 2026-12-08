@@ -3239,16 +3239,16 @@ msgid "{count, plural, one {{shown} UAT} other {{shown} UATs}}"
 msgstr "{count, plural, one {{shown} UAT} few {{shown} UAT-uri} other {{shown} de UAT-uri}}"
 
 #: src/features/map-analysis/stats/format.ts:66
-msgid "{count, plural, one {# unusual county} other {# unusual counties}}"
-msgstr "{count, plural, one {# județ neobișnuit} few {# județe neobișnuite} other {# de județe neobișnuite}}"
+msgid "{count, plural, one {{shown} unusual county} other {{shown} unusual counties}}"
+msgstr "{count, plural, one {{shown} județ neobișnuit} few {{shown} județe neobișnuite} other {{shown} de județe neobișnuite}}"
 
 #: src/features/map-analysis/stats/format.ts:65
-msgid "{count, plural, one {# unusual group} other {# unusual groups}}"
-msgstr "{count, plural, one {# grup neobișnuit} few {# grupuri neobișnuite} other {# de grupuri neobișnuite}}"
+msgid "{count, plural, one {{shown} unusual group} other {{shown} unusual groups}}"
+msgstr "{count, plural, one {{shown} grup neobișnuit} few {{shown} grupuri neobișnuite} other {{shown} de grupuri neobișnuite}}"
 
 #: src/features/map-analysis/stats/format.ts:67
-msgid "{count, plural, one {# unusual UAT} other {# unusual UATs}}"
-msgstr "{count, plural, one {# UAT neobișnuit} few {# UAT-uri neobișnuite} other {# de UAT-uri neobișnuite}}"
+msgid "{count, plural, one {{shown} unusual UAT} other {{shown} unusual UATs}}"
+msgstr "{count, plural, one {{shown} UAT neobișnuit} few {{shown} UAT-uri neobișnuite} other {{shown} de UAT-uri neobișnuite}}"
 
 #: src/features/justice/lib/echr-text.ts:58
 msgid "{count, plural, one {+# cerere} few {+# cereri} other {+# de cereri}}"
@@ -3924,8 +3924,8 @@ msgid "{measure}, {0}: firmele cu cele mai mici valori"
 msgstr "{measure}, {0}: firmele cu cele mai mici valori"
 
 #: src/features/map-analysis/components/groups-section.tsx:41
-msgid "{memberCount, plural, one {# member} other {# members}}"
-msgstr "{memberCount, plural, one {# membru} few {# membri} other {# de membri}}"
+msgid "{memberCount, plural, one {{total} member} other {{total} members}}"
+msgstr "{memberCount, plural, one {{total} membru} few {{total} membri} other {{total} de membri}}"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4538
 msgid "{memberCount} UATs"
@@ -5090,8 +5090,8 @@ msgid "{withRevenue} cu venituri"
 msgstr "{withRevenue} cu venituri"
 
 #: src/features/map-analysis/components/groups-section.tsx:42
-msgid "{withValue, plural, one {# of {members} has data} other {# of {members} have data}}"
-msgstr "{withValue, plural, one {# din {members} are date} few {# din {members} au date} other {# din {members} au date}}"
+msgid "{withValue, plural, one {{withData} of {members} has data} other {{withData} of {members} have data}}"
+msgstr "{withValue, plural, one {{withData} din {members} are date} few {{withData} din {members} au date} other {{withData} din {members} au date}}"
 
 #: src/features/map-analysis/components/groups-section.tsx:100
 msgid "{workspaceLabel}: each group and its members, on the same scale."
@@ -5941,6 +5941,10 @@ msgstr "Toate cele {count} au aceeași valoare: {minValue}."
 msgid "All the values are equal: nothing stands out."
 msgstr "Toate valorile sunt egale: nimic nu iese din rând."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:54
+msgid "Analysis settings"
+msgstr "Setări analiză"
+
 #: src/features/map-analysis/components/report-head.tsx:29
 msgid "Analysis: {label}"
 msgstr "Analiză: {label}"
@@ -5948,6 +5952,14 @@ msgstr "Analiză: {label}"
 #: src/features/map-analysis/components/unusual-rule-control.tsx:133
 msgid "At least half of the values are the same, so the rule lists every value that differs from them, whatever k."
 msgstr "Cel puțin jumătate din valori sunt egale, așa că regula arată fiecare valoare diferită de ele, oricare ar fi k."
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:78
+msgid "Automatic (Population, when present)"
+msgstr "Automat (Populație, când există)"
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:68
+msgid "Automatic (the map's series, when it has enough values)"
+msgstr "Automat (seria hărții, dacă are destule valori)"
 
 #: src/features/map-analysis/components/strip.tsx:92
 msgid "below {lowerFence}"
@@ -50078,6 +50090,10 @@ msgstr "Citește mai mult"
 #~ msgid "Read our <0>Cookie Policy</0> and <1>Privacy Policy</1>."
 #~ msgstr "Citiți <0>Politica privind cookie-urile</0> și <1>Politica de confidențialitate</1>."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:114
+msgid "Readers can choose another series, scale and rule; what you choose here is where they start."
+msgstr "Cititorii pot alege altă serie, altă scară și altă regulă; ce alegi aici este punctul lor de pornire."
+
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:118
 msgid "Reading the current release…"
 msgstr "Se citește ediția curentă…"
@@ -53515,6 +53531,10 @@ msgstr "Secțiile din străinătate contribuie la {included}. Pentru {excluded} 
 #: src/features/challenges/components/player/sectioned-step-header.tsx:110
 msgid "Section View"
 msgstr "Vedere pe secțiuni"
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:92
+msgid "Sections"
+msgstr "Secțiuni"
 
 #: src/features/legal/lib/legal-vocabulary.ts:430
 msgid "secțiune"
@@ -57791,6 +57811,10 @@ msgstr "Perioada de 15 zile pentru cererea de dezbatere publică a expirat. Proi
 msgid "The actual value of goods & services you receive."
 msgstr "Valoarea reală a bunurilor și serviciilor pe care le primești."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:90
+msgid "The analysis' sections"
+msgstr "Secțiunile analizei"
+
 #: src/features/learning/components/interactive/HandsOnExplorer.tsx:210
 msgid "The answer is:"
 msgstr "Răspunsul este:"
@@ -58038,6 +58062,10 @@ msgstr "Harta nu a putut fi încărcată. Încearcă din nou mai târziu."
 msgid "The map has a single series: there is nothing to compare it with."
 msgstr "Harta are o singură serie: nu este nimic cu care s-o compari."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:101
+msgid "The map has no active group set."
+msgstr "Harta nu are un set de grupuri activ."
+
 #: src/features/map-analysis/components/map-analysis-report.tsx:137
 msgid "The map has no series to analyse."
 msgstr "Harta nu are nicio serie pe care s-o analizăm."
@@ -58181,6 +58209,16 @@ msgstr "Seria analizată"
 #: src/features/map-analysis/components/map-analysis-report.tsx:188
 msgid "The series has no values."
 msgstr "Seria nu are nicio valoare."
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:73
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:76
+msgid "The series Relations compares with"
+msgstr "Seria „față de” din Relații"
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:63
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:66
+msgid "The series the analysis opens on"
+msgstr "Seria cu care se deschide analiza"
 
 #: src/features/map-analysis/components/relations-section.tsx:62
 msgid "The series you compare with"

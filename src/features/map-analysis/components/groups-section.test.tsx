@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { render, screen, within } from '@/test/test-utils'
 import type { ReportGroupRow } from '../model/input'
-import { axisFor } from '../stats/scale'
+import { axisFor, axisOver } from '../stats/scale'
 import type { GroupStripContext } from './group-strip'
 import { GroupsSection } from './groups-section'
 
@@ -102,6 +102,16 @@ describe('GroupsSection', () => {
     expect(strip.querySelectorAll('circle:not([data-hit])')).toHaveLength(3)
     for (const dot of strip.querySelectorAll('circle:not([data-hit])')) expect(Number.isFinite(Number(dot.getAttribute('cx')))).toBe(true)
     expect(screen.getByText('≤ 0')).toBeInTheDocument()
+  })
+
+  it('starts the axis’ first label at the axis beside the „≤ 0” lane, clear of the lane’s label', () => {
+    const rows: ReportGroupRow[] = [{ ...ROWS[0]!, members: [{ key: '1001', value: 1000 }, { key: '1002', value: 0 }] }]
+    renderGroups(rows, { axis: axisOver('log', 10, 1000, 4), unit: 'RON', q1: 100, median: 200, q3: 500, zeroLane: true })
+    const labels = [...screen.getByText('≤ 0').closest('svg')!.querySelectorAll('text')].filter((label) => label.textContent !== '≤ 0')
+    const [first, ...rest] = labels.sort((a, b) => Number(a.getAttribute('x')) - Number(b.getAttribute('x')))
+    expect(first).toHaveTextContent('10')
+    expect(first).toHaveAttribute('text-anchor', 'start')
+    for (const label of rest) expect(label).toHaveAttribute('text-anchor', 'middle')
   })
 
   it('draws a middle half and a median of 0 in the „≤ 0” lane, where those members are', () => {

@@ -61,11 +61,12 @@ export function countText(kind: EntityKind, count: number): string {
   return plural(count, { one: `${shown} UAT`, other: `${shown} UATs` })
 }
 
-/** „180 de UAT-uri neobișnuite”, „1 grup neobișnuit”. */
+/** „180 de UAT-uri neobișnuite”, „1 grup neobișnuit”; the number written as `countText` writes it. */
 export function unusualCountText(kind: EntityKind, count: number): string {
-  if (kind === 'group') return plural(count, { one: '# unusual group', other: '# unusual groups' })
-  if (kind === 'county') return plural(count, { one: '# unusual county', other: '# unusual counties' })
-  return plural(count, { one: '# unusual UAT', other: '# unusual UATs' })
+  const shown = formatCount(count)
+  if (kind === 'group') return plural(count, { one: `${shown} unusual group`, other: `${shown} unusual groups` })
+  if (kind === 'county') return plural(count, { one: `${shown} unusual county`, other: `${shown} unusual counties` })
+  return plural(count, { one: `${shown} unusual UAT`, other: `${shown} unusual UATs` })
 }
 
 /** The plural noun alone, for a column head or an axis title: „UAT-uri”. */

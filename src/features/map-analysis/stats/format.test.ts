@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { i18n } from '@lingui/core'
 import { formatNumber } from '@/lib/utils'
-import { correlationWord, countText, formatCorrelation, formatCount, formatFactor, formatShare, formatTick, formatValue, residualText } from './format'
+import { correlationWord, countText, formatCorrelation, formatCount, formatFactor, formatShare, formatTick, formatValue, residualText, unusualCountText } from './format'
 
 /** The page's language, as `formatNumber` reads it (the test stand-in's `i18n` is a plain object). */
 function setLocale(locale: string) {
@@ -56,6 +56,14 @@ describe('formatCount and countText in the page’s language', () => {
     expect(formatCount(3186)).toBe('3.186')
     expect(countText('uat', 3186)).toMatch(/^3\.186 /u)
     expect(countText('county', 1042)).toMatch(/^1\.042 /u)
+  })
+
+  it('write the unusual count through the same formatter', () => {
+    setLocale('en')
+    expect(unusualCountText('uat', 3186)).toBe('3,186 unusual UATs')
+    expect(unusualCountText('group', 1)).toBe('1 unusual group')
+    setLocale('ro')
+    expect(unusualCountText('uat', 1200)).toMatch(/^1\.200 /u)
   })
 })
 

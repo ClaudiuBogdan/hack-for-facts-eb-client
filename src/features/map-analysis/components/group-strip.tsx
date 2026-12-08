@@ -94,7 +94,7 @@ export function GroupStrip({ row, context, nameOf }: Readonly<{ row: ReportGroup
 /** The shared axis under the group strips, with fewer ticks than the big charts: the strip column is narrow. */
 export function GroupStripAxis({ context }: Readonly<{ context: GroupStripContext }>) {
   const [ref, width] = useElementWidth<HTMLDivElement>()
-  const { axisX } = stripGeometry(context, width)
+  const { axisX, plotLeft } = stripGeometry(context, width)
   const ticks = context.axis.ticks.length > 4 ? context.axis.ticks.filter((_, index) => index % 2 === 0) : context.axis.ticks
   return (
     <div ref={ref} style={{ height: 20 }}>
@@ -102,10 +102,12 @@ export function GroupStripAxis({ context }: Readonly<{ context: GroupStripContex
         <svg width={width} height={20} className="block overflow-visible" aria-hidden="true">
           {ticks.map((tick) => {
             const x = axisX(tick)
+            // Beside the „≤ 0” lane a label centred on the axis start would run into the lane's own label.
+            const anchor = context.zeroLane && x - plotLeft < ZERO_LANE ? 'start' : 'middle'
             return (
               <g key={tick}>
                 <line x1={x} x2={x} y1={0} y2={4} className="stroke-foreground/30" />
-                <text x={x} y={15} textAnchor="middle" className="fill-muted-foreground text-[11px] tabular-nums">
+                <text x={x} y={15} textAnchor={anchor} className="fill-muted-foreground text-[11px] tabular-nums">
                   {formatTick(tick)}
                 </text>
               </g>

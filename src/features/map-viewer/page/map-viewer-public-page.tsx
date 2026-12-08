@@ -505,7 +505,6 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
   const seriesLeavingAnalysis = (next: MapViewerPageView) =>
     onAnalysis && next !== 'analysis' && shownSeriesId !== undefined && shownSeriesId !== mapSeriesIdOf(model.mapState, settings.seriesId) ? shownSeriesId : undefined
 
-
   return (
     <MapViewerPageShell
       model={model}

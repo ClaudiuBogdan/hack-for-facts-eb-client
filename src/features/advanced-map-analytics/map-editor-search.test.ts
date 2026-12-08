@@ -16,6 +16,17 @@ describe('map-editor-search', () => {
     expect(hasMapEditorSearchParams(searchWithGlobalKeysOnly)).toBe(false);
   });
 
+  it('leaves the Analysis report reader’s choices alone: they are not a legacy map link', () => {
+    // A legacy key replaces the draft with the address's map; the reader's keys must never do that.
+    expect(hasMapEditorSearchParams('?aSeries=s1&aVs=s2&aScale=log&aK=2')).toBe(false);
+    expect(stripMapEditorSearchParams({ aSeries: 's1', aVs: 's2', aScale: 'log', aK: 2 })).toEqual({
+      aSeries: 's1',
+      aVs: 's2',
+      aScale: 'log',
+      aK: 2,
+    });
+  });
+
   it('strips only map editor keys and keeps global keys', () => {
     const originalSearch: Record<string, unknown> = {
       currency: 'EUR',

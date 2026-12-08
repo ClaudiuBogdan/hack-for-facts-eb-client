@@ -3239,16 +3239,16 @@ msgid "{count, plural, one {{shown} UAT} other {{shown} UATs}}"
 msgstr "{count, plural, one {{shown} UAT} other {{shown} UATs}}"
 
 #: src/features/map-analysis/stats/format.ts:66
-msgid "{count, plural, one {# unusual county} other {# unusual counties}}"
-msgstr "{count, plural, one {# unusual county} other {# unusual counties}}"
+msgid "{count, plural, one {{shown} unusual county} other {{shown} unusual counties}}"
+msgstr "{count, plural, one {{shown} unusual county} other {{shown} unusual counties}}"
 
 #: src/features/map-analysis/stats/format.ts:65
-msgid "{count, plural, one {# unusual group} other {# unusual groups}}"
-msgstr "{count, plural, one {# unusual group} other {# unusual groups}}"
+msgid "{count, plural, one {{shown} unusual group} other {{shown} unusual groups}}"
+msgstr "{count, plural, one {{shown} unusual group} other {{shown} unusual groups}}"
 
 #: src/features/map-analysis/stats/format.ts:67
-msgid "{count, plural, one {# unusual UAT} other {# unusual UATs}}"
-msgstr "{count, plural, one {# unusual UAT} other {# unusual UATs}}"
+msgid "{count, plural, one {{shown} unusual UAT} other {{shown} unusual UATs}}"
+msgstr "{count, plural, one {{shown} unusual UAT} other {{shown} unusual UATs}}"
 
 #: src/features/justice/lib/echr-text.ts:58
 msgid "{count, plural, one {+# cerere} few {+# cereri} other {+# de cereri}}"
@@ -3924,8 +3924,8 @@ msgid "{measure}, {0}: firmele cu cele mai mici valori"
 msgstr "{measure}, {0}: the companies with the smallest values"
 
 #: src/features/map-analysis/components/groups-section.tsx:41
-msgid "{memberCount, plural, one {# member} other {# members}}"
-msgstr "{memberCount, plural, one {# member} other {# members}}"
+msgid "{memberCount, plural, one {{total} member} other {{total} members}}"
+msgstr "{memberCount, plural, one {{total} member} other {{total} members}}"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4538
 msgid "{memberCount} UATs"
@@ -5090,8 +5090,8 @@ msgid "{withRevenue} cu venituri"
 msgstr "{withRevenue} with revenue"
 
 #: src/features/map-analysis/components/groups-section.tsx:42
-msgid "{withValue, plural, one {# of {members} has data} other {# of {members} have data}}"
-msgstr "{withValue, plural, one {# of {members} has data} other {# of {members} have data}}"
+msgid "{withValue, plural, one {{withData} of {members} has data} other {{withData} of {members} have data}}"
+msgstr "{withValue, plural, one {{withData} of {members} has data} other {{withData} of {members} have data}}"
 
 #: src/features/map-analysis/components/groups-section.tsx:100
 msgid "{workspaceLabel}: each group and its members, on the same scale."
@@ -5941,6 +5941,10 @@ msgstr "All {count} have the same value: {minValue}."
 msgid "All the values are equal: nothing stands out."
 msgstr "All the values are equal: nothing stands out."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:54
+msgid "Analysis settings"
+msgstr "Analysis settings"
+
 #: src/features/map-analysis/components/report-head.tsx:29
 msgid "Analysis: {label}"
 msgstr "Analysis: {label}"
@@ -5948,6 +5952,14 @@ msgstr "Analysis: {label}"
 #: src/features/map-analysis/components/unusual-rule-control.tsx:133
 msgid "At least half of the values are the same, so the rule lists every value that differs from them, whatever k."
 msgstr "At least half of the values are the same, so the rule lists every value that differs from them, whatever k."
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:78
+msgid "Automatic (Population, when present)"
+msgstr "Automatic (Population, when present)"
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:68
+msgid "Automatic (the map's series, when it has enough values)"
+msgstr "Automatic (the map's series, when it has enough values)"
 
 #: src/features/map-analysis/components/strip.tsx:92
 msgid "below {lowerFence}"
@@ -50082,6 +50094,10 @@ msgstr "Read more"
 #~ msgid "Read our <0>Cookie Policy</0> and <1>Privacy Policy</1>."
 #~ msgstr "Read our <0>Cookie Policy</0> and <1>Privacy Policy</1>."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:114
+msgid "Readers can choose another series, scale and rule; what you choose here is where they start."
+msgstr "Readers can choose another series, scale and rule; what you choose here is where they start."
+
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:118
 msgid "Reading the current release…"
 msgstr "Reading the current release…"
@@ -53519,6 +53535,10 @@ msgstr "Overseas polling stations contribute to {included}. The figures for {exc
 #: src/features/challenges/components/player/sectioned-step-header.tsx:110
 msgid "Section View"
 msgstr "Section View"
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:92
+msgid "Sections"
+msgstr "Sections"
 
 #: src/features/legal/lib/legal-vocabulary.ts:430
 msgid "secțiune"
@@ -57795,6 +57815,10 @@ msgstr "The 15-day public debate request period has expired. The draft budget wa
 msgid "The actual value of goods & services you receive."
 msgstr "The actual value of goods & services you receive."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:90
+msgid "The analysis' sections"
+msgstr "The analysis' sections"
+
 #: src/features/learning/components/interactive/HandsOnExplorer.tsx:210
 msgid "The answer is:"
 msgstr "The answer is:"
@@ -58042,6 +58066,10 @@ msgstr "The map could not be loaded. Try again later."
 msgid "The map has a single series: there is nothing to compare it with."
 msgstr "The map has a single series: there is nothing to compare it with."
 
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:101
+msgid "The map has no active group set."
+msgstr "The map has no active group set."
+
 #: src/features/map-analysis/components/map-analysis-report.tsx:137
 msgid "The map has no series to analyse."
 msgstr "The map has no series to analyse."
@@ -58185,6 +58213,16 @@ msgstr "The series analysed"
 #: src/features/map-analysis/components/map-analysis-report.tsx:188
 msgid "The series has no values."
 msgstr "The series has no values."
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:73
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:76
+msgid "The series Relations compares with"
+msgstr "The series Relations compares with"
+
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:63
+#: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:66
+msgid "The series the analysis opens on"
+msgstr "The series the analysis opens on"
 
 #: src/features/map-analysis/components/relations-section.tsx:62
 msgid "The series you compare with"

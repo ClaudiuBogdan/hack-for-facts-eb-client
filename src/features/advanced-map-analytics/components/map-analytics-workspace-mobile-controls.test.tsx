@@ -8,9 +8,14 @@ import {
 import { createUploadedMapDatasetSeries } from '@/features/advanced-map-analytics/uploaded-map-dataset';
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces';
 import type { AdvancedMapDatasetJsonItem } from '@/features/advanced-map-datasets/api/schemas';
+import userEvent from '@testing-library/user-event';
+import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
+import type { MapAnalysisReportProps } from '@/features/map-analysis/components/map-analysis-report';
 
 const mockIsMobile = vi.fn(() => false);
 const navigateMock = vi.fn();
+let mockRouterSearch: Record<string, unknown> = {};
+let latestReportProps: MapAnalysisReportProps | undefined;
 const useHotkeysMock = vi.fn();
 const toastMock = vi.fn();
 const toastDismissMock = vi.fn();
@@ -138,7 +143,10 @@ type TestMapState = ReturnType<typeof createMapState>;
 
 async function renderEditableWorkspace(
   initialState: TestMapState,
-  { parseLikeStore = false }: { readonly parseLikeStore?: boolean } = {}
+  {
+    parseLikeStore = false,
+    displayUnitOverridesBySeriesId,
+  }: { readonly parseLikeStore?: boolean; readonly displayUnitOverridesBySeriesId?: Map<string, string | null> } = {}
 ) {
   const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
   let latestState = initialState;
@@ -168,13 +176,15 @@ async function renderEditableWorkspace(
         mapDescription={mapDescription}
         capabilities={{ readOnly: false }}
         mobileControlsDefaultCollapsed={true}
+        displayUnitOverridesBySeriesId={displayUnitOverridesBySeriesId}
       />
     );
   }
 
-  const { unmount } = render(<Harness />);
+  const { unmount, rerender } = render(<Harness />);
   return {
     unmount,
+    rerender: () => rerender(<Harness />),
     getState: () => latestState,
     commitDescriptionFromOutside: (description: string) => {
       act(() => {
@@ -330,6 +340,7 @@ async function startAddingUatsToGroupByIndex(groupIndex: number) {
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
+  useSearch: () => mockRouterSearch,
 }));
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -592,10 +603,11 @@ vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-warning
   AdvancedMapAnalyticsWarningsModal: () => null,
 }));
 
-vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view', () => ({
-  AdvancedMapAnalyticsAnalyticsView: () => (
-    <div data-testid="advanced-map-analytics-main-view">Analytics Main View</div>
-  ),
+vi.mock('@/features/map-analysis/components/map-analysis-report', () => ({
+  MapAnalysisReport: (props: MapAnalysisReportProps) => {
+    latestReportProps = props;
+    return <div data-testid="map-analysis-report">{props.authorControls}</div>;
+  },
 }));
 
 vi.mock('./map-analytics-quick-actions', () => ({
@@ -614,6 +626,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     navigateMock.mockReset();
+    mockRouterSearch = {};
+    latestReportProps = undefined;
     useHotkeysMock.mockReset();
     toastIdSequence = 0;
     toastMock.mockReset();
@@ -734,7 +748,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       />
     );
 
-    expect(screen.getByTestId('advanced-map-analytics-main-view')).toBeInTheDocument();
+    expect(screen.getByTestId('map-analysis-report')).toBeInTheDocument();
     expect(screen.queryByTestId('interactive-map')).not.toBeInTheDocument();
   });
 
@@ -765,7 +779,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     );
 
     expect(screen.getByText('Loading analytics data...')).toBeInTheDocument();
-    expect(screen.queryByTestId('advanced-map-analytics-main-view')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('map-analysis-report')).not.toBeInTheDocument();
   });
 
   it('shows the map as loading, not unavailable, before the boundaries query has started', async () => {
@@ -820,7 +834,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     );
 
     expect(screen.getByText('GeoJSON analytics request failed')).toBeInTheDocument();
-    expect(screen.queryByTestId('advanced-map-analytics-main-view')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('map-analysis-report')).not.toBeInTheDocument();
   });
 
   it('keeps table view behavior unchanged', async () => {
@@ -839,7 +853,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     );
 
     expect(screen.getByText('No enabled series.')).toBeInTheDocument();
-    expect(screen.queryByTestId('advanced-map-analytics-main-view')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('map-analysis-report')).not.toBeInTheDocument();
   });
 
   it('expands and collapses full controls from the top toggle on mobile', async () => {
@@ -4590,7 +4604,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
     render(<MapAnalyticsWorkspace mode="public" layout="standalone"
       mapState={createMapState({ activeView })} setMapState={vi.fn()} capabilities={{ readOnly: true }} />);
-    await screen.findByTestId(activeView === 'map' ? 'interactive-map' : 'advanced-map-analytics-main-view');
+    await screen.findByTestId(activeView === 'map' ? 'interactive-map' : 'map-analysis-report');
     expect(screen.queryByRole('combobox', { name: 'Map boundaries' })).not.toBeInTheDocument();
     expect(screen.queryByText('Value Filters Panel')).not.toBeInTheDocument();
     expect(screen.queryByText('Bins Panel')).not.toBeInTheDocument();
@@ -5042,5 +5056,286 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     });
     expect(getState().groupWorkspaces[0]?.label).toBe('North region');
     expect(screen.getByRole('heading', { name: 'North region' })).toBeInTheDocument();
+  });
+});
+
+describe('MapAnalyticsWorkspace Analiză report', () => {
+  const square = (lng: number, lat: number) => ({
+    type: 'Polygon' as const,
+    coordinates: [[[lng, lat], [lng + 1, lat], [lng + 1, lat + 1], [lng, lat + 1], [lng, lat]]],
+  });
+  const FEATURES = [
+    { type: 'Feature', properties: { natcode: '1001', name: 'Mapped UAT', county: 'Test county', cui: '12345678' }, geometry: square(23, 46) },
+    { type: 'Feature', properties: { natcode: '2002', name: 'Second UAT', county: 'Alt county', cui: '87654321' }, geometry: square(25, 44) },
+    { type: 'Feature', properties: { natcode: '3003', name: 'Third UAT', county: 'Alt county' }, geometry: square(27, 45) },
+  ];
+
+  /** The delete-undo map (two series of no set, a bound and a grouped series of the active set) on its Analiză view. */
+  function analysisState() {
+    const state = createDeleteUndoState();
+    state.activeView = 'analytics';
+    state.valueFilters.rules = [];
+    return state;
+  }
+
+  function seriesData(activeSeriesId: string) {
+    const values = (base: number) => new Map(['1001', '2002', '3003'].map((code, index) => [code, String(base + index)]));
+    mockSeriesDataResult = {
+      ...mockSeriesDataResult,
+      valuesBySeriesId: new Map([
+        ['series_first', values(10)],
+        ['series_second', values(20)],
+        ['series_bound', values(30)],
+        ['series_grouped', new Map([['grp_north', '61'], ['grp_south', '32']])],
+      ]),
+      domainsBySeriesId: new Map<string, { type: 'uat' } | { type: 'group'; groupWorkspaceId: string }>([
+        ['series_first', { type: 'uat' }],
+        ['series_second', { type: 'uat' }],
+        ['series_bound', { type: 'uat' }],
+        ['series_grouped', { type: 'group', groupWorkspaceId: 'manual-map-groups' }],
+      ]),
+      unitsBySeriesId: new Map([
+        ['series_first', 'RON'],
+        ['series_second', 'RON'],
+        ['series_bound', 'RON'],
+        ['series_grouped', 'RON'],
+      ]),
+      activeSeriesId,
+    };
+  }
+
+  beforeEach(() => {
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: FEATURES }, isLoading: false, error: null };
+    seriesData('series_grouped');
+  });
+
+  const hashOf = (state: TestMapState) => createComparableMapEditorHash(state, '');
+
+  it('offers the series readers get, with the editor’s unit overrides', async () => {
+    await renderEditableWorkspace(analysisState(), {
+      parseLikeStore: true,
+      displayUnitOverridesBySeriesId: new Map([['series_first', 'mii lei']]),
+    });
+    expect(screen.getByTestId('map-analysis-report')).toBeInTheDocument();
+    const series = latestReportProps?.input.series ?? [];
+    expect(series.map((entry) => entry.id)).toEqual(['series_first', 'series_second', 'series_bound', 'series_grouped']);
+    expect(series.find((entry) => entry.id === 'series_first')?.unit).toBe('mii lei');
+    expect(series.find((entry) => entry.id === 'series_second')?.unit).toBe('RON');
+    expect(latestReportProps?.input.uatMeta.get('1001')).toEqual({ name: 'Mapped UAT', county: 'Test county' });
+    expect(latestReportProps?.input.groups?.rows.map((row) => row.id)).toEqual(['grp_north', 'grp_south']);
+  });
+
+  it('keeps the reader’s choices in the editor’s address, never in the map', async () => {
+    const { getState, rerender } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    const before = getState();
+    act(() => {
+      latestReportProps?.onReaderChange({ seriesId: 'series_second' });
+    });
+    expect(navigateMock).toHaveBeenCalledTimes(1);
+    const navigation = navigateMock.mock.calls[0]?.[0] as {
+      to: string;
+      replace: boolean;
+      search: (previous: Record<string, unknown>) => Record<string, unknown>;
+    };
+    expect(navigation).toMatchObject({ to: '.', replace: true });
+    expect(navigation.search({ other: 'kept' })).toMatchObject({ other: 'kept', aSeries: 'series_second' });
+    expect(getState()).toBe(before);
+
+    // The address answers: the report reads its choices from it, and the map is no more changed.
+    mockRouterSearch = { aSeries: 'series_second', aK: 2, aScale: 'log' };
+    rerender();
+    expect(latestReportProps?.reader).toEqual({ seriesId: 'series_second', versusId: undefined, scale: 'log', k: 2 });
+    expect(getState()).toBe(before);
+    expect(hashOf(getState())).toBe(hashOf(before));
+  });
+
+  it('saves „Setări analiză” with the map, marking it changed, and keeps the values the report has', async () => {
+    const user = userEvent.setup();
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    const before = getState();
+    const vector = latestReportProps?.input.vectors.get('series_first');
+    expect(vector).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Analysis settings' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('switch', { name: 'Relations' }));
+
+    expect(getState().analysisReport.sections).toEqual({ distribution: true, unusual: true, groups: true, relations: false });
+    expect(hashOf(getState())).not.toBe(hashOf(before));
+    expect(latestReportProps?.settings.sections.relations).toBe(false);
+    // The map was parsed again and the values objects stayed the same (the mocked series data does not rebuild them):
+    // the report's statistics stay as they were. The real hook builds new values on an edit, and the vectors with them.
+    expect(latestReportProps?.input.vectors.get('series_first')).toBe(vector);
+  });
+
+  it('offers no „Setări analiză” on a read-only map', async () => {
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+    render(
+      <MapAnalyticsWorkspace mode="public" mapState={analysisState()} setMapState={vi.fn()} capabilities={{ readOnly: true }} />
+    );
+    expect(screen.getByTestId('map-analysis-report')).toBeInTheDocument();
+    expect(latestReportProps?.authorControls).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Analysis settings' })).not.toBeInTheDocument();
+  });
+
+  it('waits for the boundaries, which name the places', async () => {
+    mockGeoJsonData = { data: undefined, isLoading: false, isPending: true, error: null };
+    await renderEditableWorkspace(analysisState());
+    expect(screen.getByText('Loading analytics data...')).toBeInTheDocument();
+    expect(screen.queryByTestId('map-analysis-report')).not.toBeInTheDocument();
+  });
+
+  it('shows a place on the map: the map view, its details open, the camera on it, its series made active', async () => {
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    act(() => {
+      latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_bound', key: '2002' });
+    });
+    expect(getState().activeView).toBe('map');
+    expect(getState().activeSeriesId).toBe('series_bound');
+    const panel = await screen.findByTestId('map-entity-details-panel');
+    expect(within(panel).getByRole('heading', { name: 'Second UAT' })).toBeInTheDocument();
+    // The map's code arrives lazily: the camera is read once the map has mounted.
+    await waitFor(() => {
+      expect(latestInteractiveMapProps?.center).toEqual([44.5, 25.5]);
+      expect(latestInteractiveMapProps?.zoom).toBe(9);
+    });
+  });
+
+  it('keeps the map’s series, unchanged, when it already shows the place’s or cannot show it', async () => {
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    const before = getState();
+    act(() => {
+      // A series of no set: the editor shows the active set's series only.
+      latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_first', key: '1001' });
+    });
+    expect(getState().activeView).toBe('map');
+    expect(getState().activeSeriesId).toBe('series_grouped');
+    expect(hashOf(getState())).toBe(hashOf(before));
+    expect(within(await screen.findByTestId('map-entity-details-panel')).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
+  });
+
+  it('shows a group on the map through its main member’s details', async () => {
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    const before = getState();
+    act(() => {
+      latestReportProps?.onShowOnMap({ kind: 'group', seriesId: 'series_grouped', key: 'grp_north' });
+    });
+    expect(getState().activeView).toBe('map');
+    expect(hashOf(getState())).toBe(hashOf(before));
+    const panel = await screen.findByTestId('map-entity-details-panel');
+    expect(within(panel).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
+    expect(within(panel).getByText('North cluster')).toBeInTheDocument();
+    // The camera on the group's middle: 1001's square and 2002's.
+    await waitFor(() => expect(latestInteractiveMapProps?.center).toEqual([45.5, 24.5]));
+  });
+
+  it('describes the values before the map’s value filters', async () => {
+    const state = analysisState();
+    const rule = createDeleteUndoState().valueFilters.rules[0]!;
+    state.valueFilters.rules = [{ ...rule, enabled: true }];
+    // The filter left one place of three; the unfiltered values have all three.
+    const unfiltered = mockSeriesDataResult.valuesBySeriesId;
+    Object.assign(mockSeriesDataResult, {
+      unfilteredValuesBySeriesId: unfiltered,
+      valuesBySeriesId: new Map([...unfiltered].map(([id, values]) => [id, new Map([...values].slice(0, 1))])),
+    });
+    await renderEditableWorkspace(state, { parseLikeStore: true });
+    expect(latestReportProps?.input.hasValueFilters).toBe(true);
+    expect(latestReportProps?.input.vectors.get('series_first')?.values.length).toBe(3);
+  });
+
+  it('has no groups to compare on a county map, and no Grupuri to turn on', async () => {
+    const user = userEvent.setup();
+    const state = analysisState();
+    state.mapViewType = 'County';
+    await renderEditableWorkspace(state, { parseLikeStore: true });
+    expect(latestReportProps?.input.groups).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Analysis settings' }));
+    expect(within(await screen.findByRole('dialog')).getByRole('switch', { name: /Groups/ })).toBeDisabled();
+  });
+
+  it('offers Grupuri on a UAT map with an active group set', async () => {
+    const user = userEvent.setup();
+    await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    await user.click(screen.getByRole('button', { name: 'Analysis settings' }));
+    expect(within(await screen.findByRole('dialog')).getByRole('switch', { name: /Groups/ })).toBeEnabled();
+  });
+
+  it('opens a place without a boundary anyway, as the table does, without moving the camera', async () => {
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    act(() => {
+      latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_grouped', key: '9999' });
+    });
+    expect(getState().activeView).toBe('map');
+    const panel = await screen.findByTestId('map-entity-details-panel');
+    expect(within(panel).getByRole('heading', { name: 'Selected UAT' })).toBeInTheDocument();
+    await screen.findByTestId('interactive-map');
+    expect(latestInteractiveMapProps?.center).toBeUndefined();
+  });
+
+  it('closes the previous details for a group without members', async () => {
+    const state = analysisState();
+    state.groupWorkspaces[0]!.groups.push({ id: 'grp_empty', label: 'Empty cluster', memberSirutaCodes: [] } as (typeof state.groupWorkspaces)[number]['groups'][number]);
+    await renderEditableWorkspace(state, { parseLikeStore: true });
+    const show = latestReportProps!.onShowOnMap;
+    act(() => {
+      show({ kind: 'place', seriesId: 'series_grouped', key: '1001' });
+    });
+    await screen.findByTestId('map-entity-details-panel');
+    act(() => {
+      show({ kind: 'group', seriesId: 'series_grouped', key: 'grp_empty' });
+    });
+    await waitFor(() => expect(screen.queryByTestId('map-entity-details-panel')).not.toBeInTheDocument());
+  });
+
+  it('only switches the view on a read-only map', async () => {
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+    let latest = analysisState();
+    function ReadOnlyHarness() {
+      const [state, setState] = useState(latest);
+      latest = state;
+      return (
+        <MapAnalyticsWorkspace
+          mode="owner"
+          mapState={state}
+          setMapState={(updater) => setState((previous) => (typeof updater === 'function' ? updater(previous) : updater))}
+          capabilities={{ readOnly: true }}
+        />
+      );
+    }
+    render(<ReadOnlyHarness />);
+    const before = latest;
+    act(() => {
+      latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_bound', key: '2002' });
+    });
+    await screen.findByTestId('interactive-map');
+    expect(latest.activeView).toBe('map');
+    expect(latest.activeSeriesId).toBe(before.activeSeriesId);
+    expect(screen.queryByTestId('map-entity-details-panel')).not.toBeInTheDocument();
+    expect(latestInteractiveMapProps?.center).toBeUndefined();
+  });
+
+  it('does nothing for a series the map does not have', async () => {
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    const before = getState();
+    act(() => {
+      latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_gone', key: '1001' });
+    });
+    expect(getState()).toBe(before);
+    expect(screen.queryByTestId('map-entity-details-panel')).not.toBeInTheDocument();
+  });
+
+  it('drops the reader’s key that overrode a default the author changes, so the new default shows', async () => {
+    const user = userEvent.setup();
+    mockRouterSearch = { aK: 1.5, aSeries: 'series_first', aScale: 'log', aVs: 'series_second', other: 'kept' };
+    const { getState } = await renderEditableWorkspace(analysisState(), { parseLikeStore: true });
+    await user.click(screen.getByRole('button', { name: 'Analysis settings' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: 'Moderate' }));
+    expect(getState().analysisReport.unusualK).toBe(2);
+    const navigation = navigateMock.mock.lastCall?.[0] as {
+      replace: boolean;
+      search: (previous: Record<string, unknown>) => Record<string, unknown>;
+    };
+    expect(navigation.replace).toBe(true);
+    expect(navigation.search(mockRouterSearch)).toEqual({ aK: undefined, aSeries: 'series_first', aScale: 'log', aVs: 'series_second', other: 'kept' });
   });
 });

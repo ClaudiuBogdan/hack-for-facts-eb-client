@@ -44,12 +44,17 @@ function mapWideNotes(model: MapViewerModel, lineageIds: ReadonlySet<string | un
   return [...new Set(notes.filter((note): note is string => note !== null))]
 }
 
+/** „Source: … · Transparenta.eu" for a series: the sources it reads, and those of the series it is made from. */
+export function seriesSourceText(seriesId: string | undefined, allSeries: readonly MapSupportedSeries[]): string {
+  const sources = [...new Set(seriesLineage(seriesId, allSeries).filter(isBaseSeries).map((series) => sourceNameOf(series.type)))].join(', ')
+  return sources ? t`Source: ${sources} · Transparenta.eu` : 'Transparenta.eu'
+}
+
 /** „Source: … · Transparenta.eu" and the map-wide notes. */
 export function mapViewerSource(model: MapViewerModel): { readonly text: string; readonly notes: readonly string[] } {
   const lineage = seriesLineage(model.activeSeriesId, model.mapState.series)
-  const sources = [...new Set(lineage.filter(isBaseSeries).map((series) => sourceNameOf(series.type)))].join(', ')
   return {
-    text: sources ? t`Source: ${sources} · Transparenta.eu` : 'Transparenta.eu',
+    text: seriesSourceText(model.activeSeriesId, model.mapState.series),
     notes: mapWideNotes(model, new Set([model.activeSeriesId, ...lineage.map((series) => series.id)])),
   }
 }

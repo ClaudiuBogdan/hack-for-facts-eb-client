@@ -5,7 +5,7 @@ import { ChoiceSelect } from '@/components/ui/choice-select'
 import { cn } from '@/lib/utils'
 import type { ReportGroupRow } from '../model/input'
 import { sortGroupRows, type GroupSort, type GroupSortKey } from '../model/report-model'
-import { formatValue } from '../stats/format'
+import { formatCount, formatValue } from '../stats/format'
 import { GroupStrip, GroupStripAxis, type GroupStripContext } from './group-strip'
 import { axisCaption, type PlaceName } from './report-layout'
 import { MapLink, ReportSection } from './report-parts'
@@ -19,7 +19,8 @@ import { MapLink, ReportSection } from './report-parts'
  * small block (name and value, the count, the strip under them) and the order is chosen in a picker.
  */
 
-const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 @2xl:grid-cols-[minmax(9rem,1.1fr)_8.5rem_11rem_minmax(11rem,1.6fr)_2.25rem] @2xl:gap-x-4'
+// The wide row's columns need 46 rem (their least widths and gaps); narrower, a row stacks.
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 @min-[46rem]:grid-cols-[minmax(9rem,1.1fr)_8.5rem_11rem_minmax(11rem,1.6fr)_2.25rem] @min-[46rem]:gap-x-4'
 
 function ValueCell({ row, unit }: Readonly<{ row: ReportGroupRow; unit: string | undefined }>) {
   if (row.status === 'not_additive') {
@@ -37,9 +38,11 @@ function membersText(row: ReportGroupRow): string | undefined {
   if (row.membersWithValue === undefined || row.memberCount === undefined) return undefined
   const withValue = row.membersWithValue
   const memberCount = row.memberCount
+  const total = formatCount(memberCount)
+  const withData = formatCount(withValue)
   // The noun follows all the members, the verb those with data: „1 din 3 membri are date”.
-  const members = plural(memberCount, { one: '# member', other: '# members' })
-  return plural(withValue, { one: `# of ${members} has data`, other: `# of ${members} have data` })
+  const members = plural(memberCount, { one: `${total} member`, other: `${total} members` })
+  return plural(withValue, { one: `${withData} of ${members} has data`, other: `${withData} of ${members} have data` })
 }
 
 export interface GroupsSectionProps {
@@ -97,8 +100,8 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
 
   return (
     <ReportSection id="groups" title={t`Groups`} lead={t`${workspaceLabel}: each group and its members, on the same scale.`}>
-      {/* Below 42 rem the columns are gone, so the order is chosen here. */}
-      <div className="mb-2 flex items-center gap-2 @2xl:hidden">
+      {/* Below 46 rem the columns are gone, so the order is chosen here. */}
+      <div className="mb-2 flex items-center gap-2 @min-[46rem]:hidden">
         <span className="text-xs text-muted-foreground">{t`Order`}</span>
         <ChoiceSelect
           value={sortChoice}
@@ -122,8 +125,8 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
       </div>
 
       <div role="table" aria-label={t`The map's groups`} className="border-b">
-        {/* Below 42 rem the heads are not drawn (the order is the picker above), but a screen reader still has them. */}
-        <div role="row" className={cn(ROW, 'sr-only border-b @2xl:not-sr-only')}>
+        {/* Below 46 rem the heads are not drawn (the order is the picker above), but a screen reader still has them. */}
+        <div role="row" className={cn(ROW, 'sr-only border-b @min-[46rem]:not-sr-only')}>
           {head('label', t`Group`)}
           {head('value', valueLabel, 'justify-self-end')}
           {head('members', t`Members with data`)}
@@ -138,8 +141,8 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
           const members = membersText(row)
           const partial = row.status === 'partial'
           return (
-            <div key={row.id} role="rowgroup" className="border-t first:border-t-0 @2xl:first:border-t">
-              <div role="row" className={cn(ROW, 'py-2.5 @2xl:py-1.5')}>
+            <div key={row.id} role="rowgroup" className="border-t first:border-t-0 @min-[46rem]:first:border-t">
+              <div role="row" className={cn(ROW, 'py-2.5 @min-[46rem]:py-1.5')}>
                 <div role="cell" className="min-w-0">
                   <button
                     type="button"
@@ -154,21 +157,21 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
                 <div role="cell" className="justify-self-end text-sm">
                   <ValueCell row={row} unit={unit} />
                 </div>
-                <div role="cell" className="col-span-2 flex items-center gap-1.5 pl-4 text-xs text-muted-foreground tabular-nums @2xl:col-span-1 @2xl:pl-0 @2xl:text-sm">
+                <div role="cell" className="col-span-2 flex items-center gap-1.5 pl-4 text-xs text-muted-foreground tabular-nums @min-[46rem]:col-span-1 @min-[46rem]:pl-0 @min-[46rem]:text-sm">
                   {partial ? <span className="size-1.5 shrink-0 rounded-full bg-status-partial-fg" aria-hidden="true" /> : null}
                   {members ?? <span aria-hidden="true">–</span>}
                 </div>
-                <div role="cell" className="col-span-2 mt-1 min-w-0 @2xl:col-span-1 @2xl:mt-0">
+                <div role="cell" className="col-span-2 mt-1 min-w-0 @min-[46rem]:col-span-1 @min-[46rem]:mt-0">
                   {strip ? <GroupStrip row={row} context={strip} nameOf={nameOf} /> : null}
                 </div>
-                <div role="cell" className="col-start-2 row-start-1 hidden justify-self-end @2xl:col-start-auto @2xl:row-start-auto @2xl:block">
+                <div role="cell" className="col-start-2 row-start-1 hidden justify-self-end @min-[46rem]:col-start-auto @min-[46rem]:row-start-auto @min-[46rem]:block">
                   <MapLink name={row.label} onClick={() => onShowGroup(row.id)} />
                 </div>
               </div>
               {isOpen ? (
                 <div role="row">
                   <div role="cell">
-                    <ul className="mb-3 ml-4 border-l pl-3 @2xl:ml-5">
+                    <ul className="mb-3 ml-4 border-l pl-3 @min-[46rem]:ml-5">
                       {row.members.map((member) => {
                         const place = nameOf(member.key)
                         return (
@@ -184,8 +187,8 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
                           </li>
                         )
                       })}
-                      {/* Below 42 rem the row has no room for its own link to the map. */}
-                      <li className="@2xl:hidden">
+                      {/* Below 46 rem the row has no room for its own link to the map. */}
+                      <li className="@min-[46rem]:hidden">
                         <button
                           type="button"
                           onClick={() => onShowGroup(row.id)}
@@ -204,12 +207,12 @@ export function GroupsSection({ workspaceLabel, rows, unit, valueLabel, strip, s
 
         {strip ? (
           <div className={cn(ROW, 'border-t pt-1 pb-2')} aria-hidden="true">
-            <div className="col-span-2 text-xs text-muted-foreground @2xl:col-span-3 @2xl:justify-self-end @2xl:text-right">
-              {/* Named here below 42 rem, where the column head is hidden. */}
-              <span className="@2xl:hidden">{stripCaption ? `${stripLabel} · ` : stripLabel}</span>
+            <div className="col-span-2 text-xs text-muted-foreground @min-[46rem]:col-span-3 @min-[46rem]:justify-self-end @min-[46rem]:text-right">
+              {/* Named here below 46 rem, where the column head is hidden. */}
+              <span className="@min-[46rem]:hidden">{stripCaption ? `${stripLabel} · ` : stripLabel}</span>
               <span>{stripCaption}</span>
             </div>
-            <div className="col-span-2 min-w-0 @2xl:col-span-1">
+            <div className="col-span-2 min-w-0 @min-[46rem]:col-span-1">
               <GroupStripAxis context={strip} />
             </div>
           </div>

@@ -240,7 +240,7 @@ describe('MapViewerPublicPage', () => {
     expect(screen.getByTestId('map')).toHaveAttribute('data-selected', 'null')
   })
 
-  it('opens the Analysis report from the address, lazily, on the page’s own values and the places’ names', async () => {
+  it('opens the Analysis report from the address, on the page’s own values and the places’ names', async () => {
     renderPage({ search: { view: 'analysis' } })
     expect(await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })).toBeInTheDocument()
     for (const name of ['Distribution', 'Unusual values', 'Groups', 'Relations']) expect(screen.getByRole('region', { name })).toBeInTheDocument()

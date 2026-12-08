@@ -215,13 +215,13 @@ export function selectionKeyOf(selected: MapViewerTarget | null | undefined): st
   return selected.kind === 'uat' ? `uat:${selected.siruta}` : `group:${selected.groupId}`
 }
 
-/** The scope a page's selection was made in (`selectionScopeKey`, whether the values were in) and the selection itself. */
 /** A selection the page placed itself with a series („Show on map”): the series and `selectionKeyOf` the selection. */
 export interface MapViewerSelectionPlacement {
   readonly seriesId: string
   readonly selection: string
 }
 
+/** The scope a page's selection was made in (`selectionScopeKey`, whether the values were in) and the selection itself. */
 export interface MapViewerPageSelectionScope extends SelectionScope {
   readonly selection: string | null
   /** The values have been in at least once since the page opened. */

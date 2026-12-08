@@ -8,7 +8,7 @@ import type { MapViewerModel } from '../model/map-viewer-model'
 /**
  * The public page's third view, Analysis: the report (`MapAnalysisReport`) on the model's active series, which the page
  * has made the analysed one (`resolveAnalysisSeriesId`). It reads the model's values, from the page's one series-data
- * call: it never asks for values again. Loaded only when the view is opened.
+ * call: it never asks for values again.
  */
 
 export interface MapViewerAnalysisProps {
