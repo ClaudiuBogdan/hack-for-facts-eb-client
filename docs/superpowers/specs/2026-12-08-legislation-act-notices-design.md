@@ -1,7 +1,8 @@
 # Act page: the served notices (short design)
 
 **Owner, 8 December 2026 (question dialog):** "Yes, design it": a short design with a picture of the warning on
-an act page, shown before any code. **Status: design only; nothing is built until the owner approves it.**
+an act page, shown before any code. **Decision, 8 December 2026 (question dialog, after the picture):** "B: in
+the version box". Plan: `docs/superpowers/plans/2026-12-08-legislation-act-notices.md`.
 
 ## Why
 
@@ -46,24 +47,41 @@ notice only when `newerNotAvailable` is 0, that is, when our own list does not k
 ## Design (B, with A's form as the fallback)
 
 1. **Read** `notices` with the act (schema, live query, mock fixture). An absent or empty list renders nothing.
-2. **Where.** Only with the default text (an explicitly chosen older version already says „Afișezi o versiune
-   anume"). `newer_version_not_served`: inside the consolidation box when it is shown; otherwise, and for every
-   other kind, a warning in `ActDefaultNotices`' style, after the existing ones. A list: each notice once.
-3. **Words** (Romanian source; English by hand):
-   - label and count: „Portalul listează și 4 versiuni mai noi, ultima: Consolidarea din 08.08.2026. Nu sunt încă
-     disponibile aici." (plural forms; one: „Portalul listează și o versiune mai nouă: … Nu este încă disponibilă
-     aici.")
-   - label, no count: „Portalul listează și o versiune mai nouă: Consolidarea din 08.08.2026. …"
-   - no label: „Portalul listează și o versiune mai nouă, din 8 august 2026. …" (from `newestListedDate`).
+2. **Where.** In the box about the text shown (`ActTextAbout`). `newer_version_not_served`: one sentence inside
+   the consolidation box when that box is shown; otherwise, and for every other kind, a warning in the page's
+   warning style in the same place (under the version selector), as picture A. A list: each notice once.
+3. **Which text is shown** (the notice is about the ACT: the Portal lists versions newer than our newest
+   readable one; legislation session, 8 December):
+   - the default text: the approved sentence;
+   - a version the reader chose (`?doc=`): a shorter sentence that stays true there, with no count (my call, on
+     the legislation session's advice; cost if wrong: one sentence to remove).
+4. **Words** (Romanian source; English by hand):
+   - default, label and count: „Portalul listează și 4 versiuni mai noi, ultima: Consolidarea din 08.08.2026. Nu
+     sunt încă disponibile aici." (plural; one: „Portalul listează și o versiune mai nouă: Consolidarea din
+     08.08.2026. Nu este încă disponibilă aici.")
+   - default, label without count: the „one" wording.
+   - default, no label: „Portalul listează și o versiune mai nouă, din 8 august 2026. Nu este încă disponibilă
+     aici." (from `newestListedDate`; with a count above one: „Portalul listează și 4 versiuni mai noi, ultima
+     din 8 august 2026. Nu sunt încă disponibile aici.")
+   - a chosen version: „Nici cea mai nouă versiune de aici nu este ultima de pe Portal: acolo este listată
+     Consolidarea din 08.08.2026." (no label: „… acolo este listată o versiune din 8 august 2026.")
    - `text_may_differ`: „Textul de aici poate diferi de cel de pe Portalul Legislativ."
    - `annex_not_served`: „Unele anexe ale actului nu sunt afișate aici."
    - unknown kind: „Textul de aici poate să nu fie complet sau la zi."
-   - the link, in the fallback form: „Verifică pe Portalul Legislativ (legislatie.just.ro)", only when
-     `portalAddress(portalUrl)` accepts the address (the official Portal, nothing else).
-4. **Agents.** The act's Markdown for agents and the WebMCP act tool carry the same sentence, so a machine reader
-   is told too (to agree with the SEO session, which owns those rules).
-5. **Tests.** The three label/count shapes, each kind, an unknown kind, a non-Portal `portalUrl` (no link), no
-   notice on a chosen older version, the fallback when the box is absent, and both existing warnings unchanged.
+   - the link, in the warning form only: „Verifică pe Portalul Legislativ (legislatie.just.ro)", only when
+     `portalAddress(portalUrl)` accepts the address (the official Portal, nothing else). Inside the consolidation
+     box no link is added: the box has its Portal link.
+   - The count is never worded as more exact than „N versiuni mai noi" (it is a snapshot of the last load).
+5. **Agents.** The act's Markdown is made from the page, so it carries the sentence. The WebMCP act tool gains a
+   `notices` list (kind, the Portal address, the newest listed date and label, the count).
+6. **Tests.** The label/count shapes, each kind, an unknown kind, a non-Portal `portalUrl` (no link), a chosen
+   version, the fallback when the box is absent, a malformed notice dropped, and both existing warnings unchanged.
+
+## Release gate
+
+The act query asks for `notices`. The API of an environment must serve `LegalAct.notices` before this client
+reaches it, or every act page fails there. On dev it is served (8 December). Before prod: confirmed through the
+legislation session and root.
 
 ## Left to the builder
 
