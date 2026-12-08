@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { LegalAnalyticsArgs, LegalAnalyticsLens, LegalAnalyticsOrder } from '@/schemas/legal-analytics'
 
 /**
@@ -5,24 +6,28 @@ import type { LegalAnalyticsArgs, LegalAnalyticsLens, LegalAnalyticsOrder } from
  * carries none), and its mapping onto the API's arguments. Values are kept as the layer names them (type keys,
  * lineage names): the server validates them against the published layer, and an address the layer cannot answer
  * comes back as a 400 the page states.
+ *
+ * The page's tabs are the values of `vedere`; two came with the redesign (spec
+ * docs/superpowers/specs/2026-12-08-legislation-analytics-redesign-design.md): `familie` (the issuers' tab at its
+ * coarse level, read as `vedere: 'emitent'` with `familii`) and `acte` (the selection's acts). No key changes
+ * meaning, so every address the page wrote before reads the same; `tema` and `domeniu`, which the layer does not
+ * serve, read as the default tab. This module loads with every page (the section's head reads its keys): it imports
+ * neither the value labels nor the headline's words (`analytics-sentence.ts`).
  */
 
-export const LENSES = ['felul', 'emitent', 'tip', 'dinamica', 'legaturi', 'tema', 'domeniu'] as const
+export const LENSES = ['felul', 'emitent', 'tip', 'dinamica', 'legaturi', 'acte'] as const
 export type Lens = (typeof LENSES)[number]
 /** The lenses that are columns of the insights layer (rank, series, grid). */
 export const DATA_LENSES = ['felul', 'emitent', 'tip', 'dinamica'] as const
 export type DataLens = (typeof DATA_LENSES)[number]
-/** Lenses the first build does not serve yet: they say „în curând". */
-export const SOON_LENSES: readonly Lens[] = ['tema', 'domeniu']
 
-export const LENS_LABEL: Readonly<Record<Lens, string>> = {
+/** The lenses' names on the page's lens toggles. The acts are listed under every lens there, so they have none. */
+export const LENS_LABEL: Readonly<Record<Exclude<Lens, 'acte'>, string>> = {
   felul: 'Felul actului',
   emitent: 'Emitent',
   tip: 'Tip',
   dinamica: 'Dinamică',
   legaturi: 'Legături',
-  tema: 'Temă',
-  domeniu: 'Domeniu',
 }
 
 export const FORMS = ['clasament', 'timp', 'grila'] as const
@@ -33,6 +38,8 @@ export type Order = (typeof ORDERS)[number]
 export type Question = {
   readonly populatie: 'flux' | 'stoc'
   readonly vedere: Lens
+  /** The issuers' tab by family (ten rows) rather than by issuer: in the address, `vedere=familie`. */
+  readonly familii: boolean
   /** The Felul lens by kind rather than by group. */
   readonly fin: boolean
   readonly forma: Form
@@ -49,6 +56,7 @@ export type Question = {
 export const DEFAULT_QUESTION: Question = {
   populatie: 'flux',
   vedere: 'felul',
+  familii: false,
   fin: false,
   forma: 'clasament',
   cu: 'tip',
@@ -73,6 +81,9 @@ export const YEAR_MIN = 1800
 export const YEAR_MAX = 2100
 const inYears = (year: number) => year >= YEAR_MIN && year <= YEAR_MAX
 
+/** The value of `vedere` that names the issuers' tab at the families level. */
+const FAMILIES_VIEW = 'familie'
+
 /** Every key the address carries is read; an unreadable one falls back to its default. */
 export function readQuestion(search: Record<string, unknown>): Question {
   const an = /^(\d{4})(?:-(\d{4}))?$/u.exec(text(search['an']))
@@ -84,9 +95,11 @@ export function readQuestion(search: Record<string, unknown>): Question {
   const felul = text(search['felul'])
   const dinamica = text(search['dinamica'])
   const cu = oneOf(search['cu'], DATA_LENSES, 'tip')
+  const families = text(search['vedere']) === FAMILIES_VIEW
   return {
     populatie: oneOf(search['populatie'], ['flux', 'stoc'] as const, 'flux'),
-    vedere: oneOf(search['vedere'], LENSES, 'felul'),
+    vedere: families ? 'emitent' : oneOf(search['vedere'], LENSES, 'felul'),
+    familii: families,
     fin: text(search['fin']) === '1',
     forma: oneOf(search['forma'], FORMS, 'clasament'),
     cu,
@@ -101,11 +114,11 @@ export function readQuestion(search: Record<string, unknown>): Question {
   }
 }
 
-/** The address of a question: only what differs from the default. */
+/** The address of a question: only what differs from the default. The families level is a value of `vedere`. */
 export function searchOfQuestion(q: Question): Record<string, string | undefined> {
   return {
     populatie: q.populatie === 'flux' ? undefined : q.populatie,
-    vedere: q.vedere === 'felul' ? undefined : q.vedere,
+    vedere: q.vedere === 'felul' ? undefined : q.vedere === 'emitent' && q.familii ? FAMILIES_VIEW : q.vedere,
     fin: q.fin ? '1' : undefined,
     forma: q.forma === 'clasament' ? undefined : q.forma,
     cu: q.forma === 'grila' && q.cu !== 'tip' ? q.cu : undefined,
@@ -119,8 +132,15 @@ export function searchOfQuestion(q: Question): Record<string, string | undefined
   }
 }
 
+/** A filter is chosen: a period, a type, an issuer or a family, a Felul class, a versions band, or the stock. */
 export function isFiltered(q: Question): boolean {
-  return q.an !== null || q.tip.length > 0 || q.emitent !== null || q.familie !== null || q.felul !== null || q.dinamica !== null
+  return filterCount(q) > 0
+}
+
+/** How many filters the question carries: one per headline phrase (`phrasesOf`), never the tab, level, form or order. */
+export function filterCount(q: Question): number {
+  return [q.tip.length > 0, q.felul !== null, q.an !== null, q.familie !== null, q.emitent !== null, q.dinamica !== null, q.populatie === 'stoc'].filter(Boolean)
+    .length
 }
 
 /** The API's filter arguments of a question (absent = the API's default), in the server's canonical order. */
@@ -136,43 +156,53 @@ export function filterArgs(q: Question): LegalAnalyticsArgs {
   }
 }
 
-export function apiLens(lens: DataLens, fine = false): LegalAnalyticsLens {
-  switch (lens) {
-    case 'felul':
-      return fine ? 'kind' : 'felul'
-    case 'emitent':
-      return 'issuer'
-    case 'tip':
-      return 'type'
-    case 'dinamica':
-      return 'versions'
-  }
+/** The same filter without the period: the years band draws every year and marks the chosen ones. */
+export function filterArgsEveryYear(q: Question): LegalAnalyticsArgs {
+  return filterArgs({ ...q, an: null })
 }
 
-/** The other lens a grid crosses its rows with: the question's own, or the first other data lens. */
-export function gridColumns(q: Question): DataLens {
-  const vedere = isDataLens(q.vedere) ? q.vedere : 'felul'
-  const other = DATA_LENSES.filter((lens) => lens !== vedere)
-  return other.includes(q.cu) ? q.cu : (other[0] ?? 'tip')
+export const isDataLens = (lens: Lens): lens is DataLens => (DATA_LENSES as readonly string[]).includes(lens)
+
+/** The layer's lens of a data tab, at the level the reader chose. A tab that is not a column reads as Felul. */
+export function lensOf(q: Question, tab: DataLens = isDataLens(q.vedere) ? q.vedere : 'felul'): LegalAnalyticsLens {
+  if (tab === 'felul') return q.fin ? 'kind' : 'felul'
+  if (tab === 'emitent') return q.familii ? 'family' : 'issuer'
+  if (tab === 'tip') return 'type'
+  return 'versions'
+}
+
+/** The other lens a cross sets against the tab's rows: the reader's, or the first other data lens. */
+export function crossOf(q: Question): DataLens {
+  const tab: DataLens = isDataLens(q.vedere) ? q.vedere : 'felul'
+  const others = DATA_LENSES.filter((other) => other !== tab)
+  return others.includes(q.cu) ? q.cu : (others[0] ?? 'tip')
+}
+
+/** The cross's own lens: the Felul axis by groups and the issuers by family, so the columns stay few. */
+function crossLens(lens: DataLens): LegalAnalyticsLens {
+  if (lens === 'felul') return 'felul'
+  if (lens === 'emitent') return 'family'
+  if (lens === 'tip') return 'type'
+  return 'versions'
 }
 
 /**
  * The answer a question's chart reads, as the page and the route loader both ask it (one query, one cache
- * entry): a ranking's breakdown, a series, or a grid. The Felul axis keeps the level the reader chose (groups or
- * kinds) in every form. `null` for a view with no aggregate chart (links, the soon lenses).
+ * entry): a ranking's breakdown, a series, or a grid, at the level the reader chose (groups or kinds, families or
+ * issuers). `null` on the tabs that name acts (links, acts), which have no aggregate chart.
  */
-export function chartRead(
-  q: Question,
-): readonly ['breakdown' | 'series' | 'grid', LegalAnalyticsArgs] | null {
+export function chartRead(q: Question): readonly ['breakdown' | 'series' | 'grid', LegalAnalyticsArgs] | null {
   if (!isDataLens(q.vedere)) return null
   const base = filterArgs(q)
-  const lens = apiLens(q.vedere, q.vedere === 'felul' && q.fin)
+  const lens = lensOf(q)
   if (q.forma === 'timp') return ['series', { ...base, lens }]
-  if (q.forma === 'grila') {
-    const cu = gridColumns(q)
-    return ['grid', { ...base, lens, by: apiLens(cu, cu === 'felul' && q.fin) }]
-  }
-  return ['breakdown', { ...base, lens, ...(q.vedere === 'emitent' && { limit: 50 }) }]
+  if (q.forma === 'grila') return ['grid', { ...base, lens, by: crossLens(crossOf(q)) }]
+  return ['breakdown', { ...base, lens, ...(lens === 'issuer' && { limit: 50 }) }]
+}
+
+/** The years band's read, under every answer: the selection's acts a year by the Felul axis, every year asked. */
+export function yearsRead(q: Question): readonly ['series', LegalAnalyticsArgs] {
+  return ['series', { ...filterArgsEveryYear(q), lens: 'felul' }]
 }
 
 export const API_ORDER: Readonly<Record<Order, LegalAnalyticsOrder>> = {
@@ -183,4 +213,60 @@ export const API_ORDER: Readonly<Record<Order, LegalAnalyticsOrder>> = {
   an: 'year',
 }
 
-export const isDataLens = (lens: Lens): lens is DataLens => (DATA_LENSES as readonly string[]).includes(lens)
+// ─────────────────────────────────────────────────────────── drill-down ──
+
+/**
+ * A row's click: the row becomes a filter and, where the tab has a finer level, the tab opens on it (a group's
+ * kinds, a family's issuers). The same row again drops the filter. The tabs that name acts have no rows to pick.
+ */
+export function pick(q: Question, key: string): Question {
+  if (q.vedere === 'felul') {
+    if (q.felul === key) return { ...q, felul: null }
+    // a group opens on its kinds; a kind, the uncertain and the unplaced are the last level
+    const group = !q.fin && key !== 'uncertain' && key !== 'unplaced'
+    return { ...q, felul: key, fin: group ? true : q.fin }
+  }
+  if (q.vedere === 'emitent') {
+    if (q.familii) return q.familie === key ? { ...q, familie: null } : { ...q, familie: key, emitent: null, familii: false }
+    // the row of acts without an issuer in the source is not an issuer to filter by
+    if (key === '') return q
+    return q.emitent === key ? { ...q, emitent: null } : { ...q, emitent: key }
+  }
+  if (q.vedere === 'tip') return { ...q, tip: q.tip.length === 1 && q.tip[0] === key ? [] : [key] }
+  if (q.vedere === 'dinamica') return { ...q, dinamica: q.dinamica === Number(key) ? null : Number(key) }
+  return q
+}
+
+/** The row the tab marks as chosen. */
+export function pickedKey(q: Question): string | null {
+  if (q.vedere === 'felul') return q.felul
+  if (q.vedere === 'emitent') return q.familii ? q.familie : q.emitent
+  if (q.vedere === 'tip') return q.tip.length === 1 ? (q.tip[0] ?? null) : null
+  if (q.vedere === 'dinamica') return q.dinamica === null ? null : String(q.dinamica)
+  return null
+}
+
+// ─────────────────────────────────────────────────────── ready questions ──
+
+export type ReadyQuestion = { readonly group: string; readonly text: string; readonly to: Question }
+
+const ask = (patch: Partial<Question>): Question => ({ ...DEFAULT_QUESTION, ...patch })
+
+/** Questions a reader asks first. Each is the page's own question, asked afresh: it only sets the address. */
+export function readyQuestions(): readonly ReadyQuestion[] {
+  const howMany = t`Cât`
+  const who = t`Cine`
+  const changes = t`Ce se schimbă`
+  return [
+    { group: howMany, text: t`Câte acte se publică pe an?`, to: ask({ forma: 'timp' }) },
+    { group: howMany, text: t`Câte legi se adoptă pe an?`, to: ask({ tip: ['lege'], forma: 'timp' }) },
+    { group: howMany, text: t`Câte ordonanțe de urgență se dau pe an?`, to: ask({ tip: ['ordonanta-urgenta'], forma: 'timp' }) },
+    { group: who, text: t`Cine emite cele mai multe acte?`, to: ask({ vedere: 'emitent', familii: true }) },
+    { group: who, text: t`Ce fel de acte dau ministerele?`, to: ask({ familie: 'ministere' }) },
+    { group: who, text: t`Care ministere dau cele mai multe ordine?`, to: ask({ tip: ['ordin'], familie: 'ministere', vedere: 'emitent' }) },
+    { group: changes, text: t`Care acte sunt modificate cel mai des?`, to: ask({ vedere: 'acte', ordine: 'modificari' }) },
+    { group: changes, text: t`Care legi sunt cele mai citate?`, to: ask({ tip: ['lege'], vedere: 'acte', ordine: 'citari' }) },
+    { group: changes, text: t`Ce acte apar cel mai des în deciziile instanțelor?`, to: ask({ vedere: 'acte', ordine: 'decizii' }) },
+    { group: changes, text: t`Cine modifică ce?`, to: ask({ vedere: 'legaturi' }) },
+  ]
+}

@@ -39,14 +39,14 @@ import {
   DEFAULT_QUESTION,
   LENS_LABEL,
   LENSES,
-  SOON_LENSES,
   YEAR_MAX,
   YEAR_MIN,
   chartRead,
+  crossOf,
   filterArgs,
-  gridColumns,
   isDataLens,
   isFiltered,
+  pick,
   type DataLens,
   type Form,
   type Lens,
@@ -96,7 +96,9 @@ function useOneLayer(layers: readonly (string | undefined)[]) {
  * the acts. Every figure is a count from the published insights layer; the page computes the shares.
  */
 export function LegislationAnalysis({ unavailable = false }: { readonly unavailable?: boolean }) {
-  const [q, move] = useQuestion()
+  const [asked, move] = useQuestion()
+  // the acts tab of the redesigned page: here the acts are listed under every lens, so it reads as the default lens
+  const q: Question = asked.vedere === 'acte' ? { ...asked, vedere: 'felul' } : asked
   const [sheet, setSheet] = useState(false)
   const head = useLegalAnalytics('head', {})
   const base = filterArgs(q)
@@ -187,10 +189,7 @@ export function LegislationAnalysis({ unavailable = false }: { readonly unavaila
               label={t`Privește după`}
               value={q.vedere}
               onChange={(vedere) => move({ ...q, vedere })}
-              options={LENSES.map((key) => ({
-                key,
-                label: SOON_LENSES.includes(key) ? `${LENS_LABEL[key]} · ${t`în curând`}` : LENS_LABEL[key],
-              }))}
+              options={LENSES.flatMap((key) => (key === 'acte' ? [] : [{ key, label: LENS_LABEL[key] }]))}
             />
           </div>
           {isDataLens(q.vedere) ? (
@@ -299,15 +298,6 @@ function Answer({
   readonly base: LegalAnalyticsArgs
   readonly head: LegalAnalyticsHead | undefined
 }) {
-  if (SOON_LENSES.includes(q.vedere)) {
-    return (
-      <div className="border border-dashed p-8 text-sm text-muted-foreground">
-        {q.vedere === 'tema'
-          ? t`Temele (grupări ale actelor după textul lor) intră aici după ce potrivirea pe tot corpusul e verificată. În curând.`
-          : t`Domeniile intră aici după ce le măsurăm acoperirea pe corpusul nou. În curând.`}
-      </div>
-    )
-  }
   if (q.vedere === 'legaturi') return <LinksView base={base} />
   if (!isDataLens(q.vedere)) return null
   if (q.forma === 'timp') return <SeriesAnswer q={q} base={base} />
@@ -356,9 +346,11 @@ function RankAnswer({
         caption={LENS_LABEL[vedere]}
         denominator={COVERAGE[vedere]()}
         truncated={b.truncated}
-        pickedKey={vedere === 'felul' ? q.felul : vedere === 'emitent' ? q.emitent : null}
+        pickedKey={vedere === 'felul' ? q.felul : vedere === 'emitent' ? (q.familii ? q.familie : q.emitent) : null}
         onPick={(key) => {
           if (vedere === 'felul') move({ ...q, felul: q.felul === key ? null : key })
+          // the issuers by family (`?vedere=familie`): a family's row filters by it and opens its issuers
+          else if (vedere === 'emitent' && q.familii) move(pick(q, key))
           else if (vedere === 'tip') move({ ...q, tip: q.tip.length === 1 && q.tip[0] === key ? [] : [key] })
           else if (vedere === 'emitent' && key !== '') move({ ...q, emitent: q.emitent === key ? null : key })
           else if (vedere === 'dinamica') move({ ...q, dinamica: q.dinamica === Number(key) ? null : Number(key) })
@@ -411,7 +403,7 @@ function GridAnswer({
 }) {
   const vedere = q.vedere as DataLens
   const other = DATA_LENSES.filter((l) => l !== vedere)
-  const cu = gridColumns(q)
+  const cu = crossOf(q)
   // the Felul axis keeps the level the reader chose (groups or kinds), as in the other forms
   const [, args] = chartRead(q) ?? ['grid', base]
   const answer = useLegalAnalytics('grid', args)
@@ -946,7 +938,8 @@ function FilterSheet({
             <p className="text-sm text-muted-foreground">{t`Domeniul și tema vin după potrivirea pe tot corpusul (în curând).`}</p>
           </Group>
         </div>
-        {isFiltered(q) ? (
+        {/* the population is not one of the filters this sheet clears */}
+        {isFiltered({ ...q, populatie: 'flux' }) ? (
           <button
             type="button"
             onClick={() => move({ ...DEFAULT_QUESTION, populatie: q.populatie, vedere: q.vedere, forma: q.forma })}

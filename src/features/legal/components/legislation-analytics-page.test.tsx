@@ -25,7 +25,7 @@ vi.mock('../hooks/use-legislation', () => ({
 /**
  * The analysis page over the mock lane, which serves real answers of the server's usecase over a local copy of
  * the insights layer (the fixture's header): the question, the figures computed from the counts, the Felul
- * ranking with the reading sentence, the soon lenses and the acts.
+ * ranking with the reading sentence, the addresses of lenses it does not show, and the acts.
  */
 describe('LegislationAnalyticsPage', () => {
   beforeEach(() => {
@@ -54,10 +54,18 @@ describe('LegislationAnalyticsPage', () => {
     expect(await screen.findByText(/Citite independent 385 de acte: 94%/, { selector: 'p.text-foreground' })).toBeInTheDocument()
   })
 
-  it('says „în curând" for the lenses the first build does not serve', async () => {
+  it('reads an address of a lens the layer does not serve (Temă, Domeniu) as the default lens, with no „în curând"', async () => {
     search = { vedere: 'tema' }
     render(<LegislationAnalyticsPage />)
-    expect(await screen.findByText(/Temele .* În curând\./)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'stabilesc reguli' })).toBeInTheDocument()
+    expect(screen.queryByText(/curând/)).not.toBeInTheDocument()
+  })
+
+  it('reads the acts tab\'s address as the default lens, the acts listed under it', async () => {
+    search = { vedere: 'acte', ordine: 'citari' }
+    render(<LegislationAnalyticsPage />)
+    expect(await screen.findByRole('button', { name: 'stabilesc reguli' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Actele din selecție' })).toBeInTheDocument()
   })
 
   it('lists the acts of the selection, naming a weak placement as uncertain', async () => {
