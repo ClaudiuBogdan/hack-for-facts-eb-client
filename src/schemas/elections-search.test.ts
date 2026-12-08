@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_MAP_BALLOTS, ELECTIONS_REFERENDUMS, parseElectionsAnalyticsSearch } from './elections-search'
+import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_MAP_BALLOTS, ELECTIONS_REFERENDUMS, MAYORALTY_PAIRS, parseElectionsAnalyticsSearch } from './elections-search'
 
 describe('parseElectionsAnalyticsSearch, the Hartă keys', () => {
   it('accepts only ranked Diferențe editions and ignores a malformed JSON year', () => {
@@ -67,7 +67,7 @@ describe('parseElectionsAnalyticsSearch, the Curse year', () => {
   })
 })
 
-it('validates the shared mayoralty pair on Hartă, including links asking for the unavailable 2020 election', () => {
+it('validates the shared mayoralty pair on Hartă, including links asking for an unavailable comparison', () => {
   const pair = (pereche?: string) => parseElectionsAnalyticsSearch({ tip: 'harta', pereche }).pereche
   // The page applies the default; the search stays as the link wrote it, so a bare link is not redirected.
   expect(pair()).toBeUndefined()
@@ -75,6 +75,9 @@ it('validates the shared mayoralty pair on Hartă, including links asking for th
   expect(pair('2016-2024')).toBe('2016-2024')
   expect(pair('2020-2024')).toBe('2020-2024')
   expect(pair('2016-2020')).toBe('2016-2020')
+  expect(pair('2012-2020')).toBe('2012-2020')
+  expect(pair('2004-2020')).toBe('2004-2020')
+  expect([...MAYORALTY_PAIRS].sort()).toEqual(['2004-2012', '2012-2016', '2016-2020', '2016-2024', '2020-2024'])
   expect(pair('1990-2024')).toBeUndefined()
   expect(parseElectionsAnalyticsSearch({ tip: 'curse', pereche: '2004-2012' }).pereche).toBeUndefined()
 })

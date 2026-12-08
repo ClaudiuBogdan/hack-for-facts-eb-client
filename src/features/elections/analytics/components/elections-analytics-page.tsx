@@ -8,8 +8,8 @@ import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/comp
 import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/components/analytics-parts'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
-import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView, type ElectionsCurseYear, type ElectionsReferendumKey } from '@/schemas/elections-search'
-import { useAllElectionEvents, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { DEFAULT_MAYORALTY_PAIR, ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView, type ElectionsCurseYear, type ElectionsReferendumKey } from '@/schemas/elections-search'
+import { useAllElectionEvents, useCountyTurnout, useLocalMandates, useMapCounties, useMayoralties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { formatIsoDate } from '../../catalog/elections-catalog-text'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
@@ -425,6 +425,7 @@ export function ElectionsAnalyticsPage({
   const choice: MapChoice = { dupa: search.dupa, raspuns: search.raspuns, intindere: search.intindere, nivel: search.nivel, scrutin: search.scrutin, an: search.an, pereche: search.pereche, alegere: search.alegere, partid: search.partid, candidat: search.candidat }
   // The Hartă notes read every figure its maps draw: the same reads as the sections, from the cache.
   const harta = view === 'harta'
+  const mayoralties = useMayoralties(choice.pereche ?? DEFAULT_MAYORALTY_PAIR, judet, harta).data
   const mapBallot = choice.alegere ?? DEFAULT_MAP_BALLOT
   const spec = viewSpec(view, judet, harta ? mapBallot : undefined)
   const mapCounties = useMapCounties(harta && !isPresidentBallot(mapBallot) && !isReferendumBallot(mapBallot) ? mapBallot : undefined).data
@@ -445,7 +446,7 @@ export function ElectionsAnalyticsPage({
     mandate: (judet ? mandates.data?.counties.find(row => row.code === judet)?.issues : mandates.data?.issues) ?? [],
     partide: Object.values({ ...partyHistory.data, ...parties.data }).flatMap(ballot => ballot?.issues ?? []),
     prezenta: [...(days.data ?? []).flatMap(day => day.issues), ...(countyTurnout.data?.issues ?? []), ...(placeTurnout.data?.issues ?? [])],
-    harta: tables.flatMap(table => table ? [...table.qualityDefaults, ...table.qualityExceptions.map(row => row.quality)].flatMap(q => q.issues) : []),
+    harta: [...(mayoralties?.issues ?? []), ...tables.flatMap(table => table ? [...table.qualityDefaults, ...table.qualityExceptions.map(row => row.quality)].flatMap(q => q.issues) : [])],
     referendum: [...Object.values(referendums ?? {}).flatMap(result => result?.turnout?.flatMap(row => row.issues) ?? []), ...(referendumCounties ?? []).flatMap(county => county.issues ?? [])],
     curse: [],
   }

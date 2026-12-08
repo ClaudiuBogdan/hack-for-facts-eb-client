@@ -44,10 +44,10 @@ function countCountiesWithMayorMandates() {
 
 async function expectClujMayoraltyMap(page: Page) {
   await expect(page).toHaveURL((url) => url.pathname === '/alegeri/analize' && url.searchParams.get('judet') === 'CJ')
-  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ tip: 'harta', dupa: 'primarii', nivel: 'localitati', judet: 'CJ', pereche: '2016-2024' })
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ tip: 'harta', dupa: 'primarii', nivel: 'localitati', judet: 'CJ', pereche: '2020-2024' })
   const panel = page.locator('#harta-primarii')
-  await expect(panel.getByRole('combobox', { name: 'Alegerile comparate' })).toHaveValue('2016-2024')
-  await expect(panel.locator('[data-uat-map]')).toHaveAttribute('aria-label', 'Primăriile din Cluj, 2016 → 2024')
+  await expect(panel.getByRole('combobox', { name: 'Alegerile comparate' })).toHaveValue('2020-2024')
+  await expect(panel.locator('[data-uat-map]')).toHaveAttribute('aria-label', 'Primăriile din Cluj, 2020 → 2024')
   await panel.getByRole('searchbox').fill('54975')
   await expect(panel.getByRole('table').getByRole('button')).toHaveCount(1)
 }
