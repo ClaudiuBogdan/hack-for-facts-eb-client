@@ -111,7 +111,7 @@ describe('/alegeri/contest/$contestKey', () => {
   it('names the contest by its place and office, canonical on its encoded key', () => {
     const head = route.head({ params: { contestKey: KEY }, loaderData: { contest: CONTEST }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     // The ballot day tells two years of one office in one place apart (GSC-001 A6).
-    expect(head.meta[0]).toEqual({ title: 'VICTORIA · Primar · 9 iunie 2024 — Alegeri — Transparenta.eu' })
+    expect(head.meta[0]).toEqual({ title: 'VICTORIA (IAȘI) · Primar · 9 iunie 2024 — Alegeri — Transparenta.eu' })
     expect(head.links).toEqual([{ rel: 'canonical', href: `https://transparenta.eu/alegeri/contest/${encodeURIComponent(KEY)}` }])
     const pending = route.head({ params: { contestKey: KEY }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     expect(pending.meta[0]).toEqual({ title: `Scrutinul ${KEY} — Alegeri — Transparenta.eu` })

@@ -58,9 +58,21 @@ describe('learning heads (GSC-001 A2)', () => {
     const path = buildLearningHead({ facts: learningPageFacts({ lang: 'ro', pathId: 'budget-basics' }), siteUrl: SITE })
     expect(titleOf(path)).toContain('Bazele Bugetelor')
     expect(canonicalOf(path)).toEqual(['https://transparenta.eu/ro/learning/budget-basics'])
+    // The hub is the reader's own dashboard, and sends a first visit to onboarding: crawled, not indexed (review).
     const hub = buildLearningHead({ facts: { kind: 'hub', lang: 'en' }, siteUrl: SITE })
-    expect(canonicalOf(hub)).toEqual(['https://transparenta.eu/en/learning'])
+    expect(robotsOf(hub)).toBe('noindex,follow')
+    expect(canonicalOf(hub)).toEqual([])
     expect(titleOf(hub)).not.toBe('Transparenta.eu')
+  })
+
+  it('keeps a lesson out of the index in a language it has no text in, and offers only the languages it has (review)', () => {
+    const address = { pathId: 'local-budgets-guide', moduleId: 'citizen-foundations', lessonId: 'foundations-review' }
+    const ro = buildLearningHead({ facts: learningPageFacts({ lang: 'ro', ...address }), siteUrl: SITE })
+    expect(robotsOf(ro)).toBe('noindex,follow')
+    const en = buildLearningHead({ facts: learningPageFacts({ lang: 'en', ...address }), siteUrl: SITE })
+    expect(robotsOf(en)).toBe('index,follow')
+    expect(canonicalOf(en)).toEqual(['https://transparenta.eu/en/learning/local-budgets-guide/citizen-foundations/foundations-review'])
+    expect(hreflang(en, 'ro')).toBeUndefined()
   })
 
   it('keeps an unknown path, a personal page and a language it does not have out of the index', () => {

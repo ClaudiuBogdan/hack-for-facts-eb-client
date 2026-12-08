@@ -16913,8 +16913,8 @@ msgstr "Code"
 
 #. placeholder {0}: facts.code
 #: src/lib/classification-page-head.ts:52
-msgid "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și cât se cheltuie pe el în bugetele publice."
-msgstr "Code {0} of the {kind}: {named}. What it covers, where it sits and how much public budgets spend on it."
+msgid "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
+msgstr "Code {0} of the {kind}: {named}. What it covers, where it sits and what sums public budgets record under it."
 
 #: src/features/private-companies/components/profile/company-profile-head.tsx:226
 msgid "codul {code}"
@@ -46059,8 +46059,8 @@ msgid "Pentru ce cheltuie {name}; cota, din totalul lui."
 msgstr "What {name} spends on; the share is of its total."
 
 #: src/lib/classification-page-head.ts:23
-msgid "Pentru ce cheltuie statul: capitolele și subcapitolele clasificației funcționale a bugetelor publice din România, cu codurile și denumirile lor."
-msgstr "What the state spends for: the chapters and subchapters of the functional classification of Romania's public budgets, with their codes and names."
+msgid "Veniturile și cheltuielile bugetelor publice din România, pe capitole și subcapitole: clasificația funcțională, cu codurile și denumirile lor."
+msgstr "The revenues and spending of Romania's public budgets, by chapter and subchapter: the functional classification, with its codes and names."
 
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:98
 msgid "Pentru cea din listă, anunțurile numesc altă autoritate."

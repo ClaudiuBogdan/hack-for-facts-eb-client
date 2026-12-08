@@ -30,7 +30,7 @@ import {
   ballotDayKindLabel,
   buildContestDocumentTitle,
   contestHeading,
-  contestPlaceName,
+  contestPlaceLabel,
   eventName,
   formatCount,
   formatPercent,
@@ -70,7 +70,7 @@ export function ElectionContestPage({
   const event = eventQuery.data
   const day = event && contest ? (event.occurrences.find((entry) => entry.occurrenceKey === contest.occurrenceKey) ?? null) : null
   useClientDocumentTitle(
-    contest ? buildContestDocumentTitle(i18n, { contestKey, place: contestPlaceName(i18n, contest), office: officeLabel(i18n, contest.office) }) : null,
+    contest ? buildContestDocumentTitle(i18n, { contestKey, place: contestPlaceLabel(i18n, contest), office: officeLabel(i18n, contest.office) }) : null,
   )
 
   const refreshError = query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null

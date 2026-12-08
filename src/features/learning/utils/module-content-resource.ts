@@ -224,6 +224,11 @@ const learningModuleContentResource = createLearningModuleContentResource(
   learningModuleContentIndex,
 )
 
+/** The languages a lesson's text exists in (its `index.<lang>.mdx` files); another language is served the fallback text. */
+export function learningContentLocales(contentDir: string): readonly LearningLocale[] {
+  return Object.keys(learningModuleContentIndex[contentDir] ?? {}) as LearningLocale[]
+}
+
 export function preloadModuleContent(params: {
   readonly contentDir: string
   readonly locale: LearningLocale

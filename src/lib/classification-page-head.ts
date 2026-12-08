@@ -20,7 +20,7 @@ const KIND: Readonly<Record<ClassificationKind, { readonly label: MessageDescrip
   functional: {
     label: msg`Clasificația funcțională`,
     list: msg`Clasificația funcțională a bugetelor publice`,
-    about: msg`Pentru ce cheltuie statul: capitolele și subcapitolele clasificației funcționale a bugetelor publice din România, cu codurile și denumirile lor.`,
+    about: msg`Veniturile și cheltuielile bugetelor publice din România, pe capitole și subcapitole: clasificația funcțională, cu codurile și denumirile lor.`,
   },
   economic: {
     label: msg`Clasificația economică`,
@@ -49,8 +49,10 @@ export function buildClassificationCodeHead(input: {
     path: `/classifications/${facts.kind}/${encodeURIComponent(facts.code)}`,
     locale,
     title: `${facts.code} ${named} — ${kind}${SITE_SUFFIX}`,
-    description: translator._(msg`Codul ${facts.code} din ${kind}: ${named}. Ce cuprinde, unde se încadrează și cât se cheltuie pe el în bugetele publice.`),
+    // A functional code may be a receipt as well as a spending: the wording claims neither (review).
+    description: translator._(msg`Codul ${facts.code} din ${kind}: ${named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el.`),
     indexable: true,
+    languageAlternates: facts.inBothLanguages,
   })
 }
 

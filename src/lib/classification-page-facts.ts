@@ -8,6 +8,8 @@ export type ClassificationPageFacts = {
   readonly code: string
   readonly name: string
   readonly chapter: string | null
+  /** The other language's list holds the code too: only then is its page offered in both languages. */
+  readonly inBothLanguages: boolean
 }
 
 /** `70.00` and `70` are one code, as the page reads them. */
@@ -37,5 +39,6 @@ export function classificationPageFacts(kind: ClassificationKind, rawCode: strin
   if (!name) return null
   const parent = code.includes('.') ? code.split('.')[0]! : null
   const chapter = parent ? nameOf(tree, parent) : null
-  return { kind, code, name, chapter }
+  const inBothLanguages = nameOf(classificationTree(kind, locale === 'en' ? 'ro' : 'en'), code) !== null
+  return { kind, code, name, chapter, inBothLanguages }
 }

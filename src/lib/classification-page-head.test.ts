@@ -15,7 +15,7 @@ const canonicalOf = (head: Head) => (head.links ?? []).filter((link) => link.rel
 
 describe('classification page facts', () => {
   it('reads a code’s name, and its chapter for a sub-code, in the response’s language', () => {
-    expect(classificationPageFacts('functional', '70', 'ro')).toEqual({ kind: 'functional', code: '70', name: 'Locuințe, servicii și dezvoltare publică', chapter: null })
+    expect(classificationPageFacts('functional', '70', 'ro')).toEqual({ kind: 'functional', code: '70', name: 'Locuințe, servicii și dezvoltare publică', chapter: null, inBothLanguages: true })
     expect(classificationPageFacts('functional', '65.02', 'ro')).toMatchObject({ code: '65.02', name: 'Servicii publice descentralizate', chapter: 'Învățământ' })
     expect(classificationPageFacts('economic', '10', 'en')).toMatchObject({ code: '10', name: 'Personnel expenses' })
   })
@@ -53,5 +53,23 @@ describe('classification heads (GSC-001 A1)', () => {
     expect(canonicalOf(list)).toEqual(['https://transparenta.eu/classifications/economic'])
     expect(titleOf(list)).not.toBe('Transparenta.eu')
     expect(robotsOf(buildClassificationIndexHead({ kind: 'economic', siteUrl: SITE, locale: 'ro', search: { q: 'salarii' } }))).toBe('noindex,follow')
+  })
+})
+
+describe('classification heads, review fixes', () => {
+  it('never says a revenue code is spent: the functional list holds receipts too', () => {
+    const revenue = buildClassificationCodeHead({ facts: classificationPageFacts('functional', '01', 'ro'), siteUrl: SITE, locale: 'ro' })
+    const description = revenue.meta?.find((tag) => tag.name === 'description')?.content ?? ''
+    expect(description).not.toMatch(/cheltuie/u)
+    const list = buildClassificationIndexHead({ kind: 'functional', siteUrl: SITE, locale: 'ro', search: {} })
+    expect(list.meta?.find((tag) => tag.name === 'description')?.content).not.toMatch(/^Pentru ce cheltuie/u)
+  })
+
+  it('offers an English page only for a code the English list holds', () => {
+    const facts = classificationPageFacts('economic', '00', 'ro')
+    expect(facts?.inBothLanguages).toBe(false)
+    const head = buildClassificationCodeHead({ facts, siteUrl: SITE, locale: 'ro' })
+    expect((head.links ?? []).some((link) => link.hrefLang === 'en')).toBe(false)
+    expect(classificationPageFacts('economic', '10', 'ro')?.inBothLanguages).toBe(true)
   })
 })

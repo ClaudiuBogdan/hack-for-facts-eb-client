@@ -20,6 +20,8 @@ export type LearningPageFacts =
       readonly pathTitle: string
       readonly description: string
       readonly home: { readonly pathId: string; readonly moduleId: string; readonly lessonId: string }
+      /** The languages its text exists in: another language shows the fallback text. */
+      readonly languages: readonly string[]
     }
 
 type RouteHead = Partial<ReturnType<typeof buildRouteHead>>
@@ -41,6 +43,8 @@ export function buildLearningHead(input: { readonly facts: LearningPageFacts | n
   const learn = translator._(msg`Învață despre bugetele publice`)
   switch (facts.kind) {
     case 'hub': {
+      // The reader's own dashboard (their progress), which sends a first visit — a crawler's too — to onboarding:
+      // named, crawled, not indexed (review). The paths and lessons are the pages of the index.
       const languagePaths = both('')
       return buildRouteHead({
         siteUrl,
@@ -48,7 +52,7 @@ export function buildLearningHead(input: { readonly facts: LearningPageFacts | n
         locale,
         title: `${learn}${SITE_SUFFIX}`,
         description: translator._(msg`Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale.`),
-        indexable: true,
+        indexable: false,
         languagePaths,
       })
     }
@@ -73,7 +77,9 @@ export function buildLearningHead(input: { readonly facts: LearningPageFacts | n
         locale,
         title: `${facts.title} · ${facts.pathTitle}${SITE_SUFFIX}`,
         description: `${facts.moduleTitle}: ${facts.description}`,
-        indexable: true,
+        // A language the lesson has no text in shows the fallback text: not a page of that language (review).
+        indexable: facts.languages.includes(locale),
+        languageAlternates: facts.languages.includes('ro') && facts.languages.includes('en'),
         languagePaths,
       })
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { translatorFor } from '@/lib/i18n'
 import type { ElectionContest } from '@/schemas/elections-catalog'
-import { buildContestDocumentTitle, contestBallotDate, contestHeading } from './elections-catalog-text'
+import { buildContestDocumentTitle, contestBallotDate, contestHeading, contestPlaceLabel } from './elections-catalog-text'
 
 /**
  * Two contests for the same office in the same place — the European Parliament in România in 2007, 2009 and 2014, a
@@ -44,5 +44,22 @@ describe('an election contest’s title and heading (GSC-001 A6)', () => {
     expect(contestHeading(ro, contest(KEY_2009))).not.toBe(contestHeading(ro, contest(KEY_2014)))
     // A referendum is headed by its question, as before.
     expect(contestHeading(ro, { ...contest(KEY_2009), ballotQuestion: 'Sunteți de acord…?' })).toBe('Sunteți de acord…?')
+  })
+
+  it('names a locality with its county, so two places of one name never share a title or heading (review)', () => {
+    const victoria = (county: string, siruta: string): ElectionContest =>
+      ({
+        ...contest(`ro:local:2024:2024-06-09:mayor:uat:${siruta}`),
+        office: 'mayor',
+        jurisdiction: { name: 'VICTORIA', placeType: 'uat', placeKey: `uat:${siruta}`, countyName: county, countyCode: null, sirutaCode: siruta },
+      }) as unknown as ElectionContest
+    const braila = victoria('Brăila', '44435')
+    const iasi = victoria('Iași', '100004')
+    expect(contestPlaceLabel(ro, braila)).toBe('VICTORIA (Brăila)')
+    expect(contestHeading(ro, braila)).not.toBe(contestHeading(ro, iasi))
+    const title = (c: ElectionContest) => buildContestDocumentTitle(ro, { contestKey: c.contestKey, place: contestPlaceLabel(ro, c), office: 'Primar' })
+    expect(title(braila)).not.toBe(title(iasi))
+    // A national contest names România alone.
+    expect(contestPlaceLabel(ro, contest(KEY_2009))).toBe('România')
   })
 })

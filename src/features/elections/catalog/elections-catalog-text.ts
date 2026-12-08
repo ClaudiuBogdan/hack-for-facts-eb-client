@@ -80,11 +80,21 @@ export function contestBallotDate(i18n: I18n, contestKey: string): string | null
   return year && /^\d{4}$/u.test(year) ? year : null
 }
 
+/**
+ * The contest's place as its title and heading name it: a locality with its county ("VICTORIA (Brăila)"), as the
+ * election place pages do, since two localities can share a name (review of GSC-001 A6).
+ */
+export function contestPlaceLabel(i18n: I18n, contest: ElectionContest): string {
+  const place = contestPlaceName(i18n, contest)
+  const county = contest.jurisdiction.placeType === 'uat' ? contest.jurisdiction.countyName?.trim() : null
+  return county && county !== place ? `${place} (${county})` : place
+}
+
 /** The contest page's heading: a referendum's question, else the place and the ballot day. */
 export function contestHeading(i18n: I18n, contest: ElectionContest): string {
   if (contest.ballotQuestion) return contest.ballotQuestion
   const date = contestBallotDate(i18n, contest.contestKey)
-  const place = contestPlaceName(i18n, contest)
+  const place = contestPlaceLabel(i18n, contest)
   return date ? `${place} · ${date}` : place
 }
 

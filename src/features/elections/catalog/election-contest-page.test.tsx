@@ -61,7 +61,7 @@ describe('a contest’s page', () => {
     fetchElectionEvent.mockResolvedValue(EVENT)
     renderContest()
 
-    expect(await screen.findByRole('heading', { level: 1, name: /^VICTORIA · 9 (iunie|June) 2024$/u })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^VICTORIA \(IAȘI\) · 9 (iunie|June) 2024$/u })).toBeInTheDocument()
     expect(factOf('Funcție')).toHaveTextContent('Primar')
     expect(factOf('Tip de loc')).toHaveTextContent('Localitate')
     expect(factOf('Județ')).toHaveTextContent('IAȘI')
@@ -205,7 +205,7 @@ describe('a contest’s page', () => {
     renderContest({ initialContest: CONTEST, initialEvent: EVENT })
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Cifrele scrutinului nu s-au încărcat.')
-    expect(screen.getByRole('heading', { level: 1, name: /^VICTORIA · 9 (iunie|June) 2024$/u })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^VICTORIA \(IAȘI\) · 9 (iunie|June) 2024$/u })).toBeInTheDocument()
     fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
     expect(await screen.findByRole('table')).toBeInTheDocument()
   })
