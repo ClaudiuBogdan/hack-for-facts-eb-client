@@ -479,6 +479,90 @@ describe('fetchLegalActDetailLive on legal_v2', () => {
   })
 })
 
+/**
+ * `LegalAct.notices`: what the server says about the act's text against the Portal (legislation session, checked on
+ * dev 8 December 2026). The example is act 66150's notice as the dev API serves it.
+ */
+describe('fetchLegalActDetailLive: the act\'s notices', () => {
+  beforeEach(() => {
+    graphqlQueryMock.mockReset()
+  })
+
+  const served = {
+    kind: 'newer_version_not_served',
+    portalUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/234679',
+    pageId: '234679',
+    documentId: null,
+    newestListedDate: '2026-08-08',
+    newestListedLabel: 'Consolidarea din 08.08.2026',
+    newerVersions: 4,
+  }
+
+  it('asks for every field of the notices', async () => {
+    respond()
+    await fetchLegalActDetailLive('1')
+    const [query] = graphqlQueryMock.mock.calls[0] as unknown as [string]
+    expect(query).toMatch(
+      /notices\s*\{\s*kind\s+portalUrl\s+pageId\s+documentId\s+newestListedDate\s+newestListedLabel\s+newerVersions\s*\}/,
+    )
+  })
+
+  it('keeps a full notice as served', async () => {
+    respond({ notices: [served] })
+    expect((await fetchLegalActDetailLive('1'))?.notices).toEqual([served])
+  })
+
+  it('reads a notice without its optional fields, blanks as absent', async () => {
+    respond({ notices: [{ kind: 'text_may_differ' }, { kind: 'annex_not_served', portalUrl: '', newestListedLabel: '  ', newestListedDate: '' }] })
+    const empty = { portalUrl: null, pageId: null, documentId: null, newestListedDate: null, newestListedLabel: null, newerVersions: null }
+    expect((await fetchLegalActDetailLive('1'))?.notices).toEqual([
+      { kind: 'text_may_differ', ...empty },
+      { kind: 'annex_not_served', ...empty },
+    ])
+  })
+
+  it.each([
+    ['zero', 0],
+    ['negative', -2],
+    ['fractional', 2.5],
+    ['a string', '4'],
+    ['null', null],
+  ])('says no count when newerVersions is %s', async (_case, newerVersions) => {
+    respond({ notices: [{ ...served, newerVersions }] })
+    expect((await fetchLegalActDetailLive('1'))?.notices[0]?.newerVersions).toBeNull()
+  })
+
+  it('drops an entry with no kind, an empty one or one that is not a string, and keeps the rest in order', async () => {
+    respond({
+      notices: [
+        { ...served, kind: undefined },
+        { ...served, newestListedLabel: 'Consolidarea din 01.07.2026' },
+        { ...served, kind: '' },
+        { ...served, kind: 7 },
+        null,
+        'newer_version_not_served',
+        { kind: 'a_kind_not_known_yet' },
+        served,
+      ],
+    })
+    const notices = (await fetchLegalActDetailLive('1'))?.notices ?? []
+    expect(notices.map((notice) => [notice.kind, notice.newestListedLabel])).toEqual([
+      ['newer_version_not_served', 'Consolidarea din 01.07.2026'],
+      ['a_kind_not_known_yet', null],
+      ['newer_version_not_served', 'Consolidarea din 08.08.2026'],
+    ])
+  })
+
+  it.each([
+    ['null', null],
+    ['absent', undefined],
+    ['not a list', { kind: 'newer_version_not_served' }],
+  ])('reads a notices field that is %s as no notices', async (_case, notices) => {
+    respond({ notices })
+    expect((await fetchLegalActDetailLive('1'))?.notices).toEqual([])
+  })
+})
+
 describe('fetchLegalActDetailLive: a missing act is only the API saying so', () => {
   it('returns null for the API\'s legalAct: null', async () => {
     graphqlQueryMock.mockResolvedValue({ legalAct: null })

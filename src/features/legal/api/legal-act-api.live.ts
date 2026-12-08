@@ -59,6 +59,15 @@ const ACT_DETAIL_QUERY = /* GraphQL */ `
       defaultOrderReviewed
       latestAvailableDocumentId
       latestDocumentId
+      notices {
+        kind
+        portalUrl
+        pageId
+        documentId
+        newestListedDate
+        newestListedLabel
+        newerVersions
+      }
       canonical {
         documentId
         versionKind
@@ -269,6 +278,37 @@ function mapFormFields(item: Record<string, unknown>) {
   }
 }
 
+/** A served text, or null when it is missing, not a string, or blank (kept as served otherwise, never trimmed). */
+function asText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value : null
+}
+
+/**
+ * The server's notices about the act's text, in the order served. An entry without a kind to name it is dropped (a
+ * kind the page does not know is kept and shown generically); a list that is null or absent is none. The count is
+ * kept only as a positive whole number: a zero, a negative or a fraction is no count, never printed.
+ */
+function mapNotices(value: unknown) {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    const item = asRecord(entry)
+    const kind = asText(item.kind)
+    if (kind === null) return []
+    const count = item.newerVersions
+    return [
+      {
+        kind,
+        portalUrl: asText(item.portalUrl),
+        pageId: asText(item.pageId),
+        documentId: asText(item.documentId),
+        newestListedDate: asText(item.newestListedDate),
+        newestListedLabel: asText(item.newestListedLabel),
+        newerVersions: typeof count === 'number' && Number.isInteger(count) && count > 0 ? count : null,
+      },
+    ]
+  })
+}
+
 /** Old numeric Portal page id — the only id a Portal URL can be built from. */
 const PORTAL_PAGE_ID = /^[1-9]\d*$/
 
@@ -441,6 +481,7 @@ function mapAct(raw: RawAct): LegalActDetail {
     defaultOrderReviewed: asBoolean(raw.defaultOrderReviewed),
     latestAvailableDocumentId: asString(raw.latestAvailableDocumentId),
     latestDocumentId: asString(raw.latestDocumentId),
+    notices: mapNotices(raw.notices),
     canonical: canonical
       ? {
           documentId: String(canonical.documentId ?? ''),
