@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const NOT_FOUND = { notFound: true }
 vi.mock('@tanstack/react-router', () => ({
@@ -9,19 +9,76 @@ vi.mock('@tanstack/react-router', () => ({
 const { fetchLegalActDetail, fetchLegalActAccess } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn(), fetchLegalActAccess: vi.fn() }))
 vi.mock('@/features/legal/api/legal-act-api', () => ({ fetchLegalActDetail }))
 vi.mock('@/features/legal/api/legal-act-access-api', () => ({ fetchLegalActAccess }))
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: () => 'https://transparenta.eu' }))
+// The request: the 503 mark (`markResponseDegraded`) runs as on the server, against this status setter; the origin is a
+// stand-in, as two concurrent dynamic imports of a mocked module do not both get the mock under vitest.
+const request = vi.hoisted(() => ({ origin: 'https://transparenta.eu', setResponseStatus: vi.fn() }))
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus: request.setResponseStatus }))
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
+  readRequestOrigin: async () => request.origin,
+}))
+// A server render or the browser, and the SSR deadline on a clock the test moves.
+type Deadline = { readonly deadlineMs: number; readonly startedAt: number; readonly now: () => number }
+const ssr = vi.hoisted(() => ({ server: false, clock: 0, deadline: undefined as Deadline | undefined }))
+vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => ssr.server }))
+vi.mock('@/features/legal/lib/legal-act-ssr-deadline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/legal/lib/legal-act-ssr-deadline')>()),
+  createLegalActSsrDeadline: () => ssr.deadline,
+}))
+const log = vi.hoisted(() => ({ verbose: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
+vi.mock('@/lib/logger', () => ({ createLogger: () => log, logger: log }))
 
 import { legalActDetailFixture } from '@/features/legal/mocks/fixtures/legal-act-detail'
 import { buildLegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-snapshot'
+import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { Route } from './$actId'
 
+type Head = { readonly meta?: readonly { readonly name?: string; readonly content?: string; readonly title?: string }[]; readonly links?: readonly { readonly rel: string; readonly href: string }[]; readonly scripts?: readonly unknown[] }
 type Options = {
   readonly beforeLoad: (input: { readonly params: { readonly actId: string }; readonly location?: { readonly search: object; readonly hash: string } }) => void
   readonly loader: (input: { readonly params: { readonly actId: string }; readonly abortController: AbortController }) => Promise<unknown>
-  readonly head: (input: { readonly loaderData?: unknown; readonly match: { readonly context: { readonly locale: 'ro' | 'en' }; readonly search: object } }) => { readonly meta?: unknown[] }
+  readonly headers: (input: { readonly loaderData?: unknown }) => Record<string, string>
+  readonly head: (input: { readonly loaderData?: unknown; readonly match: { readonly context: { readonly locale: 'ro' | 'en' }; readonly search: object } }) => Head
 }
 const route = Route as unknown as Options
-const load = (actId: string) => route.loader({ params: { actId }, abortController: new AbortController() })
+const load = (actId: string, abortController = new AbortController()) => route.loader({ params: { actId }, abortController })
+const headOf = (loaderData: unknown) => route.head({ loaderData, match: { context: { locale: 'ro' }, search: {} } })
+const robotsOf = (head: Head) => head.meta?.find((entry) => entry.name === 'robots')?.content
+const canonicalOf = (head: Head) => head.links?.filter((link) => link.rel === 'canonical') ?? []
+
+/** The loader's answer, or `'waited'` when it is still waiting after `ms` (a late render must not wait for anything). */
+const settledWithin = (pending: Promise<unknown>, ms = 500) =>
+  Promise.race([pending.catch((error: unknown) => ({ rejected: error })), new Promise((resolve) => setTimeout(() => resolve('waited'), ms))])
+
+/** A server render under the SSR deadline (2 s on the test's clock). */
+function serverRender() {
+  ssr.server = true
+  ssr.clock = 0
+  ssr.deadline = { deadlineMs: 2000, startedAt: 0, now: () => ssr.clock }
+}
+/** The act read is still running when the clock reaches the limit. */
+function readStillRunningAtTheLimit() {
+  fetchLegalActDetail.mockImplementationOnce(() => {
+    ssr.clock = 2000
+    return new Promise(() => undefined)
+  })
+}
+
+const OPEN_READ = { indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind Codul penal' }
+/** A person-marked act (legislation-plan.md §12): closed to indexing, its subject never served. */
+const PERSON_MARKED_READ = { indexing: 'CLOSED', indexingReason: 'PERSON_MARKER', subject: 'privind pe Ion Popescu' }
+
+beforeEach(() => {
+  ssr.server = false
+  ssr.clock = 0
+  ssr.deadline = undefined
+  request.origin = 'https://transparenta.eu'
+  request.setResponseStatus.mockReset()
+  log.warn.mockReset()
+  fetchLegalActDetail.mockReset()
+  fetchLegalActAccess.mockReset()
+  fetchLegalActAccess.mockResolvedValue(null)
+})
 
 /** Contract C1 on the act page (legislation-plan.md §4.1): 404 only on a definite miss, never on a failed read. */
 describe('the act route status', () => {
@@ -93,4 +150,140 @@ describe('the act route status', () => {
     expect(data.act).toBe(legalActDetailFixture)
     expect(data.seo.indexable).toBe(false)
   }, 8000)
+})
+
+/**
+ * The server's wait for the act (docs/superpowers/specs/2026-12-08-legislation-act-ssr-deadline-design.md): the act
+ * read is settled within the SSR deadline on a server render only. The design's table, row by row.
+ */
+describe('the act route under the SSR deadline', () => {
+  it('in time: renders the act as today, 200, with its head', async () => {
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(OPEN_READ)
+    await expect(load('103524')).resolves.toEqual({
+      act: legalActDetailFixture,
+      seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      siteUrl: 'https://transparenta.eu',
+    })
+    expect(request.setResponseStatus).not.toHaveBeenCalled()
+    expect(log.warn).not.toHaveBeenCalled()
+  })
+
+  it('missing: answers 404 as today, never the degraded shell', async () => {
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(null)
+    await expect(load('999999999')).rejects.toBe(NOT_FOUND)
+    expect(request.setResponseStatus).not.toHaveBeenCalled()
+  })
+
+  it('failed: keeps a failed read an error as today, never a 404 or the degraded shell', async () => {
+    serverRender()
+    const failure = new Error('API down')
+    fetchLegalActDetail.mockRejectedValueOnce(failure)
+    await expect(load('6753')).rejects.toBe(failure)
+    expect(request.setResponseStatus).not.toHaveBeenCalled()
+  })
+
+  it('late: serves the shell as a 503 with no act and no seo, the read left running, the act id logged', async () => {
+    serverRender()
+    readStillRunningAtTheLimit()
+    const abortController = new AbortController()
+    const data = await settledWithin(load('103524', abortController))
+    // (e) no act; (d) nothing that names the act; (c) the request's origin kept.
+    expect(data).toEqual({ ssrStatus: 'timed-out', siteUrl: 'https://transparenta.eu' })
+    expect(request.setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    // The read is not aborted: it keeps running (and is observed) past the response.
+    expect(abortController.signal.aborted).toBe(false)
+    expect(log.warn).toHaveBeenCalledTimes(1)
+    expect(log.warn.mock.calls[0]?.[1]).toEqual({ actId: '103524' })
+  })
+
+  it('late: does not wait for the act access read, which keeps its own 2 s limit', async () => {
+    serverRender()
+    readStillRunningAtTheLimit()
+    fetchLegalActAccess.mockReturnValueOnce(new Promise(() => undefined))
+    expect(await settledWithin(load('103524'), 300)).toMatchObject({ ssrStatus: 'timed-out' })
+  })
+
+  it('(a) late: headers say no-store to the browser and the CDN, and Retry-After', async () => {
+    serverRender()
+    readStillRunningAtTheLimit()
+    const data = await settledWithin(load('103524'))
+    expect(route.headers({ loaderData: data })).toEqual({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store', 'Retry-After': '5' })
+  })
+
+  it('(a) in time: headers stay the public page cache headers, with no Retry-After', () => {
+    const data = { act: legalActDetailFixture, seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: false, subject: null }) }
+    const headers = route.headers({ loaderData: data })
+    expect(headers).toEqual(createPublicPageCacheHeaders({ sharedMaxAgeSeconds: 600, staleWhileRevalidateSeconds: 3600 }))
+    expect(headers).not.toHaveProperty('Retry-After')
+    expect(route.headers({})).not.toHaveProperty('Retry-After')
+  })
+
+  it('(b) late: the head is the root’s: no robots meta, no canonical, no JSON-LD', async () => {
+    serverRender()
+    readStillRunningAtTheLimit()
+    const data = await settledWithin(load('103524'))
+    expect(data).toMatchObject({ ssrStatus: 'timed-out' })
+    const head = headOf(data)
+    expect(head).toEqual({})
+    expect(robotsOf(head)).toBeUndefined()
+    expect(canonicalOf(head)).toEqual([])
+  })
+
+  it('(d) late, a person-marked act: the loader data names nothing of it', async () => {
+    serverRender()
+    readStillRunningAtTheLimit()
+    fetchLegalActAccess.mockResolvedValueOnce(PERSON_MARKED_READ)
+    const data = await settledWithin(load('103524'))
+    expect(data).toMatchObject({ ssrStatus: 'timed-out' })
+    const text = JSON.stringify(data)
+    expect(text).not.toContain(legalActDetailFixture.displayCitation)
+    expect(text).not.toContain('Ion Popescu')
+    expect(data).not.toHaveProperty('act')
+    expect(data).not.toHaveProperty('seo')
+  })
+
+  it('browser: waits for the act as today, past any deadline (so the re-run never comes back late)', async () => {
+    ssr.server = false
+    ssr.deadline = { deadlineMs: 2000, startedAt: 0, now: () => ssr.clock }
+    fetchLegalActDetail.mockImplementationOnce(() => {
+      ssr.clock = 5000
+      return new Promise((resolve) => setTimeout(() => resolve(legalActDetailFixture), 50))
+    })
+    const data = (await load('103524')) as { readonly act?: unknown; readonly ssrStatus?: string }
+    expect(data.act).toBe(legalActDetailFixture)
+    expect(data.ssrStatus).toBeUndefined()
+    expect(request.setResponseStatus).not.toHaveBeenCalled()
+  })
+
+  it('(c) the browser re-run names the same canonical, from the request origin, as an in-time server render', async () => {
+    request.origin = 'https://dev.transparenta.eu'
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(OPEN_READ)
+    const inTime = canonicalOf(headOf(await load('103524')))
+
+    serverRender()
+    readStillRunningAtTheLimit()
+    expect(await settledWithin(load('103524'))).toEqual({ ssrStatus: 'timed-out', siteUrl: 'https://dev.transparenta.eu' })
+
+    ssr.server = false
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(OPEN_READ)
+    const rerun = canonicalOf(headOf(await load('103524')))
+    expect(inTime).toEqual([{ rel: 'canonical', href: 'https://dev.transparenta.eu/legislation/acts/103524' }])
+    expect(rerun).toEqual(inTime)
+  })
+
+  it('(d) the browser re-run restores a person-marked act’s noindex,follow, with no canonical and no subject', async () => {
+    ssr.server = false
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(PERSON_MARKED_READ)
+    const head = headOf(await load('103524'))
+    expect(robotsOf(head)).toBe('noindex,follow')
+    expect(canonicalOf(head)).toEqual([])
+    expect(JSON.stringify(head)).not.toContain('Ion Popescu')
+  })
 })
