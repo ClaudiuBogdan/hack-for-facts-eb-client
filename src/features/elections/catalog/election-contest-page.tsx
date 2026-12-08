@@ -29,6 +29,7 @@ import {
   allocationPhaseLabel,
   ballotDayKindLabel,
   buildContestDocumentTitle,
+  contestHeading,
   contestPlaceName,
   eventName,
   formatCount,
@@ -98,7 +99,8 @@ export function ElectionContestPage({
         }
         caption={contest ? officeLabel(i18n, contest.office) : <Trans>Scrutin</Trans>}
         // The key names the page while its read is pending or has failed.
-        title={contest ? contest.ballotQuestion ?? contestPlaceName(i18n, contest) : contestKey}
+        // The place and the ballot day: two years of one office in one place are two headings (GSC-001 A6).
+        title={contest ? contestHeading(i18n, contest) : contestKey}
       >
         {contest ? (
           <>

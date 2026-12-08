@@ -52,7 +52,7 @@ describe('a contest’s page', () => {
       jurisdiction: { placeKey: 'national', placeType: 'national', name: 'România', countyName: null, countyCode: null, sirutaCode: null },
     })
     renderContest({ initialContest: allocation, initialEvent: event({ eventKey, family: 'parliamentary', year: 2016 }), initialResult: result() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Mandate ale minorităților alocate la nivel național' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^Mandate ale minorităților alocate la nivel național · 11 (decembrie|December) 2016$/u })).toBeInTheDocument()
   })
 
   it('names the place and office, and states the contest’s facts with its ballot day', async () => {
@@ -61,7 +61,7 @@ describe('a contest’s page', () => {
     fetchElectionEvent.mockResolvedValue(EVENT)
     renderContest()
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'VICTORIA' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^VICTORIA · 9 (iunie|June) 2024$/u })).toBeInTheDocument()
     expect(factOf('Funcție')).toHaveTextContent('Primar')
     expect(factOf('Tip de loc')).toHaveTextContent('Localitate')
     expect(factOf('Județ')).toHaveTextContent('IAȘI')
@@ -205,7 +205,7 @@ describe('a contest’s page', () => {
     renderContest({ initialContest: CONTEST, initialEvent: EVENT })
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Cifrele scrutinului nu s-au încărcat.')
-    expect(screen.getByRole('heading', { level: 1, name: 'VICTORIA' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^VICTORIA · 9 (iunie|June) 2024$/u })).toBeInTheDocument()
     fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
     expect(await screen.findByRole('table')).toBeInTheDocument()
   })
