@@ -87,8 +87,6 @@ import {
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-table-rows';
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting';
 import type {
-  AdvancedMapAnalyticsWidget,
-  AdvancedMapAnalyticsWidgetKey,
   AdvancedMapAnalyticsUrlState,
   AnalysisReportSettings,
   AdvancedMapAnalyticsValueFilterRule,
@@ -1955,69 +1953,6 @@ export function MapAnalyticsWorkspace({
     },
     [updateState]
   );
-
-  const toggleAnalyticsWidgetEnabled = useCallback(
-    (widgetKey: AdvancedMapAnalyticsWidgetKey, enabled: boolean) => {
-      if (isReadOnly) {
-        return;
-      }
-
-      updateState((draft) => {
-        const widget = draft.analyticsWidgets.find((entry) => entry.key === widgetKey);
-        if (!widget) {
-          return;
-        }
-
-        widget.enabled = enabled;
-      });
-    },
-    [isReadOnly, updateState]
-  );
-
-  const reorderAnalyticsWidgets = useCallback(
-    (activeWidgetKey: AdvancedMapAnalyticsWidgetKey, overWidgetKey: AdvancedMapAnalyticsWidgetKey) => {
-      if (isReadOnly || activeWidgetKey === overWidgetKey) {
-        return;
-      }
-
-      updateState((draft) => {
-        const activeIndex = draft.analyticsWidgets.findIndex((widget) => widget.key === activeWidgetKey);
-        const overIndex = draft.analyticsWidgets.findIndex((widget) => widget.key === overWidgetKey);
-        if (activeIndex === -1 || overIndex === -1) {
-          return;
-        }
-
-        const reorderedWidgets = [...draft.analyticsWidgets];
-        const [movedWidget] = reorderedWidgets.splice(activeIndex, 1);
-        if (!movedWidget) {
-          return;
-        }
-        reorderedWidgets.splice(overIndex, 0, movedWidget);
-        draft.analyticsWidgets = reorderedWidgets;
-      });
-    },
-    [isReadOnly, updateState]
-  );
-
-  const updateAnalyticsWidget = useCallback(
-    (nextWidget: AdvancedMapAnalyticsWidget) => {
-      if (isReadOnly) {
-        return;
-      }
-
-      updateState((draft) => {
-        const widgetIndex = draft.analyticsWidgets.findIndex((widget) => widget.key === nextWidget.key);
-        if (widgetIndex === -1) {
-          return;
-        }
-
-        draft.analyticsWidgets[widgetIndex] = nextWidget;
-      });
-    },
-    [isReadOnly, updateState]
-  );
-  // The old Analiză view's handlers, unused since the report replaced it; they go with that view.
-  void [toggleAnalyticsWidgetEnabled, reorderAnalyticsWidgets, updateAnalyticsWidget];
 
   const updateAnalysisReport = useCallback(
     (next: AnalysisReportSettings) => {

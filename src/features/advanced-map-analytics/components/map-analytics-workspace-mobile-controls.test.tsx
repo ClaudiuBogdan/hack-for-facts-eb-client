@@ -5113,6 +5113,7 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = { data: { type: 'FeatureCollection', features: FEATURES }, isLoading: false, error: null };
     seriesData('series_grouped');
+    mockSeriesDataResult = { ...mockSeriesDataResult, activeValues: undefined };
   });
 
   const hashOf = (state: TestMapState) => createComparableMapEditorHash(state, '');
@@ -5270,8 +5271,21 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     seriesData('series_bound');
     const state = analysisState();
     state.activeSeriesId = 'series_bound';
-    await renderEditableWorkspace(state, { parseLikeStore: true });
+    const bound = await renderEditableWorkspace(state, { parseLikeStore: true });
     expect(latestReportProps?.input.classBand).toEqual({ kind: 'none' });
+    bound.unmount();
+    // With no group set the map colours every UAT by its own value: a per-UAT series gets the band.
+    mockRouterSearch = { aSeries: 'series_first' };
+    seriesData('series_first');
+    // With no render units the map's fill is read from the active series' own values.
+    mockSeriesDataResult = { ...mockSeriesDataResult, activeValues: mockSeriesDataResult.valuesBySeriesId.get('series_first') };
+    const ungrouped = analysisState();
+    ungrouped.activeGroupWorkspaceId = undefined;
+    ungrouped.activeSeriesId = 'series_first';
+    const { getState } = await renderEditableWorkspace(ungrouped, { parseLikeStore: true });
+    expect(getState().activeGroupWorkspaceId).toBeUndefined();
+    expect(getState().activeSeriesId).toBe('series_first');
+    expect(latestReportProps?.input.classBand.kind).not.toBe('none');
   });
 
   it('offers Grupuri on a UAT map with an active group set', async () => {

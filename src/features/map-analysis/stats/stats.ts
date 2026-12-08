@@ -344,7 +344,7 @@ const FENCE_TOLERANCE = 1e-12
  * - Linear: the quartiles and the comparisons are on the raw values, every value included.
  * - Logarithmic: the quartiles, the fences and the comparisons are all on log10 values (never converted back to compare).
  *   Only the values above zero enter the rule; the zeros and negatives are counted apart (`zeros`, `negatives`),
- *   as the histogram counts them. With fewer than `MIN_VALUES` values above zero, or all of them alike, the rule falls
+ *   never called unusual. With fewer than `MIN_VALUES` values above zero, or all of them alike, the rule falls
  *   back to linear on every value.
  *
  * With IQR = 0 (`concentrated`) at least half the values share one value, and every value that really differs from it

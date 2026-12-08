@@ -14,7 +14,10 @@ import { UnusualRuleControl, UnusualRuleExplainer } from './unusual-rule-control
  * of every place and listed, the farthest first. Fewer than eight values: no rule, said so.
  */
 
-/** The zeros and negatives a logarithmic rule leaves out, said once: they are counted apart, as the histogram does. */
+/**
+ * The zeros and negatives a logarithmic rule leaves out, said once: they are counted apart, as the histogram does on a
+ * logarithmic scale (on a linear one they fall in its bars like any value: with no negatives, the zeros in the first).
+ */
 function leftOutOfRuleText(unusual: Unusual, kind: EntityKind): string | undefined {
   if (unusual.zeros + unusual.negatives === 0) return undefined
   const zeros = countText(kind, unusual.zeros)
