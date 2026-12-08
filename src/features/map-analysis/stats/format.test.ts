@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { i18n } from '@lingui/core'
 import { formatNumber } from '@/lib/utils'
-import { correlationWord, countText, formatCorrelation, formatFactor, formatShare, formatTick, formatValue, residualText } from './format'
+import { correlationWord, countText, formatCorrelation, formatCount, formatFactor, formatShare, formatTick, formatValue, residualText } from './format'
 
 /** The page's language, as `formatNumber` reads it (the test stand-in's `i18n` is a plain object). */
 function setLocale(locale: string) {
@@ -40,6 +40,22 @@ describe('countText', () => {
     expect(countText('county', 41)).toBe('41 counties')
     expect(countText('group', 1)).toBe('1 group')
     expect(countText('group', 4)).toBe('4 groups')
+  })
+})
+
+describe('formatCount and countText in the page’s language', () => {
+  const before = i18n.locale
+  afterEach(() => setLocale(before))
+
+  it('write a count and a counted noun alike: „3,186 of 3,186” in English, „3.186 din 3.186” in Romanian', () => {
+    setLocale('en')
+    expect(formatCount(3186)).toBe('3,186')
+    expect(countText('uat', 3186)).toBe('3,186 UATs')
+    expect(countText('group', 1200)).toBe('1,200 groups')
+    setLocale('ro')
+    expect(formatCount(3186)).toBe('3.186')
+    expect(countText('uat', 3186)).toMatch(/^3\.186 /u)
+    expect(countText('county', 1042)).toMatch(/^1\.042 /u)
   })
 })
 

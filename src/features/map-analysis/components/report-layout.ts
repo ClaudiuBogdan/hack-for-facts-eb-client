@@ -14,6 +14,13 @@ export const LIST_LIMIT = 10
 /** Below this width (the report's own, not the window's) the charts take their phone layout. */
 export const NARROW_WIDTH = 520
 
+/**
+ * The width the charts are drawn for before the report is measured: on the server, and in the browser's hydration
+ * render, which must match the server's HTML. The report's widest (`max-w-5xl`), which it has on a desktop: there the
+ * measure changes nothing. A narrower screen redraws once measured, its charts clipped to the report until then.
+ */
+export const REPORT_DEFAULT_WIDTH = 1024
+
 /** The name of the lane where a logarithmic strip puts the values it cannot place: 0 and below. */
 export const ZERO_LANE_LABEL = '≤ 0'
 

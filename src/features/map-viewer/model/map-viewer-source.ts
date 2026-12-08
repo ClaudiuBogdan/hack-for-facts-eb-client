@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { MapBaseSeries, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
 import { seriesLineage, warningText } from '../map/map-viewer-layers'
-import type { MapViewerModel } from '../model/map-viewer-model'
+import type { MapViewerModel } from './map-viewer-model'
 
 /**
  * What the source line and the „About this map" dialog say: the sources the active series reads, and the map's

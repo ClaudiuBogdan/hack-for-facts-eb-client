@@ -103,4 +103,15 @@ describe('GroupsSection', () => {
     for (const dot of strip.querySelectorAll('circle:not([data-hit])')) expect(Number.isFinite(Number(dot.getAttribute('cx')))).toBe(true)
     expect(screen.getByText('≤ 0')).toBeInTheDocument()
   })
+
+  it('draws a middle half and a median of 0 in the „≤ 0” lane, where those members are', () => {
+    const rows: ReportGroupRow[] = [{ ...ROWS[0]!, members: [{ key: '1001', value: 1000 }, { key: '1002', value: 0 }, { key: '1003', value: 0 }] }]
+    renderGroups(rows, { axis: axisFor('log', 10, 1000, 4), unit: 'RON', q1: 0, median: 0, q3: 500, zeroLane: true })
+    const strip = document.querySelector('[data-group-strip] svg')!
+    const zeroDot = [...strip.querySelectorAll('circle:not([data-hit])')].find((dot) => Number(dot.getAttribute('cx')) < 30)!
+    // The band starts at the lane's left edge; the median tick stands at the lane's centre, on the zero members.
+    expect(Number(strip.querySelector('rect')!.getAttribute('x'))).toBeLessThan(Number(zeroDot.getAttribute('cx')))
+    const median = strip.querySelector('line.stroke-foreground\\/45')!
+    expect(median.getAttribute('x1')).toBe(zeroDot.getAttribute('cx'))
+  })
 })

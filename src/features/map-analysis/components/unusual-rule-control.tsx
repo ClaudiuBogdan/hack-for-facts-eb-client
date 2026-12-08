@@ -55,8 +55,13 @@ export function UnusualRuleControl({ k, onChange }: Readonly<{ k: number; onChan
     }
     setInvalid(false)
     setDraft(null)
-    // A k that is a preset is that preset: the segments say so, as „Cum alegem” does.
-    if (unusualPresetOf(next) !== undefined) setOtherOpen(false)
+    // A k that is a preset is that preset: the segments say so, as „Cum alegem” does. The field goes away, so the focus
+    // moves to that preset's segment (by its id: on the public page the k arrives with the address, a moment later).
+    const nextPreset = unusualPresetOf(next)
+    if (nextPreset !== undefined) {
+      setOtherOpen(false)
+      event.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-value="${nextPreset}"]`)?.focus()
+    }
     if (next !== k) onChange(next)
   }
 

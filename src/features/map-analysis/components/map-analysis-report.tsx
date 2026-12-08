@@ -13,7 +13,7 @@ import type { GroupStripContext } from './group-strip'
 import { GroupsSection } from './groups-section'
 import { RelationsSection } from './relations-section'
 import { ReportHead } from './report-head'
-import { NARROW_WIDTH, PLOT_LEFT, PLOT_RIGHT, type PlaceName, type SeriesFacts } from './report-layout'
+import { NARROW_WIDTH, PLOT_LEFT, PLOT_RIGHT, REPORT_DEFAULT_WIDTH, type PlaceName, type SeriesFacts } from './report-layout'
 import { SectionNote } from './report-parts'
 import { UnusualSection } from './unusual-section'
 import { resolveUnusualK } from './unusual-k'
@@ -70,7 +70,8 @@ export interface MapAnalysisReportProps {
 }
 
 export function MapAnalysisReport({ input, settings, reader, onReaderChange, onShowOnMap, authorControls, className }: Readonly<MapAnalysisReportProps>) {
-  const [measure, width] = useElementWidth<HTMLDivElement>()
+  // The sections are drawn for a default width until measured, so the server's HTML has them (`REPORT_DEFAULT_WIDTH`).
+  const [measure, width, measured] = useElementWidth<HTMLDivElement>(REPORT_DEFAULT_WIDTH)
 
   const seriesId = resolveReportSeriesId(input, reader.seriesId, settings.defaultSeriesId)
   const series = input.series.find((entry) => entry.id === seriesId)
@@ -158,8 +159,8 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
   // The series that shows the other kind: the grouped series made from this one, or the one this grouped series is made from.
   const groupedSeriesId = series.domain === 'group' ? series.id : input.series.find((entry) => entry.domain === 'group' && memberSeriesIdOf(entry) === series.id)?.id
   const placeSeriesId = series.domain === 'group' ? memberSeries?.id : series.id
-  const show = (kind: MapAnalysisShowTarget['kind'], key: string) =>
-    onShowOnMap({ kind, seriesId: (kind === 'group' ? groupedSeriesId : placeSeriesId) ?? series.id, key })
+  const show = (target: MapAnalysisShowTarget['kind'], key: string) =>
+    onShowOnMap({ kind: target, seriesId: (target === 'group' ? groupedSeriesId : placeSeriesId) ?? series.id, key })
   const onShow = (key: string) => show(ownKind, key)
   const shown = settings.sections
   const perInhabitant = perInhabitantSeriesOf(input.series, series)
@@ -203,9 +204,10 @@ export function MapAnalysisReport({ input, settings, reader, onReaderChange, onS
 
       {!facts ? (
         <SectionNote className="border-t pt-6">{t`The series has no values.`}</SectionNote>
-      ) : width === 0 ? null : (
-        // Keyed by the series: a bar, a list or a point chosen on one series is not one of the next.
-        <div key={series.id}>
+      ) : (
+        // Keyed by the series: a bar, a list or a point chosen on one series is not one of the next. Until measured, the
+        // charts drawn for the default width are clipped to the report (a phone's first paint, before hydration).
+        <div key={series.id} className={measured ? undefined : 'overflow-x-clip'}>
           {shown.distribution ? (
             <DistributionSection facts={facts} histogram={histogram} axis={axis} band={input.classBand} width={width} canLog={canLog} onScaleChange={(next) => onReaderChange({ scale: next })} />
           ) : null}

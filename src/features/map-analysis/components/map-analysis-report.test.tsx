@@ -218,6 +218,8 @@ describe('MapAnalysisReport: the unusual rule', () => {
     await user.type(field, '2{Enter}')
     expect(within(unusual).getByRole('radio', { name: 'Moderate' })).toHaveAttribute('aria-checked', 'true')
     expect(within(unusual).queryByRole('textbox')).toBeNull()
+    // The field is gone: the focus is on the preset it applied, not lost to the page.
+    expect(within(unusual).getByRole('radio', { name: 'Moderate' })).toHaveFocus()
     // „Altul…” opened and applied as it stands is the preset it shows.
     await user.click(within(unusual).getByRole('radio', { name: 'Other…' }))
     await user.click(within(unusual).getByRole('button', { name: 'Apply' }))
@@ -383,6 +385,8 @@ describe('MapAnalysisReport: distribution', () => {
     const live = distribution.querySelector('[aria-live]')!
     expect(live.tagName).toBe('P')
     expect(within(live as HTMLElement).queryByRole('table')).toBeNull()
+    // The chosen range's count and its bounds, nothing else.
+    expect(live).toHaveTextContent(/^\d+ UATs? · \S/u)
   })
 
   it('drops a chosen bar when the reader switches series', async () => {

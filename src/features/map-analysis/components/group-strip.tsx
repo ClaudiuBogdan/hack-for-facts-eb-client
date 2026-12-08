@@ -44,7 +44,10 @@ export function GroupStrip({ row, context, nameOf }: Readonly<{ row: ReportGroup
   const [ref, width] = useElementWidth<HTMLDivElement>()
   const [hovered, setHovered] = useState<string | null>(null)
   const { plotLeft, axisX, xOf } = stripGeometry(context, width)
-  const bandX = (value: number) => {
+  // A quartile or the median of 0 or less sits in the „≤ 0” lane with those members: the band from the lane's left edge
+  // (or to its right edge), the median at its centre.
+  const bandX = (value: number, laneEdge?: 'start' | 'end') => {
+    if (context.zeroLane && !(value > 0)) return laneEdge === 'start' ? STRIP_PAD : laneEdge === 'end' ? STRIP_PAD + ZERO_LANE : xOf(value)
     const x = axisX(value)
     return Number.isFinite(x) ? x : plotLeft
   }
@@ -56,7 +59,7 @@ export function GroupStrip({ row, context, nameOf }: Readonly<{ row: ReportGroup
     <div ref={ref} className="relative" style={{ height: STRIP_HEIGHT }} data-group-strip="">
       {width > 0 ? (
         <svg width={width} height={STRIP_HEIGHT} className="block overflow-visible" aria-hidden="true">
-          <rect x={bandX(context.q1)} y={middle - 8} width={Math.max(0, bandX(context.q3) - bandX(context.q1))} height={16} className="fill-foreground/[0.07]" />
+          <rect x={bandX(context.q1, 'start')} y={middle - 8} width={Math.max(0, bandX(context.q3, 'end') - bandX(context.q1, 'start'))} height={16} className="fill-foreground/[0.07]" />
           {context.zeroLane ? <line x1={STRIP_PAD} x2={STRIP_PAD + ZERO_LANE} y1={middle} y2={middle} className="stroke-foreground/20" /> : null}
           <line x1={plotLeft} x2={width - STRIP_PAD} y1={middle} y2={middle} className="stroke-foreground/20" />
           <line x1={bandX(context.median)} x2={bandX(context.median)} y1={middle - 8} y2={middle + 8} className="stroke-foreground/45" />

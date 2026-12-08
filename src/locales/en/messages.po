@@ -3136,9 +3136,13 @@ msgstr "{count, plural, one {# commitment} few {# commitments} other {# commitme
 msgid "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
 msgstr "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
 
+#: src/features/map-analysis/stats/format.ts:60
+msgid "{count, plural, one {{shown} county} other {{shown} counties}}"
+msgstr "{count, plural, one {{shown} county} other {{shown} counties}}"
+
 #: src/features/map-analysis/stats/format.ts:59
-msgid "{count, plural, one {# county} other {# counties}}"
-msgstr "{count, plural, one {# county} other {# counties}}"
+msgid "{count, plural, one {{shown} group} other {{shown} groups}}"
+msgstr "{count, plural, one {{shown} group} other {{shown} groups}}"
 
 #: src/features/justice/lib/echr-text.ts:66
 msgid "{count, plural, one {# decizie} few {# decizii} other {# de decizii}}"
@@ -3230,9 +3234,9 @@ msgstr "{count, plural, one {# series} other {# series}}"
 msgid "{count, plural, one {# subcontract} few {# subcontracts} other {# subcontracts}}"
 msgstr "{count, plural, one {# subcontract} few {# subcontracts} other {# subcontracts}}"
 
-#: src/features/map-analysis/stats/format.ts:60
-msgid "{count, plural, one {# UAT} other {# UATs}}"
-msgstr "{count, plural, one {# UAT} other {# UATs}}"
+#: src/features/map-analysis/stats/format.ts:61
+msgid "{count, plural, one {{shown} UAT} other {{shown} UATs}}"
+msgstr "{count, plural, one {{shown} UAT} other {{shown} UATs}}"
 
 #: src/features/map-analysis/stats/format.ts:66
 msgid "{count, plural, one {# unusual county} other {# unusual counties}}"

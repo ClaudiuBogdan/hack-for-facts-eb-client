@@ -20,7 +20,7 @@ export function formatTick(value: number): string {
   return formatNumber(value, 'compact')
 }
 
-/** A whole count with its thousands separator: „3.186”. */
+/** A whole count with its thousands separator, in the page's language: „3.186”, „3,186”. */
 export function formatCount(value: number): string {
   return formatNumber(value)
 }
@@ -50,14 +50,15 @@ export function formatCorrelation(value: number): string {
   return value < -0.005 ? `−${text}` : text
 }
 
-/** „1 UAT”, „12 UAT-uri”, „3.186 de UAT-uri”. */
+/**
+ * „1 UAT”, „12 UAT-uri”, „3.186 de UAT-uri”. The number is written by `formatCount`, as the counts beside it are, in the
+ * page's language („3,186 UATs” in English).
+ */
 export function countText(kind: EntityKind, count: number): string {
-  if (kind === 'group') {
-    const groupCount = count
-    return plural(groupCount, { one: '# group', other: '# groups' })
-  }
-  if (kind === 'county') return plural(count, { one: '# county', other: '# counties' })
-  return plural(count, { one: '# UAT', other: '# UATs' })
+  const shown = formatCount(count)
+  if (kind === 'group') return plural(count, { one: `${shown} group`, other: `${shown} groups` })
+  if (kind === 'county') return plural(count, { one: `${shown} county`, other: `${shown} counties` })
+  return plural(count, { one: `${shown} UAT`, other: `${shown} UATs` })
 }
 
 /** „180 de UAT-uri neobișnuite”, „1 grup neobișnuit”. */

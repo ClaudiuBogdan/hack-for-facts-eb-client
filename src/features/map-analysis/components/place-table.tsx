@@ -55,7 +55,7 @@ export function PlaceTable({
       }}
     >
       {/* Below 42 rem the heads are not drawn (each row reads as two lines), but a screen reader still has them. */}
-      <div role="row" className={cn(PLACE_LINE, 'sr-only py-1 text-xs text-muted-foreground @2xl:not-sr-only')}>
+      <div role="row" className={cn(PLACE_LINE, 'sr-only py-1 text-xs text-muted-foreground @2xl:not-sr-only @2xl:py-1')}>
         <span role="columnheader">#</span>
         <span role="columnheader">{entityNounOne(kind)}</span>
         <span role="columnheader">{kind === 'uat' ? t`County` : ''}</span>

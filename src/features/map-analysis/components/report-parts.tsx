@@ -98,7 +98,7 @@ export function Segments<V extends string>({
   return (
     <ToggleGroup type="single" variant="outline" value={value} onValueChange={(next) => next && onChange(next as V)} aria-label={label} className={cn('gap-0', className)}>
       {options.map((option, index) => (
-        <ToggleGroupItem key={option.value} value={option.value} disabled={option.disabled} className={cn(SEGMENT, index > 0 && '-ml-px')}>
+        <ToggleGroupItem key={option.value} value={option.value} data-value={option.value} disabled={option.disabled} className={cn(SEGMENT, index > 0 && '-ml-px')}>
           {option.label}
         </ToggleGroupItem>
       ))}
