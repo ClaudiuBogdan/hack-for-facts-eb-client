@@ -3,10 +3,17 @@ import type {
   PnrrLiveRelease,
   PnrrLiveVerification,
 } from "@/schemas/pnrr-live";
+import { neutralizeSpreadsheetFormula } from "@/lib/spreadsheet-formula";
 import { pnrrSourcePageUrl } from "./pnrr-source-url";
 
+// A text cell is guarded against spreadsheet formulas; a number is written as it is.
 const csvCell = (value: string | number | null): string => {
-  const raw = value === null ? "" : String(value);
+  const raw =
+    value === null
+      ? ""
+      : typeof value === "number"
+        ? String(value)
+        : neutralizeSpreadsheetFormula(value);
   return `"${raw.replace(/"/g, '""')}"`;
 };
 

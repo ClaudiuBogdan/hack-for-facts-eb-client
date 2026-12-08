@@ -231,13 +231,23 @@ function outsideFloorOf(error: unknown): string | null {
   return null
 }
 
+/**
+ * NOT_FOUND is this read's answer, not a fault: no such award (missing), or one before the published window
+ * (outside), so the transport leaves a breadcrumb rather than report it. INVALID_INPUT, the other „missing", is
+ * already a breadcrumb there.
+ */
+const AWARD_ANSWER_CODES = ['NOT_FOUND'] as const
+
 export async function fetchContractAward(id: string, signal?: AbortSignal): Promise<ContractAwardRead> {
   // Not an award's id: nothing is asked, as the API would refuse it.
   if (!isContractAwardId(id)) return { kind: 'missing' }
   let raw
   try {
     raw = contractAwardResponseSchema.parse(
-      await readOnceMore(() => graphqlQuery<unknown>(PROCUREMENT_CONTRACT_AWARD_QUERY, { recordId: id }, { operationName: 'ProcurementContractAward', signal }), signal),
+      await readOnceMore(
+        () => graphqlQuery<unknown>(PROCUREMENT_CONTRACT_AWARD_QUERY, { recordId: id }, { operationName: 'ProcurementContractAward', expectedErrorCodes: AWARD_ANSWER_CODES, signal }),
+        signal,
+      ),
     )
   } catch (error) {
     if (!signal?.aborted && isOutsideWindow(error)) return { kind: 'outside', floor: outsideFloorOf(error) }
