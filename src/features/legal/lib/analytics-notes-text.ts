@@ -28,6 +28,20 @@ export function readingSentence(felulRules: string | undefined): string {
 }
 
 /**
+ * The limits the layer discloses, in plain words: behind the analysis page's marker and in its „Cum am citit
+ * cifrele". The issue ids stay out of the page (the tracker is private): LEG-X3AV, LEG-Z3MP, LEG-7TA6 and
+ * LEG-8M38, LEG-PDYY and LEG-F7RR, in this order.
+ */
+export function disclosedLimits(): readonly string[] {
+  return [
+    t`Consolidările Portalului sunt neoficiale, iar Portalul alege ce acte consolidează.`,
+    t`Versiunile mai noi din Portal nu sunt toate servite aici.`,
+    t`O parte din actele publicate nu sunt încă în corpus, iar unele acte păstrează un text mai vechi.`,
+    t`„Tip nerecunoscut” înseamnă acte fără tip declarat în sursă. Patru legi care sunt coduri apar „neîncadrate” la ce fac.`,
+  ]
+}
+
+/**
  * What every analytics page says about its figures; with the head, the figures come from the layer itself. The
  * uncertain and unplaced shares are of every act published (the flow), and said so; the stock holds neither, so
  * on the stock they are not given.

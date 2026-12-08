@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { fireEvent, render, screen, within } from '@/test/test-utils'
+import { fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LegislationAnalyticsPage } from './legislation-analytics-page'
 
@@ -24,8 +24,8 @@ vi.mock('../hooks/use-legislation', () => ({
 
 /**
  * The analysis page over the mock lane, which serves real answers of the server's usecase over a local copy of
- * the insights layer (the fixture's header): the question, the figures computed from the counts, the Felul
- * ranking with the reading sentence, the addresses of lenses it does not show, and the acts.
+ * the insights layer (the fixture's header): the question as the headline, the figures computed from the counts,
+ * the Felul ranking with the reading sentence, the addresses of lenses it does not show, and the acts as a tab.
  */
 describe('LegislationAnalyticsPage', () => {
   beforeEach(() => {
@@ -33,44 +33,45 @@ describe('LegislationAnalyticsPage', () => {
     search = {}
   })
 
-  it('marks Analiză as the current tab', () => {
+  it('opens on its own head, with no section tabs, the way back to Legislație and the question as the title', () => {
     render(<LegislationAnalyticsPage />)
-    const nav = screen.getByRole('navigation', { name: 'Paginile legislației' })
-    expect(within(nav).getByText('Analiză')).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Analiza legislației')
+    expect(screen.queryByRole('navigation', { name: 'Paginile legislației' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Actele publicate, după ce fac')
     expect(screen.getByRole('link', { name: 'Legislație' })).toHaveAttribute('href', '/legislation')
   })
 
-  it('asks the question in the headline and answers it with counts and computed shares', async () => {
+  it('answers the question with counts and computed shares', async () => {
     render(<LegislationAnalyticsPage />)
-    expect(await screen.findByText('acte în selecție')).toBeInTheDocument()
-    expect(screen.getByText('stabilesc reguli (încadrate ferm)')).toBeInTheDocument()
-    // the shares the page computes from the fixture's counts: 18.661 and 6.307 of 227.202
-    expect(screen.getByText('8,2% încadrare nesigură · 2,8% neîncadrate · din 227.202')).toBeInTheDocument()
-    // 72.995 rule-making acts of 227.202: 32,1%, in its own tile (the figure's readable copy)
-    const tile = screen.getByText('stabilesc reguli (încadrate ferm)').closest('div')
-    expect(tile).not.toBeNull()
-    expect(within(tile as HTMLElement).getByText('32,1')).toBeInTheDocument()
-    expect(await screen.findByText(/Citite independent 385 de acte: 94%/, { selector: 'p.text-foreground' })).toBeInTheDocument()
+    const rules = screen.getByTestId('analysis-figure-rules')
+    // 72.995 rule-making acts of 227.202: 32,1%; the uncertain and unplaced remainders of the same answer
+    await waitFor(() => expect(rules).toHaveTextContent('32,1%'))
+    expect(rules).toHaveTextContent('stabilesc reguli (încadrate ferm)')
+    expect(rules).toHaveTextContent('8,2% încadrare nesigură · 2,8% neîncadrate')
+    expect(screen.getByTestId('analysis-figure-acts')).toHaveTextContent('227.202')
+    expect(await screen.findByText(/Citite independent 385 de acte: 94%/)).toBeInTheDocument()
   })
 
-  it('reads an address of a lens the layer does not serve (Temă, Domeniu) as the default lens, with no „în curând"', async () => {
+  it('reads an address of a lens the layer does not serve (Temă, Domeniu) as the default tab, with no „în curând"', async () => {
     search = { vedere: 'tema' }
     render(<LegislationAnalyticsPage />)
     expect(await screen.findByRole('button', { name: 'stabilesc reguli' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Ce fac', selected: true })).toBeInTheDocument()
     expect(screen.queryByText(/curând/)).not.toBeInTheDocument()
   })
 
-  it('reads the acts tab\'s address as the default lens, the acts listed under it', async () => {
+  it('opens the acts tab from its address, in the order asked', async () => {
     search = { vedere: 'acte', ordine: 'citari' }
     render(<LegislationAnalyticsPage />)
-    expect(await screen.findByRole('button', { name: 'stabilesc reguli' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Actele din selecție' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Actele', selected: true })).toBeInTheDocument()
+    const panel = screen.getByRole('tabpanel', { name: 'Actele' })
+    expect(within(panel).getByRole('columnheader', { name: /Citări/ })).toHaveAttribute('aria-sort', 'descending')
+    expect(screen.queryByRole('button', { name: 'stabilesc reguli' })).not.toBeInTheDocument()
   })
 
   it('lists the acts of the selection, naming a weak placement as uncertain', async () => {
+    search = { vedere: 'acte' }
     render(<LegislationAnalyticsPage />)
-    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    const acts = await screen.findByRole('tabpanel', { name: 'Actele' })
     // HG nr. 1359/2001 is a weak placement in the fixture: uncertain, with the rules' guess under it
     const link = await within(acts).findByRole('link', { name: 'HG nr. 1359/2001' })
     const row = link.closest('tr')
@@ -79,12 +80,12 @@ describe('LegislationAnalyticsPage', () => {
     expect(within(row as HTMLElement).getByText('probabil: reguli noi')).toBeInTheDocument()
   })
 
-  it('reads an unrestricted period as „din orice an", and family and issuer as two phrases', async () => {
+  it('reads the family and the issuer as two phrases, each removed on its own', async () => {
     search = { familie: 'guvern', emitent: 'Guvernul' }
     render(<LegislationAnalyticsPage />)
-    const headline = await screen.findByRole('heading', { level: 2, name: /^Acte / })
-    expect(headline).toHaveTextContent('din orice an')
-    fireEvent.click(within(headline).getByRole('button', { name: 'Scoate filtrul de la Guvernul' }))
+    const headline = screen.getByRole('heading', { level: 1 })
+    expect(headline).toHaveAccessibleName('Actele de la Guvern, de la Guvernul, după ce fac')
+    fireEvent.click(within(headline).getByRole('button', { name: 'Scoate „de la Guvernul”' }))
     const call = navigateMock.mock.calls[0]?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }
     // the issuer goes, the family stays
     expect(call.search({ familie: 'guvern', emitent: 'Guvernul' })).toEqual({ familie: 'guvern' })
@@ -92,7 +93,7 @@ describe('LegislationAnalyticsPage', () => {
 
   it('shows no in-force or repealed counts, even when the status read answers', async () => {
     render(<LegislationAnalyticsPage />)
-    expect(await screen.findByText('acte în selecție')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('analysis-figure-acts')).toHaveTextContent('227.202'))
     expect(screen.queryByText(/196\.121/)).not.toBeInTheDocument()
     expect(screen.queryByText(/22\.767/)).not.toBeInTheDocument()
     expect(screen.queryByText('în vigoare')).not.toBeInTheDocument()
@@ -103,12 +104,12 @@ describe('LegislationAnalyticsPage', () => {
     expect(await screen.findByText('Date demonstrative (mock)')).toBeInTheDocument()
   })
 
-  it('writes a picked Felul group into the address', async () => {
+  it('writes a picked Felul group into the address, opening its kinds', async () => {
     render(<LegislationAnalyticsPage />)
     const row = await screen.findByRole('button', { name: 'stabilesc reguli' })
     fireEvent.click(row)
     expect(navigateMock).toHaveBeenCalled()
     const call = navigateMock.mock.calls[0]?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }
-    expect(call.search({})).toEqual({ felul: 'rule-making' })
+    expect(call.search({})).toEqual({ felul: 'rule-making', fin: '1' })
   })
 })

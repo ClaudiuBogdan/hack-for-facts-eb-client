@@ -21,15 +21,6 @@ export type Lens = (typeof LENSES)[number]
 export const DATA_LENSES = ['felul', 'emitent', 'tip', 'dinamica'] as const
 export type DataLens = (typeof DATA_LENSES)[number]
 
-/** The lenses' names on the page's lens toggles. The acts are listed under every lens there, so they have none. */
-export const LENS_LABEL: Readonly<Record<Exclude<Lens, 'acte'>, string>> = {
-  felul: 'Felul actului',
-  emitent: 'Emitent',
-  tip: 'Tip',
-  dinamica: 'Dinamică',
-  legaturi: 'Legături',
-}
-
 export const FORMS = ['clasament', 'timp', 'grila'] as const
 export type Form = (typeof FORMS)[number]
 export const ORDERS = ['modificari', 'decizii', 'versiuni', 'citari', 'an'] as const

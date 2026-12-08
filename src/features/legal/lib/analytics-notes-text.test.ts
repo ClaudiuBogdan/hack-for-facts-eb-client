@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { legalAnalyticsHeadSchema } from '@/schemas/legal-analytics'
 import { legislationAnalyticsFixture } from '../mocks/fixtures/legislation-analytics'
-import { analyticsNotes, readingSentence } from './analytics-notes-text'
+import { analyticsNotes, disclosedLimits, readingSentence } from './analytics-notes-text'
 
 const head = legalAnalyticsHeadSchema.parse(legislationAnalyticsFixture.head.data)
 
@@ -32,5 +32,15 @@ describe('analyticsNotes', () => {
     const notes = analyticsNotes(head, 'stoc').join('\n')
     expect(notes).not.toContain('8,2%')
     expect(notes).toContain('Stocul nu cuprinde încadrări nesigure sau acte neîncadrate.')
+  })
+})
+
+describe('disclosedLimits', () => {
+  it('says each limit the layer discloses in plain words, with no issue id', () => {
+    const limits = disclosedLimits()
+    expect(limits).toHaveLength(4)
+    expect(limits.join('\n')).toContain('Consolidările Portalului sunt neoficiale')
+    expect(limits.join('\n')).toContain('„Tip nerecunoscut” înseamnă acte fără tip declarat în sursă.')
+    for (const limit of limits) expect(limit).not.toMatch(/LEG-/u)
   })
 })
