@@ -40,6 +40,7 @@ const BARE_MAP_STATE_HINT_KEYS = [
   'valueFilters',
   'activeView',
   'analyticsWidgets',
+  'analysisReport',
   'mapName',
   'mapLayers',
   'showCountyBoundaries',

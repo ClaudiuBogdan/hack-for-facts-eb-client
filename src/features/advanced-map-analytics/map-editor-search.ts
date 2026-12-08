@@ -5,6 +5,7 @@ export const MAP_EDITOR_SEARCH_KEYS = [
   'valueFilters',
   'activeView',
   'analyticsWidgets',
+  'analysisReport',
   'mapName',
   'mapLayers',
   'showCountyBoundaries',
@@ -21,9 +22,15 @@ export const MAP_EDITOR_SEARCH_KEYS = [
 
 const MAP_EDITOR_SEARCH_KEY_SET = new Set<string>(MAP_EDITOR_SEARCH_KEYS);
 
+/**
+ * The keys an old editor link carried. `analysisReport` is newer than those links: alone it is no map to migrate (its
+ * schema defaults would replace the draft), so it never starts a migration, but a migration still strips it.
+ */
+const LEGACY_EDITOR_SEARCH_KEYS = MAP_EDITOR_SEARCH_KEYS.filter((key) => key !== 'analysisReport');
+
 export function hasMapEditorSearchParams(searchString: string): boolean {
   const params = new URLSearchParams(searchString);
-  return MAP_EDITOR_SEARCH_KEYS.some((key) => params.has(key));
+  return LEGACY_EDITOR_SEARCH_KEYS.some((key) => params.has(key));
 }
 
 export function stripMapEditorSearchParams(

@@ -159,6 +159,13 @@ function migrateLegacyAdvancedMapAnalyticsStateInput(input: unknown): unknown {
     );
   }
 
+  if (!hasAdvancedMapAnalyticsOwnKey(migratedInput, 'analysisReport')) {
+    const seededAnalysisReport = seedAnalysisReportFromAnalyticsWidgets(migratedInput.analyticsWidgets);
+    if (seededAnalysisReport) {
+      migratedInput.analysisReport = seededAnalysisReport;
+    }
+  }
+
   return migratedInput;
 }
 
@@ -772,6 +779,66 @@ const AdvancedMapAnalyticsWidgetsSchema = z.preprocess(
   z.array(AdvancedMapAnalyticsWidgetSchema)
 );
 
+export const REPORT_SECTIONS = ['distribution', 'unusual', 'groups', 'relations'] as const;
+export type ReportSectionKey = (typeof REPORT_SECTIONS)[number];
+
+/** The unusual rule's multiplier a report opens on when neither the reader nor the author chose one („Doar extremele"). */
+export const DEFAULT_UNUSUAL_K = 3;
+export const ANALYSIS_REPORT_UNUSUAL_K_MIN = 1;
+export const ANALYSIS_REPORT_UNUSUAL_K_MAX = 6;
+
+function createDefaultAnalysisReportSections(): Record<ReportSectionKey, boolean> {
+  return { distribution: true, unusual: true, groups: true, relations: true };
+}
+
+const AnalysisReportSeriesIdSchema = z.string().min(1).optional().catch(undefined);
+const AnalysisReportSectionShownSchema = z.boolean().default(true).catch(true);
+
+// Every field falls back on its own: a bad value in the author's settings must never make an old map unreadable.
+export const AnalysisReportSettingsSchema = z
+  .object({
+    /** Absent: the map's active series (or a fuller one when it has too few values). */
+    defaultSeriesId: AnalysisReportSeriesIdSchema,
+    /** Absent: the report's own „față de" choice. */
+    defaultVersusId: AnalysisReportSeriesIdSchema,
+    unusualK: z
+      .number()
+      .min(ANALYSIS_REPORT_UNUSUAL_K_MIN)
+      .max(ANALYSIS_REPORT_UNUSUAL_K_MAX)
+      .default(DEFAULT_UNUSUAL_K)
+      .catch(DEFAULT_UNUSUAL_K),
+    sections: z
+      .object({
+        distribution: AnalysisReportSectionShownSchema,
+        unusual: AnalysisReportSectionShownSchema,
+        groups: AnalysisReportSectionShownSchema,
+        relations: AnalysisReportSectionShownSchema,
+      })
+      .default(createDefaultAnalysisReportSections)
+      .catch(createDefaultAnalysisReportSections),
+  })
+  .default(createDefaultAnalysisReportSettings)
+  .catch(createDefaultAnalysisReportSettings);
+
+export type AnalysisReportSettings = z.infer<typeof AnalysisReportSettingsSchema>;
+
+export function createDefaultAnalysisReportSettings(): AnalysisReportSettings {
+  return { unusualK: DEFAULT_UNUSUAL_K, sections: createDefaultAnalysisReportSections() };
+}
+
+// The old Analiză widgets' series choice becomes the report's default series, once: only while the state has no
+// `analysisReport` yet. The distribution widget wins over the outliers one.
+function seedAnalysisReportFromAnalyticsWidgets(rawWidgets: unknown): AnalysisReportSettings | undefined {
+  const widgets = normalizeAdvancedMapAnalyticsWidgets(rawWidgets);
+  for (const key of ['distribution', 'outliers'] as const) {
+    const widget = widgets.find((entry) => entry.key === key);
+    if (widget && 'seriesId' in widget && widget.seriesId) {
+      return { ...createDefaultAnalysisReportSettings(), defaultSeriesId: widget.seriesId };
+    }
+  }
+  return undefined;
+}
+
 export const AdvancedMapAnalyticsMapLayersSchema = z.object({
   countyBoundaries: z.boolean().default(true),
   roads: z.boolean().default(false),
@@ -791,6 +858,7 @@ export const AdvancedMapAnalyticsUrlStateSchema = z.preprocess(
     activeView: AdvancedMapAnalyticsActiveViewSchema.default('map'),
     mapViewType: z.enum(['UAT', 'County']).default('UAT'),
     analyticsWidgets: AdvancedMapAnalyticsWidgetsSchema.default(createDefaultAdvancedMapAnalyticsWidgets()),
+    analysisReport: AnalysisReportSettingsSchema,
     mapName: z.string().default('Untitled map'),
     mapLayers: AdvancedMapAnalyticsMapLayersSchema.default({
       countyBoundaries: true,

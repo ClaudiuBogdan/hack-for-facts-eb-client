@@ -172,6 +172,159 @@ test.describe('Public map viewer page', () => {
     expect(inApp).toEqual(direct)
   })
 
+  test('the Analysis view opened by the address has the report’s four sections in the server HTML when the bundle serves every value', async ({ page }) => {
+    const html = await (await page.request.get('/maps/public/T9tableRows1?view=analysis')).text()
+    for (const section of ['distribution', 'unusual', 'groups', 'relations']) expect(html).toContain(`data-report-section="${section}"`)
+    // Places named from the shapes file the server read.
+    expect(html).toContain('Timișoara și vecinii')
+  })
+
+  for (const width of [1280, 360]) {
+    test(`at ${width} px the server’s Analysis sections hydrate in place, with no error`, async ({ browser, page }) => {
+      const height = width < 768 ? 780 : 900
+      // Within the report: the scroll box's own top follows the measured height of the cards above it (`topClear`).
+      const sectionTops = (target: Page) => target.locator('[data-report-section]').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top - (node.closest('[data-analysis-report]')?.getBoundingClientRect().top ?? 0))))
+      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height } })
+      const serverPage = await context.newPage()
+      await serverPage.goto('/maps/public/T9tableRows1?view=analysis')
+      const before = await sectionTops(serverPage)
+      await context.close()
+
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      // The server's section and any skeleton put in after it, noted before the page's code runs (review I-1).
+      await page.addInitScript(() => {
+        const probe = window as unknown as { serverSection?: Element | null; skeletons?: number }
+        probe.skeletons = 0
+        document.addEventListener('DOMContentLoaded', () => {
+          probe.serverSection = document.querySelector('[data-report-section="distribution"]')
+          new MutationObserver((records) => {
+            for (const record of records) for (const node of record.addedNodes) if (node instanceof Element && node.matches('[role="status"]')) probe.skeletons = (probe.skeletons ?? 0) + 1
+          }).observe(document.body, { childList: true, subtree: true })
+        })
+      })
+      await page.setViewportSize({ width, height })
+      await page.goto('/maps/public/T9tableRows1?view=analysis')
+      await waitForHydration(page)
+      for (const name of ['Distribuție', 'Valori neobișnuite', 'Grupuri', 'Relații']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
+      // Measured (no longer clipped to the default width): the report has drawn for its own width.
+      await expect(page.locator('[data-analysis-report] .overflow-x-clip')).toHaveCount(0)
+      const after = await sectionTops(page)
+      // The server's node is the one shown: hydrated in place, never swapped for the skeleton.
+      const kept = await page.evaluate(() => {
+        const probe = window as unknown as { serverSection?: Element | null; skeletons?: number }
+        return { same: probe.serverSection !== null && probe.serverSection === document.querySelector('[data-report-section="distribution"]'), skeletons: probe.skeletons }
+      })
+      expect(kept).toEqual({ same: true, skeletons: 0 })
+      expect(before).toHaveLength(4)
+      // On a desktop the measured width is the default one: nothing moves. On a phone the first chart stays in place and the
+      // sections below it move up once it is drawn for the phone's width (by 48–64 px at 360 px, measured 8 Dec).
+      if (width >= 1280) expect(after).toEqual(before)
+      else expect(after[0]).toBe(before[0])
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('Analysis: the report’s four sections, a preset written as aK, and „Show on the map” selecting the place on the map', async ({ page }) => {
+    await answerBrowserReads(page)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(`${PATH}?view=analysis`)
+    await waitForHydration(page)
+    await expect(page.getByRole('heading', { level: 2, name: 'Analiză: Cheltuieli' })).toBeVisible()
+    for (const name of ['Distribuție', 'Valori neobișnuite', 'Grupuri', 'Relații']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
+
+    const unusual = page.getByRole('region', { name: 'Valori neobișnuite', exact: true })
+    await unusual.getByRole('radio', { name: 'Larg', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]aK=1\.5(?:&|$)/u)
+    await expect(unusual.getByRole('radio', { name: 'Larg', exact: true })).toHaveAttribute('aria-checked', 'true')
+
+    const pin = unusual.getByRole('table', { name: 'Valorile neobișnuite, de la cea mai îndepărtată' }).getByRole('button', { name: /^Arată pe hartă: / }).first()
+    const place = ((await pin.getAttribute('aria-label')) ?? '').replace(/^Arată pe hartă: /u, '')
+    await pin.click()
+    await expect(page).toHaveURL(/[?&]selectedSiruta=(?:%22)?\d+(?:%22)?(?:&|$)/u)
+    await expect(page).not.toHaveURL(/[?&]view=/u)
+    await expect(page).toHaveURL(/[?&]series=expenses(?:&|$)/u)
+    await expect(page.getByLabel('Vizualizare', { exact: true }).getByRole('radio', { name: 'Hartă' })).toHaveAttribute('aria-checked', 'true')
+    // The place's details beside the map, and still selected once the map and its legend are up.
+    await expect(page.locator('[data-viewer-frame]').getByText(place, { exact: true }).first()).toBeVisible()
+    await expect(page.locator('[data-viewer-frame] [data-slot="legend"]')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => new URLSearchParams(location.search).get('selectedSiruta'))).not.toBeNull()
+    expect(errors).toEqual([])
+  })
+
+  test('Analysis: „Show on the map” on a group lands on the grouped series with the group selected and its details shown', async ({ page }) => {
+    await answerBrowserReads(page)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(`${PATH}?view=analysis`)
+    await waitForHydration(page)
+    await expect(page.getByRole('heading', { level: 2, name: 'Analiză: Cheltuieli' })).toBeVisible()
+    const groups = page.getByRole('region', { name: 'Grupuri', exact: true })
+    await groups.getByRole('button', { name: 'Arată pe hartă: Timișoara și vecinii', exact: true }).first().click()
+    // From the per-UAT series to the grouped one, in one address change.
+    await expect(page).toHaveURL(/[?&]series=expenses-metro(?:&|$)/u)
+    await expect(page).toHaveURL(/[?&]selectedGroup=g-tm(?:&|$)/u)
+    await expect(page.getByLabel('Vizualizare', { exact: true }).getByRole('radio', { name: 'Hartă' })).toHaveAttribute('aria-checked', 'true')
+    // The group's details card on the map: its name and its members.
+    const details = page.locator('[data-viewer-frame]').getByText('Timișoara și vecinii', { exact: true }).first()
+    await expect(details).toBeVisible()
+    await expect(page.locator('[data-viewer-frame]').getByText('Municipiu Timișoara', { exact: true }).first()).toBeVisible()
+    await expect(page.locator('[data-viewer-frame] [data-slot="legend"]')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => new URLSearchParams(location.search).get('selectedGroup'))).toBe('g-tm')
+    await expect(details).toBeVisible()
+    expect(errors).toEqual([])
+  })
+
+  test('at 1920 px the Analysis report is one centred column, while the title and the view switch stay where the Map view has them (owner, rounds 11 and 12)', async ({
+    browser,
+    page,
+  }) => {
+    type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly width: number }
+    const boxes = (target: Page) =>
+      target.evaluate(() => {
+        const box = (selector: string): Box | null => {
+          const rect = document.querySelector(selector)?.getBoundingClientRect()
+          return rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width } : null
+        }
+        return {
+          frame: box('[data-viewer-frame]'),
+          report: box('[data-analysis-report]'),
+          title: box('[data-viewer-frame] h1'),
+          views: box('[data-slot="controls"] [role="radiogroup"]'),
+        }
+      })
+    const placed = (box: Box | null) => box && [box.left, box.top, box.right, box.bottom]
+    // The server's HTML at 1280 px draws the report for its default width (1024 px): no redraw once measured.
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
+    const serverPage = await context.newPage()
+    await serverPage.goto('/maps/public/T9tableRows1?view=analysis')
+    expect((await boxes(serverPage)).report?.width).toBe(1024)
+    await context.close()
+
+    await answerBrowserReads(page)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.goto('/maps/public/T9tableRows1?view=analysis')
+    await waitForHydration(page)
+    await expect(page.getByRole('region', { name: 'Distribuție', exact: true })).toBeVisible()
+    const { frame, report, title, views } = await boxes(page)
+    if (!frame || !report || !title || !views) throw new Error(`missing a box: ${JSON.stringify({ frame, report, title, views })}`)
+    expect(report.width).toBe(1024)
+    expect(Math.abs(report.left - frame.left - (frame.right - report.right))).toBeLessThanOrEqual(3)
+
+    // The Map view: the same title and view switch, in the same place (within 1 px).
+    await page.getByLabel('Vizualizare', { exact: true }).getByRole('radio', { name: 'Hartă' }).click()
+    await expect(page).not.toHaveURL(/[?&]view=/u)
+    const within = (a: readonly number[] | null, b: readonly number[] | null) => a != null && b != null && a.every((value, index) => Math.abs(value - b[index]!) <= 1)
+    await expect.poll(async () => within(placed((await boxes(page)).title), placed(title))).toBe(true)
+    await expect.poll(async () => within(placed((await boxes(page)).views), placed(views))).toBe(true)
+    expect(errors).toEqual([])
+  })
+
   test('a bad view in the address falls back to the map, never a server error', async ({ page }) => {
     await answerBrowserReads(page)
     const response = await page.goto(`${PATH}?view=%7B%7D&selectedSiruta=abc&outlines=maybe`)

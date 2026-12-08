@@ -6,6 +6,8 @@ import { decodePublicMapPayload } from '@/features/advanced-map-analytics/api/ad
 import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
 import { MapSeriesRequestError } from '@/lib/api/map-series'
 import publicRead from '../model/__fixtures__/public-read-test-map.json'
+import { COLUMN_BOX, COLUMN_INSET } from '../components/map-viewer-overlay-frame'
+import { mapViewerUatNamesQueryOptions, type MapViewerUatNameEntry } from '../model/map-viewer-uat-names'
 import { MapViewerPublicPage } from './map-viewer-public-page'
 
 const fetchPayload = vi.hoisted(() => vi.fn())
@@ -13,7 +15,6 @@ const fetchGrouped = vi.hoisted(() => vi.fn())
 const fetchPopulation = vi.hoisted(() => vi.fn())
 const navigate = vi.hoisted(() => vi.fn())
 const auth = vi.hoisted(() => ({ isSignedIn: false }))
-const analyticsProps = vi.hoisted(() => vi.fn())
 const handoff = vi.hoisted(() => vi.fn(() => 'clone-ref'))
 const mapZoom = vi.hoisted(() => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), reset: vi.fn(), settle: vi.fn() }))
 /** The stand-in map's last `onViewportChange`, to report a move after the page went away. */
@@ -110,12 +111,6 @@ vi.mock('../map/map-viewer-map-lazy', () => ({
     )
   },
 }))
-vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view', () => ({
-  AdvancedMapAnalyticsAnalyticsView: (props: Record<string, unknown>) => {
-    analyticsProps(props)
-    return <div data-testid="analysis-widgets" />
-  },
-}))
 
 type RecordedState = Record<string, unknown> & { series: Array<Record<string, unknown>> }
 
@@ -126,8 +121,41 @@ function recordedRead(edit?: (state: RecordedState) => void): unknown {
 }
 
 const PUBLIC_ID = '73dyMJXG1FLg'
+
+/**
+ * Every place the TEST map's values are for, as the server's names list gives them: the Analysis report counts only
+ * the map's places, and the stand-in shapes have two.
+ */
+const ALL_PLACES: MapViewerUatNameEntry[] = publicRead.data.groupedSeriesData.payload.data
+  .trim()
+  .split('\n')
+  .slice(1)
+  .map((row) => {
+    const code = row.split(',')[0]!
+    return [code, `UAT ${code}`, 'Test']
+  })
 const TITLE = 'TEST public map viewer 2026-12-06'
 const UNAVAILABLE = "This map isn't public (or no longer is)"
+
+/** The media queries that match (the rest do not): a desktop's widths, a touch screen's pointer. */
+function matching(...queries: string[]) {
+  vi.mocked(window.matchMedia).mockImplementation(
+    (query: string) =>
+      ({
+        matches: queries.includes(query),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }) as unknown as MediaQueryList,
+  )
+}
+
+/** From 1024 px, where a selection's details float beside the view (below, they are a sheet over it). */
+const DESKTOP = ['(min-width: 768px)', '(min-width: 1024px)']
 
 function wide(on: boolean) {
   vi.mocked(window.matchMedia).mockImplementation(
@@ -152,9 +180,11 @@ function renderPage({
   seeded = true,
   onUnavailable,
   onAvailable,
-}: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean; onUnavailable?: () => void; onAvailable?: () => void } = {}) {
+  allPlaces = false,
+}: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean; onUnavailable?: () => void; onAvailable?: () => void; allPlaces?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['geoJsonData', 'UAT', '/geojson/uat-2026-10-28.json'], geometry.data)
+  if (allPlaces) client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, ALL_PLACES)
   if (seeded) client.setQueryData(['advanced-map-analytics', 'public', PUBLIC_ID], decodePublicMapPayload(read))
   const searches: Record<string, unknown>[] = []
   let changes = 0
@@ -187,7 +217,6 @@ beforeEach(() => {
   fetchGrouped.mockReset().mockResolvedValue(publicRead.data.groupedSeriesData)
   fetchPopulation.mockReset().mockResolvedValue([])
   navigate.mockReset()
-  analyticsProps.mockReset()
   handoff.mockClear()
   auth.isSignedIn = false
   wide(true)
@@ -228,39 +257,203 @@ describe('MapViewerPublicPage', () => {
     expect(screen.getByTestId('map')).toHaveAttribute('data-selected', 'null')
   })
 
-  it('opens the Analysis view from the address, lazily, fed by the page’s own values', async () => {
-    renderPage({ search: { view: 'analysis' } })
-    expect(await screen.findByTestId('analysis-widgets')).toBeInTheDocument()
-    const props = analyticsProps.mock.lastCall?.[0] as Record<string, unknown>
-    expect(props.readOnly).toBe(true)
-    expect((props.valuesBySeriesId as Map<string, Map<string, string>>).get('expenses')?.get('155243')).toBeDefined()
-    expect((props.uatMetadataBySirutaCode as Map<string, { uatName: string }>).get('155243')?.uatName).toBe('Timișoara')
+  it('opens the Analysis report from the address, on the page’s own values and the places’ names', async () => {
+    renderPage({ search: { view: 'analysis' }, allPlaces: true })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })).toBeInTheDocument()
+    // The sections after the first come one render after another (Task 7, 13).
+    for (const name of ['Distribution', 'Unusual values', 'Groups', 'Relations']) expect(await screen.findByRole('region', { name })).toBeInTheDocument()
+    // The group set's rows, named as the map names them.
+    expect(within(screen.getByRole('region', { name: 'Groups' })).getByText('Timișoara și vecinii')).toBeInTheDocument()
     expect(fetchGrouped).not.toHaveBeenCalled()
   })
 
-  it("gives Analysis every published series with its unit, so a widget saved against another set's series charts it (Astra 5)", async () => {
+  it('lays the Analysis view out in the centred column from md, and leaves the Table view full width (owner, round 11)', async () => {
+    renderPage({ search: { view: 'analysis' }, allPlaces: true })
+    const frame = () => document.querySelector('[data-viewer-frame]') as HTMLElement
+    const scrollBox = () => document.querySelector('[data-analysis-report]')?.parentElement as HTMLElement
+    await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })
+    expect(frame()).toHaveClass(COLUMN_INSET)
+    expect(scrollBox()).toHaveClass(...COLUMN_BOX.split(' '), 'px-3', 'pb-12')
+    expect(scrollBox()).not.toHaveClass('md:px-4')
+    // The report fills the column: its own cap is the column's width.
+    expect(document.querySelector('[data-analysis-report]')).toHaveClass('w-full', 'max-w-5xl')
+
+    fireEvent.click(within(screen.getAllByLabelText('View')[0]!).getByRole('radio', { name: 'Table' }))
+    expect(frame()).not.toHaveClass(COLUMN_INSET)
+    const table = document.querySelector('[data-map-viewer-table]')?.closest('.overflow-auto') as HTMLElement
+    expect(table).toHaveClass('px-3', 'md:px-4')
+    expect(table).not.toHaveClass(COLUMN_BOX.split(' ')[0]!)
+  })
+
+  it('writes a preset of the unusual rule as aK, every other key kept, and the author’s k again as no key', async () => {
+    matching(...DESKTOP)
+    const { lastSearch } = renderPage({ search: { view: 'analysis', lang: 'en', selectedGroup: 'g-tm' }, allPlaces: true })
+    const unusual = await screen.findByRole('region', { name: 'Unusual values' })
+    fireEvent.click(within(unusual).getByRole('radio', { name: 'Wide' }))
+    expect(lastSearch()).toMatchObject({ view: 'analysis', lang: 'en', selectedGroup: 'g-tm', aK: 1.5 })
+    expect(within(unusual).getByRole('radio', { name: 'Wide' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(within(unusual).getByRole('radio', { name: 'Extremes only' }))
+    expect(lastSearch().aK).toBeUndefined()
+    expect('aK' in lastSearch()).toBe(true)
+  })
+
+  it('reads aK off the 0.5 steps as no choice: the author’s k applies', async () => {
+    renderPage({ search: { view: 'analysis', aK: 2.3 }, allPlaces: true })
+    const unusual = await screen.findByRole('region', { name: 'Unusual values' })
+    expect(within(unusual).getByRole('radio', { name: 'Extremes only' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('shows a group on the map from the report: the map view, the grouped series and the group selected, kept after the series changes', async () => {
+    const { lastSearch, onSearchChangeCalls } = renderPage({ search: { view: 'analysis', series: 'expenses' } })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    const changes = onSearchChangeCalls()
+    fireEvent.click(within(groups).getAllByRole('button', { name: 'Show on the map: Timișoara și vecinii' })[0]!)
+    expect(onSearchChangeCalls()).toBe(changes + 1)
+    expect(lastSearch()).toEqual({ view: undefined, series: 'expenses-metro', aScale: undefined, selectedSiruta: undefined, selectedGroup: 'g-tm' })
+    const selected = JSON.stringify({ kind: 'group', groupId: 'g-tm' })
+    expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', selected)
+    // Settled: the scope watch has run on the new series and kept the selection.
+    await act(async () => {})
+    expect(lastSearch().selectedGroup).toBe('g-tm')
+    expect(screen.getByTestId('map')).toHaveAttribute('data-selected', selected)
+  })
+
+  it('keeps the address’s group when the report shows that same group on the map, on the grouped series (review I-2)', async () => {
+    matching(...DESKTOP)
     const read = recordedRead((state) => {
-      state.series.push({
-        ...state.series.find((series) => series.id === 'expenses-metro')!,
-        id: 'expenses-far',
-        label: 'Cheltuieli pe macroregiune',
-        unit: 'RON',
-        groupWorkspaceId: 'ws-test-far',
-      })
-      // The distribution widget saved against the other set's series.
-      ;(state.analyticsWidgets as Array<Record<string, unknown>>).find((widget) => widget.key === 'distribution')!.seriesId = 'expenses-far'
+      state.activeSeriesId = 'expenses-metro'
     })
-    renderPage({ search: { view: 'analysis' }, read })
-    expect(await screen.findByTestId('analysis-widgets')).toBeInTheDocument()
-    const props = analyticsProps.mock.lastCall?.[0] as {
-      series: Array<{ id: string }>
-      unitsBySeriesId: Map<string, string | undefined>
-      valuesBySeriesId: Map<string, Map<string, string>>
+    const { lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    await act(async () => {})
+    expect(lastSearch().selectedGroup).toBe('g-tm')
+    fireEvent.click(within(groups).getAllByRole('button', { name: 'Show on the map: Timișoara și vecinii' })[0]!)
+    await act(async () => {})
+    expect(lastSearch()).toMatchObject({ view: undefined, series: 'expenses-metro', selectedGroup: 'g-tm' })
+    expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', JSON.stringify({ kind: 'group', groupId: 'g-tm' }))
+  })
+
+  it('drops a selection shown from the report once the reader picks another series, in any view', async () => {
+    matching(...DESKTOP)
+    const { lastSearch } = renderPage({ search: { view: 'analysis', series: 'expenses' } })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    fireEvent.click(within(groups).getAllByRole('button', { name: 'Show on the map: Timișoara și vecinii' })[0]!)
+    await act(async () => {})
+    expect(lastSearch().selectedGroup).toBe('g-tm')
+    fireEvent.click(within(screen.getAllByLabelText('View')[0]!).getByRole('radio', { name: 'Table' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Data series' })).getByRole('radio', { name: /^Cheltuieli(?! pe)/u }))
+    await act(async () => {})
+    expect(lastSearch()).toMatchObject({ view: 'table', series: 'expenses', selectedGroup: undefined })
+  })
+
+  it('shows a member on the map from a grouped series’ report: the per-UAT series it is made from, the UAT selected', async () => {
+    const { lastSearch } = renderPage({ search: { view: 'analysis', series: 'expenses-metro' } })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    fireEvent.click(within(groups).getByRole('button', { name: 'Timișoara și vecinii' }))
+    fireEvent.click(within(groups).getByRole('button', { name: 'Show on the map: Timișoara' }))
+    expect(lastSearch()).toMatchObject({ series: 'expenses', selectedSiruta: '155243', selectedGroup: undefined })
+    await act(async () => {})
+    expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', JSON.stringify({ kind: 'uat', siruta: '155243' }))
+  })
+
+  it('opens the map on a view that holds the place shown from the report, not the view the reader had zoomed elsewhere (Astra r1 7)', async () => {
+    const { lastSearch } = renderPage({ search: { view: 'analysis', series: 'expenses-metro', mapCenter: [46.77, 23.6], mapZoom: 11 } })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    fireEvent.click(within(groups).getByRole('button', { name: 'Timișoara și vecinii' }))
+    fireEvent.click(within(groups).getByRole('button', { name: 'Show on the map: Timișoara' }))
+    expect(lastSearch()).toMatchObject({ series: 'expenses', selectedSiruta: '155243' })
+    expect(lastSearch().mapCenter).toBeUndefined()
+    expect(lastSearch().mapZoom).toBeUndefined()
+    // No saved view: the map opens fitted to the place (the coordinator's ruling, r2), selected.
+    const map = await screen.findByTestId('map')
+    expect(map).toHaveAttribute('data-start-view', JSON.stringify({ fitSiruta: ['155243'] }))
+    expect(map).toHaveAttribute('data-selected', JSON.stringify({ kind: 'uat', siruta: '155243' }))
+  })
+
+  it('opens the map fitted to a group’s members when the report shows the group, its saved view dropped (r2)', async () => {
+    const { lastSearch } = renderPage({ search: { view: 'analysis', series: 'expenses', mapCenter: [46.77, 23.6], mapZoom: 11 } })
+    const groups = await screen.findByRole('region', { name: 'Groups' })
+    fireEvent.click(within(groups).getAllByRole('button', { name: 'Show on the map: Timișoara și vecinii' })[0]!)
+    expect(lastSearch()).toMatchObject({ series: 'expenses-metro', selectedGroup: 'g-tm' })
+    expect(lastSearch().mapCenter).toBeUndefined()
+    const members = decodePublicMapPayload(recordedRead()).lastSnapshot.config.groupWorkspaces.flatMap((set) => set.groups).find((group) => group.id === 'g-tm')!.memberSirutaCodes
+    expect(await screen.findByTestId('map')).toHaveAttribute('data-start-view', JSON.stringify({ fitSiruta: members }))
+  })
+
+  it('drops a selection when the reader picks another series in the report, as on the map', async () => {
+    // A touch screen's picker is its own select.
+    matching(...DESKTOP, '(pointer: coarse)')
+    const { lastSearch } = renderPage({ search: { view: 'analysis', series: 'expenses', selectedSiruta: '155243', aScale: 'log' } })
+    await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'The series analysed' }), { target: { value: 'population-2021' } })
+    await act(async () => {})
+    expect(lastSearch()).toMatchObject({ view: 'analysis', series: 'population-2021', aScale: undefined, selectedSiruta: undefined })
+  })
+
+  it('analyses the fullest series when the map’s own has under 8 values, makes it the page’s, and keeps it for the map', async () => {
+    // The map saved on its grouped series (4 groups) and no `series` in the address.
+    const read = recordedRead((state) => {
+      state.activeSeriesId = 'expenses-metro'
+    })
+    matching(...DESKTOP)
+    const { lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read, allPlaces: true })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })).toBeInTheDocument()
+    // The selection from the address waited for the values: the series the view settled on did not drop it.
+    await act(async () => {})
+    expect(lastSearch().selectedGroup).toBe('g-tm')
+    // Back to the map: the series analysed goes into the address with the view.
+    fireEvent.click(within(screen.getAllByLabelText('View')[0]!).getByRole('radio', { name: 'Map' }))
+    expect(lastSearch()).toMatchObject({ view: undefined, series: 'expenses' })
+  })
+
+  it('keeps the address’s group when the places’ names come after the values and the view settles its series then (Astra r1 8)', async () => {
+    const read = recordedRead((state) => {
+      state.activeSeriesId = 'expenses-metro'
+    })
+    matching(...DESKTOP)
+    const shapes = geometry.data
+    geometry.data = undefined
+    try {
+      const { client, lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read })
+      // The values are in (the group's details count its members only from them), the names are not: the view waits,
+      // on the map's saved series. Checked: with the settling flag off, the group is dropped here.
+      expect(await screen.findByText('5 of 5 members have data')).toBeInTheDocument()
+      expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument()
+      expect(lastSearch().selectedGroup).toBe('g-tm')
+      await act(async () => {
+        client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, ALL_PLACES)
+      })
+      expect(await screen.findByRole('heading', { level: 2, name: 'Analysis: Cheltuieli' })).toBeInTheDocument()
+      await act(async () => {})
+      expect(lastSearch().selectedGroup).toBe('g-tm')
+    } finally {
+      geometry.data = shapes
     }
-    expect(props.series.map((series) => series.id)).toContain('expenses-far')
-    expect(props.unitsBySeriesId.get('expenses-far')).toBe('RON')
-    expect(props.valuesBySeriesId.get('expenses-far')?.get('g-vest')).toBeDefined()
-    expect((props as unknown as { widgets: Array<{ key: string; seriesId?: string }> }).widgets.find((widget) => widget.key === 'distribution')?.seriesId).toBe('expenses-far')
+  })
+
+  it('drops the address’s group with a series the reader picks while the places’ names are on their way (Astra r2)', async () => {
+    const read = recordedRead((state) => {
+      state.activeSeriesId = 'expenses-metro'
+    })
+    matching(...DESKTOP)
+    const shapes = geometry.data
+    geometry.data = undefined
+    try {
+      const { client, lastSearch } = renderPage({ search: { view: 'analysis', selectedGroup: 'g-tm' }, read })
+      expect(await screen.findByText('5 of 5 members have data')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
+      fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Data series' })).getByRole('radio', { name: /^Cheltuieli(?! pe)/u }))
+      // In the same address change as the series.
+      expect(lastSearch()).toMatchObject({ series: 'expenses', selectedGroup: undefined })
+      await act(async () => {
+        client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, ALL_PLACES)
+      })
+      await act(async () => {})
+      expect(lastSearch().selectedGroup).toBeUndefined()
+    } finally {
+      geometry.data = shapes
+    }
   })
 
   it('selects the UAT of today’s shared links (selectedSiruta), and clears it into the address', async () => {
@@ -510,6 +703,9 @@ describe('MapViewerPublicPage', () => {
     renderPage({ search: { view }, read })
     const failure = await screen.findByTestId('values-failed')
     expect(within(failure).getByRole('alert')).toBeInTheDocument()
+    // In the Analysis view, centred in the column (its width), not in the room right of the column's left edge.
+    if (view === 'analysis') expect(failure).toHaveClass('md:max-w-5xl')
+    else expect(failure).not.toHaveClass('md:max-w-5xl')
     expect(screen.queryByRole('status', { name: 'Loading…' })).not.toBeInTheDocument()
     // One alert on the page: the title card's is for the map view.
     expect(screen.getAllByRole('alert')).toHaveLength(1)
