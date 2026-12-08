@@ -6,12 +6,12 @@
  * an unusual run is a range of indexes into the same array.
  */
 
+import { ANALYSIS_REPORT_UNUSUAL_K_MAX, ANALYSIS_REPORT_UNUSUAL_K_MIN, DEFAULT_UNUSUAL_K } from '@/schemas/advanced-map-analytics'
+
 export type ValueScale = 'linear' | 'log'
 
 /** The fewest values a distribution, an "unusual" rule or a trend is shown for. */
 export const MIN_VALUES = 8
-/** Tukey's multiplier: `findUnusual`'s own default, the „Larg” preset. */
-export const TUKEY_K = 1.5
 
 /** The reader's quick choices for the unusual rule's multiplier: „Larg”, „Moderat”, „Doar extremele”. */
 export const UNUSUAL_PRESETS = [
@@ -20,7 +20,7 @@ export const UNUSUAL_PRESETS = [
   { id: 'extreme', k: 3 },
 ] as const
 export type UnusualPresetId = (typeof UNUSUAL_PRESETS)[number]['id']
-export { DEFAULT_UNUSUAL_K, ANALYSIS_REPORT_UNUSUAL_K_MIN, ANALYSIS_REPORT_UNUSUAL_K_MAX } from '@/schemas/advanced-map-analytics'
+export { DEFAULT_UNUSUAL_K, ANALYSIS_REPORT_UNUSUAL_K_MIN, ANALYSIS_REPORT_UNUSUAL_K_MAX }
 export const MIN_BINS = 8
 export const MAX_BINS = 40
 
@@ -298,16 +298,18 @@ export interface Unusual {
 }
 
 /**
- * Tukey's fences (k = 1.5 unless asked; the report passes the reader's or the author's k, `DEFAULT_UNUSUAL_K` by
- * default): a value is unusual when it lies below Q1 − k·IQR or above Q3 + k·IQR. The quartiles are
+ * Tukey's fences (the report passes the reader's or the author's k, `DEFAULT_UNUSUAL_K` by default): a value is unusual when it lies below Q1 − k·IQR or above Q3 + k·IQR. The quartiles are
  * taken on log10 values when the series' own scale is logarithmic (`autoScale`: skewed and all above zero), on the raw
  * values otherwise. The scale is the series', never the one the reader switched the chart to: the count does not move
  * with a display choice.
  *
  * With IQR = 0 the fences are the quartile itself, so every value that differs from it is outside (`concentrated`): the
  * counts are true, and the caller words them differently („N au altă valoare”).
+ *
+ * `k` is kept within 1–6; a k that is not a finite number is `DEFAULT_UNUSUAL_K`. `Unusual.k` is the k applied.
  */
-export function findUnusual(sorted: ArrayLike<number>, scale: ValueScale = autoScale(sorted), k: number = TUKEY_K): Unusual {
+export function findUnusual(sorted: ArrayLike<number>, scale: ValueScale, requestedK: number): Unusual {
+  const k = Number.isFinite(requestedK) ? Math.min(ANALYSIS_REPORT_UNUSUAL_K_MAX, Math.max(ANALYSIS_REPORT_UNUSUAL_K_MIN, requestedK)) : DEFAULT_UNUSUAL_K
   const n = sorted.length
   const none = { scale, k, lowEnd: 0, highStart: n, lowCount: 0, highCount: 0 }
   if (n < MIN_VALUES) return { status: 'too_few', ...none }

@@ -28,6 +28,9 @@ import {
   upperBound,
 } from './stats'
 
+/** Tukey's own multiplier, the „Larg” preset: the k the moved tests were written for. */
+const TUKEY_K = 1.5
+
 /** The TEST map's Cheltuieli, as the public read carries them (3,186 UATs, RON). */
 function fixtureExpenses(): Float64Array {
   const rows = publicRead.data.groupedSeriesData.payload.data.trim().split('\n').slice(1)
@@ -224,22 +227,22 @@ describe('buildHistogram', () => {
 
 describe('findUnusual', () => {
   it('applies no rule to fewer than 8 values', () => {
-    expect(findUnusual(sortNumbers([1, 2, 3, 4, 5, 6, 1000]))).toMatchObject({ status: 'too_few', lowCount: 0, highCount: 0 })
+    expect(findUnusual(sortNumbers([1, 2, 3, 4, 5, 6, 1000]), 'linear', TUKEY_K)).toMatchObject({ status: 'too_few', lowCount: 0, highCount: 0 })
   })
 
   it('says so when every value is the same', () => {
-    expect(findUnusual(sortNumbers([3, 3, 3, 3, 3, 3, 3, 3]))).toMatchObject({ status: 'constant', lowCount: 0, highCount: 0 })
+    expect(findUnusual(sortNumbers([3, 3, 3, 3, 3, 3, 3, 3]), 'linear', TUKEY_K)).toMatchObject({ status: 'constant', lowCount: 0, highCount: 0 })
   })
 
   it('finds what lies past Q1 − 1.5·IQR and Q3 + 1.5·IQR', () => {
     // Q1 = 3.25, Q3 = 7.75, IQR = 4.5: the fences are −3.5 and 14.5.
     const values = sortNumbers([1, 2, 3, 4, 5, 6, 7, 8, 9, 30])
-    const unusual = findUnusual(values, 'linear')
+    const unusual = findUnusual(values, 'linear', TUKEY_K)
     expect(unusual).toMatchObject({ status: 'ok', scale: 'linear', lower: -3.5, upper: 14.5, lowCount: 0, highCount: 1, highStart: 9 })
   })
 
   it('counts a value exactly on a fence as usual', () => {
-    const unusual = findUnusual(sortNumbers([1, 2, 3, 4, 5, 6, 7, 8, 9, 14.5]), 'linear')
+    const unusual = findUnusual(sortNumbers([1, 2, 3, 4, 5, 6, 7, 8, 9, 14.5]), 'linear', TUKEY_K)
     // The quartiles move with the last value: Q1 = 3.25, Q3 = 7.75 still, so 14.5 is the fence itself.
     expect(unusual.upper).toBe(14.5)
     expect(unusual.highCount).toBe(0)
@@ -247,13 +250,13 @@ describe('findUnusual', () => {
 
   it('does not call varying data “zero variance”: with IQR = 0 it counts what differs (audit 5)', () => {
     const values = sortNumbers([0, 0, 0, 0, 0, 0, 0, 5, 1000])
-    const unusual = findUnusual(values)
+    const unusual = findUnusual(values, autoScale(values), TUKEY_K)
     expect(unusual).toMatchObject({ status: 'concentrated', scale: 'linear', lower: 0, upper: 0, lowCount: 0, highCount: 2 })
     expect(rankUnusual(values, unusual).map((rank) => values[rank.index])).toEqual([1000, 5])
   })
 
   it('never uses the logarithmic rule on a series with a zero or a negative', () => {
-    const unusual = findUnusual(sortNumbers([-1000, 0, 10, 100, 1000, 2000, 3000, 4000, 5000]), 'log')
+    const unusual = findUnusual(sortNumbers([-1000, 0, 10, 100, 1000, 2000, 3000, 4000, 5000]), 'log', TUKEY_K)
     expect(unusual.scale).toBe('linear')
     expect(Number.isFinite(unusual.lower)).toBe(true)
   })
@@ -261,7 +264,7 @@ describe('findUnusual', () => {
   it('finds low and high values alike on a logarithmic scale', () => {
     // Log10 values 0 and 6 around eight values between 2.7 and 3.3.
     const values = sortNumbers([1, 500, 630, 800, 1000, 1000, 1250, 1600, 2000, 1_000_000])
-    const unusual = findUnusual(values, 'log')
+    const unusual = findUnusual(values, 'log', TUKEY_K)
     expect(unusual).toMatchObject({ status: 'ok', scale: 'log', lowCount: 1, highCount: 1 })
     expect(unusual.lower!).toBeGreaterThan(1)
     expect(unusual.upper!).toBeLessThan(1_000_000)
@@ -269,16 +272,16 @@ describe('findUnusual', () => {
 
   it('reports the true counts on the TEST map: 179 far above, 1 far below on log10; 329 above on raw values', () => {
     const values = fixtureExpenses()
-    const onLog = findUnusual(values)
+    const onLog = findUnusual(values, autoScale(values), TUKEY_K)
     expect(onLog).toMatchObject({ status: 'ok', scale: 'log', highCount: 179, lowCount: 1 })
     expect(onLog.upper!).toBeCloseTo(84606338.93, 0)
     expect(onLog.lower!).toBeCloseTo(2573623.65, 0)
-    expect(findUnusual(values, 'linear')).toMatchObject({ scale: 'linear', highCount: 329, lowCount: 0 })
+    expect(findUnusual(values, 'linear', TUKEY_K)).toMatchObject({ scale: 'linear', highCount: 329, lowCount: 0 })
   })
 
   it('ranks the farthest past its fence first, and lists every one', () => {
     const values = fixtureExpenses()
-    const unusual = findUnusual(values)
+    const unusual = findUnusual(values, autoScale(values), TUKEY_K)
     const ranks = rankUnusual(values, unusual)
     expect(ranks).toHaveLength(180)
     expect(ranks[0]).toMatchObject({ index: values.length - 1, side: 'high' })
@@ -477,5 +480,32 @@ describe('the unusual rule’s presets', () => {
     expect(unusual).toMatchObject({ k: 3, upper: 21.25, highCount: 1 })
     const [farthest] = rankUnusual(values, unusual)
     expect(farthest!.distance).toBeCloseTo((30 - 21.25) / 4.5, 12)
+  })
+
+  it('measures the distance in IQRs of log10 on a logarithmic rule, for k = 3', () => {
+    // Log10 values 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 20: Q1 = 1.5 (rank 2.5), Q3 = 4 (rank 7.5), IQR = 2.5. With k = 3 the
+    // upper fence is 4 + 7.5 = 11.5 on log10, so 10^20 is (20 − 11.5) / 2.5 = 3.4 IQRs past it.
+    const values = sortNumbers([1, 10, 10, 100, 100, 1000, 1000, 10_000, 10_000, 100_000, 1e20])
+    const unusual = findUnusual(values, 'log', 3)
+    expect(unusual).toMatchObject({ status: 'ok', scale: 'log', k: 3, lowCount: 0, highCount: 1 })
+    expect(Math.log10(unusual.upper!)).toBeCloseTo(11.5, 9)
+    const ranks = rankUnusual(values, unusual)
+    expect(ranks).toHaveLength(1)
+    expect(ranks[0]).toMatchObject({ index: 10, side: 'high' })
+    expect(ranks[0]!.distance).toBeCloseTo(3.4, 9)
+  })
+
+  it('keeps k within 1–6 and reads a k that is not a number as the default', () => {
+    // Q1 = 3.25, Q3 = 7.75, IQR = 4.5: the upper fence is 7.75 + k · 4.5.
+    const values = sortNumbers([1, 2, 3, 4, 5, 6, 7, 8, 9, 30])
+    expect(findUnusual(values, 'linear', 9)).toMatchObject({ k: 6, upper: 7.75 + 6 * 4.5 })
+    expect(findUnusual(values, 'linear', 0)).toMatchObject({ k: 1, upper: 7.75 + 4.5 })
+    expect(findUnusual(values, 'linear', -2)).toMatchObject({ k: 1 })
+    for (const k of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(findUnusual(values, 'linear', k)).toMatchObject({ k: DEFAULT_UNUSUAL_K, upper: 7.75 + DEFAULT_UNUSUAL_K * 4.5, highCount: 1 })
+    }
+    // The distances follow the k applied, not the one asked for.
+    const [farthest] = rankUnusual(values, findUnusual(values, 'linear', 0))
+    expect(farthest!.distance).toBeCloseTo((30 - 12.25) / 4.5, 12)
   })
 })

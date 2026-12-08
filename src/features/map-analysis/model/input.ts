@@ -100,3 +100,12 @@ export function resolveDefaultSeriesId(input: Pick<MapAnalysisInput, 'series' | 
   }
   return fullest?.id
 }
+
+/**
+ * The series the report analyses: the reader's choice when it is on the map, else `resolveDefaultSeriesId`. A host
+ * builds the input's class band and group rows for this series, so it calls this with the same arguments as the report.
+ */
+export function resolveReportSeriesId(input: Pick<MapAnalysisInput, 'series' | 'vectors' | 'activeSeriesId'>, readerSeriesId: string | undefined, authorDefault?: string): string | undefined {
+  if (readerSeriesId !== undefined && input.series.some((entry) => entry.id === readerSeriesId)) return readerSeriesId
+  return resolveDefaultSeriesId(input, authorDefault)
+}

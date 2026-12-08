@@ -29,6 +29,10 @@ msgstr " (active)"
 msgid " / capita"
 msgstr " / capita"
 
+#: src/features/map-analysis/components/distribution-section.tsx:74
+msgid " and "
+msgstr " and "
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:447
 msgid " de la o lege la alta?"
 msgstr " changed from one law to the next?"
@@ -2817,6 +2821,14 @@ msgstr "{amount} (the lei equivalent of a value in {currency})"
 msgid "{amount} (echivalentul în lei al unei valori în valută)"
 msgstr "{amount} (the lei equivalent of a value in a foreign currency)"
 
+#: src/features/map-analysis/stats/format.ts:110
+msgid "{amount} above the trend"
+msgstr "{amount} above the trend"
+
+#: src/features/map-analysis/stats/format.ts:110
+msgid "{amount} below the trend"
+msgstr "{amount} below the trend"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:112
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:121
 msgid "{amount} fără TVA"
@@ -3124,6 +3136,10 @@ msgstr "{count, plural, one {# commitment} few {# commitments} other {# commitme
 msgid "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
 msgstr "{count, plural, one {# contract} few {# contracts} other {# contracts}}"
 
+#: src/features/map-analysis/stats/format.ts:59
+msgid "{count, plural, one {# county} other {# counties}}"
+msgstr "{count, plural, one {# county} other {# counties}}"
+
 #: src/features/justice/lib/echr-text.ts:66
 msgid "{count, plural, one {# decizie} few {# decizii} other {# de decizii}}"
 msgstr "{count, plural, one {# decision} other {# decisions}}"
@@ -3214,6 +3230,22 @@ msgstr "{count, plural, one {# series} other {# series}}"
 msgid "{count, plural, one {# subcontract} few {# subcontracts} other {# subcontracts}}"
 msgstr "{count, plural, one {# subcontract} few {# subcontracts} other {# subcontracts}}"
 
+#: src/features/map-analysis/stats/format.ts:60
+msgid "{count, plural, one {# UAT} other {# UATs}}"
+msgstr "{count, plural, one {# UAT} other {# UATs}}"
+
+#: src/features/map-analysis/stats/format.ts:66
+msgid "{count, plural, one {# unusual county} other {# unusual counties}}"
+msgstr "{count, plural, one {# unusual county} other {# unusual counties}}"
+
+#: src/features/map-analysis/stats/format.ts:65
+msgid "{count, plural, one {# unusual group} other {# unusual groups}}"
+msgstr "{count, plural, one {# unusual group} other {# unusual groups}}"
+
+#: src/features/map-analysis/stats/format.ts:67
+msgid "{count, plural, one {# unusual UAT} other {# unusual UATs}}"
+msgstr "{count, plural, one {# unusual UAT} other {# unusual UATs}}"
+
 #: src/features/justice/lib/echr-text.ts:58
 msgid "{count, plural, one {+# cerere} few {+# cereri} other {+# de cereri}}"
 msgstr "{count, plural, one {+# application} other {+# applications}}"
@@ -3299,6 +3331,10 @@ msgstr "{countLabel} records"
 #: src/features/elections/analytics/components/curse-view.tsx:138
 msgid "{county}: nu e nicio cursă pentru primărie în date."
 msgstr "{county}: there is no mayoral race in the data."
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:181
+msgid "{covered} of {universeText} have data"
+msgstr "{covered} of {universeText} have data"
 
 #: src/features/ngos/registry/counts.ts:403
 msgid "{cuiShare}; CIF legat de platformă"
@@ -3427,6 +3463,10 @@ msgstr "{extra, plural, one {ANAF’s list of public enterprises puts it under a
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:81
 msgid "{extra, plural, one {și pentru încă una, pe care lista nu o pune sub ea.} other {și pentru încă #, pe care lista nu le pune sub ea.}}"
 msgstr "{extra, plural, one {and for one more, which the list does not put under it.} other {and for # more, which the list does not put under it.}}"
+
+#: src/features/map-analysis/components/strip.tsx:172
+msgid "{factor} the median"
+msgstr "{factor} the median"
 
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:120
 msgid "{favoritesCount, plural, one {# favorit} few {# favorite} other {# de favorite}}"
@@ -3799,6 +3839,14 @@ msgstr "{largeCount, plural, one {# organisation} other {# organisations}} with 
 msgid "{lastPage, plural, one {Rezultatele încap pe o singură pagină.} few {Rezultatele au # pagini.} other {Rezultatele au # de pagini.}}"
 msgstr "{lastPage, plural, one {The results fit on a single page.} other {There are # pages of results.}}"
 
+#: src/features/map-analysis/components/distribution-section.tsx:75
+msgid "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
+msgstr "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
+
+#: src/features/map-analysis/components/relations-section.tsx:121
+msgid "{leftOutCount} with values of 0 or less have no place on a logarithmic scale."
+msgstr "{leftOutCount} with values of 0 or less have no place on a logarithmic scale."
+
 #: src/features/national-budget/home/lib/person-format.ts:17
 msgid "{lei, plural, one {leu} few {lei} other {de lei}}"
 msgstr "{lei, plural, one {leu} other {lei}}"
@@ -3871,9 +3919,17 @@ msgstr "{measure}, {0}: the companies with the largest values"
 msgid "{measure}, {0}: firmele cu cele mai mici valori"
 msgstr "{measure}, {0}: the companies with the smallest values"
 
+#: src/features/map-analysis/components/groups-section.tsx:41
+msgid "{memberCount, plural, one {# member} other {# members}}"
+msgstr "{memberCount, plural, one {# member} other {# members}}"
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4538
 msgid "{memberCount} UATs"
 msgstr "{memberCount} UATs"
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:205
+msgid "{memberLabel}, per UAT"
+msgstr "{memberLabel}, per UAT"
 
 #: src/features/public-enterprises/lib/hub-text.ts:17
 msgid "{members, plural, one {O întreprindere publică: cine o controlează, ce face și cum îi merge.} few {{shown} întreprinderi publice: cine le controlează, ce fac și cum le merge.} other {{shown} de întreprinderi publice: cine le controlează, ce fac și cum le merge.}}"
@@ -4138,6 +4194,10 @@ msgstr "{native}, with no lei equivalent"
 msgid "{native}, monedă nepublicată"
 msgstr "{native}, currency not published"
 
+#: src/features/map-analysis/components/distribution-section.tsx:71
+msgid "{negatives} with values below 0"
+msgstr "{negatives} with values below 0"
+
 #: src/features/legal/components/act-default-notices.tsx:102
 msgid "{newer, plural, one {O versiune de la aceeași dată sau mai nouă nu are încă text aici.} few {# versiuni de la aceeași dată sau mai noi nu au încă text aici.} other {# de versiuni de la aceeași dată sau mai noi nu au încă text aici.}}"
 msgstr "{newer, plural, one {One version of the same date or newer has no text here yet.} other {# versions of the same date or newer have no text here yet.}}"
@@ -4167,6 +4227,10 @@ msgstr "{newerNotAvailable, plural, one {One version without text available.} ot
 #: src/features/public-enterprises/lib/hub-text.ts:175
 msgid "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 msgstr "{noS1001, plural, one {One enterprise is not on ANAF’s list: counted, but with no authority on the list.} other {{1} enterprises are not on ANAF’s list: counted, but with no authority on the list.}}"
+
+#: src/features/map-analysis/components/unusual-section.tsx:107
+msgid "{noun} with values far above or far below the others."
+msgstr "{noun} with values far above or far below the others."
 
 #: src/features/entity-groups/components/group-map.tsx:73
 msgid "{offCount, plural, one {# din {institutions} nu are un teritoriu pe hartă: {names}} other {# din {institutions} nu au un teritoriu pe hartă: {names}}}"
@@ -4215,6 +4279,10 @@ msgstr "{others, plural, one {one firm} other {# firms}}"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4718
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
+
+#: src/features/map-analysis/components/relations-section.tsx:100
+msgid "{pairCount} with values in both series"
+msgstr "{pairCount} with values in both series"
 
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:214
 #~ msgid "{partial}: bilanțurile încă se depun"
@@ -4455,6 +4523,10 @@ msgstr "{share} of the contracts came from institutions in {where}, the firm's c
 #~ msgid "{share} din valoarea contractelor atribuite în {0} a mers la asocieri de firme."
 #~ msgstr "{share} of the value of contracts awarded in {0} went to consortia of companies."
 
+#: src/features/map-analysis/components/histogram.tsx:293
+msgid "{share} of the total"
+msgstr "{share} of the total"
+
 #: src/features/legal/components/act-anchors-band.tsx:64
 msgid "{shownCount, plural, one {cel puțin # ancoră} few {cel puțin # ancore} other {cel puțin # de ancore}}"
 msgstr "{shownCount, plural, one {cel puțin # ancoră} few {cel puțin # ancore} other {cel puțin # de ancore}}"
@@ -4520,6 +4592,14 @@ msgstr "{times, plural, one {republished once} other {republished # times}}"
 msgid "{times, plural, one {SEAP îl mai publică o dată; Transparenta îl numără o singură dată.} few {SEAP îl mai publică de # ori; Transparenta îl numără o singură dată.} other {SEAP îl mai publică de # de ori; Transparenta îl numără o singură dată.}}"
 msgstr "{times, plural, one {SEAP publishes it once more; Transparenta counts it once.} other {SEAP publishes it # more times; Transparenta counts it once.}}"
 
+#: src/features/map-analysis/stats/format.ts:107
+msgid "{times} times above the trend"
+msgstr "{times} times above the trend"
+
+#: src/features/map-analysis/stats/format.ts:107
+msgid "{times} times below the trend"
+msgstr "{times} times below the trend"
+
 #. placeholder {0}: contractsCount(count)
 #: src/features/procurement/lib/supplier-text.ts:236
 #~ msgid "{together} din cele {0} din {year} au fost câștigate împreună cu alte firme, în asociere."
@@ -4577,6 +4657,10 @@ msgstr "{total, plural, one {{shown} act, most cited first} other {{shown} acts,
 #: src/features/elections/catalog/election-edition-page.tsx:234
 msgid "{total, plural, one {# scrutin publicat} few {# scrutine publicate} other {# de scrutine publicate}}"
 msgstr "{total, plural, one {# published contest} other {# published contests}}"
+
+#: src/features/map-analysis/components/unusual-section.tsx:54
+msgid "{total, plural, one {At least half have the same value ({median}). {others} has another.} other {At least half have the same value ({median}). {others} have another.}}"
+msgstr "{total, plural, one {At least half have the same value ({median}). {others} has another.} other {At least half have the same value ({median}). {others} have another.}}"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:540
 #~ msgid "{total, plural, one {număr apărut în {year}} few {numere apărute în {year}} other {de numere apărute în {year}}}"
@@ -4670,6 +4754,10 @@ msgstr "{unattributedCount} fără alegere înregistrată"
 msgid "{uncounted, plural, one {Rezultatul net al încă unui bilanț nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} few {Rezultatul net al altor # bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} other {Rezultatul net al altor # de bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.}}"
 msgstr "{uncounted, plural, one {The net result of one more statement is not counted: it is missing, held, not assessed or under another policy.} other {The net results of # more statements are not counted: they are missing, held, not assessed or under another policy.}}"
 
+#: src/features/map-analysis/components/report-layout.ts:40
+msgid "{unit}, logarithmic scale"
+msgstr "{unit}, logarithmic scale"
+
 #: src/features/ngos/registry/components/registry-answer.tsx:625
 msgid "{unknownText} fără an valid în număr."
 msgstr "{unknownText} without a valid year in the number."
@@ -4723,6 +4811,10 @@ msgstr "{unplacedText} without a locality"
 #: src/features/private-companies/lib/company-activity-text.ts:197
 msgid "{unqualified, plural, one {o observație necalificată (cod scurt, revizie necunoscută, cod fără denumire sau neinterpretabil)} few {# observații necalificate (cod scurt, revizie necunoscută, cod fără denumire sau neinterpretabil)} other {# de observații necalificate (cod scurt, revizie necunoscută, cod fără denumire sau neinterpretabil)}}"
 msgstr "{unqualified, plural, one {one unqualified observation (short code, unknown revision, code without a catalog name or unreadable)} other {# unqualified observations (short code, unknown revision, code without a catalog name or unreadable)}}"
+
+#: src/features/map-analysis/components/unusual-section.tsx:57
+msgid "{unusualCount}: {high} far above, {low} far below."
+msgstr "{unusualCount}: {high} far above, {low} far below."
 
 #: src/features/private-companies/lib/company-profile-text.ts:459
 #: src/features/procurement/lib/analytics-text.ts:140
@@ -4899,6 +4991,14 @@ msgstr "{value} inhabitants"
 msgid "{valued} cu valoare publicată"
 msgstr "{valued} with a published value"
 
+#: src/features/map-analysis/components/groups-section.tsx:114
+msgid "{valueLabel}, largest first"
+msgstr "{valueLabel}, largest first"
+
+#: src/features/map-analysis/components/groups-section.tsx:115
+msgid "{valueLabel}, smallest first"
+msgstr "{valueLabel}, smallest first"
+
 #: src/features/procurement/components/contract/contract-head.tsx:79
 msgid "{versions, plural, few {, una dintre cele # valori pe care SEAP le publică pentru el} other {, una dintre cele # de valori pe care SEAP le publică pentru el}}"
 msgstr "{versions, plural, one {, one of the # values SEAP publishes for it} other {, one of the # values SEAP publishes for it}}"
@@ -4984,6 +5084,14 @@ msgstr "{withoutRace} without a ranking"
 #: src/features/ngos/hub/ngo-hub-page.tsx:240
 msgid "{withRevenue} cu venituri"
 msgstr "{withRevenue} with revenue"
+
+#: src/features/map-analysis/components/groups-section.tsx:42
+msgid "{withValue, plural, one {# of {members} has data} other {# of {members} have data}}"
+msgstr "{withValue, plural, one {# of {members} has data} other {# of {members} have data}}"
+
+#: src/features/map-analysis/components/groups-section.tsx:100
+msgid "{workspaceLabel}: each group and its members, on the same scale."
+msgstr "{workspaceLabel}: each group and its members, on the same scale."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:250
 msgid "{year} — fără situație"
@@ -5099,6 +5207,10 @@ msgstr "{year}: revenue {revenue}, expenses {expenses}, {label} {outcome}"
 #: src/features/procurement/lib/procedure-text.ts:103
 msgid "{years, plural, one {la peste un an după contract} few {la peste # ani după contract} other {la peste # de ani după contract}}"
 msgstr "{years, plural, one {more than a year after the contract} other {more than # years after the contract}}"
+
+#: src/features/map-analysis/components/distribution-section.tsx:71
+msgid "{zeros} with the value 0"
+msgstr "{zeros} with the value 0"
 
 #: src/features/procurement/components/home/home-charts.tsx:405
 msgid "* an în curs, doar lunile complete"
@@ -5736,6 +5848,10 @@ msgstr "bought directly from {0}"
 msgid "A cumpărat direct de la {0}."
 msgstr "It bought directly from {0}."
 
+#: src/features/map-analysis/components/groups-section.tsx:214
+msgid "A dot is one member of the group. The grey band: the middle half of all UATs, with their median."
+msgstr "A dot is one member of the group. The grey band: the middle half of all UATs, with their median."
+
 #: src/features/legal/components/analytics/legislation-analysis.tsx:424
 msgid "A doua privire"
 msgstr "Second view"
@@ -5788,6 +5904,70 @@ msgstr "A negative rate means deaths exceed births even if total population may 
 #: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:19
 msgid "A page drawn in pixels, holding up a key"
 msgstr "A page drawn in pixels, holding up a key"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:132
+msgid "A smaller k finds more values; a larger one, only the extremes. The rule and the count do not change when you choose another scale for the chart."
+msgstr "A smaller k finds more values; a larger one, only the extremes. The rule and the count do not change when you choose another scale for the chart."
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:126
+msgid "A value is unusual when it lies outside the middle half of the values (from Q1 to Q3) by more than {times} times the width of that half."
+msgstr "A value is unusual when it lies outside the middle half of the values (from Q1 to Q3) by more than {times} times the width of that half."
+
+#: src/features/map-analysis/components/strip.tsx:93
+msgid "above {upperFence}"
+msgstr "above {upperFence}"
+
+#: src/features/map-analysis/components/relations-section.tsx:59
+msgid "against"
+msgstr "against"
+
+#: src/features/map-analysis/components/unusual-section.tsx:74
+msgid "Against the median"
+msgstr "Against the median"
+
+#: src/features/map-analysis/components/relations-section.tsx:132
+msgid "Against the trend"
+msgstr "Against the trend"
+
+#: src/features/map-analysis/components/distribution-section.tsx:147
+msgid "All {count} have the same value: {minValue}."
+msgstr "All {count} have the same value: {minValue}."
+
+#: src/features/map-analysis/components/unusual-section.tsx:44
+msgid "All the values are equal: nothing stands out."
+msgstr "All the values are equal: nothing stands out."
+
+#: src/features/map-analysis/components/report-head.tsx:29
+msgid "Analysis: {label}"
+msgstr "Analysis: {label}"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:133
+msgid "At least half of the values are the same, so the rule lists every value that differs from them, whatever k."
+msgstr "At least half of the values are the same, so the rule lists every value that differs from them, whatever k."
+
+#: src/features/map-analysis/components/strip.tsx:92
+msgid "below {lowerFence}"
+msgstr "below {lowerFence}"
+
+#: src/features/map-analysis/components/histogram-columns.ts:16
+msgid "below 0"
+msgstr "below 0"
+
+#: src/features/map-analysis/components/groups-section.tsx:28
+msgid "cannot be summed"
+msgstr "cannot be summed"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:99
+msgid "Choose a number from 1 to 6, in steps of 0.5."
+msgstr "Choose a number from 1 to 6, in steps of 0.5."
+
+#: src/features/map-analysis/components/distribution-section.tsx:178
+msgid "Close the range's list"
+msgstr "Close the range's list"
+
+#: src/features/map-analysis/stats/format.ts:80
+msgid "counties"
+msgstr "counties"
 
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:9
@@ -19258,10 +19438,9 @@ msgstr "Could not sync with server. Your progress is saved locally."
 msgid "Count"
 msgstr "Count"
 
-#: src/components/filters/MapFilter.tsx:319
-#: src/components/filters/MapFilter.tsx:510
-#~ msgid "Counties"
-#~ msgstr "Counties"
+#: src/features/map-analysis/stats/format.ts:73
+msgid "Counties"
+msgstr "Counties"
 
 #: src/features/procurement/components/procurement-map-view.tsx:650
 #~ msgid "Counties are coloured by supplier registered-office totals under the current filters. Records without known supplier geography are excluded from the map — never shown as zero."
@@ -25988,6 +26167,14 @@ msgstr "every eligible company"
 msgid "Every eligible company."
 msgstr "Every eligible company."
 
+#: src/features/map-analysis/components/distribution-section.tsx:48
+msgid "Every value of the series"
+msgstr "Every value of the series"
+
+#: src/features/map-analysis/components/distribution-section.tsx:120
+msgid "Every value of the series, the largest first."
+msgstr "Every value of the series, the largest first."
+
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/figures/metro-coverage-parts.tsx:89
 msgid "Evidențiază o parte a teritoriului"
 msgstr "Highlight part of the territory"
@@ -26051,6 +26238,10 @@ msgstr "Evolution of Top 15 UATs"
 #: src/features/procurement/components/procurement-match-mode-select.tsx:37
 #~ msgid "Exact phrase"
 #~ msgstr "Exact phrase"
+
+#: src/features/map-analysis/components/histogram-columns.ts:17
+msgid "exactly 0"
+msgstr "exactly 0"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:692
 #: src/features/learning/components/interactive/RedFlagCards.tsx:111
@@ -26539,6 +26730,10 @@ msgstr "Extras filtrat — nu este stenograma integrală."
 msgid "Extras raw"
 msgstr "Extras raw"
 
+#: src/features/map-analysis/components/unusual-rule-control.tsx:23
+msgid "Extremes only"
+msgstr "Extremes only"
+
 #: src/features/campaigns/buget/components/CampaignAccessShareCard.tsx:48
 #: src/features/challenges/components/layout/ChallengesLayout.tsx:300
 msgid "Eyes on Local Budgets"
@@ -26860,6 +27055,18 @@ msgstr "Familie sursa"
 #: src/features/elections/analytics/components/partide-charts.tsx:196
 msgid "familiile {0}"
 msgstr "{0} families"
+
+#: src/features/map-analysis/components/unusual-section.tsx:82
+msgid "far above"
+msgstr "far above"
+
+#: src/features/map-analysis/components/unusual-section.tsx:82
+msgid "far below"
+msgstr "far below"
+
+#: src/features/map-analysis/components/relations-section.tsx:126
+msgid "Far from the trend"
+msgstr "Far from the trend"
 
 #. placeholder {0}: metricLabel(question.metric).toLowerCase()
 #. placeholder {0}: missing.map((code) => countyNameRo(code) ?? code).join(', ')
@@ -30425,6 +30632,10 @@ msgstr "Grouped value series"
 msgid "Grouping"
 msgstr "Grouping"
 
+#: src/features/map-analysis/stats/format.ts:79
+msgid "groups"
+msgstr "groups"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1093
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4388
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5055
@@ -30750,6 +30961,10 @@ msgstr "High volatility can appear in small localities where modest flows create
 #~ msgid "Highest value"
 #~ msgstr "Highest value"
 
+#: src/features/map-analysis/components/histogram.tsx:176
+msgid "Histogram: {nounInSentence} by range of values. The arrow keys change the range, Enter chooses it."
+msgstr "Histogram: {nounInSentence} by range of values. The arrow keys change the range, Enter chooses it."
+
 #: src/features/ngos/registry/registry-page.tsx:47
 #~ msgid "Historical snapshot"
 #~ msgstr "Historical snapshot"
@@ -30841,6 +31056,10 @@ msgstr "Accommodation"
 msgid "Hoteluri și cazare"
 msgstr "Hotels and accommodation"
 
+#: src/features/map-analysis/components/relations-section.tsx:154
+msgid "How “{seriesLabel}” relates to “{versusLabel}”."
+msgstr "How “{seriesLabel}” relates to “{versusLabel}”."
+
 #: src/features/learning/components/interactive/RectificationFlow.tsx:144
 msgid "How Budgets Change"
 msgstr "How Budgets Change"
@@ -30852,6 +31071,14 @@ msgstr "How calculated"
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:421
 msgid "How does this allocation affect the community? Think of concrete services: schools, roads, green spaces."
 msgstr "How does this allocation affect the community? Think of concrete services: schools, roads, green spaces."
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:66
+msgid "How far a value must be to count as unusual"
+msgstr "How far a value must be to count as unusual"
+
+#: src/features/map-analysis/components/distribution-section.tsx:123
+msgid "How many {nounInSentence} have values in each range."
+msgstr "How many {nounInSentence} have values in each range."
 
 #: src/features/learning/components/interactive/SalaryTaxCalculator.tsx:287
 msgid "How much stays <0/><1>in your wallet?</1>"
@@ -30869,6 +31096,10 @@ msgstr "How much was <0>built</0>?"
 #~ msgid "How recent the SEAP {family} export catalogue is, is unknown."
 #~ msgstr "How recent the SEAP {family} export catalogue is, is unknown."
 
+#: src/features/map-analysis/components/relations-section.tsx:154
+msgid "How the series relates to another series of the map."
+msgstr "How the series relates to another series of the map."
+
 #: src/features/procurement/components/procurement-value-basis-notice.tsx:90
 #~ msgid "How these values work — full methodology"
 #~ msgstr "How these values work — full methodology"
@@ -30876,6 +31107,10 @@ msgstr "How much was <0>built</0>?"
 #: src/features/procurement/components/procurement-institution-signals.tsx:54
 #~ msgid "How this is measured"
 #~ msgstr "How this is measured"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:122
+msgid "How we choose"
+msgstr "How we choose"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-uat-dialog.tsx:361
 msgid "https://example.com"
@@ -34937,6 +35172,10 @@ msgstr "Justice"
 #~ msgid "Justiție / Portalul instanțelor"
 #~ msgstr "Justice / The courts' portal"
 
+#: src/features/map-analysis/components/unusual-rule-control.tsx:84
+msgid "k, from 1 to 6"
+msgstr "k, from 1 to 6"
+
 #. placeholder {0}: cc.join(', ')
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:450
 msgid "Keep <0>{0}</0> in CC so we can track the request"
@@ -35251,6 +35490,10 @@ msgstr "Lanțul de custodie pentru rândul din sursa publică."
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1619
 #~ msgid "Lanțul sursei pentru această informație."
 #~ msgstr "Lanțul sursei pentru această informație."
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:154
+msgid "Large values often follow the size of the place."
+msgstr "Large values often follow the size of the place."
 
 #: src/routes/justitie.cautare.tsx:447
 #~ msgid "Lărgește filtrele sau intervalul de ani. Acoperirea este densă din 2021 și nu include ICCJ."
@@ -36009,6 +36252,10 @@ msgstr "Line Items Aggregated Yearly"
 #: src/features/procurement/components/procurement-detail-sections.tsx:680
 #~ msgid "Line total"
 #~ msgstr "Line total"
+
+#: src/features/map-analysis/components/distribution-section.tsx:132
+msgid "Linear"
+msgstr "Linear"
 
 #: src/features/elections/analytics/components/mayoralty-section.tsx:67
 msgid "Linia câștigătoare în {year}"
@@ -37245,6 +37492,14 @@ msgstr "The places differ in size: their change compares them better than their 
 msgid "Log scale"
 msgstr "Log scale"
 
+#: src/features/map-analysis/components/distribution-section.tsx:133
+msgid "Logarithmic"
+msgstr "Logarithmic"
+
+#: src/features/map-analysis/components/report-layout.ts:41
+msgid "logarithmic scale"
+msgstr "logarithmic scale"
+
 #: src/features/procurement/components/procurement-quick-links.tsx:25
 #~ msgid "Look up a public buyer, then open its procurement profile."
 #~ msgstr "Look up a public buyer, then open its procurement profile."
@@ -38346,6 +38601,18 @@ msgstr "Medium opportunity"
 msgid "Members"
 msgstr "Members"
 
+#: src/features/map-analysis/components/groups-section.tsx:129
+msgid "Members with data"
+msgstr "Members with data"
+
+#: src/features/map-analysis/components/groups-section.tsx:117
+msgid "Members with data, most first"
+msgstr "Members with data, most first"
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:205
+msgid "Members, per UAT"
+msgstr "Members, per UAT"
+
 #: src/features/parliament/seo/parliament-head.ts:171
 msgid "Membri, coeziunea la vot și activitate."
 msgstr "Members, voting cohesion and activity."
@@ -38942,6 +39209,14 @@ msgstr "Mode"
 #~ msgid "modelate după AMEPIP"
 #~ msgstr "modelate după AMEPIP"
 
+#: src/features/map-analysis/components/unusual-rule-control.tsx:22
+msgid "Moderate"
+msgstr "Moderate"
+
+#: src/features/map-analysis/stats/format.ts:89
+msgid "moderate relationship"
+msgstr "moderate relationship"
+
 #: src/features/legal/components/analytics/legislation-analysis.tsx:692
 msgid "modif."
 msgstr "amend."
@@ -39433,6 +39708,10 @@ msgstr "Name"
 #: src/features/ngos/registry/registry-page.tsx:180
 #~ msgid "Name pending verification"
 #~ msgstr "Name pending verification"
+
+#: src/features/map-analysis/components/groups-section.tsx:116
+msgid "Name, A–Z"
+msgstr "Name, A–Z"
 
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:173
 msgid "Names on the map"
@@ -41507,9 +41786,17 @@ msgstr "No UATs in {groupLabel}."
 msgid "No unit"
 msgstr "No unit"
 
+#: src/features/map-analysis/components/unusual-section.tsx:56
+msgid "No unusual value: all lie between the fences."
+msgstr "No unusual value: all lie between the fences."
+
 #: src/components/charts/components/chart-config/FilterBulkEdit.tsx:97
 msgid "No values to replace"
 msgstr "No values to replace"
+
+#: src/features/map-analysis/stats/format.ts:91
+msgid "no visible relationship"
+msgstr "no visible relationship"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:32
 msgid "No warnings."
@@ -43646,6 +43933,10 @@ msgstr "of annual budget paid"
 msgid "of commitment authority"
 msgstr "of commitment authority"
 
+#: src/features/map-analysis/components/distribution-section.tsx:210
+msgid "Of the total"
+msgstr "Of the total"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:136
 msgid "Oferta raportată în SEAP"
 msgstr "Offer reported in SEAP"
@@ -43717,6 +44008,10 @@ msgstr "Oldest"
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:159
 msgid "On the map"
 msgstr "On the map"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:134
+msgid "On this series:"
+msgstr "On this series:"
 
 #: src/features/learning/components/interactive/EUComparisonChart.tsx:110
 msgid "One of the lowest"
@@ -44263,6 +44558,14 @@ msgstr "University cities"
 msgid "Orașul {name}"
 msgstr "Town of {name}"
 
+#: src/features/map-analysis/components/groups-section.tsx:103
+msgid "Order"
+msgstr "Order"
+
+#: src/features/map-analysis/components/groups-section.tsx:106
+msgid "Order of the groups"
+msgstr "Order of the groups"
+
 #: src/features/legal/lib/legal-vocabulary.ts:119
 #: src/features/legal/lib/search-filters.ts:175
 msgid "Ordin"
@@ -44537,6 +44840,10 @@ msgstr "Other Sources"
 #: src/features/procurement/components/procurement-party-ranking.tsx:51
 msgid "Other suppliers"
 msgstr "Other suppliers"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:68
+msgid "Other…"
+msgstr "Other…"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:118
 #~ msgid "OUG 109/2011"
@@ -46158,6 +46465,10 @@ msgstr "Per Capita"
 msgid "per group"
 msgstr "per group"
 
+#: src/features/map-analysis/components/map-analysis-report.tsx:203
+msgid "Per inhabitant"
+msgstr "Per inhabitant"
+
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:83
 msgid "per UAT"
 msgstr "per UAT"
@@ -46165,6 +46476,10 @@ msgstr "per UAT"
 #: src/features/procurement/components/procurement-detail-sections.tsx:312
 #~ msgid "Per-lot winners"
 #~ msgstr "Per-lot winners"
+
+#: src/features/map-analysis/components/groups-section.tsx:27
+msgid "Percentages, rates and per-inhabitant values do not add up across members."
+msgstr "Percentages, rates and per-inhabitant values do not add up across members."
 
 #. placeholder {0}: rule.minPercentile
 #. placeholder {1}: rule.maxPercentile
@@ -49250,6 +49565,14 @@ msgstr "Strength"
 msgid "Puteți consulta și lista completă de voturi din <0>{0}</0> sau puteți <1>căuta în toate stenogramele Parlamentului</1>."
 msgstr "Puteți consulta și lista completă de voturi din <0>{0}</0> sau puteți <1>căuta în toate stenogramele Parlamentului</1>."
 
+#: src/features/map-analysis/components/distribution-section.tsx:24
+msgid "Q1 · a quarter are below"
+msgstr "Q1 · a quarter are below"
+
+#: src/features/map-analysis/components/distribution-section.tsx:26
+msgid "Q3 · a quarter are above"
+msgstr "Q3 · a quarter are above"
+
 #: src/features/procurement/components/procurement-detail-sections.tsx:674
 #~ msgid "Quantity"
 #~ msgstr "Quantity"
@@ -49520,6 +49843,10 @@ msgstr "Rang"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:734
 msgid "Range"
 msgstr "Range"
+
+#: src/features/map-analysis/components/distribution-section.tsx:204
+msgid "Range ({unit})"
+msgstr "Range ({unit})"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:62
 msgid "Rank (top/bottom N)"
@@ -50563,6 +50890,10 @@ msgstr "Relații deduse automat din textul actelor — nu afirmate de portal (ac
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1499
 #~ msgid "Relații și verificări"
 #~ msgstr "Relații și verificări"
+
+#: src/features/map-analysis/components/relations-section.tsx:153
+msgid "Relations"
+msgstr "Relations"
 
 #: src/components/charts/components/chart-quick-config/ChartQuickConfig.tsx:245
 #~ msgid "Relative Mode"
@@ -51949,6 +52280,10 @@ msgstr "Saving…"
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:82
 msgid "Scade din"
 msgstr "Subtracted"
+
+#: src/features/map-analysis/components/distribution-section.tsx:126
+msgid "Scale of the values"
+msgstr "Scale of the values"
 
 #: src/features/public-enterprises/components/enterprise/enterprise-parts.tsx:340
 msgid "scara nu e spusă de sursă"
@@ -53340,6 +53675,10 @@ msgstr "The company's registered office is not the place of the work."
 #~ msgid "Sediul:"
 #~ msgstr "Seat:"
 
+#: src/features/map-analysis/components/map-analysis-report.tsx:165
+msgid "See below which places stand out against the population"
+msgstr "See below which places stand out against the population"
+
 #: src/features/private-companies/components/search/company-filter-sheet.tsx:387
 #~ msgid "See results"
 #~ msgstr "See results"
@@ -53351,6 +53690,10 @@ msgstr "See the budget analysis for the selected entity."
 #: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:31
 msgid "See the local budgets map"
 msgstr "See the local budgets map"
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:157
+msgid "See the per-inhabitant series: {perInhabitantLabel}"
+msgstr "See the per-inhabitant series: {perInhabitantLabel}"
 
 #: src/routes/index.tsx:54
 #~ msgid "See-through, clear"
@@ -54263,6 +54606,10 @@ msgstr "Show advanced settings"
 msgid "Show all"
 msgstr "Show all"
 
+#: src/features/map-analysis/components/report-parts.tsx:155
+msgid "Show all ({total})"
+msgstr "Show all ({total})"
+
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1449
 msgid "Show all periods"
 msgstr "Show all periods"
@@ -54297,6 +54644,10 @@ msgstr "Show details for {0}"
 #: src/components/charts/components/chart-quick-config/ChartQuickConfig.tsx:224
 #~ msgid "Show Diff"
 #~ msgstr "Show Diff"
+
+#: src/features/map-analysis/components/report-parts.tsx:155
+msgid "Show fewer"
+msgstr "Show fewer"
 
 #: src/components/charts/components/chart-config/GlobalSettingsCard.tsx:75
 msgid "Show Grid Lines"
@@ -54366,6 +54717,14 @@ msgstr "Show more"
 #~ msgid "Show More"
 #~ msgstr "Show More"
 
+#: src/features/map-analysis/components/report-parts.tsx:135
+msgid "Show on the map"
+msgstr "Show on the map"
+
+#: src/features/map-analysis/components/report-parts.tsx:134
+msgid "Show on the map: {name}"
+msgstr "Show on the map: {name}"
+
 #: src/components/normalization/normalization-controls.tsx:123
 msgid "Show period-over-period growth"
 msgstr "Show period-over-period growth"
@@ -54393,6 +54752,10 @@ msgstr "Show roads"
 #: src/features/challenges/components/analysis/challenge-entity-category-evolution.tsx:211
 msgid "Show spending"
 msgstr "Show spending"
+
+#: src/features/map-analysis/components/groups-section.tsx:192
+msgid "Show the group on the map"
+msgstr "Show the group on the map"
 
 #: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:76
 msgid "Show the whole country"
@@ -55974,6 +56337,10 @@ msgstr "Modernised streets"
 msgid "Strip this prefix from x-axis labels for this series (e.g., 2024-). Helps align yearly and monthly data on a common axis."
 msgstr "Strip this prefix from x-axis labels for this series (e.g., 2024-). Helps align yearly and monthly data on a common axis."
 
+#: src/features/map-analysis/stats/format.ts:88
+msgid "strong relationship"
+msgstr "strong relationship"
+
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:78
 #~ msgid "Struck off"
 #~ msgstr "Struck off"
@@ -57389,6 +57756,10 @@ msgstr "The stored text is currently inconsistent"
 msgid "Textul, pe legislatie.just.ro"
 msgstr "Textul, pe legislatie.just.ro"
 
+#: src/features/map-analysis/components/unusual-section.tsx:63
+msgid "That is {share} of {count}."
+msgstr "That is {share} of {count}."
+
 #. placeholder {0}: formatCurrency((result.employerTotal - result.net) * 12)
 #: src/features/learning/components/interactive/SalaryTaxCalculator.tsx:427
 msgid "That is <0>{0}</0> per year."
@@ -57431,6 +57802,10 @@ msgstr "The answer is:"
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:1048
 msgid "The association email address is not valid."
 msgstr "The association email address is not valid."
+
+#: src/features/map-analysis/components/histogram.tsx:306
+msgid "The band under the axis: the map's colours"
+msgstr "The band under the axis: the map's colours"
 
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:345
 msgid "The budget line, category, or allocation you are contesting…"
@@ -57533,6 +57908,10 @@ msgstr "The Deficit"
 msgid "The detail rows could not be loaded"
 msgstr "The detail rows could not be loaded"
 
+#: src/features/map-analysis/components/unusual-rule-control.tsx:130
+msgid "The distances are measured on the values as they are."
+msgstr "The distances are measured on the values as they are."
+
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:820
 msgid "The email address is not valid."
 msgstr "The email address is not valid."
@@ -57577,6 +57956,10 @@ msgstr "The government planned to spend <0>{0}</0> on Infrastructure in {selecte
 #: src/features/map-viewer/map/map-viewer-layers.ts:385
 msgid "the group could not be calculated"
 msgstr "the group could not be calculated"
+
+#: src/features/map-analysis/components/distribution-section.tsx:200
+msgid "The histogram's ranges"
+msgstr "The histogram's ranges"
 
 #: src/components/charts/hooks/useChartData.ts:839
 msgid "The INS aggregate cannot be represented as a finite value."
@@ -57623,6 +58006,10 @@ msgstr "The learning path you're looking for doesn't exist."
 msgid "The lesson you're looking for doesn't exist or may have been moved."
 msgstr "The lesson you're looking for doesn't exist or may have been moved."
 
+#: src/features/map-analysis/components/relations-section.tsx:120
+msgid "The line is the trend on the scales shown. The ringed points are the farthest from it."
+msgstr "The line is the trend on the scales shown. The ringed points are the farthest from it."
+
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:139
 msgid "The link contains an invalid source selection. Correct its fields or reset the selection."
 msgstr "The link contains an invalid source selection. Correct its fields or reset the selection."
@@ -57647,6 +58034,14 @@ msgstr "The local budget debate has already taken place."
 msgid "The map could not be loaded. Try again later."
 msgstr "The map could not be loaded. Try again later."
 
+#: src/features/map-analysis/components/relations-section.tsx:76
+msgid "The map has a single series: there is nothing to compare it with."
+msgstr "The map has a single series: there is nothing to compare it with."
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:137
+msgid "The map has no series to analyse."
+msgstr "The map has no series to analyse."
+
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:344
 msgid "The map preview uses only the persisted dataset state from the server."
 msgstr "The map preview uses only the persisted dataset state from the server."
@@ -57655,9 +58050,17 @@ msgstr "The map preview uses only the persisted dataset state from the server."
 msgid "The map's colour classes could not be applied."
 msgstr "The map's colour classes could not be applied."
 
+#: src/features/map-analysis/components/report-head.tsx:41
+msgid "The map's filters do not apply to the analysis."
+msgstr "The map's filters do not apply to the analysis."
+
 #: src/features/map-viewer/map/map-viewer-layers.ts:431
 msgid "The map's filters leave out every UAT."
 msgstr "The map's filters leave out every UAT."
+
+#: src/features/map-analysis/components/groups-section.tsx:125
+msgid "The map's groups"
+msgstr "The map's groups"
 
 #: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:254
 #: src/routes/maps/editor/new.lazy.tsx:261
@@ -57671,6 +58074,10 @@ msgstr "The maps you make stay private until you choose to publish them."
 #: src/features/procurement/lib/value-basis-meta.ts:38
 #~ msgid "The maximum committed under framework agreements — an upper bound, NOT money spent."
 #~ msgstr "The maximum committed under framework agreements — an upper bound, NOT money spent."
+
+#: src/features/map-analysis/components/histogram.tsx:152
+msgid "the median"
+msgstr "the median"
 
 #: src/features/learning/components/interactive/VATReformCard.tsx:24
 msgid "The new fiscal reality affecting your wallet."
@@ -57687,6 +58094,14 @@ msgstr "The new fiscal reality affecting your wallet."
 #: src/features/learning/components/interactive/PromiseTracker.tsx:403
 msgid "The Pattern"
 msgstr "The Pattern"
+
+#: src/features/map-analysis/components/relations-section.tsx:129
+msgid "The places farthest from the trend"
+msgstr "The places farthest from the trend"
+
+#: src/features/map-analysis/components/distribution-section.tsx:186
+msgid "The places in the chosen range"
+msgstr "The places in the chosen range"
 
 #: src/components/filters/MapFilter.tsx:243
 #~ msgid "The preset defines income, expenses and classifications. Select custom filters to edit them. Amount bounds apply to the final preset result."
@@ -57735,6 +58150,10 @@ msgstr "The relative comparison has no usable baseline for this period."
 #~ msgid "The relative INS comparison has no usable baseline for this period."
 #~ msgstr "The relative INS comparison has no usable baseline for this period."
 
+#: src/features/map-analysis/components/unusual-rule-control.tsx:134
+msgid "The rule and the count do not change when you choose another scale for the chart."
+msgstr "The rule and the count do not change when you choose another scale for the chart."
+
 #: src/lib/ins-chart-series-utils.ts:162
 msgid "The saved INS selection is invalid. Edit its period, source coordinates or unit."
 msgstr "The saved INS selection is invalid. Edit its period, source coordinates or unit."
@@ -57754,6 +58173,22 @@ msgstr "The selected dataset could not be resolved from the server."
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:496
 msgid "The selected group workspace does not contain any groups yet."
 msgstr "The selected group workspace does not contain any groups yet."
+
+#: src/features/map-analysis/components/report-head.tsx:32
+msgid "The series analysed"
+msgstr "The series analysed"
+
+#: src/features/map-analysis/components/map-analysis-report.tsx:188
+msgid "The series has no values."
+msgstr "The series has no values."
+
+#: src/features/map-analysis/components/relations-section.tsx:62
+msgid "The series you compare with"
+msgstr "The series you compare with"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:129
+msgid "The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much."
+msgstr "The series' values differ in size by many times over, all above zero, so the distances are measured on the logarithmic scale: what counts is how many times larger a value is, not by how much."
 
 #: src/routes/share.$code.tsx:85
 msgid "The share link you are trying to access is invalid or no longer available."
@@ -57792,6 +58227,10 @@ msgstr "The text filter matches record titles only, so untitled records are left
 msgid "The title can't be empty."
 msgstr "The title can't be empty."
 
+#: src/features/map-analysis/components/unusual-section.tsx:71
+msgid "The unusual values, the farthest first"
+msgstr "The unusual values, the farthest first"
+
 #: src/features/map-viewer/map/map-viewer-layers.ts:429
 msgid "The uploaded data has duplicate rows."
 msgstr "The uploaded data has duplicate rows."
@@ -57811,6 +58250,14 @@ msgstr "The year the filing, value and size filters are asked in."
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:115
 msgid "There are {warningCount} warnings that may affect how your map is displayed."
 msgstr "There are {warningCount} warnings that may affect how your map is displayed."
+
+#: src/features/map-analysis/components/distribution-section.tsx:143
+msgid "There are only {count}: too few for a histogram."
+msgstr "There are only {count}: too few for a histogram."
+
+#: src/features/map-analysis/components/unusual-section.tsx:42
+msgid "There are only {count}. The rule needs at least {min} to tell what is unusual."
+msgstr "There are only {count}. The rule needs at least {min} to tell what is unusual."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:114
 msgid "There is 1 warning that may affect how your map is displayed."
@@ -57847,6 +58294,14 @@ msgstr "These materials are part of the project"
 #: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:111
 msgid "These snapshots are local only and are not synced to your account."
 msgstr "These snapshots are local only and are not synced to your account."
+
+#: src/features/map-analysis/components/relations-section.tsx:81
+msgid "They cannot be compared: “{seriesLabel}” has one value per group, and “{versusLabel}” one per UAT."
+msgstr "They cannot be compared: “{seriesLabel}” has one value per group, and “{versusLabel}” one per UAT."
+
+#: src/features/map-analysis/components/relations-section.tsx:82
+msgid "They cannot be compared: “{seriesLabel}” has one value per UAT, and “{versusLabel}” one per group."
+msgstr "They cannot be compared: “{seriesLabel}” has one value per UAT, and “{versusLabel}” one per group."
 
 #: src/components/charts/components/views/ChartConfigView.tsx:73
 msgid "This action cannot be undone. It will permanently remove the chart and its configuration."
@@ -58975,6 +59430,14 @@ msgstr "Toggle scroll zoom"
 #: src/components/theme/mode-toggle.tsx:22
 msgid "Toggle theme"
 msgstr "Toggle theme"
+
+#: src/features/map-analysis/components/relations-section.tsx:87
+msgid "Too few places have values in both series for a comparison ({shared})."
+msgstr "Too few places have values in both series for a comparison ({shared})."
+
+#: src/features/map-analysis/components/relations-section.tsx:120
+msgid "Too few points for a trend."
+msgstr "Too few points for a trend."
 
 #: src/features/agent/components/message-parts.tsx:45
 msgid "tool error"
@@ -60848,6 +61311,10 @@ msgstr "One of the {0} in {year} was won together with other winners, in a conso
 #~ msgid "Unul dintre ele a fost negociat fără anunț public."
 #~ msgstr "One of them was negotiated without a public notice."
 
+#: src/features/map-analysis/components/unusual-section.tsx:107
+msgid "Unusual values"
+msgstr "Unusual values"
+
 #: src/features/challenges/components/hub/ChallengesHubPage.tsx:369
 msgid "Up Next"
 msgstr "Up Next"
@@ -62418,6 +62885,10 @@ msgstr "Versiunile cu aceeași dată au fost ordonate după o regulă fixă, nu 
 msgid "Versiunile textului"
 msgstr "Versions of the text"
 
+#: src/features/map-analysis/stats/format.ts:87
+msgid "very strong relationship"
+msgstr "very strong relationship"
+
 #. placeholder {0}: lawText(newest)
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:949
 msgid "Vezi {0}"
@@ -63055,6 +63526,10 @@ msgstr "We will record the request and send it through the platform."
 msgid "We'll start with the path that matches your goal and choices."
 msgstr "We'll start with the path that matches your goal and choices."
 
+#: src/features/map-analysis/stats/format.ts:90
+msgid "weak relationship"
+msgstr "weak relationship"
+
 #: src/components/entities/views/ins-stats-view.derived.ts:158
 msgid "Weather, heating systems, and local industry can materially affect year-to-year variation."
 msgstr "Weather, heating systems, and local industry can materially affect year-to-year variation."
@@ -63188,6 +63663,10 @@ msgstr "Why this matters"
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:373
 msgid "Why?"
 msgstr "Why?"
+
+#: src/features/map-analysis/components/unusual-rule-control.tsx:21
+msgid "Wide"
+msgstr "Wide"
 
 #: src/routes/$lang/learning/index.lazy.tsx:214
 #: src/routes/$lang/learning/index.lazy.tsx:342

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveDefaultSeriesId, type MapAnalysisInput, type ReportSeries, type ReportVector } from './input'
+import { resolveDefaultSeriesId, resolveReportSeriesId, type MapAnalysisInput, type ReportSeries, type ReportVector } from './input'
 
 function series(id: string, domain: ReportSeries['domain'] = 'uat'): ReportSeries {
   return { id, label: id, unit: 'RON', domain, definition: { id, type: 'line-items-aggregated-yearly' } as unknown as ReportSeries['definition'] }
@@ -51,5 +51,14 @@ describe('resolveDefaultSeriesId', () => {
   it('counts a series without values as empty, and has nothing to open on a map without series', () => {
     expect(resolveDefaultSeriesId(input({}, 'expenses-metro'))).toBe('expenses-metro')
     expect(resolveDefaultSeriesId({ series: [], vectors: new Map(), activeSeriesId: undefined })).toBeUndefined()
+  })
+})
+
+describe('resolveReportSeriesId', () => {
+  it('analyses the reader’s series when it is on the map, else the default series', () => {
+    const map = input({ 'expenses-metro': 4, expenses: 3186, population: 3200 }, 'expenses-metro')
+    expect(resolveReportSeriesId(map, 'expenses-metro', 'population')).toBe('expenses-metro')
+    expect(resolveReportSeriesId(map, 'gone', 'population')).toBe('population')
+    expect(resolveReportSeriesId(map, undefined)).toBe('population')
   })
 })

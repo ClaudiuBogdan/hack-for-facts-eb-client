@@ -1,0 +1,160 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
+import { ChoiceSelect } from '@/components/ui/choice-select'
+import type { ReportSeries, ReportVector } from '../model/input'
+import { EMPTY_VECTOR, pairVectors } from '../model/report-model'
+import { correlationWord, countText, formatCorrelation, formatCount, formatValue, residualText } from '../stats/format'
+import { axisFor } from '../stats/scale'
+import { autoScale, fitTrend, rankResiduals, sortNumbers, spearman, type ValueScale } from '../stats/stats'
+import { PlaceTable } from './place-table'
+import { LIST_LIMIT, NARROW_WIDTH, type SeriesFacts } from './report-layout'
+import { ReportSection, SectionNote } from './report-parts'
+import { ScatterChart } from './scatter'
+
+/**
+ * „Relații”: how the analysed series relates to a „față de” series of the same places. A scatter with an OLS trend on
+ * the scales shown, Spearman's ρ, and the places farthest from the trend listed (the chart's keyboard path).
+ */
+
+export interface RelationsSectionProps {
+  readonly facts: SeriesFacts
+  /** The „față de” series; absent when the map has no other. */
+  readonly versus: ReportSeries | undefined
+  readonly versusVector: ReportVector
+  /** The series a reader may compare with: every other series of the map. */
+  readonly options: readonly ReportSeries[]
+  readonly width: number
+  readonly onVersusChange: (seriesId: string) => void
+}
+
+export function RelationsSection({ facts, versus, versusVector, options, width, onVersusChange }: Readonly<RelationsSectionProps>) {
+  const { series, vector, kind, scale, nameOf, onShow } = facts
+  const [activeKey, setActiveKey] = useState<string | undefined>(undefined)
+  const comparable = versus !== undefined && versus.domain === series.domain
+  const pairs = useMemo(() => pairVectors(comparable ? versusVector : EMPTY_VECTOR, vector), [comparable, versusVector, vector])
+  const narrow = width < NARROW_WIDTH
+  const computed = useMemo(() => {
+    const n = pairs.keys.length
+    if (n < 3) return undefined
+    const sortedX = sortNumbers(pairs.x)
+    const xScale = autoScale(sortedX)
+    // The side's scale is the report series' own choice; a logarithmic one needs values above zero.
+    const sortedY = sortNumbers(pairs.y)
+    const yScale: ValueScale = scale === 'log' && sortedY[sortedY.length - 1]! > 0 ? 'log' : 'linear'
+    const lowestShown = (sorted: Float64Array, axisScale: ValueScale) => (axisScale === 'log' ? (sorted.find((value) => value > 0) ?? 1) : sorted[0]!)
+    const ticks = narrow ? 4 : 6
+    const xAxis = axisFor(xScale, lowestShown(sortedX, xScale), sortedX[n - 1]!, ticks)
+    const yAxis = axisFor(yScale, lowestShown(sortedY, yScale), sortedY[n - 1]!, ticks)
+    const trend = fitTrend(pairs.x, pairs.y, xAxis.scale, yAxis.scale)
+    const leftOut =
+      xAxis.scale === 'log' || yAxis.scale === 'log'
+        ? pairs.keys.filter((_, index) => (xAxis.scale === 'log' && !(pairs.x[index]! > 0)) || (yAxis.scale === 'log' && !(pairs.y[index]! > 0))).length
+        : 0
+    return { xAxis, yAxis, trend, far: trend ? rankResiduals(trend.residuals, LIST_LIMIT) : [], rho: spearman(pairs.x, pairs.y), leftOut }
+  }, [narrow, pairs, scale])
+
+  const picker =
+    options.length > 0 && versus ? (
+      <label className="flex items-center gap-2 text-sm">
+        <span className="text-muted-foreground">{t`against`}</span>
+        <ChoiceSelect
+          value={versus.id}
+          label={t`The series you compare with`}
+          onChange={onVersusChange}
+          groups={[{ options: options.map((entry) => ({ value: entry.id, label: entry.label })) }]}
+          triggerClassName="h-8 w-auto max-w-56 gap-2 rounded-none border-foreground/25 px-2.5 shadow-none"
+        />
+      </label>
+    ) : undefined
+
+  const seriesLabel = series.label
+  const versusLabel = versus?.label ?? ''
+  const pairCount = countText(kind, pairs.keys.length)
+
+  let body: ReactNode
+  if (!versus) {
+    body = <SectionNote>{t`The map has a single series: there is nothing to compare it with.`}</SectionNote>
+  } else if (!comparable) {
+    body = (
+      <SectionNote>
+        {series.domain === 'group'
+          ? t`They cannot be compared: “${seriesLabel}” has one value per group, and “${versusLabel}” one per UAT.`
+          : t`They cannot be compared: “${seriesLabel}” has one value per UAT, and “${versusLabel}” one per group.`}
+      </SectionNote>
+    )
+  } else if (!computed) {
+    const shared = formatCount(pairs.keys.length)
+    body = <SectionNote>{t`Too few places have values in both series for a comparison (${shared}).`}</SectionNote>
+  } else {
+    const { xAxis, yAxis, trend, far, rho, leftOut } = computed
+    const leftOutCount = countText(kind, leftOut)
+    body = (
+      <>
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          {rho === undefined ? null : (
+            <>
+              <span className="text-base font-semibold tabular-nums">{`Spearman ρ = ${formatCorrelation(rho)}`}</span>
+              <span className="text-sm">{correlationWord(rho)}</span>
+            </>
+          )}
+          <span className="text-sm text-muted-foreground">{t`${pairCount} with values in both series`}</span>
+        </p>
+        <div className="mt-3">
+          <ScatterChart
+            pairs={pairs}
+            xAxis={xAxis}
+            yAxis={yAxis}
+            trend={trend}
+            far={far}
+            xLabel={versus.label}
+            yLabel={series.label}
+            xUnit={versus.unit}
+            yUnit={series.unit}
+            nameOf={nameOf}
+            width={width}
+            labelCount={narrow ? 2 : 6}
+            activeKey={activeKey}
+          />
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {trend ? t`The line is the trend on the scales shown. The ringed points are the farthest from it.` : t`Too few points for a trend.`}
+          {leftOut > 0 ? ` ${t`${leftOutCount} with values of 0 or less have no place on a logarithmic scale.`}` : ''}
+        </p>
+
+        {trend && far.length > 0 ? (
+          <div className="mt-5">
+            <h4 className="text-sm font-semibold">{t`Far from the trend`}</h4>
+            <div className="mt-1">
+              <PlaceTable
+                label={t`The places farthest from the trend`}
+                kind={kind}
+                valueHead={series.label}
+                extraHead={t`Against the trend`}
+                rows={far.map((rank) => ({
+                  key: pairs.keys[rank.index]!,
+                  place: nameOf(pairs.keys[rank.index]!),
+                  value: formatValue(pairs.y[rank.index]!, series.unit),
+                  extra: residualText(rank.residual, trend.yScale, series.unit),
+                }))}
+                onShow={onShow}
+                activeKey={activeKey}
+                onActive={setActiveKey}
+              />
+            </div>
+          </div>
+        ) : null}
+      </>
+    )
+  }
+
+  return (
+    <ReportSection
+      id="relations"
+      title={t`Relations`}
+      lead={versus ? t`How “${seriesLabel}” relates to “${versusLabel}”.` : t`How the series relates to another series of the map.`}
+      controls={picker}
+    >
+      {body}
+    </ReportSection>
+  )
+}

@@ -74,6 +74,13 @@ export function entityNoun(kind: EntityKind): string {
   return t`UATs`
 }
 
+/** The plural noun inside a sentence: „UAT-uri”, „județe”, „grupuri”. */
+export function entityNounInSentence(kind: EntityKind): string {
+  if (kind === 'group') return t`groups`
+  if (kind === 'county') return t`counties`
+  return t`UATs`
+}
+
 /** The singular noun, for a column head: „UAT”. */
 export function entityNounOne(kind: EntityKind): string {
   if (kind === 'group') return t`Group`
