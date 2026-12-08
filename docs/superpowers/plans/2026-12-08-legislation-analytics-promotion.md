@@ -136,6 +136,11 @@ Inputs the tests below do not all pin; each gets a test in the task that owns th
   (search and changes keep it, and its pinned row still links to the analysis page).
 - Keep `analytics-notes.tsx`'s `AnalyticsProblem`; `AnalyticsCaveats` may be removed if nothing else uses it
   (check the hub).
+- **Every address key the page reads goes through `readQuestion` / `searchOfQuestion`** (the SEO head's
+  `OWN_KEYS.analytics` is `Object.keys(searchOfQuestion(DEFAULT_QUESTION))`; a key outside it would make an
+  indexable copy of the page; SEO session, 8 December). The acts tab's paging stays in component state, not in
+  the address. Add one test that walks every key the page's components read from the search and finds it in
+  `Object.keys(searchOfQuestion(DEFAULT_QUESTION))`.
 - An element with `id="acte"` stays on the tabs row, so an old `#acte` link lands on the tabs.
 
 **Behaviour:** exactly the prototype's, with these production deltas:
