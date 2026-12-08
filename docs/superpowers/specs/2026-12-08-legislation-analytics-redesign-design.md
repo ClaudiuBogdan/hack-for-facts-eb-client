@@ -3,8 +3,10 @@
 **Owner's request, 8 December 2026:** "keep working on all the pending work on the legislation work, especially
 the analytics page, think how to make it intuitive to use but useful and powerful".
 
-**Status:** prototype at `/development/legal/analytics2`, on live dev data. Promotion to
-`/legislation/analytics` and the push are separate decisions of the owner.
+**Status:** prototype at `/development/legal/analytics2`, on live dev data. The owner approved the promotion on
+8 December 2026 (question dialog: "Yes, promote it") with all four changes below („No section tabs", „Drop
+'Temă' and 'Domeniu'", „Acts list as a tab", „Flux/Stoc in filters"). Plan:
+`docs/superpowers/plans/2026-12-08-legislation-analytics-promotion.md`. The push is a separate decision.
 
 ## What is wrong today
 
