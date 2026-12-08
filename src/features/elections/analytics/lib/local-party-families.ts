@@ -85,15 +85,28 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'ALIANTA UNIUNEA SALVATI ROMANIA PARTIDUL LIBERTATE UNITATE SI SOLIDARITATE ALIANTA USR PLUS': USR_PLUS_MEMBERS,
   'ALIANTA USR PLUS BRAILA': USR_PLUS_MEMBERS,
   'ALIANTA ELECTORALA PSD UNPR': ['psd', 'party:uniunea-nationala-pentru-progresul-romaniei'],
-  // Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Sources are in the Hartă
-  // notes (harta-notes.ts); CMM, PRO Caraș-Severin and ASL rest on press reports only.
-  'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': ['psd', 'party:partidul-national-taranesc-crestin-democrat', 'party:partidul-umanist-social-liberal'],
-  'PRO CARAS SEVERIN': ['psd', 'pro', 'alde'],
-  'ALIANTA SOCIAL LIBERALA': ['psd', 'alde'],
-  'ALIANTA ELECTORALA MPP EMNP': HUNGARIAN_CIVIC_MEMBERS,
-  'ALIANTA MAGHIARA DIN TRANSILVANIA': HUNGARIAN_CIVIC_MEMBERS,
-  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG AMT EMSZ': HUNGARIAN_CIVIC_MEMBERS,
-  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG': HUNGARIAN_CIVIC_MEMBERS,
+}
+
+// Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Each holds only for the
+// local edition its sources cover (ballot dates starting with one of `dates`). Sources are in the Hartă notes
+// (harta-notes.ts); CMM, PRO Caraș-Severin and ASL rest on press reports only.
+const EDITION_2016 = ['2016-'] as const
+const EDITION_2020 = ['2020-', '2021-'] as const
+const RESEARCHED_MEMBERS: Readonly<Record<string, { readonly members: readonly string[]; readonly dates: readonly string[] }>> = {
+  'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': { members: ['psd', 'party:partidul-national-taranesc-crestin-democrat', 'party:partidul-umanist-social-liberal'], dates: EDITION_2020 },
+  'PRO CARAS SEVERIN': { members: ['psd', 'pro', 'alde'], dates: EDITION_2020 },
+  'ALIANTA SOCIAL LIBERALA': { members: ['psd', 'alde'], dates: EDITION_2020 },
+  'ALIANTA ELECTORALA MPP EMNP': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2016 },
+  'ALIANTA MAGHIARA DIN TRANSILVANIA': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2020 },
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG AMT EMSZ': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2020 },
+  // The merged party since 1 November 2022.
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG': { members: HUNGARIAN_CIVIC_MEMBERS, dates: ['2024-'] },
+}
+
+function listMembers(name: string, ballotDate: string): readonly string[] {
+  const researched = RESEARCHED_MEMBERS[name]
+  if (researched) return researched.dates.some((prefix) => ballotDate.startsWith(prefix)) ? researched.members : []
+  return MEMBERS_BY_NAME[name] ?? []
 }
 
 // PDL and PNL approved their merger at the joint congress on 26 July 2014.
@@ -103,7 +116,7 @@ export function localPartyFamilies(line: Line, name: string, ballotDate: string)
   const chart = CHART_FAMILIES.get(line)
   // PNL stood separately from PD before the merger. In Partide, CDR represented PNL in 1996 only.
   const historical = line === 'pnl' ? ['pnl'] : line === 'cdr' && !ballotDate.startsWith('1996-') ? ['cdr'] : chart
-  const members = line === 'other' ? MEMBERS_BY_NAME[name] ?? [] : [...(historical?.length ? historical : [line]), ...(OTHER_MEMBERS[line] ?? [])]
+  const members = line === 'other' ? listMembers(name, ballotDate) : [...(historical?.length ? historical : [line]), ...(OTHER_MEMBERS[line] ?? [])]
   // PDL brought both PD and PLD into PNL in 2014, including when PNL later stood in an alliance.
   return ballotDate >= PDL_PNL_MERGER_DATE && members.includes('pnl') ? [...members, 'pd', 'pld'] : members
 }

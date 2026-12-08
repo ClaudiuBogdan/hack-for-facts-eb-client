@@ -199,6 +199,25 @@ describe('mayoralty comparisons', () => {
     expect(places[0].after?.key).toBe(places[0].before?.key)
   })
 
+  it.each([
+    ['an aggregate of independents', 'independents_bucket', 'INDEPENDENȚI'],
+    ['an unnamed independent', 'independent', ''],
+  ] as const)('never notes %s as the same person', (_label, kind, label) => {
+    const winner = (date: string) => day(date, [0], { competitors: [{ kind, actorKey: null, label }] })
+    expect(compareMayoralties([winner('2016-06-05')], [winner('2020-09-27')]).places[0]).toMatchObject({ status: 'incomparable', note: null })
+  })
+
+  it.each([
+    ['2024', 'ALIANȚA SOCIAL LIBERALĂ', '2024', 'PSD'],
+    ['2016', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', '2024', 'PSD'],
+    ['2016', 'PRO CARAȘ-SEVERIN', '2024', 'PSD'],
+    ['2024', 'ALIANȚA ELECTORALĂ MPP - EMNP', '2024', 'PARTIDUL POPULAR MAGHIAR DIN TRANSILVANIA'],
+  ] as const)('applies researched members only to the edition their source covers: %s %s', (year, label, nextYear, to) => {
+    const ballot = (date: string, name: string) => day(date, [0], { competitors: [{ kind: 'list', actorKey: null, label: name }] })
+    const result = compareMayoralties([ballot(`${year}-06-09`, label)], [ballot(`${nextYear}-06-09`, to)])
+    expect(result.places[0]?.before?.families).toEqual([])
+  })
+
   it('adds no note to a kept, changed or ordinary incomparable mayoralty', () => {
     const ballot = (date: string, index: number) => day(date, [index])
     expect(compareMayoralties([ballot('2016-06-05', 0)], [ballot('2024-06-09', 1)]).places[0]).toMatchObject({ status: 'kept', note: null })

@@ -59,7 +59,11 @@ it('explains a re-elected independent and a withheld ranking in the row and unde
   }
   render(<MayoraltySection section="primarii" pair="2020-2024" county="B" localities onPair={vi.fn()} onCounty={vi.fn()} />, { queryClient: createTestQueryClient() })
   expect(await screen.findByText('Necomparabil · același candidat independent, reales')).toBeInTheDocument()
-  expect(screen.getByText('Lipsă · scrutin anulat · votul decisiv e în date, dar sursa nu numește un candidat, deci nu stabilim primul la voturi')).toBeInTheDocument()
+  expect(screen.getByText('Lipsă · scrutin anulat · votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi')).toBeInTheDocument()
   expect(screen.getByText('Același candidat independent, reales: 1. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana.')).toBeInTheDocument()
-  expect(screen.getByText('Fără câștigător stabilit, pentru că la votul decisiv sursa nu numește un candidat: 1. Sunt numărate la „Lipsă”.')).toBeInTheDocument()
+  const withheld = screen.getByText('Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: 1. Sunt numărate la „Lipsă”.')
+  // The counts sit directly under the totals they explain, before the map and the table.
+  const totals = screen.getByText('Necomparabil', { selector: 'dt' }).closest('dl')
+  expect(totals?.nextElementSibling).toHaveTextContent('Același candidat independent, reales: 1.')
+  expect(totals?.nextElementSibling?.nextElementSibling).toBe(withheld)
 })

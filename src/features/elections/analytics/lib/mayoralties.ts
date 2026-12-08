@@ -28,7 +28,8 @@ const DECISIVE_BALLOTS: Readonly<Record<'2020' | '2024', { readonly general: str
   '2024': { general: '2024-06-09', repeats: { '6468': '2024-06-23', '116046': '2024-06-23', '63286': '2024-07-07' } },
 }
 
-type Winner = { readonly key: string; readonly label: string; readonly families: readonly string[] }
+/** `person` is the normalized ballot name of a single named independent, the only winner a person can be matched by. */
+type Winner = { readonly key: string; readonly label: string; readonly families: readonly string[]; readonly person?: string }
 type EditionPlace = {
   readonly name: string; readonly county: string | null; readonly winner: Winner | null; readonly winnerIssues: readonly string[]; readonly annulled: boolean
   /** The decisive ballot is served, but its ranking is withheld because the source roster misses a candidate's name. */
@@ -67,7 +68,7 @@ function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: str
   const label = ballotName(competitor.label)
   const name = normaliseLabel(competitor.label)
   const actorLine = lineOfCompetitor(competitor)
-  if (actorLine === 'ind') return { key: 'ind', label, families: ['ind'] }
+  if (actorLine === 'ind') return competitor.kind === 'independent' && name ? { key: 'ind', label, families: ['ind'], person: name } : { key: 'ind', label, families: ['ind'] }
   const ballotKey = name.toLowerCase().replace(/ /gu, '-')
   if (competitor.kind === 'ballot_option' || !name) return { key: `list:${ballotKey}`, label, families: [] }
   const line = actorLine !== 'other' ? actorLine : localLineByName(name) ?? lineOfCompetitor({ ...competitor, kind: 'list', actorKey: null })
@@ -119,7 +120,7 @@ function statusOf(before: Winner | null, after: Winner | null): MayoraltyStatus 
 
 function noteOf(status: MayoraltyStatus, before: EditionPlace | undefined, after: EditionPlace | undefined): MayoraltyNote | null {
   const [first, last] = [before?.winner, after?.winner]
-  if (status === 'incomparable' && first?.key === 'ind' && last?.key === 'ind' && normaliseLabel(first.label) === normaliseLabel(last.label)) return 'same-independent'
+  if (status === 'incomparable' && first?.person !== undefined && first.person === last?.person) return 'same-independent'
   if (status === 'missing' && ((!first && before?.rankingWithheld) || (!last && after?.rankingWithheld))) return 'ranking-withheld'
   return null
 }

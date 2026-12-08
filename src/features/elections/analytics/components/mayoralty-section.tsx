@@ -28,8 +28,8 @@ const NOTE = {
     count: (count: string) => t`Același candidat independent, reales: ${count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana.`,
   },
   'ranking-withheld': {
-    place: () => t`votul decisiv e în date, dar sursa nu numește un candidat, deci nu stabilim primul la voturi`,
-    count: (count: string) => t`Fără câștigător stabilit, pentru că la votul decisiv sursa nu numește un candidat: ${count}. Sunt numărate la „Lipsă”.`,
+    place: () => t`votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi`,
+    count: (count: string) => t`Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: ${count}. Sunt numărate la „Lipsă”.`,
   },
 } as const satisfies Record<MayoraltyNote, unknown>
 const noteKeys = Object.keys(NOTE) as MayoraltyNote[]
@@ -185,6 +185,7 @@ export function MayoraltySection({ section, county, localities, pair = DEFAULT_M
   const state = unavailable ? <p>{t`Încă nu e în date`}</p> : stateOf([query], t`Nu am putut citi rezultatele pentru primării.`)
   const annulled = data?.places.filter((place) => place.annulled).length ?? 0
   const notes = countNotes(data?.places ?? [])
+  const noteLines = noteKeys.map((key) => notes.get(key) ? <p key={key} className="text-sm">{NOTE[key].count(n(notes.get(key) ?? 0))}</p> : null)
   return (
     <div className="space-y-4">
       <PairPicker pair={pair} onPair={onPair} />
@@ -200,11 +201,11 @@ export function MayoraltySection({ section, county, localities, pair = DEFAULT_M
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             {statusKeys.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{STATUS[key].label()}</dt><dd className="text-xl tabular-nums">{n(data.totals[key])}</dd></div>)}
           </dl>
+          {noteLines}
           <MayoraltyMap data={data} county={county} pair={pair} localities={localities} onCounty={onCounty} />
-        </> : <Flows data={data} />}
+        </> : <><Flows data={data} />{noteLines}</>}
         {data.unmatched > 0 && <p className="text-sm">{t`Localități istorice fără corespondent în registrul actual, incluse la „Lipsă”: ${n(data.unmatched)}.`}</p>}
         {annulled > 0 && <p className="text-sm">{t`Localități cu scrutin anulat în această comparație: ${n(annulled)}.`}</p>}
-        {noteKeys.map((key) => notes.get(key) ? <p key={key} className="text-sm">{NOTE[key].count(n(notes.get(key) ?? 0))}</p> : null)}
       </>}
     </div>
   )
