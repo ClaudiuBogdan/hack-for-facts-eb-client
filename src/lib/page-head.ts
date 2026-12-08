@@ -26,6 +26,12 @@ export function buildPageHead({ title, description, canonical }: { readonly titl
 
 export type SeoLocale = 'ro' | 'en'
 
+/**
+ * The head of a page no search index should keep, whose links are still followed: a reader's own tool (the chart and
+ * map editors, the datasets), a filtered view. It names no canonical (GSC-001).
+ */
+export const NOINDEX_FOLLOW_HEAD = { meta: [{ name: 'robots', content: 'noindex,follow' }] }
+
 /** Where a search engine cuts a description. */
 export const DESCRIPTION_MAX_LENGTH = 160
 
