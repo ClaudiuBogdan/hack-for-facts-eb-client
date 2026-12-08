@@ -15,7 +15,7 @@ const PENDING = { isEnabled: true, isLoaded: false, isSignedIn: false, user: nul
 const ANONYMOUS = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
 const auth = vi.hoisted(() => ({ value: null as unknown }))
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
-const api = vi.hoisted(() => ({ refuse: (() => false) as (offset: number) => boolean, offsets: [] as number[], refuseExport: false, exports: 0 }))
+const api = vi.hoisted(() => ({ refuse: (() => false) as (offset: number) => boolean, offsets: [] as number[], refuseExport: false, exports: 0, exportRows: null as EntityAnalyticsDataPoint[] | null }))
 
 vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/auth')>()),
@@ -66,6 +66,7 @@ vi.mock('@/lib/api/entity-analytics', async (importOriginal) => ({
     if (limit === 500) {
       api.exports += 1
       if (api.refuseExport) throw new ApiAuthRequiredError()
+      if (api.exportRows) return { nodes: api.exportRows, pageInfo: { totalCount: 300, hasNextPage: false, hasPreviousPage: false } }
       return { nodes: [], pageInfo: { totalCount: 300, hasNextPage: true, hasPreviousPage: false } }
     }
     api.offsets.push(offset)
@@ -90,6 +91,7 @@ beforeEach(() => {
   api.offsets = []
   api.refuseExport = false
   api.exports = 0
+  api.exportRows = null
 })
 
 describe('/entity-analytics past the first page', () => {
@@ -142,5 +144,38 @@ describe('/entity-analytics past the first page', () => {
     expect(api.exports).toBe(1)
     const { fetchEntityAnalytics } = await import('@/lib/api/entity-analytics')
     expect(fetchEntityAnalytics).toHaveBeenCalledWith(expect.objectContaining({ limit: 500, offset: 0, forExport: true }))
+  })
+})
+
+describe('/entity-analytics file', () => {
+  it('guards the text cells against spreadsheet formulas and writes the numbers as they are', async () => {
+    const formulas = ['=1+1', '+1+1', '-1+1', '@SUM(A1)', '\t=1+1', '\r=1+1']
+    // The whole list (300 rows, as the table counts), its first rows named as a formula would be.
+    api.exportRows = Array.from({ length: 300 }, (_, index) => ({
+      ...row(`e${index}`),
+      entity_name: formulas[index] ?? `Comuna Exemplu ${index}`,
+      total_amount: index === 0 ? -1234.56 : 1234.56,
+      per_capita_amount: index === 0 ? -0.5 : 0.5,
+    }))
+    const files: Blob[] = []
+    const { createObjectURL, revokeObjectURL } = URL
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: (blob: Blob) => (files.push(blob), 'blob:entity-analytics') })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: () => undefined })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    try {
+      renderPage({})
+      await screen.findByText('Instituția r0')
+      fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
+      await waitFor(() => expect(files).toHaveLength(1))
+      const lines = (await files[0].text()).split('\n')
+      expect(lines).toHaveLength(301)
+      expect(lines[1].startsWith(`"e0","'=1+1","","","","","-1234.56","-0.5",`)).toBe(true)
+      formulas.forEach((name, index) => expect(lines[index + 1].startsWith(`"e${index}","'${name}",`)).toBe(true))
+      expect(lines[7]).toBe('"e6","Comuna Exemplu 6","","","","","1234.56","0.5",""')
+    } finally {
+      click.mockRestore()
+      Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: createObjectURL })
+      Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: revokeObjectURL })
+    }
   })
 })
