@@ -1,0 +1,102 @@
+import type { GroupAggregate } from '@/lib/map-series/group-aggregate'
+import type { MapSupportedSeries } from '@/schemas/advanced-map-analytics'
+import { MIN_VALUES } from '../stats/stats'
+
+/**
+ * What the Analysis report reads, the same from either host: the public page builds it from its `MapViewerModel`, the
+ * editor from its workspace state. Plain values only, no model and no React, so the report never knows which host it
+ * is in. Adapters turn each host's state into this once per change of the data.
+ */
+
+export type ReportDomain = 'uat' | 'group'
+
+export interface ReportSeries {
+  readonly id: string
+  readonly label: string
+  /** As the map and the table write it, after the editor's unit overrides (`displayUnitOverridesBySeriesId`). */
+  readonly unit: string | undefined
+  /** Whether the series has a value per UAT (or county) or per group of the active set. */
+  readonly domain: ReportDomain
+  /** The period as the head line writes it („2025”); absent when the series has none to tell. */
+  readonly period?: string
+  readonly definition: MapSupportedSeries
+}
+
+/** A series' values as numbers, ascending, each with its key (a SIRUTA code or a group id). */
+export interface ReportVector {
+  readonly keys: readonly string[]
+  readonly values: Float64Array
+}
+
+/** A place's name and county, for the lists. */
+export interface ReportPlace {
+  readonly name: string
+  readonly county: string
+}
+
+/** The map's colours for the analysed series, for the band under the histogram. */
+export type ClassBand =
+  /** Discrete classes with their bounds (`max` null: no upper bound). */
+  | { readonly kind: 'classes'; readonly classes: readonly { readonly id: string; readonly min: number; readonly max: number | null; readonly color: string; readonly label: string }[] }
+  /** A colour ramp, linear in the value between `min` and `max`, flat beyond them. */
+  | { readonly kind: 'ramp'; readonly min: number; readonly max: number; readonly colors: readonly string[] }
+  | { readonly kind: 'none' }
+
+export interface ReportGroupMember {
+  readonly key: string
+  readonly value: number | undefined
+}
+
+export interface ReportGroupRow {
+  readonly id: string
+  readonly label: string
+  /** The group's value as the map shows it: the members' sum, the server's per-inhabitant value, or none. */
+  readonly value: number | undefined
+  readonly status: GroupAggregate['status']
+  readonly membersWithValue: number | undefined
+  readonly memberCount: number | undefined
+  /** The members, with the value each has in the series the group is made from; the largest first, those without last. */
+  readonly members: readonly ReportGroupMember[]
+}
+
+export interface MapAnalysisInput {
+  /** The series a reader may choose, in the settings panel's order. */
+  readonly series: readonly ReportSeries[]
+  /** The series the map shows; the report opens on it unless it has too few values (`resolveDefaultSeriesId`). */
+  readonly activeSeriesId?: string
+  /** Every choosable series' values **before value filters**: the report describes the whole series, as the table does. */
+  readonly vectors: ReadonlyMap<string, ReportVector>
+  /** The map's places by SIRUTA code (or county code on a county map); its size is the count „din N” is out of. */
+  readonly uatMeta: ReadonlyMap<string, ReportPlace>
+  /** Absent: the places are UATs. A county map counts in counties. */
+  readonly placeKind?: 'uat' | 'county'
+  /**
+   * The map's active group set, its rows built for the analysed series (values and counts from the host's own group
+   * aggregates, `aggregateGroupMembers` and the server's group values, never recomputed). Absent: no active set.
+   */
+  readonly groups?: { readonly workspaceLabel: string; readonly rows: readonly ReportGroupRow[] }
+  /** The map's colours for the analysed series. */
+  readonly classBand: ClassBand
+  /** The map has value filters on: the head says they do not apply here. */
+  readonly hasValueFilters: boolean
+  /** The source line, as the map's own source note writes it. */
+  readonly sourceLabel: string
+}
+
+/**
+ * The series the report opens on when the reader chose none: the author's default when it is on the map; else the map's
+ * active series, unless it has fewer than `MIN_VALUES` values (a group series of four groups); then the choosable series
+ * with the most values. A tie keeps the active series, else the first in the list.
+ */
+export function resolveDefaultSeriesId(input: Pick<MapAnalysisInput, 'series' | 'vectors' | 'activeSeriesId'>, authorDefault?: string): string | undefined {
+  const { series, vectors, activeSeriesId } = input
+  if (authorDefault !== undefined && series.some((entry) => entry.id === authorDefault)) return authorDefault
+  const countOf = (id: string) => vectors.get(id)?.values.length ?? 0
+  const active = series.find((entry) => entry.id === activeSeriesId)
+  if (active && countOf(active.id) >= MIN_VALUES) return active.id
+  let fullest = active
+  for (const entry of series) {
+    if (fullest === undefined || countOf(entry.id) > countOf(fullest.id)) fullest = entry
+  }
+  return fullest?.id
+}

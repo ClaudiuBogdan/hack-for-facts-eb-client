@@ -10,6 +10,8 @@ describe('map-editor-search', () => {
     const searchWithMapKeys = '?currency=EUR&version=1&mapName=Snapshot%20A';
     expect(hasMapEditorSearchParams(searchWithMapKeys)).toBe(true);
 
+    expect(hasMapEditorSearchParams('?analysisReport=%7B%7D')).toBe(true);
+
     const searchWithGlobalKeysOnly = '?currency=EUR&inflation_adjusted=true';
     expect(hasMapEditorSearchParams(searchWithGlobalKeysOnly)).toBe(false);
   });
@@ -23,6 +25,7 @@ describe('map-editor-search', () => {
       showCountyBoundaries: false,
       activeView: 'table',
       analyticsWidgets: [{ key: 'series_totals', enabled: true }],
+      analysisReport: { unusualK: 2 },
       mapCenter: [46.5, 24.5],
       mapZoom: 9,
     };

@@ -5,6 +5,7 @@ export const MAP_EDITOR_SEARCH_KEYS = [
   'valueFilters',
   'activeView',
   'analyticsWidgets',
+  'analysisReport',
   'mapName',
   'mapLayers',
   'showCountyBoundaries',
