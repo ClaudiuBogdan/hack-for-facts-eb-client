@@ -217,16 +217,25 @@ export function subjectOf(q: Question2): string {
 
 /** How the tab reads the selection: the headline's last words. */
 export function axisWords(q: Question2): string {
-  if (q.vedere === 'felul') return ', după ce fac'
-  if (q.vedere === 'emitent') return ', pe emitenți'
-  if (q.vedere === 'tip') return ', pe tipuri'
-  if (q.vedere === 'dinamica') return ', după versiuni'
-  if (q.vedere === 'legaturi') return ': cum se leagă'
+  // in time the answer is the years; crossed, the tab's rows and the second lens
+  if (isDataTab(q.vedere) && q.forma === 'timp') return ', pe ani'
+  if (isDataTab(q.vedere) && q.forma === 'grila') return `${rowWords(q.vedere)} și ${CROSS_WORDS[crossOf(q)]}`
+  return rowWords(q.vedere, q)
+}
+
+const CROSS_WORDS: Readonly<Record<DataTab, string>> = { felul: 'ce fac', emitent: 'emitenți', tip: 'tipuri', dinamica: 'versiuni' }
+
+function rowWords(tab: Tab, q?: Question2): string {
+  if (tab === 'felul') return ', după ce fac'
+  if (tab === 'emitent') return ', pe emitenți'
+  if (tab === 'tip') return ', pe tipuri'
+  if (tab === 'dinamica') return ', după versiuni'
+  if (tab === 'legaturi') return ': cum se leagă'
   // the acts tab names its order: „Legile, cele mai citate"
-  if (q.ordine === 'modificari') return ', cele mai modificate'
-  if (q.ordine === 'decizii') return ', cele mai numite în decizii'
-  if (q.ordine === 'versiuni') return ', cu cele mai multe versiuni'
-  if (q.ordine === 'citari') return ', cele mai citate'
+  if (q?.ordine === 'modificari') return ', cele mai modificate'
+  if (q?.ordine === 'decizii') return ', cele mai numite în decizii'
+  if (q?.ordine === 'versiuni') return ', cu cele mai multe versiuni'
+  if (q?.ordine === 'citari') return ', cele mai citate'
   return ', cele mai noi'
 }
 

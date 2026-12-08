@@ -77,6 +77,9 @@ describe('the headline', () => {
     expect(sentenceOf({ ...DEFAULT_QUESTION2, tip: ['lege'], an: { from: 2015, to: 2024 }, familie: 'parlament', vedere: 'emitent' })).toBe(
       'Legile din 2015–2024, de la Parlament, pe emitenți',
     )
+    // in time the headline names the years; crossed, both lenses
+    expect(sentenceOf({ ...DEFAULT_QUESTION2, tip: ['ordonanta-urgenta'], forma: 'timp' })).toBe('Ordonanțele de urgență, pe ani')
+    expect(sentenceOf({ ...DEFAULT_QUESTION2, forma: 'grila' })).toBe('Actele publicate, după ce fac și tipuri')
     // the first phrase after the subject takes no comma
     expect(sentenceOf({ ...DEFAULT_QUESTION2, familie: 'guvern', vedere: 'emitent' })).toBe('Actele de la Guvern, pe emitenți')
     expect(sentenceOf({ ...DEFAULT_QUESTION2, tip: ['ordin'], familie: 'ministere', vedere: 'emitent' })).toBe('Ordinele de la ministere, pe emitenți')
