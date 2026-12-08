@@ -68,6 +68,16 @@ removing power.
 Population („ce s-a publicat" / „legislația așa cum este") becomes a filter in the panel and a phrase in the
 headline, as the companies' state did (owner, 12 October).
 
+## What the reader loses or finds elsewhere (the owner decides each)
+
+- **The section tabs „Caută · Analiză · Modificări" leave this page.** The head has the way back to „Legislație",
+  as the companies and procurement analysis pages have; search and changes are reached from the hub. The tabs
+  stay on the search and changes pages (owner's section decision, 27 November).
+- **Temă and Domeniu are no longer shown.** Today two tabs and a grey phrase say „în curând"; the layer serves
+  neither and no date is planned (legislation session, 8 December).
+- **The acts list is a tab**, not a band under every answer.
+- **Flux / Stoc is a filter** („Ce numărăm") in the panel, not a control above the figures.
+
 ## Rules kept
 
 - Counts from the API; shares computed on the page over the denominator the answer carries; bars on a 0–100% track.
@@ -80,6 +90,28 @@ headline, as the companies' state did (owner, 12 October).
 The existing keys stay (`populatie`, `vedere`, `fin`, `forma`, `cu`, `an`, `tip`, `emitent`, `familie`, `felul`,
 `dinamica`, `ordine`). New values only: `vedere=familie` (issuer families), `vedere=acte` (the acts tab).
 `vedere=tema|domeniu` read as the default. No key changes meaning, so no redirect is needed.
+
+## Promotion (a later plan, after the owner's yes)
+
+What the real page needs beyond the prototype, so "promote" is an informed decision:
+
+- **English.** The headline is built from Romanian grammar and the model's labels are plain strings. Production
+  needs every string through `t` at render, an English headline builder, and both catalogues filled by hand
+  (a catalogue note to root first).
+- **Server render.** The route loader seeds the production page's reads. The new reads (the families level, the
+  cross by family, the years band's series) must be seeded too, or they appear after hydration.
+- **Components.** Radix `Tabs` for the axis tabs, as the companies page; the shared CSV formula guard instead of
+  a local one; the production page's filter sheet and acts band are replaced, their tests moved.
+- **Tests.** The page's unit tests (requests, unavailable state, paging gate), the integration spec, the SEO
+  head's canonical for the new `vedere` values.
+- **Who.** Opus agents write the production code from this spec and a plan; Codex reviews it (two rounds at
+  most); the legislation session reviews; root pushes on the owner's word.
+
+## Future (needs API or data)
+
+- The acts list shows the Portal's label, not what an act is about: a descriptive title in the `acts` view.
+- Temă and Domeniu (LEG-HMRP; the labels' export from raw).
+- A status figure, after the status redesign (I-27 to I-29).
 
 ## Left to the builder
 

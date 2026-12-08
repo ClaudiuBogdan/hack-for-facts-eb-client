@@ -152,7 +152,8 @@ function RankAnswer({ q, move, head }: { readonly q: Question2; readonly move: M
     downloadMapDataCsv(
       csvOf(
         [ROW_NAME[tab], 'acte', 'total_selectie', 'strat'],
-        rows.map((r) => [r.label, r.n, b.total, answer.data?.layer.layerId ?? '']),
+        // the rows the layer left out are a row too: the file's counts add up to the selection
+        [...rows.map((r) => [r.label, r.n, b.total, answer.data?.layer.layerId ?? '']), ...(b.rest > 0 ? [['(restul, nelistat)', b.rest, b.total, answer.data?.layer.layerId ?? '']] : [])],
       ),
       `legislatie-${tab}.csv`,
     )

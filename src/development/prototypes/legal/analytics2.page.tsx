@@ -123,7 +123,7 @@ export function AnalysisPage2() {
             </RuledFrame>
           </section>
           {/* In time, the answer is the years already. */}
-          {isDataTab(q.vedere) && q.forma === 'timp' ? null : <YearsBand q={q} move={move} series={years.data?.data} error={years.error} partial={partial} />}
+          {isDataTab(q.vedere) && q.forma === 'timp' ? null : <YearsBand q={q} move={move} series={years.data?.data} error={years.error} partial={partial} lastYear={lastYear} />}
         </>
       )}
       <RuledFrame className="py-8">
@@ -327,12 +327,15 @@ function YearsBand({
   series,
   error,
   partial,
+  lastYear,
 }: {
   readonly q: Question2
   readonly move: Move
   readonly series: LegalAnalyticsSeries | undefined
   readonly error: unknown
   readonly partial: { readonly year: number; readonly label: string } | null
+  /** The layer's last year: the axis runs to it even when the selection stops earlier. */
+  readonly lastYear: number | null
 }) {
   const [every, setEvery] = useState(false)
   const [hover, setHover] = useState<YearBar | null>(null)
@@ -358,11 +361,13 @@ function YearsBand({
   const firstServed = served[0]?.year
   const lastServed = served[served.length - 1]?.year
   if (firstServed === undefined || lastServed === undefined) return null
-  // the window opens on the chosen period when that starts before 1990
-  const from = every ? firstServed : Math.max(firstServed, Math.min(BAND_FIRST_YEAR, q.an?.from ?? BAND_FIRST_YEAR))
-  const bars = yearBars(served, from, lastServed)
+  // One axis for every question: from 1990 to the layer's last year. It opens earlier on a chosen period that
+  // starts earlier (never before the selection's first act), and on every year when the reader asks.
+  const from = every ? Math.min(firstServed, BAND_FIRST_YEAR) : Math.min(BAND_FIRST_YEAR, Math.max(q.an?.from ?? BAND_FIRST_YEAR, firstServed))
+  const to = Math.max(lastServed, lastYear ?? lastServed)
+  const bars = yearBars(served, from, to)
   const max = Math.max(1, ...bars.map((bar) => bar.acts))
-  const outside = actsOutside(served, from, lastServed)
+  const outside = actsOutside(served, from, to)
   const chosen = (year: number) => q.an !== null && year >= q.an.from && year <= q.an.to
   const single = q.an !== null && q.an.from === q.an.to ? q.an.from : null
   const labelEvery = bars.length > 24 ? 5 : bars.length > 12 ? 2 : 1
