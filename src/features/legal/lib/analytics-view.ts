@@ -5,8 +5,11 @@ import { type Ranked } from './analytics-format'
 import { FAMILY_LABEL, GROUP_LABEL, KIND_LABEL, TYPE_LABEL, VERSIONS_LABEL, labelOf } from './analytics-labels'
 import { readQuestion, searchOfQuestion, type Question } from './analytics-question'
 
+/** A control's change of the question: it writes the address. */
+export type Move = (next: Question) => void
+
 /** The question and the way to change it: every control writes the address. */
-export function useQuestion(): readonly [Question, (next: Question) => void] {
+export function useQuestion(): readonly [Question, Move] {
   const search = useSearch({ strict: false }) as Record<string, unknown>
   const navigate = useNavigate()
   const question = readQuestion(search)
