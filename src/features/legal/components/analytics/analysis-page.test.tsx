@@ -263,8 +263,9 @@ describe('the analysis page\'s address', () => {
   })
 
   it('keeps the acts\' paging out of the address', async () => {
+    // the first page with a next one; the next page, the last, with no row the first had
     intercept = (view, args) =>
-      view === 'acts' && args.cursor === undefined ? fetchLegalAnalyticsMock('acts', args).then((page) => ({ ...page, data: { ...page.data, next: 'cursor-1' } })) : undefined
+      view === 'acts' ? fetchLegalAnalyticsMock('acts', args).then((page) => ({ ...page, data: { ...page.data, ...(args.cursor === undefined ? { next: 'cursor-1' } : { rows: [], next: null }) } })) : undefined
     search = { vedere: 'acte' }
     renderPage()
     const panel = await screen.findByRole('tabpanel', { name: 'Actele' })
