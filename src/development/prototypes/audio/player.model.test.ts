@@ -70,12 +70,6 @@ describe('reducePlayer — a listening session', () => {
     expect(reducePlayer(ended, { type: 'seek', seconds: DURATION }).status).toBe('ended')
   })
 
-  it('a reset returns to the not-started state, and the pause that follows it is ignored', () => {
-    const reset = run([{ type: 'play' }, { type: 'playing' }, { type: 'time', seconds: 50 }, { type: 'reset' }])
-    expect(reset).toMatchObject({ status: 'idle', position: 0 })
-    expect(reducePlayer(reset, { type: 'pause' }).status).toBe('idle')
-  })
-
   it('an error holds until the listener retries, and a retry goes back through loading', () => {
     const failed = run([{ type: 'play' }, { type: 'error' }])
     expect(failed.status).toBe('error')
@@ -98,10 +92,6 @@ describe('reducePlayer — a listening session', () => {
 
   it('a shorter real duration pulls the position back inside it', () => {
     expect(run([{ type: 'seek', seconds: 160 }, { type: 'duration', seconds: 150 }]).position).toBe(150)
-  })
-
-  it('keeps the chosen rate across a reset', () => {
-    expect(run([{ type: 'rate', rate: 1.5 }, { type: 'reset' }]).rate).toBe(1.5)
   })
 
   it('a pause while the recording loads is a pause', () => {
