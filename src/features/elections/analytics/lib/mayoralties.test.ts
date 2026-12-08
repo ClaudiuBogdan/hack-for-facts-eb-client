@@ -100,6 +100,13 @@ describe('the 2020 mayoralty edition', () => {
     expect(places.slice(5)).toMatchObject([{ status: 'missing', after: null }, { status: 'missing', after: null }])
   })
 
+  it('notes the withheld ranking of Moldova Nouă’s repeat, but not a provisional or tied September result', () => {
+    const { places } = compareMayoralties(earlier, edition)
+    expect(places[3].note).toBe('ranking-withheld')
+    expect(places.map((place) => place.note)).toEqual([null, null, null, 'ranking-withheld', null, null, null])
+    expect(compareMayoralties(edition, later).places[3]).toMatchObject({ status: 'missing', note: 'ranking-withheld' })
+  })
+
   it('accepts a final leader only on the effective ballot date, including the cross-year repeat', () => {
     const initialOnly = { ...september, tied: siruta.map(() => false), qualityExceptions: [] }
     expect(compareMayoralties(earlier, [initialOnly]).places.slice(0, 4).map((p) => p.after)).toEqual([null, null, null, null])
@@ -152,6 +159,25 @@ describe('mayoralty comparisons', () => {
     const result = compareMayoralties([ballot(year, from)], [ballot(nextYear, to)])
     expect(result.places[0]?.status).toBe(status)
     expect(mayorFlows(result.places)).toMatchObject([{ status, count: 1 }])
+  })
+
+  it.each([
+    ['ANA EXEMPLU', 'ANA EXEMPLU', 'same-independent'],
+    ['ANA EXEMPLU', 'Ana  Exemplú', 'same-independent'],
+    ['ANA EXEMPLU', 'ANA-MARIA EXEMPLU', null],
+    ['ANA EXEMPLU', 'ION EXEMPLU', null],
+  ] as const)('keeps independent %s → %s incomparable, noting the same name: %s', (from, to, note) => {
+    const independent = (date: string, label: string) => day(date, [0], { competitors: [{ kind: 'independent', actorKey: null, label }] })
+    const result = compareMayoralties([independent('2016-06-05', from)], [independent('2020-09-27', to)])
+    expect(result.places[0]).toMatchObject({ status: 'incomparable', note })
+    expect(result.totals).toEqual({ kept: 0, changed: 0, incomparable: 1, missing: 0 })
+  })
+
+  it('adds no note to a kept, changed or ordinary incomparable mayoralty', () => {
+    const ballot = (date: string, index: number) => day(date, [index])
+    expect(compareMayoralties([ballot('2016-06-05', 0)], [ballot('2024-06-09', 1)]).places[0]).toMatchObject({ status: 'kept', note: null })
+    expect(compareMayoralties([ballot('2016-06-05', 0)], [ballot('2024-06-09', 2)]).places[0]).toMatchObject({ status: 'changed', note: null })
+    expect(compareMayoralties([ballot('2016-06-05', 3)], [ballot('2024-06-09', 4)]).places[0]).toMatchObject({ status: 'incomparable', note: null })
   })
 
   it('uses one flow identity for the UIPS acronym, ballot names and actor keys', () => {

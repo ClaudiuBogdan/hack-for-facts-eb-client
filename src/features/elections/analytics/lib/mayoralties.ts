@@ -29,8 +29,14 @@ const DECISIVE_BALLOTS: Readonly<Record<'2020' | '2024', { readonly general: str
 }
 
 type Winner = { readonly key: string; readonly label: string; readonly families: readonly string[] }
-type EditionPlace = { readonly name: string; readonly county: string | null; readonly winner: Winner | null; readonly winnerIssues: readonly string[]; readonly annulled: boolean }
+type EditionPlace = {
+  readonly name: string; readonly county: string | null; readonly winner: Winner | null; readonly winnerIssues: readonly string[]; readonly annulled: boolean
+  /** The decisive ballot is served, but its ranking is withheld because the source roster misses a candidate's name. */
+  readonly rankingWithheld: boolean
+}
 export type MayoraltyStatus = 'kept' | 'changed' | 'incomparable' | 'missing'
+/** Why a place reads as it does, beyond its status (owner, 8 December 2026); the counts never change. */
+export type MayoraltyNote = 'same-independent' | 'ranking-withheld'
 export type MayoraltyPlace = {
   readonly unmatched: boolean
   readonly siruta: string
@@ -40,6 +46,7 @@ export type MayoraltyPlace = {
   readonly after: Winner | null
   readonly status: MayoraltyStatus
   readonly annulled: boolean
+  readonly note: MayoraltyNote | null
 }
 export type MayoraltyCounts = Record<MayoraltyStatus, number>
 export type MayoraltyComparison = ReturnType<typeof compareMayoralties>
@@ -92,10 +99,12 @@ function editionPlaces(tables: readonly MayorTable[]) {
       const applicable = !derived || date === (derived.repeats[siruta] ?? derived.general)
       const eligible = quality && !annulled && applicable && (!derived || (table.tied[i] === false && quality.finality === 'final'))
       const winner = eligible && index != null ? winners[index] : null
+      const withheld = derived !== undefined && applicable && index == null && quality?.issues.includes('INCOMPLETE_BALLOT_ROSTER') === true
       places.set(siruta, {
         name: table.name[i], county: table.countyCode[i] ?? null,
         winner: winner ?? previous?.winner ?? null, winnerIssues: winner && quality ? quality.issues : previous?.winnerIssues ?? [],
         annulled: annulled || previous?.annulled === true,
+        rankingWithheld: winner ? false : withheld || previous?.rankingWithheld === true,
       })
     })
   }
@@ -106,6 +115,13 @@ function statusOf(before: Winner | null, after: Winner | null): MayoraltyStatus 
   if (!before || !after) return 'missing'
   if (!before.families.length || !after.families.length || (before.key === 'ind' && after.key === 'ind')) return 'incomparable'
   return before.families.some((family) => after.families.includes(family)) ? 'kept' : 'changed'
+}
+
+function noteOf(status: MayoraltyStatus, before: EditionPlace | undefined, after: EditionPlace | undefined): MayoraltyNote | null {
+  const [first, last] = [before?.winner, after?.winner]
+  if (status === 'incomparable' && first?.key === 'ind' && last?.key === 'ind' && normaliseLabel(first.label) === normaliseLabel(last.label)) return 'same-independent'
+  if (status === 'missing' && ((!first && before?.rankingWithheld) || (!last && after?.rankingWithheld))) return 'ranking-withheld'
+  return null
 }
 
 const emptyCounts = (): MayoraltyCounts => ({ kept: 0, changed: 0, incomparable: 0, missing: 0 })
@@ -132,7 +148,7 @@ export function compareMayoralties(beforeDays: readonly MayorTable[], afterDays:
     const historical = unmatched.has(siruta)
     const status = historical ? 'missing' : statusOf(first, last)
     const county = later?.county ?? earlier?.county ?? afterDays[0]?.requestedCountyCode ?? beforeDays[0]?.requestedCountyCode ?? null
-    places.push({ siruta, unmatched: historical, name: placeName(later?.name ?? earlier?.name ?? siruta), county, before: first, after: last, status, annulled: !!(earlier?.annulled || later?.annulled) })
+    places.push({ siruta, unmatched: historical, name: placeName(later?.name ?? earlier?.name ?? siruta), county, before: first, after: last, status, annulled: !!(earlier?.annulled || later?.annulled), note: historical ? null : noteOf(status, earlier, later) })
     totals[status]++
     if (county) {
       const counts = counties.get(county) ?? emptyCounts()
