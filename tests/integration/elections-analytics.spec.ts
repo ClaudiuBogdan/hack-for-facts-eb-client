@@ -112,6 +112,24 @@ test.describe('Elections analysis — the server render', () => {
     await expect(page.getByText('București: mandatele nu sunt încă în date.')).toBeVisible()
   })
 
+  test('the bare Hartă URL serves the 2020 → 2024 pair and keeps it through hydration', async ({ page }) => {
+    const path = `${ROUTE}?tip=harta`
+    const response = await page.request.get(path, { maxRedirects: 0 })
+    expect(response.status()).toBe(200)
+    const selected = await page.evaluate((html) => {
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      return ['primarii', 'fluxuri'].map(section => doc.querySelector<HTMLOptionElement>(`#harta-${section} select option[selected]`)?.value)
+    }, await response.text())
+    expect(selected).toEqual(['2020-2024', '2020-2024'])
+
+    await page.goto(path)
+    await waitForPageReady(page)
+    await expect(page).toHaveURL(path)
+    for (const section of ['primarii', 'fluxuri']) {
+      await expect(page.locator(`#harta-${section}`).getByRole('combobox', { name: 'Alegerile comparate' })).toHaveValue('2020-2024')
+    }
+  })
+
   test('Hartă lists all six sections and updates both mayoralty tables when the pair changes', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
@@ -126,8 +144,8 @@ test.describe('Elections analysis — the server render', () => {
     const flowCells = (name: string) => flows.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) }).getByRole('cell')
     const cluj = mayors.locator('tbody tr').filter({ has: page.getByText('Cluj', { exact: true }) })
     await expect(cluj.locator('td')).toHaveText([/100,0\s%/u, '1', '0', '0', '0'])
-    await expect(flowCells('Partidul Exemplu A → Partidul Exemplu A')).toHaveText(['Păstrată', '1'])
-    await expect(flowCells('Partidul Exemplu B → Partidul Exemplu B')).toHaveText(['Păstrată', '1'])
+    await expect(mayors.getByRole('combobox', { name: 'Alegerile comparate' })).toHaveValue('2020-2024')
+    await expect(flowCells('Partidul Exemplu B → Partidul Exemplu B')).toHaveText(['Păstrată', '2'])
     await expect(flowCells('—')).toHaveText(['Lipsă', '0'])
 
     await flows.getByRole('combobox', { name: 'Alegerile comparate' }).selectOption('2016-2024')
@@ -359,7 +377,9 @@ test.describe('Elections analysis — the Hartă view', () => {
     await expect(page.locator('#harta-prezenta [data-county-tooltip] p').first()).toHaveText(/^Cluj: 55,99\s% → 69,61\s% \(\+13,6\spp\)$/u)
     const mayorRows = page.locator('#harta-primarii tbody tr')
     await expect(mayorRows).toHaveCount(81)
-    await expect(mayorRows.filter({ hasText: 'Localitatea Exemplu' }).locator('td')).toHaveText(['Partidul Exemplu A', 'Partidul Exemplu A', 'Păstrată'])
+    // The default pair is 2020 → 2024.
+    await expect(page.locator('#harta-primarii').getByRole('combobox', { name: 'Alegerile comparate' })).toHaveValue('2020-2024')
+    await expect(mayorRows.filter({ hasText: 'Localitatea Exemplu' }).locator('td')).toHaveText(['Partidul Exemplu B', 'Partidul Exemplu B', 'Păstrată'])
     // Diferențe: Cluj's localities from its mayor races.
     await expect(page.locator('#harta-diferente [data-uat-map] g > path')).toHaveCount(2)
     await expect(page.getByText('Nu am putut citi', { exact: false })).toHaveCount(0)

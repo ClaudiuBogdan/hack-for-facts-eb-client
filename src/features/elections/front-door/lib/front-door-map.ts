@@ -1,5 +1,6 @@
 import type { LinkOptions } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
+import { DEFAULT_MAYORALTY_PAIR, type MayoraltyPair } from '@/schemas/elections-search'
 import { countyNameRo } from '@/lib/territory-counties'
 import { leaderOf, lineLabel, lineStyle, onSwatch, rowShare, shareLabel, type Line } from '../../analytics/lib/lines'
 import type { CountyMandates } from '../../analytics/lib/mandates'
@@ -38,7 +39,7 @@ type Leader = { readonly code: string; readonly figure: string; readonly link?: 
   | { readonly status: 'tie' | 'undetermined' }
 )
 
-function localityLink(judet: string, reading: { dupa: 'primarii'; pereche: '2016-2024' } | { dupa: 'putere'; alegere: 'p2025b'; candidat?: number }): LinkOptions {
+function localityLink(judet: string, reading: { dupa: 'primarii'; pereche: MayoraltyPair } | { dupa: 'putere'; alegere: 'p2025b'; candidat?: number }): LinkOptions {
   return {
     to: '/alegeri/analize',
     preload: false,
@@ -88,7 +89,7 @@ export function mayorsMap(counties: readonly CountyMandates[]): FrontMap {
   const leaders = counties.flatMap((county): Leader[] => {
     const leader = leaderOf(county.mayors)
     if (leader === null) return []
-    const link = localityLink(county.code, { dupa: 'primarii', pereche: '2016-2024' })
+    const link = localityLink(county.code, { dupa: 'primarii', pereche: DEFAULT_MAYORALTY_PAIR })
     if (typeof leader === 'string') return [{ code: county.code, link, status: leader, figure: '' }]
     const mayors = plural(leader.value, { one: '# primar', few: '# primari', other: '# de primari' })
     return [{ code: county.code, link, name: lineLabel(leader.line), line: leader.line, figure: `${mayors}${defect(leader.suspect)}` }]

@@ -137,7 +137,7 @@ describe('the front-door county map', () => {
     expect(within(tooltip).queryByRole('link')).toBeNull()
     expect(router.state.location.pathname).toBe('/alegeri')
     expect(hrefOf(map.getByRole('link', { name: 'Alba: egalitate' }))).toEqual({
-      tip: 'harta', dupa: 'primarii', nivel: 'localitati', judet: 'AB', pereche: '2016-2024',
+      tip: 'harta', dupa: 'primarii', nivel: 'localitati', judet: 'AB', pereche: '2020-2024',
     })
   })
 
@@ -157,7 +157,7 @@ describe('the front-door county map', () => {
   })
 
   it.each([
-    ['Primăriile, 2024', 'Cluj: PNL, 40 de primari', { tip: 'harta', dupa: 'primarii', nivel: 'localitati', judet: 'CJ', pereche: '2016-2024' }],
+    ['Primăriile, 2024', 'Cluj: PNL, 40 de primari', { tip: 'harta', dupa: 'primarii', nivel: 'localitati', judet: 'CJ', pereche: '2020-2024' }],
     ['Președintele', 'Cluj: Ion Exemplu, 60.0% din voturile raportate', { tip: 'harta', dupa: 'putere', nivel: 'localitati', judet: 'CJ', alegere: 'p2025b', candidat: '2' }],
     ['Prezența', 'Cluj: 50.0%', null],
     ['Europarlamentare', 'Cluj: PSD, 60.0%', null],
