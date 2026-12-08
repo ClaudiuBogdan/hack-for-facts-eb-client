@@ -52,7 +52,7 @@ import { useMapViewerPage } from './use-map-viewer-page'
  * Dec): the map fills the page under its top, edge to edge, and everything else floats on it.
  *
  * - Top left, the editorial title (card 2): the title, the description as one line, „More" opening „About this map";
- *   on a phone, the title strip with the options button.
+ *   on a phone, a bar across the frame's top, edge to edge, with the title and the options button.
  * - Top right from `md`, Map | Table | Analysis and the settings button, each floating on its own (no card); the
  *   details under them. The settings panel: the series as a quiet list, the group set read-only with the Outlines and
  *   Names switches, the page's actions (copy the link, an editable copy) and „About this map". On a phone the same

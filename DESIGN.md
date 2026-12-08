@@ -157,7 +157,8 @@ shared visual system, the cross-cutting principles, and the index into the domai
 
 - **Audience:** public-sector analysts, investigative journalists, and the
   implementation agents building for them.
-- **Language:** Romanian-first (primary production language), English via Lingui.
+- **Language:** Romanian-first (primary production language), English via Lingui
+  (a study's own text is the exception: see the decision log, 2026-12-07).
 - **Stack it targets:** React 19 · TypeScript · TanStack Router · TanStack Query ·
   Tailwind v4 · shadcn/ui (new-york, zinc base) · Recharts/Visx/D3-Sankey ·
   Leaflet + MapLibre.
@@ -278,7 +279,9 @@ height / `0.02em` tracking.
 | Numeric       | `numeric`      | `tabular-nums`                    | Money, CUI, SIRUTA, CPV, vote counts  |
 
 - Reserve large type for page titles. Operational density comes from `text-sm`
-  defaults, not from shrinking everything.
+  defaults, not from shrinking everything. The one surface with its own,
+  larger scale is long-form reading: see
+  [Editorial & long-form (Studies)](#editorial--long-form-studies).
 - Codes and identifiers (CUI, SIRUTA, CPV, matrix codes like `POP107D`) use
   tabular figures and appear in provenance/secondary text — never as a record's
   primary human label.
@@ -315,6 +318,7 @@ PageHeader            — H1, status/family badges, breadcrumb
 | Reading (acts, profiles, prose)| `max-w-5xl mx-auto px-6`       |
 | Search / listing with facets   | `max-w-6xl` (two-column shell) |
 | Map / geographic discovery     | `max-w-7xl`                    |
+| Long-form study (`/studii`)    | `max-w-[84rem]`, rail + content by container query; prose on `max-w-[40rem]` ([Editorial & long-form](#editorial--long-form-studies)) |
 
 - **Spacing** is an 8px rhythm (`xs 4 · sm 8 · md 12 · lg 16 · xl 24 · 2xl 32`).
 - **Filter bars** on list-heavy pages are compact and sticky.
@@ -691,6 +695,219 @@ When two domains need one of these, lift it into `src/components/` with a
 neutral-navy default skin rather than re-implementing per domain — the same
 single-owner rule that applies to the data-trust components.
 
+## Editorial & long-form (Studies)
+
+`/studii` is the one surface here that is **read from top to bottom**. A study
+is an argument in chapters, carried by prose and figures; the rest of the app is
+work surfaces a reader queries. This section is the contract for that surface,
+and a **scoped exception** to four rules above: large type is not for the page
+title only, the reading column is narrower than `max-w-5xl`, a page does not
+open on KPIs, and the study's own words are not in Lingui (decision log,
+2026-12-07). Everything else holds: one typeface, one accent, borders not
+shadows, radius ≤ 8px, tokens only, provenance next to the claim.
+
+Code: `src/features/studies/components/`. Every class string the surface shares
+lives in `study-theme.ts` (the Parliament `*-theme.ts` pattern); a component
+that needs a size, a rule or a colour role imports it from there.
+
+### Page skeleton
+
+One wide container, two columns once the page itself is 64rem wide
+(`STUDY_LAYOUT`):
+
+```
+[ rail 12–13rem ] [ content column ........................................ ]
+  section link      title, standfirst, facts
+  chapter list      prose on the measure (40rem) | margin
+  (sticky)          figure: title + view + table | caption, sources, verify
+```
+
+- **The rail orients.** It holds the link back to `/studii` and the chapter
+  list, which stays beside the text and marks the chapter being read
+  (`aria-current="location"`, a navy number and a medium weight). That marker is
+  the surface's one piece of motion, and it is an indicator, which
+  [Motion](#motion) allows. Without script the list is a list.
+- **The content column is wider than the prose.** Paragraphs, lists and
+  headings each hold themselves to the measure; a figure does not, so it takes
+  the full column and its notes land in the margin *beside* the drawing.
+- **Every split is a container query, never a viewport breakpoint.** The page
+  root is `@container/study` and the content column `@container/content`; the
+  rail splits off at `@5xl/study:` and a figure's margin at `@4xl/content:`. The
+  window is not the page: the app sidebar and the reserved scrollbar gutter sit
+  inside it, so `lg:`/`xl:` would hand a narrow page a wide layout. For the same
+  reason never size anything with `100vw`. Type sizes may still step at `sm:`
+  and `lg:`.
+- The catalogue, the methodology page and the explorer use the same two
+  columns, so the four pages read as one publication: facts or in-page links in
+  the rail, the subject in the content column.
+
+### Reading measure and type scale
+
+Inter only. Long-form gets its own scale (`STUDY_TYPE`); interface text on
+these pages stays at the app's sizes.
+
+| Role | Classes | Notes |
+| --- | --- | --- |
+| Study title (h1) | `text-4xl sm:text-6xl lg:text-7xl`, `leading-[1.04]`, `tracking-tight`, `text-balance` | capped at ~16ch so it breaks into two or three strong lines |
+| Sub-page title (h1) | `text-4xl sm:text-5xl lg:text-6xl` | catalogue, methodology, explorer |
+| Standfirst | `text-xl sm:text-2xl`, muted | the study's subtitle; one sentence |
+| Chapter title (h2) | `text-3xl sm:text-4xl lg:text-5xl`, `leading-[1.1]` | written chapters only |
+| Chapter in progress (h2) | `text-2xl` | see Chapter rhythm |
+| Prose | `text-lg leading-8 text-pretty` (18px / 32px) | on the measure |
+| Sub-heading in prose (h3) | `text-2xl leading-8` | |
+| Figure title (h3) | `text-xl leading-7` | states what the figure shows, as a sentence |
+| Note (caption) | `text-sm leading-6` | foreground, not muted: it is read |
+| Sources, facts, labels | `text-xs` / `text-sm`, muted | the app's label tier |
+
+- **The measure is `max-w-[40rem]`**: about 68 characters of 18px Inter with
+  the app's `0.02em` tracking. Do not widen it to fill a screen; put a figure or
+  the margin there instead.
+- Large type always takes `tracking-tight` and `text-balance`; prose takes
+  `text-pretty`.
+- Numbers in prose are `tabular-nums` and `whitespace-nowrap`, so a percentage
+  never breaks across lines and matches the same number in the figure.
+- No serif, no second display face. A serif for the running prose was
+  prototyped and is a question for the owner, not a rule (decision log).
+
+### Chapter rhythm
+
+Rules carry the rhythm, not boxes (`STUDY_RULE`):
+
+- A **written chapter** opens under a full-strength rule (`border-foreground`):
+  „Capitolul N", then the large title, then prose. It is the page's one visual
+  transition, so nothing else uses that weight except a figure and the footer.
+- A **chapter in progress** is a short entry under a hairline: number, an
+  „În lucru" badge (the `status-partial` pair), a `text-2xl` title and the one
+  sentence that says what it will cover. Its `section`, `id` and `h2` are
+  always rendered, so an anchor shared early still lands. Seven unwritten
+  chapters must never read as seven empty pages.
+- The chapter list says „în lucru" under an unwritten chapter, in words.
+- Sections take `scroll-mt-8`; anchors (`#<anchor>`) never change after
+  publication.
+- The article ends on the onward links (methodology, explorer) as two plain
+  rows under a full-strength rule, not as cards.
+
+### Figure anatomy
+
+A figure is a `<figure aria-labelledby>` under a full-strength rule, in two
+columns where the content column is at least 56rem wide
+(`STUDY_LAYOUT.figureColumns`); narrower, the second column folds under the
+first, in the same order.
+
+| Slot | Where | Rule |
+| --- | --- | --- |
+| Title (`h3`) | above the view, on the measure | a sentence that says what is shown; no „Figura 3" label doing the title's job |
+| View | under the title, on the measure | `StudyFigureView`: the static view is server-rendered; the interactive view takes its place in the same reserved box once near the viewport |
+| Table | directly under the view | `<details>` „Vezi datele ca tabel": the accessible alternative, works without script, scrolls inside itself |
+| Caption | top of the margin (`figcaption`) | one or two sentences: what to look at and what the figure does **not** show |
+| Sources | under the caption | one per line: publisher and title as the link, the edition after it |
+| „Verifică datele" | under the sources | one link to where the figure's numbers can be checked. Today that is the figure's first claim on the methodology page (`#cifra-<id>`); when the tested links into Transparenta's own analytics exist (`docs/studies/TRACKER.md`, iteration 7) the slot takes those and the methodology link stays on the numbers in the prose |
+| Download | under „Verifică datele" | ships only when every source's reuse terms are verified (`docs/studies/README.md`). While one is `unverified`, one line says the data cannot be downloaded yet and why. Never a disabled button |
+
+- **Static and interactive are one skeleton.** Both views are built from the
+  same component with the same classes; an interactive control occupies a slot
+  the static view already draws (the figure's key becomes its buttons). Measure
+  the box with script off and after the swap at 390 and 1440: the heights must
+  be equal. A `min-h-*` reserves nothing by itself.
+- A key is part of the view, above the marks; values are written on or beside
+  the marks, so the figure reads without the key and without colour.
+- Controls are bordered `rounded-md` toggles of at least 36px, never pills.
+- Maps and wide charts may take the whole content column (title above, notes
+  under) when the drawing needs the width; the slots and their order stay.
+
+### Claims
+
+A number in the prose comes from the study's claim ledger (`<Claim id>`), never
+from the text. It is set semibold with tabular figures and a **dotted
+underline**, and it is a link to its own row of the methodology page, where the
+count, the definition, the limits and the sources are. Dotted, in the text
+colour, so a paragraph with five numbers does not become a paragraph of navy
+links; hover turns it navy. The claim's measure, period and geography ride on
+it as `title`.
+
+On the methodology page the row or source arrived at is tinted: `target:` covers
+a full page load, and `useLocationHash` covers the click from the article, which
+is a client-side navigation and never sets `:target`. Each claim shows value, code, what it measures, where, its
+limits (behind a left rule) and the count behind the share, and each source id
+links to its entry.
+
+### Study colour roles
+
+A colour means one thing through a whole study — in a map, a bar, a key and a
+table. Roles map onto existing tokens (`STUDY_PLACE_ROLE`, `STUDY_MARK_ROLE`);
+a figure never picks a colour of its own.
+
+| Role | Token | Also told apart by |
+| --- | --- | --- |
+| City core (the municipality inside its limit) | `choropleth-5` | its value written on the mark; first position |
+| Surroundings (localities listed around it) | `choropleth-3` | adjacent to the core, labelled in the key |
+| Rest of the country | `chart-5` (neutral) | last position; never competes |
+| Resident population (counted where people live) | solid `choropleth-5`: filled mark, solid line | shape |
+| Registered population (address in documents, *domiciliu*) | the same hue, open: hollow mark, dashed line | shape |
+| Observed (a source reports it) | solid | shape |
+| Inferred (the study deduces it) | dashed outline, no fill | the word „dedus" beside it |
+
+- One hue. Place is carried by the navy ramp's lightness; **what kind of
+  number it is** (resident or registered, observed or inferred) is carried by
+  the mark's shape, never by a second hue.
+- Text on `choropleth-5` is `text-background`; on `choropleth-3` and `chart-5`
+  it is `text-foreground` (the choropleth rule under [Colors](#colors)).
+- Two measures with different reference periods are never drawn as a series,
+  and a caption says so when they sit in one figure.
+
+### Draft and translation notices
+
+- **Draft study.** A band in the `status-partial` pair at the top of every page
+  of the study, on the page's own columns: „Ciornă" in the rail, the sentence in
+  the content column. In the catalogue the entry carries a „Ciornă" badge. A
+  draft renders only under `yarn dev`; the band is for the reviewer.
+- **Chapter or page in progress.** The „În lucru" badge plus a sentence, as
+  above. The explorer placeholder uses the same pair.
+- **Untranslated study.** An English reader gets the Romanian text with
+  `lang="ro"` on the article and one line under the header facts, marked
+  `lang="en"`, behind a left rule: the study is in Romanian only for now.
+- These are the data-trust states of [Data Trust & Provenance](#data-trust--provenance);
+  none of them is a toast, a modal or a dismissible banner.
+
+### Mobile
+
+- One column. Order: draft band, header, chapter list (not sticky; two columns
+  where the page is 36rem or wider), chapters.
+- A figure is: title, view, table toggle, then caption, sources and „Verifică
+  datele" under a hairline. The margin never becomes a side-scroll.
+- Page padding is `px-5`; the title drops to `text-4xl`. Prose stays 18px.
+- Nothing scrolls sideways at 390px. A table that needs more width scrolls
+  inside its own box; the methodology ledger folds its third column under the
+  second instead (`@2xl/content:`).
+- Controls in a figure are at least 36px tall and wrap.
+
+### Dark mode
+
+- Tokens only, so both themes come for free: the choropleth ramp inverts (the
+  core is the brightest step on dark), `chart-5` becomes a dark grey, the
+  full-strength rule is `foreground` in both.
+- Check every figure in dark: label contrast on each role, and that core,
+  surroundings and rest are still three distinct steps.
+- No `dark:` overrides in study components and no hard-coded colour.
+
+### Do / Don't
+
+**Do** keep prose on the measure and give the extra width to figures and their
+notes · put caption, sources and „Verifică datele" beside the figure · take
+every number from the claim ledger · reuse the colour roles · label a draft, a
+chapter in progress and an untranslated study in words · keep the static and
+interactive views one skeleton · check 390px and dark before calling a figure
+done.
+
+**Don't** frame chapters, figures or catalogue entries as cards · tint a figure
+band or add a gradient to make it „feel" editorial · open a study on a KPI
+strip (four shares with four reference periods side by side invite the
+comparison the text warns against) · centre long-form headings or set
+decorative chapter numerals · add a second hue for a second category when a
+shape will do · write interface text (labels, actions, notices) into the
+`{ ro, en }` records, or study text into Lingui · invent a number, a rounded
+headline figure or a derived statistic the ledger does not carry.
+
 ## Do's and Don'ts
 
 **Do**
@@ -736,7 +953,8 @@ single-owner rule that applies to the data-trust components.
   forbids it.
 - Don't let mock data read as live evidence — `DataStatusBadge` must say `mock`.
 - Don't hardcode `ro-RO` or bypass Lingui for any user-facing string, including
-  SEO/head metadata.
+  SEO/head metadata. (One exception: a study's own prose and metadata, decision
+  log 2026-12-07; its interface text stays in Lingui.)
 - Don't ship a hidden state in the server HTML — not for text, and not via a
   library's `initial` prop.
 - Don't select a vertical trigger distance with a `max-width` media query; a
@@ -878,6 +1096,51 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 ## Decision Log
 
 Append-only. Newest first. Each entry: date · decision · why.
+
+- **2026-12-07 — Studies read as a publication: a chapter rail, prose on one
+  measure, figures with their notes in the margin.** `/studii` and its pages
+  take the „Margine" skeleton: one wide container in two columns, the rail
+  holding the chapter list (sticky, marking the chapter being read), the content
+  column holding prose on a 40rem measure and figures on its full width, so a
+  figure's caption, sources and „Verifică datele" sit beside the drawing. A
+  written chapter opens under a full-strength rule with a large title; a chapter
+  in progress is a short labelled entry under a hairline. Numbers in prose are
+  links to their row of the methodology page. The study's colours are roles
+  (core, surroundings, rest of the country on the navy ramp and a neutral;
+  resident against registered and observed against inferred by the mark's
+  shape), mapped onto existing tokens. Long-form has its own type scale, in
+  Inter. Contract: [Editorial & long-form (Studies)](#editorial--long-form-studies);
+  constants: `src/features/studies/components/study-theme.ts`. The layout's
+  splits are container queries, because the app sidebar shares the window.
+  *Why:* the
+  owner asked for the editorial quality of Our World in Data, The Economist, FT
+  and Reuters Graphics within this identity: sources and verification beside
+  each figure, no repeated cards, no decorative gradients. Three skeletons were
+  prototyped on the real study (`/development/studies/article-opening`).
+  *Rejected:* „Coloană" (one centred column, the figure breaking out with its
+  notes underneath): calm and familiar, but the notes end up under the drawing,
+  nothing tells a reader where they are in eight chapters, and it wastes a wide
+  screen. „Copertă" (a full-bleed cover with the headline numbers, a chapter
+  index with summaries, figures in tinted bands, centred headings with large
+  numerals): the most striking first screen and the weakest reading page; its
+  number strip puts four shares with four reference periods side by side, the
+  comparison the text itself warns against, its index is a card grid, and the
+  bands and numerals are decoration. *Open, for the owner:* a serif for the
+  running prose (variant `margine-serif` of the same prototype) is **not**
+  applied; the typeface rule above stands unless the owner decides otherwise.
+
+- **2026-12-07 — Study prose is MDX per chapter per locale with `{ ro, en }`
+  metadata records beside it — a deliberate exception to 'all user-facing text
+  in Lingui' (owner, 2026-12-07); interface text stays in Lingui.** A study's
+  title, subtitle, chapter titles and summaries, figure titles and captions,
+  claims and sources are `{ ro, en }` records in
+  `src/features/studies/content/<slug>/`; its chapters are
+  `chapters/<id>.<locale>.mdx`. Labels, actions, notices and anything else the
+  interface says („Cuprins", „Verifică datele", „În lucru") go through
+  `<Trans>`/`t` as everywhere else. *Why:* long-form text is written, reviewed
+  and translated a chapter at a time, as a document; a catalog of sentence
+  fragments is the wrong tool for it, and a study that is not translated yet
+  must be able to say so and show its Romanian text marked `lang="ro"`.
 
 - **2026-11-26 — `/national-budget` is back to one hue.** The budgets section („Prin ce bugete trec banii") drew its four budgets in
   the data-viz palette's blue, orange, aqua and yellow (entry of 25 November below); it now takes four even steps of the page's navy

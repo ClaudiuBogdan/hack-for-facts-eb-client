@@ -22,7 +22,8 @@ import { EDITORIAL_SCRIM_GUESS_BLOCK, EDITORIAL_TEXT_HALO, editorialScrim, edito
  *   out of flow and takes no pointer, so the block the frame measures for the fit padding is the text alone, and the
  *   map under the fade stays usable.
  *
- * On a phone both are the same strip: the title on one line and the options button, with the refined card's treatment.
+ * On a phone both are the same bar across the frame's top, edge to edge (owner, round 9): the page's ground with a
+ * bottom border, the title on one line and the options button (a 44 px target).
  * The title is the page's h1. The description never wraps: it is cut with an ellipsis.
  */
 
@@ -82,9 +83,11 @@ export function MapViewerTitleCard({ look, scrim = 'strong', title, description,
       ref={blockRef}
       data-title-look={look}
       className={cn(
-        // The phone's strip, in the refined card's treatment.
-        'relative flex items-center gap-1 rounded-xl border border-border/60 bg-background/95 py-1 pr-1 pl-3 shadow-sm backdrop-blur md:block md:w-max md:max-w-full',
-        editorial ? 'md:rounded-none md:border-0 md:bg-transparent md:p-1 md:shadow-none md:backdrop-blur-none' : 'md:px-4 md:py-3',
+        // The phone's bar across the frame's top, opaque, edge to edge.
+        'relative flex items-center gap-1 border-b bg-background pr-1 pl-3 md:block md:w-max md:max-w-full',
+        editorial
+          ? 'md:border-0 md:bg-transparent md:p-1'
+          : 'md:rounded-xl md:border md:border-border/60 md:bg-background/95 md:px-4 md:py-3 md:shadow-sm md:backdrop-blur',
       )}
     >
       {editorial && scrim !== 'none' ? (
@@ -111,7 +114,7 @@ export function MapViewerTitleCard({ look, scrim = 'strong', title, description,
       {description ? <MapViewerDescriptionLine markdown={description} onMore={onMore} className={cn('mt-1 hidden md:flex', editorial && EDITORIAL_TEXT_HALO)} /> : null}
       {!editorial && meta ? <p className="mt-1.5 hidden text-xs text-muted-foreground tabular-nums md:block">{meta}</p> : null}
       {children}
-      <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 md:hidden" aria-label={t`Options`} onClick={(event) => onOptions(event.currentTarget)}>
+      <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 md:hidden" aria-label={t`Options`} onClick={(event) => onOptions(event.currentTarget)}>
         <SlidersHorizontal className="size-4" aria-hidden="true" />
       </Button>
     </div>

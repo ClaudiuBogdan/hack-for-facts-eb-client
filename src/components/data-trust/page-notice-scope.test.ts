@@ -21,6 +21,11 @@ describe('pageNoticeScope', () => {
     expect(pageNoticeScope('/maps/editor')).toBe('maps')
   })
 
+  it('skips the studies section: published studies are verified, drafts carry their own band (owner, 8 December 2026)', () => {
+    expect(pageNoticeScope('/studii')).toBeNull()
+    expect(pageNoticeScope('/studii/populatia-si-mobilitatea-romaniei/metodologie')).toBeNull()
+  })
+
   it('reads past a language prefix and makes a valid id', () => {
     expect(pageNoticeScope('/ro/learning/x')).toBe('learning')
     expect(pageNoticeScope('/en/unsubscribe/tok')).toBeNull()

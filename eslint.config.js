@@ -49,6 +49,7 @@ const ROUTE_CONTRACT_MODULES = [
   'src/schemas/chart-defaults.ts',
   'src/schemas/map-filters.ts',
   'src/features/entity-groups/lib/group-search.ts',
+  'src/features/studies/lib/studies-route-contract.ts',
 ]
 const BUILT_AT_MODULE_SCOPE = {
   // Any call evaluated when the module is (not inside a function), wherever it
