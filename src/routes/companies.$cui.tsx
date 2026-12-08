@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
+import { CompanyRouteNotFound } from '@/features/private-companies/components/profile/company-route-not-found'
 import { canonicalCompanyCui, normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
 import { CLOSED_COMPANY_CONTENT_SIGNAL } from '@/features/private-companies/seo/company-profile-access'
 import type { CompanySeoSnapshot } from '@/features/private-companies/seo/company-seo-snapshot'
@@ -32,6 +33,10 @@ const RETIRED_SEARCH_KEYS = ['masura'] as const
 
 export const Route = createFileRoute('/companies/$cui')({
   validateSearch: parsePrivateCompanySearch,
+  // Registered here, not in the lazy file: beforeLoad refuses a non-CUI before that file loads, and the router picks
+  // the not-found page from the routes it has by then (else the root's generic 404 on a server that has not yet
+  // rendered a company page).
+  notFoundComponent: CompanyRouteNotFound,
   // D6: its public money carries direct purchases — no loader data kept once the page is left. The document itself
   // goes out `no-store` (the layout's headers; this route sets none), stricter than the DA CDN headers.
   ...DA_ROUTE_CACHE,

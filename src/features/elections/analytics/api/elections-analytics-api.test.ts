@@ -271,16 +271,16 @@ describe('fetchMayoralties', () => {
       expect(fixture).toMatchObject({ operation: operationName, variables })
       return fixture.response.data
     })
-    for (const [pair, status] of [['2004-2012', 'changed'], ['2012-2016', 'kept'], ['2016-2024', 'changed']] as const) {
+    for (const [pair, status] of [['2004-2012', 'changed'], ['2012-2016', 'kept'], ['2016-2020', 'changed'], ['2020-2024', 'kept'], ['2016-2024', 'changed']] as const) {
       const comparison = await fetchMayoralties(pair, county)
       expect(comparison?.counties.get('CJ')?.[status]).toBe(1)
       expect(comparison?.places).toHaveLength(county ? 1 : 2)
     }
   })
 
-  it('rejects a partial operation and never queries a pair that requires 2020', async () => {
+  it('rejects a partial operation and never queries an unavailable pair', async () => {
     const { fetchMayoralties } = await import('./elections-analytics-api')
-    expect(await fetchMayoralties('2016-2020', undefined)).toBeNull()
+    expect(await fetchMayoralties('2012-2020', undefined)).toBeNull()
     expect(graphqlQuery).not.toHaveBeenCalled()
     graphqlQuery.mockResolvedValue({})
     await expect(fetchMayoralties('2016-2024', undefined)).rejects.toThrow()

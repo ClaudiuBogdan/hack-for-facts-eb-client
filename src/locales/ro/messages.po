@@ -64,6 +64,14 @@ msgstr " și "
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (nicio observație pentru selecția curentă)"
 
+#: src/lib/classification-page-head.ts:26
+msgid "Clasificația economică"
+msgstr "Clasificația economică"
+
+#: src/lib/classification-page-head.ts:27
+msgid "Clasificația economică a bugetelor publice"
+msgstr "Clasificația economică a bugetelor publice"
+
 #: src/features/legal/components/legislation-guide.tsx:236
 #~ msgid "— forma consolidată, în vigoare, a fiecărui act;"
 #~ msgstr "— forma consolidată, în vigoare, a fiecărui act;"
@@ -1191,11 +1199,6 @@ msgstr "{0} · locul {rank} din {total}"
 #: src/features/private-companies/components/profile/company-registry-band.tsx:138
 msgid "{0} · revizie CAEN nepublicată de ANAF"
 msgstr "{0} · revizie CAEN nepublicată de ANAF"
-
-#. placeholder {0}: status.label()
-#: src/features/elections/analytics/components/mayoralty-section.tsx:73
-msgid "{0} · scrutin anulat"
-msgstr "{0} · scrutin anulat"
 
 #. placeholder {0}: selector.code
 #: src/features/private-companies/lib/company-activity-text.ts:329
@@ -16705,6 +16708,14 @@ msgstr "Clasificarea"
 msgid "Clasificația economică: ce fel de cheltuieli (salarii, bunuri, transferuri, investiții), sub grupele lor. Cota, din total."
 msgstr "Clasificația economică: ce fel de cheltuieli (salarii, bunuri, transferuri, investiții), sub grupele lor. Cota, din total."
 
+#: src/lib/classification-page-head.ts:21
+msgid "Clasificația funcțională"
+msgstr "Clasificația funcțională"
+
+#: src/lib/classification-page-head.ts:22
+msgid "Clasificația funcțională a bugetelor publice"
+msgstr "Clasificația funcțională a bugetelor publice"
+
 #: src/features/national-budget/analytics/components/analytics-law.tsx:510
 msgid "Clasificația funcțională: pentru ce (învățământ, sănătate, apărare). Capitolele acoperă totalul; un capitol se deschide pe titluri."
 msgstr "Clasificația funcțională: pentru ce (învățământ, sănătate, apărare). Capitolele acoperă totalul; un capitol se deschide pe titluri."
@@ -17190,6 +17201,11 @@ msgstr "Codul a fost copiat"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:88
 msgid "Codul"
 msgstr "Codul"
+
+#. placeholder {0}: facts.code
+#: src/lib/classification-page-head.ts:52
+msgid "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
+msgstr "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
 
 #: src/features/private-companies/components/profile/company-profile-head.tsx:226
 msgid "codul {code}"
@@ -29078,7 +29094,7 @@ msgstr "Firma i-a vândut și direct: {purchases}."
 #~ msgid "firmă mijlocie, 50–249 de salariați"
 #~ msgstr "firmă mijlocie, 50–249 de salariați"
 
-#: src/routes/companies.$cui.lazy.tsx:27
+#: src/features/private-companies/components/profile/company-route-not-found.tsx:18
 msgid "Firmă negăsită"
 msgstr "Firmă negăsită"
 
@@ -34707,6 +34723,10 @@ msgstr "Valoare X invalidă"
 msgid "Invalid Y value"
 msgstr "Valoare Y invalidă"
 
+#: src/features/learning/seo/learning-head.ts:41
+msgid "Învață despre bugetele publice"
+msgstr "Învață despre bugetele publice"
+
 #: src/features/private-companies/lib/caen-rev3-divisions.ts:121
 msgctxt "CAEN Rev.3 division"
 msgid "Învăţământ"
@@ -35699,6 +35719,10 @@ msgstr "Părăsește fără a salva"
 msgid "Leave without saving?"
 msgstr "Pleci fără să salvezi?"
 
+#: src/features/learning/seo/learning-head.ts:50
+msgid "Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale."
+msgstr "Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale."
+
 #: src/features/studies/components/study-article-page.tsx:62
 msgid "Lectură"
 msgstr "Lectură"
@@ -36372,10 +36396,6 @@ msgstr "Liniar"
 #: src/features/elections/analytics/components/mayoralty-section.tsx:67
 msgid "Linia câștigătoare în {year}"
 msgstr "Linia câștigătoare în {year}"
-
-#: src/features/elections/analytics/components/mayoralty-section.tsx:67
-msgid "Linia politică în 2024 (rezultat derivat din voturi)"
-msgstr "Linia politică în 2024 (rezultat derivat din voturi)"
 
 #: src/features/national-budget/home/components/person-debt.tsx:244
 #~ msgid "Linia punctată e valoarea de referință din tratatele UE, 3% din PIB; UE o aplică deficitului calculat după metoda ei (ESA), puțin diferit de cel cash."
@@ -43820,10 +43840,6 @@ msgstr "o populație minimă"
 #~ msgid "O presupunere: codul CAEN din datele fiscale ANAF, potrivit cu activitățile din ediția ONRC. Nu e o informație publicată de ONRC."
 #~ msgstr "O presupunere: codul CAEN din datele fiscale ANAF, potrivit cu activitățile din ediția ONRC. Nu e o informație publicată de ONRC."
 
-#: src/features/elections/analytics/lib/harta-notes.ts:54
-msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
-msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
-
 #: src/routes/procurement/procedures/$id.tsx:69
 msgid "O procedură de achiziție publică din SEAP: ce s-a cerut, cui s-a atribuit, cu cât și când."
 msgstr "O procedură de achiziție publică din SEAP: ce s-a cerut, cui s-a atribuit, cu cât și când."
@@ -45912,6 +45928,10 @@ msgstr "Pe ce cheltuie "
 msgid "Pe ce cheltuie bugetul de stat, de la 1 ianuarie?"
 msgstr "Pe ce cheltuie bugetul de stat, de la 1 ianuarie?"
 
+#: src/lib/classification-page-head.ts:28
+msgid "Pe ce cheltuie statul: titlurile, articolele și alineatele clasificației economice a bugetelor publice din România, cu codurile și denumirile lor."
+msgstr "Pe ce cheltuie statul: titlurile, articolele și alineatele clasificației economice a bugetelor publice din România, cu codurile și denumirile lor."
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:525
 msgid "Pe ce domenii împarte legea bugetul de stat?"
 msgstr "Pe ce domenii împarte legea bugetul de stat?"
@@ -46417,10 +46437,6 @@ msgstr "Pentru {said}, cifrele formularului IFRS vin din fișierul Ministerului 
 #~ msgid "Pentru {year}, legea bugetului de stat a aprobat cheltuieli de {0}."
 #~ msgstr "Pentru {year}, legea bugetului de stat a aprobat cheltuieli de {0}."
 
-#: src/features/elections/analytics/components/mayoralty-section.tsx:168
-msgid "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
-msgstr "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
-
 #: src/features/national-budget/home/components/person-debt.tsx:40
 #~ msgid "Pentru 2025, cifrele cash sunt cele din buletinul pe decembrie 2025, publicat de minister în ianuarie 2026. Deficitul după ESA 2010, din notificarea Eurostat din 21 octombrie 2026, e 7,8% din PIB."
 #~ msgstr "Pentru 2025, cifrele cash sunt cele din buletinul pe decembrie 2025, publicat de minister în ianuarie 2026. Deficitul după ESA 2010, din notificarea Eurostat din 21 octombrie 2026, e 7,8% din PIB."
@@ -46465,6 +46481,10 @@ msgstr "Pentru ce"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:679
 msgid "Pentru ce cheltuie {name}; cota, din totalul lui."
 msgstr "Pentru ce cheltuie {name}; cota, din totalul lui."
+
+#: src/lib/classification-page-head.ts:23
+msgid "Veniturile și cheltuielile bugetelor publice din România, pe capitole și subcapitole: clasificația funcțională, cu codurile și denumirile lor."
+msgstr "Veniturile și cheltuielile bugetelor publice din România, pe capitole și subcapitole: clasificația funcțională, cu codurile și denumirile lor."
 
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:98
 msgid "Pentru cea din listă, anunțurile numesc altă autoritate."
@@ -46529,10 +46549,6 @@ msgstr "Pentru firmă: în {year} a câștigat {contracts}, toate de la această
 #: src/features/procurement/lib/contract-text.ts:342
 msgid "Pentru firmă: în {year} a câștigat un singur contract, de la această instituție."
 msgstr "Pentru firmă: în {year} a câștigat un singur contract, de la această instituție."
-
-#: src/features/elections/analytics/lib/harta-notes.ts:53
-msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
-msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
 
 #: src/features/procurement/lib/supplier-text.ts:248
 #~ msgid "Pentru un contract, datele SEAP nu arată dacă a avut parteneri."
@@ -48408,10 +48424,6 @@ msgstr "Primarii"
 #: src/features/landing/lib/search-filters.ts:54
 msgid "Primării"
 msgstr "Primării"
-
-#: src/features/elections/analytics/components/mayoralty-section.tsx:167
-msgid "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
-msgstr "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
 
 #: src/features/landing/lib/landing-groups.ts:95
 msgid "Primării, ministere, școli și spitale, comparate după venituri și cheltuieli."
@@ -64249,3 +64261,47 @@ msgstr "Σ POP201D / Σ POP108D × 1.000"
 #: src/features/statistics/lib/territory-derived.ts:134
 msgid "Σ POP206D / Σ POP108D × 1.000"
 msgstr "Σ POP206D / Σ POP108D × 1.000"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:168
+msgid "Comparația sare peste alegerile din 2020."
+msgstr "Comparația sare peste alegerile din 2020."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:67
+msgid "Linia politică în {year} (rezultat derivat din voturi)"
+msgstr "Linia politică în {year} (rezultat derivat din voturi)"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:171
+msgid "Pentru {year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "Pentru {year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:170
+msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:27
+msgid "același candidat independent, reales"
+msgstr "același candidat independent, reales"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:28
+msgid "Același candidat independent, reales: {count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana."
+msgstr "Același candidat independent, reales: {count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:54
+msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
+msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:55
+msgid "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
+msgstr "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:32
+msgid "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
+msgstr "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria. Dacă la votul decisiv sursa nu identifică toți candidații, nu stabilim primul la voturi, iar primăria apare la „Lipsă” (Moldova Nouă, la repetarea din 24 ianuarie 2021)."
+msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria. Dacă la votul decisiv sursa nu identifică toți candidații, nu stabilim primul la voturi, iar primăria apare la „Lipsă” (Moldova Nouă, la repetarea din 24 ianuarie 2021)."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:31
+msgid "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"
+msgstr "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"

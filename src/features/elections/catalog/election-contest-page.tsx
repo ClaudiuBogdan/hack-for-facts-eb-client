@@ -29,7 +29,8 @@ import {
   allocationPhaseLabel,
   ballotDayKindLabel,
   buildContestDocumentTitle,
-  contestPlaceName,
+  contestHeading,
+  contestPlaceLabel,
   eventName,
   formatCount,
   formatPercent,
@@ -69,7 +70,7 @@ export function ElectionContestPage({
   const event = eventQuery.data
   const day = event && contest ? (event.occurrences.find((entry) => entry.occurrenceKey === contest.occurrenceKey) ?? null) : null
   useClientDocumentTitle(
-    contest ? buildContestDocumentTitle(i18n, { contestKey, place: contestPlaceName(i18n, contest), office: officeLabel(i18n, contest.office) }) : null,
+    contest ? buildContestDocumentTitle(i18n, { contestKey, place: contestPlaceLabel(i18n, contest), office: officeLabel(i18n, contest.office) }) : null,
   )
 
   const refreshError = query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null
@@ -98,7 +99,8 @@ export function ElectionContestPage({
         }
         caption={contest ? officeLabel(i18n, contest.office) : <Trans>Scrutin</Trans>}
         // The key names the page while its read is pending or has failed.
-        title={contest ? contest.ballotQuestion ?? contestPlaceName(i18n, contest) : contestKey}
+        // The place and the ballot day: two years of one office in one place are two headings (GSC-001 A6).
+        title={contest ? contestHeading(i18n, contest) : contestKey}
       >
         {contest ? (
           <>

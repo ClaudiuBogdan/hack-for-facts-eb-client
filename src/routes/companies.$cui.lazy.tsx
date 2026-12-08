@@ -1,5 +1,4 @@
-import { t } from '@lingui/core/macro'
-import { createLazyFileRoute, useParams } from '@tanstack/react-router'
+import { createLazyFileRoute } from '@tanstack/react-router'
 import { isSeedCurrent } from '@/features/procurement/lib/disclosure-seed'
 import { CompanyProfilePage } from '@/features/private-companies/components/profile/company-profile-page'
 import {
@@ -8,26 +7,13 @@ import {
   CompanyProfileSkeleton,
 } from '@/features/private-companies/components/profile/company-profile-states'
 import { usePrivateCompanyProfile } from '@/features/private-companies/hooks/use-private-company-profile'
-import { normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
 import { buildPrivateCompanyNeutralTitle } from '@/features/private-companies/seo/private-company-seo'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import type { PrivateCompanyRouteLoaderData } from './companies.$cui'
 
 export const Route = createLazyFileRoute('/companies/$cui')({
   component: PrivateCompanyRoutePage,
-  notFoundComponent: PrivateCompanyRouteNotFound,
 })
-
-/** The server path's `notFound()` — a CUI no source knows, or one that is not a CUI — in the page's own frame. */
-function PrivateCompanyRouteNotFound() {
-  const { cui } = useParams({ strict: false }) as { readonly cui?: string }
-  const companyCui = cui ? normalizeCompanyCui(cui) : null
-  // The tab says not found, naming no company and repeating no code, whatever an earlier page of this route wrote
-  // (CSEO-032; a path that is not a CUI may be a personal code).
-  useClientDocumentTitle(t`Firmă negăsită`)
-  // Named only when it is a CUI: the path of a mistyped link is not one.
-  return <CompanyProfileNotFound cui={companyCui} />
-}
 
 function PrivateCompanyRoutePage() {
   const { cui } = Route.useParams()

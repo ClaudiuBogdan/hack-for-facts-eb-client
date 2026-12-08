@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const logError = vi.hoisted(() => vi.fn())
+const logInfo = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/logger', () => ({
   createLogger: vi.fn(() => ({
-    info: vi.fn(),
+    info: logInfo,
     warn: vi.fn(),
     error: logError,
     debug: vi.fn(),
@@ -275,6 +276,29 @@ describe('graphqlQuery', () => {
     expect(isGraphQLInvalidInput(new Error('boom'))).toBe(false)
   })
 
+  describe('error codes the caller expects', () => {
+    const notFound = { message: 'no published awards', path: ['summary'], extensions: { code: 'NOT_FOUND' } }
+
+    it('throws as usual but logs at info, with the label only, when every error carries an expected code', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ data: null, errors: [notFound, { ...notFound, path: ['records'] }] }))
+      const error = await graphqlQuery('query { ok }', {}, { operationName: 'winner', expectedErrorCodes: ['NOT_FOUND'] }).catch((e) => e)
+      expect(error).toBeInstanceOf(GraphQLRequestError)
+      expect(logError).not.toHaveBeenCalled()
+      expect(logInfo).toHaveBeenCalledWith('GraphQL expected error', { label: 'winner' })
+    })
+
+    it('still reports an expected code that came with any other error', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ errors: [notFound, { message: 'boom', path: ['records'], extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }))
+      const error = await graphqlQuery('query { ok }', {}, { expectedErrorCodes: ['NOT_FOUND'] }).catch((e) => e)
+      expect(logError).toHaveBeenCalledWith('GraphQL errors', { label: 'graphql' }, error)
+    })
+
+    it('still reports NOT_FOUND for a read that does not expect it', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ errors: [notFound] }))
+      const error = await graphqlQuery('query { ok }').catch((e) => e)
+      expect(logError).toHaveBeenCalledWith('GraphQL errors', { label: 'graphql' }, error)
+    })
+  })
 })
 
 describe('graphqlQuery and the disclosure key (D6, API doc 10)', () => {

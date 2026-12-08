@@ -159,7 +159,8 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       const chamber = facts.chamber ? translator._(CHAMBER[facts.chamber]) : null
       const legislature = facts.legislature ? translator._(msg`legislatura ${facts.legislature}`) : null
       return {
-        title: join([clampTitle(facts.name), chamber], ' — '),
+        // A committee's name repeats across legislatures: the legislature tells two apart (GSC-001 A5).
+        title: join([clampTitle(facts.name), join([chamber, legislature])], ' — '),
         description: `${join([facts.name, chamber, legislature])}. ${translator._(msg`Membri, documente și proiecte în lucru.`)}`,
       }
     }

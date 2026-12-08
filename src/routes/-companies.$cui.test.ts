@@ -114,6 +114,11 @@ describe('/companies/$cui address', () => {
     redirectMock.mockClear()
   })
 
+  it('registers its not-found page here, not in the lazy file: beforeLoad refuses before that file loads', async () => {
+    const { Route } = await import('./companies.$cui')
+    expect((Route as unknown as { notFoundComponent?: unknown }).notFoundComponent).toEqual(expect.any(Function))
+  })
+
   it('moves an equivalent spelling to the digits with a 301, keeping the view', async () => {
     const beforeLoad = await importBeforeLoad()
     const search = { plati: 'contracte' }

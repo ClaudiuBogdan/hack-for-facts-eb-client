@@ -4,7 +4,7 @@ import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
 import { fetchLocalityTable, type UatSelection, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
-import type { ElectionsCurseYear, ElectionsReferendumKey, MayoraltyPair } from '@/schemas/elections-search'
+import { isAvailableMayoraltyPair, type ElectionsCurseYear, type ElectionsReferendumKey, type MayoraltyPair } from '@/schemas/elections-search'
 import { CURSE_YEAR_OCCURRENCE, isRankedYear } from '../lib/races'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
@@ -209,11 +209,11 @@ export function useCountyCouncil(county: string | undefined) {
 }
 
 /** Browser read shared by Primării and Fluxuri. Unsupported 2020 pairs have no queries. */
-export function useMayoralties(pair: MayoraltyPair, county: string | undefined) {
+export function useMayoralties(pair: MayoraltyPair, county: string | undefined, enabled = true) {
   return useQuery({
     queryKey: [...electionsAnalyticsKeys.all, 'mayoralties', pair, county ?? null],
     queryFn: ({ signal }) => fetchMayoralties(pair, county, signal),
-    enabled: !pair.includes('2020'),
+    enabled: enabled && isAvailableMayoraltyPair(pair),
     staleTime: STALE_TIME,
   })
 }

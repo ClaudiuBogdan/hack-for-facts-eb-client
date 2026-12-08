@@ -177,6 +177,22 @@ export interface GraphQLQueryOptions {
    * the API answers it.
    */
   readonly legacy?: boolean
+  /**
+   * Error codes this read answers as its own outcome, such as NOT_FOUND for a
+   * winner code with no published awards. When every error in a 200 answer
+   * carries one of them, the read still throws but leaves a breadcrumb, not
+   * an alert. Name them per read: elsewhere the same code can be a fault.
+   */
+  readonly expectedErrorCodes?: readonly string[]
+}
+
+/** Every error carries a code the caller named as an answer of its own. */
+function onlyExpectedErrors(errors: GraphQLErrorEntry[], expected: readonly string[] | undefined): boolean {
+  if (!expected?.length) return false
+  return errors.every((entry) => {
+    const code = entry.extensions?.code
+    return typeof code === 'string' && expected.includes(code)
+  })
 }
 
 /**
@@ -289,6 +305,7 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
     if (isGraphQLInvalidInput(error)) logger.info('GraphQL input refused', { label, errors: parsed.errors })
     // A later page for a visitor who is not signed in: the list shows the sign-in control, nothing to alert on.
     else if (isGraphQLAuthRequired(error)) logger.info('GraphQL page needs sign-in', { label })
+    else if (onlyExpectedErrors(parsed.errors, options.expectedErrorCodes)) logger.info('GraphQL expected error', { label })
     else logger.error('GraphQL errors', { label }, error)
     throw error
   }

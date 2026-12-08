@@ -3,12 +3,12 @@ import { t } from '@lingui/core/macro'
 import { useRef } from 'react'
 import type { UatMapControls } from '@/components/maps/uat/uat-choropleth'
 import type { UatMapGeometry } from '@/components/maps/uat/uat-map-geometry'
-import { DEFAULT_MAYORALTY_PAIR, MAYORALTY_PAIRS, type MayoraltyPair } from '@/schemas/elections-search'
+import { DEFAULT_MAYORALTY_PAIR, isAvailableMayoraltyPair, MAYORALTY_PAIRS, type MayoraltyPair } from '@/schemas/elections-search'
 import { useMapGeometry, useMayoralties } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { lineLabel } from '../lib/lines'
 import { SHADES, SHADE_SWATCHES } from '../lib/map-shades'
-import { keptShare, mayorFlows, type MayoraltyComparison, type MayoraltyPlace, type MayoraltyStatus } from '../lib/mayoralties'
+import { isDerivedMayoraltyYear, keptShare, mayorFlows, type MayoraltyComparison, type MayoraltyNote, type MayoraltyPlace, type MayoraltyStatus } from '../lib/mayoralties'
 import { shadeOf } from '../lib/party-map'
 import { CountyPlacesShapes, LocalityTable, type LocalityMapRow } from './county-places-shapes'
 import { MapLegend, MapTable } from './harta-maps'
@@ -22,10 +22,32 @@ const STATUS = {
   missing: { fill: '', swatch: 'border border-dashed border-muted-foreground', label: () => t`Lipsă` },
 } as const
 const statusKeys = Object.keys(STATUS) as MayoraltyStatus[]
+const NOTE = {
+  'same-independent': {
+    place: () => t`același candidat independent, reales`,
+    count: (count: string) => t`Același candidat independent, reales: ${count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana.`,
+  },
+  'ranking-withheld': {
+    place: () => t`votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi`,
+    count: (count: string) => t`Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: ${count}. Sunt numărate la „Lipsă”.`,
+  },
+} as const satisfies Record<MayoraltyNote, unknown>
+const noteKeys = Object.keys(NOTE) as MayoraltyNote[]
+
+/** The table's „Situație” cell: the status, then what else explains it. */
+function situation(place: MayoraltyPlace): string {
+  return [STATUS[place.status].label(), place.annulled ? t`scrutin anulat` : null, place.note ? NOTE[place.note].place() : null].filter(Boolean).join(' · ')
+}
+
+function countNotes(places: readonly MayoraltyPlace[], county?: string): Map<MayoraltyNote, number> {
+  const counts = new Map<MayoraltyNote, number>()
+  for (const place of places) if (place.note && (county === undefined || place.county === county)) counts.set(place.note, (counts.get(place.note) ?? 0) + 1)
+  return counts
+}
 const yearLabel = (pair: MayoraltyPair) => pair.replace('-', ' → ')
 
 function PairPicker({ pair, onPair }: { readonly pair: MayoraltyPair; readonly onPair: (pair: MayoraltyPair) => void }) {
-  const options = pair.includes('2020') ? [...MAYORALTY_PAIRS, pair] : MAYORALTY_PAIRS
+  const options = isAvailableMayoraltyPair(pair) ? MAYORALTY_PAIRS : [...MAYORALTY_PAIRS, pair]
   return (
     <label className="flex flex-col items-start gap-1 text-sm">
       {t`Alegerile comparate`}
@@ -63,14 +85,13 @@ function LocalMap({ data, geometry, county, pair }: {
   readonly data: MayoraltyComparison; readonly geometry: UatMapGeometry | undefined; readonly county: string; readonly pair: MayoraltyPair
 }) {
   const controls = useRef<UatMapControls>(null)
-  const columns = [t`Localitate`, ...pair.split('-').map((year) => year === '2024'
-    ? t`Linia politică în 2024 (rezultat derivat din voturi)` : t`Linia câștigătoare în ${year}`), t`Situație`]
+  const columns = [t`Localitate`, ...pair.split('-').map((year) => isDerivedMayoraltyYear(year)
+    ? t`Linia politică în ${year} (rezultat derivat din voturi)` : t`Linia câștigătoare în ${year}`), t`Situație`]
   const mapped = new Set(geometry?.siruta.filter((_, i) => geometry.county[i] === county))
   const rows: LocalityMapRow[] = data.places.map((place) => {
-    const status = STATUS[place.status]
     return {
-      siruta: place.siruta, name: place.name, mapped: !place.unmatched && mapped.has(place.siruta), shade: status.fill,
-      cells: [winnerLabel(place.before), winnerLabel(place.after), place.annulled ? t`${status.label()} · scrutin anulat` : status.label()],
+      siruta: place.siruta, name: place.name, mapped: !place.unmatched && mapped.has(place.siruta), shade: STATUS[place.status].fill,
+      cells: [winnerLabel(place.before), winnerLabel(place.after), situation(place)],
     }
   })
   const served = new Set(rows.map((row) => row.siruta))
@@ -108,6 +129,7 @@ function NationalMap({ data, geometry, onCounty }: {
     const shareLabel = share !== null ? pct(share) : counts?.incomparable ? t`fără primării comparabile` : t`nu e în date`
     if (counts) {
       const annulled = annulledCounts.get(code)
+      const notes = countNotes(data.places, code)
       cells.set(code, {
         value: share,
         className: share !== null && steps ? SHADES[shadeOf(share, steps.edges)] : undefined,
@@ -115,6 +137,7 @@ function NationalMap({ data, geometry, onCounty }: {
         details: [
           ...statusKeys.map((key) => `${STATUS[key].label()}: ${n(counts[key])}`),
           ...(annulled ? [t`Localități cu scrutin anulat în această comparație: ${n(annulled)}.`] : []),
+          ...noteKeys.flatMap((key) => notes.get(key) ? [NOTE[key].count(n(notes.get(key) ?? 0))] : []),
         ],
       })
     }
@@ -157,15 +180,20 @@ export function MayoraltySection({ section, county, localities, pair = DEFAULT_M
   const query = useMayoralties(pair, county)
   const { n } = useAnalyticsFormat()
   const { data } = query
-  const unavailable = pair.includes('2020')
+  const unavailable = !isAvailableMayoraltyPair(pair)
+  const [year, secondDerivedYear] = pair.split('-').filter(isDerivedMayoraltyYear)
   const state = unavailable ? <p>{t`Încă nu e în date`}</p> : stateOf([query], t`Nu am putut citi rezultatele pentru primării.`)
   const annulled = data?.places.filter((place) => place.annulled).length ?? 0
+  const notes = countNotes(data?.places ?? [])
+  const noteLines = noteKeys.map((key) => notes.get(key) ? <p key={key} className="text-sm">{NOTE[key].count(n(notes.get(key) ?? 0))}</p> : null)
   return (
     <div className="space-y-4">
       <PairPicker pair={pair} onPair={onPair} />
-      {pair === '2016-2024' && <div className="space-y-1 text-sm">
-        <p>{t`Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024.`}</p>
-        <p>{t`Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”.`}</p>
+      {year && <div className="space-y-1 text-sm">
+        {pair === '2016-2024' && <p>{t`Comparația sare peste alegerile din 2020.`}</p>}
+        <p>{secondDerivedYear
+          ? t`Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”.`
+          : t`Pentru ${year} folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”.`}</p>
       </div>}
       {state}
       {!state && data && <>
@@ -173,8 +201,9 @@ export function MayoraltySection({ section, county, localities, pair = DEFAULT_M
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             {statusKeys.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{STATUS[key].label()}</dt><dd className="text-xl tabular-nums">{n(data.totals[key])}</dd></div>)}
           </dl>
+          {noteLines}
           <MayoraltyMap data={data} county={county} pair={pair} localities={localities} onCounty={onCounty} />
-        </> : <Flows data={data} />}
+        </> : <><Flows data={data} />{noteLines}</>}
         {data.unmatched > 0 && <p className="text-sm">{t`Localități istorice fără corespondent în registrul actual, incluse la „Lipsă”: ${n(data.unmatched)}.`}</p>}
         {annulled > 0 && <p className="text-sm">{t`Localități cu scrutin anulat în această comparație: ${n(annulled)}.`}</p>}
       </>}

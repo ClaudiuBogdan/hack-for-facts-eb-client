@@ -1,7 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { NOINDEX_FOLLOW_HEAD } from '@/lib/page-head';
 import { warmAdvancedAnalyticsMapResources } from '@/features/advanced-map-analytics/analytics-map-warmup';
 
 export const Route = createFileRoute('/maps/editor/$mapId')({
+  // A reader's own tool, drawn in the browser: never a page of the index (GSC-001).
+  head: () => NOINDEX_FOLLOW_HEAD,
   ssr: false,
   loader: async ({ context, preload }) => {
     const warming = warmAdvancedAnalyticsMapResources({

@@ -46,7 +46,10 @@ const countyViewport = vi.hoisted(() => ({ near: true, imports: vi.fn() }))
 vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => undefined, inView: countyViewport.near }) }))
 vi.mock('@/lib/graphql/graphql-client', async (original) => ({
   ...await original<typeof import('@/lib/graphql/graphql-client')>(),
-  graphqlQuery: vi.fn().mockResolvedValue({ electionIssueDescriptions: [{ code: 'PROTOCOL_LIST_TOTAL', description: 'Descriere exemplu.' }] }),
+  graphqlQuery: vi.fn().mockResolvedValue({ electionIssueDescriptions: [
+    { code: 'PROTOCOL_LIST_TOTAL', description: 'Descriere exemplu.' },
+    { code: 'HISTORICAL_UAT_BOUNDARIES', description: 'Descriere exemplu pentru limitele istorice.' },
+  ] }),
 }))
 
 const geometryImports = vi.hoisted(() => vi.fn())
@@ -188,6 +191,7 @@ const sectionTitles = () => screen.getAllByRole('heading', { level: 2 }).map((he
 
 beforeEach(() => {
   fetchMayoralties.mockReset().mockResolvedValue({
+    issues: ['HISTORICAL_UAT_BOUNDARIES'],
     places: [{ siruta: '54975', name: 'Loc Exemplu', county: 'CJ', before: { key: 'psd', label: 'PSD' }, after: { key: 'psd', label: 'PSD' }, status: 'kept', annulled: false }],
     totals: { kept: 1, changed: 0, incomparable: 0, missing: 0 }, counties: new Map([['CJ', { kept: 1, changed: 0, incomparable: 0, missing: 0 }]]), unmatched: 0,
   })
@@ -859,9 +863,11 @@ describe('the Hartă view', () => {
     expect(pinned).toHaveTextContent('PSD')
     expect(within(pinned).getByRole('link')).toHaveAttribute('href', '/alegeri/loc/54975')
     expect(fetchMayoralties).toHaveBeenCalledTimes(1)
-    expect(fetchMayoralties).toHaveBeenCalledWith('2012-2016', 'CJ', expect.any(AbortSignal))
+    expect(fetchMayoralties).toHaveBeenCalledWith('2020-2024', 'CJ', expect.any(AbortSignal))
     const flows = within(section('fluxuri'))
     expect(await flows.findByText('PSD → PSD')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))
+    expect(await screen.findByText('Descriere exemplu pentru limitele istorice.')).toBeInTheDocument()
     fireEvent.change(flows.getByRole('combobox'), { target: { value: '2016-2024' } })
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ pereche: '2016-2024', judet: 'CJ' }))
     expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).not.toBeInTheDocument()
@@ -869,7 +875,7 @@ describe('the Hartă view', () => {
 
   it('uses the same enabled query on first render with and without a browser, without prefetching', () => {
     function Probe() {
-      const query = useMayoralties('2012-2016', undefined)
+      const query = useMayoralties('2020-2024', undefined)
       return String(query.isEnabled)
     }
     const tree = <QueryClientProvider client={createTestQueryClient()}><Probe /></QueryClientProvider>
@@ -935,8 +941,8 @@ describe('the Hartă view', () => {
     }
   })
 
-  it('answers a link asking for 2020 without fetching a mayoralty comparison', () => {
-    renderPage({ tip: 'harta', pereche: '2020-2024' })
+  it.each(['2012-2020', '2004-2020'] as const)('answers an unavailable %s link without fetching a mayoralty comparison', (pereche) => {
+    renderPage({ tip: 'harta', pereche })
     for (const key of ['primarii', 'fluxuri']) expect(within(section(key)).getByText('Încă nu e în date')).toBeInTheDocument()
     expect(fetchMayoralties).not.toHaveBeenCalled()
   })
