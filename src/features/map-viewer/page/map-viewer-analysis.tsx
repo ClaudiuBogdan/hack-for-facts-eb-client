@@ -1,60 +1,39 @@
-import { lazy, Suspense, useMemo } from 'react'
 import { t } from '@lingui/core/macro'
-import { resolveSeriesDisplayUnit } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils'
 import { Skeleton } from '@/components/ui/skeleton'
+import { MapAnalysisReport, type MapAnalysisReader, type MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report'
 import { useMapViewerUatNames } from '../components/map-viewer-table'
+import { useMapAnalysisInput } from '../model/map-analysis-input'
 import type { MapViewerModel } from '../model/map-viewer-model'
 
 /**
- * The public page's third view, Analysis, as today's page has it: the editor's read-only analysis widgets
- * (`AdvancedMapAnalyticsAnalyticsView`), loaded only when the view is opened. It reads the model's values, from the
- * page's one series-data call: it never asks for values again. Like today's page it gets every published series with
- * its unit, not only those the reader may choose: a widget saved against another set's series charts that series.
+ * The public page's third view, Analysis: the report (`MapAnalysisReport`) on the model's active series, which the page
+ * has made the analysed one (`resolveAnalysisSeriesId`). It reads the model's values, from the page's one series-data
+ * call: it never asks for values again.
  */
 
-const AnalyticsView = lazy(() =>
-  import('@/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view').then((module) => ({ default: module.AdvancedMapAnalyticsAnalyticsView })),
-)
-
-/** Read-only: the widgets' own controls change nothing. */
-const IGNORE = (): void => {}
+export interface MapViewerAnalysisProps {
+  readonly model: MapViewerModel
+  /** The reader's choices from the address; `seriesId` is the model's active series. */
+  readonly reader: MapAnalysisReader
+  readonly onReaderChange: (next: Partial<MapAnalysisReader>) => void
+  readonly onShowOnMap: (target: MapAnalysisShowTarget) => void
+}
 
 function AnalysisSkeleton() {
   return (
-    <div role="status" aria-label={t`Loading…`} className="grid gap-4 md:grid-cols-2">
-      {Array.from({ length: 4 }, (_, index) => (
-        <Skeleton key={index} className="h-56 w-full" />
-      ))}
+    <div role="status" aria-label={t`Loading…`} className="w-full max-w-5xl space-y-4 py-2 md:py-4">
+      <Skeleton className="h-10 w-2/3" />
+      <Skeleton className="h-56 w-full" />
+      <Skeleton className="h-40 w-full" />
     </div>
   )
 }
 
-export function MapViewerAnalysis({ model }: Readonly<{ model: MapViewerModel }>) {
+export function MapViewerAnalysis({ model, reader, onReaderChange, onShowOnMap }: Readonly<MapViewerAnalysisProps>) {
   const names = useMapViewerUatNames(model.mapViewType)
-  const series = model.mapState.series
-  const unitsBySeriesId = model.tableData.unitsBySeriesId
-  const units = useMemo(() => {
-    const known = new Map(unitsBySeriesId ?? [])
-    return new Map(series.map((entry) => [entry.id, resolveSeriesDisplayUnit(entry, known)]))
-  }, [series, unitsBySeriesId])
+  const input = useMapAnalysisInput(model, names.metadata)
   // The skeleton only while something is on its way: a failed request is the page's to say (with a retry).
   if (model.status === 'error' || model.status === 'unavailable') return null
   if (model.status !== 'ready' || !names.ready) return <AnalysisSkeleton />
-  return (
-    <Suspense fallback={<AnalysisSkeleton />}>
-      <AnalyticsView
-        widgets={model.mapState.analyticsWidgets}
-        series={series}
-        activeSeriesId={model.activeSeriesId}
-        valuesBySeriesId={model.tableData.valuesBySeriesId}
-        domainsBySeriesId={model.tableData.domainsBySeriesId}
-        unitsBySeriesId={units}
-        uatMetadataBySirutaCode={names.metadata}
-        readOnly
-        onToggleWidgetEnabled={IGNORE}
-        onReorderWidgets={IGNORE}
-        onUpdateWidget={IGNORE}
-      />
-    </Suspense>
-  )
+  return <MapAnalysisReport input={input} settings={model.mapState.analysisReport} reader={reader} onReaderChange={onReaderChange} onShowOnMap={onShowOnMap} className="py-2 md:py-4" />
 }

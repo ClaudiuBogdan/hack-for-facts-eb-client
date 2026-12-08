@@ -12,6 +12,7 @@ import type {
   ParliamentVoteDetail,
   ParliamentVoteSummary,
 } from '@/schemas/parliament'
+import { neutralizeSpreadsheetFormula } from '@/lib/spreadsheet-formula'
 import { isParliamentMockEnabled } from '../lib/mock-mode'
 import {
   PARLIAMENT_GROUP_FALLBACK_COLOR,
@@ -77,11 +78,12 @@ export function getMemberJudetMap(): Readonly<Record<string, string>> {
   return isParliamentMockEnabled() ? getMemberJudetMapMock() : getMemberJudetCache()
 }
 
-/** Pure CSV serialiser — identical in both modes. */
+/** Pure CSV serialiser — identical in both modes. The names are guarded against spreadsheet formulas. */
 export function exportVoteDetailAsCsv(detail: ParliamentVoteDetail): string {
   const header = 'memberId,memberName,groupName,choice'
   const rows = detail.memberVotes.map(
-    (mv) => `${mv.memberId},"${mv.memberName}","${mv.groupName}",${mv.choice}`,
+    (mv) =>
+      `${mv.memberId},"${neutralizeSpreadsheetFormula(mv.memberName)}","${neutralizeSpreadsheetFormula(mv.groupName)}",${mv.choice}`,
   )
   return [header, ...rows].join('\n')
 }

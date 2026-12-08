@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createTestQueryClient, render, screen } from '@/test/test-utils'
 import { MayoraltySection } from './mayoralty-section'
@@ -66,4 +68,15 @@ it('explains a re-elected independent and a withheld ranking in the row and unde
   const totals = screen.getByText('Necomparabil', { selector: 'dt' }).closest('dl')
   expect(totals?.nextElementSibling).toHaveTextContent('Același candidat independent, reales: 1.')
   expect(totals?.nextElementSibling?.nextElementSibling).toBe(withheld)
+})
+
+it('translates the „Lipsă” status on its own, apart from the public-investments „Lipsă”', () => {
+  const entries = (locale: 'en' | 'ro') => readFileSync(resolve(process.cwd(), `src/locales/${locale}/messages.po`), 'utf8').split('\n\n').map((block) => block.trim())
+  const status = (locale: 'en' | 'ro') => entries(locale).find((block) => /^msgctxt "mayoralty status"\nmsgid "Lipsă"$/mu.test(block))
+  expect(status('en')).toMatch(/mayoralty-section\.tsx[\s\S]*msgstr "Missing"$/u)
+  expect(status('ro')).toMatch(/msgstr "Lipsă"$/u)
+  // The public-investments value keeps its own entry, untouched.
+  const shared = entries('en').find((block) => /^msgid "Lipsă"$/mu.test(block) && !block.includes('msgctxt'))
+  expect(shared).toMatch(/PublicInvestmentsObjectivePage\.tsx/u)
+  expect(shared).not.toMatch(/mayoralty-section\.tsx/u)
 })
