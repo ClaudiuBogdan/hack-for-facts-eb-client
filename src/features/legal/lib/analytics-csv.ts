@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro'
+import { neutralizeSpreadsheetFormula } from '@/lib/spreadsheet-formula'
 
 /**
  * The analysis page's ranked table as a file: the layer's own counts, the selection's total and the layer on every
@@ -6,10 +7,10 @@ import { t } from '@lingui/core/macro'
  * first is the table's own caption.
  */
 
-/** A cell, guarded against spreadsheet formulas and quoted when it holds a separator. */
+/** A cell, guarded against spreadsheet formulas (the site's shared guard) and quoted when it holds a separator. */
 function cell(value: string | number): string {
   if (typeof value === 'number') return String(value)
-  const safe = /^[=+\-@\t\r]/u.test(value) ? `'${value}` : value
+  const safe = neutralizeSpreadsheetFormula(value)
   return /[",\n\r]/u.test(safe) ? `"${safe.replace(/"/gu, '""')}"` : safe
 }
 

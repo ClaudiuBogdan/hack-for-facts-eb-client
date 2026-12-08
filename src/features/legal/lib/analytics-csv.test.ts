@@ -18,7 +18,11 @@ describe('rankedCsv', () => {
   })
 
   it('neutralises a label a spreadsheet would read as a formula', () => {
-    const csv = rankedCsv({ rows: [{ label: '=SUM(A1)', n: 2 }, { label: '@cmd', n: 1 }, { label: '-1', n: 1 }], rest: 0, total: 4, layerId: '4', rowName: '+Tip' })
-    expect(csv).toBe("'+Tip,acte,total_selectie,strat\r\n'=SUM(A1),2,4,4\r\n'@cmd,1,4,4\r\n'-1,1,4,4")
+    const csv = rankedCsv({ rows: [{ label: '=SUM(A1)', n: 2 }, { label: '@cmd', n: 1 }, { label: '-2+3', n: 1 }], rest: 0, total: 4, layerId: '4', rowName: '+Tip' })
+    expect(csv).toBe("'+Tip,acte,total_selectie,strat\r\n'=SUM(A1),2,4,4\r\n'@cmd,1,4,4\r\n'-2+3,1,4,4")
+  })
+
+  it('guards a label as the site\'s other files do: a plain decimal is a number, never a formula', () => {
+    expect(rankedCsv({ rows: [{ label: '-1', n: 1 }], rest: 0, total: 1, layerId: '4', rowName: 'Tip' })).toBe('Tip,acte,total_selectie,strat\r\n-1,1,1,4')
   })
 })
