@@ -36,13 +36,16 @@ describe('hartaNotes, the older elections', () => {
     expect(facts).toContain('MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016)')
     expect(facts).toContain('o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)')
     expect(facts).toContain('sursa nu identifică toți candidații')
-    // One-place local alliances, and the five that stay incomparable (owner, 8 December 2026).
-    expect(facts).toContain('Bistrița-Năsăud (2020), cele 42 de liste „Alianța pentru …”: PSD, ALDE și PRO România (BEJ nr. 6, hotărârile din 10 august 2020)')
-    expect(facts).toContain('PSD și PUSL în 2024 (BEJ nr. 37 Timiș, Decizia nr. 65/2024)')
-    expect(facts).toContain('Prahova (2020), zece liste „Alianța pentru …”: PSD și PPU-SL')
-    expect(facts).toContain('se compară numai prin ceilalți membri')
-    expect(facts).toContain('Rămân necomparabile: Alianța Național Țărănistă (Poienarii de Argeș, 2020)')
-    expect(facts).toContain('pentru Coaliția pentru Baia Mare (2016) sursele nu concordă')
+  })
+
+  it('cites the one-place alliances and explains the lists that stay incomparable (owner, 8 December 2026)', () => {
+    const facts = hartaNotes({ maps: [] }).facts
+    const members = facts.find((fact) => fact.startsWith('Alianțe locale care au câștigat câte o primărie'))
+    for (const anchor of ['Bistrița-Năsăud (2020)', 'PSD, ALDE și PRO România (BEJ nr. 6', 'Decizia nr. 65/2024', 'Prahova (2020)', 'Newsweek, 11 septembrie 2020',
+      'numai prin ceilalți membri', 'ziarul primăriei']) expect(members).toContain(anchor)
+    const leftovers = facts.find((fact) => fact.startsWith('Rămân necomparabile'))
+    for (const anchor of ['Alianța Național Țărănistă', 'succesorul spiritual', 'Partida Romilor', 'Blocul Suveranist Român', 'Coaliția pentru Baia Mare', 'nu e confirmată'])
+      expect(leftovers).toContain(anchor)
   })
 })
 
