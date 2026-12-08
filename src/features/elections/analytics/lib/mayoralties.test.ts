@@ -65,7 +65,7 @@ describe('the 2020 mayoralty edition', () => {
     ['2020-09-27', '2024-06-09', '"ALIANȚA PNL-USR OLTENIȚA"', 1, 'changed', 'alianta-pnl-usr-oltenita'],
     ['2016-06-05', '2020-09-27', 'ALIANŢA ELECTORALĂ PSD + UNPR', 2, 'changed', 'alianta-electorala-psd-unpr'],
     ['2020-09-27', '2024-06-09', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', 1, 'kept', 'alianta-electorala-coalitia-pentru-maramures-cmm'],
-    ['2020-09-27', '2024-06-09', 'ALIANȚA PENTRU REBRA', 1, 'incomparable', 'alianta-pentru-rebra'],
+    ['2020-09-27', '2024-06-09', 'ALIANȚA PENTRU EXEMPLU', 1, 'incomparable', 'alianta-pentru-exemplu'],
   ] as const)('compares the printed list %s → %s: %s', (before, after, label, laterIndex, status, flowKey) => {
     const first = day(before, [0], { competitors: [{ kind: 'list', actorKey: null, label }] })
     const result = compareMayoralties([first], [day(after, [laterIndex])])
@@ -171,12 +171,62 @@ describe('mayoralty comparisons', () => {
     ['2016', 'PARTIDUL PUTERII UMANISTE (SOCIAL LIBERAL)', '2024', 'PARTIDUL UMANIST SOCIAL LIBERAL', 'kept'],
     ['2016', 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA', '2020', 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA', 'kept'],
     ['2020', 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA', '2024', 'PSD', 'changed'],
+    // Single organisations, and a list whose backers the sources dispute, stay incomparable (owner, 8 December 2026).
+    ['2016', 'PNȚCD', '2020', 'Alianța Național Țărănistă', 'incomparable'],
+    ['2020', 'ALIANȚA MAGHIARĂ DIN TRANSILVANIA', '2024', 'Forța Civică Maghiară - Magyar Polgári Erő', 'incomparable'],
+    ['2016', 'Asociația Partida Romilor “PRO-Europa”', '2020', 'PSD', 'incomparable'],
+    ['2020', 'PNȚCD', '2024', 'Blocul Suveranist Român', 'incomparable'],
+    ['2016', 'Coaliția pentru Baia Mare', '2020', 'PSD', 'incomparable'],
   ])('classifies %s %s → %s %s as %s', (year, from, nextYear, to, status) => {
     // 2020's single-round mayors come from the general ballot of 27 September.
     const ballot = (year: string, label: string) => day(year === '2020' ? '2020-09-27' : `${year}-06-09`, [0], { competitors: [{ kind: 'list', actorKey: null, label }] })
     const result = compareMayoralties([ballot(year, from)], [ballot(nextYear, to)])
     expect(result.places[0]?.status).toBe(status)
     expect(mayorFlows(result.places)).toMatchObject([{ status, count: 1 }])
+  })
+
+  // One-place local alliances (owner, 8 December 2026): each research row names one locality, so the members apply only there.
+  // Rebra's 2020 tie was decided at the ballot of 11 October.
+  const date2020 = (siruta: string) => (siruta === '34262' ? '2020-10-11' : '2020-09-27')
+  const atPlace = (siruta: string, year: string, label: string) =>
+    day(year === '2020' ? date2020(siruta) : `${year}-06-09`, [0], { siruta: [siruta], competitors: [{ kind: 'list', actorKey: null, label }] })
+  it.each([
+    ['34262', '2016', 'PSD', '2020', 'Alianța pentru Rebra', 'kept'],
+    ['34262', '2020', 'Alianța pentru Rebra', '2024', 'PNL', 'changed'],
+    ['35054', '2020', 'Alianța pentru Telciu', '2024', 'PRO ROMÂNIA', 'kept'],
+    ['120968', '2016', 'PARTIDUL PUTERII UMANISTE (SOCIAL LIBERAL)', '2020', 'Alianța Electorală "Alianța pentru Bicaz 2020"', 'kept'],
+    ['130981', '2020', 'Alianța pentru Băicoi', '2024', 'PARTIDUL UMANIST SOCIAL LIBERAL', 'kept'],
+    ['135315', '2020', 'Alianța PRO Starchiojd', '2024', 'PRO ROMÂNIA', 'kept'],
+    ['125418', '2020', '"Alianța Electorală PSD+P.r. Balș"', '2024', 'PSD', 'kept'],
+    ['61372', '2020', 'PSD-PNȚCD', '2024', 'PSD', 'kept'],
+    ['61372', '2016', 'PMP', '2020', 'PSD-PNȚCD', 'changed'],
+    ['20297', '2020', 'Alința Partidul Național Liberal-Uniunea Salvați România-Partidul Libertate Unitate și Solidaritate (PNL-USR-Plus)', '2024', 'PNL', 'kept'],
+    ['179178', '2020', 'Alianța Electorală PSD-Ppu (Social-Liberal)', '2024', 'PSD', 'kept'],
+    ['179169', '2020', 'Alianța PRO București 2020', '2024', 'PSD', 'changed'],
+    ['156277', '2020', 'Alianța pentru Cenei', '2024', 'PSD', 'kept'],
+    // Șag: PSD, ALDE and Partidul Republican in 2020; PSD and PUSL in 2024.
+    ['158779', '2016', 'ALDE', '2020', 'Alianța pentru Șag', 'kept'],
+    ['158779', '2016', 'ALDE', '2024', 'Alianța pentru Șag', 'changed'],
+    ['158779', '2016', 'PARTIDUL PUTERII UMANISTE (SOCIAL LIBERAL)', '2024', 'Alianța pentru Șag', 'kept'],
+    // The same ballot name at another locality gets none of the researched members.
+    ['33000', '2016', 'PSD', '2020', 'Alianța pentru Rebra', 'incomparable'],
+    ['61373', '2020', 'PSD-PNȚCD', '2024', 'PSD', 'incomparable'],
+  ] as const)('classifies the one-place list at %s: %s %s → %s %s as %s', (siruta, year, from, nextYear, to, status) => {
+    const result = compareMayoralties([atPlace(siruta, year, from)], [atPlace(siruta, nextYear, to)])
+    expect(result.places[0]?.status).toBe(status)
+    expect(mayorFlows(result.places)).toMatchObject([{ status, count: 1 }])
+  })
+
+  it.each([
+    ['61372', 'PSD-PNȚCD', ['psd', 'party:partidul-national-taranesc-crestin-democrat']],
+    ['125418', '"Alianța Electorală PSD+P.r. Balș"', ['psd', 'pro']],
+    ['20297', 'Alința Partidul Național Liberal-Uniunea Salvați România-Partidul Libertate Unitate și Solidaritate (PNL-USR-Plus)', ['pnl', 'usr', 'party:partidul-libertate-unitate-si-solidaritate', 'pd', 'pld']],
+    ['156277', 'Alianța pentru Cenei', ['psd']],
+    ['179169', 'Alianța PRO București 2020', ['pro']],
+  ] as const)('gives the one-place list at %s (%s) exactly its documented families, under its own list key', (siruta, label, families) => {
+    const { places } = compareMayoralties([atPlace(siruta, '2020', label)], [atPlace(siruta, '2024', 'PSD')])
+    expect(places[0]?.before?.key).toMatch(/^list:/u)
+    expect([...(places[0]?.before?.families ?? [])].sort()).toEqual([...families].sort())
   })
 
   it.each([
@@ -212,6 +262,9 @@ describe('mayoralty comparisons', () => {
     ['2016', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', '2024', 'PSD'],
     ['2016', 'PRO CARAȘ-SEVERIN', '2024', 'PSD'],
     ['2024', 'ALIANȚA ELECTORALĂ MPP - EMNP', '2024', 'PARTIDUL POPULAR MAGHIAR DIN TRANSILVANIA'],
+    ['2016', 'Alianța pentru Rebra', '2024', 'PSD'],
+    ['2024', 'Alianța pentru Băicoi', '2024', 'PSD'],
+    ['2016', 'Alianța pentru Șag', '2024', 'PSD'],
   ] as const)('applies researched members only to the edition their source covers: %s %s', (year, label, nextYear, to) => {
     const ballot = (date: string, name: string) => day(date, [0], { competitors: [{ kind: 'list', actorKey: null, label: name }] })
     const result = compareMayoralties([ballot(`${year}-06-09`, label)], [ballot(`${nextYear}-06-09`, to)])
