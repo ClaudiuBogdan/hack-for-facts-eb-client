@@ -16,7 +16,10 @@ const LOCAL_PARTY_ALIASES: Readonly<Record<string, readonly string[]>> = {
   'partidul-conservator': ['pc'],
   'partidul-ecologist-roman': ['per'],
   'partidul-national-taranesc-crestin-democrat': ['pntcd'],
-  'partidul-umanist-social-liberal': ['pusl'],
+  // Partidul Puterii Umaniste (social-liberal) is the same party under its earlier name.
+  'partidul-umanist-social-liberal': ['pusl', 'partidul-puterii-umaniste-social-liberal'],
+  'partidul-civic-maghiar': ['pcm', 'partidul-civic-maghiar-magyar-polgari-part'],
+  'partidul-popular-maghiar-din-transilvania': ['ppmt'],
   'partidul-sanatate-educatie-natura-sustenabilitate': ['sens'],
   'uniunea-independenta-pentru-sighisoara': ['uips', 'partidul-uniunea-independenta-pentru-sighisoara'],
   'partidul-libertate-unitate-si-solidaritate': ['plus'],
@@ -38,6 +41,8 @@ const OTHER_MEMBERS: Readonly<Partial<Record<Line, readonly string[]>>> = {
 }
 
 const USR_PLUS_MEMBERS = ['usr', 'party:partidul-libertate-unitate-si-solidaritate'] as const
+// PCM (MPP) and PPMT (EMNP) stood together from 2016 and merged into the Alianța Maghiară din Transilvania party (final 1 Nov 2022).
+const HUNGARIAN_CIVIC_MEMBERS = ['party:partidul-civic-maghiar', 'party:partidul-popular-maghiar-din-transilvania'] as const
 
 // Exact normalized local ballot names. The members are printed on the lists in the local 2024
 // fixtures or named in the Hartă history spec (Dolj and Buzău). Keep each list's own flow key.
@@ -80,6 +85,15 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'ALIANTA UNIUNEA SALVATI ROMANIA PARTIDUL LIBERTATE UNITATE SI SOLIDARITATE ALIANTA USR PLUS': USR_PLUS_MEMBERS,
   'ALIANTA USR PLUS BRAILA': USR_PLUS_MEMBERS,
   'ALIANTA ELECTORALA PSD UNPR': ['psd', 'party:uniunea-nationala-pentru-progresul-romaniei'],
+  // Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Sources are in the Hartă
+  // notes (harta-notes.ts); CMM, PRO Caraș-Severin and ASL rest on press reports only.
+  'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': ['psd', 'party:partidul-national-taranesc-crestin-democrat', 'party:partidul-umanist-social-liberal'],
+  'PRO CARAS SEVERIN': ['psd', 'pro', 'alde'],
+  'ALIANTA SOCIAL LIBERALA': ['psd', 'alde'],
+  'ALIANTA ELECTORALA MPP EMNP': HUNGARIAN_CIVIC_MEMBERS,
+  'ALIANTA MAGHIARA DIN TRANSILVANIA': HUNGARIAN_CIVIC_MEMBERS,
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG AMT EMSZ': HUNGARIAN_CIVIC_MEMBERS,
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG': HUNGARIAN_CIVIC_MEMBERS,
 }
 
 // PDL and PNL approved their merger at the joint congress on 26 July 2014.

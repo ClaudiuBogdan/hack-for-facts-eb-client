@@ -64,7 +64,8 @@ describe('the 2020 mayoralty edition', () => {
     ['2020-09-27', '2024-06-09', 'PSD-PRO ROMÂNIA', 1, 'kept', 'psd-pro-romania'],
     ['2020-09-27', '2024-06-09', '"ALIANȚA PNL-USR OLTENIȚA"', 1, 'changed', 'alianta-pnl-usr-oltenita'],
     ['2016-06-05', '2020-09-27', 'ALIANŢA ELECTORALĂ PSD + UNPR', 2, 'changed', 'alianta-electorala-psd-unpr'],
-    ['2020-09-27', '2024-06-09', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', 1, 'incomparable', 'alianta-electorala-coalitia-pentru-maramures-cmm'],
+    ['2020-09-27', '2024-06-09', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', 1, 'kept', 'alianta-electorala-coalitia-pentru-maramures-cmm'],
+    ['2020-09-27', '2024-06-09', 'ALIANȚA PENTRU REBRA', 1, 'incomparable', 'alianta-pentru-rebra'],
   ] as const)('compares the printed list %s → %s: %s', (before, after, label, laterIndex, status, flowKey) => {
     const first = day(before, [0], { competitors: [{ kind: 'list', actorKey: null, label }] })
     const result = compareMayoralties([first], [day(after, [laterIndex])])
@@ -154,8 +155,25 @@ describe('mayoralty comparisons', () => {
     ['2012', 'PSDUNPRPC', '2016', 'PSD', 'incomparable'],
     ['2012', 'ALIANȚA ELECTORALĂ PSD-UNPR-PC', '2016', 'PC', 'kept'],
     ['2016', 'XYZ', '2024', 'XYZ', 'incomparable'],
+    // Researched members of opaque alliances (owner, 8 December 2026; sources in the Hartă notes).
+    ['2020', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', '2024', 'PSD', 'kept'],
+    ['2016', 'PARTIDUL PUTERII UMANISTE (SOCIAL LIBERAL)', '2020', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', 'kept'],
+    ['2020', 'ALIANȚA ELECTORALĂ COALIȚIA PENTRU MARAMUREȘ CMM', '2024', 'UDMR', 'changed'],
+    ['2016', 'ALIANȚA ELECTORALĂ PSD+ALDE', '2020', 'PRO CARAȘ-SEVERIN', 'kept'],
+    ['2020', 'PRO CARAȘ-SEVERIN', '2024', 'PNL', 'changed'],
+    ['2020', 'ALIANȚA SOCIAL LIBERALĂ', '2024', 'ALDE', 'kept'],
+    ['2020', 'ALIANȚA SOCIAL LIBERALĂ', '2024', 'PNL', 'changed'],
+    ['2016', 'ALIANŢA ELECTORALĂ MPP - EMNP', '2020', 'PARTIDUL POPULAR MAGHIAR DIN TRANSILVANIA', 'kept'],
+    ['2016', 'PARTIDUL CIVIC MAGHIAR - MAGYAR POLGÁRI PÁRT', '2020', 'PARTIDUL CIVIC MAGHIAR', 'kept'],
+    ['2016', 'PARTIDUL CIVIC MAGHIAR - MAGYAR POLGÁRI PÁRT', '2020', 'ALIANȚA MAGHIARĂ DIN TRANSILVANIA', 'kept'],
+    ['2020', 'ALIANȚA MAGHIARĂ DIN TRANSILVANIA - ERDÉLYI MAGYAR SZÖVETSÉG (AMT-EMSZ)', '2024', 'ALIANȚA MAGHIARĂ DIN TRANSILVANIA - ERDÉLYI MAGYAR SZÖVETSÉG', 'kept'],
+    ['2020', 'ALIANȚA MAGHIARĂ DIN TRANSILVANIA', '2024', 'UDMR', 'changed'],
+    ['2016', 'PARTIDUL PUTERII UMANISTE (SOCIAL LIBERAL)', '2024', 'PARTIDUL UMANIST SOCIAL LIBERAL', 'kept'],
+    ['2016', 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA', '2020', 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA', 'kept'],
+    ['2020', 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA', '2024', 'PSD', 'changed'],
   ])('classifies %s %s → %s %s as %s', (year, from, nextYear, to, status) => {
-    const ballot = (year: string, label: string) => day(`${year}-06-09`, [0], { competitors: [{ kind: 'list', actorKey: null, label }] })
+    // 2020's single-round mayors come from the general ballot of 27 September.
+    const ballot = (year: string, label: string) => day(year === '2020' ? '2020-09-27' : `${year}-06-09`, [0], { competitors: [{ kind: 'list', actorKey: null, label }] })
     const result = compareMayoralties([ballot(year, from)], [ballot(nextYear, to)])
     expect(result.places[0]?.status).toBe(status)
     expect(mayorFlows(result.places)).toMatchObject([{ status, count: 1 }])
@@ -171,6 +189,14 @@ describe('mayoralty comparisons', () => {
     const result = compareMayoralties([independent('2016-06-05', from)], [independent('2020-09-27', to)])
     expect(result.places[0]).toMatchObject({ status: 'incomparable', note })
     expect(result.totals).toEqual({ kept: 0, changed: 0, incomparable: 1, missing: 0 })
+  })
+
+  it('keeps one identity for the Russian-Lipovan community across a keyless list and its 2024 actor key', () => {
+    const list = day('2020-09-27', [0], { competitors: [{ kind: 'list', actorKey: null, label: 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA' }] })
+    const org = day('2024-06-09', [0], { competitors: [{ kind: 'minority_org', actorKey: 'comunitatea-rusilor-lipoveni-din-romania', label: 'COMUNITATEA RUȘILOR LIPOVENI DIN ROMÂNIA' }] })
+    const { places } = compareMayoralties([list], [org])
+    expect(places[0]).toMatchObject({ status: 'kept', before: { key: 'party:comunitatea-rusilor-lipoveni-din-romania' } })
+    expect(places[0].after?.key).toBe(places[0].before?.key)
   })
 
   it('adds no note to a kept, changed or ordinary incomparable mayoralty', () => {

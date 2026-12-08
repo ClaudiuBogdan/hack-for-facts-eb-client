@@ -30,6 +30,9 @@ describe('hartaNotes, the older elections', () => {
     expect(facts).toContain('Președinte')
     expect(facts).toContain('În 2020 și 2024 folosim „primul la voturi')
     expect(facts).toContain('Localitățile istorice fără județ sunt numărate numai în totalul național.')
+    // Researched alliance members carry their sources (owner, 8 December 2026).
+    expect(facts).toContain('Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020)')
+    expect(facts).toContain('Comunitatea Rușilor Lipoveni din România este o singură organizație')
   })
 })
 

@@ -59,7 +59,7 @@ function isSinglePartyList(label: string, normalized: string): boolean {
   const words = normalized.toLowerCase().split(' ')
   const members = words.filter((word) => PARTY_CODES.has(word))
   if (new Set(members).size > 1 || PARTY_CODES.has(words[words.length - 1])) return false
-  const organisations = normalized.match(/\b(?:PARTIDUL|PARTIDA|UNIUNEA|FORUMUL|ASOCIATIA|FEDERATIA|MISCAREA|LIGA|GRUPAREA|FORMATIUNEA)\b/gu) ?? []
+  const organisations = normalized.match(/\b(?:PARTIDUL|PARTIDA|UNIUNEA|FORUMUL|ASOCIATIA|FEDERATIA|COMUNITATEA|MISCAREA|LIGA|GRUPAREA|FORMATIUNEA)\b/gu) ?? []
   return organisations.length === 1 && normalized.startsWith(`${organisations[0]} `)
 }
 
