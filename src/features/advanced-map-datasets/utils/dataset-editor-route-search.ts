@@ -22,6 +22,11 @@ export function readDatasetEditorSearchString(
     if (typeof rawValue === 'string') {
       return rawValue;
     }
+    // A key the route's search carries, even as `undefined` (a value its reader could not read), is the route's
+    // answer: the address still holds the unreadable value until the router rewrites it.
+    if (Object.prototype.hasOwnProperty.call(rawSearch, key)) {
+      return undefined;
+    }
   }
 
   return readLocationSearchParam(key);

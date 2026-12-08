@@ -283,7 +283,8 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     return (
       <MapsMissingScene
         title={t`This map isn't among your maps`}
-        lede={t`It may have been deleted or belong to another account, or the link may have a typo.`}
+        lede={t`It may have been deleted, or the link is wrong or leads to someone else's map. Your maps are all in the list.`}
+        list="maps"
       />
     );
   }

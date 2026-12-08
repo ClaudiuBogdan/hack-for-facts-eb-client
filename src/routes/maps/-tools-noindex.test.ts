@@ -19,9 +19,9 @@ describe('the map editor and datasets (GSC-001 A3)', () => {
   it('say noindex,follow in their server HTML and name no canonical', async () => {
     for (const load of ROUTES) {
       const { Route } = await load()
-      const head = (Route.options as unknown as { head?: () => Head }).head
+      const head = (Route.options as unknown as { head?: (input: { readonly match: { readonly context: { readonly locale: string } } }) => Head }).head
       expect(typeof head).toBe('function')
-      const tags = head!()
+      const tags = head!({ match: { context: { locale: 'ro' } } })
       expect(tags.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
       expect(tags.links ?? []).not.toContainEqual(expect.objectContaining({ rel: 'canonical' }))
     }

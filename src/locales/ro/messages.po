@@ -20961,6 +20961,11 @@ msgstr "Serii de date"
 msgid "Data Series"
 msgstr "Serie de date"
 
+#: src/routes/maps/datasets/$datasetId.tsx:10
+#: src/routes/maps/datasets/index.tsx:10
+msgid "Data series – Transparenta.eu"
+msgstr "Serii de date – Transparenta.eu"
+
 #: src/components/alerts/components/AlertEditorView.tsx:186
 msgid "Data series (analytics)"
 msgstr "Serie de date (analiză)"
@@ -24856,6 +24861,10 @@ msgstr "Descărcat ca text"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:315
 msgid "draft"
 msgstr "ciornă"
+
+#: src/features/maps-hub/components/maps-parts.tsx:56
+msgid "Draft"
+msgstr "Ciornă"
 
 #: src/features/campaigns/buget/components/interactive/BudgetStatusReport.tsx:32
 #: src/features/campaigns/buget/components/interactive/BudgetStatusReport.tsx:50
@@ -30449,6 +30458,10 @@ msgstr "Înapoi la pagina principală"
 msgid "Go to Chart View"
 msgstr "Vezi Grafic"
 
+#: src/features/advanced-map-analytics/components/maps-state-scenes.tsx:36
+msgid "Go to Data series"
+msgstr "Mergi la Serii de date"
+
 #: src/components/ui/FloatingQuickNav.tsx:101
 #: src/components/ui/shortcuts.tsx:23
 msgid "Go to Entity Table"
@@ -30472,6 +30485,10 @@ msgstr "Mergi la lista principală"
 #: src/components/ui/shortcuts.tsx:22
 msgid "Go to Map"
 msgstr "Vezi harta"
+
+#: src/features/advanced-map-analytics/components/maps-state-scenes.tsx:32
+msgid "Go to Maps"
+msgstr "Mergi la Hărți"
 
 #: src/features/challenges/components/player/sectioned-step-viewport.tsx:69
 msgid "Go to next section"
@@ -34845,9 +34862,12 @@ msgid "It may have been cut short when it was copied. You can still start an emp
 msgstr "Poate s-a tăiat când a fost copiat. Poți totuși porni o hartă goală."
 
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:286
+msgid "It may have been deleted, or the link is wrong or leads to someone else's map. Your maps are all in the list."
+msgstr "Poate a fost ștearsă, sau linkul e greșit ori duce la harta altcuiva. Hărțile tale sunt toate în listă."
+
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1071
-msgid "It may have been deleted or belong to another account, or the link may have a typo."
-msgstr "Poate a fost ștearsă sau e a altui cont, ori linkul are o greșeală."
+msgid "It may have been deleted, or the link is wrong or leads to someone else's series. Your series, and drafts, are all in the list."
+msgstr "Poate a fost ștearsă, sau linkul e greșit ori duce la seria altcuiva. Seriile tale, și ciornele, sunt toate în listă."
 
 #: src/features/procurement/lib/home-categories.ts:37
 msgid "IT și telecomunicații"
@@ -38215,6 +38235,10 @@ msgstr "Manual"
 msgid "Map"
 msgstr "Hartă"
 
+#: src/routes/maps/editor/$mapId.tsx:11
+msgid "Map – Transparenta.eu"
+msgstr "Hartă – Transparenta.eu"
+
 #: src/features/advanced-map-analytics/components/map-analytics-editor-header.tsx:85
 #: src/features/advanced-map-analytics/components/map-analytics-editor-header.tsx:90
 msgid "Map boundaries"
@@ -38376,6 +38400,10 @@ msgstr ""
 #: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:322
 msgid "Maps"
 msgstr "Hărți"
+
+#: src/routes/maps/editor/index.tsx:11
+msgid "Maps – Transparenta.eu"
+msgstr "Hărți – Transparenta.eu"
 
 #: src/features/national-budget/home/lib/home-format.ts:210
 msgid "mar."
@@ -40267,9 +40295,17 @@ msgstr "Nou"
 msgid "New conversation"
 msgstr "Conversație nouă"
 
+#: src/routes/maps/datasets/new.tsx:10
+msgid "New data series – Transparenta.eu"
+msgstr "Serie nouă – Transparenta.eu"
+
 #: src/features/ngos/registry/registry-page.tsx:42
 #~ msgid "New export overdue"
 #~ msgstr "Este necesar un export nou"
+
+#: src/routes/maps/editor/new.tsx:10
+msgid "New map – Transparenta.eu"
+msgstr "Hartă nouă – Transparenta.eu"
 
 #: src/features/learning/components/interactive/VATReformCard.tsx:28
 msgid "New Reality"
@@ -42116,6 +42152,10 @@ msgstr "Nu chiar"
 #: src/features/learning/components/interactive/HandsOnExplorer.tsx:207
 msgid "Not quite!"
 msgstr "Nu chiar!"
+
+#: src/features/maps-hub/components/maps-parts.tsx:66
+msgid "Not saved"
+msgstr "Nu s-a salvat"
 
 #: src/features/justice/components/data-trust.tsx:212
 #~ msgid "Notă acoperire"
@@ -52381,6 +52421,10 @@ msgstr "Salvează versiuni ale hărții tale pentru a urmări schimbările în t
 msgid "Save your progress"
 msgstr "Salvează-ți progresul"
 
+#: src/features/maps-hub/components/maps-parts.tsx:60
+msgid "Saved"
+msgstr "Salvată"
+
 #: src/routes/charts/index.tsx:13
 msgid "Saved charts – Transparenta.eu"
 msgstr "Grafice salvate – Transparenta.eu"
@@ -52395,7 +52439,7 @@ msgstr "Salvate doar în acest browser. Nu sunt sincronizate cu contul tău."
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1300
 #: src/routes/alerts/$alertId/index.lazy.tsx:130
 msgid "Saving…"
-msgstr "Se salvează..."
+msgstr "Se salvează…"
 
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:82
 msgid "Scade din"
@@ -59539,6 +59583,10 @@ msgstr "Toate valorile, perioadă cu perioadă"
 msgid "Toate voturile, pe pagina cursei"
 msgstr "Toate voturile, pe pagina cursei"
 
+#: src/features/maps-hub/components/maps-parts.tsx:161
+msgid "today, {time}"
+msgstr "azi, {time}"
+
 #: src/features/procurement/components/procurement-hub-dev-panel.tsx:17
 #~ msgid "TODO"
 #~ msgstr "TODO"
@@ -61354,7 +61402,7 @@ msgstr "Dacă nu mai este referențiat de hărți existente, nu mai poate fi rec
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1394
 #: src/features/advanced-map-datasets/components/dataset-list-page.tsx:86
 msgid "Unlisted"
-msgstr "Nelistat"
+msgstr "Nelistată"
 
 #: src/components/charts/components/chart-annotations/AnnotationItemMenu.tsx:42
 #: src/components/charts/redesign/annotation-section.tsx:80
@@ -61377,6 +61425,11 @@ msgstr "Variația recepțiilor neplătite"
 #: src/components/commitments/LinearBudgetFlow.tsx:223
 msgid "Unreceived commitments"
 msgstr "Angajamente nerecepționate"
+
+#: src/features/maps-hub/components/maps-parts.tsx:58
+#: src/features/maps-hub/components/maps-parts.tsx:62
+msgid "Unsaved"
+msgstr "Nesalvată"
 
 #: src/components/alerts/components/UnsavedChangesDialog.tsx:28
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1234
@@ -63929,6 +63982,10 @@ msgstr "Anual"
 #: src/features/campaigns/buget/components/interactive/ParticipationReport.tsx:77
 msgid "Yes"
 msgstr "Da"
+
+#: src/features/maps-hub/components/maps-parts.tsx:161
+msgid "yesterday, {time}"
+msgstr "ieri, {time}"
 
 #: src/features/learning/components/interactive/RevenueDistributionGame.tsx:310
 msgid "You"

@@ -1068,7 +1068,8 @@ export function AdvancedMapDatasetEditorPage({
     return [400, 403, 404].includes(datasetQuery.error.status) ? (
       <MapsMissingScene
         title={t`This data series isn't among yours`}
-        lede={t`It may have been deleted or belong to another account, or the link may have a typo.`}
+        lede={t`It may have been deleted, or the link is wrong or leads to someone else's series. Your series, and drafts, are all in the list.`}
+        list="series"
       />
     ) : (
       <MapsFailedScene title={t`We couldn't load the data series`} onRetry={() => void datasetQuery.refetch()} />

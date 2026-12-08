@@ -386,6 +386,7 @@ describe('AdvancedMapDatasetEditorPage — state screens', () => {
     expect(screen.getByText('404')).toBeInTheDocument();
     expect(document.querySelector('[data-character="search"]')).not.toBeNull();
     expect(screen.queryByText('Dataset not found')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Data series' })).toHaveAttribute('href', '/maps/datasets');
   });
 
   it('shows a failed read as the torn page, without the API message, and reads it again on retry', () => {

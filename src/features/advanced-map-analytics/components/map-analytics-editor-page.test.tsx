@@ -309,6 +309,7 @@ describe('MapAnalyticsEditorPage', () => {
     expect(screen.getByText('404')).toBeInTheDocument();
     expect(document.querySelector('[data-character="search"]')).not.toBeNull();
     expect(screen.queryByText('Map not found')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Maps' })).toHaveAttribute('href', '/maps/editor');
   });
 
   it('shows a failed read as the torn page, without the API message, and retries the read', async () => {
