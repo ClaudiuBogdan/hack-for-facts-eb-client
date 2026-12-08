@@ -159,7 +159,7 @@ export function HubHeadActs({ ranking, onRanking }: { readonly ranking: HubRanki
           ))}
         </ol>
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ ordine: cited ? 'citari' : 'modificari' })} hash="acte" className={LEADERS_MORE_CLASS}>
+      <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'acte', ordine: cited ? 'citari' : 'modificari' })} className={LEADERS_MORE_CLASS}>
         {cited ? <Trans>Toate actele, după citări</Trans> : <Trans>Toate actele, după modificări</Trans>} →
       </Link>
       <p className="mt-2 text-xs text-muted-foreground">
