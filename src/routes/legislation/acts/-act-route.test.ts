@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const NOT_FOUND = { notFound: true }
 vi.mock('@tanstack/react-router', () => ({
@@ -21,10 +21,18 @@ vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
 type Deadline = { readonly deadlineMs: number; readonly startedAt: number; readonly now: () => number }
 const ssr = vi.hoisted(() => ({ server: false, clock: 0, deadline: undefined as Deadline | undefined }))
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => ssr.server }))
-vi.mock('@/features/legal/lib/legal-act-ssr-deadline', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/legal/lib/legal-act-ssr-deadline')>()),
-  createLegalActSsrDeadline: () => ssr.deadline,
-}))
+// The limits as the module resolves them from the (pinned) environment, once per render; the act's limit, when there is
+// one, runs on the test's clock.
+vi.mock('@/features/legal/lib/legal-act-ssr-deadline', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/legal/lib/legal-act-ssr-deadline')>()
+  return {
+    ...actual,
+    resolveLegalActSsrLimits: () => {
+      const limits = actual.resolveLegalActSsrLimits({ isServer: true })
+      return { ...limits, deadline: limits.deadline && ssr.deadline }
+    },
+  }
+})
 const log = vi.hoisted(() => ({ verbose: vi.fn(), debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
 vi.mock('@/lib/logger', () => ({ createLogger: () => log, logger: log }))
 
@@ -50,16 +58,16 @@ const canonicalOf = (head: Head) => head.links?.filter((link) => link.rel === 'c
 const settledWithin = (pending: Promise<unknown>, ms = 500) =>
   Promise.race([pending.catch((error: unknown) => ({ rejected: error })), new Promise((resolve) => setTimeout(() => resolve('waited'), ms))])
 
-/** A server render under the SSR deadline (2 s on the test's clock). */
+/** A server render under the SSR deadline (the act page's 4 s default, on the test's clock). */
 function serverRender() {
   ssr.server = true
   ssr.clock = 0
-  ssr.deadline = { deadlineMs: 2000, startedAt: 0, now: () => ssr.clock }
+  ssr.deadline = { deadlineMs: 4000, startedAt: 0, now: () => ssr.clock }
 }
 /** The act read is still running when the clock reaches the limit. */
 function readStillRunningAtTheLimit() {
   fetchLegalActDetail.mockImplementationOnce(() => {
-    ssr.clock = 2000
+    ssr.clock = 4000
     return new Promise(() => undefined)
   })
 }
@@ -69,6 +77,8 @@ const OPEN_READ = { indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind 
 const PERSON_MARKED_READ = { indexing: 'CLOSED', indexingReason: 'PERSON_MARKER', subject: 'privind pe Ion Popescu' }
 
 beforeEach(() => {
+  // The act page's limit is the code's default unless a test sets it: never the runner's environment.
+  vi.stubEnv('LEGAL_ACT_SSR_DEADLINE_MS', '')
   ssr.server = false
   ssr.clock = 0
   ssr.deadline = undefined
@@ -78,6 +88,10 @@ beforeEach(() => {
   fetchLegalActDetail.mockReset()
   fetchLegalActAccess.mockReset()
   fetchLegalActAccess.mockResolvedValue(null)
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
 })
 
 /** Contract C1 on the act page (legislation-plan.md §4.1): 404 only on a definite miss, never on a failed read. */
@@ -199,7 +213,7 @@ describe('the act route under the SSR deadline', () => {
     expect(log.warn.mock.calls[0]?.[1]).toEqual({ actId: '103524' })
   })
 
-  it('late: does not wait for the act access read, which keeps its own 2 s limit', async () => {
+  it('late: does not wait for the act access read', async () => {
     serverRender()
     readStillRunningAtTheLimit()
     fetchLegalActAccess.mockReturnValueOnce(new Promise(() => undefined))
@@ -247,7 +261,7 @@ describe('the act route under the SSR deadline', () => {
 
   it('browser: waits for the act as today, past any deadline (so the re-run never comes back late)', async () => {
     ssr.server = false
-    ssr.deadline = { deadlineMs: 2000, startedAt: 0, now: () => ssr.clock }
+    ssr.deadline = { deadlineMs: 4000, startedAt: 0, now: () => ssr.clock }
     fetchLegalActDetail.mockImplementationOnce(() => {
       ssr.clock = 5000
       return new Promise((resolve) => setTimeout(() => resolve(legalActDetailFixture), 50))
@@ -285,5 +299,65 @@ describe('the act route under the SSR deadline', () => {
     expect(robotsOf(head)).toBe('noindex,follow')
     expect(canonicalOf(head)).toEqual([])
     expect(JSON.stringify(head)).not.toContain('Ion Popescu')
+  })
+})
+
+/** The access signal answers after `ms` (the largest acts' signal takes 1.4–2.0 s on the API, 9 Dec 2026). */
+const accessAnswersAfter = (ms: number, read: unknown) => new Promise((resolve) => setTimeout(() => resolve(read), ms))
+
+/**
+ * The act's access signal on a server render waits as long as the act may (client-seo-ssr, 9 Dec 2026): its cutoff is
+ * the act page's limit (`LEGAL_ACT_SSR_DEADLINE_MS`, else 4 s), not a second, shorter literal. A signal that misses it
+ * still closes the page to indexing.
+ */
+describe('the act access read on a server render', () => {
+  it('opens the act to indexing, with its self-canonical, when the signal answers at 3 s under the 4 s limit', async () => {
+    vi.stubEnv('LEGAL_ACT_SSR_DEADLINE_MS', '')
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockReturnValueOnce(accessAnswersAfter(3000, OPEN_READ))
+    const data = (await load('103524')) as { readonly seo: { readonly indexable: boolean; readonly subject: string | null } }
+    expect(data.seo).toMatchObject({ indexable: true, subject: 'privind Codul penal' })
+    const head = headOf(data)
+    expect(robotsOf(head)).toBe('index,follow')
+    expect(canonicalOf(head)).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/legislation/acts/103524' }])
+  }, 10_000)
+
+  it('closes the act to indexing when the signal answers past the resolved limit', async () => {
+    vi.stubEnv('LEGAL_ACT_SSR_DEADLINE_MS', '300')
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockReturnValueOnce(accessAnswersAfter(800, OPEN_READ))
+    const head = headOf(await load('103524'))
+    expect(robotsOf(head)).toBe('noindex,follow')
+    expect(canonicalOf(head)).toEqual([])
+  }, 10_000)
+
+  it('with the act limit off (0): waits for the act past any limit, and still cuts the signal at 4 s (a signal at 3 s opens)', async () => {
+    vi.stubEnv('LEGAL_ACT_SSR_DEADLINE_MS', '0')
+    serverRender()
+    // The act read runs past the 4 s on the test's clock: with no limit it is waited for, never the 503 shell.
+    fetchLegalActDetail.mockImplementationOnce(() => {
+      ssr.clock = 5000
+      return new Promise((resolve) => setTimeout(() => resolve(legalActDetailFixture), 50))
+    })
+    fetchLegalActAccess.mockReturnValueOnce(accessAnswersAfter(3000, OPEN_READ))
+    const data = (await load('103524')) as { readonly act?: unknown; readonly ssrStatus?: string; readonly seo: { readonly indexable: boolean } }
+    expect(data.ssrStatus).toBeUndefined()
+    expect(data.act).toBe(legalActDetailFixture)
+    expect(request.setResponseStatus).not.toHaveBeenCalled()
+    expect(data.seo.indexable).toBe(true)
+    expect(robotsOf(headOf(data))).toBe('index,follow')
+  }, 10_000)
+
+  it('reads an invalid limit once per render: one warning, for both reads', async () => {
+    vi.stubEnv('LEGAL_ACT_SSR_DEADLINE_MS', 'abc')
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(OPEN_READ)
+    const data = (await load('103524')) as { readonly seo: { readonly indexable: boolean } }
+    expect(data.seo.indexable).toBe(true)
+    expect(log.warn).toHaveBeenCalledTimes(1)
+    expect(log.warn.mock.calls[0]?.[1]).toMatchObject({ variable: 'LEGAL_ACT_SSR_DEADLINE_MS', value: 'abc' })
   })
 })
