@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { X } from 'lucide-react'
+import { ExternalLink, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { EditorState } from './pages.map-state'
@@ -15,7 +15,7 @@ import { IconAction } from './pages.parts'
  * - the other series that are on, one line each, name and value;
  * - the group it belongs to, members in plain words;
  * - profile details only when there are some;
- * - SIRUTA and CUI in one quiet line; „Deschide pagina UAT-ului” at the foot.
+ * - SIRUTA and CUI in one quiet line; the name links to the UAT page (new tab), „Deschide pagina UAT-ului” at the foot too.
  *
  * Wide screens: a column inside the map area (the bar stays visible). Phone: a sheet from the bottom, above the dock.
  *
@@ -112,7 +112,21 @@ export function PlacePanel({ placeId, state, onClose }: Readonly<{ placeId: Plac
       <header className="flex items-start gap-2 border-b px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">
           <h2 id="maps-place-name" className="text-lg leading-tight font-semibold">
-            {place.name}
+            {place.cui ? (
+              // The UAT's page, from its name (owner, 9 Dec): a new tab, so an unsaved map stays open here.
+              <a
+                href={`/entities/${place.cui}`}
+                target="_blank"
+                rel="noreferrer"
+                className="group/name inline-flex items-baseline gap-1.5 rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {place.name}
+                <ExternalLink className="size-3.5 shrink-0 self-center text-muted-foreground group-hover/name:text-foreground" aria-hidden="true" />
+                <span className="sr-only">(pagina UAT-ului, se deschide într-o filă nouă)</span>
+              </a>
+            ) : (
+              place.name
+            )}
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{place.county}</p>
         </div>
@@ -177,7 +191,9 @@ export function PlacePanel({ placeId, state, onClose }: Readonly<{ placeId: Plac
       {place.cui ? (
         <footer className="border-t px-5 py-3">
           <Button asChild variant="outline" className="h-11 w-full sm:h-9">
-            <a href={`/entities/${place.cui}`}>Deschide pagina UAT-ului</a>
+            <a href={`/entities/${place.cui}`} target="_blank" rel="noreferrer">
+              Deschide pagina UAT-ului
+            </a>
           </Button>
         </footer>
       ) : null}
