@@ -86,7 +86,7 @@ function SpeakerGate({ model, pendingLabel }: { readonly model: StenogrameModel;
 function Sittings({ model }: { readonly model: StenogrameModel }) {
   const locale = useParliamentLocale()
   const filter = useMemo(() => buildStenogramSessionsFilter(model.search, { mandateKeys: model.mandateKeys }), [model.search, model.mandateKeys])
-  const { data, isError, error, isFetchNextPageError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSittings(filter, model.q, model.speakerReady)
+  const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSittings(filter, model.q, model.speakerReady)
   const calendar = useCalendar(model)
   const pages = data?.pages ?? []
   const sessions = pages.flatMap((page) => page.sessions)
@@ -94,7 +94,7 @@ function Sittings({ model }: { readonly model: StenogrameModel }) {
   // An anonymous reader gets the first page; a refused next page keeps the rows and shows the sign-in control.
   const gate = usePagingGate({ hasMore: hasNextPage, error })
   // A later page that failed keeps the rows read and says so at the foot; a refused one is the paging gate's.
-  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, rowCount: sessions.length })
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: sessions.length })
   const failure = readFailure === 'list' ? classifyStenogramFailure(error) : null
   const filtered = model.activeCount > 0 || Boolean(model.q)
   const camera = model.search.camera
@@ -203,14 +203,14 @@ function Speeches({ model }: { readonly model: StenogrameModel }) {
   const locale = useParliamentLocale()
   const filter = useMemo(() => buildParliamentSpeechesFilter(model.search, { year: model.year, mandateKeys: model.mandateKeys }), [model.search, model.year, model.mandateKeys])
   // The list waits for the year it is bound to (the address's, or the newest with turns), as for the speaker.
-  const { data, isError, error, isFetchNextPageError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && model.yearReady)
+  const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && model.yearReady)
   const calendar = useCalendar(model)
   const pages = data?.pages ?? []
   const speeches = pages.flatMap((page) => page.speeches)
   const first = pages[0]
   const gate = usePagingGate({ hasMore: hasNextPage, error })
   // A later page that failed keeps the rows read and says so at the foot; a refused one is the paging gate's.
-  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, rowCount: speeches.length })
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: speeches.length })
   const failure = readFailure === 'list' ? classifyStenogramFailure(error) : null
   const filtered = model.activeCount > 0 || Boolean(model.q)
   const depth = first?.searchDepth ?? expectedSearchDepth(model.search, { mandateKeys: model.mandateKeys })

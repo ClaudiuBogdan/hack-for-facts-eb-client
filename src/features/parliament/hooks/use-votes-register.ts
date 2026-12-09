@@ -36,7 +36,7 @@ export function useVotesRegisterList(search: ParliamentVotesSearch): VotesRegist
   const first = query.data?.pages[0]
   // An anonymous visitor reads the first page only (owner, 1 Dec 2026).
   const gate = usePagingGate({ hasMore: query.hasNextPage, error: query.error })
-  const failure = listReadFailure({ isError: query.isError, error: query.error, isFetchNextPageError: query.isFetchNextPageError, rowCount: votes.length })
+  const failure = listReadFailure({ isError: query.isError, error: query.error, isFetchNextPageError: query.isFetchNextPageError, isRefetching: query.isRefetching, rowCount: votes.length })
   return {
     votes,
     total: first?.total,

@@ -17,11 +17,16 @@ export type ListReadFacts = {
   readonly isError: boolean
   readonly error: unknown
   readonly isFetchNextPageError: boolean
+  /** The whole list is being read again (TanStack's `isRefetching`: not a next page). */
+  readonly isRefetching?: boolean
   readonly rowCount: number
 }
 
-export function listReadFailure({ isError, error, isFetchNextPageError, rowCount }: ListReadFacts): ListReadFailure {
+export function listReadFailure({ isError, error, isFetchNextPageError, isRefetching = false, rowCount }: ListReadFacts): ListReadFailure {
   if (!isError) return 'none'
+  // A read of the whole list again (a reconnect, a return to the tab) after a later page failed: TanStack then reports
+  // the error as no longer a next page's, but the rows on screen stay until the new read answers.
+  if (rowCount > 0 && isRefetching) return 'none'
   if (rowCount > 0 && isAuthRequired(error)) return 'none'
   return rowCount > 0 && isFetchNextPageError ? 'later-page' : 'list'
 }

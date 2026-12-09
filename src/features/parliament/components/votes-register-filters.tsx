@@ -458,7 +458,11 @@ function useFilterLabel(): (entry: ActiveVotesFilter) => string {
  * each, under the controls: nothing above a control moves when one appears. „Șterge filtrele" clears everything, the
  * search and the chamber included. The rule of a group's position is restated where the reader lands.
  */
-export function ActiveVotesFilters({ search, change, className }: { readonly search: ParliamentVotesSearch; readonly change: Change; readonly className?: string }) {
+/**
+ * The filters in force, each with its ✕. `impliedPeriod`: the period is the twelve months the read adds to a group over
+ * every chamber (`isGroupPeriodImplied`); it shows as words („Ultimele 12 luni"), not dates, and has no ✕, since the group needs a period.
+ */
+export function ActiveVotesFilters({ search, change, impliedPeriod = false, className }: { readonly search: ParliamentVotesSearch; readonly change: Change; readonly impliedPeriod?: boolean; readonly className?: string }) {
   const label = useFilterLabel()
   const entries = activeVotesFilters(search)
   if (entries.length === 0) return null
@@ -466,6 +470,13 @@ export function ActiveVotesFilters({ search, change, className }: { readonly sea
     <div className={cn('space-y-2', className)} data-votes-active>
       <ul className="flex flex-wrap items-center gap-2">
         {entries.map((entry) => {
+          if (entry.key === 'period' && impliedPeriod) {
+            return (
+              <li key={entry.key} className="inline-flex min-h-11 max-w-full items-center border border-primary/50 bg-primary/5 px-2.5 text-sm sm:min-h-9" data-votes-implied-period>
+                {t`Ultimele 12 luni`}
+              </li>
+            )
+          }
           const text = label(entry)
           return (
             <li key={entry.key} className="inline-flex max-w-full items-center border border-primary/50 bg-primary/5 pl-2.5 text-sm">

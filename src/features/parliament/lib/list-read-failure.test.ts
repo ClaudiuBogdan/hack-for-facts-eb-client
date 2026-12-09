@@ -21,6 +21,11 @@ describe('listReadFailure', () => {
     expect(listReadFailure({ isError: true, error: refusal(), isFetchNextPageError: false, rowCount: 0 })).toBe('list')
   })
 
+  it('keeps the rows while the whole list is read again after a later page failed', () => {
+    expect(listReadFailure({ isError: true, error: new Error('down'), isFetchNextPageError: false, isRefetching: true, rowCount: 20 })).toBe('none')
+    expect(listReadFailure({ isError: true, error: new Error('down'), isFetchNextPageError: false, isRefetching: true, rowCount: 0 })).toBe('list')
+  })
+
   it('is the list when a refresh of the whole list failed, rows or not', () => {
     expect(listReadFailure({ isError: true, error: new Error('down'), isFetchNextPageError: false, rowCount: 20 })).toBe('list')
   })

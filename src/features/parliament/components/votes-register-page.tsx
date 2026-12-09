@@ -9,7 +9,7 @@ import { useListSearchUpdate } from '../hooks/use-list-search-update'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { useVotesRegisterList } from '../hooks/use-votes-register'
 import { PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS } from '../lib/parliament-bar'
-import { chamberOf, EVERY_FILTER_CLEARED, hasAnyVotesFilter, isGroupedByDay, panelFilterCount, patchToAddress, votesListRead, withGroupRules, type VotesPatch } from '../lib/votes-register'
+import { chamberOf, EVERY_FILTER_CLEARED, hasAnyVotesFilter, isGroupedByDay, isGroupPeriodImplied, panelFilterCount, patchToAddress, votesListRead, withGroupRules, type VotesPatch } from '../lib/votes-register'
 import { ParliamentHubVoteActivity } from './parliament-hub-vote-activity'
 import { ActiveVotesFilters, ChamberSegments, FilterButton, VotesFilterSheet, VotesSearchField } from './votes-register-filters'
 import { formatShortDay } from '../lib/votes-register-format'
@@ -41,7 +41,7 @@ export function VotesRegisterPage({ search }: { readonly search: ParliamentVotes
         </div>
         <ChamberSegments search={read} change={change} className="lg:order-2" />
       </div>
-      <ActiveVotesFilters search={read} change={change} className="mt-3" />
+      <ActiveVotesFilters search={read} change={change} impliedPeriod={isGroupPeriodImplied(search)} className="mt-3" />
       <div className="mt-5" data-votes-list>
         {list.isLoading ? (
           <VotesListPending />

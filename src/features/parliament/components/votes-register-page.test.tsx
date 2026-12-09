@@ -226,6 +226,18 @@ describe('VotesRegisterPage', () => {
     expect(navigateMock).not.toHaveBeenCalled()
   })
 
+  it('names the period it adds to a group in words, with no dates from the clock and no ✕', () => {
+    const { container, unmount } = renderPage({ grupVot: 'PSD' })
+    const implied = container.querySelector('[data-votes-implied-period]')
+    expect(implied).toHaveTextContent('Ultimele 12 luni')
+    expect(screen.queryByRole('button', { name: /Scoate filtrul .*–/ })).toBeNull()
+    unmount()
+    // A period the address names is a filter like any other: its dates, and its ✕.
+    const named = renderPage({ grupVot: 'PSD', from: '2026-01-01', to: '2026-03-31' })
+    expect(named.container.querySelector('[data-votes-implied-period]')).toBeNull()
+    expect(screen.getByRole('button', { name: /Scoate filtrul .*2026/ })).toBeInTheDocument()
+  })
+
   it('shows the reading state while the first page loads', () => {
     votesBrowseMock.mockReturnValue({ ...listOf([]), data: undefined, isLoading: true })
     renderPage()

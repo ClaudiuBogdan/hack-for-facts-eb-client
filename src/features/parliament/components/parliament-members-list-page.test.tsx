@@ -225,6 +225,23 @@ describe('the list', () => {
     expect(screen.queryByText('Niciun mandat nu corespunde filtrelor alese.')).toBeNull()
     expect(screen.getByRole('button', { name: 'Reîncearcă' })).toBeInTheDocument()
   })
+
+  it('never links an unaffiliated member to a group page: the unaffiliated are no group', async () => {
+    fetchParliamentMembersList.mockImplementation((query: MembersListQuery) => {
+      const page = listPage(query)
+      return Promise.resolve({
+        ...page,
+        rows: [...page.rows, { memberId: 'u1', fullName: 'Fara Grup', chamber: 'camera', groupId: 'neafiliati-camera_deputatilor', groupName: 'Neafiliaţi', constituencyName: 'ILFOV', isCurrent: true, color: '#999999' }],
+      })
+    })
+    renderPage({})
+
+    const row = (await screen.findByText('Fara Grup')).closest('[data-members-row]') as HTMLElement
+    expect(within(row).getByText('Neafiliaţi')).toHaveAttribute('data-unaffiliated-cell')
+    expect(row.querySelector('a[href*="/parlament/grupuri/"]')).toBeNull()
+    const psd = screen.getByText('Pagina1 Ion').closest('[data-members-row]') as HTMLElement
+    expect(psd.querySelector('a[href*="/parlament/grupuri/psd-camera_deputatilor"]')).not.toBeNull()
+  })
 })
 
 describe('the name search', () => {

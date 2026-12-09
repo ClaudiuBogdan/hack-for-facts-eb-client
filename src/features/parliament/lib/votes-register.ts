@@ -35,7 +35,7 @@ export function votesListRead(search: ParliamentVotesListSearch, today: Date = n
   const kinds = readVoteKinds(search)
   const chamber = chamberOf(search)
   const q = search.q?.trim()
-  const groupWindow = search.grupVot && !chamber && !search.from && !search.to ? rollingWindow({ months: 12, today }) : undefined
+  const groupWindow = isGroupPeriodImplied(search) ? rollingWindow({ months: 12, today }) : undefined
   const from = search.from ?? groupWindow?.startIso
   const to = search.to ?? groupWindow?.endIso
   return {
@@ -51,6 +51,15 @@ export function votesListRead(search: ParliamentVotesListSearch, today: Date = n
     ...(search.ordine && search.ordine !== DEFAULT_VOTE_SORT ? { ordine: search.ordine } : {}),
     pageSize: search.pageSize ?? VOTES_LIST_PAGE_SIZE,
   }
+}
+
+/**
+ * Whether the address names a group over every chamber with no period, so the read adds the last twelve months. The page
+ * then says „Ultimele 12 luni" rather than the dates: they come from the clock, and a page the server rendered (and a
+ * cache kept) before midnight would not match the browser's after it.
+ */
+export function isGroupPeriodImplied(search: Pick<ParliamentVotesSearch, 'grupVot' | 'chamber' | 'from' | 'to'>): boolean {
+  return Boolean(search.grupVot) && chamberOf(search) === undefined && !search.from && !search.to
 }
 
 /** What a control may change: the list's own keys. `undefined` takes a key out of the address. */

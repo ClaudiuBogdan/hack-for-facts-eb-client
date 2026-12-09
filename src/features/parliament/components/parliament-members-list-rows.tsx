@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import type { MembersDirectory } from '../hooks/use-parliament-members-list'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_ROWS_CLASS } from '../lib/parliament-main-theme'
-import { CLEAR_MEMBERS_FILTERS, countyLabel, GROUP_SWATCH_CLASS, isMembersListFiltered, MEMBERS_LIST_PAGE_SIZE, type MembersListRow, type MembersListState } from '../lib/members-list-state'
+import { CLEAR_MEMBERS_FILTERS, countyLabel, GROUP_SWATCH_CLASS, isMembersListFiltered, isUnaffiliatedGroupId, MEMBERS_LIST_PAGE_SIZE, type MembersListRow, type MembersListState } from '../lib/members-list-state'
 import { MembersListLink } from './parliament-members-list-controls'
 import { PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS } from './parliament-list-kit'
 
@@ -37,10 +37,11 @@ const NAME_SPAN: Readonly<Record<string, string>> = { '11': 'sm:col-span-5', '10
 
 /**
  * One deputy or senator. The whole row opens the member's page; from `sm` the group is its own link, to the group's
- * page. A column the filter already fixes (the chamber, a single group) is left out: the fact is said once.
+ * page (not for the unaffiliated, who are no group). A column the filter already fixes (the chamber, a single group) is left out: the fact is said once.
  */
 function MemberRow({ row, showGroup, showChamber }: { readonly row: MembersListRow; readonly showGroup: boolean; readonly showChamber: boolean }) {
   const county = row.constituencyName ? countyLabel(row.constituencyName) : null
+  const unaffiliated = isUnaffiliatedGroupId(row.groupId)
   return (
     <li data-members-row="" className="relative grid grid-cols-1 gap-x-4 px-1 py-2.5 transition-colors hover:bg-muted/40 sm:grid-cols-12 sm:items-center">
       <span className={cn('min-w-0', NAME_SPAN[`${showGroup ? '1' : '0'}${showChamber ? '1' : '0'}`])}>
@@ -60,8 +61,12 @@ function MemberRow({ row, showGroup, showChamber }: { readonly row: MembersListR
             {row.groupName ? (
               <>
                 <span aria-hidden="true" className={GROUP_SWATCH_CLASS} style={{ backgroundColor: row.color }} />
-                {/* On a phone the row is one target; from `sm` the group is a link of its own. */}
-                <span className="sm:hidden">{row.groupName}</span>
+                {/* On a phone the row is one target; from `sm` the group is a link of its own. The unaffiliated are no group
+                    (owner: not a party), so their cell is never a link. */}
+                <span className={unaffiliated ? 'min-w-0 truncate' : 'sm:hidden'} data-unaffiliated-cell={unaffiliated ? '' : undefined}>
+                  {row.groupName}
+                </span>
+                {unaffiliated ? null : (
                 <Link
                   to="/parlament/grupuri/$groupId"
                   params={{ groupId: row.groupId }}
@@ -70,6 +75,7 @@ function MemberRow({ row, showGroup, showChamber }: { readonly row: MembersListR
                 >
                   {row.groupName}
                 </Link>
+                )}
               </>
             ) : (
               <span className="max-sm:hidden">—</span>

@@ -279,9 +279,9 @@ export function formatVoteDivisionMeta(
 ): string {
   const clock = formatVotePrintedClock(vote.heldAtSourceText);
   const day = vote.heldAt ? formatVoteDayLong(vote.heldAt) : null;
-  const formatted = day ? (clock ? `${day}, ora ${clock}` : day) : null;
+  const formatted = day ? (clock ? i18n._(msg`${day}, ora ${clock}`) : day) : null;
   if (divisionNumber !== undefined && divisionNumber > 0) {
-    return formatted ? `Divizare ${divisionNumber}: ${formatted}` : `Divizare ${divisionNumber}`;
+    return formatted ? i18n._(msg`Divizare ${divisionNumber}: ${formatted}`) : i18n._(msg`Divizare ${divisionNumber}`);
   }
   return formatted ?? i18n._(UNDATED_VOTE_LABEL);
 }
