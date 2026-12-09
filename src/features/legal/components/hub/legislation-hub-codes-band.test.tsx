@@ -185,9 +185,15 @@ describe('the hub codes band', () => {
     await screen.findByText(/din 16/)
     expect(within(list()).getAllByText('mai nou pe Portal')).toHaveLength(1)
     // The test runtime formats dates in English.
-    const fiscal = within(list()).getByRole('link', { name: /Text din May 8, 2026\s*mai nou pe Portal, ultima versiune listată pe Portal: August 8, 2026/ })
+    const fiscal = within(list()).getByText('Codul fiscal').closest('a')
     expect(fiscal).toHaveAttribute('href', '/legislation/acts/66150')
-    const mark = within(fiscal).getByText('mai nou pe Portal').closest('[title]')
+    // One phrase read out, so no browser puts a space before its comma (client-seo-ssr, 9 December 2026: Chrome read
+    // „mai nou pe Portal , ultima…" from a separate hidden span); the visible words are hidden from assistive technology.
+    expect(fiscal).toHaveAccessibleName('Codul fiscalLegea nr. 227/2015Text din May 8, 2026mai nou pe Portal, ultima versiune listată pe Portal: August 8, 2026')
+    const words = within(list()).getByText('mai nou pe Portal')
+    expect(words).toHaveAttribute('aria-hidden', 'true')
+    expect(within(list()).getByText('mai nou pe Portal, ultima versiune listată pe Portal: August 8, 2026')).toHaveClass('sr-only')
+    const mark = words.closest('[title]')
     expect(mark).toHaveAttribute('title', 'Ultima versiune listată pe Portal: August 8, 2026')
     // A neutral icon, hidden from assistive technology, and no coloured shape.
     expect(mark?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
@@ -205,6 +211,9 @@ describe('the hub codes band', () => {
     await screen.findByText(/din 16/)
     const fiscal = within(list()).getByText('Codul fiscal').closest('li')
     expect(fiscal?.textContent).toBe('Codul fiscalLegea nr. 227/2015Text din May 8, 2026mai nou pe Portal')
+    // Without a date the visible words are what is read out: not hidden, and no hidden phrase beside them.
+    expect(within(list()).getByText('mai nou pe Portal')).not.toHaveAttribute('aria-hidden')
+    expect(fiscal?.querySelector('.sr-only')).toBeNull()
     expect(fiscal?.querySelector('[title]')).toBeNull()
   })
 

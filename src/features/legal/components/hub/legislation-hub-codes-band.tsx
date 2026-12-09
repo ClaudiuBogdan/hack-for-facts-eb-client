@@ -144,8 +144,16 @@ function NewerOnPortalMark({ newerOnPortal }: { readonly newerOnPortal: NewerOnP
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={date !== null ? t`Ultima versiune listată pe Portal: ${date}` : undefined}>
       <History className="size-3.5 shrink-0" aria-hidden="true" />
-      {t`mai nou pe Portal`}
-      {date !== null ? <span className="sr-only">{t`, ultima versiune listată pe Portal: ${date}`}</span> : null}
+      {date !== null ? (
+        // One phrase read out, the visible words hidden from it: a hidden span beside them is out of the inline run,
+        // so Chrome read a space before its comma (client-seo-ssr, 9 December 2026).
+        <>
+          <span aria-hidden="true">{t`mai nou pe Portal`}</span>
+          <span className="sr-only">{t`mai nou pe Portal, ultima versiune listată pe Portal: ${date}`}</span>
+        </>
+      ) : (
+        t`mai nou pe Portal`
+      )}
     </span>
   )
 }
