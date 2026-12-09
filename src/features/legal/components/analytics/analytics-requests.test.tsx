@@ -59,6 +59,14 @@ const { fetchLegalAnalyticsMock } = await import('../../api/legal-analytics-api.
 const { LegislationAnalyticsPage } = await import('../legislation-analytics-page')
 
 const actsCalls = () => calls.filter((call) => call.view === 'acts').map((call) => call.args.cursor ?? null)
+const viewsRead = () => [...new Set(calls.map((call) => call.view))].sort()
+
+/** The acts tab, opened from the address. */
+async function actsTab() {
+  search = { vedere: 'acte' }
+  render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
+  return screen.findByRole('tabpanel', { name: 'Actele' })
+}
 
 /** The acts view's first page, with a next page to ask for. */
 async function firstPage() {
@@ -74,6 +82,30 @@ describe('the analysis page and its reads', () => {
     authValue = SIGNED_IN
   })
 
+  it('reads the head, the summary, the chart and the years for a question; the acts and the links only on their tabs', async () => {
+    const page = render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
+    await screen.findByRole('button', { name: 'stabilesc reguli' })
+    await waitFor(() => expect(viewsRead()).toEqual(['breakdown', 'head', 'series', 'summary']))
+    expect(calls).toContainEqual({ view: 'series', args: { lens: 'felul' } })
+    page.unmount()
+
+    calls.length = 0
+    search = { vedere: 'acte', an: '2020' }
+    const acts = render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
+    await screen.findByRole('tabpanel', { name: 'Actele' })
+    await waitFor(() => expect(viewsRead()).toEqual(['acts', 'head', 'series', 'summary']))
+    // the years band reads every year; the acts, the question's own period
+    expect(calls).toContainEqual({ view: 'series', args: { lens: 'felul' } })
+    expect(calls).toContainEqual({ view: 'acts', args: { from: 2020, to: 2020, order: 'amended' } })
+    acts.unmount()
+
+    calls.length = 0
+    search = { vedere: 'legaturi' }
+    render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
+    await screen.findByRole('tabpanel', { name: 'Legături' })
+    await waitFor(() => expect(viewsRead()).toEqual(['head', 'links', 'series', 'summary']))
+  })
+
   it('never shows the previous question\'s figures under a new question while its answer loads', async () => {
     let answerStock: (value: unknown) => void = () => undefined
     intercept = (view, args) =>
@@ -81,26 +113,24 @@ describe('the analysis page and its reads', () => {
     const client = createTestQueryClient()
     const page = render(<LegislationAnalyticsPage />, { queryClient: client })
     // the flow: 227.202 acts in the selection
-    expect(await screen.findByText('acte în selecție')).toBeInTheDocument()
-    expect(screen.getByText(/din 227\.202 \(ce s-a publicat\)/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('analysis-figure-acts')).toHaveTextContent('227.202'))
 
     // the reader switches to the stock; its answer has not arrived
     search = { populatie: 'stoc' }
     page.rerender(<LegislationAnalyticsPage />)
     await waitFor(() => expect(calls.some((call) => call.view === 'summary' && call.args.population === 'stock')).toBe(true))
-    // nothing of the flow's answer stands under the stock's heading
-    expect(screen.queryByText('acte în selecție')).not.toBeInTheDocument()
-    expect(screen.queryByText(/din 227\.202 \(ce s-a publicat\)/)).not.toBeInTheDocument()
+    // nothing of the flow's answer stands under the stock's headline
+    expect(screen.getByTestId('analysis-figure-acts')).not.toHaveTextContent('227.202')
 
     answerStock(await fetchLegalAnalyticsMock('summary', { population: 'stock' }))
-    expect(await screen.findByText('acte în selecție')).toBeInTheDocument()
-    expect(screen.getByText(/\(legislația așa cum este\)/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('analysis-figure-acts')).toHaveTextContent('46.535'))
   })
 
   it('keeps the bands that answered when the head fails, and says what failed', async () => {
     intercept = (view) => (view === 'head' ? Promise.reject(new LegalAnalyticsError('failed', 'boom', 500)) : undefined)
     render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
-    expect(await screen.findByText('acte în selecție')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('analysis-figure-acts')).toHaveTextContent('227.202'))
+    expect(await screen.findByRole('button', { name: 'stabilesc reguli' })).toBeInTheDocument()
     expect(await screen.findByText('Nu am putut încărca această parte a analizei.', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByText('Analiza se pregătește')).not.toBeInTheDocument()
   })
@@ -126,8 +156,7 @@ describe('the analysis page and its reads', () => {
       refusals += 1
       return Promise.reject(new LegalAnalyticsError('invalid', 'the cursor belongs to another layer', 400, 'cursor'))
     }
-    render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
-    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    const acts = await actsTab()
     fireEvent.click(await within(acts).findByRole('button', { name: 'Mai multe acte' }))
     // first page, the refused cursor, then the first page again: the same cursor is not sent twice
     await waitFor(() => expect(actsCalls()).toEqual([null, 'cursor-1', null]))
@@ -138,8 +167,9 @@ describe('the analysis page and its reads', () => {
 
   it('hides the listed acts when a refetch of the list fails', async () => {
     const client = createTestQueryClient()
+    search = { vedere: 'acte' }
     render(<LegislationAnalyticsPage />, { queryClient: client })
-    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    const acts = await screen.findByRole('tabpanel', { name: 'Actele' })
     expect((await within(acts).findAllByRole('link')).length).toBeGreaterThan(0)
     intercept = (view) => (view === 'acts' ? Promise.reject(new LegalAnalyticsError('failed', 'boom', 500)) : undefined)
     await client.refetchQueries({ queryKey: ['legal', 'analytics', 'acts', 'paged'] }).catch(() => undefined)
@@ -151,11 +181,11 @@ describe('the analysis page and its reads', () => {
   it('prints a share that rounds to 100% without being it as its bound', async () => {
     intercept = (view, args) =>
       view === 'summary'
-        ? fetchLegalAnalyticsMock('summary', args).then((answer) => ({ ...answer, data: { ...answer.data, total: 10_000, withText: 9_999 } }))
+        ? fetchLegalAnalyticsMock('summary', args).then((answer) => ({ ...answer, data: { ...answer.data, total: 10_000, withVersions: 9_999 } }))
         : undefined
     render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
-    const tile = await screen.findByTestId('analysis-figure-text')
-    expect(tile).toHaveTextContent('>99,9%')
+    const tile = await screen.findByTestId('analysis-figure-versions')
+    await waitFor(() => expect(tile).toHaveTextContent('>99,9%'))
     expect(tile).not.toHaveTextContent('100')
   })
 
@@ -166,8 +196,7 @@ describe('the analysis page and its reads', () => {
       // a rate limit: refused, and not retried
       return Promise.reject(new LegalAnalyticsError('failed', 'too many requests', 429))
     }
-    render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
-    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    const acts = await actsTab()
     const listed = (await within(acts).findAllByRole('link')).length
     expect(listed).toBeGreaterThan(0)
     fireEvent.click(within(acts).getByRole('button', { name: 'Mai multe acte' }))
@@ -181,8 +210,7 @@ describe('the analysis page and its reads', () => {
   it('offers an anonymous visitor the sign-in control where „Mai multe acte" was, and reads no next page', async () => {
     authValue = ANONYMOUS
     intercept = (view, args) => (view === 'acts' && args.cursor === undefined ? firstPage() : undefined)
-    render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
-    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    const acts = await actsTab()
     expect((await within(acts).findAllByRole('link')).length).toBeGreaterThan(0)
     expect(await within(acts).findByTestId('sign-in-to-see-more')).toBeInTheDocument()
     expect(within(acts).queryByRole('button', { name: 'Mai multe acte' })).not.toBeInTheDocument()
@@ -195,8 +223,7 @@ describe('the analysis page and its reads', () => {
       if (args.cursor === undefined) return firstPage()
       return Promise.reject(new ApiAuthRequiredError())
     }
-    render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
-    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    const acts = await actsTab()
     const listed = (await within(acts).findAllByRole('link')).length
     fireEvent.click(within(acts).getByRole('button', { name: 'Mai multe acte' }))
     // a session the API no longer accepts: sign in again

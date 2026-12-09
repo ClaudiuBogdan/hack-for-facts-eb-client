@@ -278,7 +278,7 @@ function StartCards() {
         title={<Trans>Cele mai modificate acte</Trans>}
         count={amends !== undefined ? plural(amends, { one: '# modificare citită din titluri', few: '# modificări citite din titluri', other: '# de modificări citite din titluri' }) : null}
         link={(children, className) => (
-          <Link to="/legislation/analytics" search={analysisSearch({ ordine: 'modificari' })} hash="acte" className={className}>
+          <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'acte', ordine: 'modificari' })} className={className}>
             {children}
           </Link>
         )}

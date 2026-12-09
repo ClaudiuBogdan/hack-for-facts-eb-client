@@ -29,6 +29,16 @@ describe('analysisSearch', () => {
       expect(readQuestion(analysisSearch(patch))).toEqual({ ...DEFAULT_QUESTION, ...patch })
     }
   })
+
+  it('writes the acts tab and the issuers\' families level, and the page reads them back', () => {
+    expect(analysisSearch({ vedere: 'acte' })).toEqual({ vedere: 'acte' })
+    expect(analysisSearch({ vedere: 'acte', ordine: 'citari' })).toEqual({ vedere: 'acte', ordine: 'citari' })
+    expect(analysisSearch({ vedere: 'emitent', familii: true })).toEqual({ vedere: 'familie' })
+    const questions = [{ vedere: 'acte', ordine: 'citari' }, { vedere: 'emitent', familii: true, tip: ['ordin'] }] as const
+    for (const patch of questions) {
+      expect(readQuestion(analysisSearch(patch))).toEqual({ ...DEFAULT_QUESTION, ...patch })
+    }
+  })
 })
 
 describe('actName', () => {

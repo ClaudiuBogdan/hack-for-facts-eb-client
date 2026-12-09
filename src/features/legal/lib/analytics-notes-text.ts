@@ -19,12 +19,36 @@ const AUDITED_FELUL_RULES = 'felul-v6-2026-11-24'
  */
 export function readingSentence(felulRules: string | undefined): string {
   if (felulRules === undefined) {
-    return t`Felul actului e citit din titlu, de reguli. Încadrările nesigure (reguli de rezervă) sunt o clasă separată, numărată în nicio grupă și nici în stoc.`
+    return t`Felul actului e citit din titlu, de reguli. Încadrările nesigure (reguli de rezervă) sunt o clasă separată, care nu e numărată în nicio grupă și nici în stoc.`
   }
   if (felulRules === AUDITED_FELUL_RULES) {
-    return t`Felul actului e citit din titlu, de reguli (v6). Citite independent 385 de acte: 94% din încadrările ferme coincid. Încadrările nesigure (reguli de rezervă) sunt o clasă separată, numărată în nicio grupă și nici în stoc.`
+    return t`Felul actului e citit din titlu, de reguli (v6). Citite independent 385 de acte: 94% din încadrările ferme coincid. Încadrările nesigure (reguli de rezervă) sunt o clasă separată, care nu e numărată în nicio grupă și nici în stoc.`
   }
-  return t`Felul actului e citit din titlu, de reguli (${felulRules}). Încadrările nesigure (reguli de rezervă) sunt o clasă separată, numărată în nicio grupă și nici în stoc.`
+  return t`Felul actului e citit din titlu, de reguli (${felulRules}). Încadrările nesigure (reguli de rezervă) sunt o clasă separată, care nu e numărată în nicio grupă și nici în stoc.`
+}
+
+/**
+ * What „tip nerecunoscut" holds (data review, 9 December 2026): not acts without a declared type, but acts whose
+ * source type is none of the normalised ones. Said under the types' table and among the disclosed limits.
+ */
+export function unrecognisedTypeNote(): string {
+  return t`„Tip nerecunoscut”: acte al căror tip din sursă nu e unul dintre tipurile normalizate (mai ales „doc” și „raport”, plus câteva tipuri scrise greșit).`
+}
+
+/**
+ * The limits the layer discloses, in plain words: behind the analysis page's marker and in its „Cum am citit
+ * cifrele". The four codes placed „neîncadrate" are a fact of the audited felul rules, so their line is said only
+ * for a layer built with them, as the reading sentence's audit is. The issue ids stay out of the page (the tracker
+ * is private): LEG-X3AV, LEG-Z3MP, LEG-7TA6 and LEG-8M38, LEG-PDYY, LEG-F7RR, in this order.
+ */
+export function disclosedLimits(felulRules: string | undefined): readonly string[] {
+  return [
+    t`Consolidările Portalului sunt neoficiale, iar Portalul alege ce acte consolidează.`,
+    t`Versiunile mai noi din Portal nu sunt toate servite aici.`,
+    t`O parte din actele publicate nu sunt încă în corpus, iar unele acte păstrează un text mai vechi.`,
+    unrecognisedTypeNote(),
+    ...(felulRules === AUDITED_FELUL_RULES ? [t`Patru legi care sunt coduri apar „neîncadrate” la ce fac.`] : []),
+  ]
 }
 
 /**
