@@ -3542,10 +3542,6 @@ msgstr "{domainCount, plural, one {in one field} other {in # fields}}"
 msgid "{domainCount, plural, one {Un domeniu} few {Toate cele # domenii} other {Toate cele # de domenii}}"
 msgstr "{domainCount, plural, one {One field} other {All # fields}}"
 
-#: src/features/legal/components/analytics/analysis-years-band.tsx:130
-msgid "{earlier} dinainte de {start} nu sunt pe grafic."
-msgstr "{earlier} from before {start} are not on the chart."
-
 #: src/features/elections/front-door/components/front-door-lists.tsx:63
 msgid "{elections} și referendumuri, cu {ballotDays}. Fiecare an duce la pagina alegerii, cu toate cursele ei."
 msgstr "{elections} and referendums, with {ballotDays}. Each year leads to the election's page, with all its races."
@@ -3745,10 +3741,6 @@ msgstr "{held, plural, one {One value held back at checking is not in the sums.}
 #: src/features/statistics/components/hub/hub-county-rank.tsx:196
 msgid "{hidden, plural, one {Încă un județ} few {Încă # județe} other {Încă # de județe}}"
 msgstr "{hidden, plural, one {One more county} other {# more counties}}"
-
-#: src/features/legal/components/analytics/analysis-acts.tsx:183
-msgid "{hiddenActs} ale selecției nu pot fi afișate (restricționate după calcul)."
-msgstr "{hiddenActs} of the selection cannot be shown (restricted after the count)."
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:204
 msgid "{hiddenRows, plural, one {Încă un rând} few {Încă # rânduri} other {Încă # de rânduri}}"
@@ -3974,10 +3966,6 @@ msgstr "{largeCount, plural, one {# organisation} other {# organisations}} with 
 msgid "{lastPage, plural, one {Rezultatele încap pe o singură pagină.} few {Rezultatele au # pagini.} other {Rezultatele au # de pagini.}}"
 msgstr "{lastPage, plural, one {The results fit on a single page.} other {There are # pages of results.}}"
 
-#: src/features/legal/components/analytics/analysis-years-band.tsx:130
-msgid "{later} cu un an după {end} nu sunt pe grafic."
-msgstr "{later} dated after {end} are not on the chart."
-
 #: src/features/map-analysis/components/distribution-section.tsx:75
 msgid "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
 msgstr "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
@@ -4144,6 +4132,26 @@ msgstr "{more, plural, one {and one more winner} other {and # more winners}}"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:224
 msgid "{moved} față de {0}"
 msgstr "{moved} vs {0}"
+
+#: src/features/legal/lib/analytics-counts.ts:55
+msgid "{n, plural, one {{count} act al selecției nu poate fi afișat (restricționat după calcul).} few {{count} acte ale selecției nu pot fi afișate (restricționate după calcul).} other {{count} de acte ale selecției nu pot fi afișate (restricționate după calcul).}}"
+msgstr "{n, plural, one {{count} act of the selection cannot be shown (restricted after the count).} other {{count} acts of the selection cannot be shown (restricted after the count).}}"
+
+#: src/features/legal/lib/analytics-counts.ts:35
+msgid "{n, plural, one {{count} act datat după {end} nu e pe grafic.} few {{count} acte datate după {end} nu sunt pe grafic.} other {{count} de acte datate după {end} nu sunt pe grafic.}}"
+msgstr "{n, plural, one {{count} act dated after {end} is not on the chart.} other {{count} acts dated after {end} are not on the chart.}}"
+
+#: src/features/legal/lib/analytics-counts.ts:45
+msgid "{n, plural, one {{count} act din alți ani nu e pe grafic.} few {{count} acte din alți ani nu sunt pe grafic.} other {{count} de acte din alți ani nu sunt pe grafic.}}"
+msgstr "{n, plural, one {{count} act from other years is not on the chart.} other {{count} acts from other years are not on the chart.}}"
+
+#: src/features/legal/lib/analytics-counts.ts:24
+msgid "{n, plural, one {{count} act dinainte de {start} nu e pe grafic.} few {{count} acte dinainte de {start} nu sunt pe grafic.} other {{count} de acte dinainte de {start} nu sunt pe grafic.}}"
+msgstr "{n, plural, one {{count} act from before {start} is not on the chart.} other {{count} acts from before {start} are not on the chart.}}"
+
+#: src/features/legal/lib/analytics-counts.ts:13
+msgid "{n, plural, one {{count} act fără an nu e pe grafic.} few {{count} acte fără an nu sunt pe grafic.} other {{count} de acte fără an nu sunt pe grafic.}}"
+msgstr "{n, plural, one {{count} act with no year is not on the chart.} other {{count} acts with no year are not on the chart.}}"
 
 #: src/features/legal/lib/analytics-years-band.ts:27
 msgid "{n, plural, one {{count} act} few {{count} acte} other {{count} de acte}}"
@@ -4422,10 +4430,6 @@ msgstr "{others, plural, one {one firm} other {# firms}}"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4718
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
-
-#: src/features/legal/components/analytics/analysis-answer.tsx:226
-msgid "{otherYears} din alți ani nu sunt pe grafic."
-msgstr "{otherYears} from other years are not on the chart."
 
 #: src/features/map-analysis/components/relations-section.tsx:100
 msgid "{pairCount} with values in both series"
@@ -4904,11 +4908,6 @@ msgstr "{unattributedCount} fără alegere înregistrată"
 #: src/features/private-companies/lib/company-profile-text.ts:394
 msgid "{uncounted, plural, one {Rezultatul net al încă unui bilanț nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} few {Rezultatul net al altor # bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} other {Rezultatul net al altor # de bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.}}"
 msgstr "{uncounted, plural, one {The net result of one more statement is not counted: it is missing, held, not assessed or under another policy.} other {The net results of # more statements are not counted: they are missing, held, not assessed or under another policy.}}"
-
-#: src/features/legal/components/analytics/analysis-answer.tsx:226
-#: src/features/legal/components/analytics/analysis-years-band.tsx:131
-msgid "{undated} fără an nu sunt pe grafic."
-msgstr "{undated} with no year are not on the chart."
 
 #: src/features/map-analysis/components/report-layout.ts:40
 msgid "{unit}, logarithmic scale"
@@ -29285,6 +29284,10 @@ msgstr "Value and size filters keep only the companies that filed."
 #: src/features/statistics/components/explorer/dataset-explorer-filter-sheet.tsx:59
 msgid "Filtrele se aplică imediat. Adresa paginii le păstrează."
 msgstr "Filters apply straight away. The page URL keeps them."
+
+#: src/features/legal/components/analytics/analysis-head.tsx:142
+msgid "Filtrele sunt disponibile după ce se citesc datele analizei."
+msgstr "Filters become available once the analysis data are read."
 
 #: src/features/legal/components/legislation-acts-directory.tsx:201
 #~ msgid "Filtrele se păstrează în adresă — o vedere filtrată este un link pe care îl poți trimite."
