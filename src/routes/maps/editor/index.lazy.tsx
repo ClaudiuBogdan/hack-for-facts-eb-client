@@ -1,6 +1,10 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
-import { MapAnalyticsListPage } from '@/features/advanced-map-analytics/components/map-analytics-list-page';
+import { MapsHubPage } from '@/features/maps-hub/components/maps-hub-page';
 
 export const Route = createLazyFileRoute('/maps/editor/')({
-  component: MapAnalyticsListPage,
+  component: MapsEditorHub,
 });
+
+function MapsEditorHub() {
+  return <MapsHubPage tab="maps" />;
+}

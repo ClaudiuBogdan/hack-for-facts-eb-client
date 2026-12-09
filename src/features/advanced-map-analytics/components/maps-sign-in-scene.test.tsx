@@ -4,7 +4,9 @@ import { render, screen, within } from '@/test/test-utils'
 import { MapsSignInScene } from './maps-sign-in-scene'
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to }: Readonly<{ children: ReactNode; to: string }>) => <a href={to}>{children}</a>,
+  Link: ({ children, to, search }: Readonly<{ children: ReactNode; to: string; search?: { readonly lang?: string } }>) => (
+    <a href={search?.lang ? `${to}?lang=${search.lang}` : to}>{children}</a>
+  ),
 }))
 
 // The site's own sign-in opener: it takes its child's click and returns the reader to the page they were on.
@@ -25,10 +27,10 @@ describe('MapsSignInScene', () => {
     expect(document.querySelector('[data-error-scene]')).not.toBeNull()
   })
 
-  it('opens sign-in through the site’s sign-in button, and offers the public map', () => {
+  it('opens sign-in through the site’s sign-in button, and offers the public map in the reader’s language', () => {
     render(<MapsSignInScene title="Sign in to make a map" lede="Lede" />)
 
     expect(within(screen.getByTestId('auth-sign-in')).getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See the local budgets map' })).toHaveAttribute('href', '/map')
+    expect(screen.getByRole('link', { name: 'See the local budgets map' })).toHaveAttribute('href', '/map?lang=en')
   })
 })

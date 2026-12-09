@@ -12,7 +12,6 @@ import {
   advancedMapAnalyticsKeys,
   advancedMapAnalyticsMapQueryOptions,
   advancedMapAnalyticsMapsQueryOptions,
-  useAdvancedMapAnalyticsMapsQuery,
   useAdvancedMapAnalyticsMapQuery,
   useCreateAdvancedMapAnalyticsMapMutation,
   useDeleteAdvancedMapAnalyticsMapMutation,
@@ -329,21 +328,5 @@ describe('owner map query options', () => {
     expect(options.queryKey).toEqual(['advanced-map-analytics', 'map', 'ama_map_1', 'owner']);
     expect(options.gcTime).toBe(0);
     expect(options.staleTime).toBe(0);
-  });
-
-  it('the maps hook fills the cache under the options key', async () => {
-    const queryClient = createQueryClient();
-    listAdvancedMapAnalyticsMapsMock.mockResolvedValue([createMapDetail()]);
-    const { result } = renderHook(() => useAdvancedMapAnalyticsMapsQuery(), { wrapper: createWrapper(queryClient) });
-    await waitFor(() => expect(result.current.data).toHaveLength(1));
-    expect(queryClient.getQueryData(advancedMapAnalyticsMapsQueryOptions('owner').queryKey)).toHaveLength(1);
-  });
-
-  it('the maps hook does not read for a visitor who is not signed in', () => {
-    authState.user = null;
-    const { result } = renderHook(() => useAdvancedMapAnalyticsMapsQuery(), { wrapper: createWrapper(createQueryClient()) });
-    expect(result.current.fetchStatus).toBe('idle');
-    expect(listAdvancedMapAnalyticsMapsMock).not.toHaveBeenCalled();
-    authState.user = { id: 'owner' };
   });
 });

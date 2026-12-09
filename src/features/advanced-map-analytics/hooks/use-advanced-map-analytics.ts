@@ -137,14 +137,6 @@ export function advancedMapAnalyticsMapQueryOptions(mapId: string, userId: strin
   });
 }
 
-export function useAdvancedMapAnalyticsMapsQuery() {
-  const user = useOptionalUser();
-  return useQuery({
-    ...advancedMapAnalyticsMapsQueryOptions(user?.id ?? 'anonymous'),
-    enabled: Boolean(user),
-  });
-}
-
 export function useAdvancedMapAnalyticsMapQuery(mapId: string, enabled = true) {
   const user = useOptionalUser();
   return useQuery({
