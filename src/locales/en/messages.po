@@ -373,9 +373,9 @@ msgstr "“Registered” means the organisation is in the registry, not that it 
 msgid "„laptop\", „deszăpezire\""
 msgstr "“laptop”, “deszăpezire”"
 
-#: src/features/legal/components/analytics/analysis-filter-sheet.tsx:68
-msgid "„Legislația așa cum este”: actele care stabilesc reguli și stau singure, încadrate ferm. Definiție provizorie; starea (în vigoare, abrogat) nu e un filtru aici."
-msgstr "“Legislation as it stands”: the acts that set rules and stand on their own, firmly placed. A provisional definition; status (in force, repealed) is not a filter here."
+#: src/features/legal/components/analytics/analysis-filter-sheet.tsx:69
+msgid "„Legislația așa cum este”: actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare, abrogat) nu e un filtru aici."
+msgstr "“Legislation as it stands”: acts that stand on their own, firmly placed, of five kinds: new rules, implementing rules, periodic parameters, international agreements, organisation of institutions. A provisional definition; status (in force, repealed) is not a filter here."
 
 #: src/features/elections/catalog/election-edition-page.tsx:460
 msgid "„Necalculat\": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile."
@@ -1279,33 +1279,12 @@ msgstr "{0} direct purchases."
 msgid "{0} acte"
 msgstr "{0} acts"
 
-#. placeholder {0}: fmt(hidden)
-#: src/features/legal/components/analytics/legislation-analysis.tsx:739
-msgid "{0} acte ale selecției nu pot fi afișate (restricționate după calcul)."
-msgstr "{0} acts of the selection cannot be shown (restricted after the count)."
-
-#. placeholder {0}: fmt(undrawn)
-#: src/features/legal/components/analytics/analysis-answer.tsx:224
-msgid "{0} acte din alți ani nu sunt pe grafic."
-msgstr "{0} acts from other years are not on the chart."
-
-#. placeholder {0}: fmt(outside)
-#. placeholder {1}: String(from)
-#: src/features/legal/components/analytics/analysis-years-band.tsx:125
-msgid "{0} acte dinainte de {1} nu sunt pe grafic."
-msgstr "{0} acts from before {1} are not on the chart."
-
 #. placeholder {0}: fmt(total)
 #. placeholder {1}: fmt(resolved)
 #. placeholder {2}: pct(resolved / total)
 #: src/features/legal/components/analytics/legislation-analysis.tsx:499
 #~ msgid "{0} acte care modifică, după titlu; {1} ({2}) legate de un singur act din corpus. Restul, în coloanele gri: un cod numit, o țintă cu același număr la mai mulți emitenți, o țintă care lipsește din corpus, sau niciun act numit în titlu. Legile și ordonanțele sunt o singură bandă."
 #~ msgstr "{0} amending acts, by title; {1} ({2}) linked to a single act of the corpus. The rest, in the grey columns: a named code, a target whose number several issuers share, a target missing from the corpus, or no act named in the title. Laws and ordinances are one band."
-
-#. placeholder {0}: fmt(s.unknownYear)
-#: src/features/legal/components/analytics/legislation-analysis.tsx:394
-msgid "{0} acte fără an nu sunt pe grafic."
-msgstr "{0} acts without a year are not on the chart."
 
 #. placeholder {0}: hits.length
 #: src/features/legal/components/legislation-acts-directory.tsx:491
@@ -3563,6 +3542,10 @@ msgstr "{domainCount, plural, one {in one field} other {in # fields}}"
 msgid "{domainCount, plural, one {Un domeniu} few {Toate cele # domenii} other {Toate cele # de domenii}}"
 msgstr "{domainCount, plural, one {One field} other {All # fields}}"
 
+#: src/features/legal/components/analytics/analysis-years-band.tsx:130
+msgid "{earlier} dinainte de {start} nu sunt pe grafic."
+msgstr "{earlier} from before {start} are not on the chart."
+
 #: src/features/elections/front-door/components/front-door-lists.tsx:63
 msgid "{elections} și referendumuri, cu {ballotDays}. Fiecare an duce la pagina alegerii, cu toate cursele ei."
 msgstr "{elections} and referendums, with {ballotDays}. Each year leads to the election's page, with all its races."
@@ -3762,6 +3745,10 @@ msgstr "{held, plural, one {One value held back at checking is not in the sums.}
 #: src/features/statistics/components/hub/hub-county-rank.tsx:196
 msgid "{hidden, plural, one {Încă un județ} few {Încă # județe} other {Încă # de județe}}"
 msgstr "{hidden, plural, one {One more county} other {# more counties}}"
+
+#: src/features/legal/components/analytics/analysis-acts.tsx:183
+msgid "{hiddenActs} ale selecției nu pot fi afișate (restricționate după calcul)."
+msgstr "{hiddenActs} of the selection cannot be shown (restricted after the count)."
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:204
 msgid "{hiddenRows, plural, one {Încă un rând} few {Încă # rânduri} other {Încă # de rânduri}}"
@@ -3986,6 +3973,10 @@ msgstr "{largeCount, plural, one {# organisation} other {# organisations}} with 
 #: src/features/statistics/components/explorer/dataset-explorer-results.tsx:130
 msgid "{lastPage, plural, one {Rezultatele încap pe o singură pagină.} few {Rezultatele au # pagini.} other {Rezultatele au # de pagini.}}"
 msgstr "{lastPage, plural, one {The results fit on a single page.} other {There are # pages of results.}}"
+
+#: src/features/legal/components/analytics/analysis-years-band.tsx:130
+msgid "{later} cu un an după {end} nu sunt pe grafic."
+msgstr "{later} dated after {end} are not on the chart."
 
 #: src/features/map-analysis/components/distribution-section.tsx:75
 msgid "{leftOut}: they have no place on a logarithmic scale, so they are counted apart, left of the axis."
@@ -4431,6 +4422,10 @@ msgstr "{others, plural, one {one firm} other {# firms}}"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4718
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
+
+#: src/features/legal/components/analytics/analysis-answer.tsx:226
+msgid "{otherYears} din alți ani nu sunt pe grafic."
+msgstr "{otherYears} from other years are not on the chart."
 
 #: src/features/map-analysis/components/relations-section.tsx:100
 msgid "{pairCount} with values in both series"
@@ -4909,6 +4904,11 @@ msgstr "{unattributedCount} fără alegere înregistrată"
 #: src/features/private-companies/lib/company-profile-text.ts:394
 msgid "{uncounted, plural, one {Rezultatul net al încă unui bilanț nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} few {Rezultatul net al altor # bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} other {Rezultatul net al altor # de bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.}}"
 msgstr "{uncounted, plural, one {The net result of one more statement is not counted: it is missing, held, not assessed or under another policy.} other {The net results of # more statements are not counted: they are missing, held, not assessed or under another policy.}}"
+
+#: src/features/legal/components/analytics/analysis-answer.tsx:226
+#: src/features/legal/components/analytics/analysis-years-band.tsx:131
+msgid "{undated} fără an nu sunt pe grafic."
+msgstr "{undated} with no year are not on the chart."
 
 #: src/features/map-analysis/components/report-layout.ts:40
 msgid "{unit}, logarithmic scale"
@@ -5719,11 +5719,13 @@ msgstr "1 UAT"
 msgid "1 UAT assigned"
 msgstr "1 UAT assigned"
 
-#. placeholder {0}: fmt(rows.length)
-#. placeholder {1}: fmt(first.total)
-#: src/features/legal/components/analytics/analysis-acts.tsx:179
-msgid "1–{0} din {1} acte, după {order}."
-msgstr "1–{0} of {1} acts, by {order}."
+#: src/features/legal/components/analytics/analysis-acts.tsx:183
+msgid "1–{listed} din {total}, după {order}."
+msgstr "1–{listed} of {total}, by {order}."
+
+#: src/features/legal/lib/analytics-labels.ts:100
+msgid "1–2 versiuni listate"
+msgstr "1–2 listed versions"
 
 #: src/features/private-companies/components/search/company-filter-sheet.tsx:208
 #~ msgid "1–3 digits match every code starting with them; 4 digits match that exact code."
@@ -5740,6 +5742,10 @@ msgstr "1–9 employees reported in the {year} statement"
 #: src/components/entities/views/ins-stats-view.derived.ts:263
 msgid "1,000 inhabitants"
 msgstr "1,000 inhabitants"
+
+#: src/features/legal/lib/analytics-labels.ts:102
+msgid "10 sau mai multe"
+msgstr "10 or more"
 
 #: src/features/elections/analytics/components/locality-measure-map.tsx:35
 msgid "10–20 puncte"
@@ -5871,6 +5877,10 @@ msgstr "250 or more employees, reported in the {year} statement"
 #: src/features/private-companies/components/hub/hub-sectors.tsx:226
 msgid "250 și peste"
 msgstr "250 and over"
+
+#: src/features/legal/lib/analytics-labels.ts:101
+msgid "3–9 versiuni listate"
+msgstr "3–9 listed versions"
 
 #: src/features/elections/analytics/components/locality-measure-map.tsx:35
 msgid "40 de puncte sau mai mult"
@@ -6305,6 +6315,10 @@ msgstr "partial repeal"
 #: src/features/legal/lib/legal-vocabulary.ts:374
 msgid "abrogare totală"
 msgstr "full repeal"
+
+#: src/features/legal/lib/analytics-labels.ts:65
+msgid "abrogări"
+msgstr "repeals"
 
 #: src/features/legal/components/reader/tldf-blocks.tsx:933
 #: src/features/legal/components/reader/tldf-blocks.tsx:934
@@ -7112,6 +7126,10 @@ msgstr "The framework agreement, concluded"
 msgid "Acorduri care fixează un plafon; banii se cheltuiesc prin contracte subsecvente. Le numărăm, nu le adunăm banii."
 msgstr "Agreements that set a ceiling; the money is spent through subsequent contracts. We count them, not the money."
 
+#: src/features/legal/lib/analytics-labels.ts:64
+msgid "acorduri internaționale"
+msgstr "international agreements"
+
 #: src/features/procurement/components/analytics/analytics-years.tsx:66
 #: src/features/procurement/components/contract/contract-context.tsx:97
 #: src/features/procurement/components/procedure/procedure-head.tsx:38
@@ -7232,6 +7250,10 @@ msgstr "Acts by the act's year"
 #: src/features/legal/components/legislation-act-finder.tsx:870
 msgid "Acte identificate"
 msgstr "Identified acts"
+
+#: src/features/legal/lib/analytics-labels.ts:19
+msgid "acte individuale"
+msgstr "individual acts"
 
 #: src/features/legal/components/analytics/legislation-front-door-bands.tsx:52
 #~ msgid "acte în corpus"
@@ -8269,6 +8291,10 @@ msgstr "National Administration of Penitentiaries"
 msgid "Administrație"
 msgstr "Administration"
 
+#: src/features/legal/lib/analytics-labels.ts:121
+msgid "administrație locală"
+msgstr "local administration"
+
 #: src/features/private-companies/lib/caen-divisions.ts:101
 msgid "Administrație publică"
 msgstr "Public administration"
@@ -8429,6 +8455,10 @@ msgstr "National Agency for Cadastre and Land Registration"
 #: src/features/private-companies/lib/caen-divisions.ts:97
 msgid "Agenții de turism"
 msgstr "Travel agencies"
+
+#: src/features/legal/lib/analytics-labels.ts:119
+msgid "agenții și instituții centrale"
+msgstr "central agencies and institutions"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:469
 msgid "Aggregate an existing UAT-level series into the selected group workspace."
@@ -9354,6 +9384,10 @@ msgstr "Other"
 #: src/features/entities/agent/entity-markdown.ts:400
 msgid "Alți ani"
 msgstr "Other years"
+
+#: src/features/legal/lib/analytics-labels.ts:122
+msgid "alți emitenți"
+msgstr "other issuers"
 
 #: src/routes/cookies.lazy.tsx:170
 #~ msgid "Always enabled"
@@ -10742,6 +10776,14 @@ msgstr "April"
 msgid "aprobă"
 msgstr "approves"
 
+#: src/features/legal/lib/analytics-labels.ts:142
+msgid "aprobă o ordonanță"
+msgstr "approves an ordinance"
+
+#: src/features/legal/lib/analytics-labels.ts:58
+msgid "aprobarea sau respingerea ordonanțelor"
+msgstr "approval or rejection of ordinances"
+
 #: src/features/legal/components/analytics/legislation-front-door-bands.tsx:245
 #~ msgid "Aprobarea cu modificări nu se vede în titlu. Pentru decretele de promulgare nu dăm zile: data decretului nu e în date."
 #~ msgstr "Aprobarea cu modificări nu se vede în titlu. Pentru decretele de promulgare nu dăm zile: data decretului nu e în date."
@@ -11564,6 +11606,10 @@ msgstr "National Authority for Consumer Protection"
 msgid "Autoritatea Națională Sanitară Veterinară și pentru Siguranța Alimentelor"
 msgstr "National Sanitary Veterinary and Food Safety Authority"
 
+#: src/features/legal/lib/analytics-labels.ts:118
+msgid "autorități autonome și de reglementare"
+msgstr "autonomous and regulatory authorities"
+
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1513
 #~ msgid "Autoritatea tutelară, achizițiile și ajutorul de stat se vor activa după promovarea lane-urilor în API."
 #~ msgstr "Autoritatea tutelară, achizițiile și ajutorul de stat se vor activa după promovarea lane-urilor în API."
@@ -11612,6 +11658,10 @@ msgstr "Authorities on ANAF’s list: {0}, of which {1} have their budget on the
 #: src/features/public-enterprises/lib/hub-text.ts:56
 msgid "Autoritățile locale au în subordine {local}, cele ale statului central {central}."
 msgstr "Local authorities control {local}; the central state’s, {central}."
+
+#: src/features/legal/lib/analytics-labels.ts:55
+msgid "autorizări și licențe"
+msgstr "authorisations and licences"
 
 #: src/lib/commitments-metrics.ts:55
 msgid "Available budget credits"
@@ -12362,6 +12412,14 @@ msgstr "Budget {year}"
 msgid "Buget național"
 msgstr "National budget"
 
+#: src/features/legal/lib/analytics-labels.ts:51
+msgid "buget și alocări"
+msgstr "budget and allocations"
+
+#: src/features/legal/lib/analytics-labels.ts:20
+msgid "buget, bunuri și organizare"
+msgstr "budget, property and organisation"
+
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:677
 msgid "Bugetare"
 msgstr "Budget"
@@ -12686,6 +12744,10 @@ msgstr "Bulk Edit Data"
 #: src/components/charts/redesign/chart-toolbar.tsx:141
 msgid "Bulk edit filters"
 msgstr "Bulk edit filters"
+
+#: src/features/legal/lib/analytics-labels.ts:56
+msgid "bunuri"
+msgstr "property"
 
 #: src/features/national-budget/home/lib/home-format.ts:32
 msgid "Bunuri și servicii"
@@ -15757,6 +15819,10 @@ msgstr "Certificate {number}"
 msgid "cetățeni"
 msgstr "citizens"
 
+#: src/features/legal/lib/analytics-labels.ts:67
+msgid "cetățenie"
+msgstr "citizenship"
+
 #: src/features/learning/components/interactive/HandsOnExplorer.tsx:142
 msgid "Challenge Question"
 msgstr "Challenge Question"
@@ -16402,6 +16468,10 @@ msgstr "The context figures were computed on another export than the one read no
 msgid "Cifrele de lângă opțiuni: acte din tot ce s-a publicat, fără filtre."
 msgstr "Figures beside the options: acts of everything published, without filters."
 
+#: src/features/legal/components/analytics/analysis-filter-sheet.tsx:55
+msgid "Cifrele de lângă opțiuni: acte fără niciun filtru, din tot ce s-a publicat; la „Legislația așa cum este”, actele din stoc."
+msgstr "Figures beside the options: acts with no filter, of everything published; beside “Legislation as it stands”, the acts in the stock."
+
 #. placeholder {0}: formatLegalDate(LEGAL_CORPUS_MEASURED_AT, i18n.locale)
 #: src/features/legal/components/legislation-honesty-notes.tsx:113
 #~ msgid "Cifrele de mai sus sunt măsurate pe baza de date de producție la {0}."
@@ -16701,6 +16771,10 @@ msgstr "Draft"
 #: src/features/legal/lib/search-filters.ts:195
 msgid "Circulară"
 msgstr "Circular"
+
+#: src/features/legal/lib/analytics-labels.ts:83
+msgid "circulare"
+msgstr "circulars"
 
 #: src/features/legal/lib/analytics-sentence.ts:33
 msgid "Circularele"
@@ -22374,6 +22448,10 @@ msgstr "decision {number}"
 msgid "Decizie"
 msgstr "Decision (decizie)"
 
+#: src/features/legal/lib/analytics-labels.ts:145
+msgid "decizie care numește un act"
+msgstr "decision naming an act"
+
 #: src/features/legal/components/analytics/legislation-analysis.tsx:695
 msgid "decizii"
 msgstr "decisions"
@@ -22383,6 +22461,11 @@ msgstr "decisions"
 #: src/features/legal/components/analytics/legislation-analysis.tsx:671
 msgid "Decizii"
 msgstr "Decisions"
+
+#: src/features/legal/lib/analytics-labels.ts:22
+#: src/features/legal/lib/analytics-labels.ts:49
+msgid "decizii ale instanțelor"
+msgstr "court decisions"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:398
 msgid "Decizii ale instanțelor"
@@ -22472,6 +22555,10 @@ msgstr "Decontat"
 msgid "Decontat / contractat verificat"
 msgstr "Decontat / contractat verificat"
 
+#: src/features/legal/lib/analytics-labels.ts:60
+msgid "decorații"
+msgstr "decorations"
+
 #: src/features/learning/components/interactive/RectificationFlow.tsx:181
 msgid "decrease"
 msgstr "decrease"
@@ -22481,9 +22568,18 @@ msgstr "decrease"
 msgid "Decret"
 msgstr "Decree"
 
+#: src/features/legal/lib/analytics-labels.ts:77
+#: src/features/legal/lib/analytics-labels.ts:134
+msgid "decrete"
+msgstr "decrees"
+
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:400
 msgid "Decrete care promulgă o lege."
 msgstr "Decrees that promulgate a law."
+
+#: src/features/legal/lib/analytics-labels.ts:87
+msgid "decrete-lege"
+msgstr "decree-laws"
 
 #: src/features/legal/lib/analytics-sentence.ts:27
 msgid "Decretele"
@@ -27508,6 +27604,10 @@ msgstr "Familie sursa"
 msgid "familii"
 msgstr "families"
 
+#: src/features/legal/lib/analytics-sentence.ts:204
+msgid "familii de emitenți"
+msgstr "issuer families"
+
 #: src/features/legal/components/analytics/analysis-controls.tsx:153
 msgid "Familii de emitenți"
 msgstr "Issuer families"
@@ -28310,6 +28410,10 @@ msgstr "no per-inhabitant amount"
 #: src/features/legal/components/reader/legal-reader-page.tsx:781
 msgid "Fără text încă"
 msgstr "No text yet"
+
+#: src/features/legal/lib/analytics-labels.ts:155
+msgid "fără țintă în titlu"
+msgstr "no target in the title"
 
 #: src/features/procurement/lib/analytics-text.ts:131
 msgid "Fără tip de procedură"
@@ -31021,6 +31125,10 @@ msgstr "NRRP grants"
 msgid "Graphics"
 msgstr "Graphics"
 
+#: src/features/legal/lib/analytics-labels.ts:68
+msgid "grațieri"
+msgstr "pardons"
+
 #: src/components/alerts/components/ConditionsList.tsx:91
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:37
 msgid "Greater or equal"
@@ -31209,6 +31317,10 @@ msgstr "The parliamentary groups of the Chamber of Deputies and the Senate, thei
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:179
 msgid "Guides & templates"
 msgstr "Guides & templates"
+
+#: src/features/legal/lib/analytics-labels.ts:115
+msgid "Guvern"
+msgstr "Government"
 
 #: src/features/public-enterprises/lib/tab-config.ts:49
 #~ msgid "Guvernanță"
@@ -31488,6 +31600,11 @@ msgstr "Government decision"
 #: src/features/justice/components/echr/echr-answer.tsx:195
 msgid "hotărâre ulterioară, într-o cauză judecată"
 msgstr "a later judgment, in a case already judged"
+
+#: src/features/legal/lib/analytics-labels.ts:74
+#: src/features/legal/lib/analytics-labels.ts:131
+msgid "hotărâri"
+msgstr "decisions (hotărâri)"
 
 #. placeholder {0}: hearing.document.number
 #: src/features/justice/components/case/justice-case-page.tsx:159
@@ -34259,9 +34376,9 @@ msgstr "Court, county, matter, stage…"
 msgid "Instantaneul din {snapshot}."
 msgstr "Snapshot of {snapshot}."
 
-#: src/routes/justitie.index.tsx:139
-#~ msgid "instanțe"
-#~ msgstr "instanțe"
+#: src/features/legal/lib/analytics-labels.ts:120
+msgid "instanțe"
+msgstr "courts"
 
 #: src/features/justice/components/analysis/analysis-controls.tsx:112
 #: src/features/justice/components/analysis/analysis-view.tsx:31
@@ -34601,6 +34718,10 @@ msgstr "Institutions send money to other public budgets (for example, from the s
 #: src/features/procurement/components/home/home-context-bands.tsx:316
 msgid "Instituțiile, firmele și categoriile, după număr și valoare, pe ani."
 msgstr "Institutions, companies and categories, by number and value, by year."
+
+#: src/features/legal/lib/analytics-labels.ts:86
+msgid "instrucțiuni"
+msgstr "instructions"
 
 #: src/features/procurement/components/procurement-institution-page.tsx:176
 #~ msgid "Institution CUI {cui}"
@@ -36450,6 +36571,10 @@ msgstr "Legendă hartă"
 msgid "Legenda hărții"
 msgstr "Map legend"
 
+#: src/features/legal/lib/analytics-labels.ts:79
+msgid "legi"
+msgstr "laws"
+
 #: src/features/legal/components/analytics/legislation-front-door-bands.tsx:227
 #~ msgid "legi care aprobă o ordonanță din corpus"
 #~ msgstr "legi care aprobă o ordonanță din corpus"
@@ -36477,6 +36602,10 @@ msgstr "New laws and approved ordinances"
 #: src/features/legal/components/changes/legislation-changes-page.tsx:145
 msgid "Legi noi și OUG aprobate"
 msgstr "New laws and approved emergency ordinances"
+
+#: src/features/legal/lib/analytics-labels.ts:130
+msgid "legi și ordonanțe"
+msgstr "laws and ordinances"
 
 #: src/features/landing/lib/search-filters.ts:116
 msgid "legi, hotărâri și ordonanțe"
@@ -39284,6 +39413,10 @@ msgstr "Methodology and sources"
 msgid "Metodologie, surse și date"
 msgstr "Methodology, sources and data"
 
+#: src/features/legal/lib/analytics-labels.ts:90
+msgid "metodologii"
+msgstr "methodologies"
+
 #: src/features/legal/lib/analytics-sentence.ts:45
 msgid "Metodologiile"
 msgstr "Methodologies"
@@ -39439,6 +39572,10 @@ msgstr "Minimum Pay"
 #: src/features/landing/lib/start-here-institutions.ts:33
 msgid "Minister"
 msgstr "Ministry"
+
+#: src/features/legal/lib/analytics-labels.ts:117
+msgid "ministere"
+msgstr "ministries"
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:478
 msgid "Ministere"
@@ -42446,6 +42583,14 @@ msgstr "Normalization: per capita"
 msgid "Normalization"
 msgstr "Normalization"
 
+#: src/features/legal/lib/analytics-labels.ts:84
+msgid "norme"
+msgstr "norms"
+
+#: src/features/legal/lib/analytics-labels.ts:50
+msgid "norme de aplicare"
+msgstr "implementing rules"
+
 #: src/features/procurement/lib/home-model.ts:224
 msgid "Norme proprii (servicii din anexa 2)"
 msgstr "Own rules (Annex 2 services)"
@@ -44088,6 +44233,10 @@ msgstr "Cash and bank accounts"
 msgid "Numerele sunt ale întregii ediții, nu ale firmelor filtrate."
 msgstr "The counts are the whole edition's, not the filtered companies'."
 
+#: src/features/legal/lib/analytics-labels.ts:44
+msgid "numiri și eliberări din funcție"
+msgstr "appointments and dismissals"
+
 #: src/features/legal/components/analytics/legislation-front-door-bands.tsx:153
 #~ msgid "Numite în decizii"
 #~ msgstr "Numite în decizii"
@@ -45134,6 +45283,11 @@ msgstr "Order of the groups"
 msgid "Ordin"
 msgstr "Order"
 
+#: src/features/legal/lib/analytics-labels.ts:75
+#: src/features/legal/lib/analytics-labels.ts:132
+msgid "ordine"
+msgstr "orders"
+
 #: src/features/procurement/components/buyer/buyer-awards-band.tsx:80
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:170
 msgid "Ordine"
@@ -45191,9 +45345,17 @@ msgstr "Ordinance"
 msgid "Ordonanță de urgență"
 msgstr "Emergency ordinance"
 
+#: src/features/legal/lib/analytics-labels.ts:82
+msgid "ordonanțe"
+msgstr "ordinances"
+
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:402
 msgid "Ordonanțe aprobate"
 msgstr "Ordinances approved"
+
+#: src/features/legal/lib/analytics-labels.ts:80
+msgid "ordonanțe de urgență"
+msgstr "emergency ordinances"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:404
 msgid "Ordonanțe respinse"
@@ -45269,6 +45431,14 @@ msgstr "Order by"
 #: src/features/private-companies/components/analytics/analytics-axis.tsx:120
 msgid "Ordonează grupurile"
 msgstr "Order the groups"
+
+#: src/features/legal/lib/analytics-labels.ts:48
+msgid "organizare administrativ-teritorială și electorală"
+msgstr "administrative-territorial and electoral organisation"
+
+#: src/features/legal/lib/analytics-labels.ts:57
+msgid "organizarea instituțiilor"
+msgstr "organisation of institutions"
 
 #: src/features/ngos/registry/components/registry-answer.tsx:339
 msgid "Organizația"
@@ -45763,6 +45933,10 @@ msgstr "paragraph"
 #: src/routes/budget-explorer.lazy.tsx:608
 msgid "Paragraph"
 msgstr "Paragraph"
+
+#: src/features/legal/lib/analytics-labels.ts:63
+msgid "parametri periodici"
+msgstr "periodic parameters"
 
 #: src/features/entities/agent/entity-markdown.ts:402
 #: src/features/private-companies/agent/company-markdown.ts:198
@@ -46487,6 +46661,10 @@ msgstr "by stage"
 msgid "Pe etape"
 msgstr "By stage"
 
+#: src/features/legal/lib/analytics-sentence.ts:169
+msgid "pe familii de emitenți"
+msgstr "by issuer family"
+
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:186
 msgid "Pe feluri de cheltuieli (titluri)"
 msgstr "By kind of spending (titles)"
@@ -47134,10 +47312,9 @@ msgstr "The requested period is past the latest data; we show the last 12 months
 msgid "Perioada de vot"
 msgstr "Voting period"
 
-#. placeholder {0}: fmt(undated)
-#: src/features/legal/components/analytics/legislation-analysis.tsx:98
-msgid "Perioada lasă deoparte {0} acte fără an din această selecție."
-msgstr "The period leaves out {0} acts with no year in this selection."
+#: src/features/legal/components/analytics/legislation-analysis.tsx:103
+msgid "Perioada lasă deoparte {undatedActs} fără an din această selecție."
+msgstr "The period leaves out {undatedActs} with no year from this selection."
 
 #: src/features/statistics/components/detail/freshness-badge.tsx:11
 #~ msgid "Perioadă necunoscută"
@@ -49216,6 +49393,10 @@ msgstr "probably: {0}"
 msgid "Procedura"
 msgstr "Procedure"
 
+#: src/features/legal/lib/analytics-labels.ts:21
+msgid "procedură"
+msgstr "procedure"
+
 #: src/features/legal/lib/legal-vocabulary.ts:141
 #: src/features/procurement/components/procedure/procedure-head.tsx:42
 #: src/features/procurement/components/procedure/procedure-head.tsx:239
@@ -49238,6 +49419,10 @@ msgstr "The procedure has {total}, all awarded."
 #: src/features/procurement/components/procedure/procedure-block.tsx:326
 msgid "Procedura are {total}; {cancelledText}."
 msgstr "The procedure has {total}; {cancelledText}."
+
+#: src/features/legal/lib/analytics-labels.ts:62
+msgid "procedura camerelor"
+msgstr "chamber procedure"
 
 #: src/features/procurement/lib/home-model.ts:223
 msgid "Procedură competitivă cu negociere"
@@ -49283,6 +49468,10 @@ msgstr "Procedure published in SEAP."
 #: src/features/procurement/lib/status-meta.ts:102
 msgid "Procedure suspended."
 msgstr "Procedure suspended."
+
+#: src/features/legal/lib/analytics-labels.ts:91
+msgid "proceduri"
+msgstr "procedures"
 
 #: src/features/procurement/lib/detail-config.ts:46
 #~ msgid "Procedure type"
@@ -49752,6 +49941,10 @@ msgstr "The PNRR projects did not load. This says nothing about the organisation
 msgid "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o problemă de la noi, nu o lipsă în datele Parlamentului — reîncercați în câteva momente."
 msgstr "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o problemă de la noi, nu o lipsă în datele Parlamentului — reîncercați în câteva momente."
 
+#: src/features/legal/lib/analytics-labels.ts:144
+msgid "promulgă o lege"
+msgstr "promulgates a law"
+
 #: src/components/provenance/source-provenance.tsx:439
 #~ msgid "Proiecție fonduri"
 #~ msgstr "Proiecție fonduri"
@@ -49759,6 +49952,10 @@ msgstr "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o
 #: src/features/legal/lib/legal-vocabulary.ts:392
 msgid "promulgare"
 msgstr "promulgation"
+
+#: src/features/legal/lib/analytics-labels.ts:52
+msgid "promulgări"
+msgstr "promulgations"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:400
 msgid "Promulgări"
@@ -49795,6 +49992,10 @@ msgstr "Propunerile și proiectele de lege inițiate de {memberName}, cele mai r
 msgctxt "national budget classification"
 msgid "Protecția mediului"
 msgstr "Environmental protection"
+
+#: src/features/legal/lib/analytics-labels.ts:88
+msgid "protocoale"
+msgstr "protocols"
 
 #: src/features/legal/lib/analytics-sentence.ts:41
 msgid "Protocoalele"
@@ -50491,6 +50692,11 @@ msgstr "Rank (Top/Bottom N)"
 msgid "Rapoarte de erori"
 msgstr "Error reports"
 
+#: src/features/legal/lib/analytics-labels.ts:23
+#: src/features/legal/lib/analytics-labels.ts:53
+msgid "rapoarte și comunicări"
+msgstr "reports and notices"
+
 #: src/features/public-institutions/components/public-institutions-head.tsx:246
 msgid "Rapoartele"
 msgstr "The reports"
@@ -50660,6 +50866,10 @@ msgstr "Registered unemployment rate, {year}"
 #: src/features/elections/analytics/lib/prezenta-notes.ts:31
 msgid "Rata: doar cea dată de API. Unde lipsește, arătăm cei care au votat și înscrișii pe liste, cu ce cuprinde fiecare, după sursă."
 msgstr "Rate: only the one the API gives. Where it is missing, we show who voted and who is on the lists, with what each covers, according to the source."
+
+#: src/features/legal/lib/analytics-labels.ts:59
+msgid "ratificări și aprobări de tratate"
+msgstr "ratifications and treaty approvals"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:912
 #~ msgid "Rate/KPI AMEPIP, afișate fără transformare în valori contabile."
@@ -50862,6 +51072,11 @@ msgstr "correction"
 #: src/features/legal/lib/legal-vocabulary.ts:135
 msgid "Rectificare"
 msgstr "Correction"
+
+#: src/features/legal/lib/analytics-labels.ts:61
+#: src/features/legal/lib/analytics-labels.ts:81
+msgid "rectificări"
+msgstr "corrections"
 
 #: src/features/legal/lib/legal-changes-blocks.ts:114
 msgid "Rectificări"
@@ -51424,6 +51639,10 @@ msgstr "The rule we corrected the value by has no public description yet."
 msgid "Regulament"
 msgstr "Regulation"
 
+#: src/features/legal/lib/analytics-labels.ts:85
+msgid "regulamente"
+msgstr "regulations"
+
 #: src/features/legal/lib/analytics-sentence.ts:37
 msgid "Regulamentele"
 msgstr "Regulations"
@@ -51435,6 +51654,10 @@ msgstr "Regulations"
 #: src/features/public-investments/pages/PublicInvestmentsLandingPage.tsx:103
 msgid "Reguli de încredere"
 msgstr "Reguli de încredere"
+
+#: src/features/legal/lib/analytics-labels.ts:54
+msgid "reguli noi"
+msgstr "new rules"
 
 #. placeholder {0}: release.populationPolicyVersion
 #. placeholder {1}: release.admissionPolicyVersion ?? '—'
@@ -51879,6 +52102,10 @@ msgstr "Resources"
 #: src/features/legal/lib/legal-vocabulary.ts:326
 msgid "respinge"
 msgstr "rejects"
+
+#: src/features/legal/lib/analytics-labels.ts:143
+msgid "respinge o ordonanță"
+msgstr "rejects an ordinance"
 
 #: src/features/justice/lib/justice-format.ts:162
 #~ msgid "respins"
@@ -52780,6 +53007,10 @@ msgstr "Health"
 #: src/features/procurement/lib/home-categories.ts:48
 msgid "Sănătate, social și formare"
 msgstr "Health, social services and training"
+
+#: src/features/legal/lib/analytics-labels.ts:66
+msgid "sancțiuni"
+msgstr "sanctions"
 
 #: src/features/legal/components/legislation-search-filters.tsx:358
 msgid "Sancțiuni"
@@ -54673,6 +54904,10 @@ msgstr "Sent by you"
 msgid "Sent via email"
 msgstr "Sent via email"
 
+#: src/features/legal/lib/analytics-labels.ts:89
+msgid "sentințe"
+msgstr "judgments"
+
 #: src/features/legal/lib/analytics-sentence.ts:43
 msgid "Sentințele"
 msgstr "Court rulings"
@@ -56291,6 +56526,10 @@ msgstr "Sport and recreation"
 msgid "Sporul natural la 1.000 de locuitori, {year}"
 msgstr "Natural change per 1,000 inhabitants, {year}"
 
+#: src/features/legal/lib/analytics-labels.ts:18
+msgid "stabilesc reguli"
+msgstr "set rules"
+
 #: src/features/legal/components/analytics/legislation-analysis.tsx:172
 msgid "stabilesc reguli (încadrate ferm)"
 msgstr "set rules (firmly placed)"
@@ -56913,9 +57152,9 @@ msgstr "Stock · legislation as it stands"
 msgid "Stocare locală, nu cookie-uri de urmărire. Dacă îți faci cont, sesiunea Clerk intră tot aici. Rămân până le ștergi tu."
 msgstr "Local storage, not tracking cookies. If you create an account, your Clerk session is kept here too. They stay until you delete them."
 
-#: src/features/legal/lib/analytics-notes-text.ts:50
-msgid "Stocul („legislația așa cum este\"): actele care stabilesc reguli și stau singure, încadrate ferm — reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare/abrogat) nu e un filtru aici."
-msgstr "The stock (\"legislation as it stands\"): acts that set rules and stand on their own, firmly placed — new rules, implementing rules, periodic parameters, international agreements, the organisation of institutions. A provisional definition; status (in force/repealed) is not a filter here."
+#: src/features/legal/lib/analytics-notes-text.ts:75
+msgid "Stocul („legislația așa cum este\"): actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare/abrogat) nu e un filtru aici."
+msgstr "The stock (\"legislation as it stands\"): acts that stand on their own, firmly placed, of five kinds: new rules, implementing rules, periodic parameters, international agreements, organisation of institutions. A provisional definition; status (in force/repealed) is not a filter here."
 
 #: src/features/legal/lib/analytics-notes-text.ts:40
 msgid "Stocul nu cuprinde încadrări nesigure sau acte neîncadrate. Procentele sunt calculate pe pagină din numărători."
@@ -56948,6 +57187,10 @@ msgstr "Close"
 #: src/features/legal/components/analytics/analysis-head.tsx:27
 msgid "Strat calculat pe {computed}"
 msgstr "Layer computed on {computed}"
+
+#: src/features/legal/lib/analytics-labels.ts:47
+msgid "strategii, planuri și programe"
+msgstr "strategies, plans and programmes"
 
 #. placeholder {0}: head.layer.layerId
 #. placeholder {1}: formatLegalDate(head.layer.builtAt, locale)
@@ -59303,6 +59546,14 @@ msgstr "We hold the act, but no text rendering for this expression."
 msgid "Ținem metadatele acestui act, dar nu o expresie de text căreia să îi servim conținutul."
 msgstr "We hold this act’s metadata, but no text expression whose content we can serve."
 
+#: src/features/legal/lib/analytics-labels.ts:154
+msgid "țintă ambiguă"
+msgstr "ambiguous target"
+
+#: src/features/legal/lib/analytics-labels.ts:153
+msgid "țintă în afara corpusului"
+msgstr "target outside the corpus"
+
 #: src/features/statistics/components/territory/territory-derived-list.tsx:98
 msgid "ținta legală"
 msgstr "legal target"
@@ -61297,6 +61548,10 @@ msgstr "One budget: its column, as the Excel bulletins print it (from 2019, not 
 #: src/features/elections/catalog/election-edition-page.tsx:463
 msgid "Un clasament incomplet, provizoriu sau cu semnalări e marcat pe rândul lui; detaliile sunt pe pagina scrutinului."
 msgstr "An incomplete, provisional or flagged ranking is marked on its row; the details are on the contest’s page."
+
+#: src/features/legal/lib/analytics-labels.ts:152
+msgid "un cod"
+msgstr "a code"
 
 #: src/features/private-companies/components/search/private-company-search-page.tsx:234
 #~ msgid "Un cod CAEN exact din adresă nu are forma „revizie:cod” (de exemplu rev2:6201). Elimină-l din filtre pentru a vedea rezultatele."
