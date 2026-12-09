@@ -16,6 +16,7 @@
 
 ## Global Constraints
 
+- **Visual source of truth (9 Dec):** the prototype at commit `6042aaf04` (`src/development/prototypes/maps-pages/`, design iterations 1–11 in the request's log). Where a task's text differs from it on layout, labels or which controls show (e.g. drafts under the saved list, no „Folosită în" column, the series bar of undo · redo · Importă · „⋯" · Save), the prototype wins; behaviour rules in the task text still bind. Simplest code that meets the rule (owner: "keep the code clean, avoid complex code").
 - Work in `/home/sysadmin/projects/worktrees/client-maps-editor` (branch `feat/maps-editor-20261205`). Edit only the files your task lists, their tests, and the two catalogues `src/locales/{en,ro}/messages.po`. No git writes. No network, dev server, browser or database.
 - Tests: `/home/sysadmin/projects/agent-sessions/client-maps-editor-20261205/tools/unit.sh <test files…>`. Type check + lint once at the end of a task: `/home/sysadmin/projects/agent-sessions/client-maps-editor-20261205/tools/check.sh` (must end with 0 errors, 0 warnings). Never `yarn test`, `yarn check`, `vitest`, `tsgo`, `eslint` directly.
 - Never import from `src/development/**` (prototypes are dev-only and stay untouched; copy what you need). Never delete a prototype.
@@ -390,6 +391,7 @@ it('installs its listeners once however many pages call it', () => { /* two rend
 ### Task 6: The hub and the maps tab (`/maps/editor`)
 
 **Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- After Task 5: a held delete's `onSent` first removes the item from every cached list page (`setQueryData` on the infinite list, by id) and only then invalidates, so the row never shows again while the refetch is in flight.
 - The publish check runs **after** the server's refusal, not before the PATCH. „Publică harta" sends the PATCH. On a 400 whose `type` is `InvalidInputError`, call `findPrivateSeriesInMap({ mapId, lastSnapshotId })` (new signature, Task 4; no `queryClient`, no `userId`): a non-empty result names the series in the toast with the „fă-o nelistată" advice; an empty result or a rejection gives the general wording „Harta nu poate fi publicată: folosește o serie de date care nu e publică sau nu mai e disponibilă." A **403** has its own wording („Contul tău nu poate publica hărți.") and never runs the check. Tests: the PATCH is sent first; a 403 makes no further request; a 400 names the series; a 400 with nothing found gives the general wording.
 - After a map's visibility change or delete succeeds, call `clearPrivateLocks()` (Task 4).
 - Flatten list pages with a dedupe by id (offset paging can repeat a row after an edit elsewhere).
@@ -446,6 +448,7 @@ it('loading shows the dot loader under a working head', () => {})
 ### Task 7: The series tab, drafts kept in this browser, and the in-use dialog (`/maps/datasets`)
 
 **Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- After Task 5: a held delete's `onSent` first removes the item from every cached list page (`setQueryData` on the infinite list, by id) and only then invalidates, so the row never shows again while the refetch is in flight.
 - The server never sends `referenceCount` (the client always reads 0). Drop every count-first path: no „folosită în N hărți" before a request, no `referenceCount` in any type, prop or test of this task. **Every** delete goes through the hold; the in-use dialog opens only from the server's refusal.
 - `readDatasetInUse(error)` now returns `{ mapIds: readonly string[] } | null` — ids only (the refusal lists other authors' maps too; their titles must not be kept, shown, logged or reported). `announceInUse` takes `{ series: { id, title }, mapIds }`. The dialog fetches the author's maps list when it opens: ids found there are the author's own maps (title from that list, as links); the rest are one line „și în {count} hărți ale altor oameni". While the list loads, show the total count only. An empty `mapIds` shows the sentence without a list.
 - Never pass the refusal's `details` to Sentry or the logger.
@@ -662,13 +665,15 @@ it('the county select has a name', () => { expect(screen.getByRole('combobox', {
 ### Task 10: The series page (`/maps/datasets/new` and `/maps/datasets/$id`)
 
 **Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- After Task 5: a held delete's `onSent` first removes the item from every cached list page (`setQueryData` on the infinite list, by id) and only then invalidates, so the row never shows again while the refetch is in flight.
 - No `referenceCount` anywhere (the server never sends it). Delete from the page: confirm when the series holds values; then `holdDelete` and navigate to `/maps/datasets` with `ignoreBlocker: true`. A refusal's `onFailed` calls `announceInUse({ series, mapIds })` with the ids from `readDatasetInUse` (Task 7's amended shape).
 - A failed delete words the error by kind, never `error.message`.
+- After Task 5's review: the router's `onBeforeNavigate` also fires on `router.invalidate()` with the current path, so a hold made outside the hub paths can be sent early. The series page holds and navigates to `/maps/datasets` in the same handler, with nothing awaited between.
 
 Assembles `pages.series.tsx` on the real hooks and replaces `AdvancedMapDatasetEditorPage`.
 
 **Rules (decisions 1, 2, 6 and the polish rulings):**
-- One sticky two-line bar (back · H1 title opening Detalii · status line · undo, redo, Detalii, Importă, Exportă ▾, Versiuni în acest browser · „⋯" · Save, the one primary); below 768 px: back, title, „⋯", Save. No floating pill, no „este publicat" banner (R13-I2, I4).
+- One sticky two-line bar (back · H1 title + pencil opening Detalii · status line · undo, redo, a ghost „Importă" · „⋯" (Detalii, export items, Versiuni în acest browser, use in a new map, copy, public page, delete) · Save, the one primary, or „Salvată" text when clean — iteration 3/4); below 768 px: back, title, „⋯", Save. No floating pill, no „este publicat" banner (R13-I2, I4).
 - Back: „‹ Serii de date", or „‹ {map title}" when `from` names a map the author can read (map query); an unknown `from` falls back to the list.
 - A **new** series never asks before leaving and never warns on unload; leaving with content toasts „Ciorna „{title}" rămâne în acest browser, în Serii de date." A **saved** series with changes asks (`SeriesLeaveDialog`: Rămâi / Pleacă fără să salvezi / Salvează și pleacă) through `useBlocker` (`enableBeforeUnload` only while it has changes).
 - Save reads the draft with `getDatasetEditorDraft(resourceKey)` (Task 8) **at call time**, after committing the field that has focus (blur the active element, then save on the next task) — never from a render's closure. Ctrl/⌘+S saves; Ctrl/⌘+Z / ⇧Z / Y undo and redo outside text fields.
@@ -763,14 +768,14 @@ Source: `pages.map-panel.tsx` (read it first) and the request's Iterations 8–1
 Source: `pages.map-place.tsx`. Replaces the look of `map-analytics-entity-details-panel.tsx` (804 lines) in the editor; keep its data (selection, group context, series rows, profile query).
 
 **Rules:**
-- Order: name (H2) and county; the active series' value large (`text-2xl tabular-nums`) with its label above and „Grupul „{group}": {value}" under it when a group workspace is on; the other enabled series one line each (name left, value right); the group with its workspace name and members in plain words (today's „Show more" stays for long member lists); profile rows (leader, address, e-mail, phone, website) only those present — no section when none; SIRUTA and CUI in one `text-xs` muted line; „Deschide pagina UAT-ului" (outline, full width) at the foot only with a CUI. No tracked capitals, no „Selected UAT" chip, no lede sentence, no empty-state sentences.
+- Order: name (H2) and county — with a CUI the name is a link to the UAT page with a small external-link icon after it (owner, 9 Dec), opening in a new tab so an unsaved map stays open (sr-only „(opens in a new tab)"); the foot button opens in a new tab too; the active series' value large (`text-2xl tabular-nums`) with its label above and „Grupul „{group}": {value}" under it when a group workspace is on; the other enabled series one line each (name left, value right); the group with its workspace name and members in plain words (today's „Show more" stays for long member lists); profile rows (leader, address, e-mail, phone, website) only those present — no section when none; SIRUTA and CUI in one `text-xs` muted line; „Deschide pagina UAT-ului" (outline, full width) at the foot only with a CUI. No tracked capitals, no „Selected UAT" chip, no lede sentence, no empty-state sentences.
 - Placement: wide screens, a 360 px column inside the map area (below the editor bar; the map's top-right tools move left of it); phones, a bottom sheet (`max-h-[70dvh]`) that sits above the phone dock.
 - **Closing (owner):** a pointer-down anywhere outside the panel closes it, unless it lands on another UAT on the map, which replaces the selection; ✕ and Esc close. Menus, popovers and dialogs opened from inside are not outside. A map click with no UAT under it closes.
 - The public viewer's place details are not in scope; if they share this component, keep their current props working (grep first).
 
 **Files:** modify `map-analytics-entity-details-panel.tsx` (+ its test) and where the workspace mounts it; create nothing unless the file split helps.
 
-**Tests:** value first: the active series' value is the first value in the panel; a missing CUI hides the identifiers' CUI and the entity link; no profile section when none of its fields exist; a pointer-down on the map background closes; a click on another UAT replaces the name and values without closing; a pointer-down inside the panel or inside a menu opened from it keeps it open; Esc closes; on phones it renders as a bottom sheet above the dock.
+**Tests:** with a CUI the name links to `/entities/{cui}` in a new tab, without one it is plain text; value first: the active series' value is the first value in the panel; a missing CUI hides the identifiers' CUI and the entity link; no profile section when none of its fields exist; a pointer-down on the map background closes; a click on another UAT replaces the name and values without closing; a pointer-down inside the panel or inside a menu opened from it keeps it open; Esc closes; on phones it renders as a bottom sheet above the dock.
 
 ---
 
