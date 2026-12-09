@@ -17,8 +17,9 @@
  *
  * CHUNKED DOCUMENTS are never an infinite scroller hiding extent: the
  * manifest declares "partea N din M" up front, groups load progressively
- * (IntersectionObserver sentinel, with an explicit button as the universal
- * fallback), and a failed group offers retry INLINE without discarding what
+ * (IntersectionObserver sentinel plus a scroll check, so a reader who jumps
+ * past the loaded end still gets the rest, with an explicit button as the
+ * universal fallback), and a failed group offers retry INLINE without discarding what
  * already renders. A `?nod=` deep link auto-chains groups IN ORDER up to the
  * one holding its target — never out of order, so content cannot land above
  * the viewport and shift the reading position.
@@ -904,6 +905,15 @@ function RenderFailureCard({
 
 // ── chunked documents ─────────────────────────────────────────────────────────
 
+/**
+ * How long one part of a chunked text may take before the reader gives up on
+ * it. A request that never settles would otherwise keep its slot loading for
+ * good — and the reader with it, since parts load one at a time. A part that
+ * gives up fails like any other, so the retry card takes over, and a retry
+ * gets a fresh limit. The timeout message below says "30 de secunde".
+ */
+const LEGAL_CHUNK_FETCH_TIMEOUT_MS = 30_000
+
 type ChunkSlot =
   | { readonly state: 'pending' }
   | { readonly state: 'loading' }
@@ -955,19 +965,31 @@ function ChunkedReader({
     if (firstSplit !== null) onMasthead?.(firstSplit)
   }, [firstSplit, onMasthead])
 
+  // The slots as of the last write, read synchronously: two triggers before
+  // React commits (two scroll events, a scroll and the observer) must not
+  // fetch the same part twice, and a part already on screen is never fetched
+  // again (a manifest that changes identity under the same key re-runs the
+  // group-0 effect — a refetch could only replace text with a failure card).
+  const slotsRef = useRef(slots)
+  const setSlot = useCallback((groupIndex: number, slot: ChunkSlot) => {
+    const next = [...slotsRef.current]
+    next[groupIndex] = slot
+    slotsRef.current = next
+    setSlots(next)
+  }, [])
+
   const loadChunk = useCallback(
     (groupIndex: number) => {
-      setSlots((prev) => {
-        const current = prev[groupIndex]
-        if (current === undefined || current.state === 'loading' || current.state === 'loaded') {
-          return prev
-        }
-        const next = [...prev]
-        next[groupIndex] = { state: 'loading' }
-        return next
-      })
+      // Only a part still waiting, or one that failed (the retry), is fetched.
+      const current = slotsRef.current[groupIndex]
+      if (current === undefined || (current.state !== 'pending' && current.state !== 'failed')) return
+      setSlot(groupIndex, { state: 'loading' })
+      // The time limit aborts the request; the abort's rejection is what fails
+      // the slot, so a retry's slot is never written by an older attempt.
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), LEGAL_CHUNK_FETCH_TIMEOUT_MS)
       // Physical chunk rows are 1-based; group i is chunk_index i+1.
-      fetchLegalRender(documentId, { chunkIndex: groupIndex + 1 })
+      fetchLegalRender(documentId, { chunkIndex: groupIndex + 1, signal: controller.signal })
         .then((data) => {
           // Generation pin (mirrors the server's reassembleTldf head
           // comparison, which the progressive path bypasses): a chunk
@@ -992,34 +1014,31 @@ function ChunkedReader({
               queryKey: legalRenderQueryKey(documentId),
             })
           }
-          setSlots((prev) => {
-            const next = [...prev]
-            if (data.kind !== 'chunk') {
-              next[groupIndex] = { state: 'failed', message: `unexpected payload kind ${data.kind}` }
-              return next
-            }
-            if (mismatch) {
-              next[groupIndex] = {
-                state: 'failed',
-                message: t`Documentul a fost recompilat între încărcări — se reîncarcă varianta curentă.`,
-              }
-              return next
-            }
-            next[groupIndex] = { state: 'loaded', payload: data.tldf }
-            return next
-          })
+          if (data.kind !== 'chunk') {
+            setSlot(groupIndex, { state: 'failed', message: `unexpected payload kind ${data.kind}` })
+          } else if (mismatch) {
+            setSlot(groupIndex, {
+              state: 'failed',
+              message: t`Documentul a fost recompilat între încărcări — se reîncarcă varianta curentă.`,
+            })
+          } else {
+            setSlot(groupIndex, { state: 'loaded', payload: data.tldf })
+          }
         })
         .catch((error: unknown) => {
-          const message =
-            error instanceof LegalRenderFailureError ? error.failure.message : String(error)
-          setSlots((prev) => {
-            const next = [...prev]
-            next[groupIndex] = { state: 'failed', message }
-            return next
-          })
+          // Only the time limit aborts this request. Read the timeout from the
+          // signal, not the error: an abort before the response is wrapped by
+          // the render lane, one while the body streams arrives raw.
+          const message = controller.signal.aborted
+            ? t`Partea nu a sosit în 30 de secunde, așa că am oprit cererea.`
+            : error instanceof LegalRenderFailureError
+              ? error.failure.message
+              : String(error)
+          setSlot(groupIndex, { state: 'failed', message })
         })
+        .finally(() => clearTimeout(timer))
     },
-    [documentId, manifest, queryClient],
+    [documentId, manifest, queryClient, setSlot],
   )
 
   // First group loads immediately; the rest wait for the sentinel.
@@ -1036,31 +1055,54 @@ function ChunkedReader({
   const fetching = slots.some((slot) => slot.state === 'loading')
 
   // Deep-link chaining: keep loading the NEXT pending group (strictly in
-  // order) while the target group is not yet loaded. Failures stop the chain
-  // — the inline retry card takes over.
+  // order, one at a time: it waits while a part is loading) while the target
+  // group is not yet loaded. Failures stop the chain — the inline retry card
+  // takes over.
   useEffect(() => {
-    if (chainThroughGroup === null || failedIndex !== -1) return
+    if (chainThroughGroup === null || failedIndex !== -1 || fetching) return
     const target = slots[chainThroughGroup]
     if (target === undefined || target.state === 'loaded') return
     if (nextIndex !== -1 && nextIndex <= chainThroughGroup) loadChunk(nextIndex)
-  }, [chainThroughGroup, slots, nextIndex, failedIndex, loadChunk])
+  }, [chainThroughGroup, slots, nextIndex, failedIndex, fetching, loadChunk])
 
   // Parent hook for deep-link scroll + TOC sync re-attachment.
   useEffect(() => {
     if (loadedCount > 0) onGroupLoaded?.()
   }, [loadedCount, onGroupLoaded])
 
+  // The next part loads whenever the reader is AT OR PAST the loaded end —
+  // the sentinel's top above the viewport's bottom, not only crossing it. A
+  // jump (End, a dragged scrollbar, a fragment far down) carries the sentinel
+  // from below the viewport to above it without an intersection, and the
+  // observer reports nothing for that: the scroll/resize check catches it,
+  // and the observer's initial entry catches a reader already past the end
+  // when a part lands. One part at a time: nothing is armed while a fetch is
+  // in flight, so a reader parked at the end chains the parts in order.
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (nextIndex === -1 || typeof IntersectionObserver === 'undefined') return
+    if (nextIndex === -1 || fetching || typeof IntersectionObserver === 'undefined') return
     const sentinel = sentinelRef.current
     if (sentinel === null) return
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) loadChunk(nextIndex)
+      const reached = entries.some(
+        (entry) =>
+          entry.isIntersecting ||
+          entry.boundingClientRect.top < (entry.rootBounds?.bottom ?? window.innerHeight),
+      )
+      if (reached) loadChunk(nextIndex)
     })
     observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [nextIndex, loadChunk])
+    const onScrollOrResize = () => {
+      if (sentinel.getBoundingClientRect().top < window.innerHeight) loadChunk(nextIndex)
+    }
+    window.addEventListener('scroll', onScrollOrResize, { passive: true })
+    window.addEventListener('resize', onScrollOrResize, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', onScrollOrResize)
+      window.removeEventListener('resize', onScrollOrResize)
+    }
+  }, [nextIndex, fetching, loadChunk])
 
   return (
     <>
@@ -1120,12 +1162,19 @@ function ChunkedReader({
               </Trans>
             )}
           </p>
+          {/* While a part loads the button waits — one part at a time, so a
+              later part can never land first. It stays in place (no layout
+              jump) and stays focusable: `aria-disabled`, not `disabled`; the
+              live line above says what is loading. */}
           {nextIndex !== -1 && (
             <Button
               variant="outline"
               size="sm"
-              className="mt-2"
-              onClick={() => loadChunk(nextIndex)}
+              className="mt-2 aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-background aria-disabled:hover:text-inherit"
+              aria-disabled={fetching || undefined}
+              onClick={() => {
+                if (!fetching) loadChunk(nextIndex)
+              }}
             >
               <Trans>Încarcă partea următoare</Trans>
             </Button>

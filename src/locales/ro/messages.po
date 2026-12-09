@@ -39476,6 +39476,14 @@ msgstr "mai mulți identificatori, listați mai jos"
 msgid "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 msgstr ""
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:145
+msgid "mai nou pe Portal"
+msgstr "mai nou pe Portal"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:152
+msgid "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
+msgstr "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-receipt.tsx:29
 #: src/features/procurement/components/home/home-charts.tsx:396
 #: src/features/procurement/components/profile/profile-time-charts.tsx:461
@@ -47377,6 +47385,10 @@ msgstr "Partea I (maghiară)"
 #: src/features/national-budget/home/lib/home-format.ts:28
 msgid "partea nerambursabilă a PNRR"
 msgstr "partea nerambursabilă a PNRR"
+
+#: src/features/legal/components/reader/legal-reader-page.tsx:1033
+msgid "Partea nu a sosit în 30 de secunde, așa că am oprit cererea."
+msgstr "Partea nu a sosit în 30 de secunde, așa că am oprit cererea."
 
 #. placeholder {0}: chipOf(question)
 #: src/features/elections/analytics/components/referendum-view.tsx:183
@@ -63091,6 +63103,10 @@ msgstr "Ultima valoare"
 #: src/features/statistics/pages/statistics-territory-hub-page.tsx:221
 msgid "Ultima valoare a fiecărui indicator și evoluția lui, fără interpolarea perioadelor lipsă. Fiecare rând deschide seria completă."
 msgstr "Ultima valoare a fiecărui indicator și evoluția lui, fără interpolarea perioadelor lipsă. Fiecare rând deschide seria completă."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:143
+msgid "Ultima versiune listată pe Portal: {date}"
+msgstr "Ultima versiune listată pe Portal: {date}"
 
 #: src/features/procurement/components/profile/profile-time-charts.tsx:476
 #: src/features/procurement/lib/profile-period-text.ts:14

@@ -39480,6 +39480,14 @@ msgstr "several identifiers, listed below"
 msgid "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 msgstr "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:145
+msgid "mai nou pe Portal"
+msgstr "newer on the Portal"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:152
+msgid "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
+msgstr "newer on the Portal, newest version listed on the Portal: {date}"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-receipt.tsx:29
 #: src/features/procurement/components/home/home-charts.tsx:396
 #: src/features/procurement/components/profile/profile-time-charts.tsx:461
@@ -47381,6 +47389,10 @@ msgstr "Part I (Hungarian)"
 #: src/features/national-budget/home/lib/home-format.ts:28
 msgid "partea nerambursabilă a PNRR"
 msgstr "the non-repayable part of PNRR"
+
+#: src/features/legal/components/reader/legal-reader-page.tsx:1033
+msgid "Partea nu a sosit în 30 de secunde, așa că am oprit cererea."
+msgstr "The part did not arrive within 30 seconds, so the request was stopped."
 
 #. placeholder {0}: chipOf(question)
 #: src/features/elections/analytics/components/referendum-view.tsx:183
@@ -63095,6 +63107,10 @@ msgstr "Latest value"
 #: src/features/statistics/pages/statistics-territory-hub-page.tsx:221
 msgid "Ultima valoare a fiecărui indicator și evoluția lui, fără interpolarea perioadelor lipsă. Fiecare rând deschide seria completă."
 msgstr "Each indicator's latest value and how it moved, with no missing periods filled in. Each row opens the full series."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:143
+msgid "Ultima versiune listată pe Portal: {date}"
+msgstr "Newest version listed on the Portal: {date}"
 
 #: src/features/procurement/components/profile/profile-time-charts.tsx:476
 #: src/features/procurement/lib/profile-period-text.ts:14

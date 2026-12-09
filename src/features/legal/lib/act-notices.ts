@@ -2,18 +2,14 @@ import { plural, t } from '@lingui/core/macro'
 import { isOutsideDataApiUrl } from '@/lib/outside-source-url'
 import type { LegalActNotice } from '@/schemas/legal'
 import { portalAddress } from './act-facts'
+import { NOTICE_KINDS } from './act-notice-kinds'
+
+export { NOTICE_KINDS }
 
 /**
  * The act page's words for the server's notices about the act's text (`LegalAct.notices`; spec
  * `2026-12-08-legislation-act-notices-design.md`, owner's choice B, 8 December 2026).
  */
-
-/** The notice kinds the server sends (legislation session, 8 December 2026); any other is still shown, generically. */
-export const NOTICE_KINDS = {
-  newerVersionNotServed: 'newer_version_not_served',
-  textMayDiffer: 'text_may_differ',
-  annexNotServed: 'annex_not_served',
-} as const
 
 type NoticeSentenceInput = {
   readonly notice: LegalActNotice
