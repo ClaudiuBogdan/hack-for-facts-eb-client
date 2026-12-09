@@ -18,11 +18,10 @@ function rulesOf(css: string): { readonly selectors: string[]; readonly body: st
 }
 
 describe('prose adjacent spacing', () => {
-  it('ships no sibling rule whose subject is any element', async () => {
-    const universal = rulesOf(await proseCss())
-      .flatMap((rule) => rule.selectors)
-      .filter((selector) => /[+~]\s*\*/.test(selector.replace(/\[[^\]]*\]/g, '')))
-    expect(universal).toEqual([])
+  it('ships no sibling rule whose subject is any element, or any element with a class', async () => {
+    const all = rulesOf(await proseCss()).flatMap((rule) => rule.selectors)
+    expect(all.filter((selector) => /[+~]\s*\*/.test(selector.replace(/\[[^\]]*\]/g, '')))).toEqual([])
+    expect(all.filter((selector) => /[+~]\s*\[class/.test(selector))).toEqual([])
   })
 
   it('still takes the top margin off each spaced element after a rule or a heading, in both sizes', async () => {
@@ -49,7 +48,8 @@ describe('prose adjacent spacing', () => {
           const top = (value as { marginTop?: string } | null)?.marginTop
           if (top === undefined || top === '0') continue
           // The last compound of each selector, without its pseudo-classes: `> ul > li > p:first-child` gives `p`.
-          for (const one of selector.split(',')) spaced.add(/(?:[^\s>+~[]|\[[^\]]*\])+$/.exec(one.trim())![0].replace(/:.*$/, ''))
+          // `[class~="lead"]` is the same element as `.lead`.
+          for (const one of selector.split(',')) spaced.add(/(?:[^\s>+~[]|\[[^\]]*\])+$/.exec(one.trim())![0].replace(/:.*$/, '').replace('[class~="lead"]', '.lead'))
         }
       }
     }

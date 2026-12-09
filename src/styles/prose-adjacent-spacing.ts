@@ -9,10 +9,12 @@
  *
  * The list is every element the typography theme gives a top margin, so the rule zeroes exactly the margins it did:
  * Preflight resets every other element's margin, and a utility class beats the plugin's component layer anyway.
+ * The theme's `[class~="lead"]` is spelt `.lead`, which matches the same elements: an attribute selector on `class`
+ * would match nearly every element after the insertion and keep most of the cost (30 ms instead of 9 at 4x).
  */
 export const PROSE_SPACED_SELECTORS = [
   'p',
-  '[class~="lead"]',
+  '.lead',
   'blockquote',
   'h1',
   'h2',
