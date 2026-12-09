@@ -4146,9 +4146,9 @@ msgstr "{more, plural, one {and one more winner} other {and # more winners}}"
 msgid "{moved} față de {0}"
 msgstr "{moved} vs {0}"
 
-#: src/features/legal/lib/analytics-years-band.ts:22
-msgid "{n, plural, one {# act} few {# acte} other {# de acte}}"
-msgstr "{n, plural, one {# act} other {# acts}}"
+#: src/features/legal/lib/analytics-years-band.ts:27
+msgid "{n, plural, one {{count} act} few {{count} acte} other {{count} de acte}}"
+msgstr "{n, plural, one {{count} act} other {{count} acts}}"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:417
 msgid "{n, plural, one {# zi} few {# zile} other {# de zile}}"
@@ -27851,6 +27851,11 @@ msgstr "without transfers"
 msgid "fără emitent"
 msgstr "no issuer"
 
+#: src/features/legal/lib/analytics-sentence.ts:123
+msgctxt "headline"
+msgid "fără emitent"
+msgstr "with no issuer"
+
 #: src/features/legal/components/reader/legal-reader-page.tsx:795
 msgid "Fără expresie canonică"
 msgstr "No canonical expression"
@@ -40501,6 +40506,11 @@ msgstr "negotiation without prior notice: the reason, below"
 #: src/features/legal/lib/analytics-view.ts:36
 msgid "neîncadrate"
 msgstr "unplaced"
+
+#: src/features/legal/lib/analytics-sentence.ts:80
+msgctxt "headline"
+msgid "neîncadrate"
+msgstr "that are unplaced"
 
 #. placeholder {0}: sourceNames(unavailable)
 #: src/features/public-enterprises/lib/hub-text.ts:161

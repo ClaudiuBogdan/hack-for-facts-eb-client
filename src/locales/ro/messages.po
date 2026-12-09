@@ -4146,9 +4146,9 @@ msgstr "{more, plural, one {și încă un câștigător} few {și încă # câș
 msgid "{moved} față de {0}"
 msgstr "{moved} față de {0}"
 
-#: src/features/legal/lib/analytics-years-band.ts:22
-msgid "{n, plural, one {# act} few {# acte} other {# de acte}}"
-msgstr "{n, plural, one {# act} few {# acte} other {# de acte}}"
+#: src/features/legal/lib/analytics-years-band.ts:27
+msgid "{n, plural, one {{count} act} few {{count} acte} other {{count} de acte}}"
+msgstr "{n, plural, one {{count} act} few {{count} acte} other {{count} de acte}}"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:417
 msgid "{n, plural, one {# zi} few {# zile} other {# de zile}}"
@@ -27851,6 +27851,11 @@ msgstr "fără ele"
 msgid "fără emitent"
 msgstr "fără emitent"
 
+#: src/features/legal/lib/analytics-sentence.ts:123
+msgctxt "headline"
+msgid "fără emitent"
+msgstr "fără emitent"
+
 #: src/features/legal/components/reader/legal-reader-page.tsx:795
 msgid "Fără expresie canonică"
 msgstr "Fără expresie canonică"
@@ -40495,6 +40500,11 @@ msgstr "negociere fără anunț prealabil: motivul, mai jos"
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:181
 #: src/features/legal/lib/analytics-view.ts:34
 #: src/features/legal/lib/analytics-view.ts:36
+msgid "neîncadrate"
+msgstr "neîncadrate"
+
+#: src/features/legal/lib/analytics-sentence.ts:80
+msgctxt "headline"
 msgid "neîncadrate"
 msgstr "neîncadrate"
 
