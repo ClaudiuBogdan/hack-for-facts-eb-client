@@ -4,8 +4,30 @@ import type { SeriesConfiguration } from '@/schemas/charts'
 
 const fetchGroupedSeriesData = vi.fn()
 vi.mock('@/lib/api/map-series', () => ({ fetchGroupedSeriesData: (request: GroupedSeriesDataRequest) => fetchGroupedSeriesData(request) }))
+// The chart document schemas, counted: building them is the landing's cost to keep off its load.
+const buildsChartSchemas = vi.hoisted(() => ({ calls: 0 }))
+vi.mock('@/schemas/chart-search', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/schemas/chart-search')>()
+  return {
+    ...actual,
+    getChartDocumentSchemas: () => {
+      buildsChartSchemas.calls += 1
+      return actual.getChartDocumentSchemas()
+    },
+  }
+})
 
 const { fetchBudgetFigures } = await import('./budget-map')
+const chartSchemaCallsAtImport = buildsChartSchemas.calls
+
+describe('the budget map module', () => {
+  it('builds no chart schema as the landing loads it, only when the figures are first asked for', async () => {
+    expect(chartSchemaCallsAtImport).toBe(0)
+    fetchGroupedSeriesData.mockResolvedValue({ payload: { data: 'siruta_code,income,expenses\n' }, warnings: [] })
+    await fetchBudgetFigures('2025')
+    expect(buildsChartSchemas.calls).toBeGreaterThan(0)
+  })
+})
 
 describe('the budget map request', () => {
   beforeEach(() => {
