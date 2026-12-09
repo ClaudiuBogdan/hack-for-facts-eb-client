@@ -82,7 +82,7 @@ export function ActConsolidationBanner({ version, newer = null }: Props) {
       <div id={details} className={cn('pb-0.5 text-xs leading-5 text-muted-foreground', !open && 'hidden print:block')}>
         <p>
           <Trans>
-            Pentru a stabili dispozițiile aplicabile la o dată, consultați în
+            Pentru a stabili dispozițiile aplicabile la o dată, consultă în
             Monitorul Oficial actul, republicările, actele modificatoare și
             dispozițiile tranzitorii relevante.
           </Trans>
