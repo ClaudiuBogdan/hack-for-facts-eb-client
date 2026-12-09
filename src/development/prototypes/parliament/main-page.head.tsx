@@ -126,9 +126,9 @@ export function LatestVotesPanel({ idPrefix, className }: { readonly idPrefix: s
 
 /**
  * `panelFromLg`: the votes panel sits in the head only from `lg`; below that the page draws it under the bar, so
- * the bar stays inside a phone's first screen.
+ * the bar stays inside a phone's first screen. `barPinnedAbove`: the section bar is pinned above the head.
  */
-export function MainPageHead({ latticeId, panelFromLg }: { readonly latticeId: string; readonly panelFromLg: boolean }) {
+export function MainPageHead({ latticeId, panelFromLg, barPinnedAbove }: { readonly latticeId: string; readonly panelFromLg: boolean; readonly barPinnedAbove: boolean }) {
   const hub = useParliamentHub()
   const freshness = useParliamentFreshness()
   const counts = hub.data?.memberCountByChamber
@@ -152,7 +152,8 @@ export function MainPageHead({ latticeId, panelFromLg }: { readonly latticeId: s
               {counts ? `${String(counts.camera)} ${countedNoun(counts.camera, 'deputat', 'deputați')} și ${String(counts.senat)} ${countedNoun(counts.senat, 'senator', 'senatori')}. ` : null}
               Cum votează, ce proiecte de lege dezbat și ce spun în plen, din datele publice ale celor două camere.
             </p>
-            <ParliamentSearchField className="mt-6 sm:mt-7" />
+            {/* On a phone the field brings itself to the top when focused; under a pinned bar it stops below the bar. */}
+            <ParliamentSearchField className={cn('mt-6 sm:mt-7', barPinnedAbove && 'scroll-mt-14')} />
           </div>
           <div className={cn('min-w-0 lg:col-span-5', panelFromLg && 'hidden lg:block')}>
             <LatestVotesPanel idPrefix="proto-head-votes" />

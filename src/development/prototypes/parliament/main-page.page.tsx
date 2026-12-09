@@ -30,7 +30,7 @@ export function MainPage({ bar }: { readonly bar: BarPlacement }) {
       <RevealStyles />
       <SmearFilters />
       {bar === 'top' ? <SectionBar look="hub" /> : null}
-      <MainPageHead latticeId={`proto-parlament-main-${bar}`} panelFromLg={bar === 'under-head'} />
+      <MainPageHead latticeId={`proto-parlament-main-${bar}`} panelFromLg={bar === 'under-head'} barPinnedAbove={bar === 'top'} />
       {bar === 'under-head' ? (
         <>
           <SectionBar look="hub" />

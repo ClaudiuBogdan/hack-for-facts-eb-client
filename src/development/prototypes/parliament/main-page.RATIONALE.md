@@ -31,11 +31,20 @@ whose head panel had five rows).
   word carry the meaning too. A vote with no published counts prints "Rezultat nepublicat", not zeroes.
 - **A search in the head**, as on the other hubs: the site's search (`DeferredLandingSearch`), scoped to
   Parliament's three kinds of record in the index: `member`, `bill`, `committee`. A result opens today's page.
-  Tried on the dev API: it answers for all three. Two things the owner should know before it goes live: the
-  ranking puts old records first ("buget" lists the 1991–2008 budget laws, a committee search lists the 1990
-  legislature first, a surname lists members of every legislature), and root reports the Parliament part of the
-  index was last published on 1 September, so newer bills are not in it. Both are for the search server, not this
-  page. Votes and stenograms are not in the index; their lists have their own search.
+  Tried on the dev API (9 December 2026), it answers for all three kinds, but it is not ready to go live as it is:
+  - **Bill and member results open a 404.** A bill result links to `/parlament/proiecte/case%3A21458`, which
+    answers 404; the same bill at `/parlament/proiecte/21458` answers 200. A member result links to
+    `/parlament/membri/30174` (404); member pages use ids like `1:2024:1`. Eleven result links were tried: five
+    bills 404, four members 404, two committees 200. The link is built by the site's shared search routing
+    (`entity-search-routing.ts`, "best-effort"), so the same happens from the site's main search.
+  - **The newest bills are not in the index.** The first two bills this page lists (ids 23698 and 23699, moved on
+    7 December) are not found by their own titles; older bills with the same titles are. "782/2026" finds nothing.
+  - **Old records come first.** "buget" lists the 1991–2008 budget laws; a committee search lists the 1990
+    legislature first; a surname lists members of every legislature.
+  Votes and stenograms are not in the index; their lists have their own search. The first and third points are
+  for the search server and the shared routing, not this page; they are sent to root.
+- **On a phone the focused field brings itself to the top.** With the bar pinned at the top (`sus`) the field
+  stops below the bar (`scroll-mt-14`); without that the bar covered the field's first row.
 
 ## What the page shows, and the read behind each part
 
@@ -73,7 +82,8 @@ Stenograms and committees have no read on today's main page; they are bar entrie
   gets 1 January of its year. The page prints neither. For bills a real 1 January cannot be told from the made-up
   one, so it is hidden too: fixing that needs the bill mapper to keep the event date optional
   (`parliament-mappers.ts`), which is implementation work.
-- **Group colours** are the parties' own (served with each group), not Parliament's palette.
+- **Group colours** are the parties' own, from the app's table of party colours (`group-colors.ts`; the API serves
+  none), not Parliament's palette.
 - Rows that open a bill, a group or an agenda lead to today's real pages. Rows that open a vote stay in the
   prototype and show the way-back line.
 
