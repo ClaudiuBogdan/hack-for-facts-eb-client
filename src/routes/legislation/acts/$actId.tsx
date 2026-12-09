@@ -11,7 +11,7 @@ import type { LegalActDetail } from '@/schemas/legal'
 
 /**
  * How long a browser load (a navigation, a preload, the re-run after a late render) waits for the act's access signal
- * before the head closes to indexing. A server render waits as long as for the act (`resolveLegalActAccessCutoffMs`).
+ * before the head closes to indexing. A server render waits as long as for the act (`resolveLegalActSsrLimits`).
  */
 const BROWSER_ACCESS_READ_DEADLINE_MS = 2000
 
@@ -73,37 +73,44 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
     // A deadline on a server render only. In the browser (a navigation, a preload, the re-run after a late render) the
     // loader waits for the act as it always has, never loads the deadline modules, and so never answers late there.
     const serverRender = shouldBlockLoaderForSsr()
-    const serverDeadlineModules = serverRender
-      ? Promise.all([import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'), import('@/features/legal/lib/legal-act-ssr-deadline')])
+    // The act page's limits, read once per server render (an invalid `LEGAL_ACT_SSR_DEADLINE_MS` warns once): the act
+    // read's deadline and the access signal's cutoff come from the same value.
+    const serverLimits = serverRender
+      ? Promise.all([import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'), import('@/features/legal/lib/legal-act-ssr-deadline')]).then(
+          ([{ settleWithinDeadline }, { resolveLegalActSsrLimits, warnLegalActPastDeadline }]) => ({
+            settleWithinDeadline,
+            warnLegalActPastDeadline,
+            ...resolveLegalActSsrLimits(),
+          }),
+        )
       : undefined
     // The act's access signal is its own read (legislation-plan.md §12), started with the act's read and never
     // rejecting (review round 1): a failed, late or missing signal closes the page to indexing, never fails or holds it,
     // and a definite 404 does not wait for it. Its cutoff on a server render is the act page's limit, one knob for both
     // reads (client-seo-ssr, 9 Dec 2026: the largest acts' signal takes 1.4–2.0 s), so the render's worst case stays
     // the act limit; in the browser it stays 2 s.
-    const accessRead = Promise.all([import('@/features/legal/seo/legal-act-access'), serverDeadlineModules])
-      .then(([{ withinMs }, serverModules]) =>
+    const accessRead = Promise.all([import('@/features/legal/seo/legal-act-access'), serverLimits])
+      .then(([{ withinMs }, limits]) =>
         withinMs(
           import('@/features/legal/api/legal-act-access-api').then(({ fetchLegalActAccess }) => fetchLegalActAccess(params.actId, abortController.signal)),
-          serverModules ? serverModules[1].resolveLegalActAccessCutoffMs() : BROWSER_ACCESS_READ_DEADLINE_MS,
+          limits ? limits.accessCutoffMs : BROWSER_ACCESS_READ_DEADLINE_MS,
         ),
       )
       .catch(() => null)
-    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, deadlineModules] = await Promise.all([
+    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, server] = await Promise.all([
       import('@/features/legal/api/legal-act-api'),
       import('@/features/legal/seo/legal-act-seo-snapshot'),
       import('@/features/legal/seo/legal-act-access'),
-      serverDeadlineModules,
+      serverLimits,
     ])
     let act: LegalActDetail | null
-    if (deadlineModules === undefined) {
+    if (server === undefined) {
       act = await fetchLegalActDetail(params.actId, abortController.signal)
     } else {
-      const [{ settleWithinDeadline }, { createLegalActSsrDeadline, warnLegalActPastDeadline }] = deadlineModules
-      const outcome = await settleWithinDeadline(fetchLegalActDetail(params.actId, abortController.signal), createLegalActSsrDeadline())
+      const outcome = await server.settleWithinDeadline(fetchLegalActDetail(params.actId, abortController.signal), server.deadline)
       if (outcome.status === 'timed-out') {
         // Neither the act nor its access signal is waited for: the shell carries nothing of the act.
-        warnLegalActPastDeadline(params.actId)
+        server.warnLegalActPastDeadline(params.actId)
         const [siteUrl] = await Promise.all([requestOrigin(), markResponseDegraded()])
         return { ssrStatus: 'timed-out', ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
       }

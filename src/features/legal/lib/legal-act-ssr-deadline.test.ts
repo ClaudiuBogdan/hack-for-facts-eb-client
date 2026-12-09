@@ -7,8 +7,8 @@ import {
   createLegalActSsrDeadline,
   LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS,
   LEGAL_ACT_SSR_DEADLINE_ENV_KEY,
-  resolveLegalActAccessCutoffMs,
   resolveLegalActSsrDeadlineMs,
+  resolveLegalActSsrLimits,
   warnLegalActPastDeadline,
 } from './legal-act-ssr-deadline'
 
@@ -72,16 +72,31 @@ describe('the act page SSR deadline', () => {
  * largest acts' 1.4–2.0 s signal is not cut at a second, shorter literal. It always has one: with the act limit off, the
  * default (the signal may never hold or fail the page).
  */
-describe('the act access read cutoff on a server render', () => {
-  it('is the act limit: the default when unset, the act variable when set', () => {
-    expect(resolveLegalActAccessCutoffMs({})).toBe(4000)
-    expect(resolveLegalActAccessCutoffMs({ LEGAL_ACT_SSR_DEADLINE_MS: '3500' })).toBe(3500)
-    expect(resolveLegalActAccessCutoffMs({ [ENTITY]: '1500' })).toBe(4000)
+describe('the act page limits on a server render, resolved once', () => {
+  const now = () => 1234
+
+  it('gives the act and its access signal the act limit: the default when unset, the act variable when set', () => {
+    expect(resolveLegalActSsrLimits({ env: {}, isServer: true, now })).toEqual({ deadline: { deadlineMs: 4000, startedAt: 1234, now }, accessCutoffMs: 4000 })
+    expect(resolveLegalActSsrLimits({ env: { LEGAL_ACT_SSR_DEADLINE_MS: '3500' }, isServer: true, now })).toEqual({
+      deadline: { deadlineMs: 3500, startedAt: 1234, now },
+      accessCutoffMs: 3500,
+    })
+    expect(resolveLegalActSsrLimits({ env: { [ENTITY]: '1500' }, isServer: true, now }).accessCutoffMs).toBe(4000)
   })
 
-  it('is the default when the act limit is off or its value invalid', () => {
-    expect(resolveLegalActAccessCutoffMs({ LEGAL_ACT_SSR_DEADLINE_MS: '0' })).toBe(LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS)
-    expect(resolveLegalActAccessCutoffMs({ LEGAL_ACT_SSR_DEADLINE_MS: 'abc' })).toBe(LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS)
+  it('with the act limit off (0): no deadline for the act (the entity variable never stands in), the default for the signal', () => {
+    expect(resolveLegalActSsrLimits({ env: { LEGAL_ACT_SSR_DEADLINE_MS: '0', [ENTITY]: '1500' }, isServer: true, now })).toEqual({
+      deadline: undefined,
+      accessCutoffMs: LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS,
+    })
+  })
+
+  it('warns exactly once for an invalid value, and both reads get the default', () => {
+    expect(resolveLegalActSsrLimits({ env: { LEGAL_ACT_SSR_DEADLINE_MS: 'abc' }, isServer: true, now })).toEqual({
+      deadline: { deadlineMs: 4000, startedAt: 1234, now },
+      accessCutoffMs: 4000,
+    })
+    expect(log.warn).toHaveBeenCalledTimes(1)
   })
 })
 
