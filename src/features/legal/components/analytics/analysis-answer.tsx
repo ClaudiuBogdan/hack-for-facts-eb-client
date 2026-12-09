@@ -13,7 +13,7 @@ import { readingSentence, unrecognisedTypeNote } from '../../lib/analytics-notes
 import { DATA_LENSES, LENSES, chartRead, crossOf, filterArgs, isDataLens, pick, pickedKey, type DataLens, type Lens, type Question } from '../../lib/analytics-question'
 import { labelOfKey, rankedOf, type Move } from '../../lib/analytics-view'
 import { everyYear, undrawnActs } from '../../lib/analytics-years'
-import { BAND_FIRST_YEAR } from '../../lib/analytics-years-band'
+import { BAND_FIRST_YEAR, actsCount } from '../../lib/analytics-years-band'
 import type { PartialYear } from './analysis-years-band'
 import { AnalysisActs } from './analysis-acts'
 import { LinksView } from './analysis-links'
@@ -209,6 +209,8 @@ function SeriesAnswer({ q, lastYearNote }: { readonly q: Question; readonly last
   const drawn = everyYear(served, s.keys.length + 1, bounds)
   const undrawn = undrawnActs(served, drawn)
   const pending = lastYearNote && drawn.some((column) => column.year === lastYearNote.year) ? lastYearNote : undefined
+  const otherYears = actsCount(undrawn)
+  const undated = actsCount(s.unknownYear)
   const rows = rowName(tab).toLowerCase()
   return (
     <div>
@@ -221,7 +223,7 @@ function SeriesAnswer({ q, lastYearNote }: { readonly q: Question; readonly last
         {...(pending ? { pendingFrom: pending } : {})}
         footnote={
           <>
-            {undrawn ? t`${fmt(undrawn)} acte din alți ani nu sunt pe grafic.` : null} {s.unknownYear ? t`${fmt(s.unknownYear)} acte fără an nu sunt pe grafic.` : null}
+            {undrawn ? t`${otherYears} din alți ani nu sunt pe grafic.` : null} {s.unknownYear ? t`${undated} fără an nu sunt pe grafic.` : null}
           </>
         }
       />

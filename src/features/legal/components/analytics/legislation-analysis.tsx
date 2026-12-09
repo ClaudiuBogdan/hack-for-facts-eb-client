@@ -97,7 +97,8 @@ export function LegislationAnalysis({
     builtAt && lastYear !== null && yearInProgress(lastYear, builtAt) ? { year: lastYear, label: t`${year}: an în curs (strat calculat pe ${computed})` } : null
   const warnings: string[] = []
   const undated = years.data?.data.unknownYear ?? 0
-  if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${fmt(undated)} acte fără an din această selecție.`)
+  const undatedActs = actsCount(undated)
+  if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${undatedActs} fără an din această selecție.`)
   if (q.an && partial && q.an.from <= partial.year && partial.year <= q.an.to) warnings.push(t`${year} e un an în curs (strat calculat pe ${computed}).`)
   const notes = [...analyticsNotes(h, q.populatie), ...disclosedLimits(h?.rules['felul'])]
   return (

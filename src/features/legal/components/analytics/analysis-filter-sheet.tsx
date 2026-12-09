@@ -7,7 +7,7 @@ import type { LegalAnalyticsHead } from '@/schemas/legal-analytics'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { felulOptions, foldName, yearsOf } from '../../lib/analytics-choices'
 import { fmt } from '../../lib/analytics-format'
-import { FAMILY_LABEL, GROUP_LABEL, TYPE_LABEL, VERSIONS_LABEL } from '../../lib/analytics-labels'
+import { familyLabel, groupLabel, typeLabel, versionsLabel, VERSIONS_BANDS } from '../../lib/analytics-labels'
 import { DEFAULT_QUESTION, YEAR_MIN, filterCount, type Question } from '../../lib/analytics-question'
 import type { Move } from '../../lib/analytics-view'
 import { YearSelect } from './analysis-controls'
@@ -51,7 +51,8 @@ export function AnalysisFilterSheet({
         <SheetHeader>
           <SheetTitle>{t`Filtre`}</SheetTitle>
         </SheetHeader>
-        <p className="mt-2 text-xs text-muted-foreground">{t`Cifrele de lângă opțiuni: acte din tot ce s-a publicat, fără filtre.`}</p>
+        {/* the stock's option counts the stock: the caption says so */}
+        <p className="mt-2 text-xs text-muted-foreground">{t`Cifrele de lângă opțiuni: acte fără niciun filtru, din tot ce s-a publicat; la „Legislația așa cum este”, actele din stoc.`}</p>
         <div className="mt-4 divide-y">
           <Group title={t`Ce numărăm`}>
             <div className="grid gap-1">
@@ -65,7 +66,7 @@ export function AnalysisFilterSheet({
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t`„Legislația așa cum este”: actele care stabilesc reguli și stau singure, încadrate ferm. Definiție provizorie; starea (în vigoare, abrogat) nu e un filtru aici.`}
+              {t`„Legislația așa cum este”: actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare, abrogat) nu e un filtru aici.`}
             </p>
           </Group>
           <Group title={t`Când`}>
@@ -83,7 +84,7 @@ export function AnalysisFilterSheet({
                 {head.types.map((ty) =>
                   ty.key === null ? null : (
                     <button key={ty.key} type="button" aria-pressed={q.tip.includes(ty.key)} onClick={() => toggleType(ty.key ?? '')} className={cn(OPTION, pressed(q.tip.includes(ty.key)))}>
-                      <span className="truncate">{TYPE_LABEL[ty.key] ?? ty.key}</span>
+                      <span className="truncate">{typeLabel(ty.key) ?? ty.key}</span>
                       <span className="text-xs tabular-nums text-muted-foreground">{fmt(ty.acts)}</span>
                     </button>
                   ),
@@ -94,16 +95,16 @@ export function AnalysisFilterSheet({
               <div className="grid gap-1">
                 {felulOptions(head.values.felulGroups).map((g) => (
                   <button key={g} type="button" aria-pressed={q.felul === g} onClick={() => move({ ...q, felul: q.felul === g ? null : g })} className={cn(OPTION, pressed(q.felul === g))}>
-                    {GROUP_LABEL[g] ?? g}
+                    {groupLabel(g) ?? g}
                   </button>
                 ))}
               </div>
             </Row>
             <Row label={t`Versiuni`}>
               <div className="grid grid-cols-2 gap-1">
-                {VERSIONS_LABEL.map((label, j) => (
-                  <button key={label} type="button" aria-pressed={q.dinamica === j} onClick={() => move({ ...q, dinamica: q.dinamica === j ? null : j })} className={cn(OPTION, pressed(q.dinamica === j))}>
-                    {label}
+                {VERSIONS_BANDS.map((j) => (
+                  <button key={j} type="button" aria-pressed={q.dinamica === j} onClick={() => move({ ...q, dinamica: q.dinamica === j ? null : j })} className={cn(OPTION, pressed(q.dinamica === j))}>
+                    {versionsLabel(j)}
                   </button>
                 ))}
               </div>
@@ -114,7 +115,7 @@ export function AnalysisFilterSheet({
               <div className="grid grid-cols-2 gap-1">
                 {head.values.issuerFamilies.map((fam) => (
                   <button key={fam} type="button" aria-pressed={q.familie === fam} onClick={() => move({ ...q, familie: q.familie === fam ? null : fam })} className={cn(OPTION, pressed(q.familie === fam))}>
-                    {FAMILY_LABEL[fam] ?? fam}
+                    {familyLabel(fam) ?? fam}
                   </button>
                 ))}
               </div>

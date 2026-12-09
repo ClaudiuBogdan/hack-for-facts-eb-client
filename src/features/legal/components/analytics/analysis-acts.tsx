@@ -13,8 +13,9 @@ import type { LegalAnalyticsActRow, LegalAnalyticsArgs } from '@/schemas/legal-a
 import { fetchLegalAnalytics, LegalAnalyticsError } from '../../api/legal-analytics-api'
 import { LEGAL_ANALYTICS_NAMING_CACHE, retryLegalAnalytics, retryLegalAnalyticsOnMount } from '../../hooks/use-legislation-analytics'
 import { fmt } from '../../lib/analytics-format'
-import { KIND_LABEL, TYPE_LABEL } from '../../lib/analytics-labels'
+import { kindLabel, typeLabel } from '../../lib/analytics-labels'
 import { API_ORDER, type Order, type Question } from '../../lib/analytics-question'
+import { actsCount } from '../../lib/analytics-years-band'
 import type { Move } from '../../lib/analytics-view'
 import { AnalyticsProblem } from './analytics-notes'
 
@@ -79,6 +80,9 @@ export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly
   if (pages.error && !pages.isFetchNextPageError) return <AnalyticsProblem error={pages.error} />
   const figure = (value: number | null) => (value ? fmt(value) : '—')
   const order = (current?.label ?? '').toLowerCase()
+  const listed = fmt(rows.length)
+  const total = actsCount(first?.total ?? 0)
+  const hiddenActs = actsCount(hidden)
   return (
     <div>
       {/* On a phone the figure columns but the ordering one are hidden: the order is chosen here. */}
@@ -149,12 +153,12 @@ export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly
                 {a.guess ? (
                   <>
                     {t`încadrare nesigură`}
-                    <span className="block text-xs">{t`probabil: ${KIND_LABEL[a.guess.kind] ?? a.guess.kind}`}</span>
+                    <span className="block text-xs">{t`probabil: ${kindLabel(a.guess.kind) ?? a.guess.kind}`}</span>
                   </>
                 ) : (
-                  (KIND_LABEL[a.kind] ?? a.kind)
+                  (kindLabel(a.kind) ?? a.kind)
                 )}
-                <span className="block text-xs">{TYPE_LABEL[a.type] ?? a.type}</span>
+                <span className="block text-xs">{typeLabel(a.type) ?? a.type}</span>
               </TableCell>
               {columns.map((column) => (
                 <TableCell key={column.order} className={cn('py-2 text-right tabular-nums', column.order === q.ordine ? 'font-medium text-foreground' : 'hidden text-muted-foreground sm:table-cell')}>
@@ -176,7 +180,7 @@ export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly
       </Table>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
         <p>
-          {verified && first ? (rows.length > 0 ? t`1–${fmt(rows.length)} din ${fmt(first.total)} acte, după ${order}.` : t`Niciun act de afișat.`) : null} {hidden ? t`${fmt(hidden)} acte ale selecției nu pot fi afișate (restricționate după calcul).` : null}{' '}
+          {verified && first ? (rows.length > 0 ? t`1–${listed} din ${total}, după ${order}.` : t`Niciun act de afișat.`) : null} {hidden ? t`${hiddenActs} ale selecției nu pot fi afișate (restricționate după calcul).` : null}{' '}
           {nextFailed && !cursorRefused && !signInRefused ? <span role="status">{t`Următoarele acte nu s-au încărcat. Cele de mai sus rămân; încearcă din nou.`}</span> : null}
         </p>
         {gate === 'sign-in' || gate === 'renew' ? (

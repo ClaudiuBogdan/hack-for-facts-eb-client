@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro'
-import { FAMILY_LABEL, GROUP_LABEL, KIND_LABEL, TYPE_LABEL } from './analytics-labels'
+import { familyLabel, groupLabel, kindLabel, typeLabel } from './analytics-labels'
 import { crossOf, isDataLens, type DataLens, type Lens, type Question } from './analytics-question'
 
 /**
@@ -50,7 +50,7 @@ function typeSubject(key: string): string {
     case 'unknown':
       return t`Actele cu tip nerecunoscut`
     default: {
-      const type = TYPE_LABEL[key] ?? key
+      const type = typeLabel(key) ?? key
       return t`Actele de tip ${type}`
     }
   }
@@ -78,7 +78,7 @@ function felulPhrase(felul: string): string {
   if (felul === 'uncertain') return t`cu încadrare nesigură`
   // the headline's phrase, not the row label of the same words: its own message, so a language can say it as a phrase
   if (felul === 'unplaced') return t({ message: 'neîncadrate', context: 'headline' })
-  const name = GROUP_LABEL[felul] ?? KIND_LABEL[felul] ?? felul
+  const name = groupLabel(felul) ?? kindLabel(felul) ?? felul
   return t`de felul „${name}”`
 }
 
@@ -118,7 +118,7 @@ export function phrasesOf(q: Question): readonly Phrase[] {
   if (q.felul !== null) out.push({ field: 'felul', before: ' ', text: felulPhrase(q.felul) })
   if (q.an) out.push({ field: 'an', before: ' ', text: periodPhrase(q.an) })
   if (q.familie !== null) {
-    const family = FAMILY_LABEL[q.familie] ?? q.familie
+    const family = familyLabel(q.familie) ?? q.familie
     // „fără emitent" is a row label too: the headline's phrase has its own message
     out.push({ field: 'familie', before: ', ', text: q.familie === 'fara_emitent' ? t({ message: 'fără emitent', context: 'headline' }) : t`de la ${family}` })
   }
@@ -166,7 +166,7 @@ function rowWords(lens: Lens, q: Question): string {
     case 'felul':
       return t`după ce fac`
     case 'emitent':
-      return t`pe emitenți`
+      return q.familii ? t`pe familii de emitenți` : t`pe emitenți`
     case 'tip':
       return t`pe tipuri`
     case 'dinamica':
@@ -200,7 +200,8 @@ function crossWords(lens: DataLens): string {
     case 'felul':
       return t`ce fac`
     case 'emitent':
-      return t`emitenți`
+      // a cross by the issuers sets their families against the rows (`crossLens`)
+      return t`familii de emitenți`
     case 'tip':
       return t`tipuri`
     case 'dinamica':

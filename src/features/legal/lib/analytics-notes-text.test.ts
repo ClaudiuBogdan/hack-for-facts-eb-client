@@ -28,6 +28,14 @@ describe('analyticsNotes', () => {
     expect(notes).toContain('Din toate actele publicate (227.202): încadrări nesigure 8,2%, neîncadrate 2,8%.')
   })
 
+  it('says what the stock holds without calling it rule-making: one of its five kinds is not in that group', () => {
+    const notes = analyticsNotes(head, 'flux').join('\n')
+    expect(notes).toContain(
+      'Stocul („legislația așa cum este"): actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare/abrogat) nu e un filtru aici.',
+    )
+    expect(notes).not.toContain('actele care stabilesc reguli și stau singure')
+  })
+
   it('gives no flow shares on the stock', () => {
     const notes = analyticsNotes(head, 'stoc').join('\n')
     expect(notes).not.toContain('8,2%')

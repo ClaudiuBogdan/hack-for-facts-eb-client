@@ -12,7 +12,7 @@ import { fetchGazetteIssuesPage } from '@/features/legal/api/legal-gazette-api'
 import { useLegislationFreshness } from '@/features/legal/hooks/use-legislation'
 import { useLegalAnalytics } from '@/features/legal/hooks/use-legislation-analytics'
 import { fmt, pct } from '@/features/legal/lib/analytics-format'
-import { GROUP_LABEL, labelOf } from '@/features/legal/lib/analytics-labels'
+import { groupLabel, labelOf } from '@/features/legal/lib/analytics-labels'
 import { labelOfKey } from '@/features/legal/lib/analytics-view'
 import { formatLegalDate, localIsoDate } from '@/features/legal/lib/legal-format'
 import { legalEventKindLabel, legalGazettePartLabel } from '@/features/legal/lib/legal-vocabulary'
@@ -276,7 +276,7 @@ export function FelulBand({ sections }: { readonly sections: readonly HomeSectio
   const s = summary.data?.data
   const row = (key: string | null, acts: number): BarRow => ({
     key: key ?? '',
-    label: labelOf(GROUP_LABEL, key, t`neîncadrate`),
+    label: labelOf(groupLabel, key, t`neîncadrate`),
     acts,
     link:
       key === null
@@ -300,7 +300,7 @@ export function FelulBand({ sections }: { readonly sections: readonly HomeSectio
       lede={
         s && lead ? (
           <>
-            <Trans>Cea mai mare grupă</Trans>, „{labelOf(GROUP_LABEL, lead.key, '')}": <Figure>{fmt(lead.acts)}</Figure>{' '}
+            <Trans>Cea mai mare grupă</Trans>, „{labelOf(groupLabel, lead.key, '')}": <Figure>{fmt(lead.acts)}</Figure>{' '}
             {plural(s.total, { one: 'din # act', few: 'din # acte', other: 'din # de acte' })} ({pct(lead.acts / Math.max(1, s.total))}).
           </>
         ) : summary.error ? (

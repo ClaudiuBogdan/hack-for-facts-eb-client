@@ -147,7 +147,7 @@ describe('the analysis page', () => {
     const marker = await screen.findByRole('button', { name: 'Atenționări: 1' })
     expect(marker.className).toContain('text-amber-700')
     fireEvent.click(marker)
-    expect(await screen.findByText('Perioada lasă deoparte 27.285 acte fără an din această selecție.')).toBeInTheDocument()
+    expect(await screen.findByText('Perioada lasă deoparte 27.285 de acte fără an din această selecție.')).toBeInTheDocument()
   })
 
   describe('dates the figures by the layer, never by the corpus', () => {
@@ -369,6 +369,41 @@ describe('the analysis page', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Întrebări' }))
       expect(await screen.findByRole('button', { name: 'Cine modifică ce?' })).toHaveClass('min-h-11')
       expect(document.getElementById('acte')).toHaveClass('scroll-mt-14')
+    })
+  })
+
+  describe('the texts of the data review', () => {
+    it('says what the stock holds, and what the sheet\'s counts are, truthfully', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+      const sheet = await screen.findByRole('dialog')
+      expect(
+        within(sheet).getByText(
+          '„Legislația așa cum este”: actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare, abrogat) nu e un filtru aici.',
+        ),
+      ).toBeInTheDocument()
+      // the stock's count is the stock, not „everything published, unfiltered"
+      expect(within(sheet).queryByText('Cifrele de lângă opțiuni: acte din tot ce s-a publicat, fără filtre.')).not.toBeInTheDocument()
+      expect(within(sheet).getByText('Cifrele de lângă opțiuni: acte fără niciun filtru, din tot ce s-a publicat; la „Legislația așa cum este”, actele din stoc.')).toBeInTheDocument()
+    })
+
+    it('counts the acts off the years chart and in the acts list with the plural', async () => {
+      renderPage()
+      const band = await yearsBand()
+      expect(within(band).getByText(/27\.285 de acte fără an nu sunt pe grafic\./u)).toBeInTheDocument()
+      // the fixture's acts before 1990: 300, which Romanian counts with „de"
+      const before = legislationAnalyticsFixture.series.data.years.filter((row) => row.year < 1990).reduce<number>((sum, row) => sum + row.acts.reduce<number>((a, b) => a + b, 0), 0)
+      expect(before).toBe(300)
+      expect(within(band).getByText(/300 de acte dinainte de 1990 nu sunt pe grafic\./u)).toBeInTheDocument()
+    })
+
+    it('counts the acts list\'s total with the plural', async () => {
+      search = { vedere: 'acte' }
+      intercept = (view, args) => (view === 'acts' ? fetchLegalAnalyticsMock('acts', args).then((page) => ({ ...page, data: { ...page.data, total: 1_000 } })) : undefined)
+      renderPage()
+      const panel = await screen.findByRole('tabpanel', { name: 'Actele' })
+      expect(await within(panel).findByText(/^1–\d+ din 1\.000 de acte, după modificări\./u)).toBeInTheDocument()
     })
   })
 

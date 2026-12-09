@@ -71,7 +71,8 @@ export function analyticsNotes(head: LegalAnalyticsHead | undefined, population:
       : t`Cifrele vin din stratul de analiză publicat, calculat pe corpusul legislativ servit.`,
     readingSentence(head?.rules['felul']),
     shares,
-    t`Stocul („legislația așa cum este"): actele care stabilesc reguli și stau singure, încadrate ferm — reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare/abrogat) nu e un filtru aici.`,
+    // not „actele care stabilesc reguli": the organisation of institutions is a kind of the stock outside the rule-making group
+    t`Stocul („legislația așa cum este"): actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare/abrogat) nu e un filtru aici.`,
     t`Versiuni listate de Portal: datele distincte la care Portalul a listat o versiune consolidată (neoficială), doar pentru actele pe care le consolidează.`,
     t`Actele fără an nu intră când alegi o perioadă; fiecare grafic în timp spune câte sunt.`,
     t`Emitentul e scris în sursă la cele mai multe acte; pentru legi, ordonanțe și decrete fără emitent scris e derivat din tip și dată. Liniile de minister unesc denumiri succesive.`,

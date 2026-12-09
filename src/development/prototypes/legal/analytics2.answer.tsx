@@ -13,7 +13,7 @@ import { AnalyticsProblem } from '@/features/legal/components/analytics/analytic
 import { LinksView } from '@/features/legal/components/analytics/legislation-analysis'
 import { LEGAL_ANALYTICS_NAMING_CACHE, retryLegalAnalytics, retryLegalAnalyticsOnMount, useLegalAnalytics } from '@/features/legal/hooks/use-legislation-analytics'
 import { fmt, pct } from '@/features/legal/lib/analytics-format'
-import { KIND_LABEL, TYPE_LABEL } from '@/features/legal/lib/analytics-labels'
+import { kindLabel, typeLabel } from '@/features/legal/lib/analytics-labels'
 import { readingSentence } from '@/features/legal/lib/analytics-notes-text'
 import { API_ORDER, type Order } from '@/features/legal/lib/analytics-question'
 import { labelOfKey, rankedOf } from '@/features/legal/lib/analytics-view'
@@ -329,12 +329,12 @@ function ActsTab({ q, move, base }: { readonly q: Question2; readonly move: Move
                 {a.guess ? (
                   <>
                     {t`încadrare nesigură`}
-                    <span className="block text-xs">{t`probabil: ${KIND_LABEL[a.guess.kind] ?? a.guess.kind}`}</span>
+                    <span className="block text-xs">{t`probabil: ${kindLabel(a.guess.kind) ?? a.guess.kind}`}</span>
                   </>
                 ) : (
-                  (KIND_LABEL[a.kind] ?? a.kind)
+                  (kindLabel(a.kind) ?? a.kind)
                 )}
-                <span className="block text-xs">{TYPE_LABEL[a.type] ?? a.type}</span>
+                <span className="block text-xs">{typeLabel(a.type) ?? a.type}</span>
               </TableCell>
               {ORDER_COLUMNS.map((column) => (
                 <TableCell key={column.order} className={cn('py-2 text-right tabular-nums', column.order === q.ordine ? 'font-medium text-foreground' : 'hidden text-muted-foreground sm:table-cell')}>

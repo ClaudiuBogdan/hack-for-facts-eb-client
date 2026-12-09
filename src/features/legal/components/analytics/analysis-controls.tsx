@@ -9,7 +9,7 @@ import type { LegalAnalyticsHead } from '@/schemas/legal-analytics'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { felulOptions, foldName, yearsOf } from '../../lib/analytics-choices'
 import { fmt } from '../../lib/analytics-format'
-import { FAMILY_LABEL, GROUP_LABEL, TYPE_LABEL } from '../../lib/analytics-labels'
+import { familyLabel, groupLabel, typeLabel } from '../../lib/analytics-labels'
 import { filterCount, readyQuestions, type Question } from '../../lib/analytics-question'
 import type { Move } from '../../lib/analytics-view'
 import { periodPresets, periodText } from '../../lib/analytics-years-band'
@@ -136,8 +136,8 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
                     ty.key === null || q.tip.includes(ty.key)
                       ? []
                       : [
-                          <CommandItem key={ty.key} value={`tip ${TYPE_LABEL[ty.key] ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })} className={ROW}>
-                            <span className="flex-1">{TYPE_LABEL[ty.key] ?? ty.key}</span>
+                          <CommandItem key={ty.key} value={`tip ${typeLabel(ty.key) ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })} className={ROW}>
+                            <span className="flex-1">{typeLabel(ty.key) ?? ty.key}</span>
                             <span className="text-xs tabular-nums text-muted-foreground">{fmt(ty.acts)}</span>
                           </CommandItem>,
                         ],
@@ -145,15 +145,15 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
                 </CommandGroup>
                 <CommandGroup heading={t`Ce fac`}>
                   {felulOptions(head.values.felulGroups).map((g) => (
-                    <CommandItem key={g} value={`fel ${GROUP_LABEL[g] ?? g}`} onSelect={() => done({ ...q, felul: g })} className={ROW}>
-                      {GROUP_LABEL[g] ?? g}
+                    <CommandItem key={g} value={`fel ${groupLabel(g) ?? g}`} onSelect={() => done({ ...q, felul: g })} className={ROW}>
+                      {groupLabel(g) ?? g}
                     </CommandItem>
                   ))}
                 </CommandGroup>
                 <CommandGroup heading={t`Familii de emitenți`}>
                   {head.values.issuerFamilies.map((fam) => (
-                    <CommandItem key={fam} value={`familie ${FAMILY_LABEL[fam] ?? fam}`} onSelect={() => done({ ...q, familie: fam })} className={ROW}>
-                      {FAMILY_LABEL[fam] ?? fam}
+                    <CommandItem key={fam} value={`familie ${familyLabel(fam) ?? fam}`} onSelect={() => done({ ...q, familie: fam })} className={ROW}>
+                      {familyLabel(fam) ?? fam}
                     </CommandItem>
                   ))}
                 </CommandGroup>
