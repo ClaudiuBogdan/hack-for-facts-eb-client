@@ -17,22 +17,37 @@ prototype) and draws the whole main page.
 | Variant | Bar starts at, 1440 px | Bar starts at, 360 px |
 |---|---|---|
 | `sus` — the bar is first on the page, exactly where it is on the lists | 0 | 0 |
-| `sub` — the bar follows the head, as the hubs' own bars do; on a phone the latest votes move under the bar | 685 | 408 |
+| `sub` — the bar follows the head, as the hubs' own bars do; on a phone the latest votes move under the bar | 685 | 512 |
 
 Measured 9 December 2026 (UTC) from the top of the page, without the prototype's own header. A first screen is 900 px tall on
 the desktop capture and 780 px on the phone one. Today the bar starts at 516 (desktop) and 522 (phone) with the site
 notice dismissed. Without the phone rule of `sub`, the bar starts below a phone's first screen (1,106 px in the navigation prototype,
 whose head panel had five rows).
 
+## Asked by the owner on seeing the first version (9 December 2026)
+
+- **Thumbs in the voting colours** on the head card: a thumb up and a thumb down, green for and red against (the
+  colours of the vote cards and the vote page), in place of "75 – 28, pentru – împotrivă". The shape and a hidden
+  word carry the meaning too. A vote with no published counts prints "Rezultat nepublicat", not zeroes.
+- **A search in the head**, as on the other hubs: the site's search (`DeferredLandingSearch`), scoped to
+  Parliament's three kinds of record in the index: `member`, `bill`, `committee`. A result opens today's page.
+  Tried on the dev API: it answers for all three. Two things the owner should know before it goes live: the
+  ranking puts old records first ("buget" lists the 1991–2008 budget laws, a committee search lists the 1990
+  legislature first, a surname lists members of every legislature), and root reports the Parliament part of the
+  index was last published on 1 September, so newer bills are not in it. Both are for the search server, not this
+  page. Votes and stenograms are not in the index; their lists have their own search.
+
 ## What the page shows, and the read behind each part
 
-Every read is one today's main page already makes, with the same arguments. None walks a list.
+Every list read is one today's main page already makes, with the same arguments; the search is the one new read,
+made only when the reader types. None walks a list.
 
 | Part | Operation and arguments | Rows read / shown | Dates printed |
 |---|---|---|---|
 | Lede, members band | `parliamentGroups` × 2 chambers × (current, all mandates), through `useParliamentHub()` | about 15 per call / all current groups | none served |
 | Source line | `parliamentDataFreshness` | — | `lastLoadedAt`, `latestVoteDate` |
 | Latest votes (head) | `parliamentVotes`, `hubChamberVotesSearch('camera')` and `('senat')` | 4 per chamber / 2 per chamber | `heldAt` |
+| Search (head), on typing | the site's entity search, `docTypes: member, bill, committee` | 8 results per answer | none |
 | Bills band | `parliamentBills`, `HUB_BILLS_SEARCH` | 4 / 4 | `lastUpdatedAt` |
 | Order of the day band | `ParliamentAgendas`, page 1 | 20 / 3 | sitting dates, `approvedDate` |
 
@@ -72,7 +87,7 @@ At implementation these are Parliament-local parts, or a shared part agreed with
 
 ## New words
 
-The lede, "Ultimele voturi din plen", the bands' ledes, "Toți parlamentarii", "Toate ordinile de zi", the note on
+The lede, the search's placeholder and scope name, "Ultimele voturi din plen", the bands' ledes, "Toți parlamentarii", "Toate ordinile de zi", the note on
 unaffiliated members, the empty-state sentences. Section names and list titles are today's.
 
 ## Notes for implementation (not done here)

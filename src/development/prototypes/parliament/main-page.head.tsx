@@ -1,5 +1,8 @@
+import { useLocation } from '@tanstack/react-router'
+import { Landmark, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
+import { DeferredLandingSearch } from '@/features/landing/components/search/deferred-landing-search'
 import { hubChamberVotesSearch } from '@/features/parliament/hooks/parliament-hub-queries'
 import { useParliamentFreshness, useParliamentHub, useParliamentVotes } from '@/features/parliament/hooks/use-parliament-data'
 import { formatSyncDate, formatVoteDayLong, getChamberLabel, toVoteDetailChamberParam } from '@/features/parliament/lib/formatting'
@@ -8,7 +11,9 @@ import { countedNoun } from '@/features/parliament/lib/list-surface-theme'
 import { SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chrome'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { HubInfoNote } from '@/features/statistics/components/hub/hub-info-note'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
+import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import { WayBackLine } from './navigation.elements'
 import { ProtoLink, voteKey } from './navigation.state'
 
@@ -16,14 +21,56 @@ import { ProtoLink, voteKey } from './navigation.state'
  * The main page's head in the front-door language: way-home line, two-line headline, a lede computed from the
  * data, the latest votes of each chamber, the source line with the dates the API gives.
  *
- * No shortcuts row (the section bar does that work) and no search box (Parliament search was last published on
- * 1 September, so the head does not offer it as current).
+ * No shortcuts row: the section bar does that work. The search is the site's own, scoped to Parliament.
  */
 
 // The hubs' row classes (`justice-rows.tsx`): no shared ranked-rows part links to a vote.
 // A vote with no served date is given 1 January 1970 by the data layer; such a date is not printed.
 export const LIST_CLASS = 'divide-y divide-border/70 border-y border-border/70'
 export const ROW_CLASS = 'group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-1 py-2.5 transition-colors hover:bg-muted/40'
+
+/**
+ * For and against as a thumb up and a thumb down in the voting colours (owner, 9 December 2026): the colours of the
+ * vote cards and the vote page, green for and red against. The shape and the hidden word carry the meaning too, not
+ * the colour alone. A vote with no published counts says so and prints no zeroes.
+ */
+function VoteTally({ vote }: { readonly vote: ParliamentVoteSummary }) {
+  if (vote.outcome === 'necunoscut') return <span className="whitespace-nowrap text-right text-xs text-muted-foreground">Rezultat nepublicat</span>
+  return (
+    <span className="flex items-center gap-3 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
+      <span className="inline-flex items-center gap-1">
+        <ThumbsUp aria-hidden="true" className="size-4 text-parliament-commons" />
+        <span className="sr-only">pentru</span>
+        {vote.tally.pentru}
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <ThumbsDown aria-hidden="true" className="size-4 text-parliament-senate" />
+        <span className="sr-only">împotrivă</span>
+        {vote.tally.impotriva}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * The site's search, scoped to Parliament's three kinds of record (deputies and senators, bills, committees), as
+ * the hubs scope theirs (owner, 9 December 2026). A result opens its page. It takes focus on arrival only on a
+ * desktop and only at the top of the page, as the hubs' searches do.
+ */
+function ParliamentSearchField({ className }: { readonly className?: string }) {
+  const isMobile = useIsMobile()
+  const { hash } = useLocation()
+  return (
+    <DeferredLandingSearch
+      className={className}
+      docTypes={['member', 'bill', 'committee']}
+      fixedScope={{ label: 'Parlament', Icon: Landmark }}
+      placeholder="Nume, proiect, comisie…"
+      autoFocus={!isMobile && !hash}
+      scrollToTopOnFocus={isMobile}
+    />
+  )
+}
 
 /** The two latest votes of one chamber: the same read today's main page makes (four rows), two shown. */
 function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera' | 'senat'; readonly idPrefix: string }) {
@@ -49,12 +96,7 @@ function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera' | 'sen
                   <span className="line-clamp-2 text-sm font-medium text-foreground group-hover:underline">{vote.title}</span>
                   {vote.heldAt.startsWith('1970-01-01') ? null : <span className="mt-0.5 block text-xs text-muted-foreground">{formatVoteDayLong(vote.heldAt)}</span>}
                 </span>
-                <span className="text-right">
-                  <span className="block text-sm font-semibold tabular-nums text-foreground">
-                    {vote.tally.pentru} – {vote.tally.impotriva}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">pentru – împotrivă</span>
-                </span>
+                <VoteTally vote={vote} />
               </ProtoLink>
             </li>
           ))}
@@ -110,6 +152,7 @@ export function MainPageHead({ latticeId, panelFromLg }: { readonly latticeId: s
               {counts ? `${String(counts.camera)} ${countedNoun(counts.camera, 'deputat', 'deputați')} și ${String(counts.senat)} ${countedNoun(counts.senat, 'senator', 'senatori')}. ` : null}
               Cum votează, ce proiecte de lege dezbat și ce spun în plen, din datele publice ale celor două camere.
             </p>
+            <ParliamentSearchField className="mt-6 sm:mt-7" />
           </div>
           <div className={cn('min-w-0 lg:col-span-5', panelFromLg && 'hidden lg:block')}>
             <LatestVotesPanel idPrefix="proto-head-votes" />
