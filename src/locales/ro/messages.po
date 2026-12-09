@@ -326,7 +326,7 @@ msgstr "„banca pentru alimente”, „club sportiv”"
 
 #: src/features/legal/components/legislation-top-acts.tsx:46
 msgid "„Citări primite” numără trimiterile din alte acte către acesta. Trimiterile care nu se rezolvă la un act rămân potriviri posibile."
-msgstr ""
+msgstr "„Citări primite” numără trimiterile din alte acte către acesta. Trimiterile care nu se rezolvă la un act rămân potriviri posibile."
 
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:687
 msgid "„CJ\""
@@ -4355,7 +4355,7 @@ msgstr "{newer, plural, one {O versiune de la aceeași dată sau mai nouă nu ar
 
 #: src/features/legal/components/act-versions-band.tsx:93
 msgid "{newerNotAvailable, plural, one {O versiune fără text disponibil, de la aceeași dată sau mai nouă decât cea mai recentă versiune cu text.} few {# versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.} other {# de versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.}}"
-msgstr ""
+msgstr "{newerNotAvailable, plural, one {O versiune fără text disponibil, de la aceeași dată sau mai nouă decât cea mai recentă versiune cu text.} few {# versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.} other {# de versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.}}"
 
 #: src/features/legal/components/act-versions-band.tsx:100
 msgid "{newerNotAvailable, plural, one {O versiune fără text disponibil.} few {# versiuni fără text disponibil.} other {# de versiuni fără text disponibil.}}"
@@ -4684,7 +4684,7 @@ msgstr "{share} din total"
 
 #: src/features/legal/components/act-anchors-band.tsx:64
 msgid "{shownCount, plural, one {cel puțin # ancoră} few {cel puțin # ancore} other {cel puțin # de ancore}}"
-msgstr ""
+msgstr "{shownCount, plural, one {cel puțin # ancoră} few {cel puțin # ancore} other {cel puțin # de ancore}}"
 
 #: src/features/legal/components/act-references-band.tsx:76
 msgid "{shownCount, plural, one {cel puțin # trimitere} few {cel puțin # trimiteri} other {cel puțin # de trimiteri}}"
@@ -4720,15 +4720,15 @@ msgstr "{suggestionCount, plural, one {Un filtru sugerat.} few {# filtre sugerat
 
 #: src/features/legal/components/act-version-selector.tsx:75
 msgid "{text} (afișată implicit, nu e curentă)"
-msgstr ""
+msgstr "{text} (afișată implicit, nu e curentă)"
 
 #: src/features/legal/components/act-version-selector.tsx:76
 msgid "{text} (afișată implicit)"
-msgstr ""
+msgstr "{text} (afișată implicit)"
 
 #: src/features/legal/components/act-version-selector.tsx:74
 msgid "{text} (implicită)"
-msgstr ""
+msgstr "{text} (implicită)"
 
 #: src/features/procurement/lib/home-text.ts:114
 #~ msgid "{times, plural, one {{name} apare într-unul dintre cele {of} mai mari contracte din {year}.} other {{name} apare în # dintre cele {of} mai mari contracte din {year}.}}"
@@ -4871,7 +4871,7 @@ msgstr "{total}, niciunul acestei firme"
 
 #: src/features/legal/components/act-anchors-band.tsx:62
 msgid "{totalCount, plural, one {# ancoră} few {# ancore} other {# de ancore}}"
-msgstr ""
+msgstr "{totalCount, plural, one {# ancoră} few {# ancore} other {# de ancore}}"
 
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:119
 msgid "{totalCount, plural, one {# grafic salvat în acest browser} few {# grafice salvate în acest browser} other {# de grafice salvate în acest browser}}"
@@ -8380,7 +8380,7 @@ msgstr "Afacerea"
 
 #: src/features/legal/components/act-default-notices.tsx:94
 msgid "Afișăm cea mai recentă versiune cu text, care nu este versiunea curentă."
-msgstr ""
+msgstr "Afișăm cea mai recentă versiune cu text, care nu este versiunea curentă."
 
 #: src/features/justice/components/data-trust.tsx:136
 #~ msgid "Afișăm metadata publică despre dosare, nu documente sau căutare în textul soluțiilor."
@@ -8388,7 +8388,7 @@ msgstr ""
 
 #: src/features/legal/components/act-default-notices.tsx:89
 msgid "Afișăm versiunea din {shownDate} ({shownKind}), care nu este versiunea curentă."
-msgstr ""
+msgstr "Afișăm versiunea din {shownDate} ({shownKind}), care nu este versiunea curentă."
 
 #: src/components/charts/redesign/chart-view-redesign.tsx:59
 msgid "Afișare"
@@ -8396,11 +8396,11 @@ msgstr "Afișare"
 
 #: src/features/legal/components/act-versions-band.tsx:221
 msgid "afișată implicit"
-msgstr ""
+msgstr "afișată implicit"
 
 #: src/features/legal/components/act-versions-band.tsx:216
 msgid "afișată implicit — nu este versiunea curentă"
-msgstr ""
+msgstr "afișată implicit — nu este versiunea curentă"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:1111
 msgid "Afișate {loadedCount} din {groupCount} părți — derulează sau apasă pentru restul."
@@ -15164,11 +15164,11 @@ msgstr "cea mai recentă revizie potrivită; candidați: {list}"
 
 #: src/features/legal/components/act-default-notices.tsx:81
 msgid "Cea mai recentă versiune a actului ({latestKind}, {latestDate}) nu are încă text disponibil."
-msgstr ""
+msgstr "Cea mai recentă versiune a actului ({latestKind}, {latestDate}) nu are încă text disponibil."
 
 #: src/features/legal/components/act-default-notices.tsx:86
 msgid "Cea mai recentă versiune a actului nu are încă text disponibil."
-msgstr ""
+msgstr "Cea mai recentă versiune a actului nu are încă text disponibil."
 
 #. placeholder {0}: lineLabel(european.line)
 #: src/features/elections/analytics/components/partide-view.tsx:69
@@ -21118,11 +21118,11 @@ msgstr "Data"
 
 #: src/features/legal/components/act-default-notices.tsx:132
 msgid "Data acestei versiuni nu este cunoscută, deci nu o putem ordona față de celelalte versiuni. Afișăm singurul text disponibil."
-msgstr ""
+msgstr "Data acestei versiuni nu este cunoscută, deci nu o putem ordona față de celelalte versiuni. Afișăm singurul text disponibil."
 
 #: src/features/legal/components/act-default-notices.tsx:126
 msgid "Data acestei versiuni nu este cunoscută, deci nu o putem ordona față de celelalte versiuni. Afișăm una dintre versiunile cu text; celelalte se pot alege din listă."
-msgstr ""
+msgstr "Data acestei versiuni nu este cunoscută, deci nu o putem ordona față de celelalte versiuni. Afișăm una dintre versiunile cu text; celelalte se pot alege din listă."
 
 #: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:202
 msgid "Data atribuirii"
@@ -24263,12 +24263,12 @@ msgstr "din voturile raportate"
 #: src/features/legal/components/legislation-search-provision.tsx:82
 #: src/features/legal/components/legislation-search-snippet.tsx:69
 msgid "Dintr-o formă consolidată neoficială, cu caracter informativ."
-msgstr ""
+msgstr "Dintr-o formă consolidată neoficială, cu caracter informativ."
 
 #: src/features/legal/components/legislation-search-provision.tsx:77
 #: src/features/legal/components/legislation-search-snippet.tsx:64
 msgid "Dintr-o formă consolidată neoficială, cu caracter informativ. Portalul Legislativ indică „{note}”."
-msgstr ""
+msgstr "Dintr-o formă consolidată neoficială, cu caracter informativ. Portalul Legislativ indică „{note}”."
 
 #. placeholder {0}: contracts.scanned
 #: src/features/procurement/components/supplier/supplier-bands.tsx:405
@@ -30391,7 +30391,7 @@ msgstr "forma {0}"
 
 #: src/features/legal/components/act-versions-band.tsx:211
 msgid "forma afișată implicit"
-msgstr ""
+msgstr "forma afișată implicit"
 
 #: src/features/legal/components/reader/legal-reader-toc.tsx:105
 msgid "Forma afișată nu are un articol {missing}."
@@ -30403,11 +30403,11 @@ msgstr "Forma codului din sursă nu permite o potrivire exactă cu o activitate 
 
 #: src/features/legal/components/act-consolidation-banner.tsx:48
 msgid "Formă consolidată neoficială, cu caracter informativ."
-msgstr ""
+msgstr "Formă consolidată neoficială, cu caracter informativ."
 
 #: src/features/legal/components/act-consolidation-banner.tsx:60
 msgid "Forma consolidată pe Portalul Legislativ"
-msgstr ""
+msgstr "Forma consolidată pe Portalul Legislativ"
 
 #: src/features/private-companies/lib/company-main-activity-text.ts:312
 msgid "formă de cod fără corespondent ONRC"
@@ -35349,7 +35349,7 @@ msgstr "Istoricul nu e disponibil acum."
 
 #: src/features/legal/components/act-timeline-band.tsx:53
 msgid "Istoricul nu este disponibil pentru acest act."
-msgstr ""
+msgstr "Istoricul nu este disponibil pentru acest act."
 
 #: src/routes/maps/editor/new.lazy.tsx:270
 msgid "It may have been cut short when it was copied. You can still start an empty map."
@@ -36379,7 +36379,7 @@ msgstr "Legăturile documentelor legii sunt în așteptare; fiecare document are
 
 #: src/features/legal/components/act-references-band.tsx:54
 msgid "Legăturile nu sunt disponibile pentru acest act."
-msgstr ""
+msgstr "Legăturile nu sunt disponibile pentru acest act."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:470
 msgid "Legăturile sunt citite din titluri: trimiteri, nu efecte. Sunt numărate doar cele a căror țintă e un act din corpus."
@@ -36943,7 +36943,7 @@ msgstr "Linie"
 
 #: src/features/legal/components/act-provenance-notes.tsx:120
 msgid "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din Portalul Legislativ."
-msgstr ""
+msgstr "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din Portalul Legislativ."
 
 #: src/features/legal/components/act-provenance-notes.tsx:118
 #~ msgid "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din sursa oficială."
@@ -42876,7 +42876,7 @@ msgstr "Nu acum — rămâne doar esențialul, întrebăm data viitoare"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:875
 msgid "Nu afișăm o formă consolidată fără mențiunea Portalului Legislativ și data ei, care lipsesc încă pentru această versiune."
-msgstr ""
+msgstr "Nu afișăm o formă consolidată fără mențiunea Portalului Legislativ și data ei, care lipsesc încă pentru această versiune."
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:114
 msgid "Nu am găsit această ședință"
@@ -43278,7 +43278,7 @@ msgstr "Nu am putut încărca textul"
 
 #: src/features/legal/components/act-provenance-notes.tsx:88
 msgid "Nu am putut lega acest act de un număr din Monitorul Oficial. Legătura dintre publicările din Monitor și actele din Portal Legislativ nu este sigură pentru toate actele."
-msgstr ""
+msgstr "Nu am putut lega acest act de un număr din Monitorul Oficial. Legătura dintre publicările din Monitor și actele din Portal Legislativ nu este sigură pentru toate actele."
 
 #: src/features/parliament/components/parliament-stenogram-reader-page.tsx:502
 msgid "Nu am putut localiza intervenția din link în această stenogramă. Textul integral al ședinței este mai jos, neschimbat."
@@ -43670,7 +43670,7 @@ msgstr "Nu putem spune că nu există rezultate."
 
 #: src/features/legal/components/act-default-notices.tsx:138
 msgid "Nu putem stabili versiunea curentă a actului. Afișăm un text disponibil, care poate să nu fie versiunea curentă."
-msgstr ""
+msgstr "Nu putem stabili versiunea curentă a actului. Afișăm un text disponibil, care poate să nu fie versiunea curentă."
 
 #: src/features/statistics/components/detail/detail-observations-table.tsx:73
 msgid "Nu putem verifica identitatea și proveniența observațiilor."
@@ -43751,7 +43751,7 @@ msgstr "Nu spune cum e împărțit între gospodării. Recalculat după Recensă
 
 #: src/features/legal/components/act-timeline-band.tsx:91
 msgid "Nu știm dacă lista este completă."
-msgstr ""
+msgstr "Nu știm dacă lista este completă."
 
 #: src/features/procurement/lib/analytics-questions.ts:90
 msgid "Nu știm tipul instituției: nu spunem „spitalelor\"."
@@ -44360,7 +44360,7 @@ msgstr "O lună sau un trimestru e diferența dintre două buletine cumulate, ve
 
 #: src/features/legal/components/act-versions-band.tsx:236
 msgid "O pagină a Portalului atribuită acestei forme este încă în verificare."
-msgstr ""
+msgstr "O pagină a Portalului atribuită acestei forme este încă în verificare."
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:1085
 msgid "O parte a textului nu s-a încărcat"
@@ -47081,9 +47081,9 @@ msgstr "Pentru {said}, cifrele formularului IFRS vin din fișierul Ministerului 
 msgid "Pentru 2025, cifrele cash sunt cele din buletinul pe decembrie 2025, publicat de minister în ianuarie 2026. Deficitul după ESA 2010, publicat de Eurostat pe 21 octombrie 2026 (a doua notificare din 2026), e 7,8% din PIB."
 msgstr "Pentru 2025, cifrele cash sunt cele din buletinul pe decembrie 2025, publicat de minister în ianuarie 2026. Deficitul după ESA 2010, publicat de Eurostat pe 21 octombrie 2026 (a doua notificare din 2026), e 7,8% din PIB."
 
-#: src/features/legal/components/act-consolidation-banner.tsx:77
-msgid "Pentru a stabili dispozițiile aplicabile la o dată, consultați în Monitorul Oficial actul, republicările, actele modificatoare și dispozițiile tranzitorii relevante."
-msgstr ""
+#: src/features/legal/components/act-consolidation-banner.tsx:84
+msgid "Pentru a stabili dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul, republicările, actele modificatoare și dispozițiile tranzitorii relevante."
+msgstr "Pentru a stabili dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul, republicările, actele modificatoare și dispozițiile tranzitorii relevante."
 
 #: src/features/elections/catalog/national-office-results.tsx:56
 msgid "Pentru această funcție sunt disponibile aici doar totalurile naționale."
@@ -48281,7 +48281,7 @@ msgstr "Portalul legislativ"
 #: src/features/legal/components/act-consolidation-banner.tsx:52
 #: src/features/legal/components/act-versions-band.tsx:230
 msgid "Portalul Legislativ indică „{note}”."
-msgstr ""
+msgstr "Portalul Legislativ indică „{note}”."
 
 #: src/features/legal/lib/act-notices.ts:55
 msgid "Portalul listează și versiuni mai noi, ultima din {date}. Nu sunt încă disponibile aici."
@@ -51227,7 +51227,7 @@ msgstr ""
 
 #: src/features/legal/components/act-warnings.tsx:168
 msgid "Referințele sunt numărate pentru întregul act, nu față de versiunea afișată, deci pot fi și anterioare ei. Pentru dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul și actele modificatoare."
-msgstr ""
+msgstr "Referințele sunt numărate pentru întregul act, nu față de versiunea afișată, deci pot fi și anterioare ei. Pentru dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul și actele modificatoare."
 
 #: src/features/legal/components/act-warnings.tsx:147
 #~ msgid "Referințele sunt numărate pentru întregul act, nu față de versiunea de mai jos, deci pot fi și anterioare ei. Nu deținem textul consolidat la zi — pentru versiunea în vigoare, consultă textul oficial."
@@ -51715,7 +51715,7 @@ msgstr "Categorii conexe"
 
 #: src/features/legal/components/act-references-band.tsx:95
 msgid "Relații deduse automat din textul actelor — nu afirmate de portal (acelea apar la „Trimiteri afirmate de portal”). Doar potrivirile sigure sunt legături. O trimitere care nu se rezolvă la un act anume rămâne text citat."
-msgstr ""
+msgstr "Relații deduse automat din textul actelor — nu afirmate de portal (acelea apar la „Trimiteri afirmate de portal”). Doar potrivirile sigure sunt legături. O trimitere care nu se rezolvă la un act anume rămâne text citat."
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1499
 #~ msgid "Relații și verificări"
@@ -56749,11 +56749,11 @@ msgstr "Starea ta"
 
 #: src/features/legal/components/act-detail-header.tsx:243
 msgid "Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
-msgstr ""
+msgstr "Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține."
 
 #: src/features/legal/components/act-detail-header.tsx:239
 msgid "Starea, legăturile și rezumatul provin din corpusul anterior."
-msgstr ""
+msgstr "Starea, legăturile și rezumatul provin din corpusul anterior."
 
 #: src/features/ngos/registry/components/registry-head.tsx:115
 #: src/features/private-companies/components/analytics/analytics-add-filter.tsx:44
@@ -58524,7 +58524,7 @@ msgstr "Textile"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:873
 msgid "Textul acestei versiuni are mai multe părți (antet și corp), pe care nu le afișăm încă împreună."
-msgstr ""
+msgstr "Textul acestei versiuni are mai multe părți (antet și corp), pe care nu le afișăm încă împreună."
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:865
 msgid "Textul acestui document este restricționat"
@@ -58540,21 +58540,21 @@ msgstr "Textul actului"
 
 #: src/features/legal/components/act-warnings.tsx:183
 msgid "Textul afișat implicit este actul așa cum a fost publicat inițial. Nu include modificările ulterioare — pentru dispozițiile aplicabile, consultă în Monitorul Oficial actele modificatoare."
-msgstr ""
+msgstr "Textul afișat implicit este actul așa cum a fost publicat inițial. Nu include modificările ulterioare — pentru dispozițiile aplicabile, consultă în Monitorul Oficial actele modificatoare."
 
 #. placeholder {0}: formatLegalDate(publishedOn, i18n.locale)
 #: src/features/legal/components/act-warnings.tsx:176
 msgid "Textul afișat implicit este actul așa cum a fost publicat la {0}. Nu include modificările ulterioare — pentru dispozițiile aplicabile, consultă în Monitorul Oficial actele modificatoare."
-msgstr ""
+msgstr "Textul afișat implicit este actul așa cum a fost publicat la {0}. Nu include modificările ulterioare — pentru dispozițiile aplicabile, consultă în Monitorul Oficial actele modificatoare."
 
 #. placeholder {0}: formatLegalDate(republishedOn, i18n.locale)
 #: src/features/legal/components/act-warnings.tsx:159
 msgid "Textul afișat implicit este actul așa cum a fost republicat la {0}. Referințele sunt numărate pentru întregul act, deci pot fi și anterioare republicării. Textul nu include modificările ulterioare — pentru dispozițiile aplicabile, consultă în Monitorul Oficial actele modificatoare."
-msgstr ""
+msgstr "Textul afișat implicit este actul așa cum a fost republicat la {0}. Referințele sunt numărate pentru întregul act, deci pot fi și anterioare republicării. Textul nu include modificările ulterioare — pentru dispozițiile aplicabile, consultă în Monitorul Oficial actele modificatoare."
 
 #: src/features/legal/components/act-warnings.tsx:150
 msgid "Textul afișat implicit este o formă consolidată neoficială, cu caracter informativ. Referințele sunt numărate pentru întregul act, deci pot fi anterioare sau ulterioare acestei forme. Pentru dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul și actele modificatoare."
-msgstr ""
+msgstr "Textul afișat implicit este o formă consolidată neoficială, cu caracter informativ. Referințele sunt numărate pentru întregul act, deci pot fi anterioare sau ulterioare acestei forme. Pentru dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul și actele modificatoare."
 
 #: src/features/legal/lib/act-notices.ts:71
 msgid "Textul de aici poate diferi de cel de pe Portalul Legislativ."
@@ -58591,11 +58591,11 @@ msgstr "Textul nu este disponibil aici"
 
 #: src/features/legal/components/act-versions-band.tsx:258
 msgid "textul nu este încă disponibil"
-msgstr ""
+msgstr "textul nu este încă disponibil"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:862
 msgid "Textul nu este încă disponibil"
-msgstr ""
+msgstr "Textul nu este încă disponibil"
 
 #: src/features/legal/components/act-plain-summary.tsx:215
 #~ msgid "Textul oficial, pe legislatie.just.ro"
@@ -58635,7 +58635,7 @@ msgstr "Textul stocat este momentan inconsistent"
 
 #: src/features/legal/components/act-plain-summary.tsx:180
 msgid "Textul, pe legislatie.just.ro"
-msgstr ""
+msgstr "Textul, pe legislatie.just.ro"
 
 #: src/features/map-analysis/components/unusual-section.tsx:63
 msgid "That is {share} of {count}."
@@ -61051,7 +61051,7 @@ msgstr "Trimiteri din titlul deciziilor, nu efecte."
 
 #: src/features/legal/components/act-anchors-band.tsx:45
 msgid "Trimiterile afirmate de portal nu sunt disponibile pentru acest act."
-msgstr ""
+msgstr "Trimiterile afirmate de portal nu sunt disponibile pentru acest act."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:464
 msgid "Trimiterile de la un act la altul, citite din titluri."
@@ -63802,7 +63802,7 @@ msgstr "Versiune restaurată"
 #: src/features/legal/components/act-version-selector.tsx:53
 #: src/features/legal/components/act-version-selector.tsx:83
 msgid "Versiunea afișată: {0}"
-msgstr ""
+msgstr "Versiunea afișată: {0}"
 
 #: src/features/legal/components/act-default-notices.tsx:114
 #: src/features/legal/components/reader/legal-reader-page.tsx:786
@@ -63811,7 +63811,7 @@ msgstr "Versiunea cea mai nouă pe Portalul Legislativ"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:877
 msgid "Versiunea există pe Portalul Legislativ, dar textul ei nu este încă încărcat aici."
-msgstr ""
+msgstr "Versiunea există pe Portalul Legislativ, dar textul ei nu este încă încărcat aici."
 
 #: src/features/legal/components/act-version-selector.tsx:99
 #: src/features/legal/components/act-version-selector.tsx:117
@@ -63842,7 +63842,7 @@ msgstr "Versiuni listate de Portal: datele distincte la care Portalul a listat o
 
 #: src/features/legal/components/act-default-notices.tsx:148
 msgid "Versiunile cu aceeași dată au fost ordonate după o regulă fixă, nu de un verificator."
-msgstr ""
+msgstr "Versiunile cu aceeași dată au fost ordonate după o regulă fixă, nu de un verificator."
 
 #: src/features/legal/lib/analytics-notes-text.ts:47
 msgid "Versiunile mai noi din Portal nu sunt toate servite aici."

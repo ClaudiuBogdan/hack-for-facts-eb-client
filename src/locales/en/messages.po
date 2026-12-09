@@ -47085,8 +47085,8 @@ msgstr "For {said}, the IFRS-form figures come from the Ministry of Finance's fi
 msgid "Pentru 2025, cifrele cash sunt cele din buletinul pe decembrie 2025, publicat de minister în ianuarie 2026. Deficitul după ESA 2010, publicat de Eurostat pe 21 octombrie 2026 (a doua notificare din 2026), e 7,8% din PIB."
 msgstr "For 2025, the cash figures are those of the December 2025 bulletin, published by the ministry in January 2026. The deficit under ESA 2010, published by Eurostat on 21 October 2026 (the second notification of 2026), is 7.8% of GDP."
 
-#: src/features/legal/components/act-consolidation-banner.tsx:77
-msgid "Pentru a stabili dispozițiile aplicabile la o dată, consultați în Monitorul Oficial actul, republicările, actele modificatoare și dispozițiile tranzitorii relevante."
+#: src/features/legal/components/act-consolidation-banner.tsx:84
+msgid "Pentru a stabili dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul, republicările, actele modificatoare și dispozițiile tranzitorii relevante."
 msgstr "To establish the provisions applicable on a given date, consult the act, its republications, the amending acts and the relevant transitional provisions in the Official Gazette (Monitorul Oficial)."
 
 #: src/features/elections/catalog/national-office-results.tsx:56
