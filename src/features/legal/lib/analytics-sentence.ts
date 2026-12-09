@@ -76,7 +76,8 @@ export type Phrase = {
 function felulPhrase(felul: string): string {
   if (felul === 'rule-making') return t`care stabilesc reguli`
   if (felul === 'uncertain') return t`cu încadrare nesigură`
-  if (felul === 'unplaced') return t`neîncadrate`
+  // the headline's phrase, not the row label of the same words: its own message, so a language can say it as a phrase
+  if (felul === 'unplaced') return t({ message: 'neîncadrate', context: 'headline' })
   const name = GROUP_LABEL[felul] ?? KIND_LABEL[felul] ?? felul
   return t`de felul „${name}”`
 }
@@ -118,7 +119,8 @@ export function phrasesOf(q: Question): readonly Phrase[] {
   if (q.an) out.push({ field: 'an', before: ' ', text: periodPhrase(q.an) })
   if (q.familie !== null) {
     const family = FAMILY_LABEL[q.familie] ?? q.familie
-    out.push({ field: 'familie', before: ', ', text: q.familie === 'fara_emitent' ? t`fără emitent` : t`de la ${family}` })
+    // „fără emitent" is a row label too: the headline's phrase has its own message
+    out.push({ field: 'familie', before: ', ', text: q.familie === 'fara_emitent' ? t({ message: 'fără emitent', context: 'headline' }) : t`de la ${family}` })
   }
   if (q.emitent !== null) {
     const issuer = q.emitent

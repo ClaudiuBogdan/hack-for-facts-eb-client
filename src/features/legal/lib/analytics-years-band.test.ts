@@ -1,5 +1,19 @@
-import { describe, expect, it } from 'vitest'
-import { BAND_FIRST_YEAR, actsCount, actsOutside, bandWindow, fullestYear, periodPresets, periodText, yearBars } from './analytics-years-band'
+import { describe, expect, it, vi } from 'vitest'
+import { fmt } from './analytics-format'
+import { BAND_FIRST_YEAR, actsCount, actsOutside, bandWindow, fullestYear, periodPresets, periodText, yearBars, yearInProgress } from './analytics-years-band'
+
+// the forms each language chooses from: the test's `plural` records them
+const { forms } = vi.hoisted(() => ({ forms: [] as object[] }))
+vi.mock('@lingui/core/macro', async (importOriginal) => {
+  const macro = await importOriginal<typeof import('@lingui/core/macro')>()
+  return {
+    ...macro,
+    plural: (value: number, options: Parameters<typeof macro.plural>[1]) => {
+      forms.push(options)
+      return macro.plural(value, options)
+    },
+  }
+})
 
 describe('the years band', () => {
   const served = [
@@ -26,6 +40,19 @@ describe('the years band', () => {
 })
 
 describe('actsCount', () => {
+  it('writes the count as every other figure on the page, whatever the language picks', () => {
+    forms.length = 0
+    expect(actsCount(1_234)).toBe('1.234 de acte')
+    // every form carries the number as `fmt` writes it, never Lingui's own `#` (which follows the reader's locale)
+    for (const options of forms) {
+      for (const form of Object.values(options).map(String)) {
+        expect(form).not.toContain('#')
+        expect(form.startsWith(fmt(1_234))).toBe(true)
+      }
+    }
+    expect(forms).not.toHaveLength(0)
+  })
+
   it('counts acts as Romanian says them', () => {
     expect(actsCount(1)).toBe('1 act')
     expect(actsCount(2)).toBe('2 acte')
@@ -34,6 +61,16 @@ describe('actsCount', () => {
     expect(actsCount(100)).toBe('100 de acte')
     // a number ending in 01–19 takes no „de"
     expect(actsCount(227_202)).toBe('227.202 acte')
+  })
+})
+
+describe('yearInProgress', () => {
+  it('keeps the layer\'s last year in progress until the layer is built on or after 1 January of the next', () => {
+    expect(yearInProgress(2026, '2026-11-24T22:38:54Z')).toBe(true)
+    // a layer built on the morning of 31 December misses the rest of that day
+    expect(yearInProgress(2026, '2026-12-31T07:00:00Z')).toBe(true)
+    expect(yearInProgress(2026, '2027-01-01T00:00:00Z')).toBe(false)
+    expect(yearInProgress(2026, '2027-01-02T09:00:00Z')).toBe(false)
   })
 })
 

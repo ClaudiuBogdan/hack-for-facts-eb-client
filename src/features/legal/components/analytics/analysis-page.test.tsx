@@ -184,6 +184,20 @@ describe('the analysis page', () => {
       expect(screen.queryByText(/November 1, 2026/u)).not.toBeInTheDocument()
     })
 
+    it('keeps the year in progress for a layer built on 31 December, and complete for one built on 2 January after', async () => {
+      const builtOn = (builtAt: string) => (view: LegalAnalyticsView, args: LegalAnalyticsArgs) =>
+        view === 'head' ? fetchLegalAnalyticsMock('head', args).then((answer) => ({ ...answer, data: { ...answer.data, layer: { ...answer.data.layer, builtAt } } })) : undefined
+      intercept = builtOn('2026-12-31T07:00:00Z')
+      const page = renderPage()
+      expect(await screen.findByText(/^2026: an în curs \(strat calculat pe December 31, 2026\)\./u)).toBeInTheDocument()
+      page.unmount()
+      intercept = builtOn('2027-01-02T09:00:00Z')
+      renderPage()
+      await screen.findByText('Strat calculat pe January 2, 2027')
+      await yearsBand()
+      expect(screen.queryByText(/an în curs/u)).not.toBeInTheDocument()
+    })
+
     it('names the year in progress in the in-time chart\'s legend', async () => {
       search = { forma: 'timp' }
       renderPage()
@@ -308,6 +322,19 @@ describe('the analysis page', () => {
       expect(await screen.findByRole('combobox', { name: 'Adaugă un filtru' })).toBeInTheDocument()
       expect(screen.getByRole('listbox', { name: 'Filtre' })).toBeInTheDocument()
       expect(screen.getAllByText('Cifrele de lângă opțiuni: acte din tot ce s-a publicat, fără filtre.')).toHaveLength(1)
+    })
+
+    it('returns the focus to „Filtre" when nothing had the focus as the filters opened', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      const filters = screen.getByRole('button', { name: /^Filtre/ })
+      // as Safari does: a clicked button is not focused, so the page itself had the focus
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      expect(document.activeElement).toBe(document.body)
+      fireEvent.click(filters)
+      fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(filters).toHaveFocus()
     })
 
     it('returns the focus to the control that opened the filters, or to „Filtre" when that control is gone', async () => {

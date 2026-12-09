@@ -14,7 +14,7 @@ import { analyticsNotes, disclosedLimits } from '../../lib/analytics-notes-text'
 import { chartRead, filterArgs, isDataLens, yearsRead, type Question } from '../../lib/analytics-question'
 import { sentenceOf } from '../../lib/analytics-sentence'
 import { useQuestion } from '../../lib/analytics-view'
-import { actsCount, fullestYear, yearBars } from '../../lib/analytics-years-band'
+import { actsCount, fullestYear, yearBars, yearInProgress } from '../../lib/analytics-years-band'
 import { formatLegalDate } from '../../lib/legal-format'
 import { AnalysisAnswer } from './analysis-answer'
 import { AnalysisFilterSheet } from './analysis-filter-sheet'
@@ -70,7 +70,9 @@ export function LegislationAnalysis({
   const opener = useRef<HTMLElement | null>(null)
   const filtersButton = useRef<HTMLButtonElement>(null)
   const openFilters = () => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    // a clicked button is not focused in Safari: the page itself had the focus, so „Filtre" gets it back
+    const focused = document.activeElement
+    opener.current = focused instanceof HTMLElement && focused !== document.body ? focused : null
     setSheet(true)
   }
   const returnFocus = (event: Event) => {
@@ -85,14 +87,14 @@ export function LegislationAnalysis({
   // succeeds. Any other failure of the head is said beside the controls; the bands that answered stay.
   const refused = (head.error instanceof LegalAnalyticsError && head.error.kind === 'unavailable') || (unavailable && !h)
   // The figures are the layer's: dated by the day it was computed (the seeded head), never by the corpus, which may
-  // be loaded past the layer. The layer's last year is in progress when the layer was computed within it, before its
-  // last day: its bar is a part of a year, and says so.
+  // be loaded past the layer. The layer's last year is in progress until the layer is built after it
+  // (`yearInProgress`): its bar is a part of a year, and says so.
   const lastYear = h?.years.max ?? null
   const builtAt = h?.layer.builtAt ?? null
   const computed = builtAt ? formatLegalDate(builtAt, i18n.locale) : ''
   const year = lastYear === null ? '' : String(lastYear)
   const partial: PartialYear | null =
-    builtAt && lastYear !== null && Number(builtAt.slice(0, 4)) === lastYear && builtAt.slice(5, 10) !== '12-31' ? { year: lastYear, label: t`${year}: an în curs (strat calculat pe ${computed})` } : null
+    builtAt && lastYear !== null && yearInProgress(lastYear, builtAt) ? { year: lastYear, label: t`${year}: an în curs (strat calculat pe ${computed})` } : null
   const warnings: string[] = []
   const undated = years.data?.data.unknownYear ?? 0
   if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${fmt(undated)} acte fără an din această selecție.`)

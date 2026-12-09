@@ -1,4 +1,5 @@
 import { plural, t } from '@lingui/core/macro'
+import { fmt } from './analytics-format'
 import { YEAR_MAX, YEAR_MIN, type Question } from './analytics-question'
 
 /**
@@ -17,9 +18,22 @@ export type YearBar = { readonly year: number; readonly acts: number }
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 
-/** A count of acts as Romanian says it: „1 act", „2 acte", „20 de acte". */
+/**
+ * A count of acts as Romanian says it: „1 act", „2 acte", „20 de acte". The number is written as every other figure
+ * on the page writes it (`fmt`), not by Lingui's `#`, which would follow the reader's locale.
+ */
 export function actsCount(n: number): string {
-  return plural(n, { one: '# act', few: '# acte', other: '# de acte' })
+  const count = fmt(n)
+  return plural(n, { one: `${count} act`, few: `${count} acte`, other: `${count} de acte` })
+}
+
+/**
+ * The layer's last year is in progress unless the layer was built on or after 1 January of the next year: a layer
+ * built on the morning of 31 December misses the rest of that day. A comparison of the build stamp's own date text,
+ * never a date in the reader's zone, so the server and the browser agree.
+ */
+export function yearInProgress(lastYear: number, builtAt: string): boolean {
+  return builtAt.slice(0, 10) < `${String(lastYear + 1)}-01-01`
 }
 
 /** One bar a calendar year from `from` to `to`, a year the layer left out as zero. */

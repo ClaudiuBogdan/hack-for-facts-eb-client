@@ -1,6 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_QUESTION, filterCount, type Question } from './analytics-question'
 import { axisWords, phrasesOf, sentenceOf, subjectOf, withoutPhrase } from './analytics-sentence'
+
+// the catalogue's view of a message: the test's `t` records what each call asks for
+const { asked } = vi.hoisted(() => ({ asked: [] as unknown[] }))
+vi.mock('@lingui/core/macro', async (importOriginal) => {
+  const macro = await importOriginal<typeof import('@lingui/core/macro')>()
+  return {
+    ...macro,
+    t: (first: TemplateStringsArray | { readonly message: string }, ...values: unknown[]) => {
+      asked.push(first)
+      return (macro.t as (...args: unknown[]) => string)(first, ...values)
+    },
+  }
+})
 
 describe('the headline', () => {
   it('names the whole flow, then each filter in a few words', () => {
@@ -34,6 +47,14 @@ describe('the headline', () => {
     expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 1 })).toBe('Actele cu 1–2 versiuni listate, după ce fac')
     expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 2 })).toBe('Actele cu 3–9 versiuni listate, după ce fac')
     expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 3 })).toBe('Actele cu 10 sau mai multe versiuni listate, după ce fac')
+  })
+
+  it('gives the headline\'s „fără emitent" and „neîncadrate" a message of their own, the Romanian unchanged', () => {
+    asked.length = 0
+    expect(sentenceOf({ ...DEFAULT_QUESTION, familie: 'fara_emitent' })).toBe('Actele fără emitent, după ce fac')
+    expect(sentenceOf({ ...DEFAULT_QUESTION, felul: 'unplaced' })).toBe('Actele neîncadrate, după ce fac')
+    expect(asked).toContainEqual({ message: 'fără emitent', context: 'headline' })
+    expect(asked).toContainEqual({ message: 'neîncadrate', context: 'headline' })
   })
 
   it('names a type it has no subject for by its key, lower-cased after the first', () => {
