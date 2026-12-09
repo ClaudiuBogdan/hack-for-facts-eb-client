@@ -154,7 +154,12 @@ describe('the hub codes band', () => {
 
   it('keeps the known rows and silences the absent one (Codex, round 2)', async () => {
     textsMock.mockReset()
-    textsMock.mockResolvedValue(new Map([['66150', SERVED.get('66150') ?? null], ['33629', null]]))
+    textsMock.mockResolvedValue(
+      new Map([
+        ['66150', SERVED.get('66150') ?? null],
+        ['33629', null],
+      ]),
+    )
     render(<CodesBand />, { queryClient: createTestQueryClient() })
     await screen.findByText('Constituția, codurile și legile pe care le caută cei mai mulți.')
     expect(within(list()).getByText('Codul fiscal').closest('a')).toHaveAttribute('href', '/legislation/acts/66150')
@@ -171,6 +176,44 @@ describe('the hub codes band', () => {
     await screen.findByText('Constituția, codurile și legile pe care le caută cei mai mulți.')
     expect(within(list()).queryAllByRole('link')).toHaveLength(0)
     expect(screen.queryByText(/din 16/)).not.toBeInTheDocument()
+  })
+
+  it("says when the Portal lists newer versions, the newest one's date on hover and in the link's text (owner, 9 December 2026)", async () => {
+    textsMock.mockReset()
+    textsMock.mockResolvedValue(new Map([...SERVED].map(([id, served]) => [id, id === '66150' && served ? { ...served, newerOnPortal: { date: '2026-08-08' } } : served])))
+    render(<CodesBand />, { queryClient: createTestQueryClient() })
+    await screen.findByText(/din 16/)
+    expect(within(list()).getAllByText('mai nou pe Portal')).toHaveLength(1)
+    // The test runtime formats dates in English.
+    const fiscal = within(list()).getByRole('link', { name: /Text din May 8, 2026\s*mai nou pe Portal, ultima versiune listată pe Portal: August 8, 2026/ })
+    expect(fiscal).toHaveAttribute('href', '/legislation/acts/66150')
+    const mark = within(fiscal).getByText('mai nou pe Portal').closest('[title]')
+    expect(mark).toHaveAttribute('title', 'Ultima versiune listată pe Portal: August 8, 2026')
+    // A neutral icon, hidden from assistive technology, and no coloured shape.
+    expect(mark?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(list().querySelectorAll('.rounded-full')).toHaveLength(6)
+    // The administrative code, dated with no notice, says nothing more.
+    expect(within(list()).getByText('Codul administrativ').closest('li')?.textContent).toBe('Codul administrativOUG nr. 57/2019Text din March 30, 2026')
+  })
+
+  it('shows the mark without a date when the newest listed one is unknown', async () => {
+    textsMock.mockReset()
+    textsMock.mockResolvedValue(new Map([...SERVED].map(([id, served]) => [id, id === '66150' && served ? { ...served, newerOnPortal: { date: null } } : served])))
+    render(<CodesBand />, { queryClient: createTestQueryClient() })
+    await screen.findByText(/din 16/)
+    const fiscal = within(list()).getByText('Codul fiscal').closest('li')
+    expect(fiscal?.textContent).toBe('Codul fiscalLegea nr. 227/2015Text din May 8, 2026mai nou pe Portal')
+    expect(fiscal?.querySelector('[title]')).toBeNull()
+  })
+
+  it('shows no mark on a row that is not linked, even with a notice', async () => {
+    textsMock.mockReset()
+    textsMock.mockResolvedValue(new Map([...SERVED].map(([id, served]) => [id, served ? { ...served, newerOnPortal: { date: '2026-08-08' } } : served])))
+    render(<CodesBand />, { queryClient: createTestQueryClient() })
+    await screen.findByText(/din 16/)
+    // Two of the six first rows are linked; the four others hold a newer form without text.
+    expect(within(list()).getAllByText('mai nou pe Portal')).toHaveLength(2)
+    expect(within(list()).getByText('Codul civil').closest('li')?.textContent).not.toContain('mai nou pe Portal')
   })
 
   it('translates the citation, its number kept (Codex, round 1)', async () => {

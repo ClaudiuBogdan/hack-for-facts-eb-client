@@ -4,9 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { History } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fetchHubCodesTexts } from '../../api/legal-hub-codes-api'
-import { HUB_CODES, HUB_CODES_SHOWN_FIRST, codeTextState, datedCount, type CodeTextState, type HubCode } from '../../lib/legal-hub-codes'
+import { HUB_CODES, HUB_CODES_SHOWN_FIRST, codeTextState, datedCount, type CodeTextState, type HubCode, type NewerOnPortal } from '../../lib/legal-hub-codes'
 import { formatLegalDate } from '../../lib/legal-format'
 import { Band, BandNote, Figure, MORE_LINK_CLASS, PendingBar } from './legislation-hub-parts'
 
@@ -19,8 +20,9 @@ const LIST_ID = 'legal-hub-codes-list'
  *
  * A name links to its act page only when a dated text is served and no newer form is held without text (root,
  * 29 November 2026: no code may link to a wrong or empty act page); otherwise its row says the current text is not
- * here yet. A linked row gives its form's date, never „la zi": the Portal may list newer consolidations the API cannot
- * see yet (legislation-prod; owner, 29 November 2026: "Show the text's date"). The state is read live, in one
+ * here yet. A linked row gives its form's date, never „la zi": the Portal may list newer consolidations (legislation-prod;
+ * owner, 29 November 2026: "Show the text's date"), and when the server's notice says it does, the row says so under
+ * the date (owner, 9 December 2026, option B). The state is read live, in one
  * request, in the browser like the hub's other act-naming bands (the page goes out publicly cached), so the band
  * follows the server as texts land. Rows flow across the two columns, so opening the rest only adds rows under them.
  */
@@ -104,17 +106,44 @@ function CodeRow({ code, state, pending }: { readonly code: HubCode; readonly st
   )
 }
 
-/** The text's state as a small mark and its words (a filled dot: a dated text here; a ring: not yet). Nothing when unknown. */
+/**
+ * The text's state as a small mark and its words (a filled dot: a dated text here; a ring: not yet), and under a dated
+ * one, when the Portal lists newer versions, a word saying so. Nothing when unknown.
+ */
 function CodeState({ state, pending }: { readonly state: CodeTextState | null; readonly pending: boolean }) {
   const { i18n } = useLingui()
   if (state === null) return pending ? <PendingBar className="w-24 text-xs" /> : <span />
   if (state.kind === 'unknown') return <span />
   const dated = state.kind === 'dated'
   const date = dated ? formatLegalDate(state.date, i18n.locale) : ''
-  return (
+  const line = (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground sm:justify-end">
       <span className={cn('size-2 shrink-0 rounded-full', dated ? 'bg-emerald-600' : 'border border-muted-foreground/70')} aria-hidden="true" />
       {dated ? t`Text din ${date}` : t`Textul la zi nu e încă aici`}
+    </span>
+  )
+  if (!dated || !state.newerOnPortal) return line
+  return (
+    <span className="flex flex-col gap-0.5 sm:items-end">
+      {line}
+      <NewerOnPortalMark newerOnPortal={state.newerOnPortal} />
+    </span>
+  )
+}
+
+/**
+ * „mai nou pe Portal" under a dated text (owner, 9 December 2026, option B): a neutral icon and words, never a
+ * coloured shape, as the status marks are coloured shapes. The newest listed version's date shows on hover and is in
+ * the words read out, so a phone and a screen reader have it too.
+ */
+function NewerOnPortalMark({ newerOnPortal }: { readonly newerOnPortal: NewerOnPortal }) {
+  const { i18n } = useLingui()
+  const date = newerOnPortal.date !== null ? formatLegalDate(newerOnPortal.date, i18n.locale) : null
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={date !== null ? t`Ultima versiune listată pe Portal: ${date}` : undefined}>
+      <History className="size-3.5 shrink-0" aria-hidden="true" />
+      {t`mai nou pe Portal`}
+      {date !== null ? <span className="sr-only">{t`, ultima versiune listată pe Portal: ${date}`}</span> : null}
     </span>
   )
 }
