@@ -47,15 +47,16 @@ export function AppShell({
   ssrInflationAdjusted,
 }: AppShellProps) {
   const router = useRouter();
-  const location = useLocation();
+  // The shell reads only the path: a search-param change (a filter, the map's `?harta=`) re-renders the page, not the shell.
+  const pathname = useLocation({ select: (location) => location.pathname });
   const hasSentryConsent = useSentryConsent();
-  const hideMobileBottomDock = shouldHideMobileBottomDock(location.pathname);
+  const hideMobileBottomDock = shouldHideMobileBottomDock(pathname);
   // A page that doesn't exist is no page being worked on: the not-found page shows no notice.
   const notFound = useRouterState({ select: (state) => state.matches.some((match) => match.status === "notFound" || match.globalNotFound) });
   // A full-bleed viewer fills the window under the page notice: the main area is at least the window's height (not on
   // its not-found card).
-  const fullHeight = isFullHeightPage(location.pathname) && !notFound;
-  const pageNotice = notFound ? null : pageNoticeScope(location.pathname);
+  const fullHeight = isFullHeightPage(pathname) && !notFound;
+  const pageNotice = notFound ? null : pageNoticeScope(pathname);
   useWarmRouteCodeOnIntent();
 
   useEffect(() => {
@@ -105,7 +106,7 @@ export function AppShell({
   }, []);
 
   return (
-    <AuthProvider publishableKey={authKey} pathname={location.pathname}>
+    <AuthProvider publishableKey={authKey} pathname={pathname}>
       <ErrorProvider>
         <QueryClientProvider client={queryClient}>
           <I18nProvider i18n={i18n}>
@@ -147,7 +148,9 @@ export function AppShell({
                           <PublicationScope>
                             <SessionOutlet />
                           </PublicationScope>
-                          <Toaster />
+                          {/* Its direction given: left to itself, sonner reads the document's computed direction on every
+                              render (`getComputedStyle`), a whole-page style recalc in the middle of a navigation. */}
+                          <Toaster dir="ltr" />
                         </div>
                       </main>
                       <AppFooter />
