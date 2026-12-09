@@ -35,12 +35,29 @@ describe('analyticsNotes', () => {
   })
 })
 
+const UNRECOGNISED = '„Tip nerecunoscut”: acte al căror tip din sursă nu e unul dintre tipurile normalizate (mai ales „doc” și „raport”, plus câteva tipuri scrise greșit).'
+const CODES = 'Patru legi care sunt coduri apar „neîncadrate” la ce fac.'
+
 describe('disclosedLimits', () => {
   it('says each limit the layer discloses in plain words, with no issue id', () => {
-    const limits = disclosedLimits()
-    expect(limits).toHaveLength(4)
+    const limits = disclosedLimits('felul-v6-2026-11-24')
+    expect(limits).toContain(UNRECOGNISED)
     expect(limits.join('\n')).toContain('Consolidările Portalului sunt neoficiale')
-    expect(limits.join('\n')).toContain('„Tip nerecunoscut” înseamnă acte fără tip declarat în sursă.')
     for (const limit of limits) expect(limit).not.toMatch(/LEG-/u)
+    expect(limits.join('\n')).not.toContain('fără tip declarat')
+  })
+
+  it('says the codes placed „neîncadrate" as its own line, only for the felul rules that were audited', () => {
+    expect(disclosedLimits('felul-v6-2026-11-24')).toContain(CODES)
+    expect(disclosedLimits('felul-v7-2027-01-10').join('\n')).not.toContain('coduri')
+    expect(disclosedLimits(undefined).join('\n')).not.toContain('coduri')
+  })
+})
+
+describe('readingSentence, its grammar', () => {
+  it('says the uncertain placements are counted in no group and not in the stock', () => {
+    for (const rules of ['felul-v6-2026-11-24', 'felul-v7-2027-01-10', undefined]) {
+      expect(readingSentence(rules)).toContain('sunt o clasă separată, care nu e numărată în nicio grupă și nici în stoc.')
+    }
   })
 })

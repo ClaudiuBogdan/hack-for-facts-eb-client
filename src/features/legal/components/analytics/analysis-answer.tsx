@@ -9,7 +9,7 @@ import type { LegalAnalyticsHead } from '@/schemas/legal-analytics'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { rankedCsv } from '../../lib/analytics-csv'
 import { fmt, pct } from '../../lib/analytics-format'
-import { readingSentence } from '../../lib/analytics-notes-text'
+import { readingSentence, unrecognisedTypeNote } from '../../lib/analytics-notes-text'
 import { DATA_LENSES, LENSES, chartRead, crossOf, filterArgs, isDataLens, pick, pickedKey, type DataLens, type Lens, type Question } from '../../lib/analytics-question'
 import { labelOfKey, rankedOf, type Move } from '../../lib/analytics-view'
 import { everyYear, undrawnActs } from '../../lib/analytics-years'
@@ -63,10 +63,10 @@ function coverage(q: Question, head: LegalAnalyticsHead | undefined, answer: { r
     const share = (key: string) => pct((answer.rows.find((row) => row.key === key)?.acts ?? 0) / Math.max(answer.total, 1))
     const without = share('fara_emitent')
     const outside = share('altele')
-    return `${t`Familiile grupează emitenții după o listă verificată; ${without} din acte nu au emitent în sursă, ${outside} au un emitent din afara listei.`} ${derived}`
+    return `${t`Familiile grupează emitenții după o listă verificată; ${without} din acte nu au emitent (nici scris în sursă, nici derivat), ${outside} au un emitent din afara listei.`} ${derived}`
   }
   if (q.vedere === 'emitent') return `${t`Emitenții sunt linii (denumiri succesive unite).`} ${derived}`
-  if (q.vedere === 'tip') return t`Tipul normalizat al actului. „Tip nerecunoscut”: acte fără tip declarat în sursă.`
+  if (q.vedere === 'tip') return `${t`Tipul normalizat al actului.`} ${unrecognisedTypeNote()}`
   return t`Versiuni listate de Portal: datele distincte la care Portalul a listat o versiune consolidată (neoficială).`
 }
 

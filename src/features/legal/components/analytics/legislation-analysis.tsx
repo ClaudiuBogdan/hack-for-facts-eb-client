@@ -81,7 +81,7 @@ export function LegislationAnalysis({
   const undated = years.data?.data.unknownYear ?? 0
   if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${fmt(undated)} acte fără an din această selecție.`)
   if (q.an && partial && q.an.from <= partial.year && partial.year <= q.an.to) warnings.push(t`${year} e un an în curs (strat calculat pe ${computed}).`)
-  const notes = [...analyticsNotes(h, q.populatie), ...disclosedLimits()]
+  const notes = [...analyticsNotes(h, q.populatie), ...disclosedLimits(h?.rules['felul'])]
   return (
     // Clip, not hide: the crux marks overhang the frame, and a hidden overflow would unstick the bar.
     <div className="relative w-full overflow-x-clip bg-background">

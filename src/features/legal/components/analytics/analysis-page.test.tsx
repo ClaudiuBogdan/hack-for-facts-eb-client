@@ -180,6 +180,24 @@ describe('the analysis page', () => {
     })
   })
 
+  describe('says what a tab\'s rows are, as the data review worded it', () => {
+    it('on the types: unrecognised is not „no declared type"', async () => {
+      search = { vedere: 'tip' }
+      renderPage()
+      expect(
+        await screen.findByText(/Tipul normalizat al actului\. „Tip nerecunoscut”: acte al căror tip din sursă nu e unul dintre tipurile normalizate \(mai ales „doc” și „raport”, plus câteva tipuri scrise greșit\)\./u),
+      ).toBeInTheDocument()
+    })
+
+    it('on the families: no issuer means neither written nor derived', async () => {
+      search = { vedere: 'familie' }
+      renderPage()
+      expect(
+        await screen.findByText(/Familiile grupează emitenții după o listă verificată; \S+ din acte nu au emitent \(nici scris în sursă, nici derivat\), \S+ au un emitent din afara listei\./u),
+      ).toBeInTheDocument()
+    })
+  })
+
   it('keeps the marker quiet without a period', async () => {
     renderPage()
     await yearsBand()
