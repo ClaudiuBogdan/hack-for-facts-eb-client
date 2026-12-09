@@ -3,7 +3,15 @@ import { render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ADDRESS = '/legislation/acts/103524'
-const state = vi.hoisted(() => ({ loaderData: undefined as unknown, location: { href: '/legislation/acts/103524' } }))
+/** The router's location, as `useLocation` hands it to `select`. */
+type Location = { readonly pathname: string; readonly searchStr: string; readonly hash: string; readonly href: string }
+const at = (searchStr = '', hash = ''): Location => ({ pathname: ADDRESS, searchStr, hash, href: `${ADDRESS}${searchStr}${hash ? `#${hash}` : ''}` })
+const state = vi.hoisted(() => ({
+  loaderData: undefined as unknown,
+  location: undefined as unknown,
+  /** The route's `useLocation` selector, as last rendered: what it picks decides whether an address change re-renders. */
+  select: undefined as ((location: never) => unknown) | undefined,
+}))
 const invalidate = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const pageProps = vi.hoisted(() => vi.fn())
 
@@ -15,8 +23,10 @@ vi.mock('@tanstack/react-router', () => ({
     useLoaderData: () => state.loaderData,
   }),
   useRouter: () => ({ invalidate, state: { location: state.location } }),
-  useLocation: (options?: { readonly select?: (location: { readonly href: string }) => unknown }) =>
-    options?.select ? options.select(state.location) : state.location,
+  useLocation: (options?: { readonly select?: (location: never) => unknown }) => {
+    state.select = options?.select
+    return options?.select ? options.select(state.location as never) : state.location
+  },
 }))
 
 vi.mock('@/features/legal/components/legal-act-page', () => ({
@@ -31,9 +41,12 @@ import { Route } from './$actId.lazy'
 const Page = (Route as unknown as { readonly options: { readonly component: ComponentType } }).options.component
 const ACT = { actId: '103524', displayCitation: 'Legea nr. 2/2020' }
 const lastProps = () => pageProps.mock.lastCall?.[0] as Record<string, unknown> | undefined
+/** What the route's selector picks from a location: the same value for two locations means no re-render between them. */
+const selected = (location: Location) => state.select?.(location as never)
 
 beforeEach(() => {
-  state.location = { href: ADDRESS }
+  state.location = at()
+  state.select = undefined
   invalidate.mockReset()
   invalidate.mockImplementation(() => Promise.resolve())
   pageProps.mockReset()
@@ -91,7 +104,7 @@ describe('the act page after a late server render', () => {
     const view = render(<Page />)
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
 
-    state.location = { href: `${ADDRESS}?nod=art_5` }
+    state.location = at('?nod=art_5')
     view.rerender(<Page />)
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2))
     expect(invalidate).toHaveBeenLastCalledWith({ sync: true })
@@ -106,10 +119,38 @@ describe('the act page after a late server render', () => {
     state.loaderData = { ssrStatus: 'timed-out' }
     const view = render(<Page />)
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
-    state.location = { href: ADDRESS }
+    state.location = at()
     view.rerender(<Page />)
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts no second re-run for a move within the page: the hash is not the address (independent review)', async () => {
+    state.loaderData = { ssrStatus: 'timed-out' }
+    invalidate.mockImplementation(() => new Promise(() => undefined))
+    const view = render(<Page />)
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+
+    // The skip link, a jump to the text.
+    for (const hash of ['reader-content', 'act-text']) {
+      state.location = at('', hash)
+      view.rerender(<Page />)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    // Late, the selector follows the path and the search only.
+    expect(selected(at('', 'act-text'))).toBe(selected(at()))
+    expect(selected(at('?nod=art_5'))).not.toBe(selected(at()))
+  })
+
+  it('does not follow the address when the render is not late: no re-render of the page on a move (independent review)', () => {
+    state.loaderData = { act: ACT, seo: {}, siteUrl: 'https://transparenta.eu' }
+    render(<Page />)
+    expect(state.select).toBeTypeOf('function')
+    const here = selected(at())
+    for (const location of [at('?nod=art_5'), at('', 'reader-content'), at('?doc=x', 'act-text'), { ...at(), pathname: '/legislation/acts/6753', href: '/legislation/acts/6753' }]) {
+      expect(selected(location)).toBe(here)
+    }
   })
 
   it('leaves an in-time render alone: the act goes to the page, no re-run', async () => {
