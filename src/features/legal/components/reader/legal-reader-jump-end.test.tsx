@@ -49,7 +49,10 @@ let baseCalls = 0
 
 vi.mock('../../api/legal-render-api', () => ({
   fetchLegalRender: vi.fn(
-    async (documentId: string, options: { readonly chunkIndex?: number } = {}): Promise<LegalRenderData> => {
+    async (
+      documentId: string,
+      options: { readonly chunkIndex?: number; readonly signal?: AbortSignal } = {},
+    ): Promise<LegalRenderData> => {
       if (options.chunkIndex === undefined) {
         baseCalls += 1
         // The fixture's manifest, given a third group so a chain past part 2 can be seen.
@@ -72,7 +75,15 @@ vi.mock('../../api/legal-render-api', () => ({
       const index = options.chunkIndex
       requests.push(index)
       if (holdChunks.has(index)) {
-        await new Promise<void>((resolve) => held.set(index, resolve))
+        // A held part never answers on its own; like the live lane, it gives up only when its signal aborts.
+        await new Promise<void>((resolve, reject) => {
+          held.set(index, resolve)
+          options.signal?.addEventListener('abort', () => {
+            const reason: unknown = options.signal?.reason
+            const message = reason instanceof Error ? reason.message : 'This operation was aborted'
+            reject(new LegalRenderFailureError({ kind: 'transport', documentId, message: `Render request failed: ${message}`, retryable: true }))
+          })
+        })
       }
       if (failOnce.delete(index)) {
         throw new LegalRenderFailureError({ kind: 'transport', documentId, message: 'Render request failed: test', retryable: true })
@@ -160,6 +171,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   window.IntersectionObserver = originalObserver
   vi.restoreAllMocks()
 })
@@ -322,5 +334,42 @@ describe('chunked reader: each part fetched once, in order', () => {
     await waitFor(() => expect(document.body.textContent).not.toContain('nu s-a încărcat'), { timeout: 15_000 })
     await settle()
     expect(requests.filter((index) => index === 2)).toHaveLength(2)
+  }, 60_000)
+
+  it('gives up on a part that has not answered after 30 seconds, and asks for it again on retry', async () => {
+    holdChunks.add(2)
+    renderChunkedAct()
+    await partOneShown()
+
+    // Only the timers are faked, and only from here: the click, the request and its time limit all start synchronously.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fireEvent.click(screen.getByRole('button', { name: /Încarcă partea următoare/ }))
+    expect(held.has(2)).toBe(true)
+    expect(document.body.textContent).toContain('Se încarcă partea 2 din 3')
+
+    // One moment short of the limit, the part is still loading.
+    await act(async () => {
+      vi.advanceTimersByTime(29_999)
+    })
+    expect(screen.queryByRole('button', { name: /Reîncearcă partea 2/ })).toBeNull()
+
+    await act(async () => {
+      vi.advanceTimersByTime(1)
+    })
+    vi.useRealTimers()
+
+    // The part failed: the retry card replaces the loading line, in plain words.
+    const retry = await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
+    const text = document.body.textContent ?? ''
+    expect(text).not.toContain('Se încarcă partea')
+    expect(text).toContain('nu a sosit în 30 de secunde')
+    expect(text).not.toMatch(/Render request failed|abort|timed out|timeout/i)
+
+    // A retry asks for the part again, with a fresh limit; this time it answers.
+    holdChunks.delete(2)
+    fireEvent.click(retry)
+    await waitFor(() => expect(document.body.textContent).toContain('Afișate 2 din 3 părți'), { timeout: 15_000 })
+    expect(requests).toEqual([1, 2, 2])
+    expect(screen.getByRole('button', { name: /Încarcă partea următoare/ })).not.toHaveAttribute('aria-disabled')
   }, 60_000)
 })

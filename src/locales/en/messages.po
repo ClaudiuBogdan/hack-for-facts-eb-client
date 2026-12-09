@@ -46133,6 +46133,10 @@ msgstr "Part I (Hungarian)"
 msgid "partea nerambursabilă a PNRR"
 msgstr "the non-repayable part of PNRR"
 
+#: src/features/legal/components/reader/legal-reader-page.tsx:1033
+msgid "Partea nu a sosit în 30 de secunde, așa că am oprit cererea."
+msgstr "The part did not arrive within 30 seconds, so the request was stopped."
+
 #. placeholder {0}: chipOf(question)
 #: src/features/elections/analytics/components/referendum-view.tsx:183
 msgid "Partea răspunsului „{label}”, {0}, pe județe"
