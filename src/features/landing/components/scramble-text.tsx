@@ -248,20 +248,42 @@ function tick(now: number) {
   if (running.size > 0) frame = requestAnimationFrame(tick)
 }
 
-/** Encrypts one element `delay` milliseconds from now, resolving `HOLD_MS` after that. */
-function startOne(element: HTMLElement, delay: number) {
-  if (element.dataset.scrambleDone === 'true') return
-  const target = element.textContent ?? ''
-  if (target.trim() === '') return
-  element.dataset.scrambleDone = 'true'
-  const cipherAt = performance.now() + delay
-  running.add({
-    element,
-    target,
-    cipherAt,
-    start: cipherAt + HOLD_MS,
-    widths: widthIndexFor(fontOf(element), target),
-  })
+/**
+ * Reads every heading inside `block` that has yet to decrypt — its text and its
+ * font — and returns what encrypts them on the reveal's beat, `delay`
+ * milliseconds from when it is called, resolving `HOLD_MS` after that.
+ *
+ * The two halves of `scrambleWithin`, apart: this half only reads, the function
+ * it returns only writes, so a batch of blocks arriving together reads every
+ * font before writing anything (`ArrivalPasses` in `reveal.tsx`). A computed
+ * style read straight after another block's writes makes the engine
+ * recalculate style on the spot.
+ */
+export function prepareScramble(block: Element): ((delay: number) => void) | undefined {
+  if (typeof window === 'undefined') return undefined
+  // Checked here as well as by the caller, so the module is honest on its own
+  // rather than inheriting a promise from whatever happens to trigger it.
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+  const headings: { readonly element: HTMLElement; readonly target: string; readonly widths: WidthIndex }[] = []
+  for (const element of block.querySelectorAll<HTMLElement>(`[${SCRAMBLE_ATTR}]`)) {
+    if (element.dataset.scrambleDone === 'true') continue
+    const target = element.textContent ?? ''
+    if (target.trim() === '') continue
+    headings.push({ element, target, widths: widthIndexFor(fontOf(element), target) })
+  }
+
+  return (delay: number) => {
+    for (const { element, target, widths } of headings) {
+      // Asked again: a heading inside two nested blocks of one batch is in both
+      // blocks' lists, and the first to start it owns it.
+      if (element.dataset.scrambleDone === 'true') continue
+      element.dataset.scrambleDone = 'true'
+      const cipherAt = performance.now() + delay
+      running.add({ element, target, cipherAt, start: cipherAt + HOLD_MS, widths })
+    }
+    if (running.size > 0 && frame === 0) frame = requestAnimationFrame(tick)
+  }
 }
 
 /**
@@ -276,15 +298,7 @@ function startOne(element: HTMLElement, delay: number) {
  * one stagger, one reduced-motion gate.
  */
 export function scrambleWithin(block: Element, delay: number) {
-  if (typeof window === 'undefined') return
-  // Checked here as well as by the caller, so the module is honest on its own
-  // rather than inheriting a promise from whatever happens to trigger it.
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-  for (const element of block.querySelectorAll<HTMLElement>(`[${SCRAMBLE_ATTR}]`)) {
-    startOne(element, delay)
-  }
-  if (running.size > 0 && frame === 0) frame = requestAnimationFrame(tick)
+  prepareScramble(block)?.(delay)
 }
 
 /** Stops everything and leaves every heading reading true. */
