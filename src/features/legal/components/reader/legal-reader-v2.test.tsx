@@ -132,7 +132,7 @@ describe('ActReadingLayout on legal_v2', () => {
     expect(note).not.toBeNull()
     expect(note).toHaveTextContent(/Portalul Legislativ indică „consolidarea din .*2024.*”\./)
     expect(note).toHaveTextContent(
-      'Pentru a stabili dispozițiile aplicabile la o dată, consultați în Monitorul Oficial actul, republicările, actele modificatoare și dispozițiile tranzitorii relevante.',
+      'Pentru a stabili dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul, republicările, actele modificatoare și dispozițiile tranzitorii relevante.',
     )
     expect(note).not.toHaveTextContent(/în vigoare la/)
     // The guidance and the Portal link are folded under „Detalii" (owner, 26 November 2026).

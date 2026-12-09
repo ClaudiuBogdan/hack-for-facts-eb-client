@@ -12,7 +12,9 @@ export type Ranked = { readonly key: string; readonly label: string; readonly n:
  * The numbers' format: the page's language, as the companies pages write theirs (Romanian pages „1.234,5", the
  * others "1,234.5"). The language comes from the address, so the server and the browser write the same.
  */
-export const numberLocale = (): string => (getUserLocale() === 'ro' ? 'ro-RO' : 'en-US')
+export const numberLanguage = (): 'ro' | 'en' => (getUserLocale() === 'ro' ? 'ro' : 'en')
+
+export const numberLocale = (): string => (numberLanguage() === 'ro' ? 'ro-RO' : 'en-US')
 
 export const fmt = (n: number) => n.toLocaleString(numberLocale())
 
