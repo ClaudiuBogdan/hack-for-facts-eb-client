@@ -94,6 +94,15 @@ function loadCombobox() {
     })
 }
 
+/**
+ * The landing's route asks for the combobox as its code arrives (`routes/index.lazy.tsx`), before the field has
+ * hydrated: the same one load, as quiet, failing the same way.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- the load's one-time state lives in this module
+export function preloadCombobox() {
+  loadCombobox()
+}
+
 /** The reader's „try again": a fresh page, which can load the code; offline, the fetch once more in place. */
 function retryCombobox() {
   if (reloadForFreshCode()) return

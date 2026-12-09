@@ -26,6 +26,9 @@ vi.mock('@/features/landing/components/landing-page', () => ({
   LandingPage: () => null,
 }))
 
+const preloadCombobox = vi.hoisted(() => vi.fn())
+vi.mock('@/features/landing/components/search/deferred-landing-search', () => ({ preloadCombobox }))
+
 describe('Index route', () => {
   it('server-renders with a public cache policy', async () => {
     const { Route } = await import('./index')
@@ -126,6 +129,21 @@ describe('Index route', () => {
     expect(robots(head({ match: { search: {} } }))).toEqual({ name: 'robots', content: 'index,follow' })
     // The route hands the head the request's language, the address's.
     expect(head({ match: { search: {}, context: { locale: 'en' } } }).links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/?lang=en' })
+  })
+
+  it('starts the search’s combobox as the landing’s code arrives, and only for a document on the landing', async () => {
+    window.history.replaceState({}, '', '/companies')
+    vi.resetModules()
+    preloadCombobox.mockClear()
+    // A hover on a link to the landing, from another page, preloads this code: nothing more is fetched.
+    await import('./index.lazy')
+    expect(preloadCombobox).not.toHaveBeenCalled()
+
+    window.history.replaceState({}, '', '/?lang=en')
+    vi.resetModules()
+    await import('./index.lazy')
+    expect(preloadCombobox).toHaveBeenCalledTimes(1)
+    window.history.replaceState({}, '', '/')
   })
 
   it('renders the landing feature from the lazy route', async () => {

@@ -365,6 +365,36 @@ describe('DeferredLandingSearch', () => {
     expect(field()).toHaveFocus()
   })
 
+  it('fetches the combobox when the landing’s code asks, before any field mounts, once and quietly', async () => {
+    const { DeferredLandingSearch, preloadCombobox } = await load()
+    preloadCombobox()
+    preloadCombobox()
+    expect(gate.state.calls).toBe(1)
+    arrive()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    render(<DeferredLandingSearch />, { queryClient: createTestQueryClient() })
+    expect(isCombobox(field())).toBe(true)
+  })
+
+  it('where the landing’s early fetch fails, keeps the plain field and the page, and says so only once the reader types', async () => {
+    const { DeferredLandingSearch, preloadCombobox } = await load()
+    const user = userEvent.setup()
+    preloadCombobox()
+    gate.state.fail()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    render(<DeferredLandingSearch />, { queryClient: createTestQueryClient() })
+    expect(isCombobox(field())).toBe(false)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(field())
+    // The failure is kept: the field does not ask for the same code again, and nothing reloads.
+    expect(gate.state.calls).toBe(1)
+    expect(gate.state.reloads).toBe(0)
+    await user.keyboard('Iasi')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Căutarea nu a răspuns.')
+    await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+    expect(gate.state.reloads).toBe(1)
+  })
+
   it('draws the combobox at once where it has loaded already', async () => {
     const { DeferredLandingSearch } = await load()
     const user = userEvent.setup()
@@ -483,6 +513,84 @@ describe('DeferredLandingSearch with a starting term (the landing’s /?q=)', ()
     } finally {
       elsewhere.remove()
     }
+  })
+
+  describe('where the combobox arrived before the page hydrated (the landing fetches it with its code)', () => {
+    async function loadedEarly() {
+      const module = await load()
+      module.preloadCombobox()
+      arrive()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      return module
+    }
+
+    it('hydrates the plain field with no error, then hands over what was typed, the focus and the caret', async () => {
+      viewport({ narrow: false })
+      const { DeferredLandingSearch } = await loadedEarly()
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const element = <DeferredLandingSearch autoFocus />
+      const container = serve(element)
+      const serverInput = container.querySelector('input')!
+      serverInput.focus()
+      serverInput.value = 'Iași'
+      serverInput.setSelectionRange(2, 2)
+      let root: Root | undefined
+      try {
+        await act(async () => {
+          root = hydrateRoot(container, <QueryClientProvider client={createTestQueryClient()}>{element}</QueryClientProvider>)
+        })
+        const input = await handedOver()
+        expect(input).toHaveValue('Iași')
+        expect(input).toHaveFocus()
+        expect(input.selectionStart).toBe(2)
+        expect(errors).not.toHaveBeenCalled()
+      } finally {
+        errors.mockRestore()
+        act(() => root?.unmount())
+        container.remove()
+      }
+    })
+
+    it('hands over the clear button the reader focused before hydration', async () => {
+      viewport({ narrow: false })
+      const { DeferredLandingSearch } = await loadedEarly()
+      const element = <DeferredLandingSearch autoFocus initialTerm="Iași" />
+      const container = serve(element)
+      container.querySelector<HTMLButtonElement>('button[aria-label="Șterge căutarea"]')!.focus()
+      let root: Root | undefined
+      try {
+        await act(async () => {
+          root = hydrateRoot(container, <QueryClientProvider client={createTestQueryClient()}>{element}</QueryClientProvider>)
+        })
+        await handedOver()
+        expect(screen.getByRole('button', { name: /[Șș]terge/u })).toHaveFocus()
+      } finally {
+        act(() => root?.unmount())
+        container.remove()
+      }
+    })
+
+    it('takes no focus the reader put elsewhere before hydration', async () => {
+      viewport({ narrow: false })
+      const { DeferredLandingSearch } = await loadedEarly()
+      const elsewhere = document.createElement('button')
+      document.body.appendChild(elsewhere)
+      elsewhere.focus()
+      const element = <DeferredLandingSearch autoFocus />
+      const container = serve(element)
+      let root: Root | undefined
+      try {
+        await act(async () => {
+          root = hydrateRoot(container, <QueryClientProvider client={createTestQueryClient()}>{element}</QueryClientProvider>)
+        })
+        await handedOver()
+        expect(elsewhere).toHaveFocus()
+      } finally {
+        act(() => root?.unmount())
+        container.remove()
+        elsewhere.remove()
+      }
+    })
   })
 
   it('holds the hand-over for a composition its field saw begin only through its input (begun before hydration)', async () => {
