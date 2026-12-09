@@ -1,6 +1,6 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { ParliamentListFrame } from '@/features/parliament/components/parliament-list-frame'
-import { ParliamentStenogramePage } from '@/features/parliament/components/parliament-stenograme-page'
+import { ParliamentStenogramePage, StenogrameSourceLine } from '@/features/parliament/components/parliament-stenograme-page'
 
 export const Route = createLazyFileRoute('/parlament/_lists/stenograme/')({
   component: RouteComponent,
@@ -9,7 +9,7 @@ export const Route = createLazyFileRoute('/parlament/_lists/stenograme/')({
 function RouteComponent() {
   const search = Route.useSearch()
   return (
-    <ParliamentListFrame section="stenograme">
+    <ParliamentListFrame section="stenograme" source={<StenogrameSourceLine />}>
       <ParliamentStenogramePage search={search} />
     </ParliamentListFrame>
   )

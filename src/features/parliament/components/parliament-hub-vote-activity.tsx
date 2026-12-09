@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -18,7 +18,10 @@ import {
   type ActivityHeatmapDay,
 } from "./parliament-hub-activity-heatmap";
 import { formatActivityDate } from "../lib/activity-heatmap-format";
-import { withParliamentSiteKeys } from "../lib/parliament-list-address";
+import {
+  parliamentSiteKeys,
+  withParliamentSiteKeys,
+} from "../lib/parliament-list-address";
 
 
 function formatCoverageAsOf(value: string): string {
@@ -70,6 +73,16 @@ export function ParliamentHubVoteActivity({
   const window = useMemo(
     () => rollingWindow({ months: HUB_ACTIVITY_MONTHS, today: new Date() }),
     [],
+  );
+
+  // The page's language rides on every day square: a day link without it would
+  // land an English reader on a Romanian page.
+  const { lang } = parliamentSiteKeys(
+    useSearch({ strict: false }) as Record<string, unknown>,
+  );
+  const dayLinkSearch = useMemo(
+    () => (lang ? ({ ...daySearch, lang } as ParliamentSearch) : daySearch),
+    [daySearch, lang],
   );
 
   // The list's own filter, minus its day bound (see `voteActivityFilterFor`).
@@ -346,7 +359,7 @@ export function ParliamentHubVoteActivity({
       // The day is added to whatever the surface already asks for: on the hub
       // that is the ALL-chambers list (the square's count sums camera, senat
       // and comun), on the votes page the reader's own filters.
-      daySearch={daySearch}
+      daySearch={dayLinkSearch}
       onSelectDay={onSelectDay}
       isCovered={isCovered}
       uncapturedLabel={emptyDayLabel}

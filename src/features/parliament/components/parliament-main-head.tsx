@@ -19,9 +19,9 @@ import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_ROW_CLASS, PARLIAMENT_ROWS_CLASS } from '../lib/parliament-main-theme'
 import { ChamberMark } from './chamber-mark'
 
-/** A vote with no served date is given 1 January 1970 by the data layer; such a date is not printed. */
-function servedVoteDay(heldAt: string, locale: SupportedLocale): string | null {
-  return heldAt.startsWith('1970-01-01') ? null : formatVoteDayLong(heldAt, locale)
+/** A vote's served day; a vote the API serves no date for prints none. */
+function servedVoteDay(heldAt: string | null, locale: SupportedLocale): string | null {
+  return heldAt ? formatVoteDayLong(heldAt, locale) : null
 }
 
 /**

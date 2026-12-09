@@ -51,6 +51,8 @@ vi.mock("@tanstack/react-router", () => ({
     history: { createHref: (href: string) => href },
     navigate: vi.fn(),
   }),
+  // The page's own address: an English page, as the links above read it.
+  useSearch: () => ({ lang: "en", page: 2 }),
 }));
 
 const useParliamentVoteActivity = vi.fn();
@@ -94,7 +96,7 @@ afterEach(() => {
 });
 
 describe("ParliamentHubVoteActivity", () => {
-  it("renders a day square linking to that day on the votes page", () => {
+  it("renders a day square linking to that day on the votes page, in the page's language", () => {
     useParliamentVoteActivity.mockImplementation((year: number) =>
       settled(
         year === 2026
@@ -121,7 +123,7 @@ describe("ParliamentHubVoteActivity", () => {
     // comun, so only the mixed list holds the set of votes it claims.
     expect(day).toHaveAttribute(
       "href",
-      "/parlament/voturi?chamber=all&from=2026-03-20&to=2026-03-20",
+      "/parlament/voturi?chamber=all&lang=en&from=2026-03-20&to=2026-03-20",
     );
   });
 

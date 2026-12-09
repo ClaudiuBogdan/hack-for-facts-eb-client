@@ -19,6 +19,7 @@ import type {
   ParliamentSpeechesSearch,
   ParliamentStenogrameView,
 } from '@/schemas/parliament'
+import { speakerMandateFilter } from './parliament-speeches-filter'
 
 /** GraphQL `ParliamentStenogramSessionsFilter` input shape (scalar `eq` tokens). */
 export interface ParliamentStenogramSessionsFilterInput {
@@ -26,7 +27,7 @@ export interface ParliamentStenogramSessionsFilterInput {
   sessionDate?: { gte?: string; lte?: string }
   year?: { eq: number }
   availability?: { eq: string }
-  mandateKey?: { eq: string }
+  mandateKey?: { eq: string } | { in: string[] }
 }
 
 /** A sitting-date bound in `YYYY-MM-DD` (the GraphQL `Date` scalar form). */
@@ -62,14 +63,19 @@ export function getStenogrameView(
  */
 export function buildStenogramSessionsFilter(
   search: ParliamentSpeechesSearch,
+  options?: {
+    /** The chosen person's mandates (`persoana`); `vorbitor` wins over them. */
+    readonly mandateKeys?: readonly string[]
+  },
 ): ParliamentStenogramSessionsFilterInput | undefined {
   const filter: ParliamentStenogramSessionsFilterInput = {}
 
   if (search.camera) {
     filter.chamber = { eq: cameraToChamberToken(search.camera) }
   }
-  if (search.vorbitor) {
-    filter.mandateKey = { eq: search.vorbitor }
+  const speaker = speakerMandateFilter(search, options?.mandateKeys)
+  if (speaker) {
+    filter.mandateKey = speaker
   }
   if (search.disponibilitate) {
     filter.availability = { eq: search.disponibilitate }
@@ -100,7 +106,7 @@ export function countActiveStenogramSessionFilters(
 ): number {
   let count = 0
   if (search.camera) count += 1
-  if (search.vorbitor) count += 1
+  if (search.vorbitor || search.persoana) count += 1
   if (search.disponibilitate) count += 1
   if (search.from || search.to) count += 1
   else if (search.an !== undefined) count += 1

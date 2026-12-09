@@ -53,7 +53,9 @@ export function VoteDetailContent({
   const divisionLabel =
     detail.divisionNumber !== undefined
       ? `Divizare ${String(detail.divisionNumber)}`
-      : `Vot din ${formatVoteDayLong(detail.heldAt)}`;
+      : detail.heldAt
+        ? `Vot din ${formatVoteDayLong(detail.heldAt)}`
+        : "Vot";
   const voteTabProps: VoteIndividualVotesTabStateProps =
     activeVoteTab !== undefined && onVoteTabChange !== undefined
       ? {

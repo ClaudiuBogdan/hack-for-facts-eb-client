@@ -29,14 +29,11 @@ import {
 } from './graphql/parliament-stenograms-mappers'
 
 /**
- * Sittings per PAGE — and the browse list is paged, not accumulated.
- *
- * Ten, because a page of sittings is now something a reader steps through with
- * a pager rather than a pile they grow with "load more": a short page keeps the
- * whole of it on one screen, and the cursor the server hands back with it is
- * what makes the next step exact. Larger pages only made the pile taller.
+ * Sittings per read: thirty (owner, 9 Dec 2026). A sitting is one line of the journal, so thirty (about a month and a
+ * half of plenary) are shorter than the ten cards they replace; later reads add thirty more below, for a reader who
+ * is signed in.
  */
-const SESSIONS_PAGE_SIZE = 10
+export const SESSIONS_PAGE_SIZE = 30
 
 /**
  * Blocks per GraphQL transcript SLICE.

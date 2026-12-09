@@ -60,9 +60,9 @@ export function useVotesList(search: ParliamentVotesSearch): VotesList {
 
 // ── what a vote says ────────────────────────────────────────────────────────
 
-/** A vote with no served date is given 1 January 1970 by the data layer; such a date is not printed. */
+/** A vote the API serves no date for has none (`null`); no date is printed. */
 export function dayOf(vote: ParliamentVoteSummary): string | null {
-  return vote.heldAt.startsWith('1970-01-01') ? null : vote.heldAt.slice(0, 10)
+  return vote.heldAt === null ? null : vote.heldAt.slice(0, 10)
 }
 
 function sameText(left: string | undefined, right: string): boolean {

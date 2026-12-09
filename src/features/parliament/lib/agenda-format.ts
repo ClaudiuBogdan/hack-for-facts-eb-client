@@ -272,6 +272,52 @@ export function formatAgendaDayShort(iso: string): string {
   return `${String(parts.day)} ${MONTHS_RO_SHORT[parts.month] ?? ''}`
 }
 
+const MONTHS_EN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "7 dec. 2026" ("7 Dec 2026" in English): a day with its year, for a narrow column. */
+export function formatAgendaDayShortWithYear(iso: string, locale: SupportedLocale = 'ro'): string {
+  const parts = readDay(iso)
+  if (!parts) return iso
+  const month = (locale === 'en' ? MONTHS_EN_SHORT : MONTHS_RO_SHORT)[parts.month] ?? ''
+  return `${String(parts.day)} ${month} ${String(parts.year)}`
+}
+
+/** The dated sitting days of an agenda (the date part), each once, oldest first. */
+export function agendaSittingDays(sittings: readonly { readonly date?: string }[]): readonly string[] {
+  const days = new Set<string>()
+  for (const sitting of sittings) if (sitting.date !== undefined) days.add(sitting.date.slice(0, 10))
+  return [...days].sort((left, right) => left.localeCompare(right))
+}
+
+/**
+ * The days an agenda plans, named as the source titles them: "7 și 9 decembrie 2026" for two days, "3 – 6 august
+ * 2026" for a run of days, "9, 10 și 12 martie 2021" for days apart ("7 and 9 December 2026" in English). A span
+ * says "7 – 9" for a Monday and a Wednesday, which reads as three days; the days themselves do not. Days over two
+ * months are a span (`agendaDaysSpanMonths` says when). `undefined` when no day is dated.
+ */
+export function formatAgendaDays(sittings: readonly { readonly date?: string }[], locale: SupportedLocale = 'ro'): string | undefined {
+  const dates = agendaSittingDays(sittings)
+  const days = dates.map((date) => readDay(date)).filter((day): day is DayParts => day !== undefined)
+  const first = days[0]
+  const last = days[days.length - 1]
+  if (!first || !last || days.length !== dates.length) return undefined
+  if (days.length === 1) return formatAgendaDay(dates[0] ?? '', locale)
+  if (!days.every((day) => day.year === first.year && day.month === first.month)) {
+    return formatAgendaDayRange(dates[0], dates[dates.length - 1], locale)
+  }
+  const tail = `${monthName(first.month, locale)} ${String(first.year)}`
+  const isRun = days.every((day, index) => index === 0 || day.day === (days[index - 1]?.day ?? 0) + 1)
+  if (days.length > 2 && isRun) return `${String(first.day)} – ${String(last.day)} ${tail}`
+  const numbers = days.map((day) => String(day.day))
+  return `${numbers.slice(0, -1).join(', ')} ${locale === 'en' ? 'and' : 'și'} ${numbers[numbers.length - 1] ?? ''} ${tail}`
+}
+
+/** True when `formatAgendaDays` could not name every day: the days run over two months, so it printed a span. */
+export function agendaDaysSpanMonths(sittings: readonly { readonly date?: string }[]): boolean {
+  const days = agendaSittingDays(sittings)
+  return days.length > 1 && new Set(days.map((date) => date.slice(0, 7))).size > 1
+}
+
 export type AgendaSpan = {
   readonly from?: string
   readonly to?: string
@@ -352,7 +398,13 @@ export function parseAgendaSearch(
 ): ParliamentAgendaSearch {
   const page = Number(search.pagina)
   const year = Number(search.an)
-  const query = typeof search.q === 'string' ? search.q.trim() : ''
+  // The router reads `?q=2019` as the number 2019: a date search all the same.
+  const query =
+    typeof search.q === 'string'
+      ? search.q.trim()
+      : typeof search.q === 'number' && Number.isSafeInteger(search.q)
+        ? String(search.q)
+        : ''
   return {
     ...(Number.isInteger(page) && page > 1 ? { pagina: page } : {}),
     ...(Number.isInteger(year) &&
@@ -362,13 +414,6 @@ export function parseAgendaSearch(
       : {}),
     ...(query ? { q: query } : {}),
   }
-}
-
-/** How many facets are narrowing the list — the count beside "Filtre active". */
-export function getActiveAgendaFilterCount(
-  search: ParliamentAgendaSearch,
-): number {
-  return (search.an ? 1 : 0) + (search.q ? 1 : 0)
 }
 
 // ── agenda points ─────────────────────────────────────────────────────────────

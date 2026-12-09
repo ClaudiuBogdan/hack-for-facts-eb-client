@@ -193,12 +193,9 @@ export function billsCountText(total: number, estimated: boolean | undefined): s
   return `${formatParliamentTotal(total, estimated)} ${countedNoun(total, 'proiect', 'proiecte')}`
 }
 
-/**
- * A bill with no published date is given 1 January of its year by the data layer, and a real 1 January reads the
- * same. Until the data layer keeps the two apart, such a date is not printed (as on the main page).
- */
-export function billDay(lastUpdatedAt: string): string | null {
-  return /^\d{4}-01-01T00:00:00\+03:00$/.test(lastUpdatedAt) ? null : lastUpdatedAt.slice(0, 10)
+/** A bill the source dated nowhere has no date (the data layer no longer makes one up). */
+export function billDay(lastUpdatedAt: string | undefined): string | null {
+  return lastUpdatedAt ? lastUpdatedAt.slice(0, 10) : null
 }
 
 const SHORT_DAY = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })

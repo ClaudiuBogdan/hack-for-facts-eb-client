@@ -48,6 +48,32 @@ const SESSION_FIELDS = /* GraphQL */ `
   captureDigest
 `
 
+/**
+ * A sitting as the LIST shows it (`/parlament/stenograme`, 9 Dec 2026): no title, no presiding text and no digests
+ * (the row prints none of them), and the server's joint-sitting fields, so a sitting captured by both chambers is
+ * listed once with a way to its other copies.
+ */
+const SESSION_LIST_FIELDS = /* GraphQL */ `
+  sessionKey
+  chamber
+  sessionDate
+  sessionDateSource
+  sourceSystem
+  availability
+  sourceUrl
+  sourceUrlKind
+  sittingKey
+  startTimeText
+  endTimeText
+  segmentCount
+  speechCount
+  speakerCount
+  sourceUpdatedAt
+  duplicateGroupKey
+  isPreferredCapture
+  alternateCaptureKeys
+`
+
 /** A sitting as a navigation target — the server's `ParliamentStenogramSessionRef`. */
 const SESSION_REF_FIELDS = /* GraphQL */ `
   sessionKey
@@ -96,7 +122,7 @@ export const PARLIAMENT_STENOGRAM_SESSIONS_QUERY = /* GraphQL */ `
       totalEstimated
       edges {
         cursor
-        node { ${SESSION_FIELDS} }
+        node { ${SESSION_LIST_FIELDS} }
       }
       pageInfo {
         hasNextPage
@@ -129,13 +155,23 @@ export const rawStenogramSessionSchema = z.object({
 })
 export type RawStenogramSession = z.infer<typeof rawStenogramSessionSchema>
 
+/** A list row: `SESSION_LIST_FIELDS`. The joint-sitting fields are required: the list reads them directly (server PR 1). */
+export const rawStenogramSessionListSchema = rawStenogramSessionSchema
+  .omit({ title: true, presidingText: true, canonicalDigest: true, captureDigest: true })
+  .extend({
+    duplicateGroupKey: z.string().nullable(),
+    isPreferredCapture: z.boolean().nullable(),
+    alternateCaptureKeys: z.array(z.string()),
+  })
+export type RawStenogramSessionListNode = z.infer<typeof rawStenogramSessionListSchema>
+
 export const parliamentStenogramSessionsResponseSchema = z.object({
   parliamentStenogramSessions: z
     .object({
       total: z.number(),
       totalEstimated: z.boolean(),
       edges: z.array(
-        z.object({ cursor: z.string(), node: rawStenogramSessionSchema }),
+        z.object({ cursor: z.string(), node: rawStenogramSessionListSchema }),
       ),
       pageInfo: z.object({
         hasNextPage: z.boolean(),

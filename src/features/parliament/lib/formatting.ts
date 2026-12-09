@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { SupportedLocale } from "@/lib/i18n";
 import type {
   ParliamentMember,
@@ -268,20 +270,24 @@ export function formatSeatSharePercent(
  * hour, when there is one, comes from a different place entirely: the timestamp
  * the chamber PRINTED (`heldAtSourceText`), read as text. That distinction is
  * the whole reason a clock time may appear here at all — see
- * `formatVotePrintedClock`. Callers without the source text (the vote list,
- * which does not request it) get the date alone, exactly as before.
+ * `formatVotePrintedClock`. Callers without the source text get the date alone.
+ * A vote the API serves no date for gets no date, and no clock either.
  */
 export function formatVoteDivisionMeta(
-  vote: { readonly heldAt: string; readonly heldAtSourceText?: string },
+  vote: { readonly heldAt: string | null; readonly heldAtSourceText?: string },
   divisionNumber?: number,
 ): string {
   const clock = formatVotePrintedClock(vote.heldAtSourceText);
-  const day = formatVoteDayLong(vote.heldAt);
-  const formatted = clock ? `${day}, ora ${clock}` : day;
-  return divisionNumber !== undefined && divisionNumber > 0
-    ? `Divizare ${divisionNumber}: ${formatted}`
-    : formatted;
+  const day = vote.heldAt ? formatVoteDayLong(vote.heldAt) : null;
+  const formatted = day ? (clock ? `${day}, ora ${clock}` : day) : null;
+  if (divisionNumber !== undefined && divisionNumber > 0) {
+    return formatted ? `Divizare ${divisionNumber}: ${formatted}` : `Divizare ${divisionNumber}`;
+  }
+  return formatted ?? i18n._(UNDATED_VOTE_LABEL);
 }
+
+/** A vote the API serves no date for, in the page's language (the vote cards of a member page print it). */
+export const UNDATED_VOTE_LABEL = msg`Fără dată publicată`;
 
 /**
  * The shape the chambers actually print a division timestamp in: `20.12.2023

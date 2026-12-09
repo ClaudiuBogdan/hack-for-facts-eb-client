@@ -1,6 +1,6 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { ParliamentListFrame } from '@/features/parliament/components/parliament-list-frame'
-import { ParliamentGroupsContent } from '@/features/parliament/components/parliament-groups-page'
+import { ParliamentMembersListPage, ParliamentMembersListSource } from '@/features/parliament/components/parliament-members-list-page'
 
 export const Route = createLazyFileRoute('/parlament/_lists/grupuri/')({
   component: MembersListRoute,
@@ -8,8 +8,8 @@ export const Route = createLazyFileRoute('/parlament/_lists/grupuri/')({
 
 function MembersListRoute() {
   return (
-    <ParliamentListFrame section="grupuri">
-      <ParliamentGroupsContent search={Route.useSearch()} />
+    <ParliamentListFrame section="grupuri" source={<ParliamentMembersListSource />}>
+      <ParliamentMembersListPage search={Route.useSearch()} />
     </ParliamentListFrame>
   )
 }

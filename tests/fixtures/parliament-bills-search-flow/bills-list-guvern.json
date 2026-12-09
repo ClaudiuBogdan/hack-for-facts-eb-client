@@ -1,0 +1,29 @@
+{
+  "data": {
+    "parliamentBills": {
+      "total": 1,
+      "totalEstimated": false,
+      "bills": [
+        {
+          "billKey": "plx:127/2026",
+          "plxNumber": "127",
+          "plxYear": 2026,
+          "senateNumber": null,
+          "senateYear": null,
+          "title": "Proiect de Lege privind educația națională",
+          "finalLawNumber": null,
+          "finalLawYear": null,
+          "statusText": "la comisii",
+          "billType": null,
+          "lastEventDate": "2026-06-01",
+          "lastEventDescription": "trimis la comisii pentru raport",
+          "objectOfRegulation": "Reglementează structura sistemului național de învățământ.",
+          "initiatorType": null,
+          "status": "in_progress",
+          "initiativeKind": "government",
+          "initiativeKindMethod": "cdep_tip_initiativa_prefix"
+        }
+      ]
+    }
+  }
+}

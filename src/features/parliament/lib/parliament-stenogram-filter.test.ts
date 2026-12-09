@@ -148,3 +148,20 @@ describe('projectSearchForView', () => {
     )
   })
 })
+
+describe('buildStenogramSessionsFilter with a person across legislatures', () => {
+  it('reads the sittings where any of the person\'s mandates spoke', () => {
+    expect(buildStenogramSessionsFilter({ persoana: 29283, an: 2016 }, { mandateKeys: ['2:2024:248', '2:2016:226'] })).toEqual({
+      mandateKey: { in: ['2:2024:248', '2:2016:226'] },
+      year: { eq: 2016 },
+    })
+  })
+
+  it('keeps `vorbitor` as one mandate, as before', () => {
+    expect(buildStenogramSessionsFilter({ vorbitor: '1:2024:79' }, { mandateKeys: ['2:2024:248'] })).toEqual({ mandateKey: { eq: '1:2024:79' } })
+  })
+
+  it('counts the person once, as the speaker', () => {
+    expect(countActiveStenogramSessionFilters({ persoana: 29283 })).toBe(1)
+  })
+})

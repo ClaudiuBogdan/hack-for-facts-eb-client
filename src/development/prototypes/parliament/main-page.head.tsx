@@ -94,7 +94,7 @@ export function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera'
               <ProtoLink to={{ screen: 'vot', vote: voteKey(toVoteDetailChamberParam(vote.chamber), vote.voteId) }} className={ROW_CLASS}>
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-sm font-medium text-foreground group-hover:underline">{vote.title}</span>
-                  {vote.heldAt.startsWith('1970-01-01') ? null : <span className="mt-0.5 block text-xs text-muted-foreground">{formatVoteDayLong(vote.heldAt)}</span>}
+                  {vote.heldAt === null ? null : <span className="mt-0.5 block text-xs text-muted-foreground">{formatVoteDayLong(vote.heldAt)}</span>}
                 </span>
                 <VoteTally vote={vote} />
               </ProtoLink>

@@ -108,7 +108,7 @@ describe('ParliamentLatestVotesPanel', () => {
     state.votes = {
       camera: {
         data: {
-          votes: [vote({}), vote({ voteId: 'cdep:2', title: 'Fără dată', heldAt: '1970-01-01T00:00:00Z' }), vote({ voteId: 'cdep:3', title: 'A treia' })],
+          votes: [vote({}), vote({ voteId: 'cdep:2', title: 'Fără dată', heldAt: null }), vote({ voteId: 'cdep:3', title: 'A treia' })],
         },
       },
       senat: { data: { votes: [vote({ voteId: 'senat:9', chamber: 'senat', outcome: 'necunoscut', title: 'Vot fără rezultat' })] } },
@@ -133,9 +133,10 @@ describe('ParliamentLatestVotesPanel', () => {
     expect(screen.getByRole('link', { name: /Vot fără rezultat/u })).toHaveTextContent('Rezultat nepublicat')
   })
 
-  it('never prints the 1970 date the data layer gives a vote with none', () => {
+  it('prints no date for a vote the API serves none for', () => {
     render(<ParliamentLatestVotesPanel idPrefix="t" />)
-    expect(screen.getByRole('link', { name: /Fără dată/u })).not.toHaveTextContent('1970')
+    // A year anywhere in the row would be a date; the tally's numbers have three digits at most.
+    expect(screen.getByRole('link', { name: /Fără dată/u })).not.toHaveTextContent(/\d{4}/u)
   })
 
   it('tells a failed read from an empty one', () => {

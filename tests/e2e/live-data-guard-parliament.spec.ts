@@ -235,12 +235,13 @@ test.describe('Live-data guard (parliament)', () => {
     expect(voteLink).toBeGreaterThan(0)
   })
 
-  test('grupuri composition: per-party bars use authoritative counts (Camera sums to 330)', async ({
+  test('grupuri: the hemicycle, the group rows and the caption agree (Camera 330 seats)', async ({
     page,
   }) => {
-    // Regression: the per-party bars used to group a PAGINATED member page
-    // (server-capped at 100) → PSD showed ~22 not 92. They now use the
-    // authoritative parliamentGroups(current).memberCount, which sums to 330.
+    // Regression: the per-group counts used to come from a PAGINATED member page
+    // (server-capped at 100) → PSD showed ~22 not 92. The rows use the
+    // authoritative parliamentGroups(current).memberCount, and the hemicycle draws
+    // one named seat per current seat from parliamentSeats (one read).
     const response = await page.goto('/parlament/grupuri').catch(() => null)
     test.skip(!response, 'Parliament groups route unavailable')
 
@@ -252,29 +253,30 @@ test.describe('Live-data guard (parliament)', () => {
       .catch(() => false)
     test.skip(!ready, 'Live parliament groups unavailable (API/tunnel down)')
 
-    // Wait for the hemicycle seats to paint (one dot per authoritative seat).
+    // Wait for the Camera's hemicycle to paint its named seats.
     const painted = await page
-      .waitForFunction(() => document.querySelectorAll('circle').length > 50, undefined, {
+      .waitForFunction(() => document.querySelectorAll('[data-members-hemicycle="camera"] [data-seat]').length > 50, undefined, {
         timeout: 20000,
       })
       .then(() => true)
       .catch(() => false)
-    test.skip(!painted, 'Composition not painted (API/tunnel down)')
+    test.skip(!painted, 'Hemicycle not painted (API/tunnel down)')
 
-    // Per-party legend cards show the real current counts ("<n> Camera Deputaților").
-    const cameraCards = await page.evaluate(() => {
-      const out: number[] = []
-      document.querySelectorAll('p').forEach((p) => {
-        const m = /^(\d+)\s*Camera Deputaților$/.exec((p.textContent || '').trim())
-        if (m) out.push(Number(m[1]))
-      })
-      return out
+    const camera = await page.evaluate(() => {
+      const block = document.querySelector('[data-members-chamber="camera"]')
+      return {
+        caption: Number(block?.getAttribute('data-seats')),
+        drawn: block?.querySelectorAll('[data-members-hemicycle="camera"] [data-seat]').length ?? 0,
+        rows: [...(block?.querySelectorAll('[data-members-group]') ?? [])].map((row) => Number(row.getAttribute('data-seats'))),
+      }
     })
     // The largest Camera group (PSD, 91 as of 2026-07-06 — exact count follows
-    // live seat transfers, so assert a floor: the undercount bug showed ~22)
-    // and the Camera bars must sum to the full 330 seats.
-    expect(Math.max(...cameraCards)).toBeGreaterThanOrEqual(80)
-    expect(cameraCards.reduce((a, b) => a + b, 0)).toBe(330)
+    // live seat transfers, so assert a floor: the undercount bug showed ~22),
+    // and the rows, the seats drawn and the caption all say the full 330.
+    expect(Math.max(...camera.rows)).toBeGreaterThanOrEqual(80)
+    expect(camera.rows.reduce((a, b) => a + b, 0)).toBe(330)
+    expect(camera.caption).toBe(330)
+    expect(camera.drawn).toBe(330)
   })
 
   test('bill 12760 shows the AI summary card when enriched (conditional)', async ({

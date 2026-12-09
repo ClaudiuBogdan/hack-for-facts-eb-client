@@ -1,5 +1,6 @@
-import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
-import { ParliamentListFrame } from '@/features/parliament/components/parliament-list-frame'
+import { createLazyFileRoute } from '@tanstack/react-router'
+import { t } from '@lingui/core/macro'
+import { ParliamentListFrame, ParliamentListSourceLine } from '@/features/parliament/components/parliament-list-frame'
 import { ParliamentAgendaPage } from '@/features/parliament/components/parliament-agenda-page'
 
 export const Route = createLazyFileRoute('/parlament/_lists/agenda/')({
@@ -8,23 +9,9 @@ export const Route = createLazyFileRoute('/parlament/_lists/agenda/')({
 
 function AgendaRoute() {
   const search = Route.useSearch()
-  const navigate = useNavigate({ from: '/parlament/agenda/' })
-
   return (
-    <ParliamentListFrame section="agenda">
-      <ParliamentAgendaPage
-        search={search}
-        onSearchChange={(next) => {
-          void navigate({
-            // Defaults leave no param behind, so the plain URL stays canonical.
-            search: () => ({
-              ...(next.pagina && next.pagina > 1 ? { pagina: next.pagina } : {}),
-              ...(next.an ? { an: next.an } : {}),
-              ...(next.q ? { q: next.q } : {}),
-            }),
-          })
-        }}
-      />
+    <ParliamentListFrame section="agenda" source={<ParliamentListSourceLine>{t`Sursa: Camera Deputaților, cdep.ro`}</ParliamentListSourceLine>}>
+      <ParliamentAgendaPage search={search} />
     </ParliamentListFrame>
   )
 }

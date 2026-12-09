@@ -37,7 +37,7 @@ function VoteRow({ vote }: { readonly vote: ParliamentVoteSummary }) {
         <span className="min-w-0">
           <span className="line-clamp-2 text-sm font-medium text-foreground group-hover:underline">{vote.title}</span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
-            {getVoteChamberLabel(vote.chamber)} · {formatVoteDayLong(vote.heldAt)}
+            {getVoteChamberLabel(vote.chamber)}{vote.heldAt ? ` · ${formatVoteDayLong(vote.heldAt)}` : null}
           </span>
         </span>
         <span className="text-right">
@@ -106,7 +106,7 @@ function BillsBand() {
                         {bill.number} · {bill.currentStageLabel}
                       </span>
                     </span>
-                    <span className="whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground">{formatVoteDayLong(bill.lastUpdatedAt)}</span>
+                    <span className="whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground">{bill.lastUpdatedAt ? formatVoteDayLong(bill.lastUpdatedAt) : null}</span>
                   </Link>
                 </li>
               ))}

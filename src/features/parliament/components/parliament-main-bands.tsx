@@ -62,12 +62,9 @@ function Band({
   )
 }
 
-/**
- * A bill with no published date is given 1 January of its year by the data layer (`parliament-mappers.ts`), and a
- * real 1 January reads the same. Until the data layer keeps the two apart, such a date is not printed.
- */
-function servedBillDate(lastUpdatedAt: string, locale: SupportedLocale): string | null {
-  return /^\d{4}-01-01T00:00:00\+03:00$/u.test(lastUpdatedAt) ? null : formatVoteDayLong(lastUpdatedAt, locale)
+/** The day of the bill's last published step; a bill the source dated nowhere has none (`parliament-mappers.ts`). */
+function servedBillDate(lastUpdatedAt: string | undefined, locale: SupportedLocale): string | null {
+  return lastUpdatedAt ? formatVoteDayLong(lastUpdatedAt, locale) : null
 }
 
 /** The four bills that moved last: `parliamentBills`, first page of four (the read the main page has always made). */

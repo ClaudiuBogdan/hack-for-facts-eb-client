@@ -117,7 +117,7 @@ export function RecordPage({ model, look, vote }: { readonly model: NavModel; re
   const voteId = chosen?.voteId ?? fallback?.voteId ?? ''
   const detail = useParliamentVoteDetail(chamber, voteId)
 
-  const divisionLabel = detail.data ? (detail.data.divisionNumber !== undefined ? `Divizare ${String(detail.data.divisionNumber)}` : `Vot din ${formatVoteDayLong(detail.data.heldAt)}`) : 'Vot'
+  const divisionLabel = detail.data ? (detail.data.divisionNumber !== undefined ? `Divizare ${String(detail.data.divisionNumber)}` : detail.data.heldAt ? `Vot din ${formatVoteDayLong(detail.data.heldAt)}` : 'Vot') : 'Vot'
 
   return (
     <div className={cn("min-h-[70vh] min-w-0 [font-feature-settings:'ss03']", look === 'hub' ? 'bg-background' : 'bg-parliament-page')}>

@@ -33,6 +33,7 @@ import {
   ParliamentStenogramNotFoundError,
 } from '../lib/parliament-stenogram-error'
 import type { ParliamentStenogramSessionsFilterInput } from '../lib/parliament-stenogram-filter'
+import { mandateKeyValues } from '../lib/parliament-speeches-filter'
 import {
   allGlobalMockSpeeches,
   MOCK_SESSION_FIRST_SPEECH_POSITION,
@@ -231,9 +232,10 @@ function matchesFilter(
   if (filter.availability?.eq && session.availability !== filter.availability.eq)
     return false
 
-  if (filter.mandateKey?.eq) {
+  const mandateKeys = mandateKeyValues(filter.mandateKey)
+  if (mandateKeys) {
     const holds = segments.some(
-      (s) => s.kind === 'SPEECH' && s.mandateKey === filter.mandateKey?.eq,
+      (s) => s.kind === 'SPEECH' && s.mandateKey !== undefined && mandateKeys.includes(s.mandateKey),
     )
     if (!holds) return false
   }

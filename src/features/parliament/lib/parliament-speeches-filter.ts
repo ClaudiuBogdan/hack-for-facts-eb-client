@@ -25,7 +25,31 @@ import type {
 export interface ParliamentSpeechesFilterInput {
   spokenAt?: { gte?: string; lte?: string }
   chamber?: { eq: string }
-  mandateKey?: { eq: string }
+  /** One mandate as `eq` (it alone enables the full-text depth); a person's several mandates as `in` (≤ 20). */
+  mandateKey?: { eq: string } | { in: string[] }
+}
+
+/** The mandates a `mandateKey` filter names, either form; `undefined` for none. */
+export function mandateKeyValues(filter: { eq: string } | { in: string[] } | undefined): readonly string[] | undefined {
+  if (!filter) return undefined
+  return 'eq' in filter ? [filter.eq] : filter.in
+}
+
+/** The server's cap on `mandateKey.in` for the speeches list. */
+export const SPEECHES_MANDATE_KEYS_MAX = 20
+
+/**
+ * The speaker bound: `vorbitor` (one mandate) as it always was, else the mandates of the chosen person
+ * (`persoana`, resolved by the page). `undefined` when no speaker is chosen.
+ */
+export function speakerMandateFilter(
+  search: Pick<ParliamentSpeechesSearch, 'vorbitor'>,
+  mandateKeys: readonly string[] | undefined,
+): { eq: string } | { in: string[] } | undefined {
+  if (search.vorbitor) return { eq: search.vorbitor }
+  if (!mandateKeys || mandateKeys.length === 0) return undefined
+  const keys = [...new Set(mandateKeys)].slice(0, SPEECHES_MANDATE_KEYS_MAX)
+  return keys.length === 1 && keys[0] !== undefined ? { eq: keys[0] } : { in: keys }
 }
 
 /**
@@ -73,12 +97,18 @@ export function speechWindowDays(
  */
 export function buildParliamentSpeechesFilter(
   search: ParliamentSpeechesSearch,
-  options: { readonly stripDate?: boolean; readonly year: number },
+  options: {
+    readonly stripDate?: boolean
+    readonly year: number
+    /** The chosen person's mandates (`persoana`); `vorbitor` wins over them. */
+    readonly mandateKeys?: readonly string[]
+  },
 ): ParliamentSpeechesFilterInput | undefined {
   const filter: ParliamentSpeechesFilterInput = {}
 
-  if (search.vorbitor) {
-    filter.mandateKey = { eq: search.vorbitor }
+  const speaker = speakerMandateFilter(search, options.mandateKeys)
+  if (speaker) {
+    filter.mandateKey = speaker
   }
   if (search.camera) {
     filter.chamber = { eq: cameraChamber(search.camera) }
@@ -96,7 +126,7 @@ export function buildParliamentSpeechesFilter(
         gte: gte ?? `${options.year}-01-01`,
         lte: lte ?? `${options.year}-12-31`,
       }
-    } else if (!search.vorbitor) {
+    } else if (!speaker) {
       // No explicit bound at all — the year window keeps the query bounded.
       filter.spokenAt = {
         gte: `${options.year}-01-01`,
@@ -124,8 +154,11 @@ export function getParliamentSpeechQ(
  */
 export function isSpeechSearchBounded(
   search: ParliamentSpeechesSearch,
+  options?: { readonly mandateKeys?: readonly string[] },
 ): boolean {
   if (search.vorbitor) return true
+  // A person's mandates: only exactly one mandate bounds the text search (the server's rule).
+  if (new Set(options?.mandateKeys ?? []).size === 1) return true
   const days = speechWindowDays(search.from, search.to)
   return days !== null && days <= SPEECHES_FULLTEXT_WINDOW_MAX_DAYS
 }
@@ -133,8 +166,9 @@ export function isSpeechSearchBounded(
 /** The depth the notice should assume before/without a server response. */
 export function expectedSearchDepth(
   search: ParliamentSpeechesSearch,
+  options?: { readonly mandateKeys?: readonly string[] },
 ): ParliamentSpeechSearchDepth {
-  return isSpeechSearchBounded(search) ? 'FULL_TEXT' : 'TITLE_SUMMARY'
+  return isSpeechSearchBounded(search, options) ? 'FULL_TEXT' : 'TITLE_SUMMARY'
 }
 
 /**
@@ -149,7 +183,7 @@ export function countActiveParliamentSpeechFilters(
   search: ParliamentSpeechesSearch,
 ): number {
   let count = 0
-  if (search.vorbitor) count += 1
+  if (search.vorbitor || search.persoana) count += 1
   if (search.camera) count += 1
   if (search.from || search.to) count += 1
   return count

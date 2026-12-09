@@ -1,249 +1,260 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { Info } from 'lucide-react'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import type { ParliamentSpeechesSearch } from '@/schemas/parliament'
-import { useParliamentSpeechActivity } from '../hooks/use-parliament-data'
-import {
-  buildParliamentSpeechesFilter,
-  countActiveParliamentSpeechFilters,
-  getParliamentSpeechQ,
-} from '../lib/parliament-speeches-filter'
-import {
-  countActiveStenogramSessionFilters,
-  getStenogrameView,
-} from '../lib/parliament-stenogram-filter'
-import { ParliamentListAbout } from './parliament-list-surface'
-import { ParliamentSpeechActivityPanel } from './parliament-speech-activity-panel'
-import { ParliamentDebouncedSearchInput } from './parliament-debounced-search-input'
-import { FilterTriggerButton } from './parliament-filter-trigger-button'
-import { ParliamentYearCombobox } from './parliament-year-combobox'
-import {
-  ParliamentStenogramControls,
-  ParliamentStenogrameActiveFilters,
-  type ParliamentStenogramePatch,
-} from './parliament-stenogram-controls'
-import { ParliamentStenogramInterventionsView } from './parliament-stenogram-interventions-view'
-import { ParliamentStenogramSessionsView } from './parliament-stenogram-sessions-view'
-import { ParliamentSpeechesFilterSheet } from './parliament-speeches-filter-sheet'
-
-type Props = {
-  readonly search: ParliamentSpeechesSearch
-}
-
-/** Drop `undefined` keys so the committed URL stays minimal. */
-function stripUndefined(
-  search: ParliamentSpeechesSearch,
-): ParliamentSpeechesSearch {
-  return Object.fromEntries(
-    Object.entries(search).filter(([, value]) => value !== undefined),
-  ) as ParliamentSpeechesSearch
-}
-
-/** Descending year range used when the server year list is unavailable. */
-function fallbackYears(currentYear: number): number[] {
-  return Array.from({ length: 12 }, (_, index) => currentYear - index)
-}
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
+import { useStenogrameSittings, useStenogrameSpeeches } from '../hooks/use-stenograme-lists'
+import { useStenogrameModel, type StenogrameModel } from '../hooks/use-stenograme-model'
+import { listReadFailure } from '../lib/list-read-failure'
+import { buildParliamentSpeechesFilter, expectedSearchDepth } from '../lib/parliament-speeches-filter'
+import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
+import { buildStenogramSessionsFilter } from '../lib/parliament-stenogram-filter'
+import { lastQuarterOf } from '../lib/stenograme-dates'
+import { formatStenogramTotal } from '../lib/stenogram-presentation'
+import { ListLaterPageFailed } from './list-later-page-failed'
+import { ParliamentListSourceLine } from './parliament-list-kit'
+import { StenogrameCalendar } from './stenograme-calendar'
+import { StenogrameActiveChips, StenogrameFilterLink, StenogrameToolbar } from './stenograme-controls'
+import { StenogrameFilterSheet } from './stenograme-filter-sheet'
+import { StenogrameJournal } from './stenograme-journal'
+import { StenogrameHeadLine, StenogrameListEmpty, StenogrameListFailed, StenogrameListFoot, StenogrameListPending } from './stenograme-list-parts'
+import { StenogrameSpeechGroups } from './stenograme-speech-groups'
 
 /**
- * `/parlament/stenograme` — the stenogram surface, SITTINGS FIRST.
+ * `/parlament/stenograme` (owner, 9 Dec 2026: design B, journal by day). Two views, both in the address: the sittings
+ * (default) as a journal, one row per day and one column per assembly, and the interventions under their sitting. One
+ * bar pinned under the section bar from `sm`; one line over the rows (the count, the calendar's opener, the note
+ * about the data); a chip only for a filter the bar does not show; every filter in the sheet.
  *
- * The page opens on the list of captured sittings with an empty URL. That is
- * the ordering decision the whole surface rests on: a stenogram is a document,
- * so "which sittings happened, and can I read them" is the question a reader
- * arrives with, and it is also the only one of the two lists the server can
- * answer without first being handed a year (the turns list has no date index
- * and refuses an unbounded query). Interventions remain one click away for the
- * cross-sitting question — "who said X, anywhere".
- *
- * All state is in the URL, so every view is shareable and restores exactly.
+ * A speaker is a mandate (`vorbitor`, today's key) or a person across legislatures (`persoana`); a person's mandates
+ * are read first, and the lists wait for them. An anonymous reader gets the first page (30 sittings, 20
+ * interventions); more needs sign-in.
  */
-export function ParliamentStenogramePage({ search }: Props) {
-  const navigate = useNavigate({ from: '/parlament/stenograme/' })
-  const [filterOpen, setFilterOpen] = useState(false)
-  const view = getStenogrameView(search)
-  const currentYear = new Date().getFullYear()
-  const q = getParliamentSpeechQ(search)
-
-  // ONE cheap aggregate is the authoritative year list for both views:
-  // `availableYears` is every year with any (filtered) turn and is independent
-  // of the `year` argument, so the first fetch already reveals the whole set.
-  const bootstrapYear = search.an ?? currentYear
-  const activityFilter = useMemo(
-    () =>
-      buildParliamentSpeechesFilter(search, {
-        stripDate: true,
-        year: bootstrapYear,
-      }),
-    [search, bootstrapYear],
+export function ParliamentStenogramePage({ search }: { readonly search: ParliamentSpeechesSearch }) {
+  const model = useStenogrameModel(search)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  return (
+    <div data-steno-page>
+      <StenogrameToolbar model={model} onOpenFilters={() => setFiltersOpen(true)} />
+      {model.view === 'sedinte' ? <Sittings model={model} /> : <Speeches model={model} />}
+      <StenogrameFilterSheet model={model} open={filtersOpen} onOpenChange={setFiltersOpen} />
+    </div>
   )
-  const bootstrap = useParliamentSpeechActivity(bootstrapYear, activityFilter, q)
-  const serverYears = bootstrap.data?.availableYears ?? []
-  // A failed bootstrap must not take the year control down with it.
-  const years = serverYears.length > 0 ? serverYears : fallbackYears(currentYear)
+}
 
-  const year =
-    search.an ??
-    (serverYears.length > 0 ? Math.max(...serverYears) : currentYear)
+/** The list's source, beside the title from `lg` and at the foot on a phone (the frame's `source`). */
+export function StenogrameSourceLine() {
+  return (
+    <ParliamentListSourceLine>
+      <Trans>
+        Sursa: stenogramele publicate de <span className="text-foreground">Camera Deputaților</span> și de <span className="text-foreground">Senat</span>. Fiecare rând duce și la
+        pagina oficială.
+      </Trans>
+    </ParliamentListSourceLine>
+  )
+}
 
-  const activeCount =
-    view === 'sedinte'
-      ? countActiveStenogramSessionFilters(search)
-      : countActiveParliamentSpeechFilters(search)
-
-  const selectedDay =
-    search.from && search.from === search.to ? search.from : undefined
-
-  const commit = (patch: ParliamentStenogramePatch) => {
-    void navigate({
-      search: stripUndefined({ ...search, ...patch }),
-      replace: true,
-      resetScroll: false,
-    })
+/** The calendar of days opens under the head line, above the rows it filters; closed until asked for. */
+function useCalendar(model: StenogrameModel) {
+  const [open, setOpen] = useState(Boolean(model.selectedDay))
+  // The aggregate has no availability field: with that filter on, the days would describe another list (today's rule).
+  const applies = model.view === 'interventii' || model.search.disponibilitate === undefined
+  return {
+    control: applies ? { open, onToggle: () => setOpen((value) => !value) } : undefined,
+    band: applies && open ? <StenogrameCalendar model={model} /> : null,
   }
+}
 
-  const handleSelectDay = (day: string | null) => {
-    if (!day || (search.from === day && search.to === day)) {
-      commit({ from: undefined, to: undefined })
-      return
-    }
-    // The panel's window can reach back past the toolbar's year — a day clicked
-    // in the rolling window may belong to the year before it. On INTERVENTIONS
-    // the year is the query's own bound, so the two must be committed together
-    // or the toolbar would keep claiming a year the list is no longer showing.
-    // On sittings the date bound already outranks the year (see
-    // `buildStenogramSessionsFilter`), and forcing a year there would survive
-    // the day being cleared and silently narrow the whole history.
-    const dayYear = Number.parseInt(day.slice(0, 4), 10)
-    commit({
-      from: day,
-      to: day,
-      ...(view === 'interventii' && Number.isFinite(dayYear)
-        ? { an: dayYear }
-        : {}),
-    })
-  }
+/** The person in `persoana` is not known yet: the lists cannot read. */
+function speakerBlocks(model: StenogrameModel): boolean {
+  return model.speaker.kind === 'person' && model.speaker.state !== 'ready'
+}
 
-  const handleClearAll = () =>
-    commit({
-      vorbitor: undefined,
-      camera: undefined,
-      disponibilitate: undefined,
-      from: undefined,
-      to: undefined,
-      q: undefined,
-      // The year survives a clear on the interventions view: it is the query's
-      // bound there, not a filter, and dropping it would silently re-scope the
-      // list to the current year rather than to "everything".
-      ...(view === 'sedinte' ? { an: undefined } : {}),
-    })
+/** The person in `persoana` before the lists can read: still loading (the rows' pulse), failed (with a retry), or not found. */
+function SpeakerGate({ model, pendingLabel }: { readonly model: StenogrameModel; readonly pendingLabel: string }) {
+  const { speaker } = model
+  if (speaker.kind !== 'person' || speaker.state === 'ready') return null
+  if (speaker.state === 'loading') return <StenogrameListPending label={pendingLabel} />
+  if (speaker.state === 'failed') return <StenogrameListFailed title={t`Vorbitorul ales nu s-a încărcat.`} onRetry={speaker.retry} />
+  return <StenogrameListEmpty onClear={() => model.commit({ persoana: undefined })}>{t`Vorbitorul din adresă nu a fost găsit în datele Parlamentului.`}</StenogrameListEmpty>
+}
 
-  // Built once and placed by the view below, so the two surfaces cannot drift
-  // into two different heatmaps of the same aggregate. It owns its own range —
-  // the toolbar's year bounds the LIST, this bounds the chart — and the only
-  // thing it writes back is the day filter.
-  // NOT shown while the sittings list is filtered by capture availability. The
-  // aggregate behind it counts TURNS and its filter has no availability field,
-  // so the squares would be drawn from every capture state while the list below
-  // showed one — offering a busy day that yields no sittings at all. A chart
-  // that disagrees with the list it sits under is worse than no chart.
-  const activityPanelApplies =
-    view === 'interventii' || search.disponibilitate === undefined
+// ───────────────────────────────────────────────────────── sittings ──
 
-  const activityPanel = activityPanelApplies ? (
-    <ParliamentSpeechActivityPanel
-      filter={activityFilter}
-      q={q}
-      availableYears={years}
-      selectedDay={selectedDay}
-      onSelectDay={handleSelectDay}
-    />
-  ) : null
+function Sittings({ model }: { readonly model: StenogrameModel }) {
+  const locale = useParliamentLocale()
+  const filter = useMemo(() => buildStenogramSessionsFilter(model.search, { mandateKeys: model.mandateKeys }), [model.search, model.mandateKeys])
+  const { data, isError, error, isFetchNextPageError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSittings(filter, model.q, model.speakerReady)
+  const calendar = useCalendar(model)
+  const pages = data?.pages ?? []
+  const sessions = pages.flatMap((page) => page.sessions)
+  const first = pages[0]
+  // An anonymous reader gets the first page; a refused next page keeps the rows and shows the sign-in control.
+  const gate = usePagingGate({ hasMore: hasNextPage, error })
+  // A later page that failed keeps the rows read and says so at the foot; a refused one is the paging gate's.
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, rowCount: sessions.length })
+  const failure = readFailure === 'list' ? classifyStenogramFailure(error) : null
+  const filtered = model.activeCount > 0 || Boolean(model.q)
+  const camera = model.search.camera
+  const pendingLabel = t`Se încarcă lista de ședințe`
+  const words = model.q ?? ''
 
   return (
-    <div className="space-y-8">
-      <ParliamentListAbout>
-        <Trans>
-          Începeți de la ședințe: fiecare ședință se poate citi integral, în
-          ordinea din stenograma oficială. Treceți la intervenții dacă vă
-          interesează cine a spus ceva anume, indiferent de ședință. Nu toate
-          ședințele au stenograma publicată; filtrul de disponibilitate arată
-          care sunt captate.
-        </Trans>
-      </ParliamentListAbout>
-
-      <ParliamentStenogramControls
-        search={search}
-        chips={
-          <ParliamentStenogrameActiveFilters
-            search={search}
-            onChange={commit}
-            onClearAll={handleClearAll}
-          />
-        }
-      >
-        <ParliamentDebouncedSearchInput
-          inputId="parliament-stenograme-q"
-          ariaLabel={
-            view === 'sedinte'
-              ? t`Caută în textul ședințelor`
-              : t`Caută în intervenții`
-          }
-          placeholder={
-            view === 'sedinte'
-              ? t`Caută în tot istoricul stenogramelor…`
-              : t`Caută un subiect (ex. buget, educație)…`
-          }
-          value={search.q}
-          onCommit={(next) => commit({ q: next })}
-          className="min-w-0 flex-1 sm:min-w-56"
-        />
-        <ParliamentYearCombobox
-          id="parliament-stenograme-year"
-          years={years}
-          value={view === 'sedinte' ? search.an : year}
-          onChange={(next) => commit({ an: next })}
-          // On sittings the year is optional — the default is the whole
-          // history. On interventions it is the query's bound, so there is
-          // no "all years" option to offer.
-          {...(view === 'sedinte' && { allLabel: t`Toți anii` })}
-        />
-        <FilterTriggerButton
-          activeCount={activeCount}
-          onClick={() => setFilterOpen(true)}
-        />
-      </ParliamentStenogramControls>
-
-      {/* The heatmap is an OPTIONAL activity read, collapsed by default: it
-          is a good overview but it is not how anyone finds a debate, and it
-          used to occupy the top of the page above the results.
-
-          On INTERVENTIONS it sits above the list, where it reads as the shape
-          of the thing being listed. On SITTINGS it goes UNDER the list: the
-          sittings are the answer to the question the reader arrived with, and
-          an activity chart between the toolbar and them would push the record
-          below the fold to show a picture of it. Both drive the same
-          `?from=/?to=` day filter, which the sittings list honours through
-          `sessionDate`, so a day clicked anywhere narrows what is on screen. */}
-      {view === 'sedinte' ? (
-        <>
-          <ParliamentStenogramSessionsView search={search} />
-          {activityPanel}
-        </>
+    <>
+      <StenogrameHeadLine calendar={calendar.control}>
+        {first && model.speakerReady ? (
+          <>
+            <span className="font-semibold tabular-nums text-foreground">{formatStenogramTotal(first.total, first.totalEstimated, locale)}</span>{' '}
+            {plural(first.total, { one: 'ședință', few: 'ședințe', other: 'de ședințe' })}
+            {first.total > 1 ? <span className="hidden sm:inline">{t`, cele mai recente primele`}</span> : null}
+          </>
+        ) : null}
+      </StenogrameHeadLine>
+      {calendar.band}
+      {/* The chips stand under the calendar, just above the rows: a day clicked there adds one without moving the calendar. */}
+      <StenogrameActiveChips model={model} />
+      {speakerBlocks(model) ? (
+        <SpeakerGate model={model} pendingLabel={pendingLabel} />
+      ) : failure ? (
+        failure.kind === 'search_unavailable' ? (
+          // The text search over sittings has its own index; when it is down, that is said, never "no sittings".
+          <StenogrameListFailed title={t`Căutarea în textul ședințelor nu este disponibilă acum.`} onRetry={() => void refetch()}>
+            <p>{t`Lista de ședințe nu a putut fi căutată după text. Ședințele există; căutarea în intervenții merge separat.`}</p>
+            <p>
+              <StenogrameFilterLink
+                patch={{ view: 'interventii', disponibilitate: undefined }}
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 sm:min-h-6"
+              >
+                {t`Caută „${words}” în intervenții`}
+                <span aria-hidden="true">&nbsp;→</span>
+              </StenogrameFilterLink>
+            </p>
+          </StenogrameListFailed>
+        ) : (
+          <StenogrameListFailed title={t`Lista de ședințe nu s-a încărcat.`} onRetry={failure.retryable ? () => void refetch() : undefined} />
+        )
+      ) : !first ? (
+        // Nothing served yet: loading, or a read paused (offline) or not started. Never "nothing published".
+        <StenogrameListPending label={pendingLabel} />
+      ) : sessions.length === 0 ? (
+        <StenogrameListEmpty onClear={filtered ? model.clearAll : undefined}>
+          {filtered ? t`Nicio ședință nu corespunde criteriilor selectate.` : t`Nu există stenograme publicate.`}
+        </StenogrameListEmpty>
       ) : (
         <>
-          {activityPanel}
-          <ParliamentStenogramInterventionsView search={search} year={year} />
+          <StenogrameJournal sessions={sessions} chamber={camera ? (camera === 'camera' ? 'camera_deputatilor' : camera) : undefined} />
+          {readFailure === 'later-page' ? (
+            <ListLaterPageFailed className="pt-4" onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
+          ) : (
+            <StenogrameListFoot gate={gate} hasMore={hasNextPage} isFetching={isFetchingNextPage} onMore={() => void fetchNextPage()} moreLabel={t`Următoarele 30 de ședințe`} />
+          )}
         </>
       )}
+    </>
+  )
+}
 
-      <ParliamentSpeechesFilterSheet
-        open={filterOpen}
-        onOpenChange={setFilterOpen}
-        search={search}
-        onChange={commit}
-        onClearAll={handleClearAll}
-      />
-    </div>
+// ───────────────────────────────────────────────────── interventions ──
+
+/**
+ * How deep the words were searched, in one line under the count (the server's answer; a guess only until it comes).
+ * Where only titles and summaries were searched, the line offers the step that reaches the full text: the last three
+ * months of the year shown.
+ */
+function DepthLine({ model, depth }: { readonly model: StenogrameModel; readonly depth: 'TITLE_SUMMARY' | 'FULL_TEXT' }) {
+  const year = String(model.year)
+  const quarter = lastQuarterOf(model.year, new Date())
+  const link = (
+    <StenogrameFilterLink patch={quarter} className="font-medium text-foreground underline underline-offset-4">
+      {t`caută în ultimele 3 luni din ${year}`}
+    </StenogrameFilterLink>
+  )
+  return (
+    <p role="note" className="flex items-start gap-2 border-y py-3 text-sm leading-relaxed text-muted-foreground" data-steno-depth>
+      <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      {depth === 'FULL_TEXT' ? (
+        <span>
+          <Trans>
+            Căutarea include <span className="font-medium text-foreground">textul integral</span> al intervențiilor, acolo unde stenograma a fost încărcată.
+          </Trans>
+        </span>
+      ) : model.speaker.kind === 'none' ? (
+        <span>
+          <Trans>
+            Căutarea acoperă doar <span className="font-medium text-foreground">titlurile și rezumatele</span>. Textul integral se caută pentru un vorbitor sau pe cel mult 3 luni:{' '}
+            {link}.
+          </Trans>
+        </span>
+      ) : (
+        // A person with several mandates: the server reads the full text for one mandate at a time only.
+        <span>
+          <Trans>
+            Căutarea acoperă doar <span className="font-medium text-foreground">titlurile și rezumatele</span>. Textul integral se caută pe cel mult 3 luni: {link}.
+          </Trans>
+        </span>
+      )}
+    </p>
+  )
+}
+
+function Speeches({ model }: { readonly model: StenogrameModel }) {
+  const locale = useParliamentLocale()
+  const filter = useMemo(() => buildParliamentSpeechesFilter(model.search, { year: model.year, mandateKeys: model.mandateKeys }), [model.search, model.year, model.mandateKeys])
+  // The list waits for the year it is bound to (the address's, or the newest with turns), as for the speaker.
+  const { data, isError, error, isFetchNextPageError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && model.yearReady)
+  const calendar = useCalendar(model)
+  const pages = data?.pages ?? []
+  const speeches = pages.flatMap((page) => page.speeches)
+  const first = pages[0]
+  const gate = usePagingGate({ hasMore: hasNextPage, error })
+  // A later page that failed keeps the rows read and says so at the foot; a refused one is the paging gate's.
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, rowCount: speeches.length })
+  const failure = readFailure === 'list' ? classifyStenogramFailure(error) : null
+  const filtered = model.activeCount > 0 || Boolean(model.q)
+  const depth = first?.searchDepth ?? expectedSearchDepth(model.search, { mandateKeys: model.mandateKeys })
+  // With a speaker and no period, the list is the speaker's whole record: the year on the bar does not bound it.
+  const allYears = model.speaker.kind !== 'none' && !model.search.from && !model.search.to
+  const pendingLabel = t`Se încarcă lista de intervenții`
+  const year = String(model.year)
+
+  return (
+    <>
+      <StenogrameHeadLine calendar={calendar.control}>
+        {first && model.speakerReady ? (
+          <>
+            <span className="font-semibold tabular-nums text-foreground">{formatStenogramTotal(first.total, first.totalEstimated, locale)}</span>{' '}
+            {plural(first.total, { one: 'intervenție', few: 'intervenții', other: 'de intervenții' })}
+            {allYears ? t`, din toți anii` : null}
+            {first.total > 1 ? <span className="hidden sm:inline">{t`, cele mai recente primele`}</span> : null}
+          </>
+        ) : null}
+      </StenogrameHeadLine>
+      {calendar.band}
+      {model.q && first ? <DepthLine model={model} depth={depth} /> : null}
+      <StenogrameActiveChips model={model} />
+      {speakerBlocks(model) ? (
+        <SpeakerGate model={model} pendingLabel={pendingLabel} />
+      ) : failure ? (
+        <StenogrameListFailed title={t`Lista de intervenții nu s-a încărcat.`} onRetry={failure.retryable ? () => void refetch() : undefined} />
+      ) : !first ? (
+        // Nothing served yet: loading, waiting for the year, or a read paused (offline). Never "nothing recorded".
+        <StenogrameListPending label={pendingLabel} />
+      ) : speeches.length === 0 ? (
+        <StenogrameListEmpty onClear={filtered ? model.clearAll : undefined}>
+          {filtered ? t`Nicio intervenție nu corespunde criteriilor selectate.` : t`Nu există intervenții consemnate pentru anul ${year}.`}
+        </StenogrameListEmpty>
+      ) : (
+        <>
+          <StenogrameSpeechGroups speeches={speeches} />
+          {readFailure === 'later-page' ? (
+            <ListLaterPageFailed className="pt-4" onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
+          ) : (
+            <StenogrameListFoot gate={gate} hasMore={hasNextPage} isFetching={isFetchingNextPage} onMore={() => void fetchNextPage()} moreLabel={t`Următoarele 20 de intervenții`} />
+          )}
+        </>
+      )}
+    </>
   )
 }

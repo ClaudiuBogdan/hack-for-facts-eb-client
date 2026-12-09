@@ -47,12 +47,9 @@ export function Band({ id, title, lede, more, children }: { readonly id: Section
   )
 }
 
-/**
- * A bill with no published date is given 1 January of its year by the data layer, and a real 1 January reads the
- * same. Until the data layer keeps the two apart, such a date is not printed.
- */
-function billDate(lastUpdatedAt: string): string | null {
-  return /^\d{4}-01-01T00:00:00\+03:00$/.test(lastUpdatedAt) ? null : formatVoteDayLong(lastUpdatedAt)
+/** A bill the source dated nowhere has no date (the data layer no longer makes one up). */
+function billDate(lastUpdatedAt: string | undefined): string | null {
+  return lastUpdatedAt ? formatVoteDayLong(lastUpdatedAt) : null
 }
 
 /** The four bills that moved last: `parliamentBills`, first page of four. */

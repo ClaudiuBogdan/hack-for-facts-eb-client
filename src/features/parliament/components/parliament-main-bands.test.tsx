@@ -69,7 +69,7 @@ const agenda = (overrides: Record<string, unknown>) => ({
 beforeEach(() => {
   state.locale = 'ro'
   state.search = { lang: 'en', q: 'buget' }
-  state.bills = { data: { bills: [bill({}), bill({ billId: '1', number: 'L1/2024', title: 'Fără dată publicată', lastUpdatedAt: '2024-01-01T00:00:00+03:00' })] } }
+  state.bills = { data: { bills: [bill({}), bill({ billId: '1', number: 'L1/2024', title: 'Fără dată publicată', lastUpdatedAt: undefined })] } }
   state.hub = {
     data: {
       groups: [
@@ -95,9 +95,9 @@ describe('ParliamentBillsBand', () => {
     expect(links[0]).toHaveTextContent('PL-x 690/2026 · la Senat')
   })
 
-  it('never prints the 1 January the data layer gives a bill with no date', () => {
+  it('prints no date for a bill the source dated nowhere', () => {
     render(<ParliamentBillsBand />)
-    expect(screen.getByRole('link', { name: /Fără dată publicată/u })).not.toHaveTextContent(/ianuarie/u)
+    expect(screen.getByRole('link', { name: /Fără dată publicată/u })).toHaveTextContent(/^Fără dată publicatăL1\/2024 · la Senat$/u)
     expect(screen.getByRole('link', { name: /administrația/u })).toHaveTextContent(/26 octombrie 2026/u)
   })
 

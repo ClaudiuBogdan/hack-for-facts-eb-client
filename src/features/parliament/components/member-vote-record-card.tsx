@@ -7,7 +7,6 @@ import type {
 import { cn } from '@/lib/utils'
 import {
   getMemberVoteChoiceLabel,
-  formatVoteDayLong,
   formatVoteDivisionMeta,
 } from '../lib/formatting'
 import {
@@ -22,7 +21,8 @@ type Props = {
   readonly voteId: string
   readonly chamber: 'camera' | 'senat'
   readonly title: string
-  readonly heldAt: string
+  /** `null` when the API serves no date: none is printed. */
+  readonly heldAt: string | null
   readonly choice?: MemberVoteChoice
   readonly positionStatus: ParliamentVotePositionStatus
   readonly divisionNumber?: number
@@ -96,9 +96,7 @@ export function MemberVoteRecordCard({
               {title}
             </p>
             <p className="mt-1 text-sm text-parliament-muted">
-              {divisionNumber
-                ? formatVoteDivisionMeta({ heldAt }, divisionNumber)
-                : formatVoteDayLong(heldAt)}
+              {formatVoteDivisionMeta({ heldAt }, divisionNumber)}
             </p>
           </div>
 
