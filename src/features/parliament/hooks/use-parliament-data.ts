@@ -458,9 +458,9 @@ export function useParliamentCommitteesBrowse(
     chamber?: string
     legislature?: string
   } = {},
-  // The browse runs TWO of these — one per chamber, because the Senate carries
-  // no legislature and must not be asked for one. Whichever half the filters
-  // exclude is switched off rather than fetched and discarded.
+  // The browse runs TWO of these — one per chamber, both bound to the chosen
+  // legislature. Whichever half the filters exclude is switched off rather than
+  // fetched and discarded.
   options: { readonly enabled?: boolean } = {},
 ) {
   return useInfiniteQuery({

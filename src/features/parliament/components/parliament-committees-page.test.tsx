@@ -5,9 +5,9 @@ import type { ParliamentCommittee } from '@/schemas/parliament'
 // Capture the params the page passes to the committees hook.
 const useCommitteesMock = vi.fn()
 vi.mock('../hooks/use-parliament-data', () => ({
-  // The page runs TWO reads — Camera and Senat — because the Senate publishes
-  // no legislature for its committees. The mock answers per chamber so the
-  // roster on screen is not the same page counted twice.
+  // The page runs TWO reads, one per chamber, both bound to the chosen
+  // legislature. The mock answers per chamber so the roster on screen is not
+  // the same page counted twice.
   useParliamentCommitteesBrowse: (params: unknown, options?: unknown) =>
     useCommitteesMock(params, options),
 }))
@@ -26,7 +26,6 @@ import { ParliamentCommitteesPage } from './parliament-committees-page'
 import {
   parseCommitteeBrowseSearch,
   toCommitteeQueryParams,
-  toSenateCommitteeQueryParams,
 } from '../lib/committee-browse-search'
 
 const committee: ParliamentCommittee = {
@@ -66,10 +65,12 @@ describe('committee browse URL state', () => {
 
   it('binds Camera even for "toate" — the Senate is a SEPARATE read, not a second copy', () => {
     // Unbound, this half returns both chambers and the Senate half then repeats
-    // all 191 of its rows: 848 committees rendered against 657 in the database.
+    // its rows: 848 committees rendered against 657 in the database.
     const search = parseCommitteeBrowseSearch({ chamber: 'all', legislatura: 'all' })
-    expect(toCommitteeQueryParams(search)).toEqual({ chamber: 'camera_deputatilor' })
-    expect(toSenateCommitteeQueryParams(search)).toEqual({ chamber: 'senat' })
+    expect(toCommitteeQueryParams(search)).toStrictEqual({ chamber: 'camera_deputatilor' })
+    expect(toCommitteeQueryParams({ ...search, chamber: 'senat' })).toStrictEqual({
+      chamber: 'senat',
+    })
   })
 
   it('round-trips a chamber + legislature link', () => {
@@ -111,18 +112,18 @@ describe('ParliamentCommitteesPage', () => {
     )
   })
 
-  it('asks for the Senate WITHOUT a legislature, and never with one', () => {
-    // Every Senate committee carries `legislature: null`, so pairing the two
-    // asks for a combination that cannot exist — which is how choosing "Senat"
-    // used to report that the Senate has no committees. It has 33.
-    render(<ParliamentCommitteesPage search={{ chamber: 'senat' }} />)
+  it('asks for the Senate WITH the chosen legislature, like the Camera', () => {
+    // Senate rows carry a legislature now (234 of 234 on the dev API, 9 Dec
+    // 2026). Asked without one, the Senate half used to list every legislature
+    // under "Legislatura 2024".
+    render(<ParliamentCommitteesPage search={{ chamber: 'senat', legislatura: '2020' }} />)
 
     const calls = useCommitteesMock.mock.calls as unknown as ReadonlyArray<
       readonly [{ chamber?: string }, { enabled?: boolean } | undefined]
     >
     const senateCalls = calls.filter(([params]) => params.chamber === 'senat')
     expect(senateCalls).toHaveLength(1)
-    expect(senateCalls[0]?.[0]).toEqual({ chamber: 'senat' })
+    expect(senateCalls[0]?.[0]).toStrictEqual({ chamber: 'senat', legislature: '2020' })
     expect(senateCalls[0]?.[1]).toMatchObject({ enabled: true })
   })
 
@@ -188,5 +189,117 @@ describe('ParliamentCommitteesPage', () => {
     expect(
       screen.getByText('Nicio comisie nu corespunde filtrelor'),
     ).toBeInTheDocument()
+  })
+})
+
+/**
+ * A directory shaped like the dev API's on 9 Dec 2026: legislature 2024 holds
+ * 38 Camera rows (28 permanent, 10 special) and 33 Senate rows (23 permanent,
+ * 10 joint); the Senate's 201 rows of earlier legislatures carry no type.
+ * Only the Camera's earlier legislatures are trimmed to one (2020, 50 rows).
+ */
+const directoryRows = (
+  chamber: string,
+  legislature: string,
+  count: number,
+  committeeType?: string,
+): ParliamentCommittee[] =>
+  Array.from({ length: count }, (_, index) => ({
+    committeeKey: `${chamber}:${legislature}:${committeeType ?? 'none'}:${String(index)}`,
+    chamber,
+    name: `Comisia ${chamber} ${legislature} ${committeeType ?? 'none'} ${String(index)}`,
+    legislature,
+    ...(committeeType ? { committeeType } : {}),
+    sourceUrl: 'https://www.senat.ro/EnumComisii.aspx?Permanenta=1',
+  }))
+
+const OLDER_SENATE: ReadonlyArray<readonly [string, number]> = [
+  ['1990', 1],
+  ['1992', 8],
+  ['1996', 10],
+  ['2000', 13],
+  ['2004', 11],
+  ['2008', 32],
+  ['2012', 35],
+  ['2016', 48],
+  ['2020', 43],
+]
+
+const DIRECTORY: readonly ParliamentCommittee[] = [
+  ...directoryRows('camera_deputatilor', '2024', 28, 'permanent'),
+  ...directoryRows('camera_deputatilor', '2024', 10, 'special'),
+  ...directoryRows('camera_deputatilor', '2020', 50, 'permanent'),
+  ...directoryRows('senat', '2024', 23, 'permanent'),
+  ...directoryRows('senat', '2024', 10, 'joint'),
+  ...OLDER_SENATE.flatMap(([legislature, count]) => directoryRows('senat', legislature, count)),
+]
+
+/**
+ * Answers like the server: an absent legislature means every legislature, and
+ * a legislature that is present must match. A `legislature: null` matches
+ * nothing, as on the real API (0 rows on dev and production, 9 Dec 2026).
+ */
+const serveDirectory = (params: { chamber?: string; legislature?: string | null }) =>
+  page({
+    data: {
+      pages: [
+        {
+          committees: DIRECTORY.filter(
+            (row) =>
+              (!params.chamber || row.chamber === params.chamber) &&
+              (!('legislature' in params) || row.legislature === params.legislature),
+          ),
+          hasNextPage: false,
+        },
+      ],
+    },
+  })
+
+type ReadCall = readonly [{ chamber?: string; legislature?: string | null }, { enabled?: boolean } | undefined]
+
+describe('ParliamentCommitteesPage — one legislature for both chambers', () => {
+  beforeEach(() => {
+    useCommitteesMock.mockReset()
+    navigateMock.mockReset()
+    useCommitteesMock.mockImplementation((params: { chamber?: string }) => serveDirectory(params))
+  })
+
+  it('lists the real 2024 list by default: 71 committees, not 272', () => {
+    render(<ParliamentCommitteesPage search={{}} />)
+
+    const calls = useCommitteesMock.mock.calls as unknown as readonly ReadCall[]
+    expect(calls.map(([params, options]) => [params, options?.enabled])).toEqual(
+      expect.arrayContaining([
+        [{ chamber: 'camera_deputatilor', legislature: '2024' }, true],
+        [{ chamber: 'senat', legislature: '2024' }, true],
+      ]),
+    )
+
+    // 38 Camera + 33 Senate. The Senate read without a legislature gave
+    // 38 + 234 = 272, its 201 older rows under "Alte comisii".
+    expect(screen.getAllByRole('listitem')).toHaveLength(71)
+    expect(screen.getByRole('heading', { name: /^Comisii permanente\s*\(51\)$/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^Comisii comune\s*\(10\)$/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^Comisii speciale\s*\(10\)$/ })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Alte comisii/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Senatul nu publică legislatura/)).not.toBeInTheDocument()
+  })
+
+  it('reads every legislature for both chambers under "Toate legislaturile", leaving the argument out', () => {
+    render(<ParliamentCommitteesPage search={{ legislatura: 'all' }} />)
+
+    const calls = useCommitteesMock.mock.calls as unknown as readonly ReadCall[]
+    const enabled = calls.filter(([, options]) => options?.enabled)
+    expect(enabled.map(([params]) => params.chamber).sort()).toEqual([
+      'camera_deputatilor',
+      'senat',
+    ])
+    // Left OUT, never sent as null: `legislature: null` answers 0 rows.
+    for (const [params] of calls) {
+      expect(params).not.toHaveProperty('legislature')
+    }
+    // 88 Camera + 234 Senate; the Senate's untyped older rows keep their own group.
+    expect(screen.getAllByRole('listitem')).toHaveLength(322)
+    expect(screen.getByRole('heading', { name: /^Alte comisii\s*\(201\)$/ })).toBeInTheDocument()
   })
 })
