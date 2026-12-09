@@ -276,10 +276,10 @@ function arrangeRows({
  * map loads. Names are part of the rows: without them every UAT would read "UAT 155243".
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the table's names hook, shared with the Analysis view.
-export function useMapViewerUatNames(mapViewType: MapViewerModel['mapViewType']) {
+export function useMapViewerUatNames(mapViewType: MapViewerModel['mapViewType'], enabled = true) {
   // Never fetched here: only the route's server path reads it.
   const { data: entries } = useQuery({ ...mapViewerUatNamesQueryOptions(mapViewType), enabled: false })
-  const { data, error } = useGeoJsonData(mapViewType, { enabled: entries === undefined })
+  const { data, error } = useGeoJsonData(mapViewType, { enabled: enabled && entries === undefined })
   const metadata = useMemo(() => (entries ? uatNamesFromEntries(entries) : uatNamesFromShapes(data, mapViewType)), [data, entries, mapViewType])
   return { ready: entries !== undefined || data !== undefined || Boolean(error), metadata }
 }

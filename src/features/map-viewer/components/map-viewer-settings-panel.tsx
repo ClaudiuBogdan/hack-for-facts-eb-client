@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import type { MapViewerDisplay } from '../map/map-viewer-layers'
 import type { MapViewerModel } from '../model/map-viewer-model'
-import { seriesPeriodText } from './map-viewer-title-meta'
+import { seriesPeriodText } from '../model/map-viewer-series-period'
 
 /**
  * The map's settings (owner rounds 5 and 6): the series to show, the group set drawn and what is drawn of it, and the

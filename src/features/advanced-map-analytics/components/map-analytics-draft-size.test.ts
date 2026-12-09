@@ -51,6 +51,28 @@ describe('advanced map analytics draft size warning', () => {
     );
   });
 
+  it('counts the analysis report settings', () => {
+    const baseState = AdvancedMapAnalyticsUrlStateSchema.parse({
+      mapName: 'Report settings',
+    });
+    const configuredState = AdvancedMapAnalyticsUrlStateSchema.parse({
+      ...baseState,
+      analysisReport: { ...baseState.analysisReport, defaultSeriesId: 'series-with-a-long-id' },
+    });
+
+    expect(
+      getAdvancedMapAnalyticsDraftSizeWarningLength({
+        mapState: configuredState,
+        mapDescription: 'Same content',
+      }),
+    ).toBeGreaterThan(
+      getAdvancedMapAnalyticsDraftSizeWarningLength({
+        mapState: baseState,
+        mapDescription: 'Same content',
+      }),
+    );
+  });
+
   it('tracks map layer option changes', () => {
     const baseState = AdvancedMapAnalyticsUrlStateSchema.parse({
       mapName: 'Layer options',

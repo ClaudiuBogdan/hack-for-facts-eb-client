@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import * as SliderPrimitive from '@radix-ui/react-slider'
-import { CircleAlert, LoaderCircle, Pause, Play, RefreshCw, RotateCcw, RotateCw } from 'lucide-react'
+import { CircleAlert, LoaderCircle, Pause, Play, RefreshCw, RotateCcw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -16,12 +16,10 @@ import { cn } from '@/lib/utils'
 
 import {
   PLAYBACK_RATES,
-  SKIP_SECONDS,
   clamp,
   formatClock,
   formatPositionText,
   formatRate,
-  formatSpokenDuration,
   isDurationKnown,
   isPlaybackIntended,
   progressPercent,
@@ -32,7 +30,7 @@ import type { AudioPlayer } from './player.engine'
 /** What a design draws from: the hook's state and controls, or a fixed state on the states board. */
 export type PlayerView = Pick<
   AudioPlayer,
-  'status' | 'position' | 'duration' | 'buffered' | 'rate' | 'toggle' | 'seek' | 'skip' | 'setRate'
+  'status' | 'position' | 'duration' | 'buffered' | 'rate' | 'toggle' | 'seek' | 'setRate'
 >
 
 /**
@@ -61,7 +59,7 @@ const TOGGLE_LABEL: Readonly<Record<PlayerStatus, string>> = {
   error: 'Reîncearcă',
 }
 
-export function toggleLabel(status: PlayerStatus): string {
+function toggleLabel(status: PlayerStatus): string {
   return TOGGLE_LABEL[status]
 }
 
@@ -126,9 +124,9 @@ function BufferingRing() {
  *   pause glyph inside `BufferingRing` (the box must be `relative`), and the
  *   replay and retry outlines a weight heavier, to sit beside the solid shapes.
  */
-export type GlyphSet = 'icon' | 'drawn'
+type GlyphSet = 'icon' | 'drawn'
 
-export function PlayerGlyph({ status, glyphs = 'icon' }: { readonly status: PlayerStatus; readonly glyphs?: GlyphSet }) {
+function PlayerGlyph({ status, glyphs = 'icon' }: { readonly status: PlayerStatus; readonly glyphs?: GlyphSet }) {
   const drawn = glyphs === 'drawn'
   switch (status) {
     case 'loading':
@@ -152,12 +150,6 @@ export function PlayerGlyph({ status, glyphs = 'icon' }: { readonly status: Play
       return drawn ? <PlayShape /> : <Play className="translate-x-px fill-current" />
   }
 }
-
-const TOGGLE_BOX = {
-  sm: 'size-8 [&_svg]:size-3.5',
-  md: 'size-10 [&_svg]:size-4.5',
-  lg: 'size-12 [&_svg]:size-5',
-} as const
 
 /**
  * How the main button is drawn.
@@ -211,7 +203,6 @@ const TOGGLE_LOOK: Readonly<
 export function PlayToggle({
   status,
   onToggle,
-  size = 'md',
   look = 'square',
   children,
   className,
@@ -219,7 +210,6 @@ export function PlayToggle({
 }: {
   readonly status: PlayerStatus
   readonly onToggle: () => void
-  readonly size?: keyof typeof TOGGLE_BOX
   readonly look?: ToggleLook
   readonly children?: ReactNode
   readonly className?: string
@@ -241,8 +231,7 @@ export function PlayToggle({
       <span
         aria-hidden="true"
         className={cn(
-          'relative grid shrink-0 place-items-center transition-colors',
-          TOGGLE_BOX[size],
+          'relative grid size-10 shrink-0 place-items-center transition-colors [&_svg]:size-4.5',
           isPlaybackIntended(status) ? box.on : box.rest,
         )}
       >
@@ -529,34 +518,6 @@ export function RateMenu({
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-/** `↺ 15` / `15 ↻` — the number is printed, not squeezed inside the glyph. */
-export function SkipButton({
-  direction,
-  onSkip,
-  className,
-}: {
-  readonly direction: 'back' | 'forward'
-  readonly onSkip: (deltaSeconds: number) => void
-  readonly className?: string
-}) {
-  const locale = usePlayerLocale()
-  const spoken = formatSpokenDuration(SKIP_SECONDS, locale)
-  const back = direction === 'back'
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={() => onSkip(back ? -SKIP_SECONDS : SKIP_SECONDS)}
-      aria-label={back ? `Înapoi ${spoken}` : `Înainte ${spoken}`}
-      className={cn('gap-1 px-2 tabular-nums', className)}
-    >
-      {back && <RotateCcw aria-hidden="true" />}
-      <span className="text-xs font-medium">{SKIP_SECONDS}</span>
-      {!back && <RotateCw aria-hidden="true" />}
-    </Button>
   )
 }
 

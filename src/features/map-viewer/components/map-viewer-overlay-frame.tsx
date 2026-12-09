@@ -21,6 +21,9 @@ import { desktopFitPadding, fitPaddingKey, phoneFitPadding, type FitPadding, typ
  * card, the details included, ever refits the map. Below `md` it keeps Romania between the chip and the legend
  * (`phoneFitPadding`).
  *
+ * `column` (the Analysis view) sets a centred column's variables on the frame, from `md` (`COLUMN_INSET`), for the page's
+ * report (`COLUMN_BOX`); the head and the controls stay where the other views have them (owner, round 12).
+ *
  * `panel`, from `md`: a column the frame's full height on its right side (the settings), over the map. It is not
  * measured, so opening it never refits the map; the controls move left by its width, and the details slot is not shown
  * while it is there (the page puts the details inside the panel), so the two never overlap.
@@ -48,6 +51,8 @@ export interface MapViewerOverlayFrameProps {
   readonly panel?: ReactNode
   /** The map's zoom buttons (`MapViewerZoomControls`), when the map is shown. */
   readonly zoom?: ReactNode
+  /** From `md`, the variables of a centred column (`COLUMN_INSET`) for the page's content: the Analysis view. */
+  readonly column?: boolean
   readonly className?: string
 }
 
@@ -73,7 +78,23 @@ const RIGHT_OF_PANEL = 'md:right-93'
 const ZOOM_LIFT = 'md:mb-15'
 const ABOVE_ZOOM = 'bottom-45'
 
-export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, panel, zoom, className }: Readonly<MapViewerOverlayFrameProps>) {
+/**
+ * `column` (the Analysis view, owner rounds 11 and 12), from `md`: one column 64rem wide (the report's own cap and the
+ * width it is drawn for on the server) centred in the frame, for the page's report (`COLUMN_BOX` on its scroll box). The
+ * head and the controls are not moved: they stay in the frame's corners, as in the Map and Table views. The column stays
+ * at least 1.5rem in from the frame's left and from the room taken on the right (`--column-reserve`: the settings panel
+ * from `md`, the details card from `lg`, as the table's padding keeps them); where it no longer fits centred, it moves
+ * left, then narrows.
+ *
+ * `--column-inset` is the column's left edge. Its `%` resolves where it is used, against the frame's width: the scroll
+ * box spans it. The report is anchored on the left (no `mx-auto`), so a scrollbar that takes room narrows it on the
+ * right and never moves its left edge.
+ */
+export const COLUMN_INSET = '[--column-inset:max(1.5rem,min((100%_-_64rem)_/_2,100%_-_var(--column-reserve)_-_1.5rem_-_64rem))]'
+/** The page's scroll box in the column view: its content starts on the column's left edge. */
+export const COLUMN_BOX = 'md:pl-(--column-inset) md:pr-[calc(var(--column-reserve)_+_1.5rem)]'
+
+export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, panel, zoom, column = false, className }: Readonly<MapViewerOverlayFrameProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
@@ -104,12 +125,26 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
     return () => observer.disconnect()
   }, [])
 
+  // The details card under the controls (the panel holds them while it is open): the column keeps clear of it from `lg`.
+  const detailsBeside = details != null && !panel
   return (
-    <div ref={frameRef} data-viewer-frame="" className={cn('relative w-full overflow-hidden bg-muted/20', className)}>
+    <div
+      ref={frameRef}
+      data-viewer-frame=""
+      className={cn(
+        'relative w-full overflow-hidden bg-muted/20',
+        column && ['[--column-reserve:0px]', COLUMN_INSET, panel && 'md:[--column-reserve:23.25rem]', detailsBeside && 'lg:[--column-reserve:24rem]'],
+        className,
+      )}
+    >
       <div data-slot="body" className="absolute inset-0">
         {body(layout)}
       </div>
-      <div ref={headRef} data-slot="head" className="absolute top-0 right-0 left-0 z-20 md:top-3 md:right-auto md:left-3 md:max-w-[min(25rem,calc(50%-1.5rem))]">
+      <div
+        ref={headRef}
+        data-slot="head"
+        className="absolute top-0 right-0 left-0 z-20 md:top-3 md:right-auto md:left-3 md:max-w-[min(25rem,calc(50%-1.5rem))]"
+      >
         {head}
       </div>
       {/* The column is the room the details may take: it lets the map through; only its cards take the pointer. */}

@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics';
 import {
   buildPublicEntityGroupContext,
-  buildPublicEntitySeriesRows,
-  buildPublicEntityUatSeriesRows,
   buildPublicMapFeatureStyle,
   buildPublicMapTooltipContent,
 } from './map-analytics-public-view-helpers';
@@ -73,70 +71,7 @@ describe('map analytics public view helpers', () => {
     expect(tooltipHtml).not.toContain('Harghita');
   });
 
-  it('uses group-domain values in public entity details rows', () => {
-    const sourceSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
-    sourceSeries.id = 'source_series';
-    sourceSeries.label = 'Source value';
-
-    const groupedSeries = createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series');
-    if (groupedSeries.type !== 'map-grouped-value-series') {
-      throw new Error('Unexpected series type in test setup');
-    }
-    groupedSeries.id = 'grouped_series';
-    groupedSeries.label = 'Grouped value';
-    groupedSeries.sourceSeriesId = sourceSeries.id;
-
-    const rows = buildPublicEntitySeriesRows({
-      enabledSeries: [groupedSeries],
-      activeSeriesId: groupedSeries.id,
-      selection: {
-        sirutaCode: '1001',
-        title: 'Central cluster',
-        uatName: 'Comuna Test',
-      },
-      valuesBySeriesId: new Map([
-        [groupedSeries.id, new Map([['grp_1', "456"], ['1001', "999"]])],
-        [sourceSeries.id, new Map([['1001', "123"]])],
-      ]),
-      unitsBySeriesId: new Map([[groupedSeries.id, 'RON']]),
-      domainsBySeriesId: new Map([
-        [groupedSeries.id, { type: 'group', groupWorkspaceId: 'manual-map-groups' }],
-      ]),
-      groupValuesBySirutaCode: new Map([
-        ['1001', { 'manual-map-groups': 'grp_1' }],
-      ]),
-    });
-
-    expect(rows[0]?.value).toContain('456');
-    expect(rows[0]?.value).not.toContain('999');
-
-    const uatRows = buildPublicEntityUatSeriesRows({
-      enabledSeries: [groupedSeries],
-      activeSeriesId: groupedSeries.id,
-      selection: {
-        sirutaCode: '1001',
-        title: 'Central cluster',
-        uatName: 'Comuna Test',
-      },
-      valuesBySeriesId: new Map([
-        [groupedSeries.id, new Map([['grp_1', "456"], ['1001', "999"]])],
-        [sourceSeries.id, new Map([['1001', "123"]])],
-      ]),
-      unitsBySeriesId: new Map([[groupedSeries.id, 'RON']]),
-      domainsBySeriesId: new Map([
-        [groupedSeries.id, { type: 'group', groupWorkspaceId: 'manual-map-groups' }],
-      ]),
-      groupValuesBySirutaCode: new Map([
-        ['1001', { 'manual-map-groups': 'grp_1' }],
-      ]),
-    });
-
-    expect(uatRows[0]?.value).toContain('123');
-    expect(uatRows[0]?.value).not.toContain('456');
-    expect(uatRows[0]?.value).not.toContain('999');
-  });
-
-  it('marks filtered group rows while keeping raw UAT member values available', () => {
+  it('keeps raw UAT member values in group context when the group values are filtered out', () => {
     const sourceSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
     sourceSeries.id = 'source_series';
     sourceSeries.label = 'Population';
@@ -158,30 +93,15 @@ describe('map analytics public view helpers', () => {
       [sourceSeries.id, new Map([['1001', "2000"], ['2002', "2500"]])],
     ]);
 
-    const groupRows = buildPublicEntitySeriesRows({
-      enabledSeries: [groupedSeries],
-      activeSeriesId: groupedSeries.id,
-      selection: {
-        sirutaCode: '1001',
-        title: 'Comuna Test',
-        uatName: 'Comuna Test',
+    const groupRows = [
+      {
+        id: groupedSeries.id,
+        isActive: true,
+        label: 'Population',
+        value: 'Filtered out',
+        isFilteredOut: true,
       },
-      valuesBySeriesId: filteredValuesBySeriesId,
-      unfilteredValuesBySeriesId,
-      unitsBySeriesId: new Map([[groupedSeries.id, 'loc.']]),
-      domainsBySeriesId: new Map([
-        [groupedSeries.id, { type: 'group', groupWorkspaceId: 'manual-map-groups' }],
-      ]),
-      groupValuesBySirutaCode: new Map([
-        ['1001', { 'manual-map-groups': 'grp_1' }],
-      ]),
-    });
-
-    expect(groupRows[0]).toMatchObject({
-      value: 'Filtered out',
-      isFilteredOut: true,
-    });
-    expect(groupRows[0]?.unfilteredValue).toContain('4.5');
+    ];
 
     const context = buildPublicEntityGroupContext({
       activeGroupWorkspaceId: 'manual-map-groups',
@@ -221,45 +141,6 @@ describe('map analytics public view helpers', () => {
   });
 
   it('keeps raw member values in group context for active UAT-domain series', () => {
-    const populationSeries = createDefaultAdvancedMapAnalyticsSeries('geojson-dataset-series');
-    if (populationSeries.type !== 'geojson-dataset-series') {
-      throw new Error('Unexpected series type in test setup');
-    }
-    populationSeries.id = 'population';
-    populationSeries.label = 'Population';
-
-    const groupRows = buildPublicEntitySeriesRows({
-      enabledSeries: [populationSeries],
-      activeSeriesId: 'population',
-      selection: {
-        sirutaCode: '1001',
-        title: 'Comuna Test',
-        uatName: 'Comuna Test',
-      },
-      valuesBySeriesId: new Map([
-        ['population', new Map<string, string | undefined>()],
-      ]),
-      unfilteredValuesBySeriesId: new Map([
-        ['population', new Map([['1001', "483"]])],
-      ]),
-      displayValuesBySeriesId: new Map([
-        ['population', new Map<string, string | undefined>()],
-      ]),
-      unfilteredDisplayValuesBySeriesId: new Map([
-        ['population', new Map([['1001', "980"]])],
-      ]),
-      unitsBySeriesId: new Map([['population', 'loc.']]),
-      domainsBySeriesId: new Map([['population', { type: 'uat' }]]),
-      groupValuesBySirutaCode: new Map([
-        ['1001', { 'manual-map-groups': 'grp_1' }],
-      ]),
-    });
-
-    expect(groupRows[0]).toMatchObject({
-      isFilteredOut: true,
-    });
-    expect(groupRows[0]?.unfilteredValue).toContain('980');
-
     const context = buildPublicEntityGroupContext({
       activeGroupWorkspaceId: 'manual-map-groups',
       activeSeriesId: 'population',
@@ -402,7 +283,7 @@ describe('map analytics public view helpers', () => {
       .toContain('60');
   });
 
-  it('uses render-unit display values for UAT-domain public tooltips and details', () => {
+  it('uses render-unit display values for UAT-domain public tooltips', () => {
     const sourceSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
     sourceSeries.id = 'source_series';
     sourceSeries.label = 'Source value';
@@ -461,24 +342,6 @@ describe('map analytics public view helpers', () => {
     expect(tooltipHtml).toContain('Source value');
     expect(tooltipHtml).toContain('30');
     expect(tooltipHtml).not.toContain('RON 10');
-
-    const rows = buildPublicEntitySeriesRows({
-      enabledSeries: [sourceSeries],
-      activeSeriesId: sourceSeries.id,
-      selection: {
-        sirutaCode: '1001',
-        title: 'Central cluster',
-        uatName: 'Comuna Test',
-      },
-      valuesBySeriesId,
-      displayValuesBySeriesId,
-      unitsBySeriesId: new Map([[sourceSeries.id, 'RON']]),
-      domainsBySeriesId: new Map([[sourceSeries.id, { type: 'uat' }]]),
-      groupValuesBySirutaCode: new Map(),
-    });
-
-    expect(rows[0]?.value).toContain('30');
-    expect(rows[0]?.value).not.toContain('RON 10');
   });
 
   it('uses render unit ids for public map bin colors', () => {

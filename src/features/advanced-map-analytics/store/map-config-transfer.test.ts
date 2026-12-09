@@ -81,6 +81,45 @@ describe('map-config-transfer', () => {
     expect(parsed?.mapState.activeGroupWorkspaceId).toBe('legacy-groups');
   });
 
+  it('round-trips the analysis report settings through export and import', () => {
+    const analysisReport = {
+      defaultSeriesId: 'series-a',
+      defaultVersusId: 'series-b',
+      unusualK: 2,
+      sections: { distribution: true, unusual: false, groups: true, relations: false },
+    };
+    const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Report settings', analysisReport });
+    const exported = JSON.parse(JSON.stringify(createMapConfigTransferEnvelope({ mapState, mapDescription: '' })));
+
+    const parsed = parseMapConfigTransferInput(exported);
+
+    expect(parsed?.mapState.analysisReport).toEqual(analysisReport);
+    expect(parsed?.mapState).toEqual(mapState);
+  });
+
+  it('accepts a bare state that holds only analysis report settings', () => {
+    const parsed = parseMapConfigTransferInput({ analysisReport: { unusualK: 1.5 } });
+
+    expect(parsed?.mapState.analysisReport.unusualK).toBe(1.5);
+  });
+
+  it('imports old exports without analysis report settings, seeding the default series from the old widgets', () => {
+    const parsed = parseMapConfigTransferInput({
+      type: 'advanced-map-analytics-config',
+      version: 1,
+      mapState: {
+        mapName: 'Old export',
+        analyticsWidgets: [{ key: 'distribution', enabled: true, seriesId: 'series-a' }],
+      },
+    });
+
+    expect(parsed?.mapState.analysisReport).toEqual({
+      defaultSeriesId: 'series-a',
+      unusualK: 3,
+      sections: { distribution: true, unusual: true, groups: true, relations: true },
+    });
+  });
+
   it('rejects unrelated JSON objects', () => {
     expect(parseMapConfigTransferInput({ foo: 'bar' })).toBeNull();
   });

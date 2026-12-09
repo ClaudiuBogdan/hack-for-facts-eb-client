@@ -29,10 +29,7 @@ export type AudioPlayer = PlayerState & {
   /** Play, pause, replay after the end, or retry after an error — whatever the main button means now. */
   readonly toggle: () => void
   readonly seek: (seconds: number) => void
-  readonly skip: (deltaSeconds: number) => void
   readonly setRate: (rate: number) => void
-  /** Pause, rewind and return to the not-started state (a docked player's close button). */
-  readonly stop: () => void
 }
 
 /**
@@ -167,20 +164,12 @@ export function useAudioPlayer(track: AudioTrack): AudioPlayer {
       else element.pause()
     },
     seek,
-    skip: (deltaSeconds) => seek((ref.current?.currentTime ?? state.position) + deltaSeconds),
     setRate: (rate) => {
       const element = ref.current
       if (element === null) return
       // The default survives a reload of the source; the current rate does not.
       element.defaultPlaybackRate = rate
       element.playbackRate = rate
-    },
-    stop: () => {
-      const element = ref.current
-      if (element === null) return
-      element.pause()
-      element.currentTime = 0
-      dispatch({ type: 'reset' })
     },
   }
 }

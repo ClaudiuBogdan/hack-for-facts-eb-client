@@ -39,6 +39,24 @@ describe('map-editor-dirty-state', () => {
     expect(baseHash).not.toBe(changedDescriptionHash);
   });
 
+  it('moves with the Analysis report settings, which are saved with the map', () => {
+    const baseMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Report map' });
+    const baseHash = createComparableMapEditorHash(baseMapState, '');
+    const changes = [
+      { defaultSeriesId: 'series-a' },
+      { defaultVersusId: 'series-b' },
+      { unusualK: 2 },
+      { sections: { ...baseMapState.analysisReport.sections, groups: false } },
+    ];
+    for (const change of changes) {
+      const changed = AdvancedMapAnalyticsUrlStateSchema.parse({
+        ...baseMapState,
+        analysisReport: { ...baseMapState.analysisReport, ...change },
+      });
+      expect(createComparableMapEditorHash(changed, '')).not.toBe(baseHash);
+    }
+  });
+
   it('is stable for equivalent content with different key order', () => {
     const firstMapState = AdvancedMapAnalyticsUrlStateSchema.parse({
       mapName: 'Stable hash map',
