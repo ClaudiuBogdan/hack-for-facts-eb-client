@@ -24,6 +24,10 @@ describe('HUB_CODES_QUERY', () => {
     expect(HUB_CODES_QUERY).toContain('canonicalDocumentId newerNotAvailable canonical { versionDate }')
     expect(HUB_CODES_QUERY).not.toContain('summary')
   })
+
+  it("asks for the act's notices, for the Portal's newer versions (owner, 9 December 2026)", () => {
+    expect(HUB_CODES_QUERY).toContain('notices { kind newestListedDate newerVersions }')
+  })
 })
 
 describe('servedTextOf', () => {
@@ -57,6 +61,35 @@ describe('servedTextOf', () => {
       newerNotAvailable: 0,
       versionDate: null,
     })
+  })
+})
+
+describe('servedTextOf: the Portal lists newer versions (owner, 9 December 2026)', () => {
+  const act = (notices: unknown) => ({ canonicalDocumentId: 'f238982', newerNotAvailable: 0, canonical: { versionDate: '2026-05-08' }, notices })
+
+  it('keeps the newest listed date of the first notice of a newer version not served', () => {
+    const served = servedTextOf(
+      act([
+        { kind: 'text_may_differ', newestListedDate: null, newerVersions: null },
+        { kind: 'newer_version_not_served', newestListedDate: '2026-08-08', newerVersions: 2 },
+        { kind: 'newer_version_not_served', newestListedDate: '2026-09-01', newerVersions: 1 },
+      ]),
+    )
+    expect(served).toEqual({ canonicalDocumentId: 'f238982', newerNotAvailable: 0, versionDate: '2026-05-08', newerOnPortal: { date: '2026-08-08' } })
+  })
+
+  it('keeps the notice without its date when the date is not a calendar day, or absent', () => {
+    expect(servedTextOf(act([{ kind: 'newer_version_not_served', newestListedDate: '2026-02-31' }]))?.newerOnPortal).toEqual({ date: null })
+    expect(servedTextOf(act([{ kind: 'newer_version_not_served', newestListedDate: '8 august 2026' }]))?.newerOnPortal).toEqual({ date: null })
+    expect(servedTextOf(act([{ kind: 'newer_version_not_served' }]))?.newerOnPortal).toEqual({ date: null })
+  })
+
+  it('says nothing for other kinds, no notices, or a malformed list, and still reads the act', () => {
+    for (const notices of [[{ kind: 'text_may_differ' }, { kind: 'annex_not_served' }], [], null, undefined, 'newer_version_not_served', [null, 7, 'x', { kind: 3 }]]) {
+      const served = servedTextOf(act(notices))
+      expect(served).toEqual({ canonicalDocumentId: 'f238982', newerNotAvailable: 0, versionDate: '2026-05-08' })
+      expect(served).not.toHaveProperty('newerOnPortal')
+    }
   })
 })
 

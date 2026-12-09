@@ -49,20 +49,31 @@ export const HUB_CODES: readonly HubCode[] = [
   { actId: '195373', name: msg`Legea contenciosului administrativ`, citation: law('554/2004') },
 ]
 
+/**
+ * The Portal lists versions newer than the newest one served here (the act's notice of kind `newer_version_not_served`;
+ * owner, 9 December 2026, option B). `date` is the newest listed one's day, null when the server gives none or one the
+ * calendar does not have: the mark is then shown without it.
+ */
+export type NewerOnPortal = { readonly date: string | null }
+
 /** What the server serves for one act, as far as its text goes. */
 export type ServedText = {
   readonly canonicalDocumentId: string | null
   readonly newerNotAvailable: number
   readonly versionDate: string | null
+  /** Absent when the server sends no such notice, or none the band can read. */
+  readonly newerOnPortal?: NewerOnPortal
 }
 
 export type CodeTextState =
   /**
    * A text is here, dated by its form: the name links to the act page. Not called current: the Portal may list newer
-   * consolidations that have no form here (LEG-Z3MP), which the API cannot tell yet, so the row says the form's date
-   * (owner, 29 November 2026: "Show the text's date").
+   * consolidations that have no form here (LEG-Z3MP), so the row says the form's date (owner, 29 November 2026: "Show
+   * the text's date"). When the server's notice says the Portal does, `newerOnPortal` carries it, for the row's quiet
+   * mark (owner, 9 December 2026); only in this state, as on the act page, which shows the notice only when no newer
+   * form is held without text (legislation-prod).
    */
-  | { readonly kind: 'dated'; readonly date: string }
+  | { readonly kind: 'dated'; readonly date: string; readonly newerOnPortal?: NewerOnPortal }
   /**
    * The current text is not here: no text at all, or only an earlier form. One state, because the act page of either
    * may show nothing (the Constitution's lists an earlier form yet renders none). No link (root, 29 November 2026: no
@@ -74,7 +85,10 @@ export type CodeTextState =
 
 export function codeTextState(served: ServedText | null | undefined): CodeTextState {
   if (served === null || served === undefined) return { kind: 'unknown' }
-  if (served.newerNotAvailable === 0 && served.canonicalDocumentId !== null && served.versionDate !== null) return { kind: 'dated', date: served.versionDate }
+  if (served.newerNotAvailable === 0 && served.canonicalDocumentId !== null && served.versionDate !== null) {
+    const date = served.versionDate
+    return served.newerOnPortal ? { kind: 'dated', date, newerOnPortal: served.newerOnPortal } : { kind: 'dated', date }
+  }
   return { kind: 'missing' }
 }
 

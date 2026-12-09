@@ -43,6 +43,23 @@ describe('codeTextState', () => {
     expect(codeTextState({ canonicalDocumentId: 'f1', newerNotAvailable: 0, versionDate: null })).toEqual({ kind: 'missing' })
   })
 
+  it("carries the Portal's newer versions on a dated text only (owner, 9 December 2026; as the act page, legislation-prod)", () => {
+    const newerOnPortal = { date: '2026-08-08' }
+    expect(codeTextState({ canonicalDocumentId: 'f238982', newerNotAvailable: 0, versionDate: '2026-05-08', newerOnPortal })).toEqual({
+      kind: 'dated',
+      date: '2026-05-08',
+      newerOnPortal,
+    })
+    expect(codeTextState({ canonicalDocumentId: 'f238982', newerNotAvailable: 0, versionDate: '2026-05-08', newerOnPortal: { date: null } })).toEqual({
+      kind: 'dated',
+      date: '2026-05-08',
+      newerOnPortal: { date: null },
+    })
+    // A newer form held without text, or no text here: the row is not linked, and the mark is not shown.
+    expect(codeTextState({ canonicalDocumentId: 'f1', newerNotAvailable: 2, versionDate: '2026-05-08', newerOnPortal })).toEqual({ kind: 'missing' })
+    expect(codeTextState({ canonicalDocumentId: null, newerNotAvailable: 0, versionDate: null, newerOnPortal })).toEqual({ kind: 'missing' })
+  })
+
   it('is unknown when the act did not come back', () => {
     expect(codeTextState(null)).toEqual({ kind: 'unknown' })
     expect(codeTextState(undefined)).toEqual({ kind: 'unknown' })
