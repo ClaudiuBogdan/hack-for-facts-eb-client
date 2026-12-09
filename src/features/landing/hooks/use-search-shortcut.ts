@@ -42,12 +42,15 @@ export function usePageSearchShortcut(onOpen: () => void) {
   )
 }
 
-/** The dock's opener: ⌘K where the page has claimed nothing. */
+/**
+ * The dock's opener: ⌘K where the page has claimed nothing, and nothing has taken the press already — the landing
+ * head's early ⌘K focuses the field before the field's own claim is in (`search-shortcut-script.ts`).
+ */
 export function useFallbackSearchShortcut(onOpen: () => void) {
   useHotkeys(
     'mod+k',
     (event) => {
-      if (claims > 0) return
+      if (claims > 0 || event.defaultPrevented) return
       event.preventDefault()
       onOpen()
     },

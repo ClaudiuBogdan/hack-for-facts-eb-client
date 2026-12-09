@@ -63,6 +63,12 @@ describe('the landing head’s ⌘K, before the page’s code', () => {
     expect(input).not.toHaveFocus()
   })
 
+  it('stands down for good once the page’s code has taken over, even with no claim left', () => {
+    ;(window as { __searchShortcutClaims?: number }).__searchShortcutClaims = 0
+    expect(pressCtrlK()).toBe(true)
+    expect(input).not.toHaveFocus()
+  })
+
   it('does nothing on another page the reader went on to', () => {
     window.history.replaceState({}, '', '/companies')
     expect(pressCtrlK()).toBe(true)

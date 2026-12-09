@@ -47,6 +47,20 @@ describe('one ⌘K, one search', () => {
     expect(window.__searchShortcutClaims).toBe(0)
   })
 
+  it('leaves a press the landing head has already taken (before the field claimed it) to that one action', () => {
+    const dock = vi.fn()
+    render(<Dock onOpen={dock} />)
+    // The landing head's early ⌘K, on the window in the capture phase: it focuses the field and takes the press.
+    const headTakes = (event: KeyboardEvent) => event.preventDefault()
+    window.addEventListener('keydown', headTakes, true)
+    try {
+      pressCtrlK()
+    } finally {
+      window.removeEventListener('keydown', headTakes, true)
+    }
+    expect(dock).not.toHaveBeenCalled()
+  })
+
   it("stands the dock down for a page's own search field", () => {
     const dock = vi.fn()
     render(<><Dock onOpen={dock} /><HeroField /></>)

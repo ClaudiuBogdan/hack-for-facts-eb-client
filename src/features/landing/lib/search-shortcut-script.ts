@@ -12,8 +12,10 @@
  * It listens on the window in the capture phase: React, once its root is up,
  * stops events aimed at a part of the page still hydrating, and this press
  * must still reach the field. It stands down for good:
- * - once a page's own ⌘K handler has claimed the key (`useClaimSearchShortcut`
- *   counts the claims on `window.__searchShortcutClaims`);
+ * - once the page's code has taken ⌘K over: its first claim
+ *   (`useClaimSearchShortcut`, counted on `window.__searchShortcutClaims`)
+ *   says it is running, and from then on its handlers — the field's, or the
+ *   dock's where nothing claims it — answer every press;
  * - on any other page the reader goes on to (the listener outlives the
  *   landing; a client navigation back runs this script again, so it installs
  *   itself once per document).
@@ -25,7 +27,7 @@ export const LANDING_SEARCH_SHORTCUT_SCRIPT = [
   'if(w.__landingSearchShortcut)return;w.__landingSearchShortcut=1;',
   'var apple=/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);',
   "w.addEventListener('keydown',function(e){",
-  "if(w.__searchShortcutClaims>0||location.pathname!=='/'||e.defaultPrevented||e.isComposing||e.keyCode===229)return;",
+  "if(w.__searchShortcutClaims!==undefined||location.pathname!=='/'||e.defaultPrevented||e.isComposing||e.keyCode===229)return;",
   "if(e.code!=='KeyK'||e.altKey||e.shiftKey||!(apple?e.metaKey:e.ctrlKey))return;",
   'var i=d.querySelector(\'input[role="combobox"]\'),t=e.target;',
   'if(!i||(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))))return;',
