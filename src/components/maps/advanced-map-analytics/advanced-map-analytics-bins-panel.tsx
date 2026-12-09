@@ -1,9 +1,8 @@
-import { ChevronDown, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
-import { cn } from '@/lib/utils';
+import { Plus } from 'lucide-react';
 import type { AdvancedMapAnalyticsBinsPreset } from '@/schemas/advanced-map-analytics';
+import { IconAction } from '@/features/maps-hub/components/maps-parts';
 import { AdvancedMapAnalyticsBinsPresetList } from './advanced-map-analytics-bins-preset-list';
+import { EmptyLine, PanelSection } from './panel-section-head';
 import { t } from '@lingui/core/macro';
 
 interface AdvancedMapAnalyticsBinsPanelProps {
@@ -19,6 +18,7 @@ interface AdvancedMapAnalyticsBinsPanelProps {
   onReorderPresets: (activePresetId: string, overPresetId: string) => void;
 }
 
+/** „Culori”: how the series on the map is coloured, the panel's second section (R13, Task 12). */
 export function AdvancedMapAnalyticsBinsPanel({
   collapsed,
   presets,
@@ -31,56 +31,36 @@ export function AdvancedMapAnalyticsBinsPanel({
   onDeletePreset,
   onReorderPresets,
 }: Readonly<AdvancedMapAnalyticsBinsPanelProps>) {
-  const presetsConfiguredLabel =
-    presets.length === 1
-      ? t`${presets.length} preset configured`
-      : t`${presets.length} presets configured`;
-
   return (
-    <section className="py-5 border-b border-border/40">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-lg font-bold tracking-tight">{t`Bins`}</h2>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onToggleCollapsed(!collapsed)}
-              aria-label={collapsed ? t`Expand bins panel` : t`Collapse bins panel`}
-            >
-              <ChevronDown className={cn('h-4 w-4 transition-transform', !collapsed && 'rotate-180')} />
-            </Button>
-          </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{presetsConfiguredLabel}</p>
-        </div>
-
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-          onClick={onAddPreset}
-          aria-label={t`Add bins preset`}
-          disabled={readOnly}
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
-      </div>
-
-      <Collapsible open={!collapsed} onOpenChange={(open) => onToggleCollapsed(!open)}>
-        <CollapsibleContent className="space-y-2 data-[state=open]:animate-in data-[state=closed]:animate-out">
-          <AdvancedMapAnalyticsBinsPresetList
-            presets={presets}
-            activePresetId={activePresetId}
-            onSetActive={onSetActivePreset}
-            onEdit={onEditPreset}
-            onDelete={onDeletePreset}
-            onReorder={onReorderPresets}
-            onAddPreset={onAddPreset}
-            readOnly={readOnly}
-          />
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+    <PanelSection
+      id="colours"
+      title={t`Colours`}
+      count={presets.length}
+      collapsed={collapsed}
+      onToggle={() => onToggleCollapsed(!collapsed)}
+      add={
+        readOnly ? null : (
+          <IconAction label={t`Add a colour scale`} onClick={onAddPreset}>
+            <Plus className="size-4" aria-hidden="true" />
+          </IconAction>
+        )
+      }
+    >
+      {presets.length === 0 ? (
+        <EmptyLine action={readOnly ? undefined : t`Choose the colours`} onAction={onAddPreset}>
+          {t`The map colours the series in a gradient from yellow to red.`}
+        </EmptyLine>
+      ) : (
+        <AdvancedMapAnalyticsBinsPresetList
+          presets={presets}
+          activePresetId={activePresetId}
+          onSetActive={onSetActivePreset}
+          onEdit={onEditPreset}
+          onDelete={onDeletePreset}
+          onReorder={onReorderPresets}
+          readOnly={readOnly}
+        />
+      )}
+    </PanelSection>
   );
 }

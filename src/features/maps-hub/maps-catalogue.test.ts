@@ -11,6 +11,20 @@ export const CHECKED_SOURCES: readonly string[] = [
   'src/features/advanced-map-analytics/components/map-editor-head-row.tsx',
   // The series page (Task 10): the whole feature folder, its parts and the texts its helpers give.
   'src/features/advanced-map-datasets/',
+  // The map editor's bar, Detalii and Versiuni (Task 11).
+  'src/features/advanced-map-analytics/components/map-editor-bar.tsx',
+  'src/features/advanced-map-analytics/components/map-details-sheet.tsx',
+  'src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx',
+  // The map editor's left panel (Task 12): its top, its section heads and light rows, and the sections it redrew.
+  'src/features/advanced-map-analytics/components/map-panel-top.tsx',
+  'src/components/maps/advanced-map-analytics/panel-section-head.tsx',
+  'src/components/maps/advanced-map-analytics/panel-list-row.tsx',
+  'src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx',
+  'src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx',
+  'src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx',
+  'src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx',
+  // The place details on the map's right (Task 13).
+  'src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx',
 ]
 
 /** Texts of the maps pages whose source sits outside the checked folders, with their Romanian (R13, verbatim). */
@@ -38,12 +52,14 @@ const PINNED_RO: Readonly<Record<string, string>> = {
   'Not saved': 'Nu s-a salvat',
   'today, {time}': 'azi, {time}',
   'yesterday, {time}': 'ieri, {time}',
-  // map-editor-head-row.tsx (R13-C1)
+  // map-editor-bar.tsx and map-editor-head-row.tsx (R13-C1)
   Maps: 'Hărți',
   'Back to Maps': 'Înapoi la Hărți',
   'Open the public map': 'Deschide harta publică',
   'Open the public map “{title}”': 'Deschide harta publică „{title}”',
   'All your data series': 'Toate seriile tale de date',
+  // map-analytics-workspace.tsx: a new group set's name, saved in the author's language (Task 13).
+  'Groups {n}': 'Grupuri {n}',
 }
 
 /**
@@ -116,13 +132,15 @@ function unquote(line: string): string {
   return JSON.parse(line.trim()) as string
 }
 
-/** The active entries of a `.po` catalogue (obsolete `#~` ones left out), multi-line strings joined. */
+/** The active entries of a `.po` catalogue without a context (obsolete `#~` ones left out), multi-line strings joined. */
 function readCatalogue(locale: 'en' | 'ro'): readonly Entry[] {
   const text = readFileSync(path.join(ROOT, `src/locales/${locale}/messages.po`), 'utf8')
   const entries: Entry[] = []
   for (const block of text.split(/\n\s*\n/)) {
     const lines = block.split('\n')
     const references = lines.filter((line) => line.startsWith('#: ')).flatMap((line) => line.slice(3).trim().split(/\s+/))
+    // A message with a context is another message: a literal t`…` (the only form the checked sources use) has none.
+    if (lines.some((line) => line.startsWith('msgctxt '))) continue
     let field: 'msgid' | 'msgstr' | 'other' | null = null
     const parts: Record<'msgid' | 'msgstr' | 'other', string[]> = { msgid: [], msgstr: [], other: [] }
     for (const line of lines) {

@@ -14,6 +14,7 @@ import type {
   ExpressionSpecification,
   FilterSpecification,
   MapLayerMouseEvent,
+  MapMouseEvent,
   Map as MapLibreMap,
   PointLike,
 } from 'maplibre-gl';
@@ -212,6 +213,7 @@ interface FeatureInteractionContext {
   mapViewType: 'UAT' | 'County';
   filters: AnalyticsFilterType;
   onFeatureClick: (properties: UatProperties, event: InteractiveMapFeatureEvent) => void;
+  onBackgroundClick?: () => void;
 }
 
 type TooltipContentBuilder = (context: {
@@ -223,6 +225,8 @@ type TooltipContentBuilder = (context: {
 
 interface InteractiveMapProps {
   onFeatureClick: (properties: UatProperties, event: InteractiveMapFeatureEvent) => void;
+  /** A click on the map with no UAT under it (the map editor closes its place details). */
+  onBackgroundClick?: () => void;
   onFeatureBoxSelect?: (features: UatProperties[]) => void;
   getFeatureStyle: (
     feature: UatFeature,
@@ -254,6 +258,9 @@ interface InteractiveMapProps {
   showPopulationGrid?: boolean;
   onShowRoadsChange?: (enabled: boolean) => void;
   onShowPopulationGridChange?: (enabled: boolean) => void;
+  /** The county outlines over a UAT map. The toggle shows only with `onShowCountyLinesChange` (the map editor). */
+  showCountyLines?: boolean;
+  onShowCountyLinesChange?: (on: boolean) => void;
   onViewChange?: (center: [number, number], zoom: number) => void;
   getTooltipContent?: TooltipContentBuilder;
   mobilePanMode?: 'default' | 'pinch-zoom-until-unlocked';
@@ -1304,6 +1311,7 @@ function finishCommandDragSelection(options: {
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
   onFeatureClick,
+  onBackgroundClick,
   onFeatureBoxSelect,
   getFeatureStyle,
   center = DEFAULT_MAP_CENTER,
@@ -1332,6 +1340,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
   showPopulationGrid: controlledShowPopulationGrid,
   onShowRoadsChange,
   onShowPopulationGridChange,
+  showCountyLines = false,
+  onShowCountyLinesChange,
   onViewChange,
   getTooltipContent,
   mobilePanMode = 'default',
@@ -1354,6 +1364,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
     mapViewType,
     filters,
     onFeatureClick,
+    onBackgroundClick,
   });
   const latestTooltipContentBuilderRef = useRef<TooltipContentBuilder | undefined>(getTooltipContent);
   const hoveredFeatureIdRef = useRef<string | null>(null);
@@ -1626,8 +1637,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
       mapViewType,
       filters,
       onFeatureClick,
+      onBackgroundClick,
     };
-  }, [filters, heatmapData, heatmapTooltipLookup, mapViewType, onFeatureClick]);
+  }, [filters, heatmapData, heatmapTooltipLookup, mapViewType, onBackgroundClick, onFeatureClick]);
 
   useEffect(() => {
     latestTooltipContentBuilderRef.current = getTooltipContent;
@@ -2172,14 +2184,30 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
       onFeatureClick(properties, createFeatureEvent(event));
     };
 
+    // A click with no UAT under it: the feature click above does not fire for it.
+    const handleBackgroundClick = (event: MapMouseEvent) => {
+      const { onBackgroundClick } = latestInteractionContextRef.current;
+      if (!onBackgroundClick) {
+        return;
+      }
+      const features = map.getLayer(MAIN_FILL_LAYER_ID)
+        ? map.queryRenderedFeatures(event.point, { layers: [MAIN_FILL_LAYER_ID] })
+        : [];
+      if (features.length === 0) {
+        onBackgroundClick();
+      }
+    };
+
     map.on('mousemove', MAIN_FILL_LAYER_ID, handleMouseMove);
     map.on('mouseleave', MAIN_FILL_LAYER_ID, handleMouseLeave);
     map.on('click', MAIN_FILL_LAYER_ID, handleClick);
+    map.on('click', handleBackgroundClick);
 
     return () => {
       map.off('mousemove', MAIN_FILL_LAYER_ID, handleMouseMove);
       map.off('mouseleave', MAIN_FILL_LAYER_ID, handleMouseLeave);
       map.off('click', MAIN_FILL_LAYER_ID, handleClick);
+      map.off('click', handleBackgroundClick);
     };
   }, [
     buildTooltipHtml,
@@ -2472,6 +2500,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
       >
         <PopulationGridIcon />
       </MapLibreOverlayControl>
+      {onShowCountyLinesChange ? (
+        // A county map has no counties to outline.
+        <MapLibreOverlayControl
+          top={scrollZoomAvailable ? 196 : 158}
+          ariaLabel={showCountyLines ? t`Hide county outlines` : t`Show county outlines`}
+          title={showCountyLines ? t`County outlines: On` : t`County outlines: Off`}
+          pressed={showCountyLines}
+          disabled={mapViewType === 'County'}
+          onClick={() => onShowCountyLinesChange(!showCountyLines)}
+        >
+          <CountyLinesIcon />
+        </MapLibreOverlayControl>
+      ) : null}
     </div>
   );
 });
@@ -2522,6 +2563,7 @@ function MapLibreOverlayControl({
   ariaLabel,
   title,
   pressed,
+  disabled = false,
   onClick,
   children,
 }: {
@@ -2529,6 +2571,7 @@ function MapLibreOverlayControl({
   readonly ariaLabel: string;
   readonly title: string;
   readonly pressed: boolean;
+  readonly disabled?: boolean;
   readonly onClick: () => void;
   readonly children: React.ReactNode;
 }) {
@@ -2538,15 +2581,16 @@ function MapLibreOverlayControl({
       aria-label={ariaLabel}
       aria-pressed={pressed}
       title={title}
+      disabled={disabled}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
         onClick();
       }}
-      className="absolute left-[10px] z-10 flex h-[30px] w-[30px] items-center justify-center border border-black/20 bg-white text-black shadow-sm transition-opacity hover:bg-neutral-50"
+      className="absolute left-[10px] z-10 flex h-[30px] w-[30px] items-center justify-center border border-black/20 bg-white text-black shadow-sm transition-opacity hover:bg-neutral-50 disabled:cursor-not-allowed disabled:hover:bg-white"
       style={{
         top,
-        opacity: pressed ? 1 : 0.62,
+        opacity: disabled ? 0.35 : pressed ? 1 : 0.62,
       }}
     >
       {children}
@@ -2579,6 +2623,21 @@ function RoadsIcon() {
         strokeLinecap="round"
       />
       <path d="M12 4v3M12 10.5v3M12 17v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CountyLinesIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 6.5 9.5 4l5 2.5L20 4.5v13L14.5 20l-5-2.5L4 19.5z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeDasharray="3 2.5"
+      />
+      <path d="M9.5 4v13.5M14.5 6.5V20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

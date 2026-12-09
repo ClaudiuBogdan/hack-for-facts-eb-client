@@ -267,6 +267,10 @@ msgstr "· Anii: analiza bilanțurilor, ediția {releaseId}, publicată pe {rele
 msgid "· contract {0}"
 msgstr "· contract {0}"
 
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:46
+msgid "“{name}” colours the map"
+msgstr "„{name}” colorează harta"
+
 #: src/features/statistics/components/filters/dataset-explorer-filter-controls.tsx:74
 #~ msgid "· seturi cu date"
 #~ msgstr "· seturi cu date"
@@ -1738,13 +1742,6 @@ msgstr "{0} e un an parțial: datele se opresc la {1}. Nu se compară cu un an �
 msgid "{0} emitenți; caută unul după nume."
 msgstr "{0} emitenți; caută unul după nume."
 
-#. placeholder {0}: displayedSeriesRows.length
-#. placeholder {0}: rows.length
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:272
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:517
-msgid "{0} enabled series"
-msgstr "{0} serii activate"
-
 #. placeholder {0}: formatNumber(undated)
 #: src/features/justice/components/company-litigation.tsx:42
 msgid "{0} fără dată"
@@ -2215,16 +2212,6 @@ msgstr "{0} pp"
 #~ msgid "{0} pp din {1}"
 #~ msgstr "{0} pp din {1}"
 
-#. placeholder {0}: presets.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:36
-msgid "{0} preset configured"
-msgstr "{0} preset configurat"
-
-#. placeholder {0}: presets.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:37
-msgid "{0} presets configured"
-msgstr "{0} preseturi configurate"
-
 #. placeholder {0}: formatCount(facts.bills, locale)
 #: src/features/parliament/seo/parliament-head.ts:178
 msgid "{0} proiecte de lege"
@@ -2306,16 +2293,6 @@ msgstr ""
 #~ msgid "{0} rezultate publicabile"
 #~ msgstr ""
 
-#. placeholder {0}: rules.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:61
-msgid "{0} rule configured"
-msgstr "{0} regulă configurată"
-
-#. placeholder {0}: rules.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:62
-msgid "{0} rules configured"
-msgstr "{0} reguli configurate"
-
 #. placeholder {0}: values.slice(0, -1).join(', ')
 #. placeholder {1}: values[values.length - 1]
 #: src/features/private-companies/lib/company-analytics-sentence.ts:44
@@ -2342,9 +2319,7 @@ msgid "{0} sectoare, fără un fel în nomenclator"
 msgstr "{0} sectoare, fără un fel în nomenclator"
 
 #. placeholder {0}: chart.series.length
-#. placeholder {0}: series.length
 #: src/components/charts/components/chart-view/SeriesList.tsx:91
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:64
 msgid "{0} series configured"
 msgstr "{0} serii configurate"
 
@@ -2443,9 +2418,7 @@ msgstr "{0} trimiteri de modificare, citite din titluri; {1} ({2}) duc la un sin
 
 #. placeholder {0}: activeGroupMetadata.memberSirutaCodes.length
 #. placeholder {0}: group.memberSirutaCodes.length
-#. placeholder {0}: groupContext.memberCount
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:728
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:226
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:287
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:241
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3261
@@ -3810,14 +3783,6 @@ msgstr "{groups, plural, one {O altă activitate} few {Alte # activități} othe
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4704
 msgid "{groupsLabel} and {groupedSeriesLabel} will be deleted."
 msgstr "Se șterg {groupsLabel} și {groupedSeriesLabel}."
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4361
-msgid "{groupWorkspaceCount} group workspace configured"
-msgstr "{groupWorkspaceCount} spațiu de lucru de grup configurat"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4362
-msgid "{groupWorkspaceCount} group workspaces configured"
-msgstr "{groupWorkspaceCount} spații de lucru de grup configurate"
 
 #: src/features/legal/lib/legal-changes-blocks.ts:108
 #: src/features/private-companies/lib/company-profile-text.ts:307
@@ -5774,7 +5739,6 @@ msgstr "1 element de grup potrivit"
 msgid "1 merged group"
 msgstr "1 grup unit"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:225
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:286
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:240
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3260
@@ -5966,6 +5930,13 @@ msgstr "9 iunie 2024"
 #: src/features/elections/place/components/place-page.tsx:229
 msgid "9 iunie 2024, cum o dă sursa"
 msgstr "9 iunie 2024, cum o dă sursa"
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:173
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:268
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:396
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:459
+msgid "(opens in a new tab)"
+msgstr "(se deschide într-o filă nouă)"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:340
 msgid "a acceptat condițiile"
@@ -7509,10 +7480,6 @@ msgstr "Activă"
 msgid "Activate"
 msgstr "Activează"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4549
-msgid "Activate group workspace"
-msgstr "Activează spațiul de lucru de grup"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:356
 msgid "active"
 msgstr "activ"
@@ -7566,10 +7533,6 @@ msgstr "active fiscal"
 msgid "Active fiscal"
 msgstr "Active fiscal"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4549
-msgid "Active group workspace"
-msgstr "Spațiu de lucru de grup activ"
-
 #: src/features/private-companies/lib/company-profile-text.ts:602
 msgid "Active imobilizate"
 msgstr "Active imobilizate"
@@ -7588,8 +7551,6 @@ msgstr "Active nefinanciare"
 #~ msgid "Active procurement filters"
 #~ msgstr "Filtre active pentru achiziții"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:537
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:621
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:858
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2538
 msgid "Active series"
@@ -8197,10 +8158,6 @@ msgstr "Adaugă o altă condiție"
 msgid "Add bin"
 msgstr "Adaugă interval"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:63
-msgid "Add bins preset"
-msgstr "Adaugă preset de intervale"
-
 #: src/components/charts/components/series-config/CalculationEditor.tsx:198
 msgid "Add Calculation"
 msgstr "Adaugă calcul"
@@ -8224,36 +8181,14 @@ msgstr "Adaugă descriere"
 msgid "Add entity notification"
 msgstr "Adaugă notificare entitate"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4408
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4417
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4437
-msgid "Add group"
-msgstr "Adaugă grup"
-
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5071
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5158
 msgid "Add group item"
 msgstr "Adaugă element de grup"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list.tsx:71
-msgid "Add new preset"
-msgstr "Adaugă presetare nouă"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:125
-msgid "Add new rule"
-msgstr "Adaugă regulă nouă"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list.tsx:85
-msgid "Add new series"
-msgstr "Adaugă serie nouă"
-
 #: src/components/charts/components/series-config/CalculationEditor.tsx:190
 msgid "Add Number"
 msgstr "Adaugă număr"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:72
-msgid "Add series"
-msgstr "Adaugă serie"
 
 #: src/components/charts/components/chart-config/DataSeriesCard.tsx:22
 #: src/components/charts/components/chart-view/SeriesList.tsx:97
@@ -8296,10 +8231,6 @@ msgstr "Adaugă UAT-uri aici"
 msgid "Add UATs to this group"
 msgstr "Adaugă UAT-uri în acest grup"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:108
-msgid "Add value filter rule"
-msgstr "Adaugă regulă de filtrare a valorilor"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:212
 msgid "Add Value Filter Rule"
 msgstr "Adaugă regulă de filtrare a valorilor"
@@ -8321,7 +8252,7 @@ msgid "Adding UATs"
 msgstr "Se adaugă UAT-uri"
 
 #: src/components/entities/views/entity-profile-view.presentation.tsx:190
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:316
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:238
 msgid "Address"
 msgstr "Adresă"
 
@@ -8416,10 +8347,6 @@ msgstr "Adresa rămâne neschimbată. Poți încerca din nou."
 #: src/components/budget-explorer/BudgetLineItemsPreview.tsx:72
 msgid "Advanced Filtering"
 msgstr "Filtrare avansată"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3923
-msgid "Advanced map analytics active view"
-msgstr "Vizualizare activă analize hărți avansate"
 
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:248
 msgid "Advanced: pin the source"
@@ -10607,10 +10534,6 @@ msgstr "O vede oricine are linkul; nu apare în liste."
 #~ msgid "Any word or similar"
 #~ msgstr "Orice cuvânt sau similar"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:359
-msgid "Anyone with the public link can view this map."
-msgstr "Oricine cu linkul public poate vizualiza această hartă."
-
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:77
 #~ msgid "Anyone with the public link will see this saved version."
 #~ msgstr "Oricine are linkul public va vedea această versiune salvată."
@@ -11546,10 +11469,6 @@ msgstr "Autoritate contractantă"
 #: src/features/private-companies/components/sections/private-company-activity-section.tsx:72
 #~ msgid "Authorized and fiscal activity codes from ONRC and ANAF."
 #~ msgstr "Coduri de activitate autorizate și fiscale de la ONRC și ANAF."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:139
-msgid "Auto"
-msgstr "Automat"
 
 #: src/components/charts/components/ChartDataError.tsx:73
 msgid "Auto-adjusted value"
@@ -16955,14 +16874,6 @@ msgstr "Șterge tot"
 msgid "Clear all filters"
 msgstr "Șterge toate filtrele"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:217
-msgid "Clear all local snapshots"
-msgstr "Șterge toate instantaneele locale"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:270
-msgid "Clear all local snapshots?"
-msgstr "Ștergi toate instantaneele locale?"
-
 #: src/features/statistics/components/entity-ins-dataset-picker.tsx:69
 #~ msgid "Clear dataset search"
 #~ msgstr "Șterge căutarea de seturi de date"
@@ -17030,10 +16941,6 @@ msgstr "Click pentru pagina primăriei"
 msgid "Click the link below to explore all {type} classifications."
 msgstr "Faceți clic pe linkul de mai jos pentru a explora toate clasificările {type}."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4469
-msgid "Click UATs on the map, or Command-drag to add many."
-msgstr "Faceți clic pe UAT-uri pe hartă sau trageți cu Command pentru a adăuga mai multe."
-
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:389
 #: src/features/public-enterprises/lib/enterprise-text.ts:206
 msgid "Clienți"
@@ -17048,6 +16955,7 @@ msgid "Clone dataset"
 msgstr "Clonează setul de date"
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:259
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:181
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5171
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:417
 #: src/features/map-viewer/components/map-viewer-about-dialog.tsx:65
@@ -17059,9 +16967,9 @@ msgstr "Clonează setul de date"
 msgid "Close"
 msgstr "Închide"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:184
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:181
 msgid "Close details"
-msgstr "Închide detaliile"
+msgstr "Închide detaliile locului"
 
 #: src/components/ui/shortcuts.tsx:32
 msgid "Close entity search dialog"
@@ -17523,10 +17431,6 @@ msgstr "Colegiul Medicilor din România"
 msgid "Collapse all"
 msgstr "Restrânge tot"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:50
-msgid "Collapse bins panel"
-msgstr "Pliază panoul intervale"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel.tsx:47
 #~ msgid "Collapse config panel"
 #~ msgstr "Pliază panoul de configurare"
@@ -17534,18 +17438,6 @@ msgstr "Pliază panoul intervale"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:687
 msgid "Collapse group"
 msgstr "Restrânge grupul"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4394
-msgid "Collapse groups panel"
-msgstr "Restrânge panoul de grupuri"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:59
-msgid "Collapse panel"
-msgstr "Pliază panoul"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:95
-msgid "Collapse value filters panel"
-msgstr "Pliază panoul filtrelor de valori"
 
 #. placeholder {0}: sourceSystemLabel(duplicate.sourceSystem)
 #. placeholder {1}: duplicate.id
@@ -18109,14 +18001,6 @@ msgstr "confidențial"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel.tsx:41
 #~ msgid "Config"
 #~ msgstr "Configurare"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:493
-msgid "Configuration"
-msgstr "Configurație"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:259
-msgid "Configuration copied"
-msgstr "Configurație copiată"
 
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:249
 #: src/features/advanced-map-analytics/components/map-analytics-quick-actions.tsx:146
@@ -19439,10 +19323,6 @@ msgstr "Copiază"
 msgid "Copy Annotation"
 msgstr "Copiază adnotarea"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:505
-msgid "Copy config"
-msgstr "Copiază configurația"
-
 #: src/components/ui/shortcuts.tsx:25
 msgid "Copy current page URL to clipboard"
 msgstr "Copiază URL-ul paginii curente în clipboard"
@@ -19761,10 +19641,6 @@ msgstr "Județ"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:790
 msgid "County and region filters can both be selected and are combined using AND logic."
 msgstr "Filtrele de județ și regiune pot fi ambele selectate și sunt combinate folosind logica ȘI."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:330
-msgid "County boundaries"
-msgstr "Limite județene"
 
 #. placeholder {0}: county.countyCode
 #: src/features/procurement/components/procurement-hub-filter-sheet.tsx:202
@@ -20265,7 +20141,7 @@ msgstr "Cu un singur candidat"
 msgid "Cu versiuni consolidate"
 msgstr "Cu versiuni consolidate"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:206
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:257
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:254
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:342
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3274
@@ -20887,10 +20763,6 @@ msgstr "Dacă o căutare nu găsește nimic, asta nu înseamnă că prevederea n
 #: src/features/learning/components/cards/LearningPathCard.tsx:168
 msgid "Daily Streak"
 msgstr "Serie zilnică"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:526
-msgid "Danger zone"
-msgstr "Zonă periculoasă"
 
 #: src/routes/alerts/$alertId/index.lazy.tsx:297
 msgid "Danger Zone"
@@ -22553,25 +22425,9 @@ msgstr "Șterge conversația"
 msgid "Delete group"
 msgstr "Șterge grupul"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:173
-msgid "Delete local snapshot"
-msgstr "Șterge instantaneul local"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:249
-msgid "Delete local snapshot?"
-msgstr "Ștergi instantaneul local?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:538
-msgid "Delete map"
-msgstr "Șterge harta"
-
 #: src/features/notifications/components/NotificationCard.tsx:118
 msgid "Delete notification"
 msgstr "Șterge notificarea"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:599
-msgid "Delete permanently"
-msgstr "Șterge definitiv"
 
 #: src/components/charts/components/views/SeriesConfigView.tsx:602
 msgid "Delete Series"
@@ -22588,10 +22444,6 @@ msgstr "Șterge nota"
 #: src/components/charts/components/views/ChartConfigView.tsx:83
 msgid "Delete this chart?"
 msgstr "Ștergeți acest grafic?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:587
-msgid "Delete this map?"
-msgstr "Ștergi această hartă?"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4746
 msgid "Delete this workspace?"
@@ -24150,14 +24002,6 @@ msgstr "Disc, total"
 msgid "Discard & close"
 msgstr "Renunță și închide"
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:194
-msgid "Discard changes"
-msgstr "Renunță la modificări"
-
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:190
-msgid "Discard changes?"
-msgstr "Renunți la modificări?"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:624
 msgid "Discard local edits?"
 msgstr "Renunți la modificările locale?"
@@ -25436,10 +25280,6 @@ msgstr "Editează adnotarea"
 msgid "Edit Annotations"
 msgstr "Editează adnotări"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:96
-msgid "Edit bins preset"
-msgstr "Editează preset de intervale"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:311
 msgid "Edit Bins Preset"
 msgstr "Editează preset de intervale"
@@ -25457,10 +25297,6 @@ msgstr "Editează setul de date"
 #~ msgid "Edit description"
 #~ msgstr "Editează descrierea"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4599
-msgid "Edit group"
-msgstr "Editează grupul"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:133
 msgid "Edit series"
 msgstr "Editează serie"
@@ -25472,11 +25308,6 @@ msgstr "Editează titlul și descrierea"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:212
 msgid "Edit Value Filter Rule"
 msgstr "Editează regulă de filtrare a valorilor"
-
-#. placeholder {0}: index + 1
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:241
-msgid "Edit value filter rule {0}"
-msgstr "Editează regula de filtrare a valorilor {0}"
 
 #: src/features/studies/components/study-article-page.tsx:56
 msgid "Ediția"
@@ -25901,10 +25732,6 @@ msgstr "Activează Toate Seriile"
 #: src/components/charts/redesign/annotation-section.tsx:76
 msgid "Enable annotation"
 msgstr "Activează adnotarea"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:280
-msgid "Enable at least one series to inspect values for the selected UAT here."
-msgstr "Activează cel puțin o serie pentru a inspecta valorile UAT-ului selectat aici."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:376
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:386
@@ -26715,10 +26542,6 @@ msgstr "Locuințe existente (LOC101B)"
 msgid "Expand all"
 msgstr "Extinde tot"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:50
-msgid "Expand bins panel"
-msgstr "Expandează panoul intervale"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel.tsx:47
 #~ msgid "Expand config panel"
 #~ msgstr "Expandează panoul de configurare"
@@ -26726,18 +26549,6 @@ msgstr "Expandează panoul intervale"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:687
 msgid "Expand group"
 msgstr "Extinde grupul"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4394
-msgid "Expand groups panel"
-msgstr "Extinde panoul de grupuri"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:59
-msgid "Expand panel"
-msgstr "Expandează panoul"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:95
-msgid "Expand value filters panel"
-msgstr "Expandează panoul filtrelor de valori"
 
 #: src/components/budget-explorer/BudgetExplorerHeader.tsx:71
 #: src/components/entities/entity-financial-trends-plot.tsx:340
@@ -26853,10 +26664,6 @@ msgstr "Explorer de rezultate pe competitor și geografie, cu proveniența pentr
 #: src/components/charts/components/chart-quick-config/components/ShareChart.tsx:202
 #~ msgid "Export as image or share with a link"
 #~ msgstr "Exportă ca imagine sau partajează printr-un link"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:497
-msgid "Export config"
-msgstr "Exportă configurația"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1177
 #: src/routes/entity-analytics.lazy.tsx:249
@@ -27046,10 +26853,6 @@ msgstr "Nu s-au putut șterge instantaneele locale"
 msgid "Failed to copy code"
 msgstr "Eroare la copierea codului"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:261
-msgid "Failed to copy configuration"
-msgstr "Copierea configurației a eșuat"
-
 #: src/features/advanced-map-datasets/components/series-page.tsx:671
 msgid "Failed to copy data"
 msgstr "Copierea datelor a eșuat"
@@ -27092,10 +26895,6 @@ msgstr "Ștergerea alertei a eșuat"
 msgid "Failed to delete local snapshot"
 msgstr "Nu s-a putut șterge instantaneul local"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:195
-msgid "Failed to delete map"
-msgstr "Eroare la ștergerea hărții"
-
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:251
 #: src/features/advanced-map-analytics/components/map-analytics-quick-actions.tsx:148
 msgid "Failed to export configuration"
@@ -27112,10 +26911,6 @@ msgstr "Importul fișierului de configurație a eșuat"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1730
 msgid "Failed to import map configuration"
 msgstr "Importul configurației hărții a eșuat"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:300
-msgid "Failed to import pasted configuration"
-msgstr "Importul configurației lipite a eșuat"
 
 #: src/routes/alerts/$alertId/index.lazy.tsx:186
 #: src/routes/alerts/new.lazy.tsx:144
@@ -27165,7 +26960,7 @@ msgstr "Nu s-au putut încărca instantaneele locale"
 msgid "Failed to load map"
 msgstr "Eroare la încărcarea hărții"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3434
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3440
 msgid "Failed to load UAT profile details."
 msgstr "Încărcarea detaliilor profilului UAT a eșuat."
 
@@ -27195,10 +26990,6 @@ msgstr "Nu s-a putut salva instantaneul local"
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:176
 msgid "Failed to save snapshot"
 msgstr "Eroare la salvarea instantaneului"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:164
-msgid "Failed to update map visibility"
-msgstr "Eroare la actualizarea vizibilității hărții"
 
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:214
 #: src/features/notifications/components/NotificationQuickMenu.tsx:111
@@ -28654,8 +28445,7 @@ msgstr "Filtrare transferuri"
 msgid "Filtered"
 msgstr "Filtrat"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:544
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:550
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:279
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:420
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3002
 msgid "Filtered out"
@@ -30432,10 +30222,6 @@ msgstr "Geografia, starea observată și atributele ANAF descriu firmele la data
 msgid "GeoJSON dataset"
 msgstr "Set de date GeoJSON"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3739
-msgid "GeoJSON source:"
-msgstr "Sursa GeoJSON:"
-
 #: src/features/notifications/components/EntityNotificationAnnouncement.tsx:71
 msgid "Get monthly email updates about this institution. Receive alerts when new reports are published, budget changes occur, or important financial data is updated."
 msgstr "Primiți actualizări lunare prin e-mail despre această instituție. Primiți alerte când sunt publicate rapoarte noi, apar modificări bugetare sau sunt actualizate date financiare importante."
@@ -30771,9 +30557,14 @@ msgstr "Grilă"
 msgid "Gross"
 msgstr "Brut"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:543
+#: src/features/map-analysis/components/groups-section.tsx:136
+#: src/features/map-analysis/stats/format.ts:144
 msgid "Group"
 msgstr "Grup"
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:282
+msgid "Group “{groupLabel}”:"
+msgstr "Grupul „{groupLabel}”:"
 
 #. placeholder {0}: workspace.groups.length + 1
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:936
@@ -30786,10 +30577,6 @@ msgstr "Grup {0}"
 msgid "Group / UAT"
 msgstr "Grup / UAT"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:212
-msgid "Group context"
-msgstr "Context de grup"
-
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2408
 msgid "Group deleted"
 msgstr "Grupul a fost șters"
@@ -30799,12 +30586,11 @@ msgstr "Grupul a fost șters"
 msgid "Group name"
 msgstr "Nume grup"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:451
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:548
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:339
 msgid "Group value"
 msgstr "Valoare de grup"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:450
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:339
 msgid "Group value · Filtered out"
 msgstr "Valoare de grup · Exclus de filtru"
 
@@ -30838,6 +30624,10 @@ msgstr "grupuri"
 #: src/features/map-viewer/components/map-viewer-table.tsx:530
 msgid "Groups"
 msgstr "Grupuri"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:323
+msgid "Groups {n}"
+msgstr "Grupuri {n}"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1100
 #: src/features/map-viewer/components/map-viewer-table.tsx:533
@@ -31390,10 +31180,6 @@ msgstr ""
 msgid "Identificatorii din ediția ONRC"
 msgstr "Identificatorii din ediția ONRC"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:203
-msgid "Identifiers"
-msgstr "Identificatori"
-
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:339
 msgid "Identify the specific budget line or category. For example: \"Personnel expenses - Chapter 65 Education\""
 msgstr "Identifică linia bugetară sau categoria specifică. De exemplu: «Cheltuieli de personal - Capitolul 65 Învățământ»"
@@ -31564,10 +31350,6 @@ msgstr "Importă"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:790
 #~ msgid "Import applied"
 #~ msgstr "Importul a fost aplicat"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:501
-msgid "Import file"
-msgstr "Importă fișier"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:197
 msgid "Import group workspace"
@@ -32484,6 +32266,10 @@ msgstr "În stânga, de unde vin banii; în dreapta, bugetele, în culorile lor.
 #: src/features/ngos/organization/components/purpose-section.tsx:66
 msgid "În textul din registru, semnul <0>{token}</0> ține locul unuia sau mai multor cuvinte, ascunse ca date personale. Semnul nu spune ce a înlocuit: uneori e un cuvânt obișnuit. Textul ascuns nu se poate citi pe platformă."
 msgstr "În textul din registru, semnul <0>{token}</0> ține locul unuia sau mai multor cuvinte, ascunse ca date personale. Semnul nu spune ce a înlocuit: uneori e un cuvânt obișnuit. Textul ascuns nu se poate citi pe platformă."
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:296
+msgid "In the group “{title}”"
+msgstr "În grupul „{title}”"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:25
 #: src/features/elections/analytics/lib/analytics-views.ts:50
@@ -33870,10 +33656,6 @@ msgstr "insolvență"
 #: src/features/justice/lib/judicial-labels.ts:54
 msgid "Insolvența persoanei fizice"
 msgstr "Insolvența persoanei fizice"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:173
-msgid "Inspect the live values for this UAT."
-msgstr "Inspectează valorile live pentru acest UAT."
 
 #: src/features/statistics/components/landing/landing-example-card.tsx:53
 #~ msgid "Inspectează comparația"
@@ -35380,10 +35162,6 @@ msgstr "k, de la 1 la 6"
 msgid "Keep <0>{0}</0> in CC so we can track the request"
 msgstr "Păstrezi <0>{0}</0> în CC pentru a putea urmări cererea"
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:193
-msgid "Keep editing"
-msgstr "Continuă editarea"
-
 #: src/features/advanced-map-datasets/components/series-history-dialog.tsx:78
 msgid "Keep the current version"
 msgstr "Păstrează versiunea de acum"
@@ -35764,7 +35542,7 @@ msgstr "Cea mai recentă observație din sursă"
 msgid "Law 141/2025"
 msgstr "Legea 141/2025"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:308
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:237
 msgid "Leadership"
 msgstr "Conducere"
 
@@ -36974,14 +36752,6 @@ msgstr "Livrarea"
 msgid "Livrarea și plata"
 msgstr "Livrarea și plata"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:161
-msgid "Load"
-msgstr "Încarcă"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:229
-msgid "Load local snapshot?"
-msgstr "Încarci instantaneul local?"
-
 #: src/features/private-companies/components/search/private-company-search-page.tsx:182
 #~ msgid "Load more"
 #~ msgstr "Încarcă mai multe"
@@ -36989,10 +36759,6 @@ msgstr "Încarci instantaneul local?"
 #: src/features/procurement/components/procurement-supplier-slice.tsx:366
 #~ msgid "Load more records"
 #~ msgstr "Încarcă mai multe înregistrări"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:237
-msgid "Load snapshot"
-msgstr "Încarcă instantaneul"
 
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2994
 #~ msgid "Loading {periodLabel}. Showing {overviewPeriodLabel}."
@@ -37214,11 +36980,6 @@ msgstr "LOC104B / POP108D × 1.000"
 msgid "local"
 msgstr "local"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:232
-#: src/features/advanced-map-analytics/components/map-analytics-quick-actions.tsx:126
-msgid "Local backup failed. Exporting configuration anyway."
-msgstr "Backupul local a eșuat. Exportăm configurația oricum."
-
 #: src/features/notifications/types.ts:73
 msgid "Local Budget Campaign Updates"
 msgstr "Actualizări despre campania pentru bugetul local"
@@ -37239,30 +37000,6 @@ msgstr "Detaliile locale nu sunt disponibile"
 #: src/features/campaigns/buget/components/interactive/BudgetPublicationDate.tsx:44
 msgid "Local press"
 msgstr "Presă locală"
-
-#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:190
-msgid "Local snapshot restored"
-msgstr "Instantaneul local a fost restaurat"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3763
-msgid "Local snapshots"
-msgstr "Instantanee locale"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:104
-msgid "Local Snapshots"
-msgstr "Instantanee locale"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3762
-msgid "Local snapshots ({localSnapshotCount})"
-msgstr "Instantanee locale ({localSnapshotCount})"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:106
-msgid "Local snapshots are stored only in this browser on this device."
-msgstr "Instantaneele locale sunt stocate doar în acest browser, pe acest dispozitiv."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:123
-msgid "Local snapshots will appear here after autosave or manual save."
-msgstr "Instantaneele locale vor apărea aici după salvarea automată sau salvarea manuală."
 
 #: src/features/advanced-map-analytics/standalone-map-state.ts:70
 #~ msgid "Local taxes"
@@ -38145,22 +37882,6 @@ msgstr "Fă-o privată"
 msgid "Make main"
 msgstr "Setează ca principal"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:550
-msgid "Make map private?"
-msgstr "Faci harta privată?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:550
-msgid "Make map public?"
-msgstr "Faci harta publică?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:561
-msgid "Make private"
-msgstr "Faci privată"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:561
-msgid "Make public"
-msgstr "Faci publică"
-
 #: src/features/notifications/components/NotificationQuickMenu.tsx:185
 msgid "Manage all notifications"
 msgstr "Gestionează toate notificările"
@@ -38186,10 +37907,6 @@ msgstr "Gestionati actualizarile prin email pentru aceasta campanie."
 #: src/routes/unsubscribe.$token.tsx:43
 msgid "Manage notifications"
 msgstr "Gestionare notificări"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:133
-msgid "Manage your map settings, visibility, and version history."
-msgstr "Gestionează setările, vizibilitatea și istoricul versiunilor hărții tale."
 
 #: src/routes/settings/notifications.tsx:58
 msgid "Manage your newsletter and alert subscriptions"
@@ -38270,10 +37987,6 @@ msgstr "Mandatele, pe județe și localități"
 msgid "manual"
 msgstr "manual"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:139
-msgid "Manual"
-msgstr "Manual"
-
 #: src/components/ui/shortcuts.tsx:44
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:327
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:1260
@@ -38328,10 +38041,6 @@ msgstr "Date hartă"
 #~ msgid "Map data not available."
 #~ msgstr "Datele hărții nu sunt disponibile."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:191
-msgid "Map deleted"
-msgstr "Harta a fost ștearsă"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-description-modal.tsx:61
 msgid "Map description"
 msgstr "Descriere hartă"
@@ -38372,14 +38081,6 @@ msgstr "Interacțiune hartă: Dezactivată"
 msgid "Map interaction: On"
 msgstr "Interacțiune hartă: Activată"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:162
-msgid "Map is now private"
-msgstr "Harta este acum privată"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:162
-msgid "Map is now public"
-msgstr "Harta este acum publică"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:68
 msgid "Map name"
 msgstr "Nume hartă"
@@ -38414,10 +38115,6 @@ msgstr "Starea hărții"
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:405
 #~ msgid "Map title"
 #~ msgstr "Titlul hărții"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:270
-msgid "Map values"
-msgstr "Valori hartă"
 
 #: src/components/filters/MapFilter.tsx:230
 #~ msgid "Map View"
@@ -39906,8 +39603,6 @@ msgstr "N-au depus"
 #: src/components/maps/utils.ts:141
 #: src/components/maps/utils.ts:165
 #: src/components/maps/utils.ts:194
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:206
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:553
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:254
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:342
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3274
@@ -41700,8 +41395,6 @@ msgstr "Nu au fost găsite valori extreme distincte în setul de date curent."
 msgid "No distinct outliers found. Try adjusting filters."
 msgstr "Nu au fost găsite valori extreme distincte. Încercați să ajustați filtrele."
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:272
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:517
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:347
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3365
 msgid "No enabled series"
@@ -41726,10 +41419,6 @@ msgstr "Niciun abonament pentru entitati"
 #~ msgid "No EU branches"
 #~ msgstr "Fără sucursale UE"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:351
-msgid "No extra profile details are available yet for this UAT."
-msgstr "Nu sunt disponibile detalii suplimentare de profil pentru acest UAT."
-
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:218
 msgid "No favorites yet"
 msgstr "Niciun favorit încă"
@@ -41745,10 +41434,6 @@ msgstr "Niciun UAT completat nu se potrivește."
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5101
 msgid "No group items match this search."
 msgstr "Niciun element de grup nu corespunde acestei căutări."
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:566
-msgid "No group values are available for this selection."
-msgstr "Nu există valori de grup pentru această selecție."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:547
 msgid "No group workspace"
@@ -41797,10 +41482,6 @@ msgstr "Nu au fost găsite probleme"
 #: src/features/campaigns/buget/components/interactive/BudgetPublicationDate.tsx:139
 msgid "No link added"
 msgstr "Niciun link adăugat"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:122
-msgid "No local snapshots yet"
-msgstr "Încă nu există instantanee locale"
 
 #: src/features/maps-hub/components/maps-tab.tsx:214
 msgid "No map matches “{query}”."
@@ -41965,10 +41646,6 @@ msgstr "Nu există rânduri disponibile"
 #: src/features/map-viewer/components/map-viewer-table.tsx:614
 msgid "No rows available."
 msgstr "Nu există rânduri disponibile."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:426
-msgid "No saved versions yet"
-msgstr "Nu există versiuni salvate încă"
 
 #: src/components/charts/components/series-config/CalculationEditor.tsx:165
 msgid "No series found."
@@ -44217,11 +43894,11 @@ msgstr "Anunț oficial"
 msgid "Official city hall website"
 msgstr "Site-ul oficial al primăriei"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:324
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:240
 msgid "Official email"
 msgstr "Email oficial"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:342
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:247
 msgid "Official website"
 msgstr "Website oficial"
 
@@ -44422,10 +44099,6 @@ msgstr "Doar completate"
 #~ msgid "Only contracts with a verified amendment chain are adjusted; contracts whose amendments cannot be ordered reliably are excluded rather than silently served as awarded. Rankings and maps remain on awarded value."
 #~ msgstr "Sunt ajustate doar contractele cu un lanț verificat de acte adiționale; contractele ale căror acte nu pot fi ordonate în mod fiabil sunt excluse, nu afișate tacit ca atribuite. Clasamentele și hărțile rămân pe valoarea atribuită."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:332
-msgid "Only for UAT boundaries"
-msgstr "Doar pentru limitele UAT"
-
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:276
 msgid "Only its author can edit a map. If it is yours, sign in with the account you made it with."
 msgstr "Doar autorul poate edita o hartă. Dacă e a ta, intră cu contul cu care ai făcut-o."
@@ -44445,10 +44118,6 @@ msgstr "Le păstrează doar browserul acesta, ca plasă de siguranță. Nu sunt 
 #: src/features/private-companies/components/sections/private-company-financials-section.tsx:85
 #~ msgid "Only years returned by ANAF are shown. Missing years are not filled with zero."
 #~ msgstr "Sunt afișați doar anii returnați de ANAF. Anii lipsă nu sunt completați cu zero."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:360
-msgid "Only you can access this map."
-msgstr "Doar tu poți accesa această hartă."
 
 #: src/features/advanced-map-datasets/components/series-details-sheet.tsx:48
 msgid "Only you see it."
@@ -44503,10 +44172,6 @@ msgstr "Deschide meniul coloanei {columnId}"
 msgid "Open announcement"
 msgstr "Deschide anunțul"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:113
-msgid "Open bins preset menu"
-msgstr "Deschide meniul preset de intervale"
-
 #: src/features/learning/components/interactive/GuidedPlatformTour.tsx:197
 msgid "Open Budget Explorer"
 msgstr "Deschide Exploratorul de Bugete"
@@ -44554,11 +44219,6 @@ msgstr "Deschide emailul din nou"
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:439
 msgid "Open email client"
 msgstr "Deschide clientul de email"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:364
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:370
-msgid "Open entity page"
-msgstr "Deschide pagina entității"
 
 #: src/components/ui/shortcuts.tsx:21
 msgid "Open entity search dialog"
@@ -44634,11 +44294,6 @@ msgstr "Deschide proiectul oficial de buget"
 msgid "Open row menu"
 msgstr "Deschide meniul rândului"
 
-#. placeholder {0}: index + 1
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:276
-msgid "Open rule {0} menu"
-msgstr "Deschide meniul regulii {0}"
-
 #: src/components/entities/SearchToggleInput.tsx:102
 msgid "Open search"
 msgstr "Deschide căutarea"
@@ -44686,6 +44341,10 @@ msgstr "Deschide pagina publică"
 #: src/features/maps-hub/components/maps-tab.tsx:134
 msgid "Open the series"
 msgstr "Deschide seria"
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:266
+msgid "Open the UAT page"
+msgstr "Deschide pagina UAT-ului"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5371
 msgid "Open UAT menu"
@@ -44754,10 +44413,6 @@ msgstr "Titlu opțional pentru legendă"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:243
 msgid "Optional name"
 msgstr "Nume opțional"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:103
-msgid "Optional note about what changed…"
-msgstr "Notă opțională despre ce s-a schimbat…"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:217
 msgid "Optional unit override…"
@@ -45149,10 +44804,6 @@ msgstr "Set de date propriu"
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:45
 msgid "p. {page}, r. {row}, c. {column}"
 msgstr "p. {page}, r. {row}, c. {column}"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:475
-msgid "Page {page}"
-msgstr "Pagina {page}"
 
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:22
@@ -45814,10 +45465,6 @@ msgstr "Pașii prezenței"
 #: src/components/charts/components/chart-config/SeriesToolbar.tsx:37
 msgid "Paste"
 msgstr "Lipește"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:509
-msgid "Paste config"
-msgstr "Lipește configurația"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:220
 msgid "Paste CSV"
@@ -46880,10 +46527,6 @@ msgstr "Periodicitate"
 msgid "Periodicity"
 msgstr "Periodicitate"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:529
-msgid "Permanently delete this map and all saved versions. This cannot be undone."
-msgstr "Șterge definitiv această hartă și toate versiunile salvate. Această acțiune nu poate fi anulată."
-
 #: src/components/entities/views/ins-stats-view.formatters.ts:151
 msgid "pers."
 msgstr "pers."
@@ -47033,7 +46676,7 @@ msgid "Phase: {0}"
 msgstr "Faza: {0}"
 
 #: src/components/entities/views/entity-profile-view.presentation.tsx:181
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:333
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:243
 #: src/features/campaigns/buget/components/interactive/PrimarieContactInfo.tsx:93
 msgid "Phone"
 msgstr "Telefon"
@@ -47666,10 +47309,6 @@ msgstr "Grilă populație: Pornit"
 #: src/features/map-viewer/map/map-viewer-layers.ts:419
 msgid "Population is missing for some UATs."
 msgstr "Populația lipsește pentru unele UAT-uri."
-
-#: src/components/normalization/population-methodology-note.tsx:32
-msgid "Population methodology"
-msgstr "Metodologia populației"
 
 #: src/lib/population-methodology.ts:14
 msgid "Population methodology: Bucharest sector figures for 2020 are provisional INS data (January 1 domicile population). Bucharest city uses a separate series. Missing years use the latest verified earlier population of the same territory and measure, with its original source year retained. Years without an earlier observation remain unavailable."
@@ -49055,14 +48694,6 @@ msgstr "Profil firmă"
 #~ msgid "Profil ONRC/ANAF"
 #~ msgstr ""
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:289
-msgid "Profile details"
-msgstr "Detalii profil"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:352
-msgid "Profile details require a mapped entity CUI for this selected UAT."
-msgstr "Detaliile profilului necesită un CUI de entitate mapat pentru acest UAT selectat."
-
 #: src/components/entities/views/entity-profile-view.presentation.tsx:101
 msgid "Profile information for this entity has not been collected yet."
 msgstr "Informatiile de profil pentru aceasta institutie nu au fost colectate inca."
@@ -49585,18 +49216,10 @@ msgstr "Instituțiile publice transferă adesea fonduri între ele (de exemplu, 
 #~ msgid "Public investments"
 #~ msgstr "Investiții publice"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:380
-msgid "Public link"
-msgstr "Link public"
-
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:1218
 #: src/features/map-viewer/page/map-viewer-public-head.ts:52
 msgid "Public map"
 msgstr "Hartă publică"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:209
-msgid "Public map link copied"
-msgstr "Linkul public al hărții a fost copiat"
 
 #: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:16
 msgid "Public map unavailable"
@@ -51216,19 +50839,6 @@ msgstr "Redenumește harta"
 msgid "Reorder analytics view"
 msgstr "Reordonează vizualizarea analitică"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:62
-msgid "Reorder bins preset"
-msgstr "Reordonează preset de intervale"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4574
-msgid "Reorder group"
-msgstr "Reordonează grupul"
-
-#. placeholder {0}: index + 1
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:227
-msgid "Reorder rule {0}"
-msgstr "Reordonează regula {0}"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:95
 msgid "Reorder series"
 msgstr "Reordonează serii"
@@ -51540,10 +51150,6 @@ msgstr "Restaurează dintr-o copie"
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:578
 msgid "Restore"
 msgstr "Restaurează"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:570
-msgid "Restore this version?"
-msgstr "Restaurezi această versiune?"
 
 #: src/features/legal/components/reader/legal-reader-toc.tsx:57
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:337
@@ -52206,11 +51812,6 @@ msgstr "rânduri actualizate cu succes."
 msgid "Rule {0}"
 msgstr "Regula {0}"
 
-#. placeholder {0}: resolveRuleJoin(rule, index)
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:246
-msgid "Rule connector {0}"
-msgstr "Conector regulă {0}"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:160
 msgid "Rule is skipped when MAD is zero (no robust dispersion)."
 msgstr "Regula este omisă când MAD este zero (fără dispersie robustă)."
@@ -52471,23 +52072,9 @@ msgstr "Salvează datele de contact"
 #~ msgid "Save cookie preferences"
 #~ msgstr "Salvează preferințele cookie"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:411
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:125
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4116
-msgid "Save snapshot"
-msgstr "Salvează instantaneul"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:64
-msgid "Save Snapshot"
-msgstr "Salvează instantaneul"
-
 #: src/features/maps-hub/components/map-rename-dialog.tsx:49
 msgid "Save the title"
 msgstr "Salvează titlul"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:427
-msgid "Save versions of your map to track changes over time."
-msgstr "Salvează versiuni ale hărții tale pentru a urmări schimbările în timp."
 
 #: src/features/learning/components/layout/LoginBanner.tsx:19
 msgid "Save your progress"
@@ -54117,17 +53704,11 @@ msgid "Selected periods"
 msgstr "Perioade selectate"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties.ts:67
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:161
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:461
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:553
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:348
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:659
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3540
 msgid "Selected UAT"
 msgstr "UAT selectat"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:412
-msgid "Selected UAT details"
-msgstr "Detalii UAT selectat"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1372
 msgid "Selected UAT does not have a SIRUTA code."
@@ -54616,10 +54197,6 @@ msgstr "Stocarea de sesiune nu este disponibilă. Schița setului de date este p
 msgid "Session storage is unavailable. Your map changes are kept only in this tab memory."
 msgstr "Session storage nu este disponibil. Modificările hărții sunt păstrate doar în memoria acestei file."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:86
-msgid "Set active bins preset"
-msgstr "Setează preset de intervale activ"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:120
 msgid "Set active series"
 msgstr "Setează seria activă"
@@ -54928,7 +54505,7 @@ msgstr "Afișează legenda"
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1537
 #: src/components/filters/base-filter/SelectedOptionsDisplay.tsx:63
 #: src/features/advanced-map-analytics/components/map-analytics-description-inline.tsx:92
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:253
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:303
 #: src/features/advanced-map-analytics/components/map-analytics-series-selector.tsx:156
 #: src/features/campaigns/buget/components/hub/campaign-entity-local-update-card.tsx:244
 #: src/features/procurement/components/procurement-category-bars.tsx:330
@@ -54959,7 +54536,7 @@ msgstr "Afișează valorile membrilor"
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:165
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1537
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:253
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:303
 #: src/features/campaigns/buget/components/hub/campaign-entity-local-update-card.tsx:244
 #: src/features/procurement/components/procurement-category-bars.tsx:335
 #: src/features/procurement/components/procurement-party-ranking.tsx:209
@@ -55278,7 +54855,7 @@ msgstr "Singurul contract din {year} a fost câștigat împreună cu alți câș
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:1089
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:205
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:256
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:525
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:191
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:142
@@ -55481,14 +55058,6 @@ msgstr "Instantaneu {0}"
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1672
 #~ msgid "snapshot indisponibil"
 #~ msgstr "Instantaneu indisponibil"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:91
-msgid "Snapshot note"
-msgstr "Notă instantaneu"
-
-#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:174
-msgid "Snapshot saved"
-msgstr "Instantaneu salvat"
 
 #: src/lib/ins/ins-metric-registry.ts:105
 msgid "Social"
@@ -56556,10 +56125,6 @@ msgstr "Stocuri"
 #: src/features/private-companies/lib/company-analytics-text.ts:63
 msgid "Stocurile"
 msgstr "Stocurile"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3766
-msgid "Stored only in this browser on this device."
-msgstr "Stocată doar în acest browser, pe acest dispozitiv."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:53
 msgid "Străinătate"
@@ -58538,10 +58103,6 @@ msgstr "Pasul pe care îl cauți nu există sau este posibil să fi fost mutat."
 msgid "The text filter matches record titles only, so untitled records are left out of every figure here. The record list searches titles, party names and identifiers too, so its result count legitimately differs."
 msgstr "Filtrul de text caută doar în titlurile înregistrărilor, așa că înregistrările fără titlu lipsesc din toate cifrele de aici. Lista de înregistrări caută și în numele părților și în identificatori, deci numărul ei de rezultate diferă în mod justificat."
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:129
-msgid "The title can't be empty."
-msgstr "Titlul nu poate fi gol."
-
 #: src/features/maps-hub/components/map-rename-dialog.tsx:24
 msgid "The title wasn't saved. Try again."
 msgstr "Titlul nu s-a salvat. Încearcă din nou."
@@ -58619,10 +58180,6 @@ msgstr "Materialele fac parte din proiectul"
 #~ msgid "These records name no awarded supplier, so supplier location cannot filter this record list. It still scopes the analytics views."
 #~ msgstr "Aceste înregistrări nu indică niciun furnizor atribuit, astfel că locația furnizorului nu poate filtra lista. Ea restrânge în continuare vizualizările de analiză."
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:111
-msgid "These snapshots are local only and are not synced to your account."
-msgstr "Aceste instantanee sunt doar locale și nu sunt sincronizate cu contul tău."
-
 #: src/features/map-analysis/components/relations-section.tsx:105
 msgid "They cannot be compared: “{seriesLabel}” and “{versusLabel}” have one value per group, but of different group sets."
 msgstr "Nu pot fi comparate: „{seriesLabel}” și „{versusLabel}” au câte o valoare pentru fiecare grup, dar din seturi de grupuri diferite."
@@ -58638,10 +58195,6 @@ msgstr "Nu pot fi comparate: „{seriesLabel}” are o valoare pentru fiecare UA
 #: src/components/charts/components/views/ChartConfigView.tsx:73
 msgid "This action cannot be undone. It will permanently remove the chart and its configuration."
 msgstr "Această acțiune nu poate fi anulată. Va elimina permanent graficul și configurația acestuia."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:251
-msgid "This action only deletes the local snapshot from this browser."
-msgstr "Această acțiune șterge doar instantaneul local din acest browser."
 
 #: src/routes/alerts/$alertId/index.lazy.tsx:191
 msgid "This alert doesn't exist or you don't have permission to view it."
@@ -58769,14 +58322,6 @@ msgstr "Harta nu există sau nu mai este publică."
 msgid "This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries."
 msgstr "Această hartă are grupuri sau date încărcate asociate limitelor sale. Creează o hartă nouă pentru a folosi alte limite."
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:80
-msgid "This map is private. Only you can open it."
-msgstr "Harta este privată. Doar tu o poți deschide."
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:79
-msgid "This map is public. Anyone with the link sees the saved version."
-msgstr "Harta este publică. Oricine are linkul vede versiunea salvată."
-
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:285
 msgid "This map isn't among your maps"
 msgstr "Harta asta nu e printre hărțile tale"
@@ -58872,15 +58417,6 @@ msgstr "Această verificare este un proof-of-concept care utilizează stocarea l
 #: src/routes/$lang/learning/index.lazy.tsx:333
 msgid "This will permanently delete all your learning progress, including completed lessons, quiz scores, and onboarding preferences. This action cannot be undone."
 msgstr "Această acțiune va șterge permanent tot progresul tău de învățare, inclusiv lecțiile finalizate, scorurile la chestionare și preferințele de inițiere. Această acțiune este ireversibilă."
-
-#. placeholder {0}: snapshots.length
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:589
-msgid "This will permanently delete the map and all {0} saved versions. This cannot be undone."
-msgstr "Această acțiune va șterge definitiv harta și toate cele {0} versiuni salvate. Nu poate fi anulată."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:272
-msgid "This will remove all local snapshots for this map from this browser only."
-msgstr "Aceasta va elimina toate instantaneele locale pentru această hartă doar din acest browser."
 
 #: src/routes/$lang/learning/index.lazy.tsx:311
 msgid "This will reset your onboarding preferences and show the welcome flow again. Your lesson progress will be preserved."
@@ -59712,10 +59248,6 @@ msgstr "azi, {time}"
 msgid "Toggle campaign notifications"
 msgstr "Comută notificările campaniei"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:339
-msgid "Toggle county boundaries"
-msgstr "Comută limitele județene"
-
 #: src/routes/cookies.lazy.tsx:232
 #~ msgid "Toggle enhanced error reporting"
 #~ msgstr "Comutare raportare avansată a erorilor"
@@ -59724,10 +59256,6 @@ msgstr "Comută limitele județene"
 #: src/components/maps/ScrollWheelZoomControl.tsx:31
 msgid "Toggle map interaction"
 msgstr "Comută interacțiunea cu harta"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:369
-msgid "Toggle map visibility"
-msgstr "Comută vizibilitatea hărții"
 
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:399
 msgid "Toggle notifications for {name}"
@@ -61549,10 +61077,6 @@ msgstr "Nesalvată"
 msgid "Unsaved changes"
 msgstr "Modificări nesalvate"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:86
-msgid "Unset active bins preset"
-msgstr "Dezactivează preset de intervale"
-
 #: src/components/commitments/LinearBudgetFlow.tsx:138
 msgid "Unspent budget"
 msgstr "Buget necheltuit"
@@ -62625,10 +62149,6 @@ msgstr "Intervale de valori"
 #~ msgid "Value bounds"
 #~ msgstr "Limite de valoare"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:89
-msgid "Value Filters"
-msgstr "Filtre de valori"
-
 #: src/features/advanced-map-datasets/components/series-values-grid.tsx:247
 msgid "Value for {name}, {county}"
 msgstr "Valoare pentru {name}, {county}"
@@ -62662,7 +62182,6 @@ msgstr "Valoare pentru {name}, {county}"
 msgid "Value source"
 msgstr "Sursa valorii"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:515
 #: src/features/advanced-map-datasets/components/dataset-editor-map-preview.tsx:33
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:183
 #: src/features/maps-hub/components/series-tab.tsx:264
@@ -63142,14 +62661,6 @@ msgstr "vers."
 #: src/features/maps-hub/components/map-versions-dialog.tsx:106
 msgid "Version {number}"
 msgstr "Versiunea {number}"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:405
-msgid "Version history"
-msgstr "Istoricul versiunilor"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:179
-msgid "Version restored"
-msgstr "Versiune restaurată"
 
 #: src/components/provenance/source-provenance.tsx:334
 #~ msgid "Versiune parser"
@@ -64035,10 +63546,6 @@ msgstr "Spațiul de lucru a fost șters"
 msgid "Workspace name"
 msgstr "Nume spațiu de lucru"
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:135
-msgid "Write"
-msgstr "Scrie"
-
 #: src/features/advanced-map-datasets/components/series-note-dialog.tsx:110
 msgid "Write a full address that starts with https://"
 msgstr "Scrie o adresă întreagă, care începe cu https://"
@@ -64246,14 +63753,6 @@ msgstr "Răspunsul tău"
 msgid "Your contestation has been recorded and will be checked before it counts toward the challenge."
 msgstr "Contestația ta a fost înregistrată și va fi verificată înainte de a conta pentru provocare."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:572
-msgid "Your current configuration will be replaced with this saved version. Unsaved changes will be lost."
-msgstr "Configurația curentă va fi înlocuită cu această versiune salvată. Modificările nesalvate vor fi pierdute."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:231
-msgid "Your current map configuration will be replaced with this local snapshot. Unsaved changes will be lost."
-msgstr "Configurația curentă a hărții va fi înlocuită cu acest instantaneu local. Modificările nesalvate se vor pierde."
-
 #: src/features/learning/components/interactive/BudgetFootprintRevealer.tsx:481
 msgid "Your daily budget footprint"
 msgstr "Amprenta ta bugetară zilnică"
@@ -64287,14 +63786,6 @@ msgstr "Estimarea ta"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:145
 msgid "Your map configuration is valid and ready to display."
 msgstr "Configurația hărții tale este validă și gata de afișare."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:554
-msgid "Your map will be accessible to anyone with the link. You can change this back at any time."
-msgstr "Harta ta va fi accesibilă oricui cu linkul. Poți schimba acest lucru oricând."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:555
-msgid "Your map will only be visible to you. Public links will no longer work."
-msgstr "Harta ta va fi vizibilă doar pentru tine. Linkurile publice nu vor mai funcționa."
 
 #: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:16
 msgid "Your maps"
@@ -64530,9 +64021,10 @@ msgstr "Se încarcă seria"
 msgid "New series"
 msgstr "Serie nouă"
 
-#: src/features/advanced-map-datasets/components/series-page.tsx:554
-msgid "Not saved: the server did not answer. Your changes are still here."
-msgstr "Nu s-a salvat: serverul nu a răspuns. Modificările tale sunt încă aici."
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:286
+#: src/features/advanced-map-datasets/components/series-page.tsx:544
+msgid "Not saved. Your changes are still here; try again."
+msgstr "Nu s-a salvat. Modificările tale sunt încă aici; încearcă din nou."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:54
 msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
@@ -64813,3 +64305,232 @@ msgstr "Nu ai încă nicio serie de date."
 #: src/features/maps-hub/components/series-tab.tsx:293
 msgid "Your series or the public ones"
 msgstr "Seriile tale sau cele publice"
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:16
+msgid "Anyone with the link sees it; only you edit it."
+msgstr "Oricine are linkul o vede; doar tu o editezi."
+
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:196
+msgid "Copy the public link"
+msgstr "Copiază linkul public"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:543
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:215
+msgid "Delete the map"
+msgstr "Șterge harta"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:53
+msgid "Each save keeps a version. Go back to one and save it again."
+msgstr "Fiecare salvare păstrează o versiune. Revii la una și o salvezi din nou."
+
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:206
+msgid "Export the configuration"
+msgstr "Exportă configurația"
+
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:210
+msgid "Import a configuration"
+msgstr "Importă o configurație"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:46
+msgid "In this browser"
+msgstr "În acest browser"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:55
+msgid "Kind of versions"
+msgstr "Felul versiunilor"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:53
+msgid "Only this browser keeps them, as a safety net."
+msgstr "Le ține doar acest browser, ca plasă de siguranță."
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:16
+msgid "Only you see and edit it."
+msgstr "Doar tu o vezi și o editezi."
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:45
+msgid "Saved versions"
+msgstr "Salvate"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:240
+msgid "The map is saved"
+msgstr "Harta e salvată"
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:113
+msgid "The public link"
+msgstr "Linkul public"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:409
+msgid "The public map link is copied"
+msgstr "Linkul hărții publice e copiat"
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:62
+msgid "The title, the description and who sees the map."
+msgstr "Titlul, descrierea și cine vede harta."
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:78
+msgid "What the map shows and where the data comes from."
+msgstr "Ce arată harta și de unde vin datele."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:312
+msgid "You're back to the chosen version. Save to keep it."
+msgstr "Ai revenit la versiunea aleasă. Salvează ca s-o păstrezi."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:541
+msgid "“{title}” goes, with all its versions. Your data series stay."
+msgstr "„{title}” dispare cu toate versiunile ei. Seriile tale de date rămân."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:540
+msgid "“{title}” will no longer be at its public address. Your data series stay."
+msgstr "„{title}” nu va mai fi nici la adresa ei publică. Seriile tale de date rămân."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:52
+msgid "{classCount, plural, one {# class} other {# classes}}"
+msgstr "{classCount, plural, one {# clasă} few {# clase} other {# de clase}}"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:81
+msgid "{warningCount, plural, one {# warning about the data} other {# warnings about the data}}"
+msgstr "{warningCount, plural, one {# avertisment despre date} few {# avertismente despre date} other {# de avertismente despre date}}"
+
+#: src/components/maps/advanced-map-analytics/panel-list-row.tsx:87
+msgid "Actions for “{name}”"
+msgstr "Acțiuni pentru „{name}”"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:43
+msgid "Add a colour scale"
+msgstr "Adaugă o scală de culori"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:102
+msgid "Add a filter"
+msgstr "Adaugă un filtru"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:60
+msgid "Add a series"
+msgstr "Adaugă o serie"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4506
+msgid "Add UAT groups"
+msgstr "Adaugă grupuri de UAT-uri"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3866
+msgid "Boundaries:"
+msgstr "Contururi:"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:50
+msgid "Choose the colours"
+msgstr "Alege culorile"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4573
+msgid "Click UATs on the map to add them to “{addingToLabel}”. Command-drag adds many at once."
+msgstr "Dă clic pe UAT-uri pe hartă ca să le adaugi în „{addingToLabel}”. Cu ⌘ și tragere adaugi mai multe deodată."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:46
+msgid "Colour the map with “{name}”"
+msgstr "Colorează harta cu „{name}”"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:37
+msgid "Colours"
+msgstr "Culori"
+
+#: src/components/maps/InteractiveMap.tsx:2485
+msgid "County outlines: Off"
+msgstr "Contururile județelor: Oprit"
+
+#: src/components/maps/InteractiveMap.tsx:2485
+msgid "County outlines: On"
+msgstr "Contururile județelor: Pornit"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4556
+msgid "Create groups"
+msgstr "Creează grupuri"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:117
+msgid "Go back to this version and lose your unsaved changes?"
+msgstr "Revii la versiunea aleasă și pierzi modificările nesalvate?"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4554
+msgid "Groups are made of UATs. Switch to UATs to see them."
+msgstr "Grupurile se fac din UAT-uri. Treci pe UAT-uri ca să le vezi."
+
+#: src/components/maps/InteractiveMap.tsx:2484
+msgid "Hide county outlines"
+msgstr "Ascunde contururile județelor"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4635
+msgid "Hide the groups “{displayLabel}”"
+msgstr "Ascunde grupurile „{displayLabel}”"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:69
+msgid "Hide the panel"
+msgstr "Ascunde panoul"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3862
+msgid "How we count the population"
+msgstr "Cum socotim populația"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4517
+msgid "Import from a CSV"
+msgstr "Importă dintr-un CSV"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4557
+msgid "Join UATs, for example a metropolitan area, and see them as one place."
+msgstr "Unește UAT-uri, de pildă o zonă metropolitană, și vezi-le ca un singur loc."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:110
+msgid "Leave places out by value, for example under 1,000 inhabitants."
+msgstr "Lasă deoparte locurile după valoare, de pildă sub 1.000 de locuitori."
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4023
+msgid "Map panel"
+msgstr "Panoul hărții"
+
+#: src/components/maps/advanced-map-analytics/panel-list-row.tsx:64
+msgid "Move “{name}”"
+msgstr "Mută „{name}”"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4513
+msgid "New groups"
+msgstr "Grupuri noi"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:111
+msgid "Panel"
+msgstr "Panou"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4497
+msgid "Places"
+msgstr "Locuri"
+
+#: src/components/maps/InteractiveMap.tsx:2484
+msgid "Show county outlines"
+msgstr "Arată contururile județelor"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4527
+msgid "Show on"
+msgstr "Arată pe"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4635
+msgid "Show the groups “{displayLabel}” on the map"
+msgstr "Arată grupurile „{displayLabel}” pe hartă"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:114
+msgid "Show the panel"
+msgstr "Arată panoul"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:51
+msgid "The map colours the series in a gradient from yellow to red."
+msgstr "Harta colorează seria într-un gradient de la galben la roșu."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:68
+msgid "The map shows the values of a series: budget execution, INS statistics or one of your own."
+msgstr "Harta arată valorile unei serii: execuție bugetară, statistică INS sau o serie a ta."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:76
+msgid "Uploaded series"
+msgstr "Serie de date"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:32
+msgid "What the page shows"
+msgstr "Ce arată pagina"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:595
+msgid "Write a title: it is how you find the map in the list."
+msgstr "Scrie un titlu: după el găsești harta în listă."

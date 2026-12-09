@@ -21,7 +21,6 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { produce } from 'immer';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   DndContext,
   PointerSensor,
@@ -35,10 +34,8 @@ import {
   SortableContext,
   verticalListSortingStrategy,
   sortableKeyboardCoordinates,
-  useSortable,
 } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { ArrowDown, ArrowUp, BarChart3, Boxes, Check, ChevronDown, Copy, GripVertical, Loader2, MapIcon, MoreVertical, MousePointer2, Pencil, Plus, Save, Search, Star, TableIcon, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Info, MoreVertical, MousePointer2, Pencil, Plus, Search, Star, Trash2, Upload, X } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { toast } from 'sonner';
 import type { InteractiveMapFeatureStyle } from '@/components/maps/InteractiveMap';
@@ -71,7 +68,7 @@ import { useAdvancedMapAnalyticsTableBinsFilter } from '@/hooks/useAdvancedMapAn
 import { useAdvancedMapAnalyticsTableViewPreferences } from '@/hooks/useAdvancedMapAnalyticsTableViewPreferences';
 import { buildDiscretePaletteFromConfig, getContinuousGradientColor } from '@/lib/map-bins/bins';
 import { getHeatmapColor } from '@/components/maps/utils';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { UatFeature, UatProperties } from '@/components/maps/interfaces';
 import type { HeatmapCountyDataPoint, HeatmapUATDataPoint } from '@/schemas/heatmap';
 import { defaultMapFilters } from '@/schemas/map-filters';
@@ -106,7 +103,6 @@ import {
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency';
 import { useUserInflationAdjusted } from '@/lib/hooks/useUserInflationAdjusted';
 import { useEntityProfile } from '@/lib/hooks/useEntityDetails';
-import { buildEntityDetailsPath } from '@/lib/entity-navigation';
 import { DEFAULT_FEATURE_STYLE } from '@/components/maps/constants';
 import type { GroupedSeriesDataResponse, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
 import {
@@ -115,7 +111,6 @@ import {
   getGroupMetadataKey,
   resolveSeriesDisplayValueForSiruta,
 } from '@/lib/map-series/grouping';
-import { ViewTypeRadioGroup } from '@/components/filters/ViewTypeRadioGroup';
 import { AdvancedMapAnalyticsBinsModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal';
 import { AdvancedMapAnalyticsBinsPanel } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel';
 import { AdvancedMapAnalyticsDiscreteLegend } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-discrete-legend';
@@ -125,6 +120,9 @@ import { AdvancedMapAnalyticsValueFilterEditorModal } from '@/components/maps/ad
 import { AdvancedMapAnalyticsValueFiltersPanel } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel';
 import { AdvancedMapAnalyticsSeriesEditorModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal';
 import { AdvancedMapAnalyticsWarningsModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal';
+import { ChoiceMark, PanelListRow } from '@/components/maps/advanced-map-analytics/panel-list-row';
+import { EmptyLine, PanelSection } from '@/components/maps/advanced-map-analytics/panel-section-head';
+import { Dot, IconAction, MENU_TOUCH } from '@/features/maps-hub/components/maps-parts';
 import type { MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report';
 import { selectChoosableSeries } from '@/features/map-viewer/model/map-viewer-model';
 import type { MapAnalysisEditorSources } from './map-analysis-editor-input';
@@ -136,7 +134,7 @@ import {
 } from './map-analytics-entity-details-panel';
 import { buildPublicEntityGroupContext } from './map-analytics-public-view-helpers';
 import { MapAnalyticsQuickActions } from './map-analytics-quick-actions';
-import { MapAnalyticsEditorHeader } from './map-analytics-editor-header';
+import { MapPanelFoldedBar, MapPanelTop, useMapPanelFolded } from './map-panel-top';
 import { MapAnalyticsGroupWorkspaceImportDialog } from './map-analytics-group-workspace-import-dialog';
 import {
   useGroupWorkspaceBoundaryGeoJsonData,
@@ -203,7 +201,6 @@ const InteractiveMap = lazy(() =>
 const MANUAL_GROUP_WORKSPACE_KEY = 'manual';
 /** „Arată pe hartă" zooms in to at least this, so one place can be told from its neighbours. */
 const SHOW_ON_MAP_MIN_ZOOM = 9;
-const MANUAL_GROUP_WORKSPACE_LABEL = 'Manual groups';
 const MANUAL_GROUP_COLOR_PALETTE = [
   '#2563eb',
   '#059669',
@@ -291,19 +288,10 @@ interface MapAnalyticsWorkspaceProps {
   mapDescription?: string;
   mode: 'owner' | 'public';
   capabilities: MapAnalyticsWorkspaceCapabilities;
-  onOpenOwnerConfig?: () => void;
-  /** Opens "About this map", where the owner edits the title and the description. */
-  onOpenAboutDialog?: () => void;
-  hasPendingChanges?: boolean;
-  onRequestSaveSnapshot?: () => void;
-  onOpenLocalSnapshots?: () => void;
-  isSavingSnapshot?: boolean;
-  localSnapshotCount?: number;
   bundledGroupedSeriesData?: GroupedSeriesDataResponse;
   bundledRemoteBaseSeriesHash?: string;
   mobileControlsDefaultCollapsed?: boolean;
   onApplyImportedConfig?: (config: ImportedMapConfig) => Promise<void> | void;
-  onBeforeExportConfig?: () => Promise<void> | void;
   layout?: 'full' | 'preview' | 'standalone';
   previewContainerClassName?: string;
   onEntityCuiSelect?: (selection: MapEntitySelection) => void;
@@ -317,19 +305,22 @@ interface MapAnalyticsWorkspaceProps {
   onMapFeatureSelect?: (properties: UatProperties) => void;
   /** A workspace drawn as an outline while no workspace is active (the group page); values stay per locality. */
   readonly outlineGroupWorkspaceId?: string;
-  /** The panel's first row: the map editor's way back and its public map. */
-  readonly panelHead?: ReactNode;
-  /** Right under the map's series list: the map editor's way to all the author's data series. */
-  readonly seriesFooter?: ReactNode;
+  /** Above the panel and the map: the map editor's bar (its way back, title, actions and Save). */
+  readonly bar?: ReactNode;
 }
+
+/** The panel's `aside`, which its fold button and the folded bar control. */
+const MAP_PANEL_ID = 'map-editor-panel';
 
 function createManualGroupWorkspace(state: AdvancedMapAnalyticsUrlState): MapGroupWorkspace {
   const existingIds = state.groupWorkspaces.map((workspace) => workspace.id);
   const workspaceId = createUniqueAdvancedMapAnalyticsId(existingIds);
+  const n = state.groupWorkspaces.length + 1;
   const workspace = {
     id: workspaceId,
     key: `${MANUAL_GROUP_WORKSPACE_KEY}-${workspaceId}`,
-    label: `${MANUAL_GROUP_WORKSPACE_LABEL} ${state.groupWorkspaces.length + 1}`,
+    // In the author's language when it is made: the name is saved with the map.
+    label: t`Groups ${n}`,
     granularity: 'uat' as const,
     groups: [],
   };
@@ -533,7 +524,7 @@ function getManualGroupMapCenter(
 }
 
 // NOTE: Do not use module-scope t`` — it freezes the translation at import time.
-// Use t`` at the call site instead (see mapName usage below).
+// Use t`` at the call site instead.
 
 export function MapAnalyticsWorkspace({
   mapState,
@@ -541,18 +532,10 @@ export function MapAnalyticsWorkspace({
   mapDescription = '',
   mode,
   capabilities,
-  onOpenOwnerConfig,
-  onOpenAboutDialog,
-  hasPendingChanges = false,
-  onRequestSaveSnapshot,
-  onOpenLocalSnapshots,
-  isSavingSnapshot = false,
-  localSnapshotCount = 0,
   bundledGroupedSeriesData,
   bundledRemoteBaseSeriesHash,
   mobileControlsDefaultCollapsed = false,
   onApplyImportedConfig,
-  onBeforeExportConfig,
   layout = 'full',
   previewContainerClassName,
   onEntityCuiSelect,
@@ -565,8 +548,7 @@ export function MapAnalyticsWorkspace({
   onMapViewportChange,
   onMapFeatureSelect,
   outlineGroupWorkspaceId,
-  panelHead,
-  seriesFooter,
+  bar,
 }: Readonly<MapAnalyticsWorkspaceProps>) {
   const mapViewType = mapViewTypeOverride ?? mapState.mapViewType;
   const navigate = useNavigate();
@@ -598,6 +580,15 @@ export function MapAnalyticsWorkspace({
   const [isMobileControlsCollapsed, setIsMobileControlsCollapsed] = useState(
     mobileControlsDefaultCollapsed
   );
+  const [isPanelFoldStored, setIsPanelFoldStored] = useMapPanelFolded();
+  // Where the focus goes once a fold or an unfold has rendered: the control that undoes it.
+  const panelFocusAfterFoldRef = useRef<'fold' | 'open' | null>(null);
+  const foldPanelButtonRef = useRef<HTMLButtonElement>(null);
+  const openPanelButtonRef = useRef<HTMLButtonElement>(null);
+  const setIsPanelFolded = (folded: boolean) => {
+    panelFocusAfterFoldRef.current = folded ? 'open' : 'fold';
+    setIsPanelFoldStored(folded);
+  };
   const isReadOnly = mode === 'public' || capabilities.readOnly;
   const isPreviewLayout = layout === 'preview';
   const isStandaloneLayout = layout === 'standalone';
@@ -612,6 +603,15 @@ export function MapAnalyticsWorkspace({
     isMobileControlsCollapseEnabled &&
     mapState.activeView === 'map';
   const mobileControlsContentId = 'map-analytics-mobile-controls';
+  // From 1024 px the panel folds away (not the phone overlay, not the standalone strip).
+  const canFoldPanel = !isPreviewLayout && !isStandaloneLayout && !shouldOverlayMobileControls;
+  const isPanelFolded = canFoldPanel && isPanelFoldStored;
+  useEffect(() => {
+    const target = panelFocusAfterFoldRef.current;
+    panelFocusAfterFoldRef.current = null;
+    if (target === 'open') openPanelButtonRef.current?.focus();
+    else if (target === 'fold') foldPanelButtonRef.current?.focus();
+  }, [isPanelFolded]);
   const selectedEntityProfileQuery = useEntityProfile(selectedMapEntity?.entityCui);
   const visibleSeries = useMemo(
     () => filterSeriesByGroupWorkspace(mapState.series, mapState.activeGroupWorkspaceId),
@@ -1993,6 +1993,15 @@ export function MapAnalyticsWorkspace({
     [updateState]
   );
 
+  const setCountyBoundariesEnabled = useCallback(
+    (enabled: boolean) => {
+      updateState((draft) => {
+        draft.mapLayers.countyBoundaries = enabled;
+      });
+    },
+    [updateState]
+  );
+
   const changeSeriesType = useCallback(
     (seriesId: string, type: MapSupportedSeries['type']) => {
       if (isReadOnly) {
@@ -2467,14 +2476,6 @@ export function MapAnalyticsWorkspace({
   const closeSelectedMapEntityPanel = useCallback(() => {
     setSelectedMapEntity(null);
   }, []);
-
-  useHotkeys('esc', () => {
-    if (!shouldUseEntityDetailsPanel || mapState.activeView !== 'map' || selectedMapEntity === null) {
-      return;
-    }
-
-    closeSelectedMapEntityPanel();
-  });
 
   useHotkeys('mod+c', (event) => {
     if (
@@ -3429,18 +3430,15 @@ export function MapAnalyticsWorkspace({
   const activeSeriesDisplayLabel = activeSeries
     ? resolveSeriesDisplayLabel(activeSeries)
     : activeSeriesId || t`None`;
-  const mapName = mapState.mapName || t`Untitled map`;
   const isMapViewActive = isPreviewLayout || mapState.activeView === 'map';
   const isTableViewActive = isTableComputationEnabled;
   const isAnalyticsViewActive = !isPreviewLayout && mapState.activeView === 'analytics';
   const isEntityDetailsPanelOpen =
     shouldUseEntityDetailsPanel && !isPreviewLayout && isMapViewActive && selectedMapEntity !== null;
-  const selectedEntityProfileErrorMessage =
-    selectedEntityProfileQuery.error instanceof Error
-      ? selectedEntityProfileQuery.error.message
-      : selectedEntityProfileQuery.error
-        ? t`Failed to load UAT profile details.`
-        : undefined;
+  // Our own sentence, never the API's message (which can be anything, in English).
+  const selectedEntityProfileErrorMessage = selectedEntityProfileQuery.error
+    ? t`Failed to load UAT profile details.`
+    : undefined;
   const legendContainerClassName = cn(
     'absolute z-20',
     shouldUseEntityDetailsPanel
@@ -3449,12 +3447,6 @@ export function MapAnalyticsWorkspace({
         : 'bottom-4 left-4'
       : 'bottom-4 right-4'
   );
-  const canOpenLocalSnapshots = !isReadOnly && typeof onOpenLocalSnapshots === 'function';
-  const shouldShowSaveSnapshotCallToAction =
-    !isReadOnly &&
-    isMapViewActive &&
-    hasPendingChanges &&
-    typeof onRequestSaveSnapshot === 'function';
   const countyBoundaryGeoJsonData =
     mapViewType === 'UAT' && mapState.mapLayers.countyBoundaries
       ? countyGeoJsonData
@@ -3699,10 +3691,6 @@ export function MapAnalyticsWorkspace({
     ]
   );
 
-  const selectedMapEntityHref = selectedMapEntity?.entityCui
-    ? buildEntityDetailsPath(selectedMapEntity.entityCui)
-    : undefined;
-
   useEffect(() => {
     if (editorState?.mode === 'edit' && !modalSeries) {
       setEditorState(null);
@@ -3747,7 +3735,6 @@ export function MapAnalyticsWorkspace({
   const activeManualGroup = activeManualGroupId
     ? activeGroupWorkspace?.groups.find((group) => group.id === activeManualGroupId)
     : undefined;
-  const manualGroupWorkspaceCount = mapState.groupWorkspaces.length;
   const selectedManualGroupBoundaryGeoJsonData = useMapGroupBoundaryGeoJsonData({
     enabled: mapViewType === 'UAT',
     group: activeManualGroup,
@@ -3784,32 +3771,34 @@ export function MapAnalyticsWorkspace({
       toast.info(t`This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries.`);
       return;
     }
-    updateState(draft => { draft.mapViewType = next; });
+    // Groups are made of UATs: on counties, adding UATs from the map ends (its „Gata” line is gone too), and a group
+    // set left active (empty: the guard above) would hide the map's own series with nothing on screen to undo it.
+    if (next === 'County') finishManualGroupCreateMode();
+    updateState(draft => {
+      draft.mapViewType = next;
+      if (next === 'County' && draft.activeGroupWorkspaceId !== undefined) {
+        draft.activeGroupWorkspaceId = undefined;
+        const ensuredSelection = ensureActiveSeriesSelectionForGroupWorkspace(draft.series, draft.activeSeriesId, undefined);
+        draft.series = ensuredSelection.series;
+        draft.activeSeriesId = ensuredSelection.activeSeriesId;
+      }
+    });
   } : undefined;
+  // The series cards' second line: each series' unit as the map shows it.
+  const seriesUnitsById = new Map(
+    visibleSeries.map((series): [string, string | undefined] => [
+      series.id,
+      resolveSeriesDisplayUnit(series, unitsBySeriesId, displayUnitOverridesBySeriesId),
+    ])
+  );
+  // The panel reads as the map's recipe: what it shows, how it is coloured, where, which places are left out.
   const controlsPanels = (
     <>
-      <ManualGroupWorkspacePanel
-        enabled={isManualGroupCreateMode}
-        canEdit={canCreateManualGroups}
-        groupWorkspaces={mapState.groupWorkspaces}
-        activeGroupWorkspaceId={mapState.activeGroupWorkspaceId}
-        groupWorkspaceCount={manualGroupWorkspaceCount}
-        onAddGroupWorkspace={addManualGroupWorkspace}
-        onImportGroupWorkspace={() => setIsGroupWorkspaceImportOpen(true)}
-        onStartGroupCreateMode={startManualGroupCreateMode}
-        onFinish={finishManualGroupCreateMode}
-        onSetActiveGroupWorkspace={setActiveManualGroupWorkspace}
-        onToggleActiveGroupWorkspace={toggleActiveManualGroupWorkspace}
-        onOpenGroupWorkspaceConfig={openManualGroupWorkspaceConfig}
-        onDeleteGroupWorkspace={requestDeleteManualGroupWorkspace}
-        onMoveGroupWorkspace={moveManualGroupWorkspace}
-        onDuplicateGroupWorkspace={duplicateManualGroupWorkspace}
-        onReorderGroupWorkspaces={reorderManualGroupWorkspaces}
-      />
       <AdvancedMapAnalyticsSeriesPanel
         series={visibleSeries}
         activeSeriesId={activeSeriesId}
         selectedSeriesId={selectedSeriesId}
+        unitsBySeriesId={seriesUnitsById}
         collapsed={Boolean(mapState.seriesPanelCollapsed)}
         readOnly={isReadOnly}
         onToggleCollapsed={togglePanelCollapsed}
@@ -3825,7 +3814,38 @@ export function MapAnalyticsWorkspace({
         onDelete={deleteSeriesWithUndo}
         onReorder={reorderSeries}
       />
-      {seriesFooter}
+      <AdvancedMapAnalyticsBinsPanel
+        collapsed={Boolean(mapState.binsPanelCollapsed)}
+        presets={mapState.binsPresets}
+        activePresetId={mapState.activeBinPresetId}
+        readOnly={isReadOnly}
+        onToggleCollapsed={toggleBinsPanelCollapsed}
+        onAddPreset={addBinsPreset}
+        onSetActivePreset={setActiveBinsPreset}
+        onEditPreset={editBinsPreset}
+        onDeletePreset={deleteBinsPresetWithUndo}
+        onReorderPresets={reorderBinsPresets}
+      />
+      <ManualGroupWorkspacePanel
+        enabled={isManualGroupCreateMode}
+        canEdit={canCreateManualGroups}
+        readOnly={isReadOnly}
+        mapViewType={mapViewType}
+        onMapViewTypeChange={handleMapViewTypeChange}
+        groupWorkspaces={mapState.groupWorkspaces}
+        activeGroupWorkspaceId={mapState.activeGroupWorkspaceId}
+        onAddGroupWorkspace={addManualGroupWorkspace}
+        onImportGroupWorkspace={() => setIsGroupWorkspaceImportOpen(true)}
+        onStartGroupCreateMode={startManualGroupCreateMode}
+        onFinish={finishManualGroupCreateMode}
+        onSetActiveGroupWorkspace={setActiveManualGroupWorkspace}
+        onToggleActiveGroupWorkspace={toggleActiveManualGroupWorkspace}
+        onOpenGroupWorkspaceConfig={openManualGroupWorkspaceConfig}
+        onDeleteGroupWorkspace={requestDeleteManualGroupWorkspace}
+        onMoveGroupWorkspace={moveManualGroupWorkspace}
+        onDuplicateGroupWorkspace={duplicateManualGroupWorkspace}
+        onReorderGroupWorkspaces={reorderManualGroupWorkspaces}
+      />
       <AdvancedMapAnalyticsValueFiltersPanel
         collapsed={Boolean(mapState.valueFiltersPanelCollapsed)}
         rules={mapState.valueFilters.rules}
@@ -3839,55 +3859,38 @@ export function MapAnalyticsWorkspace({
         onMoveRule={moveValueFilterRule}
         onRuleEnabledChange={updateValueFilterRuleEnabled}
       />
-      <AdvancedMapAnalyticsBinsPanel
-        collapsed={Boolean(mapState.binsPanelCollapsed)}
-        presets={mapState.binsPresets}
-        activePresetId={mapState.activeBinPresetId}
-        readOnly={isReadOnly}
-        onToggleCollapsed={toggleBinsPanelCollapsed}
-        onAddPreset={addBinsPreset}
-        onSetActivePreset={setActiveBinsPreset}
-        onEditPreset={editBinsPreset}
-        onDeletePreset={deleteBinsPresetWithUndo}
-        onReorderPresets={reorderBinsPresets}
-      />
     </>
   );
 
-  const geoJsonSourceFooter = (
-    <footer className="text-[11px] text-muted-foreground/60">
-      <div className="flex items-center gap-1">
-        <span>{t`GeoJSON source:`}</span>
-        <a
-          href="https://geo-spatial.org?utm_source=transparenta.eu"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="map-geojson-source-link"
-          className="hover:text-muted-foreground underline underline-offset-2 transition-colors"
-        >
-          {t`geo-spatial.org`}
-        </a>
-      </div>
-    </footer>
+  // One line: how the population is counted (it opens in place) and where the boundaries come from.
+  const panelFooter = (
+    <Collapsible asChild>
+      <footer className="border-t border-border/60 px-5 py-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <CollapsibleTrigger className="inline-flex min-h-11 items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-0">
+            <Info className="size-3.5 shrink-0" aria-hidden="true" />
+            {t`How we count the population`}
+          </CollapsibleTrigger>
+          <Dot />
+          <span>
+            {t`Boundaries:`}{' '}
+            <a
+              href="https://geo-spatial.org?utm_source=transparenta.eu"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="map-geojson-source-link"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              {t`geo-spatial.org`}
+            </a>
+          </span>
+        </div>
+        <CollapsibleContent>
+          <PopulationMethodologyNote />
+        </CollapsibleContent>
+      </footer>
+    </Collapsible>
   );
-
-  const localSnapshotsFooter = canOpenLocalSnapshots ? (
-    <div className="space-y-1.5">
-      <button
-        type="button"
-        onClick={onOpenLocalSnapshots}
-        disabled={isSavingSnapshot}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border p-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-      >
-        {localSnapshotCount > 0
-          ? t`Local snapshots (${localSnapshotCount})`
-          : t`Local snapshots`}
-      </button>
-      <p className="text-[11px] text-muted-foreground/60">
-        {t`Stored only in this browser on this device.`}
-      </p>
-    </div>
-  ) : null;
 
   if (isPreviewLayout) {
     return (
@@ -4006,360 +4009,326 @@ export function MapAnalyticsWorkspace({
   }
 
   return (
-    <div className={cn("relative flex flex-col bg-background md:h-screen", !isStandaloneLayout && "md:flex-row")}>
-      <MapAnalyticsQuickActions
-        mode={mode}
-        mapState={mapState}
-        mapDescription={mapDescription}
-        onBeforeExportConfig={onBeforeExportConfig}
-        hidden={isStandaloneLayout || isEntityDetailsPanelOpen}
-        hiddenOnMobile={shouldOverlayMobileControls && !isMobileControlsCollapsed}
-      />
-      {shouldOverlayMobileControls && !isMobileControlsCollapsed ? (
-        <div
-          className="fixed inset-0 z-[640] bg-black/40"
-          onClick={() => setIsMobileControlsCollapsed(true)}
-          aria-hidden="true"
+    <div className="relative flex flex-col bg-background md:h-screen">
+      {bar}
+      <div className={cn("relative flex min-h-0 flex-1 flex-col", !isStandaloneLayout && "md:flex-row")}>
+        <MapAnalyticsQuickActions
+          mode={mode}
+          mapState={mapState}
+          mapDescription={mapDescription}
+          // Under the editor's bar (3.5 rem), not on its Save; left of the place details' 360 px column on wide screens.
+          className={cn(bar ? 'md:top-[4.5rem]' : undefined, isEntityDetailsPanelOpen && 'lg:right-[376px]')}
+          // Search and the link float over the map only: on Tabel and Analiză they would cover the toolbars.
+          hidden={isStandaloneLayout || mapState.activeView !== 'map'}
+          // On phones they sit at the bottom, where the place details' sheet is.
+          hiddenOnMobile={(shouldOverlayMobileControls && !isMobileControlsCollapsed) || isEntityDetailsPanelOpen}
         />
-      ) : null}
-      <aside
-        className={cn(
-          shouldOverlayMobileControls
-            ? 'absolute inset-x-0 top-0 z-[650] max-h-[80vh] bg-card rounded-b-2xl shadow-lg'
-            : isStandaloneLayout ? 'border-b border-border bg-background text-foreground' : 'border-r border-border bg-background text-foreground md:w-[430px] md:min-w-[430px]',
-          groupConfigWorkspace ? 'overflow-hidden' : 'overflow-y-auto',
-          'relative isolate flex flex-col'
-        )}
-      >
-        {panelHead}
-        <div className={cn("flex-1 space-y-0 px-5 py-2", isStandaloneLayout && "flex flex-wrap items-center justify-between gap-4")}>
-          <div className="pt-2 pb-4">
-            <ViewTypeRadioGroup
-              value={mapState.activeView}
-              onChange={setActiveView}
-              viewOptions={[
-                { id: 'map', label: t`Map`, icon: MapIcon },
-                { id: 'table', label: t`Table`, icon: TableIcon },
-                { id: 'analytics', label: t`Analytics`, icon: BarChart3 },
-              ]}
-              ariaLabel={t`Advanced map analytics active view`}
-            />
-          </div>
-
-          <MapAnalyticsEditorHeader
-            title={mapName}
-            description={mapDescription}
-            readOnly={isReadOnly}
-            // The standalone row keeps its own warnings link.
-            warningCount={isStandaloneLayout ? 0 : combinedWarnings.length}
-            mapViewType={mapViewType}
-            onOpenWarnings={() => setIsWarningsModalOpen(true)}
-            onEditAbout={onOpenAboutDialog}
-            onOpenSettings={onOpenOwnerConfig}
-            onMapViewTypeChange={isStandaloneLayout ? undefined : handleMapViewTypeChange}
-            fadeFromClassName={shouldOverlayMobileControls ? 'from-card' : 'from-background'}
-            className={isStandaloneLayout ? 'border-b-0 pb-0' : undefined}
-          />
-          <PopulationMethodologyNote variant="disclosure" />
-
-          {isStandaloneLayout ? (
-            combinedWarnings.length > 0 ? <button type="button" className="text-sm underline" onClick={() => setIsWarningsModalOpen(true)}>{t`Warnings`} ({combinedWarnings.length})</button> : null
-          ) : isMobileControlsCollapseEnabled ? (
-            <>
-              <section className="rounded-2xl border bg-card p-3 shadow-sm">
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-left text-sm font-medium hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => setIsMobileControlsCollapsed((previousState) => !previousState)}
-                  aria-expanded={!isMobileControlsCollapsed}
-                  aria-controls={mobileControlsContentId}
-                >
-                  {isMobileControlsCollapsed ? t`Show Map Controls` : t`Hide Map Controls`}
-                </button>
-              </section>
-
-              <Collapsible
-                open={!isMobileControlsCollapsed}
-                onOpenChange={(isOpen) => setIsMobileControlsCollapsed(!isOpen)}
-              >
-                <CollapsibleContent
-                  id={mobileControlsContentId}
-                  className="space-y-4 data-[state=open]:animate-in data-[state=closed]:animate-out"
-                >
-                  {controlsPanels}
-                  {localSnapshotsFooter}
-                </CollapsibleContent>
-              </Collapsible>
-            </>
-          ) : (
-            <>
-              {controlsPanels}
-              {localSnapshotsFooter}
-            </>
-          )}
-        </div>
-
-        <div className="px-5 py-3 border-t border-border/40">
-          {geoJsonSourceFooter}
-        </div>
-
-        {!isReadOnly && groupConfigWorkspace ? (
-          <ManualGroupWorkspaceConfigPanel
-            workspace={groupConfigWorkspace}
-            canEdit={canCreateManualGroups}
-            activeGroupId={
-              groupConfigWorkspace.id === mapState.activeGroupWorkspaceId ? activeManualGroupId : undefined
-            }
-            manualGroupFocusRequest={manualGroupFocusRequest}
-            uatMetadataBySirutaCode={uatMetadataBySirutaCode}
-            onClose={closeManualGroupWorkspaceConfig}
-            onManualGroupFocusRequestHandled={clearManualGroupFocusRequest}
-            onWorkspaceLabelChange={updateManualGroupWorkspaceLabel}
-            onAddGroupItem={addManualGroupItem}
-            onGroupLabelChange={updateManualGroupLabel}
-            onActivateGroup={activateManualGroupForDisplay}
-            onImportGroupWorkspace={() => setIsGroupWorkspaceImportOpen(true)}
-            onAddToWorkspace={(workspaceId) => {
-              startManualGroupCreateMode(workspaceId);
-              closeManualGroupWorkspaceConfig();
-            }}
-            onAddToGroup={(workspaceId, groupId) => {
-              selectManualGroup(workspaceId, groupId);
-              closeManualGroupWorkspaceConfig();
-            }}
-            onDeleteWorkspace={requestDeleteManualGroupWorkspace}
-            onDeleteGroup={deleteManualGroupWithUndo}
-            onRemoveMember={removeManualGroupMemberWithUndo}
-            onMoveMember={moveManualGroupMember}
-            onSetPrimaryMember={setManualGroupPrimaryMember}
+        {shouldOverlayMobileControls && !isMobileControlsCollapsed ? (
+          <div
+            className="fixed inset-0 z-[640] bg-black/40"
+            onClick={() => setIsMobileControlsCollapsed(true)}
+            aria-hidden="true"
           />
         ) : null}
-      </aside>
+        <aside
+          id={MAP_PANEL_ID}
+          aria-label={t`Map panel`}
+          className={cn(
+            shouldOverlayMobileControls
+              ? 'absolute inset-x-0 top-0 z-[650] max-h-[80vh] bg-card rounded-b-2xl shadow-lg'
+              : isStandaloneLayout ? 'border-b border-border bg-background text-foreground' : 'border-r border-border bg-background text-foreground md:w-[430px] md:min-w-[430px]',
+            groupConfigWorkspace ? 'overflow-hidden' : 'overflow-y-auto',
+            'relative isolate flex flex-col',
+            isPanelFolded && 'lg:hidden'
+          )}
+        >
+          <div className={cn("flex-1 space-y-0 px-5 py-2", isStandaloneLayout && "flex flex-wrap items-center justify-between gap-4")}>
+            <div className="pt-2 pb-1">
+              <MapPanelTop
+                view={mapState.activeView}
+                onView={setActiveView}
+                warningCount={combinedWarnings.length}
+                onOpenWarnings={() => setIsWarningsModalOpen(true)}
+                panelId={MAP_PANEL_ID}
+                onFold={canFoldPanel ? () => setIsPanelFolded(true) : undefined}
+                foldButtonRef={foldPanelButtonRef}
+              />
+            </div>
 
-      <main
-        ref={mainRef}
-        className={cn(
-          'flex-1 flex flex-col md:min-h-0',
-          shouldOverlayMobileControls ? 'min-h-screen pt-[72px]' : 'min-h-[55vh]'
-        )}
-      >
-        <div className="relative isolate min-h-0 flex-1 overflow-hidden">
-          {isMapViewActive ? (
-            isMapLoading ? (
-              <div className="h-full w-full flex items-center justify-center">
-                <LoadingSpinner size="lg" text={t`Loading advanced map analytics...`} />
-              </div>
-            ) : mapError ? (
-              <div className="h-full w-full flex items-center justify-center text-red-600">
-                {mapError.message}
-              </div>
-            ) : !geoJsonData ? (
-              <div className="h-full w-full flex items-center justify-center text-muted-foreground">
-                {t`Map geometry is unavailable.`}
-              </div>
-            ) : (
+            {isStandaloneLayout ? null : isMobileControlsCollapseEnabled ? (
               <>
-                <ClientOnly
-                  fallback={
-                    <div className="h-full w-full flex items-center justify-center">
-                      <LoadingSpinner size="lg" text={t`Loading map...`} />
-                    </div>
-                  }
+                <section className="rounded-2xl border bg-card p-3 shadow-sm">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-left text-sm font-medium hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => setIsMobileControlsCollapsed((previousState) => !previousState)}
+                    aria-expanded={!isMobileControlsCollapsed}
+                    aria-controls={mobileControlsContentId}
+                  >
+                    {isMobileControlsCollapsed ? t`Show Map Controls` : t`Hide Map Controls`}
+                  </button>
+                </section>
+
+                <Collapsible
+                  open={!isMobileControlsCollapsed}
+                  onOpenChange={(isOpen) => setIsMobileControlsCollapsed(!isOpen)}
                 >
-                  <Suspense
+                  <CollapsibleContent
+                    id={mobileControlsContentId}
+                    className="data-[state=open]:animate-in data-[state=closed]:animate-out"
+                  >
+                    {controlsPanels}
+                  </CollapsibleContent>
+                </Collapsible>
+              </>
+            ) : (
+              controlsPanels
+            )}
+          </div>
+
+          {panelFooter}
+
+          {!isReadOnly && groupConfigWorkspace ? (
+            <ManualGroupWorkspaceConfigPanel
+              workspace={groupConfigWorkspace}
+              canEdit={canCreateManualGroups}
+              activeGroupId={
+                groupConfigWorkspace.id === mapState.activeGroupWorkspaceId ? activeManualGroupId : undefined
+              }
+              manualGroupFocusRequest={manualGroupFocusRequest}
+              uatMetadataBySirutaCode={uatMetadataBySirutaCode}
+              onClose={closeManualGroupWorkspaceConfig}
+              onManualGroupFocusRequestHandled={clearManualGroupFocusRequest}
+              onWorkspaceLabelChange={updateManualGroupWorkspaceLabel}
+              onAddGroupItem={addManualGroupItem}
+              onGroupLabelChange={updateManualGroupLabel}
+              onActivateGroup={activateManualGroupForDisplay}
+              onImportGroupWorkspace={() => setIsGroupWorkspaceImportOpen(true)}
+              onAddToWorkspace={(workspaceId) => {
+                startManualGroupCreateMode(workspaceId);
+                closeManualGroupWorkspaceConfig();
+              }}
+              onAddToGroup={(workspaceId, groupId) => {
+                selectManualGroup(workspaceId, groupId);
+                closeManualGroupWorkspaceConfig();
+              }}
+              onDeleteWorkspace={requestDeleteManualGroupWorkspace}
+              onDeleteGroup={deleteManualGroupWithUndo}
+              onRemoveMember={removeManualGroupMemberWithUndo}
+              onMoveMember={moveManualGroupMember}
+              onSetPrimaryMember={setManualGroupPrimaryMember}
+            />
+          ) : null}
+        </aside>
+
+        <main
+          ref={mainRef}
+          className={cn(
+            // min-w-0: beside the panel the column shrinks to what is left, and a wide table scrolls inside it.
+            'flex-1 flex min-w-0 flex-col md:min-h-0',
+            shouldOverlayMobileControls ? 'min-h-screen pt-[72px]' : 'min-h-[55vh]'
+          )}
+        >
+          <div className="relative isolate min-h-0 flex-1 overflow-hidden">
+            {isPanelFolded ? (
+              <MapPanelFoldedBar
+                view={mapState.activeView}
+                onView={setActiveView}
+                panelId={MAP_PANEL_ID}
+                onOpen={() => setIsPanelFolded(false)}
+                openButtonRef={openPanelButtonRef}
+                // On the map, right of MapLibre's zoom buttons.
+                className={isMapViewActive ? 'top-2.5 left-12' : 'top-3 left-3'}
+              />
+            ) : null}
+            {isMapViewActive ? (
+              isMapLoading ? (
+                <div className="h-full w-full flex items-center justify-center">
+                  <LoadingSpinner size="lg" text={t`Loading advanced map analytics...`} />
+                </div>
+              ) : mapError ? (
+                <div className="h-full w-full flex items-center justify-center text-red-600">
+                  {mapError.message}
+                </div>
+              ) : !geoJsonData ? (
+                <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                  {t`Map geometry is unavailable.`}
+                </div>
+              ) : (
+                <>
+                  <ClientOnly
                     fallback={
                       <div className="h-full w-full flex items-center justify-center">
                         <LoadingSpinner size="lg" text={t`Loading map...`} />
                       </div>
                     }
                   >
-                    <InteractiveMap
-                      onFeatureClick={handleMapFeatureClick}
-                      onFeatureBoxSelect={isManualGroupCreateMode ? handleMapFeatureBoxSelect : undefined}
-                      getFeatureStyle={getFeatureStyle}
-                      heatmapData={activeHeatmapData}
-                      geoJsonData={geoJsonData}
-                      countyBoundaryGeoJsonData={countyBoundaryGeoJsonData}
-                      groupingBoundaryGeoJsonData={isManualGroupCreateMode ? null : groupingBoundaryGeoJsonData}
-                      selectedGroupingBoundaryGeoJsonData={selectedManualGroupBoundaryGeoJsonData}
-                      alwaysResolveFeatureStyle={Boolean(manualGroupEditStylesBySirutaCode)}
-                      zoom={mapZoom}
-                      minZoom={MAP_ANALYTICS_MIN_ZOOM}
-                      center={mapCenter}
-                      mapViewType={mapViewType}
-                      filters={defaultMapFilters}
-                      showLabels={Boolean(activeSeries)}
-                      labelMode="active-series"
-                      activeSeriesValuesBySirutaCode={activeSeriesDisplayValues}
-                      activeRenderUnits={activeRenderUnits}
-                      activeSeriesUnit={activeUnit}
-                      showRoads={mapState.mapLayers.roads}
-                      showPopulationGrid={mapState.mapLayers.populationGrid}
-                      onShowRoadsChange={setRoadsEnabled}
-                      onShowPopulationGridChange={setPopulationGridEnabled}
-                      onViewChange={handleMapViewChange}
-                      getTooltipContent={getTooltipContent}
-                      mobilePanMode="pinch-zoom-until-unlocked"
-                      scrollWheelZoom
-                      defaultScrollWheelZoomEnabled
-                    />
-                  </Suspense>
-                </ClientOnly>
-
-                {!activeSeries ? (
-                  <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-4">
-                    <div className="rounded-md border bg-card/95 px-3 py-2 text-sm text-muted-foreground shadow-sm">
-                      {t`No active series selected.`}
-                    </div>
-                  </div>
-                ) : null}
-
-                <AnimatePresence>
-                  {shouldShowSaveSnapshotCallToAction ? (
-                    <motion.div
-                      key="save-snapshot-cta"
-                      initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                      transition={{ duration: 0.2, ease: 'easeOut' }}
-                      className="pointer-events-none absolute inset-x-0 bottom-14 z-30 flex justify-center px-4"
+                    <Suspense
+                      fallback={
+                        <div className="h-full w-full flex items-center justify-center">
+                          <LoadingSpinner size="lg" text={t`Loading map...`} />
+                        </div>
+                      }
                     >
-                      <button
-                        type="button"
-                        onClick={() => onRequestSaveSnapshot?.()}
-                        disabled={isSavingSnapshot}
-                        className="pointer-events-auto rounded-full bg-[linear-gradient(90deg,#ef4444,#f59e0b,#22c55e,#06b6d4,#6366f1,#ec4899,#ef4444)] p-px shadow-2xl shadow-black/25 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50 dark:shadow-black/40"
-                      >
-                        <span className="inline-flex items-center gap-2 rounded-full bg-background px-4 py-2 text-sm font-medium text-foreground backdrop-blur-md dark:bg-accent dark:text-accent-foreground">
-                          {isSavingSnapshot ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Save className="h-3.5 w-3.5" />
-                          )}
-                          {isSavingSnapshot ? t`Saving…` : t`Save snapshot`}
-                        </span>
-                      </button>
-                    </motion.div>
+                      <InteractiveMap
+                        onFeatureClick={handleMapFeatureClick}
+                        // A click on the map where there is no UAT closes the place details.
+                        onBackgroundClick={shouldUseEntityDetailsPanel ? closeSelectedMapEntityPanel : undefined}
+                        onFeatureBoxSelect={isManualGroupCreateMode ? handleMapFeatureBoxSelect : undefined}
+                        getFeatureStyle={getFeatureStyle}
+                        heatmapData={activeHeatmapData}
+                        geoJsonData={geoJsonData}
+                        countyBoundaryGeoJsonData={countyBoundaryGeoJsonData}
+                        groupingBoundaryGeoJsonData={isManualGroupCreateMode ? null : groupingBoundaryGeoJsonData}
+                        selectedGroupingBoundaryGeoJsonData={selectedManualGroupBoundaryGeoJsonData}
+                        alwaysResolveFeatureStyle={Boolean(manualGroupEditStylesBySirutaCode)}
+                        zoom={mapZoom}
+                        minZoom={MAP_ANALYTICS_MIN_ZOOM}
+                        center={mapCenter}
+                        mapViewType={mapViewType}
+                        filters={defaultMapFilters}
+                        showLabels={Boolean(activeSeries)}
+                        labelMode="active-series"
+                        activeSeriesValuesBySirutaCode={activeSeriesDisplayValues}
+                        activeRenderUnits={activeRenderUnits}
+                        activeSeriesUnit={activeUnit}
+                        showRoads={mapState.mapLayers.roads}
+                        showPopulationGrid={mapState.mapLayers.populationGrid}
+                        onShowRoadsChange={setRoadsEnabled}
+                        onShowPopulationGridChange={setPopulationGridEnabled}
+                        showCountyLines={mapState.mapLayers.countyBoundaries}
+                        onShowCountyLinesChange={isReadOnly ? undefined : setCountyBoundariesEnabled}
+                        onViewChange={handleMapViewChange}
+                        getTooltipContent={getTooltipContent}
+                        mobilePanMode="pinch-zoom-until-unlocked"
+                        scrollWheelZoom
+                        defaultScrollWheelZoomEnabled
+                      />
+                    </Suspense>
+                  </ClientOnly>
+
+                  {!activeSeries ? (
+                    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-4">
+                      <div className="rounded-md border bg-card/95 px-3 py-2 text-sm text-muted-foreground shadow-sm">
+                        {t`No active series selected.`}
+                      </div>
+                    </div>
                   ) : null}
-                </AnimatePresence>
 
-                {activeSeries ? (
-                  <div className={legendContainerClassName} data-testid="map-legend-container">
-                    {binsCanApply ? (
-                      <AdvancedMapAnalyticsDiscreteLegend
-                        title={activeBinsLegendTitle}
-                        entries={binsClassification.palette}
-                      />
-                    ) : (
-                      <AdvancedMapAnalyticsLegendCard
-                        min={realDataMin}
-                        max={realDataMax}
-                        unit={activeUnit}
-                        title={
-                          isContinuousIntervalMode
-                            ? activeBinsLegendTitle
-                            : resolveSeriesDisplayLabel(activeSeries)
-                        }
-                        startColor={
-                          isContinuousIntervalMode
-                            ? (activeBinsPreset?.config.gradient.startColor ?? '#fff7bc')
-                            : undefined
-                        }
-                        endColor={
-                          isContinuousIntervalMode
-                            ? (activeBinsPreset?.config.gradient.endColor ?? '#d7301f')
-                            : undefined
-                        }
-                      />
-                    )}
-                  </div>
-                ) : null}
+                  {activeSeries ? (
+                    <div className={legendContainerClassName} data-testid="map-legend-container">
+                      {binsCanApply ? (
+                        <AdvancedMapAnalyticsDiscreteLegend
+                          title={activeBinsLegendTitle}
+                          entries={binsClassification.palette}
+                        />
+                      ) : (
+                        <AdvancedMapAnalyticsLegendCard
+                          min={realDataMin}
+                          max={realDataMax}
+                          unit={activeUnit}
+                          title={
+                            isContinuousIntervalMode
+                              ? activeBinsLegendTitle
+                              : resolveSeriesDisplayLabel(activeSeries)
+                          }
+                          startColor={
+                            isContinuousIntervalMode
+                              ? (activeBinsPreset?.config.gradient.startColor ?? '#fff7bc')
+                              : undefined
+                          }
+                          endColor={
+                            isContinuousIntervalMode
+                              ? (activeBinsPreset?.config.gradient.endColor ?? '#d7301f')
+                              : undefined
+                          }
+                        />
+                      )}
+                    </div>
+                  ) : null}
 
-                <AnimatePresence>
                   {isEntityDetailsPanelOpen && selectedMapEntity ? (
                     <MapAnalyticsEntityDetailsPanel
                       selection={selectedMapEntity}
                       seriesRows={selectedMapEntitySeriesRows}
                       groupContext={selectedMapEntityGroupContext}
-                      isMobile={isMobile}
                       isProfileLoading={selectedEntityProfileQuery.isLoading}
                       profile={selectedEntityProfileQuery.data}
                       profileErrorMessage={selectedEntityProfileErrorMessage}
                       onClose={closeSelectedMapEntityPanel}
-                      entityHref={selectedMapEntityHref}
                     />
                   ) : null}
-                </AnimatePresence>
 
-              </>
-            )
-          ) : isTableViewActive ? (
-            <div className="h-full min-h-0 w-full p-4">
-              {isTableLoading ? (
-                <div className="flex h-full items-center justify-center">
-                  <LoadingSpinner size="lg" text={t`Loading table data...`} />
-                </div>
-              ) : tableError ? (
-                <div className="flex h-full items-center justify-center text-red-600">
-                  {tableError.message}
-                </div>
-              ) : enabledSeries.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-muted-foreground">
-                  {t`No enabled series.`}
-                </div>
-              ) : tableRows.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-muted-foreground">
-                  {t`No data available for table.`}
-                </div>
-              ) : (
-                <AdvancedMapAnalyticsDataTable
-                  mapViewType={mapViewType}
-                  rows={filteredTableRows}
-                  seriesColumns={seriesColumns}
-                  groupingColumns={groupingColumns}
-                  mapTitle={mapState.mapName}
-                  showExportCsv={mode === 'owner'}
-                  activeSeriesId={activeSeriesId}
-                  onRowClick={handleTableRowClick}
-                  rowMode={tableRowsResult.rowMode}
-                  onRowModeChange={setTableRowMode}
-                  groupedRowModesAvailable={Boolean(activeTableGroupWorkspace?.groups.length)}
-                  showMemberValues={showTableMemberValues}
-                  onShowMemberValuesChange={setShowTableMemberValues}
-                  hiddenUngroupedUatCount={tableRowsResult.hiddenUngroupedUatCount}
-                  binsFilterSections={binsFilterSections}
-                  onToggleBinFilter={toggleBinFilterSelection}
-                  onClearPresetBinFilters={clearPresetBinFilters}
-                  onClearAllBinFilters={clearAllBinFilters}
-                  hasActiveBinFilters={hasActiveBinFilters}
-                />
-              )}
-            </div>
-          ) : isAnalyticsViewActive ? (
-            // On wider screens the quick actions float at the right edge: the report keeps clear of them.
-            <div className="h-full w-full overflow-y-auto px-4 py-4 md:pl-8 md:pr-20">
-              {/* The places' names come with the boundaries: without them the lists and „din N" would be wrong. */}
-              {isAnalyticsLoading || isGeoJsonLoading ? (
-                <div className="flex h-full items-center justify-center">
-                  <LoadingSpinner size="lg" text={t`Loading analytics data...`} />
-                </div>
-              ) : analyticsError || geoJsonError ? (
-                <div className="flex h-full items-center justify-center text-red-600">
-                  {(analyticsError ?? geoJsonError)?.message}
-                </div>
-              ) : (
-                <MapAnalysisEditorViewLoader
-                  sources={analysisSources}
-                  settings={mapState.analysisReport}
-                  onSettingsChange={isReadOnly || isPreviewLayout ? undefined : updateAnalysisReport}
-                  onShowOnMap={showAnalysisTargetOnMap}
-                  canShowOnMap={canShowAnalysisTargetOnMap}
-                />
-              )}
-            </div>
-          ) : null}
-        </div>
-      </main>
+                </>
+              )
+            ) : isTableViewActive ? (
+              <div className={cn('h-full min-h-0 w-full p-4', isPanelFolded && 'lg:pt-16')}>
+                {isTableLoading ? (
+                  <div className="flex h-full items-center justify-center">
+                    <LoadingSpinner size="lg" text={t`Loading table data...`} />
+                  </div>
+                ) : tableError ? (
+                  <div className="flex h-full items-center justify-center text-red-600">
+                    {tableError.message}
+                  </div>
+                ) : enabledSeries.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-muted-foreground">
+                    {t`No enabled series.`}
+                  </div>
+                ) : tableRows.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-muted-foreground">
+                    {t`No data available for table.`}
+                  </div>
+                ) : (
+                  <AdvancedMapAnalyticsDataTable
+                    mapViewType={mapViewType}
+                    rows={filteredTableRows}
+                    seriesColumns={seriesColumns}
+                    groupingColumns={groupingColumns}
+                    mapTitle={mapState.mapName}
+                    showExportCsv={mode === 'owner'}
+                    activeSeriesId={activeSeriesId}
+                    onRowClick={handleTableRowClick}
+                    rowMode={tableRowsResult.rowMode}
+                    onRowModeChange={setTableRowMode}
+                    groupedRowModesAvailable={Boolean(activeTableGroupWorkspace?.groups.length)}
+                    showMemberValues={showTableMemberValues}
+                    onShowMemberValuesChange={setShowTableMemberValues}
+                    hiddenUngroupedUatCount={tableRowsResult.hiddenUngroupedUatCount}
+                    binsFilterSections={binsFilterSections}
+                    onToggleBinFilter={toggleBinFilterSelection}
+                    onClearPresetBinFilters={clearPresetBinFilters}
+                    onClearAllBinFilters={clearAllBinFilters}
+                    hasActiveBinFilters={hasActiveBinFilters}
+                  />
+                )}
+              </div>
+            ) : isAnalyticsViewActive ? (
+              // On wider screens the quick actions float at the right edge: the report keeps clear of them.
+              <div className={cn('h-full w-full overflow-y-auto px-4 py-4 md:pl-8 md:pr-20', isPanelFolded && 'lg:pt-16')}>
+                {/* The places' names come with the boundaries: without them the lists and „din N" would be wrong. */}
+                {isAnalyticsLoading || isGeoJsonLoading ? (
+                  <div className="flex h-full items-center justify-center">
+                    <LoadingSpinner size="lg" text={t`Loading analytics data...`} />
+                  </div>
+                ) : analyticsError || geoJsonError ? (
+                  <div className="flex h-full items-center justify-center text-red-600">
+                    {(analyticsError ?? geoJsonError)?.message}
+                  </div>
+                ) : (
+                  <MapAnalysisEditorViewLoader
+                    sources={analysisSources}
+                    settings={mapState.analysisReport}
+                    onSettingsChange={isReadOnly || isPreviewLayout ? undefined : updateAnalysisReport}
+                    onShowOnMap={showAnalysisTargetOnMap}
+                    canShowOnMap={canShowAnalysisTargetOnMap}
+                  />
+                )}
+              </div>
+            ) : null}
+          </div>
+        </main>
+      </div>
 
       <AdvancedMapAnalyticsSeriesEditorModal
         granularity={mapViewType}
@@ -4438,11 +4407,16 @@ export function MapAnalyticsWorkspace({
 }
 
 interface ManualGroupWorkspacePanelProps {
+  /** Adding UATs to the active workspace from the map. */
   enabled: boolean;
+  /** Groups can be made: an editable map on UATs. */
   canEdit: boolean;
+  readOnly: boolean;
+  mapViewType: MapViewType;
+  /** The workspace's guarded switch; without it the boundaries stay as they are. */
+  onMapViewTypeChange?: (next: MapViewType) => void;
   groupWorkspaces: MapGroupWorkspace[];
   activeGroupWorkspaceId?: string;
-  groupWorkspaceCount: number;
   onAddGroupWorkspace: () => void;
   onImportGroupWorkspace: () => void;
   onStartGroupCreateMode: (workspaceId: string) => void;
@@ -4456,12 +4430,22 @@ interface ManualGroupWorkspacePanelProps {
   onReorderGroupWorkspaces: (activeWorkspaceId: string, overWorkspaceId: string) => void;
 }
 
+function getGroupWorkspaceDisplayLabel(workspace: MapGroupWorkspace): string {
+  return workspace.label?.trim() || workspace.id;
+}
+
+/**
+ * „Locuri” (R13, Task 12): where — the map on UATs or counties, then the UAT groups, which exist only on UATs. While
+ * UATs are being added from the map, one line under the groups says so and ends it.
+ */
 function ManualGroupWorkspacePanel({
   enabled,
   canEdit,
+  readOnly,
+  mapViewType,
+  onMapViewTypeChange,
   groupWorkspaces,
   activeGroupWorkspaceId,
-  groupWorkspaceCount,
   onAddGroupWorkspace,
   onImportGroupWorkspace,
   onStartGroupCreateMode,
@@ -4475,14 +4459,12 @@ function ManualGroupWorkspacePanel({
   onReorderGroupWorkspaces,
 }: Readonly<ManualGroupWorkspacePanelProps>) {
   const [collapsed, setCollapsed] = useState(false);
-  const groupsConfiguredLabel =
-    groupWorkspaceCount === 1
-      ? t`${groupWorkspaceCount} group workspace configured`
-      : t`${groupWorkspaceCount} group workspaces configured`;
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
+  const addingTo = enabled ? groupWorkspaces.find((workspace) => workspace.id === activeGroupWorkspaceId) : undefined;
+  const addingToLabel = addingTo ? getGroupWorkspaceDisplayLabel(addingTo) : '';
 
   const handleDragEnd = (event: DragEndEvent) => {
     const overId = event.over?.id;
@@ -4499,115 +4481,123 @@ function ManualGroupWorkspacePanel({
     onReorderGroupWorkspaces(activeId, targetId);
   };
 
+  const list = (
+    <ul className="-mx-2" data-testid="manual-group-list">
+      {groupWorkspaces.map((workspace, index) => (
+        <ManualGroupWorkspaceListItem
+          key={workspace.id}
+          workspace={workspace}
+          isActive={workspace.id === activeGroupWorkspaceId}
+          isAdding={enabled && workspace.id === activeGroupWorkspaceId}
+          isMoveUpDisabled={index === 0}
+          isMoveDownDisabled={index === groupWorkspaces.length - 1}
+          readOnly={!canEdit}
+          onSetActiveGroupWorkspace={onSetActiveGroupWorkspace}
+          onToggleActiveGroupWorkspace={onToggleActiveGroupWorkspace}
+          onAddToWorkspace={onStartGroupCreateMode}
+          onOpenGroupWorkspaceConfig={onOpenGroupWorkspaceConfig}
+          onDeleteGroupWorkspace={onDeleteGroupWorkspace}
+          onMoveGroupWorkspace={onMoveGroupWorkspace}
+          onDuplicateGroupWorkspace={onDuplicateGroupWorkspace}
+        />
+      ))}
+    </ul>
+  );
+
   return (
-    <section className="border-b border-border/40 py-5" data-testid="manual-grouping-panel">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-lg font-bold tracking-tight">{t`Groups`}</h2>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setCollapsed((previousCollapsed) => !previousCollapsed)}
-              aria-label={collapsed ? t`Expand groups panel` : t`Collapse groups panel`}
-            >
-              <ChevronDown className={cn('h-4 w-4 transition-transform', !collapsed && 'rotate-180')} />
-            </Button>
+    <PanelSection
+      id="places"
+      title={t`Places`}
+      count={groupWorkspaces.length}
+      collapsed={collapsed}
+      onToggle={() => setCollapsed((previousCollapsed) => !previousCollapsed)}
+      add={
+        readOnly ? null : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              {/* Groups are made of UATs: on counties there is nothing to add. */}
+              <IconAction label={t`Add UAT groups`} disabled={!canEdit}>
+                <Plus className="size-4" aria-hidden="true" />
+              </IconAction>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className={MENU_TOUCH}>
+              <DropdownMenuItem onSelect={onAddGroupWorkspace}>
+                <Plus className="size-4" aria-hidden="true" />
+                {t`New groups`}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={onImportGroupWorkspace}>
+                <Upload className="size-4" aria-hidden="true" />
+                {t`Import from a CSV`}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      }
+    >
+      <div className="grid gap-3">
+        <div className="flex min-h-11 items-center gap-2 sm:min-h-9">
+          <span id="map-panel-boundaries" className="text-sm text-muted-foreground">
+            {t`Show on`}
+          </span>
+          <div role="group" aria-labelledby="map-panel-boundaries" className="grid grid-cols-2 rounded-lg bg-muted p-1 text-sm">
+            {(
+              [
+                ['UAT', t`UATs`],
+                ['County', t`Counties`],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mapViewType === value}
+                disabled={!onMapViewTypeChange}
+                onClick={() => onMapViewTypeChange?.(value)}
+                className={cn(
+                  'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-md px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default sm:h-7',
+                  mapViewType === value ? 'bg-background font-medium text-foreground ring-1 ring-border' : 'text-muted-foreground enabled:hover:text-foreground'
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{groupsConfiguredLabel}</p>
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label={t`Add group`}
-              disabled={!canEdit}
-            >
-              <Plus className="h-4 w-4" />
+        {mapViewType === 'County' ? (
+          <p className="text-sm text-muted-foreground">{t`Groups are made of UATs. Switch to UATs to see them.`}</p>
+        ) : groupWorkspaces.length === 0 ? (
+          <EmptyLine action={canEdit ? t`Create groups` : undefined} onAction={onAddGroupWorkspace}>
+            {t`Join UATs, for example a metropolitan area, and see them as one place.`}
+          </EmptyLine>
+        ) : canEdit ? (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={groupWorkspaces.map((workspace) => workspace.id)} strategy={verticalListSortingStrategy}>
+              {list}
+            </SortableContext>
+          </DndContext>
+        ) : (
+          list
+        )}
+
+        {addingTo && mapViewType === 'UAT' ? (
+          // Today's create mode, quieter: one line and „Gata”, under the groups while the author clicks the map.
+          <div className="flex items-center gap-3 rounded-lg bg-muted/60 px-3 py-2 text-sm" role="status">
+            <span className="min-w-0 flex-1">
+              {t`Click UATs on the map to add them to “${addingToLabel}”. Command-drag adds many at once.`}
+            </span>
+            <Button type="button" onClick={onFinish} disabled={!canEdit} className="h-11 shrink-0 sm:h-8">
+              {t`All done`}
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={onAddGroupWorkspace}>
-              <Plus className="mr-2 h-4 w-4" />
-              {t`Add group`}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onImportGroupWorkspace}>
-              <Upload className="mr-2 h-4 w-4" />
-              {t`Import workspace from CSV`}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </div>
+        ) : null}
       </div>
-
-      <Collapsible open={!collapsed} onOpenChange={(open) => setCollapsed(!open)}>
-        <CollapsibleContent className="space-y-2 data-[state=open]:animate-in data-[state=closed]:animate-out">
-          {groupWorkspaces.length === 0 ? (
-            <button
-              type="button"
-              onClick={onAddGroupWorkspace}
-              disabled={!canEdit}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              {t`Add group`}
-            </button>
-          ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={groupWorkspaces.map((workspace) => workspace.id)} strategy={verticalListSortingStrategy}>
-                <div className="space-y-2.5" data-testid="manual-group-list">
-                  {groupWorkspaces.map((workspace, index) => (
-                    <ManualGroupWorkspaceListItem
-                      key={workspace.id}
-                      workspace={workspace}
-                      isActive={workspace.id === activeGroupWorkspaceId}
-                      isSelected={workspace.id === activeGroupWorkspaceId}
-                      isAdding={enabled && workspace.id === activeGroupWorkspaceId}
-                      isMoveUpDisabled={index === 0}
-                      isMoveDownDisabled={index === groupWorkspaces.length - 1}
-                      readOnly={!canEdit}
-                      onSetActiveGroupWorkspace={onSetActiveGroupWorkspace}
-                      onToggleActiveGroupWorkspace={onToggleActiveGroupWorkspace}
-                      onAddToWorkspace={onStartGroupCreateMode}
-                      onOpenGroupWorkspaceConfig={onOpenGroupWorkspaceConfig}
-                      onDeleteGroupWorkspace={onDeleteGroupWorkspace}
-                      onMoveGroupWorkspace={onMoveGroupWorkspace}
-                      onDuplicateGroupWorkspace={onDuplicateGroupWorkspace}
-                    />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          )}
-
-          {enabled ? (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-              <span>{t`Click UATs on the map, or Command-drag to add many.`}</span>
-              <Button
-                type="button"
-                size="sm"
-                onClick={onFinish}
-                disabled={!canEdit}
-                className="h-8 shrink-0 gap-1.5 text-xs"
-              >
-                <Check className="h-3.5 w-3.5" />
-                {t`Finish`}
-              </Button>
-            </div>
-          ) : null}
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+    </PanelSection>
   );
 }
 
 interface ManualGroupWorkspaceListItemProps {
   workspace: MapGroupWorkspace;
   isActive: boolean;
-  isSelected: boolean;
   isAdding: boolean;
   isMoveUpDisabled: boolean;
   isMoveDownDisabled: boolean;
@@ -4621,10 +4611,10 @@ interface ManualGroupWorkspaceListItemProps {
   onDuplicateGroupWorkspace: (workspaceId: string) => void;
 }
 
+/** A group workspace as a light row: the round mark shows its groups on the map, the name opens them. */
 function ManualGroupWorkspaceListItem({
   workspace,
   isActive,
-  isSelected,
   isAdding,
   isMoveUpDisabled,
   isMoveDownDisabled,
@@ -4637,158 +4627,80 @@ function ManualGroupWorkspaceListItem({
   onMoveGroupWorkspace,
   onDuplicateGroupWorkspace,
 }: Readonly<ManualGroupWorkspaceListItemProps>) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: workspace.id });
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 20 : 'auto',
-  };
-  const displayLabel = workspace.label?.trim() || workspace.id;
+  const displayLabel = getGroupWorkspaceDisplayLabel(workspace);
   const groupCountLabel =
     workspace.groups.length === 1 ? t`1 merged group` : t`${workspace.groups.length} merged groups`;
   const memberCount = new Set(workspace.groups.flatMap((group) => group.memberSirutaCodes)).size;
   const memberCountLabel = memberCount === 1 ? t`1 UAT` : t`${memberCount} UATs`;
   const workspaceSummary = workspace.groups.length === 0
     ? t`No merged UAT groups`
-    : `${groupCountLabel} • ${memberCountLabel}`;
+    : `${groupCountLabel} · ${memberCountLabel}`;
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      role={readOnly ? undefined : 'button'}
-      tabIndex={readOnly ? undefined : 0}
-      aria-label={isActive ? t`Active group workspace` : t`Activate group workspace`}
-      className={cn(
-        'flex items-center justify-between gap-3 rounded-xl border bg-background/70 px-3 py-2.5',
-        isSelected && 'border-primary bg-primary/5',
-        isDragging && 'shadow-md'
-      )}
-      onClick={() => onToggleActiveGroupWorkspace(workspace.id)}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) {
-          return;
-        }
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onToggleActiveGroupWorkspace(workspace.id);
-        }
-      }}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        {readOnly ? (
-          <span className="text-muted-foreground">
-            <GripVertical className="h-4 w-4" />
-          </span>
-        ) : (
-          <button
-            type="button"
-            aria-label={t`Reorder group`}
-            className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
-            onClick={(event) => event.stopPropagation()}
-            {...attributes}
-            {...listeners}
-          >
-            <GripVertical className="h-4 w-4" />
-          </button>
-        )}
-
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={cn(
-            'h-7 w-7 rounded-full border shadow-sm',
-            isActive
-              ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
-              : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted/70'
-          )}
-          onClick={(event) => {
-            event.stopPropagation();
-            onSetActiveGroupWorkspace(workspace.id);
-            onOpenGroupWorkspaceConfig(workspace.id);
-          }}
-          aria-label={t`Edit group`}
+    <PanelListRow
+      id={workspace.id}
+      name={displayLabel}
+      readOnly={readOnly}
+      active={isActive}
+      leading={
+        <ChoiceMark
+          active={isActive}
+          label={isActive ? t`Hide the groups “${displayLabel}”` : t`Show the groups “${displayLabel}” on the map`}
+          onChoose={() => onToggleActiveGroupWorkspace(workspace.id)}
           disabled={readOnly}
-        >
-          <Boxes className="h-3.5 w-3.5" />
-        </Button>
-
-        <div className="min-w-0 flex-1 text-left">
-          <p className="truncate text-sm font-semibold" title={displayLabel}>
-            {displayLabel}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {isAdding ? t`Adding UATs` : workspaceSummary}
-          </p>
-        </div>
-      </div>
-
-      {!readOnly ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-7 w-7"
-              aria-label={t`Open row menu`}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-            <DropdownMenuItem onSelect={() => onOpenGroupWorkspaceConfig(workspace.id)}>
-              <Pencil className="mr-2 h-4 w-4" />
-              {t`Edit`}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onSetActiveGroupWorkspace(workspace.id)} disabled={isActive}>
-              <Star className="mr-2 h-4 w-4" />
-              {t`Make active`}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onAddToWorkspace(workspace.id)}>
-              <MousePointer2 className="mr-2 h-4 w-4" />
-              {t`Add UATs here`}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={isMoveUpDisabled}
-              onSelect={() => onMoveGroupWorkspace(workspace.id, 'up')}
-            >
-              <ArrowUp className="mr-2 h-4 w-4" />
-              {t`Move up`}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={isMoveDownDisabled}
-              onSelect={() => onMoveGroupWorkspace(workspace.id, 'down')}
-            >
-              <ArrowDown className="mr-2 h-4 w-4" />
-              {t`Move down`}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => onDuplicateGroupWorkspace(workspace.id)}>
-              <Copy className="mr-2 h-4 w-4" />
-              {t`Duplicate`}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onSelect={() => onDeleteGroupWorkspace(workspace.id)}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              {t`Delete`}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-    </div>
+        />
+      }
+      title={displayLabel}
+      detail={isAdding ? t`Adding UATs` : workspaceSummary}
+      onOpen={() => {
+        onSetActiveGroupWorkspace(workspace.id);
+        onOpenGroupWorkspaceConfig(workspace.id);
+      }}
+      menu={
+        <>
+          <DropdownMenuItem onSelect={() => onOpenGroupWorkspaceConfig(workspace.id)}>
+            <Pencil className="size-4" aria-hidden="true" />
+            {t`Edit`}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onSetActiveGroupWorkspace(workspace.id)} disabled={isActive}>
+            <Star className="size-4" aria-hidden="true" />
+            {t`Make active`}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onAddToWorkspace(workspace.id)}>
+            <MousePointer2 className="size-4" aria-hidden="true" />
+            {t`Add UATs here`}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={isMoveUpDisabled}
+            onSelect={() => onMoveGroupWorkspace(workspace.id, 'up')}
+          >
+            <ArrowUp className="size-4" aria-hidden="true" />
+            {t`Move up`}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={isMoveDownDisabled}
+            onSelect={() => onMoveGroupWorkspace(workspace.id, 'down')}
+          >
+            <ArrowDown className="size-4" aria-hidden="true" />
+            {t`Move down`}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => onDuplicateGroupWorkspace(workspace.id)}>
+            <Copy className="size-4" aria-hidden="true" />
+            {t`Duplicate`}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onSelect={() => onDeleteGroupWorkspace(workspace.id)}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            {t`Delete`}
+          </DropdownMenuItem>
+        </>
+      }
+    />
   );
 }
 

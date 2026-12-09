@@ -192,100 +192,22 @@ describe('MapAnalyticsQuickActions', () => {
     });
   });
 
-  it('exports map configuration on mod+s in owner mode', async () => {
-    const onBeforeExportConfig = vi.fn().mockResolvedValue(undefined);
-    const appendChildSpy = vi.spyOn(document.body, 'appendChild');
-    const removeChildSpy = vi.spyOn(document.body, 'removeChild');
-    const anchorClickMock = vi.fn();
-    const createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
-      const element = document.createElementNS('http://www.w3.org/1999/xhtml', tagName);
-      if (tagName.toLowerCase() === 'a') {
-        (element as HTMLAnchorElement).click = anchorClickMock;
-      }
-      return element as HTMLElementTagNameMap[keyof HTMLElementTagNameMap];
-    });
-
+  it('leaves Ctrl/⌘+S to the map editor in owner mode, and copies the link with it on a public map', async () => {
     const { MapAnalyticsQuickActions } = await import('./map-analytics-quick-actions');
+    const saveHotkey = () => useHotkeysMock.mock.calls.filter((call) => call[0] === 'mod+s').slice(-1)[0];
 
-    render(
-      <MapAnalyticsQuickActions
-        mode="owner"
-        mapState={mapState}
-        mapDescription="Owner description"
-        onBeforeExportConfig={onBeforeExportConfig}
-      />
-    );
+    const { rerender } = render(<MapAnalyticsQuickActions mode="owner" mapState={mapState} />);
+    expect(saveHotkey()?.[2]).toMatchObject({ enabled: false });
 
-    const latestSaveHotkeyCall = useHotkeysMock.mock.calls.filter((call) => call[0] === 'mod+s').slice(-1)[0];
-    const saveHandler = latestSaveHotkeyCall?.[1] as
-      | ((event: { preventDefault: () => void; target: EventTarget | null }) => void)
-      | undefined;
-    const preventDefaultMock = vi.fn();
-
+    rerender(<MapAnalyticsQuickActions mode="public" mapState={mapState} />);
+    expect(saveHotkey()?.[2]).toMatchObject({ enabled: true });
+    const handler = saveHotkey()?.[1] as (event: { preventDefault: () => void }) => void;
+    const preventDefault = vi.fn();
     await act(async () => {
-      saveHandler?.({
-        preventDefault: preventDefaultMock,
-        target: document.body,
-      });
+      handler({ preventDefault });
     });
-
-    expect(preventDefaultMock).toHaveBeenCalledTimes(1);
-    await waitFor(() => {
-      expect(onBeforeExportConfig).toHaveBeenCalledTimes(1);
-      expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
-      expect(anchorClickMock).toHaveBeenCalledTimes(1);
-      expect(revokeObjectUrlMock).toHaveBeenCalledWith('blob:map-config');
-      expect(toastSuccessMock).toHaveBeenCalledWith('Configuration exported');
-    });
-
-    createElementSpy.mockRestore();
-    appendChildSpy.mockRestore();
-    removeChildSpy.mockRestore();
-  });
-
-  it('still exports config when pre-export snapshot hook fails', async () => {
-    const onBeforeExportConfig = vi.fn().mockRejectedValue(new Error('snapshot failed'));
-    const anchorClickMock = vi.fn();
-    const createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
-      const element = document.createElementNS('http://www.w3.org/1999/xhtml', tagName);
-      if (tagName.toLowerCase() === 'a') {
-        (element as HTMLAnchorElement).click = anchorClickMock;
-      }
-      return element as HTMLElementTagNameMap[keyof HTMLElementTagNameMap];
-    });
-
-    const { MapAnalyticsQuickActions } = await import('./map-analytics-quick-actions');
-    render(
-      <MapAnalyticsQuickActions
-        mode="owner"
-        mapState={mapState}
-        mapDescription="Owner description"
-        onBeforeExportConfig={onBeforeExportConfig}
-      />
-    );
-
-    const latestSaveHotkeyCall = useHotkeysMock.mock.calls.filter((call) => call[0] === 'mod+s').slice(-1)[0];
-    const saveHandler = latestSaveHotkeyCall?.[1] as
-      | ((event: { preventDefault: () => void; target: EventTarget | null }) => void)
-      | undefined;
-
-    await act(async () => {
-      saveHandler?.({
-        preventDefault: vi.fn(),
-        target: document.body,
-      });
-    });
-
-    await waitFor(() => {
-      expect(onBeforeExportConfig).toHaveBeenCalledTimes(1);
-      expect(toastWarningMock).toHaveBeenCalledWith(
-        'Local backup failed. Exporting configuration anyway.'
-      );
-      expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
-      expect(anchorClickMock).toHaveBeenCalledTimes(1);
-      expect(toastSuccessMock).toHaveBeenCalledWith('Configuration exported');
-    });
-
-    createElementSpy.mockRestore();
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(writeClipboardMock).toHaveBeenCalledWith(window.location.href));
+    expect(createObjectUrlMock).not.toHaveBeenCalled();
   });
 });

@@ -7,7 +7,8 @@ import { TOUCH } from '@/features/maps-hub/components/maps-parts'
 
 /**
  * Leaving a saved series with changes, in one sentence. A new series never asks: its draft is kept (and listed) in this
- * browser. The dialog opens with no trigger of its own, so it gives the focus back itself (Task 3, M1).
+ * browser. The dialog opens with no trigger of its own, so it gives the focus back itself (Task 3, M1), unless the save it
+ * closed for opened Detalii instead: then the focus goes to the title Detalii marks (Task 11, fix 2).
  */
 export function SeriesLeaveDialog({
   open,
@@ -29,7 +30,10 @@ export function SeriesLeaveDialog({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
-          returnTo.current?.focus()
+          // „Salvează și pleacă” refused (no title) and opened Detalii in its place: the focus goes to the field it marks.
+          const opened = document.querySelector<HTMLElement>('[role="dialog"][data-state="open"]')
+          if (opened) opened.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+          else returnTo.current?.focus()
         }}
       >
         <AlertDialogHeader>

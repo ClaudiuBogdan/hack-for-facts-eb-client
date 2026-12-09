@@ -9,7 +9,7 @@ import { Analytics } from '@/lib/analytics'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import type { PreparedDelete } from '@/lib/api/prepared-delete'
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics'
-import { AdvancedMapAnalyticsApiError, prepareAdvancedMapAnalyticsMapDelete } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api'
+import { prepareAdvancedMapAnalyticsMapDelete } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api'
 import type { AdvancedMapAnalyticsMapSummary, AdvancedMapAnalyticsSnapshot, AdvancedMapAnalyticsVisibility } from '@/features/advanced-map-analytics/api/schemas'
 import {
   advancedMapAnalyticsKeys,
@@ -20,8 +20,8 @@ import {
 import { dropPublicMapReads } from '@/features/advanced-map-analytics/hooks/public-map-read'
 import { useMapEditorStorageFallbackWarning } from '@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning'
 import { createMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff'
-import { findPrivateSeriesInMap } from '../data/map-publish-check'
 import { clearPrivateLocks } from '../data/private-lock'
+import { sayVisibilityRefused } from '../data/visibility-refusal'
 import { holdDelete, useHeldDeleteKeys, type HeldKey } from '../held-delete/held-delete'
 import { useHubSearch, useListControls, usePatchHubSearch } from '../hooks/use-list-controls'
 import { useMapsLangSearch } from '../navigation/maps-search'
@@ -71,10 +71,6 @@ function deleteFailure(error: unknown, title: string): string {
   return t`The map “${title}” wasn't deleted. Try again.`
 }
 
-function quoted(title: string): string {
-  return t`“${title}”`
-}
-
 export function MapsTab({ userId }: Readonly<{ userId: string }>) {
   const lang = useMapsLangSearch()
   const navigate = useNavigate()
@@ -122,34 +118,12 @@ export function MapsTab({ userId }: Readonly<{ userId: string }>) {
 
   const copyVersion = (map: MapItem, snapshot: AdvancedMapAnalyticsSnapshot) => openCopy(snapshot.config, map.description)
 
-  /** The server refused to publish: say why, naming the author's private series when the saved version has some. */
-  const sayPublishRefused = async (map: MapItem) => {
-    const named = map.lastSnapshotId === null ? [] : await findPrivateSeriesInMap({ mapId: map.id, lastSnapshotId: map.lastSnapshotId }).catch(() => [])
-    if (named.length === 0) {
-      toast.error(t`The map can't be published: it uses a data series that isn't public or is no longer available.`)
-      return
-    }
-    const series = quoted(named[0].title)
-    const names = named.map((entry) => quoted(entry.title)).join(', ')
-    const message =
-      named.length === 1
-        ? t`The map can't be public: the series ${series} is private. Make it unlisted or public, then publish the map.`
-        : t`The map can't be public: the series ${names} are private. Make them unlisted or public, then publish the map.`
-    toast.error(message, {
-      action: {
-        label: t`Open the series`,
-        onClick: () => void navigate({ to: '/maps/datasets/$datasetId', params: { datasetId: named[0].id }, search: { ...lang, from: map.id } }),
-      },
-    })
-  }
-
   const setVisibility = async (map: MapItem, state: AdvancedMapAnalyticsVisibility) => {
     try {
       await updateMap.mutateAsync({ mapId: map.id, state })
     } catch (error) {
-      if (state === 'public' && error instanceof AdvancedMapAnalyticsApiError && error.status === 403) toast.error(t`Your account can't publish maps.`)
-      else if (state === 'public' && error instanceof AdvancedMapAnalyticsApiError && error.status === 400 && error.type === 'InvalidInputError') await sayPublishRefused(map)
-      else toast.error(t`The visibility wasn't changed. Try again.`)
+      const openSeries = (datasetId: string) => void navigate({ to: '/maps/datasets/$datasetId', params: { datasetId }, search: { ...lang, from: map.id } })
+      await sayVisibilityRefused({ error, state, map, onOpenSeries: openSeries })
       return
     }
     clearPrivateLocks()

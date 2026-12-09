@@ -32,7 +32,7 @@ export function MapsHubPage({ tab }: Readonly<{ tab: HubTabName }>) {
     )
 
   return (
-    <div className="pb-16">
+    <div className="min-h-dvh pb-16">
       <MapsHubHead tab={tab} />
       <div className={cn(HUB_WRAP, 'pt-4')}>
         {user === null ? (

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ComponentProps, ReactNode } from 'react';
 import { AdvancedMapAnalyticsSeriesListItem } from './advanced-map-analytics-series-list-item';
-import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics';
+import { AdvancedMapAnalyticsUrlStateSchema, createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics';
 
 vi.mock('@dnd-kit/sortable', () => ({
   useSortable: () => ({
@@ -71,7 +71,7 @@ describe('AdvancedMapAnalyticsSeriesListItem', () => {
   it('opens edit when row label is clicked', () => {
     const props = renderItem();
 
-    fireEvent.click(screen.getByText('Execution analytics'));
+    fireEvent.click(screen.getByText('Execution analytics', { selector: 'p.font-semibold' }));
 
     expect(props.onSelectSeries).toHaveBeenCalledWith(props.series.id);
     expect(props.onEdit).toHaveBeenCalledWith(props.series.id);
@@ -130,6 +130,35 @@ describe('AdvancedMapAnalyticsSeriesListItem', () => {
     fireEvent.click(screen.getByLabelText('Open row menu'));
     fireEvent.click(screen.getByText('Delete'));
     expect(props.onDelete).toHaveBeenCalledWith(props.series.id);
+  });
+
+  it('says on its second line what the series is, its kind and unit, never its id', () => {
+    const props = renderItem({ unit: 'RON' });
+
+    expect(screen.getByText('Execution analytics · RON')).toBeInTheDocument();
+    expect(screen.queryByText(props.series.id.slice(0, 6))).toBeNull();
+  });
+
+  it('calls an uploaded series a data series, as the series pages do', () => {
+    const [series] = AdvancedMapAnalyticsUrlStateSchema.parse({
+      series: [{ id: 'uploaded', type: 'uploaded-map-dataset', datasetId: '11111111-1111-4111-8111-111111111111', label: 'Ajutoare' }],
+    }).series;
+    renderItem({ series, unit: 'lei' });
+
+    expect(screen.getByText('Uploaded series · lei')).toBeInTheDocument();
+  });
+
+  it('says its kind alone while it has no unit', () => {
+    renderItem();
+
+    expect(screen.getAllByText('Execution analytics')).toHaveLength(2);
+  });
+
+  it('read-only: no drag handle and no menu', () => {
+    renderItem({ readOnly: true });
+
+    expect(screen.queryByRole('button', { name: 'Reorder series' })).toBeNull();
+    expect(screen.queryByLabelText('Open row menu')).toBeNull();
   });
 
   it('disables move actions when row is at boundaries', () => {

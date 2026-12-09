@@ -1,15 +1,16 @@
-import { ChevronDown, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { Plus } from 'lucide-react';
 import type { MapSupportedSeries } from '@/schemas/advanced-map-analytics';
+import { IconAction } from '@/features/maps-hub/components/maps-parts';
 import { AdvancedMapAnalyticsSeriesList } from './advanced-map-analytics-series-list';
-import { cn } from '@/lib/utils';
+import { EmptyLine, PanelSection } from './panel-section-head';
 import { t } from '@lingui/core/macro';
 
 interface AdvancedMapAnalyticsSeriesPanelProps {
   series: MapSupportedSeries[];
   activeSeriesId?: string;
   selectedSeriesId?: string;
+  /** Each series' unit, as the map shows it: the cards' second line. */
+  unitsBySeriesId?: ReadonlyMap<string, string | undefined>;
   collapsed: boolean;
   readOnly?: boolean;
   onToggleCollapsed: (collapsed: boolean) => void;
@@ -26,10 +27,12 @@ interface AdvancedMapAnalyticsSeriesPanelProps {
   onReorder: (activeSeriesId: string, overSeriesId: string) => void;
 }
 
+/** „Serii de date”: what the map shows, the panel's first section (R13, Task 12); today's cards. */
 export function AdvancedMapAnalyticsSeriesPanel({
   series,
   activeSeriesId,
   selectedSeriesId,
+  unitsBySeriesId,
   collapsed,
   readOnly = false,
   onToggleCollapsed,
@@ -46,57 +49,43 @@ export function AdvancedMapAnalyticsSeriesPanel({
   onReorder,
 }: Readonly<AdvancedMapAnalyticsSeriesPanelProps>) {
   return (
-    <section className="py-5 border-b border-border/40">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-lg font-bold tracking-tight">{t`Data Series`}</h2>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onToggleCollapsed(!collapsed)}
-              aria-label={collapsed ? t`Expand panel` : t`Collapse panel`}
-            >
-              <ChevronDown className={cn('h-4 w-4 transition-transform', !collapsed && 'rotate-180')} />
-            </Button>
-          </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t`${series.length} series configured`}</p>
-        </div>
-
-        <Button
-          size="icon"
-          variant="ghost"
-          className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-          onClick={onAddSeries}
-          aria-label={t`Add series`}
-          disabled={readOnly}
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
-      </div>
-
-      <Collapsible open={!collapsed} onOpenChange={(open) => onToggleCollapsed(!open)}>
-        <CollapsibleContent className="space-y-2 data-[state=open]:animate-in data-[state=closed]:animate-out">
-          <AdvancedMapAnalyticsSeriesList
-            series={series}
-            activeSeriesId={activeSeriesId}
-            selectedSeriesId={selectedSeriesId}
-            onSelectSeries={onSelectSeries}
-            onActivate={onActivate}
-            onMakeMain={onMakeMain}
-            onEdit={onEdit}
-            onMoveUp={onMoveUp}
-            onMoveDown={onMoveDown}
-            onDuplicate={onDuplicate}
-            onCopy={onCopy}
-            onDelete={onDelete}
-            onReorder={onReorder}
-            onAddSeries={onAddSeries}
-            readOnly={readOnly}
-          />
-        </CollapsibleContent>
-      </Collapsible>
-    </section>
+    <PanelSection
+      id="series"
+      title={t`Data series`}
+      count={series.length}
+      collapsed={collapsed}
+      onToggle={() => onToggleCollapsed(!collapsed)}
+      add={
+        readOnly ? null : (
+          <IconAction label={t`Add a series`} onClick={onAddSeries}>
+            <Plus className="size-4" aria-hidden="true" />
+          </IconAction>
+        )
+      }
+    >
+      {series.length === 0 ? (
+        <EmptyLine action={readOnly ? undefined : t`Add a series`} onAction={onAddSeries}>
+          {t`The map shows the values of a series: budget execution, INS statistics or one of your own.`}
+        </EmptyLine>
+      ) : (
+        <AdvancedMapAnalyticsSeriesList
+          series={series}
+          activeSeriesId={activeSeriesId}
+          selectedSeriesId={selectedSeriesId}
+          unitsBySeriesId={unitsBySeriesId}
+          onSelectSeries={onSelectSeries}
+          onActivate={onActivate}
+          onMakeMain={onMakeMain}
+          onEdit={onEdit}
+          onMoveUp={onMoveUp}
+          onMoveDown={onMoveDown}
+          onDuplicate={onDuplicate}
+          onCopy={onCopy}
+          onDelete={onDelete}
+          onReorder={onReorder}
+          readOnly={readOnly}
+        />
+      )}
+    </PanelSection>
   );
 }

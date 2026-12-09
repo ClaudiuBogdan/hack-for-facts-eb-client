@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+// The panel's icon buttons carry tooltips: the shared render gives them their provider.
+import { act, fireEvent, render, screen, waitFor, within } from '@/test/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AdvancedMapAnalyticsUrlStateSchema,
@@ -9,6 +10,8 @@ import { createUploadedMapDatasetSeries } from '@/features/advanced-map-analytic
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces';
 import type { AdvancedMapDatasetJsonItem } from '@/features/advanced-map-datasets/api/schemas';
 import userEvent from '@testing-library/user-event';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
 import type { MapAnalysisReportProps } from '@/features/map-analysis/components/map-analysis-report';
 
@@ -126,20 +129,24 @@ async function openFirstGroupWorkspaceConfig() {
 }
 
 async function openGroupWorkspaceConfigByIndex(index: number) {
-  fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[index]);
+  fireEvent.pointerDown(screen.getAllByRole('button', { name: /^Actions for “/ })[index]);
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 }
 
+/** „Creează grupuri”, the link of the empty Places section. */
 function clickEmptyGroupWorkspaceAddButton() {
-  const addGroupButtons = screen.getAllByRole('button', { name: 'Add group' });
-  const emptyStateButton = addGroupButtons[addGroupButtons.length - 1];
-  if (!emptyStateButton) {
-    throw new Error('Expected an Add group button');
-  }
-  fireEvent.click(emptyStateButton);
+  fireEvent.click(screen.getByRole('button', { name: 'Create groups' }));
 }
 
 type TestMapState = ReturnType<typeof createMapState>;
+
+/** The msgstr a catalogue gives a msgid (single-line entries). */
+function catalogueText(locale: 'en' | 'ro', msgid: string): string | undefined {
+  const catalogue = readFileSync(resolve(process.cwd(), `src/locales/${locale}/messages.po`), 'utf8');
+  const entry = catalogue.split('\n\n').find((block) => block.includes(`\nmsgid ${JSON.stringify(msgid)}\n`));
+  const msgstr = entry?.split('\n').find((line) => line.startsWith('msgstr '));
+  return msgstr === undefined ? undefined : (JSON.parse(msgstr.slice('msgstr '.length)) as string);
+}
 
 /** Analiză's view arrives with its own code (a lazy part): its module in, and the render that shows it done. */
 async function settleAnalysisView() {
@@ -349,6 +356,22 @@ async function startAddingUatsToGroupByIndex(groupIndex: number) {
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
   useSearch: () => mockRouterSearch,
+  // The place details link the UAT page: the anchor the router renders, its params and search in the address.
+  Link: ({
+    children,
+    to,
+    params,
+    search,
+    ...rest
+  }: Readonly<{ children: ReactNode; to: string; params?: Record<string, string>; search?: Record<string, string> } & Record<string, unknown>>) => {
+    const path = Object.entries(params ?? {}).reduce((href, [key, value]) => href.replace(`$${key}`, value), to);
+    const query = new URLSearchParams(search).toString();
+    return (
+      <a href={query ? `${path}?${query}` : path} {...rest}>
+        {children}
+      </a>
+    );
+  },
 }));
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -487,6 +510,7 @@ vi.mock('@/components/maps/InteractiveMap', () => ({
       filters: Record<string, unknown>;
     }) => string;
     countyBoundaryGeoJsonData?: unknown | null;
+    onBackgroundClick?: () => void;
   }) => (
     <div
       data-testid="interactive-map"
@@ -560,6 +584,9 @@ vi.mock('@/components/maps/InteractiveMap', () => ({
       >
         Map command drag select UATs
       </button>
+      <button type="button" onClick={() => rest.onBackgroundClick?.()}>
+        Map click with no UAT
+      </button>
     </div>
   ),
 }));
@@ -619,7 +646,16 @@ vi.mock('@/features/map-analysis/components/map-analysis-report', () => ({
 }));
 
 vi.mock('./map-analytics-quick-actions', () => ({
-  MapAnalyticsQuickActions: () => <div data-testid="map-analytics-quick-actions">Quick Actions</div>,
+  MapAnalyticsQuickActions: ({ hidden, hiddenOnMobile, className }: { hidden?: boolean; hiddenOnMobile?: boolean; className?: string }) => (
+    <div
+      data-testid="map-analytics-quick-actions"
+      data-hidden={hidden ? 'true' : undefined}
+      data-hidden-on-mobile={hiddenOnMobile ? 'true' : undefined}
+      className={className}
+    >
+      Quick Actions
+    </div>
+  ),
 }));
 
 function createMapState(overrides?: Record<string, unknown>) {
@@ -657,6 +693,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     latestBinsPanelProps = undefined;
     latestBinsModalProps = undefined;
     latestBinsHookArgs = undefined;
+    window.localStorage.removeItem('maps-editor-panel');
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: {
@@ -918,38 +955,26 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(screen.getByTestId('map-analytics-quick-actions')).toBeInTheDocument();
   });
 
-  it('puts the panel head first in the panel', async () => {
+  it('puts the bar above the panel and the map, outside both', async () => {
     const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
 
-    render(
+    const { container } = render(
       <MapAnalyticsWorkspace
         mode="owner"
         mapState={createMapState()}
         setMapState={vi.fn()}
         capabilities={{ readOnly: false }}
-        panelHead={<div data-testid="panel-head" />}
+        bar={<div data-testid="editor-bar" />}
       />
     );
 
-    const panelHead = screen.getByTestId('panel-head');
-    expect(panelHead.parentElement?.tagName).toBe('ASIDE');
-    expect(panelHead.parentElement?.firstElementChild).toBe(panelHead);
-  });
-
-  it('puts the series footer right under the series list', async () => {
-    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
-
-    render(
-      <MapAnalyticsWorkspace
-        mode="owner"
-        mapState={createMapState()}
-        setMapState={vi.fn()}
-        capabilities={{ readOnly: false }}
-        seriesFooter={<div data-testid="series-footer" />}
-      />
-    );
-
-    expect(screen.getByText('Series Panel').nextElementSibling).toBe(screen.getByTestId('series-footer'));
+    const bar = screen.getByTestId('editor-bar');
+    expect(container.firstElementChild?.firstElementChild).toBe(bar);
+    // The row after it holds the panel and the map.
+    const row = bar.nextElementSibling;
+    expect(row?.querySelector('aside')).not.toBeNull();
+    expect(row?.querySelector('main')).not.toBeNull();
+    expect(bar.closest('aside')).toBeNull();
   });
 
   it('creates a manual group by clicking UATs while create group mode is active', async () => {
@@ -1096,7 +1121,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
 
     clickEmptyGroupWorkspaceAddButton();
     await startAddingUatsToFirstGroupWorkspace();
-    expect(screen.getByText('Click UATs on the map, or Command-drag to add many.')).toBeInTheDocument();
+    expect(screen.getByText('Click UATs on the map to add them to “Groups 1”. Command-drag adds many at once.')).toBeInTheDocument();
     expect(latestInteractiveMapProps?.onFeatureBoxSelect).toBeTypeOf('function');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Map command drag select UATs' }));
@@ -2152,7 +2177,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     });
   });
 
-  it('activates group workspaces from the card and activates plus opens settings from the icon', async () => {
+  it('shows a workspace’s groups from its round mark and opens the workspace from its name', async () => {
     mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = {
       data: {
@@ -2212,41 +2237,43 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
 
     render(<Harness />);
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Activate group workspace' })[0]);
+    // The round mark shows a workspace's groups on the map, or hides them; the name opens the workspace.
+    fireEvent.click(screen.getByRole('button', { name: 'Show the groups “Manual groups” on the map' }));
 
     await waitFor(() => {
       expect(latestState.activeGroupWorkspaceId).toBe('manual-map-groups');
     });
+    expect(screen.getByRole('button', { name: 'Hide the groups “Manual groups”' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: 'Open workspace menu' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Manual groups').closest('[role="button"]') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the groups “Manual groups”' }));
 
     await waitFor(() => {
       expect(latestState.activeGroupWorkspaceId).toBeUndefined();
     });
     expect(screen.queryByRole('button', { name: 'Open workspace menu' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit group' })[0]);
+    fireEvent.click(screen.getByText('Manual groups', { selector: 'span' }).closest('button') as HTMLElement);
     await waitFor(() => {
       expect(latestState.activeGroupWorkspaceId).toBe('manual-map-groups');
     });
     expect(screen.getByRole('button', { name: 'Open workspace menu' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
-    fireEvent.click(screen.getByText('Manual groups 2').closest('[role="button"]') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the groups “Manual groups 2” on the map' }));
 
     await waitFor(() => {
       expect(latestState.activeGroupWorkspaceId).toBe('manual-map-groups-2');
     });
     expect(screen.queryByRole('button', { name: 'Open workspace menu' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Manual groups 2').closest('[role="button"]') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the groups “Manual groups 2”' }));
 
     await waitFor(() => {
       expect(latestState.activeGroupWorkspaceId).toBeUndefined();
     });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit group' })[1]);
+    fireEvent.click(screen.getByText('Manual groups 2', { selector: 'span' }).closest('button') as HTMLElement);
     await waitFor(() => {
       expect(latestState.activeGroupWorkspaceId).toBe('manual-map-groups-2');
     });
@@ -2499,7 +2526,9 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       />
     );
 
-    expect(screen.getAllByRole('button', { name: 'Add group' })[0]).toBeDisabled();
+    // Read-only: Places has no „+”.
+    expect(screen.getByRole('button', { name: /^Places/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add UAT groups' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Import workspace from CSV' })).not.toBeInTheDocument();
   });
 
@@ -2569,11 +2598,12 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(navigateMock).not.toHaveBeenCalled();
     const detailsPanel = screen.getByTestId('map-entity-details-panel');
     expect(detailsPanel).toBeInTheDocument();
-    expect(within(detailsPanel).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
+    expect(within(detailsPanel).getByRole('heading', { name: /^Mapped UAT/ })).toBeInTheDocument();
     expect(within(detailsPanel).getByText(/Jane Mayor/)).toBeInTheDocument();
-    expect(within(detailsPanel).getByRole('link', { name: 'Open entity page' })).toHaveAttribute(
+    // The tests read in English: the UAT page keeps the language.
+    expect(within(detailsPanel).getByRole('link', { name: /^Open the UAT page/ })).toHaveAttribute(
       'href',
-      '/entities/12345678'
+      '/entities/12345678?lang=en'
     );
   });
 
@@ -2783,7 +2813,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     const initialDetailsPanel = screen.getByTestId('map-entity-details-panel');
     expect(
       within(initialDetailsPanel).getByRole('heading', {
-        name: 'Mapped UAT',
+        name: /^Mapped UAT/,
       })
     ).toBeInTheDocument();
 
@@ -2794,8 +2824,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
 
     const detailsPanel = screen.getByTestId('map-entity-details-panel');
     expect(detailsPanel).toBe(initialDetailsPanel);
-    expect(within(detailsPanel).getByRole('heading', { name: 'Second UAT' })).toBeInTheDocument();
-    expect(within(detailsPanel).queryByRole('heading', { name: 'Mapped UAT' })).not.toBeInTheDocument();
+    expect(within(detailsPanel).getByRole('heading', { name: /^Second UAT/ })).toBeInTheDocument();
+    expect(within(detailsPanel).queryByRole('heading', { name: /^Mapped UAT/ })).not.toBeInTheDocument();
   });
 
   it('opens a fallback details panel when the clicked UAT has no mapped CUI', async () => {
@@ -2827,7 +2857,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(navigateMock).not.toHaveBeenCalled();
     const detailsPanel = screen.getByTestId('map-entity-details-panel');
     expect(detailsPanel).toBeInTheDocument();
-    expect(within(detailsPanel).getByRole('button', { name: 'Open entity page' })).toBeDisabled();
+    expect(within(detailsPanel).getByRole('heading', { name: 'Missing UAT' })).toBeInTheDocument();
+    expect(within(detailsPanel).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('renders the entity CTA as a new-tab link', async () => {
@@ -2856,8 +2887,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
 
-    const entityLink = screen.getByRole('link', { name: 'Open entity page' });
-    expect(entityLink).toHaveAttribute('href', '/entities/12345678');
+    const entityLink = screen.getByRole('link', { name: /^Open the UAT page/ });
+    expect(entityLink).toHaveAttribute('href', '/entities/12345678?lang=en');
     expect(entityLink).toHaveAttribute('target', '_blank');
     expect(entityLink).toHaveAttribute('rel', expect.stringContaining('noopener'));
     expect(navigateMock).not.toHaveBeenCalled();
@@ -2868,7 +2899,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     });
   });
 
-  it('renders the same details panel as a mobile popover surface', async () => {
+  it('renders the same details panel on phones, as a sheet without the quick actions under it', async () => {
     mockIsMobile.mockReturnValue(true);
     mockGeoJsonData = {
       data: {
@@ -2895,8 +2926,9 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
 
     const detailsPanel = screen.getByTestId('map-entity-details-panel');
-    expect(detailsPanel).toBeInTheDocument();
-    expect(within(detailsPanel).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
+    expect(detailsPanel).toHaveClass('fixed', 'max-h-[70dvh]');
+    expect(within(detailsPanel).getByRole('heading', { name: /^Mapped UAT/ })).toBeInTheDocument();
+    expect(screen.getByTestId('map-analytics-quick-actions')).toHaveAttribute('data-hidden-on-mobile', 'true');
   });
 
   it('passes the mobile pan lock mode to the public full map', async () => {
@@ -2959,7 +2991,63 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(navigateMock).not.toHaveBeenCalled();
     const detailsPanel = screen.getByTestId('map-entity-details-panel');
     expect(detailsPanel).toBeInTheDocument();
-    expect(within(detailsPanel).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
+    expect(within(detailsPanel).getByRole('heading', { name: /^Mapped UAT/ })).toBeInTheDocument();
+  });
+
+  it('says only its own sentence when the profile fails, never the API’s message', async () => {
+    mockIsMobile.mockReturnValue(false);
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    mockEntityProfileResult = { data: null, isLoading: false, error: new Error('GraphQL error: upstream 502 at entities.profile') };
+    await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
+
+    const panel = screen.getByTestId('map-entity-details-panel');
+    expect(within(panel).getByText('Failed to load UAT profile details.')).toBeInTheDocument();
+    expect(within(panel).queryByText(/GraphQL|upstream/)).not.toBeInTheDocument();
+  });
+
+  it('closes the details on a map click with no UAT under it, and keeps them for a click on another UAT', async () => {
+    mockIsMobile.mockReturnValue(false);
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
+    const second = screen.getByRole('button', { name: 'Map click second UAT' });
+    // A pointer-down on the map is not „outside”: the map's own click decides.
+    fireEvent.pointerDown(second);
+    fireEvent.click(second);
+    const panel = screen.getByTestId('map-entity-details-panel');
+    expect(within(panel).getByRole('heading', { name: /^Second UAT/ })).toBeInTheDocument();
+
+    const background = screen.getByRole('button', { name: 'Map click with no UAT' });
+    fireEvent.pointerDown(background);
+    expect(screen.getByTestId('map-entity-details-panel')).toBe(panel);
+    fireEvent.click(background);
+    await waitFor(() => expect(screen.queryByTestId('map-entity-details-panel')).not.toBeInTheDocument());
+  });
+
+  it('moves the map’s quick actions left of the open details on wide screens, instead of hiding them', async () => {
+    mockIsMobile.mockReturnValue(false);
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    expect(screen.getByTestId('map-analytics-quick-actions')).not.toHaveClass('lg:right-[376px]');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
+
+    const quickActions = screen.getByTestId('map-analytics-quick-actions');
+    expect(quickActions).not.toHaveAttribute('data-hidden');
+    expect(quickActions).toHaveClass('lg:right-[376px]');
+  });
+
+  it('names a new group set in the author’s language: „Grupuri 1” in Romanian', async () => {
+    const { getState } = await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Add UAT groups' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'New groups' }));
+    // The tests' Lingui stand-in gives the source message; the catalogues give each language's.
+    await waitFor(() => expect(getState().groupWorkspaces.map((workspace) => workspace.label)).toEqual(['Groups 1']));
+    expect(catalogueText('ro', 'Groups {n}')?.replace('{n}', '1')).toBe('Grupuri 1');
+    expect(catalogueText('en', 'Groups {n}')?.replace('{n}', '1')).toBe('Groups 1');
   });
 
   it('passes county boundary geojson data to map when boundaries are enabled', async () => {
@@ -3006,18 +3094,114 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     const setMapState = vi.fn();
     const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
     render(<MapAnalyticsWorkspace mode="owner" mapState={state} setMapState={setMapState} capabilities={{ readOnly: false }} />);
-    const boundaries = await screen.findByRole('combobox', { name: 'Map boundaries' });
+    const boundaries = await screen.findByRole('group', { name: 'Show on' });
     setMapState.mockClear();
-    fireEvent.keyDown(boundaries, { key: 'ArrowDown' });
-    fireEvent.click(await screen.findByRole('option', { name: 'County' }));
+    fireEvent.click(within(boundaries).getByRole('button', { name: 'Counties' }));
     expect(setMapState).not.toHaveBeenCalled();
     expect(toastWarningMock).toHaveBeenCalledWith(expect.stringContaining('groups or uploaded'));
   });
 
-  it('opens About this map and Map settings from the title block, above the folded population note', async () => {
+  it('switches Places between UATs and counties; on counties the groups make way for one line and „+” is off', async () => {
+    const { getState } = await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    const boundaries = screen.getByRole('group', { name: 'Show on' });
+    expect(within(boundaries).getByRole('button', { name: 'UATs' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Add UAT groups' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Create groups' })).toBeInTheDocument();
+
+    fireEvent.click(within(boundaries).getByRole('button', { name: 'Counties' }));
+
+    await waitFor(() => expect(getState().mapViewType).toBe('County'));
+    expect(within(boundaries).getByRole('button', { name: 'Counties' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Groups are made of UATs. Switch to UATs to see them.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create groups' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add UAT groups' })).toBeDisabled();
+  });
+
+  it('„Gata” in the create-mode line ends adding UATs', async () => {
+    await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Add UAT groups' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'New groups' }));
+    expect(await screen.findByText(/Click UATs on the map to add them to/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All done' }));
+
+    expect(screen.queryByText(/Click UATs on the map to add them to/)).not.toBeInTheDocument();
+  });
+
+  it('switching Places to counties ends adding UATs, so the map is never stuck in it', async () => {
+    const { getState } = await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Add UAT groups' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'New groups' }));
+    expect(await screen.findByText(/Click UATs on the map to add them to/)).toBeInTheDocument();
+
+    const boundaries = screen.getByRole('group', { name: 'Show on' });
+    fireEvent.click(within(boundaries).getByRole('button', { name: 'Counties' }));
+    await waitFor(() => expect(getState().mapViewType).toBe('County'));
+
+    // Back on UATs, nothing is being added any more.
+    fireEvent.click(within(boundaries).getByRole('button', { name: 'UATs' }));
+    await waitFor(() => expect(getState().mapViewType).toBe('UAT'));
+    expect(screen.queryByText(/Click UATs on the map to add them to/)).not.toBeInTheDocument();
+  });
+
+  it('switching Places to counties also lets go of a new empty group set, so the map’s series show again', async () => {
+    const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    const { getState } = await renderEditableWorkspace(
+      createMapState({ activeView: 'map', series: [series], activeSeriesId: series.id })
+    );
+    const shownSeriesIds = () => (latestSeriesPanelProps?.series as { id: string }[]).map((item) => item.id);
+    expect(shownSeriesIds()).toEqual([series.id]);
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Add UAT groups' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'New groups' }));
+    await waitFor(() => expect(getState().activeGroupWorkspaceId).toBeDefined());
+    expect(shownSeriesIds()).toEqual([]);
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Show on' })).getByRole('button', { name: 'Counties' }));
+
+    await waitFor(() => expect(getState().mapViewType).toBe('County'));
+    expect(getState().activeGroupWorkspaceId).toBeUndefined();
+    expect(getState().activeSeriesId).toBe(series.id);
+    expect(shownSeriesIds()).toEqual([series.id]);
+  });
+
+  it('lets the map, table or analysis column shrink beside the open panel, so the table scrolls inside it', async () => {
+    await renderEditableWorkspace(createMapState({ activeView: 'table' }));
+
+    expect(screen.getByRole('main')).toHaveClass('min-w-0');
+  });
+
+  it('keeps the floating quick actions on the map only, off the table’s and the analysis’ toolbars', async () => {
+    const { updateFromOutside } = await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    expect(screen.getByTestId('map-analytics-quick-actions')).not.toHaveAttribute('data-hidden');
+
+    updateFromOutside((previous) => ({ ...previous, activeView: 'table' }));
+    expect(screen.getByTestId('map-analytics-quick-actions')).toHaveAttribute('data-hidden', 'true');
+
+    updateFromOutside((previous) => ({ ...previous, activeView: 'analytics' }));
+    expect(screen.getByTestId('map-analytics-quick-actions')).toHaveAttribute('data-hidden', 'true');
+  });
+
+  it('moves the focus with the fold: to „Panel” when folded, back to „Hide the panel” when reopened', async () => {
+    await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the panel' }));
+    expect(within(screen.getByTestId('map-panel-folded-bar')).getByRole('button', { name: 'Panel' })).toHaveFocus();
+
+    fireEvent.click(within(screen.getByTestId('map-panel-folded-bar')).getByRole('button', { name: 'Panel' }));
+    expect(screen.getByRole('button', { name: 'Hide the panel' })).toHaveFocus();
+  });
+
+  it('does not take the focus when the page opens folded', async () => {
+    window.localStorage.setItem('maps-editor-panel', 'folded');
+    await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+
+    expect(screen.getByTestId('map-panel-folded-bar')).toBeInTheDocument();
+    expect(document.body).toHaveFocus();
+  });
+
+  it('reads as the map’s recipe: the views, then Data series, Colours, Places and Filters, then one footer line', async () => {
     mockIsMobile.mockReturnValue(false);
-    const onOpenAboutDialog = vi.fn();
-    const onOpenOwnerConfig = vi.fn();
     const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
     render(
       <MapAnalyticsWorkspace
@@ -3025,25 +3209,75 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
         mapState={createMapState({ mapName: 'Budget map' })}
         setMapState={vi.fn()}
         capabilities={{ readOnly: false }}
-        onOpenAboutDialog={onOpenAboutDialog}
-        onOpenOwnerConfig={onOpenOwnerConfig}
       />
     );
 
-    const views = screen.getByRole('radiogroup', { name: 'Advanced map analytics active view' });
-    const title = screen.getByRole('heading', { level: 1, name: 'Budget map' });
-    const note = screen.getByRole('button', { name: 'Population methodology' });
-    expect(note).toHaveAttribute('aria-expanded', 'false');
-    expect(views.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(title.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(note.compareDocumentPosition(screen.getByText('Series Panel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const panel = screen.getByRole('complementary', { name: 'Map panel' });
+    // The title, its pencil and the settings gear are in the editor's bar now.
+    expect(within(panel).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Edit title and description' })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Map settings' })).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/configured/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit title and description' }));
-    expect(onOpenAboutDialog).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Add description' }));
-    expect(onOpenAboutDialog).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Map settings' }));
-    expect(onOpenOwnerConfig).toHaveBeenCalledTimes(1);
+    const inOrder = [
+      within(panel).getByRole('group', { name: 'What the page shows' }),
+      within(panel).getByText('Series Panel'),
+      within(panel).getByText('Bins Panel'),
+      within(panel).getByRole('button', { name: /^Places/ }),
+      within(panel).getByText('Value Filters Panel'),
+      within(panel).getByRole('button', { name: 'How we count the population' }),
+    ];
+    for (let index = 1; index < inOrder.length; index += 1) {
+      expect(inOrder[index - 1].compareDocumentPosition(inOrder[index]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+
+    const methodology = within(panel).getByRole('button', { name: 'How we count the population' });
+    expect(methodology).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(methodology);
+    expect(within(panel).getByRole('note')).toHaveTextContent(/Population methodology:/);
+    expect(within(panel).getByTestId('map-geojson-source-link')).toHaveTextContent('geo-spatial.org');
+  });
+
+  it('folds the panel from 1024 px: „Panel” and the three views stay, and the browser remembers it', async () => {
+    const { getState, unmount } = await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    const panel = screen.getByRole('complementary', { name: 'Map panel' });
+    expect(panel).not.toHaveClass('lg:hidden');
+    expect(screen.queryByTestId('map-panel-folded-bar')).not.toBeInTheDocument();
+
+    const fold = screen.getByRole('button', { name: 'Hide the panel' });
+    expect(fold).toHaveAttribute('aria-controls', panel.id);
+    fireEvent.click(fold);
+
+    expect(panel).toHaveClass('lg:hidden');
+    const folded = screen.getByTestId('map-panel-folded-bar');
+    const reopen = within(folded).getByRole('button', { name: 'Panel' });
+    expect(reopen).toHaveAttribute('aria-expanded', 'false');
+    expect(reopen).toHaveAttribute('aria-controls', panel.id);
+    expect(window.localStorage.getItem('maps-editor-panel')).toBe('folded');
+
+    fireEvent.click(within(folded).getByRole('button', { name: 'Table' }));
+    await waitFor(() => expect(getState().activeView).toBe('table'));
+    expect(within(screen.getByTestId('map-panel-folded-bar')).getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
+
+    unmount();
+    await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+    expect(screen.getByRole('complementary', { name: 'Map panel' })).toHaveClass('lg:hidden');
+
+    fireEvent.click(within(screen.getByTestId('map-panel-folded-bar')).getByRole('button', { name: 'Panel' }));
+    expect(screen.getByRole('complementary', { name: 'Map panel' })).not.toHaveClass('lg:hidden');
+    expect(screen.queryByTestId('map-panel-folded-bar')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('maps-editor-panel')).toBe('open');
+  });
+
+  it('gives the county outlines their toggle in the editor’s map layers', async () => {
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    const { getState } = await renderEditableWorkspace(createMapState({ activeView: 'map', mapLayers: { countyBoundaries: false } }));
+    await screen.findByTestId('interactive-map');
+
+    expect(latestInteractiveMapProps?.showCountyLines).toBe(false);
+    const onShowCountyLinesChange = latestInteractiveMapProps?.onShowCountyLinesChange as (on: boolean) => void;
+    act(() => onShowCountyLinesChange(true));
+    expect(getState().mapLayers.countyBoundaries).toBe(true);
   });
 
   it('uses county geometry as the primary map when requested', async () => {
@@ -3118,6 +3352,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
 
     await screen.findByTestId('interactive-map');
     expect(latestInteractiveMapProps?.countyBoundaryGeoJsonData).toBeNull();
+    // A read-only map has no county-outlines toggle.
+    expect(latestInteractiveMapProps?.onShowCountyLinesChange).toBeUndefined();
   });
 
   it('keeps map view functional when county geojson request fails', async () => {
@@ -4523,7 +4759,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(setMapState).not.toHaveBeenCalled();
   });
 
-  it('shows save call to action for owner map view with pending changes', async () => {
+  it("has no save pill and no local snapshots button: the editor's bar saves, „Versiuni” lists them", async () => {
     mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = {
       data: {
@@ -4534,57 +4770,20 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       error: null,
     };
 
-    const onRequestSaveSnapshot = vi.fn();
-    const onOpenLocalSnapshots = vi.fn();
-    const setMapState = vi.fn();
     const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
 
     render(
       <MapAnalyticsWorkspace
         mode="owner"
         mapState={createMapState({ activeView: 'map' })}
-        setMapState={setMapState}
+        setMapState={vi.fn()}
         capabilities={{ readOnly: false }}
-        hasPendingChanges
-        onRequestSaveSnapshot={onRequestSaveSnapshot}
-        onOpenLocalSnapshots={onOpenLocalSnapshots}
-        localSnapshotCount={2}
-      />
-    );
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Save snapshot' }));
-    expect(onRequestSaveSnapshot).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Local snapshots (2)' })).toBeInTheDocument();
-    expect(screen.getByText('Stored only in this browser on this device.')).toBeInTheDocument();
-  });
-
-  it('hides save call to action when there are no pending changes', async () => {
-    mockIsMobile.mockReturnValue(false);
-    mockGeoJsonData = {
-      data: {
-        type: 'FeatureCollection',
-        features: [],
-      },
-      isLoading: false,
-      error: null,
-    };
-
-    const setMapState = vi.fn();
-    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
-
-    render(
-      <MapAnalyticsWorkspace
-        mode="owner"
-        mapState={createMapState({ activeView: 'map' })}
-        setMapState={setMapState}
-        capabilities={{ readOnly: false }}
-        hasPendingChanges={false}
-        onRequestSaveSnapshot={vi.fn()}
       />
     );
 
     await screen.findByTestId('interactive-map');
     expect(screen.queryByRole('button', { name: 'Save snapshot' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Local snapshots/ })).not.toBeInTheDocument();
   });
 
   it('sizes the preview layout map to the preview container height', async () => {
@@ -4648,10 +4847,12 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     render(<MapAnalyticsWorkspace mode="public" layout="standalone"
       mapState={createMapState({ activeView })} setMapState={vi.fn()} capabilities={{ readOnly: true }} />);
     await screen.findByTestId(activeView === 'map' ? 'interactive-map' : 'map-analysis-report');
-    expect(screen.queryByRole('combobox', { name: 'Map boundaries' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Show on' })).not.toBeInTheDocument();
     expect(screen.queryByText('Value Filters Panel')).not.toBeInTheDocument();
     expect(screen.queryByText('Bins Panel')).not.toBeInTheDocument();
-    expect(screen.getByRole('radiogroup', { name: 'Advanced map analytics active view' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'What the page shows' })).toBeInTheDocument();
+    // The standalone strip does not fold.
+    expect(screen.queryByRole('button', { name: 'Hide the panel' })).not.toBeInTheDocument();
   });
 
   it('hides only draft URL-size warnings in standalone mode', async () => {
@@ -4662,7 +4863,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
     render(<MapAnalyticsWorkspace mode="public" layout="standalone"
       mapState={createMapState({ activeView: 'analytics' })} setMapState={vi.fn()} capabilities={{ readOnly: true }} />);
-    expect(screen.getByRole('button', { name: 'Warnings (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 warning about the data' })).toBeInTheDocument();
   });
 
   async function openGroupItemMenuItem(menuName: 'Open group menu' | 'Open UAT menu', itemName: string) {
@@ -4710,7 +4911,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       deleted: 'an empty workspace',
       message: 'Workspace deleted',
       run: async () => {
-        fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[1]);
+        fireEvent.pointerDown(screen.getAllByRole('button', { name: /^Actions for “/ })[1]);
         fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       },
@@ -4879,7 +5080,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     );
     await startAddingUatsToFirstGroupWorkspace();
     fireEvent.click(screen.getByRole('button', { name: 'Map click with CUI' }));
-    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: /^Actions for “/ })[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
     await waitFor(() => {
       expect(getState().groupWorkspaces).toHaveLength(2);
@@ -4933,7 +5134,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
   it('switches adding UATs to the group back on when a workspace delete is undone', async () => {
     const { getState } = await renderDeleteUndoWorkspace();
     await startAddingUatsToGroupByIndex(0);
-    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: /^Actions for “/ })[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
     fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete workspace' }));
@@ -4955,12 +5156,12 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
   it('leaves a group-editing choice made after the delete alone when the delete is undone', async () => {
     const { getState } = await renderDeleteUndoWorkspace();
     await startAddingUatsToGroupByIndex(0);
-    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[1]);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: /^Actions for “/ })[1]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await waitFor(() => {
       expect(getLastToast().message).toBe('Workspace deleted');
     });
-    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: /^Actions for “/ })[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Add UATs here' }));
 
     clickUndoOnLastToast();
@@ -5028,7 +5229,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(getState()).toEqual(stateBefore);
     expect(toastMock).not.toHaveBeenCalled();
 
-    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: /^Actions for “/ })[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
     fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete workspace' }));
@@ -5253,7 +5454,7 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     expect(getState().activeView).toBe('map');
     expect(getState().activeSeriesId).toBe('series_bound');
     const panel = await screen.findByTestId('map-entity-details-panel');
-    expect(within(panel).getByRole('heading', { name: 'Second UAT' })).toBeInTheDocument();
+    expect(within(panel).getByRole('heading', { name: /^Second UAT/ })).toBeInTheDocument();
     // The map's code arrives lazily: the camera is read once the map has mounted.
     await waitFor(() => {
       expect(latestInteractiveMapProps?.center).toEqual([44.5, 25.5]);
@@ -5271,7 +5472,7 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     expect(getState().activeView).toBe('map');
     expect(getState().activeSeriesId).toBe('series_first');
     expect(getState().activeGroupWorkspaceId).toBeUndefined();
-    expect(within(await screen.findByTestId('map-entity-details-panel')).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
+    expect(within(await screen.findByTestId('map-entity-details-panel')).getByRole('heading', { name: /^Mapped UAT/ })).toBeInTheDocument();
   });
 
   it('offers no group pin on a series of no set while a set is active: the editor cannot show both (Astra r2)', async () => {
@@ -5298,8 +5499,8 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     expect(getState().activeView).toBe('map');
     expect(hashOf(getState())).toBe(hashOf(before));
     const panel = await screen.findByTestId('map-entity-details-panel');
-    expect(within(panel).getByRole('heading', { name: 'Mapped UAT' })).toBeInTheDocument();
-    expect(within(panel).getByText('North cluster')).toBeInTheDocument();
+    expect(within(panel).getByRole('heading', { name: /^Mapped UAT/ })).toBeInTheDocument();
+    expect(within(panel).getByText('In the group “North cluster”')).toBeInTheDocument();
     // The camera on the group's middle: 1001's square and 2002's.
     await waitFor(() => expect(latestInteractiveMapProps?.center).toEqual([45.5, 24.5]));
   });

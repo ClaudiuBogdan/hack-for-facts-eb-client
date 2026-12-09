@@ -71,6 +71,8 @@ describe('MapsHubPage', () => {
     const series = screen.getByRole('link', { name: /Data series/ })
     expect(series).toHaveAttribute('href', '/maps/datasets?lang=en')
     expect(series).not.toHaveAttribute('aria-current')
+    // A short page still puts the site footer below the fold.
+    expect(heading.closest('.pb-16')).toHaveClass('min-h-dvh')
   })
 
   it('counts the maps beside the tab once the list has answered', async () => {

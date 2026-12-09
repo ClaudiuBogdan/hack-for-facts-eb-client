@@ -231,6 +231,8 @@ describe('SeriesPage — saving', () => {
     const id = freshId('d')
     data.replaceRows.mockResolvedValue(savedSeries(id))
     await openSaved(savedSeries(id), { filled: 0 })
+    // A short page still puts the site footer below the fold.
+    expect(screen.getByRole('heading', { level: 1 }).closest('.pb-10')).toHaveClass('min-h-dvh')
     await user.type(input('Victoria, Iași'), '12,5')
     await user.keyboard('{Control>}s{/Control}')
     await waitFor(() =>
@@ -273,7 +275,7 @@ describe('SeriesPage — saving', () => {
     await user.type(input('Victoria, Iași'), '8')
     await user.tab()
     await user.click(await screen.findByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalledWith('Not saved: the server did not answer. Your changes are still here.', expect.anything()))
+    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalledWith('Not saved. Your changes are still here; try again.', expect.anything()))
     expect(sonner.toast.error.mock.lastCall?.[1]?.action?.label).toBe('Try again')
     expect(toastTexts().join(' ')).not.toContain('Failed to fetch')
     // The change is still there, and still unsaved.
@@ -476,6 +478,29 @@ describe('SeriesPage — leaving', () => {
     await user.click(await screen.findByRole('button', { name: 'Save and leave' }))
     await waitFor(() => expect(proceed).toHaveBeenCalledTimes(1))
     expect(data.replaceRows).toHaveBeenCalledWith(expect.objectContaining({ input: { rows: expect.arrayContaining([expect.objectContaining({ sirutaCode: '100004', valueNumber: '7' })]) } }))
+  })
+
+  it('„Save and leave” on an untitled series stays and opens Detalii with the focus in the title (fix 2, F1)', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    const { redraw } = await openSaved(savedSeries(id, { title: '' }), { filled: 0 })
+    await user.type(input('Victoria, Iași'), '7')
+    const back = screen.getByRole('link', { name: 'Back to Data series' })
+    back.focus()
+    const proceed = vi.fn()
+    const reset = vi.fn(() => {
+      router.state = { status: 'idle' }
+    })
+    router.state = { status: 'blocked', proceed, reset }
+    redraw()
+    await user.click(await screen.findByRole('button', { name: 'Save and leave' }))
+    await waitFor(() => expect(reset).toHaveBeenCalled())
+    redraw()
+
+    const title = await screen.findByRole('textbox', { name: 'Title' })
+    await waitFor(() => expect(title).toHaveFocus())
+    expect(proceed).not.toHaveBeenCalled()
+    expect(data.replaceRows).not.toHaveBeenCalled()
   })
 
   it('„Stay” gives the focus back to the field being typed in', async () => {

@@ -267,6 +267,10 @@ msgstr "· Years: the companies analysis, release {releaseId}, published on {rel
 msgid "· contract {0}"
 msgstr "· contract {0}"
 
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:46
+msgid "“{name}” colours the map"
+msgstr "“{name}” colours the map"
+
 #: src/features/statistics/components/filters/dataset-explorer-filter-controls.tsx:74
 #~ msgid "· seturi cu date"
 #~ msgstr "· datasets with data"
@@ -1738,13 +1742,6 @@ msgstr "{0} is a part-year: the data stops on {1}. It does not compare with a wh
 msgid "{0} emitenți; caută unul după nume."
 msgstr "{0} issuers; search for one by name."
 
-#. placeholder {0}: displayedSeriesRows.length
-#. placeholder {0}: rows.length
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:272
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:517
-msgid "{0} enabled series"
-msgstr "{0} enabled series"
-
 #. placeholder {0}: formatNumber(undated)
 #: src/features/justice/components/company-litigation.tsx:42
 msgid "{0} fără dată"
@@ -2215,16 +2212,6 @@ msgstr "{0} pp"
 #~ msgid "{0} pp din {1}"
 #~ msgstr "{0} pp since {1}"
 
-#. placeholder {0}: presets.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:36
-msgid "{0} preset configured"
-msgstr "{0} preset configured"
-
-#. placeholder {0}: presets.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:37
-msgid "{0} presets configured"
-msgstr "{0} presets configured"
-
 #. placeholder {0}: formatCount(facts.bills, locale)
 #: src/features/parliament/seo/parliament-head.ts:178
 msgid "{0} proiecte de lege"
@@ -2306,16 +2293,6 @@ msgstr "{0} rezultate"
 #~ msgid "{0} rezultate publicabile"
 #~ msgstr "{0} rezultate publicabile"
 
-#. placeholder {0}: rules.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:61
-msgid "{0} rule configured"
-msgstr "{0} rule configured"
-
-#. placeholder {0}: rules.length
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:62
-msgid "{0} rules configured"
-msgstr "{0} rules configured"
-
 #. placeholder {0}: values.slice(0, -1).join(', ')
 #. placeholder {1}: values[values.length - 1]
 #: src/features/private-companies/lib/company-analytics-sentence.ts:44
@@ -2342,9 +2319,7 @@ msgid "{0} sectoare, fără un fel în nomenclator"
 msgstr "{0} sectors, without a type in the nomenclature"
 
 #. placeholder {0}: chart.series.length
-#. placeholder {0}: series.length
 #: src/components/charts/components/chart-view/SeriesList.tsx:91
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:64
 msgid "{0} series configured"
 msgstr "{0} series configured"
 
@@ -2443,9 +2418,7 @@ msgstr "{0} amendment links, read from titles; {1} ({2}) lead to a single act of
 
 #. placeholder {0}: activeGroupMetadata.memberSirutaCodes.length
 #. placeholder {0}: group.memberSirutaCodes.length
-#. placeholder {0}: groupContext.memberCount
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:728
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:226
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:287
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:241
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3261
@@ -3810,14 +3783,6 @@ msgstr "{groups, plural, one {One other activity} other {# other activities}}"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4704
 msgid "{groupsLabel} and {groupedSeriesLabel} will be deleted."
 msgstr "{groupsLabel} and {groupedSeriesLabel} will be deleted."
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4361
-msgid "{groupWorkspaceCount} group workspace configured"
-msgstr "{groupWorkspaceCount} group workspace configured"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4362
-msgid "{groupWorkspaceCount} group workspaces configured"
-msgstr "{groupWorkspaceCount} group workspaces configured"
 
 #: src/features/legal/lib/legal-changes-blocks.ts:108
 #: src/features/private-companies/lib/company-profile-text.ts:307
@@ -5774,7 +5739,6 @@ msgstr "1 matching group item"
 msgid "1 merged group"
 msgstr "1 merged group"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:225
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:286
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:240
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3260
@@ -5966,6 +5930,13 @@ msgstr "9 June 2024"
 #: src/features/elections/place/components/place-page.tsx:229
 msgid "9 iunie 2024, cum o dă sursa"
 msgstr "9 June 2024, as the source gives it"
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:173
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:268
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:396
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:459
+msgid "(opens in a new tab)"
+msgstr "(opens in a new tab)"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:340
 msgid "a acceptat condițiile"
@@ -7509,10 +7480,6 @@ msgstr "Active"
 msgid "Activate"
 msgstr "Activate"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4549
-msgid "Activate group workspace"
-msgstr "Activate group workspace"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:356
 msgid "active"
 msgstr "active"
@@ -7566,10 +7533,6 @@ msgstr "fiscally active"
 msgid "Active fiscal"
 msgstr "Fiscally active"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4549
-msgid "Active group workspace"
-msgstr "Active group workspace"
-
 #: src/features/private-companies/lib/company-profile-text.ts:602
 msgid "Active imobilizate"
 msgstr "Fixed assets"
@@ -7588,8 +7551,6 @@ msgstr "Non-financial assets"
 #~ msgid "Active procurement filters"
 #~ msgstr "Active procurement filters"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:537
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:621
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:858
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2538
 msgid "Active series"
@@ -8197,10 +8158,6 @@ msgstr "Add Another Condition"
 msgid "Add bin"
 msgstr "Add bin"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:63
-msgid "Add bins preset"
-msgstr "Add bins preset"
-
 #: src/components/charts/components/series-config/CalculationEditor.tsx:198
 msgid "Add Calculation"
 msgstr "Add Calculation"
@@ -8224,36 +8181,14 @@ msgstr "Add description"
 msgid "Add entity notification"
 msgstr "Add entity notification"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4408
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4417
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4437
-msgid "Add group"
-msgstr "Add group"
-
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5071
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5158
 msgid "Add group item"
 msgstr "Add group item"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list.tsx:71
-msgid "Add new preset"
-msgstr "Add new preset"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:125
-msgid "Add new rule"
-msgstr "Add new rule"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list.tsx:85
-msgid "Add new series"
-msgstr "Add new series"
-
 #: src/components/charts/components/series-config/CalculationEditor.tsx:190
 msgid "Add Number"
 msgstr "Add Number"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:72
-msgid "Add series"
-msgstr "Add series"
 
 #: src/components/charts/components/chart-config/DataSeriesCard.tsx:22
 #: src/components/charts/components/chart-view/SeriesList.tsx:97
@@ -8296,10 +8231,6 @@ msgstr "Add UATs here"
 msgid "Add UATs to this group"
 msgstr "Add UATs to this group"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:108
-msgid "Add value filter rule"
-msgstr "Add value filter rule"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:212
 msgid "Add Value Filter Rule"
 msgstr "Add Value Filter Rule"
@@ -8321,7 +8252,7 @@ msgid "Adding UATs"
 msgstr "Adding UATs"
 
 #: src/components/entities/views/entity-profile-view.presentation.tsx:190
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:316
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:238
 msgid "Address"
 msgstr "Address"
 
@@ -8416,10 +8347,6 @@ msgstr "The address is unchanged. You can try again."
 #: src/components/budget-explorer/BudgetLineItemsPreview.tsx:72
 msgid "Advanced Filtering"
 msgstr "Advanced Filtering"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3923
-msgid "Advanced map analytics active view"
-msgstr "Advanced map analytics active view"
 
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:248
 msgid "Advanced: pin the source"
@@ -10607,10 +10534,6 @@ msgstr "Anyone with the link sees it; it is not listed."
 #~ msgid "Any word or similar"
 #~ msgstr "Any word or similar"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:359
-msgid "Anyone with the public link can view this map."
-msgstr "Anyone with the public link can view this map."
-
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:77
 #~ msgid "Anyone with the public link will see this saved version."
 #~ msgstr "Anyone with the public link will see this saved version."
@@ -11546,10 +11469,6 @@ msgstr "Authority"
 #: src/features/private-companies/components/sections/private-company-activity-section.tsx:72
 #~ msgid "Authorized and fiscal activity codes from ONRC and ANAF."
 #~ msgstr "Authorized and fiscal activity codes from ONRC and ANAF."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:139
-msgid "Auto"
-msgstr "Auto"
 
 #: src/components/charts/components/ChartDataError.tsx:73
 msgid "Auto-adjusted value"
@@ -16955,14 +16874,6 @@ msgstr "Clear all"
 msgid "Clear all filters"
 msgstr "Clear all filters"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:217
-msgid "Clear all local snapshots"
-msgstr "Clear all local snapshots"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:270
-msgid "Clear all local snapshots?"
-msgstr "Clear all local snapshots?"
-
 #: src/features/statistics/components/entity-ins-dataset-picker.tsx:69
 #~ msgid "Clear dataset search"
 #~ msgstr "Clear dataset search"
@@ -17030,10 +16941,6 @@ msgstr "Click to open the city hall's page"
 msgid "Click the link below to explore all {type} classifications."
 msgstr "Click the link below to explore all {type} classifications."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4469
-msgid "Click UATs on the map, or Command-drag to add many."
-msgstr "Click UATs on the map, or Command-drag to add many."
-
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:389
 #: src/features/public-enterprises/lib/enterprise-text.ts:206
 msgid "Clienți"
@@ -17048,6 +16955,7 @@ msgid "Clone dataset"
 msgstr "Clone dataset"
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:259
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:181
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5171
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:417
 #: src/features/map-viewer/components/map-viewer-about-dialog.tsx:65
@@ -17059,7 +16967,7 @@ msgstr "Clone dataset"
 msgid "Close"
 msgstr "Close"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:184
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:181
 msgid "Close details"
 msgstr "Close details"
 
@@ -17523,10 +17431,6 @@ msgstr "Romanian College of Physicians"
 msgid "Collapse all"
 msgstr "Collapse all"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:50
-msgid "Collapse bins panel"
-msgstr "Collapse bins panel"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel.tsx:47
 #~ msgid "Collapse config panel"
 #~ msgstr "Collapse config panel"
@@ -17534,18 +17438,6 @@ msgstr "Collapse bins panel"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:687
 msgid "Collapse group"
 msgstr "Collapse group"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4394
-msgid "Collapse groups panel"
-msgstr "Collapse groups panel"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:59
-msgid "Collapse panel"
-msgstr "Collapse panel"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:95
-msgid "Collapse value filters panel"
-msgstr "Collapse value filters panel"
 
 #. placeholder {0}: sourceSystemLabel(duplicate.sourceSystem)
 #. placeholder {1}: duplicate.id
@@ -18109,14 +18001,6 @@ msgstr "confidential"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel.tsx:41
 #~ msgid "Config"
 #~ msgstr "Config"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:493
-msgid "Configuration"
-msgstr "Configuration"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:259
-msgid "Configuration copied"
-msgstr "Configuration copied"
 
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:249
 #: src/features/advanced-map-analytics/components/map-analytics-quick-actions.tsx:146
@@ -19439,10 +19323,6 @@ msgstr "Copy"
 msgid "Copy Annotation"
 msgstr "Copy Annotation"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:505
-msgid "Copy config"
-msgstr "Copy config"
-
 #: src/components/ui/shortcuts.tsx:25
 msgid "Copy current page URL to clipboard"
 msgstr "Copy current page URL to clipboard"
@@ -19761,10 +19641,6 @@ msgstr "County"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:790
 msgid "County and region filters can both be selected and are combined using AND logic."
 msgstr "County and region filters can both be selected and are combined using AND logic."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:330
-msgid "County boundaries"
-msgstr "County boundaries"
 
 #. placeholder {0}: county.countyCode
 #: src/features/procurement/components/procurement-hub-filter-sheet.tsx:202
@@ -20265,7 +20141,7 @@ msgstr "With a single candidate"
 msgid "Cu versiuni consolidate"
 msgstr "With consolidated versions"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:206
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:257
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:254
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:342
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3274
@@ -20887,10 +20763,6 @@ msgstr "If a search finds nothing, that does not mean the provision does not exi
 #: src/features/learning/components/cards/LearningPathCard.tsx:168
 msgid "Daily Streak"
 msgstr "Daily Streak"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:526
-msgid "Danger zone"
-msgstr "Danger zone"
 
 #: src/routes/alerts/$alertId/index.lazy.tsx:297
 msgid "Danger Zone"
@@ -22553,25 +22425,9 @@ msgstr "Delete conversation"
 msgid "Delete group"
 msgstr "Delete group"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:173
-msgid "Delete local snapshot"
-msgstr "Delete local snapshot"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:249
-msgid "Delete local snapshot?"
-msgstr "Delete local snapshot?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:538
-msgid "Delete map"
-msgstr "Delete map"
-
 #: src/features/notifications/components/NotificationCard.tsx:118
 msgid "Delete notification"
 msgstr "Delete notification"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:599
-msgid "Delete permanently"
-msgstr "Delete permanently"
 
 #: src/components/charts/components/views/SeriesConfigView.tsx:602
 msgid "Delete Series"
@@ -22588,10 +22444,6 @@ msgstr "Delete the note"
 #: src/components/charts/components/views/ChartConfigView.tsx:83
 msgid "Delete this chart?"
 msgstr "Delete this chart?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:587
-msgid "Delete this map?"
-msgstr "Delete this map?"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4746
 msgid "Delete this workspace?"
@@ -24150,14 +24002,6 @@ msgstr "Pie, total"
 msgid "Discard & close"
 msgstr "Discard & close"
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:194
-msgid "Discard changes"
-msgstr "Discard changes"
-
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:190
-msgid "Discard changes?"
-msgstr "Discard changes?"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:624
 msgid "Discard local edits?"
 msgstr "Discard local edits?"
@@ -25436,10 +25280,6 @@ msgstr "Edit Annotation"
 msgid "Edit Annotations"
 msgstr "Edit Annotations"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:96
-msgid "Edit bins preset"
-msgstr "Edit bins preset"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:311
 msgid "Edit Bins Preset"
 msgstr "Edit Bins Preset"
@@ -25457,10 +25297,6 @@ msgstr "Edit dataset"
 #~ msgid "Edit description"
 #~ msgstr "Edit description"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4599
-msgid "Edit group"
-msgstr "Edit group"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:133
 msgid "Edit series"
 msgstr "Edit series"
@@ -25472,11 +25308,6 @@ msgstr "Edit title and description"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:212
 msgid "Edit Value Filter Rule"
 msgstr "Edit Value Filter Rule"
-
-#. placeholder {0}: index + 1
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:241
-msgid "Edit value filter rule {0}"
-msgstr "Edit value filter rule {0}"
 
 #: src/features/studies/components/study-article-page.tsx:56
 msgid "Ediția"
@@ -25901,10 +25732,6 @@ msgstr "Enable All Series"
 #: src/components/charts/redesign/annotation-section.tsx:76
 msgid "Enable annotation"
 msgstr "Enable annotation"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:280
-msgid "Enable at least one series to inspect values for the selected UAT here."
-msgstr "Enable at least one series to inspect values for the selected UAT here."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:376
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:386
@@ -26715,10 +26542,6 @@ msgstr "Existing dwellings (LOC101B)"
 msgid "Expand all"
 msgstr "Expand all"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:50
-msgid "Expand bins panel"
-msgstr "Expand bins panel"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel.tsx:47
 #~ msgid "Expand config panel"
 #~ msgstr "Expand config panel"
@@ -26726,18 +26549,6 @@ msgstr "Expand bins panel"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:687
 msgid "Expand group"
 msgstr "Expand group"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4394
-msgid "Expand groups panel"
-msgstr "Expand groups panel"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:59
-msgid "Expand panel"
-msgstr "Expand panel"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:95
-msgid "Expand value filters panel"
-msgstr "Expand value filters panel"
 
 #: src/components/budget-explorer/BudgetExplorerHeader.tsx:71
 #: src/components/entities/entity-financial-trends-plot.tsx:340
@@ -26853,10 +26664,6 @@ msgstr "Explorer de rezultate pe competitor si geografie, cu provenienta pentru 
 #: src/components/charts/components/chart-quick-config/components/ShareChart.tsx:202
 #~ msgid "Export as image or share with a link"
 #~ msgstr "Export as image or share with a link"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:497
-msgid "Export config"
-msgstr "Export config"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1177
 #: src/routes/entity-analytics.lazy.tsx:249
@@ -27046,10 +26853,6 @@ msgstr "Failed to clear local snapshots"
 msgid "Failed to copy code"
 msgstr "Failed to copy code"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:261
-msgid "Failed to copy configuration"
-msgstr "Failed to copy configuration"
-
 #: src/features/advanced-map-datasets/components/series-page.tsx:671
 msgid "Failed to copy data"
 msgstr "Failed to copy data"
@@ -27092,10 +26895,6 @@ msgstr "Failed to delete alert"
 msgid "Failed to delete local snapshot"
 msgstr "Failed to delete local snapshot"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:195
-msgid "Failed to delete map"
-msgstr "Failed to delete map"
-
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:251
 #: src/features/advanced-map-analytics/components/map-analytics-quick-actions.tsx:148
 msgid "Failed to export configuration"
@@ -27112,10 +26911,6 @@ msgstr "Failed to import configuration file"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1730
 msgid "Failed to import map configuration"
 msgstr "Failed to import map configuration"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:300
-msgid "Failed to import pasted configuration"
-msgstr "Failed to import pasted configuration"
 
 #: src/routes/alerts/$alertId/index.lazy.tsx:186
 #: src/routes/alerts/new.lazy.tsx:144
@@ -27165,7 +26960,7 @@ msgstr "Failed to load local snapshots"
 msgid "Failed to load map"
 msgstr "Failed to load map"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3434
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3440
 msgid "Failed to load UAT profile details."
 msgstr "Failed to load UAT profile details."
 
@@ -27195,10 +26990,6 @@ msgstr "Failed to save local snapshot"
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:176
 msgid "Failed to save snapshot"
 msgstr "Failed to save snapshot"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:164
-msgid "Failed to update map visibility"
-msgstr "Failed to update map visibility"
 
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:214
 #: src/features/notifications/components/NotificationQuickMenu.tsx:111
@@ -28654,8 +28445,7 @@ msgstr "Filter Transfers"
 msgid "Filtered"
 msgstr "Filtered"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:544
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:550
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:279
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:420
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3002
 msgid "Filtered out"
@@ -30432,10 +30222,6 @@ msgstr "Geography, observed status and ANAF attributes describe the companies as
 msgid "GeoJSON dataset"
 msgstr "GeoJSON dataset"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3739
-msgid "GeoJSON source:"
-msgstr "GeoJSON source:"
-
 #: src/features/notifications/components/EntityNotificationAnnouncement.tsx:71
 msgid "Get monthly email updates about this institution. Receive alerts when new reports are published, budget changes occur, or important financial data is updated."
 msgstr "Get monthly email updates about this institution. Receive alerts when new reports are published, budget changes occur, or important financial data is updated."
@@ -30771,9 +30557,14 @@ msgstr "Grid"
 msgid "Gross"
 msgstr "Gross"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:543
+#: src/features/map-analysis/components/groups-section.tsx:136
+#: src/features/map-analysis/stats/format.ts:144
 msgid "Group"
 msgstr "Group"
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:282
+msgid "Group “{groupLabel}”:"
+msgstr "Group “{groupLabel}”:"
 
 #. placeholder {0}: workspace.groups.length + 1
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:936
@@ -30786,10 +30577,6 @@ msgstr "Group {0}"
 msgid "Group / UAT"
 msgstr "Group / UAT"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:212
-msgid "Group context"
-msgstr "Group context"
-
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2408
 msgid "Group deleted"
 msgstr "Group deleted"
@@ -30799,12 +30586,11 @@ msgstr "Group deleted"
 msgid "Group name"
 msgstr "Group name"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:451
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:548
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:339
 msgid "Group value"
 msgstr "Group value"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:450
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:339
 msgid "Group value · Filtered out"
 msgstr "Group value · Filtered out"
 
@@ -30838,6 +30624,10 @@ msgstr "groups"
 #: src/features/map-viewer/components/map-viewer-table.tsx:530
 msgid "Groups"
 msgstr "Groups"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:323
+msgid "Groups {n}"
+msgstr "Groups {n}"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1100
 #: src/features/map-viewer/components/map-viewer-table.tsx:533
@@ -31394,10 +31184,6 @@ msgstr "Identificatorii cu risc personal sunt reținuți în extras."
 msgid "Identificatorii din ediția ONRC"
 msgstr "Identifiers in the ONRC edition"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:203
-msgid "Identifiers"
-msgstr "Identifiers"
-
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:339
 msgid "Identify the specific budget line or category. For example: \"Personnel expenses - Chapter 65 Education\""
 msgstr "Identify the specific budget line or category. For example: \"Personnel expenses - Chapter 65 Education\""
@@ -31568,10 +31354,6 @@ msgstr "Import"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:790
 #~ msgid "Import applied"
 #~ msgstr "Import applied"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:501
-msgid "Import file"
-msgstr "Import file"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:197
 msgid "Import group workspace"
@@ -32488,6 +32270,10 @@ msgstr "On the left, where the money comes from; on the right, the budgets, in t
 #: src/features/ngos/organization/components/purpose-section.tsx:66
 msgid "În textul din registru, semnul <0>{token}</0> ține locul unuia sau mai multor cuvinte, ascunse ca date personale. Semnul nu spune ce a înlocuit: uneori e un cuvânt obișnuit. Textul ascuns nu se poate citi pe platformă."
 msgstr "In the registry's text, the mark <0>{token}</0> stands for one or more words hidden as personal data. The mark does not say what it replaced: sometimes it is an ordinary word. The hidden text cannot be read on the platform."
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:296
+msgid "In the group “{title}”"
+msgstr "In the group “{title}”"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:25
 #: src/features/elections/analytics/lib/analytics-views.ts:50
@@ -33874,10 +33660,6 @@ msgstr "insolvency"
 #: src/features/justice/lib/judicial-labels.ts:54
 msgid "Insolvența persoanei fizice"
 msgstr "Personal insolvency"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:173
-msgid "Inspect the live values for this UAT."
-msgstr "Inspect the live values for this UAT."
 
 #: src/features/statistics/components/landing/landing-example-card.tsx:53
 #~ msgid "Inspectează comparația"
@@ -35384,10 +35166,6 @@ msgstr "k, from 1 to 6"
 msgid "Keep <0>{0}</0> in CC so we can track the request"
 msgstr "Keep <0>{0}</0> in CC so we can track the request"
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:193
-msgid "Keep editing"
-msgstr "Keep editing"
-
 #: src/features/advanced-map-datasets/components/series-history-dialog.tsx:78
 msgid "Keep the current version"
 msgstr "Keep the current version"
@@ -35768,7 +35546,7 @@ msgstr "Latest source observation"
 msgid "Law 141/2025"
 msgstr "Law 141/2025"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:308
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:237
 msgid "Leadership"
 msgstr "Leadership"
 
@@ -36978,14 +36756,6 @@ msgstr "Delivery"
 msgid "Livrarea și plata"
 msgstr "Delivery and payment"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:161
-msgid "Load"
-msgstr "Load"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:229
-msgid "Load local snapshot?"
-msgstr "Load local snapshot?"
-
 #: src/features/private-companies/components/search/private-company-search-page.tsx:182
 #~ msgid "Load more"
 #~ msgstr "Load more"
@@ -36993,10 +36763,6 @@ msgstr "Load local snapshot?"
 #: src/features/procurement/components/procurement-supplier-slice.tsx:366
 #~ msgid "Load more records"
 #~ msgstr "Load more records"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:237
-msgid "Load snapshot"
-msgstr "Load snapshot"
 
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2994
 #~ msgid "Loading {periodLabel}. Showing {overviewPeriodLabel}."
@@ -37218,11 +36984,6 @@ msgstr "LOC104B / POP108D × 1,000"
 msgid "local"
 msgstr "local"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:232
-#: src/features/advanced-map-analytics/components/map-analytics-quick-actions.tsx:126
-msgid "Local backup failed. Exporting configuration anyway."
-msgstr "Local backup failed. Exporting configuration anyway."
-
 #: src/features/notifications/types.ts:73
 msgid "Local Budget Campaign Updates"
 msgstr "Local Budget Campaign Updates"
@@ -37243,30 +37004,6 @@ msgstr "Local details unavailable"
 #: src/features/campaigns/buget/components/interactive/BudgetPublicationDate.tsx:44
 msgid "Local press"
 msgstr "Local press"
-
-#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:190
-msgid "Local snapshot restored"
-msgstr "Local snapshot restored"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3763
-msgid "Local snapshots"
-msgstr "Local snapshots"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:104
-msgid "Local Snapshots"
-msgstr "Local Snapshots"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3762
-msgid "Local snapshots ({localSnapshotCount})"
-msgstr "Local snapshots ({localSnapshotCount})"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:106
-msgid "Local snapshots are stored only in this browser on this device."
-msgstr "Local snapshots are stored only in this browser on this device."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:123
-msgid "Local snapshots will appear here after autosave or manual save."
-msgstr "Local snapshots will appear here after autosave or manual save."
 
 #: src/features/advanced-map-analytics/standalone-map-state.ts:70
 #~ msgid "Local taxes"
@@ -38149,22 +37886,6 @@ msgstr "Make it private"
 msgid "Make main"
 msgstr "Make main"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:550
-msgid "Make map private?"
-msgstr "Make map private?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:550
-msgid "Make map public?"
-msgstr "Make map public?"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:561
-msgid "Make private"
-msgstr "Make private"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:561
-msgid "Make public"
-msgstr "Make public"
-
 #: src/features/notifications/components/NotificationQuickMenu.tsx:185
 msgid "Manage all notifications"
 msgstr "Manage all notifications"
@@ -38190,10 +37911,6 @@ msgstr "Manage email updates for this campaign."
 #: src/routes/unsubscribe.$token.tsx:43
 msgid "Manage notifications"
 msgstr "Manage notifications"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:133
-msgid "Manage your map settings, visibility, and version history."
-msgstr "Manage your map settings, visibility, and version history."
 
 #: src/routes/settings/notifications.tsx:58
 msgid "Manage your newsletter and alert subscriptions"
@@ -38274,10 +37991,6 @@ msgstr "Seats, by county and locality"
 msgid "manual"
 msgstr "manual"
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:139
-msgid "Manual"
-msgstr "Manual"
-
 #: src/components/ui/shortcuts.tsx:44
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:327
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:1260
@@ -38332,10 +38045,6 @@ msgstr "Map data"
 #~ msgid "Map data not available."
 #~ msgstr "Map data not available."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:191
-msgid "Map deleted"
-msgstr "Map deleted"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-description-modal.tsx:61
 msgid "Map description"
 msgstr "Map description"
@@ -38376,14 +38085,6 @@ msgstr "Map interaction: Off"
 msgid "Map interaction: On"
 msgstr "Map interaction: On"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:162
-msgid "Map is now private"
-msgstr "Map is now private"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:162
-msgid "Map is now public"
-msgstr "Map is now public"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:68
 msgid "Map name"
 msgstr "Map name"
@@ -38418,10 +38119,6 @@ msgstr "Map status"
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:405
 #~ msgid "Map title"
 #~ msgstr "Map title"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:270
-msgid "Map values"
-msgstr "Map values"
 
 #: src/components/filters/MapFilter.tsx:230
 #~ msgid "Map View"
@@ -39910,8 +39607,6 @@ msgstr "Did not file"
 #: src/components/maps/utils.ts:141
 #: src/components/maps/utils.ts:165
 #: src/components/maps/utils.ts:194
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:206
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:553
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:254
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:342
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3274
@@ -41704,8 +41399,6 @@ msgstr "No distinct outliers found in the current dataset."
 msgid "No distinct outliers found. Try adjusting filters."
 msgstr "No distinct outliers found. Try adjusting filters."
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:272
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:517
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:347
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3365
 msgid "No enabled series"
@@ -41730,10 +41423,6 @@ msgstr "No entity subscriptions"
 #~ msgid "No EU branches"
 #~ msgstr "No EU branches"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:351
-msgid "No extra profile details are available yet for this UAT."
-msgstr "No extra profile details are available yet for this UAT."
-
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:218
 msgid "No favorites yet"
 msgstr "No favorites yet"
@@ -41749,10 +41438,6 @@ msgstr "No filled UAT matches."
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5101
 msgid "No group items match this search."
 msgstr "No group items match this search."
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:566
-msgid "No group values are available for this selection."
-msgstr "No group values are available for this selection."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:547
 msgid "No group workspace"
@@ -41801,10 +41486,6 @@ msgstr "No issues found"
 #: src/features/campaigns/buget/components/interactive/BudgetPublicationDate.tsx:139
 msgid "No link added"
 msgstr "No link added"
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:122
-msgid "No local snapshots yet"
-msgstr "No local snapshots yet"
 
 #: src/features/maps-hub/components/maps-tab.tsx:214
 msgid "No map matches “{query}”."
@@ -41969,10 +41650,6 @@ msgstr "No rows available"
 #: src/features/map-viewer/components/map-viewer-table.tsx:614
 msgid "No rows available."
 msgstr "No rows available."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:426
-msgid "No saved versions yet"
-msgstr "No saved versions yet"
 
 #: src/components/charts/components/series-config/CalculationEditor.tsx:165
 msgid "No series found."
@@ -44221,11 +43898,11 @@ msgstr "Official announcement"
 msgid "Official city hall website"
 msgstr "Official city hall website"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:324
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:240
 msgid "Official email"
 msgstr "Official email"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:342
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:247
 msgid "Official website"
 msgstr "Official website"
 
@@ -44426,10 +44103,6 @@ msgstr "Only filled"
 #~ msgid "Only contracts with a verified amendment chain are adjusted; contracts whose amendments cannot be ordered reliably are excluded rather than silently served as awarded. Rankings and maps remain on awarded value."
 #~ msgstr "Only contracts with a verified amendment chain are adjusted; contracts whose amendments cannot be ordered reliably are excluded rather than silently served as awarded. Rankings and maps remain on awarded value."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:332
-msgid "Only for UAT boundaries"
-msgstr "Only for UAT boundaries"
-
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:276
 msgid "Only its author can edit a map. If it is yours, sign in with the account you made it with."
 msgstr "Only its author can edit a map. If it is yours, sign in with the account you made it with."
@@ -44449,10 +44122,6 @@ msgstr "Only this browser keeps them, as a safety net. They are not the series�
 #: src/features/private-companies/components/sections/private-company-financials-section.tsx:85
 #~ msgid "Only years returned by ANAF are shown. Missing years are not filled with zero."
 #~ msgstr "Only years returned by ANAF are shown. Missing years are not filled with zero."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:360
-msgid "Only you can access this map."
-msgstr "Only you can access this map."
 
 #: src/features/advanced-map-datasets/components/series-details-sheet.tsx:48
 msgid "Only you see it."
@@ -44507,10 +44176,6 @@ msgstr "Open {columnId} column menu"
 msgid "Open announcement"
 msgstr "Open announcement"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:113
-msgid "Open bins preset menu"
-msgstr "Open bins preset menu"
-
 #: src/features/learning/components/interactive/GuidedPlatformTour.tsx:197
 msgid "Open Budget Explorer"
 msgstr "Open Budget Explorer"
@@ -44558,11 +44223,6 @@ msgstr "Open email again"
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:439
 msgid "Open email client"
 msgstr "Open email client"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:364
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:370
-msgid "Open entity page"
-msgstr "Open entity page"
 
 #: src/components/ui/shortcuts.tsx:21
 msgid "Open entity search dialog"
@@ -44638,11 +44298,6 @@ msgstr "Open official budget draft"
 msgid "Open row menu"
 msgstr "Open row menu"
 
-#. placeholder {0}: index + 1
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:276
-msgid "Open rule {0} menu"
-msgstr "Open rule {0} menu"
-
 #: src/components/entities/SearchToggleInput.tsx:102
 msgid "Open search"
 msgstr "Open search"
@@ -44690,6 +44345,10 @@ msgstr "Open the public page"
 #: src/features/maps-hub/components/maps-tab.tsx:134
 msgid "Open the series"
 msgstr "Open the series"
+
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:266
+msgid "Open the UAT page"
+msgstr "Open the UAT page"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5371
 msgid "Open UAT menu"
@@ -44758,10 +44417,6 @@ msgstr "Optional legend title"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:243
 msgid "Optional name"
 msgstr "Optional name"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:103
-msgid "Optional note about what changed…"
-msgstr "Optional note about what changed…"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:217
 msgid "Optional unit override…"
@@ -45153,10 +44808,6 @@ msgstr "Owner dataset"
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:45
 msgid "p. {page}, r. {row}, c. {column}"
 msgstr "p. {page}, row {row}, col. {column}"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:475
-msgid "Page {page}"
-msgstr "Page {page}"
 
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:22
@@ -45818,10 +45469,6 @@ msgstr "Turnout steps"
 #: src/components/charts/components/chart-config/SeriesToolbar.tsx:37
 msgid "Paste"
 msgstr "Paste"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:509
-msgid "Paste config"
-msgstr "Paste config"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:220
 msgid "Paste CSV"
@@ -46884,10 +46531,6 @@ msgstr "Frequency"
 msgid "Periodicity"
 msgstr "Periodicity"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:529
-msgid "Permanently delete this map and all saved versions. This cannot be undone."
-msgstr "Permanently delete this map and all saved versions. This cannot be undone."
-
 #: src/components/entities/views/ins-stats-view.formatters.ts:151
 msgid "pers."
 msgstr "pers."
@@ -47037,7 +46680,7 @@ msgid "Phase: {0}"
 msgstr "Phase: {0}"
 
 #: src/components/entities/views/entity-profile-view.presentation.tsx:181
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:333
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:243
 #: src/features/campaigns/buget/components/interactive/PrimarieContactInfo.tsx:93
 msgid "Phone"
 msgstr "Phone"
@@ -47670,10 +47313,6 @@ msgstr "Population grid: On"
 #: src/features/map-viewer/map/map-viewer-layers.ts:419
 msgid "Population is missing for some UATs."
 msgstr "Population is missing for some UATs."
-
-#: src/components/normalization/population-methodology-note.tsx:32
-msgid "Population methodology"
-msgstr "Population methodology"
 
 #: src/lib/population-methodology.ts:14
 msgid "Population methodology: Bucharest sector figures for 2020 are provisional INS data (January 1 domicile population). Bucharest city uses a separate series. Missing years use the latest verified earlier population of the same territory and measure, with its original source year retained. Years without an earlier observation remain unavailable."
@@ -49059,14 +48698,6 @@ msgstr "Company profile"
 #~ msgid "Profil ONRC/ANAF"
 #~ msgstr "Profil ONRC/ANAF"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:289
-msgid "Profile details"
-msgstr "Profile details"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:352
-msgid "Profile details require a mapped entity CUI for this selected UAT."
-msgstr "Profile details require a mapped entity CUI for this selected UAT."
-
 #: src/components/entities/views/entity-profile-view.presentation.tsx:101
 msgid "Profile information for this entity has not been collected yet."
 msgstr "Profile information for this entity has not been collected yet."
@@ -49589,18 +49220,10 @@ msgstr "Public institutions often transfer funds between each other (e.g., from 
 #~ msgid "Public investments"
 #~ msgstr "Public investments"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:380
-msgid "Public link"
-msgstr "Public link"
-
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:1218
 #: src/features/map-viewer/page/map-viewer-public-head.ts:52
 msgid "Public map"
 msgstr "Public map"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:209
-msgid "Public map link copied"
-msgstr "Public map link copied"
 
 #: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:16
 msgid "Public map unavailable"
@@ -51220,19 +50843,6 @@ msgstr "Rename the map"
 msgid "Reorder analytics view"
 msgstr "Reorder analytics view"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:62
-msgid "Reorder bins preset"
-msgstr "Reorder bins preset"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4574
-msgid "Reorder group"
-msgstr "Reorder group"
-
-#. placeholder {0}: index + 1
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:227
-msgid "Reorder rule {0}"
-msgstr "Reorder rule {0}"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:95
 msgid "Reorder series"
 msgstr "Reorder series"
@@ -51544,10 +51154,6 @@ msgstr "Restore from a backup"
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:578
 msgid "Restore"
 msgstr "Restore"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:570
-msgid "Restore this version?"
-msgstr "Restore this version?"
 
 #: src/features/legal/components/reader/legal-reader-toc.tsx:57
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:337
@@ -52210,11 +51816,6 @@ msgstr "rows updated successfully."
 msgid "Rule {0}"
 msgstr "Rule {0}"
 
-#. placeholder {0}: resolveRuleJoin(rule, index)
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:246
-msgid "Rule connector {0}"
-msgstr "Rule connector {0}"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:160
 msgid "Rule is skipped when MAD is zero (no robust dispersion)."
 msgstr "Rule is skipped when MAD is zero (no robust dispersion)."
@@ -52475,23 +52076,9 @@ msgstr "Save contact details"
 #~ msgid "Save cookie preferences"
 #~ msgstr "Save cookie preferences"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:411
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:125
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4116
-msgid "Save snapshot"
-msgstr "Save snapshot"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:64
-msgid "Save Snapshot"
-msgstr "Save Snapshot"
-
 #: src/features/maps-hub/components/map-rename-dialog.tsx:49
 msgid "Save the title"
 msgstr "Save the title"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:427
-msgid "Save versions of your map to track changes over time."
-msgstr "Save versions of your map to track changes over time."
 
 #: src/features/learning/components/layout/LoginBanner.tsx:19
 msgid "Save your progress"
@@ -54121,17 +53708,11 @@ msgid "Selected periods"
 msgstr "Selected periods"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties.ts:67
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:161
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:461
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:553
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:348
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:659
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3540
 msgid "Selected UAT"
 msgstr "Selected UAT"
-
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:412
-msgid "Selected UAT details"
-msgstr "Selected UAT details"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1372
 msgid "Selected UAT does not have a SIRUTA code."
@@ -54620,10 +54201,6 @@ msgstr "Session storage is unavailable. Your dataset draft is kept only in tab m
 msgid "Session storage is unavailable. Your map changes are kept only in this tab memory."
 msgstr "Session storage is unavailable. Your map changes are kept only in this tab memory."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:86
-msgid "Set active bins preset"
-msgstr "Set active bins preset"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:120
 msgid "Set active series"
 msgstr "Set active series"
@@ -54932,7 +54509,7 @@ msgstr "Show Legend"
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1537
 #: src/components/filters/base-filter/SelectedOptionsDisplay.tsx:63
 #: src/features/advanced-map-analytics/components/map-analytics-description-inline.tsx:92
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:253
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:303
 #: src/features/advanced-map-analytics/components/map-analytics-series-selector.tsx:156
 #: src/features/campaigns/buget/components/hub/campaign-entity-local-update-card.tsx:244
 #: src/features/procurement/components/procurement-category-bars.tsx:330
@@ -54963,7 +54540,7 @@ msgstr "Show member values"
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:165
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1537
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:253
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:303
 #: src/features/campaigns/buget/components/hub/campaign-entity-local-update-card.tsx:244
 #: src/features/procurement/components/procurement-category-bars.tsx:335
 #: src/features/procurement/components/procurement-party-ranking.tsx:209
@@ -55282,7 +54859,7 @@ msgstr "The only contract in {year} was won together with other winners, in a co
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:1089
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:205
+#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:256
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:525
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:191
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:142
@@ -55485,14 +55062,6 @@ msgstr "Snapshot {0}"
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1672
 #~ msgid "snapshot indisponibil"
 #~ msgstr "snapshot indisponibil"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:91
-msgid "Snapshot note"
-msgstr "Snapshot note"
-
-#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:174
-msgid "Snapshot saved"
-msgstr "Snapshot saved"
 
 #: src/lib/ins/ins-metric-registry.ts:105
 msgid "Social"
@@ -56560,10 +56129,6 @@ msgstr "Inventories"
 #: src/features/private-companies/lib/company-analytics-text.ts:63
 msgid "Stocurile"
 msgstr "Inventories"
-
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3766
-msgid "Stored only in this browser on this device."
-msgstr "Stored only in this browser on this device."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:53
 msgid "Străinătate"
@@ -58542,10 +58107,6 @@ msgstr "The step you're looking for doesn't exist or may have been moved."
 msgid "The text filter matches record titles only, so untitled records are left out of every figure here. The record list searches titles, party names and identifiers too, so its result count legitimately differs."
 msgstr "The text filter matches record titles only, so untitled records are left out of every figure here. The record list searches titles, party names and identifiers too, so its result count legitimately differs."
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:129
-msgid "The title can't be empty."
-msgstr "The title can't be empty."
-
 #: src/features/maps-hub/components/map-rename-dialog.tsx:24
 msgid "The title wasn't saved. Try again."
 msgstr "The title wasn't saved. Try again."
@@ -58623,10 +58184,6 @@ msgstr "These materials are part of the project"
 #~ msgid "These records name no awarded supplier, so supplier location cannot filter this record list. It still scopes the analytics views."
 #~ msgstr "These records name no awarded supplier, so supplier location cannot filter this record list. It still scopes the analytics views."
 
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:111
-msgid "These snapshots are local only and are not synced to your account."
-msgstr "These snapshots are local only and are not synced to your account."
-
 #: src/features/map-analysis/components/relations-section.tsx:105
 msgid "They cannot be compared: “{seriesLabel}” and “{versusLabel}” have one value per group, but of different group sets."
 msgstr "They cannot be compared: “{seriesLabel}” and “{versusLabel}” have one value per group, but of different group sets."
@@ -58642,10 +58199,6 @@ msgstr "They cannot be compared: “{seriesLabel}” has one value per UAT, and 
 #: src/components/charts/components/views/ChartConfigView.tsx:73
 msgid "This action cannot be undone. It will permanently remove the chart and its configuration."
 msgstr "This action cannot be undone. It will permanently remove the chart and its configuration."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:251
-msgid "This action only deletes the local snapshot from this browser."
-msgstr "This action only deletes the local snapshot from this browser."
 
 #: src/routes/alerts/$alertId/index.lazy.tsx:191
 msgid "This alert doesn't exist or you don't have permission to view it."
@@ -58773,14 +58326,6 @@ msgstr "This map does not exist or is no longer public."
 msgid "This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries."
 msgstr "This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries."
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:80
-msgid "This map is private. Only you can open it."
-msgstr "This map is private. Only you can open it."
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:79
-msgid "This map is public. Anyone with the link sees the saved version."
-msgstr "This map is public. Anyone with the link sees the saved version."
-
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:285
 msgid "This map isn't among your maps"
 msgstr "This map isn't among your maps"
@@ -58876,15 +58421,6 @@ msgstr "This verification is a proof of concept using local storage."
 #: src/routes/$lang/learning/index.lazy.tsx:333
 msgid "This will permanently delete all your learning progress, including completed lessons, quiz scores, and onboarding preferences. This action cannot be undone."
 msgstr "This will permanently delete all your learning progress, including completed lessons, quiz scores, and onboarding preferences. This action cannot be undone."
-
-#. placeholder {0}: snapshots.length
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:589
-msgid "This will permanently delete the map and all {0} saved versions. This cannot be undone."
-msgstr "This will permanently delete the map and all {0} saved versions. This cannot be undone."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:272
-msgid "This will remove all local snapshots for this map from this browser only."
-msgstr "This will remove all local snapshots for this map from this browser only."
 
 #: src/routes/$lang/learning/index.lazy.tsx:311
 msgid "This will reset your onboarding preferences and show the welcome flow again. Your lesson progress will be preserved."
@@ -59716,10 +59252,6 @@ msgstr "today, {time}"
 msgid "Toggle campaign notifications"
 msgstr "Toggle campaign notifications"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:339
-msgid "Toggle county boundaries"
-msgstr "Toggle county boundaries"
-
 #: src/routes/cookies.lazy.tsx:232
 #~ msgid "Toggle enhanced error reporting"
 #~ msgstr "Toggle enhanced error reporting"
@@ -59728,10 +59260,6 @@ msgstr "Toggle county boundaries"
 #: src/components/maps/ScrollWheelZoomControl.tsx:31
 msgid "Toggle map interaction"
 msgstr "Toggle map interaction"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:369
-msgid "Toggle map visibility"
-msgstr "Toggle map visibility"
 
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:399
 msgid "Toggle notifications for {name}"
@@ -61553,10 +61081,6 @@ msgstr "Unsaved"
 msgid "Unsaved changes"
 msgstr "Unsaved changes"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:86
-msgid "Unset active bins preset"
-msgstr "Unset active bins preset"
-
 #: src/components/commitments/LinearBudgetFlow.tsx:138
 msgid "Unspent budget"
 msgstr "Unspent budget"
@@ -62629,10 +62153,6 @@ msgstr "Value bins"
 #~ msgid "Value bounds"
 #~ msgstr "Value bounds"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:89
-msgid "Value Filters"
-msgstr "Value Filters"
-
 #: src/features/advanced-map-datasets/components/series-values-grid.tsx:247
 msgid "Value for {name}, {county}"
 msgstr "Value for {name}, {county}"
@@ -62666,7 +62186,6 @@ msgstr "Value for {name}, {county}"
 msgid "Value source"
 msgstr "Value source"
 
-#: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:515
 #: src/features/advanced-map-datasets/components/dataset-editor-map-preview.tsx:33
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:183
 #: src/features/maps-hub/components/series-tab.tsx:264
@@ -63146,14 +62665,6 @@ msgstr "vers."
 #: src/features/maps-hub/components/map-versions-dialog.tsx:106
 msgid "Version {number}"
 msgstr "Version {number}"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:405
-msgid "Version history"
-msgstr "Version history"
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:179
-msgid "Version restored"
-msgstr "Version restored"
 
 #: src/components/provenance/source-provenance.tsx:334
 #~ msgid "Versiune parser"
@@ -64039,10 +63550,6 @@ msgstr "Workspace deleted"
 msgid "Workspace name"
 msgstr "Workspace name"
 
-#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:135
-msgid "Write"
-msgstr "Write"
-
 #: src/features/advanced-map-datasets/components/series-note-dialog.tsx:110
 msgid "Write a full address that starts with https://"
 msgstr "Write a full address that starts with https://"
@@ -64250,14 +63757,6 @@ msgstr "Your answer"
 msgid "Your contestation has been recorded and will be checked before it counts toward the challenge."
 msgstr "Your contestation has been recorded and will be checked before it counts toward the challenge."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:572
-msgid "Your current configuration will be replaced with this saved version. Unsaved changes will be lost."
-msgstr "Your current configuration will be replaced with this saved version. Unsaved changes will be lost."
-
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:231
-msgid "Your current map configuration will be replaced with this local snapshot. Unsaved changes will be lost."
-msgstr "Your current map configuration will be replaced with this local snapshot. Unsaved changes will be lost."
-
 #: src/features/learning/components/interactive/BudgetFootprintRevealer.tsx:481
 msgid "Your daily budget footprint"
 msgstr "Your daily budget footprint"
@@ -64291,14 +63790,6 @@ msgstr "Your guess"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:145
 msgid "Your map configuration is valid and ready to display."
 msgstr "Your map configuration is valid and ready to display."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:554
-msgid "Your map will be accessible to anyone with the link. You can change this back at any time."
-msgstr "Your map will be accessible to anyone with the link. You can change this back at any time."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:555
-msgid "Your map will only be visible to you. Public links will no longer work."
-msgstr "Your map will only be visible to you. Public links will no longer work."
 
 #: src/features/advanced-map-analytics/components/maps-sign-in-scene.tsx:16
 msgid "Your maps"
@@ -64534,9 +64025,10 @@ msgstr "Loading the series"
 msgid "New series"
 msgstr "New series"
 
-#: src/features/advanced-map-datasets/components/series-page.tsx:554
-msgid "Not saved: the server did not answer. Your changes are still here."
-msgstr "Not saved: the server did not answer. Your changes are still here."
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:286
+#: src/features/advanced-map-datasets/components/series-page.tsx:544
+msgid "Not saved. Your changes are still here; try again."
+msgstr "Not saved. Your changes are still here; try again."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:54
 msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
@@ -64817,3 +64309,232 @@ msgstr "You have no data series yet."
 #: src/features/maps-hub/components/series-tab.tsx:293
 msgid "Your series or the public ones"
 msgstr "Your series or the public ones"
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:16
+msgid "Anyone with the link sees it; only you edit it."
+msgstr "Anyone with the link sees it; only you edit it."
+
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:196
+msgid "Copy the public link"
+msgstr "Copy the public link"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:543
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:215
+msgid "Delete the map"
+msgstr "Delete the map"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:53
+msgid "Each save keeps a version. Go back to one and save it again."
+msgstr "Each save keeps a version. Go back to one and save it again."
+
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:206
+msgid "Export the configuration"
+msgstr "Export the configuration"
+
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:210
+msgid "Import a configuration"
+msgstr "Import a configuration"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:46
+msgid "In this browser"
+msgstr "In this browser"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:55
+msgid "Kind of versions"
+msgstr "Kind of versions"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:53
+msgid "Only this browser keeps them, as a safety net."
+msgstr "Only this browser keeps them, as a safety net."
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:16
+msgid "Only you see and edit it."
+msgstr "Only you see and edit it."
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:45
+msgid "Saved versions"
+msgstr "Saved versions"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:240
+msgid "The map is saved"
+msgstr "The map is saved"
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:113
+msgid "The public link"
+msgstr "The public link"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:409
+msgid "The public map link is copied"
+msgstr "The public map link is copied"
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:62
+msgid "The title, the description and who sees the map."
+msgstr "The title, the description and who sees the map."
+
+#: src/features/advanced-map-analytics/components/map-details-sheet.tsx:78
+msgid "What the map shows and where the data comes from."
+msgstr "What the map shows and where the data comes from."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:312
+msgid "You're back to the chosen version. Save to keep it."
+msgstr "You're back to the chosen version. Save to keep it."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:541
+msgid "“{title}” goes, with all its versions. Your data series stay."
+msgstr "“{title}” goes, with all its versions. Your data series stay."
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:540
+msgid "“{title}” will no longer be at its public address. Your data series stay."
+msgstr "“{title}” will no longer be at its public address. Your data series stay."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:52
+msgid "{classCount, plural, one {# class} other {# classes}}"
+msgstr "{classCount, plural, one {# class} other {# classes}}"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:81
+msgid "{warningCount, plural, one {# warning about the data} other {# warnings about the data}}"
+msgstr "{warningCount, plural, one {# warning about the data} other {# warnings about the data}}"
+
+#: src/components/maps/advanced-map-analytics/panel-list-row.tsx:87
+msgid "Actions for “{name}”"
+msgstr "Actions for “{name}”"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:43
+msgid "Add a colour scale"
+msgstr "Add a colour scale"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:102
+msgid "Add a filter"
+msgstr "Add a filter"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:60
+msgid "Add a series"
+msgstr "Add a series"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4506
+msgid "Add UAT groups"
+msgstr "Add UAT groups"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3866
+msgid "Boundaries:"
+msgstr "Boundaries:"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:50
+msgid "Choose the colours"
+msgstr "Choose the colours"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4573
+msgid "Click UATs on the map to add them to “{addingToLabel}”. Command-drag adds many at once."
+msgstr "Click UATs on the map to add them to “{addingToLabel}”. Command-drag adds many at once."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:46
+msgid "Colour the map with “{name}”"
+msgstr "Colour the map with “{name}”"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:37
+msgid "Colours"
+msgstr "Colours"
+
+#: src/components/maps/InteractiveMap.tsx:2485
+msgid "County outlines: Off"
+msgstr "County outlines: Off"
+
+#: src/components/maps/InteractiveMap.tsx:2485
+msgid "County outlines: On"
+msgstr "County outlines: On"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4556
+msgid "Create groups"
+msgstr "Create groups"
+
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:117
+msgid "Go back to this version and lose your unsaved changes?"
+msgstr "Go back to this version and lose your unsaved changes?"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4554
+msgid "Groups are made of UATs. Switch to UATs to see them."
+msgstr "Groups are made of UATs. Switch to UATs to see them."
+
+#: src/components/maps/InteractiveMap.tsx:2484
+msgid "Hide county outlines"
+msgstr "Hide county outlines"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4635
+msgid "Hide the groups “{displayLabel}”"
+msgstr "Hide the groups “{displayLabel}”"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:69
+msgid "Hide the panel"
+msgstr "Hide the panel"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3862
+msgid "How we count the population"
+msgstr "How we count the population"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4517
+msgid "Import from a CSV"
+msgstr "Import from a CSV"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4557
+msgid "Join UATs, for example a metropolitan area, and see them as one place."
+msgstr "Join UATs, for example a metropolitan area, and see them as one place."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:110
+msgid "Leave places out by value, for example under 1,000 inhabitants."
+msgstr "Leave places out by value, for example under 1,000 inhabitants."
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4023
+msgid "Map panel"
+msgstr "Map panel"
+
+#: src/components/maps/advanced-map-analytics/panel-list-row.tsx:64
+msgid "Move “{name}”"
+msgstr "Move “{name}”"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4513
+msgid "New groups"
+msgstr "New groups"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:111
+msgid "Panel"
+msgstr "Panel"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4497
+msgid "Places"
+msgstr "Places"
+
+#: src/components/maps/InteractiveMap.tsx:2484
+msgid "Show county outlines"
+msgstr "Show county outlines"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4527
+msgid "Show on"
+msgstr "Show on"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4635
+msgid "Show the groups “{displayLabel}” on the map"
+msgstr "Show the groups “{displayLabel}” on the map"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:114
+msgid "Show the panel"
+msgstr "Show the panel"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:51
+msgid "The map colours the series in a gradient from yellow to red."
+msgstr "The map colours the series in a gradient from yellow to red."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:68
+msgid "The map shows the values of a series: budget execution, INS statistics or one of your own."
+msgstr "The map shows the values of a series: budget execution, INS statistics or one of your own."
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:76
+msgid "Uploaded series"
+msgstr "Uploaded series"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:32
+msgid "What the page shows"
+msgstr "What the page shows"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:595
+msgid "Write a title: it is how you find the map in the list."
+msgstr "Write a title: it is how you find the map in the list."

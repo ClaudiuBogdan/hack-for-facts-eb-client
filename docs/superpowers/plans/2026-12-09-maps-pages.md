@@ -741,6 +741,11 @@ it('the Map tab is lazy', () => { expect(readSource('series-page.tsx')).not.toMa
 
 Added 9 Dec after the owner's iteration-8 note ("keep the panel, but add the header navigation and buttons from the prototype"; on the bar: "I like this!"). Source: `pages.map.tsx` (`EditorBar`, `MapDetailsSheet`, `VersionsDialog`, the `menu`) and the request's Iteration 8 entry. The series stay edited in the panel; nothing here links to the series page.
 
+**Amended 9 Dec (lead, before dispatch) — these lines win over anything below that disagrees:**
+- Save saves at once with the map's current visibility (as the prototype): no save dialog. `MapAnalyticsSaveSnapshotDialog` goes once unused (grep first); visibility lives in Detalii (a PATCH, as the hub does), with the publish refusal handled as in Task 6 (PATCH first; on a 400 `InvalidInputError` name the private series via `findPrivateSeriesInMap`; a 403 its own sentence).
+- The versions dialog file is `map-editor-versions-dialog.tsx` (the hub already has a `map-versions-dialog.tsx`). Reuse the hub's version row pieces if they fit without new props; otherwise keep it separate and simple.
+- Leaving: commit pending text fields before the leave check, as the series page does (Task 10).
+
 **Rules:**
 - One sticky bar over the whole editor (above the panel and the map), the series page's `series-bar` shape (Task 10): „‹ Hărți" (`useBlocker` asks with `UnsavedChangesDialog` as today) · H1 title button + pencil opening Detalii · status line `VisibilityMark` · `SaveMark` (`dirty`/`saving`) · undo, redo, open the public map (only when public) · „⋯" · Save, or „Salvată" text when there is nothing to save. Below 768 px: back, title, „⋯", Save; undo/redo and the public map move into „⋯".
 - Save calls today's `requestSaveSnapshot`; the floating `save-snapshot-cta` pill in the workspace goes. `MapEditorHeadRow` (Task 3) is replaced by the bar.

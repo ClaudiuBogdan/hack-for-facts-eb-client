@@ -16,6 +16,7 @@ import { holdDraftDiscard, holdSeriesDelete } from '@/features/maps-hub/held-del
 import { useHeldDeleteFlush } from '@/features/maps-hub/held-delete/use-held-delete-flush'
 import { useStartMapWithSeries } from '@/features/maps-hub/hooks/use-start-map-with-series'
 import { useMapsLangSearch, type SeriesPageSearch } from '@/features/maps-hub/navigation/maps-search'
+import { commitFocusedField } from '@/features/maps-hub/utils/commit-focused-field'
 import type { AdvancedMapDatasetDetail } from '../api/schemas'
 import { useAdvancedMapDatasetDraftHistory } from '../hooks/use-advanced-map-dataset-draft-history'
 import { useAdvancedMapDatasetEditorInitialState } from '../hooks/use-advanced-map-dataset-editor-initial-state'
@@ -156,17 +157,6 @@ function copyOf(draft: AdvancedMapDatasetDraft): AdvancedMapDatasetDraft {
 function countChanges(saved: AdvancedMapDatasetDraft, draft: AdvancedMapDatasetDraft): number {
   const fields = (['title', 'unit', 'description', 'markdown'] as const).filter((field) => saved[field].trim() !== draft[field].trim()).length
   return countAdvancedMapDatasetChangedRows(saved.rows, draft.rows) + fields + (saved.visibility === draft.visibility ? 0 : 1)
-}
-
-/**
- * Lets the field that has the focus commit what is typed in it (a value row commits on blur), then waits a task, so
- * the draft read next holds it.
- */
-function commitFocusedField(): Promise<void> {
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  return new Promise((resolve) => {
-    setTimeout(resolve, 0)
-  })
 }
 
 function download(name: string, text: string, type: string) {
@@ -551,7 +541,7 @@ function SeriesEditor({
     }
     setFailed(true)
     if (isAuthRequired(error)) toast.error(t`Sign in again to save. Your changes are still here.`)
-    else toast.error(t`Not saved: the server did not answer. Your changes are still here.`, { action: { label: t`Try again`, onClick: () => void latest.current?.save() } })
+    else toast.error(t`Not saved. Your changes are still here; try again.`, { action: { label: t`Try again`, onClick: () => void latest.current?.save() } })
   }
 
   const save = async (): Promise<boolean> => {
@@ -699,7 +689,7 @@ function SeriesEditor({
   const publicId = saved && saved.visibility !== 'private' ? saved.publicId : null
 
   return (
-    <div className="pb-10">
+    <div className="min-h-dvh pb-10">
       <SeriesBar
         back={back}
         title={title}
