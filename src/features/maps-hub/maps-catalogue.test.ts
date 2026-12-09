@@ -9,9 +9,8 @@ import { describe, expect, it } from 'vitest'
 export const CHECKED_SOURCES: readonly string[] = [
   'src/features/maps-hub/',
   'src/features/advanced-map-analytics/components/map-editor-head-row.tsx',
-  // The series page's parts (a file-name prefix) and the UAT kinds they show.
-  'src/features/advanced-map-datasets/components/series-',
-  'src/features/advanced-map-datasets/utils/uat-level.ts',
+  // The series page (Task 10): the whole feature folder, its parts and the texts its helpers give.
+  'src/features/advanced-map-datasets/',
 ]
 
 /** Texts of the maps pages whose source sits outside the checked folders, with their Romanian (R13, verbatim). */

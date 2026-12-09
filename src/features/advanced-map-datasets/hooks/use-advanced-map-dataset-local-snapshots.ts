@@ -11,7 +11,7 @@ import {
   type LocalDatasetSnapshotRecord,
 } from '@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db';
 import { createComparableAdvancedMapDatasetDraftHash } from '@/features/advanced-map-datasets/utils/draft';
-import { readNewDraftResourceKey } from '@/features/advanced-map-datasets/store/dataset-editor-draft-store';
+import { getDatasetEditorDraft, readNewDraftResourceKey } from '@/features/advanced-map-datasets/store/dataset-editor-draft-store';
 import { useDebouncedCallback } from '@/lib/hooks/useDebouncedCallback';
 import {
   createEmptyAdvancedMapDatasetDraft,
@@ -54,8 +54,16 @@ export function useAdvancedMapDatasetLocalSnapshots({
   const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(null);
   // Every edit: hash the draft as it is; it is serialised only when a version is written.
   const comparableHash = useMemo(() => createComparableAdvancedMapDatasetDraftHash(draft), [draft]);
-  const [baselineComparableHash, setBaselineComparableHash] = useState(() => baselineHashFor(resourceKey, comparableHash));
+  const [baselineComparableHash, setBaselineState] = useState(() => baselineHashFor(resourceKey, comparableHash));
   const isDirty = isBaselineReady && baselineComparableHash !== comparableHash;
+  // The baseline and readiness as of now, for `isDirtyNow` (a leave or an unload, between renders).
+  const baselineRef = useRef(baselineComparableHash);
+  const isBaselineReadyRef = useRef(isBaselineReady);
+  isBaselineReadyRef.current = isBaselineReady;
+  const setBaselineComparableHash = useCallback((hash: string) => {
+    baselineRef.current = hash;
+    setBaselineState(hash);
+  }, []);
   const comparableHashRef = useRef(comparableHash);
   const autosaveWriteInFlightRef = useRef(false);
   comparableHashRef.current = comparableHash;
@@ -63,7 +71,7 @@ export function useAdvancedMapDatasetLocalSnapshots({
   useEffect(() => {
     setBaselineComparableHash(baselineHashFor(resourceKey, comparableHashRef.current));
     setLastAutosavedAt(null);
-  }, [resourceKey]);
+  }, [resourceKey, setBaselineComparableHash]);
 
   const refreshSnapshots = useCallback(async () => {
     if (!enabled || resourceKey.trim() === '') {
@@ -227,16 +235,21 @@ export function useAdvancedMapDatasetLocalSnapshots({
 
   const markCurrentAsSaved = useCallback(() => {
     setBaselineComparableHash(comparableHash);
-  }, [comparableHash]);
+  }, [comparableHash, setBaselineComparableHash]);
 
-  const setBaselineFromHash = useCallback((hash: string) => {
-    setBaselineComparableHash(hash);
-  }, []);
+  const setBaselineFromHash = setBaselineComparableHash;
+
+  /** Whether the draft in the store differs from the baseline right now (`isDirty` is as of the last render). */
+  const isDirtyNow = useCallback(
+    () => isBaselineReadyRef.current && baselineRef.current !== createComparableAdvancedMapDatasetDraftHash(getDatasetEditorDraft(resourceKey)),
+    [resourceKey]
+  );
 
   return {
     snapshots,
     isLoading,
     isDirty,
+    isDirtyNow,
     lastAutosavedAt,
     createManualSnapshot,
     restoreSnapshot,

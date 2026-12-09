@@ -1,32 +1,29 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useInfiniteQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { ArrowDown, Plus, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { Button } from '@/components/ui/button'
-import { isAuthRequired } from '@/lib/api/auth-required'
 import { cn } from '@/lib/utils'
-import { prepareAdvancedMapDatasetDelete } from '@/features/advanced-map-datasets/api/advanced-map-datasets-api'
 import type { AdvancedMapDatasetConnection, AdvancedMapDatasetSummary } from '@/features/advanced-map-datasets/api/schemas'
 import {
   advancedMapDatasetOwnerDetailQueryOptions,
   advancedMapDatasetPublicDetailQueryOptions,
-  advancedMapDatasetsKeys,
   advancedMapDatasetsOwnerPagesQueryOptions,
   advancedMapDatasetsPublicPagesQueryOptions,
   useUpdateAdvancedMapDatasetMetadataMutation,
 } from '@/features/advanced-map-datasets/hooks/use-advanced-map-datasets'
 import { ADVANCED_MAP_DATASET_UAT_DIRECTORY_KEY, type AdvancedMapDatasetUatDirectory } from '@/features/advanced-map-datasets/hooks/use-advanced-map-dataset-uat-directory'
 import { createDatasetCloneHandoff } from '@/features/advanced-map-datasets/store/dataset-clone-handoff'
-import { discardLocalDraft, useLocalDrafts, type LocalDraftSummary } from '@/features/advanced-map-datasets/store/local-drafts'
+import { useLocalDrafts, type LocalDraftSummary } from '@/features/advanced-map-datasets/store/local-drafts'
 import { createAdvancedMapDatasetCloneDraft } from '@/features/advanced-map-datasets/utils/clone-draft'
 import { useCachedHubCounts } from '../data/hub-counts'
 import { isDatasetInUseError } from '../data/dataset-in-use'
-import { announceSeriesDeleteFailure } from '../data/in-use-notice'
 import { markPrivateRefused } from '../data/private-lock'
-import { holdDelete, useHeldDeleteKeys, type HeldKey } from '../held-delete/held-delete'
+import { useHeldDeleteKeys, type HeldKey } from '../held-delete/held-delete'
+import { holdDraftDiscard, holdSeriesDelete } from '../held-delete/hold-series-delete'
 import { useStartMapWithSeries } from '../hooks/use-start-map-with-series'
 import { useHubSearch, useListControls, usePatchHubSearch } from '../hooks/use-list-controls'
 import { MAPS_LIST_PAGE, useMapsLangSearch, type SeriesHubSearch } from '../navigation/maps-search'
@@ -63,24 +60,6 @@ function toItems(data: SeriesPages | undefined, held: ReadonlySet<HeldKey>, scop
     }
   }
   return { items, loaded: seen.size }
-}
-
-/** A sent delete: out of every cached list first (no flash while the lists refetch), then the series' own read. */
-function forgetSeries(queryClient: QueryClient, userId: string, datasetId: string) {
-  const without = (data: SeriesPages | undefined): SeriesPages | undefined => {
-    if (!data?.pages.some((page) => page.nodes.some((series) => series.id === datasetId))) return data
-    return {
-      ...data,
-      pages: data.pages.map((page) => ({
-        nodes: page.nodes.filter((series) => series.id !== datasetId),
-        pageInfo: { ...page.pageInfo, totalCount: Math.max(0, page.pageInfo.totalCount - 1) },
-      })),
-    }
-  }
-  queryClient.setQueryData<SeriesPages>(advancedMapDatasetsKeys.ownerPages(userId), without)
-  queryClient.setQueryData<SeriesPages>(advancedMapDatasetsKeys.publicPages(), without)
-  queryClient.removeQueries({ queryKey: advancedMapDatasetsKeys.ownerDetail(datasetId) })
-  void queryClient.invalidateQueries({ queryKey: advancedMapDatasetsKeys.all })
 }
 
 function visibilityChanged(title: string, visibility: Visibility): string {
@@ -159,38 +138,8 @@ export function SeriesTab({ userId }: Readonly<{ userId: string }>) {
   }
 
   /** Decision 2: gone from the list at once, the DELETE held while the notice shows; a refusal opens the in-use dialog. */
-  const startDelete = async (series: AdvancedMapDatasetSummary) => {
-    const { id, title } = series
-    let send: () => Promise<void>
-    try {
-      send = (await prepareAdvancedMapDatasetDelete(id)).send
-    } catch (error) {
-      // Nothing was sent: a lapsed sign-in says so; anything else gets the plain wording, never a refusal or a lost connection.
-      toast.error(isAuthRequired(error) ? t`Sign in again to delete the series.` : t`“${title}” wasn't deleted. Try again.`)
-      return
-    }
-    holdDelete({
-      key: `series:${id}`,
-      notice: t`The series “${title}” was deleted.`,
-      undoLabel: t`Undo`,
-      send,
-      onSent: () => forgetSeries(queryClient, userId, id),
-      onFailed: (error) => {
-        announceSeriesDeleteFailure({ series: { id, title }, error })
-        // An interrupted request may still have deleted it: read the lists again.
-        void queryClient.invalidateQueries({ queryKey: advancedMapDatasetsKeys.all })
-      },
-    })
-  }
-
-  const discardDraft = (draft: LocalDraftSummary, title: string) =>
-    holdDelete({
-      key: `draft:${draft.draftId}`,
-      notice: t`The draft “${title}” was deleted.`,
-      undoLabel: t`Undo`,
-      send: () => discardLocalDraft({ userId, draftId: draft.draftId }),
-      onFailed: () => toast.error(t`The draft wasn't discarded. Try again.`),
-    })
+  const startDelete = (series: AdvancedMapDatasetSummary) => holdSeriesDelete({ queryClient, userId, series })
+  const discardDraft = (draft: LocalDraftSummary, title: string) => holdDraftDiscard({ userId, draftId: draft.draftId, title })
 
   const actions: SeriesRowActions = {
     onUseInMap: (series) => void startMap(scope === 'mine' ? { datasetId: series.id } : { publicId: series.publicId ?? '' }),

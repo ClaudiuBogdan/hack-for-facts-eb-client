@@ -10,14 +10,11 @@ import {
   resolveAdvancedMapDatasetPayloadDraft,
   type AdvancedMapDatasetDraft,
   type AdvancedMapDatasetDraftRow,
-  type AdvancedMapDatasetImportIssue,
-  type AdvancedMapDatasetImportResult,
   type AdvancedMapDatasetReferenceRow,
   type AdvancedMapDatasetSavePayload,
   type AdvancedMapDatasetVisibility,
 } from '@/features/advanced-map-datasets/types';
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
-import { describeImportProblem, matchImportRows, pasteToMatrix, readImportFile } from '@/features/advanced-map-datasets/utils/import-rows';
 import { displayToApi, readNumber, tidyValue } from '@/features/advanced-map-datasets/utils/read-number';
 
 export { formatAdvancedMapDatasetJsonValue };
@@ -135,74 +132,6 @@ function createDraftRow(
     validationMessage,
     validationError: validationMessage,
   };
-}
-
-/**
- * Imported rows (`matchImportRows`) as today's editor merges them: one draft row per UAT, the imported ones filled,
- * and an issue for each line that could not be matched or read. Only the UATs present in the import change.
- */
-function importMatrix(
-  matrix: readonly (readonly (string | number)[])[],
-  referenceRows: readonly AdvancedMapDatasetReferenceRow[]
-): AdvancedMapDatasetImportResult {
-  const bySirutaCode = new Map(referenceRows.map((row) => [row.sirutaCode, row]));
-  const importedRows = new Map<string, AdvancedMapDatasetDraftRow>();
-  const issues: AdvancedMapDatasetImportIssue[] = [];
-  const addIssue = (rowNumber: number, message: string) => issues.push({ rowIndex: rowNumber, rowNumber, message });
-
-  for (const line of matchImportRows({ matrix, directory: referenceRows })) {
-    if (line.problem !== null) {
-      addIssue(line.line, describeImportProblem(line.problem));
-      continue;
-    }
-
-    // A line without a problem names a UAT of this directory.
-    const referenceRow = bySirutaCode.get(line.sirutaCode ?? '');
-    if (referenceRow === undefined) continue;
-
-    if (importedRows.has(referenceRow.sirutaCode)) {
-      const { name } = referenceRow;
-      addIssue(line.line, t`The UAT ${name} appears more than once`);
-      continue;
-    }
-
-    importedRows.set(referenceRow.sirutaCode, createDraftRow(referenceRow, line.display, line.note ?? null, 'import', null));
-  }
-
-  const rows = referenceRows
-    .map((row) => importedRows.get(row.sirutaCode) ?? createDraftRow(row, '', null, 'manual', null))
-    .sort(compareAdvancedMapDatasetRowsByName);
-
-  return {
-    rows,
-    draftRows: rows,
-    importedCount: rows.filter((row) => row.valueNumber.trim() !== '' || row.valueJson !== null).length,
-    rejectedCount: issues.length,
-    skippedCount: 0,
-    issues,
-  };
-}
-
-export function parseAdvancedMapDatasetTextImport(
-  rawText: string,
-  referenceRows: AdvancedMapDatasetReferenceRow[]
-): AdvancedMapDatasetImportResult {
-  // See docs/specs/specs-202604092015-custom-map-data-series-editor.md:
-  // spreadsheet import can fill `value` plus exactly one typed payload column per row.
-  return importMatrix(pasteToMatrix(rawText), referenceRows);
-}
-
-export async function parseAdvancedMapDatasetFileImport(
-  file: File,
-  referenceRows: AdvancedMapDatasetReferenceRow[]
-): Promise<AdvancedMapDatasetImportResult> {
-  const matrix = await readImportFile(file);
-  const result = importMatrix(matrix, referenceRows);
-
-  const isEmpty = matrix.every((cells) => cells.every((cell) => String(cell).trim() === ''));
-  return isEmpty
-    ? { ...result, rejectedCount: 1, issues: [{ rowIndex: 1, rowNumber: 1, message: t`The file has no rows to import.` }] }
-    : result;
 }
 
 export function hydrateAdvancedMapDatasetDraftWithReferenceRows(

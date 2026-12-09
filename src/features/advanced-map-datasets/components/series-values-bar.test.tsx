@@ -53,6 +53,11 @@ describe('SeriesValuesBar', () => {
     expect(screen.getByRole('option', { name: 'All counties' })).toBeInTheDocument()
   })
 
+  it('each „Only filled” switch has its name', () => {
+    renderBar()
+    expect(screen.getAllByRole('switch', { name: 'Only filled' })).toHaveLength(2)
+  })
+
   it('both „Only filled” switches show one state and change it', () => {
     const { props } = renderBar({ filters: { ...FILTERS, filledOnly: true } })
     const switches = screen.getAllByRole('switch', { name: /Only filled/ })

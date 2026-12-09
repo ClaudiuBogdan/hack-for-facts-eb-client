@@ -11,14 +11,11 @@ import {
   type AdvancedMapDatasetReferenceRow,
   type AdvancedMapDatasetSavePayload,
 } from '@/features/advanced-map-datasets/types';
-import { mergeAdvancedMapDatasetClipboardRowsIntoDraft } from './clipboard';
 import {
-  countAdvancedMapDatasetChangedRows,
   createComparableAdvancedMapDatasetDraftHash,
   createComparableAdvancedMapDatasetRowsHash,
   getAdvancedMapDatasetExportFileName,
   hydrateAdvancedMapDatasetDraftWithReferenceRows,
-  parseAdvancedMapDatasetTextImport,
   serializeAdvancedMapDatasetRowsToCsv,
   serializeAdvancedMapDatasetToJson,
   validateAdvancedMapDatasetDraftForSave,
@@ -168,28 +165,6 @@ describe('advanced-map-datasets numeric parsing', () => {
     expect(row.isEmpty).toBe(false);
   });
 
-  it('accepts grouped decimal values during CSV import and shows what was understood', () => {
-    const result = parseAdvancedMapDatasetTextImport(
-      ['siruta_code,value', '143450,"1.234,56"', '144928,1234.56'].join('\n'),
-      referenceRows
-    );
-
-    expect(result.issues).toEqual([]);
-    expect(result.importedCount).toBe(2);
-    expect(result.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ sirutaCode: '143450', valueNumber: '1234,56', parsedNumericValue: 1234.56, validationMessage: null }),
-        expect.objectContaining({ sirutaCode: '144928', valueNumber: '1234,56', parsedNumericValue: 1234.56, validationMessage: null }),
-      ])
-    );
-  });
-
-  it('refuses an import whose value is not a number, naming the line', () => {
-    const result = parseAdvancedMapDatasetTextImport(['siruta_code,value', '143450,"1,234.56"'].join('\n'), referenceRows);
-
-    expect(result.issues).toEqual([{ rowIndex: 2, rowNumber: 2, message: '“1,234.56” is not a number' }]);
-  });
-
   it('sends typed values as decimal strings', () => {
     const draft = AdvancedMapDatasetDraftSchema.parse({
       ...createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows),
@@ -311,31 +286,6 @@ describe('advanced-map-datasets numeric parsing', () => {
     );
   });
 
-  it('derives payloadDraft from imported payload columns so the UI reflects imported payloads immediately', () => {
-    const result = parseAdvancedMapDatasetTextImport(
-      ['siruta_code,text', '143450,Imported note'].join('\n'),
-      referenceRows
-    );
-
-    expect(result.issues).toEqual([]);
-    expect(result.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          sirutaCode: '143450',
-          valueJson: {
-            type: 'text',
-            value: { text: 'Imported note' },
-          },
-          payloadDraft: {
-            type: 'text',
-            value: 'Imported note',
-            linkLabel: '',
-          },
-        }),
-      ])
-    );
-  });
-
   it('fails save validation when a row only has an invalid payload draft', () => {
     const draft = AdvancedMapDatasetDraftSchema.parse({
       ...createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows),
@@ -372,7 +322,7 @@ describe('advanced-map-datasets numeric parsing', () => {
   });
 });
 
-describe('advanced-map-datasets import merge', () => {
+describe('advanced-map-datasets export and save', () => {
   const importReferenceRows: AdvancedMapDatasetReferenceRow[] = [
     ...referenceRows,
     {
@@ -434,12 +384,6 @@ describe('advanced-map-datasets import merge', () => {
     );
   }
 
-  function importText(draft: AdvancedMapDatasetDraft, text: string): AdvancedMapDatasetDraft {
-    const result = parseAdvancedMapDatasetTextImport(text, importReferenceRows);
-    expect(result.issues).toEqual([]);
-    return mergeAdvancedMapDatasetClipboardRowsIntoDraft(draft, result.rows, 'import');
-  }
-
   function savedRows(draft: AdvancedMapDatasetDraft) {
     const result = validateAdvancedMapDatasetDraftForSave(draft);
     if (!result.ok) {
@@ -449,33 +393,7 @@ describe('advanced-map-datasets import merge', () => {
     return [...(result.payload.rows ?? [])].sort((left, right) => left.sirutaCode.localeCompare(right.sirutaCode));
   }
 
-  it('changes only the UATs named in the import', () => {
-    const draft = createPopulatedDraft();
-    const importedDraft = importText(draft, 'siruta_code,value\n143469,99');
-
-    expect(countAdvancedMapDatasetChangedRows(draft.rows, importedDraft.rows)).toBe(1);
-    expect(savedRows(importedDraft)).toEqual([
-      { sirutaCode: '143450', valueNumber: '10', valueJson: { type: 'text', value: { text: 'Note Sibiu' } } },
-      { sirutaCode: '143469', valueNumber: '99', valueJson: null },
-      { sirutaCode: '144928', valueNumber: '20', valueJson: null },
-    ]);
-  });
-
-  it('applies the grid paste rules: number keeps the note, note clears the number, blank rows are ignored', () => {
-    const draft = createPopulatedDraft();
-    const importedDraft = importText(
-      draft,
-      ['siruta_code,value,text', '143450,15,', '144928,,Note Miercurea', '143469,,'].join('\n')
-    );
-
-    expect(countAdvancedMapDatasetChangedRows(draft.rows, importedDraft.rows)).toBe(2);
-    expect(savedRows(importedDraft)).toEqual([
-      { sirutaCode: '143450', valueNumber: '15', valueJson: { type: 'text', value: { text: 'Note Sibiu' } } },
-      { sirutaCode: '144928', valueNumber: null, valueJson: { type: 'text', value: { text: 'Note Miercurea' } } },
-    ]);
-  });
-
-  it('round-trips text, labelled link and markdown payloads through an exported CSV', () => {
+  it('exports text, labelled link and markdown payloads, and a note held only in the payload draft', () => {
     const draftWithPayloads = setRow(
       setRow(
         setRow(
@@ -512,14 +430,7 @@ describe('advanced-map-datasets import merge', () => {
       rows: sourceRows,
       rowsBySirutaCode: Object.fromEntries(sourceRows.map((row) => [row.sirutaCode, row])),
     };
-    const exportedCsv = serializeAdvancedMapDatasetRowsToCsv(sourceDraft.rows);
-
-    const targetDraft = { ...createEmptyAdvancedMapDatasetDraft('resource-target', importReferenceRows), title: 'Payloads' };
-    const importedDraft = importText(targetDraft, exportedCsv);
-
-    expect(countAdvancedMapDatasetChangedRows(targetDraft.rows, importedDraft.rows)).toBe(4);
-    expect(savedRows(importedDraft)).toEqual(savedRows(sourceDraft));
-    expect(savedRows(importedDraft)).toEqual([
+    expect(savedRows(sourceDraft)).toEqual([
       { sirutaCode: '143450', valueNumber: '1.5', valueJson: { type: 'text', value: { text: 'Plain, with a comma' } } },
       { sirutaCode: '143469', valueNumber: '3', valueJson: { type: 'markdown', value: { markdown: 'Some **bold** text' } } },
       { sirutaCode: '143478', valueNumber: '4', valueJson: { type: 'text', value: { text: 'Legacy note' } } },
@@ -540,22 +451,6 @@ describe('advanced-map-datasets import merge', () => {
       value_number: '4',
       value_json: { type: 'text', value: { text: 'Legacy note' } },
     });
-  });
-
-  it('counts no change when the same data is imported again', () => {
-    const draft = createPopulatedDraft();
-    const exportedCsv = serializeAdvancedMapDatasetRowsToCsv(draft.rows);
-    const importedDraft = importText(draft, exportedCsv);
-
-    expect(countAdvancedMapDatasetChangedRows(draft.rows, importedDraft.rows)).toBe(0);
-    expect(savedRows(importedDraft)).toEqual(savedRows(draft));
-  });
-
-  it('counts no change when a value comes back written the Romanian way', () => {
-    const draft = setRow(createPopulatedDraft(), '143469', '12.5', null);
-    const importedDraft = importText(draft, 'siruta_code,value\n143469,"12,5"');
-
-    expect(countAdvancedMapDatasetChangedRows(draft.rows, importedDraft.rows)).toBe(0);
   });
 
   it('exports the value the field shows to CSV and the API value to JSON', () => {

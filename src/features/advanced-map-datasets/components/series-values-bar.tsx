@@ -35,7 +35,7 @@ export function SeriesValuesBar({
   const filled = formatCount({ value: filledCount, locale })
   const filledOnly = (className: string) => (
     <label className={cn('shrink-0 cursor-pointer items-center gap-2 text-sm', className)}>
-      <Switch checked={filters.filledOnly} onCheckedChange={(checked) => onFilters({ filledOnly: checked })} />
+      <Switch aria-label={t`Only filled`} checked={filters.filledOnly} onCheckedChange={(checked) => onFilters({ filledOnly: checked })} />
       <span>{t`Only filled`}</span>
       <span className="text-xs text-muted-foreground tabular-nums">{filled}</span>
     </label>

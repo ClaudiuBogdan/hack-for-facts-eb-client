@@ -1,6 +1,7 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyAdvancedMapDatasetDraft, toSerializableAdvancedMapDatasetDraft, type AdvancedMapDatasetDraft, type AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types';
+import { useDatasetEditorDraftStore } from '@/features/advanced-map-datasets/store/dataset-editor-draft-store';
 import { useAdvancedMapDatasetLocalSnapshots } from './use-advanced-map-dataset-local-snapshots';
 
 vi.mock('@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db', () => ({
@@ -77,5 +78,18 @@ describe('useAdvancedMapDatasetLocalSnapshots', () => {
     rerender({ draft: draftWith({ resourceKey, value: '3' }) });
 
     expect(toSerializableAdvancedMapDatasetDraft).not.toHaveBeenCalled();
+  });
+
+  it('isDirtyNow compares the draft in the store now, not the last render, with the baseline', () => {
+    const resourceKey = JSON.stringify(['u1', 'dataset:d3']);
+    const saved = draftWith({ resourceKey, title: 'Șomaj', value: '1' });
+    const { result } = renderSnapshots(saved);
+    const replaceDraft = renderHook(() => useDatasetEditorDraftStore(resourceKey, (state) => state.replaceDraft)).result.current;
+    act(() => replaceDraft(saved));
+    expect(result.current.isDirtyNow()).toBe(false);
+
+    act(() => replaceDraft(draftWith({ resourceKey, title: 'Șomaj', value: '2' })));
+    expect(result.current.isDirtyNow()).toBe(true);
+    expect(result.current.isDirty).toBe(false);
   });
 });

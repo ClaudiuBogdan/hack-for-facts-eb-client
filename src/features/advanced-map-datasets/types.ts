@@ -113,21 +113,6 @@ export interface AdvancedMapDatasetSavePayload {
   hasJsonRows?: boolean;
 }
 
-export interface AdvancedMapDatasetImportIssue {
-  rowIndex: number;
-  rowNumber: number;
-  message: string;
-}
-
-export interface AdvancedMapDatasetImportResult {
-  rows: readonly AdvancedMapDatasetDraftRow[];
-  draftRows: readonly AdvancedMapDatasetDraftRow[];
-  importedCount: number;
-  rejectedCount: number;
-  skippedCount: number;
-  issues: AdvancedMapDatasetImportIssue[];
-}
-
 export interface AdvancedMapDatasetClonePayload {
   sourceDatasetId?: string | null;
   sourcePublicId: string | null;
