@@ -59,12 +59,11 @@ describe('LegislationAnalyticsPage', () => {
     expect(screen.queryByText(/curând/)).not.toBeInTheDocument()
   })
 
-  it('opens the acts tab from its address, in the order asked', async () => {
+  it('opens the acts tab from its address, with no ranking under it', async () => {
     search = { vedere: 'acte', ordine: 'citari' }
     render(<LegislationAnalyticsPage />)
     expect(await screen.findByRole('tab', { name: 'Actele', selected: true })).toBeInTheDocument()
-    const panel = screen.getByRole('tabpanel', { name: 'Actele' })
-    expect(within(panel).getByRole('columnheader', { name: /Citări/ })).toHaveAttribute('aria-sort', 'descending')
+    expect(screen.getByRole('tabpanel', { name: 'Actele' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'stabilesc reguli' })).not.toBeInTheDocument()
   })
 

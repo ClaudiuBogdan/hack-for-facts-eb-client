@@ -21,12 +21,15 @@ export function AnalysisFilterSheet({
   move,
   open,
   onOpenChange,
+  onCloseAutoFocus,
   head,
 }: {
   readonly q: Question
   readonly move: Move
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
+  /** Where the focus goes when the sheet closes: the control that opened it (no trigger of its own here). */
+  readonly onCloseAutoFocus: (event: Event) => void
   readonly head: LegalAnalyticsHead
 }) {
   const [issuerSearch, setIssuerSearch] = useState('')
@@ -44,7 +47,7 @@ export function AnalysisFilterSheet({
   const toggleType = (k: string) => move({ ...q, tip: q.tip.includes(k) ? q.tip.filter((x) => x !== k) : [...q.tip, k].sort() })
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" closeClassName={SHEET_CLOSE} className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent side="right" closeClassName={SHEET_CLOSE} onCloseAutoFocus={onCloseAutoFocus} className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{t`Filtre`}</SheetTitle>
         </SheetHeader>

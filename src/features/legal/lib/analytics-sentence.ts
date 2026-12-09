@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro'
-import { FAMILY_LABEL, GROUP_LABEL, KIND_LABEL, TYPE_LABEL, VERSIONS_LABEL } from './analytics-labels'
+import { FAMILY_LABEL, GROUP_LABEL, KIND_LABEL, TYPE_LABEL } from './analytics-labels'
 import { crossOf, isDataLens, type DataLens, type Lens, type Question } from './analytics-question'
 
 /**
@@ -81,6 +81,23 @@ function felulPhrase(felul: string): string {
   return t`de felul „${name}”`
 }
 
+/** A versions band as a whole phrase: „fără versiuni listate", „cu 10 sau mai multe versiuni listate". */
+function versionsPhrase(band: number): string {
+  switch (band) {
+    case 0:
+      return t`fără versiuni listate`
+    case 1:
+      return t`cu 1–2 versiuni listate`
+    case 2:
+      return t`cu 3–9 versiuni listate`
+    case 3:
+      return t`cu 10 sau mai multe versiuni listate`
+    default:
+      // the address reads bands 0–3 only
+      return String(band)
+  }
+}
+
 function periodPhrase(an: { readonly from: number; readonly to: number }): string {
   const from = String(an.from)
   const to = String(an.to)
@@ -107,10 +124,7 @@ export function phrasesOf(q: Question): readonly Phrase[] {
     const issuer = q.emitent
     out.push({ field: 'emitent', before: ', ', text: t`de la ${issuer}` })
   }
-  if (q.dinamica !== null) {
-    const versions = VERSIONS_LABEL[q.dinamica] ?? ''
-    out.push({ field: 'dinamica', before: ', ', text: t`cu ${versions}` })
-  }
+  if (q.dinamica !== null) out.push({ field: 'dinamica', before: ', ', text: versionsPhrase(q.dinamica) })
   if (q.populatie === 'stoc') out.push({ field: 'populatie', before: ', ', text: t`din legislația așa cum este` })
   // the first phrase after the subject follows it directly: „Actele de la Guvern", not „Actele, de la Guvern"
   const firstAfterSubject = q.tip.length > 0 ? 1 : 0

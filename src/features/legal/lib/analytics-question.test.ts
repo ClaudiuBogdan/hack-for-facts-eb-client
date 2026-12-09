@@ -205,6 +205,12 @@ describe('a row click', () => {
     expect(pick({ ...DEFAULT_QUESTION, vedere: 'dinamica', dinamica: 2 }, '2').dinamica).toBeNull()
   })
 
+  it('keeps a chosen issuer when a family is picked: a pick never widens the selection', () => {
+    const q = { ...DEFAULT_QUESTION, vedere: 'emitent' as const, familii: true, emitent: 'Guvernul' }
+    expect(pick(q, 'guvern')).toMatchObject({ familie: 'guvern', emitent: 'Guvernul', familii: false })
+    expect(readQuestion(searchOfQuestion(pick(readQuestion({ vedere: 'familie', emitent: 'Guvernul' }), 'guvern')))).toMatchObject({ familie: 'guvern', emitent: 'Guvernul' })
+  })
+
   it('changes nothing on the tabs that name acts', () => {
     expect(pick({ ...DEFAULT_QUESTION, vedere: 'acte' }, 'rule-making')).toEqual({ ...DEFAULT_QUESTION, vedere: 'acte' })
     expect(pick({ ...DEFAULT_QUESTION, vedere: 'legaturi' }, 'rule-making')).toEqual({ ...DEFAULT_QUESTION, vedere: 'legaturi' })

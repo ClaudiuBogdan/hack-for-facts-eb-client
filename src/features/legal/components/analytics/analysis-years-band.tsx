@@ -7,7 +7,7 @@ import type { LegalAnalyticsSeries } from '@/schemas/legal-analytics'
 import { fmt } from '../../lib/analytics-format'
 import type { Question } from '../../lib/analytics-question'
 import type { Move } from '../../lib/analytics-view'
-import { BAND_FIRST_YEAR, actsOutside, bandWindow, yearBars, type YearBar } from '../../lib/analytics-years-band'
+import { BAND_FIRST_YEAR, actsCount, actsOutside, bandWindow, yearBars, type YearBar } from '../../lib/analytics-years-band'
 import { AnalyticsProblem } from './analytics-notes'
 
 /** The layer's last year when it is in progress, and its note: its bar is a part of a year. */
@@ -64,12 +64,13 @@ export function AnalysisYearsBand({
   const single = q.an !== null && q.an.from === q.an.to ? q.an.from : null
   const labelEvery = bars.length > 24 ? 5 : bars.length > 12 ? 2 : 1
   const shown = hover ?? (single !== null ? (bars.find((bar) => bar.year === single) ?? null) : null)
+  // a bar's words, for its label, its tooltip and the readout above the bars
   const label = (bar: YearBar) => {
-    const acts = fmt(bar.acts)
+    const acts = actsCount(bar.acts)
     const year = String(bar.year)
-    if (partial?.year !== bar.year) return t`${year}: ${acts} acte`
+    if (partial?.year !== bar.year) return t`${year}: ${acts}`
     const until = partial.label
-    return t`${acts} acte · ${until}`
+    return t`${acts} · ${until}`
   }
   return (
     <section className="border-b" aria-labelledby="legal-analytics-years">

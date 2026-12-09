@@ -53,6 +53,8 @@ vi.mock('../../api/legal-analytics-api', async () => {
 
 const { fetchLegalAnalyticsMock } = await import('../../api/legal-analytics-api.mock')
 const { useLegislationFreshness } = await import('../../hooks/use-legislation')
+const { LegalAnalyticsError } = await import('../../api/legal-analytics-api')
+const { legislationAnalyticsFixture } = await import('../../mocks/fixtures/legislation-analytics')
 
 /** The fixture's layer: built on 24 November 2026, the last year it serves is 2026. */
 const LAYER_DATE = 'Strat calculat pe November 24, 2026'
@@ -166,6 +168,22 @@ describe('the analysis page', () => {
       expect(within(band).getByText(new RegExp(`· ${literal(IN_PROGRESS)}$`, 'u'), { selector: 'p' })).toBeInTheDocument()
     })
 
+    it('names the layer\'s own build date, never the corpus release\'s, in the head, the band and the source', async () => {
+      intercept = (view, args) =>
+        view === 'head'
+          ? fetchLegalAnalyticsMock('head', args).then((answer) => ({
+              ...answer,
+              data: { ...answer.data, layer: { ...answer.data.layer, builtAt: '2026-12-03T09:00:00Z', releaseBuiltAt: '2026-11-01T09:00:00Z' } },
+            }))
+          : undefined
+      renderPage()
+      const date = await screen.findByText('Strat calculat pe December 3, 2026')
+      expect(date.parentElement).toHaveTextContent('Strat calculat pe December 3, 2026 · Portal Legislativ')
+      expect(await screen.findByText(/^2026: an în curs \(strat calculat pe December 3, 2026\)\./u)).toBeInTheDocument()
+      expect(screen.getByText(/stratul de analiză \S+, calculat pe December 3, 2026/u)).toBeInTheDocument()
+      expect(screen.queryByText(/November 1, 2026/u)).not.toBeInTheDocument()
+    })
+
     it('names the year in progress in the in-time chart\'s legend', async () => {
       search = { forma: 'timp' }
       renderPage()
@@ -195,6 +213,135 @@ describe('the analysis page', () => {
       expect(
         await screen.findByText(/Familiile grupează emitenții după o listă verificată; \S+ din acte nu au emitent \(nici scris în sursă, nici derivat\), \S+ au un emitent din afara listei\./u),
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('the review points', () => {
+    it('reads every answer again when the table\'s layer is not the head\'s', async () => {
+      let first = true
+      intercept = (view, args) => {
+        if (view !== 'breakdown' || !first) return undefined
+        first = false
+        return fetchLegalAnalyticsMock('breakdown', args).then((answer) => ({ ...answer, layer: { ...answer.layer, layerId: '5' } }))
+      }
+      renderPage()
+      await waitFor(() => expect(readsOf('head').length).toBeGreaterThan(1))
+    })
+
+    it('gives the families\' remainders no share of an empty table', async () => {
+      search = { vedere: 'familie' }
+      intercept = (view, args) => (view === 'breakdown' ? fetchLegalAnalyticsMock('breakdown', args).then((answer) => ({ ...answer, data: { ...answer.data, rows: [], total: 0, rest: 0 } })) : undefined)
+      renderPage()
+      const line = await screen.findByText(/Familiile grupează emitenții după o listă verificată\./u)
+      expect(line).not.toHaveTextContent('%')
+    })
+
+    it('says an empty acts list in words, never „1–0"', async () => {
+      search = { vedere: 'acte' }
+      intercept = (view, args) => (view === 'acts' ? fetchLegalAnalyticsMock('acts', args).then((page) => ({ ...page, data: { ...page.data, rows: [], total: 0, hidden: 0, next: null } })) : undefined)
+      renderPage()
+      const panel = await screen.findByRole('tabpanel', { name: 'Actele' })
+      expect(await within(panel).findByText('Niciun act de afișat.')).toBeInTheDocument()
+      expect(panel).not.toHaveTextContent('1–0')
+    })
+
+    it('counts a year\'s acts as Romanian says them', async () => {
+      intercept = (view, args) =>
+        view === 'series'
+          ? fetchLegalAnalyticsMock('series', args).then((answer) => ({
+              ...answer,
+              data: { ...answer.data, years: [{ year: 2020, acts: [1] }, { year: 2021, acts: [2] }, { year: 2022, acts: [20] }], unknownYear: 0 },
+            }))
+          : undefined
+      renderPage()
+      const band = await yearsBand()
+      expect(within(band).getByRole('button', { name: '2020: 1 act' })).toBeInTheDocument()
+      expect(within(band).getByRole('button', { name: '2021: 2 acte' })).toBeInTheDocument()
+      const fullest = within(band).getByRole('button', { name: '2022: 20 de acte' })
+      fireEvent.mouseEnter(fullest)
+      expect(within(band).getByText('2022: 20 de acte', { selector: 'p' })).toBeInTheDocument()
+      expect(screen.getByTestId('analysis-figure-year')).toHaveTextContent('20 de acte')
+    })
+
+    it('says the fullest year is unknown when the years read failed, never a loading bar', async () => {
+      intercept = (view) => (view === 'series' ? Promise.reject(new LegalAnalyticsError('invalid', 'refused', 400)) : undefined)
+      renderPage()
+      await waitFor(() => expect(screen.getByTestId('analysis-figure-year')).toHaveTextContent('—'))
+      expect(screen.getByTestId('analysis-figure-year').querySelector('.animate-pulse')).toBeNull()
+    })
+
+    it('lets a phone reader change the acts\' order, and names each act\'s year on its phone line', async () => {
+      search = { vedere: 'acte' }
+      renderPage()
+      const panel = await screen.findByRole('tabpanel', { name: 'Actele' })
+      const order = within(panel).getByRole('combobox', { name: 'Ordonează după' })
+      expect(order).toHaveClass('min-h-11', 'text-base')
+      expect(order.parentElement).toHaveClass('sm:hidden')
+      expect(within(order).getAllByRole('option').map((option) => option.textContent)).toEqual(['Modificări', 'Decizii', 'Versiuni', 'Citări', 'An'])
+      fireEvent.change(order, { target: { value: 'citari' } })
+      expect(written({ vedere: 'acte' })).toEqual({ vedere: 'acte', ordine: 'citari' })
+      const link = await within(panel).findByRole('link', { name: 'HG nr. 1359/2001' })
+      expect((link.closest('tr') as HTMLElement).querySelector('.sm\\:hidden')).toHaveTextContent(/ · an (\d{4}|—)$/u)
+    })
+
+    it('asks the API for the order in the address and lists its answer\'s first row first', async () => {
+      const rows = legislationAnalyticsFixture.acts.data.rows
+      const last = rows[rows.length - 1]
+      expect(last?.citation).not.toBe(rows[0]?.citation)
+      search = { vedere: 'acte', ordine: 'citari' }
+      intercept = (view, args) =>
+        view === 'acts' && args.order === 'cited' ? fetchLegalAnalyticsMock('acts', args).then((page) => ({ ...page, data: { ...page.data, rows: [...page.data.rows].reverse() } })) : undefined
+      renderPage()
+      const panel = await screen.findByRole('tabpanel', { name: 'Actele' })
+      expect(within(panel).getByRole('columnheader', { name: /Citări/ })).toHaveAttribute('aria-sort', 'descending')
+      await waitFor(() => expect(readsOf('acts')).toContainEqual({ order: 'cited' }))
+      const [, firstRow] = await within(panel).findAllByRole('row')
+      expect(within(firstRow as HTMLElement).getByRole('link')).toHaveTextContent(last?.citation ?? '')
+    })
+  })
+
+  describe('reached by keyboard and on a phone', () => {
+    it('labels the quick filter in the reader\'s language and says once what its counts are', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      fireEvent.click(screen.getByRole('button', { name: 'Adaugă un filtru' }))
+      expect(await screen.findByRole('combobox', { name: 'Adaugă un filtru' })).toBeInTheDocument()
+      expect(screen.getByRole('listbox', { name: 'Filtre' })).toBeInTheDocument()
+      expect(screen.getAllByText('Cifrele de lângă opțiuni: acte din tot ce s-a publicat, fără filtre.')).toHaveLength(1)
+    })
+
+    it('returns the focus to the control that opened the filters, or to „Filtre" when that control is gone', async () => {
+      search = { emitent: 'Guvernul' }
+      const page = renderPage()
+      await screen.findByText(LAYER_DATE)
+      const phrase = screen.getByText('de la Guvernul')
+      phrase.focus()
+      fireEvent.click(phrase)
+      fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(phrase).toHaveFocus()
+      // opened from the phrase, which is gone when the sheet closes: the focus goes to „Filtre"
+      phrase.focus()
+      fireEvent.click(phrase)
+      await screen.findByRole('dialog')
+      search = {}
+      page.rerender(<LegislationAnalyticsPage />)
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.getByRole('button', { name: /^Filtre/ })).toHaveFocus()
+    })
+
+    it('gives the period\'s trigger and the menus\' rows 44 px below sm, and keeps #acte clear of the pinned bar', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      const period = screen.getByRole('button', { name: /^Perioada:/ })
+      expect(period).toHaveClass('min-h-11', 'sm:min-h-0')
+      fireEvent.click(period)
+      expect(await screen.findByRole('button', { name: '2026' })).toHaveClass('min-h-11')
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+      fireEvent.click(screen.getByRole('button', { name: 'Întrebări' }))
+      expect(await screen.findByRole('button', { name: 'Cine modifică ce?' })).toHaveClass('min-h-11')
+      expect(document.getElementById('acte')).toHaveClass('scroll-mt-14')
     })
   })
 

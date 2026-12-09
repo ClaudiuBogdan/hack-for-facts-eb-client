@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { YEAR_MAX, YEAR_MIN, type Question } from './analytics-question'
 
 /**
@@ -16,6 +16,11 @@ export type ServedYear = { readonly year: number; readonly acts: readonly number
 export type YearBar = { readonly year: number; readonly acts: number }
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
+
+/** A count of acts as Romanian says it: „1 act", „2 acte", „20 de acte". */
+export function actsCount(n: number): string {
+  return plural(n, { one: '# act', few: '# acte', other: '# de acte' })
+}
 
 /** One bar a calendar year from `from` to `to`, a year the layer left out as zero. */
 export function yearBars(years: readonly ServedYear[], from: number, to: number): YearBar[] {

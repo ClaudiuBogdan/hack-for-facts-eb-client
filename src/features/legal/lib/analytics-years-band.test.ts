@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BAND_FIRST_YEAR, actsOutside, bandWindow, fullestYear, periodPresets, periodText, yearBars } from './analytics-years-band'
+import { BAND_FIRST_YEAR, actsCount, actsOutside, bandWindow, fullestYear, periodPresets, periodText, yearBars } from './analytics-years-band'
 
 describe('the years band', () => {
   const served = [
@@ -22,6 +22,18 @@ describe('the years band', () => {
     expect(fullestYear(yearBars(served, 2022, 2024))).toEqual({ year: 2024, acts: 20 })
     expect(fullestYear([{ year: 2020, acts: 5 }, { year: 2021, acts: 5 }])).toEqual({ year: 2021, acts: 5 })
     expect(fullestYear(yearBars([], 2022, 2024))).toBeNull()
+  })
+})
+
+describe('actsCount', () => {
+  it('counts acts as Romanian says them', () => {
+    expect(actsCount(1)).toBe('1 act')
+    expect(actsCount(2)).toBe('2 acte')
+    expect(actsCount(19)).toBe('19 acte')
+    expect(actsCount(20)).toBe('20 de acte')
+    expect(actsCount(100)).toBe('100 de acte')
+    // a number ending in 01–19 takes no „de"
+    expect(actsCount(227_202)).toBe('227.202 acte')
   })
 })
 

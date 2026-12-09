@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
@@ -44,6 +45,7 @@ export function AnalysisHead({
   warnings,
   notes,
   onFilters,
+  filtersRef,
 }: {
   readonly q: Question
   readonly move: Move
@@ -53,6 +55,8 @@ export function AnalysisHead({
   readonly warnings: readonly string[]
   readonly notes: readonly string[]
   readonly onFilters: () => void
+  /** The „Filtre" button: where the focus returns when the control that opened the filters is gone. */
+  readonly filtersRef: Ref<HTMLButtonElement>
 }) {
   const plain = sentenceOf(q)
   return (
@@ -95,7 +99,7 @@ export function AnalysisHead({
           <PeriodMenu q={q} move={move} head={head} />
           <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <AddFilter q={q} move={move} head={head} />
-            <FiltersButton q={q} onClick={onFilters} />
+            <FiltersButton ref={filtersRef} q={q} onClick={onFilters} />
             <QuestionsMenu move={move} />
             <CopyLink />
             <NotesMarker warnings={warnings} notes={notes} />

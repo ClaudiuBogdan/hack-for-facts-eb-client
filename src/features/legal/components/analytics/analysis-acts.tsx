@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown } from 'lucide-react'
@@ -43,6 +43,7 @@ function orderColumns(): readonly OrderColumn[] {
 export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly move: Move; readonly base: LegalAnalyticsArgs }) {
   const args = { ...base, order: API_ORDER[q.ordine] }
   const client = useQueryClient()
+  const orderId = useId()
   const pages = useInfiniteQuery({
     // A key of its own („paged"): the acts view read once, with a limit, is another query (the front door's).
     queryKey: [...PAGED_ACTS_KEY, args] as const,
@@ -80,6 +81,27 @@ export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly
   const order = (current?.label ?? '').toLowerCase()
   return (
     <div>
+      {/* On a phone the figure columns but the ordering one are hidden: the order is chosen here. */}
+      <div className="mb-3 flex items-center gap-3 sm:hidden">
+        <label htmlFor={orderId} className="shrink-0 text-sm text-muted-foreground">
+          {t`Ordonează după`}
+        </label>
+        <select
+          id={orderId}
+          value={q.ordine}
+          onChange={(e) => {
+            const chosen = columns.find((column) => column.order === e.target.value)
+            if (chosen) move({ ...q, ordine: chosen.order })
+          }}
+          className="min-h-11 w-full border bg-background px-2 text-base"
+        >
+          {columns.map((column) => (
+            <option key={column.order} value={column.order}>
+              {column.label}
+            </option>
+          ))}
+        </select>
+      </div>
       <Table>
         <TableHeader>
           <TableRow>
@@ -118,8 +140,8 @@ export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly
                 {/* a phone shows one figure column: the others are said here */}
                 <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground sm:hidden">
                   {columns
-                    .filter((column) => column.order !== q.ordine && column.order !== 'an')
-                    .map((column) => `${column.label.toLowerCase()} ${figure(column.value(a))}`)
+                    .filter((column) => column.order !== q.ordine)
+                    .map((column) => `${column.label.toLowerCase()} ${column.order === 'an' ? (a.year ?? '—') : figure(column.value(a))}`)
                     .join(' · ')}
                 </span>
               </TableCell>
@@ -154,7 +176,7 @@ export function AnalysisActs({ q, move, base }: { readonly q: Question; readonly
       </Table>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
         <p>
-          {first ? t`1–${fmt(rows.length)} din ${fmt(first.total)} acte, după ${order}.` : null} {hidden ? t`${fmt(hidden)} acte ale selecției nu pot fi afișate (restricționate după calcul).` : null}{' '}
+          {verified && first ? (rows.length > 0 ? t`1–${fmt(rows.length)} din ${fmt(first.total)} acte, după ${order}.` : t`Niciun act de afișat.`) : null} {hidden ? t`${fmt(hidden)} acte ale selecției nu pot fi afișate (restricționate după calcul).` : null}{' '}
           {nextFailed && !cursorRefused && !signInRefused ? <span role="status">{t`Următoarele acte nu s-au încărcat. Cele de mai sus rămân; încearcă din nou.`}</span> : null}
         </p>
         {gate === 'sign-in' || gate === 'renew' ? (

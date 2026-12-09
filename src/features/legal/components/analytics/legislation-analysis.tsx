@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -11,10 +11,10 @@ import { LEGAL_ANALYTICS_UNAVAILABLE, LegalAnalyticsError } from '../../api/lega
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { fmt, pctOf } from '../../lib/analytics-format'
 import { analyticsNotes, disclosedLimits } from '../../lib/analytics-notes-text'
-import { filterArgs, isDataLens, yearsRead, type Question } from '../../lib/analytics-question'
+import { chartRead, filterArgs, isDataLens, yearsRead, type Question } from '../../lib/analytics-question'
 import { sentenceOf } from '../../lib/analytics-sentence'
 import { useQuestion } from '../../lib/analytics-view'
-import { fullestYear, yearBars } from '../../lib/analytics-years-band'
+import { actsCount, fullestYear, yearBars } from '../../lib/analytics-years-band'
 import { formatLegalDate } from '../../lib/legal-format'
 import { AnalysisAnswer } from './analysis-answer'
 import { AnalysisFilterSheet } from './analysis-filter-sheet'
@@ -61,7 +61,23 @@ export function LegislationAnalysis({
   const summary = useLegalAnalytics('summary', filterArgs(q))
   // every year of the selection, the period aside: the band draws them all and marks the chosen ones
   const years = useLegalAnalytics(...yearsRead(q))
-  useOneLayer([head.data?.layer.layerId, summary.data?.layer.layerId, years.data?.layer.layerId])
+  // the tab's table, the same query the answer reads: its layer is the one the source line and the file name
+  const chart = chartRead(q)
+  const table = useLegalAnalytics(chart?.[0] ?? 'breakdown', chart?.[1] ?? {}, chart !== null)
+  useOneLayer([head.data?.layer.layerId, summary.data?.layer.layerId, years.data?.layer.layerId, chart ? table.data?.layer.layerId : undefined])
+  // The filters return the focus to the control that opened them, or to „Filtre" when that control is gone (a
+  // phrase whose filter was removed).
+  const opener = useRef<HTMLElement | null>(null)
+  const filtersButton = useRef<HTMLButtonElement>(null)
+  const openFilters = () => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setSheet(true)
+  }
+  const returnFocus = (event: Event) => {
+    event.preventDefault()
+    const back = opener.current?.isConnected ? opener.current : filtersButton.current
+    back?.focus()
+  }
   useClientDocumentTitle(`${sentenceOf(q)} — Transparenta.eu`)
   const h = head.data?.data
   const s = summary.data?.data
@@ -85,7 +101,7 @@ export function LegislationAnalysis({
   return (
     // Clip, not hide: the crux marks overhang the frame, and a hidden overflow would unstick the bar.
     <div className="relative w-full overflow-x-clip bg-background">
-      <AnalysisHead q={q} move={move} head={h} headError={refused ? null : head.error} locale={i18n.locale} warnings={warnings} notes={notes} onFilters={() => setSheet(true)} />
+      <AnalysisHead q={q} move={move} head={h} headError={refused ? null : head.error} locale={i18n.locale} warnings={warnings} notes={notes} onFilters={openFilters} filtersRef={filtersButton} />
       <AnalysisModeBar q={q} move={move} />
       {refused ? (
         <RuledFrame className="py-10">
@@ -93,7 +109,7 @@ export function LegislationAnalysis({
         </RuledFrame>
       ) : (
         <>
-          <Figures summary={s} error={summary.error} series={years.data?.data} q={q} />
+          <Figures summary={s} error={summary.error} series={years.data?.data} seriesError={years.error} q={q} />
           <section className="border-b" aria-label={t`Răspunsul`}>
             <RuledFrame className="py-10 sm:py-14">
               {s && s.total === 0 ? (
@@ -113,7 +129,7 @@ export function LegislationAnalysis({
       <RuledFrame className="py-8">
         <AnalysisSource head={h} locale={i18n.locale} notes={notes} />
       </RuledFrame>
-      {h ? <AnalysisFilterSheet q={q} move={move} open={sheet} onOpenChange={setSheet} head={h} /> : null}
+      {h ? <AnalysisFilterSheet q={q} move={move} open={sheet} onOpenChange={setSheet} onCloseAutoFocus={returnFocus} head={h} /> : null}
     </div>
   )
 }
@@ -129,11 +145,14 @@ function Figures({
   summary,
   error,
   series,
+  seriesError,
   q,
 }: {
   readonly summary: LegalAnalyticsSummary | undefined
   readonly error: unknown
   readonly series: LegalAnalyticsSeries | undefined
+  /** The years read failed: the fullest year is not known, said with a dash, not a loading bar. */
+  readonly seriesError: unknown
   readonly q: Question
 }) {
   const s = summary
@@ -150,7 +169,7 @@ function Figures({
       label: t`acte`,
       detail: s && s.total !== s.population ? (q.populatie === 'stoc' ? t`din ${population} din legislația așa cum este` : t`din ${population} publicate`) : undefined,
     },
-    { key: 'year', value: series ? (fullest ? String(fullest.year) : '—') : null, label: t`anul cu cele mai multe`, detail: fullest ? t`${fmt(fullest.acts)} acte` : undefined },
+    { key: 'year', value: series ? (fullest ? String(fullest.year) : '—') : seriesError ? '—' : null, label: t`anul cu cele mai multe`, detail: fullest ? actsCount(fullest.acts) : undefined },
     {
       key: 'rules',
       value: s ? pctOf(rules, s.total) : null,
@@ -158,7 +177,7 @@ function Figures({
       // the stock holds neither uncertain nor unplaced acts: no line there
       detail: s && s.total > 0 && q.populatie === 'flux' ? t`${pctOf(s.uncertain, s.total)} încadrare nesigură · ${pctOf(s.unplaced, s.total)} neîncadrate` : undefined,
     },
-    { key: 'versions', value: s ? pctOf(s.withVersions, s.total) : null, label: t`au versiuni consolidate`, detail: s ? t`${fmt(s.withVersions)} acte` : undefined },
+    { key: 'versions', value: s ? pctOf(s.withVersions, s.total) : null, label: t`au versiuni consolidate`, detail: s ? actsCount(s.withVersions) : undefined },
   ]
   return (
     <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>

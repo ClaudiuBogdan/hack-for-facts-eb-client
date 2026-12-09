@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type Ref } from 'react'
 import { t } from '@lingui/core/macro'
 import { Check, ChevronDown, Info, Link2, Plus, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
@@ -22,9 +22,11 @@ import { periodPresets, periodText } from '../../lib/analytics-years-band'
 
 /** A control in the row: quiet words, a 44 px target on a phone. */
 const LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-0'
-/** A dropdown in the row: a bordered value beside the quiet controls. */
-const CHOICE = 'inline-flex h-9 items-center gap-2 border border-foreground/25 bg-background px-3 text-sm transition-colors hover:border-foreground/60'
+/** A dropdown in the row: a bordered value beside the quiet controls, a 44 px target on a phone. */
+const CHOICE = 'inline-flex min-h-11 items-center gap-2 border border-foreground/25 bg-background px-3 text-sm transition-colors hover:border-foreground/60 sm:h-9 sm:min-h-0'
 const OPTION = 'flex min-h-11 items-center justify-between gap-2 border px-2 text-left text-sm sm:min-h-10'
+/** A row of the quick filter's list: 44 px on a phone. */
+const ROW = 'min-h-11 sm:min-h-0'
 
 // ──────────────────────────────────────────────────────────── the period ──
 
@@ -63,7 +65,7 @@ export function PeriodMenu({ q, move, head }: { readonly q: Question; readonly m
             {recent.map((year) => {
               const on = same({ from: year, to: year })
               return (
-                <button key={year} type="button" aria-pressed={on} onClick={() => choose({ from: year, to: year })} className={cn('min-h-10 border text-sm tabular-nums', on ? 'border-primary bg-primary/5 font-medium' : 'hover:bg-muted')}>
+                <button key={year} type="button" aria-pressed={on} onClick={() => choose({ from: year, to: year })} className={cn('min-h-11 border text-sm tabular-nums sm:min-h-10', on ? 'border-primary bg-primary/5 font-medium' : 'hover:bg-muted')}>
                   {year}
                 </button>
               )
@@ -123,9 +125,9 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(92vw,24rem)] p-0">
         {/* The issuers are matched here, accents folded; the short lists by the command list itself. */}
-        <Command filter={(value, search) => (foldName(value).includes(foldName(search)) ? 1 : 0)}>
+        <Command label={t`Adaugă un filtru`} filter={(value, search) => (foldName(value).includes(foldName(search)) ? 1 : 0)}>
           <CommandInput value={text} onValueChange={setText} placeholder={t`Un tip, un fel de act, un emitent…`} />
-          <CommandList className="max-h-[min(60vh,24rem)]">
+          <CommandList label={t`Filtre`} className="max-h-[min(60vh,24rem)]">
             <CommandEmpty>{t`Nimic cu acest nume.`}</CommandEmpty>
             {head ? (
               <>
@@ -134,7 +136,7 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
                     ty.key === null || q.tip.includes(ty.key)
                       ? []
                       : [
-                          <CommandItem key={ty.key} value={`tip ${TYPE_LABEL[ty.key] ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })}>
+                          <CommandItem key={ty.key} value={`tip ${TYPE_LABEL[ty.key] ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })} className={ROW}>
                             <span className="flex-1">{TYPE_LABEL[ty.key] ?? ty.key}</span>
                             <span className="text-xs tabular-nums text-muted-foreground">{fmt(ty.acts)}</span>
                           </CommandItem>,
@@ -143,21 +145,21 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
                 </CommandGroup>
                 <CommandGroup heading={t`Ce fac`}>
                   {felulOptions(head.values.felulGroups).map((g) => (
-                    <CommandItem key={g} value={`fel ${GROUP_LABEL[g] ?? g}`} onSelect={() => done({ ...q, felul: g })}>
+                    <CommandItem key={g} value={`fel ${GROUP_LABEL[g] ?? g}`} onSelect={() => done({ ...q, felul: g })} className={ROW}>
                       {GROUP_LABEL[g] ?? g}
                     </CommandItem>
                   ))}
                 </CommandGroup>
                 <CommandGroup heading={t`Familii de emitenți`}>
                   {head.values.issuerFamilies.map((fam) => (
-                    <CommandItem key={fam} value={`familie ${FAMILY_LABEL[fam] ?? fam}`} onSelect={() => done({ ...q, familie: fam })}>
+                    <CommandItem key={fam} value={`familie ${FAMILY_LABEL[fam] ?? fam}`} onSelect={() => done({ ...q, familie: fam })} className={ROW}>
                       {FAMILY_LABEL[fam] ?? fam}
                     </CommandItem>
                   ))}
                 </CommandGroup>
                 <CommandGroup heading={t`Emitenți`}>
                   {issuers.map((x) => (
-                    <CommandItem key={x.lineage} value={`emitent ${x.lineage}`} onSelect={() => done({ ...q, emitent: x.lineage })}>
+                    <CommandItem key={x.lineage} value={`emitent ${x.lineage}`} onSelect={() => done({ ...q, emitent: x.lineage })} className={ROW}>
                       <span className="flex-1 truncate">{x.lineage}</span>
                       <span className="text-xs tabular-nums text-muted-foreground">{fmt(x.acts)}</span>
                     </CommandItem>
@@ -166,6 +168,8 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
               </>
             ) : null}
           </CommandList>
+          {/* What the counts beside the names are, said once under the list. */}
+          <p className="border-t px-3 py-2 text-xs text-muted-foreground">{t`Cifrele de lângă opțiuni: acte din tot ce s-a publicat, fără filtre.`}</p>
         </Command>
       </PopoverContent>
     </Popover>
@@ -175,10 +179,10 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
 // ──────────────────────────────────────────────────────── small controls ──
 
 /** „Filtre", with how many are on in the accent's square. */
-export function FiltersButton({ q, onClick }: { readonly q: Question; readonly onClick: () => void }) {
+export function FiltersButton({ q, onClick, ref }: { readonly q: Question; readonly onClick: () => void; readonly ref?: Ref<HTMLButtonElement> }) {
   const count = filterCount(q)
   return (
-    <button type="button" onClick={onClick} className={LINK}>
+    <button ref={ref} type="button" onClick={onClick} className={LINK}>
       <SlidersHorizontal className="size-3.5" aria-hidden="true" />
       {t`Filtre`}
       {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
@@ -211,7 +215,7 @@ export function QuestionsMenu({ move }: { readonly move: Move }) {
                     setOpen(false)
                     move(question.to)
                   }}
-                  className="block min-h-9 w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted"
+                  className="block min-h-11 w-full rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted sm:min-h-9"
                 >
                   {question.text}
                 </button>

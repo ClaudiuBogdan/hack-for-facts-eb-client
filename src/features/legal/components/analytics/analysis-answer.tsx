@@ -8,7 +8,7 @@ import { downloadMapDataCsv } from '@/lib/map-data-csv'
 import type { LegalAnalyticsHead } from '@/schemas/legal-analytics'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { rankedCsv } from '../../lib/analytics-csv'
-import { fmt, pct } from '../../lib/analytics-format'
+import { fmt, pctOf } from '../../lib/analytics-format'
 import { readingSentence, unrecognisedTypeNote } from '../../lib/analytics-notes-text'
 import { DATA_LENSES, LENSES, chartRead, crossOf, filterArgs, isDataLens, pick, pickedKey, type DataLens, type Lens, type Question } from '../../lib/analytics-question'
 import { labelOfKey, rankedOf, type Move } from '../../lib/analytics-view'
@@ -60,7 +60,9 @@ function coverage(q: Question, head: LegalAnalyticsHead | undefined, answer: { r
   if (q.vedere === 'felul') return readingSentence(head?.rules['felul'])
   const derived = t`La legi, ordonanțe și decrete emitentul e derivat din tip și dată.`
   if (q.vedere === 'emitent' && q.familii) {
-    const share = (key: string) => pct((answer.rows.find((row) => row.key === key)?.acts ?? 0) / Math.max(answer.total, 1))
+    // an empty table has no shares: the first clause only
+    if (answer.total <= 0) return `${t`Familiile grupează emitenții după o listă verificată.`} ${derived}`
+    const share = (key: string) => pctOf(answer.rows.find((row) => row.key === key)?.acts ?? 0, answer.total)
     const without = share('fara_emitent')
     const outside = share('altele')
     return `${t`Familiile grupează emitenții după o listă verificată; ${without} din acte nu au emitent (nici scris în sursă, nici derivat), ${outside} au un emitent din afara listei.`} ${derived}`
@@ -76,7 +78,7 @@ function coverage(q: Question, head: LegalAnalyticsHead | undefined, answer: { r
 function AnswerTabs() {
   return (
     // The rule is an inset shadow, under the tabs' own underline: a scroller lets no border out.
-    <TabsList id="acte" aria-label={t`Răspunsul`} className="hide-scrollbar flex h-auto max-w-full justify-start gap-5 overflow-x-auto rounded-none bg-transparent p-0 shadow-[inset_0_-1px_0_hsl(var(--border))]">
+    <TabsList id="acte" aria-label={t`Răspunsul`} className="hide-scrollbar flex scroll-mt-14 h-auto max-w-full justify-start gap-5 overflow-x-auto rounded-none bg-transparent p-0 shadow-[inset_0_-1px_0_hsl(var(--border))]">
       {LENSES.map((tab) => (
         <TabsTrigger
           key={tab}

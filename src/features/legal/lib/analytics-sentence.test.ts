@@ -22,11 +22,18 @@ describe('the headline', () => {
   it('names a single year, an issuer, a versions band, a kind and the remainders', () => {
     expect(sentenceOf({ ...DEFAULT_QUESTION, an: { from: 2020, to: 2020 } })).toBe('Actele din 2020, după ce fac')
     expect(sentenceOf({ ...DEFAULT_QUESTION, emitent: 'Guvernul', vedere: 'tip' })).toBe('Actele de la Guvernul, pe tipuri')
-    expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 3, vedere: 'dinamica' })).toBe('Actele cu 10 sau mai multe, după versiuni')
+    expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 3, vedere: 'dinamica' })).toBe('Actele cu 10 sau mai multe versiuni listate, după versiuni')
     expect(sentenceOf({ ...DEFAULT_QUESTION, felul: 'new_rules', fin: true })).toBe('Actele de felul „reguli noi”, după ce fac')
     expect(sentenceOf({ ...DEFAULT_QUESTION, felul: 'uncertain' })).toBe('Actele cu încadrare nesigură, după ce fac')
     expect(sentenceOf({ ...DEFAULT_QUESTION, felul: 'unplaced' })).toBe('Actele neîncadrate, după ce fac')
     expect(sentenceOf({ ...DEFAULT_QUESTION, familie: 'fara_emitent' })).toBe('Actele fără emitent, după ce fac')
+  })
+
+  it('names each versions band in a whole phrase', () => {
+    expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 0 })).toBe('Actele fără versiuni listate, după ce fac')
+    expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 1 })).toBe('Actele cu 1–2 versiuni listate, după ce fac')
+    expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 2 })).toBe('Actele cu 3–9 versiuni listate, după ce fac')
+    expect(sentenceOf({ ...DEFAULT_QUESTION, dinamica: 3 })).toBe('Actele cu 10 sau mai multe versiuni listate, după ce fac')
   })
 
   it('names a type it has no subject for by its key, lower-cased after the first', () => {

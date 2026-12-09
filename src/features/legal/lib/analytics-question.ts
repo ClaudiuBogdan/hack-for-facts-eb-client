@@ -208,7 +208,8 @@ export const API_ORDER: Readonly<Record<Order, LegalAnalyticsOrder>> = {
 
 /**
  * A row's click: the row becomes a filter and, where the tab has a finer level, the tab opens on it (a group's
- * kinds, a family's issuers). The same row again drops the filter. The tabs that name acts have no rows to pick.
+ * kinds, a family's issuers). The same row again drops the filter. A pick never widens the selection: a family
+ * picked keeps an issuer already chosen. The tabs that name acts have no rows to pick.
  */
 export function pick(q: Question, key: string): Question {
   if (q.vedere === 'felul') {
@@ -218,7 +219,7 @@ export function pick(q: Question, key: string): Question {
     return { ...q, felul: key, fin: group ? true : q.fin }
   }
   if (q.vedere === 'emitent') {
-    if (q.familii) return q.familie === key ? { ...q, familie: null } : { ...q, familie: key, emitent: null, familii: false }
+    if (q.familii) return q.familie === key ? { ...q, familie: null } : { ...q, familie: key, familii: false }
     // the row of acts without an issuer in the source is not an issuer to filter by
     if (key === '') return q
     return q.emitent === key ? { ...q, emitent: null } : { ...q, emitent: key }
