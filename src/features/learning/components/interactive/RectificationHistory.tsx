@@ -233,7 +233,7 @@ export function RectificationHistory({ data: dataProp, locale = 'en' }: Rectific
   }, [])
 
   return (
-    <div ref={ref} className="my-8 space-y-4">
+    <div ref={ref} className="prose-block my-8 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <h3 className="text-lg font-semibold text-foreground">

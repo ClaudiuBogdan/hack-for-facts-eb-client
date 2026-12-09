@@ -137,7 +137,7 @@ export function RectificationFlow({ stages: stagesProp, locale = 'en' }: Rectifi
   const totalChange = lastAmount - firstAmount
 
   return (
-    <div ref={ref} className="my-8 space-y-6">
+    <div ref={ref} className="prose-block my-8 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <h3 className="text-lg font-semibold text-foreground">

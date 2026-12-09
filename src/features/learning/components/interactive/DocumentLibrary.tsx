@@ -127,7 +127,7 @@ export function DocumentLibrary({ documents, phaseLabels }: DocumentLibraryProps
   const countByPhase = (phase: DocumentPhase) => documents.filter((d) => d.phase === phase).length
 
   return (
-    <div className="my-8 space-y-4">
+    <div className="prose-block my-8 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between px-1">
         <h3 className="text-lg font-semibold text-foreground">{t`Budget Documents`}</h3>
