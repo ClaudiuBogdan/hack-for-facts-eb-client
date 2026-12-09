@@ -905,6 +905,15 @@ function RenderFailureCard({
 
 // ── chunked documents ─────────────────────────────────────────────────────────
 
+/**
+ * How long one part of a chunked text may take before the reader gives up on
+ * it. A request that never settles would otherwise keep its slot loading for
+ * good — and the reader with it, since parts load one at a time. A part that
+ * gives up fails like any other, so the retry card takes over, and a retry
+ * gets a fresh limit. The timeout message below says "30 de secunde".
+ */
+const LEGAL_CHUNK_FETCH_TIMEOUT_MS = 30_000
+
 type ChunkSlot =
   | { readonly state: 'pending' }
   | { readonly state: 'loading' }
@@ -975,8 +984,12 @@ function ChunkedReader({
       const current = slotsRef.current[groupIndex]
       if (current === undefined || (current.state !== 'pending' && current.state !== 'failed')) return
       setSlot(groupIndex, { state: 'loading' })
+      // The time limit aborts the request; the abort's rejection is what fails
+      // the slot, so a retry's slot is never written by an older attempt.
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), LEGAL_CHUNK_FETCH_TIMEOUT_MS)
       // Physical chunk rows are 1-based; group i is chunk_index i+1.
-      fetchLegalRender(documentId, { chunkIndex: groupIndex + 1 })
+      fetchLegalRender(documentId, { chunkIndex: groupIndex + 1, signal: controller.signal })
         .then((data) => {
           // Generation pin (mirrors the server's reassembleTldf head
           // comparison, which the progressive path bypasses): a chunk
@@ -1013,10 +1026,17 @@ function ChunkedReader({
           }
         })
         .catch((error: unknown) => {
-          const message =
-            error instanceof LegalRenderFailureError ? error.failure.message : String(error)
+          // Only the time limit aborts this request. Read the timeout from the
+          // signal, not the error: an abort before the response is wrapped by
+          // the render lane, one while the body streams arrives raw.
+          const message = controller.signal.aborted
+            ? t`Partea nu a sosit în 30 de secunde, așa că am oprit cererea.`
+            : error instanceof LegalRenderFailureError
+              ? error.failure.message
+              : String(error)
           setSlot(groupIndex, { state: 'failed', message })
         })
+        .finally(() => clearTimeout(timer))
     },
     [documentId, manifest, queryClient, setSlot],
   )
