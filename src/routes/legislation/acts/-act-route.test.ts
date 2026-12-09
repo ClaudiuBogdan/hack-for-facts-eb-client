@@ -50,16 +50,16 @@ const canonicalOf = (head: Head) => head.links?.filter((link) => link.rel === 'c
 const settledWithin = (pending: Promise<unknown>, ms = 500) =>
   Promise.race([pending.catch((error: unknown) => ({ rejected: error })), new Promise((resolve) => setTimeout(() => resolve('waited'), ms))])
 
-/** A server render under the SSR deadline (2 s on the test's clock). */
+/** A server render under the SSR deadline (the act page's 4 s default, on the test's clock). */
 function serverRender() {
   ssr.server = true
   ssr.clock = 0
-  ssr.deadline = { deadlineMs: 2000, startedAt: 0, now: () => ssr.clock }
+  ssr.deadline = { deadlineMs: 4000, startedAt: 0, now: () => ssr.clock }
 }
 /** The act read is still running when the clock reaches the limit. */
 function readStillRunningAtTheLimit() {
   fetchLegalActDetail.mockImplementationOnce(() => {
-    ssr.clock = 2000
+    ssr.clock = 4000
     return new Promise(() => undefined)
   })
 }
@@ -247,7 +247,7 @@ describe('the act route under the SSR deadline', () => {
 
   it('browser: waits for the act as today, past any deadline (so the re-run never comes back late)', async () => {
     ssr.server = false
-    ssr.deadline = { deadlineMs: 2000, startedAt: 0, now: () => ssr.clock }
+    ssr.deadline = { deadlineMs: 4000, startedAt: 0, now: () => ssr.clock }
     fetchLegalActDetail.mockImplementationOnce(() => {
       ssr.clock = 5000
       return new Promise((resolve) => setTimeout(() => resolve(legalActDetailFixture), 50))

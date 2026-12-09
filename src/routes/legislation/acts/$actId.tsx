@@ -42,7 +42,7 @@ const requestOrigin = () =>
  *
  * A server render waits for the act within the SSR deadline
  * (docs/superpowers/specs/2026-12-08-legislation-act-ssr-deadline-design.md;
- * `LEGAL_ACT_SSR_DEADLINE_MS`, else `ENTITY_PAGE_SSR_DEADLINE_MS`, else 2 s).
+ * `LEGAL_ACT_SSR_DEADLINE_MS`, else 4 s; `src/features/legal/lib/legal-act-ssr-deadline.ts`).
  * A read still running at the limit is not aborted: the page's frame goes out
  * as a 503 with `Retry-After`, stored by no cache, with no act and no head of
  * its own, so crawlers retry instead of indexing it; the browser reads the act
