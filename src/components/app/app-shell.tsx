@@ -6,6 +6,7 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 import { removeDefaultPreferenceCookies } from "@/lib/user-preferences";
 import { getUserLocale } from "@/lib/utils";
+import { setRootLang } from "@/lib/document-root";
 import { hasAnalyticsConsent, onConsentChange } from "@/lib/consent";
 import { useSentryConsent } from "@/hooks/useSentryConsent";
 import { AuthProvider, authKey } from "@/lib/auth";
@@ -64,7 +65,7 @@ export function AppShell({
     const userLocale = getUserLocale();
     Analytics.capture(Analytics.EVENTS.DefaultLanguage, { locale: userLocale });
     try {
-      document.documentElement.setAttribute("lang", userLocale);
+      setRootLang(userLocale);
     } catch {
       // Ignore DOM access errors during early hydration.
     }
