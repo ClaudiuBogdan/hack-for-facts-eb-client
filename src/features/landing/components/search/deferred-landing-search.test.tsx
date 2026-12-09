@@ -366,7 +366,7 @@ describe('DeferredLandingSearch', () => {
     expect(field()).toHaveFocus()
   })
 
-  it('keeps the browser’s own ⌘K out while the plain field has the focus, and leaves it to another field', async () => {
+  it('leaves ⌘K in the plain field, and in another field, to the browser', async () => {
     const { DeferredLandingSearch } = await load()
     render(
       <>
@@ -377,7 +377,7 @@ describe('DeferredLandingSearch', () => {
     )
     const input = field()
     input.focus()
-    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(false)
+    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(true)
     expect(input).toHaveFocus()
     const other = screen.getByRole('textbox', { name: 'Alt câmp' })
     other.focus()

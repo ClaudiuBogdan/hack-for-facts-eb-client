@@ -306,8 +306,6 @@ function PlainSearchField({
           onCompositionEnd={() => window.setTimeout(() => onComposingChange(false), 0)}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return
-            // ⌘K in the field it would focus: the browser's own shortcut (Chrome's address bar) is kept out, as before the field had it.
-            if (isSearchShortcut(event.nativeEvent)) event.preventDefault()
             // There is no list to close yet, so Escape is its second stage at once: the field is emptied.
             if (event.key === 'Escape' && term) onTermChange('')
           }}

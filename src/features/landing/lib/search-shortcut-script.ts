@@ -6,8 +6,8 @@
  *
  * The rule is theirs (`deferred-landing-search.tsx`, `landing-search.tsx`):
  * Cmd on Apple platforms, Ctrl elsewhere, without Alt or Shift; never while
- * another field is being typed in, nor during a composition; in the search
- * field itself, the browser's shortcut is only kept out.
+ * a field is being typed in — the search field included, where ⌘K stays the
+ * browser's — nor during a composition.
  *
  * It listens on the window in the capture phase: React, once its root is up,
  * stops events aimed at a part of the page still hydrating, and this press
@@ -28,7 +28,7 @@ export const LANDING_SEARCH_SHORTCUT_SCRIPT = [
   "if(w.__searchShortcutClaims>0||location.pathname!=='/'||e.defaultPrevented||e.isComposing||e.keyCode===229)return;",
   "if(e.code!=='KeyK'||e.altKey||e.shiftKey||!(apple?e.metaKey:e.ctrlKey))return;",
   'var i=d.querySelector(\'input[role="combobox"]\'),t=e.target;',
-  'if(!i||(t!==i&&t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))))return;',
-  'e.preventDefault();if(d.activeElement!==i)i.focus()',
+  'if(!i||(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))))return;',
+  'e.preventDefault();i.focus()',
   '},true)})(window,document)',
 ].join('')

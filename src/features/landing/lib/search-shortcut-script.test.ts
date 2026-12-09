@@ -42,10 +42,10 @@ describe('the landing head’s ⌘K, before the page’s code', () => {
     expect(focuses).toBe(1)
   })
 
-  it('keeps the browser’s own shortcut out while the field already has the focus, without focusing it again', () => {
+  it('leaves ⌘K in the search field itself to the browser, as the page’s own handlers do', () => {
     input.focus()
     focuses = 0
-    expect(pressCtrlK(input)).toBe(false)
+    expect(pressCtrlK(input)).toBe(true)
     expect(input).toHaveFocus()
     expect(focuses).toBe(0)
   })

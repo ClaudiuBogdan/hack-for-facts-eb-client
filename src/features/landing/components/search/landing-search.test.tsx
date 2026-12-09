@@ -1124,7 +1124,7 @@ describe('legalStatusOfHit', () => {
 })
 
 describe('⌘K in the combobox', () => {
-  it('keeps the browser’s own ⌘K out while the field has the focus, and leaves it to another field', () => {
+  it('leaves ⌘K in the field, and in another field, to the browser, as `useHotkeys` leaves form fields', () => {
     render(
       <>
         <LandingSearch />
@@ -1134,7 +1134,7 @@ describe('⌘K in the combobox', () => {
     )
     const input = screen.getByRole('combobox')
     input.focus()
-    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(false)
+    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(true)
     expect(input).toHaveFocus()
     const other = screen.getByRole('textbox', { name: 'Alt câmp' })
     other.focus()
