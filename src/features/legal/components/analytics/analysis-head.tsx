@@ -31,14 +31,17 @@ function Freshness({ head, locale }: { readonly head: LegalAnalyticsHead | undef
   )
 }
 
-/** A headline phrase before the head is read: its words, and the ✕ that removes its filter (which needs no head). */
-function PhraseBeforeHead({ text, onRemove }: { readonly text: string; readonly onRemove: () => void }) {
+/**
+ * A headline phrase before the head is read: its words, and the ✕ that removes its filter (which needs no head). The
+ * caller names the ✕ as `HeadlinePhrase`'s, so both are one message in the catalogue.
+ */
+export function PhraseBeforeHead({ text, removeLabel, onRemove }: { readonly text: string; readonly removeLabel: string; readonly onRemove: () => void }) {
   return (
     <span>
       {text}
       <button
         type="button"
-        aria-label={t`Scoate „${text}”`}
+        aria-label={removeLabel}
         onClick={onRemove}
         className="ml-[0.15em] inline-flex size-[0.7em] items-center justify-center rounded-full align-middle text-muted-foreground/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -112,7 +115,7 @@ export function AnalysisHead({
                   {head ? (
                     <HeadlinePhrase text={phrase.text} removeLabel={t`Scoate „${phrase.text}”`} onOpen={onFilters} onRemove={() => move(withoutPhrase(q, phrase.field))} />
                   ) : (
-                    <PhraseBeforeHead text={phrase.text} onRemove={() => move(withoutPhrase(q, phrase.field))} />
+                    <PhraseBeforeHead text={phrase.text} removeLabel={t`Scoate „${phrase.text}”`} onRemove={() => move(withoutPhrase(q, phrase.field))} />
                   )}
                 </span>
               ))}

@@ -64,6 +64,7 @@ const LAYER_DATE = 'Strat calculat pe November 24, 2026'
 const IN_PROGRESS = '2026: an în curs (strat calculat pe November 24, 2026)'
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const { LegislationAnalyticsPage } = await import('../legislation-analytics-page')
+const { PhraseBeforeHead } = await import('./analysis-head')
 
 const renderPage = () => render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
 
@@ -436,6 +437,16 @@ describe('the analysis page', () => {
       expect(screen.getByRole('button', { name: /^Filtre/ })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'de la Guvernul' })).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('names the ✕ before the head with the caller\'s label, the one the phrase has once the head is read', () => {
+      const onRemove = vi.fn()
+      // the caller writes the label as `HeadlinePhrase`'s, so the catalogue keeps one message for both
+      render(<PhraseBeforeHead text="de la Guvernul" removeLabel="Scoate „de la Guvernul”" onRemove={onRemove} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Scoate „de la Guvernul”' }))
+      expect(onRemove).toHaveBeenCalledTimes(1)
+      render(<PhraseBeforeHead text="de la Guvernul" removeLabel="the caller's own label" onRemove={onRemove} />)
+      expect(screen.getByRole('button', { name: "the caller's own label" })).toBeInTheDocument()
     })
 
     it('ties the disabled filters to the head\'s failure when the head failed', async () => {
