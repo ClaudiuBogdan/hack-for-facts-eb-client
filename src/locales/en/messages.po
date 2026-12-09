@@ -238,10 +238,6 @@ msgstr ", and net profit {0}"
 msgid ", iar rezultatul net a ajuns la zero"
 msgstr ", and the net result came to zero"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:146
-msgid ", ultima versiune listată pe Portal: {date}"
-msgstr ", newest version listed on the Portal: {date}"
-
 #: src/features/national-budget/home/components/home-head.tsx:171
 #~ msgid "; ponderea în PIB nu e afișată: {deficitRefused}"
 #~ msgstr "; GDP share not shown: {deficitRefused}"
@@ -38548,6 +38544,10 @@ msgstr "Mai mulți parlamentari poartă acest nume în legislatura respectivă; 
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:145
 msgid "mai nou pe Portal"
 msgstr "newer on the Portal"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:152
+msgid "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
+msgstr "newer on the Portal, newest version listed on the Portal: {date}"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-receipt.tsx:29
 #: src/features/procurement/components/home/home-charts.tsx:396
