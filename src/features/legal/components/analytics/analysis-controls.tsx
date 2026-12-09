@@ -119,7 +119,8 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={LINK}>
+      {/* its lists come from the head: nothing to offer before it */}
+      <PopoverTrigger disabled={!head} className={cn(LINK, 'disabled:pointer-events-none disabled:opacity-50')}>
         <Plus className="size-3.5" aria-hidden="true" />
         {t`Adaugă un filtru`}
       </PopoverTrigger>
@@ -179,10 +180,21 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
 // ──────────────────────────────────────────────────────── small controls ──
 
 /** „Filtre", with how many are on in the accent's square. */
-export function FiltersButton({ q, onClick, ref }: { readonly q: Question; readonly onClick: () => void; readonly ref?: Ref<HTMLButtonElement> }) {
+export function FiltersButton({
+  q,
+  onClick,
+  disabled = false,
+  ref,
+}: {
+  readonly q: Question
+  readonly onClick: () => void
+  /** The sheet needs the head: disabled until it is read. */
+  readonly disabled?: boolean
+  readonly ref?: Ref<HTMLButtonElement>
+}) {
   const count = filterCount(q)
   return (
-    <button ref={ref} type="button" onClick={onClick} className={LINK}>
+    <button ref={ref} type="button" onClick={onClick} disabled={disabled} className={cn(LINK, 'disabled:pointer-events-none disabled:opacity-50')}>
       <SlidersHorizontal className="size-3.5" aria-hidden="true" />
       {t`Filtre`}
       {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}

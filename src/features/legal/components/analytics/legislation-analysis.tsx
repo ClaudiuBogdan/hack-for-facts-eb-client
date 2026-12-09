@@ -70,6 +70,8 @@ export function LegislationAnalysis({
   const opener = useRef<HTMLElement | null>(null)
   const filtersButton = useRef<HTMLButtonElement>(null)
   const openFilters = () => {
+    // the sheet needs the head: nothing opens it before (and so nothing opens it unasked once the head arrives)
+    if (!h) return
     // a clicked button is not focused in Safari: the page itself had the focus, so „Filtre" gets it back
     const focused = document.activeElement
     opener.current = focused instanceof HTMLElement && focused !== document.body ? focused : null

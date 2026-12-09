@@ -87,7 +87,8 @@ describe('LegislationAnalyticsPage', () => {
     render(<LegislationAnalyticsPage />)
     const headline = screen.getByRole('heading', { level: 1 })
     expect(headline).toHaveAccessibleName('Actele de la Guvern, de la Guvernul, după ce fac')
-    fireEvent.click(within(headline).getByRole('button', { name: 'Scoate „de la Guvernul”' }))
+    // a phrase's controls come with the head (before it, the phrase is only said)
+    fireEvent.click(await within(headline).findByRole('button', { name: 'Scoate „de la Guvernul”' }))
     const call = navigateMock.mock.calls[0]?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }
     // the issuer goes, the family stays
     expect(call.search({ familie: 'guvern', emitent: 'Guvernul' })).toEqual({ familie: 'guvern' })

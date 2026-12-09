@@ -115,10 +115,10 @@ describe('the analysis page', () => {
       await waitFor(() => expect(readsOf('grid')).toContainEqual({ lens: 'felul', by: 'family' }))
     })
 
-    it('keeps the acts within reach of an old #acte link: the anchor is the tabs\' row', async () => {
+    it('opens an old #acte link\'s order on the acts, the anchor on the tabs\' row', async () => {
       search = { ordine: 'citari' }
       renderPage()
-      await screen.findByRole('tab', { name: 'Ce fac', selected: true })
+      await screen.findByRole('tab', { name: 'Actele', selected: true })
       const anchor = document.getElementById('acte')
       expect(anchor).toHaveAttribute('role', 'tablist')
       expect(within(anchor as HTMLElement).getByRole('tab', { name: 'Actele' })).toBeInTheDocument()
@@ -407,6 +407,56 @@ describe('the analysis page', () => {
       renderPage()
       const panel = await screen.findByRole('tabpanel', { name: 'Actele' })
       expect(await within(panel).findByText(/^1–\d+ din 1\.000 de acte, după modificări\./u)).toBeInTheDocument()
+    })
+  })
+
+  describe('the whole-branch review\'s points', () => {
+    it('offers no filter control that does nothing while the head is missing, and never opens the sheet unasked', async () => {
+      search = { emitent: 'Guvernul' }
+      let answerHead: (value: unknown) => void = () => undefined
+      intercept = (view) => (view === 'head' ? new Promise((resolve) => (answerHead = resolve)) : undefined)
+      renderPage()
+      await waitFor(() => expect(readsOf('head').length).toBe(1))
+      expect(screen.getByRole('button', { name: /^Filtre/ })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Adaugă un filtru' })).toBeDisabled()
+      // the phrase is said, not offered: nothing it opens is there yet
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('de la Guvernul')
+      expect(screen.queryByRole('button', { name: 'de la Guvernul' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByText('de la Guvernul'))
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+      answerHead(await fetchLegalAnalyticsMock('head', {}))
+      await screen.findByText(LAYER_DATE)
+      expect(screen.getByRole('button', { name: /^Filtre/ })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'de la Guvernul' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('names the issuer search', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+      expect(within(await screen.findByRole('dialog')).getByRole('textbox', { name: 'Caută un emitent' })).toBeInTheDocument()
+    })
+
+    it('draws the issuers\' row of acts without an issuer as a row, not a button', async () => {
+      search = { vedere: 'emitent' }
+      renderPage()
+      expect(await screen.findByText('fără emitent')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'fără emitent' })).not.toBeInTheDocument()
+    })
+
+    it('gives the way back to Legislație a 44 px target on a phone', () => {
+      renderPage()
+      expect(screen.getByRole('link', { name: 'Legislație' })).toHaveClass('min-h-11', 'sm:min-h-0')
+    })
+
+    it('counts a stray year after the axis apart from the acts before it', async () => {
+      intercept = (view, args) =>
+        view === 'series' ? fetchLegalAnalyticsMock('series', args).then((answer) => ({ ...answer, data: { ...answer.data, years: [...answer.data.years, { year: 2999, acts: [5, 0, 0, 0, 0, 0] }] } })) : undefined
+      renderPage()
+      const band = await yearsBand()
+      expect(within(band).getByText(/300 de acte dinainte de 1990 nu sunt pe grafic\./u)).toBeInTheDocument()
+      expect(within(band).getByText(/5 acte cu un an după 2026 nu sunt pe grafic\./u)).toBeInTheDocument()
     })
   })
 

@@ -91,33 +91,33 @@ export function RankedTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {shown.map((r, j) => (
-            <TableRow
-              key={r.key}
-              className={cn(onPick && 'cursor-pointer', pickedKey === r.key && 'bg-muted/60')}
-              onClick={onPick ? () => onPick(r.key) : undefined}
-            >
-              <TableCell className="py-1.5 font-mono text-xs tabular-nums text-muted-foreground">{j + 1}</TableCell>
-              <TableCell className="py-1.5">
-                {onPick ? (
-                  <button type="button" className="text-left underline-offset-4 hover:underline" onClick={() => onPick(r.key)}>
-                    {r.label}
-                  </button>
-                ) : (
-                  r.label
-                )}
-              </TableCell>
-              <TableCell className="py-1.5 text-right tabular-nums">{fmt(r.n)}</TableCell>
-              <TableCell className="hidden py-1.5 sm:table-cell">
-                <div className="flex items-center gap-2">
-                  <div className="h-2 flex-1 bg-muted">
-                    <div className="h-2 bg-chart-1" style={{ width: `${(Math.min(Math.max(r.share, 0), 1) * 100).toFixed(1)}%` }} />
+          {shown.map((r, j) => {
+            // a row with no value (the acts with no issuer, key '') is not a filter the layer takes
+            const pick = onPick && r.key !== '' ? () => onPick(r.key) : undefined
+            return (
+              <TableRow key={r.key} className={cn(pick && 'cursor-pointer', pickedKey === r.key && 'bg-muted/60')} onClick={pick}>
+                <TableCell className="py-1.5 font-mono text-xs tabular-nums text-muted-foreground">{j + 1}</TableCell>
+                <TableCell className="py-1.5">
+                  {pick ? (
+                    <button type="button" className="text-left underline-offset-4 hover:underline" onClick={pick}>
+                      {r.label}
+                    </button>
+                  ) : (
+                    r.label
+                  )}
+                </TableCell>
+                <TableCell className="py-1.5 text-right tabular-nums">{fmt(r.n)}</TableCell>
+                <TableCell className="hidden py-1.5 sm:table-cell">
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 flex-1 bg-muted">
+                      <div className="h-2 bg-chart-1" style={{ width: `${(Math.min(Math.max(r.share, 0), 1) * 100).toFixed(1)}%` }} />
+                    </div>
+                    <span className="w-14 text-right text-xs tabular-nums text-muted-foreground">{pct(r.share)}</span>
                   </div>
-                  <span className="w-14 text-right text-xs tabular-nums text-muted-foreground">{pct(r.share)}</span>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
+                </TableCell>
+              </TableRow>
+            )
+          })}
         </TableBody>
       </Table>
       <p className="mt-3 text-xs text-muted-foreground">
@@ -188,11 +188,7 @@ export function StackedYears({
       : { '--tip-right': `calc(${((years.length - index) / years.length) * 100}% + 8px)` }
   // What the tooltip shows, said once to assistive tech: the tooltip itself is drawn for the eye only.
   const readout = said
-    ? [
-        `${axis ? '' : `${said.year}: `}${fmt(sumOf(said))} ${t`acte`}`,
-        pendingLabel(said.year),
-        ...labels.map((l, j) => `${l} ${fmt(said.values[j] ?? 0)}`),
-      ]
+    ? [`${axis ? '' : `${said.year}: `}${fmt(sumOf(said))} ${t`acte`}`, pendingLabel(said.year), ...labels.map((l, j) => `${l} ${fmt(said.values[j] ?? 0)}`)]
         .filter((part): part is string => part !== null)
         .join(' · ')
     : ''
@@ -241,7 +237,11 @@ export function StackedYears({
                 }}
               >
                 <div
-                  className={cn('flex flex-col-reverse', active === y.year && 'opacity-80', pendingFrom && y.year >= pendingFrom.year && 'opacity-45 outline-dashed outline-1 outline-foreground/60')}
+                  className={cn(
+                    'flex flex-col-reverse',
+                    active === y.year && 'opacity-80',
+                    pendingFrom && y.year >= pendingFrom.year && 'opacity-45 outline-dashed outline-1 outline-foreground/60',
+                  )}
                   style={{ height: `${(sum / max) * 100}%` }}
                 >
                   {y.values.map((v, j) => (

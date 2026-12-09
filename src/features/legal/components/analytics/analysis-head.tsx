@@ -66,7 +66,7 @@ export function AnalysisHead({
         <CornerTicks />
         <div className="flex items-center justify-between gap-4">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Link to="/legislation" className="group inline-flex items-center gap-1.5 hover:text-foreground">
+            <Link to="/legislation" className="group inline-flex min-h-11 items-center gap-1.5 hover:text-foreground sm:min-h-0">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`Legislație`}</span>
             </Link>
@@ -88,7 +88,8 @@ export function AnalysisHead({
               {phrasesOf(q).map((phrase) => (
                 <span key={phrase.field}>
                   {phrase.before}
-                  <HeadlinePhrase text={phrase.text} removeLabel={t`Scoate „${phrase.text}”`} onOpen={onFilters} onRemove={() => move(withoutPhrase(q, phrase.field))} />
+                  {/* before the head, what the phrase would open is not there: the phrase is said, not offered */}
+                  {head ? <HeadlinePhrase text={phrase.text} removeLabel={t`Scoate „${phrase.text}”`} onOpen={onFilters} onRemove={() => move(withoutPhrase(q, phrase.field))} /> : phrase.text}
                 </span>
               ))}
               {axisWords(q)}
@@ -99,7 +100,7 @@ export function AnalysisHead({
           <PeriodMenu q={q} move={move} head={head} />
           <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <AddFilter q={q} move={move} head={head} />
-            <FiltersButton ref={filtersRef} q={q} onClick={onFilters} />
+            <FiltersButton ref={filtersRef} q={q} onClick={onFilters} disabled={!head} />
             <QuestionsMenu move={move} />
             <CopyLink />
             <NotesMarker warnings={warnings} notes={notes} />

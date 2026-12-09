@@ -15,6 +15,29 @@ function barWidths(container: HTMLElement): string[] {
   return [...container.querySelectorAll<HTMLElement>('.bg-chart-1')].map((bar) => bar.style.width)
 }
 
+describe('RankedTable, a row with no value', () => {
+  it('is not offered as a filter: the acts with no issuer are not an issuer to pick', () => {
+    const onPick = vi.fn()
+    render(
+      <RankedTable
+        rows={[
+          { key: 'Guvernul', label: 'Guvernul', n: 3, share: 0.6 },
+          { key: '', label: 'fără emitent', n: 2, share: 0.4 },
+        ]}
+        total={5}
+        limit={10}
+        caption="Emitent"
+        denominator=""
+        onPick={onPick}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Guvernul' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'fără emitent' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('fără emitent'))
+    expect(onPick).not.toHaveBeenCalled()
+  })
+})
+
 describe('RankedTable', () => {
   it('draws each bar as the share printed beside it, not against the first row', () => {
     const { container } = render(<RankedTable rows={rows} total={227_202} limit={30} caption="Felul" denominator="" />)

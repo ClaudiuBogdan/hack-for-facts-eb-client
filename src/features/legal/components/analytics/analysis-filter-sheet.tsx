@@ -125,7 +125,7 @@ export function AnalysisFilterSheet({
                 <Chip label={q.emitent} onClear={() => move({ ...q, emitent: null })} />
               ) : (
                 <>
-                  <input value={issuerSearch} onChange={(e) => setIssuerSearch(e.target.value)} placeholder={t`Caută un emitent`} className="min-h-11 w-full border bg-background px-2.5 text-base sm:min-h-10 sm:text-sm" />
+                  <input value={issuerSearch} onChange={(e) => setIssuerSearch(e.target.value)} aria-label={t`Caută un emitent`} placeholder={t`Caută un emitent`} className="min-h-11 w-full border bg-background px-2.5 text-base sm:min-h-10 sm:text-sm" />
                   <div className="max-h-72 overflow-y-auto border">
                     {issuers.map((x) => (
                       <button key={x.lineage} type="button" onClick={() => move({ ...q, emitent: x.lineage })} className="flex min-h-11 w-full items-center justify-between gap-3 px-2.5 text-left text-sm hover:bg-muted sm:min-h-10">

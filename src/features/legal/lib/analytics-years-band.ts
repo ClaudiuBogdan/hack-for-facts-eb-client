@@ -44,9 +44,14 @@ export function yearBars(years: readonly ServedYear[], from: number, to: number)
   return out
 }
 
-/** The acts of the years served outside `from`–`to`: counted in words, never dropped in silence. */
-export function actsOutside(years: readonly ServedYear[], from: number, to: number): number {
-  return years.filter((row) => row.year < from || row.year > to).reduce((total, row) => total + sum(row.acts), 0)
+/** The acts of the years served before the axis's first year: counted in words, never dropped in silence. */
+export function actsBefore(years: readonly ServedYear[], from: number): number {
+  return years.filter((row) => row.year < from).reduce((total, row) => total + sum(row.acts), 0)
+}
+
+/** The acts of a stray year served after the axis's last year (past the years the API answers): counted apart. */
+export function actsAfter(years: readonly ServedYear[], to: number): number {
+  return years.filter((row) => row.year > to).reduce((total, row) => total + sum(row.acts), 0)
 }
 
 /** The year with the most acts among the bars; the later one of two equal years; none when no bar has acts. */
