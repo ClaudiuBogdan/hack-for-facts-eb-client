@@ -97,6 +97,20 @@ describe('paintBeforeReaderNavigation', () => {
     expect(router.history.location.href).toBe('/?q=buget')
   })
 
+  it('drops a click’s waiting navigation when the reader goes Back or Forward meanwhile', async () => {
+    await router.navigate({ to: '/privacy' })
+    readerClicks()
+    void router.navigate({ to: '/public-institutions' })
+    await vi.advanceTimersByTimeAsync(0)
+    router.history.back()
+    await paint()
+    await paint()
+    expect(at(router)).toBe('/')
+    expect(entries(router).index).toBe(0)
+    router.history.forward()
+    expect(at(router)).toBe('/privacy')
+  })
+
   it('builds a search update made during the wait on top of the one waiting', async () => {
     readerClicks()
     void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, harta: 'venituri' }), replace: true })

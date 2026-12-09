@@ -22,16 +22,24 @@ import { currentReaderInput, readerInputSettled } from '@/lib/reader-input'
  * winning. A navigation no reader started does not wait behind them: a
  * search box's debounced filter firing during the wait commits at once, and
  * the page the reader asked for still lands after it, built on it.
- * Browser only.
+ * Back or Forward during the wait drops the reader's waiting navigations:
+ * the reader has gone elsewhere, and a push on top would cut the forward
+ * history. Browser only.
  */
 export function paintBeforeReaderNavigation(router: AnyRouter): void {
   const buildAndCommit = router.buildAndCommitLocation
   let queue: Promise<void> | undefined
+  // Counts Back, Forward and go(n): a waiting navigation commits only if none came since it was asked for.
+  let pops = 0
+  router.history.subscribe(({ action }: { readonly action: { readonly type: string } }) => {
+    if (action.type !== 'PUSH' && action.type !== 'REPLACE') pops++
+  })
   router.buildAndCommitLocation = (options) => {
     const input = currentReaderInput()
     if (!input) return buildAndCommit(options)
+    const asked = pops
     const turn = (queue ?? Promise.resolve()).then(() => readerInputSettled(input))
-    const committed = turn.then(() => buildAndCommit(options))
+    const committed = turn.then(() => (pops === asked ? buildAndCommit(options) : undefined))
     // Runs after the commit above has started: the next in line goes after it.
     const done: Promise<void> = turn.then(() => {
       if (queue === done) queue = undefined
