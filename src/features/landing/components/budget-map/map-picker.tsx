@@ -103,6 +103,8 @@ interface PickerProps {
   readonly onChange: (id: MeasureId) => void
 }
 
+const COLLISION_AVOIDANCE = { side: 'flip', align: 'shift', fallbackAxisSide: 'none' } as const
+
 /** shadcn's `SelectContent`, keyed on Base UI's state attributes: the same box, offset and animation. */
 const POPUP_CLASSES =
   'relative flex max-h-96 min-w-[8rem] flex-col overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-hidden data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1'
@@ -141,7 +143,16 @@ function ListPicker({ measure, groups: GROUPS, onChange }: PickerProps) {
     <Select.Root<MeasureId> value={measure.id} onValueChange={(id) => id !== null && onChange(id)} modal={false}>
       <Select.Trigger render={<TriggerFace measure={measure} />} aria-label={t`Harta afișată: ${title}`} />
       <Select.Portal>
-        <Select.Positioner side="bottom" align="end" sideOffset={0} collisionPadding={10} alignItemWithTrigger={false} className="z-50">
+        {/* Radix's popper: flip to the other side, and shift along the edge rather than swap end for start. */}
+        <Select.Positioner
+          side="bottom"
+          align="end"
+          sideOffset={0}
+          collisionPadding={10}
+          collisionAvoidance={COLLISION_AVOIDANCE}
+          alignItemWithTrigger={false}
+          className="z-50"
+        >
           <Select.Popup className={cn(POPUP_CLASSES, 'w-[min(24rem,calc(100vw-2rem))] p-1')}>
             {/* Radix's viewport: the scroller (vertical only), its bar hidden, at least as wide as the trigger. */}
             <div className="relative min-w-(--anchor-width) flex-1 overflow-x-hidden overflow-y-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
