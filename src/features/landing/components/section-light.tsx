@@ -4,6 +4,7 @@
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
 import { LIT_CLASS, TRAIL_BASE_PX } from '@/features/landing/components/light-material'
+import { varTemplate, writeIfChanged, type VarTemplate } from '@/features/landing/lib/var-template'
 
 /**
  * A light that traces the card of whichever section you are reading.
@@ -96,6 +97,34 @@ const HANDOVER_MS = 260
  */
 const VELOCITY_DECAY = 0.93
 
+/**
+ * What each part draws with, as the stylesheet declares it — and, filled with
+ * each frame's values, what the hook writes on the part (`var-template.ts`).
+ */
+const LEG_TOP_TRANSFORM = `translate3d(
+      calc(var(--sl-xc, 0px) - var(--sl-u1, 0px)),
+      calc(var(--sl-yt, 0px) - ${TRAIL_BASE_PX}px),
+      0
+    )
+    rotate(90deg) scaleY(calc(var(--sl-k1, 0) * var(--sl-dir, 1)))`
+const LEG_TOP_OPACITY = 'var(--sl-o1, 0)'
+const LEG_SIDE_TRANSFORM = `translate3d(
+      var(--sl-x0, 0px),
+      calc(var(--sl-yt, 0px) + var(--sl-u2, 0px) - ${TRAIL_BASE_PX}px),
+      0
+    )
+    scaleY(calc(var(--sl-k2, 0) * var(--sl-dir, 1)))`
+const LEG_SIDE_OPACITY = 'var(--sl-o2, 0)'
+const LEG_FOOT_TRANSFORM = `translate3d(
+      calc(var(--sl-x0, 0px) + var(--sl-u3, 0px)),
+      calc(var(--sl-yb, 0px) - ${TRAIL_BASE_PX}px),
+      0
+    )
+    rotate(-90deg) scaleY(calc(var(--sl-k3, 0) * var(--sl-dir, 1)))`
+const LEG_FOOT_OPACITY = 'var(--sl-o3, 0)'
+const HEAD_TRANSFORM = 'translate3d(var(--sl-hx, 0px), var(--sl-hy, 0px), 0)'
+const HALO_TRANSFORM = 'translate3d(var(--sl-hx, 0px), var(--sl-hy, 0px), 0) scale(0.7)'
+
 const CSS = `
 .tpz-section-light {
   /*
@@ -149,41 +178,26 @@ const CSS = `
  * scrolling back up does not leave the tail in front of the head.
  */
 .tpz-section-leg-top {
-  transform: translate3d(
-      calc(var(--sl-xc, 0px) - var(--sl-u1, 0px)),
-      calc(var(--sl-yt, 0px) - ${TRAIL_BASE_PX}px),
-      0
-    )
-    rotate(90deg) scaleY(calc(var(--sl-k1, 0) * var(--sl-dir, 1)));
-  opacity: var(--sl-o1, 0);
+  transform: ${LEG_TOP_TRANSFORM};
+  opacity: ${LEG_TOP_OPACITY};
 }
 
 .tpz-section-leg-side {
-  transform: translate3d(
-      var(--sl-x0, 0px),
-      calc(var(--sl-yt, 0px) + var(--sl-u2, 0px) - ${TRAIL_BASE_PX}px),
-      0
-    )
-    scaleY(calc(var(--sl-k2, 0) * var(--sl-dir, 1)));
-  opacity: var(--sl-o2, 0);
+  transform: ${LEG_SIDE_TRANSFORM};
+  opacity: ${LEG_SIDE_OPACITY};
 }
 
 .tpz-section-leg-foot {
-  transform: translate3d(
-      calc(var(--sl-x0, 0px) + var(--sl-u3, 0px)),
-      calc(var(--sl-yb, 0px) - ${TRAIL_BASE_PX}px),
-      0
-    )
-    rotate(-90deg) scaleY(calc(var(--sl-k3, 0) * var(--sl-dir, 1)));
-  opacity: var(--sl-o3, 0);
+  transform: ${LEG_FOOT_TRANSFORM};
+  opacity: ${LEG_FOOT_OPACITY};
 }
 
 .tpz-section-head {
-  transform: translate3d(var(--sl-hx, 0px), var(--sl-hy, 0px), 0);
+  transform: ${HEAD_TRANSFORM};
 }
 
 .tpz-section-halo {
-  transform: translate3d(var(--sl-hx, 0px), var(--sl-hy, 0px), 0) scale(0.7);
+  transform: ${HALO_TRANSFORM};
   opacity: 0.75;
 }
 
@@ -199,6 +213,15 @@ const CSS = `
 export function SectionLightStyles() {
   return <style>{CSS}</style>
 }
+
+/** Each part's class, and the values the hook fills in for it. The halo's opacity is a constant and stays in the stylesheet. */
+const PARTS: ReadonlyMap<string, { readonly transform: VarTemplate; readonly opacity?: VarTemplate }> = new Map([
+  ['tpz-section-halo', { transform: varTemplate(HALO_TRANSFORM) }],
+  ['tpz-section-leg-top', { transform: varTemplate(LEG_TOP_TRANSFORM), opacity: varTemplate(LEG_TOP_OPACITY) }],
+  ['tpz-section-leg-side', { transform: varTemplate(LEG_SIDE_TRANSFORM), opacity: varTemplate(LEG_SIDE_OPACITY) }],
+  ['tpz-section-leg-foot', { transform: varTemplate(LEG_FOOT_TRANSFORM), opacity: varTemplate(LEG_FOOT_OPACITY) }],
+  ['tpz-section-head', { transform: varTemplate(HEAD_TRANSFORM) }],
+])
 
 /** One traced card, in document coordinates, measured once per layout. */
 type Card = {
@@ -342,6 +365,34 @@ export function useSectionLight(rootRef: RefObject<HTMLElement | null>) {
     let velocity = 1
     let frame = 0
 
+    /*
+     * The circuit's values, kept here rather than on the host.
+     *
+     * They used to be custom properties on the host, read by every part through
+     * `var()`, which restyled the host, both arms and all sixteen parts on every
+     * frame. Now each part's `transform` and `opacity` is its stylesheet text
+     * with these values filled in (`var-template.ts`), written on the part, and
+     * only when it changed — usually the head, the halo and the leg the comet
+     * is on. `--sl-on` stays a custom property on the host, whose own opacity
+     * reads it and fades with it.
+     */
+    const values = new Map<string, string>()
+    const parts = Array.from(host.querySelectorAll<HTMLElement>('span'), (element) => ({
+      element,
+      templates: [...PARTS.entries()].find(([kind]) => element.classList.contains(kind))?.[1],
+      written: new Map<string, string>(),
+    }))
+    const lookup = (name: string) => values.get(name)
+
+    /** Writes on each part what its stylesheet rule would compute from the current values. */
+    const render = () => {
+      for (const { element, templates, written } of parts) {
+        if (!templates) continue
+        writeIfChanged(element, written, 'transform', templates.transform(lookup))
+        if (templates.opacity) writeIfChanged(element, written, 'opacity', templates.opacity(lookup))
+      }
+    }
+
     /** The card the focus line is inside, if any. */
     const cardAt = (focus: number) =>
       cards.find((c) => focus >= c.topDoc && focus <= c.bottomDoc) ?? null
@@ -364,11 +415,14 @@ export function useSectionLight(rootRef: RefObject<HTMLElement | null>) {
        * inside the box and a 1px mark centred on the box edge is half on the
        * card and half on the page.
        */
-      host.style.setProperty('--sl-x0', '0.5px')
-      host.style.setProperty('--sl-xc', `${card.width / 2}px`)
-      host.style.setProperty('--sl-yt', '0.5px')
-      host.style.setProperty('--sl-yb', `${card.height - 0.5}px`)
+      values.set('--sl-x0', '0.5px')
+      values.set('--sl-xc', `${card.width / 2}px`)
+      values.set('--sl-yt', '0.5px')
+      values.set('--sl-yb', `${card.height - 0.5}px`)
       host.style.setProperty('--sl-on', '1')
+      // The parts follow the new card at once, with the last frame's values,
+      // as they did when they read all of this through `var()`.
+      render()
     }
 
     const paint = () => {
@@ -460,8 +514,8 @@ export function useSectionLight(rootRef: RefObject<HTMLElement | null>) {
         // The leading end, which is the far end when travelling forwards and
         // the near one when travelling back.
         const lead = forward ? end : start
-        host.style.setProperty(`--sl-u${index + 1}`, `${(lead - from).toFixed(1)}px`)
-        host.style.setProperty(`--sl-k${index + 1}`, (length / TRAIL_BASE_PX).toFixed(4))
+        values.set(`--sl-u${index + 1}`, `${(lead - from).toFixed(1)}px`)
+        values.set(`--sl-k${index + 1}`, (length / TRAIL_BASE_PX).toFixed(4))
         /*
          * The leg carrying the head is at full strength; a leg the head has
          * already left dims with the share of the comet still on it, so a
@@ -469,16 +523,14 @@ export function useSectionLight(rootRef: RefObject<HTMLElement | null>) {
          * on it.
          */
         const carriesHead = distance >= from && distance <= to
-        host.style.setProperty(
-          `--sl-o${index + 1}`,
-          carriesHead ? '1' : (length / COMET_PX).toFixed(3),
-        )
+        values.set(`--sl-o${index + 1}`, carriesHead ? '1' : (length / COMET_PX).toFixed(3))
       }
 
       const [hx, hy] = headAt(distance, half, side, shown.height)
-      host.style.setProperty('--sl-hx', `${hx.toFixed(1)}px`)
-      host.style.setProperty('--sl-hy', `${hy.toFixed(1)}px`)
-      host.style.setProperty('--sl-dir', forward ? '1' : '-1')
+      values.set('--sl-hx', `${hx.toFixed(1)}px`)
+      values.set('--sl-hy', `${hy.toFixed(1)}px`)
+      values.set('--sl-dir', forward ? '1' : '-1')
+      render()
 
       if (Math.abs(velocity) > 0.05) schedule()
     }

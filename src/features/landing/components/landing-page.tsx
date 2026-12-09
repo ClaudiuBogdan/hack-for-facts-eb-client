@@ -16,7 +16,8 @@ import { useFirstVisit } from '@/features/landing/lib/first-visit'
 import { visibleGroups } from '@/features/landing/lib/landing-groups'
 import { searchTermFromAddress } from '@/features/landing/lib/address-search-term'
 import type { FieldCell } from '@/features/landing/lib/pixel-art'
-import { SmearFilters, countUpWithin, stopCounting } from './count-up'
+import { landingArrival } from './arrival-effects'
+import { SmearFilters, stopCounting } from './count-up'
 import { CornerTicks, RomanianFlag, TwoLayerLattice } from './hero-chrome'
 import { PictureRevealStyles, usePictureReveal } from './image-reveal'
 import { LightMaterialStyles } from './light-material'
@@ -25,7 +26,7 @@ import { PanelTiltStyles, usePanelTilt } from './panel-tilt'
 import { PeopleArtStyles } from './people-art'
 import { PeopleBand } from './people-band'
 import { PixelFieldCanvas, useCanvasFieldMotion } from './pixel-canvas'
-import { scrambleWithin, stopScrambling } from './scramble-text'
+import { stopScrambling } from './scramble-text'
 import { ScrollLight, ScrollLightStyles, useScrollLight } from './scroll-light'
 import { SectionsMenu } from './sections-menu'
 import { DeferredLandingSearch } from './search/deferred-landing-search'
@@ -125,18 +126,6 @@ function HeroSearch({ inputRef }: { readonly inputRef: RefObject<HTMLInputElemen
   )
 }
 
-/**
- * Everything that happens when a block arrives, beyond the fade itself.
- *
- * Declared at module scope so its identity is stable across renders, which is
- * what keeps the reveal's effect from tearing down and rebuilding its observers
- * on every render.
- */
-function startArrivalEffects(block: Element, delay: number) {
-  scrambleWithin(block, delay)
-  countUpWithin(block, delay)
-}
-
 /** No root: handed to the entrance hooks on a return visit, so they find nothing to arm. */
 const NO_ROOT: RefObject<HTMLDivElement | null> = { current: null }
 
@@ -171,7 +160,9 @@ export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell
   // time in view" would mean "at load", and hiding server-rendered text at load
   // is the failure this is built to avoid. The hero keeps its own entrance.
   const entranceRoot = firstVisit ? rootRef : NO_ROOT
-  useRevealOnView(entranceRoot, startArrivalEffects)
+  // Everything that happens when a block arrives, beyond the fade itself. A
+  // module constant, so the reveal's observers are not rebuilt on every render.
+  useRevealOnView(entranceRoot, landingArrival)
   usePictureReveal(entranceRoot)
   useSectionLight(rootRef)
   // Module state outlives the component, so an unmount mid-flight would leave

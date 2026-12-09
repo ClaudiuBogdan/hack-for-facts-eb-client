@@ -221,46 +221,73 @@ export function stopCounting() {
 }
 
 /**
- * Starts every figure inside `block` counting, `delay` milliseconds from now.
+ * Measures every figure inside `block` that has yet to count, and returns what
+ * starts them `delay` milliseconds from when it is called.
  *
- * The width is pinned first, measured while the element still holds the real
- * figure — which it does, because that is what the server rendered. `1.930` is
- * five characters and `0` is one, and `tabular-nums` only fixes the width of a
- * digit, not how many there are, so without this the unit beside it would walk
- * left and right for the whole second.
+ * The two halves of `countUpWithin`, apart: this half only reads, the function
+ * it returns only writes. A batch of blocks arriving together measures all of
+ * its figures before pinning any of them (`ArrivalPasses` in `reveal.tsx`),
+ * where pinning one and then measuring the next made the engine lay the page
+ * out again for every figure.
+ *
+ * The width is measured while the element still holds the real figure — which
+ * it does, because that is what the server rendered. `1.930` is five
+ * characters and `0` is one, and `tabular-nums` only fixes the width of a
+ * digit, not how many there are, so without pinning it the unit beside it
+ * would walk left and right for the whole second.
  */
-export function countUpWithin(block: Element, delay: number) {
-  if (typeof window === 'undefined') return
+export function prepareCountUp(block: Element): ((delay: number) => void) | undefined {
+  if (typeof window === 'undefined') return undefined
   // Checked here as well as by the caller, so the module is honest on its own
   // rather than inheriting a promise from whatever happens to trigger it.
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
 
-  const now = performance.now()
+  const figures: { readonly element: HTMLElement; readonly target: number; readonly digits: number; readonly width: number; readonly slots: readonly HTMLElement[] }[] = []
   for (const element of block.querySelectorAll<HTMLElement>(`[${COUNT_ATTR}]`)) {
     if (element.dataset.countDone === 'true') continue
     const target = Number(element.dataset.countValue)
     const digits = Number(element.dataset.countDigits)
     if (!Number.isFinite(target) || !Number.isFinite(digits)) continue
-
-    element.dataset.countDone = 'true'
-    element.style.minWidth = `${element.getBoundingClientRect().width}px`
-    element.style.display = 'inline-block'
-    // Anchored right, so the figure grows leftward into the cell and its last
-    // digit stays welded to the unit beside it. Left-anchored, `1.930` reaches
-    // its final width by pushing rightward, which reads as the layout settling
-    // rather than as a number arriving.
-    element.style.textAlign = 'right'
-
-    running.add({
+    figures.push({
       element,
       target,
       digits,
-      locale: element.dataset.countLocale === 'en' ? 'en' : 'ro',
-      start: now + delay,
+      width: element.getBoundingClientRect().width,
       slots: Array.from(element.querySelectorAll<HTMLElement>('[data-slot]')),
     })
   }
-  if (running.size > 0 && frame === 0) frame = requestAnimationFrame(tick)
+
+  return (delay: number) => {
+    const now = performance.now()
+    for (const { element, target, digits, width, slots } of figures) {
+      // Asked again: a figure inside two nested blocks of one batch is in both
+      // blocks' lists, and the first to start it owns it.
+      if (element.dataset.countDone === 'true') continue
+      element.dataset.countDone = 'true'
+      element.style.minWidth = `${width}px`
+      element.style.display = 'inline-block'
+      // Anchored right, so the figure grows leftward into the cell and its last
+      // digit stays welded to the unit beside it. Left-anchored, `1.930` reaches
+      // its final width by pushing rightward, which reads as the layout settling
+      // rather than as a number arriving.
+      element.style.textAlign = 'right'
+
+      running.add({
+        element,
+        target,
+        digits,
+        locale: element.dataset.countLocale === 'en' ? 'en' : 'ro',
+        start: now + delay,
+        slots,
+      })
+    }
+    if (running.size > 0 && frame === 0) frame = requestAnimationFrame(tick)
+  }
+}
+
+/** Starts every figure inside `block` counting, `delay` milliseconds from now. */
+export function countUpWithin(block: Element, delay: number) {
+  prepareCountUp(block)?.(delay)
 }
 
 /**
