@@ -4,7 +4,8 @@ import { buildLegalActRouteHead, legalActRouteId } from '@/features/legal/seo/le
 import type { LegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-snapshot'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { shareImageLang } from '@/lib/share-image-version'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { createDegradedHeaders, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
 import { legalReaderSearchSchema, type LegalReaderSearch } from '@/schemas/legal-search'
 import type { LegalActDetail } from '@/schemas/legal'
 
@@ -12,12 +13,21 @@ import type { LegalActDetail } from '@/schemas/legal'
 const ACCESS_READ_DEADLINE_MS = 2000
 
 export type LegalActRouteLoaderData = {
-  readonly act: LegalActDetail | null
+  /** Absent on a server render past the SSR deadline (`ssrStatus`): the browser reads the act itself. */
+  readonly act?: LegalActDetail | null
   /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
   readonly seo?: LegalActSeoSnapshot
   /** The request's origin, so the head's canonical is the same on the server and in the browser. */
   readonly siteUrl?: string
+  /** `timed-out`: the server served the page's frame past the SSR deadline, as a 503 no cache keeps. */
+  readonly ssrStatus?: 'timed-out'
 }
+
+/** The request's origin (`readRequestOrigin`), or nothing: it never fails the page. */
+const requestOrigin = () =>
+  Promise.resolve()
+    .then(() => readRequestOrigin())
+    .catch(() => undefined)
 
 /**
  * The whole act lives here — fișa AND text on one page (user decision
@@ -29,6 +39,15 @@ export type LegalActRouteLoaderData = {
  * 404 before any read, a zero-padded one a 301 to its spelling, and the API's
  * `legalAct: null` a 404. A failed read throws and stays an error: an API
  * outage is never served as 404s.
+ *
+ * A server render waits for the act within the SSR deadline
+ * (docs/superpowers/specs/2026-12-08-legislation-act-ssr-deadline-design.md;
+ * `LEGAL_ACT_SSR_DEADLINE_MS`, else `ENTITY_PAGE_SSR_DEADLINE_MS`, else 2 s).
+ * A read still running at the limit is not aborted: the page's frame goes out
+ * as a 503 with `Retry-After`, stored by no cache, with no act and no head of
+ * its own, so crawlers retry instead of indexing it; the browser reads the act
+ * and re-runs this loader once to restore the head (the lazy route). In the
+ * browser the loader waits for the act as before, with no deadline.
  */
 export const Route = createFileRoute('/legislation/acts/$actId')({
   validateSearch: legalReaderSearchSchema,
@@ -52,29 +71,47 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
         ACCESS_READ_DEADLINE_MS,
       ),
     ).catch(() => null)
-    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }] = await Promise.all([
+    // A deadline on a server render only. In the browser (a navigation, a preload, the re-run after a late render) the
+    // loader waits for the act as it always has, never loads the deadline modules, and so never answers late there.
+    const serverRender = shouldBlockLoaderForSsr()
+    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, deadlineModules] = await Promise.all([
       import('@/features/legal/api/legal-act-api'),
       import('@/features/legal/seo/legal-act-seo-snapshot'),
       import('@/features/legal/seo/legal-act-access'),
+      serverRender
+        ? Promise.all([import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'), import('@/features/legal/lib/legal-act-ssr-deadline')])
+        : undefined,
     ])
-    const act = await fetchLegalActDetail(params.actId, abortController.signal)
+    let act: LegalActDetail | null
+    if (deadlineModules === undefined) {
+      act = await fetchLegalActDetail(params.actId, abortController.signal)
+    } else {
+      const [{ settleWithinDeadline }, { createLegalActSsrDeadline, warnLegalActPastDeadline }] = deadlineModules
+      const outcome = await settleWithinDeadline(fetchLegalActDetail(params.actId, abortController.signal), createLegalActSsrDeadline())
+      if (outcome.status === 'timed-out') {
+        // Neither the act nor its access signal is waited for: the shell carries nothing of the act.
+        warnLegalActPastDeadline(params.actId)
+        const [siteUrl] = await Promise.all([requestOrigin(), markResponseDegraded()])
+        return { ssrStatus: 'timed-out', ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
+      }
+      act = outcome.value
+    }
     if (act === null) throw notFound()
-    const [access, siteUrl] = await Promise.all([
-      accessRead,
-      Promise.resolve()
-        .then(() => readRequestOrigin())
-        .catch(() => undefined),
-    ])
+    const [access, siteUrl] = await Promise.all([accessRead, requestOrigin()])
     return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(access)), ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
   },
-  headers: () =>
-    createPublicPageCacheHeaders({
-      sharedMaxAgeSeconds: 600,
-      staleWhileRevalidateSeconds: 3600,
-    }),
+  // A shell served past the SSR deadline is temporary: no-store for the browser and the CDN, and Retry-After.
+  headers: ({ loaderData }) =>
+    (loaderData as LegalActRouteLoaderData | undefined)?.ssrStatus === 'timed-out'
+      ? { ...createDegradedHeaders(), 'CDN-Cache-Control': 'no-store' }
+      : createPublicPageCacheHeaders({
+          sharedMaxAgeSeconds: 600,
+          staleWhileRevalidateSeconds: 3600,
+        }),
   head: ({ loaderData, match }) => {
     const data = loaderData as LegalActRouteLoaderData | undefined
-    // No act, no head of its own: the not-found page keeps the root's, as the server renders it.
+    // No act, no head of its own: the not-found page and a shell past the deadline keep the root's, as the server
+    // renders them (no robots, no canonical, no JSON-LD).
     if (!data?.seo) return {}
     return buildLegalActRouteHead({
       seo: data.seo,
