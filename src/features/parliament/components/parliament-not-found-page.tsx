@@ -1,8 +1,11 @@
 import { Link } from '@tanstack/react-router'
+import { t } from '@lingui/core/macro'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { PARLIAMENT_ACTION_BLUE } from '../lib/hub-theme'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { parliamentSiteKeys, withParliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   voteDetailCardClassName,
   voteDetailPageContainerClassName,
@@ -35,7 +38,7 @@ export function ParliamentNotFoundPage({
   description,
   actions,
   wayBack,
-  breadcrumbLabel = 'Pagină negăsită',
+  breadcrumbLabel = t`Pagină negăsită`,
   className,
 }: Props) {
   return (
@@ -51,7 +54,7 @@ export function ParliamentNotFoundPage({
           <div className={voteDetailPageContainerClassName}>
             <ol className="flex flex-wrap items-center gap-1">
               <li>
-                <Link to="/parlament" className="hover:underline">
+                <Link to="/parlament" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
                   Parlament
                 </Link>
               </li>
@@ -96,7 +99,7 @@ export function ParliamentNotFoundPage({
                       variant="outline"
                       className="h-10 rounded-none border-parliament-border px-4 text-sm font-normal"
                     >
-                      <Link to={action.to} search={action.search}>
+                      <Link to={action.to} search={withParliamentSiteKeys(action.search ?? {}) as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}>
                         {action.label}
                       </Link>
                     </Button>
@@ -107,7 +110,7 @@ export function ParliamentNotFoundPage({
                       className="h-10 rounded-none border-0 px-4 text-sm font-normal text-white hover:opacity-90"
                       style={{ backgroundColor: PARLIAMENT_ACTION_BLUE }}
                     >
-                      <Link to={action.to} search={action.search}>
+                      <Link to={action.to} search={withParliamentSiteKeys(action.search ?? {}) as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}>
                         {action.label}
                       </Link>
                     </Button>
@@ -117,6 +120,8 @@ export function ParliamentNotFoundPage({
 
               <Link
                 to="/parlament"
+                search={parliamentSiteKeys as never}
+                activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                 className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-parliament-link hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -143,7 +148,7 @@ export function ParliamentVoteNotFoundPage({ chamber, voteId }: VoteNotFoundProp
   return (
     <ParliamentNotFoundPage
       wayBack="voturi"
-      breadcrumbLabel="Vot negăsit"
+      breadcrumbLabel={t`Vot negăsit`}
       title="Votul nu a fost găsit"
       description={`Nu am găsit divizarea „${voteId}”. Verifică linkul sau revino la lista de voturi.`}
       actions={[

@@ -8,9 +8,11 @@ import { SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chr
 import { HubLoadError, HubPending, HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
 import { HubInfoNote } from '@/features/statistics/components/hub/hub-info-note'
 import { cn } from '@/lib/utils'
+import type { SupportedLocale } from '@/lib/i18n'
 import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import { hubChamberVotesSearch } from '../hooks/parliament-hub-queries'
 import { useParliamentFreshness, useParliamentHub, useParliamentVotes } from '../hooks/use-parliament-data'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { formatSyncDate, formatVoteDayLong, toVoteDetailChamberParam } from '../lib/formatting'
 import { formatParliamentVoteDay } from '../lib/freshness-format'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
@@ -18,8 +20,8 @@ import { PARLIAMENT_ROW_CLASS, PARLIAMENT_ROWS_CLASS } from '../lib/parliament-m
 import { ChamberMark } from './chamber-mark'
 
 /** A vote with no served date is given 1 January 1970 by the data layer; such a date is not printed. */
-function servedVoteDay(heldAt: string): string | null {
-  return heldAt.startsWith('1970-01-01') ? null : formatVoteDayLong(heldAt)
+function servedVoteDay(heldAt: string, locale: SupportedLocale): string | null {
+  return heldAt.startsWith('1970-01-01') ? null : formatVoteDayLong(heldAt, locale)
 }
 
 /**
@@ -48,6 +50,7 @@ function VoteTally({ vote }: { readonly vote: ParliamentVoteSummary }) {
 /** The two latest votes of one chamber: the read the main page has always made (four rows), two shown. */
 function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera' | 'senat'; readonly idPrefix: string }) {
   const { data, isLoading, isError, refetch } = useParliamentVotes(hubChamberVotesSearch(chamber))
+  const locale = useParliamentLocale()
   const headingId = `${idPrefix}-${chamber}`
   return (
     <div>
@@ -60,7 +63,7 @@ function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera' | 'sen
         ) : (
           <ol aria-labelledby={headingId} className={cn('mt-2', PARLIAMENT_ROWS_CLASS)}>
             {data.votes.slice(0, 2).map((vote) => {
-              const day = servedVoteDay(vote.heldAt)
+              const day = servedVoteDay(vote.heldAt, locale)
               return (
                 <li key={vote.voteId}>
                   <Link
@@ -126,9 +129,10 @@ function SeatsSentence({ camera, senat }: { readonly camera: number; readonly se
 export function ParliamentMainHead() {
   const hub = useParliamentHub()
   const freshness = useParliamentFreshness()
+  const locale = useParliamentLocale()
   const counts = hub.data?.memberCountByChamber
   const lastLoaded = freshness.data?.lastLoadedAt
-  const latestVote = formatParliamentVoteDay(freshness.data?.latestVoteDate)
+  const latestVote = formatParliamentVoteDay(freshness.data?.latestVoteDate, locale)
 
   return (
     <section className="relative border-b">
@@ -155,7 +159,7 @@ export function ParliamentMainHead() {
           </div>
           <p className="min-w-0 text-sm text-muted-foreground lg:absolute lg:inset-x-8 lg:bottom-6">
             {t`Surse:`} <span className="font-medium text-foreground">cdep.ro</span>, <span className="font-medium text-foreground">senat.ro</span>
-            {lastLoaded ? t`, date încărcate la ${formatSyncDate(lastLoaded)}` : null}
+            {lastLoaded ? t`, date încărcate la ${formatSyncDate(lastLoaded, locale)}` : null}
             {latestVote ? t`, ultimul vot înregistrat: ${latestVote}` : null}{' '}
             <HubInfoNote label={t`Despre actualitatea datelor`}>
               <Trans>

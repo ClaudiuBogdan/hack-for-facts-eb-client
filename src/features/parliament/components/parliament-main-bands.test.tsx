@@ -7,7 +7,10 @@ const state = vi.hoisted(() => ({
   bills: {} as Record<string, unknown>,
   hub: {} as Record<string, unknown>,
   agendas: {} as Record<string, unknown>,
+  locale: 'ro' as 'ro' | 'en',
 }))
+
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => state.locale }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -64,6 +67,7 @@ const agenda = (overrides: Record<string, unknown>) => ({
 })
 
 beforeEach(() => {
+  state.locale = 'ro'
   state.search = { lang: 'en', q: 'buget' }
   state.bills = { data: { bills: [bill({}), bill({ billId: '1', number: 'L1/2024', title: 'Fără dată publicată', lastUpdatedAt: '2024-01-01T00:00:00+03:00' })] } }
   state.hub = {
@@ -95,6 +99,12 @@ describe('ParliamentBillsBand', () => {
     render(<ParliamentBillsBand />)
     expect(screen.getByRole('link', { name: /Fără dată publicată/u })).not.toHaveTextContent(/ianuarie/u)
     expect(screen.getByRole('link', { name: /administrația/u })).toHaveTextContent(/26 octombrie 2026/u)
+  })
+
+  it('prints the date in English on a page read with lang=en', () => {
+    state.locale = 'en'
+    render(<ParliamentBillsBand />)
+    expect(screen.getByRole('link', { name: /administrația/u })).toHaveTextContent(/26 October 2026/u)
   })
 
   it('tells loading, empty and failed apart', () => {
@@ -167,6 +177,24 @@ describe('ParliamentAgendaBand', () => {
     render(<ParliamentAgendaBand />)
     expect(screen.getByRole('link', { name: /Fără dată de aprobare publicată/u })).toHaveAttribute('href', '/parlament/agenda/k2?lang=en')
     expect(screen.getByRole('link', { name: /Ședință fără dată publicată/u })).toHaveAttribute('href', '/parlament/agenda/k3?lang=en')
+  })
+
+  it('prints the sitting days, the approval day and who sat', () => {
+    state.agendas = { data: { agendas: [agenda({}), agenda({ agendaKey: 'j1', title: 'Ordinea de zi a ședința comună a Camerei Deputaților și Senatului' })] } }
+    render(<ParliamentAgendaBand />)
+    const [first] = screen.getAllByRole('link', { name: /8 – 9 decembrie 2026/u })
+    expect(first).toHaveAttribute('href', '/parlament/agenda/cdep:2026:1?lang=en')
+    expect(first).toHaveTextContent('Camera Deputaților · 12 puncte')
+    expect(first).toHaveTextContent('Aprobată la 5 decembrie 2026')
+    expect(screen.getByRole('link', { name: /Ședință comună · Camera Deputaților și Senatul/u })).toHaveAttribute('href', '/parlament/agenda/j1?lang=en')
+  })
+
+  it('prints the days in English on a page read with lang=en', () => {
+    state.locale = 'en'
+    render(<ParliamentAgendaBand />)
+    const [first] = screen.getAllByRole('link', { name: /8 – 9 December 2026/u })
+    expect(first).toHaveTextContent(/5 December 2026/u)
+    expect(first).not.toHaveTextContent(/decembrie/u)
   })
 
   it('tells a failed read from an empty one', () => {

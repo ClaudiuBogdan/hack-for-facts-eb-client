@@ -138,6 +138,14 @@ describe('formatAgendaDayRange', () => {
   it('is undefined when there is no dated day to print', () => {
     expect(formatAgendaDayRange(undefined, undefined)).toBeUndefined()
   })
+
+  it('speaks English on a page read with lang=en, in the same day-first order', () => {
+    expect(formatAgendaDay('2026-07-27', 'en')).toBe('27 July 2026')
+    expect(formatAgendaDayRange('2026-06-24', '2026-06-24', 'en')).toBe('24 June 2026')
+    expect(formatAgendaDayRange('2026-07-27', '2026-07-31', 'en')).toBe('27 – 31 July 2026')
+    expect(formatAgendaDayRange('2026-03-30', '2026-04-01', 'en')).toBe('30 March – 1 April 2026')
+    expect(formatAgendaDayRange('2025-12-30', '2026-01-02', 'en')).toBe('30 December 2025 – 2 January 2026')
+  })
 })
 
 describe('agendaSpan', () => {

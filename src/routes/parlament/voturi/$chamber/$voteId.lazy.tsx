@@ -1,4 +1,5 @@
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
+import { t } from '@lingui/core/macro'
 import {
   getMemberJudetMap,
   getParliamentGroupColorMap,
@@ -48,7 +49,7 @@ function ParliamentVoteDetailRoutePage() {
     return (
       <ParliamentLoadErrorPage
         wayBack="voturi"
-        breadcrumbLabel="Vot indisponibil"
+        breadcrumbLabel={t`Vot indisponibil`}
         title="Votul nu a putut fi încărcat"
         description="Serviciul de date nu a răspuns. Divizarea poate exista — reîncearcă în câteva momente."
         onRetry={() => void refetch()}

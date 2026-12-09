@@ -17,10 +17,14 @@ vi.mock("@tanstack/react-router", () => ({
   }: {
     children?: React.ReactNode;
     to: string;
-    search?: Record<string, string | undefined>;
+    search?:
+      | Record<string, string | undefined>
+      | ((previous: Record<string, unknown>) => Record<string, string | undefined>);
   }) => {
+    // A function search reads the page's own address: an English page here.
+    const next = typeof search === "function" ? search({ lang: "en", page: 2 }) : search;
     const query = new URLSearchParams(
-      Object.entries(search ?? {}).filter(
+      Object.entries(next ?? {}).filter(
         (entry): entry is [string, string] => entry[1] !== undefined,
       ),
     ).toString();
@@ -130,7 +134,7 @@ describe("ParliamentHubVoteActivity", () => {
 
     expect(
       screen.getByRole("link", { name: /Vezi toate voturile/ }),
-    ).toHaveAttribute("href", "/parlament/voturi?chamber=all");
+    ).toHaveAttribute("href", "/parlament/voturi?chamber=all&lang=en");
   });
 
   it("does not call an older-API empty response a year with no votes", () => {

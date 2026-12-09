@@ -6,6 +6,7 @@
  * did. Every label here is chosen so a reader cannot come away believing a
  * scheduled point was reached, debated or voted.
  */
+import type { SupportedLocale } from '@/lib/i18n'
 import {
   PARLIAMENT_CAMERA_GREEN,
   PARLIAMENT_RESOURCE_PURPLE,
@@ -176,6 +177,24 @@ const MONTHS_RO = [
   'decembrie',
 ]
 
+/** English month names, for a page read with `lang=en`: the same day-first order as the Romanian. */
+const MONTHS_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+const monthName = (month: number, locale: SupportedLocale): string => (locale === 'en' ? MONTHS_EN : MONTHS_RO)[month] ?? ''
+
 type DayParts = { readonly day: number; readonly month: number; readonly year: number }
 
 /**
@@ -192,11 +211,11 @@ function readDay(iso: string): DayParts | undefined {
   return { day: Number(day), month: Number(month) - 1, year: Number(year) }
 }
 
-/** "24 iunie 2026" — a calendar day, never a time. */
-export function formatAgendaDay(iso: string): string {
+/** "24 iunie 2026" ("24 June 2026" in English) — a calendar day, never a time. */
+export function formatAgendaDay(iso: string, locale: SupportedLocale = 'ro'): string {
   const parts = readDay(iso)
   if (!parts) return iso
-  return `${String(parts.day)} ${MONTHS_RO[parts.month] ?? ''} ${String(parts.year)}`
+  return `${String(parts.day)} ${monthName(parts.month, locale)} ${String(parts.year)}`
 }
 
 /**
@@ -209,21 +228,22 @@ export function formatAgendaDay(iso: string): string {
 export function formatAgendaDayRange(
   from: string | undefined,
   to: string | undefined,
+  locale: SupportedLocale = 'ro',
 ): string | undefined {
   if (!from) return undefined
   const start = readDay(from)
   if (!start) return undefined
   const end = to ? readDay(to) : undefined
   if (!end || (end.day === start.day && end.month === start.month && end.year === start.year)) {
-    return formatAgendaDay(from)
+    return formatAgendaDay(from, locale)
   }
   if (start.year !== end.year) {
-    return `${formatAgendaDay(from)} – ${formatAgendaDay(to ?? '')}`
+    return `${formatAgendaDay(from, locale)} – ${formatAgendaDay(to ?? '', locale)}`
   }
   if (start.month !== end.month) {
-    return `${String(start.day)} ${MONTHS_RO[start.month] ?? ''} – ${formatAgendaDay(to ?? '')}`
+    return `${String(start.day)} ${monthName(start.month, locale)} – ${formatAgendaDay(to ?? '', locale)}`
   }
-  return `${String(start.day)} – ${formatAgendaDay(to ?? '')}`
+  return `${String(start.day)} – ${formatAgendaDay(to ?? '', locale)}`
 }
 
 /** Month abbreviations, for the compact day chips in a dossier header. */

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { t } from "@lingui/core/macro";
 import { ArrowLeft, RefreshCw, ServerCrash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,8 @@ import {
   VOTE_DETAIL_BREADCRUMB_BG,
   VOTE_DETAIL_SURFACE,
 } from "../lib/vote-detail-theme";
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from "../lib/parliament-bar";
+import { parliamentSiteKeys } from "../lib/parliament-list-address";
 import type { ParliamentListSectionId } from "../lib/parliament-sections";
 import { ParliamentRecordWayBack } from "./parliament-way-back-line";
 
@@ -87,7 +90,7 @@ export function ParliamentLoadErrorPage({
   description,
   onRetry,
   wayBack,
-  breadcrumbLabel = "Eroare de încărcare",
+  breadcrumbLabel = t`Eroare de încărcare`,
   className,
 }: Props) {
   return (
@@ -108,6 +111,8 @@ export function ParliamentLoadErrorPage({
               <li>
                 <Link
                   to="/parlament"
+                  search={parliamentSiteKeys as never}
+                  activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                   className="hover:underline"
                 >
                   Parlament
@@ -164,6 +169,8 @@ export function ParliamentLoadErrorPage({
 
               <Link
                 to="/parlament"
+                search={parliamentSiteKeys as never}
+                activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                 className="mt-6 flex items-center gap-2 text-sm font-medium text-parliament-link hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />

@@ -33,9 +33,35 @@ export function parliamentSiteKeys(search: Readonly<Record<string, unknown>>): {
   return typeof search.lang === 'string' ? { lang: search.lang } : {}
 }
 
+/**
+ * A link's own keys and the language of the page it is on: `search={withParliamentSiteKeys({ chamber })}`. A link
+ * with a plain search object (or none) drops `lang`, so an English reader lands on a Romanian page.
+ */
+export function withParliamentSiteKeys<const T extends Readonly<Record<string, unknown>>>(own: T) {
+  return (previous: Readonly<Record<string, unknown>>): T & { lang?: string } => ({ ...own, ...parliamentSiteKeys(previous) })
+}
+
+/** The lists' free-text keys. The router reads `q=2024` as the number 2024, which a text field would drop. */
+const TEXT_KEYS = ['q', 'grupVot', 'grup', 'judet'] as const
+
+/** A number as the text it was typed as; a number too large to come back as typed is left alone (and dropped). */
+function asText(value: unknown): unknown {
+  return typeof value === 'number' && Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value)) ? String(value) : value
+}
+
+/** The free-text keys as text, a list of them included (`judet=[1,2]`); every other key as the router read it. */
+function textKeysAsText(raw: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...raw }
+  for (const key of TEXT_KEYS) {
+    const value = raw[key]
+    if (value !== undefined) out[key] = Array.isArray(value) ? value.map(asText) : asText(value)
+  }
+  return out
+}
+
 /** The keys a list reads, as its schema reads them, without the ones it dropped; then the language. */
 function listSearch(schema: ListSchema, raw: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const parsed = schema.safeParse(raw)
+  const parsed = schema.safeParse(textKeysAsText(raw))
   const kept = parsed.success && typeof parsed.data === 'object' && parsed.data !== null ? (parsed.data as Record<string, unknown>) : {}
   const defined = Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== undefined))
   return { ...defined, ...parliamentSiteKeys(raw) }

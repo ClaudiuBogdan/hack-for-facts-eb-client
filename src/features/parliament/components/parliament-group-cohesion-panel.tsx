@@ -6,6 +6,7 @@ import type {
 } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { cohesionBand, cohesionRank } from '../lib/group-roster'
+import { withParliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   GROUP_BALLOT_COLORS,
   GROUP_BALLOT_LABELS,
@@ -195,13 +196,13 @@ export function ParliamentGroupCohesionPanel({
                     {SEGMENT_CHOICE[part.key] ? (
                       <Link
                         to="/parlament/voturi"
-                        search={{
+                        search={withParliamentSiteKeys({
                           chamber,
                           from: window.from,
                           to: window.to,
                           grupVot: row.groupName,
                           alegere: SEGMENT_CHOICE[part.key],
-                        }}
+                        })}
                         className="underline decoration-2 underline-offset-4 hover:no-underline"
                       >
                         {part.pct.toLocaleString('ro-RO', {

@@ -91,9 +91,35 @@ describe('/parlament?tab=… answers 301 to the list’s own address, in one hop
   it('drops a value the list cannot read in the same hop', async () => {
     const route = await mainPage()
     expect(() =>
-      route.beforeLoad({ search: { tab: 'voturi', outcome: 'junk', from: '2026-02-30', page: 0, pageSize: 500, q: Number(LONG_DIGITS), lang: 'en' } }),
+      route.beforeLoad({ search: { tab: 'voturi', outcome: 'junk', from: '2026-02-30', page: 0, pageSize: 500, q: { text: 'x' }, grupVot: ['PSD'], lang: 'en' } }),
     ).toThrow()
     expect(redirectMock).toHaveBeenCalledWith({ to: '/parlament/voturi', search: { lang: 'en' }, replace: true, statusCode: 301 })
+  })
+
+  it('keeps a search the router read as a number (`q=2024`) as the text it was typed as', async () => {
+    const route = await mainPage()
+    expect(() => route.beforeLoad({ search: { tab: 'proiecte', q: 2024, lang: 'en' } })).toThrow()
+    expect(redirectMock).toHaveBeenLastCalledWith({ to: '/parlament/proiecte', search: { q: '2024', lang: 'en' }, replace: true, statusCode: 301 })
+
+    expect(() => route.beforeLoad({ search: { tab: 'voturi', q: 2.5, grupVot: 7 } })).toThrow()
+    expect(redirectMock).toHaveBeenLastCalledWith({ to: '/parlament/voturi', search: { q: '2.5', grupVot: '7' }, replace: true, statusCode: 301 })
+
+    expect(() => route.beforeLoad({ search: { tab: 'membri', q: 42, grup: 3, judet: [12, 'cluj'] } })).toThrow()
+    expect(redirectMock).toHaveBeenLastCalledWith({
+      to: '/parlament/grupuri',
+      search: { q: '42', grup: '3', judet: ['12', 'cluj'] },
+      replace: true,
+      statusCode: 301,
+    })
+  })
+
+  it('keeps a long run of digits whole, and drops a number too large to come back as typed', async () => {
+    const route = await mainPage()
+    expect(() => route.beforeLoad({ search: { tab: 'proiecte', q: Number(LONG_DIGITS) } })).toThrow()
+    expect(redirectMock).toHaveBeenLastCalledWith({ to: '/parlament/proiecte', search: { q: LONG_DIGITS }, replace: true, statusCode: 301 })
+
+    expect(() => route.beforeLoad({ search: { tab: 'proiecte', q: Number('9'.repeat(20)) } })).toThrow()
+    expect(redirectMock).toHaveBeenLastCalledWith({ to: '/parlament/proiecte', search: {}, replace: true, statusCode: 301 })
   })
 
   it('keeps the bills list’s own keys', async () => {

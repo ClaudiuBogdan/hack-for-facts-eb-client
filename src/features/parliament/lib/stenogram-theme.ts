@@ -10,9 +10,14 @@
  * component's printed form is visible in the same place as its screen form.
  */
 
-/** Sticky toolbar band above a list. `top-0` + a solid background, never blur. */
+import { PARLIAMENT_UNDER_BAR_TOP_CLASS } from './parliament-bar'
+
+/**
+ * Sticky toolbar band above a list, pinned right under the section bar (which is pinned at `top-0` on the lists, so a
+ * band at `top-0` would cover it). A solid background, never blur.
+ */
 export const stenogramStickyBarClassName =
-  'sticky top-0 z-20 -mx-4 border-b-2 border-parliament-border bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden'
+  `sticky ${PARLIAMENT_UNDER_BAR_TOP_CLASS} z-20 -mx-4 border-b-2 border-parliament-border bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden`
 
 export const stenogramSectionTitleClassName =
   'text-xl font-bold leading-tight text-parliament-fg sm:text-2xl'

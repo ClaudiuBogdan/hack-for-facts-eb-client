@@ -7,7 +7,10 @@ const state = vi.hoisted(() => ({
   votes: {} as Record<string, unknown>,
   hub: {} as Record<string, unknown>,
   freshness: {} as Record<string, unknown>,
+  locale: 'ro' as 'ro' | 'en',
 }))
+
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => state.locale }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -54,6 +57,7 @@ const vote = (overrides: Record<string, unknown>) => ({
 
 describe('ParliamentMainHead', () => {
   beforeEach(() => {
+    state.locale = 'ro'
     state.search = { lang: 'en', chamber: 'senat' }
     state.hub = { data: { memberCountByChamber: { camera: 330, senat: 136 } } }
     state.freshness = { data: { lastLoadedAt: '2026-12-08T06:00:00Z', latestVoteDate: '2026-12-03' } }
@@ -76,6 +80,19 @@ describe('ParliamentMainHead', () => {
     expect(screen.queryByText(/deputați și/u)).not.toBeInTheDocument()
   })
 
+  it('prints the source line’s dates in the page’s language', () => {
+    render(<ParliamentMainHead />)
+    expect(screen.getByText(/date încărcate la 8 decembrie 2026/u)).toHaveTextContent(/ultimul vot înregistrat: 3 decembrie 2026/u)
+  })
+
+  it('prints them in English on a page read with lang=en', () => {
+    state.locale = 'en'
+    render(<ParliamentMainHead />)
+    const line = screen.getByText(/8 December 2026/u)
+    expect(line).toHaveTextContent(/3 December 2026/u)
+    expect(line).not.toHaveTextContent(/decembrie/u)
+  })
+
   it('prints the dates the API gives and no others', () => {
     state.freshness = { data: {} }
     render(<ParliamentMainHead />)
@@ -86,6 +103,7 @@ describe('ParliamentMainHead', () => {
 
 describe('ParliamentLatestVotesPanel', () => {
   beforeEach(() => {
+    state.locale = 'ro'
     state.search = { lang: 'en', chamber: 'senat' }
     state.votes = {
       camera: {

@@ -4,10 +4,12 @@ import { plural, t } from '@lingui/core/macro'
 import { HomeBand, SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chrome'
 import { HUB_CAPTION_CLASS, HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
+import type { SupportedLocale } from '@/lib/i18n'
 import type { ParliamentGroup } from '@/schemas/parliament'
 import { HUB_BILLS_SEARCH } from '../hooks/parliament-hub-queries'
 import { useParliamentAgendas, useParliamentBills, useParliamentHub } from '../hooks/use-parliament-data'
-import { agendaBodyLabel, agendaSpan, formatAgendaDay, formatAgendaDayRange, isJointSittingTitle } from '../lib/agenda-format'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
+import { agendaSpan, formatAgendaDay, formatAgendaDayRange, isJointSittingTitle } from '../lib/agenda-format'
 import { formatSeatSharePercent, formatVoteDayLong } from '../lib/formatting'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
@@ -64,13 +66,14 @@ function Band({
  * A bill with no published date is given 1 January of its year by the data layer (`parliament-mappers.ts`), and a
  * real 1 January reads the same. Until the data layer keeps the two apart, such a date is not printed.
  */
-function servedBillDate(lastUpdatedAt: string): string | null {
-  return /^\d{4}-01-01T00:00:00\+03:00$/u.test(lastUpdatedAt) ? null : formatVoteDayLong(lastUpdatedAt)
+function servedBillDate(lastUpdatedAt: string, locale: SupportedLocale): string | null {
+  return /^\d{4}-01-01T00:00:00\+03:00$/u.test(lastUpdatedAt) ? null : formatVoteDayLong(lastUpdatedAt, locale)
 }
 
 /** The four bills that moved last: `parliamentBills`, first page of four (the read the main page has always made). */
 export function ParliamentBillsBand() {
   const { data, isLoading, isError, refetch } = useParliamentBills(HUB_BILLS_SEARCH)
+  const locale = useParliamentLocale()
   return (
     <Band
       id="proiecte"
@@ -84,7 +87,7 @@ export function ParliamentBillsBand() {
         ) : (
           <ol className={PARLIAMENT_ROWS_CLASS}>
             {data.bills.map((bill) => {
-              const date = servedBillDate(bill.lastUpdatedAt)
+              const date = servedBillDate(bill.lastUpdatedAt, locale)
               return (
                 <li key={bill.billId}>
                   <Link
@@ -126,6 +129,7 @@ function ChamberGroups({ chamber, groups, seats }: { readonly chamber: 'camera' 
     (left, right) => Number(UNAFFILIATED_ID.test(left.groupId)) - Number(UNAFFILIATED_ID.test(right.groupId)) || right.memberCount - left.memberCount,
   )
   const headingId = `parlament-main-groups-${chamber}`
+  const locale = useParliamentLocale()
   return (
     <div className="min-w-0">
       <h3 id={headingId} className={cn(HUB_CAPTION_CLASS, 'flex flex-wrap items-baseline gap-x-2')}>
@@ -150,7 +154,7 @@ function ChamberGroups({ chamber, groups, seats }: { readonly chamber: 'camera' 
               </span>
               <span className="whitespace-nowrap text-right text-sm tabular-nums">
                 <span className="font-semibold text-foreground">{group.memberCount}</span>
-                <span className="ml-2 inline-block w-10 text-xs text-muted-foreground">{formatSeatSharePercent(group.memberCount, seats)}</span>
+                <span className="ml-2 inline-block w-10 text-xs text-muted-foreground">{formatSeatSharePercent(group.memberCount, seats, locale)}</span>
               </span>
             </Link>
           </li>
@@ -200,9 +204,18 @@ export function ParliamentMembersBand() {
   )
 }
 
+/**
+ * Who sat, in the page's language. The agenda pages print `agendaBodyLabel`, Romanian only; the main page is read in
+ * English too. The plenary of the Chamber, or a joint sitting (the source calls 220 of 1,297 agendas joint).
+ */
+function agendaBody(joint: boolean): string {
+  return joint ? t`Ședință comună · Camera Deputaților și Senatul` : t`Camera Deputaților`
+}
+
 /** The three latest orders of the day: `ParliamentAgendas`, first page (twenty rows), three shown. */
 export function ParliamentAgendaBand() {
   const { data, isLoading, isError, refetch } = useParliamentAgendas(1)
+  const locale = useParliamentLocale()
   return (
     <Band
       id="agenda"
@@ -217,7 +230,7 @@ export function ParliamentAgendaBand() {
           <ol className={PARLIAMENT_ROWS_CLASS}>
             {data.agendas.slice(0, 3).map((agenda) => {
               const span = agendaSpan(agenda.sittings)
-              const range = formatAgendaDayRange(span.from, span.to)
+              const range = formatAgendaDayRange(span.from, span.to, locale)
               const items = plural(agenda.itemCount, { one: '# punct', few: '# puncte', other: '# de puncte' })
               const bills = plural(agenda.namedBillCount, { one: '# proiect', few: '# proiecte', other: '# de proiecte' })
               return (
@@ -231,12 +244,12 @@ export function ParliamentAgendaBand() {
                     <span className="min-w-0">
                       <span className={TITLE_CLASS}>{range ?? t`Ședință fără dată publicată`}</span>
                       <span className={META_CLASS}>
-                        {agendaBodyLabel(isJointSittingTitle(agenda.title))} · {items}
+                        {agendaBody(isJointSittingTitle(agenda.title))} · {items}
                         {agenda.namedBillCount > 0 ? ` · ${bills}` : null}
                       </span>
                       {/* Many agendas carry no approval date: said, so the row does not read as never approved. */}
                       <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                        {agenda.approvedDate === undefined ? t`Fără dată de aprobare publicată` : t`Aprobată la ${formatAgendaDay(agenda.approvedDate)}`}
+                        {agenda.approvedDate === undefined ? t`Fără dată de aprobare publicată` : t`Aprobată la ${formatAgendaDay(agenda.approvedDate, locale)}`}
                       </span>
                     </span>
                   </Link>

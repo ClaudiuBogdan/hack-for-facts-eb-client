@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { stubResizeObserver, stubScrollIntoView } from '@/test/helpers'
+import { PARLIAMENT_UNDER_BAR_TOP_CLASS } from '../lib/parliament-bar'
 import {
   ParliamentStenogramSessionSchema,
   type ParliamentSpeechesSearch,
@@ -272,10 +273,12 @@ describe('the interventions view', () => {
 })
 
 describe('the compact sticky toolbar', () => {
-  it('is sticky, solid, and hidden when printing', () => {
+  it('is sticky under the section bar, solid, and hidden when printing', () => {
     const { container } = renderPage()
     const bar = container.querySelector('.sticky')!
-    expect(bar.className).toContain('top-0')
+    // The section bar is pinned at the top of the lists: the toolbar pins under it, never over it.
+    expect(bar.className).toContain(PARLIAMENT_UNDER_BAR_TOP_CLASS)
+    expect(bar.className).not.toMatch(/(^|\s)top-0(\s|$)/u)
     expect(bar.className).toContain('bg-background')
     expect(bar.className).toContain('print:hidden')
   })

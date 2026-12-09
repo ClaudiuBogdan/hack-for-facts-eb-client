@@ -13,6 +13,8 @@ import {
   PARLIAMENT_LEGISLATURE_YEARS,
 } from '../api/graphql/parliament-translate'
 import { formatMemberName, getChamberLabel } from '../lib/formatting'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   buildCountyFacets,
   cohesionWindow,
@@ -192,7 +194,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
     return (
       <div className="min-h-screen" style={{ backgroundColor: GROUP_SURFACE }}>
         <div className={cn(groupPageContainerClassName, 'py-10')}>
-          <Link to="/parlament/grupuri" className="text-sm underline">
+          <Link to="/parlament/grupuri" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="text-sm underline">
             ‹ Toate grupurile
           </Link>
           {isCurrentTerm ? (
@@ -248,6 +250,8 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             <li>
               <Link
                 to="/parlament"
+                search={parliamentSiteKeys as never}
+                activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                 className="hover:underline"
               >
                 Parlament
@@ -257,7 +261,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
               ›
             </li>
             <li>
-              <Link to="/parlament/grupuri" className="hover:underline">
+              <Link to="/parlament/grupuri" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
                 Grupuri
               </Link>
             </li>

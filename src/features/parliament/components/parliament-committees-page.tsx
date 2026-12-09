@@ -274,7 +274,6 @@ export function ParliamentCommitteesPage({ search }: Props) {
           </section>
         ))}
 
-
         <ParliamentListFooter
           summary={
             <>

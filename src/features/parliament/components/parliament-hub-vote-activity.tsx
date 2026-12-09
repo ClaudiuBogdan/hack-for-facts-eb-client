@@ -18,6 +18,7 @@ import {
   type ActivityHeatmapDay,
 } from "./parliament-hub-activity-heatmap";
 import { formatActivityDate } from "../lib/activity-heatmap-format";
+import { withParliamentSiteKeys } from "../lib/parliament-list-address";
 
 
 function formatCoverageAsOf(value: string): string {
@@ -381,7 +382,7 @@ export function ParliamentHubVoteActivity({
             asChild
             className="mt-4 h-10 rounded-none bg-parliament-action px-5 text-base font-normal text-white hover:bg-parliament-action/90"
           >
-            <Link to="/parlament/voturi" search={{ chamber: "all" }}>
+            <Link to="/parlament/voturi" search={withParliamentSiteKeys({ chamber: "all" })}>
               <Trans>Vezi toate voturile</Trans>
               <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
             </Link>

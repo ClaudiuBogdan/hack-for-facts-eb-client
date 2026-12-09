@@ -1,4 +1,5 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
+import { t } from '@lingui/core/macro'
 import { ParliamentCommitteeDetailPage } from '@/features/parliament/components/parliament-committee-detail-page'
 import { ParliamentNotFoundPage } from '@/features/parliament/components/parliament-not-found-page'
 
@@ -11,7 +12,7 @@ export const Route = createLazyFileRoute('/parlament/comisii/$committeeKey')({
 function CommitteeNotFound() {
   return (
     <ParliamentNotFoundPage
-      breadcrumbLabel="Comisie negăsită"
+      breadcrumbLabel={t`Comisie negăsită`}
       title="Comisia nu a fost găsită"
       description="Cheia nu corespunde niciunei comisii publicate."
       actions={[{ label: 'Toate comisiile', to: '/parlament/comisii', variant: 'primary' }]}

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import type { ParliamentListPath } from '../lib/parliament-sections'
 
 export type ParliamentTab =
@@ -41,7 +43,11 @@ type Props = {
   readonly activeTab: ParliamentTab
 }
 
-/** Section navigation of the old shell: links to the sections' own addresses. */
+/**
+ * Section navigation of the old shell: links to the sections' own addresses. Each keeps the language and nothing else.
+ * Prezentare (`/parlament`) is current only on its own path: the router's prefix match would mark it on every page
+ * under it.
+ */
 export function ParliamentTabNav({ activeTab }: Props) {
   const activeRef = useRef<HTMLAnchorElement>(null)
 
@@ -66,6 +72,8 @@ export function ParliamentTabNav({ activeTab }: Props) {
             key={tab.id}
             ref={isActive ? activeRef : undefined}
             to={tab.to}
+            search={parliamentSiteKeys as never}
+            activeOptions={tab.to === '/parlament' ? PARLIAMENT_EXACT_PATH_ACTIVE : undefined}
             className={cn(
               'relative whitespace-nowrap px-4 py-3 text-base transition-colors sm:px-5',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus',
