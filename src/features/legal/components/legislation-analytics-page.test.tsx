@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LegislationAnalyticsPage } from './legislation-analytics-page'
 
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+
 const navigateMock = vi.fn()
 let search: Record<string, unknown> = {}
 
@@ -84,7 +87,8 @@ describe('LegislationAnalyticsPage', () => {
     render(<LegislationAnalyticsPage />)
     const headline = screen.getByRole('heading', { level: 1 })
     expect(headline).toHaveAccessibleName('Actele de la Guvern, de la Guvernul, după ce fac')
-    fireEvent.click(within(headline).getByRole('button', { name: 'Scoate „de la Guvernul”' }))
+    // a phrase's controls come with the head (before it, the phrase is only said)
+    fireEvent.click(await within(headline).findByRole('button', { name: 'Scoate „de la Guvernul”' }))
     const call = navigateMock.mock.calls[0]?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }
     // the issuer goes, the family stays
     expect(call.search({ familie: 'guvern', emitent: 'Guvernul' })).toEqual({ familie: 'guvern' })

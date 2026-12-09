@@ -1,4 +1,4 @@
-import { FAMILY_LABEL, GROUP_LABEL, KIND_LABEL, TYPE_LABEL, VERSIONS_LABEL } from '@/features/legal/lib/analytics-labels'
+import { familyLabel, groupLabel, kindLabel, typeLabel, versionsLabel } from '@/features/legal/lib/analytics-labels'
 import {
   DEFAULT_QUESTION,
   filterArgs,
@@ -162,7 +162,7 @@ export function phrasesOf(q: Question2): readonly Phrase[] {
   const out: Phrase[] = []
   if (q.tip.length > 0) {
     const first = q.tip.map((key, j) => {
-      const name = TYPE_SUBJECT[key] ?? `Actele de tip ${TYPE_LABEL[key] ?? key}`
+      const name = TYPE_SUBJECT[key] ?? `Actele de tip ${typeLabel(key) ?? key}`
       return j === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1)
     })
     out.push({ field: 'tip', before: '', text: listOf(first) })
@@ -175,13 +175,13 @@ export function phrasesOf(q: Question2): readonly Phrase[] {
           ? 'cu încadrare nesigură'
           : q.felul === 'unplaced'
             ? 'neîncadrate'
-            : `de felul „${GROUP_LABEL[q.felul] ?? KIND_LABEL[q.felul] ?? q.felul}”`
+            : `de felul „${groupLabel(q.felul) ?? kindLabel(q.felul) ?? q.felul}”`
     out.push({ field: 'felul', before: ' ', text })
   }
   if (q.an) out.push({ field: 'an', before: ' ', text: q.an.from === q.an.to ? `din ${String(q.an.from)}` : `din ${String(q.an.from)}–${String(q.an.to)}` })
-  if (q.familie !== null) out.push({ field: 'familie', before: ', ', text: q.familie === 'fara_emitent' ? 'fără emitent' : `de la ${FAMILY_LABEL[q.familie] ?? q.familie}` })
+  if (q.familie !== null) out.push({ field: 'familie', before: ', ', text: q.familie === 'fara_emitent' ? 'fără emitent' : `de la ${familyLabel(q.familie) ?? q.familie}` })
   if (q.emitent !== null) out.push({ field: 'emitent', before: ', ', text: `de la ${q.emitent}` })
-  if (q.dinamica !== null) out.push({ field: 'dinamica', before: ', ', text: `cu ${VERSIONS_LABEL[q.dinamica] ?? ''}` })
+  if (q.dinamica !== null) out.push({ field: 'dinamica', before: ', ', text: `cu ${versionsLabel(q.dinamica) ?? ''}` })
   if (q.populatie === 'stoc') out.push({ field: 'populatie', before: ', ', text: 'din legislația așa cum este' })
   // the first phrase after the subject follows it directly: „Actele de la Guvern", not „Actele, de la Guvern"
   const firstAfterSubject = q.tip.length > 0 ? 1 : 0

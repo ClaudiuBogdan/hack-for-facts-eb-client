@@ -89,8 +89,12 @@ describe('readQuestion', () => {
     expect(q.an).toEqual({ from: 2015, to: 2024 })
     expect(q.populatie).toBe('stoc')
     expect(q.ordine).toBe('citari')
-    // the old acts band's address: its order is kept, for the acts tab
-    expect(readQuestion({ ordine: 'citari' })).toEqual({ ...DEFAULT_QUESTION, ordine: 'citari' })
+    // the old hub links (`?ordine=citari#acte`): an order with no tab and no form opens the acts
+    expect(readQuestion({ ordine: 'citari' })).toEqual({ ...DEFAULT_QUESTION, vedere: 'acte', ordine: 'citari' })
+    // never for an address with a chart form, which would lose its chart
+    expect(readQuestion({ ordine: 'citari', forma: 'timp' })).toMatchObject({ vedere: 'felul', forma: 'timp' })
+    expect(readQuestion({ ordine: 'citari', forma: 'grila' })).toMatchObject({ vedere: 'felul', forma: 'grila' })
+    expect(readQuestion({ ordine: 'citari', vedere: 'tip' }).vedere).toBe('tip')
   })
 
   it('reads the families level and the acts tab, and a lens the layer does not serve as the default', () => {
@@ -131,6 +135,8 @@ describe('searchOfQuestion', () => {
 
   it('reads back what it wrote', () => {
     const questions: readonly Question[] = [
+      // an order chosen on the acts, then another tab: the tab is written so the address does not read as the acts
+      { ...DEFAULT_QUESTION, ordine: 'citari' },
       { ...DEFAULT_QUESTION, vedere: 'emitent', familii: true, tip: ['lege'], an: { from: 2020, to: 2020 } },
       { ...DEFAULT_QUESTION, vedere: 'acte', ordine: 'citari', tip: ['lege', 'ordonanta-urgenta'] },
       {

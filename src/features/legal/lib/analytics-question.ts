@@ -87,9 +87,12 @@ export function readQuestion(search: Record<string, unknown>): Question {
   const dinamica = text(search['dinamica'])
   const cu = oneOf(search['cu'], DATA_LENSES, 'tip')
   const families = text(search['vedere']) === FAMILIES_VIEW
+  // The hub's old links to the acts (`?ordine=citari#acte`) carry an order and neither a tab nor a form: they open the
+  // acts. An address with a chart form keeps its chart.
+  const oldActsLink = text(search['vedere']) === '' && text(search['forma']) === '' && (ORDERS as readonly string[]).includes(text(search['ordine']))
   return {
     populatie: oneOf(search['populatie'], ['flux', 'stoc'] as const, 'flux'),
-    vedere: families ? 'emitent' : oneOf(search['vedere'], LENSES, 'felul'),
+    vedere: families ? 'emitent' : oldActsLink ? 'acte' : oneOf(search['vedere'], LENSES, 'felul'),
     familii: families,
     fin: text(search['fin']) === '1',
     forma: oneOf(search['forma'], FORMS, 'clasament'),
@@ -109,7 +112,8 @@ export function readQuestion(search: Record<string, unknown>): Question {
 export function searchOfQuestion(q: Question): Record<string, string | undefined> {
   return {
     populatie: q.populatie === 'flux' ? undefined : q.populatie,
-    vedere: q.vedere === 'felul' ? undefined : q.vedere === 'emitent' && q.familii ? FAMILIES_VIEW : q.vedere,
+    // the default tab is written when an order would otherwise read as an old link to the acts
+    vedere: q.vedere === 'felul' ? (q.ordine !== 'modificari' && q.forma === 'clasament' ? 'felul' : undefined) : q.vedere === 'emitent' && q.familii ? FAMILIES_VIEW : q.vedere,
     fin: q.fin ? '1' : undefined,
     forma: q.forma === 'clasament' ? undefined : q.forma,
     cu: q.forma === 'grila' && q.cu !== 'tip' ? q.cu : undefined,

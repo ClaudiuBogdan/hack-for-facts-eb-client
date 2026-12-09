@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useLegalAnalytics } from '@/features/legal/hooks/use-legislation-analytics'
 import { fmt } from '@/features/legal/lib/analytics-format'
-import { FAMILY_LABEL, GROUP_LABEL, TYPE_LABEL, VERSIONS_LABEL } from '@/features/legal/lib/analytics-labels'
+import { familyLabel, groupLabel, typeLabel, versionsLabel, VERSIONS_BANDS } from '@/features/legal/lib/analytics-labels'
 import { YEAR_MAX, YEAR_MIN } from '@/features/legal/lib/analytics-question'
 import { cn } from '@/lib/utils'
 import type { LegalAnalyticsHead } from '@/schemas/legal-analytics'
@@ -148,8 +148,8 @@ export function AddFilter({ q, move, head }: { readonly q: Question2; readonly m
                     ty.key === null || q.tip.includes(ty.key)
                       ? []
                       : [
-                          <CommandItem key={ty.key} value={`tip ${TYPE_LABEL[ty.key] ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })}>
-                            <span className="flex-1">{TYPE_LABEL[ty.key] ?? ty.key}</span>
+                          <CommandItem key={ty.key} value={`tip ${typeLabel(ty.key) ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })}>
+                            <span className="flex-1">{typeLabel(ty.key) ?? ty.key}</span>
                             <span className="text-xs tabular-nums text-muted-foreground">{fmt(ty.acts)}</span>
                           </CommandItem>,
                         ],
@@ -157,15 +157,15 @@ export function AddFilter({ q, move, head }: { readonly q: Question2; readonly m
                 </CommandGroup>
                 <CommandGroup heading={t`Ce fac`}>
                   {felulOptions(head.values.felulGroups).map((g) => (
-                    <CommandItem key={g} value={`fel ${GROUP_LABEL[g] ?? g}`} onSelect={() => done({ ...q, felul: g })}>
-                      {GROUP_LABEL[g] ?? g}
+                    <CommandItem key={g} value={`fel ${groupLabel(g) ?? g}`} onSelect={() => done({ ...q, felul: g })}>
+                      {groupLabel(g) ?? g}
                     </CommandItem>
                   ))}
                 </CommandGroup>
                 <CommandGroup heading={t`Familii de emitenți`}>
                   {head.values.issuerFamilies.map((fam) => (
-                    <CommandItem key={fam} value={`familie ${FAMILY_LABEL[fam] ?? fam}`} onSelect={() => done({ ...q, familie: fam })}>
-                      {FAMILY_LABEL[fam] ?? fam}
+                    <CommandItem key={fam} value={`familie ${familyLabel(fam) ?? fam}`} onSelect={() => done({ ...q, familie: fam })}>
+                      {familyLabel(fam) ?? fam}
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -339,7 +339,7 @@ export function FilterSheet2({ q, move, open, onOpenChange, head }: { readonly q
                 {head.types.map((ty) =>
                   ty.key === null ? null : (
                     <button key={ty.key} type="button" aria-pressed={q.tip.includes(ty.key)} onClick={() => toggleType(ty.key ?? '')} className={cn(OPTION, pressed(q.tip.includes(ty.key)))}>
-                      <span className="truncate">{TYPE_LABEL[ty.key] ?? ty.key}</span>
+                      <span className="truncate">{typeLabel(ty.key) ?? ty.key}</span>
                       <span className="text-xs tabular-nums text-muted-foreground">{fmt(ty.acts)}</span>
                     </button>
                   ),
@@ -350,16 +350,16 @@ export function FilterSheet2({ q, move, open, onOpenChange, head }: { readonly q
               <div className="grid gap-1">
                 {felulOptions(head.values.felulGroups).map((g) => (
                   <button key={g} type="button" aria-pressed={q.felul === g} onClick={() => move({ ...q, felul: q.felul === g ? null : g })} className={cn(OPTION, pressed(q.felul === g))}>
-                    {GROUP_LABEL[g] ?? g}
+                    {groupLabel(g) ?? g}
                   </button>
                 ))}
               </div>
             </Row>
             <Row label={t`Versiuni`}>
               <div className="grid grid-cols-2 gap-1">
-                {VERSIONS_LABEL.map((label, j) => (
-                  <button key={label} type="button" aria-pressed={q.dinamica === j} onClick={() => move({ ...q, dinamica: q.dinamica === j ? null : j })} className={cn(OPTION, pressed(q.dinamica === j))}>
-                    {label}
+                {VERSIONS_BANDS.map((j) => (
+                  <button key={j} type="button" aria-pressed={q.dinamica === j} onClick={() => move({ ...q, dinamica: q.dinamica === j ? null : j })} className={cn(OPTION, pressed(q.dinamica === j))}>
+                    {versionsLabel(j)}
                   </button>
                 ))}
               </div>
@@ -370,7 +370,7 @@ export function FilterSheet2({ q, move, open, onOpenChange, head }: { readonly q
               <div className="grid grid-cols-2 gap-1">
                 {head.values.issuerFamilies.map((fam) => (
                   <button key={fam} type="button" aria-pressed={q.familie === fam} onClick={() => move({ ...q, familie: q.familie === fam ? null : fam })} className={cn(OPTION, pressed(q.familie === fam))}>
-                    {FAMILY_LABEL[fam] ?? fam}
+                    {familyLabel(fam) ?? fam}
                   </button>
                 ))}
               </div>

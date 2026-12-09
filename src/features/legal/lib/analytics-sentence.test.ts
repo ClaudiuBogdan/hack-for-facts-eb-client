@@ -68,7 +68,11 @@ describe('the headline', () => {
     expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'acte', ordine: 'decizii' })).toBe(', cele mai numite în decizii')
     expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'acte', ordine: 'versiuni' })).toBe(', cu cele mai multe versiuni')
     expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'acte', ordine: 'an' })).toBe(', cele mai noi')
-    expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'emitent', familii: true })).toBe(', pe emitenți')
+    // the families level and the cross by issuers (always by family) name the families
+    expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'emitent', familii: true })).toBe(', pe familii de emitenți')
+    expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'emitent', familii: true, forma: 'grila' })).toBe(', pe familii de emitenți și tipuri')
+    expect(axisWords({ ...DEFAULT_QUESTION, forma: 'grila', cu: 'emitent' })).toBe(', după ce fac și familii de emitenți')
+    expect(sentenceOf({ ...DEFAULT_QUESTION, vedere: 'emitent', familii: true })).toBe('Actele publicate, pe familii de emitenți')
     expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'emitent', forma: 'grila', cu: 'dinamica' })).toBe(', pe emitenți și versiuni')
     expect(axisWords({ ...DEFAULT_QUESTION, vedere: 'tip', forma: 'grila', cu: 'felul' })).toBe(', pe tipuri și ce fac')
     // the tabs that name acts have no form: in time or crossed reads as a list

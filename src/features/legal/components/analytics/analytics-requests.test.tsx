@@ -5,6 +5,9 @@ import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { LegalAnalyticsArgs, LegalAnalyticsView } from '@/schemas/legal-analytics'
 
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+
 let search: Record<string, unknown> = {}
 
 const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }

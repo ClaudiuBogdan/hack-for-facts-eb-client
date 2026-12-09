@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { legalAnalyticsHeadSchema } from '@/schemas/legal-analytics'
 import { legislationAnalyticsFixture } from '../mocks/fixtures/legislation-analytics'
 import { analyticsNotes, disclosedLimits, readingSentence } from './analytics-notes-text'
+
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
 const head = legalAnalyticsHeadSchema.parse(legislationAnalyticsFixture.head.data)
 
@@ -26,6 +29,14 @@ describe('analyticsNotes', () => {
   it('gives the flow\'s uncertain and unplaced shares with their denominator', () => {
     const notes = analyticsNotes(head, 'flux').join('\n')
     expect(notes).toContain('Din toate actele publicate (227.202): încadrări nesigure 8,2%, neîncadrate 2,8%.')
+  })
+
+  it('says what the stock holds without calling it rule-making: one of its five kinds is not in that group', () => {
+    const notes = analyticsNotes(head, 'flux').join('\n')
+    expect(notes).toContain(
+      'Stocul („legislația așa cum este"): actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare/abrogat) nu e un filtru aici.',
+    )
+    expect(notes).not.toContain('actele care stabilesc reguli și stau singure')
   })
 
   it('gives no flow shares on the stock', () => {

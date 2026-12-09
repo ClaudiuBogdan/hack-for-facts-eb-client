@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import type { LegalAnalyticsArgs, LegalAnalyticsLinks } from '@/schemas/legal-analytics'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { fmt, pct } from '../../lib/analytics-format'
-import { LINK_KIND_LABEL, LINK_NOTE_LABEL, TYPE_BAND_LABEL } from '../../lib/analytics-labels'
+import { linkKindLabel, linkNoteLabel, typeBandLabel } from '../../lib/analytics-labels'
 import { AnalyticsProblem } from './analytics-notes'
 
 /**
@@ -47,7 +47,7 @@ export function LinksView({ base }: { readonly base: LegalAnalyticsArgs }) {
                       (MATRIX_REST as readonly string[]).includes(c) && 'text-muted-foreground',
                     )}
                   >
-                    <MonoLabel>{TYPE_BAND_LABEL[c] ?? LINK_NOTE_LABEL[c] ?? c}</MonoLabel>
+                    <MonoLabel>{typeBandLabel(c) ?? linkNoteLabel(c) ?? c}</MonoLabel>
                   </th>
                 ))}
               </tr>
@@ -55,7 +55,7 @@ export function LinksView({ base }: { readonly base: LegalAnalyticsArgs }) {
             <tbody>
               {MATRIX_BANDS.map((a) => (
                 <tr key={a} className="border-t">
-                  <th className="py-1.5 pr-3 text-left font-normal">{TYPE_BAND_LABEL[a] ?? a}</th>
+                  <th className="py-1.5 pr-3 text-left font-normal">{typeBandLabel(a) ?? a}</th>
                   {[...MATRIX_BANDS, ...MATRIX_REST].map((b) => {
                     const n = cell(a, b)
                     const rest = (MATRIX_REST as readonly string[]).includes(b)
@@ -160,7 +160,7 @@ export function LinkCounts({ links }: { readonly links: LegalAnalyticsLinks }) {
             const days = links.days.find((d) => d.kind === k)
             return (
               <TableRow key={k}>
-                <TableCell className="py-1.5">{LINK_KIND_LABEL[k] ?? k}</TableCell>
+                <TableCell className="py-1.5">{linkKindLabel(k) ?? k}</TableCell>
                 <TableCell className="py-1.5 text-right tabular-nums">{fmt(found)}</TableCell>
                 <TableCell className="py-1.5 text-right tabular-nums">{fmt(other)}</TableCell>
                 <TableCell className="py-1.5 text-right tabular-nums">{days?.median != null ? fmt(days.median) : '—'}</TableCell>

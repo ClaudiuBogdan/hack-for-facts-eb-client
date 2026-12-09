@@ -13,6 +13,7 @@ import { readingSentence, unrecognisedTypeNote } from '../../lib/analytics-notes
 import { DATA_LENSES, LENSES, chartRead, crossOf, filterArgs, isDataLens, pick, pickedKey, type DataLens, type Lens, type Question } from '../../lib/analytics-question'
 import { labelOfKey, rankedOf, type Move } from '../../lib/analytics-view'
 import { everyYear, undrawnActs } from '../../lib/analytics-years'
+import { actsOfOtherYearsOffChart, actsWithoutYearOffChart } from '../../lib/analytics-counts'
 import { BAND_FIRST_YEAR } from '../../lib/analytics-years-band'
 import type { PartialYear } from './analysis-years-band'
 import { AnalysisActs } from './analysis-acts'
@@ -221,7 +222,7 @@ function SeriesAnswer({ q, lastYearNote }: { readonly q: Question; readonly last
         {...(pending ? { pendingFrom: pending } : {})}
         footnote={
           <>
-            {undrawn ? t`${fmt(undrawn)} acte din alți ani nu sunt pe grafic.` : null} {s.unknownYear ? t`${fmt(s.unknownYear)} acte fără an nu sunt pe grafic.` : null}
+            {undrawn ? actsOfOtherYearsOffChart(undrawn) : null} {s.unknownYear ? actsWithoutYearOffChart(s.unknownYear) : null}
           </>
         }
       />

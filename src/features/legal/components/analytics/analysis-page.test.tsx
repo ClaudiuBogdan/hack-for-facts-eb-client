@@ -5,6 +5,9 @@ import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { LegalAnalyticsArgs, LegalAnalyticsView } from '@/schemas/legal-analytics'
 import { DEFAULT_QUESTION, searchOfQuestion } from '../../lib/analytics-question'
 
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+
 let search: Record<string, unknown> = {}
 const navigateMock = vi.fn()
 
@@ -61,6 +64,7 @@ const LAYER_DATE = 'Strat calculat pe November 24, 2026'
 const IN_PROGRESS = '2026: an în curs (strat calculat pe November 24, 2026)'
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const { LegislationAnalyticsPage } = await import('../legislation-analytics-page')
+const { PhraseBeforeHead } = await import('./analysis-head')
 
 const renderPage = () => render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
 
@@ -112,10 +116,10 @@ describe('the analysis page', () => {
       await waitFor(() => expect(readsOf('grid')).toContainEqual({ lens: 'felul', by: 'family' }))
     })
 
-    it('keeps the acts within reach of an old #acte link: the anchor is the tabs\' row', async () => {
+    it('opens an old #acte link\'s order on the acts, the anchor on the tabs\' row', async () => {
       search = { ordine: 'citari' }
       renderPage()
-      await screen.findByRole('tab', { name: 'Ce fac', selected: true })
+      await screen.findByRole('tab', { name: 'Actele', selected: true })
       const anchor = document.getElementById('acte')
       expect(anchor).toHaveAttribute('role', 'tablist')
       expect(within(anchor as HTMLElement).getByRole('tab', { name: 'Actele' })).toBeInTheDocument()
@@ -147,7 +151,7 @@ describe('the analysis page', () => {
     const marker = await screen.findByRole('button', { name: 'Atenționări: 1' })
     expect(marker.className).toContain('text-amber-700')
     fireEvent.click(marker)
-    expect(await screen.findByText('Perioada lasă deoparte 27.285 acte fără an din această selecție.')).toBeInTheDocument()
+    expect(await screen.findByText('Perioada lasă deoparte 27.285 de acte fără an din această selecție.')).toBeInTheDocument()
   })
 
   describe('dates the figures by the layer, never by the corpus', () => {
@@ -369,6 +373,126 @@ describe('the analysis page', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Întrebări' }))
       expect(await screen.findByRole('button', { name: 'Cine modifică ce?' })).toHaveClass('min-h-11')
       expect(document.getElementById('acte')).toHaveClass('scroll-mt-14')
+    })
+  })
+
+  describe('the texts of the data review', () => {
+    it('says what the stock holds, and what the sheet\'s counts are, truthfully', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+      const sheet = await screen.findByRole('dialog')
+      expect(
+        within(sheet).getByText(
+          '„Legislația așa cum este”: actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor. Definiție provizorie; starea (în vigoare, abrogat) nu e un filtru aici.',
+        ),
+      ).toBeInTheDocument()
+      // the stock's count is the stock, not „everything published, unfiltered"
+      expect(within(sheet).queryByText('Cifrele de lângă opțiuni: acte din tot ce s-a publicat, fără filtre.')).not.toBeInTheDocument()
+      expect(within(sheet).getByText('Cifrele de lângă opțiuni: acte fără niciun filtru, din tot ce s-a publicat; la „Legislația așa cum este”, actele din stoc.')).toBeInTheDocument()
+    })
+
+    it('counts the acts off the years chart and in the acts list with the plural', async () => {
+      renderPage()
+      const band = await yearsBand()
+      expect(within(band).getByText(/27\.285 de acte fără an nu sunt pe grafic\./u)).toBeInTheDocument()
+      // the fixture's acts before 1990: 300, which Romanian counts with „de"
+      const before = legislationAnalyticsFixture.series.data.years.filter((row) => row.year < 1990).reduce<number>((sum, row) => sum + row.acts.reduce<number>((a, b) => a + b, 0), 0)
+      expect(before).toBe(300)
+      expect(within(band).getByText(/300 de acte dinainte de 1990 nu sunt pe grafic\./u)).toBeInTheDocument()
+    })
+
+    it('counts the acts list\'s total with the plural', async () => {
+      search = { vedere: 'acte' }
+      intercept = (view, args) => (view === 'acts' ? fetchLegalAnalyticsMock('acts', args).then((page) => ({ ...page, data: { ...page.data, total: 1_000 } })) : undefined)
+      renderPage()
+      const panel = await screen.findByRole('tabpanel', { name: 'Actele' })
+      expect(await within(panel).findByText(/^1–\d+ din 1\.000 de acte, după modificări\./u)).toBeInTheDocument()
+    })
+  })
+
+  describe('the whole-branch review\'s points', () => {
+    it('offers no filter control that does nothing while the head is missing, and never opens the sheet unasked', async () => {
+      search = { emitent: 'Guvernul' }
+      let answerHead: (value: unknown) => void = () => undefined
+      intercept = (view) => (view === 'head' ? new Promise((resolve) => (answerHead = resolve)) : undefined)
+      renderPage()
+      await waitFor(() => expect(readsOf('head').length).toBe(1))
+      expect(screen.getByRole('button', { name: /^Filtre/ })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Adaugă un filtru' })).toBeDisabled()
+      // why, for assistive technology
+      const loading = 'Filtrele sunt disponibile după ce se citesc datele analizei.'
+      expect(screen.getByRole('button', { name: /^Filtre/ })).toHaveAccessibleDescription(loading)
+      expect(screen.getByRole('button', { name: 'Adaugă un filtru' })).toHaveAccessibleDescription(loading)
+      // the phrase's opening is not there yet, its ✕ is: removing a filter needs no head
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('de la Guvernul')
+      expect(screen.queryByRole('button', { name: 'de la Guvernul' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Scoate „de la Guvernul”' }))
+      expect(written({ emitent: 'Guvernul' })).toEqual({})
+      navigateMock.mockReset()
+      fireEvent.click(screen.getByText('de la Guvernul'))
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+      answerHead(await fetchLegalAnalyticsMock('head', {}))
+      await screen.findByText(LAYER_DATE)
+      expect(screen.getByRole('button', { name: /^Filtre/ })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'de la Guvernul' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('names the ✕ before the head with the caller\'s label, the one the phrase has once the head is read', () => {
+      const onRemove = vi.fn()
+      // the caller writes the label as `HeadlinePhrase`'s, so the catalogue keeps one message for both
+      render(<PhraseBeforeHead text="de la Guvernul" removeLabel="Scoate „de la Guvernul”" onRemove={onRemove} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Scoate „de la Guvernul”' }))
+      expect(onRemove).toHaveBeenCalledTimes(1)
+      render(<PhraseBeforeHead text="de la Guvernul" removeLabel="the caller's own label" onRemove={onRemove} />)
+      expect(screen.getByRole('button', { name: "the caller's own label" })).toBeInTheDocument()
+    })
+
+    it('ties the disabled filters to the head\'s failure when the head failed', async () => {
+      intercept = (view) => (view === 'head' ? Promise.reject(new LegalAnalyticsError('invalid', 'refused', 400)) : undefined)
+      renderPage()
+      const problem = 'Întrebarea nu se potrivește cu datele publicate (un filtru necunoscut). Scoate filtrele și încearcă din nou.'
+      await waitFor(() => expect(screen.getByRole('button', { name: /^Filtre/ })).toHaveAccessibleDescription(problem))
+      expect(screen.getByRole('button', { name: 'Adaugă un filtru' })).toHaveAccessibleDescription(problem)
+    })
+
+    it('clamps a long issuer name to two lines in the quick filter, the whole name kept', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      fireEvent.click(screen.getByRole('button', { name: 'Adaugă un filtru' }))
+      const lineage = legislationAnalyticsFixture.head.data.issuers[0]?.lineage ?? ''
+      const name = await screen.findByText(lineage)
+      expect(name).toHaveClass('line-clamp-2', 'break-words')
+      expect(name).toHaveAttribute('title', lineage)
+    })
+
+    it('names the issuer search', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
+      expect(within(await screen.findByRole('dialog')).getByRole('textbox', { name: 'Caută un emitent' })).toBeInTheDocument()
+    })
+
+    it('draws the issuers\' row of acts without an issuer as a row, not a button', async () => {
+      search = { vedere: 'emitent' }
+      renderPage()
+      expect(await screen.findByText('fără emitent')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'fără emitent' })).not.toBeInTheDocument()
+    })
+
+    it('gives the way back to Legislație a 44 px target on a phone', () => {
+      renderPage()
+      expect(screen.getByRole('link', { name: 'Legislație' })).toHaveClass('min-h-11', 'sm:min-h-0')
+    })
+
+    it('counts a stray year after the axis apart from the acts before it', async () => {
+      intercept = (view, args) =>
+        view === 'series' ? fetchLegalAnalyticsMock('series', args).then((answer) => ({ ...answer, data: { ...answer.data, years: [...answer.data.years, { year: 2999, acts: [5, 0, 0, 0, 0, 0] }] } })) : undefined
+      renderPage()
+      const band = await yearsBand()
+      expect(within(band).getByText(/300 de acte dinainte de 1990 nu sunt pe grafic\./u)).toBeInTheDocument()
+      expect(within(band).getByText(/5 acte datate după 2026 nu sunt pe grafic\./u)).toBeInTheDocument()
     })
   })
 

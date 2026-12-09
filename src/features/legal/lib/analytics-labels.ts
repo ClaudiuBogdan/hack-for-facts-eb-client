@@ -1,18 +1,31 @@
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+
 /**
- * Romanian labels of the legislation analytics values (the layer's own keys). A key without a label is shown as
- * it is: the value lists come from the layer, so a new kind appears before its label does.
+ * The labels of the legislation analytics values (the layer's own keys), Romanian source words asked of the catalogue
+ * each time they are read, so they follow the page's language (never translated once at module level). A key
+ * without a label has none here (`undefined`) and is shown as it is: the value lists come from the layer, so a new
+ * kind appears before its label does.
  */
 
-export const GROUP_LABEL: Readonly<Record<string, string>> = {
-  'rule-making': 'stabilesc reguli',
-  individual: 'acte individuale',
-  'budget-property-organisation': 'buget, bunuri și organizare',
-  procedure: 'procedură',
-  court: 'decizii ale instanțelor',
-  'reports-notices': 'rapoarte și comunicări',
-  uncertain: 'încadrare nesigură',
-  unplaced: 'neîncadrate',
+/** A value's label from its descriptors, in the page's language; none for a key without one. */
+function labelIn(messages: Readonly<Record<string, MessageDescriptor>>, key: string): string | undefined {
+  const message = Object.prototype.hasOwnProperty.call(messages, key) ? messages[key] : undefined
+  return message ? i18n._(message) : undefined
 }
+
+const GROUP: Readonly<Record<string, MessageDescriptor>> = {
+  'rule-making': msg`stabilesc reguli`,
+  individual: msg`acte individuale`,
+  'budget-property-organisation': msg`buget, bunuri și organizare`,
+  procedure: msg`procedură`,
+  court: msg`decizii ale instanțelor`,
+  'reports-notices': msg`rapoarte și comunicări`,
+  uncertain: msg`încadrare nesigură`,
+  unplaced: msg`neîncadrate`,
+}
+
+export const groupLabel = (key: string): string | undefined => labelIn(GROUP, key)
 
 /** The groups' firm placements, then the weak placements as their own class, then the unplaced. */
 export const GROUP_ORDER = [
@@ -26,103 +39,124 @@ export const GROUP_ORDER = [
   'unplaced',
 ] as const
 
-export const KIND_LABEL: Readonly<Record<string, string>> = {
-  amendment: 'modificări',
-  appointments: 'numiri și eliberări din funcție',
-  unplaced: 'neîncadrate',
-  uncertain: 'încadrare nesigură',
-  plans_and_programmes: 'strategii, planuri și programe',
-  administrative_territorial_and_electoral: 'organizare administrativ-teritorială și electorală',
-  court: 'decizii ale instanțelor',
-  application_rules: 'norme de aplicare',
-  budget: 'buget și alocări',
-  promulgation: 'promulgări',
-  reports_notices: 'rapoarte și comunicări',
-  new_rules: 'reguli noi',
-  authorisation: 'autorizări și licențe',
-  property: 'bunuri',
-  organisation: 'organizarea instituțiilor',
-  ordinance_approval: 'aprobarea sau respingerea ordonanțelor',
-  ratification: 'ratificări și aprobări de tratate',
-  decorations: 'decorații',
-  correction: 'rectificări',
-  chamber_procedure: 'procedura camerelor',
-  periodic_parameters: 'parametri periodici',
-  international_agreement: 'acorduri internaționale',
-  repeal: 'abrogări',
-  sanctions: 'sancțiuni',
-  citizenship: 'cetățenie',
-  pardons: 'grațieri',
+const KIND: Readonly<Record<string, MessageDescriptor>> = {
+  amendment: msg`modificări`,
+  appointments: msg`numiri și eliberări din funcție`,
+  unplaced: msg`neîncadrate`,
+  uncertain: msg`încadrare nesigură`,
+  plans_and_programmes: msg`strategii, planuri și programe`,
+  administrative_territorial_and_electoral: msg`organizare administrativ-teritorială și electorală`,
+  court: msg`decizii ale instanțelor`,
+  application_rules: msg`norme de aplicare`,
+  budget: msg`buget și alocări`,
+  promulgation: msg`promulgări`,
+  reports_notices: msg`rapoarte și comunicări`,
+  new_rules: msg`reguli noi`,
+  authorisation: msg`autorizări și licențe`,
+  property: msg`bunuri`,
+  organisation: msg`organizarea instituțiilor`,
+  ordinance_approval: msg`aprobarea sau respingerea ordonanțelor`,
+  ratification: msg`ratificări și aprobări de tratate`,
+  decorations: msg`decorații`,
+  correction: msg`rectificări`,
+  chamber_procedure: msg`procedura camerelor`,
+  periodic_parameters: msg`parametri periodici`,
+  international_agreement: msg`acorduri internaționale`,
+  repeal: msg`abrogări`,
+  sanctions: msg`sancțiuni`,
+  citizenship: msg`cetățenie`,
+  pardons: msg`grațieri`,
 }
 
-export const TYPE_LABEL: Readonly<Record<string, string>> = {
-  hotarare: 'hotărâri',
-  ordin: 'ordine',
-  decizie: 'decizii',
-  decret: 'decrete',
-  unknown: 'tip nerecunoscut',
-  lege: 'legi',
-  'ordonanta-urgenta': 'ordonanțe de urgență',
-  rectificare: 'rectificări',
-  ordonanta: 'ordonanțe',
-  circulara: 'circulare',
-  norma: 'norme',
-  regulament: 'regulamente',
-  instructiuni: 'instrucțiuni',
-  'decret-lege': 'decrete-lege',
-  protocol: 'protocoale',
-  sentinta: 'sentințe',
-  metodologie: 'metodologii',
-  procedura: 'proceduri',
-  cod: 'coduri',
+export const kindLabel = (key: string): string | undefined => labelIn(KIND, key)
+
+const TYPE: Readonly<Record<string, MessageDescriptor>> = {
+  hotarare: msg`hotărâri`,
+  ordin: msg`ordine`,
+  decizie: msg`decizii`,
+  decret: msg`decrete`,
+  unknown: msg`tip nerecunoscut`,
+  lege: msg`legi`,
+  'ordonanta-urgenta': msg`ordonanțe de urgență`,
+  rectificare: msg`rectificări`,
+  ordonanta: msg`ordonanțe`,
+  circulara: msg`circulare`,
+  norma: msg`norme`,
+  regulament: msg`regulamente`,
+  instructiuni: msg`instrucțiuni`,
+  'decret-lege': msg`decrete-lege`,
+  protocol: msg`protocoale`,
+  sentinta: msg`sentințe`,
+  metodologie: msg`metodologii`,
+  procedura: msg`proceduri`,
+  cod: msg`coduri`,
 }
+
+export const typeLabel = (key: string): string | undefined => labelIn(TYPE, key)
 
 /** Version bands: how many distinct dates the Portal listed a consolidated version on. */
-export const VERSIONS_LABEL = [
-  'fără versiuni listate',
-  '1–2 versiuni listate',
-  '3–9 versiuni listate',
-  '10 sau mai multe',
-] as const
+const VERSIONS: readonly MessageDescriptor[] = [
+  msg`fără versiuni listate`,
+  msg`1–2 versiuni listate`,
+  msg`3–9 versiuni listate`,
+  msg`10 sau mai multe`,
+]
 
-export const FAMILY_LABEL: Readonly<Record<string, string>> = {
-  parlament: 'Parlament',
-  guvern: 'Guvern',
-  presedinte: 'Președinte',
-  ministere: 'ministere',
-  autoritati_autonome: 'autorități autonome și de reglementare',
-  agentii_centrale: 'agenții și instituții centrale',
-  instante: 'instanțe',
-  administratie_locala: 'administrație locală',
-  altele: 'alți emitenți',
-  fara_emitent: 'fără emitent',
+/** The version bands' keys, in their order. */
+export const VERSIONS_BANDS = [0, 1, 2, 3] as const
+
+export function versionsLabel(band: number): string | undefined {
+  const message = VERSIONS[band]
+  return message ? i18n._(message) : undefined
 }
+
+const FAMILY: Readonly<Record<string, MessageDescriptor>> = {
+  parlament: msg`Parlament`,
+  guvern: msg`Guvern`,
+  presedinte: msg`Președinte`,
+  ministere: msg`ministere`,
+  autoritati_autonome: msg`autorități autonome și de reglementare`,
+  agentii_centrale: msg`agenții și instituții centrale`,
+  instante: msg`instanțe`,
+  administratie_locala: msg`administrație locală`,
+  altele: msg`alți emitenți`,
+  fara_emitent: msg`fără emitent`,
+}
+
+export const familyLabel = (key: string): string | undefined => labelIn(FAMILY, key)
 
 /** The amendment matrix's type bands (the layer merges laws and ordinances in one band). */
-export const TYPE_BAND_LABEL: Readonly<Record<string, string>> = {
-  legi_ordonante: 'legi și ordonanțe',
-  hotarari: 'hotărâri',
-  ordine: 'ordine',
-  decizii: 'decizii',
-  decrete: 'decrete',
-  altele: 'altele',
+const TYPE_BAND: Readonly<Record<string, MessageDescriptor>> = {
+  legi_ordonante: msg`legi și ordonanțe`,
+  hotarari: msg`hotărâri`,
+  ordine: msg`ordine`,
+  decizii: msg`decizii`,
+  decrete: msg`decrete`,
+  altele: msg`altele`,
 }
 
-export const LINK_KIND_LABEL: Readonly<Record<string, string>> = {
-  amends: 'modifică',
-  approves_ordinance: 'aprobă o ordonanță',
-  rejects_ordinance: 'respinge o ordonanță',
-  promulgates: 'promulgă o lege',
-  court_names: 'decizie care numește un act',
+export const typeBandLabel = (key: string): string | undefined => labelIn(TYPE_BAND, key)
+
+const LINK_KIND: Readonly<Record<string, MessageDescriptor>> = {
+  amends: msg`modifică`,
+  approves_ordinance: msg`aprobă o ordonanță`,
+  rejects_ordinance: msg`respinge o ordonanță`,
+  promulgates: msg`promulgă o lege`,
+  court_names: msg`decizie care numește un act`,
 }
 
-export const LINK_NOTE_LABEL: Readonly<Record<string, string>> = {
-  resolved: 'act găsit',
-  code: 'un cod',
-  outside_corpus: 'țintă în afara corpusului',
-  ambiguous: 'țintă ambiguă',
-  no_target_in_title: 'fără țintă în titlu',
+export const linkKindLabel = (key: string): string | undefined => labelIn(LINK_KIND, key)
+
+const LINK_NOTE: Readonly<Record<string, MessageDescriptor>> = {
+  resolved: msg`act găsit`,
+  code: msg`un cod`,
+  outside_corpus: msg`țintă în afara corpusului`,
+  ambiguous: msg`țintă ambiguă`,
+  no_target_in_title: msg`fără țintă în titlu`,
 }
 
-export const labelOf = (labels: Readonly<Record<string, string>>, key: string | null, none: string): string =>
-  key === null ? none : (labels[key] ?? key)
+export const linkNoteLabel = (key: string): string | undefined => labelIn(LINK_NOTE, key)
+
+/** A key's label, the key itself when it has none, `none` for no key. */
+export const labelOf = (label: (key: string) => string | undefined, key: string | null, none: string): string =>
+  key === null ? none : (label(key) ?? key)

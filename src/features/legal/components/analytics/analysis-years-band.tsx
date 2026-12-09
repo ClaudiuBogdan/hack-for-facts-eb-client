@@ -4,10 +4,10 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { cn } from '@/lib/utils'
 import type { LegalAnalyticsSeries } from '@/schemas/legal-analytics'
-import { fmt } from '../../lib/analytics-format'
 import type { Question } from '../../lib/analytics-question'
 import type { Move } from '../../lib/analytics-view'
-import { BAND_FIRST_YEAR, actsCount, actsOutside, bandWindow, yearBars, type YearBar } from '../../lib/analytics-years-band'
+import { actsAfterOffChart, actsBeforeOffChart, actsWithoutYearOffChart } from '../../lib/analytics-counts'
+import { BAND_FIRST_YEAR, actsAfter, actsBefore, actsCount, bandWindow, yearBars, type YearBar } from '../../lib/analytics-years-band'
 import { AnalyticsProblem } from './analytics-notes'
 
 /** The layer's last year when it is in progress, and its note: its bar is a part of a year. */
@@ -59,7 +59,8 @@ export function AnalysisYearsBand({
   const { from, to } = bandWindow({ served, period: q.an, every, lastYear })
   const bars = yearBars(served, from, to)
   const max = Math.max(1, ...bars.map((bar) => bar.acts))
-  const outside = actsOutside(served, from, to)
+  const before = actsBefore(served, from)
+  const after = actsAfter(served, to)
   const chosen = (year: number) => q.an !== null && year >= q.an.from && year <= q.an.to
   const single = q.an !== null && q.an.from === q.an.to ? q.an.from : null
   const labelEvery = bars.length > 24 ? 5 : bars.length > 12 ? 2 : 1
@@ -122,7 +123,8 @@ export function AnalysisYearsBand({
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
           {partial && bars.some((bar) => bar.year === partial.year) ? `${partial.label}. ` : null}
-          {outside > 0 ? t`${fmt(outside)} acte dinainte de ${String(from)} nu sunt pe grafic.` : null} {series.unknownYear > 0 ? t`${fmt(series.unknownYear)} acte fără an nu sunt pe grafic.` : null}{' '}
+          {before > 0 ? actsBeforeOffChart(before, from) : null} {after > 0 ? actsAfterOffChart(after, to) : null}{' '}
+          {series.unknownYear > 0 ? actsWithoutYearOffChart(series.unknownYear) : null}{' '}
           {firstServed !== undefined && firstServed < BAND_FIRST_YEAR ? (
             <button type="button" onClick={() => setEvery(!every)} className="min-h-11 underline underline-offset-4 hover:text-foreground sm:min-h-0">
               {every ? t`Arată din ${String(BAND_FIRST_YEAR)}` : t`Arată toți anii, din ${String(firstServed)}`}

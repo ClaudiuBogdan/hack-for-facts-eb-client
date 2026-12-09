@@ -9,7 +9,7 @@ import type { LegalAnalyticsHead } from '@/schemas/legal-analytics'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { felulOptions, foldName, yearsOf } from '../../lib/analytics-choices'
 import { fmt } from '../../lib/analytics-format'
-import { FAMILY_LABEL, GROUP_LABEL, TYPE_LABEL } from '../../lib/analytics-labels'
+import { familyLabel, groupLabel, typeLabel } from '../../lib/analytics-labels'
 import { filterCount, readyQuestions, type Question } from '../../lib/analytics-question'
 import type { Move } from '../../lib/analytics-view'
 import { periodPresets, periodText } from '../../lib/analytics-years-band'
@@ -102,7 +102,18 @@ export function YearSelect({ label, years, value, onChange }: { readonly label: 
 // ──────────────────────────────────────────────────── a filter by name ──
 
 /** „+ Adaugă un filtru": type a name (a type, a kind, an issuer) and pick it. */
-export function AddFilter({ q, move, head }: { readonly q: Question; readonly move: Move; readonly head: LegalAnalyticsHead | undefined }) {
+export function AddFilter({
+  q,
+  move,
+  head,
+  describedBy,
+}: {
+  readonly q: Question
+  readonly move: Move
+  readonly head: LegalAnalyticsHead | undefined
+  /** Why it is disabled, for assistive technology. */
+  readonly describedBy?: string | undefined
+}) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   // every lineage only once someone types (the head lists the first 300), over the whole corpus as the head's are
@@ -119,7 +130,8 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={LINK}>
+      {/* its lists come from the head: nothing to offer before it */}
+      <PopoverTrigger disabled={!head} aria-describedby={describedBy} className={cn(LINK, 'disabled:pointer-events-none disabled:opacity-50')}>
         <Plus className="size-3.5" aria-hidden="true" />
         {t`Adaugă un filtru`}
       </PopoverTrigger>
@@ -136,8 +148,8 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
                     ty.key === null || q.tip.includes(ty.key)
                       ? []
                       : [
-                          <CommandItem key={ty.key} value={`tip ${TYPE_LABEL[ty.key] ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })} className={ROW}>
-                            <span className="flex-1">{TYPE_LABEL[ty.key] ?? ty.key}</span>
+                          <CommandItem key={ty.key} value={`tip ${typeLabel(ty.key) ?? ty.key}`} onSelect={() => done({ ...q, tip: [...q.tip, ty.key ?? ''].sort() })} className={ROW}>
+                            <span className="flex-1">{typeLabel(ty.key) ?? ty.key}</span>
                             <span className="text-xs tabular-nums text-muted-foreground">{fmt(ty.acts)}</span>
                           </CommandItem>,
                         ],
@@ -145,22 +157,25 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
                 </CommandGroup>
                 <CommandGroup heading={t`Ce fac`}>
                   {felulOptions(head.values.felulGroups).map((g) => (
-                    <CommandItem key={g} value={`fel ${GROUP_LABEL[g] ?? g}`} onSelect={() => done({ ...q, felul: g })} className={ROW}>
-                      {GROUP_LABEL[g] ?? g}
+                    <CommandItem key={g} value={`fel ${groupLabel(g) ?? g}`} onSelect={() => done({ ...q, felul: g })} className={ROW}>
+                      {groupLabel(g) ?? g}
                     </CommandItem>
                   ))}
                 </CommandGroup>
                 <CommandGroup heading={t`Familii de emitenți`}>
                   {head.values.issuerFamilies.map((fam) => (
-                    <CommandItem key={fam} value={`familie ${FAMILY_LABEL[fam] ?? fam}`} onSelect={() => done({ ...q, familie: fam })} className={ROW}>
-                      {FAMILY_LABEL[fam] ?? fam}
+                    <CommandItem key={fam} value={`familie ${familyLabel(fam) ?? fam}`} onSelect={() => done({ ...q, familie: fam })} className={ROW}>
+                      {familyLabel(fam) ?? fam}
                     </CommandItem>
                   ))}
                 </CommandGroup>
                 <CommandGroup heading={t`Emitenți`}>
                   {issuers.map((x) => (
                     <CommandItem key={x.lineage} value={`emitent ${x.lineage}`} onSelect={() => done({ ...q, emitent: x.lineage })} className={ROW}>
-                      <span className="flex-1 truncate">{x.lineage}</span>
+                      {/* a joint issuer comes as one long run of names: two lines at most, the whole name kept */}
+                      <span className="line-clamp-2 flex-1 break-words" title={x.lineage}>
+                        {x.lineage}
+                      </span>
                       <span className="text-xs tabular-nums text-muted-foreground">{fmt(x.acts)}</span>
                     </CommandItem>
                   ))}
@@ -179,10 +194,24 @@ export function AddFilter({ q, move, head }: { readonly q: Question; readonly mo
 // ──────────────────────────────────────────────────────── small controls ──
 
 /** „Filtre", with how many are on in the accent's square. */
-export function FiltersButton({ q, onClick, ref }: { readonly q: Question; readonly onClick: () => void; readonly ref?: Ref<HTMLButtonElement> }) {
+export function FiltersButton({
+  q,
+  onClick,
+  disabled = false,
+  describedBy,
+  ref,
+}: {
+  readonly q: Question
+  readonly onClick: () => void
+  /** The sheet needs the head: disabled until it is read. */
+  readonly disabled?: boolean
+  /** Why it is disabled, for assistive technology. */
+  readonly describedBy?: string | undefined
+  readonly ref?: Ref<HTMLButtonElement>
+}) {
   const count = filterCount(q)
   return (
-    <button ref={ref} type="button" onClick={onClick} className={LINK}>
+    <button ref={ref} type="button" onClick={onClick} disabled={disabled} aria-describedby={describedBy} className={cn(LINK, 'disabled:pointer-events-none disabled:opacity-50')}>
       <SlidersHorizontal className="size-3.5" aria-hidden="true" />
       {t`Filtre`}
       {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}

@@ -70,6 +70,8 @@ export function LegislationAnalysis({
   const opener = useRef<HTMLElement | null>(null)
   const filtersButton = useRef<HTMLButtonElement>(null)
   const openFilters = () => {
+    // the sheet needs the head: nothing opens it before (and so nothing opens it unasked once the head arrives)
+    if (!h) return
     // a clicked button is not focused in Safari: the page itself had the focus, so „Filtre" gets it back
     const focused = document.activeElement
     opener.current = focused instanceof HTMLElement && focused !== document.body ? focused : null
@@ -97,7 +99,8 @@ export function LegislationAnalysis({
     builtAt && lastYear !== null && yearInProgress(lastYear, builtAt) ? { year: lastYear, label: t`${year}: an în curs (strat calculat pe ${computed})` } : null
   const warnings: string[] = []
   const undated = years.data?.data.unknownYear ?? 0
-  if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${fmt(undated)} acte fără an din această selecție.`)
+  const undatedActs = actsCount(undated)
+  if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${undatedActs} fără an din această selecție.`)
   if (q.an && partial && q.an.from <= partial.year && partial.year <= q.an.to) warnings.push(t`${year} e un an în curs (strat calculat pe ${computed}).`)
   const notes = [...analyticsNotes(h, q.populatie), ...disclosedLimits(h?.rules['felul'])]
   return (
