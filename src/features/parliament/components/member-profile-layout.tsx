@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { formatMemberName } from '../lib/formatting'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import type { MemberDetailTab } from '../lib/member-detail-nav'
 import {
   MEMBER_DETAIL_SIDEBAR_WIDTH,
@@ -44,6 +45,7 @@ export function MemberProfileLayout({ member, activeTab, children }: Props) {
               to="/parlament/membri/$memberId"
               params={{ memberId: member.memberId }}
               search={siteKeys as never}
+              activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
               className="-my-3 inline-block py-3 text-foreground transition-colors hover:underline"
             >
               {memberName}

@@ -5,11 +5,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({ search: { lang: 'en', alegere: 'pentru', page: 3 } as Record<string, unknown> }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, search, children, ...rest }: { to: string; search?: (previous: Record<string, unknown>) => Record<string, unknown>; children: ReactNode }) => {
+  Link: ({
+    to,
+    search,
+    children,
+    activeOptions,
+    ...rest
+  }: {
+    to: string
+    search?: (previous: Record<string, unknown>) => Record<string, unknown>
+    children: ReactNode
+    activeOptions?: { exact?: boolean }
+  }) => {
     const next = typeof search === 'function' ? search(state.search) : {}
     const query = new URLSearchParams(Object.entries(next).map(([key, value]) => [key, String(value)])).toString()
     return (
-      <a href={query ? `${to}?${query}` : to} {...rest}>
+      <a href={query ? `${to}?${query}` : to} data-exact={activeOptions?.exact === true ? 'true' : undefined} {...rest}>
         {children}
       </a>
     )
@@ -41,6 +52,12 @@ describe('ParliamentWayBackLine', () => {
   it('keeps the language and nothing of the record’s own address', () => {
     render(<ParliamentWayBackLine section="voturi" record="Divizare 12" />)
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/?lang=en', '/parlament?lang=en', '/parlament/voturi?lang=en'])
+  })
+
+  it('never lets the router mark a way-back link current: each is active on its own path only', () => {
+    // By default `/parlament` is active on every page under it, and the router would add aria-current="page".
+    render(<ParliamentWayBackLine section="voturi" record="Divizare 12" />)
+    for (const link of screen.getAllByRole('link')) expect(link).toHaveAttribute('data-exact', 'true')
   })
 
   it('takes a link as the record on one of its tabs, then marks no current item', () => {

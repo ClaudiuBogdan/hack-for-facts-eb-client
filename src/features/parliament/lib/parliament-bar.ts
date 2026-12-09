@@ -9,3 +9,9 @@ export const PARLIAMENT_UNDER_BAR_TOP_CLASS = 'top-[49px]'
 
 /** `scroll-margin-top` for an anchor the page scrolls to: the bar's height and a little air (4rem). */
 export const PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS = 'scroll-mt-16'
+
+/**
+ * A Parliament link that is current only on its own path, whatever the address's search. The router's default
+ * active match is by prefix, so `/parlament` would read as current on every page under it.
+ */
+export const PARLIAMENT_EXACT_PATH_ACTIVE = { exact: true, includeSearch: false } as const

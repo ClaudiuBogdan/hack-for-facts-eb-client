@@ -23339,7 +23339,7 @@ msgstr "Despre aceste date"
 
 #: src/features/parliament/components/parliament-list-surface.tsx:37
 msgid "Despre aceste date și surse"
-msgstr ""
+msgstr "Despre aceste date și surse"
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:460
 msgid "Despre aceste numere"
@@ -26087,12 +26087,12 @@ msgstr "Electronice și optice"
 
 #: src/features/parliament/components/parliament-list-surface.tsx:135
 msgid "Elimină filtrul"
-msgstr ""
+msgstr "Elimină filtrul"
 
 #. placeholder {0}: chip.label
 #: src/features/parliament/components/parliament-list-surface.tsx:134
 msgid "Elimină filtrul {0}"
-msgstr ""
+msgstr "Elimină filtrul {0}"
 
 #: src/features/landing/components/search/search-parts.tsx:259
 #: src/features/procurement/components/procurement-category-bars.tsx:280
@@ -61034,7 +61034,7 @@ msgstr ""
 
 #: src/features/parliament/lib/parliament-sections.ts:50
 msgid "Transcrierile oficiale ale dezbaterilor din plen — ședință cu ședință, sau intervenție cu intervenție."
-msgstr ""
+msgstr "Transcrierile oficiale ale dezbaterilor din plen — ședință cu ședință, sau intervenție cu intervenție."
 
 #: src/components/charts/components/filters-details/CommitmentsSeriesFilter.tsx:59
 #: src/components/charts/components/filters-details/LineItemsAggregatedYearlySeriesFilter.tsx:91

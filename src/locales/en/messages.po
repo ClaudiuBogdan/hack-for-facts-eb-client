@@ -23339,7 +23339,7 @@ msgstr "About these figures"
 
 #: src/features/parliament/components/parliament-list-surface.tsx:37
 msgid "Despre aceste date și surse"
-msgstr "Despre aceste date și surse"
+msgstr "About this data and its sources"
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:460
 msgid "Despre aceste numere"
@@ -26087,12 +26087,12 @@ msgstr "Electronics and optics"
 
 #: src/features/parliament/components/parliament-list-surface.tsx:135
 msgid "Elimină filtrul"
-msgstr "Elimină filtrul"
+msgstr "Remove filter"
 
 #. placeholder {0}: chip.label
 #: src/features/parliament/components/parliament-list-surface.tsx:134
 msgid "Elimină filtrul {0}"
-msgstr "Elimină filtrul {0}"
+msgstr "Remove filter {0}"
 
 #: src/features/landing/components/search/search-parts.tsx:259
 #: src/features/procurement/components/procurement-category-bars.tsx:280
@@ -61038,7 +61038,7 @@ msgstr "Transcrierea completă"
 
 #: src/features/parliament/lib/parliament-sections.ts:50
 msgid "Transcrierile oficiale ale dezbaterilor din plen — ședință cu ședință, sau intervenție cu intervenție."
-msgstr "Transcrierile oficiale ale dezbaterilor din plen — ședință cu ședință, sau intervenție cu intervenție."
+msgstr "The official transcripts of the plenary debates, sitting by sitting or speech by speech."
 
 #: src/components/charts/components/filters-details/CommitmentsSeriesFilter.tsx:59
 #: src/components/charts/components/filters-details/LineItemsAggregatedYearlySeriesFilter.tsx:91
