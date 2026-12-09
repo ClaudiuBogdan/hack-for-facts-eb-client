@@ -77,6 +77,21 @@ notice only when `newerNotAvailable` is 0, that is, when our own list does not k
 6. **Tests.** The label/count shapes, each kind, an unknown kind, a non-Portal `portalUrl` (no link), a chosen
    version, the fallback when the box is absent, a malformed notice dropped, and both existing warnings unchanged.
 
+## As built (after the reviews, 9 December 2026)
+
+- **No count, no "one".** When the API gives no count the sentence is count-free: „Portalul listează și versiuni
+  mai noi, ultima: {label}. Nu sunt încă disponibile aici." (or „… ultima din {date}. …"). This replaces the
+  "label without count: the «one» wording" line above (legislation session: a missing count is not a count of one).
+- **The Portal address is guarded once, in the mapper**: the official host, https, the default port, no
+  credentials, no API-like path; a rejected address is stored as null and never reaches the page's data.
+- **The count** is kept only as a safe positive integer, so a bad value cannot fail the act's parse.
+- **Which sentence** follows the edition actually shown (`shownId !== canonicalId`).
+- **Before the text loads**, and in the server's HTML, the notice shows in its warning form with the Portal
+  link: the consolidation box appears only once the text render succeeds. It moves into the box when the text
+  arrives.
+- **WebMCP:** the notices are in `get_legal_act` only. The agents guide says so.
+- **Not built:** notices for an act with no version to show (none is emitted today).
+
 ## Release gate
 
 The act query asks for `notices`. The API of an environment must serve `LegalAct.notices` before this client

@@ -40,6 +40,22 @@ treat a 503 as temporary and keep the last indexed copy; link previews retry. No
 by us or by the CDN. The late read is logged (the act's id and "passed the SSR deadline"), so a slow API shows in
 the logs.
 
+## As built (after the reviews, 9 December 2026)
+
+- **The switch.** The act page reads `LEGAL_ACT_SSR_DEADLINE_MS`, then `ENTITY_PAGE_SSR_DEADLINE_MS`, then 2000 ms
+  (`0` turns it off), so the act's limit can be raised alone (SEO session).
+- **The trace.** In a production build the app's logger writes nothing on the server, so a late render also
+  writes one line to the server's stderr: `{"event":"transparenta.legal.act_ssr_late","actId":"<id>"}`. A HEAD
+  request counts too.
+- **The late read is not aborted**: the API does not cancel work when the caller disconnects (legislation
+  session), so aborting would save only the transfer. After a late render the browser reads the act twice (the
+  page's own read and the loader's re-run); accepted.
+- **The shell's head** is the root's: no robots meta, no canonical, none of the act's structured data (the
+  site-wide WebSite and Organization blocks stay).
+- **The head's re-run** runs once per address while the data is late, ignores the hash, and the browser's loader
+  never loads the deadline modules.
+- **Unknown before release:** how often the act read passes 2 s in production. The stderr line is how to count it.
+
 ## Tests
 
 The loader under a fake clock: in time, missing, failed, late (503 marked, no `seo` in the data, the read's
