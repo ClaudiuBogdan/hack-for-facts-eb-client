@@ -3,7 +3,10 @@ import {
   createMapViewerViewportWriter,
   mapViewerStartViewOf,
   parseMapViewerPageSearch,
+  settleMapViewerPageSelection,
+  withMapViewerPageAnalysis,
   withMapViewerPageSelection,
+  withMapViewerPageSeries,
   withMapViewerPageSettings,
   withMapViewerPageView,
   withMapViewerPageViewport,
@@ -17,6 +20,7 @@ describe('parseMapViewerPageSearch', () => {
       settings: { seriesId: undefined, display: { outlines: true, labels: true } },
       selected: null,
       viewport: { center: undefined, zoom: undefined },
+      analysis: { versusId: undefined, scale: undefined, k: undefined },
     })
   })
 
@@ -147,5 +151,68 @@ describe("the map's view in the address (Astra 8)", () => {
     expect(writer.take()).toBeUndefined()
     vi.advanceTimersByTime(300)
     expect(write).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the Analysis report’s keys', () => {
+  it('reads aVs, aScale and aK, as the router hands them over', () => {
+    expect(parseMapViewerPageSearch({ aVs: 'population-2021', aScale: 'log', aK: 2.5 }).analysis).toEqual({ versusId: 'population-2021', scale: 'log', k: 2.5 })
+    expect(parseMapViewerPageSearch({ aVs: 2021, aScale: 'lin', aK: 3 }).analysis).toEqual({ versusId: '2021', scale: 'linear', k: 3 })
+    // A hand-written or quoted k is text.
+    expect(parseMapViewerPageSearch({ aK: '1.5' }).analysis.k).toBe(1.5)
+  })
+
+  it('drops a bad value, never throwing: a k off the 0.5 steps or out of 1–6 is no choice, not a rounded one', () => {
+    for (const aK of [2.3, 0.5, 6.5, 7, -1, Number.NaN, Number.POSITIVE_INFINITY, '', 'abc', true, null, [2], { k: 2 }]) {
+      expect(parseMapViewerPageSearch({ aK }).analysis.k).toBeUndefined()
+    }
+    for (const aScale of ['linear', 'LOG', 1, true, ['log']]) expect(parseMapViewerPageSearch({ aScale }).analysis.scale).toBeUndefined()
+    for (const aVs of ['', '  ', {}, [], true]) expect(parseMapViewerPageSearch({ aVs }).analysis.versusId).toBeUndefined()
+  })
+
+  it('writes the three keys, every other key kept, an absent choice removing its key', () => {
+    const previous = { lang: 'en', view: 'analysis', series: 'expenses', selectedSiruta: '1001', aVs: 'old', aK: 2 }
+    expect(withMapViewerPageAnalysis(previous, { versusId: 'population-2021', scale: 'log', k: 1.5 })).toEqual({ ...previous, aVs: 'population-2021', aScale: 'log', aK: 1.5 })
+    expect(withMapViewerPageAnalysis(previous, { scale: 'linear' })).toEqual({ ...previous, aVs: undefined, aScale: 'lin', aK: undefined })
+    // What it writes reads back as it was.
+    expect(parseMapViewerPageSearch(withMapViewerPageAnalysis({}, { versusId: 'a', scale: 'log', k: 4.5 })).analysis).toEqual({ versusId: 'a', scale: 'log', k: 4.5 })
+  })
+
+  it('writes the one series of the three views, dropping a scale chosen for another series', () => {
+    const previous = { lang: 'en', view: 'analysis', aScale: 'log', aK: 2 }
+    expect(withMapViewerPageSeries(previous, 'population-2021', 'expenses')).toEqual({ ...previous, series: 'population-2021', aScale: undefined })
+    expect(withMapViewerPageSeries(previous, 'expenses', 'expenses')).toEqual({ ...previous, series: 'expenses' })
+  })
+})
+
+describe('settleMapViewerPageSelection', () => {
+  const scope = (key: string, ready: boolean, selection: string | null, seenReady = ready) => ({ key, ready, selection, seenReady })
+
+  it('drops a selection when its scope changes or the values go back to loading, as the map does', () => {
+    expect(settleMapViewerPageSelection(scope('a', true, 'uat:1'), scope('b', true, 'uat:1')).drop).toBe(true)
+    expect(settleMapViewerPageSelection(scope('a', true, 'uat:1'), scope('a', false, 'uat:1')).drop).toBe(true)
+    expect(settleMapViewerPageSelection(scope('a', true, 'uat:1'), scope('a', true, 'uat:2')).drop).toBe(false)
+  })
+
+  it('keeps a selection placed with its new scope in one change, then drops it on the next change of scope', () => {
+    const placed = settleMapViewerPageSelection(scope('a', true, null), scope('b', true, 'group:g-1'))
+    expect(placed).toEqual({ drop: false, scope: scope('b', true, 'group:g-1') })
+    expect(settleMapViewerPageSelection(placed.scope, scope('c', true, 'group:g-1')).drop).toBe(true)
+  })
+
+  it('keeps a selection the page placed again with a new scope, the same one as before', () => {
+    // „Show on map” on the place already selected, on another series: the selection key does not change.
+    expect(settleMapViewerPageSelection(scope('a', true, 'group:g-1'), scope('b', true, 'group:g-1'), true).drop).toBe(false)
+    // Not placed by the page: the map's rule.
+    expect(settleMapViewerPageSelection(scope('a', true, 'group:g-1'), scope('b', true, 'group:g-1'), false).drop).toBe(true)
+  })
+
+  it('keeps a selection from the address until the values are first in, and only then', () => {
+    const arrived = settleMapViewerPageSelection(scope('a', false, 'uat:1'), scope('b', true, 'uat:1'))
+    expect(arrived).toEqual({ drop: false, scope: scope('b', true, 'uat:1') })
+    // Once the values have been in, a scope still loading is the reader's: changing it drops the selection.
+    const placedWhileLoading = settleMapViewerPageSelection(scope('a', true, null), scope('b', false, 'uat:1'))
+    expect(placedWhileLoading).toEqual({ drop: false, scope: scope('b', false, 'uat:1', true) })
+    expect(settleMapViewerPageSelection(placedWhileLoading.scope, scope('c', false, 'uat:1')).drop).toBe(true)
   })
 })

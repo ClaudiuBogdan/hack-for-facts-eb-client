@@ -338,17 +338,18 @@ describe('maps public route: server-rendered head and table names', () => {
     expect(head({ match: { loaderData: { requestSiteUrl: undefined, head: undefined }, context: { locale: 'ro' } }, params: { mapId: 'x' } })).toEqual({})
   })
 
-  it('reads the rows’ names only for the Table view, and only when the bundle serves every value', async () => {
+  it('reads the places’ names only for the Table and Analysis views, and only when the bundle serves every value', async () => {
     await serverLoad({})
-    expect(readServerUatNamesMock).not.toHaveBeenCalled()
-    await serverLoad({ view: 'analysis' })
     expect(readServerUatNamesMock).not.toHaveBeenCalled()
     canServerRenderTableRowsMock.mockReturnValue(false)
     await serverLoad({ view: 'table' })
+    await serverLoad({ view: 'analysis' })
     expect(readServerUatNamesMock).not.toHaveBeenCalled()
     canServerRenderTableRowsMock.mockReturnValue(true)
     await serverLoad({ view: 'table' })
     expect(readServerUatNamesMock).toHaveBeenCalledTimes(1)
+    await serverLoad({ view: 'analysis' })
+    expect(readServerUatNamesMock).toHaveBeenCalledTimes(2)
   })
 
   it('names the map after a client navigation with an empty cache, from the answer of the read it started', async () => {

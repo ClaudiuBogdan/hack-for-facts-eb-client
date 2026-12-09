@@ -1,4 +1,4 @@
-import type { LegalActDetail } from '@/schemas/legal'
+import type { LegalActDetail, LegalActNotice } from '@/schemas/legal'
 
 /**
  * The legal_v2 form fields as the LEGACY source serves them: all null. The
@@ -24,6 +24,7 @@ const LEGACY_ACT_SOURCE: Pick<
   | 'defaultOrderReviewed'
   | 'latestAvailableDocumentId'
   | 'latestDocumentId'
+  | 'notices'
 > = {
   dataSource: 'legal',
   bridgedFields: [],
@@ -32,6 +33,7 @@ const LEGACY_ACT_SOURCE: Pick<
   defaultOrderReviewed: null,
   latestAvailableDocumentId: null,
   latestDocumentId: null,
+  notices: [],
 }
 
 /**
@@ -548,6 +550,7 @@ export const legalActDetailV2Fixture: LegalActDetail = {
   defaultOrderReviewed: true,
   latestAvailableDocumentId: null,
   latestDocumentId: 'f900012',
+  notices: [],
   canonical: {
     documentId: V2_CONSOLIDATION.documentId,
     ...V2_CANONICAL_HEAD,
@@ -677,6 +680,20 @@ export const legalActDetailV2UndatedOriginalFixture: LegalActDetail = {
     { ...V2_ORIGINAL, versionDate: null, firstPublicationDate: null },
     V2_REPUBLICATION_NOT_LOADED,
   ],
+}
+
+/**
+ * A notice as the dev API serves it (act 66150, 8 December 2026): the Portal lists newer versions than the newest one
+ * served here. Test-only: no act in `BY_ID` carries it, so mock mode shows no notice the server did not send.
+ */
+export const LEGAL_ACT_NEWER_VERSION_NOTICE: LegalActNotice = {
+  kind: 'newer_version_not_served',
+  portalUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/234679',
+  pageId: '234679',
+  documentId: null,
+  newestListedDate: '2026-08-08',
+  newestListedLabel: 'Consolidarea din 08.08.2026',
+  newerVersions: 4,
 }
 
 const BY_ID: Record<string, LegalActDetail> = {

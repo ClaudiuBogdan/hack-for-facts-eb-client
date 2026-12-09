@@ -87,9 +87,8 @@ import {
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-table-rows';
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting';
 import type {
-  AdvancedMapAnalyticsWidget,
-  AdvancedMapAnalyticsWidgetKey,
   AdvancedMapAnalyticsUrlState,
+  AnalysisReportSettings,
   AdvancedMapAnalyticsValueFilterRule,
   GeoJsonFilterOption,
   GeoJsonDatasetSeriesConfiguration,
@@ -125,7 +124,10 @@ import { AdvancedMapAnalyticsValueFilterEditorModal } from '@/components/maps/ad
 import { AdvancedMapAnalyticsValueFiltersPanel } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel';
 import { AdvancedMapAnalyticsSeriesEditorModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal';
 import { AdvancedMapAnalyticsWarningsModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal';
-import { AdvancedMapAnalyticsAnalyticsView } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view';
+import type { MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report';
+import { selectChoosableSeries } from '@/features/map-viewer/model/map-viewer-model';
+import type { MapAnalysisEditorSources } from './map-analysis-editor-input';
+import { MapAnalysisEditorViewLoader } from './map-analysis-editor-view-loader';
 import {
   MapAnalyticsEntityDetailsPanel,
   type MapAnalyticsEntityDetailsSelection,
@@ -152,6 +154,7 @@ import {
   duplicateSeriesAfterSource,
   ensureActiveSeriesSelectionForGroupWorkspace,
   filterSeriesByGroupWorkspace,
+  isSeriesInGroupWorkspace,
   normalizePastedMapSeries,
   reorderSeriesByIds,
   resolveSeriesDisplayLabel,
@@ -197,6 +200,8 @@ const InteractiveMap = lazy(() =>
 );
 
 const MANUAL_GROUP_WORKSPACE_KEY = 'manual';
+/** „Arată pe hartă" zooms in to at least this, so one place can be told from its neighbours. */
+const SHOW_ON_MAP_MIN_ZOOM = 9;
 const MANUAL_GROUP_WORKSPACE_LABEL = 'Manual groups';
 const MANUAL_GROUP_COLOR_PALETTE = [
   '#2563eb',
@@ -424,6 +429,25 @@ function estimateManualGroupCardHeight(group: Pick<MapGroup, 'memberSirutaCodes'
   return cardChromeHeight + memberCount * memberRowHeight + rowGap;
 }
 
+/** The details panel's selection for a place, from its map feature's properties and the boundaries' metadata. */
+function buildSelectedMapEntity(params: {
+  readonly properties: UatProperties | undefined;
+  readonly sirutaCode: string;
+  readonly metadata: { readonly uatName: string; readonly countyName: string; readonly entityCui?: string } | undefined;
+}): SelectedMapEntityDetails {
+  const { properties, sirutaCode, metadata } = params;
+  const entityCui = getEntityCuiFromUatProperties(properties) ?? metadata?.entityCui;
+  const uatName = String(properties?.name ?? '').trim() || metadata?.uatName || t`Selected UAT`;
+  const countyName = String(properties?.county ?? '').trim() || metadata?.countyName || '';
+  return {
+    entityCui,
+    sirutaCode: sirutaCode || entityCui || uatName,
+    title: resolveUatDisplayTitle(properties, metadata?.uatName),
+    uatName,
+    countyName,
+  };
+}
+
 type GeoJsonCoordinate = readonly [number, number];
 interface GeoJsonCoordinateBounds {
   minLongitude: number;
@@ -462,7 +486,7 @@ function extendGeoJsonCoordinateBounds(value: unknown, bounds: GeoJsonCoordinate
 }
 
 function getManualGroupMapCenter(
-  group: MapGroupWorkspace['groups'][number],
+  group: Pick<MapGroup, 'memberSirutaCodes'>,
   geoJsonFeatures: readonly UatFeature[]
 ): [number, number] | undefined {
   const memberSirutaCodes = new Set(group.memberSirutaCodes);
@@ -559,6 +583,7 @@ export function MapAnalyticsWorkspace({
   const [manualGroupFocusRequest, setManualGroupFocusRequest] =
     useState<ManualGroupFocusRequest | null>(null);
   const [cameraCommandViewport, setCameraCommandViewport] = useState<PublicMapViewport | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const lastRuntimeViewportRef = useRef<PublicMapViewport>({
     mapCenter: mapCenterOverride ?? mapState.mapCenter,
     mapZoom: mapZoomOverride ?? mapState.mapZoom,
@@ -1930,65 +1955,17 @@ export function MapAnalyticsWorkspace({
     [updateState]
   );
 
-  const toggleAnalyticsWidgetEnabled = useCallback(
-    (widgetKey: AdvancedMapAnalyticsWidgetKey, enabled: boolean) => {
-      if (isReadOnly) {
+  const updateAnalysisReport = useCallback(
+    (next: AnalysisReportSettings) => {
+      if (isReadOnly || isPreviewLayout) {
         return;
       }
 
       updateState((draft) => {
-        const widget = draft.analyticsWidgets.find((entry) => entry.key === widgetKey);
-        if (!widget) {
-          return;
-        }
-
-        widget.enabled = enabled;
+        draft.analysisReport = next;
       });
     },
-    [isReadOnly, updateState]
-  );
-
-  const reorderAnalyticsWidgets = useCallback(
-    (activeWidgetKey: AdvancedMapAnalyticsWidgetKey, overWidgetKey: AdvancedMapAnalyticsWidgetKey) => {
-      if (isReadOnly || activeWidgetKey === overWidgetKey) {
-        return;
-      }
-
-      updateState((draft) => {
-        const activeIndex = draft.analyticsWidgets.findIndex((widget) => widget.key === activeWidgetKey);
-        const overIndex = draft.analyticsWidgets.findIndex((widget) => widget.key === overWidgetKey);
-        if (activeIndex === -1 || overIndex === -1) {
-          return;
-        }
-
-        const reorderedWidgets = [...draft.analyticsWidgets];
-        const [movedWidget] = reorderedWidgets.splice(activeIndex, 1);
-        if (!movedWidget) {
-          return;
-        }
-        reorderedWidgets.splice(overIndex, 0, movedWidget);
-        draft.analyticsWidgets = reorderedWidgets;
-      });
-    },
-    [isReadOnly, updateState]
-  );
-
-  const updateAnalyticsWidget = useCallback(
-    (nextWidget: AdvancedMapAnalyticsWidget) => {
-      if (isReadOnly) {
-        return;
-      }
-
-      updateState((draft) => {
-        const widgetIndex = draft.analyticsWidgets.findIndex((widget) => widget.key === nextWidget.key);
-        if (widgetIndex === -1) {
-          return;
-        }
-
-        draft.analyticsWidgets[widgetIndex] = nextWidget;
-      });
-    },
-    [isReadOnly, updateState]
+    [isPreviewLayout, isReadOnly, updateState]
   );
 
   const setRoadsEnabled = useCallback(
@@ -2118,6 +2095,7 @@ export function MapAnalyticsWorkspace({
     activeSeriesId: draftSizeActiveSeriesId,
     activeView: draftSizeActiveView,
     analyticsWidgets: draftSizeAnalyticsWidgets,
+    analysisReport: draftSizeAnalysisReport,
     binsPanelCollapsed: draftSizeBinsPanelCollapsed,
     binsPresets: draftSizeBinsPresets,
     configPanelCollapsed: draftSizeConfigPanelCollapsed,
@@ -2143,6 +2121,7 @@ export function MapAnalyticsWorkspace({
           activeSeriesId: draftSizeActiveSeriesId,
           activeView: draftSizeActiveView,
           analyticsWidgets: draftSizeAnalyticsWidgets,
+          analysisReport: draftSizeAnalysisReport,
           binsPanelCollapsed: draftSizeBinsPanelCollapsed,
           binsPresets: draftSizeBinsPresets,
           configPanelCollapsed: draftSizeConfigPanelCollapsed,
@@ -2164,6 +2143,7 @@ export function MapAnalyticsWorkspace({
       draftSizeActiveSeriesId,
       draftSizeActiveView,
       draftSizeAnalyticsWidgets,
+      draftSizeAnalysisReport,
       draftSizeBinsPanelCollapsed,
       draftSizeBinsPresets,
       draftSizeConfigPanelCollapsed,
@@ -2807,6 +2787,10 @@ export function MapAnalyticsWorkspace({
     () => visibleSeries.filter((series) => series.enabled),
     [visibleSeries]
   );
+  const analysisChoosableSeries = useMemo(
+    () => selectChoosableSeries(mapState.series, mapState.activeGroupWorkspaceId),
+    [mapState.activeGroupWorkspaceId, mapState.series]
+  );
   const hasEnabledUploadedDatasetSeries = useMemo(
     () => enabledSeries.some((series) => series.type === 'uploaded-map-dataset'),
     [enabledSeries]
@@ -2933,6 +2917,23 @@ export function MapAnalyticsWorkspace({
     }
 
     return metadataBySirutaCode;
+  }, [geoJsonFeatures]);
+  // Analiză names the places as the public page does, with their type („Municipiu Timișoara”); the editor's own lists
+  // and the group import keep the bare names.
+  const analysisPlaceNamesBySirutaCode = useMemo(() => {
+    const names = new Map<string, { readonly uatName: string; readonly countyName: string }>();
+    for (const feature of geoJsonFeatures) {
+      const properties = feature?.properties ?? undefined;
+      const sirutaCode = String(properties?.natcode ?? '').trim();
+      if (!sirutaCode) {
+        continue;
+      }
+      names.set(sirutaCode, {
+        uatName: resolveUatDisplayTitle(properties, `UAT ${sirutaCode}`),
+        countyName: typeof properties?.county === 'string' ? properties.county.trim() : '',
+      });
+    }
+    return names;
   }, [geoJsonFeatures]);
   const groupWorkspaceImportReferences = useMemo(
     () =>
@@ -3511,7 +3512,6 @@ export function MapAnalyticsWorkspace({
         return;
       }
 
-      const directEntityCui = getEntityCuiFromUatProperties(properties);
       const sirutaCode = String(properties?.natcode ?? '').trim();
       const manualGroupFocusTarget = resolveManualGroupFocusTarget({
         sirutaCode,
@@ -3535,20 +3535,11 @@ export function MapAnalyticsWorkspace({
 
       const metadata =
         sirutaCode.length > 0 ? uatMetadataBySirutaCode.get(sirutaCode) : undefined;
-      const metadataEntityCui = metadata?.entityCui;
-      const entityCui = directEntityCui ?? metadataEntityCui;
-      const uatName = String(properties?.name ?? '').trim() || metadata?.uatName || t`Selected UAT`;
-      const countyName = String(properties?.county ?? '').trim() || metadata?.countyName || '';
-      const title = resolveUatDisplayTitle(properties, metadata?.uatName);
+      const selection = buildSelectedMapEntity({ properties, sirutaCode, metadata });
+      const { entityCui, uatName, countyName } = selection;
 
       if (shouldUseEntityDetailsPanel) {
-        setSelectedMapEntity({
-          entityCui,
-          sirutaCode: sirutaCode || entityCui || uatName,
-          title,
-          uatName,
-          countyName,
-        });
+        setSelectedMapEntity(selection);
         return;
       }
 
@@ -3600,6 +3591,105 @@ export function MapAnalyticsWorkspace({
       addFeaturesToManualGroup(features);
     },
     [addFeaturesToManualGroup, isManualGroupCreateMode]
+  );
+
+  // „Arată pe hartă" from Analiză: the map, on the series the report names (an ordinary edit when it is not the active
+  // one), centred on the place with its details open; a group's details open on its main member, as a click on the
+  // group opens them. A place on a series of no set while a set is active (the editor shows the set's series only): the
+  // set is turned off and the series made active, in one edit.
+  // The editor shows a group only on a series of the active set (a series of no set is shown with the set off): a group
+  // target on another series is not offered (Astra r2).
+  const canShowAnalysisTargetOnMap = useCallback(
+    (target: Pick<MapAnalysisShowTarget, 'kind' | 'seriesId'>) =>
+      target.kind === 'place' || enabledSeries.some((series) => series.id === target.seriesId),
+    [enabledSeries]
+  );
+  const showAnalysisTargetOnMap = useCallback(
+    (target: MapAnalysisShowTarget) => {
+      if (!mapState.series.some((series) => series.id === target.seriesId) || !canShowAnalysisTargetOnMap(target)) {
+        return;
+      }
+      setActiveView('map');
+      // On a phone the page itself scrolls, down the report: bring the map up instead of leaving the reader below it.
+      mainRef.current?.scrollIntoView?.({ block: 'start' });
+      // A read-only map is not changed: its own series stays, and nothing is selected for it.
+      if (isReadOnly) {
+        return;
+      }
+
+      const workspace = mapState.groupWorkspaces.find((entry) => entry.id === mapState.activeGroupWorkspaceId);
+      const group = target.kind === 'group' ? workspace?.groups.find((entry) => entry.id === target.key) : undefined;
+      const sirutaCode =
+        target.kind === 'group'
+          ? group && (group.primarySirutaCode ?? getOrderedManualGroupMemberCodes(group)[0])
+          : target.key;
+
+      const targetSeries = mapState.series.find((series) => series.id === target.seriesId);
+      if (target.seriesId !== activeSeriesId && enabledSeries.some((series) => series.id === target.seriesId)) {
+        makeSeriesMain(target.seriesId);
+      } else if (
+        target.kind === 'place' &&
+        target.seriesId !== activeSeriesId &&
+        targetSeries?.enabled &&
+        mapState.activeGroupWorkspaceId !== undefined &&
+        isSeriesInGroupWorkspace(targetSeries, undefined)
+      ) {
+        // As turning the set off does: no group of it stays open or in the making.
+        setSelectedSeriesId(target.seriesId);
+        updateState((draft) => {
+          draft.activeGroupWorkspaceId = undefined;
+          draft.activeSeriesId = target.seriesId;
+        });
+        setActiveManualGroupId(undefined);
+        setIsManualGroupCreateMode(false);
+      }
+
+      if (shouldUseEntityDetailsPanel) {
+        // A place without a boundary still gets its details, as a click on it in the table does; a group without
+        // members has no place to show, so the previous selection goes.
+        const feature = sirutaCode
+          ? geoJsonFeatures.find((entry) => String(entry.properties?.natcode ?? '').trim() === sirutaCode)
+          : undefined;
+        setSelectedMapEntity(
+          sirutaCode
+            ? buildSelectedMapEntity({
+                properties: feature?.properties,
+                sirutaCode,
+                metadata: uatMetadataBySirutaCode.get(sirutaCode),
+              })
+            : null
+        );
+      }
+
+      const shown = group ?? (target.kind === 'place' ? { memberSirutaCodes: [target.key] } : undefined);
+      const center = shown ? getManualGroupMapCenter(shown, geoJsonFeatures) : undefined;
+      if (center) {
+        const nextViewport = roundMapViewport(
+          center,
+          Math.max(lastRuntimeViewportRef.current.mapZoom ?? mapZoom, SHOW_ON_MAP_MIN_ZOOM)
+        );
+        lastRuntimeViewportRef.current = nextViewport;
+        setCameraCommandViewport(nextViewport);
+        onMapViewportChange?.(nextViewport);
+      }
+    },
+    [
+      activeSeriesId,
+      canShowAnalysisTargetOnMap,
+      enabledSeries,
+      geoJsonFeatures,
+      isReadOnly,
+      makeSeriesMain,
+      mapState.activeGroupWorkspaceId,
+      mapState.groupWorkspaces,
+      mapState.series,
+      mapZoom,
+      onMapViewportChange,
+      setActiveView,
+      shouldUseEntityDetailsPanel,
+      uatMetadataBySirutaCode,
+      updateState,
+    ]
   );
 
   const selectedMapEntityHref = selectedMapEntity?.entityCui
@@ -3656,6 +3746,29 @@ export function MapAnalyticsWorkspace({
     group: activeManualGroup,
     geoJsonFeatures,
   });
+  const analysisSources: MapAnalysisEditorSources = {
+    choosableSeries: analysisChoosableSeries,
+    allSeries: mapState.series,
+    activeSeriesId,
+    unfilteredValuesBySeriesId,
+    domainsBySeriesId,
+    unitsBySeriesId,
+    displayUnitOverridesBySeriesId,
+    groupValuesBySeriesId,
+    // Group sets are made of UATs: a county map has none to compare (as on the public page).
+    activeGroupWorkspace: mapViewType === 'UAT' ? activeGroupWorkspace : undefined,
+    uatMetadataBySirutaCode: analysisPlaceNamesBySirutaCode,
+    mapViewType,
+    hasValueFilters: mapState.valueFilters.rules.some((rule) => rule.enabled),
+    classBand: {
+      binsCanApply,
+      activeBinsPreset,
+      colorRangeMin,
+      colorRangeMax,
+      hasValues: activeHeatmapData.length > 0,
+      coloursGroups: activeMapRenderUnitContext !== undefined,
+    },
+  };
   const canCreateManualGroups = !isReadOnly && !isPreviewLayout && mapViewType === 'UAT';
   const handleMapViewTypeChange = mapViewTypeOverride === undefined && !isReadOnly ? (next: MapViewType) => {
     if (next === mapViewType) return;
@@ -4015,6 +4128,7 @@ export function MapAnalyticsWorkspace({
       </aside>
 
       <main
+        ref={mainRef}
         className={cn(
           'flex-1 flex flex-col md:min-h-0',
           shouldOverlayMobileControls ? 'min-h-screen pt-[72px]' : 'min-h-[55vh]'
@@ -4213,28 +4327,24 @@ export function MapAnalyticsWorkspace({
               )}
             </div>
           ) : isAnalyticsViewActive ? (
-            <div className="h-full w-full p-4">
-              {isAnalyticsLoading ? (
+            // On wider screens the quick actions float at the right edge: the report keeps clear of them.
+            <div className="h-full w-full overflow-y-auto px-4 py-4 md:pl-8 md:pr-20">
+              {/* The places' names come with the boundaries: without them the lists and „din N" would be wrong. */}
+              {isAnalyticsLoading || isGeoJsonLoading ? (
                 <div className="flex h-full items-center justify-center">
                   <LoadingSpinner size="lg" text={t`Loading analytics data...`} />
                 </div>
-              ) : analyticsError ? (
+              ) : analyticsError || geoJsonError ? (
                 <div className="flex h-full items-center justify-center text-red-600">
-                  {analyticsError.message}
+                  {(analyticsError ?? geoJsonError)?.message}
                 </div>
               ) : (
-                <AdvancedMapAnalyticsAnalyticsView
-                  widgets={mapState.analyticsWidgets}
-                  series={mapState.series}
-                  activeSeriesId={activeSeriesId}
-                  valuesBySeriesId={valuesBySeriesId}
-                  domainsBySeriesId={domainsBySeriesId}
-                  unitsBySeriesId={unitsBySeriesId}
-                  uatMetadataBySirutaCode={uatMetadataBySirutaCode}
-                  readOnly={isReadOnly}
-                  onToggleWidgetEnabled={toggleAnalyticsWidgetEnabled}
-                  onReorderWidgets={reorderAnalyticsWidgets}
-                  onUpdateWidget={updateAnalyticsWidget}
+                <MapAnalysisEditorViewLoader
+                  sources={analysisSources}
+                  settings={mapState.analysisReport}
+                  onSettingsChange={isReadOnly || isPreviewLayout ? undefined : updateAnalysisReport}
+                  onShowOnMap={showAnalysisTargetOnMap}
+                  canShowOnMap={canShowAnalysisTargetOnMap}
                 />
               )}
             </div>

@@ -68,10 +68,15 @@ describe('the analytics „not published yet" panel', () => {
     expect(screen.queryByText('Analiza se pregătește')).not.toBeInTheDocument()
   })
 
-  it('shows exactly one panel on the analysis page when no layer is published', async () => {
+  it('shows exactly one panel on the analysis page when no layer is published, under the question and above the source', async () => {
     render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
     await waitFor(() => expect(screen.getAllByText('Analiza se pregătește')).toHaveLength(1))
-    expect(screen.queryByText('acte în selecție')).not.toBeInTheDocument()
+    // no figures, no answer, no years: the head keeps the question and the source line stays
+    expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Actele selecției pe ani' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Actele publicate, după ce fac')
+    expect(screen.getByText('Surse: Portalul Legislativ și Monitorul Oficial')).toBeInTheDocument()
   })
 
   it('keeps the hub usable: the head and the bands stay, the figures say the analysis is being prepared', async () => {

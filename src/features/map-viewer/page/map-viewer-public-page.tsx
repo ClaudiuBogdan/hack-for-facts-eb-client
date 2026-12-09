@@ -1,11 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import { ChartColumn } from 'lucide-react'
 import { PopulationMethodologyNote } from '@/components/normalization/population-methodology-note'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { publicMapQueryKey } from '@/features/advanced-map-analytics/hooks/public-map-read'
@@ -17,30 +16,40 @@ import { MapViewerDescription } from '../components/map-viewer-description'
 import { MapViewerDetails } from '../components/map-viewer-details'
 import { MapViewerLegend, MapViewerSourceLine } from '../components/map-viewer-legend'
 import { MapViewerOptionsSheet } from '../components/map-viewer-options-sheet'
-import { MapViewerOverlayFrame } from '../components/map-viewer-overlay-frame'
+import { COLUMN_BOX, MapViewerOverlayFrame } from '../components/map-viewer-overlay-frame'
 import { MapViewerZoomControls } from '../components/map-viewer-zoom-controls'
 import { MapViewerSettings, MapViewerSettingsButton, MapViewerSettingsPanel } from '../components/map-viewer-settings-panel'
 import type { MapViewerSettingsState } from '../components/map-viewer-settings-search'
-import { MapViewerTable } from '../components/map-viewer-table'
+import { MapViewerTable, useMapViewerUatNames } from '../components/map-viewer-table'
 import { MapViewerTitleCard, type MapViewerScrimStrength, type MapViewerTitleLook } from '../components/map-viewer-title-card'
 import { mapViewerTitleMeta } from '../components/map-viewer-title-meta'
-import { selectionScopeKey, shouldDropSelection, type MapViewerStartView, type MapViewerTarget } from '../map/map-viewer-layers'
+import { selectionScopeKey, type MapViewerStartView, type MapViewerTarget } from '../map/map-viewer-layers'
 import { MapViewerMapLazy, MapViewerMapPlace } from '../map/map-viewer-map-lazy'
 import type { MapViewerMapProps } from '../map/map-viewer-map'
 import { createMapViewerZoomHandle } from '../map/map-viewer-zoom'
+import { resolveUnusualK } from '@/features/map-analysis/components/unusual-k'
+import type { MapAnalysisReader, MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report'
+import { mapSeriesIdOf, resolveAnalysisSeriesId } from '../model/map-analysis-input'
 import type { MapViewerModel } from '../model/map-viewer-model'
 import { isFailedMapValuesQuery } from '../model/map-viewer-values-queries'
+import { MapViewerAnalysis, type MapViewerAnalysisProps } from './map-viewer-analysis'
 import type { ViewerBody } from './map-viewer-body'
 import { MapViewerPageActions } from './map-viewer-page-actions'
 import {
   createMapViewerViewportWriter,
   mapViewerStartViewOf,
   parseMapViewerPageSearch,
+  selectionKeyOf,
+  settleMapViewerPageSelection,
+  withMapViewerPageAnalysis,
   withMapViewerPageSelection,
+  withMapViewerPageSeries,
   withMapViewerPageSettings,
   withMapViewerPageView,
   withMapViewerPageViewport,
   withoutMapViewerPageViewport,
+  type MapViewerPageSelectionScope,
+  type MapViewerSelectionPlacement,
   type MapViewerPageView,
 } from './map-viewer-page-search'
 import { publicMapDocumentTitle } from './map-viewer-public-head'
@@ -62,8 +71,10 @@ import { useMapViewerPage } from './use-map-viewer-page'
  * - The frame fills the window under the data notice: the app shell makes this page's main area at least the window's
  *   height (`isFullHeightPage`) and the page is a flex column whose frame takes the rest (`flex-1`), on a phone too (down
  *   to the bottom dock): the chip at the top, the legend at the bottom, the map between them. Plain CSS: the server's HTML has the final sizes, and hydration never changes them.
- * - Romania is fitted into the frame; the cards float over its corners. The table and the analysis fill the same frame
- *   under the same cards, so a switch of view moves no control.
+ * - Romania is fitted into the frame; the cards float over its corners. The table fills the same frame under the same
+ *   cards. From `md` the analysis report reads as the site's other pages (owner, round 11): one centred column
+ *   (`MapViewerOverlayFrame`'s `column`), while the title and the controls stay where the Map and Table views have them
+ *   (owner, round 12), so a switch of view moves neither.
  *
  * Everything the reader chooses is in the address (`parseMapViewerPageSearch`): the view, the series, the outlines
  * and names, and the selected UAT (`selectedSiruta`, today's key) or group. `MapViewerPageShell` is the look itself,
@@ -77,26 +88,57 @@ const DETAILS_CARD = 'static max-h-none min-h-0 w-full max-w-none rounded-lg bor
 /** The page map's greatest height before the frame is measured; on a narrow screen it follows the width. */
 const PAGE_MAP_HEIGHT = 520
 
-/** The Analysis view's code (and the widgets', with their charts) loads when the view is first opened. */
-const MapViewerAnalysisLazy = lazy(() => import('./map-viewer-analysis').then((module) => ({ default: module.MapViewerAnalysis })))
+/**
+ * The Analysis view, memoised on stable props so a page render that changes none of them (the model's hydration flag,
+ * the frame's measure of its cards) does not render the report again. Its code is part of the page's, not a lazy chunk
+ * (56.7 KB, 17.7 KB gzip, measured 8 Dec): a boundary still waiting for that chunk at hydration is rendered again by
+ * any context change above it (on a phone, right after hydrating), and React then drops the server's sections for its
+ * fallback until the chunk arrives (Task 4 review, I-1).
+ */
+const MapViewerAnalysisSlot = memo(function MapViewerAnalysisSlot(props: Readonly<MapViewerAnalysisProps>) {
+  return <MapViewerAnalysis {...props} />
+})
 
 interface AboutOpen {
   readonly at: MapViewerAboutAt
   readonly opener: HTMLElement
 }
 
-/** Drops a selection the map's state no longer holds (another group set, view type), in every view, as the map does. */
-export function SelectionScopeWatch({ model, clear }: Readonly<{ model: MapViewerModel; clear: (target: null) => void }>) {
+/**
+ * Drops a selection the map's state no longer holds (another group set, view type, series), in every view, as the map
+ * does; a selection placed with its new state in one address change stays (`settleMapViewerPageSelection`).
+ * `takePlacement` hands over what the page placed itself („Show on map”), once: honoured when the selection and the
+ * series are those it placed.
+ */
+export function SelectionScopeWatch({
+  model,
+  selected,
+  clear,
+  takePlacement,
+  settling = false,
+}: Readonly<{
+  model: MapViewerModel
+  selected?: MapViewerTarget | null
+  clear: (target: null) => void
+  takePlacement?: () => MapViewerSelectionPlacement | null
+  /** The Analysis view has not settled its series yet (the places' names are on their way): not the reader's scope yet. */
+  settling?: boolean
+}>) {
   const key = selectionScopeKey(model)
   const ready = model.status === 'ready'
+  const selection = selectionKeyOf(selected)
+  const seriesId = model.activeSeriesId
   // Starts on the real key: this watch mounts behind the same gate as the map.
-  const scope = useRef({ key, ready })
+  const scope = useRef<MapViewerPageSelectionScope>({ key, ready: ready && !settling, selection, seenReady: ready && !settling })
   useEffect(() => {
-    const next = { key, ready }
-    const drop = shouldDropSelection({ previous: scope.current, next })
-    scope.current = next
-    if (drop) clear(null)
-  }, [key, ready, clear])
+    const placement = takePlacement?.() ?? null
+    const placedByPage = placement !== null && placement.selection === selection && placement.seriesId === seriesId
+    // Until the scope is first ready, an Analysis view still settling its series is not the reader's scope yet.
+    const settledReady = ready && !(settling && !scope.current.seenReady)
+    const settled = settleMapViewerPageSelection(scope.current, { key, ready: settledReady, selection }, placedByPage)
+    scope.current = settled.scope
+    if (settled.drop) clear(null)
+  }, [key, ready, selection, seriesId, clear, takePlacement, settling])
   return null
 }
 
@@ -115,11 +157,11 @@ export function ValuesFailed({ className }: Readonly<{ className?: string }>) {
  * requests behind it (the series data, the population and its shapes; `isFailedMapValuesQuery`). The map view says it
  * in its title card from `md`.
  */
-function ValuesFailedState({ mapViewType }: Readonly<{ mapViewType: MapViewerModel['mapViewType'] }>) {
+function ValuesFailedState({ mapViewType, className }: Readonly<{ mapViewType: MapViewerModel['mapViewType']; className?: string }>) {
   const queryClient = useQueryClient()
   const retry = () => void queryClient.refetchQueries({ type: 'active', predicate: (query) => isFailedMapValuesQuery(query, mapViewType) })
   return (
-    <div data-testid="values-failed" className="grid place-items-center gap-3 py-12 text-center">
+    <div data-testid="values-failed" className={cn('grid place-items-center gap-3 py-12 text-center', className)}>
       <ValuesFailed className="justify-center" />
       <Button type="button" variant="outline" size="sm" onClick={retry}>
         {t`Try again`}
@@ -160,6 +202,10 @@ export interface MapViewerPageShellProps {
   readonly zoomControls?: boolean
   /** After the zoom buttons' reset to the whole country: the page drops the view it keeps in the address. */
   readonly onViewportReset?: () => void
+  /** What the page placed itself with a series („Show on map”), for the selection watch (`SelectionScopeWatch`). */
+  readonly takePlacement?: () => MapViewerSelectionPlacement | null
+  /** The Analysis view is still settling its series: the selection watch waits (`SelectionScopeWatch`). */
+  readonly analysisSettling?: boolean
 }
 
 /** The A3 look, controlled: the frame, its floating cards, the settings, „About this map" and the phone's sheet. */
@@ -184,6 +230,8 @@ export function MapViewerPageShell({
   onViewportChange,
   zoomControls = true,
   onViewportReset,
+  takePlacement,
+  analysisSettling = false,
 }: Readonly<MapViewerPageShellProps>) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [drawerOpener, setDrawerOpener] = useState<HTMLElement | null>(null)
@@ -267,11 +315,16 @@ export function MapViewerPageShell({
   ) : undefined
 
   // The table and the analysis: a scroll box under the top cards (their rows never pass behind them), beside the
-  // details card from 1024 px and the settings panel from `md`.
+  // details card from 1024 px and the settings panel from `md`. The analysis, from `md`, in the frame's centred column
+  // (`COLUMN_BOX`, whose reserve keeps the same cards clear); the table full width.
+  const inColumn = shownView === 'analysis'
   const besideCards = (topClear: number, content: ReactNode) => (
     <div className="h-full bg-background">
       <div
-        className={cn('absolute inset-x-0 bottom-0 overflow-auto overscroll-contain px-3 pb-12 md:px-4', selected && 'lg:pr-96', panelOpen && 'md:pr-93 lg:pr-93')}
+        className={cn(
+          'absolute inset-x-0 bottom-0 overflow-auto overscroll-contain px-3 pb-12',
+          inColumn ? COLUMN_BOX : ['md:px-4', selected && 'lg:pr-96', panelOpen && 'md:pr-93 lg:pr-93'],
+        )}
         style={{ top: topClear }}
       >
         {content}
@@ -283,6 +336,7 @@ export function MapViewerPageShell({
     <div data-map-viewer-page="" className="flex flex-1 flex-col">
       <MapViewerOverlayFrame
         className={frameClassName}
+        column={inColumn}
         head={head}
         controls={
           <div className="flex items-center gap-2">
@@ -317,7 +371,7 @@ export function MapViewerPageShell({
           }
           return (
             <>
-              <SelectionScopeWatch model={model} clear={close} />
+              <SelectionScopeWatch model={model} selected={selected} clear={close} takePlacement={takePlacement} settling={analysisSettling} />
               {onMap ? (
                 <MapViewerMapLazy
                   model={mapModel}
@@ -333,7 +387,7 @@ export function MapViewerPageShell({
                   tapTooltip={false}
                 />
               ) : null}
-              {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState mapViewType={model.mapViewType} />) : null}
+              {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState mapViewType={model.mapViewType} className={inColumn ? 'md:max-w-5xl' : undefined} />) : null}
               {shownView === 'table' && model.status !== 'error'
                 ? besideCards(topClear, <MapViewerTable model={model} mode="page" height={PAGE_MAP_HEIGHT} selected={selected} onSelect={onSelectedChange} />)
                 : null}
@@ -374,8 +428,20 @@ export interface MapViewerPublicPageProps {
 
 /** The route's page: the shell with the address's state, the Analysis view, the page's actions and the tab's title. */
 export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavailable, onAvailable }: Readonly<MapViewerPublicPageProps>) {
-  const { view, settings, selected, viewport } = parseMapViewerPageSearch(search)
-  const { model, body } = useMapViewerPage(publicId, settings.seriesId)
+  const { view, settings, selected, viewport, analysis } = parseMapViewerPageSearch(search)
+  const onAnalysis = view === 'analysis'
+  // The Analysis view's series (`resolveAnalysisSeriesId`), read from the model's values and then made the model's
+  // active series, so the map, the table and the report show one series. Kept with the `series` it was resolved for; set
+  // during the render (the render is done again at once, on the server too), never by an effect or a navigation.
+  const [analysisChoice, setAnalysisChoice] = useState<{ readonly requested: string | undefined; readonly seriesId: string } | null>(null)
+  const heldAnalysisSeriesId = analysisChoice !== null && analysisChoice.requested === settings.seriesId ? analysisChoice.seriesId : undefined
+  const { model, body } = useMapViewerPage(publicId, onAnalysis ? (heldAnalysisSeriesId ?? settings.seriesId) : settings.seriesId)
+  // The report's places (the view reads the same query): the default series counts only their values.
+  const names = useMapViewerUatNames(model.mapViewType, onAnalysis)
+  const analysisSeriesId = onAnalysis ? resolveAnalysisSeriesId(model, settings.seriesId, names) : undefined
+  if (analysisSeriesId !== undefined && analysisSeriesId !== model.activeSeriesId && analysisSeriesId !== heldAnalysisSeriesId) {
+    setAnalysisChoice({ requested: settings.seriesId, seriesId: analysisSeriesId })
+  }
   const queryClient = useQueryClient()
   // The route's head names the map on the server path; after a client navigation the page names the tab itself.
   // An unavailable map (unpublished since the cache read it) no longer names the tab.
@@ -414,11 +480,65 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
     return `${window.location.origin}${window.location.pathname}${stringifyAppSearch(withMapViewerPageViewport(search, pending))}`
   }
 
+  const shownSeriesId = model.activeSeriesId
+  const authorK = model.mapState.analysisReport.unusualK
+  // Stable between renders that change none of them: the Analysis slot is memoised on them (`MapViewerAnalysisSlot`).
+  const { versusId, scale, k } = analysis
+  const reader = useMemo<MapAnalysisReader>(() => ({ seriesId: shownSeriesId, versusId, scale, k }), [k, scale, shownSeriesId, versusId])
+  const onReaderChange = useCallback(
+    (next: Partial<MapAnalysisReader>) =>
+      onSearchChange((previous) => {
+        const current = parseMapViewerPageSearch(previous).analysis
+        const written = withMapViewerPageAnalysis(previous, {
+          versusId: 'versusId' in next ? next.versusId : current.versusId,
+          scale: 'scale' in next ? next.scale : current.scale,
+          // The author's k is the default: choosing it again removes the key.
+          k: 'k' in next ? (next.k === undefined || next.k === resolveUnusualK(undefined, authorK) ? undefined : next.k) : current.k,
+        })
+        // Another series chosen by the reader drops the selection in the same address change (Astra r2): the selection
+        // watch may not be ready to drop it yet.
+        if (next.seriesId === undefined) return written
+        const withSeries = withMapViewerPageSeries(written, next.seriesId, shownSeriesId)
+        return next.seriesId === shownSeriesId ? withSeries : withMapViewerPageSelection(withSeries, null)
+      }),
+    [authorK, onSearchChange, shownSeriesId],
+  )
+  // „Show on map”: the map view, on the series the report names, with the place or the group selected, in one address
+  // change. The selection watch is told the page placed it, so the series change does not drop it, even when it is the
+  // selection the address already held. The view the reader had zoomed to goes: the map opens fitted to the place or
+  // the group's members (`shownFit`).
+  const placement = useRef<MapViewerSelectionPlacement | null>(null)
+  // What „Show on map” showed, for the map to open fitted to it (a place, a group's members) until the reader moves the
+  // map (its view goes to the address) or resets it.
+  const [shownFit, setShownFit] = useState<readonly string[] | null>(null)
+  const takePlacement = useCallback(() => {
+    const taken = placement.current
+    placement.current = null
+    return taken
+  }, [])
+  const onShowOnMap = useCallback(
+    (target: MapAnalysisShowTarget) => {
+      const selection: MapViewerTarget = target.kind === 'group' ? { kind: 'group', groupId: target.key } : { kind: 'uat', siruta: target.key }
+      placement.current = { seriesId: target.seriesId, selection: selectionKeyOf(selection)! }
+      const codes = target.kind === 'group' ? model.activeGroupWorkspace?.groups.find((group) => group.id === target.key)?.memberSirutaCodes : [target.key]
+      setShownFit(codes && codes.length > 0 ? codes : null)
+      onSearchChange((previous) =>
+        withMapViewerPageSelection(withMapViewerPageView(withMapViewerPageSeries(withoutMapViewerPageViewport(previous), target.seriesId, shownSeriesId), 'map'), selection),
+      )
+    },
+    [model.activeGroupWorkspace, onSearchChange, shownSeriesId],
+  )
+
   if (body === 'unavailable' || body === 'error') {
     // A failed read is the map's own query: its retry reads the map again (the values have their own, `ValuesFailedState`).
     const retry = () => void queryClient.refetchQueries({ queryKey: publicMapQueryKey(publicId) })
     return <MapAnalyticsPublicMapUnavailable isNotFound={body === 'unavailable'} onRetry={retry} />
   }
+
+  // Leaving Analysis on a series of the report's default rule that the map would not show for this address: the series
+  // goes into the address with the view, so the map and the table stay on it.
+  const seriesLeavingAnalysis = (next: MapViewerPageView) =>
+    onAnalysis && next !== 'analysis' && shownSeriesId !== undefined && shownSeriesId !== mapSeriesIdOf(model.mapState, settings.seriesId) ? shownSeriesId : undefined
 
   return (
     <MapViewerPageShell
@@ -428,24 +548,36 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
       onViewChange={(next) => {
         // A move not written yet goes with the view, in the same address change.
         const viewport = viewportWriter.take()
-        onSearchChange((previous) => withMapViewerPageView(viewport ? withMapViewerPageViewport(previous, viewport) : previous, next))
+        const keptSeriesId = seriesLeavingAnalysis(next)
+        onSearchChange((previous) => {
+          const withSeries = keptSeriesId === undefined ? previous : withMapViewerPageSeries(previous, keptSeriesId, shownSeriesId)
+          return withMapViewerPageView(viewport ? withMapViewerPageViewport(withSeries, viewport) : withSeries, next)
+        })
       }}
       settings={settings}
-      onSettingsChange={(next) => onSearchChange((previous) => withMapViewerPageSettings(previous, next))}
+      onSettingsChange={(next) =>
+        onSearchChange((previous) => {
+          const written = withMapViewerPageSettings(previous, next)
+          // Another series from the settings drops the scale chosen for the one shown, as the report's own picker does,
+          // and the selection, in the same address change.
+          return next.seriesId === undefined || next.seriesId === settings.seriesId
+            ? written
+            : withMapViewerPageSelection(withMapViewerPageSeries(written, next.seriesId, shownSeriesId), null)
+        })
+      }
       selected={selected}
       onSelectedChange={onSelectedChange}
-      startView={mapViewerStartViewOf(viewport, model.mapState)}
+      startView={mapViewerStartViewOf(viewport, model.mapState) ?? (shownFit ? { fitSiruta: shownFit } : undefined)}
       onViewportChange={viewportWriter.schedule}
       onViewportReset={() => {
         // The reset may have cut a move short, whose end is still waiting to be written: dropped with the view.
         viewportWriter.cancel()
+        setShownFit(null)
         onSearchChange(withoutMapViewerPageViewport)
       }}
-      renderAnalysis={() => (
-        <Suspense fallback={<Skeleton role="status" aria-label={t`Loading…`} className="h-56 w-full" />}>
-          <MapViewerAnalysisLazy model={model} />
-        </Suspense>
-      )}
+      renderAnalysis={() => <MapViewerAnalysisSlot model={model} reader={reader} onReaderChange={onReaderChange} onShowOnMap={onShowOnMap} />}
+      takePlacement={takePlacement}
+      analysisSettling={onAnalysis && model.status === 'ready' && !names.ready}
       actions={<MapViewerPageActions model={model} address={linkAddress} />}
       aboutNotes={<PopulationMethodologyNote />}
     />

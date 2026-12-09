@@ -83,6 +83,7 @@ import type { TldfChunkPayload, TldfManifestPayload } from '../../lib/tldf/types
 import { ACT_COLUMN, ACT_GRID, ACT_GRID_THREE, ACT_TITLE_ID } from './act-page-grid'
 import { ActReadingBar, ActToStartButton } from './act-reading-bar'
 import { ActTextAbout } from './act-text-about'
+import { chunkedReaderKey } from './chunked-reader-key'
 import { ContentsRecordLink, GoToArticle, LegalReaderToc } from './legal-reader-toc'
 import { TldfBlocksView } from './tldf-blocks'
 
@@ -585,6 +586,10 @@ export function ActReadingLayout({
             shown={shownVersion}
             shownDocumentId={shownId}
             consolidation={showConsolidationBanner}
+            // Another version than the page's default reading, by the edition actually shown (the render's served form
+            // wins), not the one asked for (Codex, 9 December 2026): a `?doc=` naming the default, or one refused, shows
+            // the default.
+            chosenVersion={shownId !== canonicalId}
             textFailed={render.isError}
             {...(warnings !== undefined && { warnings })}
             className="lg:col-start-2 lg:row-start-2 min-[88rem]:col-start-3 min-[88rem]:row-span-3 min-[88rem]:row-start-1 min-[88rem]:-mt-6"
@@ -691,14 +696,15 @@ export function ActReadingLayout({
                   />
                 )}
               {render.data !== undefined && render.data.kind === 'manifest' && (
-                // Keyed by document AND generation: chunk slots are
-                // per-expression state, a `?doc=` switch over a cached
+                // Keyed by document, generation AND text token: chunk slots
+                // are per-expression state, a `?doc=` switch over a cached
                 // manifest must NEVER carry another document's loaded
                 // groups into this one, and a refetched manifest from a
-                // NEWER generation must remount with fresh slots rather
+                // NEWER generation, or the same run with a new
+                // `text_sha256`, must remount with fresh slots rather
                 // than mix its marks over already-loaded older blocks.
                 <ChunkedReader
-                  key={`${documentId ?? ''}:${render.data.tldf.generation.run_id}`}
+                  key={chunkedReaderKey({ documentId, tldf: render.data.tldf })}
                   documentId={documentId ?? ''}
                   manifest={render.data.tldf}
                   sourceUrl={sourceUrl}

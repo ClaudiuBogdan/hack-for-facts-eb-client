@@ -8,7 +8,7 @@ import { fetchRecentChangesCount, fetchRecentChangesPage } from '../../api/legal
 import { CHANGE_KINDS } from '../../lib/legal-changes-blocks'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { fmt, pctOf } from '../../lib/analytics-format'
-import { GROUP_LABEL, labelOf } from '../../lib/analytics-labels'
+import { groupLabel, labelOf } from '../../lib/analytics-labels'
 import { readingSentence } from '../../lib/analytics-notes-text'
 import { labelOfKey } from '../../lib/analytics-view'
 import { bucharestToday } from '../../lib/legal-coverage'
@@ -178,7 +178,7 @@ export function FelulBand() {
   const s = summary.data?.data
   const row = (key: string | null, acts: number): BarRow => ({
     key: key ?? '',
-    label: labelOf(GROUP_LABEL, key, t`neîncadrate`),
+    label: labelOf(groupLabel, key, t`neîncadrate`),
     acts,
     link:
       key === null
@@ -200,7 +200,7 @@ export function FelulBand() {
       lede={
         s && lead ? (
           <>
-            <Trans>Cea mai mare grupă</Trans>, „{labelOf(GROUP_LABEL, lead.key, '')}": <Figure>{fmt(lead.acts)}</Figure>{' '}
+            <Trans>Cea mai mare grupă</Trans>, „{labelOf(groupLabel, lead.key, '')}": <Figure>{fmt(lead.acts)}</Figure>{' '}
             {plural(s.total, { one: 'din # act', few: 'din # acte', other: 'din # de acte' })} ({pctOf(lead.acts, s.total)}).
           </>
         ) : summary.error ? (

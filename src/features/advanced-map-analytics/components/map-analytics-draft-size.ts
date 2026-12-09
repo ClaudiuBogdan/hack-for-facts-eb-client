@@ -15,6 +15,7 @@ function getMapStateForDraftSizeWarning(mapState: AdvancedMapAnalyticsUrlState) 
     valueFilters: mapState.valueFilters,
     activeView: mapState.activeView,
     analyticsWidgets: mapState.analyticsWidgets,
+    analysisReport: mapState.analysisReport,
     mapName: mapState.mapName,
     mapViewType: mapState.mapViewType,
     mapLayers: mapState.mapLayers,

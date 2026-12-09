@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@/test/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { RankedTable, StackedYears } from './analytics-charts'
 
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+
 const rows = [
   { key: 'a', label: 'stabilesc reguli', n: 72_995, share: 72_995 / 227_202 },
   { key: 'b', label: 'acte individuale', n: 39_925, share: 39_925 / 227_202 },
@@ -11,6 +14,39 @@ const rows = [
 function barWidths(container: HTMLElement): string[] {
   return [...container.querySelectorAll<HTMLElement>('.bg-chart-1')].map((bar) => bar.style.width)
 }
+
+describe('RankedTable, a long label', () => {
+  it('is clamped to two lines and wraps a run without spaces, the whole label kept', () => {
+    const joint = 'Ministerul afacerilor externe nr 182 din 9 februarie 2023ministerul apararii nationale nr m 70'.repeat(3)
+    render(<RankedTable rows={[{ key: joint, label: joint, n: 3, share: 1 }]} total={3} limit={10} caption="Emitent" denominator="" onPick={vi.fn()} />)
+    const button = screen.getByRole('button', { name: joint })
+    expect(button).toHaveAttribute('title', joint)
+    expect(button.querySelector('.line-clamp-2')).toHaveClass('break-words')
+  })
+})
+
+describe('RankedTable, a row with no value', () => {
+  it('is not offered as a filter: the acts with no issuer are not an issuer to pick', () => {
+    const onPick = vi.fn()
+    render(
+      <RankedTable
+        rows={[
+          { key: 'Guvernul', label: 'Guvernul', n: 3, share: 0.6 },
+          { key: '', label: 'fără emitent', n: 2, share: 0.4 },
+        ]}
+        total={5}
+        limit={10}
+        caption="Emitent"
+        denominator=""
+        onPick={onPick}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Guvernul' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'fără emitent' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('fără emitent'))
+    expect(onPick).not.toHaveBeenCalled()
+  })
+})
 
 describe('RankedTable', () => {
   it('draws each bar as the share printed beside it, not against the first row', () => {

@@ -13,11 +13,13 @@ export type LegislationAnalyticsRouteLoaderData = {
 }
 
 /**
- * The analysis page renders its question's aggregate answers on the server: the head, the summary and the chart
- * the question asks for (a ranking's breakdown, a series or a grid, `chartRead`), all started together and read
- * from the analytics memo kept in the server process (`legal-analytics-ssr.ts`), then hydrated into the browser's
- * cache. The acts list is read in the browser (the API serves it `no-store`). A failed or refused read (503 before
- * the first layer is published) is left out of the cache and the page reads it in the browser (`seeded: false`).
+ * The analysis page renders its question's aggregate answers on the server: the head, the summary, the chart the
+ * question's tab asks for (a ranking's breakdown, a series or a grid at the level chosen, `chartRead`; none on the
+ * links and acts tabs) and the years band's series (`yearsRead`: every year, the period aside), all started together
+ * and read from the analytics memo kept in the server process (`legal-analytics-ssr.ts`), then hydrated into the
+ * browser's cache. A read the chart and the band share is one query, read once. The views that name acts (the
+ * links, the acts list) are read in the browser (the API serves them `no-store`). A failed or refused read (503
+ * before the first layer is published) is left out of the cache and the page reads it in the browser (`seeded: false`).
  * The page is never stored by a shared cache (see `headers`). The feature's modules are imported inside the
  * loader, so this file (which every page's route tree carries) stays thin.
  */
@@ -36,6 +38,7 @@ export const Route = createFileRoute('/legislation/analytics')({
     ]
     const chart = question.chartRead(q)
     if (chart) reads.push(chart)
+    reads.push(question.yearsRead(q))
     if (!shouldBlockLoaderForSsr()) {
       for (const [view, args] of reads) {
         void context.queryClient.prefetchQuery(legalAnalyticsQueryOptions(view, args)).catch(() => undefined)

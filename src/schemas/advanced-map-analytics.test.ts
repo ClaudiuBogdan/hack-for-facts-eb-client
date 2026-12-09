@@ -13,7 +13,180 @@ import {
   MapGroupedValueSeriesConfigurationSchema,
   MapGroupWorkspaceSchema,
   UploadedMapDatasetSeriesConfigurationSchema,
+  AnalysisReportSettingsSchema,
+  createDefaultAnalysisReportSettings,
+  REPORT_SECTIONS,
 } from '@/schemas/advanced-map-analytics';
+import publicRead from '@/features/map-viewer/model/__fixtures__/public-read-test-map.json';
+
+const DEFAULT_ANALYSIS_REPORT = {
+  unusualK: 3,
+  sections: { distribution: true, unusual: true, groups: true, relations: true },
+};
+
+// The shape the editor saved before `analysisReport` existed (its keys as in the public read fixture's snapshot).
+function createOldEditorSnapshotState(analyticsWidgets: unknown[]) {
+  return {
+    version: 1,
+    series: publicRead.data.snapshot.state.series.slice(0, 2),
+    activeSeriesId: 'expenses',
+    groupWorkspaces: [],
+    valueFilters: { rules: [] },
+    activeView: 'analytics',
+    mapViewType: 'UAT',
+    analyticsWidgets,
+    mapName: 'Old editor snapshot',
+    mapLayers: { countyBoundaries: true, roads: false, populationGrid: false },
+    seriesPanelCollapsed: false,
+    configPanelCollapsed: false,
+    valueFiltersPanelCollapsed: false,
+    binsPanelCollapsed: false,
+    binsPresets: [],
+    tableBinFiltersByPresetId: {},
+    mapCenter: [45.9, 24.9],
+    mapZoom: 7,
+  };
+}
+
+describe('analysisReport', () => {
+  it('lists the four report sections', () => {
+    expect(REPORT_SECTIONS).toEqual(['distribution', 'unusual', 'groups', 'relations']);
+  });
+
+  it('gives an empty state the defaults', () => {
+    expect(AdvancedMapAnalyticsUrlStateSchema.parse({}).analysisReport).toEqual(DEFAULT_ANALYSIS_REPORT);
+    expect(createDefaultAnalysisReportSettings()).toEqual(DEFAULT_ANALYSIS_REPORT);
+  });
+
+  it('parses the public read fixture, an old map, with the defaults', () => {
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse(publicRead.data.snapshot.state);
+    expect(parsed.analysisReport).toEqual(DEFAULT_ANALYSIS_REPORT);
+    expect(parsed.series.map((series) => series.id)).toEqual(['expenses', 'population-2021', 'expenses-metro']);
+  });
+
+  it('parses an old editor snapshot without a series choice with the defaults', () => {
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse(
+      createOldEditorSnapshotState([
+        { key: 'series_coverage', enabled: true, showCoveragePercent: true },
+        { key: 'distribution', enabled: true, binCount: 10 },
+        { key: 'outliers', enabled: true, method: 'iqr', iqrMultiplier: 1.5, limit: 10 },
+      ])
+    );
+    expect(parsed.analysisReport).toEqual(DEFAULT_ANALYSIS_REPORT);
+  });
+
+  it('seeds the default series from the old distribution widget, before the outliers one', () => {
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse(
+      createOldEditorSnapshotState([
+        { key: 'outliers', enabled: true, seriesId: 'population-2021' },
+        { key: 'distribution', enabled: false, seriesId: 'expenses' },
+      ])
+    );
+    expect(parsed.analysisReport).toEqual({ ...DEFAULT_ANALYSIS_REPORT, defaultSeriesId: 'expenses' });
+    expect(parsed.analysisReport.defaultVersusId).toBeUndefined();
+  });
+
+  it('seeds the default series from the old outliers widget when the distribution one has none', () => {
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse(
+      createOldEditorSnapshotState([
+        { key: 'distribution', enabled: true, seriesId: '' },
+        { key: 'outliers', enabled: true, seriesId: 'population-2021', scatterXSeriesId: 'expenses' },
+      ])
+    );
+    expect(parsed.analysisReport).toEqual({ ...DEFAULT_ANALYSIS_REPORT, defaultSeriesId: 'population-2021' });
+  });
+
+  it('seeds only once: a parsed state parses to itself, and a cleared default stays cleared', () => {
+    const oldState = createOldEditorSnapshotState([{ key: 'distribution', seriesId: 'expenses' }]);
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse(oldState);
+    const reparsed = AdvancedMapAnalyticsUrlStateSchema.parse(JSON.parse(JSON.stringify(parsed)));
+    expect(reparsed).toEqual(parsed);
+
+    const cleared = { ...parsed, analysisReport: { ...parsed.analysisReport, defaultSeriesId: undefined } };
+    const reparsedCleared = AdvancedMapAnalyticsUrlStateSchema.parse(JSON.parse(JSON.stringify(cleared)));
+    expect(reparsedCleared.analysisReport.defaultSeriesId).toBeUndefined();
+    expect(reparsedCleared.analyticsWidgets.find((widget) => widget.key === 'distribution')).toMatchObject({ seriesId: 'expenses' });
+  });
+
+  it('never seeds over settings the state already has', () => {
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse({
+      ...createOldEditorSnapshotState([{ key: 'distribution', seriesId: 'expenses' }]),
+      analysisReport: { defaultSeriesId: 'population-2021', unusualK: 2 },
+    });
+    expect(parsed.analysisReport).toEqual({ ...DEFAULT_ANALYSIS_REPORT, defaultSeriesId: 'population-2021', unusualK: 2 });
+  });
+
+  it('keeps valid author settings', () => {
+    const settings = {
+      defaultSeriesId: 'expenses',
+      defaultVersusId: 'population-2021',
+      unusualK: 1.5,
+      sections: { distribution: true, unusual: false, groups: false, relations: true },
+    };
+    expect(AdvancedMapAnalyticsUrlStateSchema.parse({ analysisReport: settings }).analysisReport).toEqual(settings);
+    expect(AnalysisReportSettingsSchema.parse({ unusualK: 1 }).unusualK).toBe(1);
+    expect(AnalysisReportSettingsSchema.parse({ unusualK: 6 }).unusualK).toBe(6);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['a string', 'k=3'],
+    ['zero', 0],
+    ['above the range', 7],
+    ['below the range', 0.5],
+    ['NaN', Number.NaN],
+    ['null', null],
+  ])('falls back to k = 3 when unusualK is %s, keeping the other settings', (_label, unusualK) => {
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse({
+      analysisReport: { defaultSeriesId: 'expenses', unusualK, sections: { groups: false } },
+    });
+    expect(parsed.analysisReport).toEqual({
+      defaultSeriesId: 'expenses',
+      unusualK: 3,
+      sections: { distribution: true, unusual: true, groups: false, relations: true },
+    });
+  });
+
+  it('drops invalid series ids and keeps the valid sibling', () => {
+    const parsed = AdvancedMapAnalyticsUrlStateSchema.parse({
+      analysisReport: { defaultSeriesId: 42, defaultVersusId: 'population-2021' },
+    });
+    expect(parsed.analysisReport.defaultSeriesId).toBeUndefined();
+    expect(parsed.analysisReport.defaultVersusId).toBe('population-2021');
+    expect(AnalysisReportSettingsSchema.parse({ defaultSeriesId: '' }).defaultSeriesId).toBeUndefined();
+  });
+
+  it('falls back per section, and for sections that are not an object', () => {
+    expect(
+      AnalysisReportSettingsSchema.parse({ unusualK: 2, sections: { distribution: 'no', unusual: false, groups: null } }).sections
+    ).toEqual({ distribution: true, unusual: false, groups: true, relations: true });
+    expect(AnalysisReportSettingsSchema.parse({ unusualK: 2, sections: 'all' })).toEqual({ ...DEFAULT_ANALYSIS_REPORT, unusualK: 2 });
+    expect(AnalysisReportSettingsSchema.parse({ unusualK: 2, sections: null })).toEqual({ ...DEFAULT_ANALYSIS_REPORT, unusualK: 2 });
+  });
+
+  it.each([
+    ['a string', 'report'],
+    ['null', null],
+    ['an array', []],
+    ['a number', 3],
+  ])('falls back to the defaults when analysisReport is %s, and the map still parses', (_label, analysisReport) => {
+    const result = AdvancedMapAnalyticsUrlStateSchema.safeParse({ mapName: 'Broken settings', analysisReport });
+    expect(result.success).toBe(true);
+    expect(result.data?.analysisReport).toEqual(DEFAULT_ANALYSIS_REPORT);
+    expect(result.data?.mapName).toBe('Broken settings');
+  });
+
+  it('drops unknown keys', () => {
+    expect(AnalysisReportSettingsSchema.parse({ unusualK: 2, extra: true })).toEqual({ ...DEFAULT_ANALYSIS_REPORT, unusualK: 2 });
+  });
+
+  it('returns fresh default objects', () => {
+    const first = AdvancedMapAnalyticsUrlStateSchema.parse({});
+    const second = AdvancedMapAnalyticsUrlStateSchema.parse({});
+    expect(first.analysisReport).not.toBe(second.analysisReport);
+    expect(first.analysisReport.sections).not.toBe(second.analysisReport.sections);
+  });
+});
 
 describe('AdvancedMapAnalyticsUrlStateSchema', () => {
   it.each(['line-items-aggregated-yearly', 'commitments-analytics'] as const)('includes councils and halls in new %s maps', (type) => {

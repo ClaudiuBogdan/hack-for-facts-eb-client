@@ -411,6 +411,26 @@ export const legalOutlineEntrySchema = z.object({
 export type LegalOutlineEntry = z.infer<typeof legalOutlineEntrySchema>
 
 /**
+ * One of the server's notices about the act's text against the Portal (`LegalAct.notices`; legislation session,
+ * checked on dev 8 December 2026). `kind` is kept as served: `newer_version_not_served` (the Portal lists a version
+ * newer than the newest one served here; the only kind emitted today), `text_may_differ`, `annex_not_served`, or one
+ * the page does not know yet, still shown generically. `portalUrl` is the act's own Portal page, not the newer
+ * version's, kept by the mapper only when `noticePortal` accepts it (null otherwise). `newestListedLabel` is the
+ * Portal's own wording, printed as it is and never parsed; it and `newerVersions` (a positive count, a snapshot of the
+ * last load) are optional; the last two kinds carry no date, label or count.
+ */
+export const legalActNoticeSchema = z.object({
+  kind: z.string().min(1),
+  portalUrl: z.string().nullable(),
+  pageId: z.string().nullable(),
+  documentId: z.string().nullable(),
+  newestListedDate: z.string().nullable(),
+  newestListedLabel: z.string().nullable(),
+  newerVersions: z.number().int().positive().nullable(),
+})
+export type LegalActNotice = z.infer<typeof legalActNoticeSchema>
+
+/**
  * The full payload behind `/legislation/acts/$actId` — one `legalAct` query.
  *
  * There is deliberately **no `text` field and no article body anywhere**: the
@@ -478,6 +498,8 @@ export const legalActDetailSchema = z.object({
    * current" notice and the selector; null on legacy or an older server.
    */
   latestDocumentId: z.string().nullable(),
+  /** The server's notices about the act's text, in the order served; empty when it sends none. */
+  notices: z.array(legalActNoticeSchema),
   canonical: legalDocumentSchema.nullable(),
   summary: legalActSummarySchema.nullable(),
   /**

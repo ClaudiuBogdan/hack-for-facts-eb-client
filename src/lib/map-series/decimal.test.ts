@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMapDecimalRange, normalizeMapDecimal, readMapDecimal, sumMapDecimals, mapDecimalToRenderNumber } from './decimal';
+import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal, sumMapDecimals, mapDecimalToRenderNumber } from './decimal';
 import { calculateMapSeriesValues } from './calculation';
 import { parseGroupedSeriesWideCsv, serializeGroupedSeriesWideMatrixCsv } from './csv';
 import { applyAdvancedMapAnalyticsValueFilters } from './value-filters';
@@ -76,6 +76,30 @@ describe('map decimal source values', () => {
     const gradient = { startColor: '#000000', endColor: '#ffffff' };
     expect(getContinuousGradientColor(LOW, range, gradient, '#ff0000')).toBe('#000000');
     expect(getContinuousGradientColor(HIGH, range, gradient, '#ff0000')).toBe('#ffffff');
+  });
+
+  it('orders a range as the decimals order, also where two values round to the same double (Astra fix wave 13)', () => {
+    // Built at run time: a 17-digit text and its neighbour, one double apart in decimals only.
+    const big = `9${'0'.repeat(15)}1`;
+    const bigger = `9${'0'.repeat(15)}3`;
+    const values = ['5', bigger, '-0.5', '1e400', big, '0.1', '2e400', '0.10', '-1e400', undefined, 'x'];
+    const bySlowSort = values
+      .map(readMapDecimal)
+      .filter((value): value is string => value !== undefined)
+      .sort((left, right) => new MapDecimal(left).comparedTo(right));
+    expect(getMapDecimalRange(values)).toEqual({ min: bySlowSort[0], max: bySlowSort[bySlowSort.length - 1] });
+    expect(getMapDecimalRange(values, 0, 100)).toEqual({ min: '-1e400', max: '2e400' });
+    expect(getMapDecimalRange([bigger, big], 0, 50)).toEqual({ min: big, max: bigger });
+  });
+
+  it('reads a render number as the Decimal reads it, without one (Astra fix wave 13)', () => {
+    const long = `1${'2'.repeat(20)}.${'7'.repeat(20)}`;
+    const texts = ['0', '-0', '0.1', '.5', '5.', '+3', '1E5', '2.5e-3', ' 12 ', long, `-${long}`, `0.${'0'.repeat(20)}1`, '1e400', '-1e400', '1e-400', '0e999', '12abc', 'NaN', '', 7, 0.1, Number.NaN];
+    for (const text of texts) {
+      const read = readMapDecimal(text);
+      const viaDecimal = read === undefined ? undefined : new MapDecimal(read).toNumber();
+      expect(mapDecimalToRenderNumber(text)).toBe(viaDecimal !== undefined && Number.isFinite(viaDecimal) ? viaDecimal : undefined);
+    }
   });
 
   it('compares source decimals against the existing numeric bin controls', () => {

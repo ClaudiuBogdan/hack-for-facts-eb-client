@@ -37,7 +37,8 @@ async function prefetchServerTableNames(queryClient: QueryClient, publicMap: Adv
 
 export const Route = createFileRoute('/maps/public/$mapId')({
   // No `validateSearch`: the page reads its keys with readers that never throw (`parseMapViewerPageSearch`), so a bad
-  // value is a default, never a 500, and an old shared address is kept as it is (no redirect).
+  // value is a default, never a 500, and an old shared address is kept as it is (no redirect). The Analysis keys too:
+  // an `aK` off the 0.5 steps is read as no choice, not rounded, so the k shown is one a link can hold.
   //
   // In the browser the loader waits for the map's answer only (not its decoding, whose code arrives with the page), so
   // the head names the map after a client navigation too. A slow answer shows the route's `pendingComponent` (the
@@ -84,7 +85,9 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       if (isApiNotFound(error)) throw notFound()
       throw error
     })
-    if ((location.search as Readonly<Record<string, unknown>>).view === 'table') await prefetchServerTableNames(queryClient, publicMap)
+    // The Table's rows and the Analysis report's lists name places: both views opened by the address read the names.
+    const view = (location.search as Readonly<Record<string, unknown>>).view
+    if (view === 'table' || view === 'analysis') await prefetchServerTableNames(queryClient, publicMap)
     return { requestSiteUrl, head: publicMapHeadOf(publicMap) }
   },
   // Here, not in the lazy part: the router arms the pending timer from these options, before the lazy part arrives.
