@@ -9,23 +9,18 @@ import { committeeChamberLabel } from '../lib/committee-format'
 import {
   COMMITTEE_LEGISLATURE_YEARS,
   DEFAULT_COMMITTEE_LEGISLATURE,
-  isSenateLegislatureUnbounded,
   selectCommittees,
   toCommitteeQueryParams,
-  toSenateCommitteeQueryParams,
   type CommitteeChamberFilter,
   type CommitteeTypeFilter,
   type ParliamentCommitteeBrowseSearch,
 } from '../lib/committee-browse-search'
 import {
-  COMMITTEE_NOTICE_BG,
   committeeCardClassName,
   committeeChamberColor,
   committeeControlClassName,
   committeeGroupHeadingClassName,
   committeeMutedTextClassName,
-  committeeNoticeClassName,
-  PARLIAMENT_RESOURCE_PURPLE,
 } from '../lib/committee-theme'
 import {
   countedNoun,
@@ -114,13 +109,15 @@ export function ParliamentCommitteesPage({ search }: Props) {
   const legislatura = search.legislatura ?? DEFAULT_COMMITTEE_LEGISLATURE
   const tip = search.tip ?? 'all'
 
-  // TWO reads, one per chamber. See `toSenateCommitteeQueryParams`: the Senate
-  // publishes no legislature for its committees, so asking for one returns
-  // nothing and the page used to report that as "no committees".
-  const senateParams = toSenateCommitteeQueryParams(search)
+  // TWO reads, one per chamber, both bound to the chosen legislature (none for
+  // "Toate legislaturile"). See `toCommitteeQueryParams`.
   // `undefined` when the filters exclude this half — the read is then switched
   // off rather than asked a question whose answer would be discarded.
   const cameraParams = chamber === 'senat' ? undefined : toCommitteeQueryParams(search)
+  const senateParams =
+    chamber === 'camera_deputatilor'
+      ? undefined
+      : toCommitteeQueryParams({ ...search, chamber: 'senat' })
   const camera = useParliamentCommitteesBrowse(cameraParams ?? {}, {
     enabled: cameraParams !== undefined,
   })
@@ -134,14 +131,13 @@ export function ParliamentCommitteesPage({ search }: Props) {
         ? []
         : (camera.data?.pages.flatMap((page) => page.committees) ?? [])
     const senateRows =
-      senateParams === undefined
+      chamber === 'camera_deputatilor'
         ? []
         : (senate.data?.pages.flatMap((page) => page.committees) ?? [])
     return [...cameraRows, ...senateRows]
-  }, [camera.data, senate.data, chamber, senateParams])
+  }, [camera.data, senate.data, chamber])
 
   const groups = useMemo(() => selectCommittees(committees, search), [committees, search])
-  const senateCount = committees.filter((c) => c.chamber === 'senat').length
   const total = groups.reduce((sum, group) => sum + group.committees.length, 0)
 
   const isLoading =
@@ -285,23 +281,6 @@ export function ParliamentCommitteesPage({ search }: Props) {
               </ul>
             </section>
           ))}
-
-          {isSenateLegislatureUnbounded(search) ? (
-            <div
-              className={committeeNoticeClassName}
-              style={{
-                backgroundColor: COMMITTEE_NOTICE_BG,
-                borderLeftColor: PARLIAMENT_RESOURCE_PURPLE,
-              }}
-            >
-              Senatul nu publică legislatura pentru comisiile sale, așa că cele{' '}
-              {/* COUNTED, not hardcoded. A literal "33" here would keep
-                  asserting 33 long after the source published the 34th. */}
-              <span className="tabular-nums">{senateCount}</span> de comisii ale
-              Senatului apar la orice legislatură aleasă. Filtrul de legislatură
-              se aplică doar comisiilor Camerei Deputaților.
-            </div>
-          ) : null}
 
           <ParliamentListFooter
             summary={
