@@ -17,12 +17,13 @@ import { formatLegalDate } from '../../lib/legal-format'
 import { AddFilter, CopyLink, FiltersButton, NotesMarker, PeriodMenu, QuestionsMenu } from './analysis-controls'
 import { AnalyticsProblem } from './analytics-notes'
 
-/** The data's date, at the head's right: the corpus's frontier, from the source. */
-function Freshness({ measuredAt, locale }: { readonly measuredAt: string | null; readonly locale: string }) {
-  if (!measuredAt) return null
+/** The figures' date, at the head's right: the day the analysis layer was computed (nothing until the head loads). */
+function Freshness({ head, locale }: { readonly head: LegalAnalyticsHead | undefined; readonly locale: string }) {
+  if (!head) return null
+  const computed = formatLegalDate(head.layer.builtAt, locale)
   return (
     <span className="text-right text-xs tabular-nums text-muted-foreground">
-      <span className="whitespace-nowrap">{t`Date până la ${formatLegalDate(measuredAt, locale)}`}</span>
+      <span className="whitespace-nowrap">{t`Strat calculat pe ${computed}`}</span>
       <span className="hidden sm:inline"> · </span>
       <span className="block whitespace-nowrap sm:inline">{t`Portal Legislativ`}</span>
     </span>
@@ -30,7 +31,7 @@ function Freshness({ measuredAt, locale }: { readonly measuredAt: string | null;
 }
 
 /**
- * The page's head: the way back to „Legislație", the data's date, the selection as the headline (each filter a
+ * The page's head: the way back to „Legislație", the layer's date, the selection as the headline (each filter a
  * phrase whose ✕ drops it), and one row of controls. A head that did not load is said under the controls that
  * need it; the bands that answered stay.
  */
@@ -39,7 +40,6 @@ export function AnalysisHead({
   move,
   head,
   headError,
-  measuredAt,
   locale,
   warnings,
   notes,
@@ -49,7 +49,6 @@ export function AnalysisHead({
   readonly move: Move
   readonly head: LegalAnalyticsHead | undefined
   readonly headError: unknown
-  readonly measuredAt: string | null
   readonly locale: string
   readonly warnings: readonly string[]
   readonly notes: readonly string[]
@@ -75,7 +74,7 @@ export function AnalysisHead({
           <span className="flex items-center gap-3">
             {/* Under mock mode every figure on the page is a fixture: said at the top (data-trust contract). */}
             {isLegalAnalyticsMock() ? <DataStatusBadge status="mock" /> : null}
-            <Freshness measuredAt={measuredAt} locale={locale} />
+            <Freshness head={head} locale={locale} />
           </span>
         </div>
         <div className="mt-4 @container sm:mt-6">

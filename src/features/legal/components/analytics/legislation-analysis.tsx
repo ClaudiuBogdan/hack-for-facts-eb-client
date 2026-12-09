@@ -50,12 +50,9 @@ function useOneLayer(layers: readonly (string | undefined)[]) {
  */
 export function LegislationAnalysis({
   unavailable = false,
-  measuredAt = null,
 }: {
   /** The server's analytics read was refused with 503: the panel renders until a read succeeds. */
   readonly unavailable?: boolean
-  /** The corpus's frontier: the data's date in the head, and the year it stops in. */
-  readonly measuredAt?: string | null
 }) {
   const [q, move] = useQuestion()
   const [sheet, setSheet] = useState(false)
@@ -71,20 +68,24 @@ export function LegislationAnalysis({
   // No layer published yet (503): one calm panel under the question, on the server too, until a browser read
   // succeeds. Any other failure of the head is said beside the controls; the bands that answered stay.
   const refused = (head.error instanceof LegalAnalyticsError && head.error.kind === 'unavailable') || (unavailable && !h)
-  // The year the data stops in: its bar is a part of a year, and says until when.
+  // The figures are the layer's: dated by the day it was computed (the seeded head), never by the corpus, which may
+  // be loaded past the layer. The layer's last year is in progress when the layer was computed within it, before its
+  // last day: its bar is a part of a year, and says so.
   const lastYear = h?.years.max ?? null
-  const until = measuredAt ? formatLegalDate(measuredAt, i18n.locale) : ''
+  const builtAt = h?.layer.builtAt ?? null
+  const computed = builtAt ? formatLegalDate(builtAt, i18n.locale) : ''
+  const year = lastYear === null ? '' : String(lastYear)
   const partial: PartialYear | null =
-    measuredAt && lastYear !== null && Number(measuredAt.slice(0, 4)) === lastYear && measuredAt.slice(5, 10) !== '12-31' ? { year: lastYear, label: t`${String(lastYear)}: până pe ${until}` } : null
+    builtAt && lastYear !== null && Number(builtAt.slice(0, 4)) === lastYear && builtAt.slice(5, 10) !== '12-31' ? { year: lastYear, label: t`${year}: an în curs (strat calculat pe ${computed})` } : null
   const warnings: string[] = []
   const undated = years.data?.data.unknownYear ?? 0
   if (q.an && undated > 0) warnings.push(t`Perioada lasă deoparte ${fmt(undated)} acte fără an din această selecție.`)
-  if (q.an && partial && q.an.to >= partial.year) warnings.push(t`${String(partial.year)} e un an început: datele merg până pe ${until}.`)
+  if (q.an && partial && q.an.from <= partial.year && partial.year <= q.an.to) warnings.push(t`${year} e un an în curs (strat calculat pe ${computed}).`)
   const notes = [...analyticsNotes(h, q.populatie), ...disclosedLimits()]
   return (
     // Clip, not hide: the crux marks overhang the frame, and a hidden overflow would unstick the bar.
     <div className="relative w-full overflow-x-clip bg-background">
-      <AnalysisHead q={q} move={move} head={h} headError={refused ? null : head.error} measuredAt={measuredAt} locale={i18n.locale} warnings={warnings} notes={notes} onFilters={() => setSheet(true)} />
+      <AnalysisHead q={q} move={move} head={h} headError={refused ? null : head.error} locale={i18n.locale} warnings={warnings} notes={notes} onFilters={() => setSheet(true)} />
       <AnalysisModeBar q={q} move={move} />
       {refused ? (
         <RuledFrame className="py-10">

@@ -52,6 +52,12 @@ vi.mock('../../api/legal-analytics-api', async () => {
 })
 
 const { fetchLegalAnalyticsMock } = await import('../../api/legal-analytics-api.mock')
+const { useLegislationFreshness } = await import('../../hooks/use-legislation')
+
+/** The fixture's layer: built on 24 November 2026, the last year it serves is 2026. */
+const LAYER_DATE = 'Strat calculat pe November 24, 2026'
+const IN_PROGRESS = '2026: an în curs (strat calculat pe November 24, 2026)'
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const { LegislationAnalyticsPage } = await import('../legislation-analytics-page')
 
 const renderPage = () => render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
@@ -140,6 +146,38 @@ describe('the analysis page', () => {
     expect(marker.className).toContain('text-amber-700')
     fireEvent.click(marker)
     expect(await screen.findByText('Perioada lasă deoparte 27.285 acte fără an din această selecție.')).toBeInTheDocument()
+  })
+
+  describe('dates the figures by the layer, never by the corpus', () => {
+    it('names the layer\'s date in the head, and reads no corpus frontier', async () => {
+      renderPage()
+      const date = await screen.findByText(LAYER_DATE)
+      expect(date.parentElement).toHaveTextContent(`${LAYER_DATE} · Portal Legislativ`)
+      expect(useLegislationFreshness).not.toHaveBeenCalled()
+    })
+
+    it('marks the layer\'s last year as in progress in the band\'s note, its bar and the readout', async () => {
+      renderPage()
+      const band = await yearsBand()
+      expect(within(band).getByText(new RegExp(`^${literal(IN_PROGRESS)}\\.`, 'u'))).toBeInTheDocument()
+      const last = within(band).getByRole('button', { name: new RegExp(`· ${literal(IN_PROGRESS)}$`, 'u') })
+      expect(last.querySelector('[aria-hidden="true"]')).toHaveClass('outline-dashed')
+      fireEvent.mouseEnter(last)
+      expect(within(band).getByText(new RegExp(`· ${literal(IN_PROGRESS)}$`, 'u'), { selector: 'p' })).toBeInTheDocument()
+    })
+
+    it('names the year in progress in the in-time chart\'s legend', async () => {
+      search = { forma: 'timp' }
+      renderPage()
+      expect(await screen.findByText(IN_PROGRESS)).toBeInTheDocument()
+    })
+
+    it('warns of the year in progress only for a period that includes it', async () => {
+      search = { an: '2024-2026' }
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Atenționări: 2' }))
+      expect(await screen.findByText('2026 e un an în curs (strat calculat pe November 24, 2026).')).toBeInTheDocument()
+    })
   })
 
   it('keeps the marker quiet without a period', async () => {

@@ -10,12 +10,12 @@ import type { Move } from '../../lib/analytics-view'
 import { BAND_FIRST_YEAR, actsOutside, bandWindow, yearBars, type YearBar } from '../../lib/analytics-years-band'
 import { AnalyticsProblem } from './analytics-notes'
 
-/** The year the data stops in, and until when: its bar is a part of a year. */
+/** The layer's last year when it is in progress, and its note: its bar is a part of a year. */
 export type PartialYear = { readonly year: number; readonly label: string }
 
 /**
  * The selection's acts a year, under every answer: from 1990 unless the reader asks for every year, the chosen
- * period dark, the year the data stops in dashed and named. A click on a year asks the same question of that
+ * period dark, the layer's year in progress dashed and named. A click on a year asks the same question of that
  * year; on the chosen year, of every year again. An empty selection keeps its axis.
  */
 export function AnalysisYearsBand({
@@ -79,7 +79,7 @@ export function AnalysisYearsBand({
             {t`Actele selecției pe ani`}
           </MonoLabel>
           <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-            {shown ? t`${String(shown.year)} · ${fmt(shown.acts)} acte` : t`Alege un an pentru a-l citi singur.`}
+            {shown ? label(shown) : t`Alege un an pentru a-l citi singur.`}
           </p>
         </div>
         <ol className="mt-4 flex h-36 items-end gap-px sm:gap-1">

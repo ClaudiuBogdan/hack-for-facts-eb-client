@@ -15,10 +15,6 @@ vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),
 }))
 
-vi.mock('../../hooks/use-legislation', () => ({
-  useLegislationFreshness: vi.fn(() => ({ data: undefined, isPending: true, isError: false })),
-}))
-
 const fetchMock = vi.fn((_view: LegalAnalyticsView, _args: LegalAnalyticsArgs) => new Promise<never>(() => {}))
 
 vi.mock('../../api/legal-analytics-api', async () => {
@@ -68,7 +64,13 @@ describe('the analysis page on the server', () => {
     expect(html).toContain('acte individuale')
     // the years band's bars
     expect(html).toContain('Actele selecției pe ani')
-    expect(html).toMatch(/2020: [\d.]+ acte/u)
+    expect(html).toMatch(/2020: [\d.]+ (de )?acte/u)
+    // the layer's date and its last year, in progress: from the seeded head alone
+    expect(html).toMatch(/Strat calculat pe [^<]+2026/u)
+    expect(html).toMatch(/2026: an în curs \(strat calculat pe [^)]+\)\./u)
+    const bars = html.split('<li').filter((item) => item.includes('aria-pressed'))
+    expect(bars[bars.length - 1]).toContain('outline-dashed')
+    expect(bars[bars.length - 1]).toContain('2026: an în curs')
     expect(html).not.toContain('animate-pulse')
     expect(fetchMock).not.toHaveBeenCalled()
   })
