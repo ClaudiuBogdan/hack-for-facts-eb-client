@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useRouter, type AnyRoute } from '@tanstack/react-router'
+import { currentReaderInput, isActivation, readerInputSettled } from '@/lib/reader-input'
 import { reloadIfCodeFailed, routesToFetch, warmRouteCode } from '@/lib/route-code-warmup'
 import type { FileRouteTypes } from '@/routeTree.gen'
 
@@ -109,17 +110,27 @@ export function useWarmRouteCodeOnIntent(): void {
       const anchor = anchorOf(event.target)
       if (anchor) warmLink(anchor)
     }
+    // A link that a press or Enter focuses is warmed once the browser has painted that input: setting up its fetch
+    // (60–70ms at 4x CPU) inside the press would hold back the press's frame. Still before the navigation the input
+    // starts commits (`src/lib/reader-navigation.ts` waits for the same paint, and queues behind), so a failed fetch
+    // still turns that navigation into a page load. Tab, the arrows and a script's focus warm at once.
+    const onFocusIn = (event: Event) => {
+      const input = currentReaderInput()
+      const anchor = anchorOf(event.target)
+      if (!input || !isActivation(input)) onIntentNow(event)
+      else if (anchor) void readerInputSettled(input).then(() => warmLink(anchor))
+    }
 
     document.addEventListener('mouseover', onPointerOver, { passive: true })
     document.addEventListener('mouseout', onPointerOut, { passive: true })
-    document.addEventListener('focusin', onIntentNow)
+    document.addEventListener('focusin', onFocusIn)
     document.addEventListener('touchstart', onIntentNow, { passive: true })
     return () => {
       stopRecovery()
       window.clearTimeout(hoverTimer)
       document.removeEventListener('mouseover', onPointerOver)
       document.removeEventListener('mouseout', onPointerOut)
-      document.removeEventListener('focusin', onIntentNow)
+      document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('touchstart', onIntentNow)
     }
   }, [router])
