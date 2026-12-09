@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const NOT_FOUND = { notFound: true }
 vi.mock('@tanstack/react-router', () => ({
@@ -286,4 +286,39 @@ describe('the act route under the SSR deadline', () => {
     expect(canonicalOf(head)).toEqual([])
     expect(JSON.stringify(head)).not.toContain('Ion Popescu')
   })
+})
+
+/** The access signal answers after `ms` (the largest acts' signal takes 1.4–2.0 s on the API, 9 Dec 2026). */
+const accessAnswersAfter = (ms: number, read: unknown) => new Promise((resolve) => setTimeout(() => resolve(read), ms))
+
+/**
+ * The act's access signal on a server render waits as long as the act may (client-seo-ssr, 9 Dec 2026): its cutoff is
+ * the act page's limit (`LEGAL_ACT_SSR_DEADLINE_MS`, else 4 s), not a second, shorter literal. A signal that misses it
+ * still closes the page to indexing.
+ */
+describe('the act access read on a server render', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('opens the act to indexing, with its self-canonical, when the signal answers at 3 s under the 4 s limit', async () => {
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockReturnValueOnce(accessAnswersAfter(3000, OPEN_READ))
+    const data = (await load('103524')) as { readonly seo: { readonly indexable: boolean; readonly subject: string | null } }
+    expect(data.seo).toMatchObject({ indexable: true, subject: 'privind Codul penal' })
+    const head = headOf(data)
+    expect(robotsOf(head)).toBe('index,follow')
+    expect(canonicalOf(head)).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/legislation/acts/103524' }])
+  }, 10_000)
+
+  it('closes the act to indexing when the signal answers past the resolved limit', async () => {
+    vi.stubEnv('LEGAL_ACT_SSR_DEADLINE_MS', '300')
+    serverRender()
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockReturnValueOnce(accessAnswersAfter(800, OPEN_READ))
+    const head = headOf(await load('103524'))
+    expect(robotsOf(head)).toBe('noindex,follow')
+    expect(canonicalOf(head)).toEqual([])
+  }, 10_000)
 })

@@ -7,6 +7,7 @@ import {
   createLegalActSsrDeadline,
   LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS,
   LEGAL_ACT_SSR_DEADLINE_ENV_KEY,
+  resolveLegalActAccessCutoffMs,
   resolveLegalActSsrDeadlineMs,
   warnLegalActPastDeadline,
 } from './legal-act-ssr-deadline'
@@ -63,6 +64,24 @@ describe('the act page SSR deadline', () => {
     expect(createLegalActSsrDeadline({ env: { LEGAL_ACT_SSR_DEADLINE_MS: '3500' }, isServer: true, now })).toEqual({ deadlineMs: 3500, startedAt: 1234, now })
     expect(createLegalActSsrDeadline({ env: { [ENTITY]: '1500' }, isServer: true, now })).toEqual({ deadlineMs: 4000, startedAt: 1234, now })
     expect(createLegalActSsrDeadline({ env: { LEGAL_ACT_SSR_DEADLINE_MS: '3500' }, isServer: false })).toBeUndefined()
+  })
+})
+
+/**
+ * The access signal's cutoff on a server render (client-seo-ssr, 9 Dec 2026): the same knob as the act's limit, so the
+ * largest acts' 1.4–2.0 s signal is not cut at a second, shorter literal. It always has one: with the act limit off, the
+ * default (the signal may never hold or fail the page).
+ */
+describe('the act access read cutoff on a server render', () => {
+  it('is the act limit: the default when unset, the act variable when set', () => {
+    expect(resolveLegalActAccessCutoffMs({})).toBe(4000)
+    expect(resolveLegalActAccessCutoffMs({ LEGAL_ACT_SSR_DEADLINE_MS: '3500' })).toBe(3500)
+    expect(resolveLegalActAccessCutoffMs({ [ENTITY]: '1500' })).toBe(4000)
+  })
+
+  it('is the default when the act limit is off or its value invalid', () => {
+    expect(resolveLegalActAccessCutoffMs({ LEGAL_ACT_SSR_DEADLINE_MS: '0' })).toBe(LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS)
+    expect(resolveLegalActAccessCutoffMs({ LEGAL_ACT_SSR_DEADLINE_MS: 'abc' })).toBe(LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS)
   })
 })
 
