@@ -143,8 +143,8 @@ function ListPicker({ measure, groups: GROUPS, onChange }: PickerProps) {
       <Select.Portal>
         <Select.Positioner side="bottom" align="end" sideOffset={0} collisionPadding={10} alignItemWithTrigger={false} className="z-50">
           <Select.Popup className={cn(POPUP_CLASSES, 'w-[min(24rem,calc(100vw-2rem))] p-1')}>
-            {/* Radix's viewport: the scroller, its bar hidden, at least as wide as the trigger. */}
-            <div className="relative min-w-(--anchor-width) flex-1 overflow-y-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* Radix's viewport: the scroller (vertical only), its bar hidden, at least as wide as the trigger. */}
+            <div className="relative min-w-(--anchor-width) flex-1 overflow-x-hidden overflow-y-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {GROUPS.map(([group, measures], index) => (
                 <Select.Group key={group}>
                   {index > 0 ? <Select.Separator className="-mx-1 my-1 h-px bg-muted" /> : null}

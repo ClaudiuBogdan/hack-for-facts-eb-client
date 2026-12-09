@@ -39,6 +39,17 @@ describe('MapPicker under a mouse', () => {
     expect(screen.getByRole('button', { name: 'Elsewhere' }).closest('[aria-hidden="true"]')).toBeNull()
   })
 
+  // Radix's viewport scrolled on the vertical axis only (overflow: hidden auto); a row wider than the list never
+  // brings a horizontal scrollbar.
+  it('scrolls its list on the vertical axis only', async () => {
+    const user = userEvent.setup()
+    render(<Harness onChange={vi.fn()} />)
+    await user.click(trigger())
+    const scroller = (await screen.findByRole('option', { name: 'Sold bugetar' })).closest('.overflow-y-auto')
+    expect(scroller).not.toBeNull()
+    expect(scroller).toHaveClass('overflow-x-hidden')
+  })
+
   it('names each map by its title alone, and marks the shown one', async () => {
     const user = userEvent.setup()
     render(<Harness onChange={vi.fn()} />)
