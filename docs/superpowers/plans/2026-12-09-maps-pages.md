@@ -527,6 +527,8 @@ it('a refusal with no hub on screen becomes a toast; with the hub, the dialog', 
 
 ### Task 8: Series data rules — numbers, per-edit cost, order, unsaved baseline, lazy SheetJS
 
+**Amended 9 Dec (Task 7 review):** `utils/clone-draft.ts` builds the copy's title in English („Copy of …"), which the drafts strip and the series page show to Romanian readers. Make it the Lingui message the model rules below already name: t`{title} (copy)`, ro „{title} (copie)" (as the prototype); test that a Romanian catalogue gives „… (copie)".
+
 No visible redesign: the current editor keeps working on the new rules until Task 10 replaces it.
 
 **Files:**

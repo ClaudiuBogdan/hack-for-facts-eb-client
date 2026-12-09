@@ -77,11 +77,13 @@ export function buildAdvancedMapDatasetUatDirectory(
   };
 }
 
+export const ADVANCED_MAP_DATASET_UAT_DIRECTORY_KEY = ['advanced-map-datasets', 'uat-directory'] as const;
+
 export function useAdvancedMapDatasetUatDirectoryQuery() {
   const queryClient = useQueryClient();
 
   return useQuery<AdvancedMapDatasetUatDirectory, Error>({
-    queryKey: ['advanced-map-datasets', 'uat-directory'],
+    queryKey: ADVANCED_MAP_DATASET_UAT_DIRECTORY_KEY,
     // Goes through the shared GeoJSON query rather than its own fetch: the
     // editor renders a map preview off the same UAT file, and a second cache
     // entry would download and parse 3 MB twice.

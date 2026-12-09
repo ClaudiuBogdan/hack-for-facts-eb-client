@@ -287,6 +287,18 @@ msgstr "„{title}\""
 msgid "“{title}” · {versions}. The copy is a new, private map; the current map stays as it is."
 msgstr "„{title}” · {versions}. Copia e o hartă nouă, privată; harta de acum rămâne cum e."
 
+#: src/features/maps-hub/components/in-use-dialog.tsx:50
+msgid "“{title}” can't be deleted while a map uses it, in its current version or in an older one."
+msgstr "„{title}” nu se poate șterge cât timp o folosește o hartă, în versiunea de acum sau într-una mai veche."
+
+#: src/features/maps-hub/components/series-tab.tsx:451
+msgid "“{title}” has {values}, kept only in this browser."
+msgstr "„{title}” are {values}, păstrate doar în acest browser."
+
+#: src/features/maps-hub/components/series-tab.tsx:451
+msgid "“{title}” has {values}."
+msgstr "„{title}” are {values}."
+
 #: src/features/maps-hub/components/maps-tab.tsx:247
 msgid "“{title}” has {versions} and is public: the public link will stop working."
 msgstr "„{title}” are {versions} și e publică: linkul public nu va mai merge."
@@ -296,12 +308,31 @@ msgid "“{title}” has {versions}."
 msgstr "„{title}” are {versions}."
 
 #: src/features/maps-hub/components/maps-tab.tsx:152
+#: src/features/maps-hub/components/series-tab.tsx:89
 msgid "“{title}” is now private."
 msgstr "„{title}” e acum privată."
 
 #: src/features/maps-hub/components/maps-tab.tsx:152
+#: src/features/maps-hub/components/series-tab.tsx:93
 msgid "“{title}” is now public."
 msgstr "„{title}” e acum publică."
+
+#: src/features/maps-hub/components/series-tab.tsx:91
+msgid "“{title}” is now unlisted."
+msgstr "„{title}” e acum nelistată."
+
+#: src/features/maps-hub/data/in-use-notice.ts:61
+msgid "“{title}” may not have been deleted: the connection was interrupted. Check the list and try again."
+msgstr "„{title}” poate nu s-a șters: conexiunea s-a întrerupt. Verifică lista și încearcă din nou."
+
+#: src/features/maps-hub/data/in-use-notice.ts:40
+msgid "“{title}” wasn't deleted: a map uses it."
+msgstr "„{title}” nu s-a șters: o folosește o hartă."
+
+#: src/features/maps-hub/components/series-tab.tsx:169
+#: src/features/maps-hub/data/in-use-notice.ts:62
+msgid "“{title}” wasn't deleted. Try again."
+msgstr "„{title}” nu s-a șters. Încearcă din nou."
 
 #: src/features/ngos/registry/components/registry-filters.tsx:257
 msgid "„{words}”"
@@ -3377,6 +3408,24 @@ msgstr "{count, plural, one {{shown} grup neobișnuit} few {{shown} grupuri neob
 msgid "{count, plural, one {{shown} unusual UAT} other {{shown} unusual UATs}}"
 msgstr "{count, plural, one {{shown} UAT neobișnuit} few {{shown} UAT-uri neobișnuite} other {{shown} de UAT-uri neobișnuite}}"
 
+#: src/features/maps-hub/components/drafts-strip.tsx:21
+msgid "{count, plural, one {# hour ago} other {# hours ago}}"
+msgstr "{count, plural, one {acum o oră} few {acum # ore} other {acum # de ore}}"
+
+#: src/features/maps-hub/components/drafts-strip.tsx:21
+msgid "{count, plural, one {# minute ago} other {# minutes ago}}"
+msgstr "{count, plural, one {acum un minut} few {acum # minute} other {acum # de minute}}"
+
+#: src/features/maps-hub/components/series-tab.tsx:378
+msgid "{count, plural, one {# unsaved draft} other {# unsaved drafts}}"
+msgstr "{count, plural, one {# ciornă nesalvată} few {# ciorne nesalvate} other {# de ciorne nesalvate}}"
+
+#: src/features/maps-hub/components/series-tab.tsx:445
+#: src/features/maps-hub/components/series-row.tsx:57
+#: src/features/maps-hub/components/drafts-strip.tsx:51
+msgid "{count, plural, one {# value} other {# values}}"
+msgstr "{count, plural, one {# valoare} few {# valori} other {# de valori}}"
+
 #: src/features/maps-hub/components/maps-tab.tsx:37
 msgid "{count, plural, one {# version} other {# versions}}"
 msgstr "{count, plural, one {# versiune} few {# versiuni} other {# de versiuni}}"
@@ -3423,6 +3472,10 @@ msgstr "{count, plural, one {Pe {next} e deocamdată unul.} other {Pe {next} sun
 #: src/features/procurement/lib/home-text.ts:91
 msgid "{count, plural, one {Și un acord-cadru} few {Și # acorduri-cadru} other {Și # de acorduri-cadru}}"
 msgstr "{count, plural, one {Și un acord-cadru} few {Și # acorduri-cadru} other {Și # de acorduri-cadru}}"
+
+#: src/features/maps-hub/components/in-use-dialog.tsx:49
+msgid "{count, plural, one {The series is used in # map} other {The series is used in # maps}}"
+msgstr "{count, plural, one {Seria e folosită într-o hartă} few {Seria e folosită în # hărți} other {Seria e folosită în # de hărți}}"
 
 #: src/features/statistics/components/detail/detail-year-window-control.tsx:98
 msgid "{count, plural, one {un an} few {# ani} other {# de ani}}"
@@ -4403,6 +4456,10 @@ msgstr "{ordinances, plural, one {# ordonanță de urgență} few {# ordonanțe 
 msgid "{others, plural, one {# act.} few {# acte.} other {# de acte.}}"
 msgstr "{others, plural, one {# act.} few {# acte.} other {# de acte.}}"
 
+#: src/features/maps-hub/components/in-use-dialog.tsx:71
+msgid "{others, plural, one {and in # map of other people} other {and in # maps of other people}}"
+msgstr "{others, plural, one {și într-o hartă a altor oameni} few {și în # hărți ale altor oameni} other {și în # de hărți ale altor oameni}}"
+
 #: src/features/procurement/components/procedure/procedure-head.tsx:60
 msgid "{others, plural, one {încă o firmă} few {alte # firme} other {alte # de firme}}"
 msgstr "{others, plural, one {încă o firmă} few {alte # firme} other {alte # de firme}}"
@@ -4683,6 +4740,7 @@ msgstr "{shownCount, plural, one {cel puțin # trimitere} few {cel puțin # trim
 #~ msgstr ""
 
 #: src/features/maps-hub/components/maps-table.tsx:122
+#: src/features/maps-hub/components/series-tab.tsx:439
 msgid "{shownCount} of {totalCount}"
 msgstr "{shownCount} din {totalCount}"
 
@@ -5128,6 +5186,10 @@ msgstr "{value} din voturile raportate"
 #: src/components/entities/entity-population-badge.tsx:25
 msgid "{value} inhabitants"
 msgstr "{value} locuitori"
+
+#: src/features/maps-hub/components/series-row.tsx:57
+msgid "{valueCount} of {uatCount} UATs have a value"
+msgstr "{valueCount} din {uatCount} de UAT-uri au o valoare"
 
 #: src/features/procurement/components/buyer/buyer-awards-band.tsx:171
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:132
@@ -6065,10 +6127,12 @@ msgid "above {upperFence}"
 msgstr "peste {upperFence}"
 
 #: src/features/maps-hub/components/maps-tab.tsx:224
+#: src/features/maps-hub/components/series-tab.tsx:317
 msgid "Actions"
 msgstr "Acțiuni"
 
 #: src/features/maps-hub/components/map-row.tsx:78
+#: src/features/maps-hub/components/series-row.tsx:93
 msgid "Actions for “{title}”"
 msgstr "Acțiuni pentru „{title}”"
 
@@ -6173,6 +6237,10 @@ msgstr "A primit o singură ofertă."
 msgid "A public map on Transparenta.eu."
 msgstr "O hartă publică pe Transparenta.eu."
 
+#: src/features/maps-hub/components/series-row.tsx:145
+msgid "A public map uses it, so it can't be private."
+msgstr "O hartă publică o folosește, deci nu poate fi privată."
+
 #: src/features/procurement/components/procurement-info-sheet.tsx:31
 #~ msgid "A public tender: the notice, the evaluation and the award are tracked as one procedure."
 #~ msgstr "O procedură de achiziție publică: anunțul, evaluarea și atribuirea sunt urmărite ca o singură procedură."
@@ -6201,6 +6269,10 @@ msgstr "a refuzat oferta"
 #: src/features/private-companies/lib/company-profile-text.ts:224
 msgid "a scăzut cu {0}"
 msgstr "a scăzut cu {0}"
+
+#: src/features/maps-hub/components/series-tab.tsx:280
+msgid "A series has one value for each UAT. You paste or import the values, then use it in any map."
+msgstr "O serie are câte o valoare pentru fiecare UAT. Lipești sau importi valorile, apoi o folosești în orice hartă."
 
 #: src/features/statistics/components/entity/entity-ins-source-history.tsx:321
 msgid "A single comparable series is not available for this selection. Inspect the original source rows and their qualifications below."
@@ -13054,7 +13126,6 @@ msgstr "Câmpul"
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:116
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4750
 #: src/features/advanced-map-datasets/components/dataset-import-dialog.tsx:131
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:656
 #: src/features/advanced-map-datasets/components/dataset-local-snapshots-modal.tsx:245
 #: src/features/advanced-map-datasets/components/dataset-local-snapshots-modal.tsx:273
 #: src/features/advanced-map-datasets/components/dataset-local-snapshots-modal.tsx:299
@@ -16945,6 +17016,7 @@ msgstr "Clonează setul de date"
 #: src/features/map-viewer/components/map-viewer-details.tsx:340
 #: src/features/map-viewer/components/map-viewer-options-sheet.tsx:30
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:261
+#: src/features/maps-hub/components/in-use-dialog.tsx:74
 msgid "Close"
 msgstr "Închide"
 
@@ -18450,6 +18522,7 @@ msgstr "Continuă seriile:"
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:219
 #: src/features/learning/components/cards/LearningPathCard.tsx:25
 #: src/routes/$lang/learning/$pathId/index.lazy.tsx:135
+#: src/features/maps-hub/components/drafts-strip.tsx:62
 msgid "Continue"
 msgstr "Continuă"
 
@@ -19817,14 +19890,12 @@ msgid "Create chart"
 msgstr "Creează grafic"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1278
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:184
 msgid "Create copy"
 msgstr "Creează o copie"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1208
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1221
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1303
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:462
 msgid "Create data series"
 msgstr "Creează o serie de date"
 
@@ -19857,10 +19928,6 @@ msgstr "Creați primul dumneavoastră grafic"
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:203
 msgid "Create your first chart to start visualizing public spending data."
 msgstr "Creați primul dumneavoastră grafic pentru a începe vizualizarea datelor privind cheltuielile publice."
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:488
-msgid "Create your first custom dataset to get started with map visualization."
-msgstr "Creați primul dvs. set de date personalizat pentru a începe vizualizarea pe hartă."
 
 #: src/routes/maps/editor/new.lazy.tsx:310
 msgid "Creating map..."
@@ -20982,7 +21049,6 @@ msgstr "Data publicării"
 
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:985
 #: src/features/advanced-map-analytics/components/map-analytics-series-selector.tsx:95
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:451
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:100
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:154
 #: src/features/maps-hub/components/maps-hub-head.tsx:38
@@ -21016,10 +21082,6 @@ msgstr "Alerte pentru serii de date"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:942
 msgid "Data series created"
 msgstr "Seria de date a fost creată"
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:670
-msgid "Data series deleted"
-msgstr "Seria de date a fost ștearsă"
 
 #: src/components/alerts/components/AlertEditorView.tsx:224
 msgid "Data Series Filter"
@@ -22440,13 +22502,13 @@ msgstr "Definiție"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:306
 #: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:261
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4667
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:198
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:680
 #: src/features/notifications/components/alerts/AlertCard.tsx:128
 #: src/features/notifications/components/NotificationCard.tsx:132
 #: src/routes/alerts/$alertId/index.lazy.tsx:331
 #: src/features/maps-hub/components/map-row.tsx:111
 #: src/features/maps-hub/components/maps-tab.tsx:248
+#: src/features/maps-hub/components/series-tab.tsx:452
+#: src/features/maps-hub/components/series-row.tsx:173
 msgid "Delete"
 msgstr "Șterge"
 
@@ -22468,10 +22530,6 @@ msgstr "Șterge graficul"
 #: src/features/agent/components/agent-page.tsx:157
 msgid "Delete conversation"
 msgstr "Șterge conversația"
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:640
-msgid "Delete data series?"
-msgstr "Ștergeți seria de date?"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5340
 msgid "Delete group"
@@ -22527,10 +22585,6 @@ msgstr "Ștergi spațiul de lucru?"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5045
 msgid "Delete workspace"
 msgstr "Șterge spațiul de lucru"
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:680
-msgid "Deleting..."
-msgstr "Se șterge..."
 
 #: src/features/procurement/components/procurement-detail-sections.tsx:607
 #~ msgid "Delivery"
@@ -27054,10 +27108,6 @@ msgstr "Eroare la copierea linkului de partajare"
 msgid "Failed to create"
 msgstr "Crearea a eșuat"
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:176
-msgid "Failed to create copy"
-msgstr "Crearea copiei a eșuat"
-
 #: src/routes/maps/editor/new.lazy.tsx:197
 #: src/routes/maps/editor/new.lazy.tsx:297
 msgid "Failed to create map"
@@ -27123,7 +27173,6 @@ msgid "Failed to load data for this budget sector."
 msgstr "Încărcarea datelor pentru acest sector bugetar a eșuat."
 
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1085
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:432
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:112
 msgid "Failed to load data series"
 msgstr "Încărcarea seriilor de date a eșuat"
@@ -37008,10 +37057,6 @@ msgstr "Se încarcă comentariile..."
 #~ msgid "Loading companies…"
 #~ msgstr "Se încarcă firmele…"
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:393
-msgid "Loading data series"
-msgstr "Se încarcă serii de date"
-
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1049
 msgid "Loading data series editor..."
 msgstr "Se încarcă editorul seriei de date..."
@@ -37095,7 +37140,7 @@ msgid "Loading map..."
 msgstr "Se încarcă harta..."
 
 #: src/features/maps-hub/components/maps-tab.tsx:188
-#: src/features/maps-hub/components/maps-hub-page.tsx:27
+#: src/features/maps-hub/components/maps-hub-page.tsx:39
 msgid "Loading maps"
 msgstr "Se încarcă hărțile"
 
@@ -38105,6 +38150,7 @@ msgid "Major Reform"
 msgstr "Reformă majoră"
 
 #: src/features/maps-hub/components/map-row.tsx:102
+#: src/features/maps-hub/components/series-row.tsx:112
 msgid "Make a copy"
 msgstr "Creează o copie"
 
@@ -38161,10 +38207,6 @@ msgstr "Gestionati notificarile prin email pentru entitatile pe care le urmariti
 msgid "Manage email updates for this campaign."
 msgstr "Gestionati actualizarile prin email pentru aceasta campanie."
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:551
-msgid "Manage maps"
-msgstr "Gestionează hărțile"
-
 #: src/features/notifications/components/EntityNotificationBell.tsx:160
 #: src/routes/unsubscribe.$token.tsx:43
 msgid "Manage notifications"
@@ -38177,10 +38219,6 @@ msgstr "Gestionează setările, vizibilitatea și istoricul versiunilor hărții
 #: src/routes/settings/notifications.tsx:58
 msgid "Manage your newsletter and alert subscriptions"
 msgstr "Gestionați-vă abonamentele la newsletter și alerte"
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:454
-msgid "Manage your own map-ready datasets or clone shared ones."
-msgstr "Gestionați-vă propriile seturi de date pregătite pentru hartă sau clonați-le pe cele partajate."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:74
 #: src/features/elections/components/contest-result-explorer-page.tsx:172
@@ -39524,6 +39562,7 @@ msgstr "valorile ajustate cu actele adiționale"
 #~ msgstr ""
 
 #: src/features/maps-hub/components/maps-tab.tsx:223
+#: src/features/maps-hub/components/series-tab.tsx:316
 msgid "Modified"
 msgstr "Modificată"
 
@@ -39657,6 +39696,7 @@ msgstr "Mai mult"
 #~ msgstr "Pregătim date din alte surse"
 
 #: src/features/maps-hub/components/map-row.tsx:78
+#: src/features/maps-hub/components/series-row.tsx:93
 msgid "More actions"
 msgstr "Mai multe acțiuni"
 
@@ -39866,7 +39906,6 @@ msgid "My city hall"
 msgstr "Primăria mea"
 
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:270
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:472
 msgid "My data series"
 msgstr "Seriile mele de date"
 
@@ -39909,6 +39948,7 @@ msgstr "N/A"
 #: src/features/map-viewer/components/map-viewer-table.tsx:497
 #: src/routes/certificates.$id.tsx:52
 #: src/features/maps-hub/components/maps-tab.tsx:220
+#: src/features/maps-hub/components/series-tab.tsx:313
 msgid "Name"
 msgstr "Nume"
 
@@ -40347,6 +40387,7 @@ msgid "New conversation"
 msgstr "Conversație nouă"
 
 #: src/features/maps-hub/components/maps-hub-head.tsx:32
+#: src/features/maps-hub/components/series-tab.tsx:283
 msgid "New data series"
 msgstr "Serie nouă"
 
@@ -41643,10 +41684,6 @@ msgstr "Nicio serie de date"
 msgid "No data series alerts"
 msgstr "Nicio alertă pentru serii de date"
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:485
-msgid "No data series yet"
-msgstr "Nicio serie de date încă"
-
 #: src/components/charts/components/chart-view/SeriesList.tsx:96
 #: src/components/charts/redesign/series-section.tsx:84
 msgid "No data series yet."
@@ -41903,7 +41940,6 @@ msgid "No profile data available"
 msgstr "Nu exista date de profil"
 
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:420
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:566
 msgid "No public datasets available"
 msgstr "Nu sunt disponibile seturi de date publice"
 
@@ -44462,8 +44498,6 @@ msgstr "Doar tu poți accesa această hartă."
 #~ msgstr "Datele deschise ONRC pentru această companie nu listează reprezentanți sau sucursale străine."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:468
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:151
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:258
 #: src/features/learning/components/interactive/HandsOnExplorer.tsx:106
 msgid "Open"
 msgstr "Deschide"
@@ -44740,12 +44774,6 @@ msgstr "Suprascriere unitate opțională..."
 #: src/features/map-viewer/page/map-viewer-public-page.tsx:350
 msgid "Options"
 msgstr "Opțiuni"
-
-#. placeholder {0}: dataset.title
-#. placeholder {0}: map.title
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:161
-msgid "Options for {0}"
-msgstr "Opțiuni pentru {0}"
 
 #: src/features/elections/catalog/election-contest-page.tsx:282
 msgid "Opțiune"
@@ -48227,8 +48255,6 @@ msgstr "Previzualizează setul de date pe hartă"
 msgid "Preview of the alert chart and settings."
 msgstr "Previzualizare a graficului și setărilor alertei."
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:191
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:266
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:139
 msgid "Preview on map"
 msgstr "Previzualizează pe hartă"
@@ -48237,7 +48263,6 @@ msgstr "Previzualizează pe hartă"
 msgid "Preview selection"
 msgstr "Previzualizează selecția"
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:274
 msgid "Preview unavailable"
 msgstr "Previzualizare indisponibilă"
 
@@ -48827,8 +48852,8 @@ msgstr ""
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:110
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:101
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1393
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:93
 #: src/features/maps-hub/components/map-versions-dialog.tsx:13
+#: src/features/maps-hub/components/series-row.tsx:125
 msgid "Private"
 msgstr "Privată"
 
@@ -49512,9 +49537,9 @@ msgstr ""
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:108
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:84
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1395
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:78
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:164
 #: src/features/maps-hub/components/map-versions-dialog.tsx:13
+#: src/features/maps-hub/components/series-row.tsx:129
 msgid "Public"
 msgstr "Publică"
 
@@ -49533,10 +49558,6 @@ msgstr "Seturi de date publice"
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:403
 msgid "Public datasets are still available in the shared list."
 msgstr "Seturile de date publice sunt în continuare disponibile în lista partajată."
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:569
-msgid "Public datasets will appear here when shared by the community."
-msgstr "Seturile de date publice vor apărea aici când sunt partajate de comunitate."
 
 #: src/features/campaigns/buget/components/hub/campaign-entity-local-update-card.tsx:188
 msgid "Public debate"
@@ -49579,7 +49600,6 @@ msgid "Public debate request submissions are open."
 msgstr "Depunerea cererilor de dezbatere publică este deschisă."
 
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:271
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:473
 msgid "Public explorer"
 msgstr "Explorator public"
 
@@ -54862,6 +54882,7 @@ msgstr "Afișează încă {0}"
 
 #: src/features/maps-hub/components/maps-table.tsx:124
 #: src/features/maps-hub/components/map-versions-dialog.tsx:126
+#: src/features/maps-hub/components/series-tab.tsx:426
 msgid "Show {more} more"
 msgstr "Arată încă {more}"
 
@@ -55147,7 +55168,6 @@ msgid "Sign in"
 msgstr "Conectează-te"
 
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:282
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:418
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:551
 #: src/features/learning/components/layout/LoginBanner.tsx:28
 #: src/features/notifications/components/EntityNotificationBell.tsx:139
@@ -55164,7 +55184,6 @@ msgstr "Intră din nou în cont ca să ștergi harta."
 
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:277
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1062
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:410
 #: src/features/campaigns/buget/components/CampaignNotificationPreferencesPage.tsx:536
 #: src/features/notifications/components/EntityNotificationBell.tsx:82
 #: src/routes/alerts/$alertId/index.lazy.tsx:155
@@ -55178,7 +55197,7 @@ msgstr "Autentificare necesară"
 msgid "Sign in required to manage notifications"
 msgstr "Este necesară autentificarea pentru a gestiona notificările"
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:402
+#: src/features/maps-hub/components/maps-hub-page.tsx:29
 msgid "Sign in to add your own data"
 msgstr "Intră în cont ca să-ți adaugi datele"
 
@@ -55212,7 +55231,7 @@ msgstr "Autentificați-vă pentru a primi notificări"
 msgid "Sign in to make a map"
 msgstr "Intră în cont ca să faci o hartă"
 
-#: src/features/maps-hub/components/maps-hub-page.tsx:20
+#: src/features/maps-hub/components/maps-hub-page.tsx:26
 msgid "Sign in to make your own maps"
 msgstr "Intră în cont ca să-ți faci hărți"
 
@@ -58147,6 +58166,7 @@ msgstr "Conținutul pe care îl cauți nu există sau a fost mutat."
 
 #: src/features/maps-hub/components/maps-tab.tsx:100
 #: src/features/maps-hub/components/maps-tab.tsx:113
+#: src/features/maps-hub/components/series-tab.tsx:139
 msgid "The copy couldn't be made. Try again."
 msgstr "Copia nu s-a putut face. Încearcă din nou."
 
@@ -58382,7 +58402,7 @@ msgid "The map's title, as those who open it see it."
 msgstr "Titlul hărții, așa cum îl văd cei care o deschid."
 
 #: src/routes/maps/editor/new.lazy.tsx:261
-#: src/features/maps-hub/components/maps-hub-page.tsx:20
+#: src/features/maps-hub/components/maps-hub-page.tsx:26
 msgid "The maps you make stay private until you choose to publish them."
 msgstr "Hărțile pe care le creezi rămân private până alegi să le publici."
 
@@ -58581,6 +58601,7 @@ msgid "The value range restricts every figure here, counts included, to records 
 msgstr "Intervalul de valoare restrânge toate cifrele de aici, inclusiv numărul de înregistrări, la cele a căror valoare atribuită acceptată se încadrează în interval."
 
 #: src/features/maps-hub/components/maps-tab.tsx:146
+#: src/features/maps-hub/components/series-tab.tsx:153
 msgid "The visibility wasn't changed. Try again."
 msgstr "Vizibilitatea nu s-a schimbat. Încearcă din nou."
 
@@ -58887,10 +58908,6 @@ msgstr "Această valoare va fi utilizată pentru fiecare an din intervalul grafi
 msgid "This verification is a proof of concept using local storage."
 msgstr "Această verificare este un proof-of-concept care utilizează stocarea locală."
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:645
-msgid "This will permanently delete"
-msgstr "Aceasta va șterge definitiv"
-
 #: src/routes/$lang/learning/index.lazy.tsx:333
 msgid "This will permanently delete all your learning progress, including completed lessons, quiz scores, and onboarding preferences. This action cannot be undone."
 msgstr "Această acțiune va șterge permanent tot progresul tău de învățare, inclusiv lecțiile finalizate, scorurile la chestionare și preferințele de inițiere. Această acțiune este ireversibilă."
@@ -58907,10 +58924,6 @@ msgstr "Aceasta va elimina toate instantaneele locale pentru această hartă doa
 #: src/features/advanced-map-datasets/components/dataset-local-snapshots-modal.tsx:295
 msgid "This will remove every local dataset snapshot saved in this browser for the current draft."
 msgstr "Aceasta va elimina toate instantaneele locale ale setului de date salvate în acest browser pentru schița curentă."
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:650
-msgid "This will remove the dataset unless it is still referenced by existing maps."
-msgstr "Aceasta va elimina setul de date, cu excepția cazului în care este încă referențiat de hărți existente."
 
 #: src/routes/$lang/learning/index.lazy.tsx:311
 msgid "This will reset your onboarding preferences and show the welcome flow again. Your lesson progress will be preserved."
@@ -61320,6 +61333,9 @@ msgstr "Nedeterminat"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1504
 #: src/features/maps-hub/components/maps-tab.tsx:153
 #: src/features/maps-hub/components/maps-tab.tsx:171
+#: src/features/maps-hub/components/series-tab.tsx:157
+#: src/features/maps-hub/components/series-tab.tsx:175
+#: src/features/maps-hub/components/series-tab.tsx:190
 msgid "Undo"
 msgstr "Anulează"
 
@@ -61419,6 +61435,7 @@ msgstr "Unificat"
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:156
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:88
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:267
+#: src/features/maps-hub/components/series-tab.tsx:314
 msgid "Unit"
 msgstr "Unitate"
 
@@ -61549,14 +61566,10 @@ msgstr "Furnizor necunoscut"
 msgid "Unknown type"
 msgstr "Tip necunoscut"
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:647
-msgid "Unless it is still referenced by existing maps, it cannot be recovered."
-msgstr "Dacă nu mai este referențiat de hărți existente, nu mai poate fi recuperat."
-
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:109
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:93
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1394
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:86
+#: src/features/maps-hub/components/series-row.tsx:127
 msgid "Unlisted"
 msgstr "Nelistată"
 
@@ -61644,6 +61657,7 @@ msgstr "Serie de date fără titlu"
 #: src/features/advanced-map-analytics/components/map-analytics-public-view.tsx:877
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3424
 #: src/features/maps-hub/components/maps-tab.tsx:92
+#: src/features/maps-hub/components/in-use-dialog.tsx:44
 msgid "Untitled map"
 msgstr "Hartă fără titlu"
 
@@ -61729,7 +61743,7 @@ msgid "Upload file"
 msgstr "Încarcă fișier"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1060
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:403
+#: src/features/maps-hub/components/maps-hub-page.tsx:30
 msgid "Upload your own figures by locality and draw them on a map. They stay private until you choose to publish them."
 msgstr "Încarcă cifrele tale pe localități și desenează-le pe hartă. Rămân private până alegi să le publici."
 
@@ -62725,6 +62739,7 @@ msgstr "Sursa valorii"
 #: src/features/advanced-map-datasets/components/dataset-editor-map-preview.tsx:33
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1423
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:183
+#: src/features/maps-hub/components/series-tab.tsx:315
 msgid "Values"
 msgstr "Valori"
 
@@ -63564,6 +63579,8 @@ msgstr "Vinde direct mai ales {category} ({categoryShare} din bani)."
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1375
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:160
 #: src/features/maps-hub/components/maps-tab.tsx:221
+#: src/features/maps-hub/components/series-tab.tsx:314
+#: src/features/maps-hub/components/series-row.tsx:158
 msgid "Visibility"
 msgstr "Vizibilitate"
 
@@ -63864,10 +63881,6 @@ msgstr "Nu am putut încărca lista localităților"
 #: src/features/map-viewer/page/map-viewer-public-unavailable.tsx:21
 msgid "We couldn't load the map"
 msgstr "Nu am putut încărca harta"
-
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:411
-msgid "We couldn't load your data series"
-msgstr "Nu am putut încărca seriile tale de date"
 
 #. js-lingui-explicit-id
 #: src/lib/errors-utils.ts:13
@@ -64234,10 +64247,6 @@ msgstr "Trebuie să fiți autentificat pentru a edita serii de date personalizat
 msgid "You need to be signed in to manage campaign notifications"
 msgstr "Trebuie sa fiti autentificat pentru a gestiona notificarile campaniei"
 
-#: src/features/advanced-map-datasets/components/dataset-list-page.tsx:413
-msgid "You need to be signed in to manage custom data series."
-msgstr "Trebuie să fiți autentificat pentru a gestiona serii de date personalizate."
-
 #: src/routes/settings/notifications.tsx:143
 msgid "You need to be signed in to manage notifications"
 msgstr "Trebuie să fiți autentificat pentru a gestiona notificările"
@@ -64525,14 +64534,174 @@ msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin 
 msgid "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
 msgstr "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
 
+#: src/features/maps-hub/components/series-tab.tsx:293
+msgid "Back to your series"
+msgstr "Înapoi la seriile tale"
+
+#: src/features/maps-hub/components/drafts-strip.tsx:61
+msgid "Continue the draft “{title}”"
+msgstr "Continuă ciorna „{title}”"
+
+#: src/features/maps-hub/components/series-tab.tsx:450
+msgid "Delete the data series?"
+msgstr "Ștergi seria de date?"
+
+#: src/features/maps-hub/components/series-tab.tsx:452
+#: src/features/maps-hub/components/drafts-strip.tsx:65
+msgid "Discard the draft"
+msgstr "Renunță la ciornă"
+
+#: src/features/maps-hub/components/drafts-strip.tsx:65
+msgid "Discard the draft “{title}”"
+msgstr "Renunță la ciorna „{title}”"
+
+#: src/features/maps-hub/components/series-tab.tsx:450
+msgid "Discard the draft?"
+msgstr "Renunți la ciornă?"
+
 #: src/features/elections/analytics/components/mayoralty-section.tsx:32
 msgid "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
 msgstr "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
+
+#: src/features/maps-hub/components/series-tab.tsx:287
+msgid "Import from a file"
+msgstr "Importă dintr-un fișier"
+
+#: src/features/maps-hub/components/series-tab.tsx:152
+msgid "It can't be private: a public map uses it."
+msgstr "Nu poate fi privată: o hartă publică o folosește."
+
+#: src/features/maps-hub/components/drafts-strip.tsx:19
+msgid "just now"
+msgstr "acum"
+
+#: src/features/maps-hub/components/drafts-strip.tsx:40
+msgid "Kept only in this browser, until you save them."
+msgstr "Păstrate doar în acest browser, până le salvezi."
+
+#: src/features/maps-hub/components/series-tab.tsx:421
+msgid "Load the rest"
+msgstr "Încarcă restul"
+
+#: src/features/maps-hub/components/series-tab.tsx:276
+msgid "Loading the public series"
+msgstr "Se încarcă seriile publice"
+
+#: src/features/maps-hub/components/series-tab.tsx:276
+#: src/features/maps-hub/components/maps-hub-page.tsx:39
+msgid "Loading your series"
+msgstr "Se încarcă seriile tale"
+
+#: src/features/maps-hub/components/series-row.tsx:112
+msgid "Make your own copy"
+msgstr "Creează o copie a ta"
+
+#: src/features/maps-hub/components/series-tab.tsx:356
+msgid "Mine"
+msgstr "Ale mele"
+
+#: src/features/maps-hub/components/series-tab.tsx:330
+msgid "No series matches “{query}”."
+msgstr "Nicio serie nu se potrivește cu „{query}”."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:53
 msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria. Dacă la votul decisiv sursa nu identifică toți candidații, nu stabilim primul la voturi, iar primăria apare la „Lipsă” (Moldova Nouă, la repetarea din 24 ianuarie 2021)."
 msgstr "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria. Dacă la votul decisiv sursa nu identifică toți candidații, nu stabilim primul la voturi, iar primăria apare la „Lipsă” (Moldova Nouă, la repetarea din 24 ianuarie 2021)."
 
+#: src/features/maps-hub/components/series-tab.tsx:356
+msgid "Public series"
+msgstr "Publice"
+
+#: src/features/maps-hub/components/series-tab.tsx:223
+msgid "Search the public series"
+msgstr "Caută în seriile publice"
+
+#: src/features/maps-hub/components/series-tab.tsx:223
+msgid "Search your series"
+msgstr "Caută în seriile tale"
+
+#: src/features/maps-hub/components/series-tab.tsx:435
+msgid "Searching in {loadedCount} of {totalCount}"
+msgstr "Se caută în {loadedCount} din {totalCount}"
+
+#: src/features/maps-hub/components/series-row.tsx:106
+msgid "See the values"
+msgstr "Vezi valorile"
+
+#: src/features/maps-hub/components/series-tab.tsx:291
+msgid "Series that others make public show up here; you can use them in your maps."
+msgstr "Seriile pe care alții le fac publice apar aici; le poți folosi în hărțile tale."
+
+#: src/features/maps-hub/components/series-tab.tsx:169
+#: src/features/maps-hub/data/in-use-notice.ts:59
+msgid "Sign in again to delete the series."
+msgstr "Intră din nou în cont ca să ștergi seria."
+
+#: src/features/maps-hub/components/series-tab.tsx:189
+msgid "The draft “{title}” was deleted."
+msgstr "Ciorna „{title}” a fost ștearsă."
+
+#: src/features/maps-hub/components/series-tab.tsx:192
+msgid "The draft wasn't discarded. Try again."
+msgstr "Ciorna nu s-a șters. Încearcă din nou."
+
+#: src/features/maps-hub/hooks/use-start-map-with-series.ts:47
+msgid "The map couldn't be started. Try again."
+msgstr "Harta nu s-a putut începe. Încearcă din nou."
+
+#: src/features/maps-hub/components/series-tab.tsx:401
+msgid "The rest of the list couldn't be read. Try again."
+msgstr "Restul listei nu s-a putut încărca. Încearcă din nou."
+
+#: src/features/maps-hub/components/series-tab.tsx:174
+msgid "The series “{title}” was deleted."
+msgstr "Seria „{title}” a fost ștearsă."
+
+#: src/features/maps-hub/components/in-use-dialog.tsx:49
+msgid "The series is in use"
+msgstr "Seria e folosită"
+
+#: src/features/maps-hub/components/series-tab.tsx:291
+msgid "There are no public series yet."
+msgstr "Nu e încă nicio serie publică."
+
+#: src/features/maps-hub/components/drafts-strip.tsx:38
+msgid "Unsaved drafts"
+msgstr "Ciorne nesalvate"
+
+#: src/features/maps-hub/components/drafts-strip.tsx:33
+msgid "Untitled series"
+msgstr "Serie fără titlu"
+
+#: src/features/maps-hub/components/series-row.tsx:84
+msgid "Use “{title}” in a new map"
+msgstr "Folosește „{title}” într-o hartă nouă"
+
+#: src/features/maps-hub/components/series-row.tsx:85
+#: src/features/maps-hub/components/series-row.tsx:100
+msgid "Use in a new map"
+msgstr "Folosește într-o hartă nouă"
+
 #: src/features/elections/analytics/components/mayoralty-section.tsx:31
 msgid "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"
 msgstr "votul decisiv e în date, dar sursa nu identifică toți candidații, deci nu stabilim primul la voturi"
+
+#: src/features/maps-hub/components/series-tab.tsx:277
+msgid "We couldn't load the public series."
+msgstr "Nu am putut încărca seriile publice."
+
+#: src/features/maps-hub/components/series-tab.tsx:277
+msgid "We couldn't load your data series."
+msgstr "Nu am putut încărca seriile tale de date."
+
+#: src/features/maps-hub/components/series-row.tsx:167
+msgid "Who sees it"
+msgstr "Cine o vede"
+
+#: src/features/maps-hub/components/series-tab.tsx:280
+msgid "You have no data series yet."
+msgstr "Nu ai încă nicio serie de date."
+
+#: src/features/maps-hub/components/series-tab.tsx:344
+msgid "Your series or the public ones"
+msgstr "Seriile tale sau cele publice"

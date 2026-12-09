@@ -1,10 +1,11 @@
 import { useCallback, useMemo } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { MAPS_LIST_PAGE, type MapsHubSearch } from '../navigation/maps-search'
+import { MAPS_LIST_PAGE, type MapsHubSearch, type SeriesHubSearch } from '../navigation/maps-search'
 
 export type ListSort = 'updated' | 'name'
 
-type SearchPatch = Partial<Record<keyof MapsHubSearch, string | number | undefined>>
+/** The hub's keys, the series tab's `scope` included. */
+type SearchPatch = Partial<Record<keyof SeriesHubSearch, string | number | undefined>>
 
 /** The hub's own keys as the route read them (`validateMapsHubSearch`). */
 export function useHubSearch(): MapsHubSearch {
