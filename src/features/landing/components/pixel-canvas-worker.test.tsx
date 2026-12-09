@@ -1,5 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { StrictMode, useRef, type ComponentType } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { INTRO_DELAY_MS } from '@/features/landing/lib/field-motion'
 import { MARGIN_FIELD_QUERY } from '@/features/landing/lib/margin-field'
@@ -56,6 +58,13 @@ function recordingContext() {
 }
 
 type Recorder = ReturnType<typeof recordingContext>
+
+/** The one frame the worker's invisible first draw records. */
+function recordedPrime() {
+  const recorder = recordingContext()
+  recorder.clearRect(0, 0, 1, 1)
+  return recorder.frames()[0]
+}
 
 /** A media query a test can flip, firing `change` on every list as a browser does. */
 function controllableQuery(initial: boolean) {
@@ -120,6 +129,8 @@ const scriptError = () => new ErrorEvent('error', { message: "Uncaught SyntaxErr
 class FakeWorker {
   readonly listeners = new Map<string, Set<(event: Event) => void>>()
   readonly errors: Event[] = []
+  /** The type of every message the page sent, in order. */
+  readonly received: string[] = []
   readonly scope: FieldWorkerScope & { onmessage: ((event: MessageEvent) => void) | null }
   terminated = false
 
@@ -166,6 +177,7 @@ class FakeWorker {
       setTimeout(() => this.fail(), 0)
       return
     }
+    this.received.push(String((message as { readonly type?: unknown }).type))
     const { canvas, ...rest } = message
     const data = { ...structuredClone(rest), ...(canvas ? { canvas } : {}) }
     this.scope.onmessage?.(new MessageEvent('message', { data }))
@@ -229,7 +241,11 @@ beforeEach(() => {
   })
 })
 
+/** Server markup a test put in the document itself, removed even when the test fails. */
+const served: HTMLElement[] = []
+
 afterEach(() => {
+  for (const element of served.splice(0)) element.remove()
   disableOffscreen()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -247,6 +263,10 @@ async function loadFieldHost(): Promise<ComponentType> {
   const { startFieldWorker: start } = await import('@/features/landing/lib/field-worker-client')
   start()
   await settleMessages()
+  return fieldHost(PixelFieldCanvas, useCanvasFieldMotion)
+}
+
+function fieldHost(PixelFieldCanvas: typeof import('./pixel-canvas').PixelFieldCanvas, useCanvasFieldMotion: typeof import('./pixel-canvas').useCanvasFieldMotion): ComponentType {
   return function FieldHost() {
     const ref = useRef<HTMLElement>(null)
     useCanvasFieldMotion(ref, { cell: 12 })
@@ -357,6 +377,50 @@ describe('the margin field off the main thread', () => {
     expect(transfer).toHaveBeenCalledTimes(2)
     runFrames(NOW + INTRO_DELAY_MS + 400)
     expect(recorders[0].drewCells()).toBe(true)
+  })
+
+  it('takes the server-rendered canvases before hydration, and draws them on the frame the page would have', async () => {
+    enableOffscreen()
+    controllableQuery(true)
+    vi.resetModules()
+    // The server's markup, in the document before the landing's code runs.
+    const { PixelFieldCanvas, useCanvasFieldMotion } = await import('./pixel-canvas')
+    const FieldHost = fieldHost(PixelFieldCanvas, useCanvasFieldMotion)
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(<FieldHost />)
+    document.body.append(container)
+    served.push(container)
+    const servedCanvases = [...container.querySelectorAll('canvas')]
+    const transfer = vi.spyOn(HTMLCanvasElement.prototype as { transferControlToOffscreen: () => unknown }, 'transferControlToOffscreen')
+    const { startFieldWorker: start } = await import('@/features/landing/lib/field-worker-client')
+    start()
+    await settleMessages()
+    // Handed over as soon as the worker is ready, while the page is still
+    // free to answer the worker's first use of each canvas, and touched with
+    // one invisible draw so that first use is over before hydration.
+    expect(transfer).toHaveBeenCalledTimes(2)
+    expect(workers[0].received).toEqual(['adopt', 'adopt'])
+    const prime = recordedPrime()
+    const drewField = (recorder: Recorder) => recorder.frames().some((frame) => frame !== prime)
+    expect(recorders.map((recorder) => recorder.frames())).toEqual([[prime], [prime]])
+
+    let root: ReturnType<typeof hydrateRoot> | null = null
+    act(() => {
+      root = hydrateRoot(container, <FieldHost />)
+    })
+    // The same nodes, not handed over again.
+    expect([...container.querySelectorAll('canvas')]).toEqual(servedCanvases)
+    expect(transfer).toHaveBeenCalledTimes(2)
+    // On the page the resting field is drawn in the commit and shows on the
+    // next frame; drawn in the worker at once it would show before the page's
+    // frame. So the page sends the canvases and the intro on its next frame.
+    expect(workers[0].received).toEqual(['adopt', 'adopt'])
+    expect(drewField(recorders[0])).toBe(false)
+    runFrames(NOW)
+    expect(workers[0].received).toEqual(['adopt', 'adopt', 'attach', 'attach', 'intro'])
+    expect(drewField(recorders[0])).toBe(true)
+    expect(drewField(recorders[1])).toBe(true)
+    act(() => root?.unmount())
   })
 
   it('draws on the page, and stops the worker, when the canvases mount before the worker is ready', async () => {

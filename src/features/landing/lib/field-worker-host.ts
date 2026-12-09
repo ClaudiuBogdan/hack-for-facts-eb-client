@@ -23,6 +23,8 @@ export type FieldOffscreenCanvas = {
 
 /** Messages from the page. Times are the page's `performance.now()`, with the page's time origin beside them. */
 export type FieldWorkerMessage =
+  /** A server-rendered canvas, handed over before hydration, its field to follow in an `attach`. */
+  | { readonly type: 'adopt'; readonly id: number; readonly canvas: FieldOffscreenCanvas }
   | {
       readonly type: 'attach'
       readonly id: number
@@ -65,6 +67,8 @@ export function startFieldWorker(scope: FieldWorkerScope) {
   /** Fields by key, shared across canvases and attaches as the page's cache is. */
   const fields = new Map<string, PackedField>()
   const canvases = new Map<number, { readonly canvas: FieldOffscreenCanvas; readonly target: FieldTarget }>()
+  /** Canvases adopted and not yet given their field. */
+  const waiting = new Map<number, FieldOffscreenCanvas>()
   let shown = true
   let failed = false
 
@@ -98,14 +102,25 @@ export function startFieldWorker(scope: FieldWorkerScope) {
     if (failed) return
     const message = event.data
     switch (message.type) {
+      case 'adopt': {
+        // The first draw into a canvas handed to a worker waits for a task on
+        // the page's main thread. Made now, invisibly, it is over before the
+        // page is busy hydrating, and the field's first frame does not wait.
+        const ctx = message.canvas.getContext('2d')
+        if (!ctx) return fail('no 2D context')
+        ctx.clearRect(0, 0, 1, 1)
+        waiting.set(message.id, message.canvas)
+        return
+      }
       case 'attach': {
         // Without its own frames the worker could only animate on a timer,
         // out of step with the display. The page draws instead.
         if (!driver) return fail('no requestAnimationFrame in this worker')
         if (message.packed) fields.set(message.key, message.packed)
         const packed = fields.get(message.key)
-        const canvas = message.canvas ?? canvases.get(message.id)?.canvas
+        const canvas = message.canvas ?? canvases.get(message.id)?.canvas ?? waiting.get(message.id)
         if (!packed || !canvas) return fail('attach without a field or a canvas')
+        waiting.delete(message.id)
         // Sized to the device's pixels, as `sizeCanvas` does on the page.
         canvas.width = Math.round(packed.width * message.dpr)
         canvas.height = Math.round(packed.height * message.dpr)
@@ -121,6 +136,7 @@ export function startFieldWorker(scope: FieldWorkerScope) {
       }
       case 'release':
         canvases.delete(message.id)
+        waiting.delete(message.id)
         return
       case 'intro':
         driver?.intro(targetsFor(message.ids), local(message.at, message.origin))
