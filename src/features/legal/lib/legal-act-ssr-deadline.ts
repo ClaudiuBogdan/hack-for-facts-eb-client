@@ -1,25 +1,23 @@
-import {
-  createEntityPageSsrDeadline,
-  MAX_ENTITY_PAGE_SSR_DEADLINE_MS,
-  resolveEntityPageSsrDeadlineMs,
-  type EntityPageSsrDeadline,
-} from '@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'
+import { createEntityPageSsrDeadline, MAX_ENTITY_PAGE_SSR_DEADLINE_MS, type EntityPageSsrDeadline } from '@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'
 import { createLogger } from '@/lib/logger'
 
 /**
  * How long a server render of `/legislation/acts/$actId` waits for the act
- * (docs/superpowers/specs/2026-12-08-legislation-act-ssr-deadline-design.md): the entity pages' deadline and helpers,
- * under the act page's own runtime switch (SEO owner, 8 December 2026).
+ * (docs/superpowers/specs/2026-12-08-legislation-act-ssr-deadline-design.md): the entity pages' deadline helpers, under
+ * the act page's own limit.
  *
- * `LEGAL_ACT_SSR_DEADLINE_MS` is read first; unset or blank, the entity pages' `ENTITY_PAGE_SSR_DEADLINE_MS` decides,
- * and with neither set the default is 2000 ms. The act variable is parsed as the entity one is: `0` disables the
- * deadline, and a value that is not a plain number of milliseconds within Node's timer range disables it with a
- * warning. (The entity parser reads its own variable only, and its warning names that variable, so the act's is
- * parsed here by the same rules.)
+ * The limit is `LEGAL_ACT_SSR_DEADLINE_MS` when it holds a valid value, else `LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS`
+ * (4000 ms). The entity pages' `ENTITY_PAGE_SSR_DEADLINE_MS` is never read here, so neither switch shadows the other
+ * and the code's default is what runs while the act variable is unset or blank. `0` turns the act limit off. A value
+ * that is not a plain number of milliseconds within Node's timer range is ignored, with a warning that names the act
+ * variable, and the default applies.
  *
- * Loaded with the route's loader, never by the route tree.
+ * Loaded with the route's loader on a server render only, never by the route tree.
  */
 export const LEGAL_ACT_SSR_DEADLINE_ENV_KEY = 'LEGAL_ACT_SSR_DEADLINE_MS'
+
+/** The largest acts' reads take up to ~2 s on every request (measured on dev, 9 Dec 2026): the limit only cuts a hung read. */
+export const LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS = 4000
 
 const logger = createLogger('legal-act-ssr-deadline')
 
@@ -30,42 +28,69 @@ function readProcessEnv(): EnvSource {
   return process.env ?? {}
 }
 
-/** The deadline in milliseconds, or `undefined` for none (see the module's note). */
+/** The deadline in milliseconds, or `undefined` when the act variable turns it off (see the module's note). */
 export function resolveLegalActSsrDeadlineMs(env: EnvSource = readProcessEnv()): number | undefined {
   const raw = env[LEGAL_ACT_SSR_DEADLINE_ENV_KEY]?.trim()
-  if (raw === undefined || raw === '') return resolveEntityPageSsrDeadlineMs(env)
+  if (raw === undefined || raw === '') return LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS
 
   const parsed = /^\d+$/u.test(raw) ? Number(raw) : Number.NaN
   if (Number.isNaN(parsed)) {
-    logger.warn('Ignoring non-numeric SSR deadline; the deadline is disabled', { variable: LEGAL_ACT_SSR_DEADLINE_ENV_KEY, value: raw })
-    return undefined
+    logger.warn('Ignoring non-numeric SSR deadline; the default applies', {
+      variable: LEGAL_ACT_SSR_DEADLINE_ENV_KEY,
+      value: raw,
+      defaultMs: LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS,
+    })
+    return LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS
   }
   if (parsed === 0) return undefined
   if (parsed > MAX_ENTITY_PAGE_SSR_DEADLINE_MS) {
-    logger.warn('SSR deadline exceeds the timer range; the deadline is disabled', {
+    logger.warn('SSR deadline exceeds the timer range; the default applies', {
       variable: LEGAL_ACT_SSR_DEADLINE_ENV_KEY,
       value: raw,
       maxMs: MAX_ENTITY_PAGE_SSR_DEADLINE_MS,
+      defaultMs: LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS,
     })
-    return undefined
+    return LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS
   }
   return parsed
 }
 
+type LimitParams = { readonly env?: EnvSource; readonly isServer?: boolean; readonly now?: () => number }
+
+export type LegalActSsrLimits = {
+  /** The act read's deadline; `undefined` when the act limit is off (or off the server). */
+  readonly deadline: EntityPageSsrDeadline | undefined
+  /**
+   * The access signal's cutoff (client-seo-ssr, 9 Dec 2026): the act's own limit, one knob for both reads, which start
+   * together, so the render's worst case stays the act limit. Always set, the default when the act limit is off: the
+   * signal may never hold or fail the page, and a signal that misses it closes the page to indexing.
+   */
+  readonly accessCutoffMs: number
+}
+
 /**
- * The act page's deadline, on the server only. A disabled deadline is `undefined` here, never handed on as
- * `deadlineMs: undefined`: the entity helper would read that as "use the entity variable".
+ * A server render's limits, from one reading of the act variable (an invalid value warns once per render). A limit
+ * turned off is a `deadline` of `undefined`, never handed on as `deadlineMs: undefined`: the entity helper would read
+ * that as "use the entity variable".
  */
-export function createLegalActSsrDeadline(
-  params: { readonly env?: EnvSource; readonly isServer?: boolean; readonly now?: () => number } = {},
-): EntityPageSsrDeadline | undefined {
+export function resolveLegalActSsrLimits(params: LimitParams = {}): LegalActSsrLimits {
   const deadlineMs = resolveLegalActSsrDeadlineMs(params.env)
-  if (deadlineMs === undefined) return undefined
-  return createEntityPageSsrDeadline({
-    deadlineMs,
-    ...(params.isServer !== undefined && { isServer: params.isServer }),
-    ...(params.now !== undefined && { now: params.now }),
-  })
+  return {
+    deadline:
+      deadlineMs === undefined
+        ? undefined
+        : createEntityPageSsrDeadline({
+            deadlineMs,
+            ...(params.isServer !== undefined && { isServer: params.isServer }),
+            ...(params.now !== undefined && { now: params.now }),
+          }),
+    accessCutoffMs: deadlineMs ?? LEGAL_ACT_SSR_DEADLINE_DEFAULT_MS,
+  }
+}
+
+/** The act read's deadline alone (see `resolveLegalActSsrLimits`). */
+export function createLegalActSsrDeadline(params: LimitParams = {}): EntityPageSsrDeadline | undefined {
+  return resolveLegalActSsrLimits(params).deadline
 }
 
 /**

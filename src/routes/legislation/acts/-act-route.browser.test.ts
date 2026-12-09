@@ -59,6 +59,17 @@ describe('the act loader in the browser', () => {
     expect(loaded).toEqual([])
   })
 
+  it('closes the act to indexing when the access signal answers at 3 s: the browser keeps its 2 s cutoff', async () => {
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockReturnValueOnce(new Promise((resolve) => setTimeout(() => resolve({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind Codul penal' }), 3000)))
+    const started = Date.now()
+    const data = (await load('103524')) as { readonly act: unknown; readonly seo: { readonly indexable: boolean; readonly subject: string | null } }
+    expect(Date.now() - started).toBeLessThan(2900)
+    expect(data.act).toBe(legalActDetailFixture)
+    expect(data.seo).toMatchObject({ indexable: false, subject: null })
+    expect(loaded).toEqual([])
+  }, 10_000)
+
   it('answers 404 and keeps a failed read an error, as before, without loading them', async () => {
     fetchLegalActDetail.mockResolvedValueOnce(null)
     await expect(load('999999999')).rejects.toBe(NOT_FOUND)
