@@ -9,7 +9,7 @@ import { useKeyboardRoom } from '@/lib/hooks/use-keyboard-room'
 import { useClaimSearchShortcut } from '@/features/landing/hooks/use-search-shortcut'
 import type { LandingSearch } from './landing-search'
 import {
-  isApplePlatform,
+  isSearchShortcut,
   ScopePill,
   SEARCH_ACTIONS_CLASS,
   SEARCH_CLEAR_CLASS,
@@ -225,8 +225,7 @@ function PlainSearchField({
   // ⌘K / Ctrl+K, as the combobox binds `mod+k`: Cmd on Apple platforms, Ctrl elsewhere, nothing else held.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'KeyK' || event.altKey || event.shiftKey || isTypingTarget(event.target)) return
-      if (!(isApplePlatform() ? event.metaKey : event.ctrlKey)) return
+      if (!isSearchShortcut(event) || isTypingTarget(event.target)) return
       event.preventDefault()
       inputRef.current?.focus()
     }
@@ -293,6 +292,8 @@ function PlainSearchField({
           onCompositionEnd={() => window.setTimeout(() => onComposingChange(false), 0)}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return
+            // ⌘K in the field it would focus: the browser's own shortcut (Chrome's address bar) is kept out, as before the field had it.
+            if (isSearchShortcut(event.nativeEvent)) event.preventDefault()
             // There is no list to close yet, so Escape is its second stage at once: the field is emptied.
             if (event.key === 'Escape' && term) onTermChange('')
           }}

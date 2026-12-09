@@ -25,6 +25,7 @@ import {
   usePrefersReducedMotion,
 } from '@/features/landing/components/search/search-parts'
 import {
+  isSearchShortcut,
   SEARCH_ACTIONS_CLASS,
   SEARCH_CLEAR_CLASS,
   SEARCH_FIELD_CLASS,
@@ -546,6 +547,13 @@ export function LandingSearch({
               // check and would empty a half-composed word.
               if (event.nativeEvent.isComposing || event.keyCode === 229) {
                 event.preventBaseUIHandler()
+                return
+              }
+
+              // ⌘K in the field it would focus: `useHotkeys` leaves a form field's keys alone, so the browser's own
+              // shortcut (Chrome's address bar) is kept out here.
+              if (isSearchShortcut(event.nativeEvent)) {
+                event.preventDefault()
                 return
               }
 

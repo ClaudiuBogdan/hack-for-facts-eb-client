@@ -365,6 +365,25 @@ describe('DeferredLandingSearch', () => {
     expect(field()).toHaveFocus()
   })
 
+  it('keeps the browser’s own ⌘K out while the plain field has the focus, and leaves it to another field', async () => {
+    const { DeferredLandingSearch } = await load()
+    render(
+      <>
+        <DeferredLandingSearch />
+        <input aria-label="Alt câmp" />
+      </>,
+      { queryClient: createTestQueryClient() },
+    )
+    const input = field()
+    input.focus()
+    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(false)
+    expect(input).toHaveFocus()
+    const other = screen.getByRole('textbox', { name: 'Alt câmp' })
+    other.focus()
+    expect(fireEvent.keyDown(other, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(true)
+    expect(other).toHaveFocus()
+  })
+
   it('fetches the combobox when the landing’s code asks, before any field mounts, once and quietly', async () => {
     const { DeferredLandingSearch, preloadCombobox } = await load()
     preloadCombobox()
