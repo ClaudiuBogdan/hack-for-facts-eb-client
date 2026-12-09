@@ -17,8 +17,9 @@
  *
  * CHUNKED DOCUMENTS are never an infinite scroller hiding extent: the
  * manifest declares "partea N din M" up front, groups load progressively
- * (IntersectionObserver sentinel, with an explicit button as the universal
- * fallback), and a failed group offers retry INLINE without discarding what
+ * (IntersectionObserver sentinel plus a scroll check, so a reader who jumps
+ * past the loaded end still gets the rest, with an explicit button as the
+ * universal fallback), and a failed group offers retry INLINE without discarding what
  * already renders. A `?nod=` deep link auto-chains groups IN ORDER up to the
  * one holding its target — never out of order, so content cannot land above
  * the viewport and shift the reading position.
@@ -955,8 +956,15 @@ function ChunkedReader({
     if (firstSplit !== null) onMasthead?.(firstSplit)
   }, [firstSplit, onMasthead])
 
+  // Requests in flight, by group: two triggers before React commits the
+  // 'loading' slot (two scroll events, a scroll and the observer) must not
+  // fetch the same part twice. Cleared on settle, so a retry still fetches.
+  const inFlightRef = useRef(new Set<number>())
+
   const loadChunk = useCallback(
     (groupIndex: number) => {
+      if (inFlightRef.current.has(groupIndex)) return
+      inFlightRef.current.add(groupIndex)
       setSlots((prev) => {
         const current = prev[groupIndex]
         if (current === undefined || current.state === 'loading' || current.state === 'loaded') {
@@ -1018,6 +1026,9 @@ function ChunkedReader({
             return next
           })
         })
+        .finally(() => {
+          inFlightRef.current.delete(groupIndex)
+        })
     },
     [documentId, manifest, queryClient],
   )
@@ -1050,17 +1061,39 @@ function ChunkedReader({
     if (loadedCount > 0) onGroupLoaded?.()
   }, [loadedCount, onGroupLoaded])
 
+  // The next part loads whenever the reader is AT OR PAST the loaded end —
+  // the sentinel's top above the viewport's bottom, not only crossing it. A
+  // jump (End, a dragged scrollbar, a fragment far down) carries the sentinel
+  // from below the viewport to above it without an intersection, and the
+  // observer reports nothing for that: the scroll/resize check catches it,
+  // and the observer's initial entry catches a reader already past the end
+  // when a part lands. One part at a time: nothing is armed while a fetch is
+  // in flight, so a reader parked at the end chains the parts in order.
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (nextIndex === -1 || typeof IntersectionObserver === 'undefined') return
+    if (nextIndex === -1 || fetching || typeof IntersectionObserver === 'undefined') return
     const sentinel = sentinelRef.current
     if (sentinel === null) return
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) loadChunk(nextIndex)
+      const reached = entries.some(
+        (entry) =>
+          entry.isIntersecting ||
+          entry.boundingClientRect.top < (entry.rootBounds?.bottom ?? window.innerHeight),
+      )
+      if (reached) loadChunk(nextIndex)
     })
     observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [nextIndex, loadChunk])
+    const onScrollOrResize = () => {
+      if (sentinel.getBoundingClientRect().top < window.innerHeight) loadChunk(nextIndex)
+    }
+    window.addEventListener('scroll', onScrollOrResize, { passive: true })
+    window.addEventListener('resize', onScrollOrResize, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', onScrollOrResize)
+      window.removeEventListener('resize', onScrollOrResize)
+    }
+  }, [nextIndex, fetching, loadChunk])
 
   return (
     <>
