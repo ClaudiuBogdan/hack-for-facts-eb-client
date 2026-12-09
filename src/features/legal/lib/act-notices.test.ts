@@ -43,16 +43,17 @@ describe('noticeSentence: a newer version on the Portal, under the default text'
     )
   })
 
-  it('says the label without a count in the singular wording', () => {
+  // No count is no claim of how many: never „o versiune", which says exactly one (data owner and Codex, 9 December 2026).
+  it('says the label without a count in count-free words', () => {
     expect(sentence(newer({ newerVersions: null }))).toBe(
-      'Portalul listează și o versiune mai nouă: Consolidarea din 08.08.2026. Nu este încă disponibilă aici.',
+      'Portalul listează și versiuni mai noi, ultima: Consolidarea din 08.08.2026. Nu sunt încă disponibile aici.',
     )
   })
 
-  it.each([0, -3, 2.5])('prints no count for a count of %s', (newerVersions) => {
+  it.each([0, -3, 2.5, 9007199254740992])('prints no count for a count of %s', (newerVersions) => {
     const said = sentence(newer({ newerVersions }))
-    expect(said).toBe('Portalul listează și o versiune mai nouă: Consolidarea din 08.08.2026. Nu este încă disponibilă aici.')
-    expect(said).not.toMatch(/\d+ (de )?versiuni/)
+    expect(said).toBe('Portalul listează și versiuni mai noi, ultima: Consolidarea din 08.08.2026. Nu sunt încă disponibile aici.')
+    expect(said).not.toMatch(/\d+ (de )?versiuni|o versiune/)
   })
 
   it('names the newest listed date when there is no label, with the count', () => {
@@ -61,8 +62,14 @@ describe('noticeSentence: a newer version on the Portal, under the default text'
     )
   })
 
-  it('names the date alone in the singular wording', () => {
+  it('names the date without a count in count-free words', () => {
     expect(sentence(newer({ newestListedLabel: null, newerVersions: null }))).toBe(
+      'Portalul listează și versiuni mai noi, ultima din 8 august 2026. Nu sunt încă disponibile aici.',
+    )
+  })
+
+  it('says a single newer version by its date in the singular', () => {
+    expect(sentence(newer({ newestListedLabel: null, newerVersions: 1 }))).toBe(
       'Portalul listează și o versiune mai nouă, din 8 august 2026. Nu este încă disponibilă aici.',
     )
   })
@@ -77,7 +84,7 @@ describe('noticeSentence: a newer version on the Portal, under the default text'
 
   it('takes a blank label for none', () => {
     expect(sentence(newer({ newestListedLabel: '   ', newerVersions: null }))).toBe(
-      'Portalul listează și o versiune mai nouă, din 8 august 2026. Nu este încă disponibilă aici.',
+      'Portalul listează și versiuni mai noi, ultima din 8 august 2026. Nu sunt încă disponibile aici.',
     )
   })
 
@@ -187,5 +194,15 @@ describe('noticePortal', () => {
     'https://api.example.org/rest/acts/234679.json',
   ])('links no API address: %s', (portalUrl) => {
     expect(noticePortal(newer({ portalUrl }))).toBeNull()
+  })
+
+  // The Portal's public https page only: no credentials, no other port, no plain http (Codex, 9 December 2026).
+  it.each([
+    ['credentials', 'https://reader@legislatie.just.ro/Public/DetaliiDocumentAfis/234679'],
+    ['a user and a password', 'https://reader:secret@legislatie.just.ro/Public/DetaliiDocumentAfis/234679'],
+    ['another port', 'https://legislatie.just.ro:8443/Public/DetaliiDocumentAfis/234679'],
+    ['plain http', 'http://legislatie.just.ro/Public/DetaliiDocumentAfis/234679'],
+  ])('links nothing with %s', (_case, portalUrl) => {
+    expect(noticePortal({ portalUrl })).toBeNull()
   })
 })

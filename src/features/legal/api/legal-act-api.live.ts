@@ -4,6 +4,7 @@ import {
   type LegalActDetail,
   type LegalActStatus,
 } from '@/schemas/legal'
+import { noticePortal } from '../lib/act-notices'
 
 /**
  * Live act-detail adapter — one `legalAct` round-trip for the whole page.
@@ -286,7 +287,9 @@ function asText(value: unknown): string | null {
 /**
  * The server's notices about the act's text, in the order served. An entry without a kind to name it is dropped (a
  * kind the page does not know is kept and shown generically); a list that is null or absent is none. The count is
- * kept only as a positive whole number: a zero, a negative or a fraction is no count, never printed.
+ * kept only as a positive safe integer: a zero, a negative, a fraction or one beyond the safe integers is no count,
+ * never printed and never a failed parse. The Portal address is guarded here, once (`noticePortal`): a rejected one is
+ * stored as null, so it reaches neither the act's data serialized with the page nor the agents' tools.
  */
 function mapNotices(value: unknown) {
   if (!Array.isArray(value)) return []
@@ -298,12 +301,12 @@ function mapNotices(value: unknown) {
     return [
       {
         kind,
-        portalUrl: asText(item.portalUrl),
+        portalUrl: noticePortal({ portalUrl: asText(item.portalUrl) }),
         pageId: asText(item.pageId),
         documentId: asText(item.documentId),
         newestListedDate: asText(item.newestListedDate),
         newestListedLabel: asText(item.newestListedLabel),
-        newerVersions: typeof count === 'number' && Number.isInteger(count) && count > 0 ? count : null,
+        newerVersions: typeof count === 'number' && Number.isSafeInteger(count) && count > 0 ? count : null,
       },
     ]
   })

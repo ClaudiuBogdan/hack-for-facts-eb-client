@@ -22,9 +22,9 @@ type NoticeSentenceInput = {
   readonly formatDate: (isoDate: string) => string
 }
 
-/** A positive whole count, or null: a zero, a negative or a fraction is never printed. */
+/** A positive whole count, or null: a zero, a negative, a fraction or one beyond the safe integers is never printed. */
 function countOf(value: number | null): number | null {
-  return value !== null && Number.isInteger(value) && value > 0 ? value : null
+  return value !== null && Number.isSafeInteger(value) && value > 0 ? value : null
 }
 
 /**
@@ -40,9 +40,11 @@ function newerVersionSentence({ notice, chosenVersion, formatDate }: NoticeSente
     if (date !== null) return t`Nici cea mai nouă versiune de aici nu este ultima de pe Portal: acolo este listată o versiune din ${date}.`
     return null
   }
-  // Without a count the sentence says one newer version: never more exact than the server's snapshot.
-  const count = countOf(notice.newerVersions) ?? 1
+  // Without a count the sentence says no number, not even „one" (data owner and Codex, 9 December 2026); with one it
+  // is never more exact than the server's snapshot.
+  const count = countOf(notice.newerVersions)
   if (label !== null) {
+    if (count === null) return t`Portalul listează și versiuni mai noi, ultima: ${label}. Nu sunt încă disponibile aici.`
     return plural(count, {
       one: `Portalul listează și o versiune mai nouă: ${label}. Nu este încă disponibilă aici.`,
       few: `Portalul listează și # versiuni mai noi, ultima: ${label}. Nu sunt încă disponibile aici.`,
@@ -50,6 +52,7 @@ function newerVersionSentence({ notice, chosenVersion, formatDate }: NoticeSente
     })
   }
   if (date !== null) {
+    if (count === null) return t`Portalul listează și versiuni mai noi, ultima din ${date}. Nu sunt încă disponibile aici.`
     return plural(count, {
       one: `Portalul listează și o versiune mai nouă, din ${date}. Nu este încă disponibilă aici.`,
       few: `Portalul listează și # versiuni mai noi, ultima din ${date}. Nu sunt încă disponibile aici.`,
@@ -92,11 +95,14 @@ export function splitNotices({
 }
 
 /**
- * The notice's Portal page, to check there: the act's own page on the official Portal (`portalAddress`), never an API
- * address on it (`/api/`, `/rest/`, a `.json`; the owner's rule of 5 December 2026), which `portalAddress` alone lets
- * through.
+ * The notice's Portal page, to check there: the act's own public page on the official Portal (`portalAddress`), over
+ * https on the default port and with no credentials, never an API address on it (`/api/`, `/rest/`, a `.json`; the
+ * owner's rule of 5 December 2026), which `portalAddress` alone lets through. The one guard: the act's mapper stores
+ * only what it accepts (data owner and Codex, 9 December 2026), and the page and the agents' tools ask it again.
  */
-export function noticePortal(notice: LegalActNotice): string | null {
-  const portal = portalAddress(notice.portalUrl)
-  return portal === null || isOutsideDataApiUrl(portal) ? null : portal
+export function noticePortal({ portalUrl }: Pick<LegalActNotice, 'portalUrl'>): string | null {
+  const portal = portalAddress(portalUrl)
+  if (portal === null || isOutsideDataApiUrl(portal)) return null
+  const url = new URL(portal)
+  return url.protocol === 'https:' && url.port === '' && url.username === '' && url.password === '' ? portal : null
 }

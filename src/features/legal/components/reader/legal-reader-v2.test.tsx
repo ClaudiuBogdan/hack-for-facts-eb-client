@@ -707,6 +707,23 @@ describe('ActReadingLayout: the act\'s notices', () => {
     expect(screen.queryByText(CHOSEN_SENTENCE)).not.toBeInTheDocument()
   })
 
+  it('says the chosen version\'s sentence when the render serves another edition than the default asked for', async () => {
+    // By the edition actually shown, not the one requested (Codex, 9 December 2026).
+    nextServedForm = {
+      documentId: 'f900011',
+      versionKind: 'original',
+      caveat: null,
+      portalLabelRaw: null,
+      portalLabelDate: null,
+      sourceUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/900011',
+    }
+    const { container } = render(<ActReadingLayout act={withNotices(legalActDetailV2Fixture)} lead={null} fisa={null} />)
+    await waitFor(() => expect(readerText(container).length).toBeGreaterThan(100))
+    expect(requestedIds()).toEqual(['f900012'])
+    expect(await screen.findByText(CHOSEN_SENTENCE)).toBeInTheDocument()
+    expect(screen.queryByText(DEFAULT_SENTENCE)).not.toBeInTheDocument()
+  })
+
   it('keeps every other notice as a warning under the box, in the order served', async () => {
     const differ = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, kind: 'text_may_differ', newestListedDate: null, newestListedLabel: null, newerVersions: null }
     const second = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, newestListedLabel: 'Consolidarea din 01.07.2026' }

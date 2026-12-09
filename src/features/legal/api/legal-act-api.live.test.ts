@@ -527,9 +527,28 @@ describe('fetchLegalActDetailLive: the act\'s notices', () => {
     ['fractional', 2.5],
     ['a string', '4'],
     ['null', null],
+    ['beyond the safe integers', 9007199254740992],
   ])('says no count when newerVersions is %s', async (_case, newerVersions) => {
     respond({ notices: [{ ...served, newerVersions }] })
     expect((await fetchLegalActDetailLive('1'))?.notices[0]?.newerVersions).toBeNull()
+  })
+
+  // Guarded once, here: a rejected address never reaches the act's data (serialized with the page) nor the agents'
+  // tools (data owner and Codex, 9 December 2026).
+  it.each([
+    ['credentials', 'https://reader@legislatie.just.ro/Public/DetaliiDocumentAfis/234679'],
+    ['another port', 'https://legislatie.just.ro:8443/Public/DetaliiDocumentAfis/234679'],
+    ['plain http', 'http://legislatie.just.ro/Public/DetaliiDocumentAfis/234679'],
+    ['an API path', 'https://legislatie.just.ro/api/Public/DetaliiDocumentAfis/234679'],
+    ['a JSON answer', 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/234679.json'],
+    ['a REST path', 'https://legislatie.just.ro/rest/acts/234679'],
+    ['another site', 'https://example.org/Public/DetaliiDocumentAfis/234679'],
+  ])('stores no Portal address with %s', async (_case, portalUrl) => {
+    respond({ notices: [{ ...served, portalUrl }] })
+    const notice = (await fetchLegalActDetailLive('1'))?.notices[0]
+    expect(notice?.portalUrl).toBeNull()
+    // The notice itself stays.
+    expect(notice?.newestListedLabel).toBe('Consolidarea din 08.08.2026')
   })
 
   it('drops an entry with no kind, an empty one or one that is not a string, and keeps the rest in order', async () => {

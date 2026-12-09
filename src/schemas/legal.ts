@@ -415,9 +415,9 @@ export type LegalOutlineEntry = z.infer<typeof legalOutlineEntrySchema>
  * checked on dev 8 December 2026). `kind` is kept as served: `newer_version_not_served` (the Portal lists a version
  * newer than the newest one served here; the only kind emitted today), `text_may_differ`, `annex_not_served`, or one
  * the page does not know yet, still shown generically. `portalUrl` is the act's own Portal page, not the newer
- * version's. `newestListedLabel` is the Portal's own wording, printed as it is and never parsed; it and
- * `newerVersions` (a positive count, a snapshot of the last load) are optional; the last two kinds carry no date,
- * label or count.
+ * version's, kept by the mapper only when `noticePortal` accepts it (null otherwise). `newestListedLabel` is the
+ * Portal's own wording, printed as it is and never parsed; it and `newerVersions` (a positive count, a snapshot of the
+ * last load) are optional; the last two kinds carry no date, label or count.
  */
 export const legalActNoticeSchema = z.object({
   kind: z.string().min(1),

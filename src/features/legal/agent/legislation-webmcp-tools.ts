@@ -546,16 +546,6 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
             },
       serverDefaultBasis: act.defaultBasis,
       newerFormsWithoutText: act.newerNotAvailable,
-      // The server's notices about the act's text against the Portal, in the order served, each as the page says it:
-      // the Portal's label as served, the newest listed date, the count; the act's Portal page only when it is the
-      // official Portal's public page.
-      notices: act.notices.map((notice) => ({
-        kind: notice.kind,
-        portalUrl: noticePortal(notice),
-        newestListedDate: notice.newestListedDate,
-        newestListedLabel: notice.newestListedLabel,
-        newerVersions: notice.newerVersions,
-      })),
     }
   }
 
@@ -607,6 +597,16 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
       // Matches the record lists as probable only; the head states none of them.
       probableGazetteMatches: act.gazettePublications.filter((pub) => !(pub.resolution === 'unique' && pub.issueNumber !== null)).length,
       portalUrl: portalAddress(act.officialTextUrl),
+      // The server's notices about the act's text against the Portal, in the order served, each as the page says it:
+      // the Portal's label as served, the newest listed date, the count; the act's Portal page only when it is the
+      // official Portal's public page. The act's facts, so `get_act_provision`'s edition carries none.
+      notices: act.notices.map((notice) => ({
+        kind: notice.kind,
+        portalUrl: noticePortal(notice),
+        newestListedDate: notice.newestListedDate,
+        newestListedLabel: notice.newestListedLabel,
+        newerVersions: notice.newerVersions,
+      })),
       edition: editionOut(),
       text: textOut(),
       contents: { status: context.outline.status, entries: entries.length, articles: entries.filter(isArticleEntry).length },

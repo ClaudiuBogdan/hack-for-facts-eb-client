@@ -585,9 +585,10 @@ export function ActReadingLayout({
             shown={shownVersion}
             shownDocumentId={shownId}
             consolidation={showConsolidationBanner}
-            // A version the reader chose: the text shown is not the page's default reading (a `?doc=` naming the
-            // default, or one refused, shows the default).
-            chosenVersion={!showsDefault}
+            // Another version than the page's default reading, by the edition actually shown (the render's served form
+            // wins), not the one asked for (Codex, 9 December 2026): a `?doc=` naming the default, or one refused, shows
+            // the default.
+            chosenVersion={shownId !== canonicalId}
             textFailed={render.isError}
             {...(warnings !== undefined && { warnings })}
             className="lg:col-start-2 lg:row-start-2 min-[88rem]:col-start-3 min-[88rem]:row-span-3 min-[88rem]:row-start-1 min-[88rem]:-mt-6"
