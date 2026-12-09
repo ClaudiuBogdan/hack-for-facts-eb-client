@@ -1142,12 +1142,19 @@ function ChunkedReader({
               </Trans>
             )}
           </p>
+          {/* While a part loads the button waits — one part at a time, so a
+              later part can never land first. It stays in place (no layout
+              jump) and stays focusable: `aria-disabled`, not `disabled`; the
+              live line above says what is loading. */}
           {nextIndex !== -1 && (
             <Button
               variant="outline"
               size="sm"
-              className="mt-2"
-              onClick={() => loadChunk(nextIndex)}
+              className="mt-2 aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-background aria-disabled:hover:text-inherit"
+              aria-disabled={fetching || undefined}
+              onClick={() => {
+                if (!fetching) loadChunk(nextIndex)
+              }}
             >
               <Trans>Încarcă partea următoare</Trans>
             </Button>

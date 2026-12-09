@@ -282,6 +282,32 @@ describe('chunked reader: each part fetched once, in order', () => {
     expect(requests).toEqual([1, 2])
   }, 60_000)
 
+  it('keeps the next-part button in place but idle while a part loads', async () => {
+    holdChunks.add(2)
+    renderChunkedAct()
+    await partOneShown()
+
+    const next = screen.getByRole('button', { name: /Încarcă partea următoare/ })
+    fireEvent.click(next)
+    await waitFor(() => expect(held.has(2)).toBe(true), { timeout: 15_000 })
+
+    // Part 2 is loading: the button stays where it was, says it is unavailable, and starts nothing.
+    const waiting = screen.getByRole('button', { name: /Încarcă partea următoare/ })
+    fireEvent.click(waiting)
+    await settle()
+    expect(requests).toEqual([1, 2])
+    expect(waiting).toHaveAttribute('aria-disabled', 'true')
+
+    await act(async () => {
+      held.get(2)?.()
+    })
+    await waitFor(() => expect(document.body.textContent).toContain('Afișate 2 din 3 părți'), { timeout: 15_000 })
+    const ready = screen.getByRole('button', { name: /Încarcă partea următoare/ })
+    expect(ready).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(ready)
+    await waitFor(() => expect(requests).toEqual([1, 2, 3]), { timeout: 15_000 })
+  }, 60_000)
+
   it('asks for a failed part exactly once more when the reader retries it', async () => {
     failOnce.add(2)
     renderChunkedAct()
