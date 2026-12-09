@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 import { cn } from '@/lib/utils'
 import type { LegalActDetail } from '@/schemas/legal'
+import { noticeSentence, splitNotices } from '../../lib/act-notices'
+import { formatLegalDate } from '../../lib/legal-format'
 import type { ShownVersion } from '../../lib/legal-versions'
 import { ActConsolidationBanner } from '../act-consolidation-banner'
+import { ActServedNotices } from '../act-served-notices'
 import { ActVersionSelector } from '../act-version-selector'
 import { ACT_ABOUT_WARNINGS } from './act-page-grid'
 
@@ -15,6 +19,8 @@ type Props = {
   readonly shownDocumentId: string | null
   /** The shown text is a Portal consolidation that rendered: its LEG-X3AV notice is said. */
   readonly consolidation: boolean
+  /** The text shown is a version the reader chose, not the page's default reading: the act's notices say so. */
+  readonly chosenVersion: boolean
   /** The text failed to load: the box names the version asked for, never as one „shown". */
   readonly textFailed?: boolean
   /** The act's warnings (rows), worn by the box. */
@@ -29,8 +35,18 @@ type Props = {
  * like the contents' box and staying in view; narrower, the same three things in the reading column above the text.
  *
  * One element in both places, moved by the grid: what it says is in the page once at any width.
+ *
+ * The server's notices about the act's text (spec 2026-12-08, the owner's form B): the first newer-version notice is
+ * one sentence inside the consolidation box when that box is shown; every other notice is a warning under the
+ * version selector, before the act's warnings. Both from the act during render, so the server's HTML carries them.
  */
-export function ActTextAbout({ act, shown, shownDocumentId, consolidation, textFailed = false, warnings, className }: Props) {
+export function ActTextAbout({ act, shown, shownDocumentId, consolidation, chosenVersion, textFailed = false, warnings, className }: Props) {
+  const { i18n } = useLingui()
+  // The same boolean that shows the box decides what goes in it: a notice is never dropped nor said twice.
+  const notices = splitNotices({ notices: act.notices, consolidationBoxShown: consolidation })
+  const newer =
+    notices.inBox === null ? null : noticeSentence({ notice: notices.inBox, chosenVersion, formatDate: (value) => formatLegalDate(value, i18n.locale) })
+
   return (
     <aside aria-label={t`Despre textul afișat`} className={cn('min-w-0 max-w-[42rem] min-[88rem]:max-w-none', className)}>
       <div
@@ -42,7 +58,8 @@ export function ActTextAbout({ act, shown, shownDocumentId, consolidation, textF
         )}
       >
         <ActVersionSelector act={act} shownDocumentId={shownDocumentId} shown={shown} textFailed={textFailed} />
-        {consolidation ? <ActConsolidationBanner version={shown} /> : null}
+        {consolidation ? <ActConsolidationBanner version={shown} newer={newer} /> : null}
+        <ActServedNotices notices={notices.warnings} chosenVersion={chosenVersion} />
         {warnings !== undefined ? <div className={cn(ACT_ABOUT_WARNINGS, 'empty:hidden')}>{warnings}</div> : null}
       </div>
     </aside>

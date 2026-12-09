@@ -23,17 +23,29 @@ export function sumMapDecimals(values: readonly (string | undefined)[]): string 
   return readMapDecimal(values.reduce<Decimal>((sum, value) => sum.plus(value!), new MapDecimal(0)).toString());
 }
 
-/** Use only at drawing boundaries, after arithmetic/comparison has finished. */
+/**
+ * Use only at drawing boundaries, after arithmetic/comparison has finished. The nearest double to the decimal text, read
+ * without a Decimal: a Decimal keeps every digit of its text, so its `toNumber()` is that same nearest double, and a text
+ * too large for a double is not finite either way.
+ */
 export function mapDecimalToRenderNumber(value: string | number | undefined): number | undefined {
-  const text = readMapDecimal(value);
-  if (text === undefined) return undefined;
-  const number = new MapDecimal(text).toNumber();
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const text = String(value).trim();
+  if (!DECIMAL_TEXT.test(text)) return undefined;
+  const number = Number(text);
   return Number.isFinite(number) ? number : undefined;
 }
 
 /** Match the map's floor/ceil percentile selection without rounding source values. */
 export function getMapDecimalRange(values: Iterable<string | number | undefined>, lower = 0, upper = 100): { min: string; max: string } {
-  const sorted = [...values].map(readMapDecimal).filter((value): value is string => value !== undefined).sort(compareMapDecimals);
+  // Ordered by the nearest double first (cheap), by the decimals only where two round to the same double: the same
+  // order as `compareMapDecimals` alone (rounding keeps order), without a Decimal for every comparison of the sort.
+  const sorted = [...values]
+    .map(readMapDecimal)
+    .filter((value): value is string => value !== undefined)
+    .map((text) => ({ text, number: Number(text) }))
+    .sort((left, right) => left.number - right.number || compareMapDecimals(left.text, right.text))
+    .map((entry) => entry.text);
   if (sorted.length === 0) return { min: '0', max: '0' };
   const lowIndex = Math.floor(Math.max(0, Math.min(100, lower)) / 100 * (sorted.length - 1));
   const highIndex = Math.ceil(Math.max(0, Math.min(100, upper)) / 100 * (sorted.length - 1));

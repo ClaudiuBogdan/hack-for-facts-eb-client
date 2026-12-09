@@ -87,36 +87,95 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'ALIANTA ELECTORALA PSD UNPR': ['psd', 'party:uniunea-nationala-pentru-progresul-romaniei'],
 }
 
-// Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Each holds only for the
-// local edition its sources cover (ballot dates starting with one of `dates`). Sources are in the Hartă notes
-// (harta-notes.ts); CMM, PRO Caraș-Severin and ASL rest on press reports only.
+// Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Each membership holds
+// only for the local edition its sources cover (ballot dates starting with one of `dates`); a name reused in another
+// edition by a different alliance gets its own entry. Sources are in the Hartă notes (harta-notes.ts).
+type ResearchedEdition = { readonly members: readonly string[]; readonly dates: readonly string[] }
 const EDITION_2016 = ['2016-'] as const
 const EDITION_2020 = ['2020-', '2021-'] as const
-const RESEARCHED_MEMBERS: Readonly<Record<string, { readonly members: readonly string[]; readonly dates: readonly string[] }>> = {
-  'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': { members: ['psd', 'party:partidul-national-taranesc-crestin-democrat', 'party:partidul-umanist-social-liberal'], dates: EDITION_2020 },
-  'PRO CARAS SEVERIN': { members: ['psd', 'pro', 'alde'], dates: EDITION_2020 },
-  'ALIANTA SOCIAL LIBERALA': { members: ['psd', 'alde'], dates: EDITION_2020 },
-  'ALIANTA ELECTORALA MPP EMNP': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2016 },
-  'ALIANTA MAGHIARA DIN TRANSILVANIA': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2020 },
-  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG AMT EMSZ': { members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2020 },
+const EDITION_2024 = ['2024-'] as const
+const PPU_SL = 'party:partidul-umanist-social-liberal'
+const PNTCD = 'party:partidul-national-taranesc-crestin-democrat'
+const in2020 = (members: readonly string[]): readonly ResearchedEdition[] => [{ members, dates: EDITION_2020 }]
+
+const RESEARCHED_MEMBERS: Readonly<Record<string, readonly ResearchedEdition[]>> = {
+  'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': in2020(['psd', PNTCD, PPU_SL]),
+  'PRO CARAS SEVERIN': in2020(['psd', 'pro', 'alde']),
+  'ALIANTA SOCIAL LIBERALA': in2020(['psd', 'alde']),
+  'ALIANTA ELECTORALA MPP EMNP': [{ members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2016 }],
+  'ALIANTA MAGHIARA DIN TRANSILVANIA': in2020(HUNGARIAN_CIVIC_MEMBERS),
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG AMT EMSZ': in2020(HUNGARIAN_CIVIC_MEMBERS),
   // The merged party since 1 November 2022.
-  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG': { members: HUNGARIAN_CIVIC_MEMBERS, dates: ['2024-'] },
+  'ALIANTA MAGHIARA DIN TRANSILVANIA ERDELYI MAGYAR SZOVETSEG': [{ members: HUNGARIAN_CIVIC_MEMBERS, dates: EDITION_2024 }],
 }
 
-function listMembers(name: string, ballotDate: string): readonly string[] {
+// Local lists that each won one mayoralty, keyed by the locality's SIRUTA: the research names one place per list, so a
+// list with the same ballot name elsewhere gets none of these members.
+type OnePlaceList = { readonly name: string; readonly editions: readonly ResearchedEdition[] }
+const forPlaces = (places: readonly (readonly [string, string])[], members: readonly string[]) =>
+  places.map(([siruta, place]): [string, OnePlaceList] => [siruta, { name: `ALIANTA PENTRU ${place}`, editions: in2020(members) }])
+// Bistrița-Năsăud 2020: BEJ nr. 6 registered each „Alianța pentru <localitate>" of PSD, ALDE and PRO România by its own
+// decision of 10 August 2020.
+const BISTRITA_NASAUD_2020 = [
+  ['32483', 'BECLEAN'], ['32633', 'BISTRITA BARGAULUI'], ['32704', 'BUDACU DE JOS'], ['32768', 'BUDESTI'], ['32811', 'CAIANU MIC'],
+  ['33122', 'CHIUZA'], ['32955', 'CICEU GIURGESTI'], ['179953', 'CICEU MIHAIESTI'], ['33177', 'COSBUC'], ['33202', 'DUMITRA'],
+  ['179686', 'DUMITRITA'], ['33275', 'GALATII BISTRITEI'], ['33364', 'ILVA MICA'], ['33382', 'JOSENII BARGAULUI'], ['33435', 'LECHINTA'],
+  ['33541', 'LIVEZILE'], ['33729', 'MAGURA ILVEI'], ['33621', 'MAIERU'], ['33765', 'MARISELU'], ['33881', 'MILAS'], ['33952', 'MONOR'],
+  ['179659', 'NEGRILESTI'], ['33989', 'NIMIGEA'], ['34155', 'PARVA'], ['179720', 'POIANA ILVEI'], ['34235', 'PRUNDU BARGAULUI'],
+  ['34262', 'REBRA'], ['34333', 'RODNA'], ['34360', 'ROMULI'], ['34397', 'SALVA'], ['34645', 'SIEU'], ['34770', 'SIEU ODORHEI'],
+  ['34850', 'SIEUT'], ['34422', 'SILIVASU DE CAMPIE'], ['34477', 'SINMIHAIU DE CAMPIE'], ['34903', 'SINTEREAG'], ['35152', 'TARLISUA'],
+  ['34985', 'TEACA'], ['35054', 'TELCIU'], ['35090', 'TIHA BARGAULUI'], ['35269', 'URIU'], ['35429', 'ZAGRA'],
+] as const
+// Prahova 2020: PSD and PPU-SL (Newsweek, 11 September 2020; no BEJ decision was found online).
+const PRAHOVA_2020 = [
+  ['130981', 'BAICOI'], ['131069', 'BOLDESTI SCAENI'], ['132510', 'CEPTURA'], ['133278', 'FANTANELE'], ['134050', 'MAGURENI'],
+  ['134443', 'PODENII NOI'], ['135020', 'RAFOV'], ['135618', 'STEFESTI'], ['135654', 'TALEA'], ['131817', 'VALENII DE MUNTE'],
+] as const
+const ONE_PLACE_MEMBERS: ReadonlyMap<string, OnePlaceList> = new Map([
+  ...forPlaces(BISTRITA_NASAUD_2020, ['psd', 'alde', 'pro']),
+  ...forPlaces(PRAHOVA_2020, ['psd', PPU_SL]),
+  // Neamț 2020: the BEJ nr. 29 list of registered alliances (13 August 2020).
+  ['120968', { name: 'ALIANTA ELECTORALA ALIANTA PENTRU BICAZ 2020', editions: in2020(['psd', PPU_SL]) }],
+  ['121055', { name: 'ALIANTA ELECTORALA ALIANTA PENTRU TARGU NEAMT 2020', editions: in2020(['psd', PPU_SL]) }],
+  // Press reports. "P.r." in Balș is PRO România by context (the owner accepted the reading).
+  ['135315', { name: 'ALIANTA PRO STARCHIOJD', editions: in2020(['psd', 'pro']) }],
+  ['125418', { name: 'ALIANTA ELECTORALA PSD P R BALS', editions: in2020(['psd', 'pro']) }],
+  ['179178', { name: 'ALIANTA ELECTORALA PSD PPU SOCIAL LIBERAL', editions: in2020(['psd', PPU_SL]) }],
+  ['61372', { name: 'PSD PNTCD', editions: in2020(['psd', PNTCD]) }],
+  // The ballot misspells „Alianța".
+  ['20297', { name: 'ALINTA PARTIDUL NATIONAL LIBERAL UNIUNEA SALVATI ROMANIA PARTIDUL LIBERTATE UNITATE SI SOLIDARITATE PNL USR PLUS', editions: in2020(['pnl', ...USR_PLUS_MEMBERS]) }],
+  // PRO România with Partidul București 2020, and PSD with "Partidul Republican" (Cenei, Șag): the second party's identity is
+  // not established, so only the established members are recorded.
+  ['179169', { name: 'ALIANTA PRO BUCURESTI 2020', editions: in2020(['pro']) }],
+  ['156277', { name: 'ALIANTA PENTRU CENEI', editions: in2020(['psd']) }],
+  // Șag: PSD, ALDE and Partidul Republican in 2020 (press); PSD and PUSL in 2024 (BEJ nr. 37 Timiș, Decizia 65/19.04.2024).
+  ['158779', { name: 'ALIANTA PENTRU SAG', editions: [{ members: ['psd', 'alde'], dates: EDITION_2020 }, { members: ['psd', PPU_SL], dates: EDITION_2024 }] }],
+])
+
+/** Whether a locality has researched one-place list members, so its winner must be resolved with its SIRUTA. */
+export function hasOnePlaceMembers(siruta: string): boolean {
+  return ONE_PLACE_MEMBERS.has(siruta)
+}
+
+const editionMembers = (editions: readonly ResearchedEdition[], ballotDate: string) =>
+  editions.find(({ dates }) => dates.some((prefix) => ballotDate.startsWith(prefix)))?.members ?? []
+
+function listMembers(name: string, ballotDate: string, siruta?: string): readonly string[] {
+  const local = siruta === undefined ? undefined : ONE_PLACE_MEMBERS.get(siruta)
+  if (local?.name === name) return editionMembers(local.editions, ballotDate)
   const researched = RESEARCHED_MEMBERS[name]
-  if (researched) return researched.dates.some((prefix) => ballotDate.startsWith(prefix)) ? researched.members : []
+  if (researched) return editionMembers(researched, ballotDate)
   return MEMBERS_BY_NAME[name] ?? []
 }
 
 // PDL and PNL approved their merger at the joint congress on 26 July 2014.
 const PDL_PNL_MERGER_DATE = '2014-07-26'
 
-export function localPartyFamilies(line: Line, name: string, ballotDate: string): readonly string[] {
+export function localPartyFamilies(line: Line, name: string, ballotDate: string, siruta?: string): readonly string[] {
   const chart = CHART_FAMILIES.get(line)
   // PNL stood separately from PD before the merger. In Partide, CDR represented PNL in 1996 only.
   const historical = line === 'pnl' ? ['pnl'] : line === 'cdr' && !ballotDate.startsWith('1996-') ? ['cdr'] : chart
-  const members = line === 'other' ? listMembers(name, ballotDate) : [...(historical?.length ? historical : [line]), ...(OTHER_MEMBERS[line] ?? [])]
+  const members = line === 'other' ? listMembers(name, ballotDate, siruta) : [...(historical?.length ? historical : [line]), ...(OTHER_MEMBERS[line] ?? [])]
   // PDL brought both PD and PLD into PNL in 2014, including when PNL later stood in an alliance.
   return ballotDate >= PDL_PNL_MERGER_DATE && members.includes('pnl') ? [...members, 'pd', 'pld'] : members
 }

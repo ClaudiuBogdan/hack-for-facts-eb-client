@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { MapViewerModel } from '../model/map-viewer-model'
 import { MapViewerDescription } from './map-viewer-description'
-import { mapViewerSource } from './map-viewer-source'
+import { mapViewerSource } from '../model/map-viewer-source'
 
 /**
  * „About this map": the title, the whole description (Markdown, images as their alt text), the source and the map's

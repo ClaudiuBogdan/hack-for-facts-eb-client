@@ -58,19 +58,20 @@ function hrefOf(page: 'poarta' | 'analiza' | 'tema', q: Query = DEFAULT_QUERY): 
   return `/development/legal/analytics?${params.toString()}`
 }
 
-const STOCK_TEXT = `Stocul („legislația așa cum este"): actele care stabilesc reguli și stau singure, încadrate ferm — reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor: ${fmt(POPULATION_SIZE.stoc)} acte. Fluxul („ce s-a publicat"): toate cele ${fmt(POPULATION_SIZE.flux)} de acte. Restul (modificări, abrogări, acte individuale, decizii ale instanțelor, procedură, buget și bunuri, rapoarte, încadrări nesigure, neîncadrate) e doar în flux. Definiție provizorie, până la revizuirea proprietarului; starea (în vigoare/abrogat) nu e un filtru aici.`
-
 const ALL = figures(DEFAULT_QUERY)
 
-const NOTES: readonly string[] = [
-  'Instantaneu: corpusul servit la 18 noiembrie 2026. Legile consolidate pe mai multe pagini, ordonanțele de urgență și o parte din ordine lipsesc mai des (21.593 de acte fără text în index: 40% din OUG, 38% din OG, 16% din ordine).',
-  `Felul actului e citit din titlu (reguli v6). Citite independent 385 de acte: 94% din încadrările ferme coincid. Încadrările nesigure (${pct(ALL.uncertain / ALL.total)}, reguli de rezervă) sunt o clasă separată, în nicio grupă și nici în stoc; ${pct(ALL.unplaced / ALL.total)} rămân neîncadrate.`,
-  'Emitentul e scris în sursă la 66% din acte; pentru legi, ordonanțe și decrete e derivat din tip și dată. Liniile de minister unesc denumiri succesive.',
-  STOCK_TEXT,
-  'Versiunile consolidate sunt ale Portalului, neoficiale, și doar pentru actele pe care Portalul le consolidează (LEG-X3AV).',
-  'Lanțurile (ordonanță → lege, decret → lege, act → actul pe care îl modifică, decizie CCR → act) sunt rezolvate din titluri; deciziile Curții sunt trimiteri, nu efecte.',
-  'Harta temelor și pagina de temă sunt experimentale (potrivire din 24 noiembrie): 560 teme pe 61.119 acte care stabilesc reguli; 24% din acte fără temă; 138 din 560 teme stabile la repotriviri.',
-]
+/** The notes, written when a page renders (never as the module loads); the stock as the analysis page says it. */
+export function prototypeNotes(): readonly string[] {
+  return [
+    'Instantaneu: corpusul servit la 18 noiembrie 2026. Legile consolidate pe mai multe pagini, ordonanțele de urgență și o parte din ordine lipsesc mai des (21.593 de acte fără text în index: 40% din OUG, 38% din OG, 16% din ordine).',
+    `Felul actului e citit din titlu (reguli v6). Citite independent 385 de acte: 94% din încadrările ferme coincid. Încadrările nesigure (${pct(ALL.uncertain / ALL.total)}, reguli de rezervă) sunt o clasă separată, în nicio grupă și nici în stoc; ${pct(ALL.unplaced / ALL.total)} rămân neîncadrate.`,
+    'Emitentul e scris în sursă la 66% din acte; pentru legi, ordonanțe și decrete e derivat din tip și dată. Liniile de minister unesc denumiri succesive.',
+    `Stocul („legislația așa cum este"): actele care stau singure, încadrate ferm, de cinci feluri: reguli noi, norme de aplicare, parametri periodici, acorduri internaționale, organizarea instituțiilor: ${fmt(POPULATION_SIZE.stoc)} acte. Fluxul („ce s-a publicat"): toate cele ${fmt(POPULATION_SIZE.flux)} de acte. Restul (modificări, abrogări, acte individuale, decizii ale instanțelor, procedură, buget și bunuri, rapoarte, încadrări nesigure, neîncadrate) e doar în flux. Definiție provizorie, până la revizuirea proprietarului; starea (în vigoare/abrogat) nu e un filtru aici.`,
+    'Versiunile consolidate sunt ale Portalului, neoficiale, și doar pentru actele pe care Portalul le consolidează (LEG-X3AV).',
+    'Lanțurile (ordonanță → lege, decret → lege, act → actul pe care îl modifică, decizie CCR → act) sunt rezolvate din titluri; deciziile Curții sunt trimiteri, nu efecte.',
+    'Harta temelor și pagina de temă sunt experimentale (potrivire din 24 noiembrie): 560 teme pe 61.119 acte care stabilesc reguli; 24% din acte fără temă; 138 din 560 teme stabile la repotriviri.',
+  ]
+}
 
 // ───────────────────────────────────────────────────── front door ──
 
@@ -176,7 +177,7 @@ export function FrontDoor() {
         />
       </Band>
       <RuledFrame className="py-8">
-        <SourceLine notes={NOTES} />
+        <SourceLine notes={prototypeNotes()} />
       </RuledFrame>
     </div>
   )
@@ -377,7 +378,7 @@ export function AnalysisPage() {
       </section>
       <ActsBand q={q} move={move} />
       <RuledFrame className="py-8">
-        <SourceLine notes={NOTES} />
+        <SourceLine notes={prototypeNotes()} />
       </RuledFrame>
       <FilterSheet q={q} move={move} open={sheet} onOpenChange={setSheet} />
     </div>
@@ -846,7 +847,7 @@ export function TopicPage() {
         </ol>
       </Band>
       <RuledFrame className="py-8">
-        <SourceLine notes={NOTES} />
+        <SourceLine notes={prototypeNotes()} />
       </RuledFrame>
     </div>
   )

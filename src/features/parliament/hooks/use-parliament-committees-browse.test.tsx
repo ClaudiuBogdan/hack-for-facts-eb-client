@@ -34,7 +34,7 @@ const node = (i: number) => ({
   committeeKey: `senate:${i}`,
   chamber: 'senat',
   name: `Comisia ${i}`,
-  legislature: null,
+  legislature: '2024',
   committeeType: 'permanent',
   sourceUrl: 'https://www.senat.ro/EnumComisii.aspx?Permanenta=1',
 })
@@ -158,5 +158,40 @@ describe('useParliamentCommitteesBrowse — the guard at the hook boundary', () 
     // handed back rather than restarting the directory.
     expect(afterParams()[12]).toBe('1200')
     warn.mockRestore()
+  })
+})
+
+describe('useParliamentCommitteesBrowse — the legislature reaches the server', () => {
+  beforeEach(() => {
+    graphqlQueryMock.mockReset()
+    serveAdvancingCursor(33, 100)
+  })
+
+  const variables = () =>
+    graphqlQueryMock.mock.calls.map((call) => call[1] as Record<string, unknown>)
+
+  it('sends the Senate read WITH the chosen legislature', async () => {
+    const { result } = renderHook(
+      () => useParliamentCommitteesBrowse({ chamber: 'senat', legislature: '2024' }),
+      { wrapper: makeWrapper() },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    expect(variables()).toEqual([{ chamber: 'senat', legislature: '2024', first: 100 }])
+    expect(rows(result.current.data)).toHaveLength(33)
+  })
+
+  it('leaves the legislature OUT for every legislature, never null', async () => {
+    // `legislature: null` answers 0 rows on the real API (9 Dec 2026), so
+    // "Toate legislaturile" must omit the argument, as it always has.
+    const { result } = renderHook(
+      () => useParliamentCommitteesBrowse({ chamber: 'senat' }),
+      { wrapper: makeWrapper() },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    expect(variables()).toHaveLength(1)
+    expect(variables()[0]).not.toHaveProperty('legislature')
+    expect(variables()[0]).toEqual({ chamber: 'senat', first: 100 })
   })
 })

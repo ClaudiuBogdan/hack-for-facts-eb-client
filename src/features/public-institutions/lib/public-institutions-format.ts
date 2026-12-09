@@ -1,5 +1,6 @@
 import type { Currency } from '@/schemas/charts'
 import type { EntityAnalyticsDataPoint } from '@/schemas/entity-analytics'
+import { neutralizeSpreadsheetFormula } from '@/lib/spreadsheet-formula'
 
 /**
  * How the page writes its numbers: an amount as its digits and its scale
@@ -40,8 +41,10 @@ export function placeName(value: string, locale: string): string {
   return value.toLocaleLowerCase(lang).replace(/(^|[\s-])(\p{L})/gu, (_, before: string, letter: string) => `${before}${letter.toLocaleUpperCase(lang)}`)
 }
 
+/** A text cell guarded against spreadsheet formulas; a number written as it is. */
 function csvCell(value: string | number | null | undefined): string {
-  return `"${String(value ?? '').replace(/"/g, '""')}"`
+  const text = typeof value === 'string' ? neutralizeSpreadsheetFormula(value) : String(value ?? '')
+  return `"${text.replace(/"/g, '""')}"`
 }
 
 /** The whole list as a file, in the list's order; the population method once, on the first row, as the old export wrote it. */

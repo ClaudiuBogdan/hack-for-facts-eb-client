@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { FeatureCollection } from 'geojson';
 import { adaptMapBoundaryData } from './map-boundary-data';
-import { buildPublicMapFeatureStyle, buildPublicMapTooltipContent, buildUatMetadataBySirutaCode, selectUatFeatures } from './components/map-analytics-public-view-helpers';
+import { buildPublicMapFeatureStyle, buildPublicMapTooltipContent, selectUatFeatures } from './components/map-analytics-public-view-helpers';
 import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics';
 
 const raw: FeatureCollection = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { mnemonic: 'CJ', countyCode: 127, name: 'Cluj' }, geometry: { type: 'Polygon', coordinates: [] } }] };
 
 describe('advanced-map county boundaries', () => {
-  it('uses the native mnemonic for colors, tooltips and table metadata without changing the asset', () => {
+  it('uses the native mnemonic for colors and tooltips without changing the asset', () => {
     const features = selectUatFeatures(adaptMapBoundaryData(raw, 'County'));
     const feature = features[0]!;
     expect(feature.properties).toMatchObject({ natcode: 'CJ', mnemonic: 'CJ', county: 'Cluj', countyCode: 127 });
     expect(raw.features[0]!.properties).not.toHaveProperty('natcode');
-    expect(buildUatMetadataBySirutaCode(features).get('CJ')).toMatchObject({ uatName: 'Cluj', countyName: 'Cluj' });
     const bins = { groupsBySiruta: new Map(), palette: [], warnings: [] };
     const values = new Map([['CJ', '123']]);
     const style = buildPublicMapFeatureStyle({ binsCanApply: false, binsClassification: bins, activeNoDataConfig: undefined, isContinuousIntervalMode: true, colorRange: { min: 0, max: 123 }, values, gradient: { startColor: '#ffffff', endColor: '#ff0000' } });

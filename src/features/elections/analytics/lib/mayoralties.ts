@@ -3,7 +3,7 @@ import type { MayorTable } from '@/schemas/election-uat-table'
 import { isAvailableMayoraltyPair, type MayoraltyPair } from '@/schemas/elections-search'
 import { ballotName, PARTY_ACRONYMS, placeName } from './display-name'
 import { NAMED_LINES, lineLabel, lineOfCompetitor, normaliseLabel } from './lines'
-import { localLineByName, localPartyByKey, localPartyFamilies } from './local-party-families'
+import { hasOnePlaceMembers, localLineByName, localPartyByKey, localPartyFamilies } from './local-party-families'
 
 const OCCURRENCES = {
   '2004': ['ro:local:2004:2004-06-06', 'ro:local:2004:2004-06-13', 'ro:local:2004:2004-06-20', 'ro:local:2004:2004-06-27'],
@@ -64,7 +64,8 @@ function isSinglePartyList(label: string, normalized: string): boolean {
   return organisations.length === 1 && normalized.startsWith(`${organisations[0]} `)
 }
 
-function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: string): Winner {
+/** `siruta` resolves the members of a researched one-place list; without it such a list has no families. */
+function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: string, siruta?: string): Winner {
   const label = ballotName(competitor.label)
   const name = normaliseLabel(competitor.label)
   const actorLine = lineOfCompetitor(competitor)
@@ -72,7 +73,7 @@ function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: str
   const ballotKey = name.toLowerCase().replace(/ /gu, '-')
   if (competitor.kind === 'ballot_option' || !name) return { key: `list:${ballotKey}`, label, families: [] }
   const line = actorLine !== 'other' ? actorLine : localLineByName(name) ?? lineOfCompetitor({ ...competitor, kind: 'list', actorKey: null })
-  const families = localPartyFamilies(line, name, ballotDate)
+  const families = localPartyFamilies(line, name, ballotDate, siruta)
   if (line !== 'other') return { key: line, label: lineLabel(line), families }
   const party = localPartyByKey(ballotKey)
   if (families.length || (competitor.kind === 'list' && !party && !isSinglePartyList(competitor.label, name))) return { key: `list:${ballotKey}`, label, families }
@@ -99,7 +100,7 @@ function editionPlaces(tables: readonly MayorTable[]) {
       const index = table[column][i]
       const applicable = !derived || date === (derived.repeats[siruta] ?? derived.general)
       const eligible = quality && !annulled && applicable && (!derived || (table.tied[i] === false && quality.finality === 'final'))
-      const winner = eligible && index != null ? winners[index] : null
+      const winner = eligible && index != null ? (hasOnePlaceMembers(siruta) ? winnerOf(table.competitors[index], date, siruta) : winners[index]) : null
       const withheld = derived !== undefined && applicable && index == null && quality?.issues.includes('INCOMPLETE_BALLOT_ROSTER') === true
       places.set(siruta, {
         name: table.name[i], county: table.countyCode[i] ?? null,

@@ -2,10 +2,7 @@ import { MapDecimal } from '@/lib/map-series/decimal';
 import { readMapDecimal, mapDecimalToRenderNumber, normalizeMapDecimal } from '@/lib/map-series/decimal';
 import type { GeoJsonObject } from 'geojson';
 import type { UatFeature, UatProperties } from '@/components/maps/interfaces';
-import type {
-  InteractiveMapFeatureEvent,
-  InteractiveMapFeatureStyle,
-} from '@/components/maps/InteractiveMap';
+import type { InteractiveMapFeatureStyle } from '@/components/maps/InteractiveMap';
 import type {
   HeatmapCountyDataPoint,
   HeatmapUATDataPoint,
@@ -29,7 +26,6 @@ import { escapeHtml } from '@/lib/html';
 import {
   getEntityCuiFromUatProperties,
   normalizeNatLevelPrefix,
-  resolveUatDisplayTitle,
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties';
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting';
 import type {
@@ -352,118 +348,12 @@ export function buildPublicMapTooltipContent({
   };
 }
 
-interface BuildPublicEntitySeriesRowsArgs {
-  enabledSeries: MapSupportedSeries[];
-  activeSeriesId: string | undefined;
-  selection: MapAnalyticsEntityDetailsSelection;
-  valuesBySeriesId: MapSeriesVectorCache;
-  unfilteredValuesBySeriesId?: MapSeriesVectorCache;
-  displayValuesBySeriesId?: MapSeriesVectorCache;
-  unfilteredDisplayValuesBySeriesId?: MapSeriesVectorCache;
-  unitsBySeriesId: Map<string, string | undefined>;
-  domainsBySeriesId?: MapSeriesDomainCache;
-  groupValuesBySirutaCode?: Map<string, Record<string, string | undefined>>;
-}
-
 type GroupMetadataById = Map<string, {
   groupWorkspaceId: string;
   groupingLabel: string;
   groupLabel: string;
   memberSirutaCodes: string[];
 }>;
-
-/**
- * Produces the entity-detail rows shown inside `MapAnalyticsEntityDetailsPanel`
- * after the user clicks a UAT.
- */
-export function buildPublicEntitySeriesRows({
-  enabledSeries,
-  activeSeriesId,
-  selection,
-  valuesBySeriesId,
-  unfilteredValuesBySeriesId,
-  displayValuesBySeriesId,
-  unfilteredDisplayValuesBySeriesId,
-  unitsBySeriesId,
-  domainsBySeriesId,
-  groupValuesBySirutaCode,
-}: BuildPublicEntitySeriesRowsArgs): MapAnalyticsEntitySeriesRow[] {
-  return enabledSeries.map((series) => {
-    const unit = resolveSeriesDisplayUnit(series, unitsBySeriesId);
-    const filteredValue =
-      displayValuesBySeriesId?.get(series.id)?.get(selection.sirutaCode) ??
-      resolveSeriesDisplayValueForSiruta({
-        seriesId: series.id,
-        sirutaCode: selection.sirutaCode,
-        valuesBySeriesId,
-        domainsBySeriesId: domainsBySeriesId ?? new Map(),
-        groupValuesBySirutaCode: groupValuesBySirutaCode ?? new Map(),
-      });
-    const unfilteredValue =
-      unfilteredDisplayValuesBySeriesId?.get(series.id)?.get(selection.sirutaCode) ??
-      (unfilteredValuesBySeriesId
-        ? resolveSeriesDisplayValueForSiruta({
-            seriesId: series.id,
-            sirutaCode: selection.sirutaCode,
-            valuesBySeriesId: unfilteredValuesBySeriesId,
-            domainsBySeriesId: domainsBySeriesId ?? new Map(),
-            groupValuesBySirutaCode: groupValuesBySirutaCode ?? new Map(),
-          })
-        : filteredValue);
-    const isFilteredOut = filteredValue === undefined && unfilteredValue !== undefined;
-
-    return {
-      id: series.id,
-      label: resolveSeriesDisplayLabel(series),
-      payload: null,
-      value: isFilteredOut
-        ? t`Filtered out`
-        : formatAdvancedMapAnalyticsSeriesValue(filteredValue, unit),
-      unfilteredValue: isFilteredOut
-        ? formatAdvancedMapAnalyticsSeriesValue(unfilteredValue, unit)
-        : undefined,
-      isFilteredOut,
-      isActive: series.id === activeSeriesId,
-    };
-  });
-}
-
-/**
- * Produces raw UAT-level rows for a selected UAT. Grouped value series fall
- * back to their source series so the panel can distinguish group aggregate
- * values from the clicked UAT's own value.
- */
-export function buildPublicEntityUatSeriesRows({
-  enabledSeries,
-  activeSeriesId,
-  selection,
-  valuesBySeriesId,
-  unfilteredValuesBySeriesId,
-  unitsBySeriesId,
-  domainsBySeriesId,
-}: BuildPublicEntitySeriesRowsArgs): MapAnalyticsEntitySeriesRow[] {
-  const memberValuesBySeriesId = unfilteredValuesBySeriesId ?? valuesBySeriesId;
-  return enabledSeries.map((series) => {
-    const domain = domainsBySeriesId?.get(series.id);
-    const value =
-      series.type === 'map-grouped-value-series'
-        ? memberValuesBySeriesId.get(series.sourceSeriesId)?.get(selection.sirutaCode)
-        : domain?.type === 'group'
-          ? undefined
-          : memberValuesBySeriesId.get(series.id)?.get(selection.sirutaCode);
-
-    return {
-      id: series.id,
-      label: resolveSeriesDisplayLabel(series),
-      payload: null,
-      value: formatAdvancedMapAnalyticsSeriesValue(
-        value,
-        resolveSeriesDisplayUnit(series, unitsBySeriesId)
-      ),
-      isActive: series.id === activeSeriesId,
-    };
-  });
-}
 
 export function buildPublicEntityGroupContext(params: {
   activeGroupWorkspaceId?: string;
@@ -599,105 +489,6 @@ export function buildPublicHeatmapData({
   return rows;
 }
 
-interface BuildPublicHeatmapPercentilesArgs {
-  heatmapData: HeatmapUATDataPoint[];
-}
-
-/**
- * Computes the actual data min/max used for both the legend and the
- * non-binned color range. Mirrors the workspace's `realDataMin/realDataMax`.
- */
-export function computePublicHeatmapDataRange({
-  heatmapData,
-}: BuildPublicHeatmapPercentilesArgs): { min: number; max: number } {
-  if (heatmapData.length === 0) {
-    return { min: 0, max: 0 };
-  }
-
-  let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
-
-  for (const row of heatmapData) {
-    const value = row.amount;
-    if (!Number.isFinite(value)) {
-      continue;
-    }
-
-    if (value < min) {
-      min = value;
-    }
-    if (value > max) {
-      max = value;
-    }
-  }
-
-  if (!Number.isFinite(min) || !Number.isFinite(max)) {
-    return { min: 0, max: 0 };
-  }
-
-  return { min, max };
-}
-
-interface CreatePublicEntitySelectionArgs {
-  properties: UatProperties;
-  uatMetadataBySirutaCode: Map<string, { uatName: string; countyName: string; entityCui?: string }>;
-}
-
-/**
- * Translates a clicked UAT GeoJSON feature into the selection payload
- * consumed by `MapAnalyticsEntityDetailsPanel`.
- */
-export function createPublicEntitySelection({
-  properties,
-  uatMetadataBySirutaCode,
-}: CreatePublicEntitySelectionArgs): MapAnalyticsEntityDetailsSelection {
-  const directEntityCui = getEntityCuiFromUatProperties(properties);
-  const sirutaCode = String(properties?.natcode ?? '').trim();
-  const metadata = sirutaCode.length > 0 ? uatMetadataBySirutaCode.get(sirutaCode) : undefined;
-  const metadataEntityCui = metadata?.entityCui;
-  const entityCui = directEntityCui ?? metadataEntityCui;
-  const uatName = String(properties?.name ?? '').trim() || metadata?.uatName || t`Selected UAT`;
-  const countyName = String(properties?.county ?? '').trim() || metadata?.countyName || '';
-  const title = resolveUatDisplayTitle(properties, metadata?.uatName);
-
-  return {
-    entityCui,
-    sirutaCode: sirutaCode || entityCui || uatName,
-    title,
-    uatName,
-    countyName,
-  };
-}
-
-/**
- * Builds the per-siruta UAT metadata lookup that powers the entity panel.
- */
-export function buildUatMetadataBySirutaCode(features: UatFeature[]): Map<
-  string,
-  { uatName: string; countyName: string; entityCui?: string }
-> {
-  const metadataBySirutaCode = new Map<
-    string,
-    { uatName: string; countyName: string; entityCui?: string }
-  >();
-
-  for (const feature of features) {
-    const properties = feature?.properties;
-    const sirutaCode = String(properties?.natcode ?? '').trim();
-    if (!sirutaCode) {
-      continue;
-    }
-
-    metadataBySirutaCode.set(sirutaCode, {
-      uatName: String(properties?.name ?? ''),
-      countyName: String(properties?.county ?? ''),
-      entityCui: getEntityCuiFromUatProperties(properties),
-    });
-  }
-
-  return metadataBySirutaCode;
-}
-
 /**
  * Type-guard helper for narrowing GeoJSON feature collections to
  * `UatFeature[]` arrays. Mirrors the workspace's pattern.
@@ -716,7 +507,3 @@ export function selectUatFeatures(
 
   return candidateFeatures as UatFeature[];
 }
-
-// Re-exported here so the public view doesn't need to reach into map internals
-// when wiring the click handler.
-export type { InteractiveMapFeatureEvent };

@@ -8,9 +8,18 @@ import { legislationFreshnessFixture } from '../mocks/fixtures/legislation-fresh
 let search: Record<string, unknown> = {}
 const navigateMock = vi.fn()
 
+// the page's language, as `getUserLocale` reads it from the address on the server and in the browser alike
+const { page } = vi.hoisted(() => ({ page: { locale: 'ro' } }))
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => page.locale }))
+
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, search, params: _params, hash: _hash, preload: _preload, ...props }: Record<string, unknown> & { readonly children: ReactNode; readonly to: string }) => (
-    <a href={to} data-search={search === undefined || typeof search === 'function' ? undefined : JSON.stringify(search)} {...props}>
+  Link: ({ children, to, search, params: _params, hash, preload: _preload, ...props }: Record<string, unknown> & { readonly children: ReactNode; readonly to: string }) => (
+    <a
+      href={to}
+      data-search={search === undefined || typeof search === 'function' ? undefined : JSON.stringify(search)}
+      data-hash={typeof hash === 'string' ? hash : undefined}
+      {...props}
+    >
       {children}
     </a>
   ),
@@ -98,6 +107,23 @@ describe('LegislationPage, the legislation hub', () => {
     expect(screen.getByText('Legislația de bază')).toBeInTheDocument()
   })
 
+  it('writes the headline figures in the page\'s language, as every other figure of the page', async () => {
+    page.locale = 'en'
+    try {
+      const english = renderPage()
+      expect(await figureOf('acts')).toBe(head.total.toLocaleString('en-US'))
+      expect(await figureOf('rules')).toBe(head.totals.inStock.toLocaleString('en-US'))
+      // the count-up starts from the same text the server wrote
+      const tile = screen.getByTestId('legal-hub-figure-acts')
+      expect(tile.querySelector('[data-count]')).toHaveAttribute('data-count-locale', 'en')
+      english.unmount()
+    } finally {
+      page.locale = 'ro'
+    }
+    renderPage()
+    expect(await figureOf('acts')).not.toContain(',')
+  })
+
   it('never puts a status figure or a status word beside the stock', async () => {
     renderPage()
     await figureOf('rules')
@@ -125,6 +151,28 @@ describe('LegislationPage, the legislation hub', () => {
     expect(screen.getByTestId('legal-hub-head-acts-pending')).toBeInTheDocument()
     answerCited(await fetchLegalAnalyticsMock('acts', { order: 'cited', limit: 5 }))
     expect(await screen.findByTestId('legal-hub-head-acts')).toBeInTheDocument()
+  })
+
+  it('sends the reader to the analysis page\'s acts tab, in the ranking\'s order, with no anchor', async () => {
+    renderPage()
+    const amended = await screen.findByRole('link', { name: /Toate actele, după modificări/ })
+    expect(amended).toHaveAttribute('href', '/legislation/analytics')
+    // the order by amendments is the page's default: the address carries only the tab
+    expect(amended).toHaveAttribute('data-search', JSON.stringify({ vedere: 'acte' }))
+    expect(amended).not.toHaveAttribute('data-hash')
+    const start = await screen.findByTestId('legal-hub-start')
+    const most = within(start).getByRole('link', { name: /Cele mai modificate acte/ })
+    expect(most).toHaveAttribute('href', '/legislation/analytics')
+    expect(most).toHaveAttribute('data-search', JSON.stringify({ vedere: 'acte' }))
+    expect(most).not.toHaveAttribute('data-hash')
+  })
+
+  it('sends the reader to the acts tab by citations when the head ranks by citations', async () => {
+    search = { clasament: 'citate' }
+    renderPage()
+    const cited = await screen.findByRole('link', { name: /Toate actele, după citări/ })
+    expect(cited).toHaveAttribute('data-search', JSON.stringify({ vedere: 'acte', ordine: 'citari' }))
+    expect(cited).not.toHaveAttribute('data-hash')
   })
 
   it('writes the ranking into the address', async () => {

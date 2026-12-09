@@ -70,4 +70,13 @@ describe('isLegislationSectionVariant', () => {
     expect(isLegislationSectionVariant('analytics', { vedere: 'nonsense' })).toBe(true)
     expect(isLegislationSectionVariant('hub', { clasament: 'citate' })).toBe(true)
   })
+
+  it('reads the analysis page\'s acts tab and families level as views of the page, as its other tabs', () => {
+    for (const vedere of ['emitent', 'familie', 'acte']) {
+      expect(isLegislationSectionVariant('analytics', { vedere })).toBe(true)
+      const head = buildLegislationSectionHead({ section: 'analytics', locale: 'ro', search: { vedere }, siteUrl: SITE })
+      expect(metaOf(head, 'robots')).toBe('noindex,follow')
+      expect(canonicalOf(head)).toBeUndefined()
+    }
+  })
 })

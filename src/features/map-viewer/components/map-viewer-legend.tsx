@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { buildLegendScale, noDataColorOf, noDataTextOf } from '../map/map-viewer-layers'
 import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
-import { mapViewerSource } from './map-viewer-source'
+import { mapViewerSource } from '../model/map-viewer-source'
 
 /**
  * The map's legend (its classes or gradient, and the no-data colour), the source line under the map, and the one

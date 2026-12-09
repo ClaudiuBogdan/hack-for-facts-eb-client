@@ -1,5 +1,7 @@
 import { parseSearchParamJson } from '@/lib/router-search'
-import type { MapViewerStartView, MapViewerTarget } from '../map/map-viewer-layers'
+import { parseUnusualK } from '@/features/map-analysis/components/unusual-k'
+import type { ValueScale } from '@/features/map-analysis/stats/stats'
+import { shouldDropSelection, type MapViewerStartView, type MapViewerTarget, type SelectionScope } from '../map/map-viewer-layers'
 import { mapViewerSettingsSearch, parseMapViewerDisplay, type MapViewerSettingsState } from '../components/map-viewer-settings-search'
 import { parseMapViewerOptions } from '../model/map-viewer-options'
 
@@ -17,14 +19,29 @@ import { parseMapViewerOptions } from '../model/map-viewer-options'
  *   did; the page fills a missing one from the map's saved view. Written after the reader moves the map (rounded, 300
  *   ms after the last move), never for the page's own fits; both dropped by the zoom buttons' reset to the whole country.
  *
+ * - The Analysis report's own choices: `aVs` (the „față de” series), `aScale` (`lin` or `log`) and `aK` (the unusual
+ *   rule's k, 1 to 6 in steps of 0.5; any other number is dropped, so the k applied is the one in the link). The report's
+ *   series is `series`, the map's and the table's: one series for the three views.
+ *
  * A write returns the previous search with only its own keys changed, every other key kept; a default removes its
- * key (`undefined`).
+ * key (`undefined`). The route has no `validateSearch` (a changed search would be a redirect): a bad value stays in the
+ * address and reads as the default.
  */
 
 export type MapViewerPageView = 'map' | 'table' | 'analysis'
 
 export const SELECTED_SIRUTA_KEY = 'selectedSiruta'
 export const SELECTED_GROUP_KEY = 'selectedGroup'
+export const ANALYSIS_VERSUS_KEY = 'aVs'
+export const ANALYSIS_SCALE_KEY = 'aScale'
+export const ANALYSIS_K_KEY = 'aK'
+
+/** The Analysis report's choices kept in the address; absent: the author's default, else the report's own. */
+export interface MapViewerPageAnalysisState {
+  readonly versusId?: string
+  readonly scale?: ValueScale
+  readonly k?: number
+}
 
 export interface MapViewerPageSearchState {
   readonly view: MapViewerPageView
@@ -32,6 +49,7 @@ export interface MapViewerPageSearchState {
   readonly selected: MapViewerTarget | null
   /** Today's `mapCenter` / `mapZoom`, each when valid (the ranges today's page accepted). */
   readonly viewport: { readonly center?: [number, number]; readonly zoom?: number }
+  readonly analysis: MapViewerPageAnalysisState
 }
 
 type Search = Readonly<Record<string, unknown>>
@@ -49,6 +67,19 @@ function readCenter(value: unknown): [number, number] | undefined {
   const [lat, lng] = parsed as unknown[]
   if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) return undefined
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : undefined
+}
+
+/** `aScale`: `lin` or `log`. */
+function readScale(value: unknown): ValueScale | undefined {
+  if (value === 'log') return 'log'
+  return value === 'lin' ? 'linear' : undefined
+}
+
+/** `aK`: a number from 1 to 6 in steps of 0.5 (the router reads `aK=2.5` as a number; a quoted one is text). */
+function readK(value: unknown): number | undefined {
+  if (typeof value !== 'number' && typeof value !== 'string') return undefined
+  if (typeof value === 'number' && !Number.isFinite(value)) return undefined
+  return parseUnusualK(String(value))
 }
 
 /** `mapZoom`: 1 to 20, as today's page read it. */
@@ -86,6 +117,17 @@ export function parseMapViewerPageSearch(search: Search): MapViewerPageSearchSta
     settings: { seriesId: parseMapViewerOptions(search).seriesId, display: parseMapViewerDisplay(search) },
     selected,
     viewport: { center: readCenter(search.mapCenter), zoom: readZoom(search.mapZoom) },
+    analysis: { versusId: readCode(search[ANALYSIS_VERSUS_KEY]), scale: readScale(search[ANALYSIS_SCALE_KEY]), k: readK(search[ANALYSIS_K_KEY]) },
+  }
+}
+
+/** The search with the Analysis report's choices: all three keys written, an absent choice removing its key. */
+export function withMapViewerPageAnalysis(previous: Search, analysis: MapViewerPageAnalysisState): Record<string, unknown> {
+  return {
+    ...previous,
+    [ANALYSIS_VERSUS_KEY]: analysis.versusId,
+    [ANALYSIS_SCALE_KEY]: analysis.scale === undefined ? undefined : analysis.scale === 'log' ? 'log' : 'lin',
+    [ANALYSIS_K_KEY]: analysis.k,
   }
 }
 
@@ -153,6 +195,58 @@ export function withMapViewerPageView(previous: Search, view: MapViewerPageView)
 
 export function withMapViewerPageSettings(previous: Search, settings: MapViewerSettingsState): Record<string, unknown> {
   return { ...previous, ...mapViewerSettingsSearch(settings) }
+}
+
+/**
+ * The search with the series every view shows (`series`). A scale chosen for the series shown (`aScale`) is dropped
+ * when another series takes its place: one series, one scale.
+ */
+export function withMapViewerPageSeries(previous: Search, seriesId: string, shownSeriesId: string | undefined): Record<string, unknown> {
+  return {
+    ...previous,
+    series: seriesId,
+    [ANALYSIS_SCALE_KEY]: seriesId === shownSeriesId ? previous[ANALYSIS_SCALE_KEY] : undefined,
+  }
+}
+
+/** A selection as one comparable value: `uat:<code>`, `group:<id>`, or null. */
+export function selectionKeyOf(selected: MapViewerTarget | null | undefined): string | null {
+  if (!selected) return null
+  return selected.kind === 'uat' ? `uat:${selected.siruta}` : `group:${selected.groupId}`
+}
+
+/** A selection the page placed itself with a series („Show on map”): the series and `selectionKeyOf` the selection. */
+export interface MapViewerSelectionPlacement {
+  readonly seriesId: string
+  readonly selection: string
+}
+
+/** The scope a page's selection was made in (`selectionScopeKey`, whether the values were in) and the selection itself. */
+export interface MapViewerPageSelectionScope extends SelectionScope {
+  readonly selection: string | null
+  /** The values have been in at least once since the page opened. */
+  readonly seenReady: boolean
+}
+
+/**
+ * Whether the page drops its selection on a change of its scope (the map's rule, `shouldDropSelection`), and the scope
+ * it keeps for the next change. Two cases the map's rule does not know:
+ *
+ * - A selection placed in the same address change as its new scope belongs to that scope: one navigation of „Show on
+ *   map” sets the series and the place. The page says so (`placedByPage`), as the selection may be the one it already
+ *   had; a selection that changes with the scope is taken as placed too. The next change of scope drops it as usual.
+ * - Until the values are first in, the scope is not the reader's yet (the Analysis view settles its series only then):
+ *   a selection from the address waits. Once they have been in, the map's rule applies, loading or not.
+ */
+export function settleMapViewerPageSelection(
+  previous: MapViewerPageSelectionScope,
+  next: Omit<MapViewerPageSelectionScope, 'seenReady'>,
+  placedByPage = false,
+): { readonly drop: boolean; readonly scope: MapViewerPageSelectionScope } {
+  const scope = { key: next.key, ready: next.ready, selection: next.selection, seenReady: previous.seenReady || next.ready }
+  const placed = next.selection !== null && next.key !== previous.key && (placedByPage || next.selection !== previous.selection)
+  if (placed || !previous.seenReady) return { drop: false, scope }
+  return { drop: shouldDropSelection({ previous, next }), scope }
 }
 
 export function withMapViewerPageSelection(previous: Search, selected: MapViewerTarget | null): Record<string, unknown> {

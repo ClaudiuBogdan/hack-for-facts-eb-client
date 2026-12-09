@@ -3,10 +3,7 @@ import { createLazyFileRoute, useNavigate, useRouter } from '@tanstack/react-rou
 import { MapViewerPublicPage } from '@/features/map-viewer/page/map-viewer-public-page'
 import { MapAnalyticsPublicMapUnavailable } from '@/features/map-viewer/page/map-viewer-public-unavailable'
 
-/**
- * The public map page on the viewer (public map viewer, phase 1, Task 9). The old page (`MapAnalyticsPublicPage`) stays
- * in the code, no longer routed, until phase 5.
- */
+/** The public map page on the viewer (public map viewer, phase 1, Task 9). */
 export const Route = createLazyFileRoute('/maps/public/$mapId')({
   component: PublicMapRouteComponent,
   notFoundComponent: PublicMapRouteNotFound,

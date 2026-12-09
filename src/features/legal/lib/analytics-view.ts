@@ -2,11 +2,14 @@ import { t } from '@lingui/core/macro'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import type { LegalAnalyticsCount, LegalAnalyticsLens } from '@/schemas/legal-analytics'
 import { type Ranked } from './analytics-format'
-import { FAMILY_LABEL, GROUP_LABEL, KIND_LABEL, TYPE_LABEL, VERSIONS_LABEL, labelOf } from './analytics-labels'
+import { familyLabel, groupLabel, kindLabel, typeLabel, versionsLabel, labelOf } from './analytics-labels'
 import { readQuestion, searchOfQuestion, type Question } from './analytics-question'
 
+/** A control's change of the question: it writes the address. */
+export type Move = (next: Question) => void
+
 /** The question and the way to change it: every control writes the address. */
-export function useQuestion(): readonly [Question, (next: Question) => void] {
+export function useQuestion(): readonly [Question, Move] {
   const search = useSearch({ strict: false }) as Record<string, unknown>
   const navigate = useNavigate()
   const question = readQuestion(search)
@@ -31,17 +34,17 @@ export function useQuestion(): readonly [Question, (next: Question) => void] {
 export function labelOfKey(lens: LegalAnalyticsLens, key: string | null): string {
   switch (lens) {
     case 'felul':
-      return labelOf(GROUP_LABEL, key, t`neîncadrate`)
+      return labelOf(groupLabel, key, t`neîncadrate`)
     case 'kind':
-      return labelOf(KIND_LABEL, key, t`neîncadrate`)
+      return labelOf(kindLabel, key, t`neîncadrate`)
     case 'issuer':
       return key ?? t`fără emitent`
     case 'family':
-      return labelOf(FAMILY_LABEL, key, t`fără emitent`)
+      return labelOf(familyLabel, key, t`fără emitent`)
     case 'type':
-      return labelOf(TYPE_LABEL, key, t`tip nerecunoscut`)
+      return labelOf(typeLabel, key, t`tip nerecunoscut`)
     case 'versions':
-      return key === null ? '—' : (VERSIONS_LABEL[Number(key)] ?? key)
+      return key === null ? '—' : (versionsLabel(Number(key)) ?? key)
     case 'year':
       return key ?? t`an necunoscut`
   }

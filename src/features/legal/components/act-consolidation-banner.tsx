@@ -11,6 +11,12 @@ import { ACT_LINK, ACT_MORE } from './reader/act-page-grid'
 type Props = {
   /** The consolidation whose text is on screen. */
   readonly version: ShownVersion
+  /**
+   * The server's notice that the Portal lists a newer version than the newest one served here, as its sentence
+   * (`noticeSentence`): said in full weight after the Portal's note, beside the version it qualifies (the owner's form
+   * B, 8 December 2026). No link of its own: the box has its Portal link.
+   */
+  readonly newer?: string | null
 }
 
 /**
@@ -34,7 +40,7 @@ type Props = {
  * It sits OUTSIDE `#reader-content`: the article holds only the law's text,
  * so find-in-page, copy and citation never pick the label up as law.
  */
-export function ActConsolidationBanner({ version }: Props) {
+export function ActConsolidationBanner({ version, newer = null }: Props) {
   const { i18n } = useLingui()
   const [open, setOpen] = useState(false)
   const details = useId()
@@ -52,6 +58,7 @@ export function ActConsolidationBanner({ version }: Props) {
           <Trans>Portalul Legislativ indică „{note}”.</Trans>
         </p>
       )}
+      {newer !== null && <p className="mt-1 font-medium text-foreground">{newer}</p>}
       {/* In sight, not folded (owner, 29 November 2026: public with warnings, each with a link to the Portal). */}
       {portal !== null && (
         <p className="mt-1 text-xs leading-5">
@@ -75,7 +82,7 @@ export function ActConsolidationBanner({ version }: Props) {
       <div id={details} className={cn('pb-0.5 text-xs leading-5 text-muted-foreground', !open && 'hidden print:block')}>
         <p>
           <Trans>
-            Pentru a stabili dispozițiile aplicabile la o dată, consultați în
+            Pentru a stabili dispozițiile aplicabile la o dată, consultă în
             Monitorul Oficial actul, republicările, actele modificatoare și
             dispozițiile tranzitorii relevante.
           </Trans>

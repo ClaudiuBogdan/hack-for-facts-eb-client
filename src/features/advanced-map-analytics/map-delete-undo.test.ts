@@ -100,6 +100,14 @@ describe('isSameEditableMapState', () => {
       )
     ).toBe(false);
     expect(isSameEditableMapState({ ...state, activeView: 'table' }, state)).toBe(false);
+    expect(
+      isSameEditableMapState(
+        produce(state, (draft) => {
+          draft.analysisReport.sections.groups = false;
+        }),
+        state
+      )
+    ).toBe(false);
   });
 });
 
