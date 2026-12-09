@@ -17,8 +17,11 @@ import { currentReaderInput, readerInputSettled } from '@/lib/reader-input'
  * Wrapped at `buildAndCommitLocation`, where `navigate` and `<Link>` both
  * arrive, so the location is built when it is committed: a relative change
  * made during the wait (`search: (previous) => …`) builds on the one waiting,
- * as it would have on the page it committed. Navigations keep their order:
- * while one waits, every later one queues behind it, the last one winning.
+ * as it would have on the page it committed. The reader's navigations keep
+ * their order: while one waits, a later one queues behind it, the last one
+ * winning. A navigation no reader started does not wait behind them: a
+ * search box's debounced filter firing during the wait commits at once, and
+ * the page the reader asked for still lands after it, built on it.
  * Browser only.
  */
 export function paintBeforeReaderNavigation(router: AnyRouter): void {
@@ -26,8 +29,8 @@ export function paintBeforeReaderNavigation(router: AnyRouter): void {
   let queue: Promise<void> | undefined
   router.buildAndCommitLocation = (options) => {
     const input = currentReaderInput()
-    if (!input && !queue) return buildAndCommit(options)
-    const turn = (queue ?? Promise.resolve()).then(() => (input ? readerInputSettled(input) : undefined))
+    if (!input) return buildAndCommit(options)
+    const turn = (queue ?? Promise.resolve()).then(() => readerInputSettled(input))
     const committed = turn.then(() => buildAndCommit(options))
     // Runs after the commit above has started: the next in line goes after it.
     const done: Promise<void> = turn.then(() => {
