@@ -1,15 +1,6 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
-import { ParliamentHubContent } from '@/features/parliament/components/parliament-hub-page'
-import { ParliamentShell } from '@/features/parliament/components/parliament-shell'
+import { ParliamentMainPage } from '@/features/parliament/components/parliament-main-page'
 
 export const Route = createLazyFileRoute('/parlament/')({
-  component: ParliamentRoutePage,
+  component: ParliamentMainPage,
 })
-
-function ParliamentRoutePage() {
-  return (
-    <ParliamentShell activeTab="hub">
-      <ParliamentHubContent />
-    </ParliamentShell>
-  )
-}

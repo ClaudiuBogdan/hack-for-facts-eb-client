@@ -94,6 +94,11 @@ msgstr "— mandate"
 msgid ", actualizată {0}"
 msgstr ", actualizată {0}"
 
+#. placeholder {0}: formatSyncDate(lastLoaded)
+#: src/features/parliament/components/parliament-main-head.tsx:158
+msgid ", date încărcate la {0}"
+msgstr ", date încărcate la {0}"
+
 #. placeholder {0}: formatHubPeriod(latestDataPeriod)
 #: src/features/statistics/components/territory/territory-header.tsx:108
 msgid ", date până în {0}"
@@ -134,6 +139,10 @@ msgstr ", iar profitul net {0}"
 #: src/features/private-companies/lib/company-profile-text.ts:372
 msgid ", iar rezultatul net a ajuns la zero"
 msgstr ", iar rezultatul net a ajuns la zero"
+
+#: src/features/parliament/components/parliament-main-head.tsx:159
+msgid ", ultimul vot înregistrat: {latestVote}"
+msgstr ", ultimul vot înregistrat: {latestVote}"
 
 #: src/features/national-budget/home/components/home-head.tsx:171
 #~ msgid "; ponderea în PIB nu e afișată: {deficitRefused}"
@@ -3013,6 +3022,10 @@ msgstr "{bought}; contractele atribuite nu s-au putut citi acum."
 msgid "{boxLabel}, fără TVA"
 msgstr "{boxLabel}, fără TVA"
 
+#: src/features/parliament/components/parliament-main-head.tsx:115
+msgid "{camera, plural, one {# deputat} few {# deputați} other {# de deputați}}"
+msgstr "{camera, plural, one {# deputat} few {# deputați} other {# de deputați}}"
+
 #: src/features/procurement/lib/analytics-head.ts:53
 msgid "{category} (CPV {code}): {kind}"
 msgstr "{category} (CPV {code}): {kind}"
@@ -3418,6 +3431,10 @@ msgstr "{delta} față de România"
 #: src/features/statistics/lib/change.ts:58
 msgid "{delta} pp față de România"
 msgstr "{delta} pp față de România"
+
+#: src/features/parliament/components/parliament-main-head.tsx:117
+msgid "{deputies} și {senators}."
+msgstr "{deputies} și {senators}."
 
 #: src/features/ngos/hub/ngo-county-layer.ts:31
 #~ msgid "{difference} față de România"
@@ -4535,6 +4552,10 @@ msgstr "{rows} și {cross}"
 #: src/features/justice/components/hub/justice-hub-bands.tsx:466
 msgid "{runningYear}: an în curs, documente până la {0}"
 msgstr "{runningYear}: an în curs, documente până la {0}"
+
+#: src/features/parliament/components/parliament-main-head.tsx:116
+msgid "{senat, plural, one {# senator} few {# senatori} other {# de senatori}}"
+msgstr "{senat, plural, one {# senator} few {# senatori} other {# de senatori}}"
 
 #: src/features/procurement/lib/supplier-text.ts:320
 msgid "{share} din achizițiile directe au venit de la instituții din {where}, județul firmei; restul, din {others}."
@@ -6212,6 +6233,7 @@ msgstr ""
 #: src/features/legal/components/hub/legislation-hub.tsx:114
 #: src/features/legal/seo/legal-act-seo.ts:207
 #: src/features/national-budget/home/components/person-head.tsx:138
+#: src/features/parliament/components/parliament-way-back-line.tsx:48
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:90
 #: src/features/private-companies/seo/private-company-seo.ts:133
 #: src/features/public-institutions/components/public-institutions-head.tsx:189
@@ -20811,6 +20833,10 @@ msgstr "Cum sunt numărate sumele"
 msgid "Cum vinde"
 msgstr "Cum vinde"
 
+#: src/features/parliament/components/parliament-main-head.tsx:150
+msgid "Cum votează, ce proiecte de lege dezbat și ce spun în plen, din datele publice ale celor două camere."
+msgstr "Cum votează, ce proiecte de lege dezbat și ce spun în plen, din datele publice ale celor două camere."
+
 #: src/features/procurement/lib/analytics-questions.ts:96
 msgid "Cumpără local instituțiile din județul Cluj?"
 msgstr "Cumpără local instituțiile din județul Cluj?"
@@ -21109,6 +21135,10 @@ msgstr "Data cererii"
 #: src/features/procurement/components/contract/contract-block.tsx:147
 msgid "Data contractului"
 msgstr "Data contractului"
+
+#: src/features/parliament/components/parliament-main-head.tsx:161
+msgid "Data de mai sus este a ultimei încărcări a tabelelor Parlamentului. Nu toate sursele sunt la fel de recente: fiecare secțiune își arată propriile date."
+msgstr "Data de mai sus este a ultimei încărcări a tabelelor Parlamentului. Nu toate sursele sunt la fel de recente: fiecare secțiune își arată propriile date."
 
 #: src/features/justice/components/court/justice-court-cases.tsx:52
 msgid "Data din arhivă"
@@ -23305,6 +23335,10 @@ msgstr "Despre aceste valori"
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:547
 #~ msgid "Despre activitatea selectată"
 #~ msgstr "Despre activitatea selectată"
+
+#: src/features/parliament/components/parliament-main-head.tsx:160
+msgid "Despre actualitatea datelor"
+msgstr "Despre actualitatea datelor"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:351
 msgid "Despre ani"
@@ -26463,6 +26497,7 @@ msgstr "Esențiale"
 #: src/features/elections/place/components/place-page.tsx:186
 #: src/features/legal/components/hub/legislation-hub.tsx:111
 #: src/features/national-budget/home/components/person-head.tsx:136
+#: src/features/parliament/components/parliament-way-back-line.tsx:46
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:83
 #: src/features/public-institutions/components/public-institutions-head.tsx:187
 #: src/features/statistics/components/hub/hub-chrome.tsx:57
@@ -32046,6 +32081,11 @@ msgstr "Spațiu de lucru de grup importat"
 #: src/features/advanced-map-datasets/components/dataset-import-dialog.tsx:142
 msgid "Importing…"
 msgstr "Se importă…"
+
+#: src/features/parliament/components/parliament-main-head.tsx:41
+msgctxt "vote tally: against"
+msgid "împotrivă"
+msgstr "împotrivă"
 
 #: src/features/parliament/lib/vote-position-labels.ts:17
 msgid "Împotrivă"
@@ -41766,6 +41806,10 @@ msgstr "niciun venit"
 msgid "Niciun vot în plen în ultimele 12 luni."
 msgstr ""
 
+#: src/features/parliament/components/parliament-main-head.tsx:59
+msgid "Niciun vot înregistrat."
+msgstr "Niciun vot înregistrat."
+
 #: src/features/parliament/components/member-voting-tab.tsx:250
 msgid "Niciun vot nu corespunde filtrelor selectate."
 msgstr ""
@@ -46014,7 +46058,9 @@ msgstr "Categorii părinte"
 #: src/features/elections/place/components/place-page.tsx:45
 #: src/features/landing/lib/landing-groups.ts:138
 #: src/features/legal/lib/analytics-labels.ts:114
+#: src/features/parliament/components/parliament-main-head.tsx:140
 #: src/features/parliament/components/parliament-section-bar.tsx:74
+#: src/features/parliament/components/parliament-way-back-line.tsx:52
 msgid "Parlament"
 msgstr "Parlament"
 
@@ -46084,6 +46130,10 @@ msgstr "Parlamentul votat în 2024"
 #: src/features/elections/place/components/place-page.tsx:429
 msgid "Parlamentul, 2020–2024"
 msgstr "Parlamentul, 2020–2024"
+
+#: src/features/parliament/components/parliament-main-head.tsx:142
+msgid "Parlamentul<0/>României"
+msgstr "Parlamentul<0/>României"
 
 #: src/features/ngos/components/ngo-snapshot-page.tsx:147
 #~ msgid "Parser"
@@ -47037,6 +47087,11 @@ msgstr "Pensii (CAS), Sănătate (CASS)"
 
 #: src/features/public-institutions/components/public-institutions-head.tsx:213
 #: src/features/public-institutions/lib/public-institutions-text.ts:70
+msgid "pentru"
+msgstr "pentru"
+
+#: src/features/parliament/components/parliament-main-head.tsx:36
+msgctxt "vote tally: in favour"
 msgid "pentru"
 msgstr "pentru"
 
@@ -52557,6 +52612,10 @@ msgstr "Rezultat"
 msgid "Rezultat de vot"
 msgstr ""
 
+#: src/features/parliament/components/parliament-main-head.tsx:31
+msgid "Rezultat nepublicat"
+msgstr "Rezultat nepublicat"
+
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:143
 #: src/features/private-companies/agent/company-markdown.ts:112
 #: src/features/private-companies/components/profile/company-years-chart.tsx:315
@@ -53707,6 +53766,7 @@ msgstr "Se cumpără mai mult în decembrie?"
 #: src/features/elections/catalog/catalog-parts.tsx:298
 #: src/features/elections/catalog/election-contest-page.tsx:144
 #: src/features/elections/catalog/region-results-picker.tsx:160
+#: src/features/parliament/components/parliament-way-back-line.tsx:61
 #: src/features/statistics/components/comparison/comparison-standings.tsx:142
 msgid "Se încarcă"
 msgstr "Se încarcă"
@@ -58093,6 +58153,7 @@ msgstr ""
 #: src/features/national-budget/home/components/person-head.tsx:112
 #: src/features/ngos/hub/ngo-hub-pending.tsx:48
 #: src/features/ngos/organization/components/profile-parts.tsx:460
+#: src/features/parliament/components/parliament-main-head.tsx:157
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:32
 #: src/features/private-companies/components/profile/company-registry-band.tsx:174
 #: src/features/public-enterprises/components/hub/hub-pending.tsx:80
@@ -60412,6 +60473,10 @@ msgstr "Toate valorile, perioadă cu perioadă"
 #~ msgid "Toate veniturile, pe rânduri"
 #~ msgstr "Toate veniturile, pe rânduri"
 
+#: src/features/parliament/components/parliament-main-head.tsx:106
+msgid "Toate voturile"
+msgstr "Toate voturile"
+
 #: src/features/elections/place/components/place-page.tsx:168
 msgid "Toate voturile, pe pagina cursei"
 msgstr "Toate voturile, pe pagina cursei"
@@ -61546,6 +61611,10 @@ msgstr "Ultimele modificări"
 #: src/features/legal/components/legislation-gazette-band.tsx:40
 #~ msgid "Ultimele numere din Monitorul Oficial"
 #~ msgstr "Ultimele numere din Monitorul Oficial"
+
+#: src/features/parliament/components/parliament-main-head.tsx:99
+msgid "Ultimele voturi din plen"
+msgstr "Ultimele voturi din plen"
 
 #: src/features/statistics/components/detail/detail-year-window-control.tsx:149
 msgid "ultimii {years} ani"
