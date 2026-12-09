@@ -1,5 +1,18 @@
 /** @type {import('tailwindcss').Config} */
 import defaultTheme from "tailwindcss/defaultTheme";
+import { spellProseSiblingsPerTag } from "./src/styles/prose-adjacent-spacing.ts";
+
+// @tailwindcss/typography, with its `hr + *` and `h2|h3|h4 + *` spelt per tag (src/styles/prose-adjacent-spacing.ts):
+// a universal sibling rule makes every insertion at <body>'s start, which each menu and dialog does, restyle the page.
+const typography = require("@tailwindcss/typography")();
+const typographyWithoutUniversalSiblings = {
+  config: typography.config,
+  handler: (api) =>
+    typography.handler({
+      ...api,
+      theme: (path, ...rest) => (path === "typography" ? spellProseSiblingsPerTag({ typography: api.theme(path, ...rest) }).typography : api.theme(path, ...rest)),
+    }),
+};
 
 export default {
   darkMode: ["class"],
@@ -211,5 +224,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate"), require("@tailwindcss/typography")],
+  plugins: [require("tailwindcss-animate"), typographyWithoutUniversalSiblings],
 };
