@@ -4,14 +4,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import type { BillDetailTab } from '../lib/bill-detail-nav'
 import {
-  BILL_DETAIL_BREADCRUMB_BG,
   BILL_DETAIL_SURFACE,
   billDetailCardClassName,
   billDetailPageContainerClassName,
   billDetailSectionTitleClassName,
 } from '../lib/bill-detail-theme'
 import { BillDetailTabNav } from './bill-detail-tab-nav'
-import { ParliamentChamberMark } from './parliament-hub-panel'
+import { ParliamentRecordWayBack } from './parliament-way-back-line'
 
 type Props = {
   readonly billId: string
@@ -19,25 +18,15 @@ type Props = {
 }
 
 /**
- * Width reserved for the chamber badge's label.
- *
- * The two labels differ a lot — "Camera Deputaților" against "Senat" — so no
- * single reservation is right for both. This is the midpoint. The badge is
- * `shrink-0` at the end of a `justify-between` row, so what moves on arrival is
- * the badge's own edge and nothing below it.
- */
-const CHAMBER_BADGE_LABEL_WIDTH = 'w-24'
-
-/**
  * Loading placeholder for a bill dossier.
  *
  * Built to the real page's frame rather than to a single grey slab. Everything
- * the URL already settles is rendered FOR REAL and stays usable: the breadcrumb
- * and its links, the page title, the four tabs with the right one active, and
- * the fixed section headings — `billId` is in the path, so every one of those
+ * the URL already settles is rendered FOR REAL and stays usable: the way-back
+ * line and its links, the four tabs with the right one active, and the fixed
+ * section headings — `billId` is in the path, so every one of those
  * destinations is known before the response is. Only what the server has yet to
  * say is greyed. Arrival is then a fill-in, not a re-layout, and a reader who
- * lands here on a slow connection can still leave by the tabs or the breadcrumb.
+ * lands here on a slow connection can still leave by the tabs or the way-back line.
  *
  * The hero band is NEUTRAL GREY, not chamber-coloured: unlike a division, whose
  * chamber is a route param, a bill's originating chamber is one of the facts we
@@ -57,72 +46,7 @@ export function BillDetailSkeleton({ billId, activeTab }: Props) {
       aria-busy="true"
       aria-label="Se încarcă proiectul de lege"
     >
-      <header
-        className="text-white"
-        style={{ backgroundColor: BILL_DETAIL_BREADCRUMB_BG }}
-      >
-        <div className={billDetailPageContainerClassName}>
-          <div className="flex items-start justify-between gap-4 py-5 sm:py-6">
-            <div className="min-w-0">
-              <p className="text-base font-bold leading-tight">
-                Parlamentul României
-              </p>
-              <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem]">
-                Proiecte legislative
-              </h1>
-            </div>
-            <div
-              className="flex shrink-0 items-center gap-2 border border-white/25 px-3 py-2"
-              style={{ backgroundColor: 'var(--parliament-neutral-fill)' }}
-            >
-              <ParliamentChamberMark
-                color="white"
-                className="mt-0 bg-transparent ring-white/40"
-              />
-              <Skeleton
-                className={cn(
-                  'h-4 rounded-none bg-white/30',
-                  CHAMBER_BADGE_LABEL_WIDTH,
-                )}
-              />
-            </div>
-          </div>
-
-          <nav className="border-t border-white/20 py-3 text-sm" aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-1">
-              <li>
-                <Link
-                  to="/parlament"
-                  className="hover:underline"
-                >
-                  Parlament
-                </Link>
-              </li>
-              <li aria-hidden className="opacity-70">
-                ›
-              </li>
-              <li>
-                <Link
-                  to="/parlament/proiecte"
-                  className="hover:underline"
-                >
-                  Proiecte legislative
-                </Link>
-              </li>
-              <li aria-hidden className="opacity-70">
-                ›
-              </li>
-              <li aria-current="page">
-                <span className="sr-only">Se încarcă</span>
-                <Skeleton
-                  aria-hidden
-                  className="inline-block h-4 w-24 rounded-none bg-white/30 align-middle"
-                />
-              </li>
-            </ol>
-          </nav>
-        </div>
-      </header>
+      <ParliamentRecordWayBack container={billDetailPageContainerClassName} section="proiecte" recordLoading />
 
       <section
         className="py-8 text-white"

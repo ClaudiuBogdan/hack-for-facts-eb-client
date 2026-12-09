@@ -42,15 +42,13 @@ describe('BillDetailSkeleton', () => {
     )
   })
 
-  it('keeps the breadcrumb links working while the bill loads', () => {
+  it('keeps the way back working while the bill loads', () => {
     // The way out of a page that has not arrived yet. The old placeholder was a
     // bare grey slab with no navigation at all.
     render(<BillDetailSkeleton billId="23135" activeTab="detalii" />)
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ești aici' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Parlament' })).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Proiecte legislative' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Proiecte' })).toBeInTheDocument()
   })
 
   it('renders the four tabs against the real billId, with the URL tab active', () => {
@@ -94,10 +92,9 @@ describe('BillDetailSkeleton', () => {
   it('renders the labels that do not depend on the response', () => {
     // Fixed text; greying it would make the arrival a re-layout, not a fill-in.
     render(<BillDetailSkeleton billId="23135" activeTab="detalii" />)
-    expect(screen.getByText('Parlamentul României')).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Proiecte legislative' }),
-    ).toBeInTheDocument()
+    // No h1 of its own: the page's one h1 is the bill's title, still to come
+    // (the section's name, once a second h1 here, is in the way back).
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
     // Twice, as on the real page: the hero's eyebrow label and the details
     // section's own heading.
     expect(screen.getAllByText('Stadiu curent')).toHaveLength(2)
@@ -139,11 +136,11 @@ describe('BillDetailSkeleton', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('offers exactly the breadcrumb, the tabs, and the stages link as ways out', () => {
-    // Two breadcrumb links, four tabs, and the Detalii tab's own route to the
+  it('offers exactly the way back, the tabs, and the stages link as ways out', () => {
+    // Three way-back links, four tabs, and the Detalii tab's own route to the
     // stages. The hero carries none — "Etape" is already a tab right below it.
     render(<BillDetailSkeleton billId="23135" activeTab="detalii" />)
-    expect(screen.getAllByRole('link')).toHaveLength(7)
+    expect(screen.getAllByRole('link')).toHaveLength(8)
     expect(
       screen.queryByRole('link', { name: 'Vezi parcursul complet' }),
     ).not.toBeInTheDocument()

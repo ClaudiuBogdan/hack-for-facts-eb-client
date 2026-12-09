@@ -47,7 +47,7 @@ function ParliamentVoteDetailRoutePage() {
   if (isError) {
     return (
       <ParliamentLoadErrorPage
-        chamber={chamber}
+        wayBack="voturi"
         breadcrumbLabel="Vot indisponibil"
         title="Votul nu a putut fi încărcat"
         description="Serviciul de date nu a răspuns. Divizarea poate exista — reîncearcă în câteva momente."

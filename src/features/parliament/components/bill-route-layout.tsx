@@ -24,6 +24,7 @@ export function BillRouteLayout({ billId }: Props) {
   if (isError) {
     return (
       <ParliamentLoadErrorPage
+        wayBack="proiecte"
         breadcrumbLabel="Proiect indisponibil"
         title="Proiectul de lege nu a putut fi încărcat"
         description="Serviciul de date nu a răspuns. Proiectul poate exista — reîncearcă în câteva momente."
@@ -47,6 +48,7 @@ export function BillRouteLayout({ billId }: Props) {
 export function BillNotFoundPage() {
   return (
     <ParliamentNotFoundPage
+      wayBack="proiecte"
       breadcrumbLabel="Proiect negăsit"
       title="Proiectul de lege nu a fost găsit"
       description="Nu am găsit proiectul legislativ cerut. Verifică linkul sau revino la lista de proiecte."

@@ -27,6 +27,7 @@ export function MemberProfileRouteLayout({ memberId }: Props) {
   if (isError) {
     return (
       <ParliamentLoadErrorPage
+        wayBack="grupuri"
         breadcrumbLabel="Profil indisponibil"
         title="Profilul parlamentarului nu a putut fi încărcat"
         description="Serviciul de date nu a răspuns. Parlamentarul poate exista — reîncearcă în câteva momente."
@@ -50,6 +51,7 @@ export function MemberProfileRouteLayout({ memberId }: Props) {
 export function MemberNotFoundPage() {
   return (
     <ParliamentNotFoundPage
+      wayBack="grupuri"
       breadcrumbLabel="Parlamentar negăsit"
       title="Parlamentarul nu a fost găsit"
       description="Nu am găsit profilul parlamentarului cerut. Verifică linkul sau revino la lista de membri."

@@ -10,7 +10,7 @@ import {
   voteDetailCardClassName,
   voteDetailPageContainerClassName,
 } from "../lib/vote-detail-theme";
-import { VoteDetailBreadcrumb } from "./vote-detail-breadcrumb";
+import { ParliamentRecordWayBack } from "./parliament-way-back-line";
 import { VoteDetailHero } from "./vote-detail-hero";
 import {
   VoteIndividualVotesSection,
@@ -67,9 +67,10 @@ export function VoteDetailContent({
       className="min-h-screen"
       style={{ backgroundColor: VOTE_DETAIL_SURFACE }}
     >
-      <VoteDetailBreadcrumb
-        chamber={detail.chamber}
-        divisionLabel={divisionLabel}
+      <ParliamentRecordWayBack
+        container={voteDetailPageContainerClassName}
+        section="voturi"
+        record={divisionLabel}
       />
 
       <VoteDetailHero detail={detail} />

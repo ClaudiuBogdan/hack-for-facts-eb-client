@@ -162,8 +162,8 @@ test.describe('Live-data guard (parliament)', () => {
       .catch(() => false)
     test.skip(!ready, 'Live bill detail unavailable (API/tunnel down)')
 
-    // The live bill became Legea 423/2023; mock bills never carry this number. The h1 above is the section's
-    // („Proiecte legislative"), drawn before the bill arrives, so wait for the bill itself.
+    // The live bill became Legea 423/2023; mock bills never carry this number. The h1 is the bill's title, but
+    // wait for the number itself rather than lean on that.
     await expect(page.getByText(/\b423\/2023\b/).first()).toBeVisible({ timeout: 20000 })
   })
 
