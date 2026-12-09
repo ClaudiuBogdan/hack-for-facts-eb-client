@@ -3421,6 +3421,14 @@ msgstr "{count, plural, one {NGO} other {NGOs}}"
 msgid "{count, plural, one {Pe {next} e deocamdată unul.} other {Pe {next} sunt deocamdată {0}.}}"
 msgstr "{count, plural, one {For {next} there is one so far.} other {For {next} there are {0} so far.}}"
 
+#: src/features/legal/lib/act-notices.ts:56
+msgid "{count, plural, one {Portalul listează și o versiune mai nouă, din {date}. Nu este încă disponibilă aici.} few {Portalul listează și # versiuni mai noi, ultima din {date}. Nu sunt încă disponibile aici.} other {Portalul listează și # de versiuni mai noi, ultima din {date}. Nu sunt încă disponibile aici.}}"
+msgstr "{count, plural, one {The Portal also lists a newer version, from {date}. It is not available here yet.} other {The Portal also lists # newer versions, the latest from {date}. They are not available here yet.}}"
+
+#: src/features/legal/lib/act-notices.ts:48
+msgid "{count, plural, one {Portalul listează și o versiune mai nouă: {label}. Nu este încă disponibilă aici.} few {Portalul listează și # versiuni mai noi, ultima: {label}. Nu sunt încă disponibile aici.} other {Portalul listează și # de versiuni mai noi, ultima: {label}. Nu sunt încă disponibile aici.}}"
+msgstr "{count, plural, one {The Portal also lists a newer version: {label}. It is not available here yet.} other {The Portal also lists # newer versions, the latest: {label}. They are not available here yet.}}"
+
 #: src/features/procurement/lib/home-text.ts:91
 msgid "{count, plural, one {Și un acord-cadru} few {Și # acorduri-cadru} other {Și # de acorduri-cadru}}"
 msgstr "{count, plural, one {And one framework agreement} other {And # framework agreements}}"
@@ -40744,6 +40752,14 @@ msgstr "NGO registry unavailable"
 msgid "Nici {0} acte cu un an în afara anilor 1800–2100."
 msgstr "Nor {0} acts dated outside the years 1800–2100."
 
+#: src/features/legal/lib/act-notices.ts:39
+msgid "Nici cea mai nouă versiune de aici nu este ultima de pe Portal: acolo este listată {label}."
+msgstr "Even the newest version here is not the latest on the Portal, which lists {label}."
+
+#: src/features/legal/lib/act-notices.ts:40
+msgid "Nici cea mai nouă versiune de aici nu este ultima de pe Portal: acolo este listată o versiune din {date}."
+msgstr "Even the newest version here is not the latest on the Portal, which lists a version from {date}."
+
 #: src/features/public-enterprises/components/authority/authority-states.tsx:29
 msgid "Nici lista ANAF, nici anunțurile de selecție AMEPIP nu pun vreo întreprindere publică sub CUI-ul {cui}, în copia pe care o are pagina."
 msgstr "Neither ANAF’s list nor AMEPIP’s selection announcements put any public enterprise under CUI {cui}, in the copy this page holds."
@@ -48090,6 +48106,14 @@ msgstr "Legislative Portal"
 #: src/features/legal/components/act-versions-band.tsx:230
 msgid "Portalul Legislativ indică „{note}”."
 msgstr "Portalul Legislativ indică „{note}”."
+
+#: src/features/legal/lib/act-notices.ts:55
+msgid "Portalul listează și versiuni mai noi, ultima din {date}. Nu sunt încă disponibile aici."
+msgstr "The Portal also lists newer versions, the latest from {date}. They are not available here yet."
+
+#: src/features/legal/lib/act-notices.ts:47
+msgid "Portalul listează și versiuni mai noi, ultima: {label}. Nu sunt încă disponibile aici."
+msgstr "The Portal also lists newer versions, the latest: {label}. They are not available here yet."
 
 #. placeholder {0}: sheet.year
 #: src/features/justice/components/court/justice-court-head.tsx:110
@@ -58290,6 +58314,15 @@ msgstr "Textul afișat implicit este actul așa cum a fost republicat la {0}. Re
 msgid "Textul afișat implicit este o formă consolidată neoficială, cu caracter informativ. Referințele sunt numărate pentru întregul act, deci pot fi anterioare sau ulterioare acestei forme. Pentru dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul și actele modificatoare."
 msgstr "Textul afișat implicit este o formă consolidată neoficială, cu caracter informativ. Referințele sunt numărate pentru întregul act, deci pot fi anterioare sau ulterioare acestei forme. Pentru dispozițiile aplicabile la o dată, consultă în Monitorul Oficial actul și actele modificatoare."
 
+#: src/features/legal/lib/act-notices.ts:71
+msgid "Textul de aici poate diferi de cel de pe Portalul Legislativ."
+msgstr "The text here may differ from the one on the Legislative Portal."
+
+#: src/features/legal/lib/act-notices.ts:69
+#: src/features/legal/lib/act-notices.ts:75
+msgid "Textul de aici poate să nu fie complet sau la zi."
+msgstr "The text here may be incomplete or out of date."
+
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:162
 #~ msgid "Textul de context rămâne disponibil; încearcă din nou."
 #~ msgstr "Textul de context rămâne disponibil; încearcă din nou."
@@ -61629,6 +61662,10 @@ msgstr "Undo"
 msgid "Undo successful"
 msgstr "Undo successful"
 
+#: src/features/legal/lib/act-notices.ts:73
+msgid "Unele anexe ale actului nu sunt afișate aici."
+msgstr "Some of the act's annexes are not shown here."
+
 #: src/features/elections/analytics/lib/partide-notes.ts:17
 #: src/features/elections/catalog/contest-figures.ts:75
 msgid "Unele cifre au un defect cunoscut; sunt marcate acolo unde apar."
@@ -63433,6 +63470,10 @@ msgstr "The revenue, spending and balance of every city hall and every county, o
 #: src/features/studies/components/study-figure.tsx:52
 msgid "Verifică datele"
 msgstr "Check the data"
+
+#: src/features/legal/components/act-served-notices.tsx:41
+msgid "Verifică pe Portalul Legislativ (legislatie.just.ro)"
+msgstr "Check on the Legislative Portal (legislatie.just.ro)"
 
 #: src/routes/justitie.cautare.tsx:109
 #~ msgid "Verifică filtrele sau încearcă din nou mai târziu."
