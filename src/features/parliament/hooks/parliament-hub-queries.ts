@@ -24,7 +24,6 @@ import {
   type ParliamentVotesFilterInput,
 } from '../api/graphql/parliament-filters'
 import type { ParliamentAgendaFilterInput } from '../api/parliament-agenda-api.live'
-import { rollingWindow } from '../lib/vote-activity-grid'
 
 /**
  * The reads behind the parliament hub's first screen, each defined ONCE: its
@@ -150,15 +149,12 @@ export function parliamentBillActivityQuery(
 }
 
 /**
- * Every read the hub tab makes on its first screen, for `today`'s rolling
- * window: the shell's header (hub aggregate, freshness), the agenda card, the
- * two chambers' latest votes, the bills card and both heatmaps.
+ * Every read the main page makes (owner, 9 Dec 2026): the head (hub aggregate
+ * for the seats and the members band, freshness, the two chambers' latest
+ * votes), the bills band and the agenda band. The heatmaps left with the old
+ * hub sections.
  */
-export function parliamentHubScreenQueries(
-  today: Date,
-): ReadonlyArray<ParliamentQuery<unknown>> {
-  const { years } = rollingWindow({ months: HUB_ACTIVITY_MONTHS, today })
-  const voteFilter = voteActivityFilterFor(HUB_VOTE_DAY_SEARCH)
+export function parliamentHubScreenQueries(): ReadonlyArray<ParliamentQuery<unknown>> {
   return [
     parliamentHubQuery(),
     parliamentFreshnessQuery(),
@@ -166,7 +162,5 @@ export function parliamentHubScreenQueries(
     parliamentVotesQuery(hubChamberVotesSearch('camera')),
     parliamentVotesQuery(hubChamberVotesSearch('senat')),
     parliamentBillsQuery(HUB_BILLS_SEARCH),
-    ...years.map((year) => parliamentVoteActivityQuery(year, voteFilter)),
-    ...years.map((year) => parliamentBillActivityQuery(year)),
   ]
 }
