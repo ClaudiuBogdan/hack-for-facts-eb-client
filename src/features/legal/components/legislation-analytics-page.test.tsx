@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LegislationAnalyticsPage } from './legislation-analytics-page'
 
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+
 const navigateMock = vi.fn()
 let search: Record<string, unknown> = {}
 

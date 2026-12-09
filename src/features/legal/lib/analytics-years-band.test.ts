@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fmt } from './analytics-format'
+
+const { page } = vi.hoisted(() => ({ page: { locale: 'ro' } }))
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => page.locale }))
 import { BAND_FIRST_YEAR, actsCount, actsOutside, bandWindow, fullestYear, periodPresets, periodText, yearBars, yearInProgress } from './analytics-years-band'
 
 // the forms each language chooses from: the test's `plural` records them
@@ -41,16 +44,21 @@ describe('the years band', () => {
 
 describe('actsCount', () => {
   it('writes the count as every other figure on the page, whatever the language picks', () => {
-    forms.length = 0
-    expect(actsCount(1_234)).toBe('1.234 de acte')
-    // every form carries the number as `fmt` writes it, never Lingui's own `#` (which follows the reader's locale)
-    for (const options of forms) {
-      for (const form of Object.values(options).map(String)) {
-        expect(form).not.toContain('#')
-        expect(form.startsWith(fmt(1_234))).toBe(true)
+    // the forms are the source's (the catalogue gives each language its own); the number is the page's, by `fmt`
+    for (const [locale, count] of [['en', '1,234'], ['ro', '1.234']] as const) {
+      page.locale = locale
+      forms.length = 0
+      expect(fmt(1_234)).toBe(count)
+      expect(actsCount(1_234)).toBe(`${count} de acte`)
+      // every form carries the number as `fmt` writes it, never Lingui's own `#`
+      for (const options of forms) {
+        for (const form of Object.values(options).map(String)) {
+          expect(form).not.toContain('#')
+          expect(form.startsWith(count)).toBe(true)
+        }
       }
+      expect(forms).not.toHaveLength(0)
     }
-    expect(forms).not.toHaveLength(0)
   })
 
   it('counts acts as Romanian says them', () => {

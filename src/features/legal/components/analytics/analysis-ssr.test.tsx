@@ -15,6 +15,10 @@ vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({}),
 }))
 
+// the page's language, as `getUserLocale` reads it on the server
+const { page } = vi.hoisted(() => ({ page: { locale: 'ro' } }))
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => page.locale }))
+
 const fetchMock = vi.fn((_view: LegalAnalyticsView, _args: LegalAnalyticsArgs) => new Promise<never>(() => {}))
 
 vi.mock('../../api/legal-analytics-api', async () => {
@@ -73,5 +77,24 @@ describe('the analysis page on the server', () => {
     expect(bars[bars.length - 1]).toContain('2026: an în curs')
     expect(html).not.toContain('animate-pulse')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('writes the figures in the page\'s language', async () => {
+    page.locale = 'en'
+    try {
+      const client = await seededAsTheLoader({})
+      const html = renderToString(
+        <QueryClientProvider client={client}>
+          <TooltipProvider>
+            <LegislationAnalysis />
+          </TooltipProvider>
+        </QueryClientProvider>,
+      )
+      expect(html).toContain('227,202')
+      expect(html).toContain('32.1%')
+      expect(html).not.toContain('227.202')
+    } finally {
+      page.locale = 'ro'
+    }
   })
 })

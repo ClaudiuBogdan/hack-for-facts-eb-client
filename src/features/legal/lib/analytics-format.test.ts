@@ -1,5 +1,25 @@
-import { describe, expect, it } from 'vitest'
-import { pct, pctOf } from './analytics-format'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fmt, pct, pctOf } from './analytics-format'
+
+// the page's language, as `getUserLocale` reads it on the server and in the browser alike
+const { page } = vi.hoisted(() => ({ page: { locale: 'ro' } }))
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => page.locale }))
+
+beforeEach(() => {
+  page.locale = 'ro'
+})
+
+describe('the page\'s numbers', () => {
+  it('are written in the page\'s language, as the companies pages write theirs', () => {
+    expect(fmt(1_234_567)).toBe('1.234.567')
+    expect(pct(72_995 / 227_202)).toBe('32,1%')
+    page.locale = 'en'
+    expect(fmt(1_234_567)).toBe('1,234,567')
+    expect(pct(72_995 / 227_202)).toBe('32.1%')
+    expect(pct(0.0001)).toBe('<0.1%')
+    expect(pctOf(1, 0)).toBe('—')
+  })
+})
 
 describe('pct', () => {
   it('says a share that rounds to 0% or 100% without being it', () => {

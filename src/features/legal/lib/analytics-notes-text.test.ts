@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { legalAnalyticsHeadSchema } from '@/schemas/legal-analytics'
 import { legislationAnalyticsFixture } from '../mocks/fixtures/legislation-analytics'
 import { analyticsNotes, disclosedLimits, readingSentence } from './analytics-notes-text'
+
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
 const head = legalAnalyticsHeadSchema.parse(legislationAnalyticsFixture.head.data)
 

@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@/test/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { RankedTable, StackedYears } from './analytics-charts'
 
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+
 const rows = [
   { key: 'a', label: 'stabilesc reguli', n: 72_995, share: 72_995 / 227_202 },
   { key: 'b', label: 'acte individuale', n: 39_925, share: 39_925 / 227_202 },

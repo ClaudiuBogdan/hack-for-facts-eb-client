@@ -1,3 +1,5 @@
+import { getUserLocale } from '@/lib/utils'
+
 /**
  * Number formats and colour tokens of the legislation analytics charts (shared by the pages and the development
  * prototype). Literal class names, so Tailwind keeps them.
@@ -6,7 +8,13 @@
 /** A lens value with its acts and its share of the selection (computed by the caller from the counts). */
 export type Ranked = { readonly key: string; readonly label: string; readonly n: number; readonly share: number }
 
-export const fmt = (n: number) => n.toLocaleString('ro-RO')
+/**
+ * The numbers' format: the page's language, as the companies pages write theirs (Romanian pages „1.234,5", the
+ * others "1,234.5"). The language comes from the address, so the server and the browser write the same.
+ */
+export const numberLocale = (): string => (getUserLocale() === 'ro' ? 'ro-RO' : 'en-US')
+
+export const fmt = (n: number) => n.toLocaleString(numberLocale())
 
 /**
  * A share as a percentage. A share that rounds to 0% or 100% without being it says so („<0,1%", „>99,9%"); a
@@ -14,7 +22,8 @@ export const fmt = (n: number) => n.toLocaleString('ro-RO')
  */
 export const pct = (x: number, digits = 1) => {
   if (!Number.isFinite(x)) return '—'
-  const format = (value: number) => value.toLocaleString('ro-RO', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  const locale = numberLocale()
+  const format = (value: number) => value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
   const step = 10 ** -digits
   const rounded = Number((x * 100).toFixed(digits))
   if (x > 0 && rounded === 0) return `<${format(step)}%`

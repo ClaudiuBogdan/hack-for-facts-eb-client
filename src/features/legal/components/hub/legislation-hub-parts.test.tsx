@@ -1,6 +1,9 @@
 import { render } from '@/test/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { BarRows } from './legislation-hub-parts'
+
+// a Romanian page: its numbers as Romanian writes them (the test Lingui's own locale is "en")
+vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
 function barWidths(container: HTMLElement): string[] {
   return [...container.querySelectorAll<HTMLElement>('[aria-hidden="true"] > span')].map((bar) => bar.style.width)
