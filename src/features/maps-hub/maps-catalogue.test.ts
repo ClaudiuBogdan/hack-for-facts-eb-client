@@ -6,7 +6,13 @@ import { describe, expect, it } from 'vitest'
  * The maps pages' words in the two catalogues, kept by hand (no extract run): each text once, in both languages, in
  * the site's Romanian („tu”, „serie de date”). Each later task of the rebuild appends the folders and files it adds.
  */
-export const CHECKED_SOURCES: readonly string[] = ['src/features/maps-hub/', 'src/features/advanced-map-analytics/components/map-editor-head-row.tsx']
+export const CHECKED_SOURCES: readonly string[] = [
+  'src/features/maps-hub/',
+  'src/features/advanced-map-analytics/components/map-editor-head-row.tsx',
+  // The series page's parts (a file-name prefix) and the UAT kinds they show.
+  'src/features/advanced-map-datasets/components/series-',
+  'src/features/advanced-map-datasets/utils/uat-level.ts',
+]
 
 /** Texts of the maps pages whose source sits outside the checked folders, with their Romanian (R13, verbatim). */
 const PINNED_RO: Readonly<Record<string, string>> = {
@@ -141,7 +147,14 @@ function readCatalogue(locale: 'en' | 'ro'): readonly Entry[] {
 function listSources(prefix: string): readonly string[] {
   const absolute = path.join(ROOT, prefix)
   const stat = statSync(absolute, { throwIfNoEntry: false })
-  if (!stat) return []
+  if (!stat) {
+    // A file-name prefix („components/series-”): the files of its folder whose names start with it.
+    const folder = path.posix.dirname(prefix)
+    const start = path.posix.basename(prefix)
+    return readdirSync(path.join(ROOT, folder), { encoding: 'utf8' })
+      .filter((file) => file.startsWith(start) && /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file))
+      .map((file) => path.posix.join(folder, file))
+  }
   if (stat.isFile()) return [prefix]
   return readdirSync(absolute, { recursive: true, encoding: 'utf8' })
     .filter((file) => /\.(ts|tsx)$/.test(file) && !/\.test\.tsx?$/.test(file))
@@ -179,6 +192,7 @@ const entriesOf = (catalogue: readonly Entry[], msgid: string) => catalogue.filt
 describe('the maps pages’ catalogue entries', () => {
   it('finds the texts of the checked sources', () => {
     expect(sources.length).toBeGreaterThan(0)
+    expect(sources).toEqual(expect.arrayContaining(['src/features/advanced-map-datasets/components/series-values-grid.tsx']))
     expect(literals).toEqual(expect.arrayContaining(['Unlisted', 'today, {time}']))
   })
 
