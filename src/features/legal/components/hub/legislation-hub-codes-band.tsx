@@ -123,8 +123,10 @@ function CodeState({ state, pending }: { readonly state: CodeTextState | null; r
     </span>
   )
   if (!dated || !state.newerOnPortal) return line
+  // Beside the date on a phone, so a marked row does not grow a line when the read answers; under it from `sm`, where
+  // the second line fits beside the name's two (review, 9 December 2026).
   return (
-    <span className="flex flex-col gap-0.5 sm:items-end">
+    <span className="flex flex-row flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-col sm:items-end sm:gap-x-0">
       {line}
       <NewerOnPortalMark newerOnPortal={state.newerOnPortal} />
     </span>

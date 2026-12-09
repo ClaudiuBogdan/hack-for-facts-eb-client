@@ -191,6 +191,8 @@ describe('the hub codes band', () => {
     expect(mark).toHaveAttribute('title', 'Ultima versiune listată pe Portal: August 8, 2026')
     // A neutral icon, hidden from assistive technology, and no coloured shape.
     expect(mark?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    // Beside the date on a phone, so the row does not grow a line when the read answers; under it from `sm` (review, 9 December 2026).
+    expect(mark?.parentElement?.className.split(' ')).toEqual(expect.arrayContaining(['flex-row', 'flex-wrap', 'sm:flex-col', 'sm:items-end']))
     expect(list().querySelectorAll('.rounded-full')).toHaveLength(6)
     // The administrative code, dated with no notice, says nothing more.
     expect(within(list()).getByText('Codul administrativ').closest('li')?.textContent).toBe('Codul administrativOUG nr. 57/2019Text din March 30, 2026')

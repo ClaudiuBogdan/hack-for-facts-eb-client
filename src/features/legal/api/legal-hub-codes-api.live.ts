@@ -1,5 +1,5 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
-import { NOTICE_KINDS } from '../lib/act-notices'
+import { NOTICE_KINDS } from '../lib/act-notice-kinds'
 import { HUB_CODES, type NewerOnPortal, type ServedText } from '../lib/legal-hub-codes'
 
 /**
