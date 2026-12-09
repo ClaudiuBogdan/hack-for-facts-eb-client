@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import type { RefObject } from 'react'
 import { LIT_CLASS, TRAIL_BASE_PX } from '@/features/landing/components/light-material'
 import { FOCUS_RATIO, SECTION_LIGHT_ATTR, sectionClaimAt } from '@/features/landing/components/section-light'
+import { varTemplate, writeIfChanged, type VarTemplate } from '@/features/landing/lib/var-template'
 
 /**
  * Scroll-coupled light running down the frame rules.
@@ -98,6 +99,34 @@ const FADE_MS = 550
  * faster decay it vanished on the same frame and the tail was never seen.
  */
 const VELOCITY_DECAY = 0.93
+
+/**
+ * What each part of a rail draws with, as the stylesheet declares it.
+ *
+ * Declared once and used twice: in the stylesheet, where the `var()`s read the
+ * values the hook leaves unset until it runs, and by the hook, which fills the
+ * same text with each frame's values and writes it on the part
+ * (`var-template.ts` explains why that is the cheap way to move them).
+ */
+const TRAIL_V_TRANSFORM = `translate3d(0, calc(var(--sp-y, 0px) - ${TRAIL_BASE_PX}px), 0)
+    scaleY(calc(var(--sp-scale-v, 0) * var(--sp-dir, 1)))`
+const TRAIL_V_OPACITY = 'calc(var(--sp-on, 0) * var(--sp-remnant, 1))'
+const TRAIL_H_TRANSFORM = `translate3d(var(--sp-dx, 0px), calc(var(--sp-y, 0px) - ${TRAIL_BASE_PX}px), 0)
+    rotate(var(--sp-rot-h, -90deg))
+    scaleY(calc(var(--sp-scale-h, 0) * var(--sp-dir, 1)))`
+const TRAIL_H_OPACITY = 'var(--sp-on, 0)'
+const HEAD_TRANSFORM = `translate3d(var(--sp-dx, 0px), var(--sp-y, 0px), 0)
+    scale(calc(1 + var(--sp-flare, 0) * 0.9))`
+const HEAD_OPACITY = 'min(1, calc(var(--sp-rest) + var(--sp-on, 0) * 0.78))'
+const HALO_TRANSFORM = `translate3d(var(--sp-dx, 0px), var(--sp-y, 0px), 0)
+    scale(calc(0.55 + var(--sp-flare, 0) * 0.75))`
+const HALO_OPACITY = `min(
+    1,
+    calc(
+      var(--sp-rest) * var(--sp-halo-rest, 0.22) + var(--sp-on, 0) *
+        (0.3 + var(--sp-flare, 0) * 0.7)
+    )
+  )`
 
 const CSS = `
 .tpz-light {
@@ -206,15 +235,10 @@ const CSS = `
  */
 .tpz-light-trail-v,
 .tpz-light-flank-v {
-  transform: translate3d(0, calc(var(--sp-y, 0px) - ${TRAIL_BASE_PX}px), 0)
-    scaleY(calc(var(--sp-scale-v, 0) * var(--sp-dir, 1)));
+  transform: ${TRAIL_V_TRANSFORM};
   /* Dims as the head leaves it behind, so the corner is not left looking like a
      second head. */
-  opacity: calc(var(--sp-on, 0) * var(--sp-remnant, 1));
-}
-
-.tpz-light-flank-v {
-  opacity: calc(var(--sp-on, 0) * var(--sp-remnant, 1));
+  opacity: ${TRAIL_V_OPACITY};
 }
 
 /*
@@ -225,34 +249,24 @@ const CSS = `
  */
 .tpz-light-trail-h,
 .tpz-light-flank-h {
-  transform: translate3d(var(--sp-dx, 0px), calc(var(--sp-y, 0px) - ${TRAIL_BASE_PX}px), 0)
-    rotate(var(--sp-rot-h, -90deg))
-    scaleY(calc(var(--sp-scale-h, 0) * var(--sp-dir, 1)));
-  opacity: var(--sp-on, 0);
+  transform: ${TRAIL_H_TRANSFORM};
+  opacity: ${TRAIL_H_OPACITY};
 }
 
 .tpz-light-head {
-  transform: translate3d(var(--sp-dx, 0px), var(--sp-y, 0px), 0)
-    scale(calc(1 + var(--sp-flare, 0) * 0.9));
+  transform: ${HEAD_TRANSFORM};
   /* Never fully off: this is the page's position marker before it is an
      animation, so it stays on the rail when nothing is moving. Reaches a full
      1 rather than stopping at 0.82, because the trail's last stop is opaque
      white and anything less left the head dimmer than the pixels immediately
      behind it — a tail with a cool tip, which is the one thing the ramp exists
      to avoid. */
-  opacity: min(1, calc(var(--sp-rest) + var(--sp-on, 0) * 0.78));
+  opacity: ${HEAD_OPACITY};
 }
 
 .tpz-light-halo {
-  transform: translate3d(var(--sp-dx, 0px), var(--sp-y, 0px), 0)
-    scale(calc(0.55 + var(--sp-flare, 0) * 0.75));
-  opacity: min(
-    1,
-    calc(
-      var(--sp-rest) * var(--sp-halo-rest, 0.22) + var(--sp-on, 0) *
-        (0.3 + var(--sp-flare, 0) * 0.7)
-    )
-  );
+  transform: ${HALO_TRANSFORM};
+  opacity: ${HALO_OPACITY};
 }
 
 /* The motion is the whole component, so reduced motion removes it rather than
@@ -267,6 +281,19 @@ const CSS = `
 export function ScrollLightStyles() {
   return <style>{CSS}</style>
 }
+
+/** Each part's class, and the two values the hook fills in for it. */
+const PARTS: ReadonlyMap<string, { readonly transform: VarTemplate; readonly opacity: VarTemplate }> = new Map([
+  ['tpz-light-halo', { transform: varTemplate(HALO_TRANSFORM), opacity: varTemplate(HALO_OPACITY) }],
+  ['tpz-light-flank-v', { transform: varTemplate(TRAIL_V_TRANSFORM), opacity: varTemplate(TRAIL_V_OPACITY) }],
+  ['tpz-light-flank-h', { transform: varTemplate(TRAIL_H_TRANSFORM), opacity: varTemplate(TRAIL_H_OPACITY) }],
+  ['tpz-light-trail-v', { transform: varTemplate(TRAIL_V_TRANSFORM), opacity: varTemplate(TRAIL_V_OPACITY) }],
+  ['tpz-light-trail-h', { transform: varTemplate(TRAIL_H_TRANSFORM), opacity: varTemplate(TRAIL_H_OPACITY) }],
+  ['tpz-light-head', { transform: varTemplate(HEAD_TRANSFORM), opacity: varTemplate(HEAD_OPACITY) }],
+])
+
+/** The two values the palette sets per theme (`light-material.tsx`), which the head and halo read. */
+const THEME_VARS = ['--sp-rest', '--sp-halo-rest'] as const
 
 type Geometry = {
   viewportHeight: number
@@ -369,6 +396,50 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
         invalidations for every one that says anything. */
     let lastClaim = -1
 
+    /*
+     * The frame's values, kept here rather than on the host.
+     *
+     * They used to be custom properties on the host, read by every part through
+     * `var()`, which restyled the host, both rails and all twelve parts on every
+     * frame. Now each part's `transform` and `opacity` is its stylesheet text
+     * with these values filled in (`var-template.ts`), written on the part, and
+     * only when it changed. The claim stays a custom property on the host: the
+     * host's own opacity reads it, and it rarely changes.
+     */
+    const values = new Map<string, string>()
+    /** Per rail: `--sp-dx` and `--sp-rot-h`, which the rails used to carry for their parts. */
+    let railValues: Map<string, string>[] = []
+    /** The palette's two values for the current theme, read from the host. */
+    const theme = new Map<string, string>()
+    /** Each rail's parts, with what was last written on each. */
+    let railParts: { readonly element: HTMLElement; readonly kind: string; readonly written: Map<string, string> }[][] = []
+    const written = new WeakMap<HTMLElement, Map<string, string>>()
+    let painted = false
+
+    const readTheme = () => {
+      const style = getComputedStyle(host)
+      for (const name of THEME_VARS) {
+        const value = style.getPropertyValue(name).trim()
+        if (value) theme.set(name, value)
+        else theme.delete(name)
+      }
+    }
+
+    /** Writes on each part what its stylesheet rule would compute from the current values. */
+    const render = () => {
+      painted = true
+      railParts.forEach((parts, i) => {
+        const own = railValues[i]
+        const lookup = (name: string) => own?.get(name) ?? values.get(name) ?? theme.get(name)
+        for (const part of parts) {
+          const templates = PARTS.get(part.kind)
+          if (!templates) continue
+          writeIfChanged(part.element, part.written, 'transform', templates.transform(lookup))
+          writeIfChanged(part.element, part.written, 'opacity', templates.opacity(lookup))
+        }
+      })
+    }
+
     const paint = (now: number) => {
       frame = 0
       if (now >= fadeEndsAt) return
@@ -446,12 +517,12 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
         geometry.rails.length === 2 ? Math.abs(centre - geometry.rails[0]) * pull : 0
       const alongBorder = Math.min(trail, travelled)
       const alongRule = Math.max(0, trail - travelled)
-      host.style.setProperty('--sp-scale-h', (alongBorder / TRAIL_BASE_PX).toFixed(4))
-      host.style.setProperty('--sp-scale-v', (alongRule / TRAIL_BASE_PX).toFixed(4))
-      host.style.setProperty('--sp-remnant', trail > 0 ? (alongRule / trail).toFixed(3) : '1')
+      values.set('--sp-scale-h', (alongBorder / TRAIL_BASE_PX).toFixed(4))
+      values.set('--sp-scale-v', (alongRule / TRAIL_BASE_PX).toFixed(4))
+      values.set('--sp-remnant', trail > 0 ? (alongRule / trail).toFixed(3) : '1')
 
-      for (const [i, rail] of railEls.entries()) {
-        rail.style.setProperty('--sp-dx', `${((centre - geometry.rails[i]) * pull).toFixed(1)}px`)
+      for (const i of railEls.keys()) {
+        railValues[i]?.set('--sp-dx', `${((centre - geometry.rails[i]) * pull).toFixed(1)}px`)
       }
 
       /*
@@ -460,11 +531,11 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
        * so scrolling the footer writes nothing: the light is already welded to
        * the line and needs no help to stay there.
        */
-      host.style.setProperty('--sp-y', `${(headDocument - topDoc).toFixed(1)}px`)
+      values.set('--sp-y', `${(headDocument - topDoc).toFixed(1)}px`)
       // Sign survives the decay, so the trail keeps pointing the way the reader
       // was last travelling rather than snapping upright as it retracts.
-      host.style.setProperty('--sp-dir', velocity < 0 ? '-1' : '1')
-      host.style.setProperty('--sp-flare', flare.toFixed(3))
+      values.set('--sp-dir', velocity < 0 ? '-1' : '1')
+      values.set('--sp-flare', flare.toFixed(3))
       /*
        * Stand down where a section card has the reader. Quantised, because a
        * smooth ramp would rewrite this on all sixty frames of a traversal to
@@ -480,7 +551,8 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
       }
       // Present once there is either movement or a boundary under the head,
       // so a parked page is not left with a dot burning on the rail.
-      host.style.setProperty('--sp-on', Math.min(1, trail / 14 + flare).toFixed(3))
+      values.set('--sp-on', Math.min(1, trail / 14 + flare).toFixed(3))
+      render()
 
       if (Math.abs(velocity) > 0.05) schedule()
     }
@@ -511,6 +583,7 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
     const onResize = () => {
       y = window.scrollY
       geometry = measure(root, y)
+      readTheme()
       railEls = []
       for (const [i, x] of geometry.rails.entries()) {
         const rail = host.children[i] as HTMLElement | undefined
@@ -520,11 +593,37 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
         // has turned, so there is no intermediate angle to draw. The left rail
         // travels right and lays its leg to the left; the right rail mirrors.
         const mid = geometry.rails.length === 2 ? (geometry.rails[0] + geometry.rails[1]) / 2 : x
-        rail.style.setProperty('--sp-rot-h', x < mid ? '-90deg' : '90deg')
+        const rotation = x < mid ? '-90deg' : '90deg'
+        rail.style.setProperty('--sp-rot-h', rotation)
+        const own = railValues[railEls.length] ?? new Map<string, string>()
+        own.set('--sp-rot-h', rotation)
+        railValues[railEls.length] = own
         railEls.push(rail)
       }
+      railValues = railValues.slice(0, railEls.length)
+      railParts = railEls.map((rail) =>
+        Array.from(rail.children as HTMLCollectionOf<HTMLElement>, (element) => {
+          let mine = written.get(element)
+          if (!mine) {
+            mine = new Map()
+            written.set(element, mine)
+          }
+          return { element, kind: [...PARTS.keys()].find((kind) => element.classList.contains(kind)) ?? '', written: mine }
+        }),
+      )
       schedule()
     }
+
+    /*
+     * The head and halo read the palette, which the theme swaps. The stylesheet
+     * picked that up on its own; written values have to be redrawn, before the
+     * next frame, as the stylesheet would have been.
+     */
+    const themeObserver = new MutationObserver(() => {
+      readTheme()
+      if (painted) render()
+    })
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
     onResize()
     // Starts hidden: the page opens at rest, which is the state that has
@@ -566,6 +665,7 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
       window.removeEventListener('scroll', wake)
       window.removeEventListener('resize', onResize)
       observer.disconnect()
+      themeObserver.disconnect()
       window.clearTimeout(idleTimer)
       if (frame) cancelAnimationFrame(frame)
     }
