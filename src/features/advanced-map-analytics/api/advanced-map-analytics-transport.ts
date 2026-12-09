@@ -20,17 +20,20 @@ export class AdvancedMapAnalyticsApiError extends Error {
   readonly status: number;
   readonly code?: string;
   readonly details?: unknown;
+  /** The envelope's `error` when it is an identifier, such as `InvalidInputError` or `ForbiddenError`. */
+  readonly type: string | null;
 
-  constructor(message: string, status: number, code?: string, details?: unknown) {
+  constructor(message: string, status: number, code?: string, details?: unknown, type: string | null = null) {
     super(message);
     this.status = status;
     this.code = code;
     this.details = details;
+    this.type = type;
     this.name = 'AdvancedMapAnalyticsApiError';
   }
 }
 
-function getOwnerEndpoint(pathname: string): string {
+export function getOwnerEndpoint(pathname: string): string {
   return `${getApiBaseUrl()}${OWNER_BASE_ENDPOINT}${pathname}`;
 }
 
@@ -82,11 +85,31 @@ export function asRecord(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function buildApiError(status: number, payload: unknown, rawText: string): AdvancedMapAnalyticsApiError {
+/** The envelope, or null for a body in another shape (a gateway's, or Fastify's own 400). */
+function readEnvelope(payload: unknown): ReturnType<typeof parseEnvelope> | null {
+  if (payload === null) {
+    return null;
+  }
+
+  try {
+    return parseEnvelope(payload);
+  } catch {
+    return null;
+  }
+}
+
+/** The envelope's `error` when it is an identifier (`InvalidInputError`), not a status text (`Bad Request`). */
+function readErrorType(error: string | undefined): string | null {
+  return error !== undefined && /^[A-Za-z][A-Za-z0-9_]*$/u.test(error) ? error : null;
+}
+
+export function buildApiError(status: number, payload: unknown, rawText: string): AdvancedMapAnalyticsApiError {
   const fallbackMessage = resolveFallbackErrorMessage(status);
+  const envelope = readEnvelope(payload);
+  const type = readErrorType(envelope?.error);
 
   if (status === 401 || status === 403 || status === 404 || status === 409 || status === 413) {
-    return new AdvancedMapAnalyticsApiError(fallbackMessage, status);
+    return new AdvancedMapAnalyticsApiError(fallbackMessage, status, undefined, undefined, type);
   }
 
   if (payload === null) {
@@ -96,15 +119,15 @@ function buildApiError(status: number, payload: unknown, rawText: string): Advan
     );
   }
 
-  const parsedEnvelope = parseEnvelope(payload);
-  const details = asRecord(payload);
+  const record = asRecord(payload);
   const message =
-    parsedEnvelope.message ??
-    parsedEnvelope.error ??
-    (typeof details.message === 'string' ? details.message : undefined) ??
+    envelope?.message ??
+    envelope?.error ??
+    (typeof record.message === 'string' ? record.message : undefined) ??
     fallbackMessage;
+  const code = envelope?.code ?? (typeof record.code === 'string' ? record.code : undefined);
 
-  return new AdvancedMapAnalyticsApiError(message, status, parsedEnvelope.code, parsedEnvelope.details);
+  return new AdvancedMapAnalyticsApiError(message, status, code, envelope?.details, type);
 }
 
 export async function ownerRequest(pathname: string, init: RequestInit = {}): Promise<unknown> {
@@ -153,7 +176,8 @@ export function unwrapData(payload: unknown): unknown {
       envelope.message ?? envelope.error ?? 'Advanced map analytics request failed.',
       500,
       envelope.code,
-      envelope.details
+      envelope.details,
+      readErrorType(envelope.error)
     );
   }
 

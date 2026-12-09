@@ -1,3 +1,4 @@
+import { prepareDelete, type PreparedDelete } from '@/lib/api/prepared-delete';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import {
   normalizeMapDetail,
@@ -13,7 +14,9 @@ import {
 import {
   AdvancedMapAnalyticsApiError,
   asRecord,
+  buildApiError,
   fetchPublicMapPayload,
+  getOwnerEndpoint,
   ownerRequest,
   unwrapData,
 } from './advanced-map-analytics-transport';
@@ -224,6 +227,11 @@ export async function deleteAdvancedMapAnalyticsMap(mapId: string): Promise<void
 
   // Validate envelope shape for successful 2xx responses.
   void unwrapData(payload);
+}
+
+/** The map DELETE, signed when the undoable delete starts, sent later with `send()` (`prepareDelete`). */
+export function prepareAdvancedMapAnalyticsMapDelete(mapId: string): Promise<PreparedDelete> {
+  return prepareDelete({ url: getOwnerEndpoint(`/maps/${encodeURIComponent(mapId)}`), toError: buildApiError });
 }
 
 /** A public map's payload (`fetchPublicMapPayload`), decoded. */

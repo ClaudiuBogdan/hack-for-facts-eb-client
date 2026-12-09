@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/auth', () => ({
   hasAuthSession: vi.fn(),
@@ -9,9 +9,13 @@ vi.mock('@/config/env', () => ({
 }));
 
 import { hasAuthSession } from '@/lib/auth';
+import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store';
+import { configureBrowserApi } from '@/lib/api/request-credentials';
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics';
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options';
 import {
+  AdvancedMapAnalyticsApiError,
+  prepareAdvancedMapAnalyticsMapDelete,
   createAdvancedMapAnalyticsMap,
   createAdvancedMapAnalyticsSnapshot,
   deleteAdvancedMapAnalyticsMap,
@@ -19,6 +23,7 @@ import {
   getPublicAdvancedMapAnalyticsMap,
   listAdvancedMapAnalyticsSnapshots,
   listAdvancedMapAnalyticsMaps,
+  updateAdvancedMapAnalyticsMap,
 } from './advanced-map-analytics-api';
 
 function createMockMapDetail(config = AdvancedMapAnalyticsUrlStateSchema.parse({})) {
@@ -199,6 +204,152 @@ describe('advanced-map-analytics api client', () => {
       expect.objectContaining({
       })
     );
+  });
+
+  describe('prepared map delete', () => {
+    beforeEach(() => {
+      resetAuthStoreForTests();
+      configureBrowserApi({ getBearer: async () => 'token' });
+      authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'u1' } }, { signOut: async () => {} });
+    });
+
+    afterEach(() => {
+      configureBrowserApi(undefined);
+      resetAuthStoreForTests();
+    });
+
+    it('sends a keepalive DELETE to the map with the bearer', async () => {
+      fetchMock.mockResolvedValue(new Response('{"ok":true}'));
+
+      const prepared = await prepareAdvancedMapAnalyticsMapDelete('map/1');
+      expect(fetchMock).not.toHaveBeenCalled();
+      await prepared.send();
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe('https://api.example.com/api/v1/advanced-map-analytics/maps/map%2F1');
+      expect(init).toMatchObject({ method: 'DELETE', keepalive: true, referrerPolicy: API_FETCH_REFERRER_POLICY });
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer token');
+    });
+
+    it('rejects a refusal with the map API error and its status', async () => {
+      fetchMock.mockResolvedValue(new Response('{"ok":false,"error":"InternalError","message":"boom"}', { status: 500 }));
+
+      const prepared = await prepareAdvancedMapAnalyticsMapDelete('map_1');
+      const failure = await prepared.send().catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(AdvancedMapAnalyticsApiError);
+      expect(failure).toMatchObject({ status: 500, message: 'boom' });
+    });
+
+    it('rejects a body that is not the envelope with the map API error and its status', async () => {
+      fetchMock.mockResolvedValue(new Response('{"foo":1}', { status: 502 }));
+
+      const prepared = await prepareAdvancedMapAnalyticsMapDelete('map_1');
+      const failure = await prepared.send().catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(AdvancedMapAnalyticsApiError);
+      expect(failure).toMatchObject({ status: 502, type: null });
+    });
+
+    it('resolves a 404: the map is already gone', async () => {
+      fetchMock.mockResolvedValue(new Response('{"ok":false,"error":"NotFoundError","message":"gone"}', { status: 404 }));
+
+      const prepared = await prepareAdvancedMapAnalyticsMapDelete('map_1');
+      await expect(prepared.send()).resolves.toBeUndefined();
+    });
+
+    it('words a refusal as every owner request does (the transport error builder)', async () => {
+      fetchMock.mockResolvedValue(new Response('{"ok":false,"error":"ForbiddenError","message":"no"}', { status: 403 }));
+
+      const prepared = await prepareAdvancedMapAnalyticsMapDelete('map_1');
+      const failure = await prepared.send().catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(AdvancedMapAnalyticsApiError);
+      expect(failure).toMatchObject({
+        status: 403,
+        message: 'You do not have access to this map resource. Please contact support if you need assistance.',
+      });
+    });
+  });
+
+  it('keeps each map’s last saved version id in the list, null when absent', async () => {
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
+    const summary = {
+      mapId: 'map_1',
+      title: 'A',
+      description: null,
+      visibility: 'private',
+      publicId: null,
+      snapshotCount: 2,
+      viewCount: 0,
+      createdAt: '2026-03-01T10:00:00.000Z',
+      updatedAt: '2026-03-01T10:00:00.000Z',
+    };
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          data: [
+            { ...summary, lastSnapshotId: 'snap_2' },
+            { ...summary, mapId: 'map_2', lastSnapshotId: null },
+            { ...summary, mapId: 'map_3' },
+            { ...summary, mapId: 'map_4', last_snapshot_id: 'snap_4' },
+            { ...summary, mapId: 'map_5', lastSnapshotId: '' },
+          ],
+        })
+      )
+    );
+
+    const maps = await listAdvancedMapAnalyticsMaps();
+
+    expect(maps.map((map) => [map.id, map.lastSnapshotId])).toEqual([
+      ['map_1', 'snap_2'],
+      ['map_2', null],
+      ['map_3', null],
+      ['map_4', 'snap_4'],
+      ['map_5', null],
+    ]);
+  });
+
+  it('turns a body that is not the envelope into the map API error with its status', async () => {
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
+    fetchMock.mockResolvedValue(new Response('{"foo":1}', { status: 502 }));
+
+    const failure = await listAdvancedMapAnalyticsMaps().catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AdvancedMapAnalyticsApiError);
+    expect(failure).toMatchObject({ status: 502, type: null });
+  });
+
+  it('keeps the server’s error identifier as the type of a refused publish', async () => {
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ ok: false, error: 'InvalidInputError', message: 'Public maps can reference only unlisted or public uploaded datasets' }),
+        { status: 400 }
+      )
+    );
+    const refused = await updateAdvancedMapAnalyticsMap('map_1', { state: 'public' }).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(AdvancedMapAnalyticsApiError);
+    expect(refused).toMatchObject({ status: 400, type: 'InvalidInputError' });
+
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'ForbiddenError', message: 'no' }), { status: 403 }));
+    const forbidden = await updateAdvancedMapAnalyticsMap('map_1', { state: 'public' }).catch((error: unknown) => error);
+    expect(forbidden).toMatchObject({ status: 403, type: 'ForbiddenError' });
+  });
+
+  it('gives no type for a status text in the error field', async () => {
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ statusCode: 400, code: 'FST_ERR_VALIDATION', error: 'Bad Request', message: 'body/visibility must be equal to one of the allowed values' }), {
+        status: 400,
+      })
+    );
+
+    const failure = await updateAdvancedMapAnalyticsMap('map_1', { state: 'public' }).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AdvancedMapAnalyticsApiError);
+    expect(failure).toMatchObject({ status: 400, type: null });
   });
 
   it('maps 403 response to explicit allowlist error', async () => {

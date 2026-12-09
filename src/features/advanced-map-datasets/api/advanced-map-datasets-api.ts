@@ -2,6 +2,7 @@ import { fetchApi } from '@/lib/api/request-credentials';
 import { getApiBaseUrl } from '@/config/env';
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options';
 import { hasAuthSession } from '@/lib/auth';
+import { prepareDelete, type PreparedDelete } from '@/lib/api/prepared-delete';
 import {
   normalizeAdvancedMapDatasetConnection,
   normalizeAdvancedMapDatasetDetail,
@@ -21,14 +22,54 @@ export class AdvancedMapDatasetsApiError extends Error {
   readonly status: number;
   readonly code?: string;
   readonly details?: unknown;
+  /** The envelope's `error` when it is an identifier, such as `DatasetInUseError`. */
+  readonly type?: string;
 
-  constructor(message: string, status: number, code?: string, details?: unknown) {
+  constructor(message: string, status: number, code?: string, details?: unknown, type?: string) {
     super(message);
     this.status = status;
     this.code = code;
     this.details = details;
+    this.type = type;
     this.name = 'AdvancedMapDatasetsApiError';
   }
+}
+
+function readErrorType(error: string | undefined): string | undefined {
+  return error !== undefined && /^[A-Za-z][A-Za-z0-9_]*$/u.test(error) ? error : undefined;
+}
+
+/**
+ * The in-use refusal lists every map that uses the series, other authors' too,
+ * with their titles: only the map ids stay on the error, which error reporting
+ * may ship.
+ */
+function readErrorDetails(type: string | undefined, details: unknown): unknown {
+  if (type !== 'DatasetInUseError' || typeof details !== 'object' || details === null) {
+    return details;
+  }
+
+  const entries = (details as { readonly referencingMaps?: unknown }).referencingMaps;
+  if (!Array.isArray(entries)) {
+    return undefined;
+  }
+
+  return {
+    referencingMaps: entries.flatMap((entry: unknown) => {
+      const mapId = typeof entry === 'object' && entry !== null ? (entry as { readonly mapId?: unknown }).mapId : undefined;
+      return typeof mapId === 'string' && mapId.length > 0 ? [{ mapId }] : [];
+    }),
+  };
+}
+
+function buildEnvelopeError(
+  message: string,
+  status: number,
+  code: string | undefined,
+  envelope: { readonly error?: string; readonly details?: unknown } | null | undefined
+): AdvancedMapDatasetsApiError {
+  const type = readErrorType(envelope?.error);
+  return new AdvancedMapDatasetsApiError(message, status, code, readErrorDetails(type, envelope?.details), type);
 }
 
 export interface AdvancedMapDatasetRowInput {
@@ -135,7 +176,7 @@ function buildApiError(status: number, payload: unknown, rawText: string): Advan
     fallbackMessage;
   const code = envelope?.code ?? (typeof record.code === 'string' ? record.code : undefined);
 
-  return new AdvancedMapDatasetsApiError(message, status, code, envelope?.details);
+  return buildEnvelopeError(message, status, code, envelope);
 }
 
 async function ownerRequest(pathname: string, init: RequestInit = {}): Promise<unknown> {
@@ -179,11 +220,11 @@ function unwrapData(payload: unknown): unknown {
   const record = asRecord(payload);
 
   if (envelope.ok === false) {
-    throw new AdvancedMapDatasetsApiError(
+    throw buildEnvelopeError(
       envelope.message ?? envelope.error ?? 'Advanced map datasets request failed.',
       500,
       envelope.code,
-      envelope.details
+      envelope
     );
   }
 
@@ -354,6 +395,11 @@ export async function deleteAdvancedMapDataset(datasetId: string): Promise<void>
   await ownerRequest(`/${encodeURIComponent(datasetId)}`, {
     method: 'DELETE',
   });
+}
+
+/** The DELETE, signed when the undoable delete starts, sent later with `send()` (`prepareDelete`). */
+export function prepareAdvancedMapDatasetDelete(datasetId: string): Promise<PreparedDelete> {
+  return prepareDelete({ url: getOwnerEndpoint(`/${encodeURIComponent(datasetId)}`), toError: buildApiError });
 }
 
 export async function listPublicAdvancedMapDatasets(input?: {

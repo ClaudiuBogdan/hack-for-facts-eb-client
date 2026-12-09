@@ -39,6 +39,8 @@ export interface AdvancedMapAnalyticsMapSummary {
   state: AdvancedMapAnalyticsVisibility;
   publicId: string | null;
   snapshotCount: number;
+  /** The map's last saved version, null before the first save. */
+  lastSnapshotId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -219,6 +221,7 @@ export function normalizeMapSummary(raw: unknown): AdvancedMapAnalyticsMapSummar
     state: normalizeVisibility(record.visibility ?? record.state, 'private'),
     publicId: readNullableStringAliases(record, ['publicId', 'public_id']),
     snapshotCount: readIntAliases(record, ['snapshotCount', 'snapshot_count']),
+    lastSnapshotId: readStringAliases(record, ['lastSnapshotId', 'last_snapshot_id']) || null,
     createdAt: readStringAliases(record, ['createdAt', 'created_at']),
     updatedAt: readStringAliases(record, ['updatedAt', 'updated_at']),
   };

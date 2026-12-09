@@ -248,6 +248,10 @@ it('links to all of your data series', () => { /* link 'All your data series' �
 
 ### Task 4: Data layer (totals, cached counts, prepared deletes, refusals, publish check)
 
+**Amended 9 Dec after its reviews (server facts checked on the server's `origin/dev`) — as built:**
+- `readDatasetInUse` returns `{ mapIds } | null` (ids only). `findPrivateSeriesInMap({ mapId, lastSnapshotId })` reads the saved version and the author's series summaries, matches by `datasetId` and by `datasetPublicId`, and is called after a refused publish. `clearPrivateLocks()` exists. `PreparedDelete.send()` resolves on a 404 and retries once on a 401.
+- The server never sends `referenceCount`; a 403 public-write gate answers before the 400s below.
+
 Server facts this task encodes (server checkout, read-only):
 - `DELETE /api/v1/advanced-map-datasets/:id` refuses with **HTTP 400** `{ ok:false, error:'DatasetInUseError', message, details:{ referencingMaps:[{ mapId, title, snapshotId }] } }`; there is **one entry per map and saved version**, the maps are **anyone's** (no owner filter), and **any** saved version counts, so a series with `referenceCount: 0` (the current versions) can still be refused.
 - `PATCH …/:id` to `private` refuses with the same `error` and **no** `details` when a public map uses it.
@@ -331,6 +335,12 @@ it('locks Privată once refused, this visit only', () => { markPrivateRefused('d
 
 ### Task 5: Held delete (decision 2)
 
+**Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- The notice's timer is not a ceiling (sonner pauses it on hover and while the page is hidden), so held deletes are also sent on `visibilitychange` to `hidden`, the last reliable event on phones. Cost, accepted: undo is lost after a tab switch. Test: `document.visibilityState = 'hidden'` + `visibilitychange` sends once; back to `visible` sends nothing more.
+- `PreparedDelete.send()` already resolves on a 404 (the item is gone) and retries once on a 401 with a fresh bearer (Task 4). A rejection is one of: a typed API error, `ApiAuthRequiredError`, an `AbortError` or a network `TypeError`. All of them mean "not deleted" here: the key leaves the set and `onFailed(error)` runs. `onFailed` is always called with the error object, never a message.
+- Every send started by a flush (`pagehide`, `visibilitychange`, a route change) has its rejection handled: no unhandled rejection. Test it with a rejecting `send` on `pagehide`.
+- `HoldDeleteInput.send` may throw synchronously (a storage removal): treat it as a rejection.
+
 **Files:**
 - Create: `src/features/maps-hub/held-delete/held-delete.ts`, test `held-delete.test.ts`
 - Create: `src/features/maps-hub/held-delete/use-held-delete-flush.ts`, test `use-held-delete-flush.test.tsx`
@@ -378,6 +388,12 @@ it('installs its listeners once however many pages call it', () => { /* two rend
 ---
 
 ### Task 6: The hub and the maps tab (`/maps/editor`)
+
+**Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- The publish check runs **after** the server's refusal, not before the PATCH. „Publică harta" sends the PATCH. On a 400 whose `type` is `InvalidInputError`, call `findPrivateSeriesInMap({ mapId, lastSnapshotId })` (new signature, Task 4; no `queryClient`, no `userId`): a non-empty result names the series in the toast with the „fă-o nelistată" advice; an empty result or a rejection gives the general wording „Harta nu poate fi publicată: folosește o serie de date care nu e publică sau nu mai e disponibilă." A **403** has its own wording („Contul tău nu poate publica hărți.") and never runs the check. Tests: the PATCH is sent first; a 403 makes no further request; a 400 names the series; a 400 with nothing found gives the general wording.
+- After a map's visibility change or delete succeeds, call `clearPrivateLocks()` (Task 4).
+- Flatten list pages with a dedupe by id (offset paging can repeat a row after an edit elsewhere).
+- A failed delete's `onFailed` words the error by kind (typed API error, sign-in needed, interrupted/network) — never `error.message` — and invalidates the list, because an interrupted request may still have deleted the map.
 
 Implements `pages.hub.tsx` (head, shared table pieces, „Hărți" tab, rename, versions) on the real API. Rows are links (`::after` over the row; no button inside the link), actions always visible; phone layout and words as the prototype. „Creează o copie" and „Copie dintr-o versiune mai veche…" keep today's flow (clone handoff → `/maps/editor/new?cloneRef=`, which opens the copy). „Hartă nouă" keeps creating the map at once (decision 4).
 
@@ -428,6 +444,13 @@ it('loading shows the dot loader under a working head', () => {})
 ---
 
 ### Task 7: The series tab, drafts kept in this browser, and the in-use dialog (`/maps/datasets`)
+
+**Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- The server never sends `referenceCount` (the client always reads 0). Drop every count-first path: no „folosită în N hărți" before a request, no `referenceCount` in any type, prop or test of this task. **Every** delete goes through the hold; the in-use dialog opens only from the server's refusal.
+- `readDatasetInUse(error)` now returns `{ mapIds: readonly string[] } | null` — ids only (the refusal lists other authors' maps too; their titles must not be kept, shown, logged or reported). `announceInUse` takes `{ series: { id, title }, mapIds }`. The dialog fetches the author's maps list when it opens: ids found there are the author's own maps (title from that list, as links); the rest are one line „și în {count} hărți ale altor oameni". While the list loads, show the total count only. An empty `mapIds` shows the sentence without a list.
+- Never pass the refusal's `details` to Sentry or the logger.
+- Flatten list pages with a dedupe by id.
+- A failed delete's `onFailed` words the error by kind, never `error.message`, and invalidates the list.
 
 **Decisions (inputs left these open):**
 - New-series drafts (`draft:` resource keys) move from sessionStorage to **localStorage** under the same key (`ama-dataset-draft:<JSON [userId, 'draft:<id>']>`), so they survive a closed tab and can be listed; saved-series edits (`dataset:` keys) stay in sessionStorage. The strip lists only keys whose user id is the signed-in user's and that hold a title or at least one value.
@@ -578,6 +601,9 @@ it('restoring an old local version converts its values the same way', async () =
 
 ### Task 9: Series page parts (values bar and grid, Detalii, note, import, versions, leave)
 
+**Amended 9 Dec after the Task 4 reviews — this line wins over anything below that disagrees:**
+- `SeriesDetailsSheet`'s `saved` has no `referenceCount` (the server never sends it): `saved: { createdAt: string; publicId: string | null } | null`, and the sheet shows no usage count.
+
 Built and tested standalone; mounted in Task 10. From `pages.grid.tsx` and `pages.dialogs.tsx`.
 
 **Decisions:**
@@ -635,6 +661,10 @@ it('the county select has a name', () => { expect(screen.getByRole('combobox', {
 
 ### Task 10: The series page (`/maps/datasets/new` and `/maps/datasets/$id`)
 
+**Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- No `referenceCount` anywhere (the server never sends it). Delete from the page: confirm when the series holds values; then `holdDelete` and navigate to `/maps/datasets` with `ignoreBlocker: true`. A refusal's `onFailed` calls `announceInUse({ series, mapIds })` with the ids from `readDatasetInUse` (Task 7's amended shape).
+- A failed delete words the error by kind, never `error.message`.
+
 Assembles `pages.series.tsx` on the real hooks and replaces `AdvancedMapDatasetEditorPage`.
 
 **Rules (decisions 1, 2, 6 and the polish rulings):**
@@ -691,6 +721,56 @@ it('the Map tab is lazy', () => { expect(readSource('series-page.tsx')).not.toMa
 - [ ] **Step 3: Implement** the rules above from `pages.series.tsx`, keeping today's clone handoff (`cloneRef`, the copy-link-expired notice cleared once acted on, R13-M18), draft-storage migration after create, and `MapsSignInScene` / `MapsMissingScene list="series"` / `MapsFailedScene` states. Call `useHeldDeleteFlush()`.
 - [ ] **Step 4: Run** Step 2 plus every remaining test in `src/features/advanced-map-datasets/` (list them with `ls`), `src/features/maps-hub/maps-catalogue.test.ts` and `src/routes/maps/-maps-routes.test.ts` — Expected: PASS.
 - [ ] **Step 5: Run** `tools/check.sh`. - [ ] **Step 6: Report** (list deleted files and every catalogue entry; say which texts of the deleted files became obsolete).
+
+---
+
+### Task 11: The map editor's bar, Detalii, Versiuni and „⋯" (iteration 8)
+
+Added 9 Dec after the owner's iteration-8 note ("keep the panel, but add the header navigation and buttons from the prototype"; on the bar: "I like this!"). Source: `pages.map.tsx` (`EditorBar`, `MapDetailsSheet`, `VersionsDialog`, the `menu`) and the request's Iteration 8 entry. The series stay edited in the panel; nothing here links to the series page.
+
+**Rules:**
+- One sticky bar over the whole editor (above the panel and the map), the series page's `series-bar` shape (Task 10): „‹ Hărți" (`useBlocker` asks with `UnsavedChangesDialog` as today) · H1 title button + pencil opening Detalii · status line `VisibilityMark` · `SaveMark` (`dirty`/`saving`) · undo, redo, open the public map (only when public) · „⋯" · Save, or „Salvată" text when there is nothing to save. Below 768 px: back, title, „⋯", Save; undo/redo and the public map move into „⋯".
+- Save calls today's `requestSaveSnapshot`; the floating `save-snapshot-cta` pill in the workspace goes. `MapEditorHeadRow` (Task 3) is replaced by the bar.
+- Undo/redo of the map state: a new `useMapStateHistory(mapState, setMapState)` (past ≤ 50, cleared on load/restore/import); Ctrl/⌘+Z, ⇧Z, Y outside text fields. Today's delete-undo toasts stay.
+- „Setări hartă" (`MapAnalyticsOwnerConfigModal`) is removed. Its parts move: title, description, visibility (Privată/Publică radio list, the publish refusal in words as today) and the public link with „Copiază" → `MapDetailsSheet` (side sheet, changes apply as typed; replaces `MapAnalyticsAboutDialog`); saved versions (restore) and the local snapshots → one `MapVersionsDialog` with a „Salvate | În acest browser" switch (replaces `MapAnalyticsLocalSnapshotsModal` and the panel's dashed button); export/import configuration, copy public link, „Creează o copie", „Șterge harta" (confirm, then `handleDeleted`) → „⋯". County outlines → Task 12.
+- „⋯" order: Detalii, Versiuni · (copy public link) · Creează o copie, Exportă configurația, Importă o configurație · Șterge harta.
+
+**Files:** create `src/features/advanced-map-analytics/components/map-editor-bar.tsx`, `map-details-sheet.tsx`, `map-versions-dialog.tsx`, `hooks/use-map-state-history.ts` (+ tests); modify `map-analytics-editor-page.tsx`, `map-analytics-workspace.tsx` (`panelHead` → a `bar` slot above the row; drop the save pill and `localSnapshotsFooter`); delete once unused (grep first): `map-editor-head-row.tsx` (+ test), `map-analytics-owner-config-modal.tsx` (+ test), `map-analytics-about-dialog.tsx` (+ test), `map-analytics-local-snapshots-modal.tsx` (+ test).
+
+**Tests (names and assertions):** the bar shows one Save control and „Saved" text when clean; back with changes opens the leave dialog; undo after a series toggle restores it and redo re-applies it; Ctrl+Z in a text field does not undo the map; Detalii edits the title live and a refused publish shows the sentence, not the API message; Versiuni restores a saved version and a local one; „Delete map" confirms, then calls the delete; the public-map button exists only when the map is public; below 768 px undo/redo are menu items.
+
+### Task 12: The map editor's left panel, redesigned (iterations 8–10)
+
+Source: `pages.map-panel.tsx` (read it first) and the request's Iterations 8–10. **Rewritten 9 Dec for iteration 10 — this text replaces the earlier Task 12.** The series cards keep today's look and menus (owner); everything else in the panel changes.
+
+**Rules:**
+- Top: Hartă/Tabel/Analiză as the quiet segmented switch (`bg-muted p-1`, active `bg-background ring-1 ring-border`) and the fold button; under it, only when there are warnings, one amber line „{n} warnings about the data" (opens today's warnings dialog). `MapAnalyticsEditorHeader`'s title block, boundaries select and gear go (the title is in the bar, Task 11).
+- Sections in this order, each head one collapse button (chevron, name in `text-sm font-semibold`, `bg-muted` count chip hidden at 0) plus its „+": **Serii de date** (today's cards; second line `{kind} · {unit}`, never the id prefix; `MapEditorSeriesLink` goes) → **Culori** (today's bins presets) → **Locuri** („Arată pe [UAT-uri | Județe]" switch, which calls today's `handleMapViewTypeChange` with its confirmation, then the group workspaces; on counties one line „Grupurile se fac din UAT-uri. Treci pe UAT-uri ca să le vezi." and the „+" disabled, since `canCreateManualGroups` needs UAT) → **Filtre** (today's value-filter rules). No „N … configurate" lines. Empty sections: one muted sentence with a link-button (no dashed boxes).
+- Light rows for presets, group workspaces and rules (`ListRow` in the prototype): no card; a round choice mark for the one in use (preset: `onSetActivePreset`; workspace: `onToggleActiveGroupWorkspace`), name and one detail line; presets end with a swatch strip of their classes' colours; rules start with their `Switch` and read as today's `buildRuleSummary` sentence (struck through when off). Drag handle (dnd-kit, as today) and the „⋮" menu (today's items, unchanged) show on hover or keyboard focus from 768 px, always below. Every control today's rows have keeps a place: drag, activate, enable, menu.
+- Group create mode: today's dashed hint becomes one `bg-muted/60` line under the groups with „Gata" (calls `onFinish`). The group config panel that opens over the aside (`ManualGroupWorkspaceConfigPanel`) is unchanged.
+- Footer: „Cum socotim populația" (today's `PopulationMethodologyNote`, opened from a link) · „Contururi: geo-spatial.org", one `text-xs` line. The local-snapshots button is gone (Task 11's Versiuni).
+- County outlines move from the settings modal to the map's layer control in `InteractiveMap` beside roads and the population grid: optional props `showCountyLines?: boolean; onShowCountyLinesChange?: (on: boolean) => void` (the public viewer passes nothing and keeps its behaviour); disabled when the map is on counties.
+- **The panel folds (iteration 9):** from 1024 px a „Hide the panel" `IconAction` (PanelLeftClose) beside the view switch hides the `aside`; folded, a floating bar at the map's top left holds „Panel" (PanelLeftOpen, reopens) and the three view icons (`aria-pressed`). Both carry `aria-controls` on the aside and `aria-expanded`. Remembered per browser in `localStorage` (`maps-editor-panel`), read after hydration (the server renders it open); the map calls MapLibre `resize()` after the width changes. Not on phones.
+- Phone keeps today's overlay of the controls; the sections above render inside it.
+- **Who else renders these parts:** `AdvancedMapAnalyticsSeriesPanel`, `…BinsPanel` and `…ValueFiltersPanel` are used only by `map-analytics-workspace.tsx`, whose read-only, standalone and preview layouts change the same way (read-only rows show no menu, drag or add). Grep before editing and list any other user in the report.
+
+**Files:** modify `map-analytics-workspace.tsx` (panel order, `ManualGroupWorkspacePanel` and its list item, create-mode line, footer), `map-analytics-editor-header.tsx` (or replace with `map-panel-top.tsx`), `src/components/maps/advanced-map-analytics/advanced-map-analytics-{series,bins,value-filters}-panel.tsx`, `advanced-map-analytics-bins-preset-list-item.tsx`, the value-filter list item, `advanced-map-analytics-series-list-item.tsx` (second line only), `src/components/maps/InteractiveMap.tsx` (layer props); create `src/components/maps/advanced-map-analytics/panel-section-head.tsx` and `panel-list-row.tsx` (+ tests).
+
+**Tests:** folding hides the panel and shows „Panel" plus the view icons, which still switch the view; the choice survives a remount (storage) and the first render is open; sections render in the order Data series, Colours, Places, Filters; heads show the count chip and no „configured" sentence; collapsing keeps today's persisted `…PanelCollapsed` flags; the series card's second line is kind · unit; the boundaries switch calls `handleMapViewTypeChange`; on counties the groups line shows and „+" is disabled; choosing a preset calls `onSetActivePreset`; a rule's switch calls `onRuleEnabledChange`; row menus keep their items; read-only rows have no menu or drag handle; the county-lines layer toggle calls the handler and is disabled on counties; the public viewer's `InteractiveMap` renders no county-lines toggle.
+
+### Task 13: The place details on the right (iteration 10)
+
+Source: `pages.map-place.tsx`. Replaces the look of `map-analytics-entity-details-panel.tsx` (804 lines) in the editor; keep its data (selection, group context, series rows, profile query).
+
+**Rules:**
+- Order: name (H2) and county; the active series' value large (`text-2xl tabular-nums`) with its label above and „Grupul „{group}": {value}" under it when a group workspace is on; the other enabled series one line each (name left, value right); the group with its workspace name and members in plain words (today's „Show more" stays for long member lists); profile rows (leader, address, e-mail, phone, website) only those present — no section when none; SIRUTA and CUI in one `text-xs` muted line; „Deschide pagina UAT-ului" (outline, full width) at the foot only with a CUI. No tracked capitals, no „Selected UAT" chip, no lede sentence, no empty-state sentences.
+- Placement: wide screens, a 360 px column inside the map area (below the editor bar; the map's top-right tools move left of it); phones, a bottom sheet (`max-h-[70dvh]`) that sits above the phone dock.
+- **Closing (owner):** a pointer-down anywhere outside the panel closes it, unless it lands on another UAT on the map, which replaces the selection; ✕ and Esc close. Menus, popovers and dialogs opened from inside are not outside. A map click with no UAT under it closes.
+- The public viewer's place details are not in scope; if they share this component, keep their current props working (grep first).
+
+**Files:** modify `map-analytics-entity-details-panel.tsx` (+ its test) and where the workspace mounts it; create nothing unless the file split helps.
+
+**Tests:** value first: the active series' value is the first value in the panel; a missing CUI hides the identifiers' CUI and the entity link; no profile section when none of its fields exist; a pointer-down on the map background closes; a click on another UAT replaces the name and values without closing; a pointer-down inside the panel or inside a menu opened from it keeps it open; Esc closes; on phones it renders as a bottom sheet above the dock.
 
 ---
 
