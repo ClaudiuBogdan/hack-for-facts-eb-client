@@ -19,7 +19,7 @@ const STATUS = {
   kept: { fill: 'fill-choropleth-5', swatch: 'bg-choropleth-5', label: () => t`Păstrată` },
   changed: { fill: 'fill-amber-500', swatch: 'bg-amber-500', label: () => t`Schimbată` },
   incomparable: { fill: 'fill-muted-foreground/40', swatch: 'bg-muted-foreground/40', label: () => t`Necomparabil` },
-  missing: { fill: '', swatch: 'border border-dashed border-muted-foreground', label: () => t`Lipsă` },
+  missing: { fill: '', swatch: 'border border-dashed border-muted-foreground', label: () => t({ message: 'Lipsă', context: 'mayoralty status' }) },
 } as const
 const statusKeys = Object.keys(STATUS) as MayoraltyStatus[]
 const NOTE = {

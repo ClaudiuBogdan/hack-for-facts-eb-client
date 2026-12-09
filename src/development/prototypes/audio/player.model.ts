@@ -22,7 +22,7 @@ export type PlayerState = {
   readonly rate: number
 }
 
-/** What the `<audio>` element reports, plus the two things only the player does: seek and reset. */
+/** What the `<audio>` element reports, plus the one thing the player does before it can: a seek. */
 export type PlayerEvent =
   | { readonly type: 'play' }
   | { readonly type: 'playing' }
@@ -35,11 +35,13 @@ export type PlayerEvent =
   | { readonly type: 'duration'; readonly seconds: number }
   | { readonly type: 'buffered'; readonly seconds: number }
   | { readonly type: 'rate'; readonly rate: number }
-  | { readonly type: 'reset' }
 
 export const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const
 
-/** One skip, both directions. Fifteen seconds is a sentence or two of narration. */
+/**
+ * How far the lock-screen and headset skip buttons jump when the system names
+ * no distance. Fifteen seconds is a sentence or two of narration.
+ */
 export const SKIP_SECONDS = 15
 
 export function initialPlayerState(recordedDuration: number): PlayerState {
@@ -63,7 +65,7 @@ function withinLength(seconds: number, duration: number): number {
   return isDurationKnown(duration) ? clamp(seconds, 0, duration) : Math.max(seconds, 0)
 }
 
-/** Whether the player has been started since it was last reset — the switch the expanding designs turn on. */
+/** Whether the listener has started the player — the switch that turns the entry row into the player. */
 export function hasStarted(status: PlayerStatus): boolean {
   return status !== 'idle'
 }
@@ -82,7 +84,8 @@ export function reducePlayer(state: PlayerState, event: PlayerEvent): PlayerStat
     case 'waiting':
       return isPlaybackIntended(state.status) ? { ...state, status: 'loading' } : state
     case 'pause':
-      // `pause` also fires on the way to `ended`, and after a reset; neither is a pause the listener chose.
+      // `pause` also fires on the way to `ended`, which is not a pause the listener chose; before
+      // the first press and after an error there is no playback to pause.
       return state.status === 'idle' || state.status === 'ended' || state.status === 'error'
         ? state
         : { ...state, status: 'paused' }
@@ -104,8 +107,6 @@ export function reducePlayer(state: PlayerState, event: PlayerEvent): PlayerStat
       return { ...state, buffered: withinLength(event.seconds, state.duration) }
     case 'rate':
       return { ...state, rate: event.rate }
-    case 'reset':
-      return { ...state, status: 'idle', position: 0 }
   }
 }
 

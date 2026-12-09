@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@/test/test-utils'
-import { MapViewerOverlayFrame, type MapViewerOverlayLayout } from './map-viewer-overlay-frame'
+import { COLUMN_BOX, COLUMN_INSET, MapViewerOverlayFrame, type MapViewerOverlayLayout } from './map-viewer-overlay-frame'
 
 /** Boxes by slot, as a 1200 × 800 desktop frame would lay them out. */
 const BOXES: Record<string, [number, number, number, number]> = {
@@ -139,6 +139,66 @@ describe('MapViewerOverlayFrame', () => {
     expect(head).not.toHaveClass('left-2')
     expect(head?.className).not.toMatch(/(^|\s)max-w-\[calc\(100%-1rem\)\]/u)
     expect(root.querySelector('[data-slot="legend"]')?.parentElement).toHaveClass('absolute', 'bottom-2', 'left-2')
+  })
+})
+
+describe('MapViewerOverlayFrame column (the Analysis view)', () => {
+  const inColumn = ({ column = true, details = false, panel = false } = {}) => (
+    <MapViewerOverlayFrame
+      column={column}
+      body={(layout) => <Body view="table" layout={layout} />}
+      head={<h1>Harta de test</h1>}
+      controls={<button type="button">Map | Table</button>}
+      details={details ? <aside aria-label="Cluj-Napoca" /> : undefined}
+      panel={panel ? <aside aria-label="Map settings" /> : undefined}
+    />
+  )
+  const root = () => document.querySelector('[data-viewer-frame]')
+  const head = () => document.querySelector('[data-slot="head"]')
+  const right = () => document.querySelector('[data-slot="right"]')
+
+  it('sets the column on the frame but leaves the title and the controls where the other views have them, the same nodes', () => {
+    const { rerender } = render(inColumn({ column: false }))
+    const title = screen.getByRole('heading', { name: 'Harta de test' })
+    const controls = screen.getByRole('button', { name: 'Map | Table' })
+    const headClasses = head()?.className
+    const rightClasses = right()?.className
+    expect(root()).not.toHaveClass(COLUMN_INSET)
+
+    rerender(inColumn())
+    expect(root()).toHaveClass('[--column-reserve:0px]', COLUMN_INSET)
+    expect(head()?.className).toBe(headClasses)
+    expect(right()?.className).toBe(rightClasses)
+    expect(head()).toHaveClass('md:left-3')
+    expect(right()).toHaveClass('top-3', 'right-3')
+    expect(screen.getByRole('heading', { name: 'Harta de test' })).toBe(title)
+    expect(screen.getByRole('button', { name: 'Map | Table' })).toBe(controls)
+  })
+
+  it('with the settings panel open, keeps the column clear of it through the reserve, the controls left of it as in the other views', () => {
+    const { rerender } = render(inColumn({ column: false, panel: true }))
+    const rightClasses = right()?.className
+    rerender(inColumn({ panel: true }))
+    expect(root()).toHaveClass('md:[--column-reserve:23.25rem]')
+    expect(right()).toHaveClass('md:right-93')
+    expect(right()?.className).toBe(rightClasses)
+  })
+
+  it('with the details card, leaves the controls above it on the frame’s right and keeps the column clear of it from lg', () => {
+    const { rerender } = render(inColumn({ column: false, details: true }))
+    const rightClasses = right()?.className
+    rerender(inColumn({ details: true }))
+    expect(root()).toHaveClass('lg:[--column-reserve:24rem]')
+    expect(root()).not.toHaveClass('md:[--column-reserve:23.25rem]')
+    expect(right()).toHaveClass('right-3')
+    expect(right()?.className).toBe(rightClasses)
+    expect(screen.getByRole('complementary', { name: 'Cluj-Napoca' }).closest('[data-slot="details"]')?.previousElementSibling).toHaveAttribute('data-slot', 'controls')
+  })
+
+  it('changes nothing below md: the phone’s bar across the top', () => {
+    render(inColumn())
+    expect(head()).toHaveClass('absolute', 'top-0', 'right-0', 'left-0')
+    expect(COLUMN_BOX.split(' ').every((name) => name.startsWith('md:'))).toBe(true)
   })
 })
 

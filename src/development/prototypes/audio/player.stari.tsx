@@ -33,7 +33,6 @@ function frozen(status: PlayerStatus, position: number): PlayerView {
     rate: 1,
     toggle: noop,
     seek: noop,
-    skip: noop,
     setRate: noop,
   }
 }
