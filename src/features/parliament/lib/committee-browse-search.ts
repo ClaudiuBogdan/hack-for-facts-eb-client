@@ -90,7 +90,12 @@ export function parseCommitteeBrowseSearch(
 }
 
 /**
- * Resolve the URL state into the API filter arguments for the CAMERA half.
+ * Resolve the URL state into the API filter arguments for ONE chamber's read.
+ * The browse makes two, one per chamber, both bound to the chosen legislature:
+ * the Camera half from `search` as it is, the Senate half from
+ * `{ ...search, chamber: 'senat' }`. "Toate legislaturile" leaves the
+ * legislature out, never null: the server answers `legislature: null` with
+ * no rows.
  *
  * `parliamentCommittees` takes only `chamber` and `legislature` — there is no
  * type facet and no text search on the server, so `tip` and `q` are applied to
@@ -106,9 +111,9 @@ export function toCommitteeQueryParams(
   const chamber = search.chamber ?? 'all'
   const legislatura = search.legislatura ?? DEFAULT_COMMITTEE_LEGISLATURE
   return {
-    // This is the CAMERA half of a two-read browse — the Senate is always
-    // fetched separately (see `toSenateCommitteeQueryParams`). "Toate" must
-    // therefore still bind Camera here: leaving the chamber unbound asked for
+    // With "Toate" this is the CAMERA half of a two-read browse — the Senate is
+    // always fetched separately, with its own chamber. "Toate" must therefore
+    // still bind Camera here: leaving the chamber unbound asked for
     // BOTH chambers and the Senate rows then arrived twice. That stayed hidden
     // while only the first page was read (Camera keys sort ahead of Senate
     // ones, so the prefix held no Senate rows); reading the directory whole
@@ -116,34 +121,6 @@ export function toCommitteeQueryParams(
     ...(chamber === 'all' ? { chamber: 'camera_deputatilor' } : { chamber }),
     ...(legislatura === 'all' ? {} : { legislature: legislatura }),
   }
-}
-
-/**
- * THE SENATE IS FETCHED SEPARATELY, AND WITHOUT A LEGISLATURE.
- *
- * All 33 Senate committees carry `legislature: null` in the source, while every
- * Camera row carries one. The browse defaulted to the current legislature and
- * passed it for both chambers, so choosing "Senat" asked for a combination that
- * cannot exist and the page answered "Nu există comisii disponibile" — telling
- * a reader the Senate has no committees. It has 33.
- *
- * Returns `undefined` when the current filters exclude the Senate entirely.
- */
-export function toSenateCommitteeQueryParams(
-  search: ParliamentCommitteeBrowseSearch,
-): { chamber: string } | undefined {
-  const chamber = search.chamber ?? 'all'
-  if (chamber === 'camera_deputatilor') return undefined
-  return { chamber: 'senat' }
-}
-
-/** True when the Senate rows on screen are unbounded by the legislature filter. */
-export function isSenateLegislatureUnbounded(
-  search: ParliamentCommitteeBrowseSearch,
-): boolean {
-  const chamber = search.chamber ?? 'all'
-  if (chamber === 'camera_deputatilor') return false
-  return (search.legislatura ?? DEFAULT_COMMITTEE_LEGISLATURE) !== 'all'
 }
 
 export function matchesCommitteeQuery(name: string, q: string | undefined): boolean {
