@@ -5,12 +5,17 @@
  * for a jump that carries the sentinel from below the viewport to above it
  * without ever crossing it, so the fake observer here, like a browser, sends
  * only the initial entry on observe and stays silent after.
+ *
+ * Every way of loading a part keeps to the same rules: a part is fetched
+ * only while it waits (or after it failed, by the retry), never again once
+ * on screen, and one part at a time.
  */
-import { act, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestQueryClient, render } from '@/test/test-utils'
 import { fetchLegalRenderMock } from '../../api/legal-render-api.mock'
+import { LegalRenderFailureError } from '../../lib/legal-render-error'
 import {
   LEGACY_FORM_FIELDS,
   legalActDetailFixture,
@@ -32,15 +37,21 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }))
 
-/** Chunk requests by index, and a hold on any chunk the test wants to release by hand. */
+/**
+ * Chunk requests by index; a hold on any chunk the test wants to release by
+ * hand; chunks whose next request fails once; and the base (manifest) calls.
+ */
 const requests: number[] = []
 const held = new Map<number, () => void>()
 const holdChunks = new Set<number>()
+const failOnce = new Set<number>()
+let baseCalls = 0
 
 vi.mock('../../api/legal-render-api', () => ({
   fetchLegalRender: vi.fn(
     async (documentId: string, options: { readonly chunkIndex?: number } = {}): Promise<LegalRenderData> => {
       if (options.chunkIndex === undefined) {
+        baseCalls += 1
         // The fixture's manifest, given a third group so a chain past part 2 can be seen.
         const base = await fetchLegalRenderMock(documentId)
         if (base.kind !== 'manifest') return base
@@ -49,13 +60,22 @@ vi.mock('../../api/legal-render-api', () => ({
         return {
           ...base,
           chunkCount: 4,
-          tldf: { ...base.tldf, chunks: [...base.tldf.chunks, { ...first, block_id: 'jump-end-3', chunk_index: 3 }] },
+          tldf: {
+            ...base.tldf,
+            // A refetch brings the same generation and text, so the same reader key,
+            // as a new object (a field outside the key and the pin changes).
+            ...(baseCalls > 1 && { compiler_version: `refetch-${String(baseCalls)}` }),
+            chunks: [...base.tldf.chunks, { ...first, block_id: 'jump-end-3', chunk_index: 3 }],
+          },
         }
       }
       const index = options.chunkIndex
       requests.push(index)
       if (holdChunks.has(index)) {
         await new Promise<void>((resolve) => held.set(index, resolve))
+      }
+      if (failOnce.delete(index)) {
+        throw new LegalRenderFailureError({ kind: 'transport', documentId, message: 'Render request failed: test', retryable: true })
       }
       // Part 3 reuses part 1's blocks: only its arrival matters here.
       const data = await fetchLegalRenderMock(documentId, { chunkIndex: index === 3 ? 1 : index })
@@ -129,6 +149,8 @@ beforeEach(() => {
   requests.length = 0
   held.clear()
   holdChunks.clear()
+  failOnce.clear()
+  baseCalls = 0
   sentinelTop = 2_000
   window.IntersectionObserver = InitialEntryOnlyObserver as unknown as typeof IntersectionObserver
   const zero = rectAt(0)
@@ -142,9 +164,18 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const renderChunkedAct = () =>
-  render(<ActReadingLayout act={owning('100019')} docOverride="100019" lead={null} fisa={null} />, {
-    queryClient: createTestQueryClient(),
+const renderChunkedAct = ({ nod }: { readonly nod?: string } = {}) => {
+  const queryClient = createTestQueryClient()
+  const view = render(
+    <ActReadingLayout act={owning('100019')} docOverride="100019" {...(nod !== undefined && { nod })} lead={null} fisa={null} />,
+    { queryClient },
+  )
+  return { ...view, queryClient }
+}
+
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100))
   })
 
 const partOneShown = async () => {
@@ -206,5 +237,64 @@ describe('chunked reader: a jump past the loaded end', () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
     })
     expect(requests).toEqual([1])
+  }, 60_000)
+})
+
+describe('chunked reader: each part fetched once, in order', () => {
+  it('never fetches a part already on screen again when the manifest comes back as a new object', async () => {
+    const { queryClient } = renderChunkedAct()
+    await partOneShown()
+    const textBefore = document.querySelector('#reader-content')?.textContent ?? ''
+    expect(textBefore.length).toBeGreaterThan(0)
+
+    // A repeat request for part 1 would fail: it must not be made at all.
+    failOnce.add(1)
+    await act(async () => {
+      await queryClient.invalidateQueries()
+    })
+    await waitFor(() => expect(baseCalls).toBeGreaterThan(1), { timeout: 15_000 })
+    await settle()
+
+    expect(requests).toEqual([1])
+    expect(document.body.textContent).not.toContain('nu s-a încărcat')
+    expect(document.querySelector('#reader-content')?.textContent ?? '').toBe(textBefore)
+  }, 60_000)
+
+  it('chains a ?nod= deep link one part at a time', async () => {
+    const chunk2 = await fetchLegalRenderMock('100019', { chunkIndex: 2 })
+    const nod = chunk2.kind === 'chunk' ? (chunk2.tldf.blocks[0]?.id ?? '') : ''
+    expect(nod).not.toBe('')
+    holdChunks.add(1)
+    renderChunkedAct({ nod })
+
+    // The chain knows its target once the outline answers; part 1 is still loading.
+    await screen.findByRole('navigation', { name: /Cuprinsul actului/ }, { timeout: 15_000 })
+    await waitFor(() => expect(held.has(1)).toBe(true), { timeout: 15_000 })
+    await settle()
+    expect(requests).toEqual([1])
+
+    await act(async () => {
+      held.get(1)?.()
+    })
+    await waitFor(() => expect(requests).toEqual([1, 2]), { timeout: 15_000 })
+    await settle()
+    // The target is in part 2: the chain stops there.
+    expect(requests).toEqual([1, 2])
+  }, 60_000)
+
+  it('asks for a failed part exactly once more when the reader retries it', async () => {
+    failOnce.add(2)
+    renderChunkedAct()
+    await partOneShown()
+
+    jumpPastTheEnd()
+    const retry = await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
+    expect(requests).toEqual([1, 2])
+
+    fireEvent.click(retry)
+    fireEvent.click(retry)
+    await waitFor(() => expect(document.body.textContent).not.toContain('nu s-a încărcat'), { timeout: 15_000 })
+    await settle()
+    expect(requests.filter((index) => index === 2)).toHaveLength(2)
   }, 60_000)
 })

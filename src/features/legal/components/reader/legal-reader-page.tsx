@@ -956,24 +956,25 @@ function ChunkedReader({
     if (firstSplit !== null) onMasthead?.(firstSplit)
   }, [firstSplit, onMasthead])
 
-  // Requests in flight, by group: two triggers before React commits the
-  // 'loading' slot (two scroll events, a scroll and the observer) must not
-  // fetch the same part twice. Cleared on settle, so a retry still fetches.
-  const inFlightRef = useRef(new Set<number>())
+  // The slots as of the last write, read synchronously: two triggers before
+  // React commits (two scroll events, a scroll and the observer) must not
+  // fetch the same part twice, and a part already on screen is never fetched
+  // again (a manifest that changes identity under the same key re-runs the
+  // group-0 effect — a refetch could only replace text with a failure card).
+  const slotsRef = useRef(slots)
+  const setSlot = useCallback((groupIndex: number, slot: ChunkSlot) => {
+    const next = [...slotsRef.current]
+    next[groupIndex] = slot
+    slotsRef.current = next
+    setSlots(next)
+  }, [])
 
   const loadChunk = useCallback(
     (groupIndex: number) => {
-      if (inFlightRef.current.has(groupIndex)) return
-      inFlightRef.current.add(groupIndex)
-      setSlots((prev) => {
-        const current = prev[groupIndex]
-        if (current === undefined || current.state === 'loading' || current.state === 'loaded') {
-          return prev
-        }
-        const next = [...prev]
-        next[groupIndex] = { state: 'loading' }
-        return next
-      })
+      // Only a part still waiting, or one that failed (the retry), is fetched.
+      const current = slotsRef.current[groupIndex]
+      if (current === undefined || (current.state !== 'pending' && current.state !== 'failed')) return
+      setSlot(groupIndex, { state: 'loading' })
       // Physical chunk rows are 1-based; group i is chunk_index i+1.
       fetchLegalRender(documentId, { chunkIndex: groupIndex + 1 })
         .then((data) => {
@@ -1000,37 +1001,24 @@ function ChunkedReader({
               queryKey: legalRenderQueryKey(documentId),
             })
           }
-          setSlots((prev) => {
-            const next = [...prev]
-            if (data.kind !== 'chunk') {
-              next[groupIndex] = { state: 'failed', message: `unexpected payload kind ${data.kind}` }
-              return next
-            }
-            if (mismatch) {
-              next[groupIndex] = {
-                state: 'failed',
-                message: t`Documentul a fost recompilat între încărcări — se reîncarcă varianta curentă.`,
-              }
-              return next
-            }
-            next[groupIndex] = { state: 'loaded', payload: data.tldf }
-            return next
-          })
+          if (data.kind !== 'chunk') {
+            setSlot(groupIndex, { state: 'failed', message: `unexpected payload kind ${data.kind}` })
+          } else if (mismatch) {
+            setSlot(groupIndex, {
+              state: 'failed',
+              message: t`Documentul a fost recompilat între încărcări — se reîncarcă varianta curentă.`,
+            })
+          } else {
+            setSlot(groupIndex, { state: 'loaded', payload: data.tldf })
+          }
         })
         .catch((error: unknown) => {
           const message =
             error instanceof LegalRenderFailureError ? error.failure.message : String(error)
-          setSlots((prev) => {
-            const next = [...prev]
-            next[groupIndex] = { state: 'failed', message }
-            return next
-          })
-        })
-        .finally(() => {
-          inFlightRef.current.delete(groupIndex)
+          setSlot(groupIndex, { state: 'failed', message })
         })
     },
-    [documentId, manifest, queryClient],
+    [documentId, manifest, queryClient, setSlot],
   )
 
   // First group loads immediately; the rest wait for the sentinel.
@@ -1047,14 +1035,15 @@ function ChunkedReader({
   const fetching = slots.some((slot) => slot.state === 'loading')
 
   // Deep-link chaining: keep loading the NEXT pending group (strictly in
-  // order) while the target group is not yet loaded. Failures stop the chain
-  // — the inline retry card takes over.
+  // order, one at a time: it waits while a part is loading) while the target
+  // group is not yet loaded. Failures stop the chain — the inline retry card
+  // takes over.
   useEffect(() => {
-    if (chainThroughGroup === null || failedIndex !== -1) return
+    if (chainThroughGroup === null || failedIndex !== -1 || fetching) return
     const target = slots[chainThroughGroup]
     if (target === undefined || target.state === 'loaded') return
     if (nextIndex !== -1 && nextIndex <= chainThroughGroup) loadChunk(nextIndex)
-  }, [chainThroughGroup, slots, nextIndex, failedIndex, loadChunk])
+  }, [chainThroughGroup, slots, nextIndex, failedIndex, fetching, loadChunk])
 
   // Parent hook for deep-link scroll + TOC sync re-attachment.
   useEffect(() => {
