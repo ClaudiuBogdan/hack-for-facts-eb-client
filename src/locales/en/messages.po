@@ -8941,6 +8941,10 @@ msgstr "All territories use the same most recent reference period. Missing obser
 #~ msgid "All words"
 #~ msgstr "All words"
 
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:41
+msgid "All your data series"
+msgstr "All your data series"
+
 #: src/routes/cookies.lazy.tsx:262
 #~ msgid "Allow all"
 #~ msgstr "Allow all"
@@ -11614,6 +11618,10 @@ msgstr "Back to learning"
 msgid "Back to Learning Hub"
 msgstr "Back to Learning Hub"
 
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:14
+msgid "Back to Maps"
+msgstr "Back to Maps"
+
 #: src/features/challenges/components/player/challenge-step-article-layout.tsx:107
 msgid "Back to overview"
 msgstr "Back to overview"
@@ -12078,10 +12086,6 @@ msgstr "Browse entities"
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:263
 msgid "Browse your datasets or shared datasets, then preview the map before selecting."
 msgstr "Browse your datasets or shared datasets, then preview the map before selecting."
-
-#: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:353
-msgid "Browser storage is unavailable. Opening the dataset copy in the current tab instead."
-msgstr "Browser storage is unavailable. Opening the dataset copy in the current tab instead."
 
 #: src/features/budget-map/components/map-page-table.tsx:110
 #: src/features/elections/place/components/place-page.tsx:54
@@ -38402,6 +38406,7 @@ msgstr "Mapare"
 #~ msgstr "mapare ridicată"
 
 #: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:322
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:16
 msgid "Maps"
 msgstr "Maps"
 
@@ -44576,6 +44581,14 @@ msgstr "Open the campaign forum discussion."
 #: src/features/procurement/components/procurement-detail-sections.tsx:570
 #~ msgid "Open the official source"
 #~ msgstr "Open the official source"
+
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+msgid "Open the public map"
+msgstr "Open the public map"
+
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+msgid "Open the public map “{title}”"
+msgstr "Open the public map “{title}”"
 
 #: src/features/procurement/components/procurement-detail-sections.tsx:95
 #~ msgid "Open title source"

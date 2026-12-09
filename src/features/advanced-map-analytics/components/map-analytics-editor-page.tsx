@@ -12,6 +12,8 @@ import { MapAnalyticsSaveSnapshotDialog } from '@/features/advanced-map-analytic
 import { MapAnalyticsLocalSnapshotsModal } from '@/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal';
 import { MapsSignInScene } from '@/features/advanced-map-analytics/components/maps-sign-in-scene';
 import { MapsFailedScene, MapsMissingScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
+import { MapEditorHeadRow, MapEditorSeriesLink } from '@/features/advanced-map-analytics/components/map-editor-head-row';
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
 import {
   useAdvancedMapAnalyticsMapQuery,
   useSaveAdvancedMapAnalyticsSnapshotMutation,
@@ -44,6 +46,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   const { isLoaded, isSignedIn, user } = useAuth();
   const snapshotKey = JSON.stringify([user?.id ?? null, mapId]);
   const navigate = useNavigate({ from: '/maps/editor/$mapId' });
+  const lang = useMapsLangSearch();
   const [isOwnerConfigModalOpen, setIsOwnerConfigModalOpen] = useState(false);
   const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSaveSnapshotDialogOpen, setIsSaveSnapshotDialogOpen] = useState(false);
@@ -258,8 +261,8 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   }, [setMapDescriptionDraft, setMapState]);
   const handleDeleted = useCallback(() => {
     skipUnsavedChangesBlockerRef.current = true;
-    navigate({ to: '/maps/editor', replace: true });
-  }, [navigate]);
+    navigate({ to: '/maps/editor', search: lang, replace: true });
+  }, [lang, navigate]);
 
   if (!isLoaded || (mapQuery.isLoading && isSignedIn)) {
     return (
@@ -329,6 +332,10 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         mapZoomOverride={viewportRestore.mapZoom}
         mapCenterOverride={viewportRestore.mapCenter}
         onMapViewportChange={handleMapViewportChange}
+        panelHead={
+          <MapEditorHeadRow visibility={mapQuery.data.state} publicId={mapQuery.data.publicId} title={mapQuery.data.title} />
+        }
+        seriesFooter={<MapEditorSeriesLink mapId={mapId} />}
       />
 
       <MapAnalyticsOwnerConfigModal

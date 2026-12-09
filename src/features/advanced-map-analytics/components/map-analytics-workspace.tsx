@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
   type Dispatch,
+  type ReactNode,
   type SetStateAction,
 } from 'react';
 import { useNavigate } from '@tanstack/react-router';
@@ -316,6 +317,10 @@ interface MapAnalyticsWorkspaceProps {
   onMapFeatureSelect?: (properties: UatProperties) => void;
   /** A workspace drawn as an outline while no workspace is active (the group page); values stay per locality. */
   readonly outlineGroupWorkspaceId?: string;
+  /** The panel's first row: the map editor's way back and its public map. */
+  readonly panelHead?: ReactNode;
+  /** Right under the map's series list: the map editor's way to all the author's data series. */
+  readonly seriesFooter?: ReactNode;
 }
 
 function createManualGroupWorkspace(state: AdvancedMapAnalyticsUrlState): MapGroupWorkspace {
@@ -560,6 +565,8 @@ export function MapAnalyticsWorkspace({
   onMapViewportChange,
   onMapFeatureSelect,
   outlineGroupWorkspaceId,
+  panelHead,
+  seriesFooter,
 }: Readonly<MapAnalyticsWorkspaceProps>) {
   const mapViewType = mapViewTypeOverride ?? mapState.mapViewType;
   const navigate = useNavigate();
@@ -3818,6 +3825,7 @@ export function MapAnalyticsWorkspace({
         onDelete={deleteSeriesWithUndo}
         onReorder={reorderSeries}
       />
+      {seriesFooter}
       <AdvancedMapAnalyticsValueFiltersPanel
         collapsed={Boolean(mapState.valueFiltersPanelCollapsed)}
         rules={mapState.valueFilters.rules}
@@ -4023,6 +4031,7 @@ export function MapAnalyticsWorkspace({
           'relative isolate flex flex-col'
         )}
       >
+        {panelHead}
         <div className={cn("flex-1 space-y-0 px-5 py-2", isStandaloneLayout && "flex flex-wrap items-center justify-between gap-4")}>
           <div className="pt-2 pb-4">
             <ViewTypeRadioGroup

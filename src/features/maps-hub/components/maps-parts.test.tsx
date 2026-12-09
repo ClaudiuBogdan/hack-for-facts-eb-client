@@ -85,6 +85,19 @@ describe('IconAction', () => {
     expect(button).toHaveAttribute('type', 'button')
     expect(button).toHaveClass('size-11', 'md:size-9')
   })
+
+  it('gives a link it wraps no button type', () => {
+    render(
+      <IconAction label="Open the public map" asChild>
+        <a href="/maps/public/x">
+          <svg aria-hidden="true" />
+        </a>
+      </IconAction>,
+    )
+    const link = screen.getByRole('link', { name: 'Open the public map' })
+    expect(link).not.toHaveAttribute('type')
+    expect(link).toHaveClass('size-11', 'md:size-9')
+  })
 })
 
 describe('touch sizes', () => {

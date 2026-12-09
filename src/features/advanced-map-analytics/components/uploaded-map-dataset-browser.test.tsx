@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UploadedMapDatasetBrowser } from './uploaded-map-dataset-browser';
@@ -8,9 +9,21 @@ const ownerDetailQueryMock = vi.fn();
 const publicDetailQueryMock = vi.fn();
 const ownerListQueryMock = vi.fn();
 const publicListQueryMock = vi.fn();
+// The route the page is on and its params: `useParams({ from })` answers only for that route (`shouldThrow: false`).
+const routeParams = vi.hoisted(() => ({ route: null as string | null, current: {} as Record<string, string> }));
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
+  useParams: (options?: { from?: string }) =>
+    options?.from === undefined || options.from === routeParams.route ? routeParams.current : undefined,
+  Link: ({ children, to, search, className }: Readonly<{ children: ReactNode; to: string; search?: Record<string, string>; className?: string }>) => {
+    const query = new URLSearchParams(search).toString();
+    return (
+      <a href={query ? `${to}?${query}` : to} className={className}>
+        {children}
+      </a>
+    );
+  },
 }));
 
 vi.mock('@/lib/auth', () => ({
@@ -54,6 +67,8 @@ describe('UploadedMapDatasetBrowser', () => {
     publicDetailQueryMock.mockReset();
     ownerListQueryMock.mockReset();
     publicListQueryMock.mockReset();
+    routeParams.route = null;
+    routeParams.current = {};
     window.localStorage.clear();
 
     useAuthMock.mockReturnValue({
@@ -318,8 +333,82 @@ describe('UploadedMapDatasetBrowser', () => {
     expect(onApply).not.toHaveBeenCalled();
   });
 
-  it('opens a cloned public dataset in a new tab', async () => {
+  it('opens a series to edit in this tab, remembering the map', async () => {
     const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    routeParams.route = '/maps/editor/$mapId';
+    routeParams.current = { mapId: 'm1' };
+    ownerListQueryMock.mockReturnValue({
+      data: [{ ...ownerSummary(), id: 'd1' }],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    ownerDetailQueryMock.mockImplementation((datasetId: string) => ({
+      data: datasetId === 'd1' ? { ...ownerSummary(), id: 'd1', rows: [] } : null,
+      error: null,
+      isLoading: false,
+      refetch: vi.fn(),
+    }));
+
+    render(<UploadedMapDatasetBrowser open currentSelection={{ source: 'owner', datasetId: 'd1' }} onApply={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit dataset' }));
+
+    expect(windowOpenSpy).not.toHaveBeenCalled();
+    expect(navigateMock).toHaveBeenCalledTimes(1);
+    expect(navigateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: '/maps/datasets/$datasetId',
+        params: { datasetId: 'd1' },
+        // The tests' Lingui reads English.
+        search: expect.objectContaining({ from: 'm1', lang: 'en' }),
+      })
+    );
+  });
+
+  it('remembers no map off the map editor, even under another route’s `mapId`', async () => {
+    routeParams.route = '/maps/public/$mapId';
+    routeParams.current = { mapId: 'public-id-1' };
+    render(<UploadedMapDatasetBrowser open currentSelection={{ source: 'owner', datasetId: 'owner-dataset-1' }} onApply={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit dataset' }));
+
+    expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ search: { lang: 'en' } }));
+    expect(screen.getByRole('link', { name: 'All your data series' })).toHaveAttribute('href', '/maps/datasets?lang=en');
+  });
+
+  it('opens a series to edit without `from` where there is no map', async () => {
+    render(<UploadedMapDatasetBrowser open currentSelection={{ source: 'owner', datasetId: 'owner-dataset-1' }} onApply={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit dataset' }));
+
+    expect(navigateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: '/maps/datasets/$datasetId',
+        params: { datasetId: 'owner-dataset-1' },
+        search: { lang: 'en' },
+      })
+    );
+  });
+
+  it('links to all of your data series', () => {
+    render(<UploadedMapDatasetBrowser open currentSelection={null} onApply={vi.fn()} />);
+
+    expect(screen.getByRole('link', { name: 'All your data series' })).toHaveAttribute('href', '/maps/datasets?lang=en');
+  });
+
+  it('links to all of your data series remembering the map, in the map editor', () => {
+    routeParams.route = '/maps/editor/$mapId';
+    routeParams.current = { mapId: 'm1' };
+    render(<UploadedMapDatasetBrowser open currentSelection={null} onApply={vi.fn()} />);
+
+    expect(screen.getByRole('link', { name: 'All your data series' })).toHaveAttribute('href', '/maps/datasets?from=m1&lang=en');
+  });
+
+  it('opens a copy of a public series in this tab, remembering the map', async () => {
+    const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    routeParams.route = '/maps/editor/$mapId';
+    routeParams.current = { mapId: 'm1' };
 
     render(
       <UploadedMapDatasetBrowser
@@ -338,16 +427,19 @@ describe('UploadedMapDatasetBrowser', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clone dataset' }));
 
-    expect(windowOpenSpy).toHaveBeenCalledTimes(1);
-    const [href, target, features] = windowOpenSpy.mock.calls[0] ?? [];
-    expect(String(href)).toContain('/maps/datasets/new?');
-    expect(String(href)).toContain('draftId=');
-    expect(String(href)).toContain('cloneRef=');
-    expect(target).toBe('_blank');
-    expect(features).toBe('noopener,noreferrer');
+    expect(windowOpenSpy).not.toHaveBeenCalled();
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/maps/datasets/new',
+      search: {
+        draftId: expect.any(String),
+        cloneRef: expect.any(String),
+        from: 'm1',
+        lang: 'en',
+      },
+    });
   });
 
-  it('falls back to current-tab navigation when clone persistence is unavailable', async () => {
+  it('opens the copy in this tab when browser storage is unavailable', async () => {
     const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     const persistedLocalStorage = window.localStorage;
     vi.stubGlobal('localStorage', {
@@ -611,6 +703,25 @@ describe('UploadedMapDatasetBrowser', () => {
     });
   });
 });
+
+function ownerSummary() {
+  return {
+    id: 'owner-dataset-1',
+    publicId: null,
+    title: 'Owned dataset',
+    description: null,
+    markdown: null,
+    markdownText: null,
+    unit: 'RON',
+    visibility: 'private',
+    rowCount: 0,
+    referenceCount: 0,
+    replacedAt: null,
+    createdAt: '2026-04-10T10:00:00.000Z',
+    updatedAt: '2026-04-10T10:00:00.000Z',
+    userId: 'user-1',
+  };
+}
 
 function getDatasetRow(title: string): HTMLElement {
   const row = screen.getByText(title, { selector: 'span' }).closest('button');

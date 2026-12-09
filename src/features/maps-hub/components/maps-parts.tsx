@@ -111,13 +111,15 @@ export function DotLoader({ label, className }: Readonly<{ label: string; classN
 export const IconAction = forwardRef<
   HTMLButtonElement,
   Readonly<{ label: string; children: ReactNode; className?: string; tooltip?: string } & Omit<ComponentPropsWithoutRef<typeof Button>, 'children'>>
->(function IconAction({ label, children, className, tooltip, ...rest }, ref) {
+>(function IconAction({ label, children, className, tooltip, asChild, ...rest }, ref) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
           ref={ref}
-          type="button"
+          // A wrapped link keeps its own attributes: `type` on an anchor is a MIME type.
+          type={asChild ? undefined : 'button'}
+          asChild={asChild}
           variant="ghost"
           size="icon"
           aria-label={label}

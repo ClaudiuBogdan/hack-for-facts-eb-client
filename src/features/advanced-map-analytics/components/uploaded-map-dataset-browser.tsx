@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useParams } from '@tanstack/react-router';
 import { Copy, Database, Globe, Lock, Eye, PencilLine, RefreshCw } from 'lucide-react';
 import { t } from '@lingui/core/macro';
-import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -27,6 +26,8 @@ import type {
 } from '@/features/advanced-map-datasets/api/schemas';
 import type { UploadedMapDatasetReference } from '@/features/advanced-map-analytics/uploaded-map-dataset';
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
+import { MapEditorSeriesLink } from './map-editor-head-row';
 
 const DATASET_TABLE_PREVIEW_ROWS = 12;
 
@@ -90,18 +91,6 @@ function getSelectedDatasetDetail(
 
   const candidate = selection.source === 'owner' ? ownerDataset : publicDataset;
   return matchesDatasetSelection(selection, candidate) ? candidate : null;
-}
-
-function openInNewTab(pathname: string, searchParams?: URLSearchParams): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  const href = searchParams && Array.from(searchParams.keys()).length > 0
-    ? `${pathname}?${searchParams.toString()}`
-    : pathname;
-
-  window.open(href, '_blank', 'noopener,noreferrer');
 }
 
 const VISIBILITY_META: Record<string, { icon: React.ReactNode; className: string; label: string }> = {
@@ -244,6 +233,10 @@ export function UploadedMapDatasetBrowser({
   onApply,
 }: Readonly<UploadedMapDatasetBrowserProps>) {
   const navigate = useNavigate();
+  const lang = useMapsLangSearch();
+  // The map being edited, so the series page leads back to it: only in the map editor (a public map's `mapId` is a public id).
+  const mapId = useParams({ from: '/maps/editor/$mapId', shouldThrow: false })?.mapId;
+  const fromMap = typeof mapId === 'string' && mapId.length > 0 ? { from: mapId } : null;
   const { isSignedIn, user } = useAuth();
   const [selectedDatasetRef, setSelectedDatasetRef] = useState<UploadedMapDatasetReference | null>(
     currentSelection
@@ -328,7 +321,11 @@ export function UploadedMapDatasetBrowser({
       return;
     }
 
-    openInNewTab(`/maps/datasets/${selectedDataset.id}`);
+    void navigate({
+      to: '/maps/datasets/$datasetId',
+      params: { datasetId: selectedDataset.id },
+      search: { ...fromMap, ...lang },
+    });
   };
 
   const handleCloneDataset = () => {
@@ -336,26 +333,15 @@ export function UploadedMapDatasetBrowser({
       return;
     }
 
-    const draftId = crypto.randomUUID();
-    const { token, persistedToLocalStorage } = createDatasetCloneHandoff(
-      createAdvancedMapDatasetCloneDraft(selectedDataset)
-    );
-    const searchParams = new URLSearchParams({
-      draftId,
-      cloneRef: token,
-    });
-
-    if (persistedToLocalStorage) {
-      openInNewTab('/maps/datasets/new', searchParams);
-      return;
-    }
-
-    toast.warning(t`Browser storage is unavailable. Opening the dataset copy in the current tab instead.`);
+    // The same tab: the copy is handed over in memory when browser storage is unavailable.
+    const { token } = createDatasetCloneHandoff(createAdvancedMapDatasetCloneDraft(selectedDataset));
     void navigate({
       to: '/maps/datasets/new',
       search: {
-        draftId,
+        draftId: crypto.randomUUID(),
         cloneRef: token,
+        ...fromMap,
+        ...lang,
       },
     });
   };
@@ -423,6 +409,8 @@ export function UploadedMapDatasetBrowser({
           </TabsContent>
         </Tabs>
       </div>
+
+      <MapEditorSeriesLink mapId={fromMap?.from} />
 
       <div className="rounded-xl border overflow-hidden">
         <div className="flex items-center justify-between border-b bg-muted/20 px-4 py-2">

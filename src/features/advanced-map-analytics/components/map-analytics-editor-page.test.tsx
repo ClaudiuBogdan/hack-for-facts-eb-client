@@ -744,7 +744,46 @@ describe('MapAnalyticsEditorPage', () => {
       modalProps?.onDeleted();
     });
 
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/maps/editor', replace: true });
+    // The tests' Lingui reads English.
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/maps/editor', search: { lang: 'en' }, replace: true });
+  });
+
+  it('heads the panel with the way back, the visibility and the public map, from the saved map', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        publicId: 'Xk3pQm81Ra',
+        title: 'Metro',
+        description: null,
+        state: 'public',
+        lastSnapshot: {
+          config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Metro draft' }),
+        },
+      },
+    });
+
+    const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
+    const { MapEditorHeadRow, MapEditorSeriesLink } = await import('./map-editor-head-row');
+    render(
+      <MapAnalyticsEditorPage
+        mapId="map1"
+        mapState={AdvancedMapAnalyticsUrlStateSchema.parse({})}
+        setMapState={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(workspaceMock).toHaveBeenCalled();
+    });
+    type Element = { type: unknown; props: unknown };
+    const { panelHead, seriesFooter } = workspaceMock.mock.lastCall?.[0] as { panelHead: Element; seriesFooter: Element };
+    expect(panelHead.type).toBe(MapEditorHeadRow);
+    expect(panelHead.props).toEqual({ visibility: 'public', publicId: 'Xk3pQm81Ra', title: 'Metro' });
+    // „Toate seriile tale de date” under the map's series, remembering this map.
+    expect(seriesFooter.type).toBe(MapEditorSeriesLink);
+    expect(seriesFooter.props).toEqual({ mapId: 'map1' });
   });
 
   it('opens About this map from the workspace and saves the title and the description', async () => {
@@ -1143,7 +1182,7 @@ describe('MapAnalyticsEditorPage', () => {
       | undefined;
     ownerModalProps?.onDeleted();
 
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/maps/editor', replace: true });
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/maps/editor', search: { lang: 'en' }, replace: true });
     expect(blockerOptions?.shouldBlockFn({
       current: { pathname: '/maps/editor/map1' },
       next: { pathname: '/maps/editor' },

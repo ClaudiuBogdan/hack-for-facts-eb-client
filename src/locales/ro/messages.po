@@ -8941,6 +8941,10 @@ msgstr "Toate teritoriile folosesc aceeași perioadă de referință, cea mai re
 #~ msgid "All words"
 #~ msgstr "Toate cuvintele"
 
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:41
+msgid "All your data series"
+msgstr "Toate seriile tale de date"
+
 #: src/routes/cookies.lazy.tsx:262
 #~ msgid "Allow all"
 #~ msgstr "Permite tot"
@@ -11614,6 +11618,10 @@ msgstr "Înapoi la învățare"
 msgid "Back to Learning Hub"
 msgstr "Înapoi la Hub-ul de învățare"
 
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:14
+msgid "Back to Maps"
+msgstr "Înapoi la Hărți"
+
 #: src/features/challenges/components/player/challenge-step-article-layout.tsx:107
 msgid "Back to overview"
 msgstr "Înapoi la prezentare"
@@ -12078,10 +12086,6 @@ msgstr "Cauta entitati"
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:263
 msgid "Browse your datasets or shared datasets, then preview the map before selecting."
 msgstr "Răsfoiți seturile dvs. de date sau pe cele partajate, apoi previzualizați harta înainte de a selecta."
-
-#: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:353
-msgid "Browser storage is unavailable. Opening the dataset copy in the current tab instead."
-msgstr "Stocarea din browser nu este disponibilă. Se deschide în schimb copia setului de date în fila curentă."
 
 #: src/features/budget-map/components/map-page-table.tsx:110
 #: src/features/elections/place/components/place-page.tsx:54
@@ -38398,6 +38402,7 @@ msgstr ""
 #~ msgstr ""
 
 #: src/features/advanced-map-analytics/components/map-analytics-list-page.tsx:322
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:16
 msgid "Maps"
 msgstr "Hărți"
 
@@ -44572,6 +44577,14 @@ msgstr "Deschide discuția de pe forum a campaniei."
 #: src/features/procurement/components/procurement-detail-sections.tsx:570
 #~ msgid "Open the official source"
 #~ msgstr "Deschide sursa oficială"
+
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+msgid "Open the public map"
+msgstr "Deschide harta publică"
+
+#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+msgid "Open the public map “{title}”"
+msgstr "Deschide harta publică „{title}”"
 
 #: src/features/procurement/components/procurement-detail-sections.tsx:95
 #~ msgid "Open title source"

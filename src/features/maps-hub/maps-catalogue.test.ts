@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
  * The maps pages' words in the two catalogues, kept by hand (no extract run): each text once, in both languages, in
  * the site's Romanian („tu”, „serie de date”). Each later task of the rebuild appends the folders and files it adds.
  */
-export const CHECKED_SOURCES: readonly string[] = ['src/features/maps-hub/']
+export const CHECKED_SOURCES: readonly string[] = ['src/features/maps-hub/', 'src/features/advanced-map-analytics/components/map-editor-head-row.tsx']
 
 /** Texts of the maps pages whose source sits outside the checked folders, with their Romanian (R13, verbatim). */
 const PINNED_RO: Readonly<Record<string, string>> = {
@@ -33,6 +33,12 @@ const PINNED_RO: Readonly<Record<string, string>> = {
   'Not saved': 'Nu s-a salvat',
   'today, {time}': 'azi, {time}',
   'yesterday, {time}': 'ieri, {time}',
+  // map-editor-head-row.tsx (R13-C1)
+  Maps: 'Hărți',
+  'Back to Maps': 'Înapoi la Hărți',
+  'Open the public map': 'Deschide harta publică',
+  'Open the public map “{title}”': 'Deschide harta publică „{title}”',
+  'All your data series': 'Toate seriile tale de date',
 }
 
 /**

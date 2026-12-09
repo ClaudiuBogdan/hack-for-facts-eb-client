@@ -918,6 +918,40 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(screen.getByTestId('map-analytics-quick-actions')).toBeInTheDocument();
   });
 
+  it('puts the panel head first in the panel', async () => {
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={createMapState()}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+        panelHead={<div data-testid="panel-head" />}
+      />
+    );
+
+    const panelHead = screen.getByTestId('panel-head');
+    expect(panelHead.parentElement?.tagName).toBe('ASIDE');
+    expect(panelHead.parentElement?.firstElementChild).toBe(panelHead);
+  });
+
+  it('puts the series footer right under the series list', async () => {
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={createMapState()}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+        seriesFooter={<div data-testid="series-footer" />}
+      />
+    );
+
+    expect(screen.getByText('Series Panel').nextElementSibling).toBe(screen.getByTestId('series-footer'));
+  });
+
   it('creates a manual group by clicking UATs while create group mode is active', async () => {
     mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = {

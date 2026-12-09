@@ -99,6 +99,19 @@ describe('NewMapRouteComponent', () => {
     });
   });
 
+  it('keeps lang, and drops the clone keys, when it opens the created map', async () => {
+    const { NewMapRouteComponent } = await import('./new.lazy');
+
+    render(<NewMapRouteComponent />);
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledTimes(1);
+    });
+    const { search } = navigateMock.mock.calls[0]?.[0] as { search: (previous: Record<string, unknown>) => Record<string, unknown> };
+    // The tests' Lingui reads English.
+    expect(search({ cloneRef: 'clone_ref_1', state: '{}', mapZoom: 7 })).toEqual({ mapZoom: 7, lang: 'en' });
+  });
+
   it('creates map from legacy state query and keeps clone snapshot save', async () => {
     mockedSearch = {
       state: AdvancedMapAnalyticsUrlStateSchema.parse({

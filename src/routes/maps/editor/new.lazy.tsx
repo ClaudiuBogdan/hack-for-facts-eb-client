@@ -11,6 +11,7 @@ import {
   type AdvancedMapAnalyticsUrlState,
 } from '@/schemas/advanced-map-analytics';
 import { useMapEditorStorageFallbackWarning } from '@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning';
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
 import { MapsSignInScene } from '@/features/advanced-map-analytics/components/maps-sign-in-scene';
 import { MapsFailedScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
 import { consumeMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff';
@@ -69,6 +70,7 @@ interface MapCreationAttempt {
 export function NewMapRouteComponent() {
   const navigate = useNavigate({ from: '/maps/editor/new' });
   const search = Route.useSearch();
+  const lang = useMapsLangSearch();
   const { isLoaded, isSignedIn } = useAuth();
   const createMapMutation = useCreateAdvancedMapAnalyticsMapMutation();
   const saveSnapshotMutation = useSaveAdvancedMapAnalyticsSnapshotMutation();
@@ -190,7 +192,7 @@ export function NewMapRouteComponent() {
             const nextSearch = { ...(previousSearch as Record<string, unknown>) };
             delete nextSearch.cloneRef;
             delete nextSearch.state;
-            return nextSearch;
+            return { ...nextSearch, ...lang };
           },
           replace: true,
         });
@@ -199,7 +201,7 @@ export function NewMapRouteComponent() {
         setErrorMessage(message);
       });
     },
-    [createMapMutation, navigate, saveSnapshotMutation]
+    [createMapMutation, lang, navigate, saveSnapshotMutation]
   );
 
   useEffect(() => {
