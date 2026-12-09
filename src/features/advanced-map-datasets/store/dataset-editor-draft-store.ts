@@ -2,12 +2,13 @@ import { useSyncExternalStore } from 'react';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
+  convertStoredDraftRowNumbers,
   createEmptyAdvancedMapDatasetDraft,
   getAdvancedMapDatasetPayloadType,
   hasAdvancedMapDatasetPayloadDraftData,
   type AdvancedMapDatasetDraft,
-  parseAdvancedMapDatasetNumericValue,
 } from '@/features/advanced-map-datasets/types';
+import { readNumber } from '@/features/advanced-map-datasets/utils/read-number';
 import {
   getSafeSessionStorageItem,
   removeSafeSessionStorageItem,
@@ -102,16 +103,26 @@ const localDraftStorage: DraftStorage = {
 };
 
 /**
- * A new series of a signed-in author (`[userId, 'draft:<id>']`) is kept in localStorage, where the hub lists it;
- * every other key (a saved series' edits, a draft built before the account is known) stays in sessionStorage.
+ * A new series not saved yet: `[userId, 'draft:<id>']`, the user null while the account is not known. Null for any
+ * other key (a saved series' edits are `[userId, 'dataset:<id>']`).
  */
-function isLocalDraftResourceKey(resourceKey: string): boolean {
+export function readNewDraftResourceKey(resourceKey: string): { readonly userId: string | null } | null {
   try {
     const parsed: unknown = JSON.parse(resourceKey);
-    return Array.isArray(parsed) && typeof parsed[0] === 'string' && typeof parsed[1] === 'string' && parsed[1].startsWith('draft:');
+    return Array.isArray(parsed) && (typeof parsed[0] === 'string' || parsed[0] === null) && typeof parsed[1] === 'string' && parsed[1].startsWith('draft:')
+      ? { userId: parsed[0] }
+      : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * A new series of a signed-in author is kept in localStorage, where the hub lists it; every other key (a saved
+ * series' edits, a draft built before the account is known) stays in sessionStorage.
+ */
+function isLocalDraftResourceKey(resourceKey: string): boolean {
+  return typeof readNewDraftResourceKey(resourceKey)?.userId === 'string';
 }
 
 function draftStorageFor(resourceKey: string): DraftStorage {
@@ -216,10 +227,25 @@ function getPersistableRows(rows: AdvancedMapDatasetDraft['rows']): AdvancedMapD
       rawValue: valueNumber,
       valueText: valueNumber,
       value: valueNumber,
-      parsedNumericValue: valueNumber.trim() === '' ? null : parseAdvancedMapDatasetNumericValue(valueNumber),
+      parsedNumericValue: readNumber({ text: valueNumber })?.value ?? null,
       isEmpty: valueNumber.trim() === '' && row.valueJson === null && !hasAdvancedMapDatasetPayloadDraftData(row.payloadDraft),
     };
   });
+}
+
+/**
+ * Version 2 keeps each value in the form the field shows („1,234”). A draft persisted before (version 1) holds the old
+ * form, which the old parser read as dot-decimal: its values are converted, so „1.234” stays one point two three four.
+ */
+const PERSISTED_DRAFT_VERSION = 2;
+
+function migratePersistedDraft(persistedState: unknown, version: number): unknown {
+  if (version >= PERSISTED_DRAFT_VERSION || typeof persistedState !== 'object' || persistedState === null) {
+    return persistedState;
+  }
+
+  const { rows } = persistedState as { readonly rows?: unknown };
+  return Array.isArray(rows) ? { ...persistedState, rows: rows.map(convertStoredDraftRowNumbers) } : persistedState;
 }
 
 function createPersistedDatasetDraft(state: DatasetEditorDraftStoreState): PersistedDatasetDraft {
@@ -295,7 +321,8 @@ function createDatasetEditorDraftStore(resourceKey: string): DatasetEditorDraftS
       }),
       {
         name: storageKey,
-        version: 1,
+        version: PERSISTED_DRAFT_VERSION,
+        migrate: (persistedState, version) => migratePersistedDraft(persistedState, version) as DatasetEditorDraftStoreState,
         storage: createJSONStorage(() => storage),
         partialize: (state) => createPersistedDatasetDraft(state),
         merge: (persistedState, currentState) => ({
@@ -373,6 +400,11 @@ export function migrateAdvancedMapDatasetDraftStorage(fromResourceKey: string, t
       .replaceDraft(createDraftSnapshot(fromStore.getState(), normalizedToResourceKey));
     datasetDraftStoreByResourceKey.set(normalizedToResourceKey, migratedStore);
   }
+}
+
+/** The draft as it stands now (read from storage first if this key was not open yet), e.g. for a save. */
+export function getDatasetEditorDraft(resourceKey: string): AdvancedMapDatasetDraft {
+  return createDraftSnapshot(getOrCreateDatasetDraftStore(resourceKey).getState());
 }
 
 /** A discarded draft: out of its storage and out of memory, so a page that opens it again starts empty. */

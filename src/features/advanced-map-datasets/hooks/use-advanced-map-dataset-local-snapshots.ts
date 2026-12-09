@@ -11,14 +11,26 @@ import {
   type LocalDatasetSnapshotRecord,
 } from '@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db';
 import { createComparableAdvancedMapDatasetDraftHash } from '@/features/advanced-map-datasets/utils/draft';
+import { readNewDraftResourceKey } from '@/features/advanced-map-datasets/store/dataset-editor-draft-store';
 import { useDebouncedCallback } from '@/lib/hooks/useDebouncedCallback';
 import {
+  createEmptyAdvancedMapDatasetDraft,
   toSerializableAdvancedMapDatasetDraft,
   type AdvancedMapDatasetDraft,
 } from '@/features/advanced-map-datasets/types';
 
 const LOCAL_AUTOSAVE_DEBOUNCE_MS = 2_000;
 const AUTO_SNAPSHOT_COALESCE_WINDOW_MS = 5 * 60_000;
+const EMPTY_DRAFT_HASH = createComparableAdvancedMapDatasetDraftHash(createEmptyAdvancedMapDatasetDraft(''));
+
+/**
+ * What the draft is compared with to tell whether it is unsaved. A new series has nothing saved: an empty draft, so one
+ * restored with content reads as unsaved (R13-C4 a). A saved series starts from what it opened with (the editor then
+ * sets the server's version once it has it).
+ */
+function baselineHashFor(resourceKey: string, comparableHash: string): string {
+  return readNewDraftResourceKey(resourceKey) !== null ? EMPTY_DRAFT_HASH : comparableHash;
+}
 
 interface UseAdvancedMapDatasetLocalSnapshotsParams {
   resourceKey: string;
@@ -37,22 +49,19 @@ export function useAdvancedMapDatasetLocalSnapshots({
   enabled = true,
   isBaselineReady = true,
 }: Readonly<UseAdvancedMapDatasetLocalSnapshotsParams>) {
-  const serializableDraft = useMemo(() => toSerializableAdvancedMapDatasetDraft(draft), [draft]);
   const [snapshots, setSnapshots] = useState<LocalDatasetSnapshotRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [lastAutosavedAt, setLastAutosavedAt] = useState<string | null>(null);
-  const comparableHash = useMemo(
-    () => createComparableAdvancedMapDatasetDraftHash(serializableDraft),
-    [serializableDraft]
-  );
-  const [baselineComparableHash, setBaselineComparableHash] = useState(comparableHash);
+  // Every edit: hash the draft as it is; it is serialised only when a version is written.
+  const comparableHash = useMemo(() => createComparableAdvancedMapDatasetDraftHash(draft), [draft]);
+  const [baselineComparableHash, setBaselineComparableHash] = useState(() => baselineHashFor(resourceKey, comparableHash));
   const isDirty = isBaselineReady && baselineComparableHash !== comparableHash;
   const comparableHashRef = useRef(comparableHash);
   const autosaveWriteInFlightRef = useRef(false);
   comparableHashRef.current = comparableHash;
 
   useEffect(() => {
-    setBaselineComparableHash(comparableHashRef.current);
+    setBaselineComparableHash(baselineHashFor(resourceKey, comparableHashRef.current));
     setLastAutosavedAt(null);
   }, [resourceKey]);
 
@@ -103,7 +112,7 @@ export function useAdvancedMapDatasetLocalSnapshots({
       if (canCoalesceAutoSnapshot) {
         const updatedSnapshot = await updateLocalDatasetSnapshot(latestSnapshot.id!, {
           description: null,
-          draft: serializableDraft,
+          draft: toSerializableAdvancedMapDatasetDraft(draft),
           comparableHash,
         });
         if (updatedSnapshot === null) {
@@ -114,7 +123,7 @@ export function useAdvancedMapDatasetLocalSnapshots({
           resourceKey,
           source: 'auto',
           description: null,
-          draft: serializableDraft,
+          draft: toSerializableAdvancedMapDatasetDraft(draft),
           comparableHash,
         });
         if (createdSnapshot === null) {
@@ -129,7 +138,7 @@ export function useAdvancedMapDatasetLocalSnapshots({
     } finally {
       autosaveWriteInFlightRef.current = false;
     }
-  }, [comparableHash, enabled, isBaselineReady, isDirty, resourceKey, serializableDraft]);
+  }, [comparableHash, draft, enabled, isBaselineReady, isDirty, resourceKey]);
 
   const debouncedAutosave = useDebouncedCallback(() => {
     void writeAutosaveSnapshot();
@@ -154,7 +163,7 @@ export function useAdvancedMapDatasetLocalSnapshots({
           resourceKey,
           source: 'manual',
           description: input.description,
-          draft: serializableDraft,
+          draft: toSerializableAdvancedMapDatasetDraft(draft),
           comparableHash,
         });
         if (createdSnapshot === null) {
@@ -167,7 +176,7 @@ export function useAdvancedMapDatasetLocalSnapshots({
         return false;
       }
     },
-    [comparableHash, enabled, refreshSnapshots, resourceKey, serializableDraft]
+    [comparableHash, draft, enabled, refreshSnapshots, resourceKey]
   );
 
   const restoreSnapshot = useCallback(

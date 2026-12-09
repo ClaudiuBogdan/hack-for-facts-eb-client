@@ -334,6 +334,14 @@ msgstr "„{title}” nu s-a șters: o folosește o hartă."
 msgid "“{title}” wasn't deleted. Try again."
 msgstr "„{title}” nu s-a șters. Încearcă din nou."
 
+#: src/features/advanced-map-datasets/utils/import-rows.ts:227
+msgid "“{value}” can mean {thousands} or {decimal}. Write it without the dot or with a comma."
+msgstr "„{value}” poate însemna {thousands} sau {decimal}. Scrie-l fără punct sau cu virgulă."
+
+#: src/features/advanced-map-datasets/utils/import-rows.ts:211
+msgid "“{value}” is not a number"
+msgstr "„{value}” nu e un număr"
+
 #: src/features/ngos/registry/components/registry-filters.tsx:257
 msgid "„{words}”"
 msgstr "„{words}”"
@@ -3420,6 +3428,10 @@ msgstr "{count, plural, one {acum un minut} few {acum # minute} other {acum # de
 msgid "{count, plural, one {# unsaved draft} other {# unsaved drafts}}"
 msgstr "{count, plural, one {# ciornă nesalvată} few {# ciorne nesalvate} other {# de ciorne nesalvate}}"
 
+#: src/features/advanced-map-datasets/utils/draft.ts:479
+msgid "{count, plural, one {# value is not a number} other {# values are not numbers}}"
+msgstr "{count, plural, one {# valoare nu e număr} few {# valori nu sunt numere} other {# de valori nu sunt numere}}"
+
 #: src/features/maps-hub/components/series-tab.tsx:445
 #: src/features/maps-hub/components/series-row.tsx:57
 #: src/features/maps-hub/components/drafts-strip.tsx:51
@@ -3488,6 +3500,10 @@ msgstr "{count, plural, one {un an} few {# ani} other {# de ani}}"
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:56
 msgid "{count} groups"
 msgstr "{count} grupuri"
+
+#: src/features/advanced-map-datasets/utils/import-rows.ts:219
+msgid "{count} UATs are named “{name}”: add the county (“{name}, Iași”) or the SIRUTA code"
+msgstr "{count} UAT-uri se numesc „{name}”: adaugă județul („{name}, Iași”) sau codul SIRUTA"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:60
 msgid "{count} UATs assigned"
@@ -4800,6 +4816,10 @@ msgstr "de {times} ori peste tendință"
 #: src/features/map-analysis/stats/format.ts:107
 msgid "{times} times below the trend"
 msgstr "de {times} ori sub tendință"
+
+#: src/features/advanced-map-datasets/utils/clone-draft.ts:14
+msgid "{title} (copy)"
+msgstr "{title} (copie)"
 
 #. placeholder {0}: contractsCount(count)
 #: src/features/procurement/lib/supplier-text.ts:236
@@ -64526,6 +64546,10 @@ msgstr "același candidat independent, reales"
 msgid "Același candidat independent, reales: {count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana."
 msgstr "Același candidat independent, reales: {count}. Rămân la „Necomparabil”: „Păstrată” urmărește familia politică, nu persoana."
 
+#: src/features/advanced-map-datasets/utils/draft.ts:458
+msgid "Add at least one value or note."
+msgstr "Adaugă cel puțin o valoare sau o notă."
+
 #: src/features/elections/analytics/lib/harta-notes.ts:54
 msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
 msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
@@ -64562,6 +64586,10 @@ msgstr "Renunți la ciornă?"
 #: src/features/elections/analytics/components/mayoralty-section.tsx:32
 msgid "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
 msgstr "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
+
+#: src/features/advanced-map-datasets/utils/import-rows.ts:223
+msgid "I can’t find the UAT “{place}”"
+msgstr "nu găsesc UAT-ul „{place}”"
 
 #: src/features/maps-hub/components/series-tab.tsx:287
 msgid "Import from a file"
@@ -64637,6 +64665,10 @@ msgstr "Seriile pe care alții le fac publice apar aici; le poți folosi în hă
 msgid "Sign in again to delete the series."
 msgstr "Intră din nou în cont ca să ștergi seria."
 
+#: src/features/advanced-map-datasets/utils/import-rows.ts:215
+msgid "SIRUTA {code} is not in the list of UATs"
+msgstr "SIRUTA {code} nu e în lista UAT-urilor"
+
 #: src/features/maps-hub/components/series-tab.tsx:189
 msgid "The draft “{title}” was deleted."
 msgstr "Ciorna „{title}” a fost ștearsă."
@@ -64645,9 +64677,25 @@ msgstr "Ciorna „{title}” a fost ștearsă."
 msgid "The draft wasn't discarded. Try again."
 msgstr "Ciorna nu s-a șters. Încearcă din nou."
 
+#: src/features/advanced-map-datasets/utils/draft.ts:204
+msgid "The file has no rows to import."
+msgstr "Fișierul nu are rânduri de importat."
+
+#: src/features/advanced-map-datasets/utils/import-rows.ts:230
+msgid "the line has more cells than its header: put a value with a decimal comma in quotes, or separate the columns with “;”"
+msgstr "rândul are mai multe celule decât capul de tabel: pune între ghilimele o valoare cu virgulă zecimală sau desparte coloanele cu „;”"
+
+#: src/features/advanced-map-datasets/utils/draft.ts:482
+msgid "The link for {name} must start with http:// or https://."
+msgstr "Linkul pentru {name} trebuie să înceapă cu http:// sau https://."
+
 #: src/features/maps-hub/hooks/use-start-map-with-series.ts:47
 msgid "The map couldn't be started. Try again."
 msgstr "Harta nu s-a putut începe. Încearcă din nou."
+
+#: src/features/advanced-map-datasets/utils/draft.ts:478
+msgid "The note for {name} is not valid."
+msgstr "Nota pentru {name} nu e validă."
 
 #: src/features/maps-hub/components/series-tab.tsx:401
 msgid "The rest of the list couldn't be read. Try again."
@@ -64660,6 +64708,15 @@ msgstr "Seria „{title}” a fost ștearsă."
 #: src/features/maps-hub/components/in-use-dialog.tsx:49
 msgid "The series is in use"
 msgstr "Seria e folosită"
+
+#: src/features/advanced-map-datasets/utils/draft.ts:165
+#: src/features/advanced-map-datasets/utils/draft.ts:465
+msgid "The UAT {name} appears more than once"
+msgstr "UAT-ul {name} apare de mai multe ori"
+
+#: src/features/advanced-map-datasets/utils/import-rows.ts:208
+msgid "the value is missing (put a Tab or “;” before it)"
+msgstr "lipsește valoarea (pune un Tab sau „;” înaintea ei)"
 
 #: src/features/maps-hub/components/series-tab.tsx:291
 msgid "There are no public series yet."
@@ -64697,6 +64754,10 @@ msgstr "Nu am putut încărca seriile tale de date."
 #: src/features/maps-hub/components/series-row.tsx:167
 msgid "Who sees it"
 msgstr "Cine o vede"
+
+#: src/features/advanced-map-datasets/utils/draft.ts:454
+msgid "Write a title: it is how you find the series in lists and maps."
+msgstr "Scrie un titlu: după el găsești seria în liste și în hărți."
 
 #: src/features/maps-hub/components/series-tab.tsx:280
 msgid "You have no data series yet."

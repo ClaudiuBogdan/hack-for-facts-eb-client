@@ -1,12 +1,12 @@
-import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import { plural, t } from '@lingui/core/macro';
 import { generateHash } from '@/lib/utils';
+import { MapDecimal } from '@/lib/map-series/decimal';
 import {
+  compareAdvancedMapDatasetRowsByName,
   createAdvancedMapDatasetPayloadDraft,
   type AdvancedMapDatasetJsonItem,
   type AdvancedMapDatasetJsonItemType,
   hasAdvancedMapDatasetPayloadDraftData,
-  parseAdvancedMapDatasetNumericValue,
   resolveAdvancedMapDatasetPayloadDraft,
   type AdvancedMapDatasetDraft,
   type AdvancedMapDatasetDraftRow,
@@ -17,40 +17,20 @@ import {
   type AdvancedMapDatasetVisibility,
 } from '@/features/advanced-map-datasets/types';
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
+import { describeImportProblem, matchImportRows, pasteToMatrix, readImportFile } from '@/features/advanced-map-datasets/utils/import-rows';
+import { displayToApi, readNumber, tidyValue } from '@/features/advanced-map-datasets/utils/read-number';
 
 export { formatAdvancedMapDatasetJsonValue };
 
-const HEADER_ALIASES = {
-  sirutaCode: ['siruta_code', 'siruta', 'siruta code', 'natcode'],
-  cui: ['cui', 'uat_code', 'uat code'],
-  name: ['name', 'uat', 'uat_name', 'uat name', 'locality'],
-  county: ['county', 'county_name', 'county name', 'judet', 'județ'],
-  value: ['value', 'valoare', 'amount'],
-  text: ['text'],
-  link: ['link'],
-  markdown: ['markdown'],
-} as const;
-
 const PAYLOAD_TYPE_ORDER: readonly AdvancedMapDatasetJsonItemType[] = ['text', 'link', 'markdown'];
 
-function normalizeHeaderCell(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
-}
-
-function normalizeCell(value: unknown): string {
-  if (value === undefined || value === null) {
-    return '';
-  }
-
-  return String(value).trim();
-}
-
-function parseNumericValue(rawValue: string): number | null {
-  return parseAdvancedMapDatasetNumericValue(rawValue);
-}
-
-export function parseDatasetValueText(valueText: string): number | null {
-  return parseNumericValue(valueText);
+/**
+ * A row's value as hashes and change counts compare it: the number it holds, however written („12,50”, „12.5”), or
+ * the text as typed when it is not a number.
+ */
+function getComparableNumberText(text: string): string {
+  const api = displayToApi(text);
+  return api === null ? text.trim() : new MapDecimal(api).toString();
 }
 
 export function getAdvancedMapDatasetRowNumberText(
@@ -98,7 +78,7 @@ function getComparableAdvancedMapDatasetRowContent(row: AdvancedMapDatasetDraftR
   const payloadState = resolveAdvancedMapDatasetPayloadDraft(row.payloadDraft, row.valueJson);
   const payload = payloadState.valueJson ?? (payloadState.hasDraftData ? payloadState.payloadDraft : null);
 
-  return JSON.stringify([getAdvancedMapDatasetRowNumberText(row).trim(), payload]);
+  return JSON.stringify([getComparableNumberText(getAdvancedMapDatasetRowNumberText(row)), payload]);
 }
 
 export function countAdvancedMapDatasetChangedRows(
@@ -130,40 +110,6 @@ export function getAdvancedMapDatasetPayloadTypes(
   return PAYLOAD_TYPE_ORDER.filter((type) => presentTypes.has(type));
 }
 
-function findHeaderIndex(headers: string[], aliases: readonly string[]): number {
-  return headers.findIndex((header) => aliases.includes(header as (typeof aliases)[number]));
-}
-
-function findReferenceRow(
-  input: {
-    sirutaCode?: string;
-    cui?: string;
-    name?: string;
-  },
-  directory: {
-    bySirutaCode: Map<string, AdvancedMapDatasetReferenceRow>;
-    byCui: Map<string, AdvancedMapDatasetReferenceRow>;
-    byName: Map<string, AdvancedMapDatasetReferenceRow>;
-  }
-): AdvancedMapDatasetReferenceRow | null {
-  const sirutaCode = input.sirutaCode?.trim();
-  if (sirutaCode !== undefined && sirutaCode !== '') {
-    return directory.bySirutaCode.get(sirutaCode) ?? null;
-  }
-
-  const cui = input.cui?.trim();
-  if (cui !== undefined && cui !== '') {
-    return directory.byCui.get(cui) ?? null;
-  }
-
-  const name = input.name?.trim().toLowerCase();
-  if (name !== undefined && name !== '') {
-    return directory.byName.get(name) ?? null;
-  }
-
-  return null;
-}
-
 function createDraftRow(
   referenceRow: AdvancedMapDatasetReferenceRow,
   rawValue: string,
@@ -171,7 +117,7 @@ function createDraftRow(
   source: AdvancedMapDatasetDraftRow['source'],
   validationMessage: string | null
 ): AdvancedMapDatasetDraftRow {
-  const parsedNumericValue = parseNumericValue(rawValue);
+  const parsedNumericValue = readNumber({ text: rawValue })?.value ?? null;
 
   return {
     ...referenceRow,
@@ -191,177 +137,50 @@ function createDraftRow(
   };
 }
 
-function parseGridData(
-  matrix: string[][],
-  referenceRows: AdvancedMapDatasetReferenceRow[]
+/**
+ * Imported rows (`matchImportRows`) as today's editor merges them: one draft row per UAT, the imported ones filled,
+ * and an issue for each line that could not be matched or read. Only the UATs present in the import change.
+ */
+function importMatrix(
+  matrix: readonly (readonly (string | number)[])[],
+  referenceRows: readonly AdvancedMapDatasetReferenceRow[]
 ): AdvancedMapDatasetImportResult {
-  const issues: AdvancedMapDatasetImportIssue[] = [];
   const bySirutaCode = new Map(referenceRows.map((row) => [row.sirutaCode, row]));
-  const byCui = new Map(referenceRows.map((row) => [row.cui, row]));
-  const byName = new Map(referenceRows.map((row) => [row.name.trim().toLowerCase(), row]));
-  const directory = { bySirutaCode, byCui, byName };
+  const importedRows = new Map<string, AdvancedMapDatasetDraftRow>();
+  const issues: AdvancedMapDatasetImportIssue[] = [];
+  const addIssue = (rowNumber: number, message: string) => issues.push({ rowIndex: rowNumber, rowNumber, message });
 
-  if (matrix.length === 0) {
-    const emptyRows = referenceRows.map((row) => createDraftRow(row, '', null, 'import', null));
-    return {
-      rows: emptyRows,
-      draftRows: emptyRows,
-      importedCount: 0,
-      rejectedCount: 0,
-      skippedCount: 0,
-      issues,
-    };
+  for (const line of matchImportRows({ matrix, directory: referenceRows })) {
+    if (line.problem !== null) {
+      addIssue(line.line, describeImportProblem(line.problem));
+      continue;
+    }
+
+    // A line without a problem names a UAT of this directory.
+    const referenceRow = bySirutaCode.get(line.sirutaCode ?? '');
+    if (referenceRow === undefined) continue;
+
+    if (importedRows.has(referenceRow.sirutaCode)) {
+      const { name } = referenceRow;
+      addIssue(line.line, t`The UAT ${name} appears more than once`);
+      continue;
+    }
+
+    importedRows.set(referenceRow.sirutaCode, createDraftRow(referenceRow, line.display, line.note ?? null, 'import', null));
   }
 
-  const headers = matrix[0]?.map((cell) => normalizeHeaderCell(cell)) ?? [];
-  const valueIndex = findHeaderIndex(headers, HEADER_ALIASES.value);
-  const sirutaIndex = findHeaderIndex(headers, HEADER_ALIASES.sirutaCode);
-  const cuiIndex = findHeaderIndex(headers, HEADER_ALIASES.cui);
-  const nameIndex = findHeaderIndex(headers, HEADER_ALIASES.name);
-  const textIndex = findHeaderIndex(headers, HEADER_ALIASES.text);
-  const linkIndex = findHeaderIndex(headers, HEADER_ALIASES.link);
-  const markdownIndex = findHeaderIndex(headers, HEADER_ALIASES.markdown);
-  const hasDataColumn = valueIndex >= 0 || textIndex >= 0 || linkIndex >= 0 || markdownIndex >= 0;
-  const hasRecognizedHeader = hasDataColumn && (sirutaIndex >= 0 || cuiIndex >= 0 || nameIndex >= 0);
-  const bodyRows = hasRecognizedHeader ? matrix.slice(1) : matrix;
-
-  const nextRowsBySirutaCode = new Map(referenceRows.map((row) => [row.sirutaCode, createDraftRow(row, '', null, 'manual', null)]));
-  const seenSirutaCodes = new Set<string>();
-
-  bodyRows.forEach((cells, index) => {
-    const rowNumber = index + (hasRecognizedHeader ? 2 : 1);
-    const normalizedCells = cells.map((cell) => normalizeCell(cell));
-
-    const referenceRow = hasRecognizedHeader
-      ? findReferenceRow(
-          {
-            sirutaCode: sirutaIndex >= 0 ? normalizedCells[sirutaIndex] : undefined,
-            cui: cuiIndex >= 0 ? normalizedCells[cuiIndex] : undefined,
-            name: nameIndex >= 0 ? normalizedCells[nameIndex] : undefined,
-          },
-          directory
-        )
-      : findReferenceRow(
-          {
-            sirutaCode: normalizedCells[0],
-          },
-          directory
-        );
-
-    if (referenceRow === null) {
-      issues.push({
-        rowIndex: rowNumber,
-        rowNumber,
-        message: 'Unknown UAT reference in imported data',
-      });
-      return;
-    }
-
-    if (seenSirutaCodes.has(referenceRow.sirutaCode)) {
-      issues.push({
-        rowIndex: rowNumber,
-        rowNumber,
-        message: `Duplicate UAT row for ${referenceRow.name}`,
-      });
-      return;
-    }
-
-    const rawValue = hasRecognizedHeader
-      ? normalizedCells[valueIndex] ?? ''
-      : normalizedCells[1] ?? '';
-    const textPayload = textIndex >= 0 ? normalizedCells[textIndex] ?? '' : '';
-    const linkPayload = linkIndex >= 0 ? normalizedCells[linkIndex] ?? '' : '';
-    const markdownPayload = markdownIndex >= 0 ? normalizedCells[markdownIndex] ?? '' : '';
-    const payloadEntries = [
-      textPayload.trim() !== '' ? ({ type: 'text', value: textPayload } as const) : null,
-      linkPayload.trim() !== '' ? ({ type: 'link', value: linkPayload } as const) : null,
-      markdownPayload.trim() !== '' ? ({ type: 'markdown', value: markdownPayload } as const) : null,
-    ].filter(
-      (
-        entry
-      ): entry is { type: AdvancedMapDatasetJsonItemType; value: string } => entry !== null
-    );
-
-    if (payloadEntries.length > 1) {
-      issues.push({
-        rowIndex: rowNumber,
-        rowNumber,
-        message: 'Only one payload type can be imported per row',
-      });
-      return;
-    }
-
-    const valueJson: AdvancedMapDatasetJsonItem | null =
-      payloadEntries[0]?.type === 'text'
-        ? {
-            type: 'text' as const,
-            value: {
-              text: payloadEntries[0].value.trim(),
-            },
-          }
-        : payloadEntries[0]?.type === 'markdown'
-          ? {
-              type: 'markdown' as const,
-              value: {
-                markdown: payloadEntries[0].value.trim(),
-              },
-            }
-          : payloadEntries[0]?.type === 'link'
-            ? (() => {
-                const trimmed = payloadEntries[0].value.trim();
-                const markdownLinkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/i.exec(trimmed);
-                return markdownLinkMatch
-                  ? {
-                      type: 'link' as const,
-                      value: {
-                        url: markdownLinkMatch[2]!.trim(),
-                        label: markdownLinkMatch[1]!.trim(),
-                      },
-                    }
-                  : {
-                      type: 'link' as const,
-                      value: {
-                        url: trimmed,
-                        label: null,
-                      },
-                    };
-              })()
-            : null;
-    const parsedNumericValue = parseNumericValue(rawValue);
-    const validationMessage =
-      rawValue !== '' && parsedNumericValue === null ? 'Only numeric values can be saved.' : null;
-
-    seenSirutaCodes.add(referenceRow.sirutaCode);
-    nextRowsBySirutaCode.set(
-      referenceRow.sirutaCode,
-      createDraftRow(referenceRow, rawValue, valueJson, 'import', validationMessage)
-    );
-  });
+  const rows = referenceRows
+    .map((row) => importedRows.get(row.sirutaCode) ?? createDraftRow(row, '', null, 'manual', null))
+    .sort(compareAdvancedMapDatasetRowsByName);
 
   return {
-    rows: Array.from(nextRowsBySirutaCode.values()).sort((left, right) =>
-      left.name.localeCompare(right.name)
-    ),
-    draftRows: Array.from(nextRowsBySirutaCode.values()).sort((left, right) =>
-      left.name.localeCompare(right.name)
-    ),
-    importedCount: Array.from(nextRowsBySirutaCode.values()).filter((row) => {
-      return getAdvancedMapDatasetRowNumberText(row).trim().length > 0 || row.valueJson !== null;
-    }).length,
+    rows,
+    draftRows: rows,
+    importedCount: rows.filter((row) => row.valueNumber.trim() !== '' || row.valueJson !== null).length,
     rejectedCount: issues.length,
     skippedCount: 0,
     issues,
   };
-}
-
-function parseDelimitedText(rawText: string): string[][] {
-  const delimiter = rawText.includes('\t') ? '\t' : '';
-  const result = Papa.parse<string[]>(rawText, {
-    delimiter,
-    skipEmptyLines: 'greedy',
-  });
-
-  return result.data.map((row) => row.map((cell) => normalizeCell(cell)));
 }
 
 export function parseAdvancedMapDatasetTextImport(
@@ -370,41 +189,20 @@ export function parseAdvancedMapDatasetTextImport(
 ): AdvancedMapDatasetImportResult {
   // See docs/specs/specs-202604092015-custom-map-data-series-editor.md:
   // spreadsheet import can fill `value` plus exactly one typed payload column per row.
-  return parseGridData(parseDelimitedText(rawText), referenceRows);
+  return importMatrix(pasteToMatrix(rawText), referenceRows);
 }
 
 export async function parseAdvancedMapDatasetFileImport(
   file: File,
   referenceRows: AdvancedMapDatasetReferenceRow[]
 ): Promise<AdvancedMapDatasetImportResult> {
-  if (file.name.toLowerCase().endsWith('.csv') || file.name.toLowerCase().endsWith('.tsv')) {
-    return parseAdvancedMapDatasetTextImport(await file.text(), referenceRows);
-  }
+  const matrix = await readImportFile(file);
+  const result = importMatrix(matrix, referenceRows);
 
-  const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: 'array' });
-  const firstSheetName = workbook.SheetNames[0];
-  const firstSheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined;
-
-  if (firstSheet === undefined) {
-    const emptyRows = referenceRows.map((row) => createDraftRow(row, '', null, 'manual', null));
-    return {
-      rows: emptyRows,
-      draftRows: emptyRows,
-      importedCount: 0,
-      rejectedCount: 1,
-      skippedCount: 0,
-      issues: [{ rowIndex: 1, rowNumber: 1, message: 'The uploaded workbook has no readable sheet.' }],
-    };
-  }
-
-  const matrix = XLSX.utils.sheet_to_json<(string | number | null)[]>(firstSheet, {
-    header: 1,
-    defval: '',
-    raw: false,
-  }).map((row) => row.map((cell) => normalizeCell(cell)));
-
-  return parseGridData(matrix, referenceRows);
+  const isEmpty = matrix.every((cells) => cells.every((cell) => String(cell).trim() === ''));
+  return isEmpty
+    ? { ...result, rejectedCount: 1, issues: [{ rowIndex: 1, rowNumber: 1, message: t`The file has no rows to import.` }] }
+    : result;
 }
 
 export function hydrateAdvancedMapDatasetDraftWithReferenceRows(
@@ -479,6 +277,8 @@ export function hydrateAdvancedMapDatasetDraftWithReferenceRows(
     return draft;
   }
 
+  // Only when something changed: this runs on every draft change.
+  nextRows.sort(compareAdvancedMapDatasetRowsByName);
   return {
     ...draft,
     rows: nextRows,
@@ -508,7 +308,8 @@ export function serializeAdvancedMapDatasetRowsToCsv(
     .slice()
     .sort((left, right) => left.sirutaCode.localeCompare(right.sirutaCode))
     .forEach((row) => {
-      const value = getAdvancedMapDatasetRowNumberText(row).trim();
+      // The value as the field shows it („1234,5”), so a Romanian spreadsheet reads it as a number.
+      const value = tidyValue(getAdvancedMapDatasetRowNumberText(row));
       const valueJson = getAdvancedMapDatasetRowValueJson(row);
       const fields = [
         row.sirutaCode,
@@ -537,7 +338,8 @@ function escapeCsvField(value: string): string {
 
 export interface AdvancedMapDatasetJsonExportRow {
   siruta_code: string;
-  value_number: number | null;
+  /** As the API stores it: a dot-decimal string. */
+  value_number: string | null;
   value_json: AdvancedMapDatasetJsonItem | null;
   name: string;
   county: string;
@@ -573,10 +375,9 @@ export function serializeAdvancedMapDatasetToJson(
       .slice()
       .sort((left, right) => left.sirutaCode.localeCompare(right.sirutaCode))
       .map((row) => {
-        const parsedValue = parseDatasetValueText(getAdvancedMapDatasetRowNumberText(row));
         return {
           siruta_code: row.sirutaCode,
-          value_number: parsedValue,
+          value_number: displayToApi(getAdvancedMapDatasetRowNumberText(row)),
           value_json: getAdvancedMapDatasetRowValueJson(row),
           name: row.name,
           county: row.countyName,
@@ -599,7 +400,7 @@ export function createComparableAdvancedMapDatasetDraftHash(draft: AdvancedMapDa
     rows: stripEmptyDraftRows(draft.rows)
       .map((row) => ({
         sirutaCode: row.sirutaCode,
-        valueNumber: getAdvancedMapDatasetRowNumberText(row).trim(),
+        valueNumber: getComparableNumberText(getAdvancedMapDatasetRowNumberText(row)),
         valueJson: row.valueJson,
         payloadDraft: hasAdvancedMapDatasetPayloadDraftData(row.payloadDraft) ? row.payloadDraft : null,
       }))
@@ -622,7 +423,7 @@ export function createComparableAdvancedMapDatasetRowsHash(
     })
     .map((row) => ({
       sirutaCode: row.sirutaCode,
-      valueNumber: getAdvancedMapDatasetRowNumberText(row).trim(),
+      valueNumber: getComparableNumberText(getAdvancedMapDatasetRowNumberText(row)),
       valueJson: row.valueJson,
       payloadDraft: hasAdvancedMapDatasetPayloadDraftData(row.payloadDraft) ? row.payloadDraft : null,
     }))
@@ -631,53 +432,64 @@ export function createComparableAdvancedMapDatasetRowsHash(
   return generateHash(JSON.stringify(comparableRows));
 }
 
-export function validateAdvancedMapDatasetDraftForSave(
-  draft: AdvancedMapDatasetDraft
-): { ok: true; payload: AdvancedMapDatasetSavePayload } | { ok: false; issues: string[] } {
+export type AdvancedMapDatasetSaveValidation =
+  | { ok: true; payload: AdvancedMapDatasetSavePayload }
+  /** `issues` are in the reader's language; `invalidSirutaCodes` names every row whose text is not a number. */
+  | { ok: false; issues: string[]; invalidSirutaCodes: string[] };
+
+export function validateAdvancedMapDatasetDraftForSave(draft: AdvancedMapDatasetDraft): AdvancedMapDatasetSaveValidation {
   // Save/export rules are intentionally split:
-  // - datasets persist { valueNumber, valueJson }
+  // - datasets persist { valueNumber, valueJson }, the number as the API's decimal string („12,5” is sent as „12.5”)
   // - grouped-series / map CSV consume only valueNumber
   // - CSV/clipboard export uses payload type names as columns when present
   // See: docs/specs/specs-202604092015-custom-map-data-series-editor.md
   const issues: string[] = [];
+  const invalidSirutaCodes: string[] = [];
 
   const title = draft.title.trim();
   const unit = draft.unit.trim();
   const nonEmptyRows = stripEmptyDraftRows(draft.rows);
 
   if (title === '') {
-    issues.push('Title is required.');
+    issues.push(t`Write a title: it is how you find the series in lists and maps.`);
   }
 
   if (nonEmptyRows.length === 0) {
-    issues.push('At least one row with a numeric value or payload is required.');
+    issues.push(t`Add at least one value or note.`);
   }
 
   const seenSirutaCodes = new Set<string>();
   for (const row of nonEmptyRows) {
+    const { name } = row;
     if (seenSirutaCodes.has(row.sirutaCode)) {
-      issues.push(`Duplicate row for ${row.name}.`);
+      issues.push(t`The UAT ${name} appears more than once`);
       continue;
     }
 
     seenSirutaCodes.add(row.sirutaCode);
 
-    if (getAdvancedMapDatasetRowNumberText(row).trim() !== '' && row.parsedNumericValue === null) {
-      issues.push(`Row for ${row.name} must contain a numeric value.`);
+    const valueText = getAdvancedMapDatasetRowNumberText(row).trim();
+    if (valueText !== '' && readNumber({ text: valueText }) === null) {
+      invalidSirutaCodes.push(row.sirutaCode);
     }
 
     const payloadState = resolveAdvancedMapDatasetPayloadDraft(row.payloadDraft, row.valueJson);
     if (payloadState.hasDraftData && payloadState.validationMessage !== null) {
-      issues.push(`Row for ${row.name} must contain a valid payload.`);
+      issues.push(t`The note for ${name} is not valid.`);
     }
 
     if (row.valueJson?.type === 'link' && !/^https?:\/\//i.test(row.valueJson.value.url.trim())) {
-      issues.push(`Row for ${row.name} must contain a valid link payload.`);
+      issues.push(t`The link for ${name} must start with http:// or https://.`);
     }
   }
 
+  if (invalidSirutaCodes.length > 0) {
+    const count = invalidSirutaCodes.length;
+    issues.push(plural(count, { one: '# value is not a number', other: '# values are not numbers' }));
+  }
+
   if (issues.length > 0) {
-    return { ok: false, issues };
+    return { ok: false, issues, invalidSirutaCodes };
   }
 
   return {
@@ -693,10 +505,7 @@ export function validateAdvancedMapDatasetDraftForSave(
       rows: nonEmptyRows
         .map((row) => ({
           sirutaCode: row.sirutaCode.trim(),
-          valueNumber:
-            getAdvancedMapDatasetRowNumberText(row).trim() === ''
-              ? null
-              : getAdvancedMapDatasetRowNumberText(row).trim(),
+          valueNumber: displayToApi(getAdvancedMapDatasetRowNumberText(row)),
           valueJson: getAdvancedMapDatasetRowValueJson(row),
         }))
         .filter((row) => row.sirutaCode.length > 0 && (row.valueNumber !== null || row.valueJson !== null)),
@@ -704,4 +513,15 @@ export function validateAdvancedMapDatasetDraftForSave(
       hasJsonRows: nonEmptyRows.some((row) => getAdvancedMapDatasetRowValueJson(row) !== null),
     },
   };
+}
+
+/** The name an export downloads under: the title without diacritics or punctuation, or „serie-de-date”. */
+export function getAdvancedMapDatasetExportFileName(title: string, extension: 'csv' | 'json'): string {
+  const slug = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${slug || 'serie-de-date'}.${extension}`;
 }

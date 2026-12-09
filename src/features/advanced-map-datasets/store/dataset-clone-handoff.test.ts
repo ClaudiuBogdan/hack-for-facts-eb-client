@@ -112,4 +112,14 @@ describe('dataset-clone-handoff', () => {
     expect(handoff.persistedToLocalStorage).toBe(false);
     expect(consumeDatasetCloneHandoff(handoff.token)?.title).toBe('Fresh');
   });
+
+  it('ignores a handoff written before values were kept in the field’s form', () => {
+    const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
+    window.localStorage.setItem(
+      'ama-dataset-clone-handoffs:v1',
+      JSON.stringify({ oldtoken1234: { ownerId: null, draft, createdAt: '2026-04-09T10:00:00.000Z', expiresAt: '2026-04-09T10:15:00.000Z' } })
+    );
+
+    expect(consumeDatasetCloneHandoff('oldtoken1234')).toBeNull();
+  });
 });

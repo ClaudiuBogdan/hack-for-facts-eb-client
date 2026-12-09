@@ -34,12 +34,12 @@ describe('advanced-map-datasets clipboard', () => {
     const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
     const tsv = serializeAdvancedMapDatasetRowsToClipboardTsv([
       {
-        ...draft.rows[0],
+        ...draft.rowsBySirutaCode['143450'],
         rawValue: '10',
         valueText: '10',
       },
       {
-        ...draft.rows[1],
+        ...draft.rowsBySirutaCode['144928'],
         rawValue: '',
         valueText: '',
       },
@@ -56,7 +56,7 @@ describe('advanced-map-datasets clipboard', () => {
     const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
     const tsv = serializeAdvancedMapDatasetRowsToClipboardTsv([
       {
-        ...draft.rows[0],
+        ...draft.rowsBySirutaCode['143450'],
         valueNumber: '10',
         rawValue: '10',
         valueText: '10',
@@ -66,7 +66,7 @@ describe('advanced-map-datasets clipboard', () => {
         },
       },
       {
-        ...draft.rows[1],
+        ...draft.rowsBySirutaCode['144928'],
         valueJson: {
           type: 'link',
           value: {
@@ -151,6 +151,23 @@ describe('advanced-map-datasets clipboard', () => {
       source: 'paste',
       importedFrom: 'paste',
     });
+  });
+
+  it('reads pasted values the Romanian way and keeps them as the field shows them', () => {
+    const parsed = tryParseAdvancedMapDatasetTabularPaste('143450\t1.234,5\n144928\t12.5', referenceRows);
+
+    const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
+    const mergedDraft = mergeAdvancedMapDatasetClipboardRowsIntoDraft(draft, parsed?.rows ?? [], 'paste');
+
+    expect(mergedDraft.rowsBySirutaCode['143450']).toMatchObject({ valueNumber: '1234,5', parsedNumericValue: 1234.5 });
+    expect(mergedDraft.rowsBySirutaCode['144928']).toMatchObject({ valueNumber: '12,5', parsedNumericValue: 12.5 });
+  });
+
+  it('copies values as the field shows them', () => {
+    const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
+    const rows = draft.rows.map((row) => ({ ...row, valueNumber: '12.5' }));
+
+    expect(serializeAdvancedMapDatasetRowsToClipboardTsv(rows)).toContain('\t12,5\t');
   });
 
   it('rejects clipboard tables that do not use siruta and value columns', () => {

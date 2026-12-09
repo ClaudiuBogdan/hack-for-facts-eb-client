@@ -796,3 +796,60 @@ describe('AdvancedMapDatasetEditorPage — import', () => {
     ]);
   });
 });
+
+describe('AdvancedMapDatasetEditorPage — numbers', () => {
+  function typeValue(index: number, text: string): void {
+    const input = screen.getAllByPlaceholderText('Value')[index];
+    if (!input) throw new Error(`No value field ${index}`);
+    fireEvent.change(input, { target: { value: text } });
+    fireEvent.blur(input);
+  }
+
+  it('saves a value typed with a decimal comma as a decimal string', async () => {
+    const resource = nextResource();
+    seedSessionDraft(resource, createStoredDraft(scopedResourceKey(resource), { title: 'Series', updatedAt: '2026-12-01T10:00:00.000Z' }));
+    const fetchMock = stubDatasetApi();
+    renderPage({ resource });
+    await expectCreateButtonToStayEnabled();
+
+    typeValue(0, '12,5');
+    typeValue(1, '1.234,5');
+    fireEvent.click(getCreateButton());
+
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+    expect(readRequestRows(fetchMock, 'POST')).toEqual([
+      { sirutaCode: '1001', valueNumber: '12.5', valueJson: null },
+      { sirutaCode: '1002', valueNumber: '1234.5', valueJson: null },
+    ]);
+  });
+
+  it('sends nothing while a value is not a number, and says so', async () => {
+    const resource = nextResource();
+    seedSessionDraft(resource, createStoredDraft(scopedResourceKey(resource), { title: 'Series', updatedAt: '2026-12-01T10:00:00.000Z' }));
+    const fetchMock = stubDatasetApi();
+    renderPage({ resource });
+    await expectCreateButtonToStayEnabled();
+
+    typeValue(0, '12,5,3');
+    fireEvent.click(getCreateButton());
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith('1 value is not a number'));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows a saved value with a decimal comma and finds nothing to save when it is unchanged', async () => {
+    const datasetId = `page-test-edit-${nextResource().slice('draft:'.length)}`;
+    mocks.datasetDetail.current = { ...createServerDataset(datasetId), rows: [{ sirutaCode: '1001', valueNumber: '12.50', valueJson: null }] };
+    const fetchMock = stubDatasetApi();
+    renderPage({ mode: 'edit', resource: `dataset:${datasetId}`, datasetId });
+
+    await waitFor(() => expect(within(getToolbar()).getByRole('button', { name: 'Save changes' })).toBeEnabled());
+    expect(screen.getByDisplayValue('12,5')).toBeInTheDocument();
+
+    typeValue(0, '12,50');
+    fireEvent.click(within(getToolbar()).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenLastCalledWith('No changes to save'));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

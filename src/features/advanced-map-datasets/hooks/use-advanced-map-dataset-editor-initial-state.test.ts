@@ -6,6 +6,7 @@ import {
   type AdvancedMapDatasetDraft,
   type AdvancedMapDatasetReferenceRow,
 } from '@/features/advanced-map-datasets/types';
+import { createComparableAdvancedMapDatasetDraftHash } from '@/features/advanced-map-datasets/utils/draft';
 import { useAdvancedMapDatasetEditorInitialState } from './use-advanced-map-dataset-editor-initial-state';
 
 const {
@@ -270,5 +271,20 @@ describe('useAdvancedMapDatasetEditorInitialState', () => {
     expect(setIsInitialStateResolved).toHaveBeenLastCalledWith(false);
     await waitFor(() => expect(setIsInitialStateResolved).toHaveBeenLastCalledWith(true));
     expect(setDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens a saved value in the form the field shows, and as saved', async () => {
+    const draft = createEmptyAdvancedMapDatasetDraft('dataset:dataset-1', referenceRows);
+    getLatestLocalDatasetSnapshotMock.mockResolvedValue(null);
+
+    const { setDraft, setBaselineFromHash } = renderInitialStateHook({
+      draft,
+      datasetQueryData: { ...createDatasetDetail(), rows: [{ sirutaCode: '1001', valueNumber: '1.234', valueJson: null }] },
+    });
+
+    await waitFor(() => expect(setDraft).toHaveBeenCalledTimes(1));
+    const opened = setDraft.mock.calls[0]?.[0] as AdvancedMapDatasetDraft;
+    expect(opened.rowsBySirutaCode['1001']).toMatchObject({ valueNumber: '1,234', parsedNumericValue: 1.234 });
+    expect(setBaselineFromHash).toHaveBeenCalledWith(createComparableAdvancedMapDatasetDraftHash(opened));
   });
 });

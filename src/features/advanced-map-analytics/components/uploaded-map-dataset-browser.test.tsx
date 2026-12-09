@@ -222,6 +222,39 @@ describe('UploadedMapDatasetBrowser', () => {
     expect(onApply).not.toHaveBeenCalled();
   });
 
+  it('previews a value the API stores as „1.234” in the field’s form, „1,234”', async () => {
+    ownerDetailQueryMock.mockImplementation((datasetId: string) => ({
+      data: datasetId === 'owner-dataset-1'
+        ? {
+            id: 'owner-dataset-1',
+            publicId: null,
+            title: 'Owned dataset',
+            description: null,
+            markdown: null,
+            markdownText: null,
+            unit: 'RON',
+            visibility: 'private',
+            rowCount: 1,
+            referenceCount: 0,
+            replacedAt: null,
+            createdAt: '2026-04-10T10:00:00.000Z',
+            updatedAt: '2026-04-10T10:00:00.000Z',
+            rows: [{ sirutaCode: '1001', valueNumber: '1.234', valueJson: null }],
+            userId: 'user-1',
+          }
+        : null,
+      error: null,
+      isLoading: false,
+      refetch: vi.fn(),
+    }));
+    render(<UploadedMapDatasetBrowser open currentSelection={null} onApply={vi.fn()} />);
+
+    fireEvent.click(getDatasetRow('Owned dataset'));
+
+    expect(await screen.findByText('1,234')).toBeInTheDocument();
+    expect(screen.queryByText('1.234')).not.toBeInTheDocument();
+  });
+
   it('applies the previewed dataset once from "Use this dataset"', async () => {
     const onApply = vi.fn();
 

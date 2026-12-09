@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { AdvancedMapDatasetDetail } from '@/features/advanced-map-datasets/api/schemas';
 import {
   createAdvancedMapDatasetPayloadDraft,
@@ -6,11 +7,18 @@ import {
   type AdvancedMapDatasetDraft,
   type AdvancedMapDatasetDraftRow,
 } from '@/features/advanced-map-datasets/types';
+import { apiNumberToDisplay, readNumber } from '@/features/advanced-map-datasets/utils/read-number';
+
+/** A copy's title: „Șomaj (copie)” for a Romanian reader. */
+export function getAdvancedMapDatasetCopyTitle(title: string): string {
+  return t`${title} (copy)`;
+}
 
 function createCloneDraftRow(
   row: AdvancedMapDatasetDetail['rows'][number]
 ): AdvancedMapDatasetDraftRow {
-  const valueNumber = row.valueNumber ?? '';
+  // The API's dot-decimal string, in the form the field shows („1.234” → „1,234”).
+  const valueNumber = apiNumberToDisplay(row.valueNumber);
 
   return {
     uatId: '',
@@ -29,7 +37,7 @@ function createCloneDraftRow(
     source: 'server',
     importedFrom: 'server',
     isEmpty: valueNumber.trim() === '' && row.valueJson === null && !hasAdvancedMapDatasetPayloadDraftData(createAdvancedMapDatasetPayloadDraft(row.valueJson ?? null)),
-    parsedNumericValue: (() => { const v = valueNumber.trim(); if (v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; })(),
+    parsedNumericValue: readNumber({ text: valueNumber })?.value ?? null,
     payloadValidationMessage: null,
     validationMessage: null,
     validationError: null,
@@ -45,14 +53,14 @@ export function createAdvancedMapDatasetCloneDraft(
   return {
     ...emptyDraft,
     resourceKey: 'clone',
-    title: `Copy of ${dataset.title}`,
+    title: getAdvancedMapDatasetCopyTitle(dataset.title),
     description: dataset.description ?? '',
     markdown: dataset.markdown ?? '',
     unit: dataset.unit ?? '',
     visibility: 'private',
     metadata: {
       ...emptyDraft.metadata,
-      title: `Copy of ${dataset.title}`,
+      title: getAdvancedMapDatasetCopyTitle(dataset.title),
       description: dataset.description ?? '',
       markdownText: dataset.markdownText ?? dataset.markdown ?? '',
       markdown: dataset.markdown ?? dataset.markdownText ?? '',

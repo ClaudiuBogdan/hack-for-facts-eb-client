@@ -608,6 +608,9 @@ it('restoring an old local version converts its values the same way', async () =
 
 **Amended 9 Dec after the Task 4 reviews — this line wins over anything below that disagrees:**
 - `SeriesDetailsSheet`'s `saved` has no `referenceCount` (the server never sends it): `saved: { createdAt: string; publicId: string | null } | null`, and the sheet shows no usage count.
+- After Task 8's review: imports refuse an ambiguous `1.234` (one dot, three digits after, no comma) with its reason, and pasted lines split only on a tab or „;". The import-preview test reads: paste `100004\t1.234` → listed as not understood with the ambiguity sentence; `100004\t12.5` → „12,5"; `100004\t1.234,5` → „1234,5".
+- The import dialog imports the understood lines and lists the rest with their reasons (one action: „Importă {n} valori"); it never refuses the whole paste because of one bad line.
+- From Task 3's review (M1): after „Rămâi" in the leave dialog, focus returns to the control that was focused before it opened.
 
 Built and tested standalone; mounted in Task 10. From `pages.grid.tsx` and `pages.dialogs.tsx`.
 
@@ -667,6 +670,7 @@ it('the county select has a name', () => { expect(screen.getByRole('combobox', {
 ### Task 10: The series page (`/maps/datasets/new` and `/maps/datasets/$id`)
 
 **Amended 9 Dec after the Task 4 reviews — these lines win over anything below that disagrees:**
+- After Task 8's review: a draft row's `valueNumber` may hold typed text that is not in display form („1.234,5", „12.5"); always read it through `readNumber`, never assume display form.
 - After Task 5: a held delete's `onSent` first removes the item from every cached list page (`setQueryData` on the infinite list, by id) and only then invalidates, so the row never shows again while the refetch is in flight.
 - No `referenceCount` anywhere (the server never sends it). Delete from the page: confirm when the series holds values; then `holdDelete` and navigate to `/maps/datasets` with `ignoreBlocker: true`. A refusal's `onFailed` calls `announceInUse({ series, mapIds })` with the ids from `readDatasetInUse` (Task 7's amended shape).
 - A failed delete words the error by kind, never `error.message`.

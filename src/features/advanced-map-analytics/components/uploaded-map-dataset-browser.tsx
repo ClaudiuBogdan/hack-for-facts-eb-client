@@ -26,6 +26,7 @@ import type {
 } from '@/features/advanced-map-datasets/api/schemas';
 import type { UploadedMapDatasetReference } from '@/features/advanced-map-analytics/uploaded-map-dataset';
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
+import { apiNumberToDisplay } from '@/features/advanced-map-datasets/utils/read-number';
 import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
 import { MapEditorSeriesLink } from './map-editor-head-row';
 
@@ -524,7 +525,7 @@ export function UploadedMapDatasetBrowser({
                         <TableCell className="text-xs py-1.5">{uat?.name ?? '\u2014'}</TableCell>
                         <TableCell className="text-xs py-1.5 text-muted-foreground">{uat?.countyName ?? '\u2014'}</TableCell>
                         <TableCell className="font-mono text-xs py-1.5">{row.sirutaCode}</TableCell>
-                        <TableCell className="text-right font-mono text-xs py-1.5">{row.valueNumber ?? '\u2014'}</TableCell>
+                        <TableCell className="text-right font-mono text-xs py-1.5">{apiNumberToDisplay(row.valueNumber) || '\u2014'}</TableCell>
                         <TableCell className="text-xs py-1.5 text-muted-foreground">
                           {row.valueJson ? `${row.valueJson.type}: ${formatAdvancedMapDatasetJsonValue(row.valueJson)}` : '\u2014'}
                         </TableCell>

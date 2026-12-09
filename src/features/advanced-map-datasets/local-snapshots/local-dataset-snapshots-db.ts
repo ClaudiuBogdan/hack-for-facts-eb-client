@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { AdvancedMapDatasetDraft } from '@/features/advanced-map-datasets/types';
+import { convertStoredDraftRowNumbers, type AdvancedMapDatasetDraft } from '@/features/advanced-map-datasets/types';
 
 const LOCAL_DATASET_SNAPSHOTS_DB_NAME = 'advanced-map-datasets-local';
 const LOCAL_DATASET_SNAPSHOTS_TABLE_NAME = 'localSnapshots';
@@ -17,6 +17,11 @@ export interface LocalDatasetSnapshotRecord {
   description: string | null;
   draft: AdvancedMapDatasetDraft;
   comparableHash: string;
+  /**
+   * „display”: the draft's values are in the form the field shows („1,234”). A version written before has none: its
+   * values are in the old dot-decimal form and are converted when read.
+   */
+  numberFormat?: 'display';
 }
 
 export interface LocalDatasetSnapshotInput {
@@ -40,6 +45,23 @@ class LocalDatasetSnapshotsDatabase extends Dexie {
 }
 
 let localDatasetSnapshotsDatabase: LocalDatasetSnapshotsDatabase | null = null;
+
+/** A version as the editor reads it: one written before `numberFormat` has its values converted. */
+function readSnapshot(snapshot: LocalDatasetSnapshotRecord): LocalDatasetSnapshotRecord {
+  if (snapshot.numberFormat === 'display') {
+    return snapshot;
+  }
+
+  const { draft } = snapshot;
+  return {
+    ...snapshot,
+    draft: {
+      ...draft,
+      rows: draft.rows.map(convertStoredDraftRowNumbers),
+      rowsBySirutaCode: Object.fromEntries(Object.entries(draft.rowsBySirutaCode).map(([sirutaCode, row]) => [sirutaCode, convertStoredDraftRowNumbers(row)])),
+    },
+  };
+}
 
 function isIndexedDbAvailable(): boolean {
   return typeof window !== 'undefined' && typeof window.indexedDB !== 'undefined';
@@ -79,7 +101,7 @@ export async function listLocalDatasetSnapshots(resourceKey: string): Promise<Lo
 
   const database = getLocalDatasetSnapshotsDatabase();
   const snapshots = await database.localSnapshots.where('resourceKey').equals(resourceKey).sortBy('updatedAt');
-  return snapshots.reverse();
+  return snapshots.reverse().map(readSnapshot);
 }
 
 export async function getLatestLocalDatasetSnapshot(resourceKey: string): Promise<LocalDatasetSnapshotRecord | null> {
@@ -92,7 +114,8 @@ export async function getLocalDatasetSnapshot(snapshotId: number): Promise<Local
     return undefined;
   }
 
-  return getLocalDatasetSnapshotsDatabase().localSnapshots.get(snapshotId);
+  const snapshot = await getLocalDatasetSnapshotsDatabase().localSnapshots.get(snapshotId);
+  return snapshot === undefined ? undefined : readSnapshot(snapshot);
 }
 
 export async function createLocalDatasetSnapshot(
@@ -106,6 +129,7 @@ export async function createLocalDatasetSnapshot(
   const nowIsoTimestamp = new Date().toISOString();
   const snapshot: LocalDatasetSnapshotRecord = {
     ...input,
+    numberFormat: 'display',
     createdAt: nowIsoTimestamp,
     updatedAt: nowIsoTimestamp,
   };
@@ -137,6 +161,7 @@ export async function updateLocalDatasetSnapshot(
   const updatedSnapshot: LocalDatasetSnapshotRecord = {
     ...existingSnapshot,
     ...input,
+    numberFormat: 'display',
     updatedAt: new Date().toISOString(),
   };
 

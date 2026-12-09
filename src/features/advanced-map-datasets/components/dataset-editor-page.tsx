@@ -53,17 +53,18 @@ import {
   createComparableAdvancedMapDatasetDraftHash,
   createComparableAdvancedMapDatasetRowsHash,
   formatAdvancedMapDatasetJsonValue,
+  getAdvancedMapDatasetExportFileName,
   getAdvancedMapDatasetRowNumberText,
   getAdvancedMapDatasetRowValueJson,
   hydrateAdvancedMapDatasetDraftWithReferenceRows,
   parseAdvancedMapDatasetFileImport,
   parseAdvancedMapDatasetTextImport,
-  parseDatasetValueText,
   serializeAdvancedMapDatasetRowsToCsv,
   serializeAdvancedMapDatasetToJson,
   validateAdvancedMapDatasetDraftForSave,
 } from '@/features/advanced-map-datasets/utils/draft';
 import {
+  compareAdvancedMapDatasetRowsByName,
   createEmptyAdvancedMapDatasetDraft,
   type AdvancedMapDatasetImportIssue,
   type AdvancedMapDatasetDraft,
@@ -74,6 +75,8 @@ import {
   resolveAdvancedMapDatasetPayloadDraft,
 } from '@/features/advanced-map-datasets/types';
 import type { DatasetEditorValuesView } from '@/features/advanced-map-datasets/utils/dataset-editor-route-search';
+import { getAdvancedMapDatasetCopyTitle } from '@/features/advanced-map-datasets/utils/clone-draft';
+import { apiNumberToDisplay, readNumber } from '@/features/advanced-map-datasets/utils/read-number';
 import { matchesAdvancedMapDatasetRowSearch } from '@/features/advanced-map-datasets/utils/search';
 import {
   mergeAdvancedMapDatasetClipboardRowsIntoDraft,
@@ -203,7 +206,7 @@ function mergeDraftWithReferenceRows(
     unit: clonedDraft.unit,
     visibility: 'private',
     updatedAt: clonedDraft.updatedAt,
-    rows: referenceRows.map((referenceRow) => {
+    rows: referenceRows.map((referenceRow): AdvancedMapDatasetDraftRow => {
       const clonedRow = clonedRowsBySirutaCode.get(referenceRow.sirutaCode);
       const clonedValueText = getAdvancedMapDatasetRowNumberText(clonedRow ?? { valueNumber: '' });
       if (!clonedRow) {
@@ -241,7 +244,7 @@ function mergeDraftWithReferenceRows(
         validationMessage: clonedRow.validationMessage,
         validationError: clonedRow.validationError,
       };
-    }),
+    }).sort(compareAdvancedMapDatasetRowsByName),
     rowsBySirutaCode: Object.fromEntries(
       referenceRows.map((referenceRow) => {
         const clonedRow = clonedRowsBySirutaCode.get(referenceRow.sirutaCode);
@@ -279,14 +282,14 @@ function createCloneDraftFromCurrentDraft(draft: AdvancedMapDatasetDraft): Advan
     publicId: null,
     metadata: {
       ...draft.metadata,
-      title: draft.title.trim() === '' ? '' : `Copy of ${draft.title}`,
+      title: draft.title.trim() === '' ? '' : getAdvancedMapDatasetCopyTitle(draft.title),
       description: draft.description,
       markdownText: draft.markdown,
       markdown: draft.markdown,
       unit: draft.unit,
       visibility: 'private',
     },
-    title: draft.title.trim() === '' ? '' : `Copy of ${draft.title}`,
+    title: draft.title.trim() === '' ? '' : getAdvancedMapDatasetCopyTitle(draft.title),
     visibility: 'private',
     updatedAt: new Date().toISOString(),
   };
@@ -692,7 +695,7 @@ export function AdvancedMapDatasetEditorPage({
     (currentDraft: AdvancedMapDatasetDraft, sirutaCode: string, nextValue: string): AdvancedMapDatasetDraft => {
       return replaceDraftRow(currentDraft, sirutaCode, (row) => {
         const normalizedValue = nextValue;
-        const parsedNumericValue = parseDatasetValueText(normalizedValue);
+        const parsedNumericValue = readNumber({ text: normalizedValue })?.value ?? null;
         const validationMessage =
           normalizedValue.trim() !== '' && parsedNumericValue === null
             ? t`Invalid number`
@@ -884,7 +887,7 @@ export function AdvancedMapDatasetEditorPage({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${nextDraft.title.trim() || 'dataset'}.csv`;
+      a.download = getAdvancedMapDatasetExportFileName(nextDraft.title, 'csv');
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t`CSV exported`);
@@ -907,7 +910,7 @@ export function AdvancedMapDatasetEditorPage({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${nextDraft.title.trim() || 'dataset'}.json`;
+      a.download = getAdvancedMapDatasetExportFileName(nextDraft.title, 'json');
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t`JSON exported`);
@@ -965,16 +968,20 @@ export function AdvancedMapDatasetEditorPage({
           rawValue: row.rawValue,
         }))
       );
+      // The server's values are dot-decimal strings: in the field's form, so „12.50” and „12,5” compare equal.
       const serverRowHash = createComparableAdvancedMapDatasetRowsHash(
-        nextDraft.rows.map((row) => ({
-          sirutaCode: row.sirutaCode,
-          valueNumber: serverRowsBySirutaCode.get(row.sirutaCode)?.valueNumber ?? '',
-          valueJson: serverRowsBySirutaCode.get(row.sirutaCode)?.valueJson ?? null,
-          payloadDraft: null,
-          value: serverRowsBySirutaCode.get(row.sirutaCode)?.valueNumber ?? '',
-          valueText: serverRowsBySirutaCode.get(row.sirutaCode)?.valueNumber ?? '',
-          rawValue: serverRowsBySirutaCode.get(row.sirutaCode)?.valueNumber ?? '',
-        }))
+        nextDraft.rows.map((row) => {
+          const serverValue = apiNumberToDisplay(serverRowsBySirutaCode.get(row.sirutaCode)?.valueNumber);
+          return {
+            sirutaCode: row.sirutaCode,
+            valueNumber: serverValue,
+            valueJson: serverRowsBySirutaCode.get(row.sirutaCode)?.valueJson ?? null,
+            payloadDraft: null,
+            value: serverValue,
+            valueText: serverValue,
+            rawValue: serverValue,
+          };
+        })
       );
       const hasRowChanges = currentRowHash !== serverRowHash;
       const hasMetadataChanges =

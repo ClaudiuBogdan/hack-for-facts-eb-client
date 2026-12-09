@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types';
+import { compareAdvancedMapDatasetRowsByName, type AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types';
 import { geoJsonQueryOptions } from '@/hooks/useGeoJson';
 
 type UatGeoJsonFeature = {
@@ -67,7 +67,7 @@ export function buildAdvancedMapDatasetUatDirectory(
     });
   });
 
-  rows.sort((left, right) => left.name.localeCompare(right.name, 'ro'));
+  rows.sort(compareAdvancedMapDatasetRowsByName);
 
   const bySirutaCode = new Map(rows.map((row) => [row.sirutaCode, row]));
 

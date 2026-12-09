@@ -6,6 +6,7 @@ import {
 } from '@/features/advanced-map-datasets/types';
 import {
   getAdvancedMapDatasetDraftStorageKey,
+  getDatasetEditorDraft,
   migrateAdvancedMapDatasetDraftStorage,
   useDatasetEditorDraftStore,
 } from './dataset-editor-draft-store';
@@ -21,6 +22,24 @@ const referenceRows: AdvancedMapDatasetReferenceRow[] = [
     isCounty: false,
   },
 ];
+
+const resourceKey = (userId: string, resource: string): string => JSON.stringify([userId, resource]);
+const draftKey = (userId: string, draftId: string): string => getAdvancedMapDatasetDraftStorageKey(resourceKey(userId, `draft:${draftId}`));
+
+/** A draft as an earlier release persisted it: only filled rows, each with its text in every mirror. */
+function persisted({ rows }: { readonly rows: readonly { readonly sirutaCode: string; readonly valueNumber: string }[] }) {
+  return {
+    title: 'Șomaj',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+    rows: rows.map((each) => ({ ...referenceRows[0], ...each, valueJson: null, value: each.valueNumber, rawValue: each.valueNumber, valueText: each.valueNumber })),
+  };
+}
+
+function row<Row extends { readonly sirutaCode: string }>(draft: { readonly rows: readonly Row[] }, sirutaCode: string): Row {
+  const found = draft.rows.find((each) => each.sirutaCode === sirutaCode);
+  if (!found) throw new Error(`No row ${sirutaCode}`);
+  return found;
+}
 
 function readPersistedDraftStorage(resourceKey: string): string | null {
   return window.sessionStorage.getItem(getAdvancedMapDatasetDraftStorageKey(resourceKey));
@@ -352,5 +371,79 @@ describe('dataset-editor-draft-store', () => {
     });
 
     expect(result.current.updatedAt).toBeNull();
+  });
+
+  it('a draft stored before this change keeps 1.234 as one point two three four', () => {
+    localStorage.setItem(draftKey('u1', 'a'), JSON.stringify({ version: 1, state: persisted({ rows: [{ sirutaCode: '100004', valueNumber: '1.234' }] }) }));
+    expect(row(getDatasetEditorDraft(resourceKey('u1', 'draft:a')), '100004').valueNumber).toBe('1,234');
+  });
+
+  it('converts every mirror of an old value and keeps typed text as typed', () => {
+    localStorage.setItem(
+      draftKey('u1', 'b'),
+      JSON.stringify({
+        version: 1,
+        state: persisted({
+          rows: [
+            { sirutaCode: '100004', valueNumber: '-12.50' },
+            { sirutaCode: '100013', valueNumber: '12,5' },
+            { sirutaCode: '100022', valueNumber: 'n/a' },
+          ],
+        }),
+      })
+    );
+
+    const draft = getDatasetEditorDraft(resourceKey('u1', 'draft:b'));
+
+    expect(row(draft, '100004')).toMatchObject({ valueNumber: '-12,5', rawValue: '-12,5', valueText: '-12,5', value: '-12,5', parsedNumericValue: -12.5 });
+    expect(row(draft, '100013')).toMatchObject({ valueNumber: '12,5', parsedNumericValue: 12.5 });
+    expect(row(draft, '100022')).toMatchObject({ valueNumber: 'n/a', parsedNumericValue: null });
+  });
+
+  it('converts an old saved series’ edits kept in sessionStorage', () => {
+    window.sessionStorage.setItem(
+      getAdvancedMapDatasetDraftStorageKey(resourceKey('u1', 'dataset:old-session')),
+      JSON.stringify({ version: 1, state: persisted({ rows: [{ sirutaCode: '100004', valueNumber: '1.5' }] }) })
+    );
+
+    expect(row(getDatasetEditorDraft(resourceKey('u1', 'dataset:old-session')), '100004').valueNumber).toBe('1,5');
+  });
+
+  it('converts an old draft moved to its series’ key on the first save', () => {
+    localStorage.setItem(draftKey('u1', 'c'), JSON.stringify({ version: 1, state: persisted({ rows: [{ sirutaCode: '100004', valueNumber: '1.234' }] }) }));
+
+    migrateAdvancedMapDatasetDraftStorage(resourceKey('u1', 'draft:c'), resourceKey('u1', 'dataset:d2'));
+
+    expect(row(getDatasetEditorDraft(resourceKey('u1', 'dataset:d2')), '100004').valueNumber).toBe('1,234');
+  });
+
+  it('writes the display form back under version 2', () => {
+    localStorage.setItem(draftKey('u1', 'd'), JSON.stringify({ version: 1, state: persisted({ rows: [{ sirutaCode: '100004', valueNumber: '1.234' }] }) }));
+    const { result } = renderHook(() => useDatasetEditorDraftStore(resourceKey('u1', 'draft:d'), (state) => state.updateDraft));
+
+    act(() => {
+      result.current((draft) => ({ ...draft, title: 'Șomaj 2' }));
+    });
+
+    const stored = JSON.parse(localStorage.getItem(draftKey('u1', 'd')) ?? '{}') as { version?: number; state?: { rows?: { valueNumber?: string }[] } };
+    expect(stored.version).toBe(2);
+    expect(stored.state?.rows?.[0]?.valueNumber).toBe('1,234');
+  });
+
+  it('gives the draft as it stands when it is read', () => {
+    const key = resourceKey('u1', 'draft:e');
+    const { result } = renderHook(() => useDatasetEditorDraftStore(key, (state) => state.updateDraft));
+
+    act(() => {
+      result.current((draft) => ({ ...draft, title: 'Acum' }));
+    });
+
+    expect(getDatasetEditorDraft(key).title).toBe('Acum');
+  });
+
+  it('never converts a version 2 draft again: a typed „1.234” stays as typed', () => {
+    localStorage.setItem(draftKey('u1', 'v2'), JSON.stringify({ version: 2, state: persisted({ rows: [{ sirutaCode: '100004', valueNumber: '1.234' }] }) }));
+
+    expect(row(getDatasetEditorDraft(resourceKey('u1', 'draft:v2')), '100004').valueNumber).toBe('1.234');
   });
 });

@@ -11,6 +11,7 @@ import {
   getAdvancedMapDatasetRowNumberText,
   parseAdvancedMapDatasetTextImport,
 } from '@/features/advanced-map-datasets/utils/draft';
+import { readNumber, tidyValue } from '@/features/advanced-map-datasets/utils/read-number';
 
 function hasTabularClipboardShape(rawText: string): boolean {
   return /[\t\n\r]/.test(rawText);
@@ -78,7 +79,7 @@ export function serializeAdvancedMapDatasetRowsToClipboardTsv(
     lines.push(
       [
         escapeTabularCell(row.sirutaCode),
-        escapeTabularCell(getAdvancedMapDatasetRowNumberText(row)),
+        escapeTabularCell(tidyValue(getAdvancedMapDatasetRowNumberText(row))),
         ...payloadTypes.map((payloadType) =>
           escapeTabularCell(
             row.valueJson?.type === payloadType ? formatAdvancedMapDatasetJsonValue(row.valueJson) : ''
@@ -170,7 +171,7 @@ export function mergeAdvancedMapDatasetClipboardRowsIntoDraft(
       source,
       importedFrom: source,
       isEmpty: valueText.trim() === '' && (importedRow.valueJson ?? row.valueJson ?? null) === null && !hasAdvancedMapDatasetPayloadDraftData(importedRow.payloadDraft ?? row.payloadDraft),
-      parsedNumericValue: importedRow.parsedNumericValue ?? null,
+      parsedNumericValue: readNumber({ text: valueText })?.value ?? null,
       payloadValidationMessage:
         importedRow.payloadValidationMessage !== undefined
           ? importedRow.payloadValidationMessage
@@ -197,7 +198,7 @@ export function mergeAdvancedMapDatasetClipboardRowsIntoDraft(
       rawValue: valueText,
       valueText,
       isEmpty: valueText.trim() === '' && (importedRow.valueJson ?? null) === null && !hasAdvancedMapDatasetPayloadDraftData(importedRow.payloadDraft),
-      parsedNumericValue: importedRow.parsedNumericValue ?? null,
+      parsedNumericValue: readNumber({ text: valueText })?.value ?? null,
       payloadValidationMessage:
         importedRow.payloadValidationMessage !== undefined
           ? importedRow.payloadValidationMessage

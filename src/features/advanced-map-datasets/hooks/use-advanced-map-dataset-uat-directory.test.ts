@@ -31,4 +31,18 @@ describe('advanced-map-dataset-uat-directory', () => {
       levelName: 'Municipiu resedinta de judet',
     });
   });
+
+  it('lists UATs by name, then county, so two of the same name keep one order', () => {
+    const { rows } = buildAdvancedMapDatasetUatDirectory(uatGeoJson);
+    const collator = new Intl.Collator('ro');
+    const sameName = rows.filter((row, index) => rows[index + 1]?.name === row.name);
+
+    expect(sameName.length).toBeGreaterThan(0);
+    for (let index = 1; index < rows.length; index += 1) {
+      const previous = rows[index - 1]!;
+      const current = rows[index]!;
+      const byName = collator.compare(previous.name, current.name);
+      expect(byName < 0 || (byName === 0 && collator.compare(previous.countyName, current.countyName) <= 0)).toBe(true);
+    }
+  });
 });
