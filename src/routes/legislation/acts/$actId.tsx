@@ -71,27 +71,31 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
         ACCESS_READ_DEADLINE_MS,
       ),
     ).catch(() => null)
-    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, { settleWithinDeadline }, { createLegalActSsrDeadline, warnLegalActPastDeadline }] =
-      await Promise.all([
-        import('@/features/legal/api/legal-act-api'),
-        import('@/features/legal/seo/legal-act-seo-snapshot'),
-        import('@/features/legal/seo/legal-act-access'),
-        import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
-        import('@/features/legal/lib/legal-act-ssr-deadline'),
-      ])
-    // A deadline on a server render only: in the browser (a navigation, a preload, the re-run after a late render) the
-    // loader waits for the act as it always has, so it never answers late there.
-    const outcome = await settleWithinDeadline(
-      fetchLegalActDetail(params.actId, abortController.signal),
-      shouldBlockLoaderForSsr() ? createLegalActSsrDeadline() : undefined,
-    )
-    if (outcome.status === 'timed-out') {
-      // Neither the act nor its access signal is waited for: the shell carries nothing of the act.
-      warnLegalActPastDeadline(params.actId)
-      const [siteUrl] = await Promise.all([requestOrigin(), markResponseDegraded()])
-      return { ssrStatus: 'timed-out', ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
+    // A deadline on a server render only. In the browser (a navigation, a preload, the re-run after a late render) the
+    // loader waits for the act as it always has, never loads the deadline modules, and so never answers late there.
+    const serverRender = shouldBlockLoaderForSsr()
+    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }, deadlineModules] = await Promise.all([
+      import('@/features/legal/api/legal-act-api'),
+      import('@/features/legal/seo/legal-act-seo-snapshot'),
+      import('@/features/legal/seo/legal-act-access'),
+      serverRender
+        ? Promise.all([import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'), import('@/features/legal/lib/legal-act-ssr-deadline')])
+        : undefined,
+    ])
+    let act: LegalActDetail | null
+    if (deadlineModules === undefined) {
+      act = await fetchLegalActDetail(params.actId, abortController.signal)
+    } else {
+      const [{ settleWithinDeadline }, { createLegalActSsrDeadline, warnLegalActPastDeadline }] = deadlineModules
+      const outcome = await settleWithinDeadline(fetchLegalActDetail(params.actId, abortController.signal), createLegalActSsrDeadline())
+      if (outcome.status === 'timed-out') {
+        // Neither the act nor its access signal is waited for: the shell carries nothing of the act.
+        warnLegalActPastDeadline(params.actId)
+        const [siteUrl] = await Promise.all([requestOrigin(), markResponseDegraded()])
+        return { ssrStatus: 'timed-out', ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
+      }
+      act = outcome.value
     }
-    const act = outcome.value
     if (act === null) throw notFound()
     const [access, siteUrl] = await Promise.all([accessRead, requestOrigin()])
     return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(access)), ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData

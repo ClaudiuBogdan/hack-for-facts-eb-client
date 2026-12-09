@@ -68,7 +68,19 @@ export function createLegalActSsrDeadline(
   })
 }
 
-/** The one log line of a late act read: its id only, never the request or the read's answer. */
+/**
+ * A late act read, logged and traced: its id only, never the request or the read's answer. In a production build the
+ * logger writes nothing on the server, so one structured line also goes to the server's stderr, in the style of
+ * `src/server/http-error-log.ts`: `{"event":"transparenta.legal.act_ssr_late","actId":"<id>"}`. Nothing is written
+ * where there is no `process.stderr` (a browser), and a failed write never fails the render.
+ */
 export function warnLegalActPastDeadline(actId: string): void {
   logger.warn('Legal act read passed the SSR deadline', { actId })
+  try {
+    const stderr = typeof process === 'undefined' ? undefined : process.stderr
+    if (typeof stderr?.write !== 'function') return
+    stderr.write(`${JSON.stringify({ event: 'transparenta.legal.act_ssr_late', actId })}\n`)
+  } catch {
+    // A trace is never worth a failed render.
+  }
 }
