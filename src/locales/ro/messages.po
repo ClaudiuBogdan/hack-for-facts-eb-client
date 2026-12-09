@@ -1186,7 +1186,7 @@ msgstr "{0} — nu e în {year}"
 #. placeholder {0}: baseLabel(latestUnavailable)
 #: src/features/legal/components/act-version-selector.tsx:138
 msgid "{0} — text indisponibil"
-msgstr ""
+msgstr "{0} — text indisponibil"
 
 #. placeholder {0}: moneyText(row.spending)
 #. placeholder {1}: leiText(perResident(row.spending, view.year))
@@ -8798,7 +8798,7 @@ msgstr "Alege o valoare pentru: {label}"
 #: src/features/legal/components/act-version-selector.tsx:103
 #: src/features/legal/components/act-version-selector.tsx:135
 msgid "alege o versiune"
-msgstr ""
+msgstr "alege o versiune"
 
 #: src/features/privacy/components/consent-card.tsx:310
 #~ msgid "Alege tu ce pornești"
@@ -10153,6 +10153,10 @@ msgstr "Raport anual"
 #: src/features/statistics/components/explorer/dataset-explorer-pagination.tsx:60
 msgid "Anterioară"
 msgstr "Anterioară"
+
+#: src/features/legal/lib/legal-versions.ts:29
+msgid "antetul actului"
+msgstr "antetul actului"
 
 #: src/features/ngos/components/ngo-services-page.tsx:528
 #~ msgid "Anterior"
@@ -19687,6 +19691,10 @@ msgstr "Corectură"
 #: src/features/private-companies/lib/company-main-activity-text.ts:109
 msgid "Corespondent ONRC: {keyText} — {label} ({edition})"
 msgstr "Corespondent ONRC: {keyText} — {label} ({edition})"
+
+#: src/features/legal/lib/legal-versions.ts:27
+msgid "corpul actului"
+msgstr "corpul actului"
 
 #. placeholder {0}: number(LEGAL_ACT_COUNT)
 #. placeholder {1}: number(LEGAL_PARSED_DOCUMENT_COUNT)
@@ -30401,6 +30409,10 @@ msgstr "Forma afișată nu are un articol {missing}."
 msgid "Forma codului din sursă nu permite o potrivire exactă cu o activitate ONRC; codul nu e completat cu zerouri."
 msgstr "Forma codului din sursă nu permite o potrivire exactă cu o activitate ONRC; codul nu e completat cu zerouri."
 
+#: src/features/legal/lib/legal-versions.ts:30
+msgid "formă consolidată neoficială"
+msgstr "formă consolidată neoficială"
+
 #: src/features/legal/components/act-consolidation-banner.tsx:48
 msgid "Formă consolidată neoficială, cu caracter informativ."
 msgstr "Formă consolidată neoficială, cu caracter informativ."
@@ -30440,6 +30452,10 @@ msgstr "Formă juridică"
 #: src/features/private-companies/lib/company-analytics-scope-text.ts:77
 msgid "formă juridică: {0}"
 msgstr "formă juridică: {0}"
+
+#: src/features/legal/lib/legal-versions.ts:26
+msgid "forma publicată"
+msgstr "forma publicată"
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:198
 msgid "Forma răspunsului"
