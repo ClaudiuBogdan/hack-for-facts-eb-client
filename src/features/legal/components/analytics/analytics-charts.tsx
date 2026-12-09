@@ -98,12 +98,15 @@ export function RankedTable({
               <TableRow key={r.key} className={cn(pick && 'cursor-pointer', pickedKey === r.key && 'bg-muted/60')} onClick={pick}>
                 <TableCell className="py-1.5 font-mono text-xs tabular-nums text-muted-foreground">{j + 1}</TableCell>
                 <TableCell className="py-1.5">
+                  {/* a joint issuer comes as one long run of names: two lines at most, the whole label kept */}
                   {pick ? (
-                    <button type="button" className="text-left underline-offset-4 hover:underline" onClick={pick}>
-                      {r.label}
+                    <button type="button" title={r.label} className="text-left underline-offset-4 hover:underline" onClick={pick}>
+                      <span className="line-clamp-2 break-words">{r.label}</span>
                     </button>
                   ) : (
-                    r.label
+                    <span className="line-clamp-2 break-words" title={r.label}>
+                      {r.label}
+                    </span>
                   )}
                 </TableCell>
                 <TableCell className="py-1.5 text-right tabular-nums">{fmt(r.n)}</TableCell>

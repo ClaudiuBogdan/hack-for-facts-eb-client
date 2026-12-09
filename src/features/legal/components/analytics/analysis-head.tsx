@@ -1,7 +1,7 @@
-import type { Ref } from 'react'
+import { useId, type Ref } from 'react'
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { DataStatusBadge } from '@/components/data-trust'
 import { HeadlinePhrase } from '@/components/filters/filter-sheet/headline-phrase'
 import { HEADLINE_ROOM, headlineSize } from '@/components/filters/filter-sheet/headline-room'
@@ -27,6 +27,23 @@ function Freshness({ head, locale }: { readonly head: LegalAnalyticsHead | undef
       <span className="whitespace-nowrap">{t`Strat calculat pe ${computed}`}</span>
       <span className="hidden sm:inline"> · </span>
       <span className="block whitespace-nowrap sm:inline">{t`Portal Legislativ`}</span>
+    </span>
+  )
+}
+
+/** A headline phrase before the head is read: its words, and the ✕ that removes its filter (which needs no head). */
+function PhraseBeforeHead({ text, onRemove }: { readonly text: string; readonly onRemove: () => void }) {
+  return (
+    <span>
+      {text}
+      <button
+        type="button"
+        aria-label={t`Scoate „${text}”`}
+        onClick={onRemove}
+        className="ml-[0.15em] inline-flex size-[0.7em] items-center justify-center rounded-full align-middle text-muted-foreground/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <X className="size-full" aria-hidden="true" />
+      </button>
     </span>
   )
 }
@@ -59,6 +76,9 @@ export function AnalysisHead({
   readonly filtersRef: Ref<HTMLButtonElement>
 }) {
   const plain = sentenceOf(q)
+  // why the filters wait, for assistive technology: the head's failure, or a note while it is read
+  const reasonId = useId()
+  const reason = head ? undefined : reasonId
   return (
     <section className="relative border-b" aria-labelledby="legal-analytics-title">
       <TwoLayerLattice idPrefix="legal-analytics" />
@@ -88,8 +108,12 @@ export function AnalysisHead({
               {phrasesOf(q).map((phrase) => (
                 <span key={phrase.field}>
                   {phrase.before}
-                  {/* before the head, what the phrase would open is not there: the phrase is said, not offered */}
-                  {head ? <HeadlinePhrase text={phrase.text} removeLabel={t`Scoate „${phrase.text}”`} onOpen={onFilters} onRemove={() => move(withoutPhrase(q, phrase.field))} /> : phrase.text}
+                  {/* before the head, what the phrase would open is not there; its ✕ is */}
+                  {head ? (
+                    <HeadlinePhrase text={phrase.text} removeLabel={t`Scoate „${phrase.text}”`} onOpen={onFilters} onRemove={() => move(withoutPhrase(q, phrase.field))} />
+                  ) : (
+                    <PhraseBeforeHead text={phrase.text} onRemove={() => move(withoutPhrase(q, phrase.field))} />
+                  )}
                 </span>
               ))}
               {axisWords(q)}
@@ -99,17 +123,21 @@ export function AnalysisHead({
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           <PeriodMenu q={q} move={move} head={head} />
           <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <AddFilter q={q} move={move} head={head} />
-            <FiltersButton ref={filtersRef} q={q} onClick={onFilters} disabled={!head} />
+            <AddFilter q={q} move={move} head={head} describedBy={reason} />
+            <FiltersButton ref={filtersRef} q={q} onClick={onFilters} disabled={!head} describedBy={reason} />
             <QuestionsMenu move={move} />
             <CopyLink />
             <NotesMarker warnings={warnings} notes={notes} />
           </span>
         </div>
         {headError ? (
-          <div className="mt-3">
+          <div id={reasonId} className="mt-3">
             <AnalyticsProblem error={headError} />
           </div>
+        ) : !head ? (
+          <span id={reasonId} className="sr-only">
+            {t`Filtrele sunt disponibile după ce se citesc datele analizei.`}
+          </span>
         ) : null}
         {/* The crux on the head's bottom rule, where the bar begins. */}
         <span className="absolute inset-x-0 top-full z-30 mt-px">

@@ -419,9 +419,16 @@ describe('the analysis page', () => {
       await waitFor(() => expect(readsOf('head').length).toBe(1))
       expect(screen.getByRole('button', { name: /^Filtre/ })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Adaugă un filtru' })).toBeDisabled()
-      // the phrase is said, not offered: nothing it opens is there yet
+      // why, for assistive technology
+      const loading = 'Filtrele sunt disponibile după ce se citesc datele analizei.'
+      expect(screen.getByRole('button', { name: /^Filtre/ })).toHaveAccessibleDescription(loading)
+      expect(screen.getByRole('button', { name: 'Adaugă un filtru' })).toHaveAccessibleDescription(loading)
+      // the phrase's opening is not there yet, its ✕ is: removing a filter needs no head
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('de la Guvernul')
       expect(screen.queryByRole('button', { name: 'de la Guvernul' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Scoate „de la Guvernul”' }))
+      expect(written({ emitent: 'Guvernul' })).toEqual({})
+      navigateMock.mockReset()
       fireEvent.click(screen.getByText('de la Guvernul'))
       fireEvent.click(screen.getByRole('button', { name: /^Filtre/ }))
       answerHead(await fetchLegalAnalyticsMock('head', {}))
@@ -429,6 +436,24 @@ describe('the analysis page', () => {
       expect(screen.getByRole('button', { name: /^Filtre/ })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'de la Guvernul' })).toBeInTheDocument()
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('ties the disabled filters to the head\'s failure when the head failed', async () => {
+      intercept = (view) => (view === 'head' ? Promise.reject(new LegalAnalyticsError('invalid', 'refused', 400)) : undefined)
+      renderPage()
+      const problem = 'Întrebarea nu se potrivește cu datele publicate (un filtru necunoscut). Scoate filtrele și încearcă din nou.'
+      await waitFor(() => expect(screen.getByRole('button', { name: /^Filtre/ })).toHaveAccessibleDescription(problem))
+      expect(screen.getByRole('button', { name: 'Adaugă un filtru' })).toHaveAccessibleDescription(problem)
+    })
+
+    it('clamps a long issuer name to two lines in the quick filter, the whole name kept', async () => {
+      renderPage()
+      await screen.findByText(LAYER_DATE)
+      fireEvent.click(screen.getByRole('button', { name: 'Adaugă un filtru' }))
+      const lineage = legislationAnalyticsFixture.head.data.issuers[0]?.lineage ?? ''
+      const name = await screen.findByText(lineage)
+      expect(name).toHaveClass('line-clamp-2', 'break-words')
+      expect(name).toHaveAttribute('title', lineage)
     })
 
     it('names the issuer search', async () => {
@@ -456,7 +481,7 @@ describe('the analysis page', () => {
       renderPage()
       const band = await yearsBand()
       expect(within(band).getByText(/300 de acte dinainte de 1990 nu sunt pe grafic\./u)).toBeInTheDocument()
-      expect(within(band).getByText(/5 acte cu un an după 2026 nu sunt pe grafic\./u)).toBeInTheDocument()
+      expect(within(band).getByText(/5 acte datate după 2026 nu sunt pe grafic\./u)).toBeInTheDocument()
     })
   })
 

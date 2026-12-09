@@ -15,6 +15,16 @@ function barWidths(container: HTMLElement): string[] {
   return [...container.querySelectorAll<HTMLElement>('.bg-chart-1')].map((bar) => bar.style.width)
 }
 
+describe('RankedTable, a long label', () => {
+  it('is clamped to two lines and wraps a run without spaces, the whole label kept', () => {
+    const joint = 'Ministerul afacerilor externe nr 182 din 9 februarie 2023ministerul apararii nationale nr m 70'.repeat(3)
+    render(<RankedTable rows={[{ key: joint, label: joint, n: 3, share: 1 }]} total={3} limit={10} caption="Emitent" denominator="" onPick={vi.fn()} />)
+    const button = screen.getByRole('button', { name: joint })
+    expect(button).toHaveAttribute('title', joint)
+    expect(button.querySelector('.line-clamp-2')).toHaveClass('break-words')
+  })
+})
+
 describe('RankedTable, a row with no value', () => {
   it('is not offered as a filter: the acts with no issuer are not an issuer to pick', () => {
     const onPick = vi.fn()
