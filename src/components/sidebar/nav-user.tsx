@@ -77,7 +77,9 @@ export function NavUser(_props: NavUserProps) {
     // Inset like the setting rows, so the avatar sits on the rail's icon line.
     <SidebarMenu className="px-2">
       <SidebarMenuItem>
+        {/* Not modal, like the help menu: no lock on <body>, so opening and closing restyle only the menu. */}
         <DropdownMenu
+          modal={false}
           onOpenChange={(open) => {
             // Keep the sidebar open while its menu is.
             setIsOverlayLockedOpen(open);

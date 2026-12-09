@@ -1,12 +1,11 @@
-import { forwardRef, useState } from 'react'
+import { forwardRef, useId, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { ComponentPropsWithoutRef } from 'react'
-import * as SelectPrimitive from '@radix-ui/react-select'
+import { Select } from '@base-ui/react/select'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { Check, ChevronDown } from 'lucide-react'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
-import { SelectContent, SelectGroup, SelectLabel, SelectSeparator } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
@@ -18,8 +17,10 @@ import { MEASURES, type Measure, type MeasureId } from '../../lib/budget-map-mea
  * like, and the strip matches the legend under it. Maps sit under headings
  * once there are several groups of them.
  *
- * Under a mouse: shadcn's Select, with the rich rows built on Radix's item
- * (only the name is the item's text, which Radix types ahead on and announces).
+ * Under a mouse: a non-modal Base UI Select dressed as shadcn's Select, with
+ * the rich rows (only the name labels the item, typed ahead on and announced).
+ * Not Radix's Select: that one is always modal, and locking <body> on every
+ * open and close restyles the whole page (INP, steady-input §2.3).
  * Under a finger: a bottom sheet with the same rows as a radio group. The
  * phone's native picker (`ChoiceSelect`) cannot show a description or a
  * swatch, and the reason the app uses it elsewhere — Radix's list closing as a
@@ -102,39 +103,66 @@ interface PickerProps {
   readonly onChange: (id: MeasureId) => void
 }
 
+/** shadcn's `SelectContent`, keyed on Base UI's state attributes: the same box, offset and animation. */
+const POPUP_CLASSES =
+  'relative flex max-h-96 min-w-[8rem] flex-col overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-hidden data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1'
+
+/** A row under a mouse: labelled by its name alone, as Radix's `ItemText` did. */
+function ListRow({ item }: { readonly item: Measure }) {
+  const { i18n } = useLingui()
+  const nameId = useId()
+  const name = i18n._(item.title)
+  return (
+    <Select.Item
+      value={item.id}
+      label={name}
+      aria-labelledby={nameId}
+      className="relative flex cursor-default select-none items-start gap-3 rounded-md px-3 py-2.5 outline-hidden data-highlighted:not-data-selected:bg-secondary data-selected:bg-muted/60"
+    >
+      <RowBody
+        measure={item}
+        name={
+          <Select.ItemText render={<span />} id={nameId}>
+            {name}
+          </Select.ItemText>
+        }
+      />
+      <Select.ItemIndicator className="mt-0.5" aria-hidden="true">
+        <Check className="size-4 text-foreground" />
+      </Select.ItemIndicator>
+    </Select.Item>
+  )
+}
+
 function ListPicker({ measure, groups: GROUPS, onChange }: PickerProps) {
   const { i18n } = useLingui()
   const title = i18n._(measure.title)
   return (
-    <SelectPrimitive.Root value={measure.id} onValueChange={(id) => onChange(id as MeasureId)}>
-      <SelectPrimitive.Trigger asChild aria-label={t`Harta afișată: ${title}`}>
-        <TriggerFace measure={measure} />
-      </SelectPrimitive.Trigger>
-      <SelectContent align="end" className="w-[min(24rem,calc(100vw-2rem))] p-1">
-        {GROUPS.map(([group, measures], index) => (
-          <SelectGroup key={group}>
-            {index > 0 ? <SelectSeparator /> : null}
-            {GROUPS.length > 1 ? (
-              <SelectLabel className="px-3 pb-1 pt-2">
-                <MonoLabel className="text-muted-foreground">{i18n._(measures[0]!.group)}</MonoLabel>
-              </SelectLabel>
-            ) : null}
-            {measures.map((item) => (
-              <SelectPrimitive.Item
-                key={item.id}
-                value={item.id}
-                className="relative flex cursor-default select-none items-start gap-3 rounded-md px-3 py-2.5 outline-hidden focus:bg-secondary data-[state=checked]:bg-muted/60"
-              >
-                <RowBody measure={item} name={<SelectPrimitive.ItemText>{i18n._(item.title)}</SelectPrimitive.ItemText>} />
-                <SelectPrimitive.ItemIndicator className="mt-0.5">
-                  <Check className="size-4 text-foreground" />
-                </SelectPrimitive.ItemIndicator>
-              </SelectPrimitive.Item>
-            ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </SelectPrimitive.Root>
+    <Select.Root<MeasureId> value={measure.id} onValueChange={(id) => id !== null && onChange(id)} modal={false}>
+      <Select.Trigger render={<TriggerFace measure={measure} />} aria-label={t`Harta afișată: ${title}`} />
+      <Select.Portal>
+        <Select.Positioner side="bottom" align="end" sideOffset={0} collisionPadding={10} alignItemWithTrigger={false} className="z-50">
+          <Select.Popup className={cn(POPUP_CLASSES, 'w-[min(24rem,calc(100vw-2rem))] p-1')}>
+            {/* Radix's viewport: the scroller, its bar hidden, at least as wide as the trigger. */}
+            <div className="relative min-w-(--anchor-width) flex-1 overflow-y-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {GROUPS.map(([group, measures], index) => (
+                <Select.Group key={group}>
+                  {index > 0 ? <Select.Separator className="-mx-1 my-1 h-px bg-muted" /> : null}
+                  {GROUPS.length > 1 ? (
+                    <Select.GroupLabel className="px-3 pb-1 pt-2 text-sm font-semibold">
+                      <MonoLabel className="text-muted-foreground">{i18n._(measures[0]!.group)}</MonoLabel>
+                    </Select.GroupLabel>
+                  ) : null}
+                  {measures.map((item) => (
+                    <ListRow key={item.id} item={item} />
+                  ))}
+                </Select.Group>
+              ))}
+            </div>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
   )
 }
 

@@ -60,7 +60,9 @@ export function SupportMenu({
   includeFeedback = true,
 }: SupportMenuProps) {
   return (
-    <DropdownMenu>
+    // Not modal: a modal menu locks <body> (pointer events, scroll, aria-hidden on the rest), which restyles the whole
+    // document on every open and close. The page may scroll behind it; Escape, the keyboard and an outside click work.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent
         align={contentAlign}

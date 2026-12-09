@@ -97,12 +97,16 @@ vi.mock('@/lib/logger', () => ({
 }))
 
 // Mock dropdown menu
+const dropdownMenuProps = vi.fn()
 vi.mock('@/components/ui/dropdown-menu', () => ({
-  DropdownMenu: ({ children, onOpenChange }: { children: React.ReactNode; onOpenChange?: (open: boolean) => void }) => (
-    <div data-testid="dropdown-menu" onClick={() => onOpenChange?.(true)}>
-      {children}
-    </div>
-  ),
+  DropdownMenu: ({ children, onOpenChange, modal }: { children: React.ReactNode; onOpenChange?: (open: boolean) => void; modal?: boolean }) => {
+    dropdownMenuProps({ modal })
+    return (
+      <div data-testid="dropdown-menu" onClick={() => onOpenChange?.(true)}>
+        {children}
+      </div>
+    )
+  },
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dropdown-content">{children}</div>,
   DropdownMenuGroup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuItem: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => (
@@ -321,6 +325,13 @@ describe('NavUser', () => {
       render(<NavUser />)
 
       expect(screen.getByTestId('dropdown-menu')).toBeInTheDocument()
+    })
+
+    // A modal menu locks <body> (pointer events, scroll, aria-hidden): whole-document restyles on open and close.
+    it('opens its menu without locking the page behind it', () => {
+      render(<NavUser />)
+
+      expect(dropdownMenuProps).toHaveBeenCalledWith({ modal: false })
     })
 
     it('renders avatar', () => {
