@@ -141,12 +141,15 @@ export function ProtoLink({
   children,
   ariaCurrent,
   onNavigate,
+  keepScroll = false,
 }: {
   readonly to: NavTarget
   readonly className?: string
   readonly children: ReactNode
   readonly ariaCurrent?: 'page'
   readonly onNavigate?: () => void
+  /** Leave the page where it is scrolled (a tab change under a head of constant height). */
+  readonly keepScroll?: boolean
 }) {
   const search = useSearch({ strict: false }) as Record<string, unknown>
   return (
@@ -154,6 +157,7 @@ export function ProtoLink({
       to="."
       search={{ ...search, ...patchFor(to) } as never}
       hash=""
+      resetScroll={!keepScroll}
       // The router marks a link current when its search is PART of the address's, which every link back to the main
       // page is; `exact` asks for the whole search to match, so only the screen being shown is marked.
       activeOptions={ACTIVE_WHEN_SAME_SCREEN}

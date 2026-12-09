@@ -57,7 +57,7 @@ function VoteTally({ vote }: { readonly vote: ParliamentVoteSummary }) {
  * the hubs scope theirs (owner, 9 December 2026). A result opens its page. It takes focus on arrival only on a
  * desktop and only at the top of the page, as the hubs' searches do.
  */
-function ParliamentSearchField({ className }: { readonly className?: string }) {
+export function ParliamentSearchField({ className }: { readonly className?: string }) {
   const isMobile = useIsMobile()
   const { hash } = useLocation()
   return (
@@ -73,7 +73,7 @@ function ParliamentSearchField({ className }: { readonly className?: string }) {
 }
 
 /** The two latest votes of one chamber: the same read today's main page makes (four rows), two shown. */
-function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera' | 'senat'; readonly idPrefix: string }) {
+export function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera' | 'senat'; readonly idPrefix: string }) {
   const { data, isLoading, isError } = useParliamentVotes(hubChamberVotesSearch(chamber))
   const headingId = `${idPrefix}-${chamber}`
   return (

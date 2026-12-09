@@ -27,7 +27,7 @@ const EMPTY_CLASS = 'border-y py-4 text-sm text-muted-foreground'
 const TITLE_CLASS = 'line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:underline group-hover:underline-offset-4'
 const META_CLASS = 'mt-1 block truncate text-xs text-muted-foreground'
 
-function Band({ id, title, lede, more, children }: { readonly id: SectionId; readonly title: string; readonly lede: ReactNode; readonly more: string; readonly children: ReactNode }) {
+export function Band({ id, title, lede, more, children }: { readonly id: SectionId; readonly title: string; readonly lede: ReactNode; readonly more: string; readonly children: ReactNode }) {
   const titleId = `proto-main-${id}-title`
   return (
     <HomeBand id={id} labelledBy={titleId}>

@@ -171,7 +171,20 @@ export function WayBackLine({
  * Model B: one bar on every Parliament page. `current` absent = the main page ("Prezentare"). On a phone the row
  * scrolls sideways and brings the current entry into view, as today's bar does.
  */
-export function SectionBar({ look, current, sticky = true }: { readonly look: NavLook; readonly current?: NavSection; readonly sticky?: boolean }) {
+export function SectionBar({
+  look,
+  current,
+  sticky = true,
+  keepScroll = false,
+  onNavigate,
+}: {
+  readonly look: NavLook
+  readonly current?: NavSection
+  readonly sticky?: boolean
+  /** A tab change leaves the page where it is scrolled; `onNavigate` lets the page settle the position after. */
+  readonly keepScroll?: boolean
+  readonly onNavigate?: () => void
+}) {
   const list = useRef<HTMLOListElement>(null)
   const currentId = current?.id ?? 'principal'
   useEffect(() => {
@@ -199,6 +212,8 @@ export function SectionBar({ look, current, sticky = true }: { readonly look: Na
                   <ProtoLink
                     to={entry.section ? { screen: 'sectiune', section: entry.section.id } : { screen: 'principal' }}
                     ariaCurrent={isCurrent ? 'page' : undefined}
+                    keepScroll={keepScroll}
+                    onNavigate={onNavigate}
                     className={cn(
                       'relative inline-flex h-12 items-center gap-2 px-2.5 text-sm transition-colors hover:text-foreground focus-visible:-outline-offset-2',
                       'after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:bg-primary after:opacity-0 motion-safe:after:transition-opacity',

@@ -15,7 +15,7 @@ import { SectionBar, WayBackLine } from './navigation.elements'
 import { parseVoteKey, Reroute, sectionById, voteKey, type NavLook, type NavModel, type NavSection } from './navigation.state'
 
 /** A part of today's page that this prototype does not redraw: said plainly, with the way to today's page. */
-function KeptAsToday({ look, children, href }: { readonly look: NavLook; readonly children: ReactNode; readonly href?: string }) {
+export function KeptAsToday({ look, children, href }: { readonly look: NavLook; readonly children: ReactNode; readonly href?: string }) {
   return (
     <div className={cn('border border-dashed p-5 text-sm', look === 'hub' ? 'border-border text-muted-foreground' : 'border-parliament-border text-parliament-muted')}>
       <p>{children}</p>
@@ -29,7 +29,7 @@ function KeptAsToday({ look, children, href }: { readonly look: NavLook; readonl
 }
 
 /** The votes list as it is today: the first page of twenty rows, the title search wired to the same read. */
-function VotesList({ look }: { readonly look: NavLook }) {
+export function VotesList({ look }: { readonly look: NavLook }) {
   const [q, setQ] = useState<string | undefined>(undefined)
   const { data, isLoading, isError } = useParliamentVotes({ page: 1, pageSize: 20, ...(q ? { q } : {}) })
   return (
