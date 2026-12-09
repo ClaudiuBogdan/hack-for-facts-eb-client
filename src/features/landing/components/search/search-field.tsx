@@ -175,6 +175,12 @@ export function isApplePlatform() {
   return /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)
 }
 
+/** ⌘K / Ctrl+K, as `useHotkeys('mod+k')` binds it: Cmd on Apple platforms, Ctrl elsewhere, nothing else held. */
+export function isSearchShortcut(event: KeyboardEvent) {
+  if (event.code !== 'KeyK' || event.altKey || event.shiftKey) return false
+  return isApplePlatform() ? event.metaKey : event.ctrlKey
+}
+
 const noSubscription = () => () => undefined
 const serverModifier = () => '⌘'
 const platformModifier = () => (isApplePlatform() ? '⌘' : 'Ctrl')

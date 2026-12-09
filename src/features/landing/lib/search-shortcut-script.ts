@@ -1,0 +1,34 @@
+/**
+ * The landing's ⌘K / Ctrl+K before its code runs: a few lines in the head that
+ * focus the server's search field, so the press is the page's from the first
+ * paint, not the browser's (Chrome's Ctrl+K goes to the address bar). The
+ * search field's own handlers take over once the page has hydrated.
+ *
+ * The rule is theirs (`deferred-landing-search.tsx`, `landing-search.tsx`):
+ * Cmd on Apple platforms, Ctrl elsewhere, without Alt or Shift; never while
+ * another field is being typed in, nor during a composition; in the search
+ * field itself, the browser's shortcut is only kept out.
+ *
+ * It listens on the window in the capture phase: React, once its root is up,
+ * stops events aimed at a part of the page still hydrating, and this press
+ * must still reach the field. It stands down for good:
+ * - once a page's own ⌘K handler has claimed the key (`useClaimSearchShortcut`
+ *   counts the claims on `window.__searchShortcutClaims`);
+ * - on any other page the reader goes on to (the listener outlives the
+ *   landing; a client navigation back runs this script again, so it installs
+ *   itself once per document).
+ *
+ * Plain ES5 text, not compiled: it runs before any of the page's code.
+ */
+export const LANDING_SEARCH_SHORTCUT_SCRIPT = [
+  '(function(w,d){',
+  'if(w.__landingSearchShortcut)return;w.__landingSearchShortcut=1;',
+  'var apple=/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);',
+  "w.addEventListener('keydown',function(e){",
+  "if(w.__searchShortcutClaims>0||location.pathname!=='/'||e.defaultPrevented||e.isComposing||e.keyCode===229)return;",
+  "if(e.code!=='KeyK'||e.altKey||e.shiftKey||!(apple?e.metaKey:e.ctrlKey))return;",
+  'var i=d.querySelector(\'input[role="combobox"]\'),t=e.target;',
+  'if(!i||(t!==i&&t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))))return;',
+  'e.preventDefault();if(d.activeElement!==i)i.focus()',
+  '},true)})(window,document)',
+].join('')

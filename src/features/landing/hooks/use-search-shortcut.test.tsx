@@ -40,6 +40,13 @@ describe('one ⌘K, one search', () => {
     expect(page).toHaveBeenCalledTimes(1)
   })
 
+  it('tells the landing head’s early ⌘K that a page handler has taken over, and when it goes', () => {
+    const { unmount } = render(<HeroField />)
+    expect(window.__searchShortcutClaims).toBe(1)
+    unmount()
+    expect(window.__searchShortcutClaims).toBe(0)
+  })
+
   it("stands the dock down for a page's own search field", () => {
     const dock = vi.fn()
     render(<><Dock onOpen={dock} /><HeroField /></>)
