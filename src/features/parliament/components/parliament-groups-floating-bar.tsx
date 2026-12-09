@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useOptionalSidebar } from '@/components/ui/sidebar'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
+import { PARLIAMENT_BAR_HEIGHT_PX, PARLIAMENT_UNDER_BAR_TOP_CLASS } from '../lib/parliament-bar'
 import type { ParliamentMembersSearch } from '@/schemas/parliament'
 import {
   getActiveFilterCount,
@@ -60,7 +61,8 @@ export function ParliamentGroupsFloatingBar({
       lastScrollYRef.current = currentScrollY
 
       const nextVisible =
-        anchorBottom <= 0 && (!isMobile || mobileVisibleRef.current)
+        anchorBottom <= PARLIAMENT_BAR_HEIGHT_PX &&
+        (!isMobile || mobileVisibleRef.current)
       setIsVisible(nextVisible)
     }
 
@@ -92,7 +94,9 @@ export function ParliamentGroupsFloatingBar({
       aria-hidden={!isVisible}
       inert={!isVisible ? true : undefined}
       className={cn(
-        'fixed top-0 z-30 border-b-2 border-parliament-border-strong bg-parliament-page/90 backdrop-blur-md transition-[transform,opacity] duration-200 ease-out',
+        // Under Parliament's pinned section bar, never over it.
+        PARLIAMENT_UNDER_BAR_TOP_CLASS,
+        'fixed z-30 border-b-2 border-parliament-border-strong bg-parliament-page/90 backdrop-blur-md transition-[transform,opacity] duration-200 ease-out',
         isVisible
           ? 'translate-y-0 opacity-100'
           : '-translate-y-full opacity-0 pointer-events-none',

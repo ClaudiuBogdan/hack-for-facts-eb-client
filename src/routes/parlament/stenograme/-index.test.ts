@@ -27,7 +27,7 @@ describe('/parlament/stenograme routes', () => {
   })
 
   it('list route sets public page cache headers and the search schema', async () => {
-    const { Route } = await import('./index')
+    const { Route } = await import('../_lists/stenograme/index')
     const route = Route as unknown as {
       headers: () => unknown
       validateSearch: { parse: (input: unknown) => unknown }

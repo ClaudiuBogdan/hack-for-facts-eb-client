@@ -55,8 +55,8 @@ export function MemberOverviewTab({ member }: Props) {
           Circumscripțiile electorale și componența grupurilor parlamentare se
           pot modifica între legislaturi. Pentru context legislativ, consultați{" "}
           <Link
-            to="/parlament"
-            search={{ tab: "grupuri", judet: member.judetSlug }}
+            to="/parlament/grupuri"
+            search={{ judet: member.judetSlug }}
             className="font-semibold underline underline-offset-4"
           >
             lista membrilor din {member.judetName}
@@ -84,8 +84,8 @@ export function MemberOverviewTab({ member }: Props) {
             subtitle={`${isFormer ? "Fost " : ""}${roleLabel} ales pentru circumscripția ${member.judetName}`}
             footerLeft={mandatePeriod}
             footerRight={<MemberProfileChamberBadge chamber={member.chamber} />}
-            to="/parlament"
-            search={{ tab: "grupuri", judet: member.judetSlug }}
+            to="/parlament/grupuri"
+            search={{ judet: member.judetSlug }}
           />
 
           <MemberProfileCareerCard

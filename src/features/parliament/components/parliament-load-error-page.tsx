@@ -109,7 +109,6 @@ export function ParliamentLoadErrorPage({
               <li>
                 <Link
                   to="/parlament"
-                  search={{ tab: "prezentare" }}
                   className="hover:underline"
                 >
                   Parlament
@@ -166,7 +165,6 @@ export function ParliamentLoadErrorPage({
 
               <Link
                 to="/parlament"
-                search={{ tab: "prezentare" }}
                 className="mt-6 flex items-center gap-2 text-sm font-medium text-parliament-link hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />

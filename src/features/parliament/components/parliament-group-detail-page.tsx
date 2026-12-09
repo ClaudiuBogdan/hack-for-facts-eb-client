@@ -248,7 +248,6 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             <li>
               <Link
                 to="/parlament"
-                search={{ tab: 'prezentare' }}
                 className="hover:underline"
               >
                 Parlament

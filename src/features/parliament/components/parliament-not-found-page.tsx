@@ -10,10 +10,11 @@ import {
   VOTE_DETAIL_SURFACE,
 } from '../lib/vote-detail-theme'
 import { VoteDetailBreadcrumb } from './vote-detail-breadcrumb'
+import type { ParliamentListPath } from '../lib/parliament-sections'
 
 type ActionLink = {
   readonly label: string
-  readonly to: '/parlament' | '/parlament/stenograme' | '/parlament/comisii' | '/parlament/agenda'
+  readonly to: '/parlament' | ParliamentListPath
   readonly search?: Record<string, string | undefined>
   readonly variant?: 'primary' | 'secondary'
 }
@@ -49,7 +50,7 @@ export function ParliamentNotFoundPage({
           <div className={voteDetailPageContainerClassName}>
             <ol className="flex flex-wrap items-center gap-1">
               <li>
-                <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+                <Link to="/parlament" className="hover:underline">
                   Parlament
                 </Link>
               </li>
@@ -115,7 +116,6 @@ export function ParliamentNotFoundPage({
 
               <Link
                 to="/parlament"
-                search={{ tab: 'prezentare' }}
                 className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-parliament-link hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -148,14 +148,13 @@ export function ParliamentVoteNotFoundPage({ chamber, voteId }: VoteNotFoundProp
       actions={[
         {
           label: chamberVotesLabel,
-          to: '/parlament',
-          search: { tab: 'voturi', chamber },
+          to: '/parlament/voturi',
+          search: { chamber },
           variant: 'primary',
         },
         {
           label: 'Toate voturile',
-          to: '/parlament',
-          search: { tab: 'voturi' },
+          to: '/parlament/voturi',
           variant: 'secondary',
         },
       ]}

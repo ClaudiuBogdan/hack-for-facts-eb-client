@@ -171,7 +171,7 @@ describe('the agenda (?pagina=)', () => {
 describe('the bills (?page=)', () => {
   it('reads the first page for an anonymous visitor whatever the address asks, with the sign-in control', () => {
     auth.value = auth.anonymous
-    render(<ParliamentBillsContent search={{ tab: 'proiecte', page: 4 }} />)
+    render(<ParliamentBillsContent search={{ page: 4 }} />)
 
     expect(useParliamentBills).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }))
     expect(screen.getByText('Proiectul p-1')).toBeInTheDocument()
@@ -180,7 +180,7 @@ describe('the bills (?page=)', () => {
   })
 
   it('reads the page the address asks for once the visitor is signed in', () => {
-    render(<ParliamentBillsContent search={{ tab: 'proiecte', page: 4 }} />)
+    render(<ParliamentBillsContent search={{ page: 4 }} />)
 
     expect(useParliamentBills).toHaveBeenLastCalledWith(expect.objectContaining({ page: 4 }))
     expect(screen.getByRole('navigation', { name: 'Paginare proiecte de lege' })).toBeInTheDocument()
@@ -189,7 +189,7 @@ describe('the bills (?page=)', () => {
 
   it('keeps the rows on screen when the API refuses their refresh, with one sign-in control in the pager’s place', () => {
     useParliamentBills.mockReturnValue({ ...settled, isError: true, error: refusal(), data: { bills: [{ billId: 'p-4' }], total: 95, page: 4, totalPages: 10 } })
-    render(<ParliamentBillsContent search={{ tab: 'proiecte', page: 4 }} />)
+    render(<ParliamentBillsContent search={{ page: 4 }} />)
 
     expect(screen.getByText('Proiectul p-4')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
@@ -198,7 +198,7 @@ describe('the bills (?page=)', () => {
 
   it('offers to sign in, not a retry, when the API refuses the page', () => {
     useParliamentBills.mockReturnValue({ ...settled, isError: true, error: refusal() })
-    render(<ParliamentBillsContent search={{ tab: 'proiecte', page: 4 }} />)
+    render(<ParliamentBillsContent search={{ page: 4 }} />)
 
     expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
     expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
@@ -208,7 +208,7 @@ describe('the bills (?page=)', () => {
 describe('the members directory (?page=)', () => {
   it('reads the first page for an anonymous visitor whatever the address asks, with the sign-in control', () => {
     auth.value = auth.anonymous
-    render(<ParliamentGroupsContent search={{ tab: 'grupuri', page: 2 }} />)
+    render(<ParliamentGroupsContent search={{ page: 2 }} />)
 
     expect(useParliamentMembers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }))
     expect(screen.getAllByText('Ion Pagina1').length).toBeGreaterThan(0)
@@ -218,7 +218,7 @@ describe('the members directory (?page=)', () => {
   })
 
   it('reads the page the address asks for once the visitor is signed in', () => {
-    render(<ParliamentGroupsContent search={{ tab: 'grupuri', page: 2 }} />)
+    render(<ParliamentGroupsContent search={{ page: 2 }} />)
 
     expect(useParliamentMembers).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }))
     expect(screen.getByText(/pagina 2 din 24/)).toBeInTheDocument()
@@ -227,7 +227,7 @@ describe('the members directory (?page=)', () => {
 
   it('holds the pager on the first page until the visitor is known', () => {
     auth.value = auth.pending
-    render(<ParliamentGroupsContent search={{ tab: 'grupuri' }} />)
+    render(<ParliamentGroupsContent search={{}} />)
 
     for (const next of screen.getAllByRole('button', { name: 'Pagina următoare' })) {
       expect(next).toBeDisabled()

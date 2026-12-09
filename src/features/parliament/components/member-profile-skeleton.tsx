@@ -74,7 +74,6 @@ export function MemberProfileSkeleton({ memberId, activeTab }: Props) {
             <li>
               <Link
                 to="/parlament"
-                search={{ tab: 'prezentare' }}
                 className="hover:underline"
               >
                 Parlament
@@ -85,8 +84,7 @@ export function MemberProfileSkeleton({ memberId, activeTab }: Props) {
             </li>
             <li>
               <Link
-                to="/parlament"
-                search={{ tab: 'grupuri' }}
+                to="/parlament/grupuri"
                 className="hover:underline"
               >
                 Membri

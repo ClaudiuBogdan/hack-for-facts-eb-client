@@ -19,7 +19,7 @@ describe('MembersFilters', () => {
 
     render(
       <MembersFilters
-        search={{ tab: 'grupuri', page: 3, pageSize: DEFAULT_MEMBERS_PAGE_SIZE }}
+        search={{ page: 3, pageSize: DEFAULT_MEMBERS_PAGE_SIZE }}
         onSearchChange={onSearchChange}
       />,
     )
@@ -37,7 +37,7 @@ describe('MembersFilters', () => {
 
     render(
       <MembersFilters
-        search={{ tab: 'grupuri', page: 3, pageSize: DEFAULT_MEMBERS_PAGE_SIZE }}
+        search={{ page: 3, pageSize: DEFAULT_MEMBERS_PAGE_SIZE }}
         onSearchChange={onSearchChange}
       />,
     )
@@ -53,7 +53,6 @@ describe('MembersFilters', () => {
     })
 
     expect(onSearchChange).toHaveBeenCalledWith({
-      tab: 'grupuri',
       page: 1,
       pageSize: DEFAULT_MEMBERS_PAGE_SIZE,
       q: 'Ana',

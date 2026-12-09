@@ -33,7 +33,6 @@ export function ParliamentGroupDetailSkeleton() {
             <li>
               <Link
                 to="/parlament"
-                search={{ tab: 'prezentare' }}
                 className="hover:underline"
               >
                 Parlament

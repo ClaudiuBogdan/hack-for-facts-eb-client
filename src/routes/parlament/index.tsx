@@ -1,10 +1,10 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { ParliamentSearchSchema } from '@/schemas/parliament-search'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
-import { buildParliamentListHead, parliamentHubPage } from '@/features/parliament/seo/parliament-head'
+import { buildParliamentListHead } from '@/features/parliament/seo/parliament-head'
+import { parliamentLegacyTabTarget } from '@/features/parliament/lib/parliament-list-address'
 
 export interface ParliamentLoaderData {
   /** False when one of the hub's server reads failed: that render is served once, not cached. */
@@ -14,36 +14,29 @@ export interface ParliamentLoaderData {
 }
 
 /**
- * `/parlament` — the hub (`?tab=prezentare`, the default) and the list tabs.
+ * `/parlament` — the main page: its head, the section bar, then the overview.
  *
- * The hub's first screen is read on the server, under the keys its hooks use,
- * so the HTML carries the votes, bills, agenda and groups and the browser
- * makes none of those reads after hydration (`parliament-hub-ssr.ts`). In the
- * browser the loader starts the same reads and returns at once. The list tabs
- * read in the browser, as before.
+ * The lists left this address for their own (`/parlament/voturi`, `/parlament/proiecte`, `/parlament/grupuri`,
+ * owner, 9 Dec 2026): an old `?tab=` address answers 301 in one hop (`parliament-list-address.ts`). The route has no
+ * search schema on purpose: the router validates an address with every matched route's schema before any
+ * `beforeLoad` and redirects when the result differs, so a schema here would answer a first redirect for a value it
+ * drops, and the 301 would be a second hop.
+ *
+ * The main page's first screen is read on the server, under the keys its hooks use, so the HTML carries the votes,
+ * bills, agenda and groups and the browser makes none of those reads after hydration (`parliament-hub-ssr.ts`). In
+ * the browser the loader starts the same reads and returns at once.
  */
 export const Route = createFileRoute('/parlament/')({
   ssr: true,
-  validateSearch: ParliamentSearchSchema,
   beforeLoad: ({ search }) => {
-    if (search.tab === 'membri') {
-      throw redirect({
-        to: '/parlament',
-        search: {
-          ...search,
-          tab: 'grupuri',
-        },
-        replace: true,
-      })
-    }
+    const target = parliamentLegacyTabTarget(search as Record<string, unknown>)
+    if (target) throw redirect({ to: target.to, search: target.search as never, replace: true, statusCode: 301 })
   },
-  loaderDeps: ({ search }) => ({ tab: search.tab }),
-  loader: async ({ context, deps }): Promise<ParliamentLoaderData> => {
+  loader: async ({ context }): Promise<ParliamentLoaderData> => {
     const siteUrl = await Promise.resolve()
       .then(() => readRequestOrigin())
       .catch(() => undefined)
     const origin = siteUrl ? { siteUrl } : {}
-    if ((deps.tab ?? 'prezentare') !== 'prezentare') return { complete: true, ...origin }
     const hub = await import('@/features/parliament/api/parliament-hub-ssr')
     if (!shouldBlockLoaderForSsr()) {
       hub.prefetchParliamentHub(context.queryClient)
@@ -51,14 +44,16 @@ export const Route = createFileRoute('/parlament/')({
     }
     return { ...(await hub.seedParliamentHubForSsr(context.queryClient)), ...origin }
   },
-  // The hub and each list tab's page one are indexed under their own address; a filter or a later page is crawled,
-  // not indexed (owner, 7 Dec 2026, gsc-duplicates-20261207).
+  // Indexed under its own address; a filter or a later page is crawled, not indexed (owner, 7 Dec 2026,
+  // gsc-duplicates-20261207). A render with a failed read keeps the page's own title and words but names no
+  // canonical: it is served once, uncached (below), and says `noindex` until a whole render replaces it.
   head: ({ loaderData, match }) =>
     buildParliamentListHead({
-      page: parliamentHubPage(match.search.tab),
+      page: 'hub',
       siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
       locale: match.context.locale,
       search: match.search,
+      degraded: loaderData?.complete === false,
     }),
   // A render with a failed read is not worth caching for everyone: it is
   // served once and the next request reads again.

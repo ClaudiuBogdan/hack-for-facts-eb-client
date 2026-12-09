@@ -3,43 +3,24 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   ParliamentActiveFilterChips,
   ParliamentListFooter,
-  ParliamentListHeader,
+  ParliamentListAbout,
   ParliamentListToolbar,
 } from './parliament-list-surface'
 
-describe('ParliamentListHeader', () => {
-  it('titles the surface at ONE heading level across the tabs', () => {
-    // `h2`, because the parliament shell already owns the page's `h1`. The
-    // comisii page used to render a second `h1` of its own.
-    render(<ParliamentListHeader title="Voturile din Parlament" description="…" />)
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Voturile din Parlament' }),
-    ).toBeInTheDocument()
-  })
-
+describe('ParliamentListAbout', () => {
   it('keeps the caveat CLOSED but reachable, not printed above the controls', () => {
-    render(
-      <ParliamentListHeader
-        title="Ordinea de zi"
-        description="…"
-        about={<>Un plan de lucru, nu o consemnare.</>}
-      />,
-    )
+    render(<ParliamentListAbout>Un plan de lucru, nu o consemnare.</ParliamentListAbout>)
     const disclosure = screen.getByText('Despre aceste date și surse')
     const details = disclosure.closest('details')
     expect(details).not.toBeNull()
     expect(details).not.toHaveAttribute('open')
     // Present in the DOM (findable, printable), just not unfolded.
-    expect(
-      screen.getByText('Un plan de lucru, nu o consemnare.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Un plan de lucru, nu o consemnare.')).toBeInTheDocument()
   })
 
-  it('renders no disclosure at all when a tab has nothing to disclose', () => {
-    const { container } = render(
-      <ParliamentListHeader title="Parlamentari" description="…" />,
-    )
-    expect(container.querySelector('details')).toBeNull()
+  it('draws no heading: the page frame owns the list’s title', () => {
+    render(<ParliamentListAbout>…</ParliamentListAbout>)
+    expect(screen.queryByRole('heading')).toBeNull()
   })
 })
 

@@ -147,13 +147,17 @@ afterEach(() => {
 })
 
 describe('VotesListLayout — one list, chamber as a filter', () => {
-  it('keeps ONE heading whatever the chamber is', () => {
+  it('adds no title of its own whatever the chamber is', () => {
     // A chamber narrows this list; it does not open a different page. Re-titling
-    // per chamber made the same surface look like four.
+    // per chamber made the same surface look like four. The page's one title is
+    // the list frame's h1 (`ParliamentListFrame`), above this layout.
     renderList({ chamber: 'senat' })
     expect(
-      screen.getByRole('heading', { name: 'Voturile din Parlament' }),
-    ).toBeInTheDocument()
+      screen.queryByRole('heading', { level: 1 }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: /Senat/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('names the chamber in the active-filter summary', () => {
@@ -176,7 +180,7 @@ describe('VotesListLayout — one list, chamber as a filter', () => {
   })
 
   it('clears the chamber along with the other filters', () => {
-    renderList({ tab: 'voturi', chamber: 'senat', outcome: 'adoptat' })
+    renderList({ chamber: 'senat', outcome: 'adoptat' })
     fireEvent.click(screen.getByRole('button', { name: /Șterge filtrele/ }))
     const [call] = navigateMock.mock.calls as [[{ search: ParliamentVotesSearch }]]
     expect(call[0].search.chamber).toBeUndefined()
@@ -188,7 +192,7 @@ describe('VotesListLayout — the activity heatmap under the list', () => {
   it('carries the live filters onto the day it opens', () => {
     // The reader is filtering; a day square that reset their question would
     // answer a different one than the list they are looking at.
-    renderList({ tab: 'voturi', chamber: 'senat', q: 'buget', outcome: 'adoptat' })
+    renderList({ chamber: 'senat', q: 'buget', outcome: 'adoptat' })
     const day = screen.getByRole('link', { name: /20 martie 2026/ })
     const href = new URL(day.getAttribute('href') ?? '', 'https://example.test')
     expect({
@@ -196,7 +200,6 @@ describe('VotesListLayout — the activity heatmap under the list', () => {
       from: href.searchParams.get('from'),
       to: href.searchParams.get('to'),
     }).toMatchObject({
-      tab: 'voturi',
       chamber: 'senat',
       q: 'buget',
       outcome: 'adoptat',
@@ -207,7 +210,6 @@ describe('VotesListLayout — the activity heatmap under the list', () => {
 
   it('offers a way back out of a chosen day, keeping the rest', () => {
     renderList({
-      tab: 'voturi',
       chamber: 'senat',
       from: '2026-03-20',
       to: '2026-03-20',

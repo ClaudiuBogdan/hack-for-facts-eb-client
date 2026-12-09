@@ -123,7 +123,7 @@ export function VotesChamberPanel({ chamber, votes }: Props) {
           style={{ backgroundColor: PARLIAMENT_ACTION_BLUE }}
           asChild
         >
-          <Link to="/parlament" search={{ tab: 'voturi', chamber }}>
+          <Link to="/parlament/voturi" search={{ chamber }}>
             {config.findLabel}
           </Link>
         </Button>

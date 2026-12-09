@@ -7,11 +7,13 @@ import type { ParliamentGroupsSearch } from "@/schemas/parliament";
 import { useParliamentMembers } from "../hooks/use-parliament-data";
 import { ChamberCompositionSection } from "./chamber-composition-section";
 import { MembersFilters } from "./members-filters";
-import { ParliamentListHeader } from "./parliament-list-surface";
 import { MembersTable, MembersTableSkeleton } from "./members-table";
 import { ParliamentGroupsFloatingBar } from "./parliament-groups-floating-bar";
 import { ParliamentInlineLoadError } from "./parliament-load-error-page";
 import { DEFAULT_MEMBERS_PAGE_SIZE } from "../lib/table-theme";
+import { PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS } from "../lib/parliament-bar";
+import { parliamentSiteKeys } from "../lib/parliament-list-address";
+import { cn } from "@/lib/utils";
 
 type Props = {
   readonly search: ParliamentGroupsSearch;
@@ -19,7 +21,7 @@ type Props = {
 
 /** Groups tab — members directory and hemicycle composition charts */
 export function ParliamentGroupsContent({ search }: Props) {
-  const navigate = useNavigate({ from: "/parlament/" });
+  const navigate = useNavigate({ from: "/parlament/grupuri/" });
   // An anonymous visitor reads the first page only (owner, 1 December 2026):
   // `?page=N` stays in the address and is read once the visitor is known to be
   // signed in. Until then the list, its pager and its count are page 1's.
@@ -44,10 +46,7 @@ export function ParliamentGroupsContent({ search }: Props) {
     setFindRepOpen(true);
     const { find: _find, ...restSearch } = searchRef.current;
     void navigate({
-      search: {
-        ...restSearch,
-        tab: "grupuri",
-      },
+      search: restSearch,
       replace: true,
       resetScroll: false,
     });
@@ -57,7 +56,6 @@ export function ParliamentGroupsContent({ search }: Props) {
     void navigate({
       search: {
         ...next,
-        tab: "grupuri",
         find: undefined,
       },
       replace: true,
@@ -69,7 +67,6 @@ export function ParliamentGroupsContent({ search }: Props) {
     void navigate({
       search: {
         ...search,
-        tab: "grupuri",
         page,
       },
       replace: true,
@@ -79,10 +76,8 @@ export function ParliamentGroupsContent({ search }: Props) {
 
   const handleClearFilters = () => {
     void navigate({
-      search: {
-        tab: "grupuri",
-        page: 1,
-      },
+      // The language stays: clearing the filters does not change the page's language.
+      search: { ...parliamentSiteKeys(search), page: 1 },
       replace: true,
       resetScroll: false,
     });
@@ -100,15 +95,7 @@ export function ParliamentGroupsContent({ search }: Props) {
       />
 
       <div className="space-y-8">
-        <section id="membri" className="scroll-mt-8 space-y-6">
-          {/* The count used to ride on this heading; it is the same fact the
-              pager states at the foot of the table, where it answers a question
-              the reader actually has by then. */}
-          <ParliamentListHeader
-            title="Parlamentari"
-            description="Deputații și senatorii, cu grupul din care fac parte și județul pe care îl reprezintă."
-          />
-
+        <section id="membri" className={cn(PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS, "space-y-6")}>
           <div ref={filtersAnchorRef}>
             <MembersFilters
               search={search}

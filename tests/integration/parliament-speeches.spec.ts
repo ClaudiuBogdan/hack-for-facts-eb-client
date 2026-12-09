@@ -71,10 +71,10 @@ test.describe('Global stenograme — heatmap + filters + honest search', () => {
     await expect(page.getByText(/din 120 intervenții/)).toBeVisible({
       timeout: 15000,
     })
-    // The dedicated page participates in the parliament tab nav.
+    // The list sits under the Parliament section bar, its own entry current.
     await expect(
-      page.getByRole('navigation', { name: 'Secțiuni Parlament' }).getByText('Stenograme'),
-    ).toBeVisible()
+      page.getByRole('navigation', { name: 'Secțiunile Parlamentului' }).getByRole('link', { name: 'Stenograme' }),
+    ).toHaveAttribute('aria-current', 'page')
     // Every global card carries a speaker line.
     await expect(
       page.getByRole('link', { name: 'Luminiţa Păucean-Fernandes' }),

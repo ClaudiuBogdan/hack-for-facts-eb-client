@@ -53,14 +53,12 @@ export function BillNotFoundPage() {
       actions={[
         {
           label: 'Lista proiectelor',
-          to: '/parlament',
-          search: { tab: 'proiecte' },
+          to: '/parlament/proiecte',
           variant: 'primary',
         },
         {
           label: 'Prezentare Parlament',
           to: '/parlament',
-          search: { tab: 'prezentare' },
           variant: 'secondary',
         },
       ]}

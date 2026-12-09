@@ -504,7 +504,7 @@ function CommitteeShell({
         <div className={committeePageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+              <Link to="/parlament" className="hover:underline">
                 Parlament
               </Link>
             </li>
@@ -645,7 +645,7 @@ function CommitteeDossier({
         <div className={committeePageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+              <Link to="/parlament" className="hover:underline">
                 Parlament
               </Link>
             </li>

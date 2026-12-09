@@ -25,7 +25,7 @@ export function MemberDetailBreadcrumb({ member, activeTab }: Props) {
       <div className={memberDetailPageContainerClassName}>
         <ol className="flex flex-wrap items-center gap-1">
           <li>
-            <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+            <Link to="/parlament" className="hover:underline">
               Parlament
             </Link>
           </li>
@@ -33,7 +33,7 @@ export function MemberDetailBreadcrumb({ member, activeTab }: Props) {
             ›
           </li>
           <li>
-            <Link to="/parlament" search={{ tab: 'grupuri' }} className="hover:underline">
+            <Link to="/parlament/grupuri" className="hover:underline">
               Membri
             </Link>
           </li>

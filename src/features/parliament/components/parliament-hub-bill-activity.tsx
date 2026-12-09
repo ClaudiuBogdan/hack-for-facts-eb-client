@@ -15,7 +15,7 @@ import {
 import { formatActivityDate } from '../lib/activity-heatmap-format'
 
 /** A square opens the bills list at its day (the heatmap adds `from`/`to`). */
-const BILLS_DAY_SEARCH: ParliamentSearch = { tab: 'proiecte' }
+const BILLS_DAY_SEARCH: ParliamentSearch = {}
 
 /**
  * Legislative volume per day over the last 12 months, and the way into the
@@ -91,6 +91,7 @@ export function ParliamentHubBillActivity() {
       window={window}
       days={days}
       daySearch={BILLS_DAY_SEARCH}
+      dayPath="/parlament/proiecte"
       status={isLoading ? 'loading' : hasFailed ? 'error' : 'ready'}
       errorLead={
         <Trans>
@@ -116,7 +117,7 @@ export function ParliamentHubBillActivity() {
           asChild
           className="mt-4 h-10 rounded-none bg-parliament-action px-5 text-base font-normal text-white hover:bg-parliament-action/90"
         >
-          <Link to="/parlament" search={{ tab: 'proiecte' }}>
+          <Link to="/parlament/proiecte">
             <Trans>Vezi toate proiectele</Trans>
             <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
           </Link>

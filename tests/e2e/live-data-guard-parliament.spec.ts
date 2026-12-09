@@ -241,7 +241,7 @@ test.describe('Live-data guard (parliament)', () => {
     // Regression: the per-party bars used to group a PAGINATED member page
     // (server-capped at 100) → PSD showed ~22 not 92. They now use the
     // authoritative parliamentGroups(current).memberCount, which sums to 330.
-    const response = await page.goto('/parlament?tab=grupuri').catch(() => null)
+    const response = await page.goto('/parlament/grupuri').catch(() => null)
     test.skip(!response, 'Parliament groups route unavailable')
 
     const ready = await page

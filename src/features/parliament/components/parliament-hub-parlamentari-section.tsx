@@ -78,8 +78,7 @@ export function ParliamentHubParlamentariSection({
       description="Grupurile parlamentare și numărul de membri din Camera Deputaților și Senat."
       action={
         <Link
-          to="/parlament"
-          search={{ tab: 'grupuri' }}
+          to="/parlament/grupuri"
           className={parliamentHubLinkClassName}
         >
           Vezi componența completă

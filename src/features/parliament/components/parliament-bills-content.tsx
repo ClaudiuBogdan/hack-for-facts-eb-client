@@ -25,7 +25,7 @@ import { FilterTriggerButton } from "./parliament-filter-trigger-button";
 import { ParliamentDebouncedSearchInput } from "./parliament-debounced-search-input";
 import {
   ParliamentListFooter,
-  ParliamentListHeader,
+  ParliamentListAbout,
   ParliamentListToolbar,
 } from "./parliament-list-surface";
 import { ParliamentInlineLoadError } from "./parliament-load-error-page";
@@ -50,11 +50,10 @@ type Props = {
  * old submit-button form, so existing links keep filtering.
  */
 export function ParliamentBillsContent({ search }: Props) {
-  const navigate = useNavigate({ from: "/parlament/" });
+  const navigate = useNavigate({ from: "/parlament/proiecte/" });
   const [filterOpen, setFilterOpen] = useState(false);
   const listSearch = {
     ...search,
-    tab: "proiecte" as const,
     page: search.page ?? 1,
     pageSize: search.pageSize ?? LIST_PAGE_SIZE,
   };
@@ -77,7 +76,6 @@ export function ParliamentBillsContent({ search }: Props) {
       search: {
         ...listSearch,
         ...patch,
-        tab: "proiecte",
         page: 1,
       },
       replace: true,
@@ -106,33 +104,27 @@ export function ParliamentBillsContent({ search }: Props) {
 
   return (
     <div className="space-y-6">
-      <ParliamentListHeader
-        title="Proiecte de lege"
-        description="Proiectele și propunerile legislative din Parlament, cu etapa la care au ajuns — caută după titlu sau după număr."
-        about={
-          <>
-            Pentru informații oficiale despre proiectele de lege, consultați{" "}
-            <a
-              href="https://www.cdep.ro/pls/legis/legis_pck.home"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold underline underline-offset-2"
-            >
-              Camera Deputaților
-            </a>{" "}
-            și{" "}
-            <a
-              href="https://www.senat.ro/Legis/lista.aspx"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold underline underline-offset-2"
-            >
-              Senatul României
-            </a>
-            .
-          </>
-        }
-      />
+      <ParliamentListAbout>
+        Pentru informații oficiale despre proiectele de lege, consultați{" "}
+        <a
+          href="https://www.cdep.ro/pls/legis/legis_pck.home"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline underline-offset-2"
+        >
+          Camera Deputaților
+        </a>{" "}
+        și{" "}
+        <a
+          href="https://www.senat.ro/Legis/lista.aspx"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline underline-offset-2"
+        >
+          Senatul României
+        </a>
+        .
+      </ParliamentListAbout>
 
       <ParliamentListToolbar
         chips={

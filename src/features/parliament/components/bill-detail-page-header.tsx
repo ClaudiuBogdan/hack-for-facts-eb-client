@@ -43,7 +43,7 @@ export function BillDetailPageHeader({ bill }: Props) {
         >
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+              <Link to="/parlament" className="hover:underline">
                 Parlament
               </Link>
             </li>
@@ -51,7 +51,7 @@ export function BillDetailPageHeader({ bill }: Props) {
               ›
             </li>
             <li>
-              <Link to="/parlament" search={{ tab: 'proiecte' }} className="hover:underline">
+              <Link to="/parlament/proiecte" className="hover:underline">
                 Proiecte legislative
               </Link>
             </li>

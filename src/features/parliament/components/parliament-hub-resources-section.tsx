@@ -27,7 +27,7 @@ export function ParliamentHubResourcesSection() {
             title="Voturi în Parlament"
             description="Rezultatele voturilor din Camera Deputaților și Senat, cu detaliu pe grup și membru."
             icon={Vote}
-            link={{ to: '/parlament', search: { tab: 'voturi' } }}
+            link={{ to: '/parlament/voturi' }}
           />
         </ParliamentResourceGridItem>
         <ParliamentResourceGridItem>
@@ -35,7 +35,7 @@ export function ParliamentHubResourcesSection() {
             title="Proiecte de lege"
             description="Proiecte legislative în parcurs, cu etape, documente și voturi asociate."
             icon={ScrollText}
-            link={{ to: '/parlament', search: { tab: 'proiecte' } }}
+            link={{ to: '/parlament/proiecte' }}
           />
         </ParliamentResourceGridItem>
         <ParliamentResourceGridItem>
@@ -43,7 +43,7 @@ export function ParliamentHubResourcesSection() {
             title="Parlamentari"
             description="Componența politică a celor două camere, grupurile parlamentare și membrii aleși."
             icon={UsersRound}
-            link={{ to: '/parlament', search: { tab: 'grupuri' } }}
+            link={{ to: '/parlament/grupuri' }}
           />
         </ParliamentResourceGridItem>
         <ParliamentResourceGridItem>

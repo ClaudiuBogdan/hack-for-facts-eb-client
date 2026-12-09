@@ -93,7 +93,6 @@ export function BillDetailSkeleton({ billId, activeTab }: Props) {
               <li>
                 <Link
                   to="/parlament"
-                  search={{ tab: 'prezentare' }}
                   className="hover:underline"
                 >
                   Parlament
@@ -104,8 +103,7 @@ export function BillDetailSkeleton({ billId, activeTab }: Props) {
               </li>
               <li>
                 <Link
-                  to="/parlament"
-                  search={{ tab: 'proiecte' }}
+                  to="/parlament/proiecte"
                   className="hover:underline"
                 >
                   Proiecte legislative

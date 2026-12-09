@@ -284,7 +284,6 @@ export function VotesFilterSheet({
       alegere: '',
     })
     onSearchChange({
-      tab: search.tab,
       // The free-text term lives outside this panel, so clearing the FILTERS
       // must not silently discard what the reader typed in the search bar.
       q: search.q,

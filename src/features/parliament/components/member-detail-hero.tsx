@@ -86,8 +86,8 @@ export function MemberDetailHero({ member }: Props) {
             {memberName} {isFormer ? "a fost" : "este"} {roleLabel} pentru
             circumscripția{" "}
             <Link
-              to="/parlament"
-              search={{ tab: "grupuri", judet: member.judetSlug }}
+              to="/parlament/grupuri"
+              search={{ judet: member.judetSlug }}
               className="font-semibold underline underline-offset-4 hover:text-white"
             >
               {member.judetName}

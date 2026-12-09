@@ -171,7 +171,7 @@ describe('VotesFilterSheet — chamber facet', () => {
     // The widest reading is the list's default, so it leaves no token behind in
     // a URL the reader may share.
     const user = userEvent.setup()
-    const { onSearchChange } = renderSheet({ tab: 'voturi', chamber: 'senat' })
+    const { onSearchChange } = renderSheet({ chamber: 'senat' })
     await user.selectOptions(screen.getByLabelText('Camera'), 'all')
     await user.click(screen.getByRole('button', { name: 'Aplică filtrele' }))
     expect(onSearchChange).toHaveBeenCalledWith(
@@ -180,13 +180,13 @@ describe('VotesFilterSheet — chamber facet', () => {
   })
 
   it('opens on „Toate camerele” when the URL carries no chamber', () => {
-    renderSheet({ tab: 'voturi' })
+    renderSheet({})
     expect(screen.getByLabelText('Camera')).toHaveValue('all')
   })
 
   it('applies the chosen scope with the other facets', async () => {
     const user = userEvent.setup()
-    const { onSearchChange } = renderSheet({ tab: 'voturi', chamber: 'camera' })
+    const { onSearchChange } = renderSheet({ chamber: 'camera' })
     await user.selectOptions(screen.getByLabelText('Camera'), 'senat')
     await user.click(screen.getByRole('button', { name: 'Aplică filtrele' }))
     expect(onSearchChange).toHaveBeenCalledWith(
@@ -201,7 +201,7 @@ describe('VotesFilterSheet — cross-chamber group filtering needs a period', ()
   // carry a period. The sheet pre-fills one VISIBLY instead of failing later.
   it('pre-fills the period when a group is chosen under Toate camerele', async () => {
     const user = userEvent.setup()
-    renderSheet({ tab: 'voturi', chamber: 'all' })
+    renderSheet({ chamber: 'all' })
     expect(screen.getByLabelText('De la')).toHaveValue('')
     await user.selectOptions(screen.getByLabelText('Grup'), 'PSD')
     expect(screen.getByLabelText('De la')).not.toHaveValue('')
@@ -210,7 +210,7 @@ describe('VotesFilterSheet — cross-chamber group filtering needs a period', ()
 
   it('refuses to apply when the reader clears the period back out', async () => {
     const user = userEvent.setup()
-    const { onSearchChange } = renderSheet({ tab: 'voturi', chamber: 'all' })
+    const { onSearchChange } = renderSheet({ chamber: 'all' })
     await user.selectOptions(screen.getByLabelText('Grup'), 'PSD')
     await user.clear(screen.getByLabelText('De la'))
     await user.clear(screen.getByLabelText('Până la'))
@@ -224,7 +224,6 @@ describe('VotesFilterSheet — cross-chamber group filtering needs a period', ()
   it('leaves a period the reader already chose alone', async () => {
     const user = userEvent.setup()
     renderSheet({
-      tab: 'voturi',
       chamber: 'all',
       from: '2026-01-01',
       to: '2026-02-01',
@@ -238,7 +237,7 @@ describe('VotesFilterSheet — cross-chamber group filtering needs a period', ()
     // A chamber IS a bound; forcing a period there would narrow the reader's
     // question without being asked to.
     const user = userEvent.setup()
-    renderSheet({ tab: 'voturi', chamber: 'camera' })
+    renderSheet({ chamber: 'camera' })
     await user.selectOptions(screen.getByLabelText('Grup'), 'PSD')
     expect(screen.getByLabelText('De la')).toHaveValue('')
   })
@@ -250,7 +249,6 @@ describe('VotesFilterSheet — reset', () => {
     // silently discard what the reader typed there.
     const user = userEvent.setup()
     const { onSearchChange } = renderSheet({
-      tab: 'voturi',
       chamber: 'camera',
       q: 'buget',
       outcome: 'adoptat',
@@ -261,7 +259,6 @@ describe('VotesFilterSheet — reset', () => {
     // The chamber goes too — it is a facet in this panel now, so resetting
     // widens the list back to the whole parliament like every other one.
     expect(onSearchChange).toHaveBeenCalledWith({
-      tab: 'voturi',
       q: 'buget',
       page: 1,
       pageSize: undefined,

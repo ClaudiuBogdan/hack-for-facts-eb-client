@@ -89,6 +89,7 @@ import { Route as NgosIndexRouteImport } from './routes/ngos/index'
 import { Route as NgosCuiRouteImport } from './routes/ngos.$cui'
 import { Route as OngSplatRouteImport } from './routes/ong_.$'
 import { Route as ParlamentIndexRouteImport } from './routes/parlament/index'
+import { Route as ParlamentListsRouteRouteImport } from './routes/parlament/_lists/route'
 import { Route as PnrrShareImageDotpngRouteImport } from './routes/pnrr.share-image[.]png'
 import { Route as PnrrJudeteRouteImport } from './routes/pnrr_.judete'
 import { Route as PnrrOrganizatiiRouteImport } from './routes/pnrr_.organizatii'
@@ -151,19 +152,13 @@ import { Route as MapsEditorNewRouteImport } from './routes/maps/editor/new'
 import { Route as MapsPublicMapIdRouteImport } from './routes/maps/public/$mapId'
 import { Route as NgosRegistryIndexRouteImport } from './routes/ngos.registry.index'
 import { Route as NgosRegistryNumberRouteImport } from './routes/ngos.registry.$number'
-import { Route as ParlamentAgendaIndexRouteImport } from './routes/parlament/agenda/index'
 import { Route as ParlamentAgendaAgendaKeyRouteImport } from './routes/parlament/agenda/$agendaKey'
-import { Route as ParlamentComisiiIndexRouteImport } from './routes/parlament/comisii/index'
 import { Route as ParlamentComisiiCommitteeKeyRouteImport } from './routes/parlament/comisii/$committeeKey'
-import { Route as ParlamentGrupuriIndexRouteImport } from './routes/parlament/grupuri/index'
 import { Route as ParlamentGrupuriGroupIdRouteImport } from './routes/parlament/grupuri/$groupId'
 import { Route as ParlamentMembriIndexRouteImport } from './routes/parlament/membri/index'
 import { Route as ParlamentMembriMemberIdRouteRouteImport } from './routes/parlament/membri/$memberId/route'
-import { Route as ParlamentProiecteIndexRouteImport } from './routes/parlament/proiecte/index'
 import { Route as ParlamentProiecteBillIdRouteRouteImport } from './routes/parlament/proiecte/$billId/route'
-import { Route as ParlamentStenogrameIndexRouteImport } from './routes/parlament/stenograme/index'
 import { Route as ParlamentStenogrameSpeechKeyRouteImport } from './routes/parlament/stenograme/$speechKey'
-import { Route as ParlamentVoturiIndexRouteImport } from './routes/parlament/voturi/index'
 import { Route as PnrrJudeteCountySirutaRouteImport } from './routes/pnrr_.judete_.$countySiruta'
 import { Route as PnrrOrganizatiiCuiRouteImport } from './routes/pnrr_.organizatii_.$cui'
 import { Route as PnrrProiecteProjectKeyRouteImport } from './routes/pnrr_.proiecte_.$projectKey'
@@ -200,6 +195,12 @@ import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/case
 import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
 import { Route as LegislationActsActIdTextRouteImport } from './routes/legislation/acts/$actId_.text'
 import { Route as MapsDatasetsPublicPublicIdRouteImport } from './routes/maps/datasets/public/$publicId'
+import { Route as ParlamentListsAgendaIndexRouteImport } from './routes/parlament/_lists/agenda/index'
+import { Route as ParlamentListsComisiiIndexRouteImport } from './routes/parlament/_lists/comisii/index'
+import { Route as ParlamentListsGrupuriIndexRouteImport } from './routes/parlament/_lists/grupuri/index'
+import { Route as ParlamentListsProiecteIndexRouteImport } from './routes/parlament/_lists/proiecte/index'
+import { Route as ParlamentListsStenogrameIndexRouteImport } from './routes/parlament/_lists/stenograme/index'
+import { Route as ParlamentListsVoturiIndexRouteImport } from './routes/parlament/_lists/voturi/index'
 import { Route as ParlamentMembriMemberIdIndexRouteImport } from './routes/parlament/membri/$memberId/index'
 import { Route as ParlamentMembriMemberIdAlegeriRouteImport } from './routes/parlament/membri/$memberId/alegeri'
 import { Route as ParlamentMembriMemberIdContactRouteImport } from './routes/parlament/membri/$memberId/contact'
@@ -674,6 +675,11 @@ const ParlamentIndexRoute = ParlamentIndexRouteImport.update({
 } as any).lazy(() =>
   import('./routes/parlament/index.lazy').then((d) => d.Route),
 )
+const ParlamentListsRouteRoute = ParlamentListsRouteRouteImport.update({
+  id: '/parlament/_lists',
+  path: '/parlament',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PnrrShareImageDotpngRoute = PnrrShareImageDotpngRouteImport.update({
   id: '/share-image.png',
   path: '/share-image.png',
@@ -1095,13 +1101,6 @@ const NgosRegistryNumberRoute = NgosRegistryNumberRouteImport.update({
 } as any).lazy(() =>
   import('./routes/ngos.registry.$number.lazy').then((d) => d.Route),
 )
-const ParlamentAgendaIndexRoute = ParlamentAgendaIndexRouteImport.update({
-  id: '/parlament/agenda/',
-  path: '/parlament/agenda/',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import('./routes/parlament/agenda/index.lazy').then((d) => d.Route),
-)
 const ParlamentAgendaAgendaKeyRoute =
   ParlamentAgendaAgendaKeyRouteImport.update({
     id: '/parlament/agenda/$agendaKey',
@@ -1110,13 +1109,6 @@ const ParlamentAgendaAgendaKeyRoute =
   } as any).lazy(() =>
     import('./routes/parlament/agenda/$agendaKey.lazy').then((d) => d.Route),
   )
-const ParlamentComisiiIndexRoute = ParlamentComisiiIndexRouteImport.update({
-  id: '/parlament/comisii/',
-  path: '/parlament/comisii/',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import('./routes/parlament/comisii/index.lazy').then((d) => d.Route),
-)
 const ParlamentComisiiCommitteeKeyRoute =
   ParlamentComisiiCommitteeKeyRouteImport.update({
     id: '/parlament/comisii/$committeeKey',
@@ -1127,11 +1119,6 @@ const ParlamentComisiiCommitteeKeyRoute =
       (d) => d.Route,
     ),
   )
-const ParlamentGrupuriIndexRoute = ParlamentGrupuriIndexRouteImport.update({
-  id: '/parlament/grupuri/',
-  path: '/parlament/grupuri/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ParlamentGrupuriGroupIdRoute = ParlamentGrupuriGroupIdRouteImport.update({
   id: '/parlament/grupuri/$groupId',
   path: '/parlament/grupuri/$groupId',
@@ -1154,11 +1141,6 @@ const ParlamentMembriMemberIdRouteRoute =
       (d) => d.Route,
     ),
   )
-const ParlamentProiecteIndexRoute = ParlamentProiecteIndexRouteImport.update({
-  id: '/parlament/proiecte/',
-  path: '/parlament/proiecte/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ParlamentProiecteBillIdRouteRoute =
   ParlamentProiecteBillIdRouteRouteImport.update({
     id: '/parlament/proiecte/$billId',
@@ -1168,14 +1150,6 @@ const ParlamentProiecteBillIdRouteRoute =
     import('./routes/parlament/proiecte/$billId/route.lazy').then(
       (d) => d.Route,
     ),
-  )
-const ParlamentStenogrameIndexRoute =
-  ParlamentStenogrameIndexRouteImport.update({
-    id: '/parlament/stenograme/',
-    path: '/parlament/stenograme/',
-    getParentRoute: () => rootRouteImport,
-  } as any).lazy(() =>
-    import('./routes/parlament/stenograme/index.lazy').then((d) => d.Route),
   )
 const ParlamentStenogrameSpeechKeyRoute =
   ParlamentStenogrameSpeechKeyRouteImport.update({
@@ -1187,11 +1161,6 @@ const ParlamentStenogrameSpeechKeyRoute =
       (d) => d.Route,
     ),
   )
-const ParlamentVoturiIndexRoute = ParlamentVoturiIndexRouteImport.update({
-  id: '/parlament/voturi/',
-  path: '/parlament/voturi/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PnrrJudeteCountySirutaRoute = PnrrJudeteCountySirutaRouteImport.update({
   id: '/pnrr_/judete_/$countySiruta',
   path: '/pnrr/judete/$countySiruta',
@@ -1463,6 +1432,58 @@ const MapsDatasetsPublicPublicIdRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import('./routes/maps/datasets/public/$publicId.lazy').then((d) => d.Route),
+  )
+const ParlamentListsAgendaIndexRoute =
+  ParlamentListsAgendaIndexRouteImport.update({
+    id: '/agenda/',
+    path: '/agenda/',
+    getParentRoute: () => ParlamentListsRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/parlament/_lists/agenda/index.lazy').then((d) => d.Route),
+  )
+const ParlamentListsComisiiIndexRoute =
+  ParlamentListsComisiiIndexRouteImport.update({
+    id: '/comisii/',
+    path: '/comisii/',
+    getParentRoute: () => ParlamentListsRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/parlament/_lists/comisii/index.lazy').then((d) => d.Route),
+  )
+const ParlamentListsGrupuriIndexRoute =
+  ParlamentListsGrupuriIndexRouteImport.update({
+    id: '/grupuri/',
+    path: '/grupuri/',
+    getParentRoute: () => ParlamentListsRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/parlament/_lists/grupuri/index.lazy').then((d) => d.Route),
+  )
+const ParlamentListsProiecteIndexRoute =
+  ParlamentListsProiecteIndexRouteImport.update({
+    id: '/proiecte/',
+    path: '/proiecte/',
+    getParentRoute: () => ParlamentListsRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/parlament/_lists/proiecte/index.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const ParlamentListsStenogrameIndexRoute =
+  ParlamentListsStenogrameIndexRouteImport.update({
+    id: '/stenograme/',
+    path: '/stenograme/',
+    getParentRoute: () => ParlamentListsRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/parlament/_lists/stenograme/index.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const ParlamentListsVoturiIndexRoute =
+  ParlamentListsVoturiIndexRouteImport.update({
+    id: '/voturi/',
+    path: '/voturi/',
+    getParentRoute: () => ParlamentListsRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/parlament/_lists/voturi/index.lazy').then((d) => d.Route),
   )
 const ParlamentMembriMemberIdIndexRoute =
   ParlamentMembriMemberIdIndexRouteImport.update({
@@ -1752,6 +1773,7 @@ export interface FileRoutesByFullPath {
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
   '/alerts/$alertId': typeof AlertsAlertIdRouteRouteWithChildren
   '/charts/$chartId': typeof ChartsChartIdRouteRouteWithChildren
+  '/parlament': typeof ParlamentListsRouteRouteWithChildren
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/studii/$slug': typeof StudiiSlugRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
@@ -1884,13 +1906,7 @@ export interface FileRoutesByFullPath {
   '/maps/datasets/': typeof MapsDatasetsIndexRoute
   '/maps/editor/': typeof MapsEditorIndexRoute
   '/ngos/registry/': typeof NgosRegistryIndexRoute
-  '/parlament/agenda/': typeof ParlamentAgendaIndexRoute
-  '/parlament/comisii/': typeof ParlamentComisiiIndexRoute
-  '/parlament/grupuri/': typeof ParlamentGrupuriIndexRoute
   '/parlament/membri/': typeof ParlamentMembriIndexRoute
-  '/parlament/proiecte/': typeof ParlamentProiecteIndexRoute
-  '/parlament/stenograme/': typeof ParlamentStenogrameIndexRoute
-  '/parlament/voturi/': typeof ParlamentVoturiIndexRoute
   '/primarie/$cui/': typeof PrimarieCuiIndexRoute
   '/primarie/harta/': typeof PrimarieHartaIndexRoute
   '/public-enterprises/authorities/': typeof PublicEnterprisesAuthoritiesIndexRoute
@@ -1931,6 +1947,12 @@ export interface FileRoutesByFullPath {
   '/public-enterprises/authorities/$cui/portfolio.json': typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
   '/$lang/learning/$pathId/': typeof LangLearningPathIdIndexRoute
   '/admin/campaigns/$campaignKey/': typeof AdminCampaignsCampaignKeyIndexRoute
+  '/parlament/agenda/': typeof ParlamentListsAgendaIndexRoute
+  '/parlament/comisii/': typeof ParlamentListsComisiiIndexRoute
+  '/parlament/grupuri/': typeof ParlamentListsGrupuriIndexRoute
+  '/parlament/proiecte/': typeof ParlamentListsProiecteIndexRoute
+  '/parlament/stenograme/': typeof ParlamentListsStenogrameIndexRoute
+  '/parlament/voturi/': typeof ParlamentListsVoturiIndexRoute
   '/parlament/membri/$memberId/': typeof ParlamentMembriMemberIdIndexRoute
   '/parlament/proiecte/$billId/': typeof ParlamentProiecteBillIdIndexRoute
   '/primarie/$cui/buget/': typeof PrimarieCuiBugetIndexRoute
@@ -1962,6 +1984,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/test-error': typeof TestErrorRoute
   '/terms': typeof TermsLazyRoute
+  '/parlament': typeof ParlamentIndexRoute
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
@@ -2027,7 +2050,6 @@ export interface FileRoutesByTo {
   '/legislation': typeof LegislationIndexRoute
   '/national-budget': typeof NationalBudgetIndexRoute
   '/ngos': typeof NgosIndexRoute
-  '/parlament': typeof ParlamentIndexRoute
   '/primarie': typeof PrimarieIndexRoute
   '/procurement': typeof ProcurementIndexRoute
   '/public-enterprises': typeof PublicEnterprisesIndexRoute
@@ -2088,13 +2110,7 @@ export interface FileRoutesByTo {
   '/maps/datasets': typeof MapsDatasetsIndexRoute
   '/maps/editor': typeof MapsEditorIndexRoute
   '/ngos/registry': typeof NgosRegistryIndexRoute
-  '/parlament/agenda': typeof ParlamentAgendaIndexRoute
-  '/parlament/comisii': typeof ParlamentComisiiIndexRoute
-  '/parlament/grupuri': typeof ParlamentGrupuriIndexRoute
   '/parlament/membri': typeof ParlamentMembriIndexRoute
-  '/parlament/proiecte': typeof ParlamentProiecteIndexRoute
-  '/parlament/stenograme': typeof ParlamentStenogrameIndexRoute
-  '/parlament/voturi': typeof ParlamentVoturiIndexRoute
   '/primarie/$cui': typeof PrimarieCuiIndexRoute
   '/primarie/harta': typeof PrimarieHartaIndexRoute
   '/public-enterprises/authorities': typeof PublicEnterprisesAuthoritiesIndexRoute
@@ -2134,6 +2150,12 @@ export interface FileRoutesByTo {
   '/public-enterprises/authorities/$cui/portfolio.json': typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
   '/$lang/learning/$pathId': typeof LangLearningPathIdIndexRoute
   '/admin/campaigns/$campaignKey': typeof AdminCampaignsCampaignKeyIndexRoute
+  '/parlament/agenda': typeof ParlamentListsAgendaIndexRoute
+  '/parlament/comisii': typeof ParlamentListsComisiiIndexRoute
+  '/parlament/grupuri': typeof ParlamentListsGrupuriIndexRoute
+  '/parlament/proiecte': typeof ParlamentListsProiecteIndexRoute
+  '/parlament/stenograme': typeof ParlamentListsStenogrameIndexRoute
+  '/parlament/voturi': typeof ParlamentListsVoturiIndexRoute
   '/parlament/membri/$memberId': typeof ParlamentMembriMemberIdIndexRoute
   '/parlament/proiecte/$billId': typeof ParlamentProiecteBillIdIndexRoute
   '/primarie/$cui/buget': typeof PrimarieCuiBugetIndexRoute
@@ -2178,6 +2200,7 @@ export interface FileRoutesById {
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
   '/alerts/$alertId': typeof AlertsAlertIdRouteRouteWithChildren
   '/charts/$chartId': typeof ChartsChartIdRouteRouteWithChildren
+  '/parlament/_lists': typeof ParlamentListsRouteRouteWithChildren
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/studii/$slug': typeof StudiiSlugRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
@@ -2310,13 +2333,7 @@ export interface FileRoutesById {
   '/maps/datasets/': typeof MapsDatasetsIndexRoute
   '/maps/editor/': typeof MapsEditorIndexRoute
   '/ngos/registry/': typeof NgosRegistryIndexRoute
-  '/parlament/agenda/': typeof ParlamentAgendaIndexRoute
-  '/parlament/comisii/': typeof ParlamentComisiiIndexRoute
-  '/parlament/grupuri/': typeof ParlamentGrupuriIndexRoute
   '/parlament/membri/': typeof ParlamentMembriIndexRoute
-  '/parlament/proiecte/': typeof ParlamentProiecteIndexRoute
-  '/parlament/stenograme/': typeof ParlamentStenogrameIndexRoute
-  '/parlament/voturi/': typeof ParlamentVoturiIndexRoute
   '/primarie/$cui/': typeof PrimarieCuiIndexRoute
   '/primarie/harta/': typeof PrimarieHartaIndexRoute
   '/public-enterprises/authorities/': typeof PublicEnterprisesAuthoritiesIndexRoute
@@ -2357,6 +2374,12 @@ export interface FileRoutesById {
   '/public-enterprises/authorities/$cui/portfolio.json': typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
   '/$lang/learning/$pathId/': typeof LangLearningPathIdIndexRoute
   '/admin/campaigns/$campaignKey/': typeof AdminCampaignsCampaignKeyIndexRoute
+  '/parlament/_lists/agenda/': typeof ParlamentListsAgendaIndexRoute
+  '/parlament/_lists/comisii/': typeof ParlamentListsComisiiIndexRoute
+  '/parlament/_lists/grupuri/': typeof ParlamentListsGrupuriIndexRoute
+  '/parlament/_lists/proiecte/': typeof ParlamentListsProiecteIndexRoute
+  '/parlament/_lists/stenograme/': typeof ParlamentListsStenogrameIndexRoute
+  '/parlament/_lists/voturi/': typeof ParlamentListsVoturiIndexRoute
   '/parlament/membri/$memberId/': typeof ParlamentMembriMemberIdIndexRoute
   '/parlament/proiecte/$billId/': typeof ParlamentProiecteBillIdIndexRoute
   '/primarie/$cui/buget/': typeof PrimarieCuiBugetIndexRoute
@@ -2402,6 +2425,7 @@ export interface FileRouteTypes {
     | '/$lang/learning'
     | '/alerts/$alertId'
     | '/charts/$chartId'
+    | '/parlament'
     | '/primarie/$cui'
     | '/studii/$slug'
     | '/achizitii/cautare'
@@ -2534,13 +2558,7 @@ export interface FileRouteTypes {
     | '/maps/datasets/'
     | '/maps/editor/'
     | '/ngos/registry/'
-    | '/parlament/agenda/'
-    | '/parlament/comisii/'
-    | '/parlament/grupuri/'
     | '/parlament/membri/'
-    | '/parlament/proiecte/'
-    | '/parlament/stenograme/'
-    | '/parlament/voturi/'
     | '/primarie/$cui/'
     | '/primarie/harta/'
     | '/public-enterprises/authorities/'
@@ -2581,6 +2599,12 @@ export interface FileRouteTypes {
     | '/public-enterprises/authorities/$cui/portfolio.json'
     | '/$lang/learning/$pathId/'
     | '/admin/campaigns/$campaignKey/'
+    | '/parlament/agenda/'
+    | '/parlament/comisii/'
+    | '/parlament/grupuri/'
+    | '/parlament/proiecte/'
+    | '/parlament/stenograme/'
+    | '/parlament/voturi/'
     | '/parlament/membri/$memberId/'
     | '/parlament/proiecte/$billId/'
     | '/primarie/$cui/buget/'
@@ -2612,6 +2636,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/test-error'
     | '/terms'
+    | '/parlament'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
@@ -2677,7 +2702,6 @@ export interface FileRouteTypes {
     | '/legislation'
     | '/national-budget'
     | '/ngos'
-    | '/parlament'
     | '/primarie'
     | '/procurement'
     | '/public-enterprises'
@@ -2738,13 +2762,7 @@ export interface FileRouteTypes {
     | '/maps/datasets'
     | '/maps/editor'
     | '/ngos/registry'
-    | '/parlament/agenda'
-    | '/parlament/comisii'
-    | '/parlament/grupuri'
     | '/parlament/membri'
-    | '/parlament/proiecte'
-    | '/parlament/stenograme'
-    | '/parlament/voturi'
     | '/primarie/$cui'
     | '/primarie/harta'
     | '/public-enterprises/authorities'
@@ -2784,6 +2802,12 @@ export interface FileRouteTypes {
     | '/public-enterprises/authorities/$cui/portfolio.json'
     | '/$lang/learning/$pathId'
     | '/admin/campaigns/$campaignKey'
+    | '/parlament/agenda'
+    | '/parlament/comisii'
+    | '/parlament/grupuri'
+    | '/parlament/proiecte'
+    | '/parlament/stenograme'
+    | '/parlament/voturi'
     | '/parlament/membri/$memberId'
     | '/parlament/proiecte/$billId'
     | '/primarie/$cui/buget'
@@ -2827,6 +2851,7 @@ export interface FileRouteTypes {
     | '/$lang/learning'
     | '/alerts/$alertId'
     | '/charts/$chartId'
+    | '/parlament/_lists'
     | '/primarie/$cui'
     | '/studii/$slug'
     | '/achizitii/cautare'
@@ -2959,13 +2984,7 @@ export interface FileRouteTypes {
     | '/maps/datasets/'
     | '/maps/editor/'
     | '/ngos/registry/'
-    | '/parlament/agenda/'
-    | '/parlament/comisii/'
-    | '/parlament/grupuri/'
     | '/parlament/membri/'
-    | '/parlament/proiecte/'
-    | '/parlament/stenograme/'
-    | '/parlament/voturi/'
     | '/primarie/$cui/'
     | '/primarie/harta/'
     | '/public-enterprises/authorities/'
@@ -3006,6 +3025,12 @@ export interface FileRouteTypes {
     | '/public-enterprises/authorities/$cui/portfolio.json'
     | '/$lang/learning/$pathId/'
     | '/admin/campaigns/$campaignKey/'
+    | '/parlament/_lists/agenda/'
+    | '/parlament/_lists/comisii/'
+    | '/parlament/_lists/grupuri/'
+    | '/parlament/_lists/proiecte/'
+    | '/parlament/_lists/stenograme/'
+    | '/parlament/_lists/voturi/'
     | '/parlament/membri/$memberId/'
     | '/parlament/proiecte/$billId/'
     | '/primarie/$cui/buget/'
@@ -3050,6 +3075,7 @@ export interface RootRouteChildren {
   LangLearningRouteRoute: typeof LangLearningRouteRouteWithChildren
   AlertsAlertIdRouteRoute: typeof AlertsAlertIdRouteRouteWithChildren
   ChartsChartIdRouteRoute: typeof ChartsChartIdRouteRouteWithChildren
+  ParlamentListsRouteRoute: typeof ParlamentListsRouteRouteWithChildren
   PrimarieCuiRouteRoute: typeof PrimarieCuiRouteRouteWithChildren
   AiCompaniesParametersDotjsonRoute: typeof AiCompaniesParametersDotjsonRoute
   AiEntitiesParametersDotjsonRoute: typeof AiEntitiesParametersDotjsonRoute
@@ -3126,13 +3152,7 @@ export interface RootRouteChildren {
   LegislationActsIndexRoute: typeof LegislationActsIndexRoute
   MapsDatasetsIndexRoute: typeof MapsDatasetsIndexRoute
   MapsEditorIndexRoute: typeof MapsEditorIndexRoute
-  ParlamentAgendaIndexRoute: typeof ParlamentAgendaIndexRoute
-  ParlamentComisiiIndexRoute: typeof ParlamentComisiiIndexRoute
-  ParlamentGrupuriIndexRoute: typeof ParlamentGrupuriIndexRoute
   ParlamentMembriIndexRoute: typeof ParlamentMembriIndexRoute
-  ParlamentProiecteIndexRoute: typeof ParlamentProiecteIndexRoute
-  ParlamentStenogrameIndexRoute: typeof ParlamentStenogrameIndexRoute
-  ParlamentVoturiIndexRoute: typeof ParlamentVoturiIndexRoute
   PrimarieHartaIndexRoute: typeof PrimarieHartaIndexRoute
   PublicEnterprisesAuthoritiesIndexRoute: typeof PublicEnterprisesAuthoritiesIndexRoute
   ApiPnrrRawIndicatorsRoute: typeof ApiPnrrRawIndicatorsRoute
@@ -3701,6 +3721,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParlamentIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/parlament/_lists': {
+      id: '/parlament/_lists'
+      path: '/parlament'
+      fullPath: '/parlament'
+      preLoaderRoute: typeof ParlamentListsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pnrr/share-image.png': {
       id: '/pnrr/share-image.png'
       path: '/share-image.png'
@@ -4156,13 +4183,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NgosRegistryNumberRouteImport
       parentRoute: typeof NgosRoute
     }
-    '/parlament/agenda/': {
-      id: '/parlament/agenda/'
-      path: '/parlament/agenda'
-      fullPath: '/parlament/agenda/'
-      preLoaderRoute: typeof ParlamentAgendaIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/parlament/agenda/$agendaKey': {
       id: '/parlament/agenda/$agendaKey'
       path: '/parlament/agenda/$agendaKey'
@@ -4170,25 +4190,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParlamentAgendaAgendaKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/parlament/comisii/': {
-      id: '/parlament/comisii/'
-      path: '/parlament/comisii'
-      fullPath: '/parlament/comisii/'
-      preLoaderRoute: typeof ParlamentComisiiIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/parlament/comisii/$committeeKey': {
       id: '/parlament/comisii/$committeeKey'
       path: '/parlament/comisii/$committeeKey'
       fullPath: '/parlament/comisii/$committeeKey'
       preLoaderRoute: typeof ParlamentComisiiCommitteeKeyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/parlament/grupuri/': {
-      id: '/parlament/grupuri/'
-      path: '/parlament/grupuri'
-      fullPath: '/parlament/grupuri/'
-      preLoaderRoute: typeof ParlamentGrupuriIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/parlament/grupuri/$groupId': {
@@ -4212,13 +4218,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParlamentMembriMemberIdRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/parlament/proiecte/': {
-      id: '/parlament/proiecte/'
-      path: '/parlament/proiecte'
-      fullPath: '/parlament/proiecte/'
-      preLoaderRoute: typeof ParlamentProiecteIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/parlament/proiecte/$billId': {
       id: '/parlament/proiecte/$billId'
       path: '/parlament/proiecte/$billId'
@@ -4226,25 +4225,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParlamentProiecteBillIdRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/parlament/stenograme/': {
-      id: '/parlament/stenograme/'
-      path: '/parlament/stenograme'
-      fullPath: '/parlament/stenograme/'
-      preLoaderRoute: typeof ParlamentStenogrameIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/parlament/stenograme/$speechKey': {
       id: '/parlament/stenograme/$speechKey'
       path: '/parlament/stenograme/$speechKey'
       fullPath: '/parlament/stenograme/$speechKey'
       preLoaderRoute: typeof ParlamentStenogrameSpeechKeyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/parlament/voturi/': {
-      id: '/parlament/voturi/'
-      path: '/parlament/voturi'
-      fullPath: '/parlament/voturi/'
-      preLoaderRoute: typeof ParlamentVoturiIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pnrr_/judete_/$countySiruta': {
@@ -4498,6 +4483,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/maps/datasets/public/$publicId'
       preLoaderRoute: typeof MapsDatasetsPublicPublicIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/parlament/_lists/agenda/': {
+      id: '/parlament/_lists/agenda/'
+      path: '/agenda'
+      fullPath: '/parlament/agenda/'
+      preLoaderRoute: typeof ParlamentListsAgendaIndexRouteImport
+      parentRoute: typeof ParlamentListsRouteRoute
+    }
+    '/parlament/_lists/comisii/': {
+      id: '/parlament/_lists/comisii/'
+      path: '/comisii'
+      fullPath: '/parlament/comisii/'
+      preLoaderRoute: typeof ParlamentListsComisiiIndexRouteImport
+      parentRoute: typeof ParlamentListsRouteRoute
+    }
+    '/parlament/_lists/grupuri/': {
+      id: '/parlament/_lists/grupuri/'
+      path: '/grupuri'
+      fullPath: '/parlament/grupuri/'
+      preLoaderRoute: typeof ParlamentListsGrupuriIndexRouteImport
+      parentRoute: typeof ParlamentListsRouteRoute
+    }
+    '/parlament/_lists/proiecte/': {
+      id: '/parlament/_lists/proiecte/'
+      path: '/proiecte'
+      fullPath: '/parlament/proiecte/'
+      preLoaderRoute: typeof ParlamentListsProiecteIndexRouteImport
+      parentRoute: typeof ParlamentListsRouteRoute
+    }
+    '/parlament/_lists/stenograme/': {
+      id: '/parlament/_lists/stenograme/'
+      path: '/stenograme'
+      fullPath: '/parlament/stenograme/'
+      preLoaderRoute: typeof ParlamentListsStenogrameIndexRouteImport
+      parentRoute: typeof ParlamentListsRouteRoute
+    }
+    '/parlament/_lists/voturi/': {
+      id: '/parlament/_lists/voturi/'
+      path: '/voturi'
+      fullPath: '/parlament/voturi/'
+      preLoaderRoute: typeof ParlamentListsVoturiIndexRouteImport
+      parentRoute: typeof ParlamentListsRouteRoute
     }
     '/parlament/membri/$memberId/': {
       id: '/parlament/membri/$memberId/'
@@ -4989,6 +5016,27 @@ const ChartsChartIdRouteRouteChildren: ChartsChartIdRouteRouteChildren = {
 const ChartsChartIdRouteRouteWithChildren =
   ChartsChartIdRouteRoute._addFileChildren(ChartsChartIdRouteRouteChildren)
 
+interface ParlamentListsRouteRouteChildren {
+  ParlamentListsAgendaIndexRoute: typeof ParlamentListsAgendaIndexRoute
+  ParlamentListsComisiiIndexRoute: typeof ParlamentListsComisiiIndexRoute
+  ParlamentListsGrupuriIndexRoute: typeof ParlamentListsGrupuriIndexRoute
+  ParlamentListsProiecteIndexRoute: typeof ParlamentListsProiecteIndexRoute
+  ParlamentListsStenogrameIndexRoute: typeof ParlamentListsStenogrameIndexRoute
+  ParlamentListsVoturiIndexRoute: typeof ParlamentListsVoturiIndexRoute
+}
+
+const ParlamentListsRouteRouteChildren: ParlamentListsRouteRouteChildren = {
+  ParlamentListsAgendaIndexRoute: ParlamentListsAgendaIndexRoute,
+  ParlamentListsComisiiIndexRoute: ParlamentListsComisiiIndexRoute,
+  ParlamentListsGrupuriIndexRoute: ParlamentListsGrupuriIndexRoute,
+  ParlamentListsProiecteIndexRoute: ParlamentListsProiecteIndexRoute,
+  ParlamentListsStenogrameIndexRoute: ParlamentListsStenogrameIndexRoute,
+  ParlamentListsVoturiIndexRoute: ParlamentListsVoturiIndexRoute,
+}
+
+const ParlamentListsRouteRouteWithChildren =
+  ParlamentListsRouteRoute._addFileChildren(ParlamentListsRouteRouteChildren)
+
 interface PrimarieCuiBugetProvocariRouteRouteChildren {
   PrimarieCuiBugetProvocariIndexRoute: typeof PrimarieCuiBugetProvocariIndexRoute
   PrimarieCuiBugetProvocariModuleSlugIndexRoute: typeof PrimarieCuiBugetProvocariModuleSlugIndexRoute
@@ -5217,6 +5265,7 @@ const rootRouteChildren: RootRouteChildren = {
   LangLearningRouteRoute: LangLearningRouteRouteWithChildren,
   AlertsAlertIdRouteRoute: AlertsAlertIdRouteRouteWithChildren,
   ChartsChartIdRouteRoute: ChartsChartIdRouteRouteWithChildren,
+  ParlamentListsRouteRoute: ParlamentListsRouteRouteWithChildren,
   PrimarieCuiRouteRoute: PrimarieCuiRouteRouteWithChildren,
   AiCompaniesParametersDotjsonRoute: AiCompaniesParametersDotjsonRoute,
   AiEntitiesParametersDotjsonRoute: AiEntitiesParametersDotjsonRoute,
@@ -5298,13 +5347,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegislationActsIndexRoute: LegislationActsIndexRoute,
   MapsDatasetsIndexRoute: MapsDatasetsIndexRoute,
   MapsEditorIndexRoute: MapsEditorIndexRoute,
-  ParlamentAgendaIndexRoute: ParlamentAgendaIndexRoute,
-  ParlamentComisiiIndexRoute: ParlamentComisiiIndexRoute,
-  ParlamentGrupuriIndexRoute: ParlamentGrupuriIndexRoute,
   ParlamentMembriIndexRoute: ParlamentMembriIndexRoute,
-  ParlamentProiecteIndexRoute: ParlamentProiecteIndexRoute,
-  ParlamentStenogrameIndexRoute: ParlamentStenogrameIndexRoute,
-  ParlamentVoturiIndexRoute: ParlamentVoturiIndexRoute,
   PrimarieHartaIndexRoute: PrimarieHartaIndexRoute,
   PublicEnterprisesAuthoritiesIndexRoute:
     PublicEnterprisesAuthoritiesIndexRoute,

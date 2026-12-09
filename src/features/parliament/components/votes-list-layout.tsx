@@ -24,7 +24,7 @@ import { ParliamentHubVoteActivity } from "./parliament-hub-vote-activity";
 import {
   ParliamentActiveFilterChips,
   ParliamentListFooter,
-  ParliamentListHeader,
+  ParliamentListAbout,
   ParliamentListToolbar,
   type ParliamentFilterChip,
 } from "./parliament-list-surface";
@@ -43,6 +43,7 @@ import {
   VOTE_SORT_ORDER,
 } from "../lib/votes-filter-state";
 import { ParliamentInlineLoadError } from "./parliament-load-error-page";
+import { PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS } from "../lib/parliament-bar";
 import {
   countedNoun,
   formatParliamentTotal,
@@ -102,7 +103,7 @@ function formatDay(value: string): string {
  * that all came from the same filter.
  */
 export function VotesListLayout({ search }: Props) {
-  const navigate = useNavigate({ from: "/parlament/" });
+  const navigate = useNavigate({ from: "/parlament/voturi/" });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const listSearch = {
     ...search,
@@ -221,7 +222,6 @@ export function VotesListLayout({ search }: Props) {
       // than "keep the one you had" — otherwise it could never be cleared.
       search: {
         ...next,
-        tab: "voturi",
         pageSize: next.pageSize ?? LIST_PAGE_SIZE,
       },
       replace: true,
@@ -243,29 +243,23 @@ export function VotesListLayout({ search }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* One heading, whatever the filters say. A chamber narrows this list; it
-          does not open a different page, so re-titling the surface per chamber
-          would make the same list look like four. */}
-      <ParliamentListHeader
-        title="Voturile din Parlament"
-        description="Divizările din Camera Deputaților, Senat și ședințele comune, într-o singură listă — de la cea mai recentă."
-        about={
-          <>
-            <p>
-              O divizare este o singură chemare la vot din plen. Ședințele
-              comune ale celor două Camere apar sub eticheta{" "}
-              <strong className="font-bold">Camerele reunite</strong>, alături de
-              voturile fiecărei Camere.
-            </p>
-            <p className="mt-2">
-              Filtrul pe poziția unui grup selectează voturile în care{" "}
-              <strong className="font-bold">majoritatea</strong> grupului a ales
-              acea variantă; un vot în care grupul s-a împărțit egal nu apare în
-              listă.
-            </p>
-          </>
-        }
-      />
+      {/* The list's one title is the page's (`ParliamentListFrame`), whatever
+          the filters say: a chamber narrows this list, it does not open a
+          different page. */}
+      <ParliamentListAbout>
+        <p>
+          O divizare este o singură chemare la vot din plen. Ședințele
+          comune ale celor două Camere apar sub eticheta{" "}
+          <strong className="font-bold">Camerele reunite</strong>, alături de
+          voturile fiecărei Camere.
+        </p>
+        <p className="mt-2">
+          Filtrul pe poziția unui grup selectează voturile în care{" "}
+          <strong className="font-bold">majoritatea</strong> grupului a ales
+          acea variantă; un vot în care grupul s-a împărțit egal nu apare în
+          listă.
+        </p>
+      </ParliamentListAbout>
 
       <ParliamentListToolbar
         chips={
@@ -273,7 +267,6 @@ export function VotesListLayout({ search }: Props) {
             chips={chips}
             onClearAll={() =>
               handleSearchChange({
-                tab: search.tab,
                 pageSize: listSearch.pageSize,
               })
             }
@@ -358,7 +351,7 @@ export function VotesListLayout({ search }: Props) {
         onSearchChange={handleSearchChange}
       />
 
-      <div id={RESULTS_ANCHOR_ID} className="scroll-mt-4">
+      <div id={RESULTS_ANCHOR_ID} className={PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS}>
       {isLoading ? (
         <div className="space-y-4">
           {Array.from({ length: 5 }, (_, index) => (
@@ -467,7 +460,7 @@ export function VotesListLayout({ search }: Props) {
         </p>
         <div className="mt-5">
           <ParliamentHubVoteActivity
-            daySearch={{ ...listSearch, tab: "voturi", page: 1 }}
+            daySearch={{ ...listSearch, page: 1 }}
             onSelectDay={scrollToResults}
             cta={
               dayFilter ? (

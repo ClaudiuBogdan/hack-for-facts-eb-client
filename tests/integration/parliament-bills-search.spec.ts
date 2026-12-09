@@ -3,7 +3,7 @@
  * debounced auto-applying input (no submit button), the side filter sheet with
  * chips, and legacy-URL compatibility.
  *
- * Route: /parlament?tab=proiecte
+ * Route: /parlament/proiecte (it was /parlament?tab=proiecte, which answers 301)
  * GraphQL is mocked (fixtures under tests/fixtures/parliament-bills-search-flow/).
  * `ParliamentBills` variants are keyed by the exact `filter` variable
  * (buildBillsFilter tokens: q → {q:{contains}}, billType guvern → 'government').
@@ -13,7 +13,7 @@ import { test, expect } from '../utils/integration-base'
 import { waitForPageReady } from '../utils/test-helpers'
 import type { MockApiFixture } from '../utils/types'
 
-const ROUTE = '/parlament?tab=proiecte'
+const ROUTE = '/parlament/proiecte'
 
 async function setupMocks(mockApi: MockApiFixture): Promise<void> {
   await mockApi.mockGraphQL('ParliamentBills', 'bills-q', {
@@ -93,8 +93,10 @@ test.describe('Laws tab — debounced search + filter sheet', () => {
   test('a legacy URL with filter params still filters (byte-compatible schema)', async ({
     page,
   }) => {
-    await page.goto(`${ROUTE}&billType=guvern`)
+    // The old address answers 301 to the list's own, its filter kept.
+    await page.goto('/parlament?tab=proiecte&billType=guvern')
     await waitForPageReady(page)
+    expect(new URL(page.url()).pathname).toBe(ROUTE)
 
     await expect(page.getByText('Tip: Proiect al Guvernului')).toBeVisible({
       timeout: 15000,

@@ -35,10 +35,8 @@ import { ParliamentCardChevron } from './parliament-card-chevron'
 import { ParliamentDebouncedSearchInput } from './parliament-debounced-search-input'
 import {
   ParliamentListFooter,
-  ParliamentListHeader,
   ParliamentListToolbar,
 } from './parliament-list-surface'
-import { ParliamentShell } from './parliament-shell'
 
 const CHAMBER_TABS: ReadonlyArray<{ id: CommitteeChamberFilter; label: string }> = [
   { id: 'all', label: 'Toate' },
@@ -164,192 +162,185 @@ export function ParliamentCommitteesPage({ search }: Props) {
   }
 
   return (
-    <ParliamentShell activeTab="comisii">
-      <div className="space-y-8">
-      <ParliamentListHeader
-        title="Comisii parlamentare"
-        description="Comisiile permanente, speciale și comune ale celor două Camere — componență, conducere și proiectele repartizate."
+    <div className="space-y-8">
+    <ParliamentListToolbar
+      secondary={
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtru cameră">
+          {CHAMBER_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={chamber === tab.id}
+              onClick={() => applySearch({ chamber: tab.id })}
+              className={cn(
+                // `h-11` matches the search field and the two selects on the
+                // row above: four controls on one bar at two heights read as
+                // two unrelated bars.
+                'h-11 rounded-none border-2 px-4 text-sm font-semibold transition-colors',
+                chamber === tab.id
+                  ? 'border-[#1d70b8] bg-[#1d70b8] text-white'
+                  : 'border-[#b1b4b6] bg-white text-[#0b0c0c] hover:bg-[#f3f2f1] dark:bg-[var(--pnrr-card)] dark:text-[var(--pnrr-fg)]',
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <ParliamentDebouncedSearchInput
+        inputId="committees-q"
+        ariaLabel="Caută o comisie după nume"
+        placeholder="Caută după nume…"
+        value={search.q}
+        onCommit={(next) => applySearch({ q: next })}
+        className="flex-1"
       />
 
-      <ParliamentListToolbar
-        secondary={
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtru cameră">
-            {CHAMBER_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={chamber === tab.id}
-                onClick={() => applySearch({ chamber: tab.id })}
-                className={cn(
-                  // `h-11` matches the search field and the two selects on the
-                  // row above: four controls on one bar at two heights read as
-                  // two unrelated bars.
-                  'h-11 rounded-none border-2 px-4 text-sm font-semibold transition-colors',
-                  chamber === tab.id
-                    ? 'border-[#1d70b8] bg-[#1d70b8] text-white'
-                    : 'border-[#b1b4b6] bg-white text-[#0b0c0c] hover:bg-[#f3f2f1] dark:bg-[var(--pnrr-card)] dark:text-[var(--pnrr-fg)]',
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+      <select
+        value={tip}
+        onChange={(event) =>
+          applySearch({ tip: event.target.value as CommitteeTypeFilter })
         }
+        className={cn(committeeControlClassName, 'px-3 text-sm font-semibold sm:w-48')}
+        aria-label="Filtru tip de comisie"
       >
-        <ParliamentDebouncedSearchInput
-          inputId="committees-q"
-          ariaLabel="Caută o comisie după nume"
-          placeholder="Caută după nume…"
-          value={search.q}
-          onCommit={(next) => applySearch({ q: next })}
-          className="flex-1"
-        />
+        {TYPE_TABS.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
 
-        <select
-          value={tip}
-          onChange={(event) =>
-            applySearch({ tip: event.target.value as CommitteeTypeFilter })
-          }
-          className={cn(committeeControlClassName, 'px-3 text-sm font-semibold sm:w-48')}
-          aria-label="Filtru tip de comisie"
+      <select
+        value={legislatura}
+        onChange={(event) => applySearch({ legislatura: event.target.value })}
+        className={cn(committeeControlClassName, 'px-3 text-sm font-semibold sm:w-52')}
+        aria-label="Filtru legislatură"
+      >
+        {LEGISLATURE_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </ParliamentListToolbar>
+
+    {isLoading ? (
+      <div className="space-y-3" aria-busy="true" aria-label="Se încarcă lista de comisii">
+        <Skeleton className="h-5 w-40 rounded-none" />
+        {[0, 1, 2, 3, 4, 5].map((row) => (
+          <Skeleton key={row} className="h-20 w-full rounded-none" />
+        ))}
+      </div>
+    ) : isError ? (
+      // A failed read is NOT an empty Parliament. Say so, and offer a retry.
+      <div className="border-2 border-[#b1b4b6] bg-white px-5 py-8 dark:border-[var(--pnrr-border)] dark:bg-[var(--pnrr-card)]">
+        <p className="text-base font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
+          Lista comisiilor nu a putut fi încărcată
+        </p>
+        <p className={cn('mt-2', committeeMutedTextClassName)}>
+          Este o eroare temporară a serviciului de date, nu o listă goală.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4 h-10 rounded-none border-2"
+          onClick={() => {
+            void camera.refetch()
+            void senate.refetch()
+          }}
         >
-          {TYPE_TABS.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          Reîncearcă
+        </Button>
+      </div>
+    ) : total > 0 ? (
+      <div className="space-y-8">
+        {/* Grouped by TYPE, alphabetical within each group. The source orders
+            by `committee_key`, which is neither alphabetical nor meaningful,
+            so finding one committee meant reading all of them. */}
+        {groups.map((group) => (
+          <section key={group.type} className="space-y-3">
+            <h2 className={committeeGroupHeadingClassName}>
+              {group.label}
+              <span className="ml-2 tabular-nums">({group.committees.length})</span>
+            </h2>
+            <ul className="space-y-3">
+              {group.committees.map((committee) => (
+                <li key={committee.committeeKey}>
+                  <CommitteeRow
+                    committee={committee}
+                    showLegislature={legislatura === 'all'}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
-        <select
-          value={legislatura}
-          onChange={(event) => applySearch({ legislatura: event.target.value })}
-          className={cn(committeeControlClassName, 'px-3 text-sm font-semibold sm:w-52')}
-          aria-label="Filtru legislatură"
-        >
-          {LEGISLATURE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </ParliamentListToolbar>
-
-      {isLoading ? (
-        <div className="space-y-3" aria-busy="true" aria-label="Se încarcă lista de comisii">
-          <Skeleton className="h-5 w-40 rounded-none" />
-          {[0, 1, 2, 3, 4, 5].map((row) => (
-            <Skeleton key={row} className="h-20 w-full rounded-none" />
-          ))}
-        </div>
-      ) : isError ? (
-        // A failed read is NOT an empty Parliament. Say so, and offer a retry.
-        <div className="border-2 border-[#b1b4b6] bg-white px-5 py-8 dark:border-[var(--pnrr-border)] dark:bg-[var(--pnrr-card)]">
-          <p className="text-base font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
-            Lista comisiilor nu a putut fi încărcată
-          </p>
-          <p className={cn('mt-2', committeeMutedTextClassName)}>
-            Este o eroare temporară a serviciului de date, nu o listă goală.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-4 h-10 rounded-none border-2"
-            onClick={() => {
-              void camera.refetch()
-              void senate.refetch()
+        {isSenateLegislatureUnbounded(search) ? (
+          <div
+            className={committeeNoticeClassName}
+            style={{
+              backgroundColor: COMMITTEE_NOTICE_BG,
+              borderLeftColor: PARLIAMENT_RESOURCE_PURPLE,
             }}
           >
-            Reîncearcă
-          </Button>
-        </div>
-      ) : total > 0 ? (
-        <div className="space-y-8">
-          {/* Grouped by TYPE, alphabetical within each group. The source orders
-              by `committee_key`, which is neither alphabetical nor meaningful,
-              so finding one committee meant reading all of them. */}
-          {groups.map((group) => (
-            <section key={group.type} className="space-y-3">
-              <h2 className={committeeGroupHeadingClassName}>
-                {group.label}
-                <span className="ml-2 tabular-nums">({group.committees.length})</span>
-              </h2>
-              <ul className="space-y-3">
-                {group.committees.map((committee) => (
-                  <li key={committee.committeeKey}>
-                    <CommitteeRow
-                      committee={committee}
-                      showLegislature={legislatura === 'all'}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+            Senatul nu publică legislatura pentru comisiile sale, așa că cele{' '}
+            {/* COUNTED, not hardcoded. A literal "33" here would keep
+                asserting 33 long after the source published the 34th. */}
+            <span className="tabular-nums">{senateCount}</span> de comisii ale
+            Senatului apar la orice legislatură aleasă. Filtrul de legislatură
+            se aplică doar comisiilor Camerei Deputaților.
+          </div>
+        ) : null}
 
-          {isSenateLegislatureUnbounded(search) ? (
-            <div
-              className={committeeNoticeClassName}
-              style={{
-                backgroundColor: COMMITTEE_NOTICE_BG,
-                borderLeftColor: PARLIAMENT_RESOURCE_PURPLE,
+        <ParliamentListFooter
+          summary={
+            <>
+              <span className={parliamentListStrongClassName}>{total}</span>{' '}
+              {countedNoun(total, 'comisie', 'comisii')}
+              {groups.length > 1
+                ? ` · ${groups
+                    .map(
+                      (group) =>
+                        `${String(group.committees.length)} ${group.label.replace('Comisii ', '')}`,
+                    )
+                    .join(', ')}`
+                : ''}
+            </>
+          }
+        >
+          {hasNextPage ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-none border-2 border-[#0b0c0c] px-5 text-base font-normal dark:border-[var(--pnrr-border)]"
+              onClick={() => {
+                if (camera.hasNextPage) void camera.fetchNextPage()
+                if (senate.hasNextPage) void senate.fetchNextPage()
               }}
+              disabled={camera.isFetchingNextPage || senate.isFetchingNextPage}
             >
-              Senatul nu publică legislatura pentru comisiile sale, așa că cele{' '}
-              {/* COUNTED, not hardcoded. A literal "33" here would keep
-                  asserting 33 long after the source published the 34th. */}
-              <span className="tabular-nums">{senateCount}</span> de comisii ale
-              Senatului apar la orice legislatură aleasă. Filtrul de legislatură
-              se aplică doar comisiilor Camerei Deputaților.
-            </div>
+              {camera.isFetchingNextPage || senate.isFetchingNextPage
+                ? 'Se încarcă…'
+                : 'Încarcă mai multe comisii'}
+            </Button>
           ) : null}
-
-          <ParliamentListFooter
-            summary={
-              <>
-                <span className={parliamentListStrongClassName}>{total}</span>{' '}
-                {countedNoun(total, 'comisie', 'comisii')}
-                {groups.length > 1
-                  ? ` · ${groups
-                      .map(
-                        (group) =>
-                          `${String(group.committees.length)} ${group.label.replace('Comisii ', '')}`,
-                      )
-                      .join(', ')}`
-                  : ''}
-              </>
-            }
-          >
-            {hasNextPage ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 rounded-none border-2 border-[#0b0c0c] px-5 text-base font-normal dark:border-[var(--pnrr-border)]"
-                onClick={() => {
-                  if (camera.hasNextPage) void camera.fetchNextPage()
-                  if (senate.hasNextPage) void senate.fetchNextPage()
-                }}
-                disabled={camera.isFetchingNextPage || senate.isFetchingNextPage}
-              >
-                {camera.isFetchingNextPage || senate.isFetchingNextPage
-                  ? 'Se încarcă…'
-                  : 'Încarcă mai multe comisii'}
-              </Button>
-            ) : null}
-          </ParliamentListFooter>
-        </div>
-      ) : (
-        <div className={committeeCardClassName + ' px-5 py-8'}>
-          <p className="text-base font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
-            Nicio comisie nu corespunde filtrelor
-          </p>
-          <p className={cn('mt-2', committeeMutedTextClassName)}>
-            {search.q
-              ? `Niciun nume nu conține „${search.q}” la filtrele curente.`
-              : 'Încearcă altă legislatură, altă cameră sau alt tip de comisie.'}
-          </p>
-        </div>
-      )}
+        </ParliamentListFooter>
       </div>
-    </ParliamentShell>
+    ) : (
+      <div className={committeeCardClassName + ' px-5 py-8'}>
+        <p className="text-base font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
+          Nicio comisie nu corespunde filtrelor
+        </p>
+        <p className={cn('mt-2', committeeMutedTextClassName)}>
+          {search.q
+            ? `Niciun nume nu conține „${search.q}” la filtrele curente.`
+            : 'Încearcă altă legislatură, altă cameră sau alt tip de comisie.'}
+        </p>
+      </div>
+    )}
+    </div>
   )
 }

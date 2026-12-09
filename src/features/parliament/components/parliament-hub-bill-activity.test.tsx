@@ -94,7 +94,7 @@ describe('ParliamentHubBillActivity', () => {
     })
     expect(day).toHaveAttribute(
       'href',
-      '/parlament?tab=proiecte&from=2026-03-20&to=2026-03-20',
+      '/parlament/proiecte?from=2026-03-20&to=2026-03-20',
     )
   })
 
@@ -107,7 +107,7 @@ describe('ParliamentHubBillActivity', () => {
 
     expect(
       screen.getByRole('link', { name: /Vezi toate proiectele/ }),
-    ).toHaveAttribute('href', '/parlament?tab=proiecte')
+    ).toHaveAttribute('href', '/parlament/proiecte')
   })
 
   it('states the failure instead of drawing an empty year', () => {

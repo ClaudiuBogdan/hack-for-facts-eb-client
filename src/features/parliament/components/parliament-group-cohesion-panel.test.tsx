@@ -124,7 +124,6 @@ describe('ParliamentGroupCohesionPanel — the drill-down link', () => {
       screen.getByText('5,9%').closest('a')!.dataset['search']!,
     )
     expect(search).toMatchObject({
-      tab: 'voturi',
       chamber: 'senat',
       alegere: 'impotriva',
       from: WINDOW.from,

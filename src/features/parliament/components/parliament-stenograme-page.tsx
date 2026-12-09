@@ -13,8 +13,7 @@ import {
   countActiveStenogramSessionFilters,
   getStenogrameView,
 } from '../lib/parliament-stenogram-filter'
-import { ParliamentListHeader } from './parliament-list-surface'
-import { ParliamentShell } from './parliament-shell'
+import { ParliamentListAbout } from './parliament-list-surface'
 import { ParliamentSpeechActivityPanel } from './parliament-speech-activity-panel'
 import { ParliamentDebouncedSearchInput } from './parliament-debounced-search-input'
 import { FilterTriggerButton } from './parliament-filter-trigger-button'
@@ -162,100 +161,89 @@ export function ParliamentStenogramePage({ search }: Props) {
   ) : null
 
   return (
-    <ParliamentShell activeTab="stenograme">
-      <div className="space-y-8">
-        <ParliamentListHeader
-          title={<Trans>Stenogramele Parlamentului</Trans>}
-          description={
-            <Trans>
-              Transcrierile oficiale ale dezbaterilor din plen — ședință cu
-              ședință, sau intervenție cu intervenție.
-            </Trans>
+    <div className="space-y-8">
+      <ParliamentListAbout>
+        <Trans>
+          Începeți de la ședințe: fiecare ședință se poate citi integral, în
+          ordinea din stenograma oficială. Treceți la intervenții dacă vă
+          interesează cine a spus ceva anume, indiferent de ședință. Nu toate
+          ședințele au stenograma publicată; filtrul de disponibilitate arată
+          care sunt captate.
+        </Trans>
+      </ParliamentListAbout>
+
+      <ParliamentStenogramControls
+        search={search}
+        chips={
+          <ParliamentStenogrameActiveFilters
+            search={search}
+            onChange={commit}
+            onClearAll={handleClearAll}
+          />
+        }
+      >
+        <ParliamentDebouncedSearchInput
+          inputId="parliament-stenograme-q"
+          ariaLabel={
+            view === 'sedinte'
+              ? t`Caută în textul ședințelor`
+              : t`Caută în intervenții`
           }
-          about={
-            <Trans>
-              Începeți de la ședințe: fiecare ședință se poate citi integral, în
-              ordinea din stenograma oficială. Treceți la intervenții dacă vă
-              interesează cine a spus ceva anume, indiferent de ședință. Nu
-              toate ședințele au stenograma publicată; filtrul de disponibilitate
-              arată care sunt captate.
-            </Trans>
+          placeholder={
+            view === 'sedinte'
+              ? t`Caută în tot istoricul stenogramelor…`
+              : t`Caută un subiect (ex. buget, educație)…`
           }
+          value={search.q}
+          onCommit={(next) => commit({ q: next })}
+          className="min-w-0 flex-1 sm:min-w-56"
         />
-
-        <ParliamentStenogramControls
-          search={search}
-          chips={
-            <ParliamentStenogrameActiveFilters
-              search={search}
-              onChange={commit}
-              onClearAll={handleClearAll}
-            />
-          }
-        >
-          <ParliamentDebouncedSearchInput
-            inputId="parliament-stenograme-q"
-            ariaLabel={
-              view === 'sedinte'
-                ? t`Caută în textul ședințelor`
-                : t`Caută în intervenții`
-            }
-            placeholder={
-              view === 'sedinte'
-                ? t`Caută în tot istoricul stenogramelor…`
-                : t`Caută un subiect (ex. buget, educație)…`
-            }
-            value={search.q}
-            onCommit={(next) => commit({ q: next })}
-            className="min-w-0 flex-1 sm:min-w-56"
-          />
-          <ParliamentYearCombobox
-            id="parliament-stenograme-year"
-            years={years}
-            value={view === 'sedinte' ? search.an : year}
-            onChange={(next) => commit({ an: next })}
-            // On sittings the year is optional — the default is the whole
-            // history. On interventions it is the query's bound, so there is
-            // no "all years" option to offer.
-            {...(view === 'sedinte' && { allLabel: t`Toți anii` })}
-          />
-          <FilterTriggerButton
-            activeCount={activeCount}
-            onClick={() => setFilterOpen(true)}
-          />
-        </ParliamentStenogramControls>
-
-        {/* The heatmap is an OPTIONAL activity read, collapsed by default: it
-            is a good overview but it is not how anyone finds a debate, and it
-            used to occupy the top of the page above the results.
-
-            On INTERVENTIONS it sits above the list, where it reads as the shape
-            of the thing being listed. On SITTINGS it goes UNDER the list: the
-            sittings are the answer to the question the reader arrived with, and
-            an activity chart between the toolbar and them would push the record
-            below the fold to show a picture of it. Both drive the same
-            `?from=/?to=` day filter, which the sittings list honours through
-            `sessionDate`, so a day clicked anywhere narrows what is on screen. */}
-        {view === 'sedinte' ? (
-          <>
-            <ParliamentStenogramSessionsView search={search} />
-            {activityPanel}
-          </>
-        ) : (
-          <>
-            {activityPanel}
-            <ParliamentStenogramInterventionsView search={search} year={year} />
-          </>
-        )}
-
-        <ParliamentSpeechesFilterSheet
-          open={filterOpen}
-          onOpenChange={setFilterOpen}
-          search={search}
-          onChange={commit}
-          onClearAll={handleClearAll}
+        <ParliamentYearCombobox
+          id="parliament-stenograme-year"
+          years={years}
+          value={view === 'sedinte' ? search.an : year}
+          onChange={(next) => commit({ an: next })}
+          // On sittings the year is optional — the default is the whole
+          // history. On interventions it is the query's bound, so there is
+          // no "all years" option to offer.
+          {...(view === 'sedinte' && { allLabel: t`Toți anii` })}
         />
-      </div>
-    </ParliamentShell>
+        <FilterTriggerButton
+          activeCount={activeCount}
+          onClick={() => setFilterOpen(true)}
+        />
+      </ParliamentStenogramControls>
+
+      {/* The heatmap is an OPTIONAL activity read, collapsed by default: it
+          is a good overview but it is not how anyone finds a debate, and it
+          used to occupy the top of the page above the results.
+
+          On INTERVENTIONS it sits above the list, where it reads as the shape
+          of the thing being listed. On SITTINGS it goes UNDER the list: the
+          sittings are the answer to the question the reader arrived with, and
+          an activity chart between the toolbar and them would push the record
+          below the fold to show a picture of it. Both drive the same
+          `?from=/?to=` day filter, which the sittings list honours through
+          `sessionDate`, so a day clicked anywhere narrows what is on screen. */}
+      {view === 'sedinte' ? (
+        <>
+          <ParliamentStenogramSessionsView search={search} />
+          {activityPanel}
+        </>
+      ) : (
+        <>
+          {activityPanel}
+          <ParliamentStenogramInterventionsView search={search} year={year} />
+        </>
+      )}
+
+      <ParliamentSpeechesFilterSheet
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        search={search}
+        onChange={commit}
+        onClearAll={handleClearAll}
+      />
+    </div>
   )
 }

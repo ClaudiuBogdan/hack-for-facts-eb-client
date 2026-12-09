@@ -56,14 +56,12 @@ export function MemberNotFoundPage() {
       actions={[
         {
           label: 'Lista membrilor',
-          to: '/parlament',
-          search: { tab: 'grupuri' },
+          to: '/parlament/grupuri',
           variant: 'primary',
         },
         {
           label: 'Prezentare Parlament',
           to: '/parlament',
-          search: { tab: 'prezentare' },
           variant: 'secondary',
         },
       ]}

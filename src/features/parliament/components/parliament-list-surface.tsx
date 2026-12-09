@@ -6,57 +6,40 @@ import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { cn } from '@/lib/utils'
 import {
-  parliamentListIntroClassName,
   parliamentListMutedClassName,
   parliamentListRuleClassName,
-  parliamentListTitleClassName,
 } from '../lib/list-surface-theme'
 
-type HeaderProps = {
-  readonly title: ReactNode
-  /** One or two lines. What the list IS, not how to operate the controls. */
-  readonly description: ReactNode
-  readonly headingId?: string
+type AboutProps = {
   /**
    * Caveats and source links, behind a closed disclosure. These used to sit as
    * purple blocks between the title and the search box on three of the six
    * tabs — read once, then in the way on every visit after that.
    */
-  readonly about?: ReactNode
-  readonly aboutLabel?: ReactNode
+  readonly children: ReactNode
+  readonly label?: ReactNode
   readonly className?: string
 }
 
-/** Title, description, and the optional "despre aceste date" disclosure. */
-export function ParliamentListHeader({
-  title,
-  description,
-  headingId,
-  about,
-  aboutLabel,
-  className,
-}: HeaderProps) {
+/**
+ * A list's "despre aceste date" disclosure, closed. It sits right under the
+ * list's title and sentence, which the page frame draws as the page's `h1`
+ * (`ParliamentListFrame`, 9 Dec 2026); the list itself draws no title.
+ */
+export function ParliamentListAbout({ children, label, className }: AboutProps) {
   return (
-    <header className={cn('max-w-4xl', className)}>
-      <h2 id={headingId} className={parliamentListTitleClassName}>
-        {title}
-      </h2>
-      <p className={parliamentListIntroClassName}>{description}</p>
-      {about ? (
-        <details className="group mt-4">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-[#1d70b8] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)] [&::-webkit-details-marker]:hidden">
-            <ChevronRight
-              aria-hidden
-              className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90"
-            />
-            {aboutLabel ?? <Trans>Despre aceste date și surse</Trans>}
-          </summary>
-          <div className="mt-3 max-w-3xl border-l-[5px] border-l-[#512178] bg-[#f3f0ff] px-4 py-3 text-sm leading-6 text-[#0b0c0c] dark:bg-[var(--pnrr-subtle)] dark:text-[var(--pnrr-fg)]">
-            {about}
-          </div>
-        </details>
-      ) : null}
-    </header>
+    <details className={cn('group max-w-4xl', className)}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-[#1d70b8] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)] [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden
+          className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90"
+        />
+        {label ?? <Trans>Despre aceste date și surse</Trans>}
+      </summary>
+      <div className="mt-3 max-w-3xl border-l-[5px] border-l-[#512178] bg-[#f3f0ff] px-4 py-3 text-sm leading-6 text-[#0b0c0c] dark:bg-[var(--pnrr-subtle)] dark:text-[var(--pnrr-fg)]">
+        {children}
+      </div>
+    </details>
   )
 }
 

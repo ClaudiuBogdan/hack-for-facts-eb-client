@@ -117,7 +117,7 @@ describe("ParliamentHubVoteActivity", () => {
     // comun, so only the mixed list holds the set of votes it claims.
     expect(day).toHaveAttribute(
       "href",
-      "/parlament?tab=voturi&chamber=all&from=2026-03-20&to=2026-03-20",
+      "/parlament/voturi?chamber=all&from=2026-03-20&to=2026-03-20",
     );
   });
 
@@ -130,7 +130,7 @@ describe("ParliamentHubVoteActivity", () => {
 
     expect(
       screen.getByRole("link", { name: /Vezi toate voturile/ }),
-    ).toHaveAttribute("href", "/parlament?tab=voturi&chamber=all");
+    ).toHaveAttribute("href", "/parlament/voturi?chamber=all");
   });
 
   it("does not call an older-API empty response a year with no votes", () => {
@@ -517,7 +517,6 @@ describe("ParliamentHubVoteActivity — the chart asks the list’s own question
     render(
       <ParliamentHubVoteActivity
         daySearch={{
-          tab: "voturi",
           chamber: "senat",
           outcome: "adoptat",
           from: "2026-03-01",

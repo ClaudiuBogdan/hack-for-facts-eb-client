@@ -21,11 +21,10 @@ import { ParliamentDebouncedSearchInput } from './parliament-debounced-search-in
 import {
   ParliamentActiveFilterChips,
   ParliamentListFooter,
-  ParliamentListHeader,
+  ParliamentListAbout,
   ParliamentListToolbar,
   type ParliamentFilterChip,
 } from './parliament-list-surface'
-import { ParliamentShell } from './parliament-shell'
 
 const AGENDAS_PER_PAGE = 20
 
@@ -75,98 +74,89 @@ export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
   })
 
   return (
-    <ParliamentShell activeTab="agenda">
-      <div className="space-y-6">
-        <ParliamentListHeader
-          title="Ordinea de zi"
-          description="Ce și-a propus plenul Camerei Deputaților să ia în discuție, ședință cu ședință, din 2001 până azi."
-          about={
+    <div className="space-y-6">
+      <ParliamentListAbout>
+        O ordine de zi este un{' '}
+        <strong className="font-bold">plan de lucru</strong>, nu o consemnare.
+        Prezența unui proiect aici nu dovedește că a fost dezbătut sau votat —
+        pentru ce s-a întâmplat efectiv, deschide stenograma ședinței.
+      </ParliamentListAbout>
+
+      <AgendaFilterBar search={search} onSearchChange={onSearchChange} />
+
+      {refusedBare ? (
+        // A later page the API refused: no retry brings it, signing in does.
+        <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} />
+      ) : isError && !isAuthRequired(error) ? (
+        <p className="border-l-[5px] border-l-[#d4351c] bg-[#fef7f7] px-4 py-3 text-base text-[#0b0c0c] dark:bg-[var(--pnrr-subtle)] dark:text-[var(--pnrr-fg)]">
+          Nu am putut încărca ordinile de zi.
+        </p>
+      ) : null}
+
+      {isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton key={index} className="h-24 w-full rounded-none" />
+          ))}
+        </div>
+      ) : refusedBare ? null : agendas.length === 0 ? (
+        <p className="text-base leading-7 text-[#505a5f] dark:text-[var(--pnrr-muted)]">
+          Nicio ordine de zi nu corespunde filtrelor alese.
+        </p>
+      ) : (
+        <div className="space-y-6">
+          {feature ? (
+            <AgendaFeatureCard agenda={feature} label="Ședință în prim-plan" />
+          ) : null}
+          <ul className="space-y-3">
+            {rows.map((agenda) => (
+              <AgendaListCard key={agenda.agendaKey} agenda={agenda} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {isLoading || agendas.length === 0 ? null : (
+        <ParliamentListFooter
+          summary={
             <>
-              O ordine de zi este un{' '}
-              <strong className="font-bold">plan de lucru</strong>, nu o
-              consemnare. Prezența unui proiect aici nu dovedește că a fost
-              dezbătut sau votat — pentru ce s-a întâmplat efectiv, deschide
-              stenograma ședinței.
+              <span className={parliamentListStrongClassName}>
+                {formatParliamentTotal(total)}
+              </span>{' '}
+              {countedNoun(total, 'ordine de zi', 'ordini de zi')}
+              {lastPage > 1 ? ` · pagina ${page} din ${lastPage}` : ''}
             </>
           }
-        />
-
-        <AgendaFilterBar search={search} onSearchChange={onSearchChange} />
-
-        {refusedBare ? (
-          // A later page the API refused: no retry brings it, signing in does.
-          <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} />
-        ) : isError && !isAuthRequired(error) ? (
-          <p className="border-l-[5px] border-l-[#d4351c] bg-[#fef7f7] px-4 py-3 text-base text-[#0b0c0c] dark:bg-[var(--pnrr-subtle)] dark:text-[var(--pnrr-fg)]">
-            Nu am putut încărca ordinile de zi.
-          </p>
-        ) : null}
-
-        {isLoading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 6 }, (_, index) => (
-              <Skeleton key={index} className="h-24 w-full rounded-none" />
-            ))}
-          </div>
-        ) : refusedBare ? null : agendas.length === 0 ? (
-          <p className="text-base leading-7 text-[#505a5f] dark:text-[var(--pnrr-muted)]">
-            Nicio ordine de zi nu corespunde filtrelor alese.
-          </p>
-        ) : (
-          <div className="space-y-6">
-            {feature ? (
-              <AgendaFeatureCard agenda={feature} label="Ședință în prim-plan" />
-            ) : null}
-            <ul className="space-y-3">
-              {rows.map((agenda) => (
-                <AgendaListCard key={agenda.agendaKey} agenda={agenda} />
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {isLoading || agendas.length === 0 ? null : (
-          <ParliamentListFooter
-            summary={
-              <>
-                <span className={parliamentListStrongClassName}>
-                  {formatParliamentTotal(total)}
-                </span>{' '}
-                {countedNoun(total, 'ordine de zi', 'ordini de zi')}
-                {lastPage > 1 ? ` · pagina ${page} din ${lastPage}` : ''}
-              </>
-            }
-            gate={gate}
-          >
-            {lastPage > 1 ? (
-              <nav className="flex items-center gap-3" aria-label="Paginare">
-                <Button
-                  variant="outline"
-                  className="rounded-none"
-                  disabled={page <= 1}
-                  onClick={() => {
-                    onSearchChange({ ...search, pagina: page - 1 })
-                  }}
-                >
-                  Pagina anterioară
-                </Button>
-                <Button
-                  variant="outline"
-                  className="rounded-none"
-                  // Until the visitor is known, nothing moves past the first page.
-                  disabled={page >= lastPage || gate === 'pending'}
-                  onClick={() => {
-                    onSearchChange({ ...search, pagina: page + 1 })
-                  }}
-                >
-                  Pagina următoare
-                </Button>
-              </nav>
-            ) : null}
-          </ParliamentListFooter>
-        )}
-      </div>
-    </ParliamentShell>
+          gate={gate}
+        >
+          {lastPage > 1 ? (
+            <nav className="flex items-center gap-3" aria-label="Paginare">
+              <Button
+                variant="outline"
+                className="rounded-none"
+                disabled={page <= 1}
+                onClick={() => {
+                  onSearchChange({ ...search, pagina: page - 1 })
+                }}
+              >
+                Pagina anterioară
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-none"
+                // Until the visitor is known, nothing moves past the first page.
+                disabled={page >= lastPage || gate === 'pending'}
+                onClick={() => {
+                  onSearchChange({ ...search, pagina: page + 1 })
+                }}
+              >
+                Pagina următoare
+              </Button>
+            </nav>
+          ) : null}
+        </ParliamentListFooter>
+      )}
+    </div>
   )
 }
 

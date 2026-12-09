@@ -48,13 +48,11 @@ export const HUB_CHAMBER_VOTES_PAGE_SIZE = 4
 /** The hub's "Proiecte de lege" card. */
 export const HUB_BILLS_PAGE_SIZE = 4
 export const HUB_BILLS_SEARCH: ParliamentBillsSearch = {
-  tab: 'proiecte',
   page: 1,
   pageSize: HUB_BILLS_PAGE_SIZE,
 }
-/** What a day square opens on the hub: the mixed all-chambers list. */
+/** What a day square of the votes calendar opens by default: the mixed all-chambers list. */
 export const HUB_VOTE_DAY_SEARCH: ParliamentSearch = {
-  tab: 'voturi',
   chamber: 'all',
 }
 /** Both hub heatmaps cover the last 12 months. */

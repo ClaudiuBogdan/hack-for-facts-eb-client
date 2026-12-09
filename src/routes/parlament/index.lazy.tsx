@@ -1,11 +1,15 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
-import { ParliamentPage } from '@/features/parliament/components/parliament-page'
+import { ParliamentHubContent } from '@/features/parliament/components/parliament-hub-page'
+import { ParliamentShell } from '@/features/parliament/components/parliament-shell'
 
 export const Route = createLazyFileRoute('/parlament/')({
   component: ParliamentRoutePage,
 })
 
 function ParliamentRoutePage() {
-  const search = Route.useSearch()
-  return <ParliamentPage search={search} />
+  return (
+    <ParliamentShell activeTab="hub">
+      <ParliamentHubContent />
+    </ParliamentShell>
+  )
 }

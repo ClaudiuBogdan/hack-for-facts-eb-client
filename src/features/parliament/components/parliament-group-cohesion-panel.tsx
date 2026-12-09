@@ -194,9 +194,8 @@ export function ParliamentGroupCohesionPanel({
                         some groups differently. */}
                     {SEGMENT_CHOICE[part.key] ? (
                       <Link
-                        to="/parlament"
+                        to="/parlament/voturi"
                         search={{
-                          tab: 'voturi',
                           chamber,
                           from: window.from,
                           to: window.to,

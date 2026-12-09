@@ -44,7 +44,6 @@ export function MembersFilters({
 
   const handleClearAll = () => {
     onSearchChange({
-      tab: 'grupuri',
       page: 1,
     })
   }
@@ -102,7 +101,6 @@ export function MembersFilters({
           onSearchChange({
             ...search,
             ...updates,
-            tab: 'grupuri',
             page: 1,
             find: undefined,
           })
