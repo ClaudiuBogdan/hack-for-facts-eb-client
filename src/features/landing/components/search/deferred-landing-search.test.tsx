@@ -50,7 +50,8 @@ const navigate = vi.fn()
 const searchEntities = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
+  // The router's own props (`preload`) are no attributes of the anchor.
+  Link: ({ children, to, preload: _preload, ...props }: { readonly children: ReactNode; readonly to: string; readonly preload?: unknown }) => (
     <a href={typeof to === 'string' ? to : '#'} {...props}>
       {children}
     </a>
@@ -539,7 +540,13 @@ describe('DeferredLandingSearch with a starting term (the landing’s /?q=)', ()
       const module = await load()
       module.preloadCombobox()
       arrive()
-      await new Promise((resolve) => setTimeout(resolve, 50))
+      await gate.state.promise
+      await import('./landing-search')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      // Loaded for sure: a field mounted on the client draws the combobox at once.
+      const probe = render(<module.DeferredLandingSearch />, { queryClient: createTestQueryClient() })
+      expect(isCombobox(field())).toBe(true)
+      probe.unmount()
       return module
     }
 
@@ -568,7 +575,7 @@ describe('DeferredLandingSearch with a starting term (the landing’s /?q=)', ()
         act(() => root?.unmount())
         container.remove()
       }
-    })
+    }, 10_000)
 
     it('hands over the clear button the reader focused before hydration', async () => {
       viewport({ narrow: false })
@@ -587,7 +594,29 @@ describe('DeferredLandingSearch with a starting term (the landing’s /?q=)', ()
         act(() => root?.unmount())
         container.remove()
       }
-    })
+    }, 10_000)
+
+    it('takes over in a task after hydration’s, never inside the event that hydrated the field', async () => {
+      // A press that lands while the page hydrates hydrates the field inside its pointerdown. A swap there removes the
+      // node the browser's mousedown then focuses, and the focus falls to the page: typing went nowhere (Chrome, 4x).
+      viewport({ narrow: false })
+      const { DeferredLandingSearch } = await loadedEarly()
+      const element = <DeferredLandingSearch autoFocus />
+      const container = serve(element)
+      const serverInput = container.querySelector('input')!
+      let root: Root | undefined
+      try {
+        act(() => {
+          root = hydrateRoot(container, <QueryClientProvider client={createTestQueryClient()}>{element}</QueryClientProvider>)
+        })
+        expect(field()).toBe(serverInput)
+        const input = await handedOver()
+        expect(input).toHaveFocus()
+      } finally {
+        act(() => root?.unmount())
+        container.remove()
+      }
+    }, 10_000)
 
     it('takes no focus the reader put elsewhere before hydration', async () => {
       viewport({ narrow: false })
@@ -609,7 +638,7 @@ describe('DeferredLandingSearch with a starting term (the landing’s /?q=)', ()
         container.remove()
         elsewhere.remove()
       }
-    })
+    }, 10_000)
   })
 
   it('holds the hand-over for a composition its field saw begin only through its input (begun before hydration)', async () => {

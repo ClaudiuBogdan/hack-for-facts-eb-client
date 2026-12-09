@@ -119,6 +119,9 @@ function subscribe(listener: () => void) {
 }
 const currentCombobox = () => loadedCombobox
 const noCombobox = () => null
+const noSubscription = () => () => undefined
+const onClient = () => true
+const onServer = () => false
 const currentFailure = () => loadFailed
 const noFailure = () => false
 
@@ -131,10 +134,21 @@ function isTypingTarget(target: EventTarget | null) {
 export function DeferredLandingSearch({ initialTerm, ...props }: DeferredLandingSearchProps) {
   // The server's answer, and so hydration's, is always the plain field.
   const Combobox = useSyncExternalStore(subscribe, currentCombobox, noCombobox)
+  // A field the page hydrates takes the combobox only in a task after hydration's. A press that lands while the page
+  // hydrates hydrates the field inside its pointerdown, effects and all; a combobox already loaded (the landing asks
+  // for it with its code) would then replace the node the browser's mousedown goes on to focus, and the focus would
+  // fall to the page. A field mounted on the client draws a loaded combobox at once.
+  const mountedOnClient = useSyncExternalStore(noSubscription, onClient, onServer)
+  const [settled, setSettled] = useState(mountedOnClient)
+  useEffect(() => {
+    if (settled) return
+    const id = window.setTimeout(() => setSettled(true), 0)
+    return () => window.clearTimeout(id)
+  }, [settled])
   const [term, setTerm] = useState(initialTerm ?? '')
   const [composing, setComposing] = useState(false)
   const focusRef = useRef<SearchFocus | null>(null)
-  if (Combobox && !composing) return <Combobox {...props} handover={{ term, focus: focusRef }} />
+  if (Combobox && settled && !composing) return <Combobox {...props} handover={{ term, focus: focusRef }} />
   return <PlainSearchField {...props} term={term} onTermChange={setTerm} onComposingChange={setComposing} focusRef={focusRef} />
 }
 
