@@ -29,18 +29,21 @@ import {
 } from './pages.model'
 import { ScreenLink } from './pages.nav'
 import { readNumber } from './pages.number'
-import { Dot, TOUCH, VisibilityMark, When } from './pages.parts'
+import { TOUCH, VisibilityMark, When } from './pages.parts'
 
 const FIELD = 'text-base sm:text-sm'
 /** A one-line field: 44 px on a phone. */
 const LINE = `${FIELD} h-11 sm:h-9`
 /** A two-way toggle inside a dialog („Text | Link | Markdown”, „Lipește | Din fișier”). */
-const TOGGLE = 'h-11 rounded px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-8'
+const TOGGLE = 'h-10 rounded-md px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-7'
+const TOGGLE_TRACK = 'inline-flex w-fit rounded-lg bg-muted p-1 text-sm'
+const TOGGLE_ON = 'bg-background font-medium text-foreground ring-1 ring-border'
+const TOGGLE_OFF = 'text-muted-foreground hover:text-foreground'
 
-function Field({ id, label, hint, error, children }: Readonly<{ id: string; label: string; hint?: string; error?: string | null; children: ReactNode }>) {
+function Field({ id, label, hint, error, hideLabel, children }: Readonly<{ id: string; label: string; hint?: string; error?: string | null; hideLabel?: boolean; children: ReactNode }>) {
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm font-medium'}>
         {label}
         {hint ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">{hint}</span> : null}
       </label>
@@ -82,6 +85,7 @@ export function DetailsSheet({
   onEditEnd: () => void
 }>) {
   const shared = summary !== null && content.visibility !== 'private' && summary.publicId !== null
+  const [longText, setLongText] = useState(false)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md" closeClassName="top-3 right-3 size-11 inline-flex items-center justify-center sm:size-8">
@@ -90,7 +94,7 @@ export function DetailsSheet({
           <SheetDescription className="sr-only">Titlul, unitatea, descrierea și cine vede seria.</SheetDescription>
         </SheetHeader>
         <div className="grid flex-1 content-start gap-5 overflow-y-auto px-5 py-5" onFocus={onEditStart} onBlur={onEditEnd}>
-          <Field id="maps-title" label="Titlu" hint="obligatoriu" error={titleError}>
+          <Field id="maps-title" label="Titlu" error={titleError}>
             <Input
               id="maps-title"
               value={content.title}
@@ -102,23 +106,22 @@ export function DetailsSheet({
               className={cn(LINE, titleError && 'border-status-blocked-fg')}
             />
           </Field>
-          <Field id="maps-unit" label="Unitate" hint="apare o dată, în capul coloanei de valori">
+          <Field id="maps-unit" label="Unitate">
             <Input id="maps-unit" value={content.unit} placeholder="ex. lei/locuitor, %, secții" onChange={(event) => onChange({ unit: event.currentTarget.value })} className={LINE} />
           </Field>
-          <Field id="maps-description" label="Descriere" hint="o frază: ce măsoară și de unde vine">
-            <Textarea id="maps-description" rows={3} value={content.description} onChange={(event) => onChange({ description: event.currentTarget.value })} className={FIELD} />
+          <Field id="maps-description" label="Descriere">
+            <Textarea id="maps-description" rows={3} placeholder="Ce măsoară și de unde vine, într-o frază." value={content.description} onChange={(event) => onChange({ description: event.currentTarget.value })} className={FIELD} />
           </Field>
-          <fieldset className="grid gap-2">
-            <legend className="mb-1.5 text-sm font-medium">Cine o vede</legend>
+          <fieldset className="grid gap-0.5">
+            <legend className="mb-1 text-sm font-medium">Cine o vede</legend>
             {(['private', 'unlisted', 'public'] as const).map((key) => {
               const locked = key === 'private' && lockedPrivate
               return (
                 <label
                   key={key}
                   className={cn(
-                    'flex items-start gap-3 rounded-md border px-3 py-2.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-                    content.visibility === key && 'border-foreground/60',
-                    locked ? 'cursor-not-allowed bg-muted/40' : 'cursor-pointer',
+                    '-mx-2 flex items-start gap-3 rounded-md px-2 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+                    locked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-muted/50',
                   )}
                 >
                   <input
@@ -138,17 +141,23 @@ export function DetailsSheet({
               )
             })}
           </fieldset>
-          <Field id="maps-markdown" label="Text despre serie" hint="Markdown, opțional">
-            <Textarea id="maps-markdown" rows={5} value={content.markdown} onChange={(event) => onChange({ markdown: event.currentTarget.value })} className={FIELD} />
-          </Field>
+          {content.markdown !== '' || longText ? (
+            <Field id="maps-markdown" label="Text despre serie" hint="Markdown">
+              <Textarea id="maps-markdown" rows={5} autoFocus={longText && content.markdown === ''} value={content.markdown} onChange={(event) => onChange({ markdown: event.currentTarget.value })} className={FIELD} />
+            </Field>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setLongText(true)}
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline decoration-muted-foreground/40 underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-0"
+            >
+              Adaugă un text mai lung despre serie
+            </button>
+          )}
           {summary ? (
             <div className="grid gap-1 border-t pt-4 text-xs text-muted-foreground">
-              <p className="flex flex-wrap items-center gap-x-1.5">
-                <span>Folosită în {summary.referenceCount === 0 ? 'nicio hartă' : plural(summary.referenceCount, 'hartă', 'hărți')}</span>
-                <Dot />
-                <span>
-                  creată <When iso={summary.createdAt} />
-                </span>
+              <p>
+                Creată <When iso={summary.createdAt} />
               </p>
               {shared ? (
                 <a href={`/maps/datasets/public/${summary.publicId}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center gap-1 rounded-sm text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-0">
@@ -211,9 +220,9 @@ function NoteForm({ uat, note, onClose, onApply }: Readonly<{ uat: Uat; note: Ro
           {uat.level} · {uat.county} · SIRUTA <span className="tabular-nums">{uat.siruta}</span>. Apare în fișa UAT-ului pe hartă.
         </DialogDescription>
       </DialogHeader>
-      <div role="group" aria-label="Felul notei" className="inline-flex w-fit rounded-md border p-0.5 text-sm">
+      <div role="group" aria-label="Felul notei" className={TOGGLE_TRACK}>
         {NOTE_KINDS.map(([key, name]) => (
-          <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)} className={cn(TOGGLE, kind === key ? 'bg-muted font-medium' : 'text-foreground/75 hover:text-foreground')}>
+          <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)} className={cn(TOGGLE, kind === key ? TOGGLE_ON : TOGGLE_OFF)}>
             {name}
           </button>
         ))}
@@ -228,7 +237,7 @@ function NoteForm({ uat, note, onClose, onApply }: Readonly<{ uat: Uat; note: Ro
           </Field>
         </>
       ) : (
-        <Field id="maps-note-body" label={kind === 'markdown' ? 'Text (Markdown)' : 'Text'}>
+        <Field id="maps-note-body" label={kind === 'markdown' ? 'Text (Markdown)' : 'Text'} hideLabel>
           <Textarea id="maps-note-body" rows={4} value={body} onChange={(event) => setBody(event.currentTarget.value)} className={FIELD} />
         </Field>
       )}
@@ -330,9 +339,9 @@ export function ImportDialog({
           <DialogTitle>Importă valori</DialogTitle>
           <DialogDescription>Câte un rând pe UAT: codul SIRUTA sau numele, apoi valoarea (despărțite de Tab sau „;”). Zecimalele pot avea virgulă.</DialogDescription>
         </DialogHeader>
-        <div role="group" aria-label="De unde" className="inline-flex w-fit rounded-md border p-0.5 text-sm">
+        <div role="group" aria-label="De unde" className={TOGGLE_TRACK}>
           {(['paste', 'file'] as const).map((key) => (
-            <button key={key} type="button" aria-pressed={source === key} onClick={() => setSource(key)} className={cn(TOGGLE, source === key ? 'bg-muted font-medium' : 'text-foreground/75 hover:text-foreground')}>
+            <button key={key} type="button" aria-pressed={source === key} onClick={() => setSource(key)} className={cn(TOGGLE, source === key ? TOGGLE_ON : TOGGLE_OFF)}>
               {key === 'paste' ? 'Lipește' : 'Din fișier'}
             </button>
           ))}
@@ -340,6 +349,7 @@ export function ImportDialog({
         {source === 'paste' ? (
           <Textarea
             aria-label="Rândurile de importat"
+            autoFocus
             rows={8}
             value={pasted}
             onChange={(event) => setPasted(event.currentTarget.value)}
@@ -513,12 +523,12 @@ export function LeaveDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Pleci fără să salvezi?</AlertDialogTitle>
           <AlertDialogDescription>
-            Ai {plural(changes, 'modificare nesalvată', 'modificări nesalvate')} la „{title}”. Hărțile care o folosesc arată încă valorile salvate.
+            Ai {plural(changes, 'modificare nesalvată', 'modificări nesalvate')} la „{title}”.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2">
           <AlertDialogCancel className={TOUCH}>Rămâi</AlertDialogCancel>
-          <Button variant="outline" className={cn(TOUCH, 'text-destructive hover:text-destructive')} onClick={onDiscard}>
+          <Button variant="ghost" className={cn(TOUCH, 'text-destructive hover:text-destructive')} onClick={onDiscard}>
             Pleacă fără să salvezi
           </Button>
           <Button className={TOUCH} onClick={onSaveAndLeave}>

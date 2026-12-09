@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { MessageSquarePlus, Search, StickyNote } from 'lucide-react'
+import { ChevronDown, MessageSquarePlus, Search, StickyNote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -17,7 +17,8 @@ import { isInvalidValue, tidyValue } from './pages.number'
  * to itself and hands the value up when the field is left or Enter is pressed, so a keystroke redraws one row.
  */
 
-const DESKTOP_COLUMNS = 'md:grid-cols-[minmax(0,1fr)_9.5rem_10rem_minmax(0,14rem)_5.5rem]'
+/** The value sits next to the name and the county; the note takes the room that is left, the code closes the row. */
+const DESKTOP_COLUMNS = 'md:grid-cols-[minmax(12rem,22rem)_10rem_9rem_minmax(0,1fr)_5rem]'
 
 const subscribePhone = (onChange: () => void) => {
   const query = window.matchMedia('(max-width: 767px)')
@@ -62,7 +63,7 @@ export function ValuesBar({
     <div className="border-b bg-background/95 backdrop-blur md:sticky md:top-14 md:z-20">
       <div className="grid gap-2 px-3 py-2 sm:px-4 md:flex md:h-[3.25rem] md:items-center md:gap-3 md:py-0">
         <div className="flex items-center justify-between gap-2 md:contents">
-          <div role="group" aria-label="Vezi valorile ca tabel sau pe hartă" className="inline-flex shrink-0 rounded-md border p-0.5 text-sm">
+          <div role="group" aria-label="Vezi valorile ca tabel sau pe hartă" className="inline-flex shrink-0 rounded-lg bg-muted p-1 text-sm">
             {(['table', 'map'] as const).map((key) => (
               <button
                 key={key}
@@ -70,8 +71,8 @@ export function ValuesBar({
                 aria-pressed={view === key}
                 onClick={() => onView(key)}
                 className={cn(
-                  'h-11 rounded px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-8',
-                  view === key ? 'bg-muted font-medium text-foreground' : 'text-foreground/75 hover:text-foreground',
+                  'h-10 rounded-md px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-7',
+                  view === key ? 'bg-background font-medium text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {key === 'table' ? 'Tabel' : 'Hartă'}
@@ -97,19 +98,23 @@ export function ValuesBar({
                 className="h-11 pl-9 text-base md:h-8 md:text-sm"
               />
             </div>
-            <select
-              aria-label="Județ"
-              value={filters.county}
-              onChange={(event) => onFilters({ county: event.currentTarget.value })}
-              className="h-11 w-40 shrink-0 rounded-md border border-input bg-background px-2 text-base text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-8 md:w-44 md:text-sm dark:scheme-dark"
-            >
-              <option value="">Toate județele</option>
-              {counties.map((county) => (
-                <option key={county} value={county}>
-                  {county}
-                </option>
-              ))}
-            </select>
+            {/* A native select (the phone's own picker), drawn like the page's other fields. */}
+            <div className="relative shrink-0">
+              <select
+                aria-label="Județ"
+                value={filters.county}
+                onChange={(event) => onFilters({ county: event.currentTarget.value })}
+                className="h-11 w-40 appearance-none rounded-md border border-input bg-background pr-8 pl-3 text-base font-normal text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-8 md:w-44 md:text-sm dark:scheme-dark"
+              >
+                <option value="">Toate județele</option>
+                {counties.map((county) => (
+                  <option key={county} value={county}>
+                    {county}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            </div>
           </div>
         ) : (
           <div className="md:flex-1" />
@@ -202,10 +207,10 @@ export function ValuesGrid({
   }
 
   const header = (
-    <div className={cn('hidden h-9 items-center gap-x-3 border-b bg-muted/60 px-4 text-xs text-muted-foreground backdrop-blur md:sticky md:top-[6.75rem] md:z-10 md:grid', DESKTOP_COLUMNS)}>
+    <div className={cn('hidden h-9 items-center gap-x-3 border-b bg-background/95 px-4 text-xs text-muted-foreground backdrop-blur md:sticky md:top-[6.75rem] md:z-10 md:grid', DESKTOP_COLUMNS)}>
       <span>UAT</span>
       <span>Județ</span>
-      <span className="text-right">Valoare{unit ? ` (${unit})` : ''}</span>
+      <span className="pr-3 text-right">Valoare{unit ? ` (${unit})` : ''}</span>
       <span>Notă</span>
       <span className="text-right">SIRUTA</span>
     </div>
@@ -322,7 +327,7 @@ const ValueRow = memo(function ValueRow({
   const NoteIcon = note ? StickyNote : MessageSquarePlus
 
   return (
-    <div className={cn('grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-center gap-x-2 border-b px-3 py-1.5 md:h-11 md:gap-x-3 md:px-4 md:py-0', DESKTOP_COLUMNS, invalid && 'bg-status-blocked-bg/40')}>
+    <div className={cn('group grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] items-center gap-x-2 border-b px-3 py-1.5 md:h-11 md:gap-x-3 md:px-4 md:py-0 md:hover:bg-muted/40', DESKTOP_COLUMNS, invalid && 'bg-status-blocked-bg/40')}>
       <div className="min-w-0">
         <p className="truncate text-sm font-medium md:font-normal">
           {uat.name}
@@ -340,7 +345,7 @@ const ValueRow = memo(function ValueRow({
         ) : null}
       </div>
       <span className="hidden truncate text-sm text-muted-foreground md:block">{uat.county}</span>
-      <div>
+      <div className="md:self-stretch md:bg-muted/50 md:transition-colors md:group-hover:bg-muted md:focus-within:bg-background">
         <Input
           data-value-siruta={uat.siruta}
           inputMode="decimal"
@@ -352,7 +357,11 @@ const ValueRow = memo(function ValueRow({
           onChange={(event) => setTyped(event.currentTarget.value)}
           onBlur={commit}
           onKeyDown={onKeyDown}
-          className={cn('h-11 text-right text-base tabular-nums md:h-8 md:text-sm', invalid && 'border-status-blocked-fg focus-visible:ring-status-blocked-fg')}
+          className={cn(
+            // A filled field on a phone, a cell of the value band on wide screens: no outline or shadow at rest in either.
+            'h-11 border-transparent bg-muted/60 text-right text-base tabular-nums shadow-none focus-visible:bg-background md:h-full md:rounded-none md:border-0 md:bg-transparent md:text-sm md:focus-visible:bg-transparent md:focus-visible:ring-2 md:focus-visible:ring-ring md:focus-visible:ring-inset',
+            invalid && 'border-status-blocked-fg focus-visible:ring-status-blocked-fg md:ring-1 md:ring-status-blocked-fg md:ring-inset',
+          )}
         />
       </div>
       <button
@@ -361,8 +370,8 @@ const ValueRow = memo(function ValueRow({
         aria-label={noteLabel}
         title={note ? note.text : 'Adaugă o notă'}
         className={cn(
-          'inline-flex size-11 items-center justify-center gap-1.5 rounded-md text-muted-foreground/70 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-8 md:min-w-0 md:justify-start md:px-2',
-          note ? 'text-foreground md:w-full' : 'md:w-8 md:justify-center md:px-0',
+          'inline-flex size-11 items-center justify-center gap-1.5 rounded-md text-muted-foreground/50 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:h-8 md:min-w-0 md:justify-start md:px-2',
+          note ? 'text-foreground md:w-full' : 'md:w-8 md:justify-center md:px-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100',
         )}
       >
         <NoteIcon className="size-4 shrink-0" aria-hidden="true" />

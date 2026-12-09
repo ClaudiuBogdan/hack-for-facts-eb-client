@@ -1,6 +1,6 @@
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { toast } from 'sonner'
-import { Check, ChevronLeft, ClipboardCopy, Copy, Download, ExternalLink, FileDown, History, MapPlus, MoreHorizontal, PanelRightOpen, Redo2, Trash2, Undo2, Upload } from 'lucide-react'
+import { Check, ChevronLeft, ClipboardCopy, Copy, ExternalLink, FileDown, History, MapPlus, MoreHorizontal, PanelRightOpen, Pencil, Redo2, Trash2, Undo2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -38,8 +38,8 @@ import { useStore } from './pages.store'
  * The data-series item page, new (`/maps/datasets/new?draftId=`) and saved (`/maps/datasets/$id`): one sticky bar,
  * then the values with the page's whole width. The bar, left to right: the way back (to the list, or to the map you
  * came from), the series' title as the H1 (it opens „Detalii”), a line with its visibility, where it is used and
- * whether it is saved; then icon actions (undo, redo, details, import, export, local versions), „⋯”, and Save, the one
- * primary. Below 768 px the bar keeps back, title, „⋯” and Save; the rest moves into „⋯”.
+ * whether it is saved; then undo, redo and „Importă”, „⋯” (details, export, local versions, copy, delete), and Save,
+ * the one primary. Below 768 px the bar keeps back, title, „⋯” and Save; the rest moves into „⋯”.
  */
 
 type DirectoryRows = ReadonlyArray<readonly [string, string, string, string, string]>
@@ -110,7 +110,6 @@ function BarShell({ back, children, onBack }: Readonly<{ back: BackTarget; child
           </TooltipTrigger>
           <TooltipContent>{back.label}</TooltipContent>
         </Tooltip>
-        <span aria-hidden="true" className="mr-1 hidden h-6 w-px bg-border md:block" />
         {children}
       </div>
     </div>
@@ -485,19 +484,20 @@ function SeriesEditor({
       <BarShell back={back} onBack={onBack}>
         {/* The title opens „Detalii”; its ::after covers the title and the line under it, a 44 px target on a phone. */}
         <div className="relative min-w-0 flex-1 py-1 pl-1">
-          <h1 className="text-sm leading-tight font-semibold md:truncate md:text-lg">
+          <h1 className="flex min-w-0 items-center gap-1.5 text-sm leading-tight font-semibold md:text-lg">
             <button
               type="button"
               onClick={() => openDetails(true)}
               aria-haspopup="dialog"
               aria-describedby="maps-title-hint"
               className={cn(
-                'line-clamp-2 max-w-full rounded-sm text-left underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring md:block md:truncate',
+                'line-clamp-2 min-w-0 rounded-sm text-left underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring md:block md:truncate',
                 !title && 'text-muted-foreground',
               )}
             >
               {title || (mode === 'new' ? 'Serie nouă' : 'Serie fără titlu')}
             </button>
+            <Pencil className="hidden size-3.5 shrink-0 text-muted-foreground md:block" aria-hidden="true" />
             <span id="maps-title-hint" className="sr-only">
               Deschide detaliile: titlu, unitate, descriere, cine o vede.
             </span>
@@ -505,12 +505,6 @@ function SeriesEditor({
           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             {/* On a phone, while there is something to save, the save state takes the line (visibility is in Detalii). */}
             <VisibilityMark visibility={visibility} className={saveState ? 'hidden sm:inline-flex' : undefined} />
-            {mode === 'edit' ? (
-              <span className="hidden items-center gap-1.5 sm:inline-flex">
-                <Dot />
-                {used === 0 ? 'în nicio hartă' : `în ${plural(used, 'hartă', 'hărți')}`}
-              </span>
-            ) : null}
             {saveState === null ? (
               <span className="inline-flex items-center gap-1.5 md:hidden">
                 <Dot />
@@ -537,26 +531,10 @@ function SeriesEditor({
           <IconAction label="Refă" tooltip="Refă (Ctrl+Shift+Z)" onClick={redo} disabled={future.length === 0}>
             <Redo2 className="size-4" aria-hidden="true" />
           </IconAction>
-          <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />
-          <IconAction label="Detalii" tooltip="Detalii: titlu, unitate, descriere, vizibilitate" onClick={() => openDetails(true)}>
-            <PanelRightOpen className="size-4" aria-hidden="true" />
-          </IconAction>
-          <IconAction label="Importă valori" tooltip="Importă valori (lipește sau din fișier)" onClick={() => setImportOpen(true)}>
+          <Button variant="ghost" className="ml-1 h-9 gap-1.5 px-2.5 font-normal" onClick={() => setImportOpen(true)}>
             <Upload className="size-4" aria-hidden="true" />
-          </IconAction>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconAction label="Exportă" tooltip="Exportă">
-                <Download className="size-4" aria-hidden="true" />
-              </IconAction>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className={cn('w-64', MENU_TOUCH)}>
-              <ExportItems onCsv={exportCsv} onJson={exportJson} onCopy={copyShown} shown={rows.length} filled={filledCount} />
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <IconAction label="Versiuni în acest browser" onClick={() => setHistoryOpen(true)}>
-            <History className="size-4" aria-hidden="true" />
-          </IconAction>
+            Importă
+          </Button>
         </div>
 
         <DropdownMenu>
@@ -566,11 +544,11 @@ function SeriesEditor({
             </IconAction>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className={cn('w-64', MENU_TOUCH)}>
+            <DropdownMenuItem onSelect={() => openDetails(true)}>
+              <PanelRightOpen className="size-4" aria-hidden="true" />
+              Detalii
+            </DropdownMenuItem>
             <div className="md:hidden">
-              <DropdownMenuItem onSelect={() => openDetails(true)}>
-                <PanelRightOpen className="size-4" aria-hidden="true" />
-                Detalii
-              </DropdownMenuItem>
               <DropdownMenuItem onSelect={undo} disabled={past.length === 0}>
                 <Undo2 className="size-4" aria-hidden="true" />
                 Anulează ultima modificare
@@ -579,18 +557,18 @@ function SeriesEditor({
                 <Redo2 className="size-4" aria-hidden="true" />
                 Refă
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setImportOpen(true)}>
                 <Upload className="size-4" aria-hidden="true" />
                 Importă valori
               </DropdownMenuItem>
-              <ExportItems onCsv={exportCsv} onJson={exportJson} onCopy={copyShown} shown={rows.length} filled={filledCount} />
-              <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
-                <History className="size-4" aria-hidden="true" />
-                Versiuni în acest browser
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
             </div>
+            <DropdownMenuSeparator />
+            <ExportItems onCsv={exportCsv} onJson={exportJson} onCopy={copyShown} shown={rows.length} filled={filledCount} />
+            <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
+              <History className="size-4" aria-hidden="true" />
+              Versiuni în acest browser
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             {mode === 'edit' ? (
               <>
                 <DropdownMenuItem onSelect={useInNewMap}>
@@ -622,10 +600,11 @@ function SeriesEditor({
         </DropdownMenu>
 
         {saveState === null ? (
-          <Button variant="outline" disabled className="ml-1 hidden h-9 gap-1.5 px-3 disabled:opacity-100 md:inline-flex">
-            <Check className="size-4 text-muted-foreground" aria-hidden="true" />
-            <span className="text-muted-foreground">Salvată</span>
-          </Button>
+          // Nothing to save: the state in words, in the button's place; it becomes „Salvează” with the first change.
+          <p className="ml-1 hidden h-9 items-center gap-1.5 px-2 text-sm text-muted-foreground md:inline-flex">
+            <Check className="size-4" aria-hidden="true" />
+            Salvată
+          </p>
         ) : (
           <Button onClick={() => save()} disabled={saving} className="ml-1 h-11 px-4 md:h-9">
             {saving ? 'Se salvează…' : 'Salvează'}
@@ -644,6 +623,15 @@ function SeriesEditor({
         onJumpToInvalid={jumpToInvalid}
       />
 
+      {view === 'table' && filledCount === 0 && !filters.filledOnly ? (
+        <p className="border-b px-3 py-2 text-sm text-muted-foreground md:px-4">
+          Scrie valorile în coloana „Valoare” sau{' '}
+          <button type="button" onClick={() => setImportOpen(true)} className="rounded-sm text-foreground underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            importă-le dintr-un tabel
+          </button>
+          .
+        </p>
+      ) : null}
       {view === 'table' ? (
         <ValuesGrid
           rows={rows}
