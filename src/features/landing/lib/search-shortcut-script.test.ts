@@ -42,10 +42,10 @@ describe('the landing head’s ⌘K, before the page’s code', () => {
     expect(focuses).toBe(1)
   })
 
-  it('keeps the browser’s own shortcut out while the field already has the focus, without focusing it again', () => {
+  it('leaves ⌘K in the search field itself to the browser, as the page’s own handlers do', () => {
     input.focus()
     focuses = 0
-    expect(pressCtrlK(input)).toBe(false)
+    expect(pressCtrlK(input)).toBe(true)
     expect(input).toHaveFocus()
     expect(focuses).toBe(0)
   })
@@ -61,6 +61,22 @@ describe('the landing head’s ⌘K, before the page’s code', () => {
     ;(window as { __searchShortcutClaims?: number }).__searchShortcutClaims = 1
     expect(pressCtrlK()).toBe(true)
     expect(input).not.toHaveFocus()
+  })
+
+  it('stands down for good once the page’s code has taken over, even with no claim left', () => {
+    ;(window as { __searchShortcutClaims?: number }).__searchShortcutClaims = 0
+    expect(pressCtrlK()).toBe(true)
+    expect(input).not.toHaveFocus()
+  })
+
+  it('tells the search field a composition is open, which it cannot see begin before hydration', () => {
+    // Also once the page's code has taken ⌘K over: the field reads it as it hydrates.
+    ;(window as { __searchShortcutClaims?: number }).__searchShortcutClaims = 0
+    input.focus()
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    expect((window as { __searchComposing?: number }).__searchComposing).toBe(1)
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    expect((window as { __searchComposing?: number }).__searchComposing).toBe(0)
   })
 
   it('does nothing on another page the reader went on to', () => {

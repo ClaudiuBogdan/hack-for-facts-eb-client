@@ -366,7 +366,7 @@ describe('DeferredLandingSearch', () => {
     expect(field()).toHaveFocus()
   })
 
-  it('keeps the browser’s own ⌘K out while the plain field has the focus, and leaves it to another field', async () => {
+  it('leaves ⌘K in the plain field, and in another field, to the browser', async () => {
     const { DeferredLandingSearch } = await load()
     render(
       <>
@@ -377,7 +377,7 @@ describe('DeferredLandingSearch', () => {
     )
     const input = field()
     input.focus()
-    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(false)
+    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(true)
     expect(input).toHaveFocus()
     const other = screen.getByRole('textbox', { name: 'Alt câmp' })
     other.focus()
@@ -615,6 +615,63 @@ describe('DeferredLandingSearch with a starting term (the landing’s /?q=)', ()
       } finally {
         act(() => root?.unmount())
         container.remove()
+      }
+    }, 10_000)
+
+    // An IME's word in progress (Gboard's „Clu") begun before the page's code: the field saw no `compositionstart`; the
+    // landing's head did (`window.__searchComposing`). Replacing the input then would cut the word: letters lost or doubled.
+    async function composingBeforeHydration(DeferredLandingSearch: Awaited<ReturnType<typeof loadedEarly>>['DeferredLandingSearch']) {
+      const element = <DeferredLandingSearch autoFocus />
+      const container = serve(element)
+      const serverInput = container.querySelector('input')!
+      serverInput.focus()
+      serverInput.value = 'Clu'
+      ;(window as { __searchComposing?: number }).__searchComposing = 1
+      let root: Root | undefined
+      await act(async () => {
+        root = hydrateRoot(container, <QueryClientProvider client={createTestQueryClient()}>{element}</QueryClientProvider>)
+      })
+      // Past the task the hand-over would otherwise take.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+      const cleanUp = () => {
+        delete (window as { __searchComposing?: number }).__searchComposing
+        act(() => root?.unmount())
+        container.remove()
+      }
+      return { serverInput, cleanUp }
+    }
+
+    it('keeps the plain field through a composition begun before hydration, and hands over once it ends', async () => {
+      viewport({ narrow: false })
+      const { DeferredLandingSearch } = await loadedEarly()
+      const { serverInput, cleanUp } = await composingBeforeHydration(DeferredLandingSearch)
+      try {
+        expect(field()).toBe(serverInput)
+        expect(serverInput).toHaveFocus()
+        ;(window as { __searchComposing?: number }).__searchComposing = 0
+        fireEvent.compositionEnd(serverInput)
+        const input = await handedOver()
+        expect(input).toHaveValue('Clu')
+        expect(input).toHaveFocus()
+      } finally {
+        cleanUp()
+      }
+    }, 10_000)
+
+    it('hands over once the focus leaves a field still composing', async () => {
+      viewport({ narrow: false })
+      const { DeferredLandingSearch } = await loadedEarly()
+      const { serverInput, cleanUp } = await composingBeforeHydration(DeferredLandingSearch)
+      try {
+        expect(field()).toBe(serverInput)
+        act(() => serverInput.blur())
+        const input = await handedOver()
+        expect(input).toHaveValue('Clu')
+        expect(input).not.toHaveFocus()
+      } finally {
+        cleanUp()
       }
     }, 10_000)
 
