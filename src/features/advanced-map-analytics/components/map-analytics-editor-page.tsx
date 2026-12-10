@@ -34,7 +34,7 @@ import type { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analy
 import type { AdvancedMapAnalyticsVisibility } from '@/features/advanced-map-analytics/api/schemas';
 import { useMapLocalSnapshots } from '@/features/advanced-map-analytics/hooks/use-map-local-snapshots';
 import { useMapEditorInitialState, withMapTitle } from '@/features/advanced-map-analytics/hooks/use-map-editor-initial-state';
-import { deleteAutoLocalMapSnapshotsAfter } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
+import { setResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { useMapStateHistory } from '@/features/advanced-map-analytics/hooks/use-map-state-history';
 import { useMapEditorDraftStore } from '@/features/advanced-map-analytics/store/map-editor-draft-store';
 import { createComparableMapEditorPayload } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
@@ -152,7 +152,6 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
     restoreSnapshot,
     markCurrentAsSaved,
     setBaselineFromHash,
-    refreshSnapshots,
   } = useMapLocalSnapshots({
     mapId: snapshotKey,
     mapState,
@@ -192,17 +191,16 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
     enableBeforeUnload: false,
   });
 
-  // „Pleacă fără să salvezi”, as on the series page: once the page has gone, the tab's draft and the automatic local
-  // versions after the saved one go too (the author's own versions stay), so the next visit opens the saved map.
-  const forgetOnLeaveRef = useRef<{ readonly savedAt: string | undefined } | null>(null);
+  // „Pleacă fără să salvezi”: once the page has gone, the tab's draft goes, and the automatic versions written so far
+  // stay in Versiuni but are no longer resumed (owner, 10 Dec), so the next visit opens the saved map.
+  const forgetOnLeaveRef = useRef(false);
   useEffect(() => {
     const forget = forgetOnLeaveRef;
     return () => {
-      const leave = forget.current;
-      if (!leave) return;
-      forget.current = null;
+      if (!forget.current) return;
+      forget.current = false;
       clearDraft();
-      void deleteAutoLocalMapSnapshotsAfter(snapshotKey, leave.savedAt).catch(() => undefined);
+      setResumeBarrier(snapshotKey);
     };
   }, [clearDraft, snapshotKey]);
 
@@ -269,21 +267,17 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
   const typedTitle = isUntitledMap(mapState.mapName) ? '' : mapState.mapName.trim();
   const title = typedTitle || t`Untitled map`;
 
-  // Back to the saved map (an undo, or the same text typed again): the automatic versions after the saved one go, as
-  // with „Pleacă fără să salvezi”, so a fresh tab opens the saved map. After a save in this page, only those after it.
-  const savedAtRef = useRef<string | undefined>(undefined);
+  // Back to the saved map (an undo, a restore, the same text typed again, a save): as with „Pleacă fără să salvezi”, the
+  // automatic versions written so far stay in Versiuni but are never resumed on their own, so a fresh tab opens the
+  // saved map (owner, 10 Dec).
   const wasDirtyRef = useRef(false);
-  const savedSnapshotAt = mapQuery.data?.lastSnapshot.createdAt;
   useEffect(() => {
     const wasDirty = wasDirtyRef.current;
     wasDirtyRef.current = hasPendingChanges;
     if (wasDirty && !hasPendingChanges) {
-      // Then Versiuni lists what is left.
-      void deleteAutoLocalMapSnapshotsAfter(snapshotKey, savedAtRef.current ?? savedSnapshotAt)
-        .then(() => refreshSnapshots())
-        .catch(() => undefined);
+      setResumeBarrier(snapshotKey);
     }
-  }, [hasPendingChanges, refreshSnapshots, savedSnapshotAt, snapshotKey]);
+  }, [hasPendingChanges, snapshotKey]);
 
   // What a save reads after the focused field has committed: the render after it, not the one that started the save.
   const savingRef = useRef(false);
@@ -372,10 +366,8 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
         }
         return false;
       }
-      // The saved title is the one the map now opens under (a title typed after it is a change), and automatic
-      // versions written from now on are after the save.
+      // The saved title is the one the map now opens under (a title typed after it is a change).
       setDraftOpenedTitle(now.mapState.mapName.trim());
-      savedAtRef.current = new Date().toISOString();
       try {
         await now.createManualSnapshot({
           description: null,
@@ -660,7 +652,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
         }
         onStay={() => blocker.reset?.()}
         onDiscard={() => {
-          forgetOnLeaveRef.current = { savedAt: mapQuery.data?.lastSnapshot.createdAt };
+          forgetOnLeaveRef.current = true;
           blocker.proceed?.();
         }}
         onSaveAndLeave={() => {

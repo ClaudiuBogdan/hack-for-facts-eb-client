@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { t } from '@lingui/core/macro';
+import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import {
   clearLocalDatasetSnapshots,
   createLocalDatasetSnapshot,
@@ -112,8 +113,10 @@ export function useAdvancedMapDatasetLocalSnapshots({
 
       const nowTimestampMs = Date.now();
       const latestSnapshotUpdatedAtMs = latestSnapshot ? new Date(latestSnapshot.updatedAt).getTime() : 0;
+      // Never into a version from before the resume barrier (a leave without saving): that one is kept as it is.
       const canCoalesceAutoSnapshot =
         latestSnapshot?.source === 'auto' &&
+        isAfterResumeBarrier(resourceKey, latestSnapshot.updatedAt) &&
         nowTimestampMs - latestSnapshotUpdatedAtMs <= AUTO_SNAPSHOT_COALESCE_WINDOW_MS &&
         typeof latestSnapshot.id === 'number';
 

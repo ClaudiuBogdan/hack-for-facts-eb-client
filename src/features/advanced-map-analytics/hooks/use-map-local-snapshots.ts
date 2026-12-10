@@ -12,6 +12,7 @@ import {
   type LocalMapSnapshotRecord,
 } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
+import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { useDebouncedCallback } from '@/lib/hooks/useDebouncedCallback';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 
@@ -127,8 +128,10 @@ export function useMapLocalSnapshots({
       const nowTimestampMs = Date.now();
       const latestSnapshotUpdatedAtMs =
         latestSnapshot ? new Date(latestSnapshot.updatedAt).getTime() : 0;
+      // Never into an automatic version from before the resume barrier: that one is kept as it is.
       const canCoalesceAutoSnapshot =
         latestSnapshot?.source === 'auto' &&
+        isAfterResumeBarrier(mapId, latestSnapshot.updatedAt) &&
         nowTimestampMs - latestSnapshotUpdatedAtMs <= AUTO_SNAPSHOT_COALESCE_WINDOW_MS &&
         typeof latestSnapshot.id === 'number';
 

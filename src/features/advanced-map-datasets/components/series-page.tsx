@@ -32,7 +32,8 @@ import {
 import { useSeriesBackTarget, type SeriesBackTarget } from '../hooks/use-series-back-target'
 import { useSeriesShortcuts } from '../hooks/use-series-shortcuts'
 import { useVisibleRows, type GridFilters } from '../hooks/use-visible-rows'
-import { clearLocalDatasetSnapshots, migrateLocalDatasetSnapshotsResourceKey } from '../local-snapshots/local-dataset-snapshots-db'
+import { setResumeBarrier } from '@/features/maps-hub/utils/resume-barrier'
+import { migrateLocalDatasetSnapshotsResourceKey } from '../local-snapshots/local-dataset-snapshots-db'
 import { consumeDatasetCloneHandoff, createDatasetCloneHandoff } from '../store/dataset-clone-handoff'
 import {
   draftHoldsSomething,
@@ -672,15 +673,16 @@ function SeriesEditor({
   const leaving = !isNew && blocker.status === 'blocked'
   const changes = useMemo(() => (leaving && saved ? countChanges(mapDatasetDetailToDraft(resourceKey, saved, directory.bySirutaCode), draft) : 0), [leaving, saved, resourceKey, directory, draft])
 
-  // „Pleacă fără să salvezi”: once the page is gone, its unsaved edits and local versions go too, so the next visit
-  // shows the saved series.
+  // „Pleacă fără să salvezi”: once the page is gone, its unsaved edits go, and its local versions stay in „Versiuni în
+  // acest browser” but are never resumed on their own (owner, 10 Dec: the map editor's rule), so the next visit shows
+  // the saved series.
   const forgetOnLeave = useRef(false)
   useEffect(() => {
     const forget = forgetOnLeave
     return () => {
       if (!forget.current) return
       forgetAdvancedMapDatasetDraft(resourceKey)
-      void clearLocalDatasetSnapshots(resourceKey).catch(() => undefined)
+      setResumeBarrier(resourceKey)
     }
   }, [resourceKey])
 

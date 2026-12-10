@@ -12,6 +12,7 @@ import type { AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-dat
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { flushHeldDeletes } from '@/features/maps-hub/held-delete/held-delete'
 import { mapsLangSearch, type SeriesPageSearch } from '@/features/maps-hub/navigation/maps-search'
+import { getLatestLocalDatasetSnapshot, listLocalDatasetSnapshots, type LocalDatasetSnapshotRecord } from '@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db'
 import { SeriesPage } from './series-page'
 
 type BlockerOpts = {
@@ -727,21 +728,57 @@ describe('SeriesPage — leaving', () => {
     await waitFor(() => expect(input('Victoria, Iași')).toHaveFocus())
   })
 
-  it('„Leave unsaved” forgets the edits and the local versions, so the next visit shows the saved series', async () => {
-    const user = userEvent.setup()
-    const id = freshId('d')
+  /** Types 9 for Victoria in a saved series and leaves it with „Leave unsaved”; the version this browser kept of it. */
+  async function leaveUnsaved(user: ReturnType<typeof userEvent.setup>, id: string, { versionAt }: { versionAt: number }) {
     const view = await openSaved(savedSeries(id), { filled: 0 })
     await user.type(input('Victoria, Iași'), '9')
     await user.tab()
     expect(sessionStorage.getItem(getAdvancedMapDatasetDraftStorageKey(seriesKey(id)))).not.toBeNull()
+    const at = new Date(versionAt).toISOString()
+    const version: LocalDatasetSnapshotRecord = { id: 7, resourceKey: seriesKey(id), createdAt: at, updatedAt: at, source: 'auto', description: null, draft: getDatasetEditorDraft(seriesKey(id)), comparableHash: 'h7', numberFormat: 'display' }
     const proceed = vi.fn()
     router.state = { status: 'blocked', proceed, reset: vi.fn() }
     view.redraw()
     await user.click(await screen.findByRole('button', { name: 'Leave unsaved' }))
     expect(proceed).toHaveBeenCalled()
     view.unmount() // the move away
+    router.state = { status: 'idle' }
     expect(sessionStorage.getItem(getAdvancedMapDatasetDraftStorageKey(seriesKey(id)))).toBeNull()
-    expect(versions.clear).toHaveBeenCalledWith(seriesKey(id))
+    expect(versions.clear).not.toHaveBeenCalled()
+    return version
+  }
+
+  async function reopenWith(version: LocalDatasetSnapshotRecord, id: string) {
+    vi.mocked(getLatestLocalDatasetSnapshot).mockResolvedValue(version)
+    vi.mocked(listLocalDatasetSnapshots).mockResolvedValue([version])
+    await openSaved(savedSeries(id), { filled: 0 })
+  }
+
+  afterEach(() => {
+    vi.mocked(getLatestLocalDatasetSnapshot).mockResolvedValue(null)
+    vi.mocked(listLocalDatasetSnapshots).mockResolvedValue([])
+  })
+
+  it('Owner (series too): „Leave unsaved” forgets the edits but keeps the local versions; the next visit opens the saved series and lists them', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    const version = await leaveUnsaved(user, id, { versionAt: Date.now() - 1_000 })
+
+    await reopenWith(version, id)
+    expect(input('Victoria, Iași')).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    await chooseFromMenu('Versions in this browser')
+    const dialog = await screen.findByRole('dialog', { name: 'Versions in this browser' })
+    expect(within(dialog).getByText(/automatic/)).toBeInTheDocument()
+  })
+
+  it('Owner (series too): a local version written after that leave does resume', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    const version = await leaveUnsaved(user, id, { versionAt: Date.now() + 60_000 })
+
+    await reopenWith(version, id)
+    expect(input('Victoria, Iași')).toHaveValue('9')
   })
 
   it('a new series never asks; leaving one with content says where its draft stays', async () => {

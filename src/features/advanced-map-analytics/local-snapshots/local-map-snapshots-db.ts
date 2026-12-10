@@ -181,24 +181,6 @@ export async function deleteLocalMapSnapshot(snapshotId: number): Promise<void> 
   await database.localSnapshots.delete(snapshotId);
 }
 
-/**
- * Drops the map's automatic local versions written after `savedAt` (all of them when it is not a date): what a leave
- * without saving gives up. The author's own versions stay.
- */
-export async function deleteAutoLocalMapSnapshotsAfter(mapId: string, savedAt: string | undefined): Promise<void> {
-  if (!isIndexedDbAvailable() || mapId.trim().length === 0) {
-    return;
-  }
-
-  const savedAtMs = savedAt ? new Date(savedAt).getTime() : Number.NaN;
-  const database = getLocalMapSnapshotsDatabase();
-  await database.localSnapshots
-    .where('mapId')
-    .equals(mapId)
-    .filter((snapshot) => snapshot.source === 'auto' && !(new Date(snapshot.updatedAt).getTime() <= savedAtMs))
-    .delete();
-}
-
 export async function clearLocalMapSnapshots(mapId: string): Promise<void> {
   if (!isIndexedDbAvailable() || mapId.trim().length === 0) {
     return;

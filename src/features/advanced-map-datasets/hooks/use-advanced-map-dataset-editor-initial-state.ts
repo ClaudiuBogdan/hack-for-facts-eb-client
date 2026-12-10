@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { t } from '@lingui/core/macro';
+import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { getLatestLocalDatasetSnapshot } from '@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db';
 import { createComparableAdvancedMapDatasetDraftHash } from '@/features/advanced-map-datasets/utils/draft';
 import type { AdvancedMapDatasetDetail } from '@/features/advanced-map-datasets/api/schemas';
@@ -151,7 +152,12 @@ export function useAdvancedMapDatasetEditorInitialState({
 
       try {
         const latestLocalSnapshot = await getLatestLocalDatasetSnapshot(resourceKey);
-        if (latestLocalSnapshot && !isBootstrapDraftShell(latestLocalSnapshot.draft, datasetQueryData)) {
+        // A version from before a leave without saving stays in Versiuni and is not resumed (the resume barrier).
+        if (
+          latestLocalSnapshot &&
+          isAfterResumeBarrier(resourceKey, latestLocalSnapshot.updatedAt) &&
+          !isBootstrapDraftShell(latestLocalSnapshot.draft, datasetQueryData)
+        ) {
           const latestLocalSnapshotUpdatedAtMs = toTimestampMs(latestLocalSnapshot.updatedAt);
           const shouldUseLocalSnapshot =
             Number.isFinite(latestLocalSnapshotUpdatedAtMs) &&

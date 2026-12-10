@@ -7,6 +7,7 @@ import {
   deleteLocalMapSnapshotsDatabase,
   listLocalMapSnapshots,
 } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
+import { setResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { useMapLocalSnapshots } from './use-map-local-snapshots';
 
 // The list read can be held, to stand for an autosave caught in the middle of its IndexedDB work.
@@ -34,6 +35,7 @@ async function waitForAutosaveCycle(): Promise<void> {
 describe('useMapLocalSnapshots', () => {
   beforeEach(async () => {
     gate.hold = null;
+    window.localStorage.clear();
     await deleteLocalMapSnapshotsDatabase();
   });
 
@@ -83,6 +85,33 @@ describe('useMapLocalSnapshots', () => {
     expect(restored).toBeNull();
     expect(toast.error).toHaveBeenCalledWith('This version is no longer in this browser.');
   });
+
+  it('Owner (keep backups): an edit after the resume barrier writes a new automatic version, the kept one untouched', async () => {
+    const saved = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Saved map' });
+    const first = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'First edit' });
+    const later = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Later edit' });
+    const { result, rerender } = renderHook(
+      ({ mapState }) => useMapLocalSnapshots({ mapId: 'map_1', mapState, mapDescription: '', currentVisibility: 'private', enabled: true }),
+      { initialProps: { mapState: saved } }
+    );
+    act(() => {
+      result.current.markCurrentAsSaved();
+    });
+    rerender({ mapState: first });
+    await waitForAutosaveCycle();
+    await waitFor(() => expect(result.current.snapshots).toHaveLength(1));
+
+    // Back to the saved map: the barrier. Then another edit, within the five minutes an automatic version coalesces.
+    rerender({ mapState: saved });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    setResumeBarrier('map_1');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    rerender({ mapState: later });
+    await waitForAutosaveCycle();
+
+    await waitFor(() => expect(result.current.snapshots).toHaveLength(2));
+    expect(result.current.snapshots.map((snapshot) => snapshot.mapState.mapName).sort()).toEqual(['First edit', 'Later edit']);
+  }, 15_000);
 
   it('autosaves after debounce and deduplicates by comparable hash', async () => {
     const initialMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Initial map' });

@@ -6,6 +6,7 @@ import { AdvancedMapAnalyticsUrlStateSchema, type AdvancedMapAnalyticsUrlState }
 import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
 import { consumeMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff';
+import { getResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { MapAnalyticsEditorPage } from './map-analytics-editor-page';
 
 const useAuthMock = vi.fn();
@@ -14,7 +15,6 @@ const useSaveSnapshotMutationMock = vi.fn();
 const useMapLocalSnapshotsMock = vi.fn();
 const useUploadedMapDatasetPublicGuardMock = vi.fn();
 const getLatestLocalMapSnapshotMock = vi.fn();
-const deleteAutoLocalMapSnapshotsAfterMock = vi.fn();
 const clearDraftMock = vi.fn();
 const workspaceMock = vi.fn();
 const workspaceMountMock = vi.fn();
@@ -59,7 +59,6 @@ vi.mock('@/features/advanced-map-analytics/hooks/use-uploaded-map-dataset-public
 
 vi.mock('@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db', () => ({
   getLatestLocalMapSnapshot: (...args: unknown[]) => getLatestLocalMapSnapshotMock(...args),
-  deleteAutoLocalMapSnapshotsAfter: (...args: unknown[]) => deleteAutoLocalMapSnapshotsAfterMock(...args),
 }));
 
 vi.mock('@/features/advanced-map-analytics/store/map-editor-draft-store', () => ({
@@ -259,8 +258,7 @@ describe('MapAnalyticsEditorPage', () => {
       isChecking: false,
     });
     getLatestLocalMapSnapshotMock.mockReset();
-    deleteAutoLocalMapSnapshotsAfterMock.mockReset();
-    deleteAutoLocalMapSnapshotsAfterMock.mockResolvedValue(undefined);
+    window.localStorage.clear();
     clearDraftMock.mockReset();
     setOpenedTitleMock.mockReset();
     workspaceMock.mockReset();
@@ -1503,16 +1501,12 @@ describe('MapAnalyticsEditorPage', () => {
     expect(await screen.findByText('You have 1 unsaved change to “Harta nouă”.')).toBeInTheDocument();
   });
 
-  it('„Leave unsaved” forgets the tab’s draft and the automatic versions after the saved one, once the page has gone (I3)', async () => {
+  it('Owner (keep backups) 2: „Leave unsaved” forgets the tab’s draft and keeps the automatic versions, which a fresh tab does not resume', async () => {
     const proceed = vi.fn();
     useBlockerMock.mockReturnValue({ status: 'blocked', reset: vi.fn(), proceed });
     useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } });
-    useMapQueryMock.mockReturnValue({
-      isLoading: false,
-      error: null,
-      data: mapData({ lastSnapshot: { snapshotId: 's9', createdAt: '2026-12-09T10:00:00.000Z', config: TWO_SERIES } }),
-    });
-    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: savedMapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, snapshots: [backupBeforeBarrier()] }));
 
     const { unmount } = render(<MapAnalyticsEditorPage mapId="map1" mapState={toggleSecond(TWO_SERIES)} setMapState={vi.fn()} />);
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Leave unsaved' }));
@@ -1522,7 +1516,9 @@ describe('MapAnalyticsEditorPage', () => {
 
     unmount();
     expect(clearDraftMock).toHaveBeenCalledWith('map1');
-    expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalledWith(JSON.stringify(['alice', 'map1']), '2026-12-09T10:00:00.000Z');
+
+    useBlockerMock.mockReturnValue({ status: 'idle', reset: vi.fn(), proceed: vi.fn() });
+    await expectFreshTabOpensSaved();
   });
 
   it('keeps the draft and the local versions when the page goes any other way (I3)', async () => {
@@ -1534,7 +1530,8 @@ describe('MapAnalyticsEditorPage', () => {
     unmount();
 
     expect(clearDraftMock).not.toHaveBeenCalled();
-    expect(deleteAutoLocalMapSnapshotsAfterMock).not.toHaveBeenCalled();
+    // Nor does any automatic version stop resuming: the next visit offers the unsaved work again.
+    expect(getResumeBarrier(JSON.stringify([null, 'map1']))).toBeNaN();
   });
 
   it.each([
@@ -1645,42 +1642,69 @@ describe('MapAnalyticsEditorPage', () => {
     expect(reloaded.get().mapName).toBe('Metro');
   });
 
-  it('Astra A7: undo back to the saved map drops the automatic versions after the saved one; a save drops none before it', async () => {
+  /** The saved map, saved a minute ago. */
+  function savedMapData() {
+    return mapData({ lastSnapshot: { snapshotId: 's9', createdAt: new Date(Date.now() - 60_000).toISOString(), config: TWO_SERIES } });
+  }
+  /** An automatic version written after the save and before the author went back to the saved map. */
+  function backupBeforeBarrier() {
+    const at = new Date(Date.now() - 1_000).toISOString();
+    return { id: 4, mapId: JSON.stringify(['alice', 'map1']), createdAt: at, updatedAt: at, source: 'auto', description: null, stateAtSave: 'private', mapState: toggleSecond(TWO_SERIES), mapDescription: '', comparableHash: 'h4' };
+  }
+  /** A fresh tab (no tab draft) on the same map: it opens the saved map, and Versiuni still lists the backup. */
+  async function expectFreshTabOpensSaved() {
+    mapEditorDraftByMapId.set('map1', { mapDescription: '', updatedAt: null });
+    getLatestLocalMapSnapshotMock.mockResolvedValue(backupBeforeBarrier());
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ snapshots: [backupBeforeBarrier()] }));
+    const fresh = createStore(AdvancedMapAnalyticsUrlStateSchema.parse({}));
+    render(<StatefulPage store={fresh} />);
+    await screen.findByTestId('map-workspace');
+    expect(enabledOfSecond(fresh.get())).toBe(true); // the saved map, not the backup's second series off
+    await chooseMenuItem('Versions');
+    const dialog = await screen.findByRole('dialog', { name: 'Versions' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'In this browser' }));
+    expect(within(dialog).getByText('automatic')).toBeInTheDocument();
+  }
+
+  it('Owner (keep backups) 1: undo back to the saved map keeps the automatic versions; a fresh tab opens clean and still lists them', async () => {
     useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } });
-    useMapQueryMock.mockReturnValue({
-      isLoading: false,
-      error: null,
-      data: mapData({ lastSnapshot: { snapshotId: 's9', createdAt: '2026-12-09T10:00:00.000Z', config: TWO_SERIES } }),
-    });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: savedMapData() });
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
     const store = createStore(TWO_SERIES);
-    const { rerender } = render(<StatefulPage store={store} />);
+    const view = render(<StatefulPage store={store} />);
     await screen.findByTestId('map-workspace');
-    expect(deleteAutoLocalMapSnapshotsAfterMock).not.toHaveBeenCalled();
 
     // An edit (dirty), then undo to the saved state (clean).
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
-    rerender(<StatefulPage store={store} />);
+    view.rerender(<StatefulPage store={store} />);
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: false }));
-    rerender(<StatefulPage store={store} />);
-    await waitFor(() => expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalledWith(JSON.stringify(['alice', 'map1']), '2026-12-09T10:00:00.000Z'));
+    view.rerender(<StatefulPage store={store} />);
+    view.unmount();
 
-    // A save makes it clean too: only the automatic versions after the save go, never the ones before it.
-    deleteAutoLocalMapSnapshotsAfterMock.mockClear();
-    const mutateAsync = vi.fn().mockResolvedValue({});
-    useSaveSnapshotMutationMock.mockReturnValue({ mutateAsync, isPending: false });
-    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, createManualSnapshot: vi.fn().mockResolvedValue(undefined) }));
-    rerender(<StatefulPage store={store} />);
-    const before = new Date().toISOString();
-    await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
-    });
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    await expectFreshTabOpensSaved();
+  });
+
+  it('Owner (keep backups) 3: an automatic version written after going back to the saved map does resume', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: savedMapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+    const store = createStore(TWO_SERIES);
+    const view = render(<StatefulPage store={store} />);
+    await screen.findByTestId('map-workspace');
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
+    view.rerender(<StatefulPage store={store} />);
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: false }));
-    rerender(<StatefulPage store={store} />);
-    await waitFor(() => expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalledTimes(1));
-    const savedAt = deleteAutoLocalMapSnapshotsAfterMock.mock.lastCall?.[1] as string;
-    expect(savedAt >= before).toBe(true);
+    view.rerender(<StatefulPage store={store} />);
+    view.unmount();
+
+    // A later edit, backed up after that: a fresh tab resumes it.
+    const later = new Date(Date.now() + 60_000).toISOString();
+    mapEditorDraftByMapId.set('map1', { mapDescription: '', updatedAt: null });
+    getLatestLocalMapSnapshotMock.mockResolvedValue({ ...backupBeforeBarrier(), id: 5, createdAt: later, updatedAt: later });
+    const fresh = createStore(AdvancedMapAnalyticsUrlStateSchema.parse({}));
+    render(<StatefulPage store={fresh} />);
+    await screen.findByTestId('map-workspace');
+    expect(enabledOfSecond(fresh.get())).toBe(false);
   });
 
   it('Astra A8: a slow restore keeps Versions open, its row busy and nothing closing it, until the version is in', async () => {
@@ -1799,23 +1823,6 @@ describe('MapAnalyticsEditorPage', () => {
     view.unmount();
     lateWrite(toggleSecond);
     expect(store.set).not.toHaveBeenCalled();
-  });
-
-  it('post-Astra M3: after the automatic versions are dropped, Versiuni reads its list again', async () => {
-    const refreshSnapshots = vi.fn().mockResolvedValue(undefined);
-    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
-    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
-    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ refreshSnapshots }));
-    const store = createStore(TWO_SERIES);
-    const { rerender } = render(<StatefulPage store={store} />);
-    await screen.findByTestId('map-workspace');
-
-    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, refreshSnapshots }));
-    rerender(<StatefulPage store={store} />);
-    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: false, refreshSnapshots }));
-    rerender(<StatefulPage store={store} />);
-    await waitFor(() => expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalled());
-    await waitFor(() => expect(refreshSnapshots).toHaveBeenCalled());
   });
 
   it('Astra r2 8: while a version is on its way, Save does nothing (button off, Ctrl+S ignored)', async () => {

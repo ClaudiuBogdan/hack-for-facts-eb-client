@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro';
 import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-analytics/api/schemas';
 import { getLatestLocalMapSnapshot } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
+import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import { isUntitledMap } from '@/features/maps-hub/utils/maps-format';
 
@@ -126,9 +127,10 @@ export function useMapEditorInitialState({
 
       try {
         // Only the automatic versions resume work: the author's own (and the backups before an import or an export)
-        // are restored from Versiuni, so a leave without saving opens the saved map next time.
+        // are restored from Versiuni. Nor those written before the resume barrier (a return to the saved map, a leave
+        // without saving): they stay in Versiuni, and the saved map opens.
         const latestLocalSnapshot = await getLatestLocalMapSnapshot(mapId, 'auto');
-        if (latestLocalSnapshot) {
+        if (latestLocalSnapshot && isAfterResumeBarrier(mapId, latestLocalSnapshot.updatedAt)) {
           const latestLocalSnapshotUpdatedAtMs = toTimestampMs(latestLocalSnapshot.updatedAt);
           const shouldUseLocalSnapshot =
             Number.isFinite(latestLocalSnapshotUpdatedAtMs) &&
