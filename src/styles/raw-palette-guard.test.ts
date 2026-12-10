@@ -52,12 +52,7 @@ const PENDING_PARLIAMENT: readonly string[] = [
   'src/features/parliament/components/parliament-filter-trigger-button.tsx',
   'src/features/parliament/components/parliament-resource-card.tsx',
   'src/features/parliament/components/parliament-shell.tsx',
-  'src/features/parliament/components/parliament-stenogram-document.tsx',
   'src/features/parliament/components/parliament-stenogram-failure.tsx',
-  'src/features/parliament/components/parliament-stenogram-intervention-rail.tsx',
-  'src/features/parliament/components/parliament-stenogram-reader-page.tsx',
-  'src/features/parliament/components/parliament-stenogram-speaker-filter.tsx',
-  'src/features/parliament/components/parliament-stenogram-toc.tsx',
   'src/features/parliament/components/parliament-year-combobox.tsx',
 ]
 const pending = new Set(PENDING_PARLIAMENT)

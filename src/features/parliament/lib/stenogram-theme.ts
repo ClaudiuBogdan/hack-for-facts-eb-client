@@ -22,9 +22,6 @@ export const stenogramMutedTextClassName =
 export const stenogramCardClassName =
   'border-2 border-parliament-border bg-parliament-card p-5'
 
-export const stenogramBadgeClassName =
-  'inline-flex items-center gap-1.5 border border-parliament-border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-parliament-muted'
-
 /**
  * WHICH ASSEMBLY, IN THE HOUSE PAIR. The same two colours the votes surfaces
  * and the parliament hub already spend on the two chambers — green for the
@@ -68,7 +65,6 @@ export const stenogramChamberLeftRuleClassName: Readonly<
   senat: 'border-l-4 border-l-parliament-senate',
 }
 
-
 export const stenogramLinkClassName =
   'font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus'
 
@@ -88,22 +84,6 @@ export const stenogramMetaActionClassName =
 
 export const stenogramControlClassName =
   'h-10 rounded-none border-2 border-parliament-border bg-parliament-card px-3 text-sm font-semibold text-parliament-fg hover:bg-parliament-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus'
-
-/**
- * Availability tint pairs — a tinted container plus a dark label, per the
- * data-trust palette, so the state never rests on hue alone (each is also
- * printed in words next to the badge).
- */
-export const stenogramAvailabilityToneClassName: Readonly<
-  Record<'COMPLETE' | 'PARTIAL' | 'SOURCE_ONLY', string>
-> = {
-  COMPLETE:
-    'border-parliament-success bg-parliament-success/10 text-parliament-commons',
-  PARTIAL:
-    'border-parliament-notice-edge bg-parliament-notice text-parliament-notice-fg',
-  SOURCE_ONLY:
-    'border-parliament-border bg-parliament-surface text-parliament-muted',
-}
 
 /** Left-rule notice band, matching the member-detail notice rhythm. */
 export const stenogramNoticeClassName =
@@ -155,63 +135,11 @@ export const stenogramScrollTopCompactClassName =
   'size-8 shrink-0 justify-start rounded-none border-0 bg-transparent p-0 text-parliament-fg hover:bg-transparent hover:text-parliament-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus print:hidden'
 
 /**
- * The reader's LEFT LANE — one sticky stack, not several sticky children.
- *
- * Everything that accompanies the reading rather than being part of it lives
- * here in one box: the agenda, the excerpt notice while a speaker filter is on,
- * and the way back to the top. Making the STACK sticky rather than each child
- * is what keeps them in a fixed order relative to each other — separately
- * sticky children pile onto the same offset and overlap.
- *
- * The width is stated here, once, and is the same in full and filtered mode:
- * the reading measure to its right must not change when a reader selects a
- * speaker, or the document appears to jump and re-wrap under them.
- *
- * From `lg` it takes the FULL height of its sticky window rather than only
- * capping at it, which is what lets "back to top" sit at the FOOT of the lane
- * (`mt-auto`) instead of tucked under a short agenda box. A long agenda still
- * shrinks to fit — the box has a definite height and its children may shrink
- * inside it — so the button stays on screen either way, which is the whole
- * point of a way back that is always where the reader's eye ends up.
- *
- * On paper the lane collapses: its agenda and its "back to top" are screen
- * affordances and hide themselves, while the excerpt notice must survive, so
- * the box goes static and full width rather than `print:hidden`.
- */
-export const stenogramLeftLaneClassName =
-  'flex flex-col gap-4 lg:sticky lg:top-24 lg:h-[calc(100vh-7rem)] lg:w-72 lg:shrink-0 print:static print:block print:h-auto print:max-h-none print:w-auto'
-
-/* ── reader ─────────────────────────────────────────────────────────────── */
-
-/**
- * The reading column. `max-w-3xl` is a measure decision, not a layout one: a
- * stenogram is long-form prose and reads badly at full container width.
- */
-export const stenogramReadingColumnClassName =
-  'max-w-3xl text-base leading-8 text-parliament-fg print:max-w-none print:text-[11pt] print:leading-6 print:text-black'
-
-/**
- * One reading block.
- *
- * `content-visibility:auto` is what keeps a long sitting usable now that the
- * reader holds the WHOLE document: the browser skips layout and paint for
- * blocks outside the viewport, so a several-thousand-block transcript costs
- * roughly what a screenful costs. It is preferred over windowing/virtualisation
- * because it keeps every block in the DOM — which is what makes the position
- * anchors, `scrollIntoView`, native Ctrl+F and printing keep working. A
- * virtualised list would break all four.
- *
- * `contain-intrinsic-size` supplies a placeholder height so the scrollbar does
- * not jump as blocks are realised; the reader passes a per-block estimate.
- * Both are disabled for print, where every block must be laid out.
- */
-export const stenogramBlockClassName =
-  'scroll-mt-32 border-l-2 border-transparent py-3 pl-4 [content-visibility:auto] print:scroll-mt-0 print:break-inside-avoid print:border-l-0 print:pl-0 print:[content-visibility:visible] print:[contain-intrinsic-size:auto]'
-
-/**
  * Placeholder height for a block the browser has not laid out yet.
  *
- * Pairs with `content-visibility:auto` above: it only needs to be the right
+ * The reader keeps every block in the DOM (anchors, `scrollIntoView`, Ctrl+F and
+ * print keep working) and lets the browser skip the ones off screen with
+ * `content-visibility:auto`; this is their `contain-intrinsic-size`. It only needs to be the right
  * ORDER of magnitude, enough to keep the scrollbar from jumping as off-screen
  * blocks are realised. Derived from the block's own `textChars` at roughly 70
  * characters per rendered line, plus the speaker line and vertical padding.
@@ -220,7 +148,7 @@ const CHARS_PER_LINE = 70
 const LINE_HEIGHT_PX = 32
 const BLOCK_CHROME_PX = 56
 
-export function estimateBlockHeightPx(segment: {
+function estimateBlockHeightPx(segment: {
   readonly textChars: number
 }): number {
   const lines = Math.max(1, Math.ceil(segment.textChars / CHARS_PER_LINE))
@@ -232,174 +160,6 @@ export function estimateBlockSize(segment: {
 }): string {
   return `auto ${String(estimateBlockHeightPx(segment))}px`
 }
-
-/** The block named by `?interventie=` — highlighted WITHOUT hiding its context. */
-export const stenogramBlockSelectedClassName =
-  'border-l-parliament-link bg-parliament-link/5 print:bg-transparent'
-
-export const stenogramSpeakerNameClassName =
-  'font-bold text-parliament-fg print:text-black'
-
-export const stenogramAgendaHeadingClassName =
-  'mt-8 border-b-2 border-parliament-fg pb-2 text-lg font-bold uppercase tracking-wide text-parliament-fg print:mt-6 print:border-black print:text-black'
-
-/** Table of contents rail — collapses below the document on small screens. */
-export const stenogramTocClassName =
-  'border-2 border-parliament-border bg-parliament-surface p-4 print:hidden'
-
-/* ── intervention rail (the reading-progress scrollbar) ─────────────────── */
-
-/**
- * The slim rail column, at the RIGHT edge of the reading column — where a
- * scrollbar belongs, and where it cannot be confused with the agenda rail on the
- * left, which navigates by the institution's own structure rather than by
- * reading position.
- *
- * Hidden below `xl`: at `lg` the agenda rail and the reading measure already
- * fill the row, and a third column there would squeeze the prose — the document
- * itself and the previous/next contribution controls are the fallback, and they
- * are not worse, only different.
- */
-export const stenogramRailClassName = 'hidden shrink-0 xl:block print:hidden'
-
-/**
- * The track. Exactly one viewport tall and NEVER scrolled inside itself, so a
- * point on the rail always means the same point in the document.
- *
- * NO CHROME, AND NO SURFACES — BARS ONLY. It used to be a bordered grey column
- * with a tinted wash for the part already read and a rule where that wash
- * ended. Every one of those was a box drawn around information the bars already
- * carried, and the wash in particular claimed the rail's whole width for a
- * state the bars state better. What is left is marks on the page's own
- * background: where you are is a run of accent bars, not a filled rectangle.
- */
-export const stenogramRailTrackClassName = 'relative w-12'
-
-/**
- * THE WAVE — the pointer's own magnification, in one place.
- *
- * `--rail-wave` is written on each drawn mark by the rail component, from the
- * pointer's (or the focused marker's) distance to it: 1 right under it, 0 at
- * the edge of the wave's reach. Every mark reads the same variable, so the
- * whole rail leans toward the pointer as one motion instead of a single tick
- * blinking on under it.
- *
- * It buys emphasis with LENGTH, never with height: the mark is scaled
- * horizontally from its left edge, which keeps the rail's vertical rhythm — the
- * thing that makes a position on it mean a position in the document — exactly
- * where it was. `scale` is also a property the compositor animates without
- * touching layout, so a pointer running down several hundred ticks never
- * reflows the page.
- *
- * The transition is SHORT on purpose. The wave is repainted every animation
- * frame from the pointer's real position, so a long ease only adds a rubbery
- * delay between where the pointer is and where the rail says it is; 70ms is
- * enough to keep the swell from stepping, and short enough to feel welded to
- * the cursor.
- *
- * Opacity is NOT here: each tone below sets its own ramp, because a mark in the
- * viewport and a mark nowhere near it cannot share a resting weight, and two
- * `opacity` utilities on one element is a coin-flip about which wins.
- */
-const RAIL_WAVE_CLASS_NAMES =
-  'origin-left scale-x-[calc(1+var(--rail-wave,0)*1.2)] motion-safe:transition-[scale,opacity] motion-safe:duration-75 motion-safe:ease-out'
-
-/**
- * A collapsed cluster: one tick standing for several contributions, its WIDTH
- * stating how many. Weight is the honest encoding here — a wider tick is more
- * turns in the same stretch of transcript, which is exactly what the reader
- * needs to see before deciding to open it.
- *
- * It takes the strongest tone any of its members holds, so a dense stretch that
- * happens to be on screen lights up as one bar rather than going dark just
- * because its turns were quantised into a single slot.
- */
-export const stenogramRailClusterClassName = `pointer-events-none absolute left-0 ${RAIL_WAVE_CLASS_NAMES}`
-
-/**
- * Resting widths. Kept short so the wave has somewhere to go: a mark under the
- * pointer doubles, and doubling a mark that already spans the rail would only
- * be able to spill out of it.
- */
-export const stenogramRailClusterDensityClassName: Readonly<
-  Record<'few' | 'many' | 'crowd', string>
-> = {
-  few: 'w-3',
-  many: 'w-4',
-  crowd: 'w-5',
-}
-
-/**
- * WHERE THE READER IS, TOLD IN BARS.
- *
- * `inView` is every contribution the viewport currently holds, in the accent at
- * half weight: a run of coloured bars whose LENGTH along the rail is how much
- * of the sitting fits on one screen and whose POSITION is how far in the reader
- * has come. That run replaces the tinted wash and the rule that used to end it
- * — a filled rectangle answered "how far" with a box drawn around nothing,
- * while these are the same marks the rest of the rail is made of.
- *
- * `reading` is the contribution at the top of that run — the section being read
- * — as a solid accent bar. It was a round dot on the old reading line, which
- * only made sense while there was a line for it to sit on.
- *
- * `selected` is the deep link ONCE THE READER HAS SCROLLED AWAY from it:
- * full-weight ink, not accent, so it points back without competing with the run
- * for "you are here". While it is on screen it is simply part of the run —
- * which is what leaves the rail unmarked when a reader clicks a bar: the bar
- * they clicked turns accent because they are now there, and nothing else
- * appears next to it.
- *
- * Each tone carries its own ramp, ending at full ink under the pointer, so
- * every bar answers the wave from wherever its resting weight is. `idle`
- * rests at 35% ink: enough to clear 3:1 on the dark page, and still quieter
- * than the in-view run, so "where you are" stays the loudest mark at rest.
- */
-export const stenogramRailMarkerToneClassName: Readonly<
-  Record<'idle' | 'inView' | 'reading' | 'selected', string>
-> = {
-  idle: 'bg-parliament-fg opacity-[calc(0.35+var(--rail-wave,0)*0.65)]',
-  inView:
-    'bg-parliament-link opacity-[calc(0.55+var(--rail-wave,0)*0.45)]',
-  reading: 'bg-parliament-link opacity-100',
-  selected:
-    'bg-parliament-fg opacity-[calc(0.8+var(--rail-wave,0)*0.2)]',
-}
-
-/**
- * The hit area a marker owns — taller and wider than the bar it draws, and it
- * overhangs the track on the LEFT, into the column gap, so the pointer target
- * never eats into the room the wave grows into.
- */
-export const stenogramRailMarkerHitClassName =
-  'group/marker absolute -left-2 right-0 hover:z-10 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus'
-
-/**
- * The tick a marker draws — a short mark pinned to the track's left edge
- * (`left-2` inside a box that overhangs it by 8px), lengthening to the right
- * under the wave.
- *
- * Fixed HEIGHT is what holds the rail together: a mark may get longer and
- * darker, never taller, so no state can thicken into a rule across the track.
- * Growth is also always rightward, away from the prose, so the mark that stands
- * for a position never drifts off the position it stands for.
- */
-export const stenogramRailMarkerTickClassName = `absolute left-2 top-1/2 w-3 -translate-y-1/2 ${RAIL_WAVE_CLASS_NAMES}`
-
-/**
- * The hover/focus preview — a genuine floating layer, so it carries the one
- * shadow this surface allows, over the flat document skin (2px border, no
- * radius, white paper).
- *
- * Deliberately narrow, and opened to the RIGHT of the rail: the rail is the
- * last column of the row, so the preview lands in the page's own margin instead
- * of over the prose the reader is scanning.
- */
-export const stenogramRailTooltipClassName =
-  'max-w-[15rem] rounded-none border-2 border-parliament-fg bg-parliament-card p-3 text-left text-parliament-fg shadow-md'
-
-/** Hidden on screen, shown only on paper (source URL, provenance footer). */
-export const stenogramPrintOnlyClassName = 'hidden print:block'
 
 /** The speech activity panel's previous/next range buttons. */
 export const speechActivityStepButtonClassName =
