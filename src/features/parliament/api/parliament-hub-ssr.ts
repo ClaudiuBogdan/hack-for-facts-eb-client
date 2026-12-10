@@ -70,11 +70,19 @@ function within<T>(read: Promise<T>, ms: number): Promise<T> {
 
 type SeedRead = ParliamentQuery<unknown>
 
-/** One read into the request's cache, under its hook's key; false when it failed or ran past `ms`. */
-async function seedRead(queryClient: QueryClient, query: SeedRead, ms: number): Promise<boolean> {
+/**
+ * One read into the request's cache, under its hook's key; false when it failed or this render's wait (`waitMs`) ran
+ * out. The read itself keeps the full deadline in the memo, so a shorter wait (the follow-up read, after the agendas)
+ * never caches a read cut short for every render after it.
+ */
+async function seedRead(queryClient: QueryClient, query: SeedRead, waitMs: number): Promise<boolean> {
   const key = hashKey(query.queryKey)
+  if (waitMs <= 0) return false
   try {
-    const data = await reads(key, () => within(query.queryFn(), ms))
+    const data = await within(
+      reads(key, () => within(query.queryFn(), SSR_DEADLINE_MS)),
+      waitMs,
+    )
     queryClient.setQueryData(query.queryKey, data)
     return true
   } catch (error) {

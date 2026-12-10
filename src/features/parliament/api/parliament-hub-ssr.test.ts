@@ -179,6 +179,28 @@ describe('seedParliamentHubForSsr', () => {
     expect(await pending).toEqual({ complete: false })
   })
 
+  it('keeps a points read that answers after this render stopped waiting, for the next render', async () => {
+    vi.useFakeTimers()
+    answerAll()
+    fetchers.fetchParliamentAgendas.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve({ agendas: [{ agendaKey: 'cdep:2026:1' }] }), 4_000)),
+    )
+    pointsApi.fetchAgendaPoints.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(POINTS), 2_000)))
+    const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
+    const queries = await import('../hooks/parliament-hub-queries')
+
+    const first = seedParliamentHubForSsr(new QueryClient(), WINDOW_START)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(await first).toEqual({ complete: false })
+
+    // The read itself had the whole deadline: it answers at 6 s, and the next render takes it from the memo.
+    await vi.advanceTimersByTimeAsync(1_000)
+    const next = new QueryClient()
+    expect(await seedParliamentHubForSsr(next, WINDOW_START)).toEqual({ complete: true })
+    expect(pointsApi.fetchAgendaPoints).toHaveBeenCalledTimes(1)
+    expect(next.getQueryData(queries.parliamentAgendaPointsQuery('cdep:2026:1').queryKey)).toEqual(POINTS)
+  })
+
   it('asks for the window the loader gave, never one of its own', async () => {
     answerAll()
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')

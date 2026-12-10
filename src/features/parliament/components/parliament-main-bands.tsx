@@ -244,7 +244,7 @@ export function ParliamentVotesBand() {
   return (
     <Band
       id="voturi"
-      title={t`Ultimele voturi din plen`}
+      title={t`Voturile din ultimele ședințe`}
       lede={t`Ce s-a votat în ultimele ședințe ale celor două camere, pe zile: câți au votat pentru, câți împotrivă și câți s-au abținut.`}
       more={t`Toate voturile`}
     >

@@ -9,7 +9,11 @@ const BUCHAREST_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucha
 
 /** Today in Bucharest minus twelve months, `YYYY-MM-DD`; 29 February falls back to the 28th. */
 export function parliamentWindowStart(now: Date): string {
-  const [year = 0, month = 1, day = 1] = BUCHAREST_DAY.format(now).split('-').map(Number)
+  const parts = BUCHAREST_DAY.formatToParts(now)
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value)
+  const year = part('year')
+  const month = part('month')
+  const day = part('day')
   const lastDay = new Date(Date.UTC(year - 1, month, 0)).getUTCDate()
   return `${String(year - 1)}-${String(month).padStart(2, '0')}-${String(Math.min(day, lastDay)).padStart(2, '0')}`
 }

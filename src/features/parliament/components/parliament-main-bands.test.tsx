@@ -260,15 +260,15 @@ describe('ParliamentVotesBand', () => {
 
   it('draws the votes as their list does, the days as h3 under the band’s h2 and the chambers under them', () => {
     render(<ParliamentVotesBand />)
-    const band = screen.getByRole('region', { name: 'Ultimele voturi din plen' })
-    expect(within(band).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Ultimele voturi din plen'])
+    const band = screen.getByRole('region', { name: 'Voturile din ultimele ședințe' })
+    expect(within(band).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Voturile din ultimele ședințe'])
     expect(within(band).getAllByRole('heading', { level: 3 })).toHaveLength(2)
     expect(within(band).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Camera Deputaților', 'Senat', 'Camera Deputaților'])
   })
 
   it('links each vote to its page and the band to the list, keeping only the language', () => {
     render(<ParliamentVotesBand />)
-    const band = screen.getByRole('region', { name: 'Ultimele voturi din plen' })
+    const band = screen.getByRole('region', { name: 'Voturile din ultimele ședințe' })
     const links = within(band).getAllByRole('link')
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/parlament/voturi/camera/cdep:1?lang=en',
