@@ -11,10 +11,15 @@ export interface ParliamentLoaderData {
   readonly complete: boolean
   /** The request's origin, for the head's canonical (the same on the server and in the browser). */
   readonly siteUrl?: string
+  /**
+   * The first day of the figures' twelve months (`YYYY-MM-DD`, Bucharest), computed once here so the server's reads
+   * and the browser's hydration ask under one key. The page reads it from here, never from a clock.
+   */
+  readonly windowStart: string
 }
 
 /**
- * `/parlament` — the main page: its head, the section bar, then the overview.
+ * `/parlament` — the main page: its head with the six lists, its figures, then its own bands.
  *
  * The lists left this address for their own (`/parlament/voturi`, `/parlament/proiecte`, `/parlament/grupuri`,
  * owner, 9 Dec 2026): an old `?tab=` address answers 301 in one hop (`parliament-list-address.ts`). The route has no
@@ -38,11 +43,12 @@ export const Route = createFileRoute('/parlament/')({
       .catch(() => undefined)
     const origin = siteUrl ? { siteUrl } : {}
     const hub = await import('@/features/parliament/api/parliament-hub-ssr')
+    const windowStart = hub.parliamentWindowStart(new Date())
     if (!shouldBlockLoaderForSsr()) {
-      hub.prefetchParliamentHub(context.queryClient)
-      return { complete: true, ...origin }
+      hub.prefetchParliamentHub(context.queryClient, windowStart)
+      return { complete: true, windowStart, ...origin }
     }
-    return { ...(await hub.seedParliamentHubForSsr(context.queryClient)), ...origin }
+    return { ...(await hub.seedParliamentHubForSsr(context.queryClient, windowStart)), windowStart, ...origin }
   },
   // Indexed under its own address; a filter or a later page is crawled, not indexed (owner, 7 Dec 2026,
   // gsc-duplicates-20261207). A render with a failed read keeps the page's own title and words but names no

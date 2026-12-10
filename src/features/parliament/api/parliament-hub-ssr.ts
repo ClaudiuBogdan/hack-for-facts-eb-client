@@ -1,7 +1,14 @@
 import { hashKey, type QueryClient } from '@tanstack/react-query'
 import { createLogger } from '@/lib/logger'
 import { createServerMemo } from '@/lib/ssr/server-memo'
-import { parliamentHubScreenQueries } from '../hooks/parliament-hub-queries'
+import type { ParliamentAgendaList } from '@/schemas/parliament'
+import {
+  parliamentAgendasQuery,
+  parliamentHubFollowUpQuery,
+  parliamentHubScreenQueries,
+  type ParliamentQuery,
+} from '../hooks/parliament-hub-queries'
+export { parliamentWindowStart } from '../lib/parliament-main-window'
 
 /**
  * The parliament hub's first screen, read by the route loader.
@@ -9,8 +16,8 @@ import { parliamentHubScreenQueries } from '../hooks/parliament-hub-queries'
  * On the server every read the main page makes is fetched before the render and
  * put in the request's query cache under the key its hook uses; the router's
  * query integration sends the cache with the HTML, so the page renders with
- * its votes, bills, agenda and groups, and the browser makes none of these
- * reads after hydration. Each read is kept in the server process for as long
+ * its figures, votes, bills, agenda (with its first points) and groups, and the
+ * browser makes none of these reads after hydration. Each read is kept in the server process for as long
  * as a shared cache may keep the page (`s-maxage=600`, ten minutes): the data
  * is loaded once a day.
  *
@@ -61,23 +68,42 @@ function within<T>(read: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+type SeedRead = ParliamentQuery<unknown>
+
+/** One read into the request's cache, under its hook's key; false when it failed or ran past `ms`. */
+async function seedRead(queryClient: QueryClient, query: SeedRead, ms: number): Promise<boolean> {
+  const key = hashKey(query.queryKey)
+  try {
+    const data = await reads(key, () => within(query.queryFn(), ms))
+    queryClient.setQueryData(query.queryKey, data)
+    return true
+  } catch (error) {
+    logger.warn('Parliament hub server read failed', {
+      key,
+      message: error instanceof Error ? error.message : String(error),
+    })
+    return false
+  }
+}
+
+/**
+ * The first screen's reads, all at once. The agendas' read is followed by the newest agenda's points (they need its
+ * key), within the time the deadline leaves, so the loader never waits longer than the deadline. A failed points read
+ * counts as a failed read: its block would render its pending state.
+ */
 export async function seedParliamentHubForSsr(
   queryClient: QueryClient,
+  windowStart: string,
 ): Promise<ParliamentHubSeed> {
+  const started = Date.now()
+  const agendasKey = hashKey(parliamentAgendasQuery(1).queryKey)
   const outcomes = await Promise.all(
-    parliamentHubScreenQueries().map(async (query) => {
-      const key = hashKey(query.queryKey)
-      try {
-        const data = await reads(key, () => within(query.queryFn(), SSR_DEADLINE_MS))
-        queryClient.setQueryData(query.queryKey, data)
-        return true
-      } catch (error) {
-        logger.warn('Parliament hub server read failed', {
-          key,
-          message: error instanceof Error ? error.message : String(error),
-        })
-        return false
-      }
+    parliamentHubScreenQueries(windowStart).map(async (query) => {
+      const seeded = await seedRead(queryClient, query, SSR_DEADLINE_MS)
+      if (!seeded || hashKey(query.queryKey) !== agendasKey) return seeded
+      const followUp = parliamentHubFollowUpQuery(queryClient.getQueryData<ParliamentAgendaList>(query.queryKey))
+      if (!followUp) return true
+      return seedRead(queryClient, followUp, Math.max(SSR_DEADLINE_MS - (Date.now() - started), 0))
     }),
   )
   return { complete: outcomes.every(Boolean) }
@@ -86,8 +112,17 @@ export async function seedParliamentHubForSsr(
 /** A client-side navigation: start the reads the page will make, and return. */
 export function prefetchParliamentHub(
   queryClient: QueryClient,
+  windowStart: string,
 ): void {
-  for (const query of parliamentHubScreenQueries()) {
+  for (const query of parliamentHubScreenQueries(windowStart)) {
     void queryClient.prefetchQuery(query)
   }
+  // The points follow the agendas, in the background; the band draws its own pending state meanwhile.
+  void queryClient.fetchQuery(parliamentAgendasQuery(1)).then(
+    (agendas) => {
+      const followUp = parliamentHubFollowUpQuery(agendas)
+      if (followUp) void queryClient.prefetchQuery(followUp)
+    },
+    () => undefined,
+  )
 }

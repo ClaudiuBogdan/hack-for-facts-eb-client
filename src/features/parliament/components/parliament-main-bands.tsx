@@ -1,27 +1,31 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import { ArrowUpRight } from 'lucide-react'
+import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HomeBand, SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chrome'
 import { HUB_CAPTION_CLASS, HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
 import type { SupportedLocale } from '@/lib/i18n'
 import type { ParliamentGroup } from '@/schemas/parliament'
-import { HUB_BILLS_SEARCH } from '../hooks/parliament-hub-queries'
-import { useParliamentAgendas, useParliamentBills, useParliamentHub } from '../hooks/use-parliament-data'
+import { HUB_BILLS_SEARCH, HUB_VOTES_BAND_SEARCH, HUB_VOTES_BAND_SIZE } from '../hooks/parliament-hub-queries'
+import { useParliamentAgendas, useParliamentBills, useParliamentHub, useParliamentVotes } from '../hooks/use-parliament-data'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { agendaSpan, formatAgendaDay, formatAgendaDayRange, isJointSittingTitle } from '../lib/agenda-format'
 import { formatSeatSharePercent, formatVoteDayLong } from '../lib/formatting'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_ROW_CLASS, PARLIAMENT_ROWS_CLASS } from '../lib/parliament-main-theme'
-import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
+import { PARLIAMENT_LIST_SECTIONS, parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
+import { AgendaNewest } from './agenda-list-newest'
 import { ChamberMark } from './chamber-mark'
+import { VoteRegister } from './votes-register-rows'
 
 /**
- * The main page's bands, in the bar's order (owner, 9 Dec 2026; prototype `main-page`, variant `sub`): bills, members
- * by group, the order of the day. Each is one read the main page already made, drawn with the hubs' rows. Every body
- * tells three states apart: loading, served but empty, and failed (with a retry): a failed read never prints "there
- * are none". Votes are in the head; transcripts and committees stay as bar entries.
+ * The main page's bands (owner, 10 Dec 2026, variant b of `main-head`), in the page's order: the order of the day
+ * opened, the latest votes as their list draws them, bills, members by group, then the six lists as cards. Each is one
+ * read, drawn with the hubs' rows or the lists' own blocks. Every body tells three states apart: loading, served but
+ * empty, and failed (with a retry): a failed read never prints "there are none".
  */
 
 // The hubs' band grid (`justice-hub-bands.tsx`): the head on five columns, the body on seven.
@@ -203,17 +207,13 @@ export function ParliamentMembersBand() {
 }
 
 /**
- * Who sat, in the page's language. The agenda pages print `agendaBodyLabel`, Romanian only; the main page is read in
- * English too. The plenary of the Chamber, or a joint sitting (the source calls 220 of 1,297 agendas joint).
+ * The newest order of the day, opened (owner, 10 Dec 2026, variant b): the block the agenda list stands on top of its
+ * ledger (`AgendaNewest`), under this band's title. The list features the first agenda of its unfiltered first page:
+ * the band reads the same, so both pages show the same sitting.
  */
-function agendaBody(joint: boolean): string {
-  return joint ? t`Ședință comună · Camera Deputaților și Senatul` : t`Camera Deputaților`
-}
-
-/** The three latest orders of the day: `ParliamentAgendas`, first page (twenty rows), three shown. */
 export function ParliamentAgendaBand() {
   const { data, isLoading, isError, refetch } = useParliamentAgendas(1)
-  const locale = useParliamentLocale()
+  const newest = data?.agendas[0]
   return (
     <Band
       id="agenda"
@@ -221,46 +221,71 @@ export function ParliamentAgendaBand() {
       lede={t`Ce și-a propus plenul Camerei Deputaților să ia în discuție. O ordine de zi este un plan, nu o consemnare a ce s-a votat.`}
       more={t`Toate ordinile de zi`}
     >
+      {newest ? (
+        <AgendaNewest agenda={newest} headingLevel={3} idPrefix="parlament-main-agenda" />
+      ) : data ? (
+        <p className={EMPTY_CLASS}>{t`Nicio ordine de zi în lista servită.`}</p>
+      ) : isError ? (
+        <HubLoadError onRetry={() => void refetch()} />
+      ) : isLoading ? (
+        <HubPending rows={6} />
+      ) : null}
+    </Band>
+  )
+}
+
+/**
+ * The latest votes as the votes list draws them (`VoteRegister`): under their day, then under the chamber, each row
+ * with its division number, title, abstentions and the thumbs over the tally bar. One light read, the newest votes of
+ * all chambers together (`HUB_VOTES_BAND_SEARCH`); the list's own read is left to the list.
+ */
+export function ParliamentVotesBand() {
+  const { data, isLoading, isError, refetch } = useParliamentVotes(HUB_VOTES_BAND_SEARCH)
+  return (
+    <Band
+      id="voturi"
+      title={t`Ultimele voturi din plen`}
+      lede={t`Ce s-a votat în ultimele ședințe ale celor două camere, pe zile: câți au votat pentru, câți împotrivă și câți s-au abținut.`}
+      more={t`Toate voturile`}
+    >
       {data ? (
-        data.agendas.length === 0 ? (
-          <p className={EMPTY_CLASS}>{t`Nicio ordine de zi în lista servită.`}</p>
+        data.votes.length === 0 ? (
+          <p className={EMPTY_CLASS}>{t`Niciun vot înregistrat.`}</p>
         ) : (
-          <ol className={PARLIAMENT_ROWS_CLASS}>
-            {data.agendas.slice(0, 3).map((agenda) => {
-              const span = agendaSpan(agenda.sittings)
-              const range = formatAgendaDayRange(span.from, span.to, locale)
-              const items = plural(agenda.itemCount, { one: '# punct', few: '# puncte', other: '# de puncte' })
-              const bills = plural(agenda.namedBillCount, { one: '# proiect', few: '# proiecte', other: '# de proiecte' })
-              return (
-                <li key={agenda.agendaKey}>
-                  <Link
-                    to="/parlament/agenda/$agendaKey"
-                    params={{ agendaKey: agenda.agendaKey }}
-                    search={parliamentSiteKeys as never}
-                    className={cn(PARLIAMENT_ROW_CLASS, 'grid-cols-1 py-3')}
-                  >
-                    <span className="min-w-0">
-                      <span className={TITLE_CLASS}>{range ?? t`Ședință fără dată publicată`}</span>
-                      <span className={META_CLASS}>
-                        {agendaBody(isJointSittingTitle(agenda.title))} · {items}
-                        {agenda.namedBillCount > 0 ? ` · ${bills}` : null}
-                      </span>
-                      {/* Many agendas carry no approval date: said, so the row does not read as never approved. */}
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                        {agenda.approvedDate === undefined ? t`Fără dată de aprobare publicată` : t`Aprobată la ${formatAgendaDay(agenda.approvedDate, locale)}`}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ol>
+          <VoteRegister votes={data.votes} byChamber headingLevel={3} />
         )
       ) : isError ? (
         <HubLoadError onRetry={() => void refetch()} />
       ) : isLoading ? (
-        <HubPending rows={3} />
+        <HubPending rows={HUB_VOTES_BAND_SIZE} />
       ) : null}
     </Band>
+  )
+}
+
+/**
+ * The six lists once more at the page's end (owner, 10 Dec 2026: "the view also on the end of main"), as the elections
+ * and legislation hubs close: each list's title and its own sentence, the lists' own words, no numbers.
+ */
+export function ParliamentAllPagesBand() {
+  const { i18n } = useLingui()
+  const titleId = 'parlament-main-pages-title'
+  return (
+    <section aria-labelledby={titleId} className="border-b" data-parliament-all-pages>
+      <RuledFrame className="py-14 sm:py-20">
+        <HubSectionHead titleId={titleId} title={t`Toate paginile Parlamentului`} />
+        <ul className="mt-8 grid gap-px border bg-border/70 sm:grid-cols-2 lg:grid-cols-3" data-reveal>
+          {PARLIAMENT_LIST_SECTIONS.map((section) => (
+            <li key={section.id}>
+              <Link to={section.path} search={parliamentSiteKeys as never} className="group relative block h-full bg-background p-5 transition-colors hover:bg-muted/40">
+                <span className="block pr-6 text-base font-semibold tracking-tight text-foreground">{i18n._(section.title)}</span>
+                <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">{i18n._(section.lede)}</span>
+                <ArrowUpRight aria-hidden="true" className="absolute right-4 top-5 size-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </RuledFrame>
+    </section>
   )
 }

@@ -7,6 +7,9 @@ const state = vi.hoisted(() => ({
   bills: {} as Record<string, unknown>,
   hub: {} as Record<string, unknown>,
   agendas: {} as Record<string, unknown>,
+  votes: {} as Record<string, unknown>,
+  votesSearch: undefined as unknown,
+  points: {} as Record<string, unknown>,
   locale: 'ro' as 'ro' | 'en',
 }))
 
@@ -41,9 +44,16 @@ vi.mock('../hooks/use-parliament-data', () => ({
   useParliamentBills: () => state.bills,
   useParliamentHub: () => state.hub,
   useParliamentAgendas: () => state.agendas,
+  useParliamentVotes: (search: unknown) => {
+    state.votesSearch = search
+    return state.votes
+  },
 }))
 
-import { ParliamentAgendaBand, ParliamentBillsBand, ParliamentMembersBand } from './parliament-main-bands'
+vi.mock('../hooks/use-agenda-list', () => ({ useAgendaPoints: () => state.points }))
+
+import { HUB_VOTES_BAND_SEARCH } from '../hooks/parliament-hub-queries'
+import { ParliamentAgendaBand, ParliamentAllPagesBand, ParliamentBillsBand, ParliamentMembersBand, ParliamentVotesBand } from './parliament-main-bands'
 
 const bill = (overrides: Record<string, unknown>) => ({
   billId: '23604',
@@ -84,6 +94,36 @@ beforeEach(() => {
   state.agendas = {
     data: { agendas: [agenda({}), agenda({ agendaKey: 'k2', approvedDate: undefined, namedBillCount: 0 }), agenda({ agendaKey: 'k3', sittings: [] }), agenda({ agendaKey: 'k4' })] },
   }
+  state.points = {
+    data: {
+      agendaKey: 'cdep:2026:1',
+      itemCount: 12,
+      points: [{ agendaItemKey: 'p1', numberText: '1.', billKey: '23604', billLabel: 'PL-x 690/2026', titleText: 'Proiect de lege privind administrația', procedureUrgency: false, debateReservation: false }],
+      debateCount: 8,
+      urgentCount: 0,
+      reservedCount: 0,
+    },
+  }
+  state.votes = {
+    data: {
+      votes: [
+        vote({}),
+        vote({ voteId: 'senat:9', chamber: 'senat', title: 'Lege privind bugetul', divisionNumber: undefined }),
+        vote({ voteId: 'cdep:2', title: 'Vot din ziua dinainte', heldAt: '2026-12-08T10:00:00+02:00' }),
+      ],
+    },
+  }
+})
+
+const vote = (overrides: Record<string, unknown>) => ({
+  voteId: 'cdep:1',
+  chamber: 'camera',
+  title: 'Proiect de lege privind administrația',
+  heldAt: '2026-12-09T10:00:00+02:00',
+  outcome: 'adoptat',
+  divisionNumber: 12,
+  tally: { pentru: 180, impotriva: 40, abtinere: 3, nuAVotat: 0 },
+  ...overrides,
 })
 
 describe('ParliamentBillsBand', () => {
@@ -170,49 +210,110 @@ describe('ParliamentMembersBand', () => {
 })
 
 describe('ParliamentAgendaBand', () => {
-  it('lists the three latest orders of the day, each a link keeping only the language', () => {
+  it('opens the newest order of the day, as the agenda list does, under the band’s own h2', () => {
     render(<ParliamentAgendaBand />)
     const band = screen.getByRole('region', { name: 'Ordinea de zi' })
-    expect(within(band).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/parlament/agenda/cdep:2026:1?lang=en',
-      '/parlament/agenda/k2?lang=en',
-      '/parlament/agenda/k3?lang=en',
+    expect(within(band).getByRole('heading', { level: 2, name: 'Ordinea de zi' })).toBeInTheDocument()
+    const sitting = within(band).getByRole('heading', { level: 3, name: /decembrie 2026/u })
+    expect(sitting).toHaveAttribute('id', 'parlament-main-agenda-newest')
+    expect(within(band).getByRole('region', { name: sitting.textContent ?? '' })).toHaveAttribute('data-agenda-newest')
+    expect(within(band).getByText('Aprobată la 5 decembrie 2026')).toBeInTheDocument()
+    // Only the newest agenda: the others stay on the list.
+    expect(within(band).queryByRole('link', { name: /k2/u })).not.toBeInTheDocument()
+  })
+
+  it('shows the first debate points, each bill a link keeping only the language, then the agenda and the list', () => {
+    render(<ParliamentAgendaBand />)
+    const band = screen.getByRole('region', { name: 'Ordinea de zi' })
+    expect(within(band).getByRole('link', { name: /privind administrația/u })).toHaveAttribute('href', '/parlament/proiecte/23604?lang=en')
+    expect(within(band).getByRole('link', { name: /Toate cele 12 puncte/u })).toHaveAttribute('href', '/parlament/agenda/cdep:2026:1?lang=en')
+    expect(within(band).getByRole('link', { name: /Toate ordinile de zi/u })).toHaveAttribute('href', '/parlament/agenda?lang=en')
+  })
+
+  it('tells loading, empty and failed apart', () => {
+    state.agendas = { isLoading: true }
+    const loading = render(<ParliamentAgendaBand />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Nicio ordine de zi/u)).not.toBeInTheDocument()
+    loading.unmount()
+
+    state.agendas = { data: { agendas: [] } }
+    const empty = render(<ParliamentAgendaBand />)
+    expect(screen.getByText('Nicio ordine de zi în lista servită.')).toBeInTheDocument()
+    empty.unmount()
+
+    const refetch = vi.fn()
+    state.agendas = { isError: true, refetch }
+    render(<ParliamentAgendaBand />)
+    expect(screen.queryByText(/Nicio ordine de zi/u)).not.toBeInTheDocument()
+    screen.getByRole('button', { name: 'Încearcă din nou' }).click()
+    expect(refetch).toHaveBeenCalled()
+  })
+})
+
+describe('ParliamentVotesBand', () => {
+  it('reads the band’s own few votes of all chambers', () => {
+    render(<ParliamentVotesBand />)
+    expect(state.votesSearch).toEqual(HUB_VOTES_BAND_SEARCH)
+    expect(HUB_VOTES_BAND_SEARCH).toEqual({ page: 1, pageSize: 8 })
+  })
+
+  it('draws the votes as their list does, the days as h3 under the band’s h2 and the chambers under them', () => {
+    render(<ParliamentVotesBand />)
+    const band = screen.getByRole('region', { name: 'Ultimele voturi din plen' })
+    expect(within(band).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Ultimele voturi din plen'])
+    expect(within(band).getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    expect(within(band).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Camera Deputaților', 'Senat', 'Camera Deputaților'])
+  })
+
+  it('links each vote to its page and the band to the list, keeping only the language', () => {
+    render(<ParliamentVotesBand />)
+    const band = screen.getByRole('region', { name: 'Ultimele voturi din plen' })
+    const links = within(band).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/parlament/voturi/camera/cdep:1?lang=en',
+      '/parlament/voturi/senat/senat:9?lang=en',
+      '/parlament/voturi/camera/cdep:2?lang=en',
+      '/parlament/voturi?lang=en',
+    ])
+    expect(links[3]).toHaveTextContent('Toate voturile')
+  })
+
+  it('tells loading, empty and failed apart', () => {
+    state.votes = { isLoading: true }
+    const loading = render(<ParliamentVotesBand />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Niciun vot/u)).not.toBeInTheDocument()
+    loading.unmount()
+
+    state.votes = { data: { votes: [] } }
+    const empty = render(<ParliamentVotesBand />)
+    expect(screen.getByText('Niciun vot înregistrat.')).toBeInTheDocument()
+    empty.unmount()
+
+    const refetch = vi.fn()
+    state.votes = { isError: true, refetch }
+    render(<ParliamentVotesBand />)
+    expect(screen.queryByText(/Niciun vot/u)).not.toBeInTheDocument()
+    screen.getByRole('button', { name: 'Încearcă din nou' }).click()
+    expect(refetch).toHaveBeenCalled()
+  })
+})
+
+describe('ParliamentAllPagesBand', () => {
+  it('closes the page on the six lists, each with its own title and sentence, keeping only the language', () => {
+    render(<ParliamentAllPagesBand />)
+    const band = screen.getByRole('region', { name: 'Toate paginile Parlamentului' })
+    const links = within(band).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/parlament/voturi?lang=en',
+      '/parlament/stenograme?lang=en',
+      '/parlament/proiecte?lang=en',
+      '/parlament/grupuri?lang=en',
+      '/parlament/comisii?lang=en',
       '/parlament/agenda?lang=en',
     ])
-  })
-
-  it('says when an agenda carries no approval date or no sitting date, rather than invent one', () => {
-    render(<ParliamentAgendaBand />)
-    expect(screen.getByRole('link', { name: /Fără dată de aprobare publicată/u })).toHaveAttribute('href', '/parlament/agenda/k2?lang=en')
-    expect(screen.getByRole('link', { name: /Ședință fără dată publicată/u })).toHaveAttribute('href', '/parlament/agenda/k3?lang=en')
-  })
-
-  it('prints the sitting days, the approval day and who sat', () => {
-    state.agendas = { data: { agendas: [agenda({}), agenda({ agendaKey: 'j1', title: 'Ordinea de zi a ședința comună a Camerei Deputaților și Senatului' })] } }
-    render(<ParliamentAgendaBand />)
-    const [first] = screen.getAllByRole('link', { name: /8 – 9 decembrie 2026/u })
-    expect(first).toHaveAttribute('href', '/parlament/agenda/cdep:2026:1?lang=en')
-    expect(first).toHaveTextContent('Camera Deputaților · 12 puncte')
-    expect(first).toHaveTextContent('Aprobată la 5 decembrie 2026')
-    expect(screen.getByRole('link', { name: /Ședință comună · Camera Deputaților și Senatul/u })).toHaveAttribute('href', '/parlament/agenda/j1?lang=en')
-  })
-
-  it('prints the days in English on a page read with lang=en', () => {
-    state.locale = 'en'
-    render(<ParliamentAgendaBand />)
-    const [first] = screen.getAllByRole('link', { name: /8 – 9 December 2026/u })
-    expect(first).toHaveTextContent(/5 December 2026/u)
-    expect(first).not.toHaveTextContent(/decembrie/u)
-  })
-
-  it('tells a failed read from an empty one', () => {
-    state.agendas = { data: { agendas: [] } }
-    const { unmount } = render(<ParliamentAgendaBand />)
-    expect(screen.getByText('Nicio ordine de zi în lista servită.')).toBeInTheDocument()
-    unmount()
-
-    state.agendas = { isError: true, refetch: vi.fn() }
-    render(<ParliamentAgendaBand />)
-    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(links[0]).toHaveTextContent(/^Voturile din Parlament/u)
+    expect(links[3]).toHaveTextContent(/^ParlamentariDeputații și senatorii/u)
   })
 })
