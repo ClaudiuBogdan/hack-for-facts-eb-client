@@ -183,8 +183,9 @@ buildRouteHead({
   - It leaves out the team band and the browser-only budget map.
   - The landing has no loader, so its registry entry is `static`. The HTML names its twin (`<link rel="alternate" type="text/markdown" href="/index.md">` and the `Link` header). Headers are the page's: `private, no-store`.
 - **`/sitemap.xml`** is a sitemap index, served by a server route (`src/routes/sitemap[.]xml.ts`). It lists `/sitemap-sections.xml` and, on production only, the generated child sitemaps (below). Every sitemap file sits at the root: a sitemap covers only addresses under its own folder.
-- **`public/sitemap-sections.xml`** lists the 32 section front doors and nothing else.
+- **`public/sitemap-sections.xml`** lists the 35 section front doors and nothing else.
   - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.
+  - **Added 10 Dec 2026:** `/parlament/voturi`, `/parlament/proiecte` and `/parlament/grupuri`, the Parliament lists that moved from `/parlament?tab=…` to their own addresses (owner, by the question tool: "Yes, add the three"). personal-data cleared exactly these three on 9 Dec. Filtered and later pages stay `noindex`, and a record- or member-level address needs a new review.
   - **Inclusion rule:** a page goes in when it is a section's front door or a distinct sub-page and its bare address:
     - answers 200 on the live site, with no server or browser redirect;
     - has no `noindex` robots meta;

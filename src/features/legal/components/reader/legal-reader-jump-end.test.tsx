@@ -37,14 +37,37 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }))
 
+/** What the app's logger was asked to report as an error, each argument as text (an Error by its message). */
+const loggedErrors = vi.hoisted((): string[] => [])
+vi.mock('@/lib/logger', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/logger')>()
+  return {
+    ...original,
+    createLogger: (args: Parameters<typeof original.createLogger>[0]) => {
+      const real = original.createLogger(args)
+      return {
+        ...real,
+        error: (...call: Parameters<typeof real.error>) => {
+          loggedErrors.push(call.map((arg) => (arg instanceof Error ? arg.message : JSON.stringify(arg))).join(' '))
+          real.error(...call)
+        },
+      }
+    },
+  }
+})
+
 /**
  * Chunk requests by index; a hold on any chunk the test wants to release by
- * hand; chunks whose next request fails once; and the base (manifest) calls.
+ * hand; chunks whose next request fails once (with the render lane's
+ * transport error, with a plain Error, or with a payload of the wrong kind);
+ * and the base (manifest) calls.
  */
 const requests: number[] = []
 const held = new Map<number, () => void>()
 const holdChunks = new Set<number>()
 const failOnce = new Set<number>()
+const failPlainOnce = new Set<number>()
+const wrongKindOnce = new Set<number>()
 let baseCalls = 0
 
 vi.mock('../../api/legal-render-api', () => ({
@@ -87,6 +110,13 @@ vi.mock('../../api/legal-render-api', () => ({
       }
       if (failOnce.delete(index)) {
         throw new LegalRenderFailureError({ kind: 'transport', documentId, message: 'Render request failed: test', retryable: true })
+      }
+      if (failPlainOnce.delete(index)) {
+        throw new Error('boom-detail: socket hang up')
+      }
+      if (wrongKindOnce.delete(index)) {
+        // The base read's manifest, where a chunk was asked for.
+        return fetchLegalRenderMock(documentId)
       }
       // Part 3 reuses part 1's blocks: only its arrival matters here.
       const data = await fetchLegalRenderMock(documentId, { chunkIndex: index === 3 ? 1 : index })
@@ -161,6 +191,9 @@ beforeEach(() => {
   held.clear()
   holdChunks.clear()
   failOnce.clear()
+  failPlainOnce.clear()
+  wrongKindOnce.clear()
+  loggedErrors.length = 0
   baseCalls = 0
   sentinelTop = 2_000
   window.IntersectionObserver = InitialEntryOnlyObserver as unknown as typeof IntersectionObserver
@@ -371,5 +404,52 @@ describe('chunked reader: each part fetched once, in order', () => {
     await waitFor(() => expect(document.body.textContent).toContain('Afișate 2 din 3 părți'), { timeout: 15_000 })
     expect(requests).toEqual([1, 2, 2])
     expect(screen.getByRole('button', { name: /Încarcă partea următoare/ })).not.toHaveAttribute('aria-disabled')
+  }, 60_000)
+})
+
+describe('chunked reader: a failed part says only that it failed', () => {
+  const TECHNICAL = /Render request failed|Error|boom-detail|socket|unexpected|payload|manifest|TLDF/
+
+  /**
+   * Part 2 fails once; the retry card is its title, the retry button and the source link — no message line, no
+   * technical text — and a retry asks for the part again and shows it.
+   */
+  const failPartTwoThenRetry = async () => {
+    renderChunkedAct()
+    await partOneShown()
+
+    jumpPastTheEnd()
+    const retry = await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
+    const title = screen.getByText('O parte a textului nu s-a încărcat')
+    const card = title.closest('div')
+    const cardText = card?.textContent ?? ''
+    expect(cardText).toContain('Reîncearcă partea 2')
+    expect(cardText).not.toMatch(TECHNICAL)
+    // No message paragraph: the only paragraphs are the title and the source link's.
+    const messageLines = [...(card?.querySelectorAll('p') ?? [])].filter((p) => p !== title && p.querySelector('a') === null)
+    expect(messageLines).toHaveLength(0)
+
+    fireEvent.click(retry)
+    await waitFor(() => expect(document.body.textContent).toContain('Afișate 2 din 3 părți'), { timeout: 15_000 })
+    expect(requests.filter((index) => index === 2)).toHaveLength(2)
+  }
+
+  it('shows no message line, and no transport detail, when a part fails in transport', async () => {
+    failOnce.add(2)
+    await failPartTwoThenRetry()
+    // The render lane logs its own failures; the reader does not report them twice.
+    expect(loggedErrors.join('\n')).not.toContain('Render request failed')
+  }, 60_000)
+
+  it('shows no message line, and no error text, when a part fails with a plain Error, and logs the detail', async () => {
+    failPlainOnce.add(2)
+    await failPartTwoThenRetry()
+    expect(loggedErrors.some((entry) => entry.includes('boom-detail'))).toBe(true)
+  }, 60_000)
+
+  it('shows no message line when a part answers with a payload of the wrong kind, and logs the kind', async () => {
+    wrongKindOnce.add(2)
+    await failPartTwoThenRetry()
+    expect(loggedErrors.some((entry) => entry.includes('manifest'))).toBe(true)
   }, 60_000)
 })
