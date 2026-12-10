@@ -62,10 +62,7 @@ function PlannedPoints({ model }: { readonly model: StenogramSittingModel }) {
   const locale = useParliamentLocale()
   const plan = model.day.plannedAgenda
   if (!plan) return null
-  const days = listOf(
-    plan.days.map((day) => shortDay(day, locale)),
-    locale,
-  )
+  const days = listOf(plan.days.map((day) => shortDay(day, locale)))
   const points = model.day.agendaPoints?.points.slice(0, SHOWN) ?? []
   return (
     <>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { ParliamentAgendaList, ParliamentChamber, ParliamentStenogramSegment, ParliamentStenogramSession, ParliamentVoteSummary } from '@/schemas/parliament'
 import { compareRomanianNames } from './stenogram-speaker-filter'
 
@@ -330,6 +331,13 @@ export function shortDay(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(utcDay(date))
 }
 
-export function listOf(items: readonly string[], locale: string): string {
-  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items)
+/**
+ * „A, B și C" in the reader's language (the catalogue's „{first} și {last}"). Not `Intl.ListFormat`: the app's `lib`
+ * stops at ES2020, and the image build, which leaves out `src/development`, has no ES2021 Intl typings.
+ */
+export function listOf(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  const first = items.slice(0, -1).join(', ')
+  const last = items[items.length - 1] ?? ''
+  return t`${first} și ${last}`
 }

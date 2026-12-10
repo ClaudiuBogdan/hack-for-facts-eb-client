@@ -116,15 +116,11 @@ function SittingActions({ model }: { readonly model: StenogramSittingModel }) {
 
 /** „de la 16.01 la 17.17 · condusă de … · o pauză": what the sitting was, in one line. Chairs only when named. */
 function SittingLine({ model }: { readonly model: StenogramSittingModel }) {
-  const locale = useParliamentLocale()
   const session = model.session
   if (!session) return null
   const start = session.startTimeText
   const end = session.endTimeText
-  const chairs = model.chairs.length > 0 ? listOf(
-    model.chairs.map((speaker) => speaker.name),
-    locale,
-  ) : undefined
+  const chairs = model.chairs.length > 0 ? listOf(model.chairs.map((speaker) => speaker.name)) : undefined
   const pauses = model.moments.filter((moment) => moment.kind === 'pause').length
   const parts = [
     start && end ? t`de la ${start} la ${end}` : start ? t`de la ${start}` : end ? t`până la ${end}` : null,

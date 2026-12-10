@@ -6,6 +6,7 @@ import {
   countSittingSpeakers,
   dayVotesFigure,
   dayVotesShown,
+  listOf,
   momentKindOf,
   plannedAgendaFor,
   rosterChambersFor,
@@ -238,5 +239,14 @@ describe('the sitting’s name and day, in a fixed zone', () => {
     expect(formatSittingHeadingDay('2026-12-7', 'ro')).toBeUndefined()
     expect(weekdayOf('2026-12-07', 'ro')).toBe('luni')
     expect(weekdayOf(undefined, 'ro')).toBeUndefined()
+  })
+})
+
+describe('listOf', () => {
+  it('joins names as „A, B și C", without Intl.ListFormat (not in the app’s lib)', () => {
+    expect(listOf([])).toBe('')
+    expect(listOf(['Ivan'])).toBe('Ivan')
+    expect(listOf(['Ivan', 'Șerban'])).toBe('Ivan și Șerban')
+    expect(listOf(['Giurescu', 'Zgonea', 'Mitrea'])).toBe('Giurescu, Zgonea și Mitrea')
   })
 })
