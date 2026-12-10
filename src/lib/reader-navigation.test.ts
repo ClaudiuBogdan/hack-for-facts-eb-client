@@ -14,6 +14,8 @@ function makeRouter() {
   const root = createRootRoute({ validateSearch: (search: Record<string, unknown>) => search })
   const pages = ['/', '/privacy', '/public-institutions'].map((path) => createRoute({ getParentRoute: () => root, path }))
   const router = createRouter({ routeTree: root.addChildren(pages), history: createMemoryHistory({ initialEntries: ['/'] }) })
+  // As the app's <Transitioner> does: a router loads on its own only while nothing listens to its history.
+  router.history.subscribe(() => void router.load())
   paintBeforeReaderNavigation(router)
   return router
 }
@@ -81,15 +83,32 @@ describe('paintBeforeReaderNavigation', () => {
     expect(at(router)).toBe('/privacy')
   })
 
-  it('keeps a navigation no reader started behind one that is waiting', async () => {
+  it('commits a navigation no reader started at once while a click’s waits, and the click’s after it', async () => {
+    // A search box's debounced filter firing during the paint wait: it must not land on top of the page the click opened.
     readerClicks()
     void router.navigate({ to: '/privacy' })
     await vi.advanceTimersByTimeAsync(0)
-    void router.navigate({ to: '/public-institutions', replace: true })
-    expect(at(router)).toBe('/')
+    void router.navigate({ to: '.', search: { q: 'buget' }, replace: true })
+    expect(router.history.location.href).toBe('/?q=buget')
     await paint()
-    expect(at(router)).toBe('/public-institutions')
+    expect(at(router)).toBe('/privacy')
     expect(entries(router).index).toBe(1)
+    router.history.back()
+    expect(router.history.location.href).toBe('/?q=buget')
+  })
+
+  it('drops a click’s waiting navigation when the reader goes Back or Forward meanwhile', async () => {
+    await router.navigate({ to: '/privacy' })
+    readerClicks()
+    void router.navigate({ to: '/public-institutions' })
+    await vi.advanceTimersByTimeAsync(0)
+    router.history.back()
+    await paint()
+    await paint()
+    expect(at(router)).toBe('/')
+    expect(entries(router).index).toBe(0)
+    router.history.forward()
+    expect(at(router)).toBe('/privacy')
   })
 
   it('builds a search update made during the wait on top of the one waiting', async () => {
