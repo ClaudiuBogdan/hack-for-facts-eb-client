@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { webRequestId } from "./ssr-request-id";
 import { subscribe } from "node:diagnostics_channel";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { definePlugin } from "nitro";
@@ -86,7 +86,7 @@ export default definePlugin(() => {
       JSON.stringify({
         event: "transparenta.http.access",
         access: {
-          "request.id": randomUUID(),
+          "request.id": webRequestId(request),
           "access.source": "web",
           "server.address": hosts.has(host) ? host : "other",
           "http.request.method": methods.has(method) ? method : "_OTHER",
