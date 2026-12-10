@@ -62,6 +62,20 @@ describe('ParliamentToTopButton', () => {
     expect(element.className).toContain('fixed')
     expect(element.className).toContain('bottom-24')
     expect(element.className).toContain('print:hidden')
+    // The corner at every width: no column placement, no sticky holder.
+    expect(element.className).not.toContain('lg:absolute')
+    expect(element.parentElement?.className ?? '').not.toContain('lg:sticky')
+  })
+
+  it('in the column placement keeps the corner below `lg` and stands beside the column from `lg`', () => {
+    render(<ParliamentToTopButton placement="column" />)
+    scrollWindowTo(2000)
+    const element = button()!
+    expect(element.className).toContain('fixed')
+    expect(element.className).toContain('bottom-24')
+    for (const name of ['lg:absolute', 'lg:bottom-0', 'lg:left-full', 'lg:right-auto', 'lg:ml-4']) expect(element.className).toContain(name)
+    const holder = element.parentElement!
+    for (const name of ['h-0', 'lg:sticky', 'lg:bottom-20', 'lg:pointer-events-none', 'print:hidden']) expect(holder.className).toContain(name)
   })
 
   it("scrolls to the top at once and focuses the page's h1 without scrolling", async () => {

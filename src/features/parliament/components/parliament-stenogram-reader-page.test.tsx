@@ -612,13 +612,18 @@ function renderScrolled(draw: () => void) {
 }
 
 describe('the way back to the top', () => {
-  it('floats in the corner in place of the button at the end of the text, and leads to the sitting’s name', () => {
+  it('stands beside the text from `lg` in place of the button at the end of the text, and leads to the sitting’s name', () => {
     mockTranscript()
     renderScrolled(() => {
       renderReader()
     })
-    expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
+    const toTop = screen.getByRole('button', { name: 'Înapoi sus' })
     expect(screen.queryByRole('button', { name: 'Înapoi la începutul stenogramei' })).toBeNull()
+    // From `lg` beside the text's lower right corner, as on laws: at the end of the text's column, not the window's corner.
+    expect(toTop.className).toContain('lg:absolute')
+    expect(toTop.className).toContain('lg:left-full')
+    expect(toTop.parentElement!.className).toContain('lg:sticky')
+    expect(within(screen.getByRole('region', { name: 'Textul ședinței' }).parentElement!.parentElement!).getByRole('button', { name: 'Înapoi sus' })).toBe(toTop)
     expect(screen.getByRole('heading', { level: 1, name: NAME })).toHaveAttribute('tabindex', '-1')
   })
 })
