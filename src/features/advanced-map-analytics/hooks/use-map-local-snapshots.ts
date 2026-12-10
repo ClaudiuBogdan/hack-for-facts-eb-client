@@ -46,6 +46,8 @@ interface UseMapLocalSnapshotsResult {
   clearSnapshots: () => Promise<void>;
   markCurrentAsSaved: () => void;
   setBaselineFromHash: (hash: string) => void;
+  /** Reads this browser's versions again (after some were deleted elsewhere). */
+  refreshSnapshots: () => Promise<void>;
 }
 
 export function useMapLocalSnapshots({
@@ -67,8 +69,11 @@ export function useMapLocalSnapshots({
   const [baselineComparableHash, setBaselineComparableHash] = useState(comparableHash);
   const isDirty = isBaselineReady && baselineComparableHash !== comparableHash;
   const comparableHashRef = useRef(comparableHash);
+  // Read after an autosave's awaits: back to the saved state meanwhile (an undo), it writes nothing.
+  const isDirtyRef = useRef(isDirty);
   const autosaveWriteInFlightRef = useRef(false);
   comparableHashRef.current = comparableHash;
+  isDirtyRef.current = isDirty;
 
   useEffect(() => {
     setBaselineComparableHash(comparableHashRef.current);
@@ -115,7 +120,7 @@ export function useMapLocalSnapshots({
       const latestSnapshots = await listLocalMapSnapshots(mapId);
       const latestSnapshot = latestSnapshots[0];
 
-      if (latestSnapshot?.comparableHash === comparableHash) {
+      if (!isDirtyRef.current || latestSnapshot?.comparableHash === comparableHash) {
         return;
       }
 
@@ -222,6 +227,10 @@ export function useMapLocalSnapshots({
       try {
         const snapshot = await getLocalMapSnapshot(snapshotId);
         if (!snapshot || snapshot.mapId !== mapId) {
+          // Deleted since the list was read (a return to the saved map clears the automatic ones): said, and the list
+          // read again.
+          toast.error(t`This version is no longer in this browser.`);
+          void refreshSnapshots();
           return null;
         }
 
@@ -231,7 +240,7 @@ export function useMapLocalSnapshots({
         return null;
       }
     },
-    [enabled, mapId]
+    [enabled, mapId, refreshSnapshots]
   );
 
   const removeSnapshot = useCallback(
@@ -279,5 +288,6 @@ export function useMapLocalSnapshots({
     clearSnapshots,
     markCurrentAsSaved,
     setBaselineFromHash,
+    refreshSnapshots,
   };
 }

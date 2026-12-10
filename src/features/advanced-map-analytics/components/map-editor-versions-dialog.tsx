@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -45,19 +45,25 @@ export function MapEditorVersionsDialog({
   const [kind, setKind] = useState<Kind>('saved')
   const [pages, setPages] = useState(1)
   const [pending, setPending] = useState<Pending | null>(null)
-  // The version on its way: the dialog stays open, so nothing is edited before it lands and replaces the map.
+  // The version on its way: the dialog stays open, so nothing is edited before it lands and replaces the map. Closing
+  // it abandons that restore (one that hangs must not trap the author): `onClose` tells the page, and the turn here
+  // makes its late answer change nothing in the dialog either.
   const [restoring, setRestoring] = useState<Pending | null>(null)
+  const turn = useRef(0)
   const close = () => {
-    if (restoring) return
+    turn.current += 1
+    setRestoring(null)
     setKind('saved')
     setPages(1)
     setPending(null)
     onClose()
   }
   const restore = async (version: Pending) => {
+    const mine = (turn.current += 1)
     setPending(null)
     setRestoring(version)
     const restored = version.kind === 'saved' ? await onRestoreSaved(version.id) : await onRestoreLocal(version.id)
+    if (mine !== turn.current) return
     setRestoring(null)
     if (!restored) return
     setKind('saved')
@@ -123,7 +129,7 @@ export function MapEditorVersionsDialog({
           </ul>
         )}
         <DialogFooter>
-          <Button variant="ghost" className={TOUCH} disabled={restoring !== null} onClick={close}>
+          <Button variant="ghost" className={TOUCH} onClick={close}>
             {t`Close`}
           </Button>
         </DialogFooter>

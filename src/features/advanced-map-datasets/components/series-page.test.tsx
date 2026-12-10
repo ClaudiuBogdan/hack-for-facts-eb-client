@@ -620,6 +620,21 @@ describe('SeriesPage — import notice (Astra A10)', () => {
     await act(async () => importNotice()?.[1]?.action?.onClick())
     expect(input('Vicovu de Sus, Suceava')).toHaveValue('')
   })
+  it('post-Astra M5: the import notice goes as soon as a later step is taken, so its Undo never sits there spent', async () => {
+    const user = userEvent.setup()
+    const draftId = freshId('draft')
+    storeDraft(draftId, 'Șomaj', { '100004': '7' })
+    await openNew(draftId)
+    await importLine(user, '100005;9')
+    await waitFor(() => expect(importNotice()?.[0]).toBe('Imported 1 value.'))
+    const id = sonner.toast.mock.results[sonner.toast.mock.calls.findIndex((call) => /^Imported/.test(call[0]))]?.value as number
+    expect(sonner.toast.dismiss).not.toHaveBeenCalledWith(id)
+
+    await user.type(input('Zau, Mureș'), '4')
+    await user.tab()
+    await waitFor(() => expect(sonner.toast.dismiss).toHaveBeenCalledWith(id))
+  })
+
   it('Astra r2 10: leaving the page takes its import notice away, so its Undo cannot act on the draft reopened later', async () => {
     const user = userEvent.setup()
     const draftId = freshId('draft')

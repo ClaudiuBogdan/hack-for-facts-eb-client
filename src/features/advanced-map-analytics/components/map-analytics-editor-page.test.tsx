@@ -200,6 +200,7 @@ function localSnapshots(overrides: Record<string, unknown> = {}) {
     clearSnapshots: vi.fn(),
     markCurrentAsSaved: vi.fn(),
     setBaselineFromHash: vi.fn(),
+    refreshSnapshots: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -1712,14 +1713,109 @@ describe('MapAnalyticsEditorPage', () => {
     expect(busy).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(busy);
     expect(fetchSnapshotMock).toHaveBeenCalledTimes(1);
-    for (const close of within(dialog).getAllByRole('button', { name: 'Close' })) fireEvent.click(close);
-    fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: 'Versions' })).toBeInTheDocument();
     expect(setMapState).not.toHaveBeenCalledWith(savedConfig);
 
     await act(async () => answer.resolve({ snapshotId: 's9', config: savedConfig }));
     await waitFor(() => expect(setMapState).toHaveBeenCalledWith(savedConfig));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Versions' })).toBeNull());
+  });
+
+  function slowRestore() {
+    const answer = createDeferredPromise<{ snapshotId: string; config: MapState }>();
+    const savedConfig = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Saved version' });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+    snapshotsQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        snapshots: [{ snapshotId: 's9', createdAt: '2026-12-08T12:00:00Z', schemaVersion: 1, stateAtSave: 'private', title: 'Metro', description: null, config: savedConfig }],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        hasNextPage: false,
+      },
+    });
+    fetchSnapshotMock.mockReturnValue(answer.promise);
+    return { answer, savedConfig };
+  }
+
+  async function startRestore() {
+    await screen.findByTestId('map-workspace');
+    await chooseMenuItem('Versions');
+    const dialog = await screen.findByRole('dialog', { name: 'Versions' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Go back to it' }));
+    await within(dialog).findByRole('button', { name: 'Loading the version…' });
+    return dialog;
+  }
+
+  it('post-Astra M1: Close abandons a restore that hangs; its late answer changes nothing', async () => {
+    const toastSuccessSpy = vi.spyOn(toast, 'success').mockImplementation(() => 'toast');
+    const { answer, savedConfig } = slowRestore();
+    const setMapState = vi.fn();
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={setMapState} />);
+    const dialog = await startRestore();
+
+    const closeButtons = within(dialog).getAllByRole('button', { name: 'Close' });
+    fireEvent.click(closeButtons[closeButtons.length - 1]);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Versions' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Undo the last change' })).toBeInTheDocument();
+
+    await act(async () => answer.resolve({ snapshotId: 's9', config: savedConfig }));
+    expect(setMapState).not.toHaveBeenCalledWith(savedConfig);
+    expect(toastSuccessSpy).not.toHaveBeenCalledWith("You're back to the chosen version. Save to keep it.");
+    toastSuccessSpy.mockRestore();
+  });
+
+  it('post-Astra I1: a restore answered after the page has gone writes nothing to the map left', async () => {
+    const toastSuccessSpy = vi.spyOn(toast, 'success').mockImplementation(() => 'toast');
+    const { answer, savedConfig } = slowRestore();
+    const setMapState = vi.fn();
+    const view = render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={setMapState} />);
+    await startRestore();
+    setMapState.mockClear();
+    updateMapDescriptionMock.mockClear();
+
+    view.unmount();
+    await act(async () => answer.resolve({ snapshotId: 's9', config: savedConfig }));
+    expect(setMapState).not.toHaveBeenCalled();
+    expect(updateMapDescriptionMock).not.toHaveBeenCalled();
+    expect(toastSuccessSpy).not.toHaveBeenCalledWith("You're back to the chosen version. Save to keep it.");
+    toastSuccessSpy.mockRestore();
+  });
+
+  it('post-Astra I1: the workspace’s writes after the page has gone (a late paste) are dropped', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+    const store = createStore(TWO_SERIES);
+    const view = render(<StatefulPage store={store} />);
+    await screen.findByTestId('map-workspace');
+    const lateWrite = lastWorkspaceProps().setMapState;
+    store.set.mockClear();
+
+    view.unmount();
+    lateWrite(toggleSecond);
+    expect(store.set).not.toHaveBeenCalled();
+  });
+
+  it('post-Astra M3: after the automatic versions are dropped, Versiuni reads its list again', async () => {
+    const refreshSnapshots = vi.fn().mockResolvedValue(undefined);
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ refreshSnapshots }));
+    const store = createStore(TWO_SERIES);
+    const { rerender } = render(<StatefulPage store={store} />);
+    await screen.findByTestId('map-workspace');
+
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, refreshSnapshots }));
+    rerender(<StatefulPage store={store} />);
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: false, refreshSnapshots }));
+    rerender(<StatefulPage store={store} />);
+    await waitFor(() => expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalled());
+    await waitFor(() => expect(refreshSnapshots).toHaveBeenCalled());
   });
 
   it('Astra r2 8: while a version is on its way, Save does nothing (button off, Ctrl+S ignored)', async () => {

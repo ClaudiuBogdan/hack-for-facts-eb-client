@@ -94,7 +94,7 @@ function downloadJson(name: string, value: unknown) {
   URL.revokeObjectURL(url);
 }
 
-export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonly<MapAnalyticsEditorPageProps>) {
+export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapState }: Readonly<MapAnalyticsEditorPageProps>) {
   const { isLoaded, isSignedIn, user } = useAuth();
   const snapshotKey = JSON.stringify([user?.id ?? null, mapId]);
   const navigate = useNavigate({ from: '/maps/editor/$mapId' });
@@ -112,8 +112,29 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   const draftUpdatedAt = useMapEditorDraftStore(mapId, (state) => state.updatedAt);
   const draftOpenedTitle = useMapEditorDraftStore(mapId, (state) => state.openedTitle);
   const setDraftOpenedTitle = useMapEditorDraftStore(mapId, (state) => state.setOpenedTitle);
-  const setMapDescriptionDraft = useMapEditorDraftStore(mapId, (state) => state.updateMapDescription);
+  const writeMapDescription = useMapEditorDraftStore(mapId, (state) => state.updateMapDescription);
   const clearDraft = useMapEditorDraftStore(mapId, (state) => state.clearDraft);
+  // Once the page has gone, nothing more is written to the map it showed: a late restore, a clipboard read that ends
+  // after the author left (the workspace writes through these too), nothing re-creates or overwrites that map's draft.
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+  const setMapState = useCallback<MapAnalyticsEditorPageProps['setMapState']>(
+    (next) => {
+      if (aliveRef.current) writeMapState(next);
+    },
+    [writeMapState]
+  );
+  const setMapDescriptionDraft = useCallback(
+    (next: string) => {
+      if (aliveRef.current) writeMapDescription(next);
+    },
+    [writeMapDescription]
+  );
   const history = useMapStateHistory(mapState, setMapState);
   const { clear: clearHistory, setMapState: setMapStateWithUndo } = history;
 
@@ -131,6 +152,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     restoreSnapshot,
     markCurrentAsSaved,
     setBaselineFromHash,
+    refreshSnapshots,
   } = useMapLocalSnapshots({
     mapId: snapshotKey,
     mapState,
@@ -256,24 +278,37 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     const wasDirty = wasDirtyRef.current;
     wasDirtyRef.current = hasPendingChanges;
     if (wasDirty && !hasPendingChanges) {
-      void deleteAutoLocalMapSnapshotsAfter(snapshotKey, savedAtRef.current ?? savedSnapshotAt).catch(() => undefined);
+      // Then Versiuni lists what is left.
+      void deleteAutoLocalMapSnapshotsAfter(snapshotKey, savedAtRef.current ?? savedSnapshotAt)
+        .then(() => refreshSnapshots())
+        .catch(() => undefined);
     }
-  }, [hasPendingChanges, savedSnapshotAt, snapshotKey]);
+  }, [hasPendingChanges, refreshSnapshots, savedSnapshotAt, snapshotKey]);
 
   // What a save reads after the focused field has committed: the render after it, not the one that started the save.
   const savingRef = useRef(false);
   // A version being restored (Versiuni waits for it): Save is off until it is in.
   const restoringRef = useRef(false);
   const [isRestoring, setIsRestoring] = useState(false);
-  const whileRestoring = async (restore: () => Promise<boolean>): Promise<boolean> => {
+  // Each restore's turn: closing Versiuni abandons the one on its way, and its late answer is then ignored.
+  const restoreTurnRef = useRef(0);
+  const whileRestoring = async (restore: (isCurrent: () => boolean) => Promise<boolean>): Promise<boolean> => {
+    const turn = (restoreTurnRef.current += 1);
     restoringRef.current = true;
     setIsRestoring(true);
     try {
-      return await restore();
+      return await restore(() => aliveRef.current && turn === restoreTurnRef.current);
     } finally {
-      restoringRef.current = false;
-      setIsRestoring(false);
+      if (turn === restoreTurnRef.current) {
+        restoringRef.current = false;
+        setIsRestoring(false);
+      }
     }
+  };
+  const abandonRestore = () => {
+    restoreTurnRef.current += 1;
+    restoringRef.current = false;
+    setIsRestoring(false);
   };
   const latestRef = useRef({
     mapState,
@@ -439,23 +474,28 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
 
   /** True once the version is in the editor; Versiuni stays open (and the map out of reach) until then. */
   const restoreSavedVersion = (snapshotId: string): Promise<boolean> =>
-    whileRestoring(async () => {
+    whileRestoring(async (isCurrent) => {
       try {
         const snapshot = await fetchAdvancedMapAnalyticsSnapshotForRestore(mapId, snapshotId);
+        if (!isCurrent()) {
+          return false;
+        }
         clearHistory();
         setMapState(snapshot.config);
         restoredNotice();
         return true;
       } catch {
-        toast.error(t`Failed to restore version`);
+        if (isCurrent()) {
+          toast.error(t`Failed to restore version`);
+        }
         return false;
       }
     });
 
   const restoreLocalVersion = (snapshotId: number): Promise<boolean> =>
-    whileRestoring(async () => {
+    whileRestoring(async (isCurrent) => {
       const snapshot = await restoreSnapshot(snapshotId);
-      if (!snapshot) {
+      if (!snapshot || !isCurrent()) {
         return false;
       }
 
@@ -697,7 +737,10 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         hasUnsavedChanges={hasPendingChanges}
         onRestoreSaved={restoreSavedVersion}
         onRestoreLocal={restoreLocalVersion}
-        onClose={() => setIsVersionsOpen(false)}
+        onClose={() => {
+          abandonRestore();
+          setIsVersionsOpen(false);
+        }}
       />
 
       <ConfirmDeleteDialog

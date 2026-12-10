@@ -21932,6 +21932,10 @@ msgstr "Failed to load UAT profile details."
 msgid "Failed to restore local snapshot"
 msgstr "Failed to restore local snapshot"
 
+#: src/features/advanced-map-analytics/hooks/use-map-local-snapshots.ts:232
+msgid "This version is no longer in this browser."
+msgstr "This version is no longer in this browser."
+
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:410
 msgid "Failed to restore version"
 msgstr "Failed to restore version"

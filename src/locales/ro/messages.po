@@ -21932,6 +21932,10 @@ msgstr "Încărcarea detaliilor profilului UAT a eșuat."
 msgid "Failed to restore local snapshot"
 msgstr "Nu s-a putut restaura instantaneul local"
 
+#: src/features/advanced-map-analytics/hooks/use-map-local-snapshots.ts:232
+msgid "This version is no longer in this browser."
+msgstr "Versiunea aceasta nu mai e în browser."
+
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:410
 msgid "Failed to restore version"
 msgstr "Eroare la restaurarea versiunii"

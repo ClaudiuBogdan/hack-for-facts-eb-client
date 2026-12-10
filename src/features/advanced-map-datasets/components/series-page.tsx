@@ -430,11 +430,19 @@ function SeriesEditor({
     }
   }
 
-  // The page gone, its import's Undo goes too: it must not act on this draft opened again later.
-  const importNotice = useRef<string | number | null>(null)
+  // The import's notice and the step it can undo. It goes once a later step is taken (its Undo would be spent), and
+  // with the page (it must not act on this draft opened again later).
+  const importNotice = useRef<{ readonly id: string | number; readonly step: number } | null>(null)
+  useEffect(() => {
+    const notice = importNotice.current
+    if (notice !== null && history.revision() !== notice.step) {
+      toast.dismiss(notice.id)
+      importNotice.current = null
+    }
+  })
   useEffect(
     () => () => {
-      if (importNotice.current !== null) toast.dismiss(importNotice.current)
+      if (importNotice.current !== null) toast.dismiss(importNotice.current.id)
     },
     [],
   )
@@ -453,10 +461,16 @@ function SeriesEditor({
       }),
     )
     refreshFilled()
+    // An earlier import's notice is spent by this one.
+    if (importNotice.current !== null) toast.dismiss(importNotice.current.id)
+    importNotice.current = null
     const imported = plural(count, { one: 'Imported # value.', other: 'Imported # values.' })
     // Undo takes back this import only while it is the last step: never an edit made before it, or one after.
     if (step === null || count === 0) toast(imported)
-    else importNotice.current = toast(imported, { action: { label: t`Undo`, onClick: () => (history.revision() === step ? undo() : undefined) } })
+    else {
+      const id = toast(imported, { action: { label: t`Undo`, onClick: () => (history.revision() === step ? undo() : undefined) } })
+      importNotice.current = { id, step }
+    }
   }
 
   /** Puts a row on the screen (the filters that hide it go) and the cursor in its field. */
