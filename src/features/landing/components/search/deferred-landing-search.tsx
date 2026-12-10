@@ -197,10 +197,14 @@ function PlainSearchField({
   // Hydration leaves it in the input but not in the state, and the next render would write the drawn text over it;
   // taken into the state now, it stays, with its caret, and reaches the combobox. A field mounted on the client
   // holds the state already.
+  // A composition in progress there (an IME's word) sent no `compositionstart` this field saw; the landing's head did
+  // (`search-shortcut-script.ts`). The combobox waits for its end, or for the focus to leave, as for one seen here.
   useLayoutEffect(() => {
-    const typed = inputRef.current?.value
+    const input = inputRef.current
+    const typed = input?.value
     if (typed !== undefined && typed !== mountTermRef.current) onTermChange(typed)
-  }, [inputRef, onTermChange])
+    if (input && window.__searchComposing && input.ownerDocument.activeElement === input) onComposingChange(true)
+  }, [inputRef, onTermChange, onComposingChange])
 
   // Idle: the combobox comes in behind the page, ready before most readers reach the field. A field that starts
   // with a queryable term asks for it at once: its answer is what the reader came for.
@@ -304,6 +308,8 @@ function PlainSearchField({
           // A task later: some browsers send the composition's last `input` after `compositionend`,
           // and it must reach this field, not one that has just replaced it.
           onCompositionEnd={() => window.setTimeout(() => onComposingChange(false), 0)}
+          // A reader gone elsewhere is composing nowhere here.
+          onBlur={() => onComposingChange(false)}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return
             // There is no list to close yet, so Escape is its second stage at once: the field is emptied.

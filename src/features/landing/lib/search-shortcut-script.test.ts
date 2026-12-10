@@ -69,6 +69,16 @@ describe('the landing head’s ⌘K, before the page’s code', () => {
     expect(input).not.toHaveFocus()
   })
 
+  it('tells the search field a composition is open, which it cannot see begin before hydration', () => {
+    // Also once the page's code has taken ⌘K over: the field reads it as it hydrates.
+    ;(window as { __searchShortcutClaims?: number }).__searchShortcutClaims = 0
+    input.focus()
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    expect((window as { __searchComposing?: number }).__searchComposing).toBe(1)
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    expect((window as { __searchComposing?: number }).__searchComposing).toBe(0)
+  })
+
   it('does nothing on another page the reader went on to', () => {
     window.history.replaceState({}, '', '/companies')
     expect(pressCtrlK()).toBe(true)
