@@ -301,6 +301,9 @@ test.describe('Dataset explorer — search, filters, pagination', () => {
     })
 
     await page.getByRole('button', { name: 'Șterge filtrele' }).click()
+    // The rows come back under the pointer, and the one it rests on would read its dataset ahead (intent preload,
+    // TEST-001): not what this test is about, so the pointer leaves before the preload's delay is up.
+    await page.mouse.move(0, 0)
     await expect.poll(() => searchParam(page, 'q')).toBeNull()
     await expect(resultRows(page).first()).toBeVisible({ timeout: 15000 })
   })
