@@ -19,6 +19,7 @@ import { Toaster } from "sonner";
 import { ErrorProvider } from "@/contexts/ErrorContext";
 import { AppFooter } from "@/components/footer/AppFooter";
 import { NavigationProgress } from "@/components/app/navigation-progress";
+import { APP_TOAST_OFFSET_CLASS, APP_TOASTER_PROPS } from "@/components/app/app-toaster";
 import { useWarmRouteCodeOnIntent } from "@/hooks/use-warm-route-code";
 import { FeedbackFab } from "@/components/feedback/FeedbackFab";
 import { PageNotice } from "@/components/data-trust/page-notice";
@@ -136,7 +137,7 @@ export function AppShell({
                             : "pb-[calc(env(safe-area-inset-bottom)+4.5rem)]"
                         )}
                       >
-                        <div className="flex min-h-full min-w-0 flex-1 flex-col [&:has([data-error-scene])>[data-page-notice]]:hidden">
+                        <div className={cn("flex min-h-full min-w-0 flex-1 flex-col [&:has([data-error-scene])>[data-page-notice]]:hidden", APP_TOAST_OFFSET_CLASS)}>
                           <AnalyticsPageviewBridge />
                           {/* Every page but the landing and the no-data ones, for now (owner, 24 November 2026); hidden under
                               a state scene (`data-error-scene`), as on the router's not-found. */}
@@ -151,7 +152,7 @@ export function AppShell({
                           </PublicationScope>
                           {/* Its direction given: left to itself, sonner reads the document's computed direction on every
                               render (`getComputedStyle`), a whole-page style recalc in the middle of a navigation. */}
-                          <Toaster dir="ltr" />
+                          <Toaster {...APP_TOASTER_PROPS} dir="ltr" />
                         </div>
                       </main>
                       <AppFooter />

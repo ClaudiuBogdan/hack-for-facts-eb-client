@@ -5,12 +5,14 @@ import { ErrorScene, SCENE_BUTTON, SCENE_PICTURE } from '@/components/errors/err
 import { PageCharacter } from '@/components/errors/page-character'
 import { Button } from '@/components/ui/button'
 import { AuthSignInButton } from '@/lib/auth'
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search'
 
 /**
  * The wall in front of a reader's own maps and data series: what signing in gives them, sign-in (back to this very
  * page), and the public map for a reader who only came to look.
  */
 export function MapsSignInScene({ title, lede }: Readonly<{ title: string; lede: string }>) {
+  const lang = useMapsLangSearch()
   return (
     <ErrorScene
       caption={t`Your maps`}
@@ -26,7 +28,7 @@ export function MapsSignInScene({ title, lede }: Readonly<{ title: string; lede:
             </Button>
           </AuthSignInButton>
           <Button asChild variant="outline" size="lg" className={SCENE_BUTTON}>
-            <Link to="/map">
+            <Link to="/map" search={lang}>
               <Map aria-hidden="true" />
               {t`See the local budgets map`}
             </Link>

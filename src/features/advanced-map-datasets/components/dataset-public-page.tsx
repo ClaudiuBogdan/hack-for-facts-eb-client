@@ -16,6 +16,7 @@ import { createAdvancedMapStateFromUploadedDataset } from '@/features/advanced-m
 import { createMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff';
 import { createAdvancedMapDatasetCloneDraft } from '@/features/advanced-map-datasets/utils/clone-draft';
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
+import { apiNumberToDisplay } from '@/features/advanced-map-datasets/utils/read-number';
 
 interface AdvancedMapDatasetPublicPageProps {
   publicId: string;
@@ -178,7 +179,7 @@ export function AdvancedMapDatasetPublicPage({ publicId }: Readonly<AdvancedMapD
                 {dataset.rows.map((row) => (
                   <TableRow key={row.sirutaCode} className="hover:bg-muted/20">
                     <TableCell className="font-mono text-xs text-muted-foreground">{row.sirutaCode}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{row.valueNumber ?? '—'}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{apiNumberToDisplay(row.valueNumber) || '—'}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {row.valueJson ? `${row.valueJson.type}: ${formatAdvancedMapDatasetJsonValue(row.valueJson)}` : '—'}
                     </TableCell>

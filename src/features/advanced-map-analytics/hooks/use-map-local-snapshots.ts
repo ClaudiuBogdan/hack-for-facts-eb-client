@@ -12,6 +12,7 @@ import {
   type LocalMapSnapshotRecord,
 } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
+import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { useDebouncedCallback } from '@/lib/hooks/useDebouncedCallback';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 
@@ -23,6 +24,8 @@ interface UseMapLocalSnapshotsParams {
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   currentVisibility: AdvancedMapAnalyticsVisibility;
+  /** The map's title when the editor opened it, kept with each automatic version (a differing name was typed). */
+  openedTitle?: string | null;
   enabled?: boolean;
   isBaselineReady?: boolean;
 }
@@ -44,6 +47,8 @@ interface UseMapLocalSnapshotsResult {
   clearSnapshots: () => Promise<void>;
   markCurrentAsSaved: () => void;
   setBaselineFromHash: (hash: string) => void;
+  /** Reads this browser's versions again (after some were deleted elsewhere). */
+  refreshSnapshots: () => Promise<void>;
 }
 
 export function useMapLocalSnapshots({
@@ -51,6 +56,7 @@ export function useMapLocalSnapshots({
   mapState,
   mapDescription,
   currentVisibility,
+  openedTitle = null,
   enabled = true,
   isBaselineReady = true,
 }: Readonly<UseMapLocalSnapshotsParams>): UseMapLocalSnapshotsResult {
@@ -64,8 +70,11 @@ export function useMapLocalSnapshots({
   const [baselineComparableHash, setBaselineComparableHash] = useState(comparableHash);
   const isDirty = isBaselineReady && baselineComparableHash !== comparableHash;
   const comparableHashRef = useRef(comparableHash);
+  // Read after an autosave's awaits: back to the saved state meanwhile (an undo), it writes nothing.
+  const isDirtyRef = useRef(isDirty);
   const autosaveWriteInFlightRef = useRef(false);
   comparableHashRef.current = comparableHash;
+  isDirtyRef.current = isDirty;
 
   useEffect(() => {
     setBaselineComparableHash(comparableHashRef.current);
@@ -112,15 +121,17 @@ export function useMapLocalSnapshots({
       const latestSnapshots = await listLocalMapSnapshots(mapId);
       const latestSnapshot = latestSnapshots[0];
 
-      if (latestSnapshot?.comparableHash === comparableHash) {
+      if (!isDirtyRef.current || latestSnapshot?.comparableHash === comparableHash) {
         return;
       }
 
       const nowTimestampMs = Date.now();
       const latestSnapshotUpdatedAtMs =
         latestSnapshot ? new Date(latestSnapshot.updatedAt).getTime() : 0;
+      // Never into an automatic version from before the resume barrier: that one is kept as it is.
       const canCoalesceAutoSnapshot =
         latestSnapshot?.source === 'auto' &&
+        isAfterResumeBarrier(mapId, latestSnapshot.updatedAt) &&
         nowTimestampMs - latestSnapshotUpdatedAtMs <= AUTO_SNAPSHOT_COALESCE_WINDOW_MS &&
         typeof latestSnapshot.id === 'number';
 
@@ -131,6 +142,7 @@ export function useMapLocalSnapshots({
           mapState,
           mapDescription,
           comparableHash,
+          ...(openedTitle === null ? {} : { openedTitle }),
         });
       } else {
         await createLocalMapSnapshot({
@@ -141,6 +153,7 @@ export function useMapLocalSnapshots({
           mapState,
           mapDescription,
           comparableHash,
+          ...(openedTitle === null ? {} : { openedTitle }),
         });
       }
 
@@ -161,6 +174,7 @@ export function useMapLocalSnapshots({
     mapDescription,
     mapId,
     mapState,
+    openedTitle,
   ]);
 
   const debouncedAutosave = useDebouncedCallback(() => {
@@ -216,6 +230,10 @@ export function useMapLocalSnapshots({
       try {
         const snapshot = await getLocalMapSnapshot(snapshotId);
         if (!snapshot || snapshot.mapId !== mapId) {
+          // Deleted since the list was read (a return to the saved map clears the automatic ones): said, and the list
+          // read again.
+          toast.error(t`This version is no longer in this browser.`);
+          void refreshSnapshots();
           return null;
         }
 
@@ -225,7 +243,7 @@ export function useMapLocalSnapshots({
         return null;
       }
     },
-    [enabled, mapId]
+    [enabled, mapId, refreshSnapshots]
   );
 
   const removeSnapshot = useCallback(
@@ -273,5 +291,6 @@ export function useMapLocalSnapshots({
     clearSnapshots,
     markCurrentAsSaved,
     setBaselineFromHash,
+    refreshSnapshots,
   };
 }

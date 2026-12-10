@@ -20,6 +20,8 @@ export function useAdvancedMapDatasetDraftHistory({
   const undoStackRef = useRef<AdvancedMapDatasetDraft[]>([]);
   const redoStackRef = useRef<AdvancedMapDatasetDraft[]>([]);
   const isMountedRef = useRef(false);
+  // Counts the steps taken (an edit, an undo, a redo, a reset): a step's own Undo applies only while it is the last.
+  const revisionRef = useRef(0);
   const [, setHistoryVersion] = useState(0);
 
   const syncHistoryVersion = useCallback(() => {
@@ -45,16 +47,17 @@ export function useAdvancedMapDatasetDraftHistory({
   useEffect(() => {
     undoStackRef.current = [];
     redoStackRef.current = [];
+    revisionRef.current += 1;
     syncHistoryVersion();
   }, [resourceKey, syncHistoryVersion]);
 
   const commitDraftChange = useCallback(
-    (updater: (currentDraft: AdvancedMapDatasetDraft) => AdvancedMapDatasetDraft) => {
+    (updater: (currentDraft: AdvancedMapDatasetDraft) => AdvancedMapDatasetDraft): number | null => {
       const currentDraft = draftRef.current;
       const nextDraft = updater(currentDraft);
 
       if (nextDraft === currentDraft) {
-        return;
+        return null;
       }
 
       undoStackRef.current.push(currentDraft);
@@ -70,8 +73,10 @@ export function useAdvancedMapDatasetDraftHistory({
       };
 
       draftRef.current = stampedDraft;
+      revisionRef.current += 1;
       syncHistoryVersion();
       replaceDraft(stampedDraft);
+      return revisionRef.current;
     },
     [historyLimit, replaceDraft, syncHistoryVersion]
   );
@@ -93,6 +98,7 @@ export function useAdvancedMapDatasetDraftHistory({
     };
 
     draftRef.current = stampedDraft;
+    revisionRef.current += 1;
     syncHistoryVersion();
     replaceDraft(stampedDraft);
   }, [historyLimit, replaceDraft, syncHistoryVersion]);
@@ -114,6 +120,7 @@ export function useAdvancedMapDatasetDraftHistory({
     };
 
     draftRef.current = stampedDraft;
+    revisionRef.current += 1;
     syncHistoryVersion();
     replaceDraft(stampedDraft);
   }, [historyLimit, replaceDraft, syncHistoryVersion]);
@@ -123,10 +130,14 @@ export function useAdvancedMapDatasetDraftHistory({
       draftRef.current = nextDraft;
       undoStackRef.current = [];
       redoStackRef.current = [];
+      revisionRef.current += 1;
       syncHistoryVersion();
     },
     [syncHistoryVersion]
   );
+
+  /** The step count now: equal to what `commitDraftChange` returned while that change is still the last step. */
+  const revision = useCallback(() => revisionRef.current, []);
 
   return {
     commitDraftChange,
@@ -135,5 +146,6 @@ export function useAdvancedMapDatasetDraftHistory({
     canUndo: undoStackRef.current.length > 0,
     canRedo: redoStackRef.current.length > 0,
     resetHistory,
+    revision,
   };
 }

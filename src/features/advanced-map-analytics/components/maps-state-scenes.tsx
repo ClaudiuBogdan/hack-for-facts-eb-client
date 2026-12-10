@@ -5,11 +5,17 @@ import { t } from '@lingui/core/macro'
 import { ErrorScene, SCENE_BUTTON, SCENE_PICTURE } from '@/components/errors/error-scene'
 import { PageCharacter } from '@/components/errors/page-character'
 import { Button } from '@/components/ui/button'
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search'
+import { cn } from '@/lib/utils'
+
+/** A scene's button: 44 px on a phone. */
+const BUTTON = cn(SCENE_BUTTON, 'max-sm:h-11')
 
 function HomeButton({ variant }: Readonly<{ variant: 'default' | 'outline' }>) {
+  const lang = useMapsLangSearch()
   return (
-    <Button asChild variant={variant} size="lg" className={SCENE_BUTTON}>
-      <Link to="/">
+    <Button asChild variant={variant} size="lg" className={BUTTON}>
+      <Link to="/" search={lang}>
         <Home aria-hidden="true" />
         {t`Mergi la prima pagină`}
       </Link>
@@ -17,11 +23,29 @@ function HomeButton({ variant }: Readonly<{ variant: 'default' | 'outline' }>) {
   )
 }
 
+function ListButton({ list }: Readonly<{ list: 'maps' | 'series' }>) {
+  const lang = useMapsLangSearch()
+  return (
+    <Button asChild size="lg" className={BUTTON}>
+      {list === 'maps' ? (
+        <Link to="/maps/editor" search={lang}>
+          {t`Go to Maps`}
+        </Link>
+      ) : (
+        <Link to="/maps/datasets" search={lang}>
+          {t`Go to Data series`}
+        </Link>
+      )}
+    </Button>
+  )
+}
+
 /**
  * A map or a data series that is not there for this reader (the API's 404: unknown, not theirs, or no longer public),
- * as the site's 404: the page character searching, home, and back when the reader came from another page.
+ * as the site's 404: the page character searching, the way to the reader's list (home, without a list), and back when
+ * the reader came from another page.
  */
-export function MapsMissingScene({ title, lede }: Readonly<{ title: string; lede: string }>) {
+export function MapsMissingScene({ title, lede, list }: Readonly<{ title: string; lede: string; list?: 'maps' | 'series' }>) {
   const canGoBack = useCanGoBack()
   return (
     <ErrorScene
@@ -31,9 +55,9 @@ export function MapsMissingScene({ title, lede }: Readonly<{ title: string; lede
       picture={<PageCharacter mood="search" label={t`O filă desenată în pixeli care caută cu o lupă`} className={SCENE_PICTURE} />}
       actions={
         <>
-          <HomeButton variant="default" />
+          {list ? <ListButton list={list} /> : <HomeButton variant="default" />}
           {canGoBack ? (
-            <Button variant="outline" size="lg" className={SCENE_BUTTON} onClick={() => window.history.back()}>
+            <Button variant="outline" size="lg" className={BUTTON} onClick={() => window.history.back()}>
               <ArrowLeft aria-hidden="true" />
               {t`Înapoi`}
             </Button>
@@ -75,7 +99,7 @@ export function MapsFailedScene({
         <>
           <Button
             size="lg"
-            className={SCENE_BUTTON}
+            className={BUTTON}
             onClick={onRetry}
             onPointerEnter={() => setMended(true)}
             onPointerLeave={() => setMended(false)}

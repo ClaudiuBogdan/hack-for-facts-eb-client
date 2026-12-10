@@ -11,17 +11,15 @@ import { getSiteUrl } from '@/config/env';
 import { ensureShortRedirectUrl } from '@/lib/api/shortLinks';
 import { Analytics } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
-import { cn, slugify } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import { createMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff';
-import { createMapConfigTransferEnvelope } from '@/features/advanced-map-analytics/store/map-config-transfer';
 import { t } from '@lingui/core/macro';
 
 interface MapAnalyticsQuickActionsProps {
   mode: 'owner' | 'public';
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription?: string;
-  onBeforeExportConfig?: () => Promise<void> | void;
   className?: string;
   hidden?: boolean;
   hiddenOnMobile?: boolean;
@@ -39,7 +37,6 @@ export function MapAnalyticsQuickActions({
   mode,
   mapState,
   mapDescription = '',
-  onBeforeExportConfig,
   className,
   hidden = false,
   hiddenOnMobile,
@@ -112,57 +109,16 @@ export function MapAnalyticsQuickActions({
     });
   }, [mapDescription, mapState, navigate]);
 
-  const getConfigExportFileName = useCallback(() => {
-    const normalizedMapName = slugify(mapState.mapName) || 'untitled-map';
-    const exportTimestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    return `map-config-${normalizedMapName}-${exportTimestamp}.json`;
-  }, [mapState.mapName]);
-
-  const handleExportConfigFile = useCallback(async () => {
-    if (onBeforeExportConfig) {
-      try {
-        await onBeforeExportConfig();
-      } catch {
-        toast.warning(t`Local backup failed. Exporting configuration anyway.`);
-      }
-    }
-
-    try {
-      const transferPayload = createMapConfigTransferEnvelope({
-        mapState,
-        mapDescription,
-      });
-      const configBlob = new Blob([JSON.stringify(transferPayload, null, 2)], {
-        type: 'application/json',
-      });
-      const configBlobUrl = URL.createObjectURL(configBlob);
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.href = configBlobUrl;
-      downloadAnchor.download = getConfigExportFileName();
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      URL.revokeObjectURL(configBlobUrl);
-      toast.success(t`Configuration exported`);
-    } catch {
-      toast.error(t`Failed to export configuration`);
-    }
-  }, [getConfigExportFileName, mapDescription, mapState, onBeforeExportConfig]);
-
   // The page's ⌘K, not the dock's: one press opens one search.
   usePageSearchShortcut(() => setIsEntitySearchOpen(true));
+  // The public map's Ctrl/⌘+S copies its link; the map editor's saves the map (its own handler).
   useHotkeys(
     'mod+s',
     (event) => {
       event.preventDefault();
-      if (mode === 'owner') {
-        void handleExportConfigFile();
-        return;
-      }
-
       void handleCopyShareLink();
     },
-    { enableOnFormTags: ['INPUT', 'TEXTAREA', 'SELECT'] }
+    { enableOnFormTags: ['INPUT', 'TEXTAREA', 'SELECT'], enabled: mode === 'public' }
   );
 
   const isFloating = variant === 'floating';

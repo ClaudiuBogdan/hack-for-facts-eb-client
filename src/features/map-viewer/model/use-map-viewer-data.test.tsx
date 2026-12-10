@@ -99,6 +99,28 @@ describe('useMapViewerData with a public map', () => {
     expect(result.current.status).toBe('loading');
   });
 
+  it('names the map by its title, not by its last version’s name: a rename in the hub reaches the public map (I1)', async () => {
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      state.mapName = 'The name before the rename';
+    }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.title).toBe('TEST public map viewer 2026-12-06');
+  });
+
+  it('reads the server’s „Untitled map” as no title and names the map by its saved name', async () => {
+    const read = recordedRead((state) => {
+      state.mapName = 'The saved name';
+    }) as { title: string };
+    read.title = 'Untitled map';
+    fetchPayload.mockResolvedValue(read);
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.title).toBe('The saved name');
+  });
+
   it('keeps the saved group set and the saved active series when that series is in the set', async () => {
     fetchPayload.mockResolvedValue(recordedRead((state) => {
       state.activeSeriesId = 'expenses-metro';

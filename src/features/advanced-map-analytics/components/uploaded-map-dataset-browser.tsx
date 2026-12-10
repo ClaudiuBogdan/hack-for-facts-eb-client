@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useParams } from '@tanstack/react-router';
 import { Copy, Database, Globe, Lock, Eye, PencilLine, RefreshCw } from 'lucide-react';
 import { t } from '@lingui/core/macro';
-import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -27,6 +26,10 @@ import type {
 } from '@/features/advanced-map-datasets/api/schemas';
 import type { UploadedMapDatasetReference } from '@/features/advanced-map-analytics/uploaded-map-dataset';
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
+import { apiNumberToDisplay } from '@/features/advanced-map-datasets/utils/read-number';
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
+import { seriesListFailureDetail, seriesReadFailureDetail } from '@/features/maps-hub/data/failure-wording';
+import { MapEditorSeriesLink } from './map-editor-series-link';
 
 const DATASET_TABLE_PREVIEW_ROWS = 12;
 
@@ -92,18 +95,6 @@ function getSelectedDatasetDetail(
   return matchesDatasetSelection(selection, candidate) ? candidate : null;
 }
 
-function openInNewTab(pathname: string, searchParams?: URLSearchParams): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  const href = searchParams && Array.from(searchParams.keys()).length > 0
-    ? `${pathname}?${searchParams.toString()}`
-    : pathname;
-
-  window.open(href, '_blank', 'noopener,noreferrer');
-}
-
 const VISIBILITY_META: Record<string, { icon: React.ReactNode; className: string; label: string }> = {
   public: { icon: <Globe className="h-3 w-3" />, className: 'border-emerald-200 bg-emerald-50 text-emerald-700', label: t`Public` },
   unlisted: { icon: <Eye className="h-3 w-3" />, className: 'border-amber-200 bg-amber-50 text-amber-700', label: t`Unlisted` },
@@ -159,7 +150,7 @@ function DatasetRow({
 function DatasetListContent({
   datasets,
   isLoading,
-  errorMessage,
+  error,
   selectedDatasetRef,
   onSelect,
   onRetry,
@@ -169,7 +160,8 @@ function DatasetListContent({
 }: Readonly<{
   datasets: readonly AdvancedMapDatasetSummary[];
   isLoading: boolean;
-  errorMessage: string | null;
+  /** The list's failure: said by kind, never by its own message. */
+  error: unknown;
   selectedDatasetRef: UploadedMapDatasetReference | null;
   onSelect: (selection: UploadedMapDatasetReference) => void;
   onRetry: () => void;
@@ -185,13 +177,13 @@ function DatasetListContent({
     );
   }
 
-  if (errorMessage) {
+  if (error) {
     return (
       <div className="space-y-3">
         <EmptyState
           icon={<Database className="h-5 w-5" />}
           title={t`Failed to load datasets`}
-          description={errorMessage}
+          description={seriesListFailureDetail(error) ?? undefined}
         />
         <div className="flex justify-end">
           <Button type="button" variant="outline" size="sm" onClick={onRetry} className="gap-2">
@@ -244,6 +236,10 @@ export function UploadedMapDatasetBrowser({
   onApply,
 }: Readonly<UploadedMapDatasetBrowserProps>) {
   const navigate = useNavigate();
+  const lang = useMapsLangSearch();
+  // The map being edited, so the series page leads back to it: only in the map editor (a public map's `mapId` is a public id).
+  const mapId = useParams({ from: '/maps/editor/$mapId', shouldThrow: false })?.mapId;
+  const fromMap = typeof mapId === 'string' && mapId.length > 0 ? { from: mapId } : null;
   const { isSignedIn, user } = useAuth();
   const [selectedDatasetRef, setSelectedDatasetRef] = useState<UploadedMapDatasetReference | null>(
     currentSelection
@@ -328,7 +324,11 @@ export function UploadedMapDatasetBrowser({
       return;
     }
 
-    openInNewTab(`/maps/datasets/${selectedDataset.id}`);
+    void navigate({
+      to: '/maps/datasets/$datasetId',
+      params: { datasetId: selectedDataset.id },
+      search: { ...fromMap, ...lang },
+    });
   };
 
   const handleCloneDataset = () => {
@@ -336,26 +336,15 @@ export function UploadedMapDatasetBrowser({
       return;
     }
 
-    const draftId = crypto.randomUUID();
-    const { token, persistedToLocalStorage } = createDatasetCloneHandoff(
-      createAdvancedMapDatasetCloneDraft(selectedDataset)
-    );
-    const searchParams = new URLSearchParams({
-      draftId,
-      cloneRef: token,
-    });
-
-    if (persistedToLocalStorage) {
-      openInNewTab('/maps/datasets/new', searchParams);
-      return;
-    }
-
-    toast.warning(t`Browser storage is unavailable. Opening the dataset copy in the current tab instead.`);
+    // The same tab: the copy is handed over in memory when browser storage is unavailable.
+    const { token } = createDatasetCloneHandoff(createAdvancedMapDatasetCloneDraft(selectedDataset));
     void navigate({
       to: '/maps/datasets/new',
       search: {
-        draftId,
+        draftId: crypto.randomUUID(),
         cloneRef: token,
+        ...fromMap,
+        ...lang,
       },
     });
   };
@@ -386,7 +375,7 @@ export function UploadedMapDatasetBrowser({
               <DatasetListContent
                 datasets={ownerDatasetsQuery.data ?? []}
                 isLoading={ownerDatasetsQuery.isLoading}
-                errorMessage={ownerDatasetsQuery.error?.message ?? null}
+                error={ownerDatasetsQuery.error}
                 selectedDatasetRef={selectedDatasetRef}
                 onSelect={handleSelectAndApply}
                 onRetry={() => {
@@ -410,7 +399,7 @@ export function UploadedMapDatasetBrowser({
             <DatasetListContent
               datasets={publicDatasets}
               isLoading={publicDatasetsQuery.isLoading}
-              errorMessage={publicDatasetsQuery.error?.message ?? null}
+              error={publicDatasetsQuery.error}
               selectedDatasetRef={selectedDatasetRef}
               onSelect={handleSelectAndApply}
               onRetry={() => {
@@ -423,6 +412,8 @@ export function UploadedMapDatasetBrowser({
           </TabsContent>
         </Tabs>
       </div>
+
+      <MapEditorSeriesLink mapId={fromMap?.from} />
 
       <div className="rounded-xl border overflow-hidden">
         <div className="flex items-center justify-between border-b bg-muted/20 px-4 py-2">
@@ -477,7 +468,7 @@ export function UploadedMapDatasetBrowser({
             <EmptyState
               icon={<Database className="h-5 w-5" />}
               title={t`Failed to load dataset details`}
-              description={selectedDatasetQuery.error.message}
+              description={seriesReadFailureDetail(selectedDatasetQuery.error) ?? undefined}
             />
             <div className="flex justify-end">
               <Button
@@ -536,7 +527,7 @@ export function UploadedMapDatasetBrowser({
                         <TableCell className="text-xs py-1.5">{uat?.name ?? '\u2014'}</TableCell>
                         <TableCell className="text-xs py-1.5 text-muted-foreground">{uat?.countyName ?? '\u2014'}</TableCell>
                         <TableCell className="font-mono text-xs py-1.5">{row.sirutaCode}</TableCell>
-                        <TableCell className="text-right font-mono text-xs py-1.5">{row.valueNumber ?? '\u2014'}</TableCell>
+                        <TableCell className="text-right font-mono text-xs py-1.5">{apiNumberToDisplay(row.valueNumber) || '\u2014'}</TableCell>
                         <TableCell className="text-xs py-1.5 text-muted-foreground">
                           {row.valueJson ? `${row.valueJson.type}: ${formatAdvancedMapDatasetJsonValue(row.valueJson)}` : '\u2014'}
                         </TableCell>

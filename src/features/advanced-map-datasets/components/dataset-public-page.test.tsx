@@ -16,6 +16,10 @@ vi.mock('@tanstack/react-router', () => ({
   useCanGoBack: () => false,
 }))
 
+vi.mock('@/features/advanced-map-analytics/components/uploaded-map-dataset-dialog', () => ({
+  UploadedMapDatasetDialog: () => null,
+}))
+
 vi.mock('@/features/advanced-map-datasets/hooks/use-advanced-map-datasets', () => ({
   useAdvancedMapDatasetPublicDetailQuery: (_publicId: string, enabled: boolean) => {
     mocks.enabled(enabled)
@@ -55,5 +59,35 @@ describe('AdvancedMapDatasetPublicPage state screens', () => {
     expect(screen.queryByText('Internal failure')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(mocks.query.current.refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a value the API stores as „1.234” in the field’s form, „1,234”', () => {
+    mocks.query.current = {
+      ...mocks.query.current,
+      data: {
+        id: 'dataset-1',
+        userId: 'user-1',
+        publicId: VALID_ID,
+        title: 'Șomaj',
+        description: null,
+        markdown: null,
+        markdownText: null,
+        unit: '%',
+        visibility: 'public',
+        rowCount: 2,
+        referenceCount: 0,
+        replacedAt: null,
+        createdAt: '2026-12-01T09:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        rows: [
+          { sirutaCode: '100004', valueNumber: '1.234', valueJson: null },
+          { sirutaCode: '100013', valueNumber: null, valueJson: { type: 'text', value: { text: 'Notă' } } },
+        ],
+      },
+    }
+    render(<AdvancedMapDatasetPublicPage publicId={VALID_ID} />)
+
+    expect(screen.getByText('1,234')).toBeInTheDocument()
+    expect(screen.queryByText('1.234')).not.toBeInTheDocument()
   })
 })

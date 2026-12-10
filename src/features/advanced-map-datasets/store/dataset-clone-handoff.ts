@@ -9,7 +9,8 @@ import {
   safeLocalStorageSetItem,
 } from '@/lib/ssr/storage';
 
-const DATASET_CLONE_HANDOFF_STORAGE_KEY = 'ama-dataset-clone-handoffs:v1';
+// v2: values in the form the field shows („1,234”). A v1 handoff holds the API's form and is not read.
+const DATASET_CLONE_HANDOFF_STORAGE_KEY = 'ama-dataset-clone-handoffs:v2';
 const DEFAULT_DATASET_CLONE_HANDOFF_TTL_MS = 15 * 60_000;
 const inMemoryCloneHandoffRecord = new Map<string, string>();
 let preferInMemoryCloneHandoffRecord = false;

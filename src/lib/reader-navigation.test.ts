@@ -111,6 +111,21 @@ describe('paintBeforeReaderNavigation', () => {
     expect(at(router)).toBe('/privacy')
   })
 
+  it('commits every navigation one click asks for in one go, so no page in between is ever drawn', async () => {
+    // The chart editor's "add series": the series goes into the address, then the view switches to its settings. As on
+    // a router without the wait, nothing (React's sync render, which runs in a microtask) may see the first alone.
+    const seen: string[] = []
+    router.history.subscribe(() => {
+      seen.push(router.history.location.href)
+      queueMicrotask(() => seen.push('microtask'))
+    })
+    readerClicks()
+    void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, serie: 'noua' }), replace: true })
+    void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, view: 'serie' }), replace: true })
+    await paint()
+    expect(seen.slice(0, 3)).toEqual(['/?serie=noua', '/?serie=noua&view=serie', 'microtask'])
+  })
+
   it('builds a search update made during the wait on top of the one waiting', async () => {
     readerClicks()
     void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, harta: 'venituri' }), replace: true })
@@ -118,5 +133,18 @@ describe('paintBeforeReaderNavigation', () => {
     void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, an: 2025 }), replace: true })
     await paint()
     expect(router.state.location.search).toEqual({ harta: 'venituri', an: 2025 })
+  })
+
+  it('leaves the history unwatched while no click waits, so a router nothing listens to yet still loads its pages', async () => {
+    // Before <Transitioner> mounts, the router loads a commit itself only while its history has no listener: a
+    // redirect thrown at the start (a placeholder chart link) would otherwise never load its page.
+    const root = createRootRoute()
+    const pages = ['/', '/privacy'].map((path) => createRoute({ getParentRoute: () => root, path }))
+    const early = createRouter({ routeTree: root.addChildren(pages), history: createMemoryHistory({ initialEntries: ['/'] }) })
+    paintBeforeReaderNavigation(early)
+    await early.load()
+    void early.navigate({ to: '/privacy' })
+    await vi.advanceTimersByTimeAsync(10)
+    expect(early.state.location.pathname).toBe('/privacy')
   })
 })

@@ -1,22 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { AdvancedMapDatasetJsonItemSchema, type AdvancedMapDatasetDetail, type AdvancedMapDatasetRow } from '@/features/advanced-map-datasets/api/schemas';
 import {
   AdvancedMapDatasetDraftRowSchema,
   AdvancedMapDatasetDraftSchema,
   createEmptyAdvancedMapDatasetDraft,
+  mapDatasetDetailToDraft,
+  toSerializableAdvancedMapDatasetDraft,
   type AdvancedMapDatasetDraft,
+  type AdvancedMapDatasetDraftRow,
   type AdvancedMapDatasetReferenceRow,
+  type AdvancedMapDatasetSavePayload,
 } from '@/features/advanced-map-datasets/types';
-import { mergeAdvancedMapDatasetClipboardRowsIntoDraft } from './clipboard';
 import {
-  countAdvancedMapDatasetChangedRows,
+  createComparableAdvancedMapDatasetDraftHash,
+  createComparableAdvancedMapDatasetRowsHash,
+  getAdvancedMapDatasetExportFileName,
   hydrateAdvancedMapDatasetDraftWithReferenceRows,
-  parseAdvancedMapDatasetTextImport,
-  parseDatasetValueText,
   serializeAdvancedMapDatasetRowsToCsv,
   serializeAdvancedMapDatasetToJson,
   validateAdvancedMapDatasetDraftForSave,
   type AdvancedMapDatasetJsonExport,
 } from './draft';
+import { fileTextToMatrix, matchImportRows } from './import-rows';
+import { apiNumberToDisplay } from './read-number';
 
 const referenceRows: AdvancedMapDatasetReferenceRow[] = [
   {
@@ -41,6 +47,64 @@ const referenceRows: AdvancedMapDatasetReferenceRow[] = [
   },
 ];
 
+function filled(reference: AdvancedMapDatasetReferenceRow, valueNumber: string) {
+  return { ...reference, valueNumber, valueJson: null, value: valueNumber, rawValue: valueNumber, valueText: valueNumber, source: 'manual', importedFrom: 'manual' };
+}
+
+function okPayload(
+  result: ReturnType<typeof validateAdvancedMapDatasetDraftForSave>
+): AdvancedMapDatasetSavePayload & { rows: NonNullable<AdvancedMapDatasetSavePayload['rows']> } {
+  if (!result.ok) throw new Error(result.issues.join(' '));
+  return { ...result.payload, rows: result.payload.rows ?? [] };
+}
+
+// SIRUTA order (100004 < 100013 < 100022 < 100031) differs from name order.
+const directoryRows: AdvancedMapDatasetReferenceRow[] = [
+  { uatId: 'u1', cui: 'c1', sirutaCode: '100004', name: 'Victoria', countyName: 'Iași' },
+  { uatId: 'u2', cui: 'c2', sirutaCode: '100013', name: 'Bârla', countyName: 'Argeș' },
+  { uatId: 'u3', cui: 'c3', sirutaCode: '100022', name: 'Victoria', countyName: 'Brașov' },
+  { uatId: 'u4', cui: 'c4', sirutaCode: '100031', name: 'Ălmaș', countyName: 'Arad' },
+];
+const directory = new Map(directoryRows.map((each) => [each.sirutaCode, each]));
+
+function detail(rows: readonly (Partial<AdvancedMapDatasetRow> & { readonly sirutaCode: string })[]): AdvancedMapDatasetDetail {
+  return {
+    id: 'dataset-1',
+    userId: 'user-1',
+    publicId: null,
+    title: 'Series',
+    description: null,
+    markdown: null,
+    markdownText: null,
+    unit: null,
+    visibility: 'private',
+    rowCount: rows.length,
+    referenceCount: 0,
+    replacedAt: null,
+    createdAt: '2026-12-01T09:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+    rows: rows.map((each) => ({ valueNumber: null, valueJson: null, ...each })),
+  };
+}
+
+function row(draft: AdvancedMapDatasetDraft, sirutaCode: string): AdvancedMapDatasetDraftRow {
+  const found = draft.rows.find((each) => each.sirutaCode === sirutaCode);
+  if (!found) throw new Error(`No row ${sirutaCode}`);
+  return found;
+}
+
+/** A directory of `count` UATs, as the editor normalises it before any value is typed. */
+function normalizeEmptyRows(count: number): AdvancedMapDatasetDraft {
+  const rows = Array.from({ length: count }, (_, index): AdvancedMapDatasetReferenceRow => ({
+    uatId: `u${index}`,
+    cui: `c${index}`,
+    sirutaCode: String(100000 + index),
+    name: `UAT ${index}`,
+    countyName: 'Alba',
+  }));
+  return toSerializableAdvancedMapDatasetDraft(createEmptyAdvancedMapDatasetDraft('k', rows));
+}
+
 describe('advanced-map-datasets draft hydration', () => {
   it('hydrates missing UAT metadata from the reference directory', () => {
     const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
@@ -60,7 +124,8 @@ describe('advanced-map-datasets draft hydration', () => {
     const hydratedDraft = hydrateAdvancedMapDatasetDraftWithReferenceRows(staleDraft, referenceRows);
 
     expect(hydratedDraft).not.toBe(staleDraft);
-    expect(hydratedDraft.rows[0]).toMatchObject({
+    expect(hydratedDraft.rows.map((row) => row.name)).toEqual(['Miercurea Sibiului', 'Sibiu']);
+    expect(hydratedDraft.rows.find((row) => row.sirutaCode === '143450')).toMatchObject({
       name: 'Sibiu',
       levelName: 'Municipiu resedinta de judet',
       countyName: 'Sibiu',
@@ -86,20 +151,12 @@ describe('advanced-map-datasets draft hydration', () => {
 });
 
 describe('advanced-map-datasets numeric parsing', () => {
-  it('parses grouped decimal formats without accepting malformed mixed separators', () => {
-    expect(parseDatasetValueText('1.234,56')).toBeCloseTo(1234.56);
-    expect(parseDatasetValueText('1,234.56')).toBeCloseTo(1234.56);
-    expect(parseDatasetValueText('-1.234,56')).toBeCloseTo(-1234.56);
-    expect(parseDatasetValueText('1,2.3')).toBeNull();
-    expect(parseDatasetValueText('1.2,3')).toBeNull();
-  });
-
   it('recomputes parsed numeric values for normalized draft rows', () => {
     const row = AdvancedMapDatasetDraftRowSchema.parse({
       ...referenceRows[0],
-      value: '1,234.56',
-      rawValue: '1,234.56',
-      valueText: '1,234.56',
+      value: '1.234,56',
+      rawValue: '1.234,56',
+      valueText: '1.234,56',
       source: 'manual',
       importedFrom: 'manual',
     });
@@ -108,71 +165,93 @@ describe('advanced-map-datasets numeric parsing', () => {
     expect(row.isEmpty).toBe(false);
   });
 
-  it('accepts grouped decimal values during CSV import', () => {
-    const result = parseAdvancedMapDatasetTextImport(
-      ['siruta_code,value', '143450,"1.234,56"', '144928,"1,234.56"'].join('\n'),
-      referenceRows
-    );
-
-    expect(result.issues).toEqual([]);
-    expect(result.importedCount).toBe(2);
-    expect(result.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          sirutaCode: '143450',
-          parsedNumericValue: 1234.56,
-          validationMessage: null,
-        }),
-        expect.objectContaining({
-          sirutaCode: '144928',
-          parsedNumericValue: 1234.56,
-          validationMessage: null,
-        }),
-      ])
-    );
-  });
-
-  it('keeps save validation and payload conversion aligned with grouped decimal parsing', () => {
+  it('sends typed values as decimal strings', () => {
     const draft = AdvancedMapDatasetDraftSchema.parse({
       ...createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows),
       title: 'Population',
       unit: 'people',
       rowsBySirutaCode: {},
-      rows: [
-        {
-          ...referenceRows[0],
-          valueNumber: '1.234,56',
-          valueJson: null,
-          value: '1.234,56',
-          rawValue: '1.234,56',
-          valueText: '1.234,56',
-          source: 'manual',
-          importedFrom: 'manual',
-        },
-        {
-          ...referenceRows[1],
-          valueNumber: '1,234.56',
-          valueJson: null,
-          value: '1,234.56',
-          rawValue: '1,234.56',
-          valueText: '1,234.56',
-          source: 'manual',
-          importedFrom: 'manual',
-        },
-      ],
+      rows: [filled(referenceRows[0], '1.234,5'), filled(referenceRows[1], '12,5')],
+    });
+
+    expect(okPayload(validateAdvancedMapDatasetDraftForSave(draft)).rows).toEqual([
+      { sirutaCode: '144928', valueNumber: '12.5', valueJson: null },
+      { sirutaCode: '143450', valueNumber: '1234.5', valueJson: null },
+    ]);
+  });
+
+  it('refuses to save text that is not a number and names every row', () => {
+    const draft = AdvancedMapDatasetDraftSchema.parse({
+      ...createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows),
+      title: 'Population',
+      rowsBySirutaCode: {},
+      rows: [filled(referenceRows[0], '12,5,3'), filled(referenceRows[1], 'n/a')],
     });
 
     const result = validateAdvancedMapDatasetDraftForSave(draft);
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) {
-      return;
-    }
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect([...result.invalidSirutaCodes].sort()).toEqual(['143450', '144928']);
+    expect(result.issues).toEqual(['2 values are not numbers']);
+  });
 
-    expect(result.payload.rows).toEqual([
-      { sirutaCode: '143450', valueNumber: '1.234,56', valueJson: null },
-      { sirutaCode: '144928', valueNumber: '1,234.56', valueJson: null },
-    ]);
+  it('asks for a title in words the page can show', () => {
+    const draft = AdvancedMapDatasetDraftSchema.parse({
+      ...createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows),
+      rowsBySirutaCode: {},
+      rows: [filled(referenceRows[0], '1')],
+    });
+
+    const result = validateAdvancedMapDatasetDraftForSave(draft);
+
+    expect(result).toEqual({ ok: false, issues: ['Write a title: it is how you find the series in lists and maps.'], invalidSirutaCodes: [] });
+  });
+
+  it('round-trips a three-decimal value: load → save → CSV → re-import from a file', () => {
+    const draft = mapDatasetDetailToDraft('k', detail([{ sirutaCode: '100004', valueNumber: '1.234' }]), directory);
+    expect(row(draft, '100004').valueNumber).toBe('1,234');
+    expect(okPayload(validateAdvancedMapDatasetDraftForSave(draft)).rows[0].valueNumber).toBe('1.234');
+    const lines = matchImportRows({ matrix: fileTextToMatrix(serializeAdvancedMapDatasetRowsToCsv(draft.rows)), directory: directoryRows });
+    expect(lines.find((l) => l.sirutaCode === '100004')?.display).toBe('1,234');
+  });
+
+  it('orders saved rows by name, not SIRUTA text', () => {
+    const draft = mapDatasetDetailToDraft('k', detail([{ sirutaCode: '100004', valueNumber: '1' }]), directory);
+
+    expect(draft.rows.map((each) => `${each.name}, ${each.countyName}`)).toEqual(['Ălmaș, Arad', 'Bârla, Argeș', 'Victoria, Brașov', 'Victoria, Iași']);
+    expect(AdvancedMapDatasetDraftSchema.parse(draft).rows.map((each) => each.sirutaCode)).toEqual(draft.rows.map((each) => each.sirutaCode));
+  });
+
+  it('compares a saved value with the same number typed differently as unchanged', () => {
+    const draft = mapDatasetDetailToDraft('k', detail([{ sirutaCode: '100004', valueNumber: '12.50' }]), directory);
+    const typed = draft.rows.map((each) => (each.sirutaCode === '100004' ? { ...each, valueNumber: '12,5', rawValue: '12,5', valueText: '12,5', value: '12,5' } : each));
+    const fromServer = draft.rows.map((each) => ({ ...each, valueNumber: apiNumberToDisplay(each.sirutaCode === '100004' ? '12.50' : null) }));
+
+    expect(createComparableAdvancedMapDatasetRowsHash(typed)).toBe(createComparableAdvancedMapDatasetRowsHash(fromServer));
+    expect(createComparableAdvancedMapDatasetDraftHash({ ...draft, rows: typed })).toBe(createComparableAdvancedMapDatasetDraftHash(draft));
+  });
+
+  it('hashes a draft the same before and after it is made serialisable', () => {
+    const draft = mapDatasetDetailToDraft(
+      'k',
+      detail([{ sirutaCode: '100004', valueNumber: '7', valueJson: { type: 'text', value: { text: 'Notă' } } }]),
+      directory
+    );
+
+    expect(createComparableAdvancedMapDatasetDraftHash(draft)).toBe(createComparableAdvancedMapDatasetDraftHash(toSerializableAdvancedMapDatasetDraft(draft)));
+  });
+
+  it('normalising an empty row does not parse a note', () => {
+    const spy = vi.spyOn(AdvancedMapDatasetJsonItemSchema, 'safeParse');
+    normalizeEmptyRows(3186);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('names the export file after the title', () => {
+    expect(getAdvancedMapDatasetExportFileName('Șomaj în 2025 (%)', 'csv')).toBe('somaj-in-2025.csv');
+    expect(getAdvancedMapDatasetExportFileName('  ', 'json')).toBe('serie-de-date.json');
   });
 
   it('uses payload types as CSV column names when payload rows are present', () => {
@@ -180,7 +259,7 @@ describe('advanced-map-datasets numeric parsing', () => {
 
     const csv = serializeAdvancedMapDatasetRowsToCsv([
       {
-        ...draft.rows[0],
+        ...draft.rowsBySirutaCode['143450'],
         valueNumber: '10',
         rawValue: '10',
         valueText: '10',
@@ -191,7 +270,7 @@ describe('advanced-map-datasets numeric parsing', () => {
         payloadDraft: null,
       },
       {
-        ...draft.rows[1],
+        ...draft.rowsBySirutaCode['144928'],
         valueJson: {
           type: 'markdown',
           value: { markdown: 'Important _context_' },
@@ -204,31 +283,6 @@ describe('advanced-map-datasets numeric parsing', () => {
       'siruta_code,value,text,markdown,name,county,cui,level\n'
       + '143450,10,Population note,,Sibiu,Sibiu,4270740,Municipiu resedinta de judet\n'
       + '144928,,,Important _context_,Miercurea Sibiului,Sibiu,4406266,Oras\n'
-    );
-  });
-
-  it('derives payloadDraft from imported payload columns so the UI reflects imported payloads immediately', () => {
-    const result = parseAdvancedMapDatasetTextImport(
-      ['siruta_code,text', '143450,Imported note'].join('\n'),
-      referenceRows
-    );
-
-    expect(result.issues).toEqual([]);
-    expect(result.rows).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          sirutaCode: '143450',
-          valueJson: {
-            type: 'text',
-            value: { text: 'Imported note' },
-          },
-          payloadDraft: {
-            type: 'text',
-            value: 'Imported note',
-            linkLabel: '',
-          },
-        }),
-      ])
     );
   });
 
@@ -264,11 +318,11 @@ describe('advanced-map-datasets numeric parsing', () => {
       return;
     }
 
-    expect(result.issues).toContain('Row for Sibiu must contain a valid payload.');
+    expect(result.issues).toContain('The note for Sibiu is not valid.');
   });
 });
 
-describe('advanced-map-datasets import merge', () => {
+describe('advanced-map-datasets export and save', () => {
   const importReferenceRows: AdvancedMapDatasetReferenceRow[] = [
     ...referenceRows,
     {
@@ -330,12 +384,6 @@ describe('advanced-map-datasets import merge', () => {
     );
   }
 
-  function importText(draft: AdvancedMapDatasetDraft, text: string): AdvancedMapDatasetDraft {
-    const result = parseAdvancedMapDatasetTextImport(text, importReferenceRows);
-    expect(result.issues).toEqual([]);
-    return mergeAdvancedMapDatasetClipboardRowsIntoDraft(draft, result.rows, 'import');
-  }
-
   function savedRows(draft: AdvancedMapDatasetDraft) {
     const result = validateAdvancedMapDatasetDraftForSave(draft);
     if (!result.ok) {
@@ -345,33 +393,7 @@ describe('advanced-map-datasets import merge', () => {
     return [...(result.payload.rows ?? [])].sort((left, right) => left.sirutaCode.localeCompare(right.sirutaCode));
   }
 
-  it('changes only the UATs named in the import', () => {
-    const draft = createPopulatedDraft();
-    const importedDraft = importText(draft, 'siruta_code,value\n143469,99');
-
-    expect(countAdvancedMapDatasetChangedRows(draft.rows, importedDraft.rows)).toBe(1);
-    expect(savedRows(importedDraft)).toEqual([
-      { sirutaCode: '143450', valueNumber: '10', valueJson: { type: 'text', value: { text: 'Note Sibiu' } } },
-      { sirutaCode: '143469', valueNumber: '99', valueJson: null },
-      { sirutaCode: '144928', valueNumber: '20', valueJson: null },
-    ]);
-  });
-
-  it('applies the grid paste rules: number keeps the note, note clears the number, blank rows are ignored', () => {
-    const draft = createPopulatedDraft();
-    const importedDraft = importText(
-      draft,
-      ['siruta_code,value,text', '143450,15,', '144928,,Note Miercurea', '143469,,'].join('\n')
-    );
-
-    expect(countAdvancedMapDatasetChangedRows(draft.rows, importedDraft.rows)).toBe(2);
-    expect(savedRows(importedDraft)).toEqual([
-      { sirutaCode: '143450', valueNumber: '15', valueJson: { type: 'text', value: { text: 'Note Sibiu' } } },
-      { sirutaCode: '144928', valueNumber: null, valueJson: { type: 'text', value: { text: 'Note Miercurea' } } },
-    ]);
-  });
-
-  it('round-trips text, labelled link and markdown payloads through an exported CSV', () => {
+  it('exports text, labelled link and markdown payloads, and a note held only in the payload draft', () => {
     const draftWithPayloads = setRow(
       setRow(
         setRow(
@@ -408,14 +430,7 @@ describe('advanced-map-datasets import merge', () => {
       rows: sourceRows,
       rowsBySirutaCode: Object.fromEntries(sourceRows.map((row) => [row.sirutaCode, row])),
     };
-    const exportedCsv = serializeAdvancedMapDatasetRowsToCsv(sourceDraft.rows);
-
-    const targetDraft = { ...createEmptyAdvancedMapDatasetDraft('resource-target', importReferenceRows), title: 'Payloads' };
-    const importedDraft = importText(targetDraft, exportedCsv);
-
-    expect(countAdvancedMapDatasetChangedRows(targetDraft.rows, importedDraft.rows)).toBe(4);
-    expect(savedRows(importedDraft)).toEqual(savedRows(sourceDraft));
-    expect(savedRows(importedDraft)).toEqual([
+    expect(savedRows(sourceDraft)).toEqual([
       { sirutaCode: '143450', valueNumber: '1.5', valueJson: { type: 'text', value: { text: 'Plain, with a comma' } } },
       { sirutaCode: '143469', valueNumber: '3', valueJson: { type: 'markdown', value: { markdown: 'Some **bold** text' } } },
       { sirutaCode: '143478', valueNumber: '4', valueJson: { type: 'text', value: { text: 'Legacy note' } } },
@@ -433,18 +448,17 @@ describe('advanced-map-datasets import merge', () => {
 
     const exportedJson = JSON.parse(serializeAdvancedMapDatasetToJson(sourceDraft)) as AdvancedMapDatasetJsonExport;
     expect(exportedJson.rows.find((row) => row.siruta_code === '143478')).toMatchObject({
-      value_number: 4,
+      value_number: '4',
       value_json: { type: 'text', value: { text: 'Legacy note' } },
     });
   });
 
-  it('counts no change when the same data is imported again', () => {
-    const draft = createPopulatedDraft();
-    const exportedCsv = serializeAdvancedMapDatasetRowsToCsv(draft.rows);
-    const importedDraft = importText(draft, exportedCsv);
+  it('exports the value the field shows to CSV and the API value to JSON', () => {
+    const draft = setRow(createPopulatedDraft(), '143469', '1.234,5', null);
 
-    expect(countAdvancedMapDatasetChangedRows(draft.rows, importedDraft.rows)).toBe(0);
-    expect(savedRows(importedDraft)).toEqual(savedRows(draft));
+    expect(serializeAdvancedMapDatasetRowsToCsv(draft.rows)).toContain('143469,"1234,5",');
+    const exported = JSON.parse(serializeAdvancedMapDatasetToJson(draft)) as AdvancedMapDatasetJsonExport;
+    expect(exported.rows.find((each) => each.siruta_code === '143469')?.value_number).toBe('1234.5');
   });
 
   it('saves the note the editor shows when only the payload draft holds it', () => {

@@ -3,7 +3,7 @@ import { useLocation } from '@tanstack/react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { flushHeldDeletes } from './pages.held-delete'
 import { Hub } from './pages.hub'
-import { MapHeadScreen, MissingScene } from './pages.map'
+import { MapEditorScreen, MissingScene } from './pages.map'
 import { SwitchBar, isOn, useProtoSearch, type Screen as ScreenKey } from './pages.nav'
 import { SeriesScreen } from './pages.series'
 import { StoreProvider, useStore } from './pages.store'
@@ -71,7 +71,7 @@ function Screen() {
     case 'series-edit':
       return <SeriesScreen mode="edit" />
     case 'map':
-      return <MapHeadScreen />
+      return <MapEditorScreen />
     case 'map-missing':
       return <MissingScene kind="map" />
     case 'series-missing':

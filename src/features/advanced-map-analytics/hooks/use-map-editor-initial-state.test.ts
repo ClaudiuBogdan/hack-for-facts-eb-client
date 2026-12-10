@@ -20,6 +20,7 @@ function createMapQueryData(
     state: 'private',
     publicId: null,
     snapshotCount: 1,
+    lastSnapshotId: null,
     createdAt: '2026-03-01T10:00:00.000Z',
     updatedAt: '2026-03-01T10:00:00.000Z',
     lastSnapshot: {
@@ -51,6 +52,10 @@ function createDeferredPromise<T>() {
 
 const defaultDraftMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Draft map' });
 
+type MapState = ReturnType<typeof AdvancedMapAnalyticsUrlStateSchema.parse>;
+/** A state as the editor opens it: under the map's title (`createMapQueryData`'s „Test map” unless given). */
+const titled = (state: MapState, title = 'Test map'): MapState => ({ ...state, mapName: title });
+
 describe('useMapEditorInitialState', () => {
   beforeEach(() => {
     getLatestLocalMapSnapshotMock.mockReset();
@@ -75,23 +80,25 @@ describe('useMapEditorInitialState', () => {
         draftMapState: defaultDraftMapState,
         draftMapDescription: '',
         draftUpdatedAt: null,
+        draftOpenedTitle: null,
         isLoaded: true,
         isSignedIn: true,
         setMapState,
         setBaselineFromHash,
         setMapDescriptionDraft,
         setIsInitialStateResolved,
+        setDraftOpenedTitle: vi.fn(),
       })
     );
 
     const expectedHash = createComparableMapEditorHash(
-      mapQueryData.lastSnapshot.config,
+      titled(mapQueryData.lastSnapshot.config),
       'Server description'
     );
 
     await waitFor(() => {
       expect(setBaselineFromHash).toHaveBeenCalledWith(expectedHash);
-      expect(setMapState).toHaveBeenCalledWith(mapQueryData.lastSnapshot.config);
+      expect(setMapState).toHaveBeenCalledWith(titled(mapQueryData.lastSnapshot.config));
       expect(setMapDescriptionDraft).toHaveBeenCalledWith('Server description');
       expect(setIsInitialStateResolved).toHaveBeenCalledWith(true);
     });
@@ -138,17 +145,19 @@ describe('useMapEditorInitialState', () => {
         draftMapState: defaultDraftMapState,
         draftMapDescription: '',
         draftUpdatedAt: null,
+        draftOpenedTitle: null,
         isLoaded: true,
         isSignedIn: true,
         setMapState,
         setBaselineFromHash,
         setMapDescriptionDraft,
         setIsInitialStateResolved,
+        setDraftOpenedTitle: vi.fn(),
       })
     );
 
     await waitFor(() => {
-      expect(setMapState).toHaveBeenCalledWith(localMapState);
+      expect(setMapState).toHaveBeenCalledWith(titled(localMapState));
       expect(setMapDescriptionDraft).toHaveBeenCalledWith('Local description');
       expect(setIsInitialStateResolved).toHaveBeenCalledWith(true);
     });
@@ -197,17 +206,19 @@ describe('useMapEditorInitialState', () => {
         draftMapState: sessionDraftState,
         draftMapDescription: 'Session description',
         draftUpdatedAt: '2026-03-01T12:00:00.000Z',
+        draftOpenedTitle: null,
         isLoaded: true,
         isSignedIn: true,
         setMapState,
         setBaselineFromHash,
         setMapDescriptionDraft,
         setIsInitialStateResolved,
+        setDraftOpenedTitle: vi.fn(),
       })
     );
 
     await waitFor(() => {
-      expect(setMapState).toHaveBeenCalledWith(sessionDraftState);
+      expect(setMapState).toHaveBeenCalledWith(titled(sessionDraftState));
       expect(setMapDescriptionDraft).toHaveBeenCalledWith('Session description');
       expect(setIsInitialStateResolved).toHaveBeenCalledWith(true);
     });
@@ -219,7 +230,7 @@ describe('useMapEditorInitialState', () => {
     const setMapDescriptionDraft = vi.fn();
     const setIsInitialStateResolved = vi.fn();
     const firstResolutionDeferred = createDeferredPromise<null>();
-    const updatedDraftState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Updated draft' });
+    const updatedDraftState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Updated draft', activeSeriesId: 'updated' });
     const mapQueryData = createMapQueryData({
       lastSnapshot: {
         snapshotId: 'snap1',
@@ -265,12 +276,14 @@ describe('useMapEditorInitialState', () => {
           draftMapState,
           draftMapDescription,
           draftUpdatedAt,
+          draftOpenedTitle: null,
           isLoaded: true,
           isSignedIn: true,
           setMapState,
           setBaselineFromHash,
           setMapDescriptionDraft,
           setIsInitialStateResolved,
+          setDraftOpenedTitle: vi.fn(),
         }),
       {
         initialProps: {
@@ -289,13 +302,11 @@ describe('useMapEditorInitialState', () => {
     firstResolutionDeferred.resolve(null);
 
     await waitFor(() => {
-      expect(setMapState).toHaveBeenCalledWith(updatedDraftState);
+      expect(setMapState).toHaveBeenCalledWith(titled(updatedDraftState));
       expect(setMapDescriptionDraft).toHaveBeenCalledWith('Updated draft description');
       expect(setIsInitialStateResolved).toHaveBeenCalledWith(true);
     });
-    expect(setMapState).not.toHaveBeenCalledWith(
-      AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Server map' })
-    );
+    expect(setMapState).toHaveBeenCalledTimes(1);
   });
 
   it('does not resolve when auth is not loaded', async () => {
@@ -312,12 +323,14 @@ describe('useMapEditorInitialState', () => {
         draftMapState: defaultDraftMapState,
         draftMapDescription: '',
         draftUpdatedAt: null,
+        draftOpenedTitle: null,
         isLoaded: false,
         isSignedIn: false,
         setMapState: vi.fn(),
         setBaselineFromHash: vi.fn(),
         setMapDescriptionDraft: vi.fn(),
         setIsInitialStateResolved,
+        setDraftOpenedTitle: vi.fn(),
       })
     );
 
@@ -340,12 +353,14 @@ describe('useMapEditorInitialState', () => {
           draftMapState: defaultDraftMapState,
           draftMapDescription: '',
           draftUpdatedAt: null,
+          draftOpenedTitle: null,
           isLoaded: true,
           isSignedIn: true,
           setMapState: vi.fn(),
           setBaselineFromHash: vi.fn(),
           setMapDescriptionDraft,
           setIsInitialStateResolved,
+          setDraftOpenedTitle: vi.fn(),
         }),
       { initialProps: { mapId: 'map1' } }
     );
@@ -388,7 +403,7 @@ describe('useMapEditorInitialState', () => {
       source: 'auto' as const,
       description: null,
       stateAtSave: 'private' as const,
-      mapState: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map 2 local draft' }),
+      mapState: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map 2 local draft', activeSeriesId: 'map2' }),
       mapDescription: 'Map 2 local description',
       comparableHash: 'hash_map_2',
     };
@@ -406,12 +421,14 @@ describe('useMapEditorInitialState', () => {
           draftMapState: defaultDraftMapState,
           draftMapDescription: '',
           draftUpdatedAt: null,
+          draftOpenedTitle: null,
           isLoaded: true,
           isSignedIn: true,
           setMapState,
           setBaselineFromHash,
           setMapDescriptionDraft,
           setIsInitialStateResolved,
+          setDraftOpenedTitle: vi.fn(),
         }),
       {
         initialProps: {
@@ -456,19 +473,20 @@ describe('useMapEditorInitialState', () => {
       source: 'auto',
       description: null,
       stateAtSave: 'private',
-      mapState: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map 1 local draft' }),
+      mapState: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map 1 local draft', activeSeriesId: 'map1' }),
       mapDescription: 'Map 1 local description',
       comparableHash: 'hash_map_1',
     });
 
     await waitFor(() => {
-      expect(setMapState).toHaveBeenCalledWith(secondMapSnapshot.mapState);
+      expect(setMapState).toHaveBeenCalledWith(titled(secondMapSnapshot.mapState));
       expect(setMapDescriptionDraft).toHaveBeenCalledWith(secondMapSnapshot.mapDescription);
       expect(setIsInitialStateResolved).toHaveBeenCalledWith(true);
     });
     expect(setMapState).not.toHaveBeenCalledWith(
-      AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map 1 local draft' })
+      titled(AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map 1 local draft', activeSeriesId: 'map1' }))
     );
+    expect(setMapDescriptionDraft).not.toHaveBeenCalledWith('Map 1 local description');
   });
 
   it('still resolves initialization when local snapshot loading fails', async () => {
@@ -490,18 +508,20 @@ describe('useMapEditorInitialState', () => {
         draftMapState: defaultDraftMapState,
         draftMapDescription: '',
         draftUpdatedAt: null,
+        draftOpenedTitle: null,
         isLoaded: true,
         isSignedIn: true,
         setMapState,
         setBaselineFromHash,
         setMapDescriptionDraft,
         setIsInitialStateResolved,
+        setDraftOpenedTitle: vi.fn(),
       })
     );
 
     await waitFor(() => {
       expect(setBaselineFromHash).toHaveBeenCalled();
-      expect(setMapState).toHaveBeenCalledWith(mapQueryData.lastSnapshot.config);
+      expect(setMapState).toHaveBeenCalledWith(titled(mapQueryData.lastSnapshot.config));
       expect(setMapDescriptionDraft).toHaveBeenCalledWith('Server description');
       expect(setIsInitialStateResolved).toHaveBeenCalledWith(true);
     });
@@ -513,6 +533,7 @@ describe('useMapEditorInitialState', () => {
     const setMapDescriptionDraft = vi.fn();
     const setIsInitialStateResolved = vi.fn();
     const cachedEmptyQueryData = createMapQueryData({
+      title: 'Cached map',
       description: '',
       lastSnapshot: {
         snapshotId: 'snap_cached',
@@ -525,6 +546,7 @@ describe('useMapEditorInitialState', () => {
       },
     });
     const freshQueryData = createMapQueryData({
+      title: 'Fresh map',
       description: 'Fresh description',
       lastSnapshot: {
         snapshotId: 'snap_fresh',
@@ -553,12 +575,14 @@ describe('useMapEditorInitialState', () => {
           draftMapState: defaultDraftMapState,
           draftMapDescription: '',
           draftUpdatedAt: null,
+          draftOpenedTitle: null,
           isLoaded: true,
           isSignedIn: true,
           setMapState,
           setBaselineFromHash,
           setMapDescriptionDraft,
           setIsInitialStateResolved,
+          setDraftOpenedTitle: vi.fn(),
         }),
       {
         initialProps: {
@@ -580,6 +604,219 @@ describe('useMapEditorInitialState', () => {
       expect(setMapDescriptionDraft).toHaveBeenCalledWith('Fresh description');
       expect(setIsInitialStateResolved).toHaveBeenCalledWith(true);
     });
-    expect(setMapState).not.toHaveBeenCalledWith(cachedEmptyQueryData.lastSnapshot.config);
+    expect(setMapState).not.toHaveBeenCalledWith(titled(cachedEmptyQueryData.lastSnapshot.config, 'Cached map'));
+  });
+  // ---- R13 final fix
+
+  it('opens the map under its title, not its last version’s name: a rename in the hub (I1)', async () => {
+    const setMapState = vi.fn();
+    const setBaselineFromHash = vi.fn();
+    const mapQueryData = createMapQueryData({ title: 'Harta nouă' });
+    const { useMapEditorInitialState } = await import('./use-map-editor-initial-state');
+
+    renderHook(() =>
+      useMapEditorInitialState({
+        mapId: 'map1',
+        mapQueryData,
+        isMapQueryFetching: false,
+        draftMapState: defaultDraftMapState,
+        draftMapDescription: '',
+        draftUpdatedAt: null,
+        draftOpenedTitle: null,
+        isLoaded: true,
+        isSignedIn: true,
+        setMapState,
+        setBaselineFromHash,
+        setMapDescriptionDraft: vi.fn(),
+        setIsInitialStateResolved: vi.fn(),
+        setDraftOpenedTitle: vi.fn(),
+      })
+    );
+
+    const opened = { ...mapQueryData.lastSnapshot.config, mapName: 'Harta nouă' };
+    // Opened and compared under the same name: clean.
+    await waitFor(() => expect(setMapState).toHaveBeenCalledWith(opened));
+    expect(setBaselineFromHash).toHaveBeenCalledWith(createComparableMapEditorHash(opened, ''));
+  });
+
+  it('resumes the tab’s draft under the map’s title too: the load itself writes the old name into it (I1)', async () => {
+    const setMapState = vi.fn();
+    const mapQueryData = createMapQueryData({ title: 'Harta nouă' });
+    const draft = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Server map', activeSeriesId: 'draft' });
+    const { useMapEditorInitialState } = await import('./use-map-editor-initial-state');
+
+    renderHook(() =>
+      useMapEditorInitialState({
+        mapId: 'map1',
+        mapQueryData,
+        isMapQueryFetching: false,
+        draftMapState: draft,
+        draftMapDescription: 'Draft description',
+        draftUpdatedAt: '2026-03-01T12:00:00.000Z',
+        draftOpenedTitle: null,
+        isLoaded: true,
+        isSignedIn: true,
+        setMapState,
+        setBaselineFromHash: vi.fn(),
+        setMapDescriptionDraft: vi.fn(),
+        setIsInitialStateResolved: vi.fn(),
+        setDraftOpenedTitle: vi.fn(),
+      })
+    );
+
+    await waitFor(() => expect(setMapState).toHaveBeenCalledWith({ ...draft, mapName: 'Harta nouă' }));
+  });
+
+  it('keeps the server’s „Untitled map” untitled (I1)', async () => {
+    const setMapState = vi.fn();
+    const config = AdvancedMapAnalyticsUrlStateSchema.parse({});
+    const mapQueryData = createMapQueryData({ title: 'Untitled map' });
+    mapQueryData.lastSnapshot = { ...mapQueryData.lastSnapshot, config };
+    const { useMapEditorInitialState } = await import('./use-map-editor-initial-state');
+
+    renderHook(() =>
+      useMapEditorInitialState({
+        mapId: 'map1',
+        mapQueryData,
+        isMapQueryFetching: false,
+        draftMapState: defaultDraftMapState,
+        draftMapDescription: '',
+        draftUpdatedAt: null,
+        draftOpenedTitle: null,
+        isLoaded: true,
+        isSignedIn: true,
+        setMapState,
+        setBaselineFromHash: vi.fn(),
+        setMapDescriptionDraft: vi.fn(),
+        setIsInitialStateResolved: vi.fn(),
+        setDraftOpenedTitle: vi.fn(),
+      })
+    );
+
+    await waitFor(() => expect(setMapState).toHaveBeenCalledWith(config));
+  });
+
+  it('resumes only from an automatic local version, never from the author’s own (I3)', async () => {
+    const { useMapEditorInitialState } = await import('./use-map-editor-initial-state');
+
+    renderHook(() =>
+      useMapEditorInitialState({
+        mapId: 'map1',
+        mapQueryData: createMapQueryData(),
+        isMapQueryFetching: false,
+        draftMapState: defaultDraftMapState,
+        draftMapDescription: '',
+        draftUpdatedAt: null,
+        draftOpenedTitle: null,
+        isLoaded: true,
+        isSignedIn: true,
+        setMapState: vi.fn(),
+        setBaselineFromHash: vi.fn(),
+        setMapDescriptionDraft: vi.fn(),
+        setIsInitialStateResolved: vi.fn(),
+        setDraftOpenedTitle: vi.fn(),
+      })
+    );
+
+    await waitFor(() => expect(getLatestLocalMapSnapshotMock).toHaveBeenCalledWith('map1', 'auto'));
+  });
+  // ---- R13 final fix, follow-up: a title typed and not saved survives a resume; one only opened takes the hub's
+
+  /** One load of map1 with the given server title and resumable state; what it opened, and under which title. */
+  async function load({
+    title,
+    draft,
+    draftOpenedTitle = null,
+    localSnapshot = null,
+  }: {
+    title: string;
+    draft?: MapState;
+    draftOpenedTitle?: string | null;
+    localSnapshot?: Record<string, unknown> | null;
+  }) {
+    const setMapState = vi.fn();
+    const setBaselineFromHash = vi.fn();
+    const setDraftOpenedTitle = vi.fn();
+    getLatestLocalMapSnapshotMock.mockResolvedValue(localSnapshot);
+    const mapQueryData = createMapQueryData({ title });
+    mapQueryData.lastSnapshot = { ...mapQueryData.lastSnapshot, config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'A' }) };
+    const { useMapEditorInitialState } = await import('./use-map-editor-initial-state');
+
+    renderHook(() =>
+      useMapEditorInitialState({
+        mapId: 'map1',
+        mapQueryData,
+        isMapQueryFetching: false,
+        draftMapState: draft ?? defaultDraftMapState,
+        draftMapDescription: '',
+        draftUpdatedAt: draft ? '2026-03-01T12:00:00.000Z' : null,
+        draftOpenedTitle,
+        isLoaded: true,
+        isSignedIn: true,
+        setMapState,
+        setBaselineFromHash,
+        setMapDescriptionDraft: vi.fn(),
+        setIsInitialStateResolved: vi.fn(),
+        setDraftOpenedTitle,
+      })
+    );
+
+    await waitFor(() => expect(setMapState).toHaveBeenCalledTimes(1));
+    return {
+      opened: setMapState.mock.calls[0]?.[0] as MapState,
+      openedTitle: setDraftOpenedTitle.mock.lastCall?.[0] as string,
+      baseline: setBaselineFromHash.mock.calls[0]?.[0] as string,
+      mapQueryData,
+    };
+  }
+
+  it('keeps a title typed and not saved when it resumes the draft, and counts it as a change', async () => {
+    const draft = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Titlul scris', activeSeriesId: 'draft' });
+    const { opened, openedTitle, baseline } = await load({ title: 'B', draft, draftOpenedTitle: 'B' });
+
+    expect(opened).toEqual(draft);
+    expect(openedTitle).toBe('B');
+    expect(baseline).not.toBe(createComparableMapEditorHash(opened, ''));
+  });
+
+  it('keeps a title typed and not saved when it resumes an automatic version', async () => {
+    const typed = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Titlul scris', activeSeriesId: 'local' });
+    const { opened } = await load({
+      title: 'C',
+      localSnapshot: {
+        id: 1,
+        mapId: 'map1',
+        createdAt: '2026-03-01T11:00:00.000Z',
+        updatedAt: '2026-03-01T11:00:00.000Z',
+        source: 'auto',
+        description: null,
+        stateAtSave: 'private',
+        mapState: typed,
+        mapDescription: '',
+        comparableHash: 'hash_local',
+        openedTitle: 'B',
+      },
+    });
+
+    expect(opened).toEqual(typed);
+  });
+
+  it('gives an untouched draft the newer title from the hub', async () => {
+    const draft = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Harta veche', activeSeriesId: 'draft' });
+    const { opened } = await load({ title: 'Harta nouă', draft, draftOpenedTitle: 'Harta veche' });
+
+    expect(opened).toEqual({ ...draft, mapName: 'Harta nouă' });
+  });
+
+  it('renamed A → B, opened, renamed B → C in the hub, reopened: shows C', async () => {
+    // The saved version still says „A”; the hub renamed the map to „B”.
+    const first = await load({ title: 'B' });
+    expect(first.opened.mapName).toBe('B');
+    expect(first.openedTitle).toBe('B');
+
+    // The tab's draft is what the first load wrote; the hub then renamed the map to „C”.
+    const second = await load({ title: 'C', draft: first.opened, draftOpenedTitle: first.openedTitle });
+    expect(second.opened.mapName).toBe('C');
+    expect(second.openedTitle).toBe('C');
   });
 });

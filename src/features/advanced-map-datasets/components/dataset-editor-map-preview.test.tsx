@@ -106,6 +106,27 @@ describe('DatasetEditorMapPreview', () => {
     expect(props.displayUnitOverridesBySeriesId.get(seriesId)).toBeNull();
   });
 
+  it('maps the value the field shows, read as a decimal comma', async () => {
+    const { DatasetEditorMapPreview } = await import('./dataset-editor-map-preview');
+    const row = (sirutaCode: string, valueNumber: string) => ({ uatId: sirutaCode, sirutaCode, cui: sirutaCode, name: sirutaCode, countyName: 'Cluj', valueNumber, valueJson: null });
+
+    render(
+      <DatasetEditorMapPreview
+        resourceKey="draft:test"
+        title="Draft dataset"
+        unit=""
+        rows={[row('1001', '12,5'), row('1002', '1,234'), row('1003', 'n/a')]}
+        onSelectSirutaCode={vi.fn()}
+      />
+    );
+
+    const props = workspaceMock.mock.calls[0]?.[0] as { localValuesBySeriesId: Map<string, Map<string, string | undefined>> };
+    const values = [...props.localValuesBySeriesId.values()][0];
+    expect(values?.get('1001')).toBe('12.5');
+    expect(values?.get('1002')).toBe('1.234');
+    expect(values?.has('1003')).toBe(false);
+  });
+
   it('passes the dataset unit through both local and display overrides when present', async () => {
     const { DatasetEditorMapPreview } = await import('./dataset-editor-map-preview');
 

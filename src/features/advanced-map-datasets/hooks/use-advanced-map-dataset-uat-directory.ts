@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types';
+import { compareAdvancedMapDatasetRowsByName, type AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types';
 import { geoJsonQueryOptions } from '@/hooks/useGeoJson';
 
 type UatGeoJsonFeature = {
@@ -67,7 +67,7 @@ export function buildAdvancedMapDatasetUatDirectory(
     });
   });
 
-  rows.sort((left, right) => left.name.localeCompare(right.name, 'ro'));
+  rows.sort(compareAdvancedMapDatasetRowsByName);
 
   const bySirutaCode = new Map(rows.map((row) => [row.sirutaCode, row]));
 
@@ -77,11 +77,13 @@ export function buildAdvancedMapDatasetUatDirectory(
   };
 }
 
+export const ADVANCED_MAP_DATASET_UAT_DIRECTORY_KEY = ['advanced-map-datasets', 'uat-directory'] as const;
+
 export function useAdvancedMapDatasetUatDirectoryQuery() {
   const queryClient = useQueryClient();
 
   return useQuery<AdvancedMapDatasetUatDirectory, Error>({
-    queryKey: ['advanced-map-datasets', 'uat-directory'],
+    queryKey: ADVANCED_MAP_DATASET_UAT_DIRECTORY_KEY,
     // Goes through the shared GeoJSON query rather than its own fetch: the
     // editor renders a map preview off the same UAT file, and a second cache
     // entry would download and parse 3 MB twice.

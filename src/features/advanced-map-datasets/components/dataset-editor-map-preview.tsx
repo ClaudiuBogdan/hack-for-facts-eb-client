@@ -1,4 +1,3 @@
-import { readMapDecimal } from '@/lib/map-series/decimal';
 import { useMemo } from 'react';
 import { t } from '@lingui/core/macro';
 import { MapAnalyticsWorkspace } from '@/features/advanced-map-analytics/components/map-analytics-workspace';
@@ -9,6 +8,7 @@ import {
   type AdvancedMapAnalyticsUrlState,
 } from '@/schemas/advanced-map-analytics';
 import type { AdvancedMapDatasetDraftRow } from '@/features/advanced-map-datasets/types';
+import { displayToApi } from '@/features/advanced-map-datasets/utils/read-number';
 
 const DATASET_PREVIEW_SERIES_ID = 'dataset-draft-preview-series';
 const DATASET_PREVIEW_BINS_ID = 'dataset-draft-preview-bins';
@@ -104,8 +104,9 @@ export function DatasetEditorMapPreview({
     const vector = new Map<string, string | undefined>();
 
     for (const row of rows) {
-      const value = readMapDecimal(row.valueNumber ?? row.valueText) ?? readMapDecimal(row.parsedNumericValue);
-      if (value !== undefined) vector.set(row.sirutaCode, value);
+      // The field's text („12,5”) as the decimal string the map reads („12.5”).
+      const value = displayToApi(row.valueNumber);
+      if (value !== null) vector.set(row.sirutaCode, value);
     }
 
     return new Map([[DATASET_PREVIEW_SERIES_ID, vector]]);

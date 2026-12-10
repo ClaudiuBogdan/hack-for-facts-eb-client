@@ -29,6 +29,9 @@ const api = vi.hoisted(() => ({
   key: 'off',
   cutoffBuild: '13',
   cutoffFails: false,
+  brokenTab: false,
+  failBatch: false,
+  tabCode: null as string | null,
   calls: [] as { readonly op: string; readonly build: unknown }[],
   /** While set, every ranking waits for it: the test holds the cap's slots. */
   rankingHold: null as Promise<void> | null,
@@ -52,6 +55,16 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
         return Promise.reject(new actual.GraphQLRequestError('stale', { graphQLErrors: [{ message: 'stale', extensions: { code: 'INVALID_INPUT', field: 'build' } }] }))
       }
       const block = { recordCount: '1', withValueCount: '0', valueAwardedSum: null, avgValueAwarded: null, meta: { answerability: null, provisional: null, caveats: null, undatedInScope: null, disclosureKey: api.key } }
+      if (op === 'AnalyticsContractTabs') {
+        if (api.failBatch) return Promise.reject(new Error('failed tab query'))
+        if (api.tabCode) return Promise.reject(new actual.GraphQLRequestError('tab', {
+          graphQLErrors: [{ message: 'refused', path: ['frameworks'], extensions: { code: api.tabCode } }],
+        }))
+        return Promise.resolve({
+          awards: { blocks: [{ ...block, recordCount: '17' }] },
+          frameworks: api.brokenTab ? {} : { blocks: [{ ...block, recordCount: '23' }] },
+        })
+      }
       if (op === 'AnalyticsFigures') return Promise.resolve({ now: { blocks: [block] }, before: { blocks: [block] } })
       if (op === 'AnalyticsRecords') return Promise.resolve({ l: { total: '0', items: [], meta: { answerability: 'served', disclosureKey: api.key } } })
       if (op === 'AnalyticsRanking') {
@@ -82,6 +95,9 @@ beforeEach(() => {
   resetDaReleaseForTests()
   api.cutoffBuild = '13'
   api.cutoffFails = false
+  api.brokenTab = false
+  api.failBatch = false
+  api.tabCode = null
   api.calls = []
   api.rankingHold = null
   release.disclosure = 'v1'
@@ -96,9 +112,66 @@ describe('readProcurementAnalyticsForSsr', () => {
     expect(analysis()).toEqual([])
   })
 
+  it('reads both contract tabs once and seeds their separate exact scopes', async () => {
+    const read = await readProcurementAnalyticsForSsr({ tip: 'directe', cpv: '45', dupa: 'inregistrari' })
+    expect(analysis().filter((call) => call.op === 'AnalyticsContractTabs')).toEqual([{ op: 'AnalyticsContractTabs', build: '13' }])
+    expect(analysis().filter((call) => call.op === 'AnalyticsFigures')).toHaveLength(1)
+    const tabs = read.seed.filter((entry) => entry.key[2] === 'figures' && entry.key[3] === '13')
+    expect(tabs).toHaveLength(2)
+    const tab = (kind: string) => tabs.find((entry) => (entry.key[4] as { recordKind: string }).recordKind === kind)
+    expect(tab('contract_award')?.data).toMatchObject({ now: { records: 17 }, before: null })
+    expect(tab('framework_agreement')?.data).toMatchObject({ now: { records: 23 }, before: null })
+    expect(tab('framework_agreement')?.key[4]).toMatchObject({ frameworkRole: 'framework_ceiling', cpvDivision: '45' })
+  })
+
+  it('never pairs a direct-purchase read with a contract tab', async () => {
+    await readProcurementAnalyticsForSsr({ tip: 'contracte' })
+    expect(analysis().some((call) => call.op === 'AnalyticsContractTabs')).toBe(false)
+  })
+
+  it('keeps the active answer and fails closed if a tab is missing or the shared call fails', async () => {
+    for (const fail of [false, true]) {
+      api.brokenTab = true
+      api.failBatch = fail
+      const read = await readProcurementAnalyticsForSsr({ tip: 'directe' })
+      expect(read.complete).toBe(false)
+      expect(read.seed.filter((entry) => entry.key[2] === 'figures' && entry.key[3] === '13')).toHaveLength(fail ? 0 : 1)
+      expect(read.seed.some((entry) => entry.key[2] === 'figures' && entry.key[3] === '13|v1')).toBe(true)
+    }
+  })
+
+  it('recovers only the valid sibling for a field refusal and never retries a shared failure', async () => {
+    for (const code of ['INVALID_INPUT', 'TIMEOUT', 'RATE_LIMITED', 'UNAUTHENTICATED']) {
+      api.calls = []
+      api.tabCode = code
+      const read = await readProcurementAnalyticsForSsr({ tip: 'directe', cpv: '45' })
+      expect(read.complete).toBe(false)
+      const tabs = read.seed.filter((entry) => entry.key[2] === 'figures' && entry.key[3] === '13')
+      expect(analysis().filter((call) => call.op === 'AnalyticsFigures')).toHaveLength(code === 'INVALID_INPUT' ? 2 : 1)
+      if (code === 'INVALID_INPUT') {
+        expect(tabs).toHaveLength(1)
+        expect(tabs[0]?.key[4]).toMatchObject({ recordKind: 'contract_award', cpvDivision: '45' })
+      } else expect(tabs).toHaveLength(0)
+    }
+  })
+
+  it('shares an identical annual series within a render only and never combines unequal windows', async () => {
+    const full = { tip: 'directe', dupa: 'an', perioada: `2019-01..${homeYear()}-12` }
+    const calls = () => analysis().filter((call) => call.op === 'AnalyticsSeries').length
+    const read = await readProcurementAnalyticsForSsr(full)
+    expect(calls()).toBe(1)
+    expect(read.seed.filter((entry) => ['series', 'years'].includes(String(entry.key[2])))).toHaveLength(2)
+    await readProcurementAnalyticsForSsr(full)
+    expect(calls()).toBe(2)
+    await readProcurementAnalyticsForSsr({ ...full, perioada: '2024' })
+    expect(calls()).toBe(4)
+  })
+
   it('pins every seeded read, the records included, to the cutoff’s build', async () => {
     const read = await readProcurementAnalyticsForSsr({ tip: 'directe', judet: 'BV', dupa: 'inregistrari' })
     expect(analysis().map((call) => call.op)).toContain('AnalyticsRecords')
+    // County filters aren't supported on the two contract tabs. Never ask a broader question.
+    expect(analysis().some((call) => call.op === 'AnalyticsContractTabs')).toBe(false)
     expect(analysis().every((call) => call.build === '13')).toBe(true)
     // Every seeded direct-purchase key carries the build and the disclosure publication (D6: a publish can withhold a supplier without a new build).
     const keys = read.seed.map((entry) => entry.key).filter((key) => ['figures', 'records'].includes(String(key[2])))

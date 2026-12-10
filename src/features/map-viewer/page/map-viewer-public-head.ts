@@ -7,7 +7,8 @@ import { flattenMarkdownLine } from '../components/map-viewer-markdown-line'
  * The public map page's head (ME-02): its own title, a plain-text description and the canonical address. The route
  * file imports this module, which every page loads: it reads the decoded map by shape and imports no schema.
  *
- * - Title: the map's name as the viewer shows it (the saved state's name, else the published title), then the site's.
+ * - Title: the map's name as the viewer shows it (its title, which a rename in the hub changes, else the saved state's
+ *   name; the server's „Untitled map” is no title), then the site's.
  * - Description: the map's Markdown description flattened to one plain line (`flattenMarkdownLine`), cut at a word
  *   before 155 characters. With none, a sentence of ours.
  * - Canonical: the page's address without any search parameter (`?lang=en` for English, the repo's language rule).
@@ -33,12 +34,14 @@ type Shape = {
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+/** The server's name for a map nobody named (as `isUntitledMap`, not imported: this module loads on every page). */
+const titleOf = (value: unknown) => (text(value) === 'Untitled map' ? '' : text(value))
 
 /** The head's texts from a public map, decoded or as the API answered it; undefined for anything else (no map). */
 export function publicMapHeadOf(map: unknown): PublicMapHead | undefined {
   if (typeof map !== 'object' || map === null) return undefined
   const shape = map as Shape
-  const title = text(shape.lastSnapshot?.config?.mapName) || text(shape.snapshot?.state?.mapName) || text(shape.title)
+  const title = titleOf(shape.title) || text(shape.lastSnapshot?.config?.mapName) || text(shape.snapshot?.state?.mapName)
   const description = clampDescription(flattenMarkdownLine(text(shape.description)).text, PUBLIC_MAP_DESCRIPTION_MAX_LENGTH)
   return { title, description }
 }

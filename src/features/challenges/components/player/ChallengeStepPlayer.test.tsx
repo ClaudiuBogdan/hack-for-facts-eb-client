@@ -19,7 +19,9 @@ let lessonCompletionState = {
   isCompleted: false,
 }
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  // The real search codec helpers: the map workspace, loaded with the lessons, builds addresses with the app's codec.
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: ({ children, to, resetScroll: _resetScroll, search: _search, ...props }: { children?: React.ReactNode; to?: string; [key: string]: unknown }) => (
     <a href={typeof to === 'string' ? to : '#'} {...props}>
       {children}

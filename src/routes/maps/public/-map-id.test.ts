@@ -296,9 +296,10 @@ describe('maps public route: server-rendered head and table names', () => {
   })
 
   const publicMap = {
-    title: 'Titlu publicat',
+    // The map's title names it, not the saved version's name (a rename in the hub changes only the title).
+    title: 'Cheltuieli pe zone',
     description: '**Cheltuieli** pe zone metropolitane',
-    lastSnapshot: { config: { mapName: 'Cheltuieli pe zone', mapViewType: 'UAT', mapLayers: { countyBoundaries: false } } },
+    lastSnapshot: { config: { mapName: 'Numele dinainte', mapViewType: 'UAT', mapLayers: { countyBoundaries: false } } },
   }
 
   async function serverLoad(search: Record<string, unknown>) {
@@ -354,7 +355,7 @@ describe('maps public route: server-rendered head and table names', () => {
 
   it('names the map after a client navigation with an empty cache, from the answer of the read it started', async () => {
     pendingPublicMapPayloadMock.mockReturnValue(
-      Promise.resolve({ title: 'Titlu publicat', description: '**Cheltuieli** pe zone metropolitane', snapshot: { state: { mapName: 'Cheltuieli pe zone' } } }),
+      Promise.resolve({ title: 'Cheltuieli pe zone', description: '**Cheltuieli** pe zone metropolitane', snapshot: { state: { mapName: 'Numele dinainte' } } }),
     )
     const queryClient = { getQueryData: vi.fn(() => undefined), getQueryState: vi.fn(), ensureQueryData: vi.fn() }
     const { Route } = await import('./$mapId')

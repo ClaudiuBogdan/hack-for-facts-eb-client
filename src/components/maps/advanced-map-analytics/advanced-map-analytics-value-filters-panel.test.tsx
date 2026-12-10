@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@/test/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createDefaultAdvancedMapAnalyticsSeries,
@@ -57,8 +57,12 @@ describe('AdvancedMapAnalyticsValueFiltersPanel', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add value filter rule' }));
+    expect(screen.getByText(/Leave places out by value/)).toBeInTheDocument();
+    const [headAdd, emptyLink] = screen.getAllByRole('button', { name: 'Add a filter' });
+    fireEvent.click(headAdd);
     expect(onAddRule).toHaveBeenCalledTimes(1);
+    fireEvent.click(emptyLink);
+    expect(onAddRule).toHaveBeenCalledTimes(2);
   });
 
   it('opens rule editor from list row', () => {
@@ -80,8 +84,10 @@ describe('AdvancedMapAnalyticsValueFiltersPanel', () => {
       />
     );
 
-    expect(screen.getByText('1 rule configured')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit value filter rule 1' }));
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('panel-section-count')).toHaveTextContent('1');
+    expect(screen.queryByText(/configured/)).toBeNull();
+    fireEvent.click(screen.getByText('active: is defined'));
     expect(onEditRule).toHaveBeenCalledWith(firstRule.id);
   });
 
@@ -131,6 +137,8 @@ describe('AdvancedMapAnalyticsValueFiltersPanel', () => {
       />
     );
 
+    // The rule reads as its sentence; its own name is the detail line.
+    expect(screen.getByText('active: < 0')).toBeInTheDocument();
     expect(screen.getByText('Custom Value Filter')).toBeInTheDocument();
   });
 
@@ -155,11 +163,13 @@ describe('AdvancedMapAnalyticsValueFiltersPanel', () => {
       />
     );
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Open rule 1 menu' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Actions for “Rule 1”' }));
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Edit', 'Move up', 'Move down', 'Delete']);
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Edit' }));
     expect(onEditRule).toHaveBeenCalledWith(rule.id);
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Open rule 1 menu' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Actions for “Rule 1”' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(onDeleteRule).toHaveBeenCalledWith(rule.id);
     expect(onMoveRule).not.toHaveBeenCalled();
@@ -185,7 +195,7 @@ describe('AdvancedMapAnalyticsValueFiltersPanel', () => {
       />
     );
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Open rule 2 menu' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Actions for “Rule 2”' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Move up' }));
 
     expect(onMoveRule).toHaveBeenCalledWith(secondRule.id, 'up');
@@ -212,6 +222,73 @@ describe('AdvancedMapAnalyticsValueFiltersPanel', () => {
 
     fireEvent.click(screen.getByRole('switch', { name: 'Disable rule 1' }));
     expect(onRuleEnabledChange).toHaveBeenCalledWith(rule.id, false);
+  });
+
+  it('strikes through a rule that is off', () => {
+    const rule = { ...createDefaultAdvancedMapAnalyticsValueFilterRule(), enabled: false };
+
+    render(
+      <AdvancedMapAnalyticsValueFiltersPanel
+        collapsed={false}
+        rules={[rule]}
+        series={[]}
+        onToggleCollapsed={vi.fn()}
+        onAddRule={vi.fn()}
+        onReorder={vi.fn()}
+        onEditRule={vi.fn()}
+        onDeleteRule={vi.fn()}
+        onMoveRule={vi.fn()}
+        onRuleEnabledChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('switch', { name: 'Enable rule 1' })).not.toBeChecked();
+    expect(screen.getByText('active: is defined')).toHaveClass('line-through');
+  });
+
+  it('collapses through its head: today’s persisted flag', () => {
+    const onToggleCollapsed = vi.fn();
+
+    render(
+      <AdvancedMapAnalyticsValueFiltersPanel
+        collapsed={false}
+        rules={[createDefaultAdvancedMapAnalyticsValueFilterRule()]}
+        series={[]}
+        onToggleCollapsed={onToggleCollapsed}
+        onAddRule={vi.fn()}
+        onReorder={vi.fn()}
+        onEditRule={vi.fn()}
+        onDeleteRule={vi.fn()}
+        onMoveRule={vi.fn()}
+        onRuleEnabledChange={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    expect(onToggleCollapsed).toHaveBeenCalledWith(true);
+  });
+
+  it('read-only: no „+”, no drag handle, no menu; the switch shows, disabled', () => {
+    render(
+      <AdvancedMapAnalyticsValueFiltersPanel
+        collapsed={false}
+        rules={[createDefaultAdvancedMapAnalyticsValueFilterRule()]}
+        series={[]}
+        readOnly
+        onToggleCollapsed={vi.fn()}
+        onAddRule={vi.fn()}
+        onReorder={vi.fn()}
+        onEditRule={vi.fn()}
+        onDeleteRule={vi.fn()}
+        onMoveRule={vi.fn()}
+        onRuleEnabledChange={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Add a filter' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move “Rule 1”' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Actions for “Rule 1”' })).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Disable rule 1' })).toBeDisabled();
   });
 
   it('renders compact summary for stats rules', () => {

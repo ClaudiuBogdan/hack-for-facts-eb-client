@@ -117,25 +117,31 @@ function removePublicQueries(queryClient: QueryClient, publicIds: string[]): voi
   }
 }
 
-export function useAdvancedMapAnalyticsMapsQuery() {
-  const user = useOptionalUser();
-  return useQuery<AdvancedMapAnalyticsMapSummary[], AdvancedMapAnalyticsApiError>({
-    queryKey: [...advancedMapAnalyticsKeys.maps, user?.id ?? 'anonymous'],
-    enabled: Boolean(user),
+/** One account's maps, kept only while something shows them (`gcTime: 0`). */
+export function advancedMapAnalyticsMapsQueryOptions(userId: string) {
+  return queryOptions<AdvancedMapAnalyticsMapSummary[], AdvancedMapAnalyticsApiError>({
+    queryKey: [...advancedMapAnalyticsKeys.maps, userId],
     gcTime: 0,
     queryFn: async () => listAdvancedMapAnalyticsMaps(),
     staleTime: 60_000,
   });
 }
 
-export function useAdvancedMapAnalyticsMapQuery(mapId: string, enabled = true) {
-  const user = useOptionalUser();
-  return useQuery<AdvancedMapAnalyticsMapDetail, AdvancedMapAnalyticsApiError>({
-    queryKey: [...advancedMapAnalyticsKeys.map(mapId), user?.id ?? 'anonymous'],
+/** One account's map detail, always read fresh and kept only while shown. */
+export function advancedMapAnalyticsMapQueryOptions(mapId: string, userId: string) {
+  return queryOptions<AdvancedMapAnalyticsMapDetail, AdvancedMapAnalyticsApiError>({
+    queryKey: [...advancedMapAnalyticsKeys.map(mapId), userId],
     gcTime: 0,
     queryFn: async () => getAdvancedMapAnalyticsMap(mapId),
-    enabled: enabled && Boolean(user),
     staleTime: 0,
+  });
+}
+
+export function useAdvancedMapAnalyticsMapQuery(mapId: string, enabled = true) {
+  const user = useOptionalUser();
+  return useQuery({
+    ...advancedMapAnalyticsMapQueryOptions(mapId, user?.id ?? 'anonymous'),
+    enabled: enabled && Boolean(user),
   });
 }
 

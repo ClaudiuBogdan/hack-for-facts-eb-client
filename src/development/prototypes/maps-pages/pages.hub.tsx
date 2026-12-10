@@ -163,7 +163,16 @@ function HubTab({ active, screen, label, count }: Readonly<{ active: boolean; sc
       )}
     >
       {label}
-      {count !== null ? <span className="pb-0.5 text-sm font-normal text-muted-foreground tabular-nums">{formatCount(count)}</span> : null}
+      {count !== null ? (
+        <span
+          className={cn(
+            'inline-flex h-5 min-w-5 items-center justify-center self-center rounded-full px-1.5 text-xs font-medium tracking-normal tabular-nums transition-colors',
+            active ? 'bg-foreground/10 text-foreground' : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {formatCount(count)}
+        </span>
+      ) : null}
     </ScreenLink>
   )
   return active ? <h1 className="flex">{link}</h1> : link
@@ -220,7 +229,7 @@ function SortHeader({ label, active, sort, onSort }: Readonly<{ label: string; a
 function TableFrame({ columns, head, children, footer }: Readonly<{ columns: string; head: ReactNode; children: ReactNode; footer?: ReactNode }>) {
   return (
     <div className="overflow-hidden rounded-lg border">
-      <div className={cn('hidden h-9 items-center gap-x-3 border-b bg-muted/40 pr-2 pl-3 text-xs text-muted-foreground md:grid', columns)}>{head}</div>
+      <div className={cn('hidden h-9 items-center gap-x-3 border-b pr-2 pl-3 text-xs text-muted-foreground md:grid', columns)}>{head}</div>
       <ul className="divide-y">{children}</ul>
       {footer}
     </div>
@@ -308,7 +317,7 @@ function EmptyState({ title, lede, children }: Readonly<{ title: string; lede: s
 // ---------------------------------------------------------------------------------------------------------------------
 // Hărți
 
-const MAP_COLUMNS = 'md:grid-cols-[minmax(0,1fr)_7rem_6.5rem_8rem_5.5rem]'
+const MAP_COLUMNS = 'md:grid-cols-[minmax(0,1fr)_7.5rem_5rem_8rem_5.5rem]'
 
 function MapsTab({
   state,
@@ -401,13 +410,15 @@ function MapRow({
       <Cell>
         <VisibilityMark visibility={map.state} />
       </Cell>
-      <Cell className="text-muted-foreground tabular-nums">{versionsLabel(map.snapshotCount)}</Cell>
+      <Cell className="text-muted-foreground tabular-nums">
+        <span title={versionsLabel(map.snapshotCount)}>{map.snapshotCount === 0 ? '–' : formatCount(map.snapshotCount)}</span>
+      </Cell>
       <Cell className="text-muted-foreground">
         <When iso={map.updatedAt} />
       </Cell>
       <Actions>
         {map.state === 'public' ? (
-          <IconAction label={`Deschide harta publică „${map.title}”`} tooltip="Deschide harta publică" className="hidden md:inline-flex" asChild>
+          <IconAction label={`Deschide harta publică „${map.title}”`} tooltip="Deschide harta publică" className="hidden md:inline-flex md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:focus-visible:opacity-100" asChild>
             <a href={`/maps/public/${map.publicId}`} target="_blank" rel="noreferrer">
               <ExternalLink className="size-4" aria-hidden="true" />
             </a>
@@ -445,7 +456,7 @@ function MapRow({
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onVersions(map)} disabled={map.snapshotCount < 2}>
               <History className="size-4" aria-hidden="true" />
-              Copie dintr-o versiune mai veche…
+              Copie din altă versiune…
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -520,7 +531,7 @@ function VersionsDialog({ map, onClose }: Readonly<{ map: MapSummary | null; onC
     <Dialog open={map !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="sm:max-w-lg" hideCloseButton>
         <DialogHeader>
-          <DialogTitle>Copie dintr-o versiune mai veche</DialogTitle>
+          <DialogTitle>Copie din altă versiune</DialogTitle>
           <DialogDescription>
             „{map?.title}” · {map ? versionsLabel(map.snapshotCount) : ''}. Copia e o hartă nouă, privată; harta de acum rămâne cum e.
           </DialogDescription>
@@ -542,7 +553,7 @@ function VersionsDialog({ map, onClose }: Readonly<{ map: MapSummary | null; onC
                 </p>
               </div>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 className="h-11 sm:h-8"
                 onClick={() => {
@@ -570,12 +581,7 @@ function VersionsDialog({ map, onClose }: Readonly<{ map: MapSummary | null; onC
 // ---------------------------------------------------------------------------------------------------------------------
 // Serii de date
 
-const MINE_COLUMNS = 'md:grid-cols-[minmax(0,1fr)_7rem_7.5rem_6.5rem_8rem_5.5rem]'
-const SHARED_COLUMNS = 'md:grid-cols-[minmax(0,1fr)_7rem_7.5rem_6.5rem_8rem_5.5rem]'
-
-function usedIn(count: number) {
-  return count === 0 ? 'nicio hartă' : plural(count, 'hartă', 'hărți')
-}
+const SERIES_COLUMNS = 'md:grid-cols-[minmax(0,1fr)_7.5rem_5rem_8rem_5.5rem]'
 
 function SeriesTab({
   state,
@@ -601,6 +607,7 @@ function SeriesTab({
   const controls = useListControls(items)
   const patch = usePatchSearch()
   const settled = state !== 'loading' && state !== 'error'
+  const showDrafts = scope === 'mine' && drafts.length > 0 && settled
 
   const body = (() => {
     if (state === 'loading') return <DotLoader label={scope === 'mine' ? 'Se încarcă seriile tale' : 'Se încarcă seriile publice'} />
@@ -625,7 +632,7 @@ function SeriesTab({
         </EmptyState>
       )
     if (controls.matched.length === 0) return <p className="rounded-lg border px-4 py-8 text-center text-sm text-muted-foreground">Nicio serie nu se potrivește cu „{controls.query}”.</p>
-    const columns = scope === 'mine' ? MINE_COLUMNS : SHARED_COLUMNS
+    const columns = SERIES_COLUMNS
     return (
       <TableFrame
         columns={columns}
@@ -634,7 +641,6 @@ function SeriesTab({
             <SortHeader label="Nume" active={controls.sort === 'name'} sort="name" onSort={() => patch({ sort: 'name' })} />
             <span>{scope === 'mine' ? 'Vizibilitate' : 'Unitate'}</span>
             <span>Valori</span>
-            <span>Folosită în</span>
             <SortHeader label="Modificată" active={controls.sort === 'updated'} sort="updated" onSort={() => patch({ sort: undefined })} />
             <span className="sr-only">Acțiuni</span>
           </>
@@ -651,7 +657,7 @@ function SeriesTab({
   return (
     <>
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="group" aria-label="Seriile tale sau cele publice" className="inline-flex w-fit rounded-md border p-0.5 text-sm">
+        <div role="group" aria-label="Seriile tale sau cele publice" className="inline-flex w-fit rounded-lg bg-muted p-1 text-sm">
           {(['mine', 'public'] as const).map((key) => (
             <button
               key={key}
@@ -659,19 +665,36 @@ function SeriesTab({
               aria-pressed={scope === key}
               onClick={() => patch({ scope: key === 'mine' ? undefined : 'public', q: undefined, n: undefined, sort: undefined })}
               className={cn(
-                'inline-flex h-11 items-center gap-1.5 rounded px-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-8',
-                scope === key ? 'bg-muted font-medium text-foreground' : 'text-foreground/75 hover:text-foreground',
+                'inline-flex h-10 items-center gap-1.5 rounded-md px-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:h-7',
+                scope === key ? 'bg-background font-medium text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {key === 'mine' ? 'Ale mele' : 'Publice'}
-              {key === 'public' && publicCount !== null ? <span className="text-xs font-normal text-foreground/75 tabular-nums">{formatCount(publicCount)}</span> : null}
+              {key === 'public' && publicCount !== null ? <span className="text-xs font-normal text-muted-foreground tabular-nums">{formatCount(publicCount)}</span> : null}
             </button>
           ))}
         </div>
-        {items.length > 8 && settled ? <ListSearch label={scope === 'mine' ? 'Caută în seriile tale' : 'Caută în seriile publice'} query={controls.query} /> : null}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          {/* The drafts sit under the list: past a screenful of series, one quiet line says they are there. */}
+          {showDrafts && items.length > 8 ? (
+            <button
+              type="button"
+              onClick={() => {
+                const heading = document.getElementById('maps-drafts')
+                heading?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                heading?.focus({ preventScroll: true })
+              }}
+              className="inline-flex min-h-11 w-fit items-center gap-1 rounded text-sm text-muted-foreground underline decoration-muted-foreground/40 underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-0"
+            >
+              {plural(drafts.length, 'ciornă nesalvată', 'ciorne nesalvate')}
+              <ArrowDown className="size-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+          {items.length > 8 && settled ? <ListSearch label={scope === 'mine' ? 'Caută în seriile tale' : 'Caută în seriile publice'} query={controls.query} /> : null}
+        </div>
       </div>
-      {scope === 'mine' && drafts.length > 0 && settled ? <DraftsStrip drafts={drafts} onDelete={onDelete} /> : null}
       {body}
+      {showDrafts ? <DraftsStrip drafts={drafts} onDelete={onDelete} /> : null}
     </>
   )
 }
@@ -709,21 +732,19 @@ function SeriesRow({ series, columns, onDelete }: Readonly<{ series: SeriesSumma
           items={[
             mine ? <VisibilityMark key="v" visibility={series.visibility} /> : series.unit,
             plural(series.rowCount, 'valoare', 'valori'),
-            `în ${usedIn(series.referenceCount)}`,
             <When key="w" iso={series.updatedAt} />,
           ]}
         />
       </div>
       <Cell>{mine ? <VisibilityMark visibility={series.visibility} /> : <span className="text-muted-foreground">{series.unit}</span>}</Cell>
       <Cell className="text-muted-foreground tabular-nums">
-        <span title={`${values} de UAT-uri au o valoare`}>{values}</span>
+        <span title={`${values} de UAT-uri au o valoare`}>{formatCount(series.rowCount)}</span>
       </Cell>
-      <Cell className="text-muted-foreground tabular-nums">{usedIn(series.referenceCount)}</Cell>
       <Cell className="text-muted-foreground">
         <When iso={series.updatedAt} />
       </Cell>
       <Actions>
-        <IconAction label={`Folosește „${series.title}” într-o hartă nouă`} tooltip="Folosește într-o hartă nouă" className="hidden md:inline-flex" onClick={useInMap}>
+        <IconAction label={`Folosește „${series.title}” într-o hartă nouă`} tooltip="Folosește într-o hartă nouă" className="hidden md:inline-flex md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:focus-visible:opacity-100" onClick={useInMap}>
           <MapPlus className="size-4" aria-hidden="true" />
         </IconAction>
         <DropdownMenu>
@@ -808,17 +829,19 @@ function SeriesRow({ series, columns, onDelete }: Readonly<{ series: SeriesSumma
   )
 }
 
-/** New series and copies not yet saved, kept in this browser: reachable again, never lost silently (R13-C4). */
+/** New series and copies not yet saved, kept in this browser: reachable again, never lost silently (R13-C4).
+ * Under the saved list (the owner, 9 Dec): what is saved comes first. */
 function DraftsStrip({ drafts, onDelete }: Readonly<{ drafts: readonly LocalDraft[]; onDelete: (item: PendingDelete) => void }>) {
   const store = useStore()
   return (
-    <section aria-labelledby="maps-drafts" className="mb-4 rounded-lg border">
-      <h2 id="maps-drafts" className="flex flex-wrap items-center gap-x-2 border-b px-3 py-2 text-sm font-medium">
-        <span aria-hidden="true" className="size-2 rounded-full bg-status-partial-fg" />
-        Ciorne nesalvate
-        <span className="text-xs font-normal text-muted-foreground">doar în acest browser</span>
-      </h2>
-      <ul className="divide-y">
+    <section aria-labelledby="maps-drafts" className="mt-8">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-1">
+        <h2 id="maps-drafts" tabIndex={-1} className="scroll-mt-24 text-sm font-medium outline-none">
+          Ciorne nesalvate
+        </h2>
+        <p className="text-xs text-muted-foreground">Păstrate doar în acest browser, până le salvezi.</p>
+      </div>
+      <ul className="divide-y divide-dashed rounded-lg border border-dashed">
         {drafts.map((draft) => {
           const title = draft.title.trim() || 'Serie fără titlu'
           const source = draft.copyOf ? store.findSeries(draft.copyOf) : undefined

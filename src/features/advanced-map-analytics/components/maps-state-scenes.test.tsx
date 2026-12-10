@@ -8,7 +8,14 @@ import { MapsFailedScene, MapsMissingScene } from './maps-state-scenes'
 const router = vi.hoisted(() => ({ canGoBack: false }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to }: Readonly<{ children: ReactNode; to: string }>) => <a href={to}>{children}</a>,
+  Link: ({ children, to, search, className }: Readonly<{ children: ReactNode; to: string; search?: Record<string, string>; className?: string }>) => {
+    const query = new URLSearchParams(search).toString()
+    return (
+      <a href={query ? `${to}?${query}` : to} className={className}>
+        {children}
+      </a>
+    )
+  },
   useCanGoBack: () => router.canGoBack,
 }))
 
@@ -26,10 +33,25 @@ describe('MapsMissingScene', () => {
     expect(screen.getByText('It may have been deleted.')).toBeInTheDocument()
     expect(screen.getByText('404')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /caută cu o lupă/ })).toHaveAttribute('data-character', 'search')
-    expect(screen.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/')
+    // The tests' Lingui reads English: every way out keeps `lang`.
+    expect(screen.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/?lang=en')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     // The shell's signal: no page notice and no full-height floor under a state scene.
     expect(document.querySelector('[data-error-scene]')).not.toBeNull()
+  })
+
+  it('leads a missing series to the series list, keeping lang', () => {
+    render(<MapsMissingScene title="Title" lede="Lede" list="series" />)
+    const list = screen.getByRole('link', { name: 'Go to Data series' })
+    expect(list).toHaveAttribute('href', '/maps/datasets?lang=en')
+    expect(screen.queryByRole('link', { name: 'Mergi la prima pagină' })).not.toBeInTheDocument()
+    expect(list).toHaveClass('max-sm:h-11')
+  })
+
+  it('leads a missing map to the maps list, keeping lang', () => {
+    render(<MapsMissingScene title="Title" lede="Lede" list="maps" />)
+    expect(screen.getByRole('link', { name: 'Go to Maps' })).toHaveAttribute('href', '/maps/editor?lang=en')
+    expect(screen.queryByRole('link', { name: 'Mergi la prima pagină' })).not.toBeInTheDocument()
   })
 
   it('offers back only when the reader came from another page of the site', async () => {
@@ -40,7 +62,9 @@ describe('MapsMissingScene', () => {
 
     router.canGoBack = true
     render(<MapsMissingScene title="Title" lede="Lede" />)
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Înapoi' }))
+    const backButton = screen.getByRole('button', { name: 'Înapoi' })
+    expect(backButton).toHaveClass('max-sm:h-11')
+    await userEvent.setup().click(backButton)
     expect(back).toHaveBeenCalledTimes(1)
     back.mockRestore()
   })
@@ -56,7 +80,7 @@ describe('MapsFailedScene', () => {
     expect(screen.getByRole('alert')).toHaveAttribute('data-error-scene')
     expect(screen.queryByText('404')).not.toBeInTheDocument()
     expect(document.querySelector('[data-character="torn"]')).not.toBeNull()
-    expect(screen.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/?lang=en')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
   })

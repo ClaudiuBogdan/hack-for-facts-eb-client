@@ -1,6 +1,10 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
-import { AdvancedMapDatasetListPage } from '@/features/advanced-map-datasets/components/dataset-list-page';
+import { MapsHubPage } from '@/features/maps-hub/components/maps-hub-page';
 
 export const Route = createLazyFileRoute('/maps/datasets/')({
-  component: AdvancedMapDatasetListPage,
+  component: MapsDatasetsHub,
 });
+
+function MapsDatasetsHub() {
+  return <MapsHubPage tab="series" />;
+}

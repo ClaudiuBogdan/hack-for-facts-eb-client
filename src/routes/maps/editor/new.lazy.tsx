@@ -11,6 +11,8 @@ import {
   type AdvancedMapAnalyticsUrlState,
 } from '@/schemas/advanced-map-analytics';
 import { useMapEditorStorageFallbackWarning } from '@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning';
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
+import { mapCreateFailureDetail } from '@/features/maps-hub/data/failure-wording';
 import { MapsSignInScene } from '@/features/advanced-map-analytics/components/maps-sign-in-scene';
 import { MapsFailedScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
 import { consumeMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff';
@@ -69,10 +71,12 @@ interface MapCreationAttempt {
 export function NewMapRouteComponent() {
   const navigate = useNavigate({ from: '/maps/editor/new' });
   const search = Route.useSearch();
+  const lang = useMapsLangSearch();
   const { isLoaded, isSignedIn } = useAuth();
   const createMapMutation = useCreateAdvancedMapAnalyticsMapMutation();
   const saveSnapshotMutation = useSaveAdvancedMapAnalyticsSnapshotMutation();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // A failed attempt, with its reason in our words (none when we cannot tell): never the API's own message.
+  const [failure, setFailure] = useState<{ readonly detail: string | null } | null>(null);
   const hasTriggeredCreationRef = useRef(false);
   const lastAttemptRef = useRef<MapCreationAttempt | null>(null);
   const cachedCloneResolutionByRef = useRef(new Map<string, CloneStateResolution>());
@@ -148,7 +152,7 @@ export function NewMapRouteComponent() {
 
       hasTriggeredCreationRef.current = true;
       lastAttemptRef.current = attempt;
-      setErrorMessage(null);
+      setFailure(null);
 
       const initialMapState = attempt.mapState;
       const title = initialMapState.mapName?.trim();
@@ -190,16 +194,15 @@ export function NewMapRouteComponent() {
             const nextSearch = { ...(previousSearch as Record<string, unknown>) };
             delete nextSearch.cloneRef;
             delete nextSearch.state;
-            return nextSearch;
+            return { ...nextSearch, ...lang };
           },
           replace: true,
         });
       })().catch((error) => {
-        const message = error instanceof Error ? error.message : t`Failed to create map`;
-        setErrorMessage(message);
+        setFailure({ detail: mapCreateFailureDetail(error) });
       });
     },
-    [createMapMutation, navigate, saveSnapshotMutation]
+    [createMapMutation, lang, navigate, saveSnapshotMutation]
   );
 
   useEffect(() => {
@@ -263,7 +266,7 @@ export function NewMapRouteComponent() {
     );
   }
 
-  if (cloneStateResolution.status === 'invalid' && !hasTriggeredCreationRef.current && !errorMessage) {
+  if (cloneStateResolution.status === 'invalid' && !hasTriggeredCreationRef.current && !failure) {
     return (
       <MapsFailedScene
         title={t`This map link can't be read`}
@@ -274,9 +277,9 @@ export function NewMapRouteComponent() {
     );
   }
 
-  if (errorMessage) {
-    // The API's reason is often the only one the reader gets (a limit, a permission): kept, under the actions.
-    return <MapsFailedScene title={t`We couldn't create the map`} onRetry={handleRetryLastAttempt} detail={errorMessage} />;
+  if (failure) {
+    // Why, by kind (`mapCreateFailureDetail`), under the actions; a failure we cannot name says nothing more.
+    return <MapsFailedScene title={t`We couldn't create the map`} onRetry={handleRetryLastAttempt} detail={failure.detail} />;
   }
 
   return (

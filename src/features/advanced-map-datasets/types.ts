@@ -8,6 +8,7 @@ import {
   AdvancedMapDatasetVisibilitySchema,
   type AdvancedMapDatasetVisibility,
 } from '@/features/advanced-map-datasets/api/schemas';
+import { apiNumberToDisplay, readNumber } from '@/features/advanced-map-datasets/utils/read-number';
 
 export type {
   AdvancedMapDatasetVisibility,
@@ -112,21 +113,6 @@ export interface AdvancedMapDatasetSavePayload {
   hasJsonRows?: boolean;
 }
 
-export interface AdvancedMapDatasetImportIssue {
-  rowIndex: number;
-  rowNumber: number;
-  message: string;
-}
-
-export interface AdvancedMapDatasetImportResult {
-  rows: readonly AdvancedMapDatasetDraftRow[];
-  draftRows: readonly AdvancedMapDatasetDraftRow[];
-  importedCount: number;
-  rejectedCount: number;
-  skippedCount: number;
-  issues: AdvancedMapDatasetImportIssue[];
-}
-
 export interface AdvancedMapDatasetClonePayload {
   sourceDatasetId?: string | null;
   sourcePublicId: string | null;
@@ -144,10 +130,53 @@ const EMPTY_REFERENCE_ROW: AdvancedMapDatasetReferenceRow = {
   isCounty: false,
 };
 
-const COMMA_GROUPED_DECIMAL_PATTERN = /^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/;
-const DOT_GROUPED_DECIMAL_PATTERN = /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/;
-const COMMA_GROUPED_INTEGER_PATTERN = /^[+-]?\d{1,3}(?:,\d{3}){2,}$/;
-const DOT_GROUPED_INTEGER_PATTERN = /^[+-]?\d{1,3}(?:\.\d{3}){2,}$/;
+const UAT_NAME_COLLATOR = new Intl.Collator('ro');
+
+/** UAT rows by name, then county (two „Victoria” stay apart), as the editor lists them. */
+export function compareAdvancedMapDatasetRowsByName(
+  left: Pick<AdvancedMapDatasetReferenceRow, 'name' | 'countyName' | 'sirutaCode'>,
+  right: Pick<AdvancedMapDatasetReferenceRow, 'name' | 'countyName' | 'sirutaCode'>
+): number {
+  return (
+    UAT_NAME_COLLATOR.compare(left.name, right.name)
+    || UAT_NAME_COLLATOR.compare(left.countyName, right.countyName)
+    || left.sirutaCode.localeCompare(right.sirutaCode)
+  );
+}
+
+/** The number a row's text holds, read the Romanian way (`readNumber`); null for no value or text that is not one. */
+function readRowNumber(text: string): number | null {
+  return readNumber({ text })?.value ?? null;
+}
+
+const STORED_DECIMAL = /^[+-]?\d+(\.\d+)?$/;
+
+/**
+ * A row stored before numbers were read the Romanian way (a draft persisted at version 1, a local version without
+ * `numberFormat`): its value is in the old form, which the old parser read as dot-decimal („1.234” = 1,234). Gives the
+ * row with that value in the form a field shows („1,234”); text that is not such a decimal stays as typed.
+ */
+export function convertStoredDraftRowNumbers<Row>(row: Row): Row {
+  if (typeof row !== 'object' || row === null) {
+    return row;
+  }
+
+  const convert = (value: unknown): unknown =>
+    typeof value === 'string' && STORED_DECIMAL.test(value.trim()) ? apiNumberToDisplay(value) : value;
+  const record = row as Record<string, unknown>;
+  const converted = {
+    ...record,
+    valueNumber: convert(record.valueNumber),
+    rawValue: convert(record.rawValue),
+    valueText: convert(record.valueText),
+    value: convert(record.value),
+  };
+  const text = [converted.valueNumber, converted.valueText, converted.rawValue, converted.value].find(
+    (value): value is string => typeof value === 'string' && value.trim() !== ''
+  );
+
+  return { ...converted, parsedNumericValue: text === undefined ? null : readRowNumber(text) } as Row;
+}
 
 function normalizeString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value.trim() : fallback;
@@ -164,11 +193,6 @@ function normalizeNullableString(value: unknown): string | null {
   }
 
   return null;
-}
-
-function parseFiniteNumber(valueText: string): number | null {
-  const parsed = Number(valueText);
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function normalizePayloadDraftType(value: unknown): AdvancedMapDatasetPayloadDraft['type'] {
@@ -331,55 +355,6 @@ export function resolveAdvancedMapDatasetPayloadDraft(
   }
 }
 
-export function parseAdvancedMapDatasetNumericValue(valueText: string): number | null {
-  const trimmed = valueText.trim();
-  if (trimmed.length === 0) {
-    return null;
-  }
-
-  const compact = trimmed.replace(/\s+/g, '');
-  if (compact.length === 0) {
-    return null;
-  }
-
-  const directParsed = parseFiniteNumber(compact);
-  if (directParsed !== null && !compact.includes(',')) {
-    return directParsed;
-  }
-
-  // Mixed separators are only accepted when they follow standard 3-digit grouping.
-  if (compact.includes('.') && compact.includes(',')) {
-    if (DOT_GROUPED_DECIMAL_PATTERN.test(compact)) {
-      return parseFiniteNumber(compact.replace(/\./g, '').replace(',', '.'));
-    }
-
-    if (COMMA_GROUPED_DECIMAL_PATTERN.test(compact)) {
-      return parseFiniteNumber(compact.replace(/,/g, ''));
-    }
-
-    return null;
-  }
-
-  const commaCount = compact.split(',').length - 1;
-  if (commaCount === 1) {
-    return parseFiniteNumber(compact.replace(',', '.'));
-  }
-
-  if (commaCount > 1 && COMMA_GROUPED_INTEGER_PATTERN.test(compact)) {
-    return parseFiniteNumber(compact.replace(/,/g, ''));
-  }
-
-  if (directParsed !== null) {
-    return directParsed;
-  }
-
-  if (DOT_GROUPED_INTEGER_PATTERN.test(compact)) {
-    return parseFiniteNumber(compact.replace(/\./g, ''));
-  }
-
-  return null;
-}
-
 export function getAdvancedMapDatasetPayloadType(
   row: Pick<AdvancedMapDatasetDraftRow, 'valueJson' | 'payloadDraft'>
 ): AdvancedMapDatasetJsonItemType | '' {
@@ -492,17 +467,12 @@ function normalizeDraftRow(input: unknown): AdvancedMapDatasetDraftRow {
   const valueText = normalizeString(
     record.valueNumber ?? record.value_number ?? record.valueText ?? record.rawValue ?? record.value
   );
-  const parsedValueJson = AdvancedMapDatasetJsonItemSchema.safeParse(
-    record.valueJson ?? record.value_json
-  );
-  const payloadDraft = normalizePayloadDraft(
-    record.payloadDraft ?? record.payload_draft,
-    parsedValueJson.success ? parsedValueJson.data : null
-  );
-  const payloadState = resolveAdvancedMapDatasetPayloadDraft(
-    payloadDraft,
-    parsedValueJson.success ? parsedValueJson.data : null
-  );
+  // Most rows of a series hold no note: parse one only where there is one (each edit normalises every row).
+  const valueJsonInput = record.valueJson ?? record.value_json ?? null;
+  const parsedValueJson = valueJsonInput === null ? null : AdvancedMapDatasetJsonItemSchema.safeParse(valueJsonInput);
+  const valueJson = parsedValueJson?.success ? parsedValueJson.data : null;
+  const payloadDraft = normalizePayloadDraft(record.payloadDraft ?? record.payload_draft, valueJson);
+  const payloadState = resolveAdvancedMapDatasetPayloadDraft(payloadDraft, valueJson);
   const source = (record.source ?? record.importedFrom ?? 'manual') as AdvancedMapDatasetDraftRow['source'];
   const importedFrom = (record.importedFrom ?? record.source ?? 'manual') as AdvancedMapDatasetDraftRow['importedFrom'];
   const validationMessage = normalizeNullableString(record.validationMessage);
@@ -510,10 +480,7 @@ function normalizeDraftRow(input: unknown): AdvancedMapDatasetDraftRow {
   const payloadValidationMessage = normalizeNullableString(
     record.payloadValidationMessage ?? record.payload_validation_message ?? payloadState.validationMessage
   );
-  const parsedNumericValue =
-    typeof record.parsedNumericValue === 'number' && Number.isFinite(record.parsedNumericValue)
-      ? record.parsedNumericValue
-      : parseAdvancedMapDatasetNumericValue(valueText);
+  const parsedNumericValue = readRowNumber(valueText);
 
   return {
     ...baseReference,
@@ -621,9 +588,7 @@ function normalizeDraft(input: unknown): AdvancedMapDatasetDraft {
     }
   }
 
-  const rows = Object.values(rowsBySirutaCode).sort((left, right) =>
-    left.sirutaCode.localeCompare(right.sirutaCode, 'ro')
-  );
+  const rows = Object.values(rowsBySirutaCode).sort(compareAdvancedMapDatasetRowsByName);
 
   return {
     resourceKey: normalizeString(record.resourceKey),
@@ -657,7 +622,7 @@ export function createEmptyAdvancedMapDatasetDraft(
   resourceKey: string,
   rows: AdvancedMapDatasetReferenceRow[] = []
 ): AdvancedMapDatasetDraft {
-  const normalizedRows = rows.map((row) =>
+  const normalizedRows = [...rows].sort(compareAdvancedMapDatasetRowsByName).map((row) =>
     AdvancedMapDatasetDraftRowSchema.parse({
       ...row,
       valueNumber: '',
@@ -721,13 +686,12 @@ export function mapDatasetDetailToDraft(
     markdown: dataset.markdown ?? dataset.markdownText ?? '',
   });
   const rowBySirutaCode = new Map(dataset.rows.map((row) => [row.sirutaCode, row]));
-  const referenceRows = Array.from(rowsBySirutaCode.values()).sort((left, right) =>
-    left.sirutaCode.localeCompare(right.sirutaCode)
-  );
+  const referenceRows = Array.from(rowsBySirutaCode.values()).sort(compareAdvancedMapDatasetRowsByName);
 
   const rows = referenceRows.map((referenceRow) => {
     const datasetRow = rowBySirutaCode.get(referenceRow.sirutaCode);
-    const rawValue = datasetRow?.valueNumber ?? '';
+    // The API's dot-decimal string, in the form the field shows („1.234” → „1,234”), never read as typed text.
+    const rawValue = apiNumberToDisplay(datasetRow?.valueNumber);
     return AdvancedMapDatasetDraftRowSchema.parse({
       ...referenceRow,
       valueNumber: rawValue,
@@ -737,7 +701,7 @@ export function mapDatasetDetailToDraft(
       source: rawValue === '' && datasetRow?.valueJson === null ? 'manual' : 'server',
       importedFrom: rawValue === '' && datasetRow?.valueJson === null ? 'manual' : 'server',
       isEmpty: rawValue === '' && datasetRow?.valueJson === null,
-      parsedNumericValue: rawValue === '' ? null : parseAdvancedMapDatasetNumericValue(rawValue),
+      parsedNumericValue: readRowNumber(rawValue),
       validationMessage: null,
       validationError: null,
       reference: normalizeUatEntry(referenceRow),

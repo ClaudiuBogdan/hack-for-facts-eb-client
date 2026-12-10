@@ -7,9 +7,12 @@ const translator = setupI18n({ locale: 'en', messages: { en: {} } })
 const map = (overrides: Record<string, unknown> = {}) => ({ title: 'Published title', description: '', lastSnapshot: { config: { mapName: 'Saved name' } }, ...overrides })
 
 describe('publicMapHeadOf', () => {
-  it('names the map as the viewer does: the saved name, else the published title', () => {
-    expect(publicMapHeadOf(map())?.title).toBe('Saved name')
-    expect(publicMapHeadOf(map({ lastSnapshot: { config: { mapName: '  ' } } }))?.title).toBe('Published title')
+  it('names the map as the viewer does: its title (a rename in the hub changes only that), else the saved name', () => {
+    expect(publicMapHeadOf(map())?.title).toBe('Published title')
+    expect(publicMapHeadOf(map({ title: '  ' }))?.title).toBe('Saved name')
+    // The server's name for a map nobody named is no title.
+    expect(publicMapHeadOf(map({ title: 'Untitled map' }))?.title).toBe('Saved name')
+    expect(publicMapHeadOf({ title: 'Untitled map', snapshot: { state: { mapName: 'Saved name' } } })?.title).toBe('Saved name')
   })
 
   it('writes the Markdown description as plain text, cut at a word before 155 characters', () => {
@@ -23,8 +26,8 @@ describe('publicMapHeadOf', () => {
 
   it('reads the API’s answer before decoding too (the browser loader’s), by the same rule', () => {
     const answer = { title: 'Published title', description: '**Bold** text', snapshot: { state: { mapName: 'Saved name' } } }
-    expect(publicMapHeadOf(answer)).toEqual({ title: 'Saved name', description: 'Bold text' })
-    expect(publicMapHeadOf({ ...answer, snapshot: { state: {} } })?.title).toBe('Published title')
+    expect(publicMapHeadOf(answer)).toEqual({ title: 'Published title', description: 'Bold text' })
+    expect(publicMapHeadOf({ ...answer, title: '' })?.title).toBe('Saved name')
   })
 
   it('reads nothing that is not a map', () => {

@@ -20,6 +20,8 @@ export interface LocalMapSnapshotRecord {
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   comparableHash: string;
+  /** The map's title when the editor opened it: a name that differs from it was typed (absent in older versions). */
+  openedTitle?: string;
 }
 
 export interface LocalMapSnapshotInput {
@@ -30,6 +32,7 @@ export interface LocalMapSnapshotInput {
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   comparableHash: string;
+  openedTitle?: string;
 }
 
 class LocalMapSnapshotsDatabase extends Dexie {
@@ -93,15 +96,17 @@ export async function listLocalMapSnapshots(mapId: string): Promise<LocalMapSnap
   return snapshots.reverse();
 }
 
+/** The map's latest local version, or its latest of one source. */
 export async function getLatestLocalMapSnapshot(
-  mapId: string
+  mapId: string,
+  source?: LocalMapSnapshotSource
 ): Promise<LocalMapSnapshotRecord | null> {
   if (!isIndexedDbAvailable() || mapId.trim().length === 0) {
     return null;
   }
 
   const snapshots = await listLocalMapSnapshots(mapId);
-  return snapshots[0] ?? null;
+  return snapshots.find((snapshot) => source === undefined || snapshot.source === source) ?? null;
 }
 
 export async function getLocalMapSnapshot(snapshotId: number): Promise<LocalMapSnapshotRecord | undefined> {

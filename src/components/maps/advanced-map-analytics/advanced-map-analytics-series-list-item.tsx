@@ -18,6 +18,8 @@ import { t } from '@lingui/core/macro';
 
 interface AdvancedMapAnalyticsSeriesListItemProps {
   series: MapSupportedSeries;
+  /** The series' unit as the map shows it, after its kind on the second line. */
+  unit?: string;
   isActive: boolean;
   isSelected: boolean;
   isMoveUpDisabled: boolean;
@@ -36,6 +38,7 @@ interface AdvancedMapAnalyticsSeriesListItemProps {
 
 export const AdvancedMapAnalyticsSeriesListItem = memo(function AdvancedMapAnalyticsSeriesListItem({
   series,
+  unit,
   isActive,
   isSelected,
   isMoveUpDisabled,
@@ -69,6 +72,8 @@ export const AdvancedMapAnalyticsSeriesListItem = memo(function AdvancedMapAnaly
   const TypeIcon = SERIES_TYPE_ICONS[series.type];
   const typeLabel = SERIES_TYPE_LABELS[series.type];
   const displayLabel = series.label?.trim() || typeLabel;
+  // The second line's kind: an uploaded series is a data series, as on the series pages.
+  const kindLabel = series.type === 'uploaded-map-dataset' ? t`Uploaded series` : typeLabel;
   const stopMenuItemClickPropagation = (event: MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
   };
@@ -85,11 +90,7 @@ export const AdvancedMapAnalyticsSeriesListItem = memo(function AdvancedMapAnaly
       onClick={() => onSelectSeries(series.id)}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        {readOnly ? (
-          <span className="text-muted-foreground">
-            <GripVertical className="h-4 w-4" />
-          </span>
-        ) : (
+        {readOnly ? null : (
           <button
             type="button"
             aria-label={t`Reorder series`}
@@ -136,7 +137,7 @@ export const AdvancedMapAnalyticsSeriesListItem = memo(function AdvancedMapAnaly
           <p className="truncate text-sm font-semibold" title={displayLabel}>
             {displayLabel}
           </p>
-          <p className="text-xs text-muted-foreground">{series.id.slice(0, 6)}</p>
+          <p className="truncate text-xs text-muted-foreground">{unit ? `${kindLabel} · ${unit}` : kindLabel}</p>
         </button>
       </div>
 

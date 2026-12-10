@@ -1,16 +1,20 @@
 // Installed by the server entry. Browser requests rely on the edge's own address.
-let visitorFor: ((url: string) => string | null | undefined) | undefined
+type Attribution = { address: string | null; id: string | undefined }
+let visitorFor: ((url: string) => Attribution | undefined) | undefined
 
-export function installSsrVisitor(reader: (url: string) => string | null | undefined): void {
+export function installSsrVisitor(reader: (url: string) => Attribution | undefined): void {
   visitorFor = reader
 }
 
 export function withSsrVisitor(url: string, init: RequestInit): RequestInit {
-  const address = visitorFor?.(url)
-  if (address === undefined) return init
+  const attribution = visitorFor?.(url)
+  if (attribution === undefined) return init
+  const { address, id } = attribution
   const headers = new Headers(init.headers)
   headers.delete('x-forwarded-for')
   headers.delete('x-real-ip')
+  headers.delete('x-transparenta-ssr-id')
+  if (id && init.method?.toUpperCase() === 'POST') headers.set('x-transparenta-ssr-id', id)
   if (address === null) headers.delete('cf-connecting-ip')
   else headers.set('cf-connecting-ip', address)
   return { ...init, headers, redirect: init.redirect === 'manual' ? 'manual' : 'error' }

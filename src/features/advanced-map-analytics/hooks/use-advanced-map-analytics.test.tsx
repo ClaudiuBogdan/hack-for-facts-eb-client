@@ -10,6 +10,8 @@ import type {
 } from '@/features/advanced-map-analytics/api/schemas';
 import {
   advancedMapAnalyticsKeys,
+  advancedMapAnalyticsMapQueryOptions,
+  advancedMapAnalyticsMapsQueryOptions,
   useAdvancedMapAnalyticsMapQuery,
   useCreateAdvancedMapAnalyticsMapMutation,
   useDeleteAdvancedMapAnalyticsMapMutation,
@@ -76,6 +78,7 @@ function createMapDetail(params?: {
     state: 'private',
     publicId: params?.publicId ?? null,
     snapshotCount: 1,
+    lastSnapshotId: null,
     createdAt: now,
     updatedAt: now,
     lastSnapshot: {
@@ -302,5 +305,28 @@ describe('private map account isolation', () => {
     expect(result.current.data).toBeUndefined();
     expect(result.current.fetchStatus).toBe('idle');
     authState.user = { id: 'owner' };
+  });
+});
+
+describe('owner map query options', () => {
+  beforeEach(() => {
+    listAdvancedMapAnalyticsMapsMock.mockReset();
+    getAdvancedMapAnalyticsMapMock.mockReset();
+    authState.user = { id: 'owner' };
+  });
+
+  it('keeps the maps list per account, dropped once unobserved', () => {
+    const options = advancedMapAnalyticsMapsQueryOptions('owner');
+    expect(options.queryKey).toEqual(['advanced-map-analytics', 'maps', 'owner']);
+    expect(options.gcTime).toBe(0);
+    expect(options.staleTime).toBe(60_000);
+    expect(advancedMapAnalyticsMapsQueryOptions('other').queryKey).not.toEqual(options.queryKey);
+  });
+
+  it('keeps the map detail per account, always read fresh', () => {
+    const options = advancedMapAnalyticsMapQueryOptions('ama_map_1', 'owner');
+    expect(options.queryKey).toEqual(['advanced-map-analytics', 'map', 'ama_map_1', 'owner']);
+    expect(options.gcTime).toBe(0);
+    expect(options.staleTime).toBe(0);
   });
 });

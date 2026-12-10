@@ -116,6 +116,29 @@ describe('local-map-snapshots-db', () => {
     expect(latestSnapshot?.mapState.mapName).toBe('Latest snapshot updated');
   });
 
+  /** One local version of map_1, written at `at`. */
+  async function writeAt(at: string, source: 'auto' | 'manual', mapName: string, mapId = 'map_1') {
+    vi.setSystemTime(new Date(at));
+    await createLocalMapSnapshot({
+      mapId,
+      source,
+      description: null,
+      stateAtSave: 'private',
+      mapState: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName }),
+      mapDescription: '',
+      comparableHash: `hash_${mapName}`,
+    });
+  }
+
+  it('finds the latest version of one source', async () => {
+    await writeAt('2026-03-03T10:00:00.000Z', 'auto', 'Automatic');
+    await writeAt('2026-03-03T10:05:00.000Z', 'manual', 'Backup before export');
+
+    expect((await getLatestLocalMapSnapshot('map_1'))?.mapState.mapName).toBe('Backup before export');
+    expect((await getLatestLocalMapSnapshot('map_1', 'auto'))?.mapState.mapName).toBe('Automatic');
+    expect(await getLatestLocalMapSnapshot('map_2', 'auto')).toBeNull();
+  });
+
   it('prunes snapshots over retention limit', async () => {
     for (let index = 0; index < MAX_LOCAL_MAP_SNAPSHOTS_PER_MAP + 5; index += 1) {
       vi.setSystemTime(new Date(`2026-03-03T12:${String(index).padStart(2, '0')}:00.000Z`));

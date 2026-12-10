@@ -1,3 +1,6 @@
+import { NodeRequest } from "srvx/node";
+import { withVisitorScope } from "./visitor-scope";
+import { withSsrVisitor } from "@/lib/api/ssr-visitor";
 import { once } from "node:events";
 import { createServer, request } from "node:http";
 import { it, expect, vi } from "vitest";
@@ -8,7 +11,13 @@ it("emits separate, newline-terminated 5xx and access records without raw reques
   vi.stubEnv("TRANSPARENTA_API_ACCESS_LOG", "production");
   const stdout = vi.spyOn(process.stdout, "write");
   const stderr = vi.spyOn(process.stderr, "write");
-  const server = createServer((_req, reply) => {
+  let parent: string | null = null;
+  const server = createServer((req, reply) => {
+    const incoming = new NodeRequest({ req, res: reply });
+    withVisitorScope(incoming, () => {
+      const init = withSsrVisitor("http://hack-for-facts-eb-server.transparenta-eu-prod.svc.cluster.local/api/v1/graphql", { method: "POST" });
+      parent = new Headers(init.headers).get("x-transparenta-ssr-id");
+    });
     reply.writeHead(500);
     reply.end("server response");
   });
@@ -30,6 +39,7 @@ it("emits separate, newline-terminated 5xx and access records without raw reques
           path: "/entities/private-path-sentinel?key=private-query-sentinel",
           headers: {
             Host: "transparenta.eu",
+            "x-transparenta-ssr-id": "09a1e913-f41b-4adc-a183-cf500cbc82fe",
             "CF-Connecting-IP": "198.51.100.55",
           },
         },
@@ -49,6 +59,9 @@ it("emits separate, newline-terminated 5xx and access records without raw reques
       .map(([chunk]) => String(chunk))
       .find((line) => line.includes('"event":"transparenta.http.5xx"'));
     expect(error).toBe('{"event":"transparenta.http.5xx"}\n');
+    expect(parent).toMatch(/^[a-f0-9-]{36}$/u);
+    expect(parent).not.toBe("09a1e913-f41b-4adc-a183-cf500cbc82fe");
+    expect(output).toContain(`"request.id":"${parent}"`);
     expect(output).toMatch(/\n$/u);
     expect(output).toContain('"http.route":"web.entity"');
     expect(output).toContain('"http.response.status_code":500');
