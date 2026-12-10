@@ -20,6 +20,7 @@ import {
 import { dropPublicMapReads } from '@/features/advanced-map-analytics/hooks/public-map-read'
 import { useMapEditorStorageFallbackWarning } from '@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning'
 import { createMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff'
+import { getAdvancedMapDatasetCopyTitle } from '@/features/advanced-map-datasets/utils/clone-draft'
 import { clearPrivateLocks } from '../data/private-lock'
 import { sayVisibilityRefused } from '../data/visibility-refusal'
 import { holdDelete, useHeldDeleteKeys, type HeldKey } from '../held-delete/held-delete'
@@ -90,14 +91,15 @@ export function MapsTab({ userId }: Readonly<{ userId: string }>) {
   const controls = useListControls(maps, search)
 
   /** Today's copy: the state goes to the new-map page through the clone handoff, which creates and opens the copy. */
-  const openCopy = (config: unknown, description: string | null, title?: string) => {
+  const openCopy = (config: unknown, description: string | null, title: string) => {
     const parsed = AdvancedMapAnalyticsUrlStateSchema.safeParse(config)
     if (!parsed.success) {
       toast.error(t`The copy couldn't be made. Try again.`)
       return
     }
-    // As the editor opens a map (`withMapTitle`): under its title, the server's „Untitled map” being no title.
-    const mapState = title === undefined ? parsed.data : { ...parsed.data, mapName: isUntitledMap(title) ? '' : title.trim() }
+    // Under the map's title as a copy, „Buget 2025 (copie)” (owner, 10 Dec); the server's „Untitled map” is no title,
+    // and an untitled map's copy stays untitled.
+    const mapState = { ...parsed.data, mapName: isUntitledMap(title) ? '' : getAdvancedMapDatasetCopyTitle(title.trim()) }
     const cloneRef = createMapCloneHandoff({ mapState, mapDescription: description ?? '' })
     Analytics.capture(Analytics.EVENTS.AdvancedMapAnalyticsCloneHandoffUsed, { source: 'editor_list' })
     void navigate({ to: '/maps/editor/new', search: { ...lang, cloneRef } })
@@ -119,7 +121,8 @@ export function MapsTab({ userId }: Readonly<{ userId: string }>) {
     }
   }
 
-  const copyVersion = (map: MapItem, snapshot: AdvancedMapAnalyticsSnapshot) => openCopy(snapshot.config, map.description)
+  // The row's title is „Hartă fără titlu” for an untitled map; the copy of one stays untitled.
+  const copyVersion = (map: MapItem, snapshot: AdvancedMapAnalyticsSnapshot) => openCopy(snapshot.config, map.description, map.untitled ? '' : map.title)
 
   const setVisibility = async (map: MapItem, state: AdvancedMapAnalyticsVisibility) => {
     try {

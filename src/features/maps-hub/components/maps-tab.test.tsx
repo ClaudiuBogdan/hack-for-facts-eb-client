@@ -216,9 +216,24 @@ describe('the maps tab', () => {
     await chooseFromMenu('Sursa', 'Make a copy')
     // Astra A14: renamed in the hub since its last save, the map's title is the copy's name, not the version's.
     await act(async () => answer({ ...map, lastSnapshot: snapshot({ config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Din ultima' }) }) }))
-    await expectCopyOpened(router, 'Sursa')
+    await expectCopyOpened(router, 'Sursa (copy)')
     // The second click, made while the map was being read, made no second copy.
     expect(push).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { case: '„Buget 2025”', title: 'Buget 2025', copyName: 'Buget 2025 (copy)' },
+    { case: 'an untitled map (the server’s „Untitled map”)', title: 'Untitled map', copyName: '' },
+  ])('owner 10 Dec: the copy of $case is named „$copyName”, from the map’s title', async ({ title, copyName }) => {
+    const id = freshId('m')
+    const map = summary({ id, title, lastSnapshotId: 's1' })
+    api.listAdvancedMapAnalyticsMaps.mockResolvedValue([map])
+    api.getAdvancedMapAnalyticsMap.mockResolvedValue({ ...map, lastSnapshot: snapshot({ config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Din versiune' }) }) })
+    const router = open()
+    // An untitled map shows as „Untitled map” in English too.
+    await screen.findByRole('link', { name: title })
+    await chooseFromMenu(title, 'Make a copy')
+    await expectCopyOpened(router, copyName)
   })
 
   it('renames with the trimmed title; an empty title closes without a request', async () => {
@@ -427,6 +442,7 @@ describe('the maps tab', () => {
     const copies = within(dialog).getAllByRole('button', { name: 'Copy' })
     expect(copies).toHaveLength(25)
     fireEvent.click(copies[24])
-    await expectCopyOpened(router, 'Versiunea 1')
+    // Owner 10 Dec: under the map's title now, as a copy; not the version's name.
+    await expectCopyOpened(router, 'Lungă (copy)')
   })
 })

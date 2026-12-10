@@ -22,6 +22,7 @@ import { commitFocusedField } from '@/features/maps-hub/utils/commit-focused-fie
 import { isUntitledMap } from '@/features/maps-hub/utils/maps-format';
 import { SeriesLeaveDialog } from '@/features/advanced-map-datasets/components/series-leave-dialog';
 import { useSeriesShortcuts } from '@/features/advanced-map-datasets/hooks/use-series-shortcuts';
+import { getAdvancedMapDatasetCopyTitle } from '@/features/advanced-map-datasets/utils/clone-draft';
 import {
   fetchAdvancedMapAnalyticsSnapshotForRestore,
   useAdvancedMapAnalyticsMapQuery,
@@ -525,9 +526,13 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     handleDeleted();
   };
 
-  /** The copy carries the unsaved changes; only with some does the leave dialog ask about the original first. */
+  /**
+   * The copy carries the unsaved changes; only with some does the leave dialog ask about the original first. Its name
+   * says it is a copy, „Buget 2025 (copie)” (owner, 10 Dec); an untitled map's copy stays untitled.
+   */
   const makeCopy = () => {
-    const cloneRef = createMapCloneHandoff({ mapState, mapDescription: mapDescriptionDraft });
+    const copyName = typedTitle ? getAdvancedMapDatasetCopyTitle(typedTitle) : '';
+    const cloneRef = createMapCloneHandoff({ mapState: { ...mapState, mapName: copyName }, mapDescription: mapDescriptionDraft });
     Analytics.capture(Analytics.EVENTS.AdvancedMapAnalyticsCloneHandoffUsed, { source: 'editor_menu' });
     void navigate({ to: '/maps/editor/new', search: { ...lang, cloneRef }, ignoreBlocker: !isDirtyRef.current });
   };

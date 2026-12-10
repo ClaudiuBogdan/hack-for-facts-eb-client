@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { AdvancedMapAnalyticsUrlStateSchema, type AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
+import { consumeMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff';
 import { MapAnalyticsEditorPage } from './map-analytics-editor-page';
 
 const useAuthMock = vi.fn();
@@ -1549,6 +1550,24 @@ describe('MapAnalyticsEditorPage', () => {
 
     await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(1));
     expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/maps/editor/new', ignoreBlocker }));
+  });
+
+  it.each([
+    { case: '„Buget 2025”', mapName: 'Buget 2025', copyName: 'Buget 2025 (copy)' },
+    { case: 'an untitled map (the server’s „Untitled map”)', mapName: 'Untitled map', copyName: '' },
+    { case: 'an untitled map (no title)', mapName: '', copyName: '' },
+  ])('owner 10 Dec: „Make a copy” of $case names the copy „$copyName”', async ({ mapName, copyName }) => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData({ title: mapName }) });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={{ ...TWO_SERIES, mapName }} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
+    await chooseMenuItem('Make a copy');
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(1));
+    const { search } = navigateMock.mock.lastCall?.[0] as { search: { cloneRef: string } };
+    expect(consumeMapCloneHandoff(search.cloneRef)?.mapState.mapName).toBe(copyName);
   });
   it('a title typed and not saved survives a resume of the tab’s draft, and counts as a change (follow-up)', async () => {
     const setBaselineFromHash = vi.fn();
