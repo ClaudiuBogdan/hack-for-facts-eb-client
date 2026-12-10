@@ -1,0 +1,48 @@
+{
+  "data": {
+    "parliamentBills": {
+      "total": 10000,
+      "totalEstimated": true,
+      "bills": [
+        {
+          "billKey": "plx:127/2026",
+          "plxNumber": "127",
+          "plxYear": 2026,
+          "senateNumber": null,
+          "senateYear": null,
+          "title": "Proiect de Lege privind educația națională",
+          "finalLawNumber": null,
+          "finalLawYear": null,
+          "statusText": "la comisii",
+          "billType": null,
+          "lastEventDate": "2026-06-01",
+          "lastEventDescription": "trimis la comisii pentru raport",
+          "objectOfRegulation": "Reglementează structura sistemului național de învățământ.",
+          "initiatorType": null,
+          "status": "in_progress",
+          "initiativeKind": "government",
+          "initiativeKindMethod": "cdep_tip_initiativa_prefix"
+        },
+        {
+          "billKey": "plx:128/2026",
+          "plxNumber": "128",
+          "plxYear": 2026,
+          "senateNumber": null,
+          "senateYear": null,
+          "title": "Propunere legislativă privind transportul public",
+          "finalLawNumber": null,
+          "finalLawYear": null,
+          "statusText": "Lege 216/2026",
+          "billType": null,
+          "lastEventDate": null,
+          "lastEventDescription": null,
+          "objectOfRegulation": null,
+          "initiatorType": null,
+          "status": "promulgated",
+          "initiativeKind": "parliamentary",
+          "initiativeKindMethod": "cdep_tip_initiativa_prefix"
+        }
+      ]
+    }
+  }
+}

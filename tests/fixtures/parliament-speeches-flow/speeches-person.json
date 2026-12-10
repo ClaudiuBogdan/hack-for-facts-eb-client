@@ -1,0 +1,34 @@
+{
+  "data": {
+    "parliamentSpeeches": {
+      "total": 4,
+      "totalEstimated": false,
+      "searchDepth": null,
+      "edges": [
+        {
+          "cursor": "c0",
+          "node": {
+            "speechKey": "cdep:seg:1",
+            "spokenAt": "2026-05-13",
+            "title": null,
+            "summary": "Dezbatere despre bugetul educației naționale.",
+            "chamber": "camera_deputatilor",
+            "sourceUrl": "https://www.cdep.ro/pls/steno/steno2015.stenograma?ids=9001",
+            "sourceUrlKind": "exact",
+            "speakerName": "Luminiţa Păucean-Fernandes",
+            "member": {
+              "mandateKey": "1:2024:79",
+              "fullName": "Luminiţa Păucean-Fernandes",
+              "chamber": "senat",
+              "groupName": "PNL"
+            }
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "c2"
+      }
+    }
+  }
+}

@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react'
-import { Link } from '@tanstack/react-router'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import {
@@ -9,7 +8,6 @@ import {
 import { getChamberFromMandateKey } from '../lib/member-mandate-key'
 import {
   getMemberDetailHeroColor,
-  MEMBER_DETAIL_BREADCRUMB_BG,
   MEMBER_DETAIL_SIDEBAR_WIDTH,
   MEMBER_DETAIL_SURFACE,
   memberDetailBodyGridClassName,
@@ -27,6 +25,7 @@ import {
   memberDetailSidebarColumnClassName,
 } from '../lib/member-detail-theme'
 import { MemberDetailSidebar } from './member-detail-sidebar'
+import { ParliamentRecordWayBack } from './parliament-way-back-line'
 
 type Props = {
   readonly memberId: string
@@ -64,54 +63,7 @@ export function MemberProfileSkeleton({ memberId, activeTab }: Props) {
       aria-busy="true"
       aria-label="Se încarcă profilul parlamentarului"
     >
-      <nav
-        className="py-3 text-sm text-white"
-        style={{ backgroundColor: MEMBER_DETAIL_BREADCRUMB_BG }}
-        aria-label="Breadcrumb"
-      >
-        <div className={memberDetailPageContainerClassName}>
-          <ol className="flex flex-wrap items-center gap-1">
-            <li>
-              <Link
-                to="/parlament"
-                search={{ tab: 'prezentare' }}
-                className="hover:underline"
-              >
-                Parlament
-              </Link>
-            </li>
-            <li aria-hidden className="opacity-70">
-              ›
-            </li>
-            <li>
-              <Link
-                to="/parlament"
-                search={{ tab: 'grupuri' }}
-                className="hover:underline"
-              >
-                Membri
-              </Link>
-            </li>
-            <li aria-hidden className="opacity-70">
-              ›
-            </li>
-            <li>
-              <span className="sr-only">Se încarcă</span>
-              <Skeleton
-                aria-hidden
-                className="inline-block h-4 w-28 rounded-none bg-white/30 align-middle"
-              />
-            </li>
-            <li aria-hidden className="opacity-70">
-              ›
-            </li>
-            {/* The tab IS settled by the URL, so the last crumb is written. */}
-            <li className="font-semibold" aria-current="page">
-              {MEMBER_DETAIL_TAB_LABELS[activeTab]}
-            </li>
-          </ol>
-        </div>
-      </nav>
+      <ParliamentRecordWayBack container={memberDetailPageContainerClassName} section="grupuri" recordLoading />
 
       <section
         className="py-8 text-white"

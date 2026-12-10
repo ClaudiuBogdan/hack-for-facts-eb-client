@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import {
   LEGAL_UNOFFICIAL_CONSOLIDATION_CAVEAT,
   type LegalActDetail,
@@ -19,17 +21,19 @@ type VersionLike = Pick<
   'versionKind' | 'caveat' | 'portalLabelRaw' | 'portalLabelDate'
 >
 
-const VERSION_KIND_LABEL: Record<string, string> = {
-  original: 'forma publicată',
-  corp: 'corpul actului',
-  republicare: 'republicare',
-  'stub-header': 'antetul actului',
-  consolidare: 'formă consolidată neoficială',
+/** Our names for the kinds of a version (not the Portal's quoted labels, which stay as the Portal wrote them). */
+const VERSION_KIND: Readonly<Record<string, MessageDescriptor>> = {
+  original: msg`forma publicată`,
+  corp: msg`corpul actului`,
+  republicare: msg`republicare`,
+  'stub-header': msg`antetul actului`,
+  consolidare: msg`formă consolidată neoficială`,
 }
 
-/** The Romanian label of a version kind; an unknown kind shows as served. */
+/** A version kind's name in the page's language, asked of the catalogue when read; an unknown kind shows as served. */
 export function versionKindLabel(kind: string): string {
-  return VERSION_KIND_LABEL[kind] ?? kind
+  const message = Object.prototype.hasOwnProperty.call(VERSION_KIND, kind) ? VERSION_KIND[kind] : undefined
+  return message ? i18n._(message) : kind
 }
 
 /**

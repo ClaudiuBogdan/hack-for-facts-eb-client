@@ -9,6 +9,7 @@ import { canonicalPointers } from './parliament-speeches-mappers'
 import type {
   RawStenogramSegment,
   RawStenogramSession,
+  RawStenogramSessionListNode,
 } from './parliament-stenograms-queries'
 
 const rawSession: RawStenogramSession = {
@@ -110,18 +111,75 @@ describe('mapStenogramSegment', () => {
   })
 })
 
+const rawListNode: RawStenogramSessionListNode = {
+  sessionKey: rawSession.sessionKey,
+  chamber: rawSession.chamber,
+  sessionDate: rawSession.sessionDate,
+  sessionDateSource: rawSession.sessionDateSource,
+  sourceSystem: rawSession.sourceSystem,
+  availability: rawSession.availability,
+  sourceUrl: rawSession.sourceUrl,
+  sourceUrlKind: rawSession.sourceUrlKind,
+  sittingKey: rawSession.sittingKey,
+  startTimeText: rawSession.startTimeText,
+  endTimeText: rawSession.endTimeText,
+  segmentCount: rawSession.segmentCount,
+  speechCount: rawSession.speechCount,
+  speakerCount: rawSession.speakerCount,
+  sourceUpdatedAt: rawSession.sourceUpdatedAt,
+  duplicateGroupKey: null,
+  isPreferredCapture: null,
+  alternateCaptureKeys: [],
+}
+
 describe('mapStenogramSessions', () => {
   it('maps the connection with its capped total', () => {
     const list = mapStenogramSessions({
       total: 10_000,
       totalEstimated: true,
-      edges: [{ cursor: 'c1', node: rawSession }],
+      edges: [{ cursor: 'c1', node: rawListNode }],
       pageInfo: { hasNextPage: true, endCursor: 'c1' },
     })
     expect(list.total).toBe(10_000)
     expect(list.totalEstimated).toBe(true)
     expect(list.sessions).toHaveLength(1)
     expect(list.endCursor).toBe('c1')
+  })
+
+  it('carries a joint sitting\'s other captures as the server names them', () => {
+    const list = mapStenogramSessions({
+      total: 1,
+      totalEstimated: false,
+      edges: [
+        {
+          cursor: 'c1',
+          node: {
+            ...rawListNode,
+            sessionKey: 'cdep:9080',
+            chamber: 'comun',
+            duplicateGroupKey: 'joint:2026-10-20',
+            isPreferredCapture: true,
+            alternateCaptureKeys: ['cdep:9081', 'senat:senate_stenogram:2026:10:9789:0', 'cdep:9080', ' '],
+          },
+        },
+      ],
+      pageInfo: { hasNextPage: false, endCursor: null },
+    })
+    const [session] = list.sessions
+    expect(session?.duplicateGroupKey).toBe('joint:2026-10-20')
+    expect(session?.isPreferredCapture).toBe(true)
+    // Its own key and a blank one are not other copies.
+    expect(session?.alternateCaptureKeys).toEqual(['cdep:9081', 'senat:senate_stenogram:2026:10:9789:0'])
+  })
+
+  it('leaves a sitting with no twins without the joint fields set', () => {
+    const [session] = mapStenogramSessions({ total: 1, totalEstimated: false, edges: [{ cursor: 'c1', node: rawListNode }], pageInfo: { hasNextPage: false, endCursor: null } }).sessions
+    expect(session?.duplicateGroupKey).toBeUndefined()
+    expect(session?.isPreferredCapture).toBeUndefined()
+    expect(session?.alternateCaptureKeys).toEqual([])
+    // The list read asks for no title and no digests.
+    expect(session?.title).toBeUndefined()
+    expect(session?.canonicalDigest).toBeUndefined()
   })
 })
 

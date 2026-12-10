@@ -10,10 +10,8 @@ const fetchers = vi.hoisted(() => ({
   fetchParliamentVoteActivity: vi.fn(),
   fetchParliamentBillActivity: vi.fn(),
 }))
-vi.mock('./parliament-api', () => fetchers)
 
-/** Mid-year: the 12-month window spans two calendar years (2025 and 2026). */
-const TODAY = new Date('2026-07-29T09:00:00Z')
+vi.mock('./parliament-api', () => fetchers)
 
 function answerAll() {
   fetchers.fetchParliamentHub.mockResolvedValue({ hub: true })
@@ -42,7 +40,7 @@ describe('seedParliamentHubForSsr', () => {
     const queries = await import('../hooks/parliament-hub-queries')
     const client = new QueryClient()
 
-    const seed = await seedParliamentHubForSsr(client, TODAY)
+    const seed = await seedParliamentHubForSsr(client)
 
     expect(seed).toEqual({ complete: true })
     expect(client.getQueryData(queries.parliamentHubQuery().queryKey)).toEqual({ hub: true })
@@ -51,12 +49,9 @@ describe('seedParliamentHubForSsr', () => {
       client.getQueryData(queries.parliamentVotesQuery(queries.hubChamberVotesSearch('senat')).queryKey),
     ).toEqual({ votes: [], chamber: 'senat' })
     expect(client.getQueryData(queries.parliamentBillsQuery(queries.HUB_BILLS_SEARCH).queryKey)).toEqual({ bills: [] })
-    for (const year of [2025, 2026]) {
-      expect(client.getQueryData(queries.parliamentVoteActivityQuery(year).queryKey)).toEqual({ year })
-      expect(client.getQueryData(queries.parliamentBillActivityQuery(year).queryKey)).toEqual({ year })
-    }
-    // The hub's own heatmap asks with the all-chambers filter, which is no filter.
-    expect(queries.voteActivityFilterFor(queries.HUB_VOTE_DAY_SEARCH)).toBeUndefined()
+    // The heatmaps left the main page with the old hub sections (9 Dec 2026): nothing reads them here.
+    expect(fetchers.fetchParliamentVoteActivity).not.toHaveBeenCalled()
+    expect(fetchers.fetchParliamentBillActivity).not.toHaveBeenCalled()
   })
 
   it('leaves a failed read out, keeps the rest, and says the render is incomplete', async () => {
@@ -66,7 +61,7 @@ describe('seedParliamentHubForSsr', () => {
     const queries = await import('../hooks/parliament-hub-queries')
     const client = new QueryClient()
 
-    const seed = await seedParliamentHubForSsr(client, TODAY)
+    const seed = await seedParliamentHubForSsr(client)
 
     expect(seed).toEqual({ complete: false })
     // Not an error state the page would render: no entry, so the browser reads it.
@@ -83,7 +78,7 @@ describe('seedParliamentHubForSsr', () => {
     const queries = await import('../hooks/parliament-hub-queries')
     const client = new QueryClient()
 
-    const pending = seedParliamentHubForSsr(client, TODAY)
+    const pending = seedParliamentHubForSsr(client)
     await vi.advanceTimersByTimeAsync(5_000)
     const seed = await pending
     answerHub({ hub: 'late' })
@@ -97,7 +92,7 @@ describe('seedParliamentHubForSsr', () => {
 
     // The stalled flight was dropped from the shared memo: the next render reads again.
     const next = new QueryClient()
-    expect(await seedParliamentHubForSsr(next, TODAY)).toEqual({ complete: true })
+    expect(await seedParliamentHubForSsr(next)).toEqual({ complete: true })
     expect(fetchers.fetchParliamentHub).toHaveBeenCalledTimes(2)
     expect(next.getQueryData(queries.parliamentHubQuery().queryKey)).toEqual({ hub: true })
   })
@@ -106,10 +101,10 @@ describe('seedParliamentHubForSsr', () => {
     answerAll()
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
 
-    await seedParliamentHubForSsr(new QueryClient(), TODAY)
-    await seedParliamentHubForSsr(new QueryClient(), TODAY)
+    await seedParliamentHubForSsr(new QueryClient())
+    await seedParliamentHubForSsr(new QueryClient())
 
     expect(fetchers.fetchParliamentHub).toHaveBeenCalledTimes(1)
-    expect(fetchers.fetchParliamentVoteActivity).toHaveBeenCalledTimes(2) // two years, once each
+    expect(fetchers.fetchParliamentBills).toHaveBeenCalledTimes(1)
   })
 })

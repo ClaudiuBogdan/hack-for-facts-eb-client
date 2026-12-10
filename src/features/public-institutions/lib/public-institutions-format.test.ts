@@ -47,6 +47,17 @@ describe('the file', () => {
     expect(csv[2].endsWith('""')).toBe(true)
   })
 
+  it.each(['=1+1', '+1+1', '-1+1', '@SUM(A1)', '\t=1+1', '\r=1+1'])('guards a text cell a spreadsheet would read as a formula: %j', (name) => {
+    const csv = rankingCsv([row('1', name)], 'INS method').split('\n')
+    expect(csv[1]).toBe(`"1","'${name}","uat","SB","SIBIU","1000","5","0.005","INS method"`)
+  })
+
+  it('writes an ordinary name, and negative and positive amounts, as they are', () => {
+    const csv = rankingCsv([{ ...row('1', 'Comuna Exemplu'), total_amount: -1234.56, per_capita_amount: -0.5 }, { ...row('2', 'B'), total_amount: 1234.56, per_capita_amount: 0.5 }], 'INS method').split('\n')
+    expect(csv[1]).toBe('"1","Comuna Exemplu","uat","SB","SIBIU","1000","-1234.56","-0.5","INS method"')
+    expect(csv[2]).toBe('"2","B","uat","SB","SIBIU","1000","1234.56","0.5",""')
+  })
+
   it('is whole only with one row per institution', () => {
     expect(isCompleteExport([row('1', 'A'), row('2', 'B')], 2)).toBe(true)
     expect(isCompleteExport([row('1', 'A'), row('1', 'A')], 2)).toBe(false)

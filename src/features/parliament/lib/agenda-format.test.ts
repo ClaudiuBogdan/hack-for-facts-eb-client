@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   agendaChamberLabel,
+  agendaDaysSpanMonths,
   agendaItemKindLabel,
+  agendaSittingDays,
+  formatAgendaDayShortWithYear,
+  formatAgendaDays,
   agendaResolutionLabel,
   agendaSpan,
   cleanAgendaSourceText,
@@ -10,7 +14,6 @@ import {
   formatAgendaDay,
   formatAgendaDayRange,
   formatAgendaDayShort,
-  getActiveAgendaFilterCount,
   isJointSittingTitle,
   parseAgendaSearch,
   partitionByDate,
@@ -138,6 +141,14 @@ describe('formatAgendaDayRange', () => {
   it('is undefined when there is no dated day to print', () => {
     expect(formatAgendaDayRange(undefined, undefined)).toBeUndefined()
   })
+
+  it('speaks English on a page read with lang=en, in the same day-first order', () => {
+    expect(formatAgendaDay('2026-07-27', 'en')).toBe('27 July 2026')
+    expect(formatAgendaDayRange('2026-06-24', '2026-06-24', 'en')).toBe('24 June 2026')
+    expect(formatAgendaDayRange('2026-07-27', '2026-07-31', 'en')).toBe('27 – 31 July 2026')
+    expect(formatAgendaDayRange('2026-03-30', '2026-04-01', 'en')).toBe('30 March – 1 April 2026')
+    expect(formatAgendaDayRange('2025-12-30', '2026-01-02', 'en')).toBe('30 December 2025 – 2 January 2026')
+  })
 })
 
 describe('agendaSpan', () => {
@@ -225,19 +236,9 @@ describe('parseAgendaSearch', () => {
   })
 
   it('survives a hand-edited param', () => {
-    expect(parseAgendaSearch({ pagina: 'x', q: 42 })).toEqual({})
-  })
-})
-
-describe('getActiveAgendaFilterCount', () => {
-  it('counts each facet that is narrowing the list', () => {
-    expect(getActiveAgendaFilterCount({})).toBe(0)
-    expect(getActiveAgendaFilterCount({ an: 2019 })).toBe(1)
-    expect(getActiveAgendaFilterCount({ an: 2019, q: 'buget' })).toBe(2)
-  })
-
-  it('does not count the page number, which narrows nothing', () => {
-    expect(getActiveAgendaFilterCount({ pagina: 4 })).toBe(0)
+    // A number is how the router reads `?q=42`: it stays a search (below). Anything else that is not text drops.
+    expect(parseAgendaSearch({ pagina: 'x', q: { not: 'text' } })).toEqual({})
+    expect(parseAgendaSearch({ q: 4.5e20 })).toEqual({})
   })
 })
 
@@ -294,5 +295,49 @@ describe('formatAgendaDayShort', () => {
 
   it('returns the raw value rather than inventing one it cannot read', () => {
     expect(formatAgendaDayShort('nu-e-o-data')).toBe('nu-e-o-data')
+  })
+})
+
+describe('formatAgendaDays', () => {
+  const on = (...dates: (string | undefined)[]) => dates.map((date) => ({ date }))
+
+  it('names two days of one month, which a span would read as three', () => {
+    expect(formatAgendaDays(on('2026-12-09T10:00:00+02:00', '2026-12-07'))).toBe('7 și 9 decembrie 2026')
+    expect(formatAgendaDays(on('2026-12-07', '2026-12-09'), 'en')).toBe('7 and 9 December 2026')
+  })
+
+  it('says a run of three or more days as a span, and days apart one by one', () => {
+    expect(formatAgendaDays(on('2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06'))).toBe('3 – 6 august 2026')
+    expect(formatAgendaDays(on('2021-03-09', '2021-03-10', '2021-03-12'))).toBe('9, 10 și 12 martie 2021')
+  })
+
+  it('says one day once, and a day planned twice once', () => {
+    expect(formatAgendaDays(on('2026-06-24', '2026-06-24'))).toBe('24 iunie 2026')
+  })
+
+  it('falls back to a span over two months, and says so', () => {
+    const sittings = on('2026-06-30', '2026-07-01')
+    expect(formatAgendaDays(sittings)).toBe('30 iunie – 1 iulie 2026')
+    expect(agendaDaysSpanMonths(sittings)).toBe(true)
+    expect(agendaDaysSpanMonths(on('2026-12-07', '2026-12-09'))).toBe(false)
+  })
+
+  it('invents no day for an agenda with none dated', () => {
+    expect(formatAgendaDays(on(undefined))).toBeUndefined()
+    expect(agendaSittingDays(on(undefined, '2026-12-07'))).toEqual(['2026-12-07'])
+  })
+})
+
+describe('formatAgendaDayShortWithYear', () => {
+  it('prints a short day with its year in either language', () => {
+    expect(formatAgendaDayShortWithYear('2026-12-05')).toBe('5 dec. 2026')
+    expect(formatAgendaDayShortWithYear('2026-12-05', 'en')).toBe('5 Dec 2026')
+    expect(formatAgendaDayShortWithYear('nu-e-o-data')).toBe('nu-e-o-data')
+  })
+})
+
+describe('parseAgendaSearch, a number typed as the search', () => {
+  it('keeps `?q=2019` (read by the router as a number) as a date search', () => {
+    expect(parseAgendaSearch({ q: 2019 })).toEqual({ q: '2019' })
   })
 })

@@ -75,15 +75,14 @@ describe('parliament directory reads on the server', () => {
     )
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
     const { parliamentHubQuery } = await import('../hooks/parliament-hub-queries')
-    const today = new Date('2026-07-29T09:00:00Z')
 
-    const first = seedParliamentHubForSsr(new QueryClient(), today)
+    const first = seedParliamentHubForSsr(new QueryClient())
     await vi.advanceTimersByTimeAsync(5_000)
     expect((await first).complete).toBe(false)
 
     stall = false
     const client = new QueryClient()
-    await seedParliamentHubForSsr(client, today)
+    await seedParliamentHubForSsr(client)
     expect(client.getQueryData(parliamentHubQuery().queryKey)).toBeDefined()
   })
 
@@ -100,7 +99,7 @@ describe('parliament directory reads on the server', () => {
     )
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
 
-    const seed = seedParliamentHubForSsr(new QueryClient(), new Date('2026-07-29T09:00:00Z'))
+    const seed = seedParliamentHubForSsr(new QueryClient())
     await vi.advanceTimersByTimeAsync(5_000)
     expect((await seed).complete).toBe(false)
 
@@ -110,8 +109,6 @@ describe('parliament directory reads on the server', () => {
       'ParliamentAgendas',
       'parliamentVotes',
       'parliamentBills',
-      'parliamentVoteActivity',
-      'parliamentBillActivity',
     ]) {
       expect(signals.get(operation)?.aborted, operation).toBe(true)
     }
@@ -131,15 +128,14 @@ describe('parliament directory reads on the server', () => {
     )
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
     const { parliamentFreshnessQuery } = await import('../hooks/parliament-hub-queries')
-    const today = new Date('2026-07-29T09:00:00Z')
 
     const first = new QueryClient()
-    expect((await seedParliamentHubForSsr(first, today)).complete).toBe(false)
+    expect((await seedParliamentHubForSsr(first)).complete).toBe(false)
     expect(first.getQueryData(parliamentFreshnessQuery().queryKey)).toBeUndefined()
 
     down = false
     const next = new QueryClient()
-    await seedParliamentHubForSsr(next, today)
+    await seedParliamentHubForSsr(next)
     expect(next.getQueryData(parliamentFreshnessQuery().queryKey)).toEqual({ latestVoteDate: '2026-07-10' })
   })
 })

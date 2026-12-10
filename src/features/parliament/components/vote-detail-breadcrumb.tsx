@@ -26,7 +26,7 @@ export function VoteDetailBreadcrumb({ chamber, divisionLabel }: Props) {
       <div className={voteDetailPageContainerClassName}>
         <ol className="flex flex-wrap items-center gap-1">
         <li>
-          <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+          <Link to="/parlament" className="hover:underline">
             Parlament
           </Link>
         </li>
@@ -34,7 +34,7 @@ export function VoteDetailBreadcrumb({ chamber, divisionLabel }: Props) {
           ›
         </li>
         <li>
-          <Link to="/parlament" search={{ tab: 'voturi' }} className="hover:underline">
+          <Link to="/parlament/voturi" className="hover:underline">
             Voturi
           </Link>
         </li>
@@ -43,8 +43,8 @@ export function VoteDetailBreadcrumb({ chamber, divisionLabel }: Props) {
         </li>
         <li>
           <Link
-            to="/parlament"
-            search={{ tab: 'voturi', chamber }}
+            to="/parlament/voturi"
+            search={{ chamber }}
             className="hover:underline"
           >
             Voturi în {chamberLabel}

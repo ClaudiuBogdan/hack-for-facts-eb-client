@@ -13,6 +13,9 @@ import { ParliamentCardChevron } from './parliament-card-chevron'
 type LinkTarget = {
   readonly to:
     | '/parlament'
+    | '/parlament/voturi'
+    | '/parlament/proiecte'
+    | '/parlament/grupuri'
     | '/parlament/agenda'
     | '/parlament/comisii'
     | '/parlament/stenograme'

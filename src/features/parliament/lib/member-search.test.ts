@@ -89,7 +89,6 @@ describe('member-search', () => {
 
   it('counts panel filters separately from name search', () => {
     const search = {
-      tab: 'grupuri' as const,
       q: 'Ana',
       chamber: 'camera' as const,
       grup: ['pnl-camera', 'usr-camera'],
@@ -98,7 +97,7 @@ describe('member-search', () => {
 
     expect(getPanelFilterCount(search)).toBe(4)
     expect(getActiveFilterCount(search)).toBe(5)
-    expect(getActiveFilterCount({ tab: 'grupuri', q: 'Ana' })).toBe(1)
-    expect(getPanelFilterCount({ tab: 'grupuri', q: 'Ana' })).toBe(0)
+    expect(getActiveFilterCount({ q: 'Ana' })).toBe(1)
+    expect(getPanelFilterCount({ q: 'Ana' })).toBe(0)
   })
 })

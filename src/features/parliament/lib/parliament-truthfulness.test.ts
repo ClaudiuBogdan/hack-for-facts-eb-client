@@ -7,7 +7,8 @@
  * rendered as a person, the current legislature stamped on a historical bill, and
  * "Vot final" applied to whichever vote happened to be newest.
  */
-import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
+import { describe, expect, it, vi } from "vitest";
 import {
   ParliamentVoteDetailSchema,
   ParliamentSeatSchema,
@@ -27,6 +28,7 @@ import {
   formatVoteDate,
   formatVoteDivisionMeta,
   formatVotePrintedClock,
+  UNDATED_VOTE_LABEL,
 } from "./formatting";
 import { buildChamberComposition } from "./chamber-composition";
 import type {
@@ -63,6 +65,21 @@ describe("division numbers are sourced, never positional", () => {
     expect(formatVoteDivisionMeta(vote, vote.divisionNumber)).toBe(
       "Divizare 3629: 10 iunie 2026",
     );
+  });
+});
+
+describe("a vote with no served date", () => {
+  it("says so in the page's language, never an invented date", () => {
+    expect(formatVoteDivisionMeta({ heldAt: null })).toBe("Fără dată publicată");
+    expect(formatVoteDivisionMeta({ heldAt: null }, 12)).toBe("Divizare 12");
+    // The words go through the page's translator (an English page prints the English).
+    const translate = vi.spyOn(i18n, "_").mockReturnValueOnce("No published date");
+    try {
+      expect(formatVoteDivisionMeta({ heldAt: null })).toBe("No published date");
+      expect(translate).toHaveBeenCalledWith(UNDATED_VOTE_LABEL);
+    } finally {
+      translate.mockRestore();
+    }
   });
 });
 
@@ -643,9 +660,9 @@ describe("bill source facts are carried without being asserted", () => {
   });
 
   it("never lets an unparseable lastEventDate reach the date formatter", () => {
-    // `lastUpdatedAt` is REQUIRED and is formatted on every card, so a junk
-    // value here took down the whole bills LIST, not one row. It now degrades
-    // to the same Jan-1 fallback a genuinely date-less bill already gets.
+    // `lastUpdatedAt` is formatted on every row, so a junk value here took
+    // down the whole bills LIST, not one row. It now reads as no date, as a
+    // genuinely date-less bill does (never a made-up 1 January).
     const summary = mapBillSummary({
       billKey: "1",
       plxNumber: null,
@@ -659,8 +676,7 @@ describe("bill source facts are carried without being asserted", () => {
       billType: null,
       lastEventDate: "x",
     });
-    expect(Number.isNaN(new Date(summary.lastUpdatedAt).getTime())).toBe(false);
-    expect(summary.lastUpdatedAt).toContain("2012-01-01");
+    expect(summary.lastUpdatedAt).toBeUndefined();
   });
 
   it("drops a date it cannot parse instead of crashing the renderer", () => {

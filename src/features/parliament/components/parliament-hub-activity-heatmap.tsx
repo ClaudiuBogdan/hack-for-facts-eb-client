@@ -74,12 +74,14 @@ type Props = {
   readonly emptyLabel: ReactNode;
   readonly bucketOf: (total: number) => 0 | 1 | 2 | 3 | 4;
   /**
-   * The `/parlament` search a counted square opens, with the day added as
+   * The search a counted square opens on `dayPath`, with the day added as
    * `from`/`to`. OMIT to draw the days as static squares: a surface whose list
    * cannot be narrowed to one day must not offer a link that would silently
    * answer a wider question.
    */
   readonly daySearch?: ParliamentSearch;
+  /** The list a counted square opens: the votes list unless said. */
+  readonly dayPath?: "/parlament/voturi" | "/parlament/proiecte";
   /**
    * Fired alongside a day's navigation. For the heatmap that sits UNDER a list,
    * the link changes results the reader has already scrolled past, so the
@@ -174,6 +176,7 @@ export function ParliamentHubActivityHeatmap({
   emptyLabel,
   bucketOf,
   daySearch,
+  dayPath = "/parlament/voturi",
   onSelectDay,
   isCovered,
   uncapturedLabel = defaultUncapturedLabel,
@@ -201,9 +204,9 @@ export function ParliamentHubActivityHeatmap({
   const baseHref = useMemo(() => {
     if (daySearch === undefined) return undefined;
     const { from: _from, to: _to, ...search } = daySearch;
-    const location = router.buildLocation({ to: "/parlament", search });
+    const location = router.buildLocation({ to: dayPath, search: search as never });
     return router.history.createHref(location.publicHref);
-  }, [router, daySearch]);
+  }, [router, daySearch, dayPath]);
 
   const describe = (isoDate: string): DaySquare =>
     describeDay({ isoDate, days, isCovered, uncapturedLabel, coveredEmptyLabel });
@@ -296,8 +299,8 @@ export function ParliamentHubActivityHeatmap({
     event.preventDefault();
     onSelectDay?.();
     void router.navigate({
-      to: "/parlament",
-      search: { ...daySearch, from: isoDate, to: isoDate },
+      to: dayPath,
+      search: { ...daySearch, from: isoDate, to: isoDate } as never,
     });
   };
 

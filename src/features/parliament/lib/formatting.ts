@@ -1,9 +1,22 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import type { SupportedLocale } from "@/lib/i18n";
 import type {
   ParliamentMember,
   MemberVoteChoice,
   VoteOutcome,
   VoteType,
 } from "@/schemas/parliament";
+
+/**
+ * The `Intl` tag of a page language. English is day-first (en-GB), the order
+ * the Romanian dates are written in. The formatters below take the language as
+ * an optional last argument and default to Romanian, which the pages that
+ * still print only Romanian rely on.
+ */
+export function parliamentIntlLocale(locale: SupportedLocale = "ro"): string {
+  return locale === "en" ? "en-GB" : "ro-RO";
+}
 
 export function formatMemberName(firstName: string, lastName: string): string {
   return `${firstName} ${lastName}`;
@@ -195,8 +208,11 @@ export function formatVoteDate(isoDate: string): string {
  * `T00:00:00+03:00` — formatting them in browser-local time shifts the day for
  * users west of Bucharest (a UTC browser shows 19 March for a 20 March vote).
  */
-export function formatVoteDayLong(isoDate: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
+export function formatVoteDayLong(
+  isoDate: string,
+  locale: SupportedLocale = "ro",
+): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -208,8 +224,11 @@ export function formatVoteDayLong(isoDate: string): string {
  * When the data was loaded, in Romanian time: the header is rendered on the
  * server as well as in the browser, and the two must print the same clock.
  */
-export function formatSyncDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
+export function formatSyncDate(
+  isoDate: string,
+  locale: SupportedLocale = "ro",
+): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "Europe/Bucharest",
@@ -220,6 +239,7 @@ export function formatSyncDate(isoDate: string): string {
 export function formatSeatSharePercent(
   activeCount: number,
   totalSeats: number,
+  locale: SupportedLocale = "ro",
 ): string {
   if (totalSeats <= 0) {
     return "—";
@@ -229,7 +249,7 @@ export function formatSeatSharePercent(
   const percent = ratio * 100;
   const maximumFractionDigits = ratio > 0 && ratio < 0.01 ? 1 : 0;
 
-  return `${new Intl.NumberFormat("ro-RO", {
+  return `${new Intl.NumberFormat(parliamentIntlLocale(locale), {
     minimumFractionDigits: 0,
     maximumFractionDigits,
   }).format(percent)}%`;
@@ -250,20 +270,24 @@ export function formatSeatSharePercent(
  * hour, when there is one, comes from a different place entirely: the timestamp
  * the chamber PRINTED (`heldAtSourceText`), read as text. That distinction is
  * the whole reason a clock time may appear here at all — see
- * `formatVotePrintedClock`. Callers without the source text (the vote list,
- * which does not request it) get the date alone, exactly as before.
+ * `formatVotePrintedClock`. Callers without the source text get the date alone.
+ * A vote the API serves no date for gets no date, and no clock either.
  */
 export function formatVoteDivisionMeta(
-  vote: { readonly heldAt: string; readonly heldAtSourceText?: string },
+  vote: { readonly heldAt: string | null; readonly heldAtSourceText?: string },
   divisionNumber?: number,
 ): string {
   const clock = formatVotePrintedClock(vote.heldAtSourceText);
-  const day = formatVoteDayLong(vote.heldAt);
-  const formatted = clock ? `${day}, ora ${clock}` : day;
-  return divisionNumber !== undefined && divisionNumber > 0
-    ? `Divizare ${divisionNumber}: ${formatted}`
-    : formatted;
+  const day = vote.heldAt ? formatVoteDayLong(vote.heldAt) : null;
+  const formatted = day ? (clock ? i18n._(msg`${day}, ora ${clock}`) : day) : null;
+  if (divisionNumber !== undefined && divisionNumber > 0) {
+    return formatted ? i18n._(msg`Divizare ${divisionNumber}: ${formatted}`) : i18n._(msg`Divizare ${divisionNumber}`);
+  }
+  return formatted ?? i18n._(UNDATED_VOTE_LABEL);
 }
+
+/** A vote the API serves no date for, in the page's language (the vote cards of a member page print it). */
+export const UNDATED_VOTE_LABEL = msg`Fără dată publicată`;
 
 /**
  * The shape the chambers actually print a division timestamp in: `20.12.2023

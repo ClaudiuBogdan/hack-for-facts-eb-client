@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   GROUP_BREADCRUMB_BG,
   GROUP_SURFACE,
@@ -33,7 +35,8 @@ export function ParliamentGroupDetailSkeleton() {
             <li>
               <Link
                 to="/parlament"
-                search={{ tab: 'prezentare' }}
+                search={parliamentSiteKeys as never}
+                activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                 className="hover:underline"
               >
                 Parlament
@@ -43,7 +46,7 @@ export function ParliamentGroupDetailSkeleton() {
               ›
             </li>
             <li>
-              <Link to="/parlament/grupuri" className="hover:underline">
+              <Link to="/parlament/grupuri" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
                 Grupuri
               </Link>
             </li>

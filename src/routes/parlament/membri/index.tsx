@@ -1,28 +1,14 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { ParliamentMembersSearchSchema } from '@/schemas/parliament-search'
-import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { parliamentMembersTarget } from '@/features/parliament/lib/parliament-list-address'
 
+/**
+ * `/parlament/membri` is the members list's old address: it answers 301, in one hop, to `/parlament/grupuri` with
+ * the list's filters (`find` included) and the language. No search schema here: the router would answer a first
+ * redirect for a value it drops (`parliament-list-address.ts`).
+ */
 export const Route = createFileRoute('/parlament/membri/')({
-  validateSearch: ParliamentMembersSearchSchema,
   beforeLoad: ({ search }) => {
-    throw redirect({
-      to: '/parlament',
-      search: {
-        tab: 'grupuri',
-        chamber: search.chamber,
-        judet: search.judet,
-        grup: search.grup,
-        q: search.q,
-        find: search.find,
-        page: search.page,
-        pageSize: search.pageSize,
-      },
-      replace: true,
-    })
+    const target = parliamentMembersTarget(search as Record<string, unknown>)
+    throw redirect({ to: target.to, search: target.search as never, replace: true, statusCode: 301 })
   },
-  headers: () =>
-    createPublicPageCacheHeaders({
-      sharedMaxAgeSeconds: 600,
-      staleWhileRevalidateSeconds: 3600,
-    }),
 })

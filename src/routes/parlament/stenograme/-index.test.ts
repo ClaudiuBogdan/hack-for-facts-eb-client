@@ -27,7 +27,7 @@ describe('/parlament/stenograme routes', () => {
   })
 
   it('list route sets public page cache headers and the search schema', async () => {
-    const { Route } = await import('./index')
+    const { Route } = await import('../_lists/stenograme/index')
     const route = Route as unknown as {
       headers: () => unknown
       validateSearch: { parse: (input: unknown) => unknown }
@@ -41,6 +41,20 @@ describe('/parlament/stenograme routes', () => {
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
     })
+  })
+
+  it('list route reads a person across legislatures, and numbers the router parsed out of text keys', () => {
+    // `q=2024` reaches the schema as a number: it stays the words typed.
+    expect(ParliamentSpeechesSearchSchema.parse({ q: 2024 })).toEqual({ q: '2024' })
+    // A person's id stays a number, so the links that carry it write it unquoted (no redirect to `"29283"`).
+    expect(ParliamentSpeechesSearchSchema.parse({ persoana: 29283 })).toEqual({ persoana: 29283 })
+    expect(ParliamentSpeechesSearchSchema.parse({ persoana: ' 29283 ', vorbitor: '2:2024:248' })).toEqual({ persoana: 29283, vorbitor: '2:2024:248' })
+    // Digits only: anything else is dropped here, never sent to the API (where it failed the whole read).
+    expect(ParliamentSpeechesSearchSchema.parse({ persoana: 'p-12' })).toEqual({})
+    expect(ParliamentSpeechesSearchSchema.parse({ persoana: '12a', vorbitor: '2:2024:248' })).toEqual({ vorbitor: '2:2024:248' })
+    expect(ParliamentSpeechesSearchSchema.parse({ persoana: -5 })).toEqual({})
+    // A decimal the router parsed out of `q` is the words typed too (the shared number-as-text reader, fix pass 2).
+    expect(ParliamentSpeechesSearchSchema.parse({ persoana: '', q: 1.5 })).toEqual({ q: '1.5' })
   })
 
   it('legacy speech route sets cache headers, and a standalone turn is not indexed (gsc-duplicates-20261207)', async () => {

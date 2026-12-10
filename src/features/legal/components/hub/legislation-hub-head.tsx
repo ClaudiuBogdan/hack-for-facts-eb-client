@@ -11,7 +11,7 @@ import { hubSearchMore } from './legislation-hub-search-more'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
-import { fmt, pctOf } from '../../lib/analytics-format'
+import { fmt, numberLanguage, pctOf } from '../../lib/analytics-format'
 import { GAZETTE_URL, HEAD_ACTS_SHOWN, LEADERS_MORE_CLASS, LEADER_ROW_CLASS, PORTAL_URL, actName, analysisSearch, hubActsArgs, type HubRanking } from './legislation-hub-lib'
 import { BandNote, PendingBar } from './legislation-hub-parts'
 
@@ -159,7 +159,7 @@ export function HubHeadActs({ ranking, onRanking }: { readonly ranking: HubRanki
           ))}
         </ol>
       )}
-      <Link to="/legislation/analytics" search={analysisSearch({ ordine: cited ? 'citari' : 'modificari' })} hash="acte" className={LEADERS_MORE_CLASS}>
+      <Link to="/legislation/analytics" search={analysisSearch({ vedere: 'acte', ordine: cited ? 'citari' : 'modificari' })} className={LEADERS_MORE_CLASS}>
         {cited ? <Trans>Toate actele, după citări</Trans> : <Trans>Toate actele, după modificări</Trans>} →
       </Link>
       <p className="mt-2 text-xs text-muted-foreground">
@@ -343,9 +343,10 @@ export function HubFiguresBand() {
             ) : fact.value === null ? (
               '—'
             ) : (
-              // Romanian digits in both languages, as every figure of the legislation pages (`fmt`): the note
-              // under the tile says „din 227.202 acte", and the tile must not say 227,202 above it.
-              <CountUpValue value={fact.value} digits={0} locale="ro" />
+              // the page's language, as every figure of the legislation pages (`fmt`): the note under the tile
+              // and the tile write the number alike; the language comes from the address, so the server and the
+              // browser's first render agree
+              <CountUpValue value={fact.value} digits={0} locale={numberLanguage()} />
             )}
           </dd>
         </div>

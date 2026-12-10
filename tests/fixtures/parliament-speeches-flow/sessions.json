@@ -1,0 +1,108 @@
+{
+  "data": {
+    "parliamentStenogramSessions": {
+      "total": 4,
+      "totalEstimated": false,
+      "edges": [
+        {
+          "cursor": "cdep:sitting:9001",
+          "node": {
+            "sessionKey": "cdep:sitting:9001",
+            "chamber": "camera_deputatilor",
+            "sessionDate": "2026-11-25",
+            "sessionDateSource": "source",
+            "sourceSystem": "cdep",
+            "availability": "COMPLETE",
+            "sourceUrl": "https://www.cdep.ro/pls/steno/steno2015.stenograma?ids=9001",
+            "sourceUrlKind": "exact",
+            "sittingKey": null,
+            "startTimeText": "8.32",
+            "endTimeText": "12.11",
+            "segmentCount": 244,
+            "speechCount": 122,
+            "speakerCount": 48,
+            "sourceUpdatedAt": "2026-11-26T08:00:00Z",
+            "duplicateGroupKey": null,
+            "isPreferredCapture": null,
+            "alternateCaptureKeys": []
+          }
+        },
+        {
+          "cursor": "senat:sitting:77",
+          "node": {
+            "sessionKey": "senat:sitting:77",
+            "chamber": "comun",
+            "sessionDate": "2026-11-25",
+            "sessionDateSource": "source",
+            "sourceSystem": "senat",
+            "availability": "COMPLETE",
+            "sourceUrl": "https://www.senat.ro/StenoPDF.aspx?id=77",
+            "sourceUrlKind": "exact",
+            "sittingKey": null,
+            "startTimeText": "13.00",
+            "endTimeText": "14.20",
+            "segmentCount": 28,
+            "speechCount": 14,
+            "speakerCount": 9,
+            "sourceUpdatedAt": "2026-11-26T08:00:00Z",
+            "duplicateGroupKey": "joint:2026-11-25",
+            "isPreferredCapture": true,
+            "alternateCaptureKeys": [
+              "cdep:sitting:9002"
+            ]
+          }
+        },
+        {
+          "cursor": "senat:sitting:76",
+          "node": {
+            "sessionKey": "senat:sitting:76",
+            "chamber": "senat",
+            "sessionDate": "2026-11-24",
+            "sessionDateSource": "source",
+            "sourceSystem": "senat",
+            "availability": "PARTIAL",
+            "sourceUrl": "https://www.senat.ro/StenoPDF.aspx?id=77",
+            "sourceUrlKind": "exact",
+            "sittingKey": null,
+            "startTimeText": null,
+            "endTimeText": null,
+            "segmentCount": 60,
+            "speechCount": 30,
+            "speakerCount": 12,
+            "sourceUpdatedAt": "2026-11-26T08:00:00Z",
+            "duplicateGroupKey": null,
+            "isPreferredCapture": null,
+            "alternateCaptureKeys": []
+          }
+        },
+        {
+          "cursor": "cdep:sitting:8001",
+          "node": {
+            "sessionKey": "cdep:sitting:8001",
+            "chamber": "camera_deputatilor",
+            "sessionDate": null,
+            "sessionDateSource": "none",
+            "sourceSystem": "cdep",
+            "availability": "SOURCE_ONLY",
+            "sourceUrl": "https://www.cdep.ro/pls/steno/steno2015.stenograma?ids=9001",
+            "sourceUrlKind": "exact",
+            "sittingKey": null,
+            "startTimeText": null,
+            "endTimeText": null,
+            "segmentCount": 0,
+            "speechCount": 0,
+            "speakerCount": 0,
+            "sourceUpdatedAt": "2026-11-26T08:00:00Z",
+            "duplicateGroupKey": null,
+            "isPreferredCapture": null,
+            "alternateCaptureKeys": []
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "cdep:sitting:8001"
+      }
+    }
+  }
+}

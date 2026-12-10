@@ -1,0 +1,29 @@
+{
+  "data": {
+    "parliamentBills": {
+      "total": 1,
+      "totalEstimated": false,
+      "bills": [
+        {
+          "billKey": "plx:200/2026",
+          "plxNumber": "200",
+          "plxYear": 2026,
+          "senateNumber": null,
+          "senateYear": null,
+          "title": "Proiect de Lege privind bugetul de stat pe anul 2027",
+          "finalLawNumber": null,
+          "finalLawYear": null,
+          "statusText": "la comisii",
+          "billType": null,
+          "lastEventDate": "2026-06-02",
+          "lastEventDescription": null,
+          "objectOfRegulation": null,
+          "initiatorType": null,
+          "status": "in_progress",
+          "initiativeKind": "government",
+          "initiativeKindMethod": "cdep_tip_initiativa_prefix"
+        }
+      ]
+    }
+  }
+}

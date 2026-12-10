@@ -234,8 +234,9 @@ export function BillDetailsTab({ bill }: Props) {
               {getBillLocationLabel(bill.currentLocation)}
             </p>
             <p className="mt-3 text-sm text-parliament-muted">
-              {getBillTypeLabel(bill.billType)} · Actualizat{' '}
-              {formatBillUpdatedAt(bill.lastUpdatedAt)}
+              {getBillTypeLabel(bill.billType)}
+              {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
+              {bill.lastUpdatedAt ? <> · Actualizat {formatBillUpdatedAt(bill.lastUpdatedAt)}</> : null}
             </p>
             {/* The other end of the timeline. Held since acquisition on 20,747
                 bills and never shown until now; with the update date it bounds

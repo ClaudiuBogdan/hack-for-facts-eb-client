@@ -30,6 +30,7 @@ import type {
   RawSpeechContext,
   RawStenogramSegment,
   RawStenogramSession,
+  RawStenogramSessionListNode,
 } from './parliament-stenograms-queries'
 
 /** Null → undefined; whitespace-only collapses so `.optional()` drops cleanly. */
@@ -110,10 +111,39 @@ export function mapStenogramSegment(
   })
 }
 
+/**
+ * A list row (`SESSION_LIST_FIELDS`): the row's fields, and the joint sitting's other captures. Those are carried as
+ * the server names them, never matched on the client by day or name.
+ */
+export function mapStenogramSessionListNode(
+  raw: RawStenogramSessionListNode,
+): ParliamentStenogramSession {
+  return ParliamentStenogramSessionSchema.parse({
+    sessionKey: raw.sessionKey,
+    chamber: raw.chamber,
+    sessionDate: raw.sessionDate ? raw.sessionDate.slice(0, 10) : undefined,
+    sessionDateSource: raw.sessionDateSource,
+    sourceSystem: raw.sourceSystem,
+    availability: raw.availability,
+    sourceUrl: raw.sourceUrl,
+    sourceUrlKind: raw.sourceUrlKind,
+    sittingKey: optText(raw.sittingKey),
+    startTimeText: optText(raw.startTimeText),
+    endTimeText: optText(raw.endTimeText),
+    segmentCount: toFinite(raw.segmentCount),
+    speechCount: toFinite(raw.speechCount),
+    speakerCount: toFinite(raw.speakerCount),
+    sourceUpdatedAt: optText(raw.sourceUpdatedAt),
+    duplicateGroupKey: optText(raw.duplicateGroupKey),
+    ...(raw.isPreferredCapture !== null && { isPreferredCapture: raw.isPreferredCapture }),
+    alternateCaptureKeys: raw.alternateCaptureKeys.filter((key) => key.trim() !== '' && key !== raw.sessionKey),
+  })
+}
+
 export function mapStenogramSessions(connection: {
   total: number
   totalEstimated: boolean
-  edges: { cursor: string; node: RawStenogramSession }[]
+  edges: { cursor: string; node: RawStenogramSessionListNode }[]
   pageInfo: { hasNextPage: boolean; endCursor: string | null }
 }): ParliamentStenogramSessionsList {
   return ParliamentStenogramSessionsListSchema.parse({
@@ -121,7 +151,7 @@ export function mapStenogramSessions(connection: {
     totalEstimated: connection.totalEstimated,
     hasNextPage: connection.pageInfo.hasNextPage,
     endCursor: connection.pageInfo.endCursor,
-    sessions: connection.edges.map(({ node }) => mapStenogramSession(node)),
+    sessions: connection.edges.map(({ node }) => mapStenogramSessionListNode(node)),
   })
 }
 

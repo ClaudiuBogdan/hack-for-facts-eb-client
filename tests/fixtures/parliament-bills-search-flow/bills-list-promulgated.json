@@ -1,0 +1,29 @@
+{
+  "data": {
+    "parliamentBills": {
+      "total": 1,
+      "totalEstimated": false,
+      "bills": [
+        {
+          "billKey": "plx:128/2026",
+          "plxNumber": "128",
+          "plxYear": 2026,
+          "senateNumber": null,
+          "senateYear": null,
+          "title": "Propunere legislativă privind transportul public",
+          "finalLawNumber": null,
+          "finalLawYear": null,
+          "statusText": "Lege 216/2026",
+          "billType": null,
+          "lastEventDate": null,
+          "lastEventDescription": null,
+          "objectOfRegulation": null,
+          "initiatorType": null,
+          "status": "promulgated",
+          "initiativeKind": "parliamentary",
+          "initiativeKindMethod": "cdep_tip_initiativa_prefix"
+        }
+      ]
+    }
+  }
+}

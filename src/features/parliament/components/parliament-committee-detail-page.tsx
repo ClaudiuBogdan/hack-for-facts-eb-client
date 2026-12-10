@@ -27,6 +27,8 @@ import {
   formatCommitteeDate,
 } from '../lib/committee-format'
 import { COMMITTEE_TYPE_BADGES } from '../lib/committee-browse-search'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { foldText } from '../lib/text-fold'
 import {
   COMMITTEE_BREADCRUMB_BG,
@@ -504,13 +506,13 @@ function CommitteeShell({
         <div className={committeePageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+              <Link to="/parlament" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
                 Parlament
               </Link>
             </li>
             <li aria-hidden className="opacity-70">›</li>
             <li>
-              <Link to="/parlament/comisii" className="hover:underline">
+              <Link to="/parlament/comisii" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
                 Comisii
               </Link>
             </li>
@@ -645,13 +647,13 @@ function CommitteeDossier({
         <div className={committeePageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link to="/parlament" search={{ tab: 'prezentare' }} className="hover:underline">
+              <Link to="/parlament" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
                 Parlament
               </Link>
             </li>
             <li aria-hidden className="opacity-70">›</li>
             <li>
-              <Link to="/parlament/comisii" className="hover:underline">
+              <Link to="/parlament/comisii" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
                 Comisii
               </Link>
             </li>

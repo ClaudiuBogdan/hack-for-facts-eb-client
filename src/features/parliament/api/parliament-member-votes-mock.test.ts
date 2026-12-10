@@ -30,7 +30,7 @@ describe('fetchParliamentMemberVotingHistoryMock (filtered)', () => {
     const filter = buildMemberVotesFilter({ from: '2026-05-12' }, 'camera')
     const res = await fetchParliamentMemberVotingHistoryMock(MEMBER, undefined, filter)
     expect(res?.total).toBe(1)
-    expect(res?.votes[0]?.heldAt.slice(0, 10)).toBe('2026-05-15')
+    expect(res?.votes[0]?.heldAt?.slice(0, 10)).toBe('2026-05-15')
   })
 
   it('session=proprie matches the member chamber; comun matches none', async () => {

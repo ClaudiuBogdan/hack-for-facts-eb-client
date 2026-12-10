@@ -1,0 +1,14 @@
+{
+  "data": null,
+  "errors": [
+    {
+      "message": "Text search is not available for sittings",
+      "path": [
+        "parliamentStenogramSessions"
+      ],
+      "extensions": {
+        "code": "SEARCH_UNAVAILABLE"
+      }
+    }
+  ]
+}

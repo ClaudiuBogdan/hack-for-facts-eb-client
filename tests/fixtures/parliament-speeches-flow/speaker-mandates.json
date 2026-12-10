@@ -1,0 +1,20 @@
+{
+  "data": {
+    "p0": {
+      "personId": "900001",
+      "canonicalName": "Păucean-Fernandes Luminiţa",
+      "mandates": [
+        {
+          "mandateKey": "1:2024:79",
+          "chamber": "senat",
+          "legislature": "2024"
+        },
+        {
+          "mandateKey": "2:2016:12",
+          "chamber": "camera_deputatilor",
+          "legislature": "2016"
+        }
+      ]
+    }
+  }
+}

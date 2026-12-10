@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parseAppSearch } from '@/lib/router-search-codec'
 import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
 import type { LegalActsPage, LegalOutlineEntry, LegalSearchActHit, LegalSearchResultData, LegalSearchSectionHit } from '@/schemas/legal'
-import { legalActDetailV2Fixture, legalActDetailV2LatestNotAvailableFixture } from '../mocks/fixtures/legal-act-detail'
+import { LEGAL_ACT_NEWER_VERSION_NOTICE, legalActDetailV2Fixture, legalActDetailV2LatestNotAvailableFixture } from '../mocks/fixtures/legal-act-detail'
 import { defaultReadingOf, findVersion } from '../lib/legal-versions'
 import { browseFilter, finderBrowseQueryKey, NO_SEARCH_FILTERS, readSearchFilters, searchOfFilters } from '../lib/search-filters'
 import {
@@ -379,6 +379,24 @@ describe('get_legal_act', () => {
   it('says the latest form has no text, and that the edition shown is the latest one that has', async () => {
     const out = await read({ act: legalActDetailV2LatestNotAvailableFixture })
     expect(out['edition']).toMatchObject({ shown: { documentId: 'f900012', defaultBasis: 'latest_available' }, serverDefaultBasis: 'latest_not_available', newerFormsWithoutText: 1 })
+  })
+
+  it('lists the server\'s notices among the act\'s facts, with the Portal page only when it is the Portal\'s public page', async () => {
+    const differ = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, kind: 'text_may_differ', portalUrl: 'https://legislatie.just.ro/api/acts/234679', pageId: null, newestListedDate: null, newestListedLabel: null, newerVersions: null }
+    const elsewhere = { ...LEGAL_ACT_NEWER_VERSION_NOTICE, portalUrl: 'https://example.org/Public/DetaliiDocumentAfis/234679', newerVersions: null }
+    const act = { ...legalActDetailV2Fixture, notices: [LEGAL_ACT_NEWER_VERSION_NOTICE, differ, elsewhere] }
+    const out = await read({ act })
+    expect(out['notices']).toEqual([
+      { kind: 'newer_version_not_served', portalUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/234679', newestListedDate: '2026-08-08', newestListedLabel: 'Consolidarea din 08.08.2026', newerVersions: 4 },
+      { kind: 'text_may_differ', portalUrl: null, newestListedDate: null, newestListedLabel: null, newerVersions: null },
+      { kind: 'newer_version_not_served', portalUrl: null, newestListedDate: '2026-08-08', newestListedLabel: 'Consolidarea din 08.08.2026', newerVersions: null },
+    ])
+    // The act's facts, not the edition's: get_act_provision's edition carries none (Codex, 9 December 2026).
+    expect(out['edition']).not.toHaveProperty('notices')
+    const provision = await run(buildLegalActTools(actContext({ act })), 'get_act_provision', { nod: '1.2' })
+    expect(provision['edition']).toBeDefined()
+    expect(provision['edition']).not.toHaveProperty('notices')
+    expect((await read())['notices']).toEqual([])
   })
 
   it('reports a text that failed by its kind', async () => {

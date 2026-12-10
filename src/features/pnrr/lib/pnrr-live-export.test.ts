@@ -201,3 +201,67 @@ describe("PNRR export abstention", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("buildPnrrProjectPageCsv formula guard", () => {
+  const release = pnrrReleaseSchema.parse({
+    releaseId: "pnrr-v2:test/release",
+    releaseKind: "operational_snapshot",
+    state: "degraded",
+    sourceSnapshotAt: null,
+    completedAt: null,
+    limitation: "fixture",
+    lanes: [],
+  });
+  // Every nullable source field empty; each test sets the cells it reads.
+  const empty = Object.fromEntries(
+    Object.entries(pnrrProjectSchema.shape)
+      .filter(([, field]) => field.safeParse(null).success)
+      .map(([key]) => [key, null]),
+  );
+  const projectRow = (fields: Record<string, unknown>): string[] => {
+    const project = pnrrProjectSchema.parse({
+      ...empty,
+      projectKey: "mipe:1",
+      projectKeyVersion: "mipe_observation_v1",
+      sourceObservationId: "mipe:1",
+      snapshotId: "snapshot-1",
+      snapshotDate: "2026-07-01",
+      endpointName: "project_progress",
+      sourceSystem: "pnrr_mipe_dashboard",
+      sourceUrl: "https://example.test/source",
+      retrievedAt: "2026-07-01T00:00:00Z",
+      ...fields,
+    });
+    const [header, row] = buildPnrrProjectPageCsv([project], release).split(
+      "\r\n",
+    );
+    // The cells by column name: no test value holds a comma or a quote.
+    const names = header.split(",").map((cell) => cell.slice(1, -1));
+    const cells = row.split(",");
+    return names.map((name, index) => `${name}=${cells[index]}`);
+  };
+
+  it.each(["=1+1", "+1+1", "-1+1", "@SUM(A1)", "\t=1+1", "\r=1+1"])(
+    "guards a text cell a spreadsheet would read as a formula: %j",
+    (name) => {
+      expect(projectRow({ beneficiaryName: name })).toContain(
+        `beneficiary_name="'${name}"`,
+      );
+    },
+  );
+
+  it("writes an ordinary name, and negative and positive amounts and ratios, as they are", () => {
+    const cells = projectRow({
+      beneficiaryName: "Comuna Exemplu",
+      totalValueRon: "-1234.56",
+      allocatedEur: "1234.56",
+      financialProgressRatio: -0.25,
+      physicalProgressRatio: 0.5,
+    });
+    expect(cells).toContain('beneficiary_name="Comuna Exemplu"');
+    expect(cells).toContain('total_value_ron="-1234.56"');
+    expect(cells).toContain('allocated_eur="1234.56"');
+    expect(cells).toContain('financial_progress_ratio="-0.25"');
+    expect(cells).toContain('physical_progress_ratio="0.5"');
+  });
+});

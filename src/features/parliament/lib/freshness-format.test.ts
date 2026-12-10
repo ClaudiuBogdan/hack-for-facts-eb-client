@@ -9,6 +9,11 @@ describe('formatParliamentVoteDay', () => {
     expect(formatParliamentVoteDay('2026-01-01')).toBe('1 ianuarie 2026')
   })
 
+  it('speaks English on a page read with lang=en', () => {
+    expect(formatParliamentVoteDay('2026-06-29', 'en')).toBe('29 June 2026')
+    expect(formatParliamentVoteDay('2026-06-29', 'ro')).toBe('29 iunie 2026')
+  })
+
   it('returns null when there is no signal, so the header omits the clause', () => {
     // Never "ultimul vot înregistrat: —".
     expect(formatParliamentVoteDay(undefined)).toBeNull()

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from '@tanstack/react-router'
+import { t } from '@lingui/core/macro'
 import { useParliamentBillDetail } from '../hooks/use-parliament-data'
 import { resolveBillDetailActiveTab } from '../lib/bill-detail-nav'
 import { BillDetailSkeleton } from './bill-detail-skeleton'
@@ -24,7 +25,8 @@ export function BillRouteLayout({ billId }: Props) {
   if (isError) {
     return (
       <ParliamentLoadErrorPage
-        breadcrumbLabel="Proiect indisponibil"
+        wayBack="proiecte"
+        breadcrumbLabel={t`Proiect indisponibil`}
         title="Proiectul de lege nu a putut fi încărcat"
         description="Serviciul de date nu a răspuns. Proiectul poate exista — reîncearcă în câteva momente."
         onRetry={() => void refetch()}
@@ -47,20 +49,19 @@ export function BillRouteLayout({ billId }: Props) {
 export function BillNotFoundPage() {
   return (
     <ParliamentNotFoundPage
-      breadcrumbLabel="Proiect negăsit"
+      wayBack="proiecte"
+      breadcrumbLabel={t`Proiect negăsit`}
       title="Proiectul de lege nu a fost găsit"
       description="Nu am găsit proiectul legislativ cerut. Verifică linkul sau revino la lista de proiecte."
       actions={[
         {
           label: 'Lista proiectelor',
-          to: '/parlament',
-          search: { tab: 'proiecte' },
+          to: '/parlament/proiecte',
           variant: 'primary',
         },
         {
           label: 'Prezentare Parlament',
           to: '/parlament',
-          search: { tab: 'prezentare' },
           variant: 'secondary',
         },
       ]}

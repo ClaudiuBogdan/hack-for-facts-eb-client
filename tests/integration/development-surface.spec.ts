@@ -1,7 +1,8 @@
 /**
- * Local-only prototyping surface: `/development/*`
+ * Local-only prototyping surface: `/development/*`, and `/test-error`, which
+ * throws on purpose to try the error page.
  *
- * Route: /development, /development/$
+ * Route: /development, /development/$, /test-error
  * Focus: the surface must not exist in a production build.
  *
  * These run against the production build (`playwright.config.ts` builds and
@@ -24,6 +25,7 @@ const PATHS = [
   '/development',
   '/development/_example/hello?v=dense',
   '/development/anything/else',
+  '/test-error',
 ]
 
 for (const path of PATHS) {
@@ -32,6 +34,20 @@ for (const path of PATHS) {
     expect(response.status()).toBe(404)
   })
 }
+
+test('/test-error answers with the site’s not-found page, in the site’s frame, and never throws', async ({ page }) => {
+  const response = await page.goto('/test-error')
+  expect(response?.status()).toBe(404)
+  // Drawn by the server, as a crawler gets it.
+  const html = (await response?.text()) ?? ''
+  expect(html).toContain('Fila asta lipsește din dosar')
+  expect(html).toContain('<footer')
+  await expect(page.getByRole('heading', { level: 1, name: 'Fila asta lipsește din dosar' })).toBeVisible()
+  await expect(page.locator('[data-character="search"]')).toBeVisible()
+  await expect(page.locator('footer').first()).toBeVisible()
+  // The error page the route's component would have drawn.
+  await expect(page.getByRole('heading', { name: 'Pagina s-a rupt' })).toHaveCount(0)
+})
 
 test('client-side navigation into /development loads no development code', async ({
   page,
