@@ -217,5 +217,8 @@ test.describe('Stenograme — journal by day, interventions, honest search', () 
 
     await expect(page.getByText('Transcrierea completă')).toBeVisible({ timeout: 15000 })
     await expect(page.getByText(/Dezbatere despre bugetul educației naționale, pe larg\./)).toBeVisible()
+    // A record page: the way back „Acasă / Parlament / Stenograme / …" in place of the old head and tabs, one h1.
+    await expect(page.getByRole('navigation', { name: 'Ești aici' }).getByRole('link', { name: 'Stenograme' })).toHaveAttribute('href', '/parlament/stenograme')
+    await expect(page.locator('main').getByRole('heading', { level: 1 })).toHaveCount(1)
   })
 })

@@ -196,9 +196,20 @@ function VoteList({ votes, withDay = false, withChamber = false, className }: { 
  *
  * A day's heading carries no count: a count claims the day is complete, and most recent days are not confirmed yet.
  */
-export function VoteRegister({ votes, byChamber }: { readonly votes: readonly ParliamentVoteSummary[]; readonly byChamber: boolean }) {
+export function VoteRegister({
+  votes,
+  byChamber,
+  headingLevel = 2,
+}: {
+  readonly votes: readonly ParliamentVoteSummary[]
+  readonly byChamber: boolean
+  /** The days' level: 3 under a band's own `h2` (the main page); the chambers' is one below. The list keeps 2. */
+  readonly headingLevel?: 2 | 3
+}) {
   const locale = useParliamentLocale()
   const days = registerDays(votes)
+  const DayHeading = headingLevel === 3 ? 'h3' : 'h2'
+  const ChamberHeading = headingLevel === 3 ? 'h4' : 'h3'
   return (
     <div className="space-y-6" data-votes-register>
       {days.map((day, index) => {
@@ -206,15 +217,15 @@ export function VoteRegister({ votes, byChamber }: { readonly votes: readonly Pa
         const headingId = `voturi-zi-${day.key}-${String(index)}`
         return (
           <section key={`${day.key}-${String(index)}`} aria-labelledby={headingId}>
-            <h2 id={headingId} className={DAY_HEAD_CLASS}>
+            <DayHeading id={headingId} className={DAY_HEAD_CLASS}>
               {label}
-            </h2>
+            </DayHeading>
             {byChamber ? (
               day.chambers.map((run, position) => (
                 <div key={`${run.chamber}-${String(position)}`}>
-                  <h3 className={CHAMBER_HEAD_CLASS}>
+                  <ChamberHeading className={CHAMBER_HEAD_CLASS}>
                     <ChamberMark chamber={run.chamber} className="text-xs font-medium text-muted-foreground" />
-                  </h3>
+                  </ChamberHeading>
                   <VoteList votes={run.votes} className="border-y border-border/70" />
                 </div>
               ))

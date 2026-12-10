@@ -28,6 +28,8 @@ import {
 } from '../hooks/parliament-record-queries'
 import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-error'
 import { speechFocusKey } from '../lib/speech-focus'
+import { countSittingSpeakers } from '../lib/stenogram-sitting-model'
+import { countStenogramContributions } from '../lib/stenogram-speaker-filter'
 import { parseMandateKey } from '../api/graphql/parliament-translate'
 import type { ParliamentChamberKey, ParliamentRecordFacts } from './parliament-head'
 
@@ -177,10 +179,11 @@ export function sittingFacts(transcript: ParliamentStenogramTranscript): Parliam
   return {
     kind: 'sitting',
     path: `/parlament/stenograme/sedinte/${segment(session.sessionKey)}`,
-    title: text(session.title) ?? session.sessionKey,
+    chamber: text(session.chamber),
     date: text(session.sessionDate),
-    speeches: session.speechCount ?? null,
-    speakers: session.speakerCount ?? null,
+    // The page's own figures, from the same transcript: its turns, and its speakers counted as people.
+    speeches: transcript.segments.length > 0 ? countStenogramContributions(transcript.segments) : (session.speechCount ?? null),
+    speakers: transcript.segments.length > 0 ? countSittingSpeakers(transcript.segments) : (session.speakerCount ?? null),
     transcribed: transcript.segments.length > 0,
   }
 }

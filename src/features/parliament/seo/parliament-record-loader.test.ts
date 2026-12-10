@@ -134,15 +134,17 @@ describe('a sitting', () => {
   const failure = (kind: 'not_found' | 'transcript_unavailable' | 'transport') => new ParliamentStenogramFailureError({ kind, message: kind, retryable: kind === 'transport' })
 
   it('is indexed under its own key when transcribed, and seeded for the reader', async () => {
+    // The page's own figures: three turns, two people (a minister printed twice is one speaker).
+    const turn = (speechKey: string, speakerName: string, mandateKey?: string) => ({ kind: 'SPEECH', speechKey, speakerName, ...(mandateKey ? { mandateKey } : {}) })
     const transcript = {
-      session: { sessionKey: 'cdep:8980', title: 'Şedinţa Camerei Deputaţilor din 25 februarie 2026', sessionDate: '2026-02-25', speechCount: 179, speakerCount: 63 },
-      segments: [{}],
+      session: { sessionKey: 'cdep:8980', chamber: 'camera_deputatilor', title: 'Sittings of the Chamber of Deputies of February 25, 2026', sessionDate: '2026-02-25', speechCount: 3, speakerCount: 3 },
+      segments: [turn('a', 'Ana Pop', '2:2024:1'), turn('b', 'Alexandru Nazare'), turn('c', 'Alexandru Nazare – ministrul finanțelor')],
     } as unknown as ParliamentStenogramTranscript
     api.fetchParliamentTranscript.mockResolvedValue(transcript)
     const client = new QueryClient()
     expect(await loadSittingPage(client, 'cdep:8980')).toMatchObject({
       status: 'found',
-      facts: { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', transcribed: true, speeches: 179, speakers: 63 },
+      facts: { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', chamber: 'camera_deputatilor', date: '2026-02-25', transcribed: true, speeches: 3, speakers: 2 },
     })
     expect(client.getQueryData(parliamentTranscriptQuery('cdep:8980').queryKey)).toBe(transcript)
   })

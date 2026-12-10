@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-error'
@@ -11,9 +11,12 @@ import {
   type ParliamentStenogramSession,
 } from '@/schemas/parliament'
 import { stubScrollIntoView } from '@/test/helpers'
+import type { SittingDayRead } from '../hooks/use-stenogram-sitting-day'
 import { segmentDomId } from '../lib/stenogram-toc'
 
 const navigate = vi.fn()
+/** The address the page is read at: a `search` function resolves against it. */
+const router = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -23,20 +26,24 @@ vi.mock('@tanstack/react-router', () => ({
     params,
     search,
     className,
+    onClick,
+    preload,
+    'aria-label': ariaLabel,
   }: {
     children: ReactNode
     to: string
     params?: Record<string, string>
-    search?: Record<string, string>
+    search?: Record<string, unknown> | ((previous: Record<string, unknown>) => Record<string, unknown>)
     className?: string
+    onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void
+    preload?: false | 'intent'
+    'aria-label'?: string
   }) => {
-    const path = Object.entries(params ?? {}).reduce(
-      (acc, [key, value]) => acc.replace(`$${key}`, value),
-      to,
-    )
-    const query = new URLSearchParams(search ?? {}).toString()
+    const path = Object.entries(params ?? {}).reduce((acc, [key, value]) => acc.replace(`$${key}`, value), to)
+    const next = typeof search === 'function' ? search(router.search) : (search ?? {})
+    const query = new URLSearchParams(Object.entries(next).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]]))).toString()
     return (
-      <a href={query ? `${path}?${query}` : path} className={className}>
+      <a href={query ? `${path}?${query}` : path} className={className} onClick={onClick} aria-label={ariaLabel} data-preload={preload === undefined ? undefined : String(preload)}>
         {children}
       </a>
     )
@@ -45,84 +52,58 @@ vi.mock('@tanstack/react-router', () => ({
 
 const useParliamentTranscript = vi.fn()
 const useParliamentSpeechContext = vi.fn()
-
 vi.mock('../hooks/use-parliament-data', () => ({
-  useParliamentTranscript: (key: string) =>
-    useParliamentTranscript(key) as unknown,
-  useParliamentSpeechContext: (key: string) =>
-    useParliamentSpeechContext(key) as unknown,
+  useParliamentTranscript: (key: string) => useParliamentTranscript(key) as unknown,
+  useParliamentSpeechContext: (key: string) => useParliamentSpeechContext(key) as unknown,
 }))
 
-vi.mock('./parliament-shell', () => ({
-  ParliamentShell: ({ children }: { children: ReactNode }) => <>{children}</>,
-}))
+/** The browser-only reads (rosters, the plan, the day's votes), as the page receives them. */
+const day = vi.hoisted(() => ({ value: undefined as unknown }))
+vi.mock('../hooks/use-stenogram-sitting-day', () => ({ useStenogramSittingDay: () => day.value }))
 
-/**
- * The shared multi-select, as a plain list of toggles: this file tests what the
- * READER does with a selection, not the dropdown/virtualiser the shared control
- * owns (and which needs a layout engine jsdom does not have).
- */
-vi.mock('@/components/ui/styled-multi-select', () => ({
-  StyledMultiSelect: ({
-    options,
-    selected,
-    onChange,
-  }: {
-    options: readonly { value: string; label: string; description?: string }[]
-    selected: readonly string[]
-    onChange: (values: string[]) => void
-  }) => (
-    <div data-testid="speaker-select">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={selected.includes(option.value)}
-          onClick={() =>
-            onChange(
-              selected.includes(option.value)
-                ? selected.filter((value) => value !== option.value)
-                : [...selected, option.value],
-            )
-          }
-        >
-          {`Filtru: ${option.label} (${option.description ?? ''})`}
-        </button>
-      ))}
-    </div>
-  ),
-}))
+const { ParliamentStenogramReaderPage } = await import('./parliament-stenogram-reader-page')
+const { StenogramSittingNotFoundPage } = await import('./stenogram-sitting-not-found-page')
 
-const { ParliamentStenogramReaderPage } = await import(
-  './parliament-stenogram-reader-page'
-)
+function dayRead(overrides: Partial<SittingDayRead> = {}, votes: Partial<SittingDayRead['votes']> = {}): SittingDayRead {
+  return {
+    groupOf: new Map(),
+    groupsPending: false,
+    groupsError: false,
+    plannedAgenda: undefined,
+    agendaPending: false,
+    agendaError: false,
+    agendaPoints: undefined,
+    agendaPointsError: false,
+    retryAgenda: vi.fn(),
+    voteChamber: 'camera',
+    ...overrides,
+    votes: { enabled: true, isPending: false, isError: false, list: [], complete: true, figure: undefined, retry: vi.fn(), ...votes },
+  }
+}
 
-function session(
-  overrides: Partial<ParliamentStenogramSession> = {},
-): ParliamentStenogramSession {
+function session(overrides: Partial<ParliamentStenogramSession> = {}): ParliamentStenogramSession {
   return ParliamentStenogramSessionSchema.parse({
     sessionKey: 'canon:s1',
     chamber: 'camera_deputatilor',
     sessionDate: '2026-05-13',
     sessionDateSource: 'stenogram_title',
-    title: 'Ședința Camerei Deputaților din 13 mai 2026',
+    // The API serves the Chamber's title in English: the page must not print it as the name.
+    title: 'Sittings of the Chamber of Deputies of May 13, 2026',
     sourceSystem: 'cdep_stenogram',
     availability: 'COMPLETE',
     sourceUrl: 'https://cdep.ro/steno/1',
     sourceUrlKind: 'exact',
-    segmentCount: 4,
-    speechCount: 2,
-    speakerCount: 2,
+    presidingText: 'domnul deputat Ion Popescu, vicepreşedinte al Camerei Deputaţilor',
+    startTimeText: '10.00',
+    endTimeText: '11.30',
+    segmentCount: 7,
+    speechCount: 4,
+    speakerCount: 4,
     ...overrides,
   })
 }
 
-function segment(
-  position: number,
-  kind: ParliamentStenogramSegment['kind'],
-  text: string,
-  extra: Partial<ParliamentStenogramSegment> = {},
-): ParliamentStenogramSegment {
+function segment(position: number, kind: ParliamentStenogramSegment['kind'], text: string, extra: Partial<ParliamentStenogramSegment> = {}): ParliamentStenogramSegment {
   return ParliamentStenogramSegmentSchema.parse({
     segmentKey: `canon:s1#${String(position)}`,
     sessionKey: 'canon:s1',
@@ -137,1328 +118,485 @@ function segment(
 }
 
 const SEGMENTS = [
-  segment(0, 'AGENDA_HEADING', 'Punctul 1 — bugetul sănătății'),
-  segment(1, 'SPEECH', 'Susțin proiectul privind sănătatea.', {
-    speakerName: 'Ion Popescu',
-    speechKey: 'canon:sp:1',
-  }),
-  segment(2, 'CONTEXT', '(rumoare în sală)'),
-  segment(3, 'SPEECH', 'Nu sunt de acord.', {
-    speakerName: 'Maria Ionescu',
-    speechKey: 'canon:sp:3',
-  }),
+  segment(0, 'CONTEXT', 'Şedinţa a început la ora 10.00.\n\nLucrările au fost conduse de domnul deputat Ion Popescu, asistat de doamna deputat Maria Ionescu, secretar.'),
+  segment(1, 'SPEECH', 'Bună ziua. Începem.', { speakerName: 'Ion Popescu', speechKey: 'canon:sp:1', mandateKey: '2:2024:1' }),
+  segment(2, 'SPEECH', 'Susțin proiectul privind sănătatea.\n\nAl doilea paragraf.', { speakerName: 'Maria Ionescu', speechKey: 'canon:sp:2', mandateKey: '2:2024:2' }),
+  segment(3, 'CONTEXT', 'După pauză\n\n(Lucrările continuă.)'),
+  segment(4, 'SPEECH', 'Guvernul susține.', { speakerName: 'Alexandru Nazare', speechKey: 'canon:sp:4', speakerResolution: 'NON_MEMBER_CAPACITY' }),
+  segment(5, 'SPEECH', 'Încă o precizare.', { speakerName: 'Alexandru Nazare – ministrul finanțelor', speechKey: 'canon:sp:5', speakerResolution: 'NON_MEMBER_CAPACITY' }),
+  segment(6, 'SPEECH', 'Mulțumesc.', { speakerName: 'Ion Popescu', speechKey: 'canon:sp:6', mandateKey: '2:2024:1' }),
 ]
 
-const idleQuery = {
-  data: undefined,
-  isLoading: false,
-  isError: false,
-  error: null,
-  refetch: vi.fn(),
-}
+const idleQuery = { data: undefined, isPending: false, isError: false, error: null, isLoading: false, refetch: vi.fn() }
 
-/** One COMPLETE transcript — the only successful shape the reader accepts. */
-function mockTranscript(
-  overrides: Partial<typeof idleQuery> = {},
-  sessionOverrides: Partial<ParliamentStenogramSession> = {},
-  segments = SEGMENTS,
-  navigation: Record<string, unknown> = {},
-) {
-  useParliamentTranscript.mockReturnValue({
-    ...idleQuery,
-    data: {
-      session: session(sessionOverrides),
-      segments,
-      totalSegments: segments.length,
-      navigation,
-      complete: true,
-    },
-    ...overrides,
-  })
+function mockTranscript(sessionOverrides: Partial<ParliamentStenogramSession> = {}, segments = SEGMENTS, navigation: Record<string, unknown> = {}) {
+  useParliamentTranscript.mockReturnValue({ ...idleQuery, data: { session: session(sessionOverrides), segments, totalSegments: segments.length, navigation, complete: true } })
 }
 
 beforeEach(() => {
-  // jsdom has no layout, so `scrollIntoView` does not exist — the reader calls
-  // it when moving to a contribution or a search hit.
   stubScrollIntoView()
   navigate.mockClear()
+  router.search = {}
+  day.value = dayRead()
   useParliamentTranscript.mockReturnValue(idleQuery)
   useParliamentSpeechContext.mockReturnValue({ ...idleQuery, data: null })
 })
 
-function renderReader(
-  search: { interventie?: string; vorbitori?: string[] } = {},
-) {
-  return render(
-    <ParliamentStenogramReaderPage sessionKey="canon:s1" search={search} />,
-  )
+function renderReader(search: { interventie?: string; vorbitori?: string[] } = {}) {
+  return render(<ParliamentStenogramReaderPage sessionKey="canon:s1" search={search} />)
 }
 
-/** The reader's left column — one sticky stack, whatever it currently holds. */
-function leftLane(): HTMLElement {
-  return document.querySelector<HTMLElement>('[data-reader-lane]')!
+/** The search the last navigation wrote, resolved against the current address. */
+function lastSearch(): Record<string, unknown> {
+  const call = navigate.mock.lastCall?.[0] as { search: (previous: Record<string, unknown>) => Record<string, unknown> }
+  return call.search(router.search)
 }
 
-describe('the reader renders a readable document', () => {
-  it('shows a layout-matching skeleton while loading', () => {
-    useParliamentTranscript.mockReturnValue({
-      ...idleQuery,
-      isLoading: true,
-    })
-    renderReader()
-    expect(
-      screen.getByLabelText('Se încarcă stenograma ședinței'),
-    ).toBeInTheDocument()
-  })
+const NAME = 'Ședința Camerei Deputaților din 13 May 2026'
 
-  it('renders the sitting heading, agenda and full reading', () => {
+describe('the head says what the sitting was', () => {
+  it('names the sitting from its date and chamber, one h1, never the served title', () => {
     mockTranscript()
     renderReader()
-
-    expect(
-      screen.getByRole('heading', {
-        name: 'Ședința Camerei Deputaților din 13 mai 2026',
-        level: 1,
-      }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('navigation', { name: 'Ordinea de zi a ședinței' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Susțin proiectul/)).toBeInTheDocument()
-    expect(screen.getByText(/Nu sunt de acord/)).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: NAME })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Sittings of the Chamber/ })).toBeNull()
+    // The served title is kept for citation only, at the foot.
+    expect(screen.getByText('Titlul tipărit la sursă: „Sittings of the Chamber of Deputies of May 13, 2026".')).toBeInTheDocument()
   })
 
-  it('states the source precision and date provenance next to the claim', () => {
+  it('puts the chamber and the weekday over it, and the times, the chairs and the pauses under it', () => {
     mockTranscript()
     renderReader()
-    expect(
-      screen.getByText(/Data este citită din titlul tipărit al stenogramei/),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /Vezi în stenograma oficială/ }),
-    ).toHaveAttribute('href', 'https://cdep.ro/steno/1')
+    expect(screen.getAllByText('Camera Deputaților')[0]).toBeInTheDocument()
+    expect(screen.getByText('Wednesday')).toBeInTheDocument()
+    expect(screen.getByText('de la 10.00 la 11.30 · condusă de Ion Popescu · o pauză')).toBeInTheDocument()
   })
 
-  it('warns when the source link is only a sitting root', () => {
-    mockTranscript({}, { sourceUrlKind: 'lossy_root', sourceSystem: 'senat_stenogram' })
+  it('names no chair when the notes name nobody who spoke, never a guess', () => {
+    mockTranscript({ presidingText: undefined }, SEGMENTS.filter((block) => block.position !== 0))
     renderReader()
-    expect(
-      screen.getByText(/nu poziția exactă a acestei luări de cuvânt/),
-    ).toBeInTheDocument()
+    expect(screen.getByText('de la 10.00 la 11.30 · o pauză')).toBeInTheDocument()
+    expect(screen.queryByText(/condusă de/)).toBeNull()
   })
 
-  it('puts copy and print as ICONS at the end of the source-link row', () => {
-    // Two one-glyph actions carried a line of words wider than the sentence
-    // above them. Their names survive on `aria-label`, which is what a screen
-    // reader announces either way.
+  it('counts the turns and the speakers as people: a minister printed twice is one', () => {
     mockTranscript()
     renderReader()
-
-    const source = screen.getByRole('link', {
-      name: /Vezi în stenograma oficială/,
-    })
-    const copy = screen.getByRole('button', {
-      name: /Copiază linkul acestei ședințe/,
-    })
-    const print = screen.getByRole('button', { name: /Printează stenograma/ })
-
-    expect(copy).toHaveTextContent('')
-    expect(print).toHaveTextContent('')
-    // Source first, then the actions, in the order they are reached for.
-    expect(
-      source.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    expect(
-      copy.compareDocumentPosition(print) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    // …on ONE row with the link, pushed to its far end.
-    expect(print.parentElement!.className).toContain('ml-auto')
-    expect(source.parentElement).toContainElement(print.parentElement)
+    const figures = document.querySelector<HTMLElement>('[data-sitting-figures]')!
+    expect(within(figures).getByText('5')).toBeInTheDocument()
+    expect(within(figures).getByText('luări de cuvânt')).toBeInTheDocument()
+    expect(within(figures).getByText('3')).toBeInTheDocument()
+    expect(within(figures).getByText('vorbitori')).toBeInTheDocument()
   })
 
-  it('puts the source row under the TITLE, above the presiding line', () => {
-    // A reader checking what they are reading looks at the heading, not down
-    // among controls that are about the page rather than about the record.
-    mockTranscript({}, { presidingText: 'Condusă de domnul X' })
-    renderReader()
+  it('keeps the votes figure’s room while it is read, shows a counted total, and never a zero', () => {
+    mockTranscript()
+    day.value = dayRead({}, { isPending: true })
+    const { rerender } = renderReader()
+    const figures = () => document.querySelector<HTMLElement>('[data-sitting-figures]')!
+    expect(within(figures()).getByText('Se încarcă voturile zilei')).toBeInTheDocument()
 
-    const title = screen.getByRole('heading', { level: 1 })
-    const source = screen.getByRole('link', {
-      name: /Vezi în stenograma oficială/,
-    })
-    const presiding = screen.getByText(/Condusă de domnul X/)
-    expect(
-      title.compareDocumentPosition(source) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    expect(
-      source.compareDocumentPosition(presiding) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    day.value = dayRead({}, { figure: 2 })
+    rerender(<ParliamentStenogramReaderPage sessionKey="canon:s1" search={{}} />)
+    expect(within(figures()).getByText('voturi în plen în aceeași zi')).toBeInTheDocument()
+
+    day.value = dayRead({}, { figure: undefined })
+    rerender(<ParliamentStenogramReaderPage sessionKey="canon:s1" search={{}} />)
+    expect(within(figures()).queryByText(/voturi în plen/)).toBeNull()
+    expect(within(figures()).queryByText('0')).toBeNull()
+    expect(screen.getByText(/Nu avem voturi pentru această zi/)).toBeInTheDocument()
   })
 
-  it('drops the "complete transcript" badge and the back link from the heading', () => {
-    // A caveat printed where there is no caveat teaches readers to skip the
-    // ones that matter; the availability is stated in words in the provenance
-    // card at the foot. The way back is the app's own navigation.
+  it('offers the source, copy and a print named for what is on screen', () => {
     mockTranscript()
     renderReader()
-    expect(screen.queryByText('Transcriere completă')).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Toate stenogramele' })).toBeNull()
+    expect(screen.getByRole('link', { name: /Vezi în stenograma oficială \(cdep\.ro\)/ })).toHaveAttribute('href', 'https://cdep.ro/steno/1')
+    expect(screen.getByRole('button', { name: 'Copiază linkul acestei ședințe' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Printează stenograma' })).toBeInTheDocument()
   })
 
-  it('KEEPS the badge when it warns — a partial capture says so beside the date', () => {
-    // The inverse of the test above, and the reason that one is scoped to
-    // COMPLETE: a reader arriving on a deep link must not be handed part of a
-    // sitting dressed as the whole of it, with the caveat parked below the
-    // entire transcript.
-    mockTranscript({}, { availability: 'PARTIAL' })
-    renderReader()
-
-    const badge = screen.getByText('Transcriere parțială')
-    const reading = screen.getByRole('region', { name: 'Textul ședinței' })
-    expect(
-      badge.compareDocumentPosition(reading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('moves the provenance card to the FOOT of the reading', () => {
-    // Four sentences of qualification above the title stood between the reader
-    // and the document; a citation belongs where a reader who has read it looks.
+  it('draws the course of the sitting as jumps to its notes', async () => {
     mockTranscript()
     renderReader()
-
-    const provenance = screen.getByText(/Sursă:/)
-    const reading = screen.getByRole('region', { name: 'Textul ședinței' })
-    expect(
-      reading.compareDocumentPosition(provenance) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('stacks on mobile and becomes a sticky lane + column at lg', () => {
-    mockTranscript()
-    const { container } = renderReader()
-    const grid = container.querySelector('.lg\\:flex-row')!
-    expect(grid.className).toContain('flex-col')
-    expect(leftLane().className).toContain('lg:sticky')
-    expect(leftLane().className).toContain('lg:w-72')
+    await userEvent.click(screen.getByRole('button', { name: /10\.00 începutul ședinței/ }))
+    expect(document.getElementById(segmentDomId(0))).toHaveFocus()
   })
 })
 
-/**
- * The left lane is ONE sticky stack, and the geometry it produces must not
- * depend on the filter: a document that jumps left and re-wraps the moment a
- * speaker is selected reads as a different document — the exact impression an
- * excerpt must not give.
- */
-describe('the left lane holds its geometry in both modes', () => {
-  it('is a single sticky STACK, not several sticky children', () => {
-    // Separately sticky children pile onto the same offset and overlap; the
-    // stack sticks, its contents ride along in a fixed order.
+describe('the way back and the links keep the language only', () => {
+  it('reads „Acasă / Parlament / Stenograme" inside the head, with no fourth item', () => {
+    router.search = { lang: 'en', vorbitori: ['Ion Popescu'], interventie: 'canon:sp:1' }
     mockTranscript()
     renderReader()
-    const lane = leftLane()
-    expect(lane.className).toContain('lg:sticky')
-    expect(lane.className).toContain('lg:top-24')
-    expect(lane.className).toContain('lg:shrink-0')
-    const agenda = screen.getByRole('navigation', {
-      name: 'Ordinea de zi a ședinței',
-    })
-    expect(agenda.className).not.toContain('lg:sticky')
-    expect(lane.contains(agenda)).toBe(true)
+    const line = screen.getByRole('navigation', { name: 'Ești aici' })
+    expect(within(line).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/?lang=en', '/parlament?lang=en', '/parlament/stenograme?lang=en'])
+    expect(line.querySelector('[aria-current="page"]')).toBeNull()
+    expect(screen.queryByRole('link', { name: /Toate stenogramele/ })).toBeNull()
   })
 
-  it('keeps the SAME lane width and prose measure when filtering', () => {
+  it('links every turn to its permanent address, and a plain click highlights it in place', async () => {
+    router.search = { lang: 'en' }
     mockTranscript()
-    const full = renderReader()
-    const fullLane = leftLane().className
-    const fullReading = screen.getByRole('region', { name: 'Textul ședinței' })
-      .className
-    full.unmount()
-
-    mockTranscript()
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-    expect(leftLane().className).toBe(fullLane)
-    expect(
-      screen.getByRole('region', { name: 'Textul ședinței' }).className,
-    ).toBe(fullReading)
+    renderReader()
+    const links = screen.getAllByRole('link', { name: /^Linkul intervenției: / })
+    expect(links).toHaveLength(5)
+    // Named by the speaker, so a list of links is not five identical names.
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Linkul intervenției: Ion Popescu',
+      'Linkul intervenției: Maria Ionescu',
+      'Linkul intervenției: Alexandru Nazare',
+      'Linkul intervenției: Alexandru Nazare – ministrul finanțelor',
+      'Linkul intervenției: Ion Popescu',
+    ])
+    // A plain click stays on the page: hovering must not run the speech page's loader.
+    for (const link of links) expect(link).toHaveAttribute('data-preload', 'false')
+    expect(links[0]).toHaveAttribute('href', '/parlament/stenograme/canon:sp:1?lang=en')
+    await userEvent.click(links[1]!)
+    expect(lastSearch()).toEqual({ interventie: 'canon:sp:2', lang: 'en' })
   })
 
-  it('keeps the lane even when a filtered excerpt has no usable agenda', () => {
-    // No headings survive the selection, so no navigation is rendered — but the
-    // column stays, carrying the notice and the way back to the top.
-    mockTranscript({}, {}, [SEGMENTS[1]!, SEGMENTS[3]!])
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-    expect(leftLane().className).toContain('lg:w-72')
-    expect(screen.queryByRole('navigation', { name: /Ordinea de zi/ })).toBeNull()
-    expect(screen.getByText('Extras filtrat — nu este stenograma integrală.'))
-      .toBeInTheDocument()
-  })
-
-  it('orders the lane: agenda, then the excerpt notice, then "back to top"', () => {
-    mockTranscript()
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-    const lane = leftLane()
-    const agenda = screen.getByRole('navigation', {
-      name: 'Ordinea de zi din extras',
-    })
-    const notice = screen
-      .getByText('Extras filtrat — nu este stenograma integrală.')
-      .closest('[role="status"]')!
-    expect(lane.contains(agenda)).toBe(true)
-    expect(lane.contains(notice)).toBe(true)
-    expect(
-      agenda.compareDocumentPosition(notice) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('precedes the reading column, and the rail follows it', () => {
+  it('links a resolved speaker to the member and leaves a guest plain', () => {
     mockTranscript()
     renderReader()
     const reading = screen.getByRole('region', { name: 'Textul ședinței' })
-    expect(
-      leftLane().compareDocumentPosition(reading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(within(reading).getAllByRole('link', { name: 'Ion Popescu' })[0]).toHaveAttribute('href', '/parlament/membri/2:2024:1/interventii')
+    expect(within(reading).queryByRole('link', { name: 'Alexandru Nazare' })).toBeNull()
+    expect(within(reading).getAllByText('invitat').length).toBeGreaterThan(0)
+  })
+
+  it('links the neighbouring sittings the API served by their key, with the language', () => {
+    router.search = { lang: 'en', vorbitori: ['Ion Popescu'] }
+    const ref = (sessionKey: string, sessionDate: string) => ({ sessionKey, chamber: 'camera_deputatilor', sessionDate, availability: 'COMPLETE' as const, sourceUrl: 'https://cdep.ro/x', sourceUrlKind: 'exact' })
+    mockTranscript({}, SEGMENTS, { previous: ref('canon:s0', '2026-05-12'), next: ref('canon:s2', '2026-05-14') })
+    renderReader()
+    const nav = screen.getByRole('navigation', { name: 'Navigare între ședințe' })
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/parlament/stenograme/sedinte/canon:s0?lang=en', '/parlament/stenograme/sedinte/canon:s2?lang=en'])
+  })
+})
+
+describe('the transcript', () => {
+  it('renders every block in the printed order, paragraphs as paragraphs', () => {
+    mockTranscript()
+    renderReader()
+    const ids = [...document.querySelectorAll('[id^="stenogram-block-"]')].map((node) => node.id)
+    expect(ids).toEqual(SEGMENTS.map((block) => segmentDomId(block.position)))
+    for (const block of SEGMENTS) expect(document.getElementById(segmentDomId(block.position))).not.toBeNull()
+    expect(screen.getByText('Al doilea paragraf.').tagName).toBe('P')
+  })
+
+  it('says „a condus ședința" once, on the chair’s first turn', () => {
+    mockTranscript()
+    renderReader()
+    expect(screen.getAllByText(/a condus ședința/)).toHaveLength(1)
+    expect(within(document.getElementById(segmentDomId(1))!).getByText(/a condus ședința/)).toBeInTheDocument()
+  })
+
+  it('draws a pause as a rule, and the start note with its printed time', () => {
+    mockTranscript()
+    renderReader()
+    expect(within(document.getElementById(segmentDomId(3))!).getByText('După pauză')).toBeInTheDocument()
+    expect(within(document.getElementById(segmentDomId(0))!).getByText('10.00')).toBeInTheDocument()
+  })
+
+  it('keeps long sittings cheap and print whole: content-visibility on screen, off on paper', () => {
+    mockTranscript()
+    renderReader()
+    const block = document.getElementById(segmentDomId(2))!
+    expect(block.className).toContain('[content-visibility:auto]')
+    expect(block.className).toContain('print:[content-visibility:visible]')
+    expect(block.style.containIntrinsicSize).toMatch(/^auto \d+px$/)
   })
 })
 
 describe('the highlighted contribution keeps its context', () => {
-  it('marks the requested block and leaves the rest of the debate visible', () => {
+  it('marks the requested turn, leaves the rest of the debate, and scrolls and focuses it', () => {
     mockTranscript()
-    const { container } = renderReader({ interventie: 'canon:sp:1' })
-
-    const selected = container.querySelector(`#${segmentDomId(1)}`)!
-    expect(selected).toHaveAttribute('aria-current', 'true')
-    // Every other block is still on the page.
-    expect(container.querySelectorAll('[id^="stenogram-block-"]')).toHaveLength(
-      4,
-    )
-    expect(screen.getByText(/Nu sunt de acord/)).toBeInTheDocument()
+    renderReader({ interventie: 'canon:sp:2' })
+    const block = document.getElementById(segmentDomId(2))!
+    expect(block).toHaveAttribute('aria-current', 'true')
+    expect(within(block).getByText('Intervenția din link')).toBeInTheDocument()
+    expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(1)
+    expect(screen.getByText('Mulțumesc.')).toBeInTheDocument()
+    expect(block).toHaveFocus()
   })
 
-  it('scrolls and FOCUSES the highlighted block', async () => {
+  it('resolves a LEGACY key through the server’s redirect map', () => {
     mockTranscript()
-    const { container } = renderReader({ interventie: 'canon:sp:3' })
-    await waitFor(() =>
-      expect(container.querySelector(`#${segmentDomId(3)}`)).toHaveFocus(),
-    )
+    useParliamentSpeechContext.mockReturnValue({ ...idleQuery, data: { session: { sessionKey: 'canon:s1' }, redirect: { canonicalSpeechKey: 'canon:sp:4' } } })
+    renderReader({ interventie: 'legacy:99' })
+    expect(useParliamentSpeechContext).toHaveBeenCalledWith('legacy:99')
+    expect(document.getElementById(segmentDomId(4))).toHaveAttribute('aria-current', 'true')
   })
 
-  it('steps between CONTRIBUTIONS on the rail, skipping the narration between', async () => {
-    // The previous/next footer is gone — the rail is how a reader moves turn by
-    // turn now — but the guarantee it carried is not: narration is not a turn
-    // and must never be a step.
+  it('says so, and still renders the whole sitting, when the link cannot be placed', () => {
     mockTranscript()
-    renderReader({ interventie: 'canon:sp:1' })
+    renderReader({ interventie: 'canon:sp:nowhere' })
+    expect(screen.getByText(/Nu am putut localiza intervenția din link/)).toBeInTheDocument()
+    expect(screen.getByText('Mulțumesc.')).toBeInTheDocument()
+  })
+})
 
-    const rail = screen.getByRole('navigation', {
-      name: 'Harta intervențiilor din ședință',
-    })
-    const marks = within(rail).getAllByRole('button')
-    // Two SPEECH blocks in the fixture; the AGENDA_HEADING and the CONTEXT
-    // narration between them are not marks.
-    expect(marks).toHaveLength(2)
-
-    await userEvent.click(marks[1]!)
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ search: { interventie: 'canon:sp:3' } }),
-    )
+describe('„Cine a vorbit" is the speaker filter', () => {
+  it('lists the chairs apart, then the speakers by turns, each person once', () => {
+    mockTranscript()
+    renderReader()
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    expect(within(panel).getByText('Au condus ședința')).toBeInTheDocument()
+    const rows = within(panel).getAllByRole('button', { pressed: false })
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringMatching(/^Ion Popescu/), expect.stringMatching(/^Alexandru Nazare/), expect.stringMatching(/^Maria Ionescu/)])
+    expect(within(panel).getByText(/3 vorbitori, 5 luări de cuvânt/)).toBeInTheDocument()
   })
 
-  it('says so — and still renders the document — when the link cannot be placed', () => {
+  it('shows today’s group, and keeps the group line’s room while the roster is read', () => {
     mockTranscript()
-    renderReader({ interventie: 'canon:sp:nope' })
-    expect(
-      screen.getByText(/Nu am putut localiza intervenția din link/),
-    ).toBeInTheDocument()
+    day.value = dayRead({ groupOf: new Map([['2:2024:2', 'PSD']]) })
+    renderReader()
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    expect(within(panel).getByText('PSD')).toBeInTheDocument()
+    expect(within(panel).getByText(/Grupul este cel de azi al mandatului/)).toBeInTheDocument()
+    expect(within(document.getElementById(segmentDomId(2))!).getByText('PSD')).toBeInTheDocument()
+  })
+
+  it('writes a checked person to `vorbitori`, every printed name of theirs, with the language and nothing else', async () => {
+    router.search = { lang: 'en', junk: '1' }
+    mockTranscript()
+    renderReader()
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    await userEvent.click(within(panel).getByRole('button', { name: /^Alexandru Nazare/ }))
+    expect(lastSearch()).toEqual({ vorbitori: ['Alexandru Nazare', 'Alexandru Nazare – ministrul finanțelor'], lang: 'en' })
+    expect(navigate.mock.lastCall?.[0]).toMatchObject({ to: '/parlament/stenograme/sedinte/$sessionKey', params: { sessionKey: 'canon:s1' }, replace: true, resetScroll: false })
+  })
+
+  it('reads only the chosen turns, says it is an excerpt, counted against the whole, and prints as one', () => {
+    mockTranscript()
+    renderReader({ vorbitori: ['Maria Ionescu'] })
     expect(screen.getByText(/Susțin proiectul/)).toBeInTheDocument()
+    expect(screen.queryByText('Mulțumesc.')).toBeNull()
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    expect(within(panel).getByRole('button', { name: /^Maria Ionescu/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Printează extrasul filtrat' })).toBeInTheDocument()
+    expect(screen.getByText(/Extras filtrat/)).toBeInTheDocument()
+    expect(document.body.textContent).toMatch(/Se afișează 1 din 5 luări de cuvânt/)
+  })
+
+  it('keeps the way back to the whole sitting in place, shown only under a filter', async () => {
+    mockTranscript()
+    const { unmount } = renderReader()
+    const hidden = screen.getByText('Arată toată ședința', { selector: 'button' })
+    expect(hidden.className).toContain('invisible')
+    unmount()
+    renderReader({ vorbitori: ['Maria Ionescu'], interventie: 'canon:sp:2' })
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    await userEvent.click(within(panel).getByRole('button', { name: 'Arată toată ședința' }))
+    expect(lastSearch()).toEqual({ interventie: 'canon:sp:2' })
+  })
+
+  it('drops a linked turn the new selection hides, and keeps an unresolved legacy link', async () => {
+    mockTranscript()
+    const { unmount } = renderReader({ interventie: 'canon:sp:2' })
+    let panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    await userEvent.click(within(panel).getByRole('button', { name: /^Ion Popescu/ }))
+    expect(lastSearch()).toEqual({ vorbitori: ['Ion Popescu'] })
+    unmount()
+    renderReader({ interventie: 'legacy:1' })
+    panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    await userEvent.click(within(panel).getByRole('button', { name: /^Ion Popescu/ }))
+    expect(lastSearch()).toEqual({ interventie: 'legacy:1', vorbitori: ['Ion Popescu'] })
+  })
+
+  it('a jump to a note the excerpt hides brings the whole sitting back', async () => {
+    mockTranscript()
+    renderReader({ vorbitori: ['Maria Ionescu'] })
+    await userEvent.click(screen.getByRole('button', { name: /pauză/ }))
+    expect(lastSearch()).toEqual({})
+  })
+
+  it('a jump lands where it was asked, even when clearing the filter brings the linked turn back', async () => {
+    mockTranscript()
+    // The linked turn (Ion Popescu's) is hidden by the filter; the reader jumps to the pause.
+    const { rerender } = renderReader({ interventie: 'canon:sp:1', vorbitori: ['Maria Ionescu'] })
+    await userEvent.click(screen.getByRole('button', { name: /pauză/ }))
+    expect(lastSearch()).toEqual({ interventie: 'canon:sp:1' })
+    // The address is written: the filter is gone and the linked turn is visible again, in the same commit.
+    rerender(<ParliamentStenogramReaderPage sessionKey="canon:s1" search={{ interventie: 'canon:sp:1' }} />)
+    expect(document.getElementById(segmentDomId(3))).toHaveFocus()
+  })
+
+  it('the speaker panel comes before the text in the reading order', () => {
+    mockTranscript()
+    renderReader()
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    const text = screen.getByRole('region', { name: 'Textul ședinței' })
+    expect(panel.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('closing the long list clears its search, so no hidden words keep narrowing it', async () => {
+    const many = Array.from({ length: 18 }, (_, index) =>
+      segment(index + 1, 'SPEECH', `Intervenția ${String(index + 1)}.`, { speakerName: `Vorbitor Număr${String(index + 1)}`, speechKey: `canon:many:${String(index + 1)}` }),
+    )
+    mockTranscript({}, [SEGMENTS[0]!, ...many])
+    renderReader()
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    await userEvent.click(within(panel).getByRole('button', { name: 'Toți vorbitorii' }))
+    await userEvent.type(within(panel).getByRole('searchbox', { name: 'Caută un vorbitor' }), 'Număr17')
+    expect(within(panel).getAllByRole('button', { pressed: false })).toHaveLength(1)
+    await userEvent.click(within(panel).getByRole('button', { name: 'Mai puțini' }))
+    expect(within(panel).queryByRole('searchbox')).toBeNull()
+    expect(within(panel).getAllByRole('button', { pressed: false }).length).toBeGreaterThan(1)
+    await userEvent.click(within(panel).getByRole('button', { name: 'Toți vorbitorii' }))
+    expect(within(panel).getByRole('searchbox', { name: 'Caută un vorbitor' })).toHaveValue('')
+  })
+
+  it('a failed roster read gives no reason for the missing groups', () => {
+    mockTranscript()
+    day.value = dayRead({ groupsError: true })
+    renderReader()
+    const panel = screen.getByRole('complementary', { name: 'Cine a vorbit' })
+    expect(within(panel).queryByText(/Fără grupuri/)).toBeNull()
+    expect(within(panel).queryByText(/Grupul este cel de azi/)).toBeNull()
   })
 })
 
-describe('the intervention rail maps the sitting', () => {
-  const rail = () =>
-    screen.getByRole('navigation', { name: 'Harta intervențiilor din ședință' })
+describe('the day card: the plan and the votes, labelled as the same day', () => {
+  it('lists the transcript’s printed points as jumps', async () => {
+    mockTranscript({}, [segment(0, 'AGENDA_HEADING', 'Punctul 1 — bugetul sănătății'), ...SEGMENTS.slice(1).map((block) => ({ ...block, position: block.position + 10 }))])
+    renderReader()
+    const card = document.querySelector<HTMLElement>('[data-sitting-day]')!
+    expect(within(card).getByRole('heading', { name: 'Punctele din stenogramă' })).toBeInTheDocument()
+    await userEvent.click(within(card).getByRole('button', { name: /Punctul 1/ }))
+    expect(document.getElementById(segmentDomId(0))).toHaveFocus()
+  })
 
-  /** A sitting dense enough that ticks cannot be drawn one per contribution. */
-  function denseSegments(count: number) {
-    return Array.from({ length: count }, (_, index) =>
-      segment(index, 'SPEECH', `Intervenția ${String(index)}.`, {
-        speakerName: `Vorbitor ${String(index)}`,
-        speechKey: `canon:sp:${String(index)}`,
-      }),
-    )
-  }
+  it('labels the Chamber’s published plan as a plan, never as what was debated', () => {
+    mockTranscript()
+    day.value = dayRead({ plannedAgenda: { agendaKey: 'a1', days: ['2026-05-13'], itemCount: 12, link: 'candidate' }, agendaPoints: null })
+    renderReader()
+    const card = document.querySelector<HTMLElement>('[data-sitting-day]')!
+    expect(within(card).getByText(/nu spune ce s-a dezbătut în această ședință/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: /Ordinea de zi · 12/ })).toHaveAttribute('href', '/parlament/agenda/a1')
+  })
 
-  it('marks the CONTRIBUTIONS, and only those', () => {
-    // The agenda heading and the `(rumoare în sală)` narration get no tick:
-    // a rail of speakers must not imply somebody said them.
+  it('a failed plan read says so with a retry, never „no agenda published"', async () => {
+    mockTranscript()
+    const retryAgenda = vi.fn()
+    day.value = dayRead({ agendaError: true, retryAgenda })
+    renderReader()
+    const card = document.querySelector<HTMLElement>('[data-sitting-day]')!
+    expect(within(card).queryByText(/nu avem o ordine de zi publicată/)).toBeNull()
+    await userEvent.click(within(card).getByRole('button', { name: 'Încearcă din nou' }))
+    expect(retryAgenda).toHaveBeenCalledOnce()
+  })
+
+  it('a failed points read offers a retry instead of an endless skeleton', () => {
+    mockTranscript()
+    day.value = dayRead({ plannedAgenda: { agendaKey: 'a1', days: ['2026-05-13'], itemCount: 12, link: 'candidate' }, agendaPoints: undefined, agendaPointsError: true })
+    renderReader()
+    const card = document.querySelector<HTMLElement>('[data-sitting-day]')!
+    expect(within(card).getByRole('alert')).toHaveTextContent('Cifrele nu s-au încărcat.')
+    expect(card.querySelector('[class*="animate-pulse"]')).toBeNull()
+  })
+
+  it('counts „all the day’s votes" only when the register counted them', () => {
+    const vote = (id: string) => ({ voteId: id, chamber: 'camera', title: `Vot ${id}` }) as never
+    const list = [vote('1'), vote('2'), vote('3'), vote('4')]
+    mockTranscript()
+    day.value = dayRead({}, { list, complete: false, figure: undefined })
+    const { rerender } = renderReader()
+    const card = () => document.querySelector<HTMLElement>('[data-sitting-day]')!
+    expect(within(card()).getByRole('link', { name: 'Toate voturile zilei' })).toBeInTheDocument()
+
+    day.value = dayRead({}, { list, complete: false, figure: 60 })
+    rerender(<ParliamentStenogramReaderPage sessionKey="canon:s1" search={{}} />)
+    expect(within(card()).getByRole('link', { name: 'Toate cele 60 de voturi ale zilei' })).toBeInTheDocument()
+
+    day.value = dayRead({}, { list: list.slice(0, 3), complete: true, figure: 3 })
+    rerender(<ParliamentStenogramReaderPage sessionKey="canon:s1" search={{}} />)
+    expect(within(card()).queryByRole('link', { name: /voturile zilei|voturi ale zilei/ })).toBeNull()
+  })
+
+  it('says the votes are the same day’s and chamber’s, not linked to the transcript', () => {
     mockTranscript()
     renderReader()
-
-    const markers = within(rail()).getAllByRole('button')
-    expect(markers).toHaveLength(2)
-    expect(markers.map((marker) => marker.getAttribute('aria-label'))).toEqual([
-      'Intervenția 1: Ion Popescu',
-      'Intervenția 2: Maria Ionescu',
-    ])
-  })
-
-  it('names an unresolved speaker as unprinted, never as a guessed member', () => {
-    mockTranscript({}, { availability: 'PARTIAL' }, [
-      SEGMENTS[1]!,
-      segment(2, 'SPEECH', 'Vă mulțumesc.', { speechKey: 'canon:sp:2' }),
-    ])
-    renderReader()
-
-    expect(
-      within(rail()).getByRole('button', {
-        name: 'Intervenția 2: Vorbitor netipărit în stenogramă',
-      }),
-    ).toBeInTheDocument()
-  })
-
-  it('selects the contribution through the shared, shareable URL flow', async () => {
-    mockTranscript()
-    renderReader()
-
-    await userEvent.click(
-      within(rail()).getByRole('button', { name: 'Intervenția 2: Maria Ionescu' }),
-    )
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        search: { interventie: 'canon:sp:3' },
-        replace: true,
-        resetScroll: false,
-      }),
-    )
-  })
-
-  it('marks the linked contribution as current, without hiding its context', () => {
-    mockTranscript()
-    const { container } = renderReader({ interventie: 'canon:sp:3' })
-
-    expect(
-      within(rail()).getByRole('button', { name: 'Intervenția 2: Maria Ionescu' }),
-    ).toHaveAttribute('aria-current', 'true')
-    expect(
-      within(rail()).getByRole('button', { name: 'Intervenția 1: Ion Popescu' }),
-    ).not.toHaveAttribute('aria-current')
-    expect(container.querySelectorAll('[id^="stenogram-block-"]')).toHaveLength(
-      4,
-    )
-  })
-
-  it('is ABSENT when the sitting printed no contributions', () => {
-    mockTranscript({}, {}, [SEGMENTS[0]!, SEGMENTS[2]!])
-    renderReader()
-    expect(
-      screen.queryByRole('navigation', {
-        name: 'Harta intervențiilor din ședință',
-      }),
-    ).toBeNull()
-  })
-
-  it('is a sticky, print-hidden column that only appears at xl', () => {
-    // Below xl the third column would eat the reading measure; the document
-    // and the previous/next contribution controls navigate there instead.
-    mockTranscript()
-    renderReader()
-    expect(rail().className).toContain('hidden')
-    expect(rail().className).toContain('xl:block')
-    expect(rail().className).toContain('print:hidden')
-    // The rail and the "back to the top" under it stick as ONE column, the way
-    // the left lane does — separately sticky children pile onto one offset.
-    const column = rail().parentElement!
-    expect(column.className).toContain('xl:sticky')
-    expect(column.className).toContain('xl:flex')
-    expect(column.className).toContain('print:hidden')
-  })
-
-  it('sits to the RIGHT of the reading column, and after it in source order', () => {
-    // A scrollbar belongs on the trailing edge of what it measures — and a
-    // keyboard reader must reach the transcript before the map of it.
-    mockTranscript()
-    renderReader()
-    const reading = screen.getByRole('region', { name: 'Textul ședinței' })
-    expect(
-      reading.compareDocumentPosition(rail()) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    expect(reading.className).toContain('xl:max-w-3xl')
-  })
-
-  it('says where the reader is in BARS, never in a filled rectangle', () => {
-    // The rail used to answer "how far in am I" with a tinted wash from the top
-    // of the sitting down to a rule across the track. Both were boxes drawn
-    // around what the marks already say, so both are gone: the run of accent
-    // bars is the answer now.
-    mockTranscript()
-    const { container } = renderReader()
-
-    expect(container.querySelector('[data-rail-progress]')).toBeNull()
-    expect(container.querySelector('[data-rail-head]')).toBeNull()
-  })
-
-  it('never grows past one viewport, however dense the sitting', () => {
-    // The previous rail grew its track and scrolled inside its own box, which
-    // stopped a point on the rail meaning a point in the document. The track is
-    // now fixed: density is absorbed by clustering, not by scrolling.
-    mockTranscript({}, {}, denseSegments(120))
-    const { container } = renderReader()
-
-    const track = container.querySelector<HTMLElement>('[data-rail-track]')!
-    // One 768px jsdom viewport, less the sticky offset above the rail and the
-    // room its "back to the top" needs below it.
-    expect(track.style.height).toBe('560px')
-    expect(track.className).not.toContain('overflow-y-auto')
-  })
-
-  it('clusters crowded ticks instead of overlapping them, losing nobody', () => {
-    // 120 contributions cannot each own an 8px slot on a 640px track, so
-    // neighbours quantise onto one weighted tick — while every contribution
-    // keeps its own button, at its own position, for pointer and keyboard.
-    mockTranscript({}, {}, denseSegments(120))
-    const { container } = renderReader()
-
-    const markers = within(rail()).getAllByRole('button')
-    expect(markers).toHaveLength(120)
-
-    const clusters = container.querySelectorAll('[data-rail-cluster]')
-    expect(clusters.length).toBeGreaterThan(0)
-    expect(clusters.length).toBeLessThanOrEqual(640 / 8)
-    // A cluster tick states how many turns it stands for, and no two ticks may
-    // land on the same pixel.
-    const sizes = [...clusters].map((tick) =>
-      Number(tick.getAttribute('data-size')),
-    )
-    expect(Math.max(...sizes)).toBeGreaterThan(1)
-    const tops = [...container.querySelectorAll<HTMLElement>('[data-rail-cluster]')]
-      .map((tick) => tick.style.top)
-    expect(new Set(tops).size).toBe(tops.length)
-  })
-
-  it('partitions the whole track, so no click on the rail lands nowhere', () => {
-    mockTranscript()
-    renderReader()
-
-    const track = within(rail())
-      .getAllByRole('button')[0]!
-      .closest('[data-rail-track]') as HTMLElement
-    const trackHeight = Number.parseFloat(track.style.height)
-    const bands = within(rail())
-      .getAllByRole('button')
-      .filter((button) => button.className.includes('pointer-events-auto'))
-      .map((button) => ({
-        top: Number.parseFloat(button.style.top),
-        height: Number.parseFloat(button.style.height),
-      }))
-
-    // The bands tile the track end to end: the first starts at the very top,
-    // the last ends at the very bottom, and each one begins where the last
-    // stopped. A 3px bar is not a target; the band around it is.
-    expect(bands[0]!.top).toBe(0)
-    for (const [order, band] of bands.entries()) {
-      expect(band.height).toBeGreaterThan(3)
-      const next = bands[order + 1]
-      if (next) expect(next.top).toBeCloseTo(band.top + band.height, 5)
-      else expect(band.top + band.height).toBeCloseTo(trackHeight, 5)
-    }
-
-    const marker = within(rail()).getAllByRole('button')[0]!
-    expect(marker.querySelector('span')!.style.height).toBe('3px')
-    expect(marker.className).toContain('-left-2')
-    expect(marker.className).toContain('right-0')
-  })
-
-  it('holds ONE tab stop and moves between contributions with the arrows', async () => {
-    // A dense sitting must not put hundreds of tab stops between the document
-    // and the page's own navigation.
-    mockTranscript()
-    renderReader()
-
-    const markers = within(rail()).getAllByRole('button')
-    expect(markers.map((marker) => marker.tabIndex)).toEqual([0, -1])
-
-    await act(async () => markers[0]!.focus())
-    await userEvent.keyboard('{ArrowDown}')
-    expect(markers[1]!).toHaveFocus()
-    expect(markers.map((marker) => marker.tabIndex)).toEqual([-1, 0])
-
-    await userEvent.keyboard('{Home}')
-    expect(markers[0]!).toHaveFocus()
-  })
-
-  it('animates only where the reader allows motion', () => {
-    mockTranscript()
-    const { container } = renderReader()
-    expect(
-      container.querySelector('[data-rail-cluster],[data-rail-tick]')!.className,
-    ).toContain('motion-safe:transition-[scale,opacity]')
-    // The hit area itself animates nothing, because nothing about it moves.
-    expect(within(rail()).getAllByRole('button')[0]!.className).not.toContain(
-      'transition-',
-    )
-  })
-
-  it('tracks the reading with ONE observer over the contribution blocks', () => {
-    // Not one scroll listener per tick, and not an observer rebuilt per scroll:
-    // exactly one observer, against the viewport itself, for the whole sitting.
-    const Real = window.IntersectionObserver
-    const built: (IntersectionObserverInit | undefined)[] = []
-    class CountingObserver extends Real {
-      constructor(
-        callback: IntersectionObserverCallback,
-        init?: IntersectionObserverInit,
-      ) {
-        super(callback, init)
-        built.push(init)
-      }
-    }
-    window.IntersectionObserver = CountingObserver
-
-    try {
-      mockTranscript()
-      renderReader()
-      expect(built).toHaveLength(1)
-      // The viewport itself is the root: the accent run IS the reader's window
-      // onto the sitting, so it must be measured against the real window.
-      expect(built[0]?.rootMargin ?? '').not.toContain('%')
-    } finally {
-      window.IntersectionObserver = Real
-    }
+    const card = document.querySelector<HTMLElement>('[data-sitting-day]')!
+    expect(within(card).getByText('Aceeași zi și aceeași cameră; sursa nu leagă voturile de stenogramă.')).toBeInTheDocument()
   })
 })
 
-describe('filtering the reading by speaker', () => {
-  const rail = () =>
-    screen.getByRole('navigation', { name: 'Harta intervențiilor din ședință' })
-
-  it('offers the sitting own printed speakers, counted', () => {
-    mockTranscript()
+describe('states, in the same frame', () => {
+  it('loading: the way-back line and the shapes, no h1', () => {
+    useParliamentTranscript.mockReturnValue({ ...idleQuery, isPending: true, isLoading: true })
     renderReader()
-    expect(
-      screen.getByRole('button', { name: 'Filtru: Ion Popescu (1 luare de cuvânt)' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', {
-        name: 'Filtru: Maria Ionescu (1 luare de cuvânt)',
-      }),
-    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Se încarcă stenograma ședinței')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ești aici' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
   })
 
-  it('puts a chosen speaker in the URL, so a filtered reading is shareable', async () => {
-    mockTranscript()
-    renderReader()
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Filtru: Maria Ionescu/ }),
-    )
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        search: { vorbitori: ['Maria Ionescu'] },
-        replace: true,
-        resetScroll: false,
-      }),
-    )
-  })
-
-  it('supports MANY speakers at once', async () => {
-    mockTranscript()
-    renderReader({ vorbitori: ['Ion Popescu'] })
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Filtru: Maria Ionescu/ }),
-    )
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        search: { vorbitori: ['Ion Popescu', 'Maria Ionescu'] },
-      }),
-    )
-  })
-
-  it('renders ONLY the selected speaker contributions', () => {
-    mockTranscript()
-    const { container } = renderReader({ vorbitori: ['Maria Ionescu'] })
-
-    expect(container.querySelectorAll('[id^="stenogram-block-"]')).toHaveLength(1)
-    expect(screen.getByText(/Nu sunt de acord/)).toBeInTheDocument()
-    expect(screen.queryByText(/Susțin proiectul/)).toBeNull()
-    // The heading and the narration are gone from the READING with everything
-    // else: an excerpt must not keep the structure of a document it no longer
-    // contains. (The left lane still names the surviving section — see below.)
-    const reading = screen.getByRole('region', { name: 'Textul ședinței' })
-    expect(within(reading).queryByText(/Punctul 1/)).toBeNull()
-    expect(screen.queryByText(/rumoare în sală/)).toBeNull()
-  })
-
-  it('says it is an excerpt, counted against the WHOLE sitting, IN THE LANE', () => {
-    // Not a full-width band above the reader: as a band the claim is read once
-    // and then scrolls away, leaving screens of text that look like a sitting.
-    mockTranscript()
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-    const notice = screen.getByText(
-      'Extras filtrat — nu este stenograma integrală.',
-    )
-    expect(notice).toBeInTheDocument()
-    expect(leftLane().contains(notice)).toBe(true)
-    expect(
-      screen.getByText(
-        /Se afișează 1 din 2 luări de cuvânt ale ședinței, doar de la: Maria Ionescu\./,
-      ),
-    ).toBeInTheDocument()
-  })
-
-  it('clears the whole filter in one click, back to the complete record', async () => {
-    mockTranscript()
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-
-    const restore = screen.getAllByRole('button', {
-      name: 'Arată stenograma integrală',
-    })
-    // ONE restore-full action on the surface, not a pair with the toolbar.
-    expect(restore).toHaveLength(1)
-    await userEvent.click(restore[0]!)
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ search: {} }),
-    )
-  })
-
-  it('rebuilds the AGENDA over the excerpt instead of hiding or faking it', () => {
-    mockTranscript()
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-
-    // Named as what it is: the agenda OF THE EXCERPT.
-    const agenda = screen.getByRole('navigation', {
-      name: 'Ordinea de zi din extras',
-    })
-    expect(
-      screen.queryByRole('navigation', { name: 'Ordinea de zi a ședinței' }),
-    ).toBeNull()
-    // Its one entry counts the VISIBLE turns, not the section's real size.
-    expect(
-      within(agenda).getByRole('button', { name: /Punctul 1/ }).textContent,
-    ).toContain('1 luare de cuvânt afișată')
-  })
-
-  it('agenda entries land on a VISIBLE block, never on a hidden heading', async () => {
-    mockTranscript({}, {}, [
-      SEGMENTS[0]!,
-      SEGMENTS[1]!,
-      SEGMENTS[3]!,
-      segment(4, 'SPEECH', 'Revin cu o precizare.', {
-        speakerName: 'Maria Ionescu',
-        speechKey: 'canon:sp:4',
-      }),
-    ])
-    const { container } = renderReader({ vorbitori: ['Maria Ionescu'] })
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Punctul 1/ }),
-    )
-    // Position 3 is Maria's first surviving turn; the heading at 0 is gone.
-    await waitFor(() =>
-      expect(container.querySelector(`#${segmentDomId(3)}`)).toHaveFocus(),
-    )
-    expect(container.querySelector(`#${segmentDomId(0)}`)).toBeNull()
-  })
-
-  it('renders NO agenda when the excerpt sits under no heading at all', () => {
-    // An honest gap beats a map of a document that is not on screen.
-    mockTranscript({}, {}, [SEGMENTS[1]!, SEGMENTS[3]!])
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-    expect(screen.queryByRole('navigation', { name: /Ordinea de zi/ })).toBeNull()
-    expect(
-      screen.queryByRole('link', { name: 'Sari la textul ședinței' }),
-    ).toBeNull()
-  })
-
-  it('keeps the FULL reading, agenda and order intact when nothing is selected', () => {
-    mockTranscript()
-    const { container } = renderReader()
-    expect(container.querySelectorAll('[id^="stenogram-block-"]')).toHaveLength(4)
-    expect(
-      screen.getByRole('navigation', { name: 'Ordinea de zi a ședinței' }),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/Extras filtrat/)).toBeNull()
-  })
-
-  it('narrows the intervention rail to the VISIBLE contributions', () => {
-    mockTranscript()
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-    const markers = within(rail()).getAllByRole('button')
-    expect(markers.map((marker) => marker.getAttribute('aria-label'))).toEqual([
-      'Intervenția 1: Maria Ionescu',
-    ])
-  })
-
-  it('maps the FILTERED set only, and keeps the filter when stepping', async () => {
-    mockTranscript({}, {}, [
-      SEGMENTS[0]!,
-      SEGMENTS[1]!,
-      SEGMENTS[3]!,
-      segment(4, 'SPEECH', 'Revin cu o precizare.', {
-        speakerName: 'Ion Popescu',
-        speechKey: 'canon:sp:4',
-      }),
-    ])
-    renderReader({ interventie: 'canon:sp:1', vorbitori: ['Ion Popescu'] })
-
-    // The rail reads the VISIBLE document, so Maria's turn — which sits between
-    // the two in the sitting — is not on it at all.
-    const rail = screen.getByRole('navigation', {
-      name: 'Harta intervențiilor din ședință',
-    })
-    const marks = within(rail).getAllByRole('button')
-    expect(marks).toHaveLength(2)
-
-    await userEvent.click(marks[1]!)
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        search: { interventie: 'canon:sp:4', vorbitori: ['Ion Popescu'] },
-      }),
-    )
-  })
-
-  it('prints the EXCERPT, and labels the print action as such', () => {
-    mockTranscript()
-    renderReader({ vorbitori: ['Maria Ionescu'] })
-    expect(
-      screen.getByRole('button', { name: /Printează extrasul filtrat/ }),
-    ).toBeInTheDocument()
-    // The notice that says it is an excerpt goes onto paper with it — so the
-    // lane that now holds it must not be `print:hidden` either.
-    const notice = screen
-      .getByText('Extras filtrat — nu este stenograma integrală.')
-      .closest('[role="status"]')!
-    expect(notice.className).not.toContain('print:hidden')
-    expect(leftLane().className).not.toContain('print:hidden')
-  })
-
-  it('prints the complete sitting, plainly NAMED, when unfiltered', () => {
-    // The control is an icon now, so the distinction between printing the
-    // sitting and printing an excerpt lives entirely in its accessible name —
-    // which is the one place it must never be ambiguous.
-    mockTranscript()
-    renderReader()
-    expect(
-      screen.getByRole('button', { name: 'Printează stenograma' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: /extrasul filtrat/ }),
-    ).toBeNull()
-  })
-})
-
-describe('a deep link and a speaker filter that disagree', () => {
-  it('says the linked contribution is outside the excerpt, and offers the way back', () => {
-    mockTranscript()
-    renderReader({ interventie: 'canon:sp:1', vorbitori: ['Maria Ionescu'] })
-
-    // Stated inside the excerpt notice, which already carries the ONE way back
-    // — a second card with its own identical button would be the duplicate.
-    expect(
-      screen.getByText(/Intervenția din link nu aparține vorbitorilor selectați/),
-    ).toBeInTheDocument()
-    expect(
-      screen.getAllByRole('button', { name: 'Arată stenograma integrală' }),
-    ).toHaveLength(1)
-    // Nothing crashes, and the excerpt still reads.
-    expect(screen.getByText(/Nu sunt de acord/)).toBeInTheDocument()
-  })
-
-  it('drops the hidden link on the next filter action, keeping the URL honest', async () => {
-    mockTranscript()
-    renderReader({ interventie: 'canon:sp:1' })
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Filtru: Maria Ionescu/ }),
-    )
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({ search: { vorbitori: ['Maria Ionescu'] } }),
-    )
-  })
-
-  it('KEEPS a link whose speaker survives the new selection', async () => {
-    mockTranscript()
-    renderReader({ interventie: 'canon:sp:1' })
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Filtru: Ion Popescu/ }),
-    )
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        search: { interventie: 'canon:sp:1', vorbitori: ['Ion Popescu'] },
-      }),
-    )
-  })
-
-  it('keeps an UNRESOLVED legacy link rather than silently dropping it', async () => {
-    // It may still resolve through the server redirect map; discarding somebody
-    // shared URL because we cannot yet place it is the worse failure.
-    mockTranscript()
-    renderReader({ interventie: 'cdep:legacy:9043:9:718' })
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Filtru: Ion Popescu/ }),
-    )
-    expect(navigate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        search: {
-          interventie: 'cdep:legacy:9043:9:718',
-          vorbitori: ['Ion Popescu'],
-        },
-      }),
-    )
-  })
-
-  it('a deep link still lands normally in FULL mode', async () => {
-    mockTranscript()
-    const { container } = renderReader({ interventie: 'canon:sp:3' })
-    await waitFor(() =>
-      expect(container.querySelector(`#${segmentDomId(3)}`)).toHaveFocus(),
-    )
-    expect(screen.queryByText(/nu aparține vorbitorilor selectați/)).toBeNull()
-  })
-})
-
-describe('the way back to the top of a long sitting', () => {
-  const rail = () =>
-    screen.getByRole('navigation', { name: 'Harta intervențiilor din ședință' })
-
-  function scrollTo(y: number) {
-    Object.defineProperty(window, 'scrollY', {
-      writable: true,
-      configurable: true,
-      value: y,
-    })
-    act(() => {
-      window.dispatchEvent(new Event('scroll'))
-    })
-  }
-
-  const LABEL = 'Înapoi la începutul stenogramei'
-
-  beforeEach(() => {
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-      callback(0)
-      return 1
-    })
-    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
-  })
-
-  afterEach(() => {
-    scrollTo(0)
-  })
-
-  it('appears only after meaningful scroll, and returns focus to the heading', async () => {
-    mockTranscript()
-    renderReader()
-    expect(screen.queryByRole('button', { name: LABEL })).toBeNull()
-
-    scrollTo(1200)
-    await userEvent.click(screen.getAllByRole('button', { name: LABEL })[0]!)
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
-    expect(
-      screen.getByRole('heading', {
-        name: 'Ședința Camerei Deputaților din 13 mai 2026',
-        level: 1,
-      }),
-    ).toHaveFocus()
-  })
-
-  it('hangs off the FOOT OF THE RAIL from xl, as an arrow with no label', () => {
-    // The rail column is the reader's navigation, so the one control that is
-    // pure navigation belongs at the end of it — not in the lane that carries
-    // the agenda, where it sat at the top of the screen offering to undo a
-    // scroll the reader had just made.
-    mockTranscript()
-    renderReader()
-    scrollTo(1200)
-
-    const onRail = screen
-      .getAllByRole('button', { name: LABEL })
-      .find((node) => node.parentElement?.contains(rail()))!
-    expect(onRail).toBeDefined()
-    expect(onRail.className).not.toContain('fixed')
-    // A bare arrow: no words, and no box either — the rail is marks on the
-    // page's own background, so the control at its foot is one too.
-    expect(onRail).toHaveTextContent('')
-    expect(onRail.className).toContain('border-0')
-    expect(onRail.className).toContain('bg-transparent')
-    // Aligned with the bars' own left edge, not centred in a box of its own.
-    expect(onRail.className).toContain('justify-start')
-    // …after the rail, so a keyboard reader meets the map before the way out.
-    expect(
-      rail().compareDocumentPosition(onRail) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('keeps a labelled twin in the left lane at lg, where there is no rail', () => {
-    // It used to be a fixed bottom-right FAB and it covered the prose, the
-    // intervention rail and the app's own dock. No overlay, no corner.
-    mockTranscript()
-    renderReader()
-    scrollTo(1200)
-
-    const inLane = screen
-      .getAllByRole('button', { name: LABEL })
-      .find((node) => leftLane().contains(node))!
-    expect(inLane).toBeDefined()
-    expect(inLane.className).not.toContain('fixed')
-    expect(inLane.className).toContain('lg:inline-flex')
-    // …and it stands down again at xl, where the rail's own arrow takes over.
-    expect(inLane.className).toContain('xl:hidden')
-    // …and it sits BELOW the agenda and the notice in the lane.
-    const agenda = screen.getByRole('navigation', {
-      name: 'Ordinea de zi a ședinței',
-    })
-    expect(
-      agenda.compareDocumentPosition(inLane) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('gives narrow screens an in-flow action at the END of the reading', () => {
-    // Below `lg` the bottom of the viewport belongs to the app's dock and its
-    // chat/feedback buttons; the desktop lane is hidden there instead.
-    mockTranscript()
-    renderReader()
-    scrollTo(1200)
-
-    const atTheEnd = screen
-      .getAllByRole('button', { name: LABEL })
-      .filter(
-        (node) =>
-          !leftLane().contains(node) && !node.parentElement?.contains(rail()),
-      )
-    expect(atTheEnd).toHaveLength(1)
-    expect(atTheEnd[0]!.parentElement?.className).toContain('lg:hidden')
-    const reading = screen.getByRole('region', { name: 'Textul ședinței' })
-    expect(
-      reading.compareDocumentPosition(atTheEnd[0]!) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('never covers the transcript: no fixed positioning anywhere', () => {
-    mockTranscript()
-    const { container } = renderReader()
-    scrollTo(1200)
-    for (const node of screen.getAllByRole('button', { name: LABEL })) {
-      expect(node.className).not.toContain('fixed')
-    }
-    expect(container.querySelector('.fixed')).toBeNull()
-  })
-})
-
-describe('honest availability and failure states', () => {
-  /** The typed refusal a SOURCE_ONLY sitting produces, sitting ref attached. */
-  function sourceOnlyFailure() {
-    return new ParliamentStenogramFailureError({
-      kind: 'transcript_unavailable',
-      reason: 'source_only',
-      sessionKey: 'canon:s1',
-      session: {
-        sessionKey: 'canon:s1',
-        chamber: 'senat',
-        sessionDate: '2026-05-13',
-        title: 'Ședința Senatului din 13 mai 2026',
-        availability: 'SOURCE_ONLY',
-        sourceUrl: 'https://senat.ro/lista',
-        sourceUrlKind: 'lossy_root',
-      },
-      message: 'blank capture',
-      retryable: false,
-    })
-  }
-
-  it('a SOURCE_ONLY sitting is a REFUSAL that still names the sitting', () => {
-    // It arrives as a typed 409 carrying the sitting — never as a 200 with an
-    // empty reading, which would render a real sitting as a silent one.
-    useParliamentTranscript.mockReturnValue({
-      ...idleQuery,
-      isError: true,
-      error: sourceOnlyFailure(),
-    })
-    renderReader()
-
-    expect(
-      screen.getByText(/Ședința există, dar textul nu este servit aici/),
-    ).toBeInTheDocument()
-    // The sitting's own identity, from the ref the error carried.
-    expect(
-      screen.getByRole('heading', {
-        name: 'Ședința Senatului din 13 mai 2026',
-        level: 1,
-      }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Senat')).toBeInTheDocument()
-    expect(screen.getByText('Doar linkul oficial')).toBeInTheDocument()
-    // A lossy Senate link is labelled as a sitting root, not an exact anchor.
-    expect(
-      screen.getByRole('link', {
-        name: 'Deschide ședința la sursă (senat.ro)',
-      }),
-    ).toHaveAttribute('href', 'https://senat.ro/lista')
-    // No reading column, no find-in-document, no retry for a permanent fact.
-    expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
-  })
-
-  it('distinguishes SOURCE_ONLY from NOT_FOUND — one names a sitting, one cannot', () => {
+  it('source only: names the held sitting as the one h1 and hands over its source', () => {
     useParliamentTranscript.mockReturnValue({
       ...idleQuery,
       isError: true,
       error: new ParliamentStenogramFailureError({
-        kind: 'not_found',
-        message: 'no such sitting',
+        kind: 'transcript_unavailable',
+        reason: 'source_only',
+        sessionKey: 'canon:s1',
+        session: { sessionKey: 'canon:s1', chamber: 'comun', sessionDate: '2005-11-24', title: 'Şedinţele comune', availability: 'SOURCE_ONLY', sourceUrl: 'https://cdep.ro/steno/5994', sourceUrlKind: 'exact' },
+        message: 'blank capture',
         retryable: false,
       }),
     })
     renderReader()
-    expect(screen.getByText(/Nu am găsit această ședință/)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Ședința comună a Camerei Deputaților și Senatului din 24 November 2005' })).toBeInTheDocument()
+    expect(screen.getByText(/Ședința există, dar textul nu este servit aici/)).toBeInTheDocument()
+    expect(screen.getByText('Doar linkul oficial')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /cdep\.ro/ })).toHaveAttribute('href', 'https://cdep.ro/steno/5994')
+    expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Toate stenogramele/ })).toBeNull()
   })
 
-  it('a PARTIAL capture still reads, with its caveat stated', () => {
-    mockTranscript({}, { availability: 'PARTIAL' })
+  it('not found: the notice is the page and its title the one h1, with no retry', () => {
+    useParliamentTranscript.mockReturnValue({ ...idleQuery, isError: true, error: new ParliamentStenogramFailureError({ kind: 'not_found', message: 'no such sitting', retryable: false }) })
     renderReader()
-    expect(
-      screen.getByText(/sursa nu a tipărit numele vorbitorilor/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Susțin proiectul/)).toBeInTheDocument()
-  })
-
-  it('a NOT_FOUND is terminal and offers no retry', () => {
-    useParliamentTranscript.mockReturnValue({
-      ...idleQuery,
-      isError: true,
-      error: new GraphQLRequestError('gone', {
-        graphQLErrors: [
-          { message: 'no such sitting', extensions: { code: 'NOT_FOUND' } },
-        ],
-      }),
-    })
-    renderReader()
-    expect(screen.getByText(/Nu am găsit această ședință/)).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Nu am găsit această ședință' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ești aici' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
   })
 
-  it('a TRANSPORT failure is retryable and never claims the sitting is missing', () => {
-    useParliamentTranscript.mockReturnValue({
-      ...idleQuery,
-      isError: true,
-      error: new GraphQLRequestError('GraphQL request failed: fetch failed'),
-    })
+  it('a failed read is retryable and never claims the sitting is missing', async () => {
+    const refetch = vi.fn()
+    useParliamentTranscript.mockReturnValue({ ...idleQuery, isError: true, error: new GraphQLRequestError('GraphQL request failed: fetch failed'), refetch })
     renderReader()
     expect(screen.getByText(/Nu am putut contacta serverul/)).toBeInTheDocument()
     expect(screen.queryByText(/Nu am găsit această ședință/)).toBeNull()
-    expect(screen.getByRole('button', { name: /Reîncearcă/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Reîncearcă/ }))
+    expect(refetch).toHaveBeenCalled()
   })
 
-  it('a missing projection is retryable and blames the deployment', () => {
-    useParliamentTranscript.mockReturnValue({
-      ...idleQuery,
-      isError: true,
-      error: new GraphQLRequestError('unavailable', {
-        graphQLErrors: [
-          {
-            message: 'projection missing',
-            extensions: {
-              code: 'TRANSCRIPT_UNAVAILABLE',
-              reason: 'projection_unavailable',
-            },
-          },
-        ],
-      }),
-    })
-    renderReader()
-    expect(
-      screen.getByText(/Cititorul de stenograme nu este disponibil momentan/),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Reîncearcă/ })).toBeInTheDocument()
+  it('the route’s 404 stands in the same frame, with one h1', () => {
+    render(<StenogramSittingNotFoundPage />)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: 'Nu am găsit această ședință' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Ești aici' })).getAllByRole('link')).toHaveLength(3)
+  })
+
+  it('every state fills the screen at least', () => {
+    useParliamentTranscript.mockReturnValue({ ...idleQuery, isPending: true })
+    const { container } = renderReader()
+    expect((container.firstElementChild as HTMLElement).className).toContain('min-h-dvh')
   })
 })
 
-describe('sitting navigation comes from the response, not a client scan', () => {
-  const ref = (sessionKey: string, sessionDate: string) => ({
-    sessionKey,
-    chamber: 'camera_deputatilor',
-    sessionDate,
-    title: `Ședința din ${sessionDate}`,
-    availability: 'COMPLETE' as const,
-    sourceUrl: 'https://cdep.ro/x',
-    sourceUrlKind: 'exact',
-  })
-
-  it('links the neighbours the API served', () => {
-    mockTranscript({}, {}, SEGMENTS, {
-      previous: ref('canon:s0', '2026-05-11'),
-      next: ref('canon:s2', '2026-05-14'),
-    })
-    renderReader()
-
-    expect(
-      screen.getByRole('navigation', { name: 'Navigare între ședințe' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /Ședința anterioară/ }),
-    ).toHaveAttribute('href', '/parlament/stenograme/sedinte/canon:s0')
-    expect(
-      screen.getByRole('link', { name: /Ședința următoare/ }),
-    ).toHaveAttribute('href', '/parlament/stenograme/sedinte/canon:s2')
-  })
-
-  it('renders only the side that exists', () => {
-    mockTranscript({}, {}, SEGMENTS, { previous: ref('canon:s0', '2026-05-11') })
-    renderReader()
-    expect(
-      screen.getByRole('link', { name: /Ședința anterioară/ }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Ședința următoare/ })).toBeNull()
-  })
-
-  it('renders NOTHING when the API reports no neighbours at all', () => {
+describe('print', () => {
+  it('prints the document: the panels, actions and way back are screen-only, the source URL is printed', () => {
     mockTranscript()
     renderReader()
-    expect(
-      screen.queryByRole('navigation', { name: 'Navigare între ședințe' }),
-    ).toBeNull()
-  })
-})
-
-describe('accessibility and landmarks', () => {
-  it('offers a skip link past the agenda rail to the reading', async () => {
-    // The rail precedes the document in source order and stacks above it on
-    // mobile, so without this a keyboard reader tabs through every agenda item.
-    mockTranscript()
-    renderReader()
-
-    const skip = screen.getByRole('link', { name: 'Sari la textul ședinței' })
-    expect(skip).toHaveAttribute('href', '#stenogram-reading')
-    expect(skip.className).toContain('sr-only')
-    expect(skip.className).toContain('focus:not-sr-only')
-
-    await userEvent.click(skip)
-    expect(document.getElementById('stenogram-reading')).toHaveFocus()
-  })
-
-  it('labels the reading as its own region', () => {
-    mockTranscript()
-    renderReader()
-    expect(
-      screen.getByRole('region', { name: 'Textul ședinței' }),
-    ).toBeInTheDocument()
-  })
-
-  it('omits the skip link when the capture printed no agenda to skip', () => {
-    // A narration-only capture builds no agenda, so nothing precedes the
-    // reading and the skip link would jump nowhere.
-    mockTranscript({}, {}, [SEGMENTS[2]!])
-    renderReader()
-    expect(
-      screen.queryByRole('link', { name: 'Sari la textul ședinței' }),
-    ).toBeNull()
-  })
-
-  it('needs no skip link for the intervention rail, which FOLLOWS the reading', () => {
-    // The rail used to sit between the agenda and the document, so a keyboard
-    // reader tabbed through every tick to reach the text. It is now after the
-    // reading column, and holds a single tab stop of its own.
-    mockTranscript({}, {}, [SEGMENTS[1]!])
-    renderReader()
-    expect(
-      screen.queryByRole('link', { name: 'Sari la textul ședinței' }),
-    ).toBeNull()
-    expect(
-      screen.getByRole('navigation', {
-        name: 'Harta intervențiilor din ședință',
-      }),
-    ).toBeInTheDocument()
-  })
-
-  it('names both navigation landmarks distinctly', () => {
-    mockTranscript({}, {}, SEGMENTS, {
-      previous: {
-        sessionKey: 'canon:s0',
-        chamber: 'camera_deputatilor',
-        sessionDate: '2026-05-11',
-        title: 'Anterioară',
-        availability: 'COMPLETE' as const,
-        sourceUrl: 'https://cdep.ro/x',
-        sourceUrlKind: 'exact',
-      },
-    })
-    renderReader({ interventie: 'canon:sp:1' })
-    // Three navigations on this page, each named for what it moves through.
-    expect(
-      screen.getByRole('navigation', { name: 'Ordinea de zi a ședinței' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('navigation', {
-        name: 'Harta intervențiilor din ședință',
-      }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('navigation', { name: 'Navigare între ședințe' }),
-    ).toBeInTheDocument()
-  })
-})
-
-describe('print form', () => {
-  it('hides the controls and keeps the source URL readable on paper', () => {
-    mockTranscript()
-    const { container } = renderReader()
-
-    // Search, actions and navigation are screen affordances, not document.
-    expect(
-      container.querySelector('.print\\:hidden'),
-    ).toBeInTheDocument()
-    // The outbound link is not clickable on paper, so the URL is printed.
-    const printedUrl = container.querySelector('.hidden.print\\:block')
-    expect(printedUrl?.textContent).toBe('https://cdep.ro/steno/1')
-  })
-
-  it('prints the reading column at document type sizes', () => {
-    mockTranscript()
-    const { container } = renderReader()
-    const column = container.querySelector('[class*="print:text-[11pt]"]')
-    expect(column).toBeInTheDocument()
-  })
-})
-
-describe('the completeness invariant', () => {
-  it('offers NO paging control — one response is the whole sitting', () => {
-    mockTranscript()
-    renderReader()
-    // The old reader carried "Încărcate N din M" plus a "load the rest" button,
-    // which left find-in-document and print running on a prefix.
-    expect(
-      screen.queryByRole('button', { name: /Încarcă restul stenogramei/ }),
-    ).toBeNull()
-    expect(screen.queryByText(/Încărcate \d+ din \d+ blocuri/)).toBeNull()
-  })
-
-  it('renders every block, so search and print see the whole document', () => {
-    mockTranscript()
-    const { container } = renderReader()
-    expect(container.querySelectorAll('[id^="stenogram-block-"]')).toHaveLength(
-      SEGMENTS.length,
-    )
-  })
-
-  it('keeps long sittings cheap by skipping off-screen block rendering', () => {
-    // `content-visibility:auto` rather than virtualisation — every block stays
-    // in the DOM, so anchors, scrollIntoView, native Ctrl+F and print all work.
-    mockTranscript()
-    const { container } = renderReader()
-    const block = container.querySelector('#stenogram-block-1') as HTMLElement
-    expect(block.className).toContain('[content-visibility:auto]')
-    expect(block.className).toContain('print:[content-visibility:visible]')
-    // A size estimate keeps the scrollbar stable while blocks are realised.
-    expect(block.style.containIntrinsicSize).toMatch(/^auto \d+px$/)
+    expect(screen.getByRole('complementary', { name: 'Cine a vorbit' }).className).toContain('print:hidden')
+    expect(document.querySelector('[data-sitting-day]')!.className).toContain('print:hidden')
+    expect(document.querySelector('[data-sitting-figures]')!.className).toContain('print:hidden')
+    expect(screen.getByRole('navigation', { name: 'Ești aici' }).parentElement!.className).toContain('print:hidden')
+    const url = within(document.querySelector<HTMLElement>('[data-sitting-provenance]')!).getByText('https://cdep.ro/steno/1')
+    expect(url.className).toContain('print:block')
   })
 })

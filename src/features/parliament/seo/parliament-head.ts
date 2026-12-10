@@ -5,6 +5,7 @@ import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, type SeoLocale } from '@/lib/page-head'
 import { createDegradedHeaders } from '@/lib/ssr/page-response'
+import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 
 /**
  * The heads of the parliament pages (gsc-duplicates-20261207). Every bill, vote, member, sitting, committee, group and
@@ -53,7 +54,8 @@ export type ParliamentRecordFacts =
   | {
       readonly kind: 'sitting'
       readonly path: string
-      readonly title: string
+      /** The served chamber token (`camera_deputatilor`, `senat`, `comun`): with the date, the sitting's name. */
+      readonly chamber: string | null
       readonly date: string | null
       readonly speeches: number | null
       readonly speakers: number | null
@@ -145,14 +147,16 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       }
     }
     case 'sitting': {
-      const date = formatDate(facts.date, locale)
+      // The page's h1, the same message: the served title is English on the Chamber's Romanian page and letter-spaced
+      // on the Senate's, so it stays out of the head.
+      const name = translator._(sittingHeadingMessage(facts.chamber, formatSittingHeadingDay(facts.date, locale)))
       const counts =
         facts.speeches !== null && facts.speakers !== null
           ? translator._(msg`${formatCount(facts.speeches, locale)} intervenții, ${formatCount(facts.speakers, locale)} vorbitori`)
           : null
       return {
-        title: `${translator._(msg`Stenograma`)}: ${clampTitle(facts.title)}`,
-        description: `${join([facts.title, date])}. ${counts ? `${counts}. ` : ''}${translator._(msg`Textul integral al dezbaterii, pe vorbitori.`)}`,
+        title: `${translator._(msg`Stenograma`)}: ${clampTitle(name)}`,
+        description: `${name}. ${counts ? `${counts}. ` : ''}${translator._(msg`Textul integral al dezbaterii, pe vorbitori.`)}`,
       }
     }
     case 'committee': {

@@ -16,6 +16,8 @@ type Props = {
   readonly className?: string
   /** Extra navigation the caller wants under the message. */
   readonly children?: ReactNode
+  /** The notice IS the page (a sitting nobody holds, a failed read): its title is the page's one `h1`. */
+  readonly asPageTitle?: boolean
 }
 
 /**
@@ -34,8 +36,10 @@ export function ParliamentStenogramFailureNotice({
   sourceLabel,
   className,
   children,
+  asPageTitle = false,
 }: Props) {
   const content = describeFailure(failure)
+  const Title = asPageTitle ? 'h1' : 'p'
 
   return (
     <div
@@ -63,9 +67,9 @@ export function ParliamentStenogramFailureNotice({
           />
         )}
         <div className="min-w-0">
-          <p className="font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
+          <Title className="font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
             {content.title}
-          </p>
+          </Title>
           <p className="mt-1 text-sm leading-6 text-[#505a5f] dark:text-[var(--pnrr-muted)]">
             {content.description}
           </p>

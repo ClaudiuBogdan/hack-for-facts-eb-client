@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { translatorFor } from '@/lib/i18n'
+import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 import { BILL_TAB_VIEWS, buildParliamentRecordHead, FILTERED_VIEW, MEMBER_TAB_VIEWS, type ParliamentRecordFacts } from './parliament-head'
 
 const SITE = 'https://transparenta.eu'
@@ -95,17 +97,36 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
     const facts: ParliamentRecordFacts = {
       kind: 'sitting',
       path: '/parlament/stenograme/sedinte/cdep%3A8980',
-      title: 'Şedinţa Camerei Deputaţilor din 25 februarie 2026',
+      chamber: 'camera_deputatilor',
       date: '2026-02-25',
       speeches: 179,
       speakers: 63,
       transcribed: true,
     }
     const head = buildParliamentRecordHead({ facts, siteUrl: SITE, locale: 'ro' })
-    expect(titleOf(head)).toBe('Stenograma: Şedinţa Camerei Deputaţilor din 25 februarie 2026 — Transparenta.eu')
+    expect(titleOf(head)).toBe('Stenograma: Ședința Camerei Deputaților din 25 februarie 2026 — Transparenta.eu')
     expect(descriptionOf(head)).toMatch(/179 intervenții, 63 vorbitori/u)
     expect(robotsOf(head)).toBe('index,follow')
     expect(robotsOf(buildParliamentRecordHead({ facts: { ...facts, transcribed: false }, siteUrl: SITE, locale: 'ro' }))).toBe('noindex,follow')
+  })
+
+  it('names a sitting with the h1’s own message, from its date and chamber, never the served title', () => {
+    for (const locale of ['ro', 'en'] as const) {
+      const facts: ParliamentRecordFacts = { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A9095', chamber: 'camera_deputatilor', date: '2026-12-07', speeches: 62, speakers: 21, transcribed: true }
+      const head = buildParliamentRecordHead({ facts, siteUrl: SITE, locale })
+      const name = translatorFor(locale)._(sittingHeadingMessage('camera_deputatilor', formatSittingHeadingDay('2026-12-07', locale)))
+      expect(titleOf(head)).toBe(`Stenograma: ${name} — Transparenta.eu`)
+      expect(descriptionOf(head)?.startsWith(`${name}. `)).toBe(true)
+      expect(`${titleOf(head)} ${descriptionOf(head)}`).not.toMatch(/Sittings of the Chamber/u)
+    }
+    const senate = buildParliamentRecordHead({
+      facts: { kind: 'sitting', path: '/parlament/stenograme/sedinte/senat%3Ax', chamber: 'senat', date: '2026-11-11', speeches: 67, speakers: 27, transcribed: true },
+      siteUrl: SITE,
+      locale: 'ro',
+    })
+    expect(titleOf(senate)).toBe('Stenograma: Ședința Senatului din 11 noiembrie 2026 — Transparenta.eu')
+    const undated = buildParliamentRecordHead({ facts: { kind: 'sitting', path: '/p', chamber: 'comun', date: null, speeches: null, speakers: null, transcribed: true }, siteUrl: SITE, locale: 'ro' })
+    expect(titleOf(undated)).toBe('Stenograma: Ședința comună a Camerei Deputaților și Senatului, fără dată în sursă — Transparenta.eu')
   })
 
   it('cuts a very long title at a word, keeping the site’s name', () => {

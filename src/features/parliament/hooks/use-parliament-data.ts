@@ -92,12 +92,14 @@ function getCompositionFilterKey(search: ParliamentMembersSearch) {
 export function useParliamentChamberComposition(
   chamber: ParliamentChamber,
   search: ParliamentMembersSearch = {},
+  options: { readonly enabled?: boolean } = {},
 ) {
   const filterKey = getCompositionFilterKey(search)
 
   return useQuery({
     queryKey: [...PARLIAMENT_QUERY_KEY, 'composition', chamber, filterKey],
     queryFn: () => fetchParliamentChamberComposition(chamber, search),
+    enabled: options.enabled ?? true,
   })
 }
 

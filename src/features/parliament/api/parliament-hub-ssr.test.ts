@@ -11,15 +11,33 @@ const fetchers = vi.hoisted(() => ({
   fetchParliamentBillActivity: vi.fn(),
 }))
 
+const pointsApi = vi.hoisted(() => ({ fetchAgendaPoints: vi.fn() }))
+const billsApi = vi.hoisted(() => ({ fetchParliamentBillStatusCounts: vi.fn() }))
+
 vi.mock('./parliament-api', () => fetchers)
+vi.mock('./parliament-agenda-points-api', async () => ({
+  ...(await vi.importActual<typeof import('./parliament-agenda-points-api')>('./parliament-agenda-points-api')),
+  fetchAgendaPoints: pointsApi.fetchAgendaPoints,
+}))
+vi.mock('./parliament-bills-list-api', async () => ({
+  ...(await vi.importActual<typeof import('./parliament-bills-list-api')>('./parliament-bills-list-api')),
+  fetchParliamentBillStatusCounts: billsApi.fetchParliamentBillStatusCounts,
+}))
+
+/** The figures' first day, as the route's loader hands it over. */
+const WINDOW_START = '2025-12-10'
+const COUNTS = { total: 1252, in_progress: 954, promulgated: 236, rejected: 40, withdrawn: 10, lapsed: 12, unknown: 0 }
+const POINTS = { agendaKey: 'cdep:2026:1', itemCount: 12, points: [], debateCount: 8, urgentCount: 0, reservedCount: 0 }
 
 function answerAll() {
   fetchers.fetchParliamentHub.mockResolvedValue({ hub: true })
   fetchers.fetchParliamentFreshness.mockResolvedValue({ lastLoadedAt: '2026-07-28T05:00:00+03:00' })
-  fetchers.fetchParliamentAgendas.mockResolvedValue({ agendas: [] })
-  fetchers.fetchParliamentVotes.mockImplementation((search: { chamber: string }) =>
-    Promise.resolve({ votes: [], chamber: search.chamber }),
+  fetchers.fetchParliamentAgendas.mockResolvedValue({ agendas: [{ agendaKey: 'cdep:2026:1' }] })
+  fetchers.fetchParliamentVotes.mockImplementation((search: { chamber?: string; from?: string; pageSize?: number }) =>
+    Promise.resolve({ votes: [], chamber: search.chamber ?? 'all', from: search.from, pageSize: search.pageSize }),
   )
+  billsApi.fetchParliamentBillStatusCounts.mockResolvedValue(COUNTS)
+  pointsApi.fetchAgendaPoints.mockResolvedValue(POINTS)
   fetchers.fetchParliamentBills.mockResolvedValue({ bills: [] })
   fetchers.fetchParliamentVoteActivity.mockImplementation((year: number) => Promise.resolve({ year }))
   fetchers.fetchParliamentBillActivity.mockImplementation((year: number) => Promise.resolve({ year }))
@@ -27,7 +45,7 @@ function answerAll() {
 
 beforeEach(() => {
   vi.resetModules()
-  for (const fetcher of Object.values(fetchers)) fetcher.mockReset()
+  for (const fetcher of [...Object.values(fetchers), pointsApi.fetchAgendaPoints, billsApi.fetchParliamentBillStatusCounts]) fetcher.mockReset()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -40,15 +58,27 @@ describe('seedParliamentHubForSsr', () => {
     const queries = await import('../hooks/parliament-hub-queries')
     const client = new QueryClient()
 
-    const seed = await seedParliamentHubForSsr(client)
+    const seed = await seedParliamentHubForSsr(client, WINDOW_START)
 
     expect(seed).toEqual({ complete: true })
     expect(client.getQueryData(queries.parliamentHubQuery().queryKey)).toEqual({ hub: true })
-    expect(client.getQueryData(queries.parliamentAgendasQuery(1).queryKey)).toEqual({ agendas: [] })
+    expect(client.getQueryData(queries.parliamentAgendasQuery(1).queryKey)).toEqual({ agendas: [{ agendaKey: 'cdep:2026:1' }] })
     expect(
       client.getQueryData(queries.parliamentVotesQuery(queries.hubChamberVotesSearch('senat')).queryKey),
-    ).toEqual({ votes: [], chamber: 'senat' })
+    ).toMatchObject({ votes: [], chamber: 'senat', pageSize: 4 })
     expect(client.getQueryData(queries.parliamentBillsQuery(queries.HUB_BILLS_SEARCH).queryKey)).toEqual({ bills: [] })
+    // Variant b (10 Dec 2026): the two figures of the loader's window, the votes band and the newest agenda's points.
+    expect(client.getQueryData(queries.parliamentVotesQuery(queries.hubVotesCountSearch(WINDOW_START)).queryKey)).toEqual({
+      votes: [],
+      chamber: 'all',
+      from: WINDOW_START,
+      pageSize: 1,
+    })
+    expect(client.getQueryData(queries.hubBillStatusCountsQuery(WINDOW_START).queryKey)).toEqual(COUNTS)
+    expect(billsApi.fetchParliamentBillStatusCounts).toHaveBeenCalledWith({ from: WINDOW_START })
+    expect(client.getQueryData(queries.parliamentVotesQuery(queries.HUB_VOTES_BAND_SEARCH).queryKey)).toMatchObject({ pageSize: 8 })
+    expect(client.getQueryData(queries.parliamentAgendaPointsQuery('cdep:2026:1').queryKey)).toEqual(POINTS)
+    expect(pointsApi.fetchAgendaPoints).toHaveBeenCalledWith('cdep:2026:1')
     // The heatmaps left the main page with the old hub sections (9 Dec 2026): nothing reads them here.
     expect(fetchers.fetchParliamentVoteActivity).not.toHaveBeenCalled()
     expect(fetchers.fetchParliamentBillActivity).not.toHaveBeenCalled()
@@ -61,7 +91,7 @@ describe('seedParliamentHubForSsr', () => {
     const queries = await import('../hooks/parliament-hub-queries')
     const client = new QueryClient()
 
-    const seed = await seedParliamentHubForSsr(client)
+    const seed = await seedParliamentHubForSsr(client, WINDOW_START)
 
     expect(seed).toEqual({ complete: false })
     // Not an error state the page would render: no entry, so the browser reads it.
@@ -78,7 +108,7 @@ describe('seedParliamentHubForSsr', () => {
     const queries = await import('../hooks/parliament-hub-queries')
     const client = new QueryClient()
 
-    const pending = seedParliamentHubForSsr(client)
+    const pending = seedParliamentHubForSsr(client, WINDOW_START)
     await vi.advanceTimersByTimeAsync(5_000)
     const seed = await pending
     answerHub({ hub: 'late' })
@@ -92,7 +122,7 @@ describe('seedParliamentHubForSsr', () => {
 
     // The stalled flight was dropped from the shared memo: the next render reads again.
     const next = new QueryClient()
-    expect(await seedParliamentHubForSsr(next)).toEqual({ complete: true })
+    expect(await seedParliamentHubForSsr(next, WINDOW_START)).toEqual({ complete: true })
     expect(fetchers.fetchParliamentHub).toHaveBeenCalledTimes(2)
     expect(next.getQueryData(queries.parliamentHubQuery().queryKey)).toEqual({ hub: true })
   })
@@ -101,10 +131,96 @@ describe('seedParliamentHubForSsr', () => {
     answerAll()
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
 
-    await seedParliamentHubForSsr(new QueryClient())
-    await seedParliamentHubForSsr(new QueryClient())
+    await seedParliamentHubForSsr(new QueryClient(), WINDOW_START)
+    await seedParliamentHubForSsr(new QueryClient(), WINDOW_START)
 
     expect(fetchers.fetchParliamentHub).toHaveBeenCalledTimes(1)
     expect(fetchers.fetchParliamentBills).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the newest agenda’s points only once the agendas answer, and none when no agenda is served', async () => {
+    answerAll()
+    fetchers.fetchParliamentAgendas.mockResolvedValue({ agendas: [] })
+    const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
+
+    expect(await seedParliamentHubForSsr(new QueryClient(), WINDOW_START)).toEqual({ complete: true })
+    expect(pointsApi.fetchAgendaPoints).not.toHaveBeenCalled()
+  })
+
+  it('counts a failed points read as a failed read, and keeps the agendas', async () => {
+    answerAll()
+    pointsApi.fetchAgendaPoints.mockRejectedValue(new Error('down'))
+    const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
+    const queries = await import('../hooks/parliament-hub-queries')
+    const client = new QueryClient()
+
+    expect(await seedParliamentHubForSsr(client, WINDOW_START)).toEqual({ complete: false })
+    expect(client.getQueryCache().find({ queryKey: queries.parliamentAgendaPointsQuery('cdep:2026:1').queryKey })).toBeUndefined()
+    expect(client.getQueryData(queries.parliamentAgendasQuery(1).queryKey)).toEqual({ agendas: [{ agendaKey: 'cdep:2026:1' }] })
+  })
+
+  it('gives the points only the time the deadline leaves, so the loader never waits past it', async () => {
+    vi.useFakeTimers()
+    answerAll()
+    fetchers.fetchParliamentAgendas.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve({ agendas: [{ agendaKey: 'cdep:2026:1' }] }), 4_000)),
+    )
+    pointsApi.fetchAgendaPoints.mockReturnValue(new Promise(() => undefined))
+    const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
+
+    let settled = false
+    const pending = seedParliamentHubForSsr(new QueryClient(), WINDOW_START).then((seed) => {
+      settled = true
+      return seed
+    })
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await pending).toEqual({ complete: false })
+  })
+
+  it('keeps a points read that answers after this render stopped waiting, for the next render', async () => {
+    vi.useFakeTimers()
+    answerAll()
+    fetchers.fetchParliamentAgendas.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve({ agendas: [{ agendaKey: 'cdep:2026:1' }] }), 4_000)),
+    )
+    pointsApi.fetchAgendaPoints.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(POINTS), 2_000)))
+    const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
+    const queries = await import('../hooks/parliament-hub-queries')
+
+    const first = seedParliamentHubForSsr(new QueryClient(), WINDOW_START)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(await first).toEqual({ complete: false })
+
+    // The read itself had the whole deadline: it answers at 6 s, and the next render takes it from the memo.
+    await vi.advanceTimersByTimeAsync(1_000)
+    const next = new QueryClient()
+    expect(await seedParliamentHubForSsr(next, WINDOW_START)).toEqual({ complete: true })
+    expect(pointsApi.fetchAgendaPoints).toHaveBeenCalledTimes(1)
+    expect(next.getQueryData(queries.parliamentAgendaPointsQuery('cdep:2026:1').queryKey)).toEqual(POINTS)
+  })
+
+  it('asks for the window the loader gave, never one of its own', async () => {
+    answerAll()
+    const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
+
+    await seedParliamentHubForSsr(new QueryClient(), '2024-02-29')
+
+    expect(billsApi.fetchParliamentBillStatusCounts).toHaveBeenCalledWith({ from: '2024-02-29' })
+    expect(fetchers.fetchParliamentVotes).toHaveBeenCalledWith({ from: '2024-02-29', pageSize: 1 })
+  })
+})
+
+describe('prefetchParliamentHub', () => {
+  it('starts the same reads in the browser, then the newest agenda’s points', async () => {
+    answerAll()
+    const { prefetchParliamentHub } = await import('./parliament-hub-ssr')
+    const queries = await import('../hooks/parliament-hub-queries')
+    const client = new QueryClient()
+
+    prefetchParliamentHub(client, WINDOW_START)
+    await vi.waitFor(() => expect(client.getQueryData(queries.parliamentAgendaPointsQuery('cdep:2026:1').queryKey)).toEqual(POINTS))
+    expect(client.getQueryData(queries.hubBillStatusCountsQuery(WINDOW_START).queryKey)).toEqual(COUNTS)
   })
 })

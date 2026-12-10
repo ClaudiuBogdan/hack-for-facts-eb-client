@@ -74,6 +74,42 @@ describe('ParliamentMainHead', () => {
     expect(screen.getByRole('navigation', { name: 'Ești aici' })).toHaveTextContent('Acasă/Parlament')
   })
 
+  it('offers the six lists as "Sau mergi direct la" links, each keeping only the language', () => {
+    render(<ParliamentMainHead />)
+    const shortcuts = screen.getByRole('navigation', { name: 'Scurtături' })
+    expect(shortcuts).toHaveTextContent(/^Sau mergi direct la/u)
+    const links = within(shortcuts).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Voturi', 'Stenograme', 'Proiecte de lege', 'Parlamentari', 'Comisii', 'Ordinea de zi'])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/parlament/voturi?lang=en',
+      '/parlament/stenograme?lang=en',
+      '/parlament/proiecte?lang=en',
+      '/parlament/grupuri?lang=en',
+      '/parlament/comisii?lang=en',
+      '/parlament/agenda?lang=en',
+    ])
+  })
+
+  it('drops every other key of the address from the shortcuts', () => {
+    state.search = { q: 'buget', chamber: 'senat' }
+    render(<ParliamentMainHead />)
+    const links = within(screen.getByRole('navigation', { name: 'Scurtături' })).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/parlament/voturi',
+      '/parlament/stenograme',
+      '/parlament/proiecte',
+      '/parlament/grupuri',
+      '/parlament/comisii',
+      '/parlament/agenda',
+    ])
+  })
+
+  it('keeps the latest votes in the head, from lg only (the votes band shows them on a phone)', () => {
+    render(<ParliamentMainHead />)
+    const panel = screen.getByRole('region', { name: 'Ultimele voturi din plen' })
+    expect(panel.parentElement).toHaveClass('hidden', 'lg:block')
+  })
+
   it('names no seats while the hub has not answered', () => {
     state.hub = { isLoading: true }
     render(<ParliamentMainHead />)

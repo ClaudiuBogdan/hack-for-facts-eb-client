@@ -21,6 +21,9 @@ const GROUPS = {
   ],
 }
 
+/** The figures' first day, as the route's loader hands it over. */
+const WINDOW_START = '2025-12-10'
+
 beforeEach(() => {
   // A server render: the directory reads take their deadline only there.
   vi.stubGlobal('window', undefined)
@@ -76,13 +79,13 @@ describe('parliament directory reads on the server', () => {
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
     const { parliamentHubQuery } = await import('../hooks/parliament-hub-queries')
 
-    const first = seedParliamentHubForSsr(new QueryClient())
+    const first = seedParliamentHubForSsr(new QueryClient(), WINDOW_START)
     await vi.advanceTimersByTimeAsync(5_000)
     expect((await first).complete).toBe(false)
 
     stall = false
     const client = new QueryClient()
-    await seedParliamentHubForSsr(client)
+    await seedParliamentHubForSsr(client, WINDOW_START)
     expect(client.getQueryData(parliamentHubQuery().queryKey)).toBeDefined()
   })
 
@@ -99,7 +102,7 @@ describe('parliament directory reads on the server', () => {
     )
     const { seedParliamentHubForSsr } = await import('./parliament-hub-ssr')
 
-    const seed = seedParliamentHubForSsr(new QueryClient())
+    const seed = seedParliamentHubForSsr(new QueryClient(), WINDOW_START)
     await vi.advanceTimersByTimeAsync(5_000)
     expect((await seed).complete).toBe(false)
 
@@ -109,6 +112,7 @@ describe('parliament directory reads on the server', () => {
       'ParliamentAgendas',
       'parliamentVotes',
       'parliamentBills',
+      'parliamentBillStatusCounts',
     ]) {
       expect(signals.get(operation)?.aborted, operation).toBe(true)
     }
@@ -130,12 +134,12 @@ describe('parliament directory reads on the server', () => {
     const { parliamentFreshnessQuery } = await import('../hooks/parliament-hub-queries')
 
     const first = new QueryClient()
-    expect((await seedParliamentHubForSsr(first)).complete).toBe(false)
+    expect((await seedParliamentHubForSsr(first, WINDOW_START)).complete).toBe(false)
     expect(first.getQueryData(parliamentFreshnessQuery().queryKey)).toBeUndefined()
 
     down = false
     const next = new QueryClient()
-    await seedParliamentHubForSsr(next)
+    await seedParliamentHubForSsr(next, WINDOW_START)
     expect(next.getQueryData(parliamentFreshnessQuery().queryKey)).toEqual({ latestVoteDate: '2026-07-10' })
   })
 })

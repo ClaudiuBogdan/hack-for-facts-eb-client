@@ -19,6 +19,8 @@ import {
   fetchParliamentVoteActivity,
   fetchParliamentVotes,
 } from '../api/parliament-api'
+import { AGENDA_POINTS_FIRST, fetchAgendaPoints, type AgendaPoints } from '../api/parliament-agenda-points-api'
+import { fetchParliamentBillStatusCounts, type ParliamentBillStatusCounts } from '../api/parliament-bills-list-api'
 import {
   buildVotesFilter,
   type ParliamentVotesFilterInput,
@@ -50,6 +52,21 @@ export const HUB_BILLS_SEARCH: ParliamentBillsSearch = {
   page: 1,
   pageSize: HUB_BILLS_PAGE_SIZE,
 }
+/** The main page's votes band: about a day of the plenary, all chambers together (owner, 10 Dec 2026). */
+export const HUB_VOTES_BAND_SIZE = 8
+export const HUB_VOTES_BAND_SEARCH: ParliamentVotesSearch = {
+  page: 1,
+  pageSize: HUB_VOTES_BAND_SIZE,
+}
+
+/**
+ * The main page's votes figure: one row of all chambers since the window's first day, for its `total`. The count
+ * is printed only when the server says it is exact (`totalEstimated === false`).
+ */
+export function hubVotesCountSearch(windowStart: string): ParliamentVotesSearch {
+  return { from: windowStart, pageSize: 1 }
+}
+
 /** What a day square of the votes calendar opens by default: the mixed all-chambers list. */
 export const HUB_VOTE_DAY_SEARCH: ParliamentSearch = {
   chamber: 'all',
@@ -149,18 +166,62 @@ export function parliamentBillActivityQuery(
 }
 
 /**
- * Every read the main page makes (owner, 9 Dec 2026): the head (hub aggregate
- * for the seats and the members band, freshness, the two chambers' latest
- * votes), the bills band and the agenda band. The heatmaps left with the old
- * hub sections.
+ * The main page's bills figure: the exact count of bills in each stage whose last step falls in the window
+ * (`parliamentBillStatusCounts(filter: { lastEventDate: { gte } })`). The key and the fetch are the bills list's own
+ * (`parliamentBillStatusCountsQuery({ from })` in `use-bills-list.ts`, which imports this module, so it cannot be
+ * imported here): the seed test holds the two keys equal.
  */
-export function parliamentHubScreenQueries(): ReadonlyArray<ParliamentQuery<unknown>> {
+export function hubBillStatusCountsQuery(
+  windowStart: string,
+): ParliamentQuery<ParliamentBillStatusCounts | null> {
+  const filter = { from: windowStart }
+  return {
+    queryKey: [...PARLIAMENT_QUERY_KEY, 'bill-status-counts', filter],
+    queryFn: () => fetchParliamentBillStatusCounts(filter),
+  }
+}
+
+/**
+ * The newest agenda's first debate points, under the key of `useAgendaPoints` (`use-agenda-list.ts`, which imports
+ * this module): the seed test holds the two keys equal.
+ */
+export function parliamentAgendaPointsQuery(
+  agendaKey: string,
+): ParliamentQuery<AgendaPoints | null> {
+  return {
+    queryKey: [...PARLIAMENT_QUERY_KEY, 'agenda-points', agendaKey, AGENDA_POINTS_FIRST],
+    queryFn: () => fetchAgendaPoints(agendaKey),
+    staleTime: 5 * 60 * 1000,
+  }
+}
+
+/**
+ * Every read the main page's first screen makes (owner, 10 Dec 2026, variant b): the head (hub aggregate for the
+ * seats and the members band, freshness, the two chambers' latest votes), the two figures of the window that starts
+ * on `windowStart`, the order of the day, the votes band and the bills band. The newest agenda's points depend on the
+ * agendas' answer: `parliamentHubFollowUpQuery`.
+ */
+export function parliamentHubScreenQueries(windowStart: string): ReadonlyArray<ParliamentQuery<unknown>> {
   return [
     parliamentHubQuery(),
     parliamentFreshnessQuery(),
-    parliamentAgendasQuery(1),
     parliamentVotesQuery(hubChamberVotesSearch('camera')),
     parliamentVotesQuery(hubChamberVotesSearch('senat')),
+    parliamentVotesQuery(hubVotesCountSearch(windowStart)),
+    hubBillStatusCountsQuery(windowStart),
+    parliamentAgendasQuery(1),
+    parliamentVotesQuery(HUB_VOTES_BAND_SEARCH),
     parliamentBillsQuery(HUB_BILLS_SEARCH),
   ]
+}
+
+/**
+ * The read that waits on another: the points of the agenda the order-of-the-day band opens (the first of the
+ * agendas' first page, as on the agenda list). None while no agenda is served.
+ */
+export function parliamentHubFollowUpQuery(
+  agendas: ParliamentAgendaList | undefined,
+): ParliamentQuery<AgendaPoints | null> | undefined {
+  const newest = agendas?.agendas[0]
+  return newest ? parliamentAgendaPointsQuery(newest.agendaKey) : undefined
 }

@@ -133,7 +133,19 @@ function Points({ agenda }: { readonly agenda: ParliamentAgenda }) {
   )
 }
 
-export function AgendaNewest({ agenda }: { readonly agenda: ParliamentAgenda }) {
+/**
+ * `headingLevel` and `idPrefix` are for a page that sets the block under its own `h2` (the main page's band); the
+ * agenda list keeps the defaults.
+ */
+export function AgendaNewest({
+  agenda,
+  headingLevel = 2,
+  idPrefix = 'parlament-agenda',
+}: {
+  readonly agenda: ParliamentAgenda
+  readonly headingLevel?: 2 | 3
+  readonly idPrefix?: string
+}) {
   const locale = useParliamentLocale()
   const span = agendaSpan(agenda.sittings)
   const transcripts = agendaTranscriptCount(agenda)
@@ -145,16 +157,17 @@ export function AgendaNewest({ agenda }: { readonly agenda: ParliamentAgenda }) 
     transcripts > 0 ? transcriptsText(transcripts) : null,
     span.undatedDays > 0 ? undatedSittingsText(span.undatedDays) : null,
   ].filter((fact): fact is string => fact !== null)
-  const titleId = 'parlament-agenda-newest'
+  const titleId = `${idPrefix}-newest`
+  const Title = headingLevel === 3 ? 'h3' : 'h2'
   return (
     <section aria-labelledby={titleId} data-agenda-newest>
       <div className="flex flex-col gap-x-8 gap-y-1 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {/* Today's words. Not "the current sitting": the days are the planned ones and may be past. */}
           <p className={HUB_CAPTION_CLASS}>{t`Ședință în prim-plan`}</p>
-          <h2 id={titleId} className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <Title id={titleId} className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {formatAgendaDays(agenda.sittings, locale) ?? t`Ședință fără dată publicată`}
-          </h2>
+          </Title>
           {isJointSittingTitle(agenda.title) ? <JointMark className="mt-2 flex" /> : null}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{facts.join(' · ')}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">

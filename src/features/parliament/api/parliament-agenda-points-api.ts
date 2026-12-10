@@ -8,6 +8,7 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { isParliamentMockEnabled } from '../lib/mock-mode'
 import { AGENDA_POINTS_QUERY, agendaPointsResponseSchema } from './graphql/parliament-agenda-points-query'
+import { serverReadSignal } from './server-read-deadline'
 
 /** One point as the list shows it: its number, the bill it names (a link when we hold the bill), its title, two flags. */
 export interface AgendaPoint {
@@ -76,7 +77,11 @@ export function mapAgendaPoints(input: {
 }
 
 async function fetchAgendaPointsLive(agendaKey: string): Promise<AgendaPoints | null> {
-  const data = await graphqlQuery<unknown>(AGENDA_POINTS_QUERY, { agendaKey, itemsFirst: AGENDA_POINTS_FIRST }, { operationName: 'ParliamentAgendaPoints' })
+  const data = await graphqlQuery<unknown>(
+    AGENDA_POINTS_QUERY,
+    { agendaKey, itemsFirst: AGENDA_POINTS_FIRST },
+    { operationName: 'ParliamentAgendaPoints', signal: serverReadSignal() },
+  )
   const parsed = agendaPointsResponseSchema.parse(data)
   if (!parsed.points) return null
   return mapAgendaPoints({

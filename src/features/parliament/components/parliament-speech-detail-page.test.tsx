@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
@@ -14,12 +14,14 @@ import {
 const REGRESSION_LEGACY_KEY = 'cdep:cdep_stenogram:9043:9:718'
 
 const navigate = vi.fn()
+/** The address the page is read at: Romanian unless a test says otherwise. */
+const router = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
-  // The page reads the reader's language from the address (none here: Romanian).
+  // The page reads the reader's language from the address.
   useLocation: (options?: { select?: (location: { search: Record<string, unknown> }) => unknown }) =>
-    options?.select ? options.select({ search: {} }) : { search: {} },
+    options?.select ? options.select({ search: router.search }) : { search: router.search },
   Link: ({
     children,
     to,
@@ -29,13 +31,19 @@ vi.mock('@tanstack/react-router', () => ({
     children: ReactNode
     to: string
     params?: Record<string, string>
-    search?: Record<string, string>
+    search?:
+      | Record<string, string>
+      | ((previous: Record<string, unknown>) => Record<string, unknown>)
   }) => {
     const path = Object.entries(params ?? {}).reduce(
       (acc, [key, value]) => acc.replace(`$${key}`, value),
       to,
     )
-    const query = new URLSearchParams(search ?? {}).toString()
+    // A `search` function (the way-back line's) resolves against the address.
+    const next = typeof search === 'function' ? search(router.search) : (search ?? {})
+    const query = new URLSearchParams(
+      Object.entries(next).map(([key, value]) => [key, String(value)]),
+    ).toString()
     return <a href={query ? `${path}?${query}` : path}>{children}</a>
   },
 }))
@@ -48,10 +56,6 @@ vi.mock('../hooks/use-parliament-data', () => ({
     useParliamentSpeechContext(key) as unknown,
   useParliamentSpeechDetail: (key: string) =>
     useParliamentSpeechDetail(key) as unknown,
-}))
-
-vi.mock('./parliament-shell', () => ({
-  ParliamentShell: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 const { ParliamentSpeechDetailPage } = await import(
@@ -95,6 +99,7 @@ function context(
 
 beforeEach(() => {
   navigate.mockClear()
+  router.search = {}
   useParliamentSpeechContext.mockReturnValue(idle)
   useParliamentSpeechDetail.mockReturnValue(idle)
 })
@@ -313,5 +318,96 @@ describe('the four states stay distinguishable on the legacy route', () => {
     render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
     // Disabled by passing an empty key — the sitting is the primary answer.
     expect(useParliamentSpeechDetail).toHaveBeenCalledWith('')
+  })
+})
+
+/** The way back the record pages share, in place of the old Parliament head and tabs (owner, 10 Dec 2026). */
+function wayBackLine(): HTMLElement {
+  return screen.getByRole('navigation', { name: 'Ești aici' })
+}
+
+function expectNoOldShell() {
+  // The old head's h1 „Parlamentul / României", one word a line.
+  expect(screen.queryByText('Parlamentul')).toBeNull()
+  expect(screen.queryByText('României')).toBeNull()
+  expect(screen.queryByRole('navigation', { name: 'Secțiuni Parlament' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Prezentare' })).toBeNull()
+  expect(document.querySelector('main')).toBeNull()
+}
+
+const ORPHAN_TURN = {
+  speechKey: 'cdep:orphan:1',
+  spokenAt: '2026-05-13',
+  title: 'Intervenție privind bugetul',
+  summary: 'Rezumat.',
+  chamber: 'senat',
+  sourceUrl: 'https://senat.ro/lista',
+  sourceUrlKind: 'lossy_root',
+  fullText: 'Textul complet al intervenției.',
+  isCanonical: false,
+}
+
+describe('the contribution page sits on the record pages’ way-back line', () => {
+  it('a standalone turn: „… / Stenograme / Intervenție în plen", the language kept, one h1', () => {
+    router.search = { lang: 'en', interventie: 'x' }
+    useParliamentSpeechContext.mockReturnValue({ ...idle, data: null })
+    useParliamentSpeechDetail.mockReturnValue({ ...idle, data: ORPHAN_TURN })
+    render(<ParliamentSpeechDetailPage speechKey="cdep:orphan:1" />)
+
+    const line = wayBackLine()
+    expect(line.textContent).toBe('Acasă/Parlament/Stenograme/Intervenție în plen')
+    expect(
+      within(line)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Acasă', '/?lang=en'],
+      ['Parlament', '/parlament?lang=en'],
+      ['Stenograme', '/parlament/stenograme?lang=en'],
+    ])
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent('Intervenție privind bugetul')
+    expectNoOldShell()
+  })
+
+  it('a resolving key: the line with a placeholder', () => {
+    useParliamentSpeechContext.mockReturnValue({ ...idle, isLoading: true })
+    render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
+    expect(within(wayBackLine()).getAllByRole('link')).toHaveLength(3)
+    expect(within(wayBackLine()).getByText('Se încarcă')).toHaveClass('sr-only')
+    expectNoOldShell()
+  })
+
+  it('a redirect in flight names the sitting it goes to', () => {
+    useParliamentSpeechContext.mockReturnValue({ ...idle, data: context() })
+    render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
+    expect(wayBackLine().textContent).toMatch(/^Acasă\/Parlament\/Stenograme\/[^/]*18[^/]*2019 · Camera$/)
+    expectNoOldShell()
+  })
+
+  it('a failed read says „Eroare de încărcare", its notice the one h1', () => {
+    useParliamentSpeechContext.mockReturnValue({
+      ...idle,
+      isError: true,
+      error: new GraphQLRequestError('GraphQL request failed: fetch failed'),
+    })
+    render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
+    expect(wayBackLine().textContent).toBe('Acasă/Parlament/Stenograme/Eroare de încărcare')
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent('Nu am putut contacta serverul')
+    expectNoOldShell()
+  })
+
+  it('an unknown key says „Pagină negăsită", its notice the one h1', () => {
+    useParliamentSpeechContext.mockReturnValue({ ...idle, data: null })
+    useParliamentSpeechDetail.mockReturnValue({ ...idle, data: null })
+    render(<ParliamentSpeechDetailPage speechKey="cdep:nope:1" />)
+    expect(wayBackLine().textContent).toBe('Acasă/Parlament/Stenograme/Pagină negăsită')
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent('Nu am găsit această ședință')
+    expectNoOldShell()
   })
 })

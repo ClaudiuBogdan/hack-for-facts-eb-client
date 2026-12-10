@@ -84,9 +84,9 @@ describe('/parlament/stenograme routes', () => {
       staleWhileRevalidateSeconds: 3600,
     })
     // The sitting names itself from the record the server read (gsc-duplicates-20261207).
-    const facts = { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', title: 'Şedinţa Camerei Deputaţilor din 25 februarie 2026', date: '2026-02-25', speeches: 179, speakers: 63, transcribed: true }
+    const facts = { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', chamber: 'camera_deputatilor', date: '2026-02-25', speeches: 179, speakers: 63, transcribed: true }
     const head = route.head({ loaderData: { status: 'found', facts, siteUrl: 'https://transparenta.eu' }, match: { context: { locale: 'ro' }, search: {} } } as never)
-    expect(head.meta[0]?.title).toContain('Stenograma: Şedinţa Camerei Deputaţilor din 25 februarie 2026')
+    expect(head.meta[0]?.title).toContain('Stenograma: Ședința Camerei Deputaților din 25 februarie 2026')
   })
 })
 
