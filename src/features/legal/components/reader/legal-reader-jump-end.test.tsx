@@ -407,42 +407,47 @@ describe('chunked reader: each part fetched once, in order', () => {
   }, 60_000)
 })
 
-describe('chunked reader: a failed part says so in plain words', () => {
-  const PLAIN_LINE = 'Partea nu s-a putut încărca. Încearcă din nou.'
+describe('chunked reader: a failed part says only that it failed', () => {
   const TECHNICAL = /Render request failed|Error|boom-detail|socket|unexpected|payload|manifest|TLDF/
 
-  /** Part 2 fails once; the retry card speaks plainly, and a retry asks for the part again and shows it. */
+  /**
+   * Part 2 fails once; the retry card is its title, the retry button and the source link — no message line, no
+   * technical text — and a retry asks for the part again and shows it.
+   */
   const failPartTwoThenRetry = async () => {
     renderChunkedAct()
     await partOneShown()
 
     jumpPastTheEnd()
     const retry = await screen.findByRole('button', { name: /Reîncearcă partea 2/ }, { timeout: 15_000 })
-    const card = screen.getByText('O parte a textului nu s-a încărcat').closest('div')
+    const title = screen.getByText('O parte a textului nu s-a încărcat')
+    const card = title.closest('div')
     const cardText = card?.textContent ?? ''
-    expect(cardText).toContain(PLAIN_LINE)
+    expect(cardText).toContain('Reîncearcă partea 2')
     expect(cardText).not.toMatch(TECHNICAL)
-    expect(document.body.textContent).not.toMatch(TECHNICAL)
+    // No message paragraph: the only paragraphs are the title and the source link's.
+    const messageLines = [...(card?.querySelectorAll('p') ?? [])].filter((p) => p !== title && p.querySelector('a') === null)
+    expect(messageLines).toHaveLength(0)
 
     fireEvent.click(retry)
     await waitFor(() => expect(document.body.textContent).toContain('Afișate 2 din 3 părți'), { timeout: 15_000 })
     expect(requests.filter((index) => index === 2)).toHaveLength(2)
   }
 
-  it('shows the plain line, not the transport detail, when a part fails in transport', async () => {
+  it('shows no message line, and no transport detail, when a part fails in transport', async () => {
     failOnce.add(2)
     await failPartTwoThenRetry()
     // The render lane logs its own failures; the reader does not report them twice.
     expect(loggedErrors.join('\n')).not.toContain('Render request failed')
   }, 60_000)
 
-  it('shows the plain line, not the error text, when a part fails with a plain Error, and logs the detail', async () => {
+  it('shows no message line, and no error text, when a part fails with a plain Error, and logs the detail', async () => {
     failPlainOnce.add(2)
     await failPartTwoThenRetry()
     expect(loggedErrors.some((entry) => entry.includes('boom-detail'))).toBe(true)
   }, 60_000)
 
-  it('shows the plain line when a part answers with a payload of the wrong kind, and logs the kind', async () => {
+  it('shows no message line when a part answers with a payload of the wrong kind, and logs the kind', async () => {
     wrongKindOnce.add(2)
     await failPartTwoThenRetry()
     expect(loggedErrors.some((entry) => entry.includes('manifest'))).toBe(true)

@@ -1018,13 +1018,13 @@ function ChunkedReader({
             })
           }
           if (data.kind !== 'chunk') {
-            // The detail goes to the log; the reader gets a plain line.
+            // The detail goes to the log; the card's title and retry say the rest.
             logger.error('Render part answered with the wrong payload kind', {
               documentId,
               chunkIndex: groupIndex + 1,
               kind: data.kind,
             })
-            setSlot(groupIndex, { state: 'failed', message: t`Partea nu s-a putut încărca. Încearcă din nou.` })
+            setSlot(groupIndex, { state: 'failed', message: '' })
           } else if (mismatch) {
             setSlot(groupIndex, {
               state: 'failed',
@@ -1038,8 +1038,9 @@ function ChunkedReader({
           // Only the time limit aborts this request. Read the timeout from the
           // signal, not the error: an abort before the response is wrapped by
           // the render lane, one while the body streams arrives raw. Any other
-          // failure reads as one plain line; its technical detail is logged —
-          // by the render lane for its own classified errors, here otherwise.
+          // failure adds no line to the card (its title and retry say it all);
+          // its technical detail is logged — by the render lane for its own
+          // classified errors, here otherwise.
           if (!controller.signal.aborted && !(error instanceof LegalRenderFailureError)) {
             logger.error(
               'Render part failed',
@@ -1049,7 +1050,7 @@ function ChunkedReader({
           }
           const message = controller.signal.aborted
             ? t`Partea nu a sosit în 30 de secunde, așa că am oprit cererea.`
-            : t`Partea nu s-a putut încărca. Încearcă din nou.`
+            : ''
           setSlot(groupIndex, { state: 'failed', message })
         })
         .finally(() => clearTimeout(timer))
