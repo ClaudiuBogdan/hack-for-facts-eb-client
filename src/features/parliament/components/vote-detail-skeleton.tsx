@@ -12,7 +12,7 @@ import {
   voteDetailPageContainerClassName,
   voteDetailSectionTitleClassName,
 } from '../lib/vote-detail-theme'
-import { VoteDetailBreadcrumb } from './vote-detail-breadcrumb'
+import { ParliamentRecordWayBack } from './parliament-way-back-line'
 
 type Props = {
   readonly chamber: 'camera' | 'senat'
@@ -56,7 +56,7 @@ function MemberCardSkeleton() {
  * Built to the real page's frame rather than to a single grey slab: the vote
  * detail fans out to several ballot pages, so this is on screen long enough to
  * be read as the page itself. Everything the URL already settles is drawn FOR
- * REAL — the breadcrumb and its working links, the chamber's hero colour, the
+ * REAL — the way-back line and its working links, the chamber's hero colour, the
  * section headings, the "Pentru" / "Împotrivă" labels and their icons. Only
  * what the server has yet to say (title, counts, outcome, groups, ballots) is
  * greyed. That keeps the arrival a fill-in rather than a re-layout, and it
@@ -72,7 +72,7 @@ export function VoteDetailSkeleton({ chamber }: Props) {
       aria-busy="true"
       aria-label="Se încarcă votul"
     >
-      <VoteDetailBreadcrumb chamber={chamber} />
+      <ParliamentRecordWayBack container={voteDetailPageContainerClassName} section="voturi" recordLoading />
 
       {/* Pinned exactly as the real hero is, so the band does not jump the
           moment the division resolves. */}

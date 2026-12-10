@@ -1,0 +1,13 @@
+{
+  "data": {
+    "parliamentBillStatusCounts": {
+      "total": 23147,
+      "inProgress": 3351,
+      "promulgated": 11621,
+      "rejected": 6443,
+      "withdrawn": 561,
+      "lapsed": 1171,
+      "unknown": 0
+    }
+  }
+}

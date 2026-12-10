@@ -15,7 +15,6 @@
             "chamber": "camera_deputatilor",
             "sourceUrl": "https://www.cdep.ro/pls/steno/steno2015.stenograma?ids=9001",
             "sourceUrlKind": "exact",
-            "fullText": "Domnul deputat:\nDezbatere despre bugetul educației naționale, pe larg.",
             "speakerName": "Luminiţa Păucean-Fernandes",
             "member": {
               "mandateKey": "1:2024:79",
@@ -35,7 +34,6 @@
             "chamber": "comun",
             "sourceUrl": "https://www.senat.ro/Legis/lista.aspx",
             "sourceUrlKind": "lossy_root",
-            "fullText": "Domnul Prim-Ministru:\nDeclarație privind programul de guvernare.",
             "speakerName": "Domnul Prim-Ministru",
             "member": null
           }

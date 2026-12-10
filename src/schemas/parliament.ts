@@ -398,7 +398,15 @@ export const ParliamentVoteSummarySchema = z.object({
    */
   kind: VoteKindSchema.optional(),
   title: z.string(),
-  heldAt: z.string(),
+  /** The vote's day as served; `null` when the API serves none (never a stand-in date). */
+  heldAt: z.string().nullable(),
+  /** The chamber's printed timestamp, verbatim ("20.12.2023 16:16"): Camera and joint divisions only. */
+  heldAtSourceText: z.string().optional(),
+  /**
+   * Whether more members voted for than against: the counts only, never a bill's fate. Absent when the source
+   * published no counts (and on transports that do not read it).
+   */
+  tallyRelation: z.enum(["for_exceeds_against", "for_does_not_exceed_against"]).optional(),
   voteType: VoteTypeSchema,
   outcome: VoteOutcomeSchema,
   outcomeLabel: z.string(),
@@ -734,7 +742,8 @@ export const ParliamentMemberVotingHistorySchema = z.object({
       voteId: z.string(),
       chamber: z.enum(["camera", "senat"]),
       title: z.string(),
-      heldAt: z.string(),
+      /** As served; `null` when the API serves no date. */
+      heldAt: z.string().nullable(),
       choice: MemberVoteChoiceSchema.optional(),
       positionStatus: ParliamentVotePositionStatusSchema.default("confirmed"),
       observationCount: z.number().int().positive().default(1),
@@ -1011,6 +1020,13 @@ export const ParliamentStenogramSessionSchema = z.object({
    */
   canonicalDigest: z.string().optional(),
   captureDigest: z.string().optional(),
+  /**
+   * One sitting captured more than once (a joint sitting kept by both chambers). The list serves the preferred copy
+   * and names the others here; each stays openable by its key. Only the list read asks for these.
+   */
+  duplicateGroupKey: z.string().optional(),
+  isPreferredCapture: z.boolean().optional(),
+  alternateCaptureKeys: z.array(z.string()).optional(),
 });
 export type ParliamentStenogramSession = z.infer<
   typeof ParliamentStenogramSessionSchema
@@ -1335,7 +1351,11 @@ export const ParliamentBillSummarySchema = z.object({
   currentLocation: BillCurrentLocationSchema,
   currentStageLabel: z.string(),
   nextStageLabel: z.string().optional(),
-  lastUpdatedAt: z.string(),
+  /**
+   * The day of the bill's last published step. Absent when the source published none: never a made-up date (it was
+   * 1 January of the bill's year until 9 Dec 2026, which read the same as a real 1 January).
+   */
+  lastUpdatedAt: z.string().optional(),
   legislatureId: z.string(),
   /**
    * WHAT the last move was, next to `lastUpdatedAt`'s WHEN (20,745 of 41,990
@@ -1417,7 +1437,8 @@ export const ParliamentBillRelatedVoteSchema = z.object({
   /** The question this division put — see `ParliamentVoteSummary.voteSubject`. */
   voteSubject: z.string().optional(),
   title: z.string(),
-  heldAt: z.string(),
+  /** As served; `null` when the API serves no date. */
+  heldAt: z.string().nullable(),
   /**
    * Whether the division CARRIED. Required alongside `linkRole`, never instead
    * of it: the role says what was on the floor and this says what happened to

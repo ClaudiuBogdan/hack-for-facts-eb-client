@@ -8,8 +8,8 @@ import {
   billDetailPageContainerClassName,
 } from '../lib/bill-detail-theme'
 import { BillDetailHero } from './bill-detail-hero'
-import { BillDetailPageHeader } from './bill-detail-page-header'
 import { BillDetailTabNav } from './bill-detail-tab-nav'
+import { ParliamentRecordWayBack } from './parliament-way-back-line'
 
 type Props = {
   readonly bill: ParliamentBillDetail
@@ -17,11 +17,15 @@ type Props = {
   readonly children: ReactNode
 }
 
-/** Full shell for bill detail pages — UK bills.parliament.uk layout */
+/**
+ * Full shell for bill detail pages: the way back (owner, 9 Dec 2026: „Acasă / Parlament / Proiecte / <number>" in
+ * place of the dark header), the hero with the bill's title as the page's one h1, then the tabs. The originating
+ * chamber, the header's badge, is in the hero („Inițiat în …").
+ */
 export function BillProfileLayout({ bill, activeTab, children }: Props) {
   return (
     <div className="min-h-screen" style={{ backgroundColor: BILL_DETAIL_SURFACE }}>
-      <BillDetailPageHeader bill={bill} />
+      <ParliamentRecordWayBack container={billDetailPageContainerClassName} section="proiecte" record={bill.number} />
       <BillDetailHero bill={bill} />
 
       <div className={cn(billDetailPageContainerClassName, 'pb-10 pt-6')}>

@@ -1,6 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
+import { formatMemberName } from '../lib/formatting'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import type { MemberDetailTab } from '../lib/member-detail-nav'
 import {
   MEMBER_DETAIL_SIDEBAR_WIDTH,
@@ -11,9 +14,9 @@ import {
   memberDetailPageContainerClassName,
   memberDetailSidebarColumnClassName,
 } from '../lib/member-detail-theme'
-import { MemberDetailBreadcrumb } from './member-detail-breadcrumb'
 import { MemberDetailHero } from './member-detail-hero'
 import { MemberDetailSidebar } from './member-detail-sidebar'
+import { ParliamentRecordWayBack } from './parliament-way-back-line'
 
 type Props = {
   readonly member: ParliamentMember
@@ -21,11 +24,35 @@ type Props = {
   readonly children: ReactNode
 }
 
-/** Full UK-style shell for member profile pages. */
+/** The language is the one key a link to the profile keeps: a tab's own filters mean nothing on the overview. */
+const siteKeys = (previous: Record<string, unknown>): Record<string, unknown> => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
+
+/** Full shell for member profile pages: the way back („Acasă / Parlament / Parlamentari / <name>"), the hero, then the tabs. */
 export function MemberProfileLayout({ member, activeTab, children }: Props) {
+  const memberName = formatMemberName(member.firstName, member.lastName)
   return (
     <div className="min-h-screen" style={{ backgroundColor: MEMBER_DETAIL_SURFACE }}>
-      <MemberDetailBreadcrumb member={member} activeTab={activeTab} />
+      <ParliamentRecordWayBack
+        container={memberDetailPageContainerClassName}
+        section="grupuri"
+        // On the overview the name is the page; on another tab it leads back to the overview (the sidebar names the tab).
+        recordIsPage={activeTab === 'overview'}
+        record={
+          activeTab === 'overview' ? (
+            memberName
+          ) : (
+            <Link
+              to="/parlament/membri/$memberId"
+              params={{ memberId: member.memberId }}
+              search={siteKeys as never}
+              activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
+              className="-my-3 inline-block py-3 text-foreground transition-colors hover:underline"
+            >
+              {memberName}
+            </Link>
+          )
+        }
+      />
       <MemberDetailHero member={member} />
 
       <div className={cn(memberDetailPageContainerClassName, 'pb-10 pt-6 lg:pt-8')}>

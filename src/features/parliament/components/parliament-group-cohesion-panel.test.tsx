@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 // The bar segments link into the filtered votes list; the panel itself needs no
-// router state, so a plain anchor is enough to assert the search params.
+// router state, so a plain anchor is enough to assert the search params. The
+// page being read is in English with its own filters, to see what the link keeps.
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
@@ -10,10 +11,10 @@ vi.mock('@tanstack/react-router', () => ({
     to,
   }: {
     children: React.ReactNode
-    search: Record<string, unknown>
+    search: Record<string, unknown> | ((previous: Record<string, unknown>) => Record<string, unknown>)
     to: string
   }) => (
-    <a href={to} data-search={JSON.stringify(search)}>
+    <a href={to} data-search={JSON.stringify(typeof search === 'function' ? search({ lang: 'en', q: 'Ana', legislatura: 2020 }) : search)}>
       {children}
     </a>
   ),
@@ -124,12 +125,21 @@ describe('ParliamentGroupCohesionPanel — the drill-down link', () => {
       screen.getByText('5,9%').closest('a')!.dataset['search']!,
     )
     expect(search).toMatchObject({
-      tab: 'voturi',
       chamber: 'senat',
       alegere: 'impotriva',
       from: WINDOW.from,
       to: WINDOW.to,
     })
+  })
+
+  it('keeps the language of the page and nothing else of its address', () => {
+    renderPanel({ row: PSD, rows: [PSD], chamber: 'senat' })
+    const search = JSON.parse(
+      screen.getByText('5,9%').closest('a')!.dataset['search']!,
+    )
+    expect(search.lang).toBe('en')
+    expect(search).not.toHaveProperty('q')
+    expect(search).not.toHaveProperty('legislatura')
   })
 
   it('maps the absence segment to nu_a_votat', () => {

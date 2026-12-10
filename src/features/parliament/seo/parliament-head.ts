@@ -277,17 +277,17 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
     description: msg`Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile parlamentare, comisiile, ordinea de zi și stenogramele ședințelor, din datele publice ale Parlamentului.`,
   },
   voturi: {
-    path: '/parlament?tab=voturi',
+    path: '/parlament/voturi',
     title: msg`Voturi în Parlament`,
     description: msg`Voturile din Camera Deputaților și Senat: rezultatul, voturile pe grupuri parlamentare și pe fiecare parlamentar.`,
   },
   proiecte: {
-    path: '/parlament?tab=proiecte',
+    path: '/parlament/proiecte',
     title: msg`Proiecte de lege în Parlament`,
     description: msg`Proiectele de lege din Camera Deputaților și Senat: stadiul, inițiatorii, etapele procedurii și voturile.`,
   },
   grupuri: {
-    path: '/parlament?tab=grupuri',
+    path: '/parlament/grupuri',
     title: msg`Grupuri parlamentare și parlamentari`,
     description: msg`Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot.`,
   },
@@ -308,30 +308,27 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   },
 }
 
-/** Keys that leave a list on its page one: the tab itself, the language, the page size, page 1 written out. */
+/**
+ * Keys that leave a list on its page one: the language and page 1 written out. A page size is a view of its own
+ * (seo-ssr, 9 Dec 2026): `noindex,follow`, as a filter or a later page is.
+ */
 function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
-  return Object.entries(search).every(
-    ([key, value]) =>
-      value === undefined || key === 'tab' || key === 'lang' || key === 'pageSize' || (key === 'page' && Number(value) === 1),
-  )
-}
-
-/** The hub's page for its `tab`: the overview unless a list tab is named. */
-export function parliamentHubPage(tab: unknown): ParliamentListPage {
-  return tab === 'voturi' || tab === 'proiecte' || tab === 'grupuri' ? tab : 'hub'
+  return Object.entries(search).every(([key, value]) => value === undefined || key === 'lang' || (key === 'page' && Number(value) === 1))
 }
 
 /**
- * The head of the parliament hub, its list tabs and the section lists (owner, 7 Dec 2026): page one of each, without
- * a filter, is indexed under its own address (`/parlament`, `/parlament?tab=voturi`, `/parlament/comisii`) — the lists
- * are Google's way to the records until a parliament sitemap exists. A filtered view or a later page is crawled, not
- * indexed, and names no canonical; a page size alone keeps page one's canonical.
+ * The head of the parliament main page and its lists (owner, 7 Dec 2026; addresses of 9 Dec 2026): page one of each,
+ * without a filter, is indexed under its own address (`/parlament`, `/parlament/voturi`, `/parlament/comisii`) — the
+ * lists are Google's way to the records until a parliament sitemap exists. A filtered view, a page size or a later
+ * page is crawled, not indexed, and names no canonical. A render whose server read failed (`degraded`) keeps its own
+ * title and description and names no canonical either.
  */
 export function buildParliamentListHead(input: {
   readonly page: ParliamentListPage
   readonly siteUrl: string
   readonly locale: SeoLocale
   readonly search: Readonly<Record<string, unknown>>
+  readonly degraded?: boolean
 }) {
   const translator = translatorFor(input.locale)
   const page = LIST_PAGES[input.page]
@@ -341,7 +338,7 @@ export function buildParliamentListHead(input: {
     locale: input.locale,
     title: `${translator._(page.title)}${SITE_SUFFIX}`,
     description: translator._(page.description),
-    indexable: isPageOne(input.search),
+    indexable: input.degraded !== true && isPageOne(input.search),
   })
 }
 

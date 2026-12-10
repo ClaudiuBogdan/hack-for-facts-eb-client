@@ -17,10 +17,14 @@ vi.mock("@tanstack/react-router", () => ({
   }: {
     children?: React.ReactNode;
     to: string;
-    search?: Record<string, string | undefined>;
+    search?:
+      | Record<string, string | undefined>
+      | ((previous: Record<string, unknown>) => Record<string, string | undefined>);
   }) => {
+    // A function search reads the page's own address: an English page here.
+    const next = typeof search === "function" ? search({ lang: "en", page: 2 }) : search;
     const query = new URLSearchParams(
-      Object.entries(search ?? {}).filter(
+      Object.entries(next ?? {}).filter(
         (entry): entry is [string, string] => entry[1] !== undefined,
       ),
     ).toString();
@@ -47,6 +51,8 @@ vi.mock("@tanstack/react-router", () => ({
     history: { createHref: (href: string) => href },
     navigate: vi.fn(),
   }),
+  // The page's own address: an English page, as the links above read it.
+  useSearch: () => ({ lang: "en", page: 2 }),
 }));
 
 const useParliamentVoteActivity = vi.fn();
@@ -90,7 +96,7 @@ afterEach(() => {
 });
 
 describe("ParliamentHubVoteActivity", () => {
-  it("renders a day square linking to that day on the votes page", () => {
+  it("renders a day square linking to that day on the votes page, in the page's language", () => {
     useParliamentVoteActivity.mockImplementation((year: number) =>
       settled(
         year === 2026
@@ -117,7 +123,7 @@ describe("ParliamentHubVoteActivity", () => {
     // comun, so only the mixed list holds the set of votes it claims.
     expect(day).toHaveAttribute(
       "href",
-      "/parlament?tab=voturi&chamber=all&from=2026-03-20&to=2026-03-20",
+      "/parlament/voturi?chamber=all&lang=en&from=2026-03-20&to=2026-03-20",
     );
   });
 
@@ -130,7 +136,7 @@ describe("ParliamentHubVoteActivity", () => {
 
     expect(
       screen.getByRole("link", { name: /Vezi toate voturile/ }),
-    ).toHaveAttribute("href", "/parlament?tab=voturi&chamber=all");
+    ).toHaveAttribute("href", "/parlament/voturi?chamber=all&lang=en");
   });
 
   it("does not call an older-API empty response a year with no votes", () => {
@@ -517,7 +523,6 @@ describe("ParliamentHubVoteActivity — the chart asks the list’s own question
     render(
       <ParliamentHubVoteActivity
         daySearch={{
-          tab: "voturi",
           chamber: "senat",
           outcome: "adoptat",
           from: "2026-03-01",

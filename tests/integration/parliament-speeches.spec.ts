@@ -1,35 +1,48 @@
 /**
- * Integration tests for the GLOBAL stenograme page — heatmap + side filters +
- * debounced search with the honest depth notice + the speech detail route.
+ * Integration tests for the Stenograme list (design B, 9 Dec 2026): the sittings as a journal by day, the
+ * interventions under their sitting, the calendar behind its button, the honest search depth, the speaker found as a
+ * person across legislatures (`persoana`), and the speech detail route.
  *
  * Route: /parlament/stenograme (list), /parlament/stenograme/$speechKey (detail)
  * GraphQL is mocked (fixtures under tests/fixtures/parliament-speeches-flow/).
- * The page fires `ParliamentSpeechActivity` (heatmap) + `ParliamentSpeeches`
- * (list); the speaker combobox fires `ParliamentMembers`; the speaker chip
- * resolves via `ParliamentMember`; the detail route first asks
- * `ParliamentSpeechContext`, then falls back to `ParliamentSpeech` when the
- * context is null. Filtered variants are keyed by exact `filter`/`q` variables,
- * most specific first; unfiltered fallbacks are registered last.
+ * The sittings fire `ParliamentStenogramSessions`; the interventions `ParliamentSpeeches`; the calendar, once opened,
+ * `ParliamentSpeechActivity`. The speaker search fires `StenogrameSpeakerSearch` then `StenogrameSpeakerMandates`; a
+ * `persoana` in the address is read by `StenogramePerson`; a `vorbitor` chip by `ParliamentMember`. The detail route
+ * first asks `ParliamentSpeechContext`, then falls back to `ParliamentSpeech` when the context is null. Filtered
+ * variants are keyed by exact `filter`/`q` variables, most specific first; unfiltered fallbacks are registered last.
  */
 
 import { test, expect } from '../utils/integration-base'
 import { waitForPageReady } from '../utils/test-helpers'
 import type { MockApiFixture } from '../utils/types'
 
+const SITTINGS = '/parlament/stenograme'
 const ROUTE = '/parlament/stenograme?an=2026&view=interventii'
 const DAY_CELL = 'button[aria-label*="20 martie 2026"]:visible'
 const SPEAKER = '1:2024:79'
+const PERSON = '900001'
+const PERSON_MANDATES = ['1:2024:79', '2:2016:12']
 
 async function setupMocks(mockApi: MockApiFixture): Promise<void> {
-  // Heatmap aggregate — q variant first, default last.
+  // The calendar's aggregate — q variant first, default last.
   await mockApi.mockGraphQL('ParliamentSpeechActivity', 'activity-q', {
     variables: { q: 'buget' },
   })
   await mockApi.mockGraphQL('ParliamentSpeechActivity', 'activity')
 
-  // Global list — most-specific variants first, year-window default last.
+  // The sittings: a text search the server cannot run, a person's sittings, then every sitting.
+  await mockApi.mockGraphQL('ParliamentStenogramSessions', 'sessions-q-unavailable', { variables: { q: 'buget' } })
+  await mockApi.mockGraphQL('ParliamentStenogramSessions', 'sessions-person', {
+    variables: { filter: { mandateKey: { in: PERSON_MANDATES } } },
+  })
+  await mockApi.mockGraphQL('ParliamentStenogramSessions', 'sessions')
+
+  // The interventions — most-specific variants first, year-window default last.
   await mockApi.mockGraphQL('ParliamentSpeeches', 'speeches-speaker-q', {
     variables: { filter: { mandateKey: { eq: SPEAKER } }, q: 'buget' },
+  })
+  await mockApi.mockGraphQL('ParliamentSpeeches', 'speeches-person', {
+    variables: { filter: { mandateKey: { in: PERSON_MANDATES } } },
   })
   await mockApi.mockGraphQL('ParliamentSpeeches', 'speeches-day', {
     variables: { filter: { spokenAt: { gte: '2026-03-20', lte: '2026-03-20' } } },
@@ -39,14 +52,19 @@ async function setupMocks(mockApi: MockApiFixture): Promise<void> {
   })
   await mockApi.mockGraphQL('ParliamentSpeeches', 'speeches')
 
-  // Detail route + speaker lookup surfaces.
+  // The speaker as a person across legislatures.
+  await mockApi.mockGraphQL('StenogrameSpeakerSearch', 'speaker-search')
+  await mockApi.mockGraphQL('StenogrameSpeakerMandates', 'speaker-mandates')
+  await mockApi.mockGraphQL('StenogramePerson', 'person')
+
+  // Detail route + the mandate speaker's chip.
   await mockApi.mockGraphQL('ParliamentSpeechContext', 'speech-context-empty')
   await mockApi.mockGraphQL('ParliamentSpeech', 'speech-detail')
   await mockApi.mockGraphQL('ParliamentMembers', 'members')
   await mockApi.mockGraphQL('ParliamentMember', 'member')
 
-  // The filters' groups and the data's date (TEST-001): the dev API's answers of 2026-11-25. The current
-  // groups first: the matcher compares only the keys it is given.
+  // The groups and the data's date (TEST-001): the dev API's answers of 2026-11-25. The current groups first: the
+  // matcher compares only the keys it is given.
   for (const [chamber, name] of [['camera_deputatilor', 'cdep'], ['senat', 'senat']] as const) {
     await mockApi.mockGraphQL('ParliamentGroups', `groups-${name}-current`, { variables: { legislature: '2024', chamber, current: true } })
     await mockApi.mockGraphQL('ParliamentGroups', `groups-${name}`, { variables: { legislature: '2024', chamber } })
@@ -54,44 +72,67 @@ async function setupMocks(mockApi: MockApiFixture): Promise<void> {
   await mockApi.mockGraphQL('ParliamentDataFreshness', 'data-freshness')
 }
 
-test.describe('Global stenograme — heatmap + filters + honest search', () => {
+test.describe('Stenograme — journal by day, interventions, honest search', () => {
   test.beforeEach(async ({ mockApi }) => {
     await setupMocks(mockApi)
   })
 
-  test('renders the heatmap, the Stenograme tab and the capped count line', async ({
-    page,
-  }) => {
-    await page.goto(ROUTE)
+  test('opens on the sittings as a journal: one day per row, the assemblies as columns, a joint sitting once', async ({ page }) => {
+    await page.goto(SITTINGS)
     await waitForPageReady(page)
 
-    const cells = page.locator('button[aria-label*="intervenți"]:visible')
-    await expect(cells.first()).toBeVisible({ timeout: 15000 })
-    expect(await cells.count()).toBe(3)
-    await expect(page.getByText(/din 120 intervenții/)).toBeVisible({
-      timeout: 15000,
-    })
-    // The dedicated page participates in the parliament tab nav.
-    await expect(
-      page.getByRole('navigation', { name: 'Secțiuni Parlament' }).getByText('Stenograme'),
-    ).toBeVisible()
-    // Every global card carries a speaker line.
-    await expect(
-      page.getByRole('link', { name: 'Luminiţa Păucean-Fernandes' }),
-    ).toBeVisible()
-    // Exact match: the transcript body repeats the name with a colon.
-    await expect(
-      page.getByText('Domnul Prim-Ministru', { exact: true }),
-    ).toBeVisible()
+    await expect(page.locator('[data-steno-count]')).toContainText('4 ședințe', { timeout: 15000 })
+    // The list sits under the Parliament section bar, its own entry current.
+    await expect(page.getByRole('navigation', { name: 'Secțiunile Parlamentului' }).getByRole('link', { name: 'Stenograme' })).toHaveAttribute('aria-current', 'page')
+
+    const journal = page.locator('[data-steno-journal]')
+    for (const head of ['Ziua', 'Camera Deputaților', 'Senat', 'Camerele reunite']) {
+      await expect(journal.getByRole('columnheader', { name: head })).toBeVisible()
+    }
+    // 25 November holds two sittings on one row: the Chamber's and the joint one.
+    await expect(journal.getByRole('rowheader', { name: /25/ })).toHaveCount(1)
+    await expect(journal.locator('[data-steno-row]')).toHaveCount(4)
+    // The joint sitting is served once, with a quiet way to the other chamber's capture.
+    await expect(journal.locator('[data-steno-alternates]')).toContainText('Altă captură a ședinței')
+    await expect(journal.locator('[data-steno-alternates]').getByRole('link')).toHaveAttribute('href', /cdep%3Asitting%3A9002|cdep:sitting:9002/)
+    // A sitting with no published date is said so once, in its heading.
+    await expect(journal.getByText('Fără dată publicată în sursă')).toHaveCount(1)
+    // The default view writes nothing into the address (page one stays indexable).
+    expect(new URL(page.url()).search).toBe('')
   })
 
-  test('clicking a day writes from/to (+ keeps an) and narrows the list', async ({
-    page,
-  }) => {
+  test('a text search the sittings cannot run says so, and carries the words to the interventions', async ({ page }) => {
+    await page.goto(`${SITTINGS}?q=buget`)
+    await waitForPageReady(page)
+
+    await expect(page.getByRole('alert')).toContainText('nu a putut fi căutată după text', { timeout: 15000 })
+    await page.getByRole('link', { name: 'Caută „buget” în intervenții' }).click()
+
+    await expect.poll(() => new URL(page.url()).searchParams.get('view')).toBe('interventii')
+    expect(new URL(page.url()).searchParams.get('q')).toBe('buget')
+    await expect(page.locator('[data-steno-count]')).toContainText('7 intervenții', { timeout: 15000 })
+  })
+
+  test('lists the interventions under their sitting, with the speaker and the text as links', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.locator(DAY_CELL).first()).toBeVisible({ timeout: 15000 })
 
+    await expect(page.locator('[data-steno-count]')).toContainText('120 de intervenții', { timeout: 15000 })
+    await expect(page.getByRole('heading', { name: /13 mai 2026/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Luminiţa Păucean-Fernandes' }).first()).toBeVisible()
+    // A speaker the source names only by office is printed, not linked.
+    await expect(page.getByText('Domnul Prim-Ministru', { exact: true })).toBeVisible()
+    // The calendar waits behind its button.
+    await expect(page.locator(DAY_CELL)).toHaveCount(0)
+  })
+
+  test('the calendar opens on demand; a day writes from/to (+ keeps an) and narrows the list', async ({ page }) => {
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+    await expect(page.locator('[data-steno-count]')).toContainText('120 de intervenții', { timeout: 15000 })
+
+    await page.getByRole('button', { name: 'Calendar' }).click()
+    await expect(page.locator(DAY_CELL).first()).toBeVisible({ timeout: 15000 })
     await page.locator(DAY_CELL).first().click()
 
     await expect
@@ -100,117 +141,81 @@ test.describe('Global stenograme — heatmap + filters + honest search', () => {
         return `${params.get('from')}|${params.get('to')}|${params.get('an')}`
       })
       .toBe('2026-03-20|2026-03-20|2026')
-    await expect(page.getByText(/din 5 intervenții/)).toBeVisible({
-      timeout: 15000,
-    })
+    await expect(page.locator('[data-steno-count]')).toContainText('5 intervenții', { timeout: 15000 })
   })
 
-  test('typing in the debounced search auto-applies and shows the honest TITLE_SUMMARY notice', async ({
-    page,
-  }) => {
+  test('typing in the debounced search auto-applies and says how deep it searched', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 120 intervenții/)).toBeVisible({
-      timeout: 15000,
-    })
+    await expect(page.locator('[data-steno-count]')).toContainText('120 de intervenții', { timeout: 15000 })
 
-    await page.locator('#parliament-stenograme-q').fill('buget')
+    await page.locator('[data-steno-search]:visible').fill('buget')
 
     // No submit button: the URL updates after the 300ms debounce.
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get('q'))
-      .toBe('buget')
-    await expect(page.getByText('Conține: buget')).toBeVisible({ timeout: 15000 })
-    // Unbounded (year-wide) search → titles+summaries only, said plainly.
-    await expect(page.getByRole('note')).toContainText(
-      'titlurilor și rezumatelor',
-      { timeout: 15000 },
-    )
-    await expect(page.getByText(/din 7 intervenții/)).toBeVisible({
-      timeout: 15000,
-    })
-    await page.screenshot({
-      path: 'tmp/shots/parliament-stenograme-list.png',
-      fullPage: true,
-    })
+    await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('buget')
+    // Unbounded (year-wide) search → titles and summaries only, said plainly, with the step to the full text.
+    const note = page.locator('[data-steno-depth]')
+    await expect(note).toContainText('titlurile și rezumatele', { timeout: 15000 })
+    await expect(note.getByRole('link', { name: /caută în ultimele 3 luni din 2026/ })).toBeVisible()
+    await expect(page.locator('[data-steno-count]')).toContainText('7 intervenții', { timeout: 15000 })
+    await page.screenshot({ path: 'tmp/shots/parliament-stenograme-list.png', fullPage: true })
   })
 
-  test('a speaker-bounded search flips the notice to FULL_TEXT and resolves the chip', async ({
-    page,
-  }) => {
+  test('a mandate speaker (`vorbitor`) still works: full-text depth and the named chip', async ({ page }) => {
     await page.goto(`${ROUTE}&vorbitor=${encodeURIComponent(SPEAKER)}&q=buget`)
     await waitForPageReady(page)
 
-    await expect(page.getByRole('note')).toContainText('transcrierea completă', {
-      timeout: 15000,
-    })
-    await expect(page.getByText(/Vorbitor:/)).toBeVisible({ timeout: 15000 })
-    await expect(page.getByText(/din 3 intervenții/)).toBeVisible({
-      timeout: 15000,
-    })
+    await expect(page.locator('[data-steno-depth]')).toContainText('textul integral', { timeout: 15000 })
+    await expect(page.locator('[data-steno-chips]')).toContainText('Vorbitor:', { timeout: 15000 })
+    await expect(page.locator('[data-steno-count]')).toContainText('3 intervenții', { timeout: 15000 })
   })
 
-  test('picking a speaker in the combobox commits vorbitor to the URL', async ({
-    page,
-  }) => {
+  test('finding a speaker as a person writes `persoana` and reads every mandate they held', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 120 intervenții/)).toBeVisible({
-      timeout: 15000,
-    })
+    await expect(page.locator('[data-steno-count]')).toContainText('120 de intervenții', { timeout: 15000 })
 
-    await page.getByRole('button', { name: /Filtre/ }).click()
-    await page.locator('#speeches-speaker').fill('Pau')
-    // mapMember renders "firstName lastName" order.
-    await page
-      .getByRole('button', { name: /Luminiţa Păucean-Fernandes/ })
-      .click()
+    await page.getByRole('button', { name: /Filtre/ }).first().click()
+    await page.getByRole('combobox', { name: 'Vorbitor' }).fill('Păucean')
+    // Namesakes are told apart by their chambers and legislatures.
+    await page.getByRole('option', { name: /Senat 2024 · Camera Deputaților 2016/ }).click()
 
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get('vorbitor'))
-      .toBe(SPEAKER)
+    await expect.poll(() => new URL(page.url()).searchParams.get('persoana')).toBe(PERSON)
+    expect(new URL(page.url()).searchParams.get('vorbitor')).toBeNull()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-steno-count]')).toContainText('4 intervenții, din toți anii', { timeout: 15000 })
+    await expect(page.locator('[data-steno-chips]')).toContainText('Păucean-Fernandes Luminiţa')
   })
 
-  test('the card date links to the shareable speech detail page', async ({
-    page,
-  }) => {
+  test('a person in the address reads their sittings across legislatures', async ({ page }) => {
+    await page.goto(`${SITTINGS}?persoana=${PERSON}`)
+    await waitForPageReady(page)
+
+    await expect(page.locator('[data-steno-count]')).toContainText('2 ședințe', { timeout: 15000 })
+    await expect(page.locator('[data-steno-chips]')).toContainText('Păucean-Fernandes Luminiţa')
+  })
+
+  test('the row text opens the shareable speech detail page', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 120 intervenții/)).toBeVisible({
-      timeout: 15000,
-    })
+    await expect(page.locator('[data-steno-count]')).toContainText('120 de intervenții', { timeout: 15000 })
 
-    await page.getByRole('link', { name: '13 mai 2026' }).click()
+    await page.getByRole('link', { name: 'Dezbatere despre bugetul educației naționale.' }).click()
 
     await expect(page).toHaveURL(/\/parlament\/stenograme\/cdep%3Aseg%3A1/)
-    await expect(page.getByText('Transcrierea completă')).toBeVisible({
-      timeout: 15000,
-    })
-    await expect(
-      page.getByText(/Dezbatere despre bugetul educației naționale, pe larg\./),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('link', { name: /Vezi în stenograma oficială/ }),
-    ).toBeVisible()
-    await page.screenshot({
-      path: 'tmp/shots/parliament-speech-detail.png',
-      fullPage: true,
-    })
+    await expect(page.getByText('Transcrierea completă')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/Dezbatere despre bugetul educației naționale, pe larg\./)).toBeVisible()
+    await expect(page.getByRole('link', { name: /Vezi în stenograma oficială/ })).toBeVisible()
+    await page.screenshot({ path: 'tmp/shots/parliament-speech-detail.png', fullPage: true })
   })
 
-  test('a direct deep-link to a colon-bearing speechKey resolves', async ({
-    page,
-  }) => {
+  test('a direct deep-link to a colon-bearing speechKey resolves', async ({ page }) => {
     // Real keys are `cdep:<segment_key>` / `senat:<speech_key>` — the param must
     // survive URL encoding when the page is opened cold, not just via a Link.
     await page.goto(`/parlament/stenograme/${encodeURIComponent('cdep:seg:1')}`)
     await waitForPageReady(page)
 
-    await expect(page.getByText('Transcrierea completă')).toBeVisible({
-      timeout: 15000,
-    })
-    await expect(
-      page.getByText(/Dezbatere despre bugetul educației naționale, pe larg\./),
-    ).toBeVisible()
+    await expect(page.getByText('Transcrierea completă')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/Dezbatere despre bugetul educației naționale, pe larg\./)).toBeVisible()
   })
 })

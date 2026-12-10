@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { t } from "@lingui/core/macro";
 import { ArrowLeft, RefreshCw, ServerCrash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -8,13 +9,17 @@ import {
   VOTE_DETAIL_BREADCRUMB_BG,
   VOTE_DETAIL_SURFACE,
 } from "../lib/vote-detail-theme";
-import { VoteDetailBreadcrumb } from "./vote-detail-breadcrumb";
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from "../lib/parliament-bar";
+import { parliamentSiteKeys } from "../lib/parliament-list-address";
+import type { ParliamentListSectionId } from "../lib/parliament-sections";
+import { ParliamentRecordWayBack } from "./parliament-way-back-line";
 
 type Props = {
   readonly title: string;
   readonly description: string;
   readonly onRetry?: () => void;
-  readonly chamber?: "camera" | "senat";
+  /** A record page's failure: the way back to its list, in place of the dark band (committee and agenda pages keep the band). */
+  readonly wayBack?: ParliamentListSectionId;
   readonly breadcrumbLabel?: string;
   readonly className?: string;
 };
@@ -84,8 +89,8 @@ export function ParliamentLoadErrorPage({
   title,
   description,
   onRetry,
-  chamber,
-  breadcrumbLabel = "Eroare de încărcare",
+  wayBack,
+  breadcrumbLabel = t`Eroare de încărcare`,
   className,
 }: Props) {
   return (
@@ -93,11 +98,8 @@ export function ParliamentLoadErrorPage({
       className={cn("min-h-screen", className)}
       style={{ backgroundColor: VOTE_DETAIL_SURFACE }}
     >
-      {chamber ? (
-        <VoteDetailBreadcrumb
-          chamber={chamber}
-          divisionLabel={breadcrumbLabel}
-        />
+      {wayBack ? (
+        <ParliamentRecordWayBack container={voteDetailPageContainerClassName} section={wayBack} record={breadcrumbLabel} />
       ) : (
         <nav
           className="py-3 text-sm text-white"
@@ -109,7 +111,8 @@ export function ParliamentLoadErrorPage({
               <li>
                 <Link
                   to="/parlament"
-                  search={{ tab: "prezentare" }}
+                  search={parliamentSiteKeys as never}
+                  activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                   className="hover:underline"
                 >
                   Parlament
@@ -166,7 +169,8 @@ export function ParliamentLoadErrorPage({
 
               <Link
                 to="/parlament"
-                search={{ tab: "prezentare" }}
+                search={parliamentSiteKeys as never}
+                activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                 className="mt-6 flex items-center gap-2 text-sm font-medium text-parliament-link hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />

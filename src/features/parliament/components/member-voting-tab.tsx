@@ -141,8 +141,8 @@ export function MemberVotingTab({ member, search }: Props) {
           Voturile publicate pentru {memberName} sunt afișate mai jos. Puteți
           consulta și lista completă de voturi din{' '}
           <Link
-            to="/parlament"
-            search={{ tab: 'voturi', chamber: member.chamber }}
+            to="/parlament/voturi"
+            search={{ chamber: member.chamber }}
             className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link"
           >
             {getChamberLabel(member.chamber)}

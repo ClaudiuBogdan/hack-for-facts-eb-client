@@ -81,9 +81,12 @@ export function BillDetailHero({ bill }: Props) {
           <p className="mt-3 text-base text-white/90">
             Inițiat în {getChamberLabel(bill.originatingChamber)} · {bill.number}
           </p>
-          <p className="mt-1 text-sm text-white/80">
-            Actualizat: {formatBillUpdatedAt(bill.lastUpdatedAt)}
-          </p>
+          {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
+          {bill.lastUpdatedAt ? (
+            <p className="mt-1 text-sm text-white/80">
+              Actualizat: {formatBillUpdatedAt(bill.lastUpdatedAt)}
+            </p>
+          ) : null}
           <BillProcedureFlags bill={bill} />
         </div>
 

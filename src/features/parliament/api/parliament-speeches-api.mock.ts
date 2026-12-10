@@ -28,6 +28,7 @@ import {
   SPEECHES_FULLTEXT_WINDOW_MAX_DAYS,
   speechWindowDays,
   type ParliamentSpeechesFilterInput,
+  mandateKeyValues,
 } from '../lib/parliament-speeches-filter'
 import {
   MOCK_PARLIAMENT_MEMBERS,
@@ -143,7 +144,7 @@ function appliedSearchDepth(
   q: string | undefined,
 ): ParliamentSpeechSearchDepth | null {
   if (!q?.trim()) return null
-  if (filter?.mandateKey?.eq) return 'FULL_TEXT'
+  if (mandateKeyValues(filter?.mandateKey)?.length === 1) return 'FULL_TEXT'
   const days = speechWindowDays(filter?.spokenAt?.gte, filter?.spokenAt?.lte)
   return days !== null && days <= SPEECHES_FULLTEXT_WINDOW_MAX_DAYS
     ? 'FULL_TEXT'
@@ -159,10 +160,10 @@ function applyGlobalFilter(
   const from = filter?.spokenAt?.gte
   const to = filter?.spokenAt?.lte
   const chamber = filter?.chamber?.eq
-  const mandateKey = filter?.mandateKey?.eq
+  const mandateKeys = mandateKeyValues(filter?.mandateKey)
   const needle = q?.trim().toLowerCase()
   return speeches.filter((speech) => {
-    if (mandateKey && speech.speaker?.mandateKey !== mandateKey) return false
+    if (mandateKeys && !mandateKeys.includes(speech.speaker?.mandateKey ?? '')) return false
     if (chamber && speech.chamber !== chamber) return false
     const day = speech.spokenAt.slice(0, 10)
     if (from && day < from) return false

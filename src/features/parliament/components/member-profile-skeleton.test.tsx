@@ -50,16 +50,16 @@ describe('MemberProfileSkeleton', () => {
     ).toHaveAttribute('aria-busy', 'true')
   })
 
-  it('keeps the breadcrumb usable, and writes the crumb the URL settles', () => {
+  it('keeps the way back usable while the member loads', () => {
     // The way out of a page that has not arrived yet. The old placeholder was a
     // bare grey slab with no navigation at all.
     render(<MemberProfileSkeleton memberId={DEPUTY} activeTab="voturi" />)
     expect(
-      screen.getByRole('navigation', { name: 'Breadcrumb' }),
+      screen.getByRole('navigation', { name: 'Ești aici' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Parlament' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Membri' })).toBeInTheDocument()
-    // The member's own name is the one crumb still unknown.
+    expect(screen.getByRole('link', { name: 'Parlamentari' })).toBeInTheDocument()
+    // The member's own name is the one item still unknown.
     expect(screen.getByText('Se încarcă')).toBeInTheDocument()
   })
 

@@ -10,10 +10,6 @@
  * component's printed form is visible in the same place as its screen form.
  */
 
-/** Sticky toolbar band above a list. `top-0` + a solid background, never blur. */
-export const stenogramStickyBarClassName =
-  'sticky top-0 z-20 -mx-4 border-b-2 border-parliament-border bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden'
-
 export const stenogramSectionTitleClassName =
   'text-xl font-bold leading-tight text-parliament-fg sm:text-2xl'
 

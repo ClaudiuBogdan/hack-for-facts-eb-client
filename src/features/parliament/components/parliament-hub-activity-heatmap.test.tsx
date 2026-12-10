@@ -36,7 +36,7 @@ function renderHeatmap(props: Partial<Parameters<typeof ParliamentHubActivityHea
       errorLead="eroare"
       emptyLabel="nimic"
       bucketOf={() => 2}
-      daySearch={{ tab: 'voturi', chamber: 'all' }}
+      daySearch={{ chamber: 'all' }}
       cta={null}
       {...props}
     />,
@@ -50,11 +50,11 @@ beforeEach(() => {
 
 describe('appendDayToHref', () => {
   it('adds the day as from/to after the surface’s own search', () => {
-    expect(appendDayToHref('/parlament?tab=voturi', '2026-03-20')).toBe(
-      '/parlament?tab=voturi&from=2026-03-20&to=2026-03-20',
+    expect(appendDayToHref('/parlament/voturi?chamber=all', '2026-03-20')).toBe(
+      '/parlament/voturi?chamber=all&from=2026-03-20&to=2026-03-20',
     )
-    expect(appendDayToHref('/parlament', '2026-03-20')).toBe(
-      '/parlament?from=2026-03-20&to=2026-03-20',
+    expect(appendDayToHref('/parlament/voturi', '2026-03-20')).toBe(
+      '/parlament/voturi?from=2026-03-20&to=2026-03-20',
     )
   })
 })
@@ -62,7 +62,7 @@ describe('appendDayToHref', () => {
 describe('ParliamentHubActivityHeatmap', () => {
   it('serialises the surface’s address once, not once per square', () => {
     renderHeatmap({
-      daySearch: { tab: 'voturi', chamber: 'senat', from: '2026-01-01', to: '2026-01-01' },
+      daySearch: { chamber: 'senat', from: '2026-01-01', to: '2026-01-01' },
       days: new Map([
         ['2026-03-20', counted('20 martie')],
         ['2026-03-21', counted('21 martie')],
@@ -72,12 +72,12 @@ describe('ParliamentHubActivityHeatmap', () => {
     expect(router.buildLocation).toHaveBeenCalledTimes(1)
     // A chosen day is replaced, not doubled.
     expect(router.buildLocation).toHaveBeenCalledWith({
-      to: '/parlament',
-      search: { tab: 'voturi', chamber: 'senat' },
+      to: '/parlament/voturi',
+      search: { chamber: 'senat' },
     })
     expect(screen.getByRole('link', { name: '21 martie' })).toHaveAttribute(
       'href',
-      '/parlament?tab=voturi&chamber=senat&from=2026-03-21&to=2026-03-21',
+      '/parlament/voturi?chamber=senat&from=2026-03-21&to=2026-03-21',
     )
   })
 
@@ -126,9 +126,14 @@ describe('ParliamentHubActivityHeatmap', () => {
     fireEvent.click(day)
     expect(onSelectDay).toHaveBeenCalledTimes(1)
     expect(router.navigate).toHaveBeenCalledWith({
-      to: '/parlament',
-      search: { tab: 'voturi', chamber: 'all', from: '2026-03-20', to: '2026-03-20' },
+      to: '/parlament/voturi',
+      search: { chamber: 'all', from: '2026-03-20', to: '2026-03-20' },
     })
+  })
+
+  it('opens the bills list when the surface is the bills’ calendar', () => {
+    renderHeatmap({ dayPath: '/parlament/proiecte', daySearch: {} })
+    expect(screen.getByRole('link', { name: '20 martie 2026 — 3 voturi' })).toHaveAttribute('href', '/parlament/proiecte?from=2026-03-20&to=2026-03-20')
   })
 
   it('draws static squares, still named, when the surface offers no list for a day', () => {

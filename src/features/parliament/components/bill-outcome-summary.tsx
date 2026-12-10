@@ -35,16 +35,17 @@ export function BillOutcomeSummary({
   const voteLabel = roleFinalVote
     ? `Vot final în ${getChamberLabel(roleFinalVote.chamber)}`
     : 'Cel mai recent vot asociat'
-  const voteDay = headlineVote ? formatVoteDayLong(headlineVote.heldAt) : ''
+  // A vote the API serves no date for prints none (never a stand-in day).
+  const voteDay = headlineVote?.heldAt ? formatVoteDayLong(headlineVote.heldAt) : ''
   // Only the provable readings get a word. A motion that carried on the counts
   // is NOT thereby adopted in law — an organic law needs an absolute majority
   // the tally does not encode — so the date stands alone and the tally below
   // says what it actually says. See `getFinalBillVoteVerdict`.
   const voteLine =
     verdict === 'respins'
-      ? `Respins · ${voteDay}`
+      ? ['Respins', voteDay].filter(Boolean).join(' · ')
       : verdict === 'rejection_failed'
-        ? `Respingerea nu a trecut · ${voteDay}`
+        ? ['Respingerea nu a trecut', voteDay].filter(Boolean).join(' · ')
         : voteDay
 
   // The other half of the confusion: a final vote is not necessarily the last
@@ -53,10 +54,11 @@ export function BillOutcomeSummary({
   // right below carries more.
   const continuedAfterVote =
     roleFinalVote !== undefined &&
+    roleFinalVote.heldAt !== null &&
     bill.timeline.some(
       (step) =>
         step.date !== undefined &&
-        step.date.slice(0, 10) > roleFinalVote.heldAt.slice(0, 10),
+        step.date.slice(0, 10) > (roleFinalVote.heldAt ?? '').slice(0, 10),
     )
 
   return (

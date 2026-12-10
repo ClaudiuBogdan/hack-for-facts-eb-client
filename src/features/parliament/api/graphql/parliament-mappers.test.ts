@@ -447,9 +447,10 @@ describe("mapBillSummary lastUpdatedAt (list path = lastEventDate)", () => {
     );
   });
 
-  it("falls back to Jan-1 only when no date is available at all", () => {
+  it("gives a bill with no published date no date, never 1 January of its year", () => {
     const dateless = mapBillSummary({ ...base, lastEventDate: null });
-    expect(dateless.lastUpdatedAt).toBe("2026-01-01T00:00:00+03:00");
+    expect(dateless.lastUpdatedAt).toBeUndefined();
+    expect("lastUpdatedAt" in dateless).toBe(false);
   });
 });
 

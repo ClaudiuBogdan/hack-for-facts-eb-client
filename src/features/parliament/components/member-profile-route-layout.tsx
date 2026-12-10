@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from '@tanstack/react-router'
+import { t } from '@lingui/core/macro'
 import { useParliamentMember } from '../hooks/use-parliament-data'
 import { resolveMemberDetailActiveTab } from '../lib/member-detail-nav'
 import { MemberProfileLayout } from './member-profile-layout'
@@ -27,7 +28,8 @@ export function MemberProfileRouteLayout({ memberId }: Props) {
   if (isError) {
     return (
       <ParliamentLoadErrorPage
-        breadcrumbLabel="Profil indisponibil"
+        wayBack="grupuri"
+        breadcrumbLabel={t`Profil indisponibil`}
         title="Profilul parlamentarului nu a putut fi încărcat"
         description="Serviciul de date nu a răspuns. Parlamentarul poate exista — reîncearcă în câteva momente."
         onRetry={() => void refetch()}
@@ -50,20 +52,19 @@ export function MemberProfileRouteLayout({ memberId }: Props) {
 export function MemberNotFoundPage() {
   return (
     <ParliamentNotFoundPage
-      breadcrumbLabel="Parlamentar negăsit"
+      wayBack="grupuri"
+      breadcrumbLabel={t`Parlamentar negăsit`}
       title="Parlamentarul nu a fost găsit"
       description="Nu am găsit profilul parlamentarului cerut. Verifică linkul sau revino la lista de membri."
       actions={[
         {
           label: 'Lista membrilor',
-          to: '/parlament',
-          search: { tab: 'grupuri' },
+          to: '/parlament/grupuri',
           variant: 'primary',
         },
         {
           label: 'Prezentare Parlament',
           to: '/parlament',
-          search: { tab: 'prezentare' },
           variant: 'secondary',
         },
       ]}

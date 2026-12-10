@@ -119,6 +119,26 @@ function toIsoDate(value: string | null | undefined, fallback: string): string {
   return trimmed;
 }
 
+/**
+ * A vote's date as the API serves it, or `null` when it serves none. Never a stand-in: the 1 January 1970 this used
+ * to get printed as a real day (Step 2, 9 Dec 2026).
+ */
+function toVoteDate(value: string | null | undefined): string | null {
+  return value?.trim() ? toIsoDate(value, "") : null;
+}
+
+/** Newest first; a vote with no served date after every dated one, in the order it came. */
+function byVoteDateDesc(a: { readonly heldAt: string | null }, b: { readonly heldAt: string | null }): number {
+  if (a.heldAt === null || b.heldAt === null) return a.heldAt === b.heldAt ? 0 : a.heldAt === null ? 1 : -1;
+  return new Date(b.heldAt).getTime() - new Date(a.heldAt).getTime();
+}
+
+const TALLY_RELATIONS = new Set(["for_exceeds_against", "for_does_not_exceed_against"] as const);
+type TallyRelation = "for_exceeds_against" | "for_does_not_exceed_against";
+function isTallyRelation(value: unknown): value is TallyRelation {
+  return TALLY_RELATIONS.has(value as TallyRelation);
+}
+
 const VOTE_CHOICE_MAP: Record<string, MemberVoteChoice> = {
   pentru: "pentru",
   impotriva: "impotriva",
@@ -488,7 +508,16 @@ function mapVoteSummaryCommon(
     // printed raw. A missing chip beats "chamber_decision" in the UI.
     ...(isVoteKind(raw.kind) ? { kind: raw.kind } : {}),
     title: raw.title ?? "(fără titlu)",
-    heldAt: toIsoDate(raw.voteDate, new Date(0).toISOString()),
+    heldAt: toVoteDate(raw.voteDate),
+    // Carried VERBATIM. `heldAt` is parsed out of this string's date prefix, so
+    // it holds no time of day; this is the chamber's own clock and the only
+    // place it exists. Trimmed but never re-parsed or re-formatted.
+    ...(raw.voteDateTimeText?.trim()
+      ? { heldAtSourceText: raw.voteDateTimeText.trim() }
+      : {}),
+    // The counts' own relation (for > against, or not), null when the source
+    // published no counts. Not a verdict on any bill.
+    ...(isTallyRelation(raw.tallyRelation) ? { tallyRelation: raw.tallyRelation } : {}),
     voteType: "deschis",
     outcome,
     outcomeLabel: OUTCOME_LABEL[outcome],
@@ -559,12 +588,7 @@ export function mapVoteDetail(
     // than this slice, not a free win.
     ...(raw.resolutionStatus ? { resolutionStatus: raw.resolutionStatus } : {}),
     ...(raw.resolutionMethod ? { resolutionMethod: raw.resolutionMethod } : {}),
-    // Carried VERBATIM. `heldAt` is parsed out of this string's date prefix, so
-    // it holds no time of day; this is the chamber's own clock and the only
-    // place it exists. Trimmed but never re-parsed or re-formatted.
-    ...(raw.voteDateTimeText?.trim()
-      ? { heldAtSourceText: raw.voteDateTimeText.trim() }
-      : {}),
+    // `heldAtSourceText` comes with the summary (the list reads it too).
     billLinks,
     groupBreakdown,
     memberVotes,
@@ -655,7 +679,7 @@ export function mapMemberVotingHistory(
         voteId: v.voteKey,
         chamber: fromGraphqlChamber(v.chamber) ?? "camera",
         title: v.title ?? "(fără titlu)",
-        heldAt: toIsoDate(v.voteDate, new Date(0).toISOString()),
+        heldAt: toVoteDate(v.voteDate),
         ...(choice ? { choice } : {}),
         positionStatus: toPositionStatus(v.positionStatus),
         observationCount: v.observationCount,
@@ -967,22 +991,19 @@ export function mapBillSummary(
     ? raw.statusText.trim()
     : LOCATION_LABEL[currentLocation];
 
-  // "Actualizat" = the real last-event date. The bills LIST carries no events, so
-  // we use the server-exposed `lastEventDate` (which also drives the default
-  // last_event_date-desc sort — without it the list LOOKED arbitrary because
-  // every card fell back to "1 ian. <year>"). Detail pages also have the events
-  // array; either source works. Only a genuinely date-less bill falls back to
-  // Jan-1 of its year.
-  // `renderableDate`, not `toIsoDate`: this value is REQUIRED and goes straight
-  // to `formatBillDate` on the card, the hero and the detail. `toIsoDate` passes
-  // through what it does not recognise, so an unparseable source value used to
-  // reach the formatter and raise `RangeError: Invalid time value` mid-render —
-  // taking down the whole bills LIST, not one card. An unusable date now falls
-  // through to the same Jan-1 fallback a date-less bill already gets.
+  // The day of the last published step. The bills LIST carries no events, so
+  // it is the server's `lastEventDate` (which also drives the default
+  // last_event_date-desc sort); a detail page also has the events array.
+  // A bill the source dated nowhere has NO date: absent, never 1 January of its
+  // year, which read the same as a real 1 January (9 Dec 2026).
+  // `renderableDate`, not `toIsoDate`: this value goes straight to a date
+  // formatter, and `toIsoDate` passes through what it does not recognise, so an
+  // unparseable source value used to raise `RangeError: Invalid time value`
+  // mid-render. An unusable date is treated as no date.
   const lastUpdatedAt =
     renderableDate(raw.lastEventDate) ??
     (events && events.length > 0 ? latestEventDate(events) : null) ??
-    `${billYear(raw)}-01-01T00:00:00+03:00`;
+    undefined;
 
   return ParliamentBillSummarySchema.parse({
     billId: raw.billKey,
@@ -992,7 +1013,7 @@ export function mapBillSummary(
     originatingChamber,
     currentLocation,
     currentStageLabel: stageLabel,
-    lastUpdatedAt,
+    ...(lastUpdatedAt ? { lastUpdatedAt } : {}),
     legislatureId: String(billYear(raw)),
     // Prose the source printed, passed through verbatim. Blank-safe: the server
     // nulls an empty string, but a whitespace-only one would still render as an
@@ -1044,7 +1065,7 @@ export function mapBillRelatedVotes(
         chamber: fromGraphqlChamber(v.chamber) ?? "camera",
         ...(v.voteSubject?.trim() ? { voteSubject: v.voteSubject.trim() } : {}),
         title: v.title ?? "(fără titlu)",
-        heldAt: toIsoDate(v.voteDate, new Date(0).toISOString()),
+        heldAt: toVoteDate(v.voteDate),
         // Same derivation the primed summary uses, so the hero and the vote
         // cards below it can never disagree about whether the division carried.
         outcome: toOutcome(v.outcome, v.tally),
@@ -1053,9 +1074,7 @@ export function mapBillRelatedVotes(
         summary: summaryByVoteKey.get(v.voteKey),
       };
     })
-    .sort(
-      (a, b) => new Date(b.heldAt).getTime() - new Date(a.heldAt).getTime(),
-    );
+    .sort(byVoteDateDesc);
 }
 
 /** Roles that actually establish a vote as the bill's FINAL vote. */
@@ -1174,7 +1193,7 @@ function primeRelatedVoteSummary(v: {
     chamber,
     ...(v.voteSubject?.trim() ? { voteSubject: v.voteSubject.trim() } : {}),
     title: v.title ?? "(fără titlu)",
-    heldAt: toIsoDate(v.voteDate, new Date(0).toISOString()),
+    heldAt: toVoteDate(v.voteDate),
     voteType: "deschis",
     outcome,
     outcomeLabel: OUTCOME_LABEL[outcome],

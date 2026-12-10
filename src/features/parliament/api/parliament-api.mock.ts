@@ -90,6 +90,11 @@ import { resolveGroupColor } from '../lib/group-colors'
 import type { MemberVotesFilterInput } from '../lib/member-votes-filter'
 import type { MemberSpeechesFilterInput } from '../lib/member-speeches-filter'
 
+/** The fixtures date every vote; the type allows none (the API may serve none), read here as the empty day. */
+function servedDay(vote: { readonly heldAt: string | null }): string {
+  return vote.heldAt ?? ''
+}
+
 const MOCK_LAST_SYNCED = '2026-05-20T08:00:00+03:00'
 const DEFAULT_VOTES_PAGE_SIZE = 10
 const DEFAULT_BILLS_PAGE_SIZE = 10
@@ -152,7 +157,7 @@ function buildExpandedVoteSummaries(): ParliamentVoteSummary[] {
     for (let i = 0; i < 14; i++) {
       const template = chamberBase[i % chamberBase.length]!
       const titleTemplate = EXTRA_VOTE_TITLES[i % EXTRA_VOTE_TITLES.length]!
-      const heldAt = new Date(template.heldAt)
+      const heldAt = new Date(servedDay(template))
       heldAt.setDate(heldAt.getDate() - (i + 1) * 3)
 
       extras.push(
@@ -285,7 +290,7 @@ function getDivisionNumbersByChamber(): Map<string, number> {
     const sorted = voteSummaries
       .filter((v) => v.chamber === chamber)
       .sort(
-        (a, b) => new Date(b.heldAt).getTime() - new Date(a.heldAt).getTime(),
+        (a, b) => new Date(servedDay(b)).getTime() - new Date(servedDay(a)).getTime(),
       )
     sorted.forEach((vote, index) => {
       map.set(vote.voteId, sorted.length - index)
@@ -322,13 +327,13 @@ function filterVotes(search: ParliamentVotesSearch): ParliamentVoteSummary[] {
   if (search.from) {
     const fromDate = parseDateBoundary(search.from, false)
     if (fromDate) {
-      result = result.filter((v) => new Date(v.heldAt) >= fromDate)
+      result = result.filter((v) => new Date(servedDay(v)) >= fromDate)
     }
   }
   if (search.to) {
     const toDate = parseDateBoundary(search.to, true)
     if (toDate) {
-      result = result.filter((v) => new Date(v.heldAt) <= toDate)
+      result = result.filter((v) => new Date(servedDay(v)) <= toDate)
     }
   }
   if (search.q?.trim()) {
@@ -358,7 +363,7 @@ function filterVotes(search: ParliamentVotesSearch): ParliamentVoteSummary[] {
     })
   }
   return result.sort(
-    (a, b) => new Date(b.heldAt).getTime() - new Date(a.heldAt).getTime(),
+    (a, b) => new Date(servedDay(b)).getTime() - new Date(servedDay(a)).getTime(),
   )
 }
 
@@ -416,7 +421,7 @@ function buildMemberVotingHistory(
     })
   }
   votes.sort(
-    (a, b) => new Date(b.heldAt).getTime() - new Date(a.heldAt).getTime(),
+    (a, b) => new Date(servedDay(b)).getTime() - new Date(servedDay(a)).getTime(),
   )
   return ParliamentMemberVotingHistorySchema.parse({
     memberId,
@@ -505,7 +510,7 @@ export async function fetchParliamentVoteActivityMock(
   // availableYears drives the year picker, so it stays UNfiltered — the same
   // rule the server follows, or a search would delete years from navigation.
   const availableYears = Array.from(
-    new Set(voteSummaries.map((vote) => Number(vote.heldAt.slice(0, 4)))),
+    new Set(voteSummaries.map((vote) => Number(servedDay(vote).slice(0, 4)))),
   )
     .filter((candidate) => Number.isFinite(candidate))
     .sort((a, b) => b - a)
@@ -548,9 +553,9 @@ export async function fetchParliamentVoteActivityMock(
 
   const dayMap = new Map<string, ParliamentVoteActivityDay>()
   for (const vote of voteSummaries) {
-    if (Number(vote.heldAt.slice(0, 4)) !== year) continue
+    if (Number(servedDay(vote).slice(0, 4)) !== year) continue
     if (!matchesFilter(vote)) continue
-    const date = vote.heldAt.slice(0, 10)
+    const date = servedDay(vote).slice(0, 10)
     const day = dayMap.get(date) ?? {
       date,
       total: 0,
@@ -584,14 +589,14 @@ export async function fetchParliamentBillActivityMock(
   year: number,
 ): Promise<ParliamentBillActivity> {
   const availableYears = Array.from(
-    new Set(bills.map((bill) => Number(bill.lastUpdatedAt.slice(0, 4)))),
+    new Set(bills.map((bill) => Number((bill.lastUpdatedAt ?? '').slice(0, 4)))),
   )
-    .filter((candidate) => Number.isFinite(candidate))
+    .filter((candidate) => Number.isFinite(candidate) && candidate > 0)
     .sort((a, b) => b - a)
 
   const totals = new Map<string, number>()
   for (const bill of bills) {
-    if (Number(bill.lastUpdatedAt.slice(0, 4)) !== year) continue
+    if (!bill.lastUpdatedAt || Number(bill.lastUpdatedAt.slice(0, 4)) !== year) continue
     const date = bill.lastUpdatedAt.slice(0, 10)
     totals.set(date, (totals.get(date) ?? 0) + 1)
   }
@@ -634,14 +639,14 @@ function filterBills(search: ParliamentBillsSearch): ParliamentBillSummary[] {
         return b.title.localeCompare(a.title, 'ro')
       case 'updated_asc':
         return (
-          new Date(a.lastUpdatedAt).getTime() -
-          new Date(b.lastUpdatedAt).getTime()
+          new Date(a.lastUpdatedAt ?? 0).getTime() -
+          new Date(b.lastUpdatedAt ?? 0).getTime()
         )
       case 'updated_desc':
       default:
         return (
-          new Date(b.lastUpdatedAt).getTime() -
-          new Date(a.lastUpdatedAt).getTime()
+          new Date(b.lastUpdatedAt ?? 0).getTime() -
+          new Date(a.lastUpdatedAt ?? 0).getTime()
         )
     }
   })
@@ -681,7 +686,7 @@ function buildBillRelatedVotes(billId: string): ParliamentBillRelatedVote[] {
       heldAt: vote.heldAt,
       outcome: vote.outcome,
     }))
-    .sort((a, b) => new Date(b.heldAt).getTime() - new Date(a.heldAt).getTime())
+    .sort((a, b) => new Date(servedDay(b)).getTime() - new Date(servedDay(a)).getTime())
 }
 
 export async function fetchParliamentBillsMock(
@@ -802,7 +807,7 @@ function applyMemberVotesFilter(
       return false
     if (filter.outcome && vote.outcome !== filter.outcome.eq) return false
     if (filter.chamber && vote.chamber !== chamber) return false
-    const day = vote.heldAt.slice(0, 10)
+    const day = servedDay(vote).slice(0, 10)
     if (from && day < from) return false
     if (to && day > to) return false
     return true
@@ -847,15 +852,15 @@ export async function fetchParliamentMemberVoteActivityMock(
   const filtered = applyMemberVotesFilter(history.votes, dateStripped)
 
   const availableYears = Array.from(
-    new Set(filtered.map((v) => Number(v.heldAt.slice(0, 4)))),
+    new Set(filtered.map((v) => Number(servedDay(v).slice(0, 4)))),
   )
     .filter((y) => Number.isFinite(y))
     .sort((a, b) => b - a)
 
   const dayMap = new Map<string, ParliamentMemberVoteActivity['days'][number]>()
   for (const vote of filtered) {
-    if (Number(vote.heldAt.slice(0, 4)) !== year) continue
-    const date = vote.heldAt.slice(0, 10)
+    if (Number(servedDay(vote).slice(0, 4)) !== year) continue
+    const date = servedDay(vote).slice(0, 10)
     const day = dayMap.get(date) ?? {
       date,
       total: 0,
@@ -1184,7 +1189,7 @@ export async function fetchParliamentJudeteMock(): Promise<
 
 export async function fetchParliamentFreshnessMock(): Promise<ParliamentDataFreshness> {
   const latest = voteSummaries.reduce<string | null>((max, v) => {
-    return !max || v.heldAt > max ? v.heldAt : max
+    return !max || servedDay(v) > max ? servedDay(v) : max
   }, null)
   return ParliamentDataFreshnessSchema.parse({
     ...(latest ? { latestVoteDate: latest.slice(0, 10) } : {}),

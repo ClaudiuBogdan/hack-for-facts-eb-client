@@ -123,76 +123,171 @@ const strictIsoDateParam = () =>
     .optional()
     .catch(undefined);
 
-/** Unified search params for /parlament — tab drives the active section */
+/**
+ * A typed text key of a list: a number the router read is the text typed
+ * (`numberAsText`); anything else it cannot read is dropped. The outer
+ * `.optional()` keeps the key optional in the route's input type.
+ */
+const typedText = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(numberAsText, schema.optional()).catch(undefined).optional();
+
+/**
+ * Every key the Parliament lists read, each `.optional().catch(undefined)`: a
+ * value a list cannot read is dropped, never thrown (a throwing schema is a 500
+ * for the whole page on the server). Built on first use.
+ */
+const parliamentListFields = () => ({
+  /**
+   * `comun` is a VOTES-only value (joint sittings); member surfaces treat it
+   * like `all`, because no member roster belongs to a joint sitting.
+   */
+  chamber: z
+    .enum(["camera", "senat", "comun", "all"])
+    .optional()
+    .catch(undefined),
+  judet: typedText(z.union([z.string(), z.array(z.string())])),
+  grup: typedText(z.union([z.string(), z.array(z.string())])),
+  q: typedText(z.string()),
+  find: z
+    .union([z.literal("1"), z.literal(1)])
+    .optional()
+    .catch(undefined),
+  from: strictIsoDateParam(),
+  to: strictIsoDateParam(),
+  outcome: z.enum(VOTE_OUTCOMES).optional().catch(undefined),
+  /**
+   * Votes narrowed to one GROUP's stance — `grupVot` names the group, `alegere`
+   * the stance. Both must be present to constrain anything; either one alone is
+   * dropped by `buildVotesFilter`.
+   *
+   * Deliberately NOT the existing `grup` param, which is a MEMBERS facet on the
+   * same unified search object: reusing it would make a group selected on the
+   * members tab silently filter the votes tab when a reader switches tabs.
+   *
+   * `grupVot` is the group name AS THE VOTE DATA SPELLS IT, which is not always
+   * how the nomenclator spells it (the vote records say `neafiliat` where the
+   * group directory says `Neafiliaţi`). It is not a slug.
+   */
+  grupVot: typedText(z.string()),
+  alegere: z.enum(MEMBER_VOTE_CHOICES).optional().catch(undefined),
+  /**
+   * Vote KIND — what the chamber was actually voting on.
+   *
+   * Only `legislative` rests on a column (`bill_key IS NOT NULL`). The other
+   * five are classified from the free-text title, so the UI must not present
+   * them as equally certain. See `VOTE_KIND_LABELS`.
+   */
+  tipVot: z
+    .union([z.enum(VOTE_KINDS), z.array(z.enum(VOTE_KINDS))])
+    .optional()
+    .catch(undefined),
+  /** Ordering. Absent = the server default, newest vote first. */
+  ordine: z.enum(VOTE_SORTS).optional().catch(undefined),
+  billType: z.enum(BILL_TYPES).optional().catch(undefined),
+  billLocation: z.enum(BILL_CURRENT_LOCATIONS).optional().catch(undefined),
+  sortBy: z.enum(BILL_SORT_BYS).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).optional().catch(undefined),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .optional()
+    .catch(undefined),
+});
+
+/**
+ * The legacy unified search of `/parlament?tab=…`. No route validates with it
+ * any more (each list has its own address and keys since 9 Dec 2026, and
+ * `/parlament?tab=…` answers 301); its type stays the one the list components
+ * and the dev prototypes take.
+ */
 export const ParliamentSearchSchema = lazySchema(() =>
   z.object({
     tab: z.enum(PARLIAMENT_TABS).optional().catch(undefined),
-    /**
-     * `comun` is a VOTES-only value (joint sittings); member surfaces treat it
-     * like `all`, because no member roster belongs to a joint sitting.
-     */
-    chamber: z
-      .enum(["camera", "senat", "comun", "all"])
-      .optional()
-      .catch(undefined),
-    judet: z
-      .union([z.string(), z.array(z.string())])
-      .optional()
-      .catch(undefined),
-    grup: z
-      .union([z.string(), z.array(z.string())])
-      .optional()
-      .catch(undefined),
-    q: z.string().optional().catch(undefined),
-    find: z
-      .union([z.literal("1"), z.literal(1)])
-      .optional()
-      .catch(undefined),
-    from: strictIsoDateParam(),
-    to: strictIsoDateParam(),
-    outcome: z.enum(VOTE_OUTCOMES).optional().catch(undefined),
-    /**
-     * Votes narrowed to one GROUP's stance — `grupVot` names the group, `alegere`
-     * the stance. Both must be present to constrain anything; either one alone is
-     * dropped by `buildVotesFilter`.
-     *
-     * Deliberately NOT the existing `grup` param, which is a MEMBERS facet on the
-     * same unified search object: reusing it would make a group selected on the
-     * members tab silently filter the votes tab when a reader switches tabs.
-     *
-     * `grupVot` is the group name AS THE VOTE DATA SPELLS IT, which is not always
-     * how the nomenclator spells it (the vote records say `neafiliat` where the
-     * group directory says `Neafiliaţi`). It is not a slug.
-     */
-    grupVot: z.string().optional().catch(undefined),
-    alegere: z.enum(MEMBER_VOTE_CHOICES).optional().catch(undefined),
-    /**
-     * Vote KIND — what the chamber was actually voting on.
-     *
-     * Only `legislative` rests on a column (`bill_key IS NOT NULL`). The other
-     * five are classified from the free-text title, so the UI must not present
-     * them as equally certain. See `VOTE_KIND_LABELS`.
-     */
-    tipVot: z
-      .union([z.enum(VOTE_KINDS), z.array(z.enum(VOTE_KINDS))])
-      .optional()
-      .catch(undefined),
-    /** Ordering. Absent = the server default, newest vote first. */
-    ordine: z.enum(VOTE_SORTS).optional().catch(undefined),
-    billType: z.enum(BILL_TYPES).optional().catch(undefined),
-    billLocation: z.enum(BILL_CURRENT_LOCATIONS).optional().catch(undefined),
-    sortBy: z.enum(BILL_SORT_BYS).optional().catch(undefined),
-    page: z.coerce.number().int().min(1).optional().catch(undefined),
-    pageSize: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(100)
-      .optional()
-      .catch(undefined),
+    ...parliamentListFields(),
   }),
 );
 export type ParliamentSearch = LazyOutput<typeof ParliamentSearchSchema>;
+
+/** The keys of the votes list, `/parlament/voturi`. */
+export const PARLIAMENT_VOTES_LIST_KEYS = [
+  "q",
+  "chamber",
+  "from",
+  "to",
+  "outcome",
+  "tipVot",
+  "grupVot",
+  "alegere",
+  "ordine",
+  "grup",
+  "page",
+  "pageSize",
+] as const;
+
+/** The keys of the bills list, `/parlament/proiecte`. */
+export const PARLIAMENT_BILLS_LIST_KEYS = [
+  "q",
+  "billType",
+  "billLocation",
+  "from",
+  "to",
+  "sortBy",
+  "page",
+  "pageSize",
+] as const;
+
+/** The keys of the members list, `/parlament/grupuri` (`find` opens the find-your-representative dialog). */
+export const PARLIAMENT_MEMBERS_LIST_KEYS = [
+  "chamber",
+  "judet",
+  "grup",
+  "q",
+  "find",
+  "page",
+  "pageSize",
+] as const;
+
+type ListFieldKey = keyof ReturnType<typeof parliamentListFields>;
+
+/** A list's search object: the fields it reads. Built only inside `lazySchema`. */
+function listObject<const K extends readonly ListFieldKey[]>(keys: K) {
+  const fields = parliamentListFields();
+  return z.object(
+    Object.fromEntries(keys.map((key) => [key, fields[key]])) as Pick<
+      ReturnType<typeof parliamentListFields>,
+      K[number]
+    >,
+  );
+}
+
+/**
+ * Each list's own search (9 Dec 2026): the keys it reads, nothing else. A key
+ * of another list or a `tab` is not known here, so a link that carries one
+ * keeps it raw in the address (the root's search is passthrough) and the list
+ * ignores it.
+ */
+export const ParliamentVotesListSearchSchema = lazySchema(() =>
+  listObject(PARLIAMENT_VOTES_LIST_KEYS),
+);
+export type ParliamentVotesListSearch = LazyOutput<
+  typeof ParliamentVotesListSearchSchema
+>;
+
+export const ParliamentBillsListSearchSchema = lazySchema(() =>
+  listObject(PARLIAMENT_BILLS_LIST_KEYS),
+);
+export type ParliamentBillsListSearch = LazyOutput<
+  typeof ParliamentBillsListSearchSchema
+>;
+
+export const ParliamentMembersListSearchSchema = lazySchema(() =>
+  listObject(PARLIAMENT_MEMBERS_LIST_KEYS),
+);
+export type ParliamentMembersListSearch = LazyOutput<
+  typeof ParliamentMembersListSearchSchema
+>;
 
 export const ParliamentHubSearchSchema = ParliamentSearchSchema;
 export type ParliamentHubSearch = ParliamentSearch;
@@ -303,6 +398,10 @@ export const ParliamentStenogramAvailabilityParamSchema = lazySchema(
  *                  transcript projection; interventions run the depth-reported
  *                  title/summary(+transcript) search.
  *   - `disponibilitate` — sittings-only availability facet.
+ *   - `persoana` — a speaker across legislatures: the person's id from
+ *                  `parliamentResolveFilter(dim: person)`; the lists read every
+ *                  mandate of that person (9 Dec 2026). `vorbitor` (one mandate)
+ *                  wins when both are set.
  */
 export const ParliamentSpeechesSearchSchema = lazySchema(() =>
   z.object({
@@ -312,10 +411,38 @@ export const ParliamentSpeechesSearchSchema = lazySchema(() =>
     vorbitor: z.string().trim().min(1).optional().catch(undefined),
     from: strictIsoDateParam(),
     to: strictIsoDateParam(),
-    q: z.string().trim().min(1).max(200).optional().catch(undefined),
+    // The router reads `q=2024` as a number: it is still the words typed.
+    q: z.preprocess(numberAsText, z.string().trim().min(1).max(200).optional()).catch(undefined),
     disponibilitate: stenogramAvailabilityParam(),
+    // Kept a number where it is one: the address then says `persoana=29283`, and every link that carries the key
+    // over writes it so too (a string of digits would be written quoted, and the server would redirect to that).
+    // Digits only: a person's id is a number, and any other value would reach the API and fail there.
+    persoana: z.preprocess(digitsAsNumber, z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional()).catch(undefined),
   }),
 );
+
+/** An id written as digits, as the number the router reads from an unquoted value. */
+function digitsAsNumber(value: unknown): unknown {
+  if (typeof value !== "string" || !/^\d{1,15}$/u.test(value.trim())) return value;
+  return Number(value.trim());
+}
+
+/**
+ * A number the router read out of a text key, back as the text it was typed
+ * as: the one helper for every Parliament list's typed keys (`q`, `grupVot`,
+ * `grup`, `judet`). The router reads values as JSON, so `?q=785` arrives as the
+ * number 785, which a text field would drop. A list is read item by item
+ * (`judet=[1,2]`); a number too large to come back as typed is left alone (and
+ * the field drops it). The list then answers one hop, to `?q=%22785%22`.
+ */
+export function numberAsText(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(numberAsText);
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    (!Number.isInteger(value) || Number.isSafeInteger(value))
+    ? String(value)
+    : value;
+}
 export type ParliamentSpeechesSearch = LazyOutput<
   typeof ParliamentSpeechesSearchSchema
 >;

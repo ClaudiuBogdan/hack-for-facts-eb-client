@@ -6,7 +6,7 @@ import { parliamentHubScreenQueries } from '../hooks/parliament-hub-queries'
 /**
  * The parliament hub's first screen, read by the route loader.
  *
- * On the server every read the hub tab makes is fetched before the render and
+ * On the server every read the main page makes is fetched before the render and
  * put in the request's query cache under the key its hook uses; the router's
  * query integration sends the cache with the HTML, so the page renders with
  * its votes, bills, agenda and groups, and the browser makes none of these
@@ -63,10 +63,9 @@ function within<T>(read: Promise<T>, ms: number): Promise<T> {
 
 export async function seedParliamentHubForSsr(
   queryClient: QueryClient,
-  today: Date = new Date(),
 ): Promise<ParliamentHubSeed> {
   const outcomes = await Promise.all(
-    parliamentHubScreenQueries(today).map(async (query) => {
+    parliamentHubScreenQueries().map(async (query) => {
       const key = hashKey(query.queryKey)
       try {
         const data = await reads(key, () => within(query.queryFn(), SSR_DEADLINE_MS))
@@ -87,9 +86,8 @@ export async function seedParliamentHubForSsr(
 /** A client-side navigation: start the reads the page will make, and return. */
 export function prefetchParliamentHub(
   queryClient: QueryClient,
-  today: Date = new Date(),
 ): void {
-  for (const query of parliamentHubScreenQueries(today)) {
+  for (const query of parliamentHubScreenQueries()) {
     void queryClient.prefetchQuery(query)
   }
 }

@@ -10,8 +10,9 @@
  *  - `total` is capped at 10 000 (`totalEstimated: true` beyond that).
  *  - `searchDepth` reports what `q` actually searched (TITLE_SUMMARY vs
  *    FULL_TEXT) — the depth notice renders from this, not from a client guess.
- *  - `fullText` is selected inline (measured avg ~591 chars — cheaper than a
- *    per-turn round-trip; same rationale as the member connection).
+ *  - The LIST does not select `fullText`: it came back empty on every row
+ *    sampled (9 Dec 2026), and a row opens the turn in its sitting. The
+ *    single-speech read still selects it.
  */
 import { z } from 'zod'
 
@@ -36,7 +37,6 @@ export const PARLIAMENT_SPEECHES_QUERY = /* GraphQL */ `
           chamber
           sourceUrl
           sourceUrlKind
-          fullText
           isCanonical
           sessionKey
           position
@@ -73,7 +73,8 @@ export const rawParliamentSpeechSchema = z.object({
   chamber: z.string().nullable(),
   sourceUrl: z.string().nullable(),
   sourceUrlKind: z.string().nullable(),
-  fullText: z.string().nullable(),
+  /** Not on the list read (served empty there, 9 Dec 2026); the single-speech read asks for it. */
+  fullText: z.string().nullable().optional(),
   /**
    * Canonical pointers. `isCanonical` is non-null on the server but is read
    * defensively here: a database without the canonical stenogram migration

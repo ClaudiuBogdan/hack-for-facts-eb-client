@@ -116,28 +116,45 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
 })
 
 describe('parliament list heads: page one of each list is indexed, filters and later pages are not (owner, 7 Dec 2026)', () => {
-  it('indexes the hub and each list tab’s page one under its own address', async () => {
+  it('indexes the main page and each list’s page one under its own address (addresses of 9 Dec 2026)', async () => {
     const { buildParliamentListHead } = await import('./parliament-head')
     const hub = buildParliamentListHead({ page: 'hub', siteUrl: SITE, locale: 'ro', search: {} })
     expect(canonicalOf(hub)).toEqual(['https://transparenta.eu/parlament'])
     expect(robotsOf(hub)).toBe('index,follow')
     expect(titleOf(hub)).not.toBe('Transparenta.eu')
 
-    const votes = buildParliamentListHead({ page: 'voturi', siteUrl: SITE, locale: 'en', search: { tab: 'voturi', page: 1, pageSize: 50 } })
-    expect(canonicalOf(votes)).toEqual(['https://transparenta.eu/parlament?tab=voturi&lang=en'])
+    const votes = buildParliamentListHead({ page: 'voturi', siteUrl: SITE, locale: 'en', search: { lang: 'en', page: 1 } })
+    expect(canonicalOf(votes)).toEqual(['https://transparenta.eu/parlament/voturi?lang=en'])
     expect(robotsOf(votes)).toBe('index,follow')
     expect(titleOf(votes)).not.toBe(titleOf(hub))
 
-    expect(canonicalOf(buildParliamentListHead({ page: 'stenograme', siteUrl: SITE, locale: 'ro', search: {} }))).toEqual(['https://transparenta.eu/parlament/stenograme'])
+    for (const [page, path] of [
+      ['voturi', '/parlament/voturi'],
+      ['proiecte', '/parlament/proiecte'],
+      ['grupuri', '/parlament/grupuri'],
+      ['stenograme', '/parlament/stenograme'],
+      ['comisii', '/parlament/comisii'],
+      ['agenda', '/parlament/agenda'],
+    ] as const) {
+      expect(canonicalOf(buildParliamentListHead({ page, siteUrl: SITE, locale: 'ro', search: {} }))).toEqual([`https://transparenta.eu${path}`])
+    }
   })
 
-  it('keeps a filtered list and a later page crawled but unindexed', async () => {
+  it('keeps a filtered list, a page size and a later page crawled but unindexed', async () => {
     const { buildParliamentListHead } = await import('./parliament-head')
-    for (const search of [{ tab: 'voturi', chamber: 'senat' }, { tab: 'proiecte', page: 2 }, { tab: 'voturi', from: '2026-01-01' }]) {
-      const head = buildParliamentListHead({ page: search.tab === 'voturi' ? 'voturi' : 'proiecte', siteUrl: SITE, locale: 'ro', search })
+    for (const search of [{ chamber: 'senat' }, { page: 2 }, { from: '2026-01-01' }, { pageSize: 50 }, { page: 1, pageSize: 10 }]) {
+      const head = buildParliamentListHead({ page: 'voturi', siteUrl: SITE, locale: 'ro', search })
       expect(robotsOf(head)).toBe('noindex,follow')
       expect(canonicalOf(head)).toEqual([])
     }
+  })
+
+  it('names no canonical for a render whose server read failed, and keeps the page’s own title', async () => {
+    const { buildParliamentListHead } = await import('./parliament-head')
+    const degraded = buildParliamentListHead({ page: 'hub', siteUrl: SITE, locale: 'ro', search: {}, degraded: true })
+    expect(canonicalOf(degraded)).toEqual([])
+    expect(robotsOf(degraded)).toBe('noindex,follow')
+    expect(titleOf(degraded)).toBe(titleOf(buildParliamentListHead({ page: 'hub', siteUrl: SITE, locale: 'ro', search: {} })))
   })
 })
 

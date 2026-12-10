@@ -10,7 +10,7 @@ import {
   voteDetailCardClassName,
   voteDetailPageContainerClassName,
 } from "../lib/vote-detail-theme";
-import { VoteDetailBreadcrumb } from "./vote-detail-breadcrumb";
+import { ParliamentRecordWayBack } from "./parliament-way-back-line";
 import { VoteDetailHero } from "./vote-detail-hero";
 import {
   VoteIndividualVotesSection,
@@ -53,7 +53,9 @@ export function VoteDetailContent({
   const divisionLabel =
     detail.divisionNumber !== undefined
       ? `Divizare ${String(detail.divisionNumber)}`
-      : `Vot din ${formatVoteDayLong(detail.heldAt)}`;
+      : detail.heldAt
+        ? `Vot din ${formatVoteDayLong(detail.heldAt)}`
+        : "Vot";
   const voteTabProps: VoteIndividualVotesTabStateProps =
     activeVoteTab !== undefined && onVoteTabChange !== undefined
       ? {
@@ -67,9 +69,10 @@ export function VoteDetailContent({
       className="min-h-screen"
       style={{ backgroundColor: VOTE_DETAIL_SURFACE }}
     >
-      <VoteDetailBreadcrumb
-        chamber={detail.chamber}
-        divisionLabel={divisionLabel}
+      <ParliamentRecordWayBack
+        container={voteDetailPageContainerClassName}
+        section="voturi"
+        record={divisionLabel}
       />
 
       <VoteDetailHero detail={detail} />

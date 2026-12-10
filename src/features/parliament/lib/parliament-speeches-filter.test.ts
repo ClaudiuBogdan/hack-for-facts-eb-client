@@ -6,6 +6,8 @@ import {
   expectedSearchDepth,
   getParliamentSpeechQ,
   isSpeechSearchBounded,
+  mandateKeyValues,
+  speakerMandateFilter,
   speechWindowDays,
 } from './parliament-speeches-filter'
 
@@ -149,5 +151,42 @@ describe('getParliamentSpeechQ / countActiveParliamentSpeechFilters', () => {
         q: 'buget',
       }),
     ).toBe(3)
+  })
+})
+
+describe('a person across legislatures (`persoana`, 9 Dec 2026)', () => {
+  const PERSON = ['2:2024:248', '2:2016:226', '2:2012:293']
+
+  it('reads every mandate of the person as `in`, with no year bound', () => {
+    expect(buildParliamentSpeechesFilter({ persoana: 29283 }, { ...YEAR, mandateKeys: PERSON })).toEqual({ mandateKey: { in: PERSON } })
+  })
+
+  it('sends one mandate as `eq`, which alone enables the full-text depth', () => {
+    expect(speakerMandateFilter({}, ['2:2024:248'])).toEqual({ eq: '2:2024:248' })
+    expect(expectedSearchDepth({ persoana: 1, q: 'buget' }, { mandateKeys: ['2:2024:248'] })).toBe('FULL_TEXT')
+    expect(expectedSearchDepth({ persoana: 1, q: 'buget' }, { mandateKeys: PERSON })).toBe('TITLE_SUMMARY')
+  })
+
+  it('lets `vorbitor` win over the person, and reads no speaker for an empty list', () => {
+    expect(speakerMandateFilter({ vorbitor: '1:2024:79' }, PERSON)).toEqual({ eq: '1:2024:79' })
+    expect(speakerMandateFilter({}, [])).toBeUndefined()
+    expect(speakerMandateFilter({}, undefined)).toBeUndefined()
+  })
+
+  it('keeps under the server\'s cap of twenty mandates and drops repeats', () => {
+    const many = Array.from({ length: 25 }, (_, index) => `2:${String(1990 + index)}:1`)
+    const filter = speakerMandateFilter({}, [...many, many[0]!])
+    expect(filter && 'in' in filter ? filter.in : []).toHaveLength(20)
+  })
+
+  it('reads either form back as a list', () => {
+    expect(mandateKeyValues({ eq: 'a' })).toEqual(['a'])
+    expect(mandateKeyValues({ in: ['a', 'b'] })).toEqual(['a', 'b'])
+    expect(mandateKeyValues(undefined)).toBeUndefined()
+  })
+
+  it('counts the person as the speaker filter', () => {
+    expect(countActiveParliamentSpeechFilters({ persoana: 29283 })).toBe(1)
+    expect(countActiveParliamentSpeechFilters({ persoana: 29283, vorbitor: '1:2024:79' })).toBe(1)
   })
 })

@@ -23,7 +23,7 @@ describe('/parlament/comisii routes', () => {
   })
 
   it('committee browse index sets public page cache headers', async () => {
-    const { Route } = await import('./index')
+    const { Route } = await import('../_lists/comisii/index')
     const route = Route as unknown as { headers: () => unknown }
     expect(typeof route.headers).toBe('function')
     route.headers()

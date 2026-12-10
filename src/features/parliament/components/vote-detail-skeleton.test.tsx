@@ -34,16 +34,15 @@ describe('VoteDetailSkeleton', () => {
     )
   })
 
-  it('keeps the breadcrumb links working while the division loads', () => {
+  it('keeps the way back working while the division loads', () => {
     // The only way out of a page that has not arrived yet. The old placeholder
     // was a bare grey slab with no navigation at all.
     render(<VoteDetailSkeleton chamber="camera" />)
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ești aici' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Acasă' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Parlament' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Voturi' })).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Voturi în Camera Deputaților' }),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Se încarcă')).toBeInTheDocument()
   })
 
   it('offers no other link — nothing here is a real destination yet', () => {

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
-import type { ParliamentTabId } from '@/schemas/parliament'
-import { warmParliamentTab } from './parliament-tab-loaders'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
+import type { ParliamentListPath } from '../lib/parliament-sections'
 
 export type ParliamentTab =
   | 'hub'
@@ -14,25 +15,21 @@ export type ParliamentTab =
   | 'agenda'
 
 /**
- * Each entry carries its own link target: the hub sections stay `?tab=` search
- * params on /parlament, while stenograme is a dedicated route.
+ * The old shell's tab row, kept on the pages that still wear the shell (an agenda day, a sitting, a speech, a
+ * stenogram's 404) until they are redesigned. Each entry links to the section's own address (9 Dec 2026).
  */
 type TabEntry = {
   readonly id: ParliamentTab
   readonly label: string
-} & (
-  | { readonly to: '/parlament'; readonly tab: ParliamentTabId }
-  | { readonly to: '/parlament/stenograme' }
-  | { readonly to: '/parlament/comisii' }
-  | { readonly to: '/parlament/agenda' }
-)
+  readonly to: '/parlament' | ParliamentListPath
+}
 
 const TABS: ReadonlyArray<TabEntry> = [
-  { id: 'hub', to: '/parlament', tab: 'prezentare', label: 'Prezentare' },
-  { id: 'voturi', to: '/parlament', tab: 'voturi', label: 'Voturi' },
+  { id: 'hub', to: '/parlament', label: 'Prezentare' },
+  { id: 'voturi', to: '/parlament/voturi', label: 'Voturi' },
   { id: 'stenograme', to: '/parlament/stenograme', label: 'Stenograme' },
-  { id: 'proiecte', to: '/parlament', tab: 'proiecte', label: 'Proiecte' },
-  { id: 'grupuri', to: '/parlament', tab: 'grupuri', label: 'Grupuri' },
+  { id: 'proiecte', to: '/parlament/proiecte', label: 'Proiecte' },
+  { id: 'grupuri', to: '/parlament/grupuri', label: 'Parlamentari' },
   // Committees had NO entry here at all: /parlament/comisii was reachable only
   // from a link on another page, so a browse surface over 499 bodies was
   // effectively unlisted.
@@ -46,7 +43,11 @@ type Props = {
   readonly activeTab: ParliamentTab
 }
 
-/** Section navigation — tab state synced to /parlament?tab= */
+/**
+ * Section navigation of the old shell: links to the sections' own addresses. Each keeps the language and nothing else.
+ * Prezentare (`/parlament`) is current only on its own path: the router's prefix match would mark it on every page
+ * under it.
+ */
 export function ParliamentTabNav({ activeTab }: Props) {
   const activeRef = useRef<HTMLAnchorElement>(null)
 
@@ -66,18 +67,13 @@ export function ParliamentTabNav({ activeTab }: Props) {
     >
       {TABS.map((tab) => {
         const isActive = tab.id === activeTab
-        // A list tab's code loads on its own; intent starts it, as the
-        // router's own preload does for a route's.
-        const warm = 'tab' in tab ? () => warmParliamentTab(tab.tab) : undefined
         return (
           <Link
             key={tab.id}
             ref={isActive ? activeRef : undefined}
             to={tab.to}
-            search={'tab' in tab ? { tab: tab.tab } : undefined}
-            onPointerEnter={warm}
-            onFocus={warm}
-            onTouchStart={warm}
+            search={parliamentSiteKeys as never}
+            activeOptions={tab.to === '/parlament' ? PARLIAMENT_EXACT_PATH_ACTIVE : undefined}
             className={cn(
               'relative whitespace-nowrap px-4 py-3 text-base transition-colors sm:px-5',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus',

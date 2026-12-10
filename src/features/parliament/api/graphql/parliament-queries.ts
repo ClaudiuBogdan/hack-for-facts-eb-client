@@ -149,6 +149,16 @@ const rawVoteCoreSchema = z.object({
   divisionNumber: z.number().nullable(),
   billKey: z.string().nullable(),
   sourceUrl: z.string().nullable().optional(),
+  /**
+   * The division's printed timestamp, verbatim ("20.12.2023 16:16"): Camera and
+   * joint divisions only, never the Senate's. Read by the list and the detail.
+   */
+  voteDateTimeText: z.string().nullish(),
+  /**
+   * `for_exceeds_against` | `for_does_not_exceed_against`, null when the source
+   * published no counts. The counts' relation only: never a bill's fate.
+   */
+  tallyRelation: z.string().nullish(),
 });
 
 // ---------------------------------------------------------------------------
@@ -385,12 +395,15 @@ export const PARLIAMENT_VOTES_QUERY = /* GraphQL */ `
           voteKey
           chamber
           voteDate
+          # The chamber's printed clock (Camera and joint only); the list shows it.
+          voteDateTimeText
           voteSubject
           # What the chamber was voting ON where no subject was printed — which
           # is most of the corpus outside the legislative bucket.
           kind
           title
           outcome
+          tallyRelation
           divisionNumber
           billKey
           tally {
@@ -616,9 +629,8 @@ const rawVoteDetailSchema = rawVoteCoreSchema.extend({
   resolutionStatus: z.string().nullish(),
   resolutionMethod: z.string().nullish(),
   /**
-   * The division's printed timestamp, verbatim ("20.12.2023 16:16").
-   *
-   * DETAIL ONLY — it is not on the list query, where nothing renders it.
+   * The division's printed timestamp, verbatim ("20.12.2023 16:16"). The votes
+   * list reads it too (9 Dec 2026), for the time on Camera and joint rows.
    *
    * `voteDate` is DERIVED from this string's date prefix, so "the dates match"
    * is true by construction on all 14,158 rows and proves nothing about the
@@ -1306,7 +1318,7 @@ export const PARLIAMENT_BILLS_QUERY = /* GraphQL */ `
   }
 `;
 
-const rawBillSummarySchema = z.object({
+export const rawBillSummarySchema = z.object({
   billKey: z.string(),
   plxNumber: z.string().nullable(),
   plxYear: z.number().nullable(),
