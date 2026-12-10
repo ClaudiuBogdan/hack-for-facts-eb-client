@@ -209,8 +209,14 @@ test.describe('Landing hero on a phone', () => {
     await expect(page.getByText(HERO_SUBTITLE)).toHaveCount(0)
     const search = page.getByRole('combobox', { name: SEARCH_NAME })
     await expect(search).toBeVisible()
-    const title = (await heading.boundingBox())!
-    expect((await search.boundingBox())!.y - (title.y + title.height)).toBeLessThan(48)
+    // Measured until it holds: the plain field the page is served with gives way to the search box right after
+    // hydration, and a field read in between has no box.
+    await expect
+      .poll(async () => {
+        const [title, field] = await Promise.all([heading.boundingBox(), search.boundingBox()])
+        return title && field ? field.y - (title.y + title.height) : Number.POSITIVE_INFINITY
+      })
+      .toBeLessThan(48)
   })
 })
 
