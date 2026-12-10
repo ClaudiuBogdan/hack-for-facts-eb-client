@@ -14,6 +14,8 @@ import { stubScrollIntoView } from '@/test/helpers'
 import { segmentDomId } from '../lib/stenogram-toc'
 
 const navigate = vi.fn()
+/** The address the page is read at: a `search` function (the way-back line's) resolves against it. */
+const router = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
@@ -27,14 +29,19 @@ vi.mock('@tanstack/react-router', () => ({
     children: ReactNode
     to: string
     params?: Record<string, string>
-    search?: Record<string, string>
+    search?:
+      | Record<string, string>
+      | ((previous: Record<string, unknown>) => Record<string, unknown>)
     className?: string
   }) => {
     const path = Object.entries(params ?? {}).reduce(
       (acc, [key, value]) => acc.replace(`$${key}`, value),
       to,
     )
-    const query = new URLSearchParams(search ?? {}).toString()
+    const next = typeof search === 'function' ? search(router.search) : (search ?? {})
+    const query = new URLSearchParams(
+      Object.entries(next).map(([key, value]) => [key, String(value)]),
+    ).toString()
     return (
       <a href={query ? `${path}?${query}` : path} className={className}>
         {children}
@@ -51,10 +58,6 @@ vi.mock('../hooks/use-parliament-data', () => ({
     useParliamentTranscript(key) as unknown,
   useParliamentSpeechContext: (key: string) =>
     useParliamentSpeechContext(key) as unknown,
-}))
-
-vi.mock('./parliament-shell', () => ({
-  ParliamentShell: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 
 /**
@@ -182,6 +185,7 @@ beforeEach(() => {
   // it when moving to a contribution or a search hit.
   stubScrollIntoView()
   navigate.mockClear()
+  router.search = {}
   useParliamentTranscript.mockReturnValue(idleQuery)
   useParliamentSpeechContext.mockReturnValue({ ...idleQuery, data: null })
 })
@@ -1220,7 +1224,11 @@ describe('honest availability and failure states', () => {
     })
     renderReader()
     expect(screen.getByText(/Nu am găsit această ședință/)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    // No sitting to name: the notice is the page, and its title the one h1.
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Nu am găsit această ședință' }),
+    ).toBeInTheDocument()
   })
 
   it('a PARTIAL capture still reads, with its caveat stated', () => {
@@ -1460,5 +1468,126 @@ describe('the completeness invariant', () => {
     expect(block.className).toContain('print:[content-visibility:visible]')
     // A size estimate keeps the scrollbar stable while blocks are realised.
     expect(block.style.containIntrinsicSize).toMatch(/^auto \d+px$/)
+  })
+})
+
+/** The way back the record pages share, in place of the old Parliament head and tabs (owner, 10 Dec 2026). */
+function wayBackLine(): HTMLElement {
+  return screen.getByRole('navigation', { name: 'Ești aici' })
+}
+
+function expectNoOldShell() {
+  // The old head's h1 „Parlamentul / României", one word a line.
+  expect(screen.queryByText('Parlamentul')).toBeNull()
+  expect(screen.queryByText('României')).toBeNull()
+  expect(screen.queryByText('deputați')).toBeNull()
+  expect(screen.queryByRole('navigation', { name: 'Secțiuni Parlament' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Prezentare' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Informații despre date' })).toBeNull()
+  // The app shell holds the page's one main landmark.
+  expect(document.querySelector('main')).toBeNull()
+}
+
+describe('the reader sits on the record pages’ way-back line', () => {
+  it('reads „Acasă / Parlament / Stenograme / <short date · chamber>", keeping the language and nothing else', () => {
+    router.search = { lang: 'en', vorbitori: ['Ion Popescu'], interventie: 'canon:sp:1' }
+    mockTranscript()
+    renderReader()
+
+    const line = wayBackLine()
+    // The date in the page's locale (the tests run in English: „May 13, 2026").
+    expect(line.textContent).toMatch(/^Acasă\/Parlament\/Stenograme\/[^/]*13[^/]*2026 · Camera$/)
+    expect(
+      within(line)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Acasă', '/?lang=en'],
+      ['Parlament', '/parlament?lang=en'],
+      ['Stenograme', '/parlament/stenograme?lang=en'],
+    ])
+    expect(within(line).getByText(/2026 · Camera$/)).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('has one h1, the sitting’s own title, and no old head, tiles or tab row', () => {
+    mockTranscript()
+    renderReader()
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent(
+      'Ședința Camerei Deputaților din 13 mai 2026',
+    )
+    // Under it, sections only: no level is skipped.
+    expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0)
+    expectNoOldShell()
+  })
+
+  it('draws the line with a placeholder while the sitting loads', () => {
+    useParliamentTranscript.mockReturnValue({ ...idleQuery, isLoading: true })
+    renderReader()
+    expect(within(wayBackLine()).getAllByRole('link')).toHaveLength(3)
+    expect(within(wayBackLine()).getByText('Se încarcă')).toHaveClass('sr-only')
+    expectNoOldShell()
+  })
+
+  it('names the held sitting on a SOURCE_ONLY page, whose header holds the one h1', () => {
+    useParliamentTranscript.mockReturnValue({
+      ...idleQuery,
+      isError: true,
+      error: new ParliamentStenogramFailureError({
+        kind: 'transcript_unavailable',
+        reason: 'source_only',
+        sessionKey: 'canon:s1',
+        session: {
+          sessionKey: 'canon:s1',
+          chamber: 'senat',
+          sessionDate: '2026-05-13',
+          title: 'Ședința Senatului din 13 mai 2026',
+          availability: 'SOURCE_ONLY',
+          sourceUrl: 'https://senat.ro/lista',
+          sourceUrlKind: 'lossy_root',
+        },
+        message: 'blank capture',
+        retryable: false,
+      }),
+    })
+    renderReader()
+    expect(wayBackLine().textContent).toMatch(/^Acasă\/Parlament\/Stenograme\/[^/]*13[^/]*2026 · Senat$/)
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent('Ședința Senatului din 13 mai 2026')
+    expectNoOldShell()
+  })
+
+  it('says „Eroare de încărcare" on a failed read, whose notice is the one h1', () => {
+    useParliamentTranscript.mockReturnValue({
+      ...idleQuery,
+      isError: true,
+      error: new GraphQLRequestError('GraphQL request failed: fetch failed'),
+    })
+    renderReader()
+    expect(wayBackLine().textContent).toBe('Acasă/Parlament/Stenograme/Eroare de încărcare')
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent('Nu am putut contacta serverul')
+    expectNoOldShell()
+  })
+
+  it('says „Pagină negăsită" for a sitting nobody holds', () => {
+    useParliamentTranscript.mockReturnValue({
+      ...idleQuery,
+      isError: true,
+      error: new ParliamentStenogramFailureError({
+        kind: 'not_found',
+        message: 'no such sitting',
+        retryable: false,
+      }),
+    })
+    renderReader()
+    expect(wayBackLine().textContent).toBe('Acasă/Parlament/Stenograme/Pagină negăsită')
+    expectNoOldShell()
   })
 })

@@ -171,6 +171,17 @@ export function formatSittingDateShort(
 }
 
 /**
+ * The sitting as the record pages' way-back line names it: its short date and its chamber („7 dec. 2026 · Camera"),
+ * short like the vote's „Divizare 11". Never the printed title: it is long, and the source prints some in English.
+ */
+export function stenogramSittingWayBackLabel(
+  session: Pick<ParliamentStenogramSession, 'sessionDate' | 'chamber'>,
+  locale: string,
+): string {
+  return `${formatSittingDateShort(session.sessionDate, locale)} · ${stenogramChamberShortLabel(session.chamber)}`
+}
+
+/**
  * The sitting's display title. Prefers the printed title; falls back to the
  * date, and finally to a neutral label — never to the raw session key, which is
  * an internal identifier and reads as noise.

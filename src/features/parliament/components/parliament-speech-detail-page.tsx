@@ -18,6 +18,7 @@ import {
   sourceLinkLabel,
   sourcePrecisionNote,
   stenogramChamberLabel,
+  stenogramSittingWayBackLabel,
 } from '../lib/stenogram-presentation'
 import {
   stenogramChamberToneClassName,
@@ -26,8 +27,8 @@ import {
   stenogramNoticeClassName,
   stenogramSectionTitleClassName,
 } from '../lib/stenogram-theme'
-import { ParliamentShell } from './parliament-shell'
 import { ParliamentStenogramFailureNotice } from './parliament-stenogram-failure'
+import { StenogramRecordFrame } from './stenogram-record-frame'
 
 type Props = {
   readonly speechKey: string
@@ -84,7 +85,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
 
   if (context.isLoading || (fallbackEnabled && speech.isLoading)) {
     return (
-      <ParliamentShell activeTab="stenograme">
+      <StenogramRecordFrame recordLoading>
         <div className="space-y-4">
           <p className={stenogramMutedTextClassName} aria-live="polite">
             {isLegacySpeechKey(speechKey) ? (
@@ -101,7 +102,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
             aria-label={t`Se încarcă intervenția`}
           />
         </div>
-      </ParliamentShell>
+      </StenogramRecordFrame>
     )
   }
 
@@ -109,18 +110,19 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
   // existence an OPEN QUESTION — it must not fall through to "not found".
   if (context.isError) {
     return (
-      <ParliamentShell activeTab="stenograme">
+      <StenogramRecordFrame record={t`Eroare de încărcare`}>
         <div className="space-y-6">
           <ParliamentStenogramFailureNotice
             failure={classifyStenogramFailure(context.error)}
             onRetry={() => void context.refetch()}
+            asPageTitle
           >
             <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
               <Trans>Vezi toate stenogramele</Trans>
             </Link>
           </ParliamentStenogramFailureNotice>
         </div>
-      </ParliamentShell>
+      </StenogramRecordFrame>
     )
   }
 
@@ -128,7 +130,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
   if (target) {
     const sittingTitle = sessionDisplayTitle(target.session, i18n.locale)
     return (
-      <ParliamentShell activeTab="stenograme">
+      <StenogramRecordFrame record={stenogramSittingWayBackLabel(target.session, i18n.locale)}>
         <div className="space-y-4">
           <p className={stenogramMutedTextClassName} aria-live="polite">
             <Trans>Vă redirecționăm către stenograma ședinței…</Trans>
@@ -151,29 +153,31 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
             </p>
           ) : null}
         </div>
-      </ParliamentShell>
+      </StenogramRecordFrame>
     )
   }
 
   if (speech.isError) {
     return (
-      <ParliamentShell activeTab="stenograme">
+      <StenogramRecordFrame record={t`Eroare de încărcare`}>
         <ParliamentStenogramFailureNotice
           failure={classifyStenogramFailure(speech.error)}
           onRetry={() => void speech.refetch()}
+          asPageTitle
         >
           <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
             <Trans>Vezi toate stenogramele</Trans>
           </Link>
         </ParliamentStenogramFailureNotice>
-      </ParliamentShell>
+      </StenogramRecordFrame>
     )
   }
 
   if (!speech.data) {
     return (
-      <ParliamentShell activeTab="stenograme">
+      <StenogramRecordFrame record={t`Pagină negăsită`}>
         <ParliamentStenogramFailureNotice
+          asPageTitle
           failure={{
             kind: 'not_found',
             message: `Unknown speech key ${speechKey}`,
@@ -184,7 +188,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
             <Trans>Vezi toate stenogramele</Trans>
           </Link>
         </ParliamentStenogramFailureNotice>
-      </ParliamentShell>
+      </StenogramRecordFrame>
     )
   }
 
@@ -195,7 +199,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
   const precisionNote = sourcePrecisionNote(turn.sourceUrlKind)
 
   return (
-    <ParliamentShell activeTab="stenograme">
+    <StenogramRecordFrame record={t`Intervenție în plen`}>
       <div className="space-y-6">
         <Link
           to="/parlament/stenograme"
@@ -302,6 +306,6 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           </section>
         ) : null}
       </div>
-    </ParliamentShell>
+    </StenogramRecordFrame>
   )
 }

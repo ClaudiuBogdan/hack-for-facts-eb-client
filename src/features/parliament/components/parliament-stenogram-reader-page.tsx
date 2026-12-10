@@ -41,6 +41,7 @@ import {
   stenogramAvailabilityDescription,
   stenogramAvailabilityLabel,
   stenogramChamberLabel,
+  stenogramSittingWayBackLabel,
 } from '../lib/stenogram-presentation'
 import {
   buildFilteredStenogramToc,
@@ -59,7 +60,6 @@ import {
   stenogramPrintOnlyClassName,
   stenogramSectionTitleClassName,
 } from '../lib/stenogram-theme'
-import { ParliamentShell } from './parliament-shell'
 import { ParliamentStenogramDocument } from './parliament-stenogram-document'
 import { ParliamentStenogramFailureNotice } from './parliament-stenogram-failure'
 import { ParliamentStenogramFilterNotice } from './parliament-stenogram-filter-notice'
@@ -67,6 +67,7 @@ import { ParliamentStenogramInterventionRail } from './parliament-stenogram-inte
 import { ParliamentStenogramScrollTop } from './parliament-stenogram-scroll-top'
 import { ParliamentStenogramSpeakerFilter } from './parliament-stenogram-speaker-filter'
 import { ParliamentStenogramToc } from './parliament-stenogram-toc'
+import { StenogramRecordFrame } from './stenogram-record-frame'
 
 type Props = {
   readonly sessionKey: string
@@ -345,9 +346,9 @@ export function ParliamentStenogramReaderPage({ sessionKey, search }: Props) {
 
   if (isLoading) {
     return (
-      <ParliamentShell activeTab="stenograme">
+      <StenogramRecordFrame recordLoading>
         <ReaderSkeleton />
-      </ParliamentShell>
+      </StenogramRecordFrame>
     )
   }
 
@@ -360,13 +361,21 @@ export function ParliamentStenogramReaderPage({ sessionKey, search }: Props) {
   if (isError || !transcript || !session) {
     const failure = classifyStenogramFailure(error)
     const held = failure.session
+    // The line names the sitting when the error carries it; otherwise what happened, in the record pages' words.
+    const wayBackRecord = held
+      ? stenogramSittingWayBackLabel(held, i18n.locale)
+      : failure.kind === 'not_found'
+        ? t`Pagină negăsită`
+        : t`Eroare de încărcare`
     return (
-      <ParliamentShell activeTab="stenograme">
+      <StenogramRecordFrame record={wayBackRecord}>
         <div className="space-y-6">
           <BackToList />
           {held ? <UnavailableSittingHeader session={held} /> : null}
           <ParliamentStenogramFailureNotice
             failure={failure}
+            // Without the sitting's own header the notice is the page, and its title the one h1.
+            asPageTitle={!held}
             onRetry={failure.retryable ? () => void refetch() : undefined}
             {...(held && {
               sourceUrl: held.sourceUrl,
@@ -382,7 +391,7 @@ export function ParliamentStenogramReaderPage({ sessionKey, search }: Props) {
             </Link>
           </ParliamentStenogramFailureNotice>
         </div>
-      </ParliamentShell>
+      </StenogramRecordFrame>
     )
   }
 
@@ -394,7 +403,7 @@ export function ParliamentStenogramReaderPage({ sessionKey, search }: Props) {
     transcript.navigation
 
   return (
-    <ParliamentShell activeTab="stenograme">
+    <StenogramRecordFrame record={stenogramSittingWayBackLabel(session, i18n.locale)}>
       <div className="space-y-6">
         {/* ── heading band ─────────────────────────────────────────────── */}
         <header className="space-y-3">
@@ -686,7 +695,7 @@ export function ParliamentStenogramReaderPage({ sessionKey, search }: Props) {
           </p>
         </div>
       </div>
-    </ParliamentShell>
+    </StenogramRecordFrame>
   )
 }
 
