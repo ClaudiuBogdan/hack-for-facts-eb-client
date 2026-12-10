@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -6,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { withDefaultExcludes } from '@/lib/filterUtils'
 import { SeriesSchema, type Chart } from '@/schemas/charts'
 import { createDefaultChart } from '@/schemas/constants'
-import { getChartsStore } from '../../chartsStore'
+import { chartsStore, resetChartsStore } from '../../local-store/charts-store'
 import { useChartStore } from '../../hooks/useChartStore'
 import { chartUrlStateSchema } from '../../page-schema'
 import { ChartInfoCard } from './ChartInfoCard'
@@ -61,7 +62,7 @@ async function openEditor(chart: Chart) {
   render(<RouterProvider router={router} />)
   await screen.findByText('acasă')
   // As the route's `onEnter` does: the chart is in the saved list before it is edited.
-  getChartsStore().saveChartToLocalStorage(chart)
+  await chartsStore.saveChart(chart)
   await act(() => router.navigate({ to: '/charts/$chartId', params: { chartId: chart.id }, search: { chart, view: 'config' } }))
   await screen.findByTestId('chart-title-input')
   return router
@@ -69,14 +70,14 @@ async function openEditor(chart: Chart) {
 
 type ChartRouter = Awaited<ReturnType<typeof openEditor>>
 const searchOf = (router: ChartRouter) => router.state.location.search as { chart: Chart; view: string; seriesId?: string }
-const stored = (id: string) => getChartsStore().loadSavedCharts().find((chart) => chart.id === id)
+const stored = async (id: string) => (await chartsStore.loadSavedCharts()).find((chart) => chart.id === id)
 const typeTitle = (...values: string[]) => {
   const input = screen.getByTestId('chart-title-input')
   for (const value of values) fireEvent.change(input, { target: { value } })
 }
 
-beforeEach(() => localStorage.clear())
-afterEach(() => localStorage.clear())
+beforeEach(() => resetChartsStore())
+afterEach(() => resetChartsStore())
 
 describe('ChartInfoCard on the chart router', () => {
   it('keeps a title typed just before opening the overview, with the destination view', async () => {
@@ -90,7 +91,7 @@ describe('ChartInfoCard on the chart router', () => {
     // Only the title moved: series, description and config are the chart's own.
     expect(searchOf(router).chart.series).toEqual([SERIES])
     expect(searchOf(router).chart.description).toBe('Descrierea inițială')
-    expect(stored('chart-a')?.title).toBe('Buget 2024')
+    expect((await stored('chart-a'))?.title).toBe('Buget 2024')
   })
 
   it('keeps a title typed just before opening a series or adding one, with the series in the address', async () => {
@@ -114,15 +115,15 @@ describe('ChartInfoCard on the chart router', () => {
 
   it('never writes chart A’s title into chart B, however soon B opens', async () => {
     const router = await openEditor(chartOf('chart-a', 'Titlul A'))
-    getChartsStore().saveChartToLocalStorage(chartOf('chart-b', 'Titlul B'))
+    await chartsStore.saveChart(chartOf('chart-b', 'Titlul B'))
     typeTitle('Titlul A nou')
     await act(() => router.navigate({ to: '/charts/$chartId', params: { chartId: 'chart-b' }, search: { chart: chartOf('chart-b', 'Titlul B'), view: 'overview' } }))
     await waitFor(() => expect(screen.getByTestId('view')).toHaveTextContent('overview:'))
     // Past the old delay: nothing was left pending to land on B.
     await act(() => new Promise((done) => setTimeout(done, 700)))
     expect(searchOf(router).chart).toMatchObject({ id: 'chart-b', title: 'Titlul B' })
-    expect(stored('chart-b')?.title).toBe('Titlul B')
-    expect(stored('chart-a')?.title).toBe('Titlul A nou')
+    expect((await stored('chart-b'))?.title).toBe('Titlul B')
+    expect((await stored('chart-a'))?.title).toBe('Titlul A nou')
   })
 
   it('shows an undone or redone title in the input, the series untouched, and keeps the description committing', async () => {

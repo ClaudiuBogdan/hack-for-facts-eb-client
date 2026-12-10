@@ -33,9 +33,9 @@ export function CookiePolicyContentRo() {
         <h4>Cookie-uri și Stocare Esențiale (întotdeauna active)</h4>
         <p>Acestea sunt necesare pentru ca Serviciul să funcționeze și nu pot fi dezactivate:</p>
         <ul>
-          <li><strong>localStorage</strong>: Include elemente precum <code>cookie-consent</code> (preferințe de consimțământ), <code>saved-charts</code> și <code>chart-categories</code> (vizualizări salvate și organizarea lor), preferințe de limbă, temă, monedă și ajustare la inflație, entități recente, alerte, progres de învățare, progres de campanie, stare de onboarding și alte setări de funcționalitate sau schițe stocate local.</li>
+          <li><strong>localStorage</strong>: Include elemente precum <code>cookie-consent</code> (preferințe de consimțământ), preferințe de limbă, temă, monedă și ajustare la inflație, entități recente, alerte, progres de învățare, progres de campanie, stare de onboarding și alte setări de funcționalitate sau schițe stocate local.</li>
           <li><strong>sessionStorage</strong>: Poate fi utilizat pentru stare temporară de runtime, fluxuri de recuperare sau funcționalități de transfer în cadrul unei sesiuni.</li>
-          <li><strong>IndexedDB</strong>: Poate fi utilizat de funcționalități avansate, precum snapshot-urile locale ale hărților sau alte seturi de date client-side mai mari, necesare pentru comportament de tip draft sau offline-friendly.</li>
+          <li><strong>IndexedDB</strong>: Păstrează graficele salvate și categoriile lor (baza de date <code>charts-local</code>) și poate fi utilizat de funcționalități avansate, precum snapshot-urile locale ale hărților sau alte seturi de date client-side mai mari, necesare pentru comportament de tip draft sau offline-friendly. Graficele salvate înainte de folosirea acestei baze de date erau păstrate în localStorage sub <code>saved-charts</code> și <code>chart-categories</code>; ele sunt copiate aici, iar copia veche rămâne până când o actualizare ulterioară o șterge.</li>
         </ul>
 
         <h4>Cookie-uri de Autentificare (esențiale dacă aveți cont)</h4>

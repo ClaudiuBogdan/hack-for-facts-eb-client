@@ -2,10 +2,13 @@ import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router"
 import { Trans } from "@lingui/react/macro";
 import { chartUrlStateSchema } from "@/schemas/chart-search";
 
-type GetChartsStore = typeof import("@/components/charts/chartsStore").getChartsStore;
+type ChartsStore = typeof import("@/components/charts/local-store/charts-store").chartsStore;
 
-/** The charts store, once loaded: the loader brings it alongside the editor's code, so entering never waits on it. */
-let getChartsStore: GetChartsStore | undefined;
+/**
+ * The charts store, once loaded: the loader brings it alongside the editor's code, so entering never waits on it, and
+ * no other page carries it. The loader also starts opening the browser database, so the first save finds it open.
+ */
+let chartsStore: ChartsStore | undefined;
 
 /**
  * An address whose path kept the route's placeholder, or a value that was never an id: what a link published with
@@ -48,10 +51,12 @@ export const Route = createFileRoute("/charts/$chartId")({
     },
     // In parallel with the editor's chunk, and only until the store has arrived: an edit (a search change) does not wait on it.
     loader: async () => {
-        if (getChartsStore || typeof window === "undefined") return;
-        ({ getChartsStore } = await import("@/components/charts/chartsStore"));
+        if (chartsStore || typeof window === "undefined") return;
+        ({ chartsStore } = await import("@/components/charts/local-store/charts-store"));
+        chartsStore.prepare();
     },
-    // After the loader: the URL's chart is saved before the first edit. A preload never saves.
+    // After the loader, so the save is queued before the editor can make its first edit (the store keeps that order).
+    // Not awaited: the chart draws from the address at once. A preload never saves.
     onEnter: ({ params, search }) => {
         // A link whose chart could not be read shows only that; nothing is saved under this id.
         if (search.z !== undefined) return { ...search };
@@ -60,7 +65,7 @@ export const Route = createFileRoute("/charts/$chartId")({
             search.chart.id = params.chartId;
         }
 
-        getChartsStore?.().saveChartToLocalStorage(search.chart);
+        void chartsStore?.saveChart(search.chart);
 
         return {
             ...search,

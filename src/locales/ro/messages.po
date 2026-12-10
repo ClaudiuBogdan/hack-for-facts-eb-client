@@ -897,7 +897,7 @@ msgid "{0, plural, one {Lista are # pagină.} few {Lista are # pagini.} other {L
 msgstr "{0, plural, one {Lista are # pagină.} few {Lista are # pagini.} other {Lista are # de pagini.}}"
 
 #. placeholder {0}: model.totalContributions
-#: src/features/parliament/components/stenogram-sitting-head.tsx:146
+#: src/features/parliament/components/stenogram-sitting-head.tsx:142
 msgid "{0, plural, one {luare de cuvânt} other {luări de cuvânt}}"
 msgstr "{0, plural, one {luare de cuvânt} other {luări de cuvânt}}"
 
@@ -1057,7 +1057,7 @@ msgid "{0, plural, one {O referință de modificare sau completare înregistrat�
 msgstr "{0, plural, one {O referință de modificare sau completare înregistrată pentru act.} few {# referințe de modificare sau completare înregistrate pentru act.} other {# de referințe de modificare sau completare înregistrate pentru act.}}"
 
 #. placeholder {0}: plan.itemCount
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:95
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:92
 msgid "{0, plural, one {Ordinea de zi · # punct} few {Ordinea de zi · # puncte} other {Ordinea de zi · # de puncte}}"
 msgstr "{0, plural, one {Ordinea de zi · # punct} few {Ordinea de zi · # puncte} other {Ordinea de zi · # de puncte}}"
 
@@ -1201,17 +1201,17 @@ msgid "{0, plural, one {Vezi setul} few {Vezi toate cele # seturi} other {Vezi t
 msgstr "{0, plural, one {Vezi setul} few {Vezi toate cele # seturi} other {Vezi toate cele # de seturi}}"
 
 #. placeholder {0}: model.speakers.length
-#: src/features/parliament/components/stenogram-sitting-head.tsx:147
+#: src/features/parliament/components/stenogram-sitting-head.tsx:143
 msgid "{0, plural, one {vorbitor} other {vorbitori}}"
 msgstr "{0, plural, one {vorbitor} other {vorbitori}}"
 
 #. placeholder {0}: votes.figure
-#: src/features/parliament/components/stenogram-sitting-head.tsx:156
+#: src/features/parliament/components/stenogram-sitting-head.tsx:152
 msgid "{0, plural, one {vot în plen în aceeași zi} other {voturi în plen în aceeași zi}}"
 msgstr "{0, plural, one {vot în plen în aceeași zi} other {voturi în plen în aceeași zi}}"
 
 #. placeholder {0}: read.figure
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:175
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:172
 msgid "{0, plural, one {Votul zilei} few {Toate cele # voturi ale zilei} other {Toate cele # de voturi ale zilei}}"
 msgstr "{0, plural, one {Votul zilei} few {Toate cele # voturi ale zilei} other {Toate cele # de voturi ale zilei}}"
 
@@ -3815,7 +3815,7 @@ msgstr "{extra, plural, one {și pentru încă una, pe care lista nu o pune sub 
 msgid "{factor} the median"
 msgstr "{factor} mediana"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:120
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:121
 msgid "{favoritesCount, plural, one {# favorit} few {# favorite} other {# de favorite}}"
 msgstr "{favoritesCount, plural, one {# favorit} few {# favorite} other {# de favorite}}"
 
@@ -3836,6 +3836,7 @@ msgid "{first} a cumpărat direct de la firmă în aproape fiecare an din {span}
 msgstr "{first} a cumpărat direct de la firmă în aproape fiecare an din {span}."
 
 #: src/features/legal/lib/analytics-sentence.ts:64
+#: src/features/parliament/lib/stenogram-sitting-model.ts:342
 msgid "{first} și {last}"
 msgstr "{first} și {last}"
 
@@ -4744,7 +4745,7 @@ msgstr "{partYear}: an în curs, până în {0}"
 msgid "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
 msgstr "{partYear}: an în curs, până în {0}, calculat de Transparenta.eu din lunile publicate"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:132
+#: src/features/parliament/components/stenogram-sitting-head.tsx:128
 msgid "{pauses, plural, one {o pauză} few {# pauze} other {# de pauze}}"
 msgstr "{pauses, plural, one {o pauză} few {# pauze} other {# de pauze}}"
 
@@ -5213,7 +5214,7 @@ msgstr "{total}, niciunul acestei firme"
 msgid "{totalCount, plural, one {# ancoră} few {# ancore} other {# de ancore}}"
 msgstr "{totalCount, plural, one {# ancoră} few {# ancore} other {# de ancore}}"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:119
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:120
 msgid "{totalCount, plural, one {# grafic salvat în acest browser} few {# grafice salvate în acest browser} other {# de grafice salvate în acest browser}}"
 msgstr "{totalCount, plural, one {# grafic salvat în acest browser} few {# grafice salvate în acest browser} other {# de grafice salvate în acest browser}}"
 
@@ -6807,7 +6808,7 @@ msgstr "Aceeași perioadă pentru {0}, județ și țară. Fiecare rând arată c
 msgid "aceeași perioadă, un an înainte"
 msgstr "aceeași perioadă, un an înainte"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:143
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:140
 msgid "Aceeași zi și aceeași cameră; sursa nu leagă voturile de stenogramă."
 msgstr "Aceeași zi și aceeași cameră; sursa nu leagă voturile de stenogramă."
 
@@ -9379,7 +9380,7 @@ msgstr "Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Po
 msgid "Alimente și catering"
 msgstr "Alimente și catering"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:77
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:78
 #: src/components/entity-analytics/EntityAnalyticsLineItems.tsx:155
 #: src/components/entity-analytics/EntityAnalyticsLineItems.tsx:173
 #: src/features/learning/components/interactive/DocumentLibrary.tsx:147
@@ -12331,7 +12332,7 @@ msgstr "Înapoi la bun venit"
 msgid "Back to your series"
 msgstr "Înapoi la seriile tale"
 
-#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:188
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:193
 msgid "Backup"
 msgstr "Copie de rezervă"
 
@@ -13993,7 +13994,7 @@ msgid "captura sursei a eșuat"
 msgstr "captura sursei a eșuat"
 
 #. placeholder {0}: formatSittingDateShort(session.sourceUpdatedAt.slice(0, 10), locale)
-#: src/features/parliament/components/stenogram-sitting-head.tsx:285
+#: src/features/parliament/components/stenogram-sitting-head.tsx:281
 msgid "Captura sursei, actualizată la {0}."
 msgstr "Captura sursei, actualizată la {0}."
 
@@ -14565,8 +14566,8 @@ msgstr "Categoriile, domeniile și cuvintele-cheie sunt atribuite automat de un 
 #~ msgid "Category indicators"
 #~ msgstr "Indicatori de categorie"
 
-#: src/components/charts/components/chart-categories/ChartCategories.tsx:131
-#: src/components/charts/components/chart-categories/ChartCategories.tsx:156
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:137
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:162
 msgid "Category name"
 msgstr "Nume categorie"
 
@@ -16630,9 +16631,9 @@ msgstr "Tip grafic"
 #~ msgid "Chart view"
 #~ msgstr "Vizualizare grafică"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:126
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:127
 #: src/components/ui/shortcuts.tsx:38
-#: src/routes/charts/$chartId/route.tsx:85
+#: src/routes/charts/$chartId/route.tsx:90
 msgid "Charts"
 msgstr "Grafice"
 
@@ -18984,7 +18985,7 @@ msgstr "Condiția {0}"
 msgid "Conducere"
 msgstr "Conducere"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:131
+#: src/features/parliament/components/stenogram-sitting-head.tsx:127
 msgid "condusă de {chairs}"
 msgstr "condusă de {chairs}"
 
@@ -20322,8 +20323,8 @@ msgstr ""
 msgid "Copiază vizualizarea"
 msgstr ""
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:142
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:143
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:144
 msgid "Copie de rezervă"
 msgstr "Copie de rezervă"
 
@@ -20861,7 +20862,7 @@ msgstr "Creare alertă"
 msgid "Create alert from this series"
 msgstr "Creează alertă din această serie de date"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:164
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:165
 msgid "Create chart"
 msgstr "Creează grafic"
 
@@ -20891,11 +20892,11 @@ msgstr "Creează o alertă nouă"
 msgid "Create or upload a dataset to make it available here."
 msgstr "Creați sau încărcați un set de date pentru a-l face disponibil aici."
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:208
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:209
 msgid "Create your first chart"
 msgstr "Creați primul dumneavoastră grafic"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:203
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:204
 msgid "Create your first chart to start visualizing public spending data."
 msgstr "Creați primul dumneavoastră grafic pentru a începe vizualizarea datelor privind cheltuielile publice."
 
@@ -22906,11 +22907,11 @@ msgstr "de la {name}"
 msgid "de la {sinceText}"
 msgstr "de la {sinceText}"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:130
+#: src/features/parliament/components/stenogram-sitting-head.tsx:126
 msgid "de la {start}"
 msgstr "de la {start}"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:130
+#: src/features/parliament/components/stenogram-sitting-head.tsx:126
 msgid "de la {start} la {end}"
 msgstr "de la {start} la {end}"
 
@@ -23831,7 +23832,7 @@ msgstr "Descarcă imaginea (PNG)"
 msgid "Descarcă imaginea (SVG)"
 msgstr "Descarcă imaginea (SVG)"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:151
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:152
 msgid "Descarcă o copie de rezervă"
 msgstr "Descarcă o copie de rezervă"
 
@@ -24096,7 +24097,7 @@ msgstr "Desfă {0}"
 msgid "Desfă toate grupele"
 msgstr "Desfă toate grupele"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:188
+#: src/features/parliament/components/stenogram-sitting-head.tsx:184
 msgid "Desfășurarea, din notele stenogramei"
 msgstr "Desfășurarea, din notele stenogramei"
 
@@ -28273,6 +28274,10 @@ msgstr "Eroare la copierea linkului de partajare"
 msgid "Failed to create"
 msgstr "Crearea a eșuat"
 
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:50
+msgid "Failed to create category"
+msgstr "Categoria nu a putut fi creată"
+
 #: src/features/alerts/hooks/useAlertsApi.ts:211
 msgid "Failed to delete alert"
 msgstr "Ștergerea alertei a eșuat"
@@ -28281,6 +28286,15 @@ msgstr "Ștergerea alertei a eșuat"
 #: src/features/advanced-map-datasets/hooks/use-advanced-map-dataset-local-snapshots.ts:220
 msgid "Failed to delete local snapshot"
 msgstr "Nu s-a putut șterge instantaneul local"
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:90
+msgid "Failed to delete the category"
+msgstr "Categoria nu a putut fi ștearsă"
+
+#: src/components/charts/hooks/useChartStore.ts:89
+#: src/routes/charts/index.lazy.tsx:31
+msgid "Failed to delete the chart. Please try again."
+msgstr "Graficul nu a putut fi șters. Încearcă din nou."
 
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:461
 msgid "Failed to export configuration"
@@ -28359,6 +28373,10 @@ msgstr "Nu s-au putut încărca instantaneele locale"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3438
 msgid "Failed to load UAT profile details."
 msgstr "Încărcarea detaliilor profilului UAT a eșuat."
+
+#: src/components/charts/components/chart-categories/ChartCategories.tsx:79
+msgid "Failed to rename the category"
+msgstr "Categoria nu a putut fi redenumită"
 
 #: src/features/advanced-map-analytics/hooks/use-map-local-snapshots.ts:242
 #: src/features/advanced-map-datasets/hooks/use-advanced-map-dataset-local-snapshots.ts:207
@@ -29510,11 +29528,11 @@ msgstr "Față de ediția din {from}, s-au schimbat înscrierile pentru: {fields
 #~ msgid "favorites"
 #~ msgstr "favorite"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:81
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:82
 msgid "Favorites"
 msgstr "Favorite"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:188
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:189
 msgid "Favorites first"
 msgstr "Favoritele primele"
 
@@ -31164,7 +31182,7 @@ msgstr "Folosește Ctrl + scroll pentru zoom pe hartă"
 msgid "Folosește două degete pentru a muta harta"
 msgstr "Folosește două degete pentru a muta harta"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:220
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:221
 msgid "Folosește meniul „Categorii” al unui grafic ca să-l adaugi aici."
 msgstr "Folosește meniul „Categorii” al unui grafic ca să-l adaugi aici."
 
@@ -31991,7 +32009,7 @@ msgstr "Grafic salvat ca {name}"
 msgid "Grafice"
 msgstr "Grafice"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:121
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:122
 msgid "Graficele tale, salvate în acest browser."
 msgstr "Graficele tale, salvate în acest browser."
 
@@ -34507,7 +34525,7 @@ msgstr "Începutul comparației"
 msgid "Începutul contractului"
 msgstr "Începutul contractului"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:173
+#: src/features/parliament/components/stenogram-sitting-head.tsx:169
 msgid "începutul ședinței"
 msgstr "începutul ședinței"
 
@@ -39886,7 +39904,7 @@ msgstr "Creează o copie a ta"
 msgid "Manage all notifications"
 msgstr "Gestionează toate notificările"
 
-#: src/routes/charts/index.tsx:14
+#: src/routes/charts/index.tsx:23
 msgid "Manage and search your locally saved charts. Create, favorite, categorize, and share your visualizations."
 msgstr "Gestionați și căutați graficele salvate în acest browser. Creați, marcați ca favorite, grupați pe categorii și distribuiți vizualizările."
 
@@ -40254,7 +40272,7 @@ msgstr "Mărirea hărții"
 msgid "Mark as complete"
 msgstr "Finalizează"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:218
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:219
 msgid "Mark charts as favorites to quickly find them here."
 msgstr "Marcați graficele ca favorite pentru a le găsi rapid aici."
 
@@ -41766,7 +41784,7 @@ msgstr "Sporul natural arată balanța demografică absolută dintre nașteri ș
 msgid "Navigare footer"
 msgstr "Navigare footer"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:273
+#: src/features/parliament/components/stenogram-sitting-head.tsx:269
 msgid "Navigare între ședințe"
 msgstr "Navigare între ședințe"
 
@@ -42158,7 +42176,7 @@ msgstr "Serie nouă"
 msgid "New value"
 msgstr "Valoare nouă"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:184
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:185
 msgid "Newest"
 msgstr "Cele mai noi"
 
@@ -43396,11 +43414,11 @@ msgstr "Nicio modificare"
 #~ msgid "No charts in “{0}”"
 #~ msgstr "Niciun grafic în „{0}”"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:220
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:221
 msgid "No charts in “{categoryName}”"
 msgstr "Niciun grafic în „{categoryName}”"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:200
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:201
 msgid "No charts yet"
 msgstr "Niciun grafic încă"
 
@@ -43590,7 +43608,7 @@ msgstr "Niciun abonament pentru entitati"
 #~ msgid "No EU branches"
 #~ msgstr "Fără sucursale UE"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:218
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:219
 msgid "No favorites yet"
 msgstr "Niciun favorit încă"
 
@@ -43798,7 +43816,7 @@ msgstr "Nu există rapoarte pe această pagină pentru lunile de încheiere sele
 #~ msgid "No resolved UAT"
 #~ msgstr "Fără UAT rezolvat"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:221
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:222
 #: src/features/map-viewer/components/map-viewer-details.tsx:170
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:129
 #: src/features/map-viewer/components/map-viewer-table.tsx:614
@@ -44822,7 +44840,7 @@ msgstr "Nu avem un rezumat generat pentru acest act — stratul explicativ lipse
 msgid "Nu avem un text servibil pentru acest act"
 msgstr "Nu avem un text servibil pentru acest act"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:152
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:149
 msgid "Nu avem voturi pentru această zi. Registrul voturilor nu acoperă toți anii, așa că lipsa lor nu înseamnă că nu s-a votat."
 msgstr "Nu avem voturi pentru această zi. Registrul voturilor nu acoperă toți anii, așa că lipsa lor nu înseamnă că nu s-a votat."
 
@@ -46193,7 +46211,7 @@ msgstr "Cotele vechi"
 #~ msgid "Older years, selected {olderSelected}"
 #~ msgstr "Ani anteriori, selectat {olderSelected}"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:185
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:186
 msgid "Oldest"
 msgstr "Cele mai vechi"
 
@@ -46849,7 +46867,7 @@ msgstr "Ordinea de zi a Parlamentului"
 #~ msgid "Ordinea de zi din extras"
 #~ msgstr "Ordinea de zi din extras"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:73
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:70
 msgid "Ordinea de zi publicată pentru {days}, legată de această ședință de sursă."
 msgstr "Ordinea de zi publicată pentru {days}, legată de această ședință de sursă."
 
@@ -47515,7 +47533,7 @@ msgstr "Până la"
 msgid "până la {0}"
 msgstr "până la {0}"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:130
+#: src/features/parliament/components/stenogram-sitting-head.tsx:126
 msgid "până la {end}"
 msgstr "până la {end}"
 
@@ -48012,7 +48030,7 @@ msgstr "Patru legi care sunt coduri apar „neîncadrate” la ce fac."
 msgid "Paused"
 msgstr "Pauză"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:175
+#: src/features/parliament/components/stenogram-sitting-head.tsx:171
 msgid "pauză"
 msgstr "pauză"
 
@@ -48448,7 +48466,7 @@ msgstr "pe materii"
 msgid "pe niveluri de instanță"
 msgstr "pe niveluri de instanță"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:106
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:103
 msgid "Pe ordinea de zi"
 msgstr "Pe ordinea de zi"
 
@@ -49323,7 +49341,7 @@ msgstr "Plafon legal de bază (G)"
 msgid "Planned"
 msgstr "Planificat"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:73
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:70
 msgid "Planul publicat pentru {days}, aceeași zi și cameră; nu spune ce s-a dezbătut în această ședință."
 msgstr "Planul publicat pentru {days}, aceeași zi și cameră; nu spune ce s-a dezbătut în această ședință."
 
@@ -52071,7 +52089,7 @@ msgstr "puncte"
 msgid "Puncte"
 msgstr "Puncte"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:106
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:103
 msgid "Punctele din stenogramă"
 msgstr "Punctele din stenogramă"
 
@@ -53896,11 +53914,11 @@ msgstr "Restaurante şi alte activităţi de servicii de alimentaţie"
 msgid "Restaurante și baruri"
 msgstr "Restaurante și baruri"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:155
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:156
 msgid "Restaurează dintr-o copie"
 msgstr "Restaurează dintr-o copie"
 
-#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:192
+#: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:197
 msgid "Restore"
 msgstr "Restaurează"
 
@@ -54872,7 +54890,7 @@ msgstr "Salvează-ți progresul"
 msgid "Saved"
 msgstr "Salvată"
 
-#: src/routes/charts/index.tsx:13
+#: src/routes/charts/index.tsx:22
 msgid "Saved charts – Transparenta.eu"
 msgstr "Grafice salvate – Transparenta.eu"
 
@@ -54919,7 +54937,7 @@ msgstr "Scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}: o dife
 msgid "Schimbare"
 msgstr "Schimbare"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:177
+#: src/features/parliament/components/stenogram-sitting-head.tsx:173
 msgid "schimbare la conducere"
 msgstr "schimbare la conducere"
 
@@ -55587,7 +55605,7 @@ msgstr "Se încarcă seria de date"
 msgid "Se încarcă setul de date"
 msgstr "Se încarcă setul de date"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:298
+#: src/features/parliament/components/stenogram-sitting-head.tsx:294
 msgid "Se încarcă stenograma ședinței"
 msgstr "Se încarcă stenograma ședinței"
 
@@ -55607,7 +55625,7 @@ msgstr "Se încarcă textul…"
 msgid "Se încarcă voturile"
 msgstr "Se încarcă voturile"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:153
+#: src/features/parliament/components/stenogram-sitting-head.tsx:149
 msgid "Se încarcă voturile zilei"
 msgstr "Se încarcă voturile zilei"
 
@@ -56013,11 +56031,11 @@ msgstr "Căutare după nume, CUI sau SIRUTA"
 #~ msgid "Search by title, number, CUI or party name"
 #~ msgstr "Caută după titlu, număr, CUI sau numele părții"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:177
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:178
 msgid "Search charts"
 msgstr "Caută grafice"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:177
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:178
 msgid "Search charts…"
 msgstr "Caută grafice…"
 
@@ -56322,7 +56340,7 @@ msgstr "Sectorul {number}"
 msgid "Ședința {chamber} din {day}"
 msgstr "Ședința {chamber} din {day}"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:251
+#: src/features/parliament/components/stenogram-sitting-head.tsx:247
 msgid "Ședința anterioară"
 msgstr "Ședința anterioară"
 
@@ -56403,7 +56421,7 @@ msgstr "Ședința Senatului din {day}"
 msgid "Ședința Senatului, fără dată în sursă"
 msgstr "Ședința Senatului, fără dată în sursă"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:251
+#: src/features/parliament/components/stenogram-sitting-head.tsx:247
 msgid "Ședința următoare"
 msgstr "Ședința următoare"
 
@@ -57315,7 +57333,7 @@ msgstr "Lungimea rețelei de canalizare la 1.000 de locuitori aproximează inten
 msgid "Sfârșitul comparației"
 msgstr "Sfârșitul comparației"
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:179
+#: src/features/parliament/components/stenogram-sitting-head.tsx:175
 msgid "sfârșitul ședinței"
 msgstr "sfârșitul ședinței"
 
@@ -58292,7 +58310,7 @@ msgstr "Ceva nu a funcționat corect."
 #~ msgid "Sort"
 #~ msgstr "Sortează"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:180
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:181
 msgid "Sort by"
 msgstr "Sortează după"
 
@@ -59024,11 +59042,11 @@ msgstr "Stenograma"
 msgid "Stenograma completă a ședinței"
 msgstr "Stenograma completă a ședinței"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:122
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:119
 msgid "Stenograma nu tipărește titluri de puncte și nu avem o ordine de zi publicată pentru această zi."
 msgstr "Stenograma nu tipărește titluri de puncte și nu avem o ordine de zi publicată pentru această zi."
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:121
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:118
 msgid "Stenograma nu tipărește titluri de puncte. Ordinea de zi a Senatului nu este preluată."
 msgstr "Stenograma nu tipărește titluri de puncte. Ordinea de zi a Senatului nu este preluată."
 
@@ -59832,7 +59850,7 @@ msgid "Sursa: {0}, cum a fost publicată (XML); legătura documentului: în așt
 msgstr "Sursa: {0}, cum a fost publicată (XML); legătura documentului: în așteptare"
 
 #. placeholder {0}: sourceSystemLabel(session.sourceSystem)
-#: src/features/parliament/components/stenogram-sitting-head.tsx:280
+#: src/features/parliament/components/stenogram-sitting-head.tsx:276
 msgid "Sursă: {0}."
 msgstr "Sursă: {0}."
 
@@ -60783,6 +60801,10 @@ msgstr "Perioada de cereri a campaniei s-a încheiat."
 msgid "The category breakdown could not be loaded"
 msgstr ""
 
+#: src/routes/charts/index.lazy.tsx:38
+msgid "The change could not be saved in this browser."
+msgstr "Modificarea nu a putut fi salvată în acest browser."
+
 #. placeholder {0}: series.points.length
 #: src/features/statistics/components/detail-observations-chart.tsx:434
 #~ msgid "The chart shows the latest {0} periods. Earlier observations remain in the table and complete export."
@@ -61454,7 +61476,7 @@ msgstr "Această modificare ar crea o dependență circulară."
 msgid "This chart has company series, which are annual. While this series is monthly or quarterly, the company series are not drawn: choose yearly periods, or disable this series."
 msgstr "Graficul are serii despre firme, care sunt anuale. Cât timp această serie e lunară sau trimestrială, seriile firmelor nu sunt desenate: alege perioade anuale sau dezactivează această serie."
 
-#: src/routes/charts/$chartId/route.tsx:82
+#: src/routes/charts/$chartId/route.tsx:87
 msgid "This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full."
 msgstr "Linkul acestui grafic este deteriorat sau incomplet, așa că graficul nu a putut fi citit. Cere din nou linkul sau copiază-l întreg."
 
@@ -61873,7 +61895,7 @@ msgstr "tipuri"
 msgid "Title"
 msgstr "Titlu"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:186
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:187
 msgid "Title A–Z"
 msgstr "Titlu A–Z"
 
@@ -61885,7 +61907,7 @@ msgstr "Titlu A–Z"
 #~ msgid "Title from source procedure"
 #~ msgstr "Titlu preluat din procedura sursă"
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:187
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:188
 msgid "Title Z–A"
 msgstr "Titlu Z–A"
 
@@ -61950,7 +61972,7 @@ msgid "Titlul procedurii: SEAP nu dă contractului un titlu al lui."
 msgstr "Titlul procedurii: SEAP nu dă contractului un titlu al lui."
 
 #. placeholder {0}: session.title
-#: src/features/parliament/components/stenogram-sitting-head.tsx:284
+#: src/features/parliament/components/stenogram-sitting-head.tsx:280
 msgid "Titlul tipărit la sursă: „{0}\"."
 msgstr "Titlul tipărit la sursă: „{0}\"."
 
@@ -62559,7 +62581,7 @@ msgstr "Toate valorile, perioadă cu perioadă"
 msgid "Toate voturile"
 msgstr "Toate voturile"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:174
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:171
 msgid "Toate voturile zilei"
 msgstr "Toate voturile zilei"
 
@@ -63335,7 +63357,7 @@ msgstr "Trimiterile afirmate de portal nu sunt disponibile pentru acest act."
 msgid "Trimiterile de la un act la altul, citite din titluri."
 msgstr "Trimiterile de la un act la altul, citite din titluri."
 
-#: src/components/charts/redesign/list/charts-list-redesign.tsx:221
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:222
 msgid "Try a different search term or sorting."
 msgstr "Încercați un alt termen de căutare sau o altă sortare."
 
@@ -66423,7 +66445,7 @@ msgstr "Vezi toate în analiză"
 #~ msgid "Vezi toate proiectele"
 #~ msgstr ""
 
-#: src/features/parliament/components/stenogram-sitting-head.tsx:343
+#: src/features/parliament/components/stenogram-sitting-head.tsx:339
 msgid "Vezi toate ședințele"
 msgstr "Vezi toate ședințele"
 
@@ -66697,7 +66719,7 @@ msgstr "Voturi din străinătate, {0}"
 msgid "Voturi în Parlament"
 msgstr "Voturi în Parlament"
 
-#: src/features/parliament/components/stenogram-sitting-day-card.tsx:140
+#: src/features/parliament/components/stenogram-sitting-day-card.tsx:137
 msgid "Voturi în plen în aceeași zi"
 msgstr "Voturi în plen în aceeași zi"
 

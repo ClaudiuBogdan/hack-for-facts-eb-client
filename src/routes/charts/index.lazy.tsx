@@ -1,7 +1,9 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { t } from "@lingui/core/macro";
 import { toast } from "sonner";
-import { ChartCategory, StoredChart, getChartsStore } from "@/components/charts/chartsStore";
+import { chartsStore, type StoredChart } from "@/components/charts/local-store/charts-store";
+import { useSavedCharts } from "@/components/charts/hooks/use-saved-charts";
 import { slugify } from "@/lib/utils";
 import { usePersistedState } from "@/lib/hooks/usePersistedState";
 import { FloatingQuickNav } from "@/components/ui/FloatingQuickNav";
@@ -12,53 +14,38 @@ export const Route = createLazyFileRoute("/charts/")({
   component: ChartsListPage,
 });
 
-// Get store lazily on first use to avoid SSR issues
-const getStore = () => getChartsStore();
-
 function ChartsListPage() {
-  // The charts live in this browser's storage, which the server cannot read:
-  // the first render matches the server's, and the stored charts, categories
-  // and sort order are read once the page has hydrated.
-  const [charts, setCharts] = useState<StoredChart[]>([]);
+  // The charts live in this browser's database, which the server cannot read: the first render matches the server's,
+  // and the stored charts, categories and sort order are read once the page has hydrated.
+  const { charts, setCharts, categories, setCategories, loaded, reload } = useSavedCharts();
   const [search, setSearch] = useState<string>("");
   const [activeTab, setActiveTab] = useState<ActiveTab>("all");
   const [sortBy, setSortBy] = usePersistedState<SortOption>("charts-page-sort-by", "newest", { readStoredValueAfterMount: true });
-  const [categories, setCategories] = useState<readonly ChartCategory[]>([]);
 
   const handleDeleteChart = useCallback(async (chartId: string) => {
     try {
-      await getStore().deleteChart(chartId);
+      await chartsStore.deleteChart(chartId);
       setCharts((previousCharts) => previousCharts.filter((chart) => chart.id !== chartId));
       toast.success("Chart deleted");
-    } catch (error) {
-      console.error("Failed to delete chart:", error);
-      toast.error("Failed to delete the chart. Please try again.");
+    } catch {
+      toast.error(t`Failed to delete the chart. Please try again.`);
     }
-  }, []);
+  }, [setCharts]);
+
+  // The list shows a star or a category at once; the write follows, and a failed one puts the list back as stored.
+  const writeInBackground = useCallback((write: Promise<void>) => {
+    write.catch(() => {
+      toast.error(t`The change could not be saved in this browser.`);
+      void reload();
+    });
+  }, [reload]);
 
   const handleToggleFavorite = useCallback((chartId: string) => {
-    getStore().toggleChartFavorite(chartId);
-    setCharts((previousCharts) => {
-      const chartBeforeToggle = previousCharts.find((c) => c.id === chartId);
-      const updatedCharts = previousCharts.map((chart) =>
-        chart.id === chartId ? { ...chart, favorite: !chart.favorite } : chart
-      );
-      toast.success(
-        chartBeforeToggle?.favorite ? "Removed from Favorites" : "Added to Favorites"
-      );
-      return updatedCharts;
-    });
-  }, []);
-
-  useEffect(() => {
-    const reloadFromStorage = () => {
-      setCharts(getStore().loadSavedCharts({ filterDeleted: true, sort: true }));
-      setCategories(getStore().loadCategories());
-    };
-    reloadFromStorage();
-    window.addEventListener("storage", reloadFromStorage);
-    return () => window.removeEventListener("storage", reloadFromStorage);
-  }, []);
+    const wasFavorite = charts.find((chart) => chart.id === chartId)?.favorite ?? false;
+    setCharts((previousCharts) => previousCharts.map((chart) => (chart.id === chartId ? { ...chart, favorite: !wasFavorite } : chart)));
+    toast.success(wasFavorite ? "Removed from Favorites" : "Added to Favorites");
+    writeInBackground(chartsStore.toggleChartFavorite(chartId));
+  }, [charts, setCharts, writeInBackground]);
 
   // Backup/Restore moved into ChartsBackupRestore component
 
@@ -116,9 +103,9 @@ function ChartsListPage() {
   }, [charts, search, sortBy, categories]);
 
   const handleToggleChartCategory = useCallback((chartId: string, categoryId: string) => {
-    getStore().toggleChartCategory(chartId, categoryId);
     setCharts((prev) => prev.map((c) => c.id === chartId ? { ...c, categories: (c.categories ?? []).includes(categoryId) ? (c.categories ?? []).filter((id) => id !== categoryId) : [...(c.categories ?? []), categoryId] } : c));
-  }, []);
+    writeInBackground(chartsStore.toggleChartCategory(chartId, categoryId));
+  }, [setCharts, writeInBackground]);
 
   const quickNav = (
     <FloatingQuickNav
@@ -149,16 +136,13 @@ function ChartsListPage() {
         activeTab={activeTab}
         onActiveTabChange={setActiveTab}
         categories={categories}
-        onCategoriesChange={(next) => setCategories(next)}
+        loaded={loaded}
+        onCategoriesChange={setCategories}
         matching={baseFilteredSortedCharts}
         onDelete={handleDeleteChart}
         onToggleFavorite={handleToggleFavorite}
         onToggleCategory={handleToggleChartCategory}
-        onReload={() => {
-          setCharts(getStore().loadSavedCharts({ filterDeleted: true, sort: true }));
-          setCategories(getStore().loadCategories());
-        }}
-        onRefreshCharts={() => setCharts(getStore().loadSavedCharts({ filterDeleted: true, sort: true }))}
+        onReload={() => void reload()}
       />
     </>
   );

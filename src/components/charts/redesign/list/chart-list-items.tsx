@@ -3,7 +3,7 @@ import { BarChart3, ExternalLink, Pencil, Star, Tags, Waypoints } from 'lucide-r
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
-import type { ChartCategory, StoredChart } from '@/components/charts/chartsStore'
+import type { ChartCategory, StoredChart } from '@/components/charts/local-store/stored-chart'
 import { ChartPreview } from '@/components/charts/components/chart-preview/ChartPreview'
 import { ChartStyleContext } from '@/components/charts/components/chart-renderer/chart-style'
 import { Button } from '@/components/ui/button'

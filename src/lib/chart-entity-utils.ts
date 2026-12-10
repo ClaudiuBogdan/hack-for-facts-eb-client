@@ -1,5 +1,5 @@
 import { EntityDetailsData } from '@/lib/api/entities';
-import { StoredChart } from '@/components/charts/chartsStore';
+import type { StoredChart } from '@/components/charts/local-store/stored-chart';
 import { Series } from '@/schemas/charts';
 
 function isLineItemsSeries(

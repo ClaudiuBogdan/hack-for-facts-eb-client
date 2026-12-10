@@ -9,8 +9,9 @@ import {
 } from '@/schemas/charts';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { produce } from 'immer';
+import { t } from '@lingui/core/macro';
 import { toast } from 'sonner';
-import { getChartsStore } from '../chartsStore';
+import { chartsStore } from '../local-store/charts-store';
 import { generateRandomColor } from '../components/chart-renderer/utils';
 import { Analytics } from '@/lib/analytics';
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency';
@@ -21,8 +22,6 @@ interface ValidationResult {
   errors: Record<string, string[]>;
 }
 
-
-const chartsStore = getChartsStore();
 
 /** A copy of a chart series with a fresh id; its whole filter, the transfers option included, carries over. */
 export function duplicateChartSeries(originalSeries: Series): Series {
@@ -68,7 +67,8 @@ export function useChartStore() {
     navigate({
       search: (prev) => {
         const newChart = { ...prev.chart, ...(typeof updates === 'function' ? updates(prev.chart) : updates) } as Chart;
-        chartsStore.updateChartInLocalStorage(newChart);
+        // The address holds the edit; the saved copy follows in the background.
+        void chartsStore.updateSavedChart(newChart);
         // Lightweight change summary
         Analytics.capture(Analytics.EVENTS.ChartUpdated, {
           chart_id: newChart.id,
@@ -83,7 +83,12 @@ export function useChartStore() {
   }, [navigate]);
 
   const deleteChart = useCallback(async () => {
-    await chartsStore.deleteChart(chart.id);
+    try {
+      await chartsStore.deleteChart(chart.id);
+    } catch {
+      toast.error(t`Failed to delete the chart. Please try again.`);
+      return;
+    }
     Analytics.capture(Analytics.EVENTS.ChartDeleted, { chart_id: chart.id });
     navigate({ to: "/charts" });
     toast.success("Chart Deleted", {
@@ -300,7 +305,7 @@ export function useChartStore() {
       isUndoRedoOperationRef.current = true;
       navigate({
         search: (prev) => {
-          chartsStore.updateChartInLocalStorage(previousChart);
+          void chartsStore.updateSavedChart(previousChart);
           return { ...prev, chart: previousChart };
         },
         replace: true,
@@ -320,7 +325,7 @@ export function useChartStore() {
       isUndoRedoOperationRef.current = true;
       navigate({
         search: (prev) => {
-          chartsStore.updateChartInLocalStorage(nextChart);
+          void chartsStore.updateSavedChart(nextChart);
           return { ...prev, chart: nextChart };
         },
         replace: true,

@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../utils/api-guard'
 import { chartFromAddress, encodeChartState } from '../utils/chart-address'
+import { readSavedCharts } from '../utils/saved-charts'
 
 const STYLE = { color: '#0062ff', showDataLabels: false }
 
@@ -92,7 +93,7 @@ test.describe('the chart page', () => {
   })
 })
 
-/** Charts saved in this browser: what the list reads. */
+/** Charts saved in this browser before the database: the list reads them once they are copied over (the migration). */
 async function seedList(page: Page) {
   const charts = Array.from({ length: 4 }, (_, index) => ({
     ...sampleChart(`l1st000${index}`, ['Venituri Cluj', 'Populația județului', 'Sold bugetar', 'Cheltuieli de personal'][index]),
@@ -141,7 +142,7 @@ test.describe('the chart list', () => {
   test('stars a chart, and deletes one only after the second step', async ({ page }) => {
     await page.getByRole('button', { name: /Adaugă „Sold bugetar” la favorite|Add “Sold bugetar” to favourites/ }).click()
     await expect
-      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('saved-charts') ?? '[]').find((chart: { title: string }) => chart.title === 'Sold bugetar')?.favorite))
+      .poll(async () => (await readSavedCharts(page)).find((chart) => chart.title === 'Sold bugetar')?.favorite)
       .toBe(true)
     await page.getByRole('button', { name: /Acțiuni pentru „Cheltuieli de personal”|Actions for “Cheltuieli de personal”/ }).click()
     for (const entry of [/Deschide|Open/, /Configurează|Configure/, /Categorii|Categories/, /Șterge|Delete/]) await expect(page.getByRole('menuitem', { name: entry })).toBeVisible()

@@ -33,9 +33,9 @@ export function CookiePolicyContentEn() {
         <h4>Essential Cookies and Storage (always active)</h4>
         <p>These are necessary for the Service to function and cannot be disabled:</p>
         <ul>
-          <li><strong>localStorage</strong>: Includes items such as <code>cookie-consent</code> (consent preferences), <code>saved-charts</code> and <code>chart-categories</code> (saved visualizations and organization), language, theme, currency and inflation preferences, recent entities, alerts, learning progress, campaign progress, onboarding state, and other feature settings or locally stored drafts.</li>
+          <li><strong>localStorage</strong>: Includes items such as <code>cookie-consent</code> (consent preferences), language, theme, currency and inflation preferences, recent entities, alerts, learning progress, campaign progress, onboarding state, and other feature settings or locally stored drafts.</li>
           <li><strong>sessionStorage</strong>: May be used for temporary runtime state, recovery flows, or editor/session handoff features.</li>
-          <li><strong>IndexedDB</strong>: May be used by advanced features such as local map snapshots or other larger client-side datasets needed for offline-friendly or draft-saving behavior.</li>
+          <li><strong>IndexedDB</strong>: Holds your saved charts and their categories (database <code>charts-local</code>), and may be used by advanced features such as local map snapshots or other larger client-side datasets needed for offline-friendly or draft-saving behavior. Charts saved before this database was used were kept in localStorage under <code>saved-charts</code> and <code>chart-categories</code>; they are copied here, and that older copy stays until a later update removes it.</li>
         </ul>
 
         <h4>Authentication Cookies (essential if you have an account)</h4>
