@@ -159,6 +159,15 @@ function countChanges(saved: AdvancedMapDatasetDraft, draft: AdvancedMapDatasetD
   return countAdvancedMapDatasetChangedRows(saved.rows, draft.rows) + fields + (saved.visibility === draft.visibility ? 0 : 1)
 }
 
+/** How widely each visibility shows a series: a save that lowers it narrows who sees it. */
+const VISIBILITY_REACH = { private: 0, unlisted: 1, public: 2 } as const
+
+/** A stamp after `iso` and after now: a draft stamped so wins over the server's version stamped `iso`. */
+function laterThan(iso: string): string {
+  const after = new Date(iso).getTime() + 1
+  return new Date(Number.isFinite(after) ? Math.max(Date.now(), after) : Date.now()).toISOString()
+}
+
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }))
   const link = document.createElement('a')
@@ -393,9 +402,9 @@ function SeriesEditor({
   // ---- edits: each one an undo step, and a failed save's mark goes with it
 
   const edit = useCallback(
-    (updater: (current: AdvancedMapDatasetDraft) => AdvancedMapDatasetDraft) => {
+    (updater: (current: AdvancedMapDatasetDraft) => AdvancedMapDatasetDraft): number | null => {
       setFailed(false)
-      commitDraftChange(updater)
+      return commitDraftChange(updater)
     },
     [commitDraftChange],
   )
@@ -421,20 +430,33 @@ function SeriesEditor({
     }
   }
 
+  // The page gone, its import's Undo goes too: it must not act on this draft opened again later.
+  const importNotice = useRef<string | number | null>(null)
+  useEffect(
+    () => () => {
+      if (importNotice.current !== null) toast.dismiss(importNotice.current)
+    },
+    [],
+  )
+
   const importLines = ({ lines, overwrite }: { lines: readonly ImportLine[]; overwrite: boolean }) => {
     const byCode = new Map(lines.flatMap((line) => (line.sirutaCode === null ? [] : [[line.sirutaCode, line] as const])))
     let count = 0
-    edit((current) =>
+    const step = edit((current) =>
       updateRows(current, (row) => {
         const line = byCode.get(row.sirutaCode)
         if (!line || (!overwrite && stripEmptyDraftRows([row]).length > 0)) return row
-        count += 1
         const valued = line.display === '' ? row : withValue(row, line.display)
-        return line.note ? withNote(valued, line.note) : valued
+        const next = line.note ? withNote(valued, line.note) : valued
+        if (next !== row) count += 1
+        return next
       }),
     )
     refreshFilled()
-    toast(plural(count, { one: 'Imported # value.', other: 'Imported # values.' }), { action: { label: t`Undo`, onClick: undo } })
+    const imported = plural(count, { one: 'Imported # value.', other: 'Imported # values.' })
+    // Undo takes back this import only while it is the last step: never an edit made before it, or one after.
+    if (step === null || count === 0) toast(imported)
+    else importNotice.current = toast(imported, { action: { label: t`Undo`, onClick: () => (history.revision() === step ? undo() : undefined) } })
   }
 
   /** Puts a row on the screen (the filters that hide it go) and the cursor in its field. */
@@ -491,23 +513,48 @@ function SeriesEditor({
     })
   }
 
-  /** The details first: a refused switch to private then saves nothing, and the draft stays whole. */
+  /**
+   * Who sees the series is never widened before its rows are replaced, nor narrowed after: a save that makes it more
+   * visible (or keeps it as it is) sends the rows first, one that makes it less visible the details first. When the
+   * first step fails nothing else is sent. Rows whose SIRUTA code is not in the list of UATs are not in the draft: they
+   * go back as the server has them, so a replacement keeps them.
+   */
   const update = async (current: AdvancedMapDatasetDraft, payload: AdvancedMapDatasetSavePayload, server: AdvancedMapDatasetDetail, id: string) => {
     const serverDraft = mapDatasetDetailToDraft(resourceKey, server, directory.bySirutaCode)
+    const rowsChanged = createComparableAdvancedMapDatasetRowsHash(current.rows) !== createComparableAdvancedMapDatasetRowsHash(serverDraft.rows)
     const detailsChanged =
       payload.title !== server.title ||
       (payload.description ?? '') !== (server.description ?? '') ||
       (payload.markdown ?? '') !== (server.markdown ?? '') ||
       (payload.unit ?? '') !== (server.unit ?? '') ||
       payload.visibility !== server.visibility
-    if (detailsChanged) {
-      await updateMetadata.mutateAsync({
-        datasetId: id,
-        input: { title: payload.title, description: payload.description, markdown: payload.markdown, unit: payload.unit, visibility: payload.visibility },
-      })
+    const saveRows = async () => {
+      // Merged by code: a row the draft holds (with a value, or cleared) wins; a server row is added only for a code the
+      // draft does not hold at all, so no code goes twice and a clear is never undone.
+      const inDraft = new Set(current.rows.map((row) => row.sirutaCode))
+      const outside = server.rows
+        .filter((row) => !directory.bySirutaCode.has(row.sirutaCode) && !inDraft.has(row.sirutaCode))
+        .map(({ sirutaCode, valueNumber, valueJson }) => ({ sirutaCode, valueNumber, valueJson }))
+      return (await replaceRows.mutateAsync({ datasetId: id, input: { rows: [...(payload.rows ?? []), ...outside] } })).updatedAt
     }
-    if (createComparableAdvancedMapDatasetRowsHash(current.rows) !== createComparableAdvancedMapDatasetRowsHash(serverDraft.rows)) {
-      await replaceRows.mutateAsync({ datasetId: id, input: { rows: payload.rows ?? [] } })
+    const saveDetails = async () =>
+      (
+        await updateMetadata.mutateAsync({
+          datasetId: id,
+          input: { title: payload.title, description: payload.description, markdown: payload.markdown, unit: payload.unit, visibility: payload.visibility },
+        })
+      ).updatedAt
+    const rows = rowsChanged ? [saveRows] : []
+    const details = detailsChanged ? [saveDetails] : []
+    const narrows = VISIBILITY_REACH[payload.visibility] < VISIBILITY_REACH[server.visibility]
+    let savedAt: string | null = null
+    try {
+      for (const step of narrows ? [...details, ...rows] : [...rows, ...details]) savedAt = await step()
+    } catch (error) {
+      // One step saved and the next not: the draft stays newer than the server's stamp (its clock, not this browser's),
+      // so a reload keeps what is still unsaved.
+      if (savedAt !== null) replaceDraft({ ...readDraft(), updatedAt: laterThan(savedAt) })
+      throw error
     }
     snapshots.setBaselineFromHash(createComparableAdvancedMapDatasetDraftHash(current))
     toast(t`Saved.`)
@@ -534,7 +581,9 @@ function SeriesEditor({
   const failSave = (error: unknown, current: AdvancedMapDatasetDraft) => {
     if (saved && datasetId !== undefined && isDatasetInUseError(error) && current.visibility === 'private' && saved.visibility !== 'private') {
       // A public map uses the series: it stays as it was (no undo step), and „Privată” shows why it is not offered.
-      replaceDraft({ ...withMetadata(readDraft(), { visibility: saved.visibility }), updatedAt: new Date().toISOString() })
+      // Stamped after the draft (which may already be stamped after rows saved before the refusal).
+      const kept = readDraft()
+      replaceDraft({ ...withMetadata(kept, { visibility: saved.visibility }), updatedAt: laterThan(kept.updatedAt ?? '') })
       markPrivateRefused(datasetId)
       toast.error(t`It can't be private: a public map uses it.`)
       return
@@ -602,7 +651,8 @@ function SeriesEditor({
       if (blocks && focused instanceof HTMLElement) focused.focus()
       return blocks
     },
-    enableBeforeUnload: () => !isNew && (typingRef.current || snapshots.isDirtyNow()),
+    // A new series keeps its draft in this browser, but not the text still in a value field.
+    enableBeforeUnload: () => typingRef.current || (!isNew && snapshots.isDirtyNow()),
     withResolver: true,
   })
   const leaving = !isNew && blocker.status === 'blocked'

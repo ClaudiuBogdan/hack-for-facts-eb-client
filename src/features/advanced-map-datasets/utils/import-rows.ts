@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
 import { t } from '@lingui/core/macro';
 import type { AdvancedMapDatasetJsonItem, AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types';
-import { numberCellToDisplay, readNumber } from './read-number';
+import { normalizeNumberText, numberCellToDisplay, readNumber } from './read-number';
 
 /**
  * Pasted or imported rows matched to UATs. Two shapes are read:
@@ -51,21 +51,32 @@ type HeaderColumn = keyof typeof IMPORT_HEADER_ALIASES;
 
 /**
  * Rows of cells, one per line (blank lines kept, so a problem names the right line). Lines split on a tab or „;”, as
- * the first line is written; on a comma only when the first line is a recognised header (a CSV file, or one pasted
- * with its header), where a quoted „"12,5"” keeps its comma. Plain comma lines are not guessed at: „100004,12,5” stays
- * one cell, and is reported as missing its value.
+ * the first line is written; on a comma only in a file whose first line is a recognised header (`commaHeader`), where
+ * a quoted „"12,5"” keeps its comma. Plain comma lines are not guessed at: „100004,12,5” stays one cell, and is
+ * reported as missing its value.
  */
-export function pasteToMatrix(text: string): string[][] {
+function textToMatrix(text: string, { commaHeader }: { readonly commaHeader: boolean }): string[][] {
   const firstLine = text.split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
-  const delimiter = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : headerColumns(Papa.parse<string[]>(firstLine, { delimiter: ',' }).data[0] ?? []) !== null ? ',' : '\t';
+  const commaTable = commaHeader && headerColumns(Papa.parse<string[]>(firstLine, { delimiter: ',' }).data[0] ?? []) !== null;
+  const delimiter = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : commaTable ? ',' : '\t';
   const { data } = Papa.parse<string[]>(text, { delimiter });
   return data.map((cells) => cells.map((cell) => cell.trim()));
+}
+
+/** Pasted lines: split on a tab or „;” only. A pasted comma header is no table (its commas may be decimal commas). */
+export function pasteToMatrix(text: string): string[][] {
+  return textToMatrix(text, { commaHeader: false });
+}
+
+/** A CSV or TSV file's text: as a paste, and a comma-separated file with a recognised header is read as a table. */
+export function fileTextToMatrix(text: string): string[][] {
+  return textToMatrix(text, { commaHeader: true });
 }
 
 /** A CSV or TSV file as text; a spreadsheet through SheetJS, loaded only then, with its number cells as numbers. */
 export async function readImportFile(file: File): Promise<(string | number)[][]> {
   if (/\.(csv|tsv|txt)$/i.test(file.name)) {
-    return pasteToMatrix(await file.text());
+    return fileTextToMatrix(await file.text());
   }
 
   const XLSX = await import('xlsx');
@@ -101,12 +112,15 @@ function readValue(cell: Cell | undefined): { readonly display: string; readonly
     const display = numberCellToDisplay(cell);
     return { display, problem: Number.isFinite(cell) ? null : { kind: 'not-number', value: display } };
   }
-  const text = cellText(cell);
+  // Signs and spaces read once („−1.234” is as ambiguous as „-1.234”), for the check and the number alike; text that is
+  // not a number is shown as it was written.
+  const raw = cellText(cell);
+  const text = normalizeNumberText(raw);
   if (AMBIGUOUS_DOT.test(text)) {
     return { display: text, problem: { kind: 'ambiguous-number', value: text, thousands: text.replace('.', ''), decimal: text.replace('.', ',') } };
   }
   const number = readNumber({ text });
-  return number === null ? { display: text, problem: { kind: 'not-number', value: text } } : { display: number.display, problem: null };
+  return number === null ? { display: raw, problem: { kind: 'not-number', value: raw } } : { display: number.display, problem: null };
 }
 
 function readNote(cells: { readonly text: string; readonly link: string; readonly markdown: string }): AdvancedMapDatasetJsonItem | null {

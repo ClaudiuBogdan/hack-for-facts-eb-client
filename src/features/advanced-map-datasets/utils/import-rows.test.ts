@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types'
-import { describeImportProblem, matchImportRows, pasteToMatrix, readImportFile } from './import-rows'
+import { describeImportProblem, fileTextToMatrix, matchImportRows, pasteToMatrix, readImportFile } from './import-rows'
 
 const sheetJs = vi.hoisted(() => ({ loads: 0 }))
 
@@ -28,6 +28,8 @@ const directory: readonly AdvancedMapDatasetReferenceRow[] = [
 ]
 
 const match = (text: string) => matchImportRows({ matrix: pasteToMatrix(text), directory })
+/** A CSV or TSV file's text: only there is a comma-separated header read. */
+const matchFile = (text: string) => matchImportRows({ matrix: fileTextToMatrix(text), directory })
 
 describe('matchImportRows', () => {
   it('matches SIRUTA, names, name+county; reports ambiguous and unknown with reasons', () => {
@@ -49,11 +51,21 @@ describe('matchImportRows', () => {
   it('splits a pasted line on a tab, else on „;”, keeping a decimal comma in the value', () => {
     expect(pasteToMatrix('Sânpetru, Brașov;4,5')).toEqual([['Sânpetru, Brașov', '4,5']])
     expect(pasteToMatrix('Victoria, Iași\t8\n\n100004\t1')).toEqual([['Victoria, Iași', '8'], [''], ['100004', '1']])
-    expect(pasteToMatrix('siruta_code,value\n100004,"1,234"')).toEqual([['siruta_code', 'value'], ['100004', '1,234']])
+    expect(fileTextToMatrix('siruta_code,value\n100004,"1,234"')).toEqual([['siruta_code', 'value'], ['100004', '1,234']])
+  })
+
+  it('Astra A12: a pasted comma header is not a table: its lines stay one cell each, never 12 and a note 5', () => {
+    expect(pasteToMatrix('siruta,value,text\n100004,12,5')).toEqual([['siruta,value,text'], ['100004,12,5']])
+    const lines = match(['siruta,value,text', '100004,12,5'].join('\n'))
+    expect(lines.every((line) => line.sirutaCode === null && line.problem !== null)).toBe(true)
+    // The same text from a file is a headed table.
+    expect(matchFile(['siruta,value,text', '100004,"12,5",nota'].join('\n'))).toEqual([
+      { line: 2, raw: '100004\t12,5\tnota', sirutaCode: '100004', display: '12,5', problem: null, note: { type: 'text', value: { text: 'nota' } } },
+    ])
   })
 
   it('keeps today’s headed files with note columns', () => {
-    const lines = match(['siruta_code,value,text,link,name', '100004,"12,5",Notă,,Alba Iulia', '100013,,,[Raport](https://example.com/r),Victoria', '100022,,,,Victoria'].join('\n'))
+    const lines = matchFile(['siruta_code,value,text,link,name', '100004,"12,5",Notă,,Alba Iulia', '100013,,,[Raport](https://example.com/r),Victoria', '100022,,,,Victoria'].join('\n'))
 
     expect(lines).toEqual([
       { line: 2, raw: '100004\t12,5\tNotă\t\tAlba Iulia', sirutaCode: '100004', display: '12,5', problem: null, note: { type: 'text', value: { text: 'Notă' } } },
@@ -96,7 +108,7 @@ describe('matchImportRows: what it does not guess', () => {
   })
 
   it('refuses a line of a comma file with more cells than its header (an unquoted „12,5”)', () => {
-    const lines = match(['siruta_code,value', '100004,12,5', '100013,"12,5"'].join('\n'))
+    const lines = matchFile(['siruta_code,value', '100004,12,5', '100013,"12,5"'].join('\n'))
 
     expect(lines.map(({ line, sirutaCode, display, problem }) => ({ line, sirutaCode, display, problem }))).toEqual([
       { line: 2, sirutaCode: null, display: '', problem: { kind: 'extra-cells' } },
@@ -106,7 +118,7 @@ describe('matchImportRows: what it does not guess', () => {
   })
 
   it('reads a comma file whose header cells are quoted (as R writes it)', () => {
-    const lines = match(['"siruta_code","value"', '"100004","12,5"'].join('\n'))
+    const lines = matchFile(['"siruta_code","value"', '"100004","12,5"'].join('\n'))
 
     expect(lines.map(({ line, sirutaCode, display, problem }) => ({ line, sirutaCode, display, problem }))).toEqual([
       { line: 2, sirutaCode: '100004', display: '12,5', problem: null },
@@ -115,7 +127,7 @@ describe('matchImportRows: what it does not guess', () => {
 
   it('refuses „1.234” from a paste or a file as ambiguous, with both readings', () => {
     const pasted = match(['100004\t1.234', '100013\t1.234,5', '100022\t1234', '100031\t-1.234'].join('\n'))
-    const filed = match(['siruta_code,value', '100004,1.234'].join('\n'))
+    const filed = matchFile(['siruta_code,value', '100004,1.234'].join('\n'))
 
     expect(pasted.map(({ sirutaCode, display, problem }) => ({ sirutaCode, display, problem }))).toEqual([
       { sirutaCode: null, display: '1.234', problem: { kind: 'ambiguous-number', value: '1.234', thousands: '1234', decimal: '1,234' } },
@@ -127,6 +139,20 @@ describe('matchImportRows: what it does not guess', () => {
     expect(describeImportProblem({ kind: 'ambiguous-number', value: '1.234', thousands: '1234', decimal: '1,234' })).toBe(
       '“1.234” can mean 1234 or 1,234. Write it without the dot or with a comma.'
     )
+  })
+
+  it('Astra A11: a typographic minus or dash, and spaces, are read once, before the ambiguity check', () => {
+    const lines = match(['100004;\u22121.234', '100013;\u20131.234', '100022;\u2212 1\u00a0234,5', '100031;\u20142,5', '100004;nu se aplică', '100013;5 \u2013 7'].join('\n'))
+
+    expect(lines.map(({ sirutaCode, display, problem }) => ({ sirutaCode, display, problem }))).toEqual([
+      { sirutaCode: null, display: '-1.234', problem: { kind: 'ambiguous-number', value: '-1.234', thousands: '-1234', decimal: '-1,234' } },
+      { sirutaCode: null, display: '-1.234', problem: { kind: 'ambiguous-number', value: '-1.234', thousands: '-1234', decimal: '-1,234' } },
+      { sirutaCode: '100022', display: '-1234,5', problem: null },
+      { sirutaCode: '100031', display: '-2,5', problem: null },
+      // Not a number: said as it was written.
+      { sirutaCode: null, display: 'nu se aplică', problem: { kind: 'not-number', value: 'nu se aplică' } },
+      { sirutaCode: null, display: '5 \u2013 7', problem: { kind: 'not-number', value: '5 \u2013 7' } },
+    ])
   })
 
   it('names the source line of a problem after blank lines', () => {

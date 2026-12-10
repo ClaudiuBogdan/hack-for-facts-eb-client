@@ -246,8 +246,34 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   const typedTitle = isUntitledMap(mapState.mapName) ? '' : mapState.mapName.trim();
   const title = typedTitle || t`Untitled map`;
 
+  // Back to the saved map (an undo, or the same text typed again): the automatic versions after the saved one go, as
+  // with „Pleacă fără să salvezi”, so a fresh tab opens the saved map. After a save in this page, only those after it.
+  const savedAtRef = useRef<string | undefined>(undefined);
+  const wasDirtyRef = useRef(false);
+  const savedSnapshotAt = mapQuery.data?.lastSnapshot.createdAt;
+  useEffect(() => {
+    const wasDirty = wasDirtyRef.current;
+    wasDirtyRef.current = hasPendingChanges;
+    if (wasDirty && !hasPendingChanges) {
+      void deleteAutoLocalMapSnapshotsAfter(snapshotKey, savedAtRef.current ?? savedSnapshotAt).catch(() => undefined);
+    }
+  }, [hasPendingChanges, savedSnapshotAt, snapshotKey]);
+
   // What a save reads after the focused field has committed: the render after it, not the one that started the save.
   const savingRef = useRef(false);
+  // A version being restored (Versiuni waits for it): Save is off until it is in.
+  const restoringRef = useRef(false);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const whileRestoring = async (restore: () => Promise<boolean>): Promise<boolean> => {
+    restoringRef.current = true;
+    setIsRestoring(true);
+    try {
+      return await restore();
+    } finally {
+      restoringRef.current = false;
+      setIsRestoring(false);
+    }
+  };
   const latestRef = useRef({
     mapState,
     mapDescription: mapDescriptionDraft,
@@ -264,8 +290,9 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
    * commits first, so what is read is the state after it. True when nothing is left unsaved.
    */
   const saveMap = async (): Promise<boolean> => {
-    // Taken before the first await: a second Ctrl+S or click while this one runs does nothing.
-    if (savingRef.current) {
+    // Taken before the first await: a second Ctrl+S or click while this one runs does nothing. Nor does a save while
+    // a version is on its way: it would keep the map the version is about to replace.
+    if (savingRef.current || restoringRef.current) {
       return false;
     }
     savingRef.current = true;
@@ -309,6 +336,10 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         }
         return false;
       }
+      // The saved title is the one the map now opens under (a title typed after it is a change), and automatic
+      // versions written from now on are after the save.
+      setDraftOpenedTitle(now.mapState.mapName.trim());
+      savedAtRef.current = new Date().toISOString();
       try {
         await now.createManualSnapshot({
           description: null,
@@ -405,28 +436,34 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
 
   const restoredNotice = () => toast.success(t`You're back to the chosen version. Save to keep it.`);
 
-  const restoreSavedVersion = async (snapshotId: string) => {
-    try {
-      const snapshot = await fetchAdvancedMapAnalyticsSnapshotForRestore(mapId, snapshotId);
+  /** True once the version is in the editor; Versiuni stays open (and the map out of reach) until then. */
+  const restoreSavedVersion = (snapshotId: string): Promise<boolean> =>
+    whileRestoring(async () => {
+      try {
+        const snapshot = await fetchAdvancedMapAnalyticsSnapshotForRestore(mapId, snapshotId);
+        clearHistory();
+        setMapState(snapshot.config);
+        restoredNotice();
+        return true;
+      } catch {
+        toast.error(t`Failed to restore version`);
+        return false;
+      }
+    });
+
+  const restoreLocalVersion = (snapshotId: number): Promise<boolean> =>
+    whileRestoring(async () => {
+      const snapshot = await restoreSnapshot(snapshotId);
+      if (!snapshot) {
+        return false;
+      }
+
       clearHistory();
-      setMapState(snapshot.config);
+      setMapState(snapshot.mapState);
+      setMapDescriptionDraft(snapshot.mapDescription);
       restoredNotice();
-    } catch {
-      toast.error(t`Failed to restore version`);
-    }
-  };
-
-  const restoreLocalVersion = async (snapshotId: number) => {
-    const snapshot = await restoreSnapshot(snapshotId);
-    if (!snapshot) {
-      return;
-    }
-
-    clearHistory();
-    setMapState(snapshot.mapState);
-    setMapDescriptionDraft(snapshot.mapDescription);
-    restoredNotice();
-  };
+      return true;
+    });
 
   /** „Detalii” records one undo step per visit to the title field; what is typed after it extends that step. */
   const titleStepRef = useRef(false);
@@ -548,6 +585,16 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     return null;
   }
 
+  // Until the map's starting state is chosen (the server's, the tab's draft or a local version), nothing may edit it:
+  // an edit now would be stamped as the newest draft and win over the saved map.
+  if (!isInitialStateResolved) {
+    return (
+      <div className="container mx-auto py-12">
+        <LoadingSpinner text={t`Loading map editor...`} />
+      </div>
+    );
+  }
+
   const leaving = blocker.status === 'blocked';
   const saveState: SaveState | null = saveSnapshotMutation.isPending ? 'saving' : hasPendingChanges ? 'dirty' : null;
 
@@ -597,6 +644,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
             typedTitle={typedTitle}
             visibility={mapQuery.data.state}
             saveState={saveState}
+            saveDisabled={isRestoring}
             canUndo={history.canUndo}
             canRedo={history.canRedo}
             publicId={savedPublicId}
@@ -642,8 +690,8 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         mapId={mapId}
         localSnapshots={localSnapshots}
         hasUnsavedChanges={hasPendingChanges}
-        onRestoreSaved={(snapshotId) => void restoreSavedVersion(snapshotId)}
-        onRestoreLocal={(snapshotId) => void restoreLocalVersion(snapshotId)}
+        onRestoreSaved={restoreSavedVersion}
+        onRestoreLocal={restoreLocalVersion}
         onClose={() => setIsVersionsOpen(false)}
       />
 

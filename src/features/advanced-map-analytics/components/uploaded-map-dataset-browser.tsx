@@ -28,7 +28,7 @@ import type { UploadedMapDatasetReference } from '@/features/advanced-map-analyt
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
 import { apiNumberToDisplay } from '@/features/advanced-map-datasets/utils/read-number';
 import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
-import { seriesReadFailureDetail } from '@/features/maps-hub/data/failure-wording';
+import { seriesListFailureDetail, seriesReadFailureDetail } from '@/features/maps-hub/data/failure-wording';
 import { MapEditorSeriesLink } from './map-editor-series-link';
 
 const DATASET_TABLE_PREVIEW_ROWS = 12;
@@ -150,7 +150,7 @@ function DatasetRow({
 function DatasetListContent({
   datasets,
   isLoading,
-  errorMessage,
+  error,
   selectedDatasetRef,
   onSelect,
   onRetry,
@@ -160,7 +160,8 @@ function DatasetListContent({
 }: Readonly<{
   datasets: readonly AdvancedMapDatasetSummary[];
   isLoading: boolean;
-  errorMessage: string | null;
+  /** The list's failure: said by kind, never by its own message. */
+  error: unknown;
   selectedDatasetRef: UploadedMapDatasetReference | null;
   onSelect: (selection: UploadedMapDatasetReference) => void;
   onRetry: () => void;
@@ -176,13 +177,13 @@ function DatasetListContent({
     );
   }
 
-  if (errorMessage) {
+  if (error) {
     return (
       <div className="space-y-3">
         <EmptyState
           icon={<Database className="h-5 w-5" />}
           title={t`Failed to load datasets`}
-          description={errorMessage}
+          description={seriesListFailureDetail(error) ?? undefined}
         />
         <div className="flex justify-end">
           <Button type="button" variant="outline" size="sm" onClick={onRetry} className="gap-2">
@@ -374,7 +375,7 @@ export function UploadedMapDatasetBrowser({
               <DatasetListContent
                 datasets={ownerDatasetsQuery.data ?? []}
                 isLoading={ownerDatasetsQuery.isLoading}
-                errorMessage={ownerDatasetsQuery.error?.message ?? null}
+                error={ownerDatasetsQuery.error}
                 selectedDatasetRef={selectedDatasetRef}
                 onSelect={handleSelectAndApply}
                 onRetry={() => {
@@ -398,7 +399,7 @@ export function UploadedMapDatasetBrowser({
             <DatasetListContent
               datasets={publicDatasets}
               isLoading={publicDatasetsQuery.isLoading}
-              errorMessage={publicDatasetsQuery.error?.message ?? null}
+              error={publicDatasetsQuery.error}
               selectedDatasetRef={selectedDatasetRef}
               onSelect={handleSelectAndApply}
               onRetry={() => {

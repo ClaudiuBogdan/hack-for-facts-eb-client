@@ -64389,6 +64389,10 @@ msgstr "Creează grupuri"
 msgid "Go back to this version and lose your unsaved changes?"
 msgstr "Revii la versiunea aleasă și pierzi modificările nesalvate?"
 
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:173
+msgid "Loading the version…"
+msgstr "Se încarcă versiunea…"
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4554
 msgid "Groups are made of UATs. Switch to UATs to see them."
 msgstr "Grupurile se fac din UAT-uri. Treci pe UAT-uri ca să le vezi."
@@ -64496,3 +64500,7 @@ msgstr "Conexiunea s-a întrerupt. Încearcă din nou."
 #: src/features/maps-hub/data/failure-wording.ts:39
 msgid "The series may have been deleted, or it is no longer public."
 msgstr "Poate seria a fost ștearsă sau nu mai e publică."
+
+#: src/features/maps-hub/data/failure-wording.ts:49
+msgid "Sign in again to see the series."
+msgstr "Intră din nou în cont ca să vezi seriile."

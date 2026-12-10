@@ -9,7 +9,8 @@ import { MapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
  * - Otherwise a single dot is the decimal mark, so an English decimal still works: „12.5” → 12,5, „0.125” → 0,125.
  *   „1234.567” is read as a decimal too (its first group has four digits, so it is not a grouped number).
  * - Spaces (also no-break and thin spaces) are thousands separators and are dropped: „1 234,5” → 1234,5.
- * - A sign may lead: „-3”, „+3”, „−3” (the typographic minus). Nothing else: no exponent, no unit, no trailing mark.
+ * - A sign may lead: „-3”, „+3”, „−3” (the typographic minus; the other dash forms read as it). Nothing else: no
+ *   exponent, no unit, no trailing mark.
  *
  * Returns what was understood, three ways: the number, the text the field shows once it is left (Romanian decimal
  * comma, no grouping, the digits as typed: nothing is rounded), and the text sent to the API (decimal point). `null`
@@ -25,15 +26,22 @@ export interface ReadNumber {
 }
 
 const SPACES = /[\s\u00a0\u202f\u2009]/g
+/** Minus and dash forms met in Romanian text (−, ‐, ‑, ‒, –, —, ﹣, －): each is a minus sign in a number. */
+const MINUSES = /[\u2212\u2010\u2011\u2012\u2013\u2014\ufe63\uff0d]/g
 const GROUPED = /^[1-9]\d{0,2}(\.\d{3})+$/
 const PLAIN = /^\d+$/
 
+/** A number's text with its spaces dropped and any minus or dash form as „-”: read so by every check, once. */
+export function normalizeNumberText(text: string): string {
+  return text.replace(SPACES, '').replace(MINUSES, '-')
+}
+
 export function readNumber({ text }: { readonly text: string }): ReadNumber | null {
-  let rest = text.replace(SPACES, '')
+  let rest = normalizeNumberText(text)
   if (rest === '') return null
 
   let negative = false
-  if (/^[-+\u2212]/.test(rest)) {
+  if (/^[-+]/.test(rest)) {
     negative = rest[0] !== '+'
     rest = rest.slice(1)
   }

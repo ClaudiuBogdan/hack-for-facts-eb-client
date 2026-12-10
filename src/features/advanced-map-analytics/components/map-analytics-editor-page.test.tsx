@@ -594,10 +594,11 @@ describe('MapAnalyticsEditorPage', () => {
       <MapAnalyticsEditorPage mapId="map2" mapState={AdvancedMapAnalyticsUrlStateSchema.parse({})} setMapState={vi.fn()} />
     );
 
+    // The first map's workspace goes (Astra A5: the page waits for the second map's state before it shows one).
     await waitFor(() => {
-      expect(workspaceUnmountMock).toHaveBeenCalledTimes(1);
+      expect(workspaceUnmountMock).toHaveBeenCalled();
     });
-    expect(workspaceMountMock).toHaveBeenCalledTimes(2);
+    expect(await screen.findByTestId('map-workspace')).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog', { name: 'Pending confirmation' })).not.toBeInTheDocument();
   });
 
@@ -781,6 +782,7 @@ describe('MapAnalyticsEditorPage', () => {
     deleteMapMock.mockResolvedValue(undefined);
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     const blockerOptions = useBlockerMock.mock.calls[0]?.[0] as {
       shouldBlockFn: (args: { current: { pathname: string }; next: { pathname: string } }) => Promise<boolean>;
     };
@@ -808,6 +810,7 @@ describe('MapAnalyticsEditorPage', () => {
     deleteMapMock.mockRejectedValue(new Error('Internal'));
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     await chooseMenuItem('Delete the map');
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete the map' }));
 
@@ -822,6 +825,7 @@ describe('MapAnalyticsEditorPage', () => {
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
 
     expect(screen.getByRole('link', { name: 'Back to Maps' })).toHaveAttribute('href', '/maps/editor?lang=en');
     expect(screen.getByRole('heading', { level: 1, name: 'Metro' })).toBeInTheDocument();
@@ -834,12 +838,13 @@ describe('MapAnalyticsEditorPage', () => {
     expect(workspaceMock.mock.lastCall?.[0]).not.toHaveProperty('seriesFooter');
   });
 
-  it('has no public-map button while the saved map is private', () => {
+  it('has no public-map button while the saved map is private', async () => {
     useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
     useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData({ publicId: 'Xk3pQm81Ra', state: 'private' }) });
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
 
     expect(screen.queryByRole('link', { name: /public map/ })).toBeNull();
   });
@@ -922,6 +927,7 @@ describe('MapAnalyticsEditorPage', () => {
     findPrivateSeriesInMapMock.mockResolvedValue([{ id: 'd1', title: 'Asistență' }]);
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     fireEvent.click(within(screen.getByRole('heading', { level: 1 })).getByRole('button'));
     const sheet = await screen.findByRole('dialog', { name: 'Details' });
     expect(within(sheet).getByRole('radio', { name: /Private/ })).toBeChecked();
@@ -949,6 +955,7 @@ describe('MapAnalyticsEditorPage', () => {
     updateMapMock.mockRejectedValue(new AdvancedMapAnalyticsApiError('Forbidden', 403, undefined, undefined, 'ForbiddenError'));
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     fireEvent.click(within(screen.getByRole('heading', { level: 1 })).getByRole('button'));
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Details' })).getByRole('radio', { name: /Public/ }));
 
@@ -1015,6 +1022,7 @@ describe('MapAnalyticsEditorPage', () => {
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ createManualSnapshot }));
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     await chooseMenuItem('Export the configuration');
 
     await waitFor(() => expect(toastSuccessSpy).toHaveBeenCalledWith('Configuration exported'));
@@ -1051,6 +1059,7 @@ describe('MapAnalyticsEditorPage', () => {
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
 
     const { rerender } = render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     expect(screen.getByRole('link', { name: 'Back to Maps' })).toHaveAttribute('href', '/maps/editor?lang=en');
     const blockerOptions = useBlockerMock.mock.lastCall?.[0] as {
       shouldBlockFn: (args: { current: { pathname: string }; next: { pathname: string } }) => Promise<boolean>;
@@ -1269,11 +1278,13 @@ describe('MapAnalyticsEditorPage', () => {
     act(() => lastWorkspaceProps().setMapState(toggleSecond));
     expect(screen.getByRole('button', { name: 'Undo the last change' })).toBeEnabled();
 
-    // The second map's load never ends here: only the switch itself may forget the first map's steps.
+    // The second map's load never ends here: only the switch itself may forget the first map's steps (and, Astra A5,
+    // nothing is offered to edit before that load ends).
     getLatestLocalMapSnapshotMock.mockReturnValue(new Promise(() => undefined));
     rerender(<StatefulPage store={store} mapId="map2" />);
 
-    expect(screen.getByRole('button', { name: 'Undo the last change' })).toBeDisabled();
+    await waitFor(() => expect(screen.queryByTestId('map-workspace')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Undo the last change' })).toBeNull();
     fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
     expect(enabledOfSecond(store.get())).toBe(false);
   });
@@ -1285,6 +1296,7 @@ describe('MapAnalyticsEditorPage', () => {
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={untitled} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
 
     expect(within(screen.getByRole('heading', { level: 1 })).getByRole('button')).toHaveClass('text-muted-foreground');
     fireEvent.click(within(screen.getByRole('heading', { level: 1 })).getByRole('button'));
@@ -1300,6 +1312,7 @@ describe('MapAnalyticsEditorPage', () => {
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, createManualSnapshot: vi.fn().mockResolvedValue(undefined) }));
 
     const { rerender } = render(<MapAnalyticsEditorPage mapId="map1" mapState={toggleSecond(TWO_SERIES)} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     const back = screen.getByRole('link', { name: 'Back to Maps' });
     back.focus();
     const blockerOptions = useBlockerMock.mock.lastCall?.[0] as {
@@ -1326,6 +1339,7 @@ describe('MapAnalyticsEditorPage', () => {
     deleteMapMock.mockResolvedValue(undefined);
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     await chooseMenuItem('Delete the map');
     const confirm = await screen.findByRole('alertdialog');
     const readsBefore = useMapQueryMock.mock.calls.length;
@@ -1530,6 +1544,7 @@ describe('MapAnalyticsEditorPage', () => {
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty }));
 
     render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
     await chooseMenuItem('Make a copy');
 
     await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(1));
@@ -1555,5 +1570,204 @@ describe('MapAnalyticsEditorPage', () => {
     expect(setBaselineFromHash).toHaveBeenCalledWith(createComparableMapEditorHash(TWO_SERIES, ''));
     expect(createComparableMapEditorHash(store.get(), '')).not.toBe(createComparableMapEditorHash(TWO_SERIES, ''));
     expect(useMapLocalSnapshotsMock).toHaveBeenLastCalledWith(expect.objectContaining({ openedTitle: 'Metro' }));
+  });
+
+  // ---- Astra round 1
+
+  it('Astra A5: until the map’s starting state is resolved, there is no workspace and no shortcut changes it', async () => {
+    const pending = createDeferredPromise<null>();
+    getLatestLocalMapSnapshotMock.mockReturnValue(pending.promise);
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+    const store = createStore(AdvancedMapAnalyticsUrlStateSchema.parse({}));
+
+    render(<StatefulPage store={store} />);
+    expect(screen.queryByTestId('map-workspace')).toBeNull();
+    expect(screen.getByText('Loading map editor...')).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: 's', ctrlKey: true });
+    expect(store.set).not.toHaveBeenCalled();
+
+    await act(async () => pending.resolve(null));
+    expect(await screen.findByTestId('map-workspace')).toBeInTheDocument();
+    expect(store.get().mapName).toBe('Metro');
+  });
+
+  it('Astra A6: a saved title becomes the title the map was opened under, so A → B (saved) → A survives a reload', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    useSaveSnapshotMutationMock.mockReturnValue({ mutateAsync, isPending: false });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, createManualSnapshot: vi.fn().mockResolvedValue(undefined) }));
+    const store = createStore(TWO_SERIES);
+
+    const view = render(<StatefulPage store={store} />);
+    await waitFor(() => expect(setOpenedTitleMock).toHaveBeenCalledWith('Metro'));
+    act(() => lastWorkspaceProps().setMapState((previous) => ({ ...previous, mapName: 'Metro B' })));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    });
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(setOpenedTitleMock).toHaveBeenLastCalledWith('Metro B'));
+    view.unmount();
+
+    // „Metro” typed again, unsaved; the tab reloads with the server at „Metro B”.
+    mapEditorDraftByMapId.set('map1', { mapDescription: '', updatedAt: '2099-01-01T10:00:00.000Z', openedTitle: setOpenedTitleMock.mock.lastCall?.[0] as string });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: mapData({ title: 'Metro B', lastSnapshot: { snapshotId: 's10', createdAt: '2026-12-09T10:00:00.000Z', config: { ...TWO_SERIES, mapName: 'Metro B' } } }),
+    });
+    const reloaded = createStore({ ...TWO_SERIES, mapName: 'Metro' });
+    render(<StatefulPage store={reloaded} />);
+    await screen.findByTestId('map-workspace');
+    expect(reloaded.get().mapName).toBe('Metro');
+  });
+
+  it('Astra A7: undo back to the saved map drops the automatic versions after the saved one; a save drops none before it', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: mapData({ lastSnapshot: { snapshotId: 's9', createdAt: '2026-12-09T10:00:00.000Z', config: TWO_SERIES } }),
+    });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+    const store = createStore(TWO_SERIES);
+    const { rerender } = render(<StatefulPage store={store} />);
+    await screen.findByTestId('map-workspace');
+    expect(deleteAutoLocalMapSnapshotsAfterMock).not.toHaveBeenCalled();
+
+    // An edit (dirty), then undo to the saved state (clean).
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
+    rerender(<StatefulPage store={store} />);
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: false }));
+    rerender(<StatefulPage store={store} />);
+    await waitFor(() => expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalledWith(JSON.stringify(['alice', 'map1']), '2026-12-09T10:00:00.000Z'));
+
+    // A save makes it clean too: only the automatic versions after the save go, never the ones before it.
+    deleteAutoLocalMapSnapshotsAfterMock.mockClear();
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    useSaveSnapshotMutationMock.mockReturnValue({ mutateAsync, isPending: false });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, createManualSnapshot: vi.fn().mockResolvedValue(undefined) }));
+    rerender(<StatefulPage store={store} />);
+    const before = new Date().toISOString();
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    });
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: false }));
+    rerender(<StatefulPage store={store} />);
+    await waitFor(() => expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalledTimes(1));
+    const savedAt = deleteAutoLocalMapSnapshotsAfterMock.mock.lastCall?.[1] as string;
+    expect(savedAt >= before).toBe(true);
+  });
+
+  it('Astra A8: a slow restore keeps Versions open, its row busy and nothing closing it, until the version is in', async () => {
+    const setMapState = vi.fn();
+    const savedConfig = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Saved version' });
+    const answer = createDeferredPromise<{ snapshotId: string; config: MapState }>();
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+    snapshotsQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        snapshots: [{ snapshotId: 's9', createdAt: '2026-12-08T12:00:00Z', schemaVersion: 1, stateAtSave: 'private', title: 'Metro', description: null, config: savedConfig }],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        hasNextPage: false,
+      },
+    });
+    fetchSnapshotMock.mockReturnValue(answer.promise);
+
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={setMapState} />);
+    await screen.findByTestId('map-workspace');
+    await chooseMenuItem('Versions');
+    const dialog = await screen.findByRole('dialog', { name: 'Versions' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Go back to it' }));
+
+    const busy = await within(dialog).findByRole('button', { name: 'Loading the version…' });
+    expect(busy).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(busy);
+    expect(fetchSnapshotMock).toHaveBeenCalledTimes(1);
+    for (const close of within(dialog).getAllByRole('button', { name: 'Close' })) fireEvent.click(close);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Versions' })).toBeInTheDocument();
+    expect(setMapState).not.toHaveBeenCalledWith(savedConfig);
+
+    await act(async () => answer.resolve({ snapshotId: 's9', config: savedConfig }));
+    await waitFor(() => expect(setMapState).toHaveBeenCalledWith(savedConfig));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Versions' })).toBeNull());
+  });
+
+  it('Astra r2 8: while a version is on its way, Save does nothing (button off, Ctrl+S ignored)', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    const answer = createDeferredPromise<{ snapshotId: string; config: MapState }>();
+    useSaveSnapshotMutationMock.mockReturnValue({ mutateAsync, isPending: false });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, createManualSnapshot: vi.fn().mockResolvedValue(undefined) }));
+    snapshotsQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        snapshots: [{ snapshotId: 's9', createdAt: '2026-12-08T12:00:00Z', schemaVersion: 1, stateAtSave: 'private', title: 'Metro', description: null, config: TWO_SERIES }],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        hasNextPage: false,
+      },
+    });
+    fetchSnapshotMock.mockReturnValue(answer.promise);
+
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={toggleSecond(TWO_SERIES)} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
+    await chooseMenuItem('Versions');
+    const dialog = await screen.findByRole('dialog', { name: 'Versions' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Go back to it' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Go back to it' }));
+    const busy = await within(dialog).findByRole('button', { name: 'Loading the version…' });
+
+    await act(async () => {
+      fireEvent.keyDown(busy, { key: 's', ctrlKey: true });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save', hidden: true })).toBeDisabled();
+
+    await act(async () => answer.resolve({ snapshotId: 's9', config: TWO_SERIES }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Versions' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('Astra A8: a failed restore leaves Versions open to try again', async () => {
+    const toastErrorSpy = vi.spyOn(toast, 'error').mockImplementation(() => 'toast');
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots());
+    snapshotsQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        snapshots: [{ snapshotId: 's9', createdAt: '2026-12-08T12:00:00Z', schemaVersion: 1, stateAtSave: 'private', title: 'Metro', description: null, config: TWO_SERIES }],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        hasNextPage: false,
+      },
+    });
+    fetchSnapshotMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await screen.findByTestId('map-workspace');
+    await chooseMenuItem('Versions');
+    const dialog = await screen.findByRole('dialog', { name: 'Versions' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Go back to it' }));
+    await waitFor(() => expect(toastErrorSpy).toHaveBeenCalledWith('Failed to restore version'));
+    expect(within(screen.getByRole('dialog', { name: 'Versions' })).getByRole('button', { name: 'Go back to it' })).toBeEnabled();
+    toastErrorSpy.mockRestore();
   });
 });

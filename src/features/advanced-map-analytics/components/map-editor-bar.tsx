@@ -29,6 +29,7 @@ export function MapEditorBar({
   typedTitle,
   visibility,
   saveState,
+  saveDisabled = false,
   canUndo,
   canRedo,
   publicId,
@@ -43,6 +44,8 @@ export function MapEditorBar({
   visibility: 'private' | 'public'
   /** Null: saved, nothing to save. */
   saveState: SaveState | null
+  /** Save is off for a moment (a version being restored), the button still in its place. */
+  saveDisabled?: boolean
   canUndo: boolean
   canRedo: boolean
   /** The public map's id, only while the saved map is public. */
@@ -126,7 +129,7 @@ export function MapEditorBar({
             {t`Saved`}
           </p>
         ) : (
-          <Button onClick={onSave} disabled={saveState === 'saving'} className="ml-1 h-11 px-4 md:h-9">
+          <Button onClick={onSave} disabled={saveState === 'saving' || saveDisabled} className="ml-1 h-11 px-4 md:h-9">
             {saveState === 'saving' ? t`Saving…` : t`Save`}
           </Button>
         )}

@@ -2472,10 +2472,13 @@ export function MapAnalyticsWorkspace({
     setSelectedMapEntity(null);
   }, []);
 
+  // The map's own shortcuts act on the map, never from a field or from inside a dialog (Detalii, or Versiuni while a
+  // version is on its way: a paste then would land behind it and be overwritten).
   useHotkeys('mod+c', (event) => {
     if (
       areSeriesHotkeysDisabled ||
-      isEditableEventTarget(event.target)
+      isEditableEventTarget(event.target) ||
+      isInDialog(event.target)
     ) {
       return;
     }
@@ -2490,7 +2493,7 @@ export function MapAnalyticsWorkspace({
   });
 
   useHotkeys('mod+v', (event) => {
-    if (areSeriesHotkeysDisabled || isEditableEventTarget(event.target)) {
+    if (areSeriesHotkeysDisabled || isEditableEventTarget(event.target) || isInDialog(event.target)) {
       return;
     }
 
@@ -2499,7 +2502,7 @@ export function MapAnalyticsWorkspace({
   });
 
   useHotkeys('mod+d', (event) => {
-    if (areSeriesHotkeysDisabled || isEditableEventTarget(event.target)) {
+    if (areSeriesHotkeysDisabled || isEditableEventTarget(event.target) || isInDialog(event.target)) {
       return;
     }
 
@@ -5468,6 +5471,10 @@ function isEditableEventTarget(eventTarget: EventTarget | null): boolean {
 
   const closestEditableElement = eventTarget.closest('input, textarea, select, [contenteditable="true"]');
   return closestEditableElement !== null;
+}
+
+function isInDialog(eventTarget: EventTarget | null): boolean {
+  return eventTarget instanceof Element && eventTarget.closest('[role="dialog"], [role="alertdialog"]') !== null;
 }
 
 function readFiniteNumber(value: unknown): number | undefined {

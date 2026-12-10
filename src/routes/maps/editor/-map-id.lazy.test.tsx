@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AdvancedMapAnalyticsUrlStateSchema,
@@ -33,6 +34,11 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
 }));
 
+const account = vi.hoisted(() => ({ user: { id: 'u1' } as { id: string } | null }));
+vi.mock('@/lib/auth', () => ({
+  useOptionalUser: () => account.user,
+}));
+
 vi.mock('@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning', () => ({
   useMapEditorStorageFallbackWarning: () => {},
 }));
@@ -50,13 +56,25 @@ vi.mock('@/features/advanced-map-analytics/map-editor-search', () => ({
 vi.mock('@/features/advanced-map-analytics/components/map-analytics-editor-page', () => ({
   MapAnalyticsEditorPage: (props: unknown) => {
     mapEditorPagePropsSpy(props);
-    return <div data-testid="map-editor-page" />;
+    // Stands for what the page holds for its map: the undo history, a pending clipboard read.
+    const [canUndo, setCanUndo] = useState(false);
+    return (
+      <div data-testid="map-editor-page">
+        <button type="button" disabled={!canUndo}>
+          Undo
+        </button>
+        <button type="button" onClick={() => setCanUndo(true)}>
+          Edit
+        </button>
+      </div>
+    );
   },
 }));
 
 describe('MapEditorRouteComponent', () => {
   beforeEach(() => {
     mockedParams = { mapId: 'map_1' };
+    account.user = { id: 'u1' };
     mockedSearch = {
       currency: 'EUR',
       inflation_adjusted: true,
@@ -96,6 +114,22 @@ describe('MapEditorRouteComponent', () => {
     props?.setMapState(nextState);
     expect(updateMapStateMock).toHaveBeenCalledWith(nextState);
     expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('Astra A4: another map, or another account, gets a fresh editor: no history crosses over (Undo off)', async () => {
+    const { MapEditorRouteComponent } = await import('./$mapId.lazy');
+    const { rerender } = render(<MapEditorRouteComponent />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+
+    mockedParams = { mapId: 'map_2' };
+    rerender(<MapEditorRouteComponent />);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    account.user = { id: 'u2' };
+    rerender(<MapEditorRouteComponent />);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
   });
 
   it('keeps a draft with edits when the address carries only `analysisReport` (Astra r1 1)', async () => {

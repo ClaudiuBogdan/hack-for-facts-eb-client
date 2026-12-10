@@ -64393,6 +64393,10 @@ msgstr "Create groups"
 msgid "Go back to this version and lose your unsaved changes?"
 msgstr "Go back to this version and lose your unsaved changes?"
 
+#: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:173
+msgid "Loading the version…"
+msgstr "Loading the version…"
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4554
 msgid "Groups are made of UATs. Switch to UATs to see them."
 msgstr "Groups are made of UATs. Switch to UATs to see them."
@@ -64500,3 +64504,7 @@ msgstr "The connection was interrupted. Try again."
 #: src/features/maps-hub/data/failure-wording.ts:39
 msgid "The series may have been deleted, or it is no longer public."
 msgstr "The series may have been deleted, or it is no longer public."
+
+#: src/features/maps-hub/data/failure-wording.ts:49
+msgid "Sign in again to see the series."
+msgstr "Sign in again to see the series."

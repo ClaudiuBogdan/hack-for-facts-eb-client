@@ -214,8 +214,9 @@ describe('the maps tab', () => {
     const push = vi.spyOn(router.history, 'push')
     await chooseFromMenu('Sursa', 'Make a copy')
     await chooseFromMenu('Sursa', 'Make a copy')
+    // Astra A14: renamed in the hub since its last save, the map's title is the copy's name, not the version's.
     await act(async () => answer({ ...map, lastSnapshot: snapshot({ config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Din ultima' }) }) }))
-    await expectCopyOpened(router, 'Din ultima')
+    await expectCopyOpened(router, 'Sursa')
     // The second click, made while the map was being read, made no second copy.
     expect(push).toHaveBeenCalledTimes(1)
   })

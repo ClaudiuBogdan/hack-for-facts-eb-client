@@ -4489,6 +4489,44 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(nextState?.series[1]?.id).not.toBe(baseSeries.id);
   });
 
+  it('Astra A8: the map’s own shortcuts do nothing from inside a dialog (Versiuni restoring a version, Detalii)', async () => {
+    const baseSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    baseSeries.id = 'series_1';
+    const setMapState = vi.fn();
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={createMapState({ activeView: 'map', series: [baseSeries] })}
+        setMapState={setMapState}
+        capabilities={{ readOnly: false }}
+      />
+    );
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    const button = document.createElement('button');
+    dialog.appendChild(button);
+    document.body.appendChild(dialog);
+    const handlerOf = (keys: string) =>
+      useHotkeysMock.mock.calls.filter((call) => call[0] === keys).slice(-1)[0]?.[1] as
+        | ((event: { preventDefault: () => void; target: EventTarget | null }) => void)
+        | undefined;
+
+    try {
+      await act(async () => {
+        for (const keys of ['mod+c', 'mod+v', 'mod+d']) handlerOf(keys)?.({ preventDefault: vi.fn(), target: button });
+      });
+
+      expect(setMapState).not.toHaveBeenCalled();
+      expect(clipboardReadTextMock).not.toHaveBeenCalled();
+      expect(clipboardWriteTextMock).not.toHaveBeenCalled();
+    } finally {
+      dialog.remove();
+    }
+  });
+
   it('makes a new series active when every series of the workspace is switched off', async () => {
     const disabledSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
     disabledSeries.id = 'series_1';

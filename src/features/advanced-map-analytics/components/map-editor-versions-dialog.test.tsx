@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@/test/test-utils'
+import { act, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics'
 import type { LocalMapSnapshotRecord } from '../local-snapshots/local-map-snapshots-db'
 import { MapEditorVersionsDialog } from './map-editor-versions-dialog'
@@ -23,13 +23,13 @@ function renderDialog(local: readonly LocalMapSnapshotRecord[] = [], hasUnsavedC
     isError: false,
     data: { snapshots: [savedVersion('s2', '2026-12-08T12:10:00Z', 'public'), savedVersion('s1', '2026-12-06T09:00:00Z', 'private')], page: 1, pageSize: 20, total: 2, hasNextPage: false },
   })
-  const handlers = { onRestoreSaved: vi.fn(), onRestoreLocal: vi.fn(), onClose: vi.fn() }
+  const handlers = { onRestoreSaved: vi.fn().mockResolvedValue(true), onRestoreLocal: vi.fn().mockResolvedValue(true), onClose: vi.fn() }
   render(<MapEditorVersionsDialog open mapId="m1" localSnapshots={local} hasUnsavedChanges={hasUnsavedChanges} {...handlers} />)
   return handlers
 }
 
 describe('MapEditorVersionsDialog', () => {
-  it('restores a saved version', () => {
+  it('restores a saved version', async () => {
     const handlers = renderDialog()
     const dialog = screen.getByRole('dialog', { name: 'Versions' })
     expect(snapshots.query).toHaveBeenCalledWith('m1', 1, 20)
@@ -40,7 +40,7 @@ describe('MapEditorVersionsDialog', () => {
 
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Go back to it' }))
     expect(handlers.onRestoreSaved).toHaveBeenCalledWith('s1')
-    expect(handlers.onClose).toHaveBeenCalled()
+    await waitFor(() => expect(handlers.onClose).toHaveBeenCalled())
   })
 
   it('restores a version this browser keeps', () => {
@@ -73,7 +73,9 @@ describe('MapEditorVersionsDialog', () => {
     expect(handlers.onRestoreSaved).not.toHaveBeenCalled()
 
     fireEvent.click(within(screen.getAllByRole('listitem')[1]).getByRole('button', { name: 'Go back to it' }))
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Go back to it' }))
+    await act(async () => {
+      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Go back to it' }))
+    })
     expect(handlers.onRestoreSaved).toHaveBeenCalledWith('s1')
 
     fireEvent.click(screen.getByRole('button', { name: 'In this browser' }))

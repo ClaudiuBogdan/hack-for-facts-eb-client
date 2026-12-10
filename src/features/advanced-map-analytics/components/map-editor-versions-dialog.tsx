@@ -37,25 +37,39 @@ export function MapEditorVersionsDialog({
   localSnapshots: readonly LocalMapSnapshotRecord[]
   /** Going back to a version would lose them: asked first. */
   hasUnsavedChanges: boolean
-  onRestoreSaved: (snapshotId: string) => void
-  onRestoreLocal: (snapshotId: number) => void
+  /** True once the version is in the editor. */
+  onRestoreSaved: (snapshotId: string) => Promise<boolean>
+  onRestoreLocal: (snapshotId: number) => Promise<boolean>
   onClose: () => void
 }>) {
   const [kind, setKind] = useState<Kind>('saved')
   const [pages, setPages] = useState(1)
   const [pending, setPending] = useState<Pending | null>(null)
+  // The version on its way: the dialog stays open, so nothing is edited before it lands and replaces the map.
+  const [restoring, setRestoring] = useState<Pending | null>(null)
   const close = () => {
+    if (restoring) return
     setKind('saved')
     setPages(1)
     setPending(null)
     onClose()
   }
-  const restore = (version: Pending) => {
-    close()
-    if (version.kind === 'saved') onRestoreSaved(version.id)
-    else onRestoreLocal(version.id)
+  const restore = async (version: Pending) => {
+    setPending(null)
+    setRestoring(version)
+    const restored = version.kind === 'saved' ? await onRestoreSaved(version.id) : await onRestoreLocal(version.id)
+    setRestoring(null)
+    if (!restored) return
+    setKind('saved')
+    setPages(1)
+    onClose()
   }
-  const choose = (version: Pending) => (hasUnsavedChanges ? setPending(version) : restore(version))
+  const busy = (version: Pending) => restoring?.kind === version.kind && restoring.id === version.id
+  const choose = (version: Pending) => {
+    if (restoring) return
+    if (hasUnsavedChanges) setPending(version)
+    else void restore(version)
+  }
   const kinds: ReadonlyArray<readonly [Kind, string]> = [
     ['saved', t`Saved versions`],
     ['local', t`In this browser`],
@@ -83,6 +97,7 @@ export function MapEditorVersionsDialog({
                 page={index + 1}
                 last={index + 1 === pages}
                 onMore={() => setPages(pages + 1)}
+                restoring={restoring}
                 onRestore={(snapshotId) => choose({ kind: 'saved', id: snapshotId })}
               />
             ))}
@@ -97,6 +112,8 @@ export function MapEditorVersionsDialog({
                   key={snapshot.id}
                   when={snapshot.updatedAt}
                   detail={snapshot.description ?? (snapshot.source === 'auto' ? t`automatic` : t`kept by you`)}
+                  busy={busy({ kind: 'local', id: snapshot.id })}
+                  disabled={restoring !== null}
                   onRestore={() => {
                     if (snapshot.id !== undefined) choose({ kind: 'local', id: snapshot.id })
                   }}
@@ -106,7 +123,7 @@ export function MapEditorVersionsDialog({
           </ul>
         )}
         <DialogFooter>
-          <Button variant="ghost" className={TOUCH} onClick={close}>
+          <Button variant="ghost" className={TOUCH} disabled={restoring !== null} onClick={close}>
             {t`Close`}
           </Button>
         </DialogFooter>
@@ -118,7 +135,7 @@ export function MapEditorVersionsDialog({
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel className={TOUCH}>{t`Cancel`}</AlertDialogCancel>
-            <Button className={TOUCH} onClick={() => (pending ? restore(pending) : undefined)}>
+            <Button className={TOUCH} onClick={() => (pending ? void restore(pending) : undefined)}>
               {t`Go back to it`}
             </Button>
           </AlertDialogFooter>
@@ -128,7 +145,13 @@ export function MapEditorVersionsDialog({
   )
 }
 
-function VersionRow({ when, detail, onRestore }: Readonly<{ when: string; detail: ReactNode; onRestore: () => void }>) {
+function VersionRow({
+  when,
+  detail,
+  busy = false,
+  disabled = false,
+  onRestore,
+}: Readonly<{ when: string; detail: ReactNode; busy?: boolean; disabled?: boolean; onRestore: () => void }>) {
   return (
     <li className="flex items-center gap-3 px-2 py-2">
       <div className="min-w-0 flex-1 text-sm">
@@ -137,15 +160,31 @@ function VersionRow({ when, detail, onRestore }: Readonly<{ when: string; detail
         </p>
         <p className="truncate text-xs text-muted-foreground">{detail}</p>
       </div>
-      <Button variant="ghost" size="sm" className="h-11 sm:h-8" onClick={onRestore}>
-        {t`Go back to it`}
+      {/* The busy one keeps the focus (a disabled button would drop it out of the dialog): marked, and inert by `choose`. */}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-11 sm:h-8"
+        disabled={disabled && !busy}
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
+        onClick={onRestore}
+      >
+        {busy ? t`Loading the version…` : t`Go back to it`}
       </Button>
     </li>
   )
 }
 
 /** One page of twenty saved versions; the last page shown offers the next. */
-function SavedPage({ mapId, page, last, onMore, onRestore }: Readonly<{ mapId: string; page: number; last: boolean; onMore: () => void; onRestore: (snapshotId: string) => void }>) {
+function SavedPage({
+  mapId,
+  page,
+  last,
+  restoring,
+  onMore,
+  onRestore,
+}: Readonly<{ mapId: string; page: number; last: boolean; restoring: Pending | null; onMore: () => void; onRestore: (snapshotId: string) => void }>) {
   const query = useAdvancedMapAnalyticsSnapshotsQuery(mapId, page, VERSIONS_PAGE)
 
   if (query.isPending) {
@@ -174,7 +213,14 @@ function SavedPage({ mapId, page, last, onMore, onRestore }: Readonly<{ mapId: s
   return (
     <>
       {snapshots.map((snapshot) => (
-        <VersionRow key={snapshot.snapshotId} when={snapshot.createdAt} detail={<VisibilityMark visibility={snapshot.stateAtSave} />} onRestore={() => onRestore(snapshot.snapshotId)} />
+        <VersionRow
+          key={snapshot.snapshotId}
+          when={snapshot.createdAt}
+          detail={<VisibilityMark visibility={snapshot.stateAtSave} />}
+          busy={restoring?.kind === 'saved' && restoring.id === snapshot.snapshotId}
+          disabled={restoring !== null}
+          onRestore={() => onRestore(snapshot.snapshotId)}
+        />
       ))}
       {last && hasNextPage && more > 0 ? (
         <li className="flex justify-center px-2 py-2">

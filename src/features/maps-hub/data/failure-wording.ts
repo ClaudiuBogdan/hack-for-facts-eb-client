@@ -41,3 +41,15 @@ export function seriesReadFailureDetail(error: unknown): string | null {
       return null
   }
 }
+
+/** The line under a list of series that could not be read: why, in our words, or nothing when we cannot tell. */
+export function seriesListFailureDetail(error: unknown): string | null {
+  switch (failureKind(error)) {
+    case 'sign-in':
+      return t`Sign in again to see the series.`
+    case 'network':
+      return t`The connection was interrupted. Try again.`
+    default:
+      return null
+  }
+}

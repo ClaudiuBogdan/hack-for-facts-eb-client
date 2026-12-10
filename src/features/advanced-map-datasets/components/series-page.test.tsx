@@ -442,6 +442,196 @@ describe('SeriesPage — saving', () => {
     await user.keyboard('{Control>}z{/Control}')
     expect(getDatasetEditorDraft(seriesKey(id)).rowsBySirutaCode['100004']?.valueNumber).toBe('4')
   })
+
+  it('Astra A1: a row removed and the series made public, the rows failing: no PATCH widens who sees it', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    data.replaceRows.mockRejectedValue(new Error('Failed to fetch'))
+    data.updateMetadata.mockResolvedValue(savedSeries(id, { visibility: 'public', publicId: 'p1' }))
+    const rows = [
+      { sirutaCode: '100004', valueNumber: '2', valueJson: null },
+      { sirutaCode: '100005', valueNumber: '3.5', valueJson: null },
+    ]
+    await openSaved(savedSeries(id, { rowCount: 2, rows }), { details: 1 })
+    await user.click(screen.getByRole('radio', { name: /^Public/ }))
+    await user.click(screen.getByRole('button', { name: 'All done' }))
+    await user.clear(input('Vicovu de Sus, Suceava'))
+    await user.tab()
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalledWith('Not saved. Your changes are still here; try again.', expect.anything()))
+    expect(data.replaceRows).toHaveBeenCalledWith(expect.objectContaining({ input: { rows: [{ sirutaCode: '100004', valueNumber: '2', valueJson: null }] } }))
+    expect(data.updateMetadata).not.toHaveBeenCalled()
+  })
+
+  it('Astra follow-up: a save that narrows who sees it sends the details first; refused, it sends no rows', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    data.updateMetadata.mockRejectedValue({ type: 'DatasetInUseError' })
+    data.replaceRows.mockResolvedValue(savedSeries(id))
+    await openSaved(savedSeries(id, { visibility: 'public', publicId: 'p1' }), { details: 1, filled: 0 })
+    await user.click(screen.getByRole('radio', { name: /^Private/ }))
+    await user.click(screen.getByRole('button', { name: 'All done' }))
+    await user.type(input('Victoria, Iași'), '8')
+    await user.tab()
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalledWith("It can't be private: a public map uses it."))
+    expect(data.updateMetadata).toHaveBeenCalledWith(expect.objectContaining({ input: expect.objectContaining({ visibility: 'private' }) }))
+    expect(data.replaceRows).not.toHaveBeenCalled()
+  })
+
+  it('Astra A2: rows saved and the details refused: a reload keeps the unsaved details over the newer server rows', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    // The server's clock runs ahead of this browser's: the stamp must come from the server's answer.
+    const replaced = savedSeries(id, { updatedAt: '2099-01-01T10:00:00Z', rows: [{ sirutaCode: '100004', valueNumber: '8', valueJson: null }, { sirutaCode: '100005', valueNumber: '3.5', valueJson: null }] })
+    data.replaceRows.mockResolvedValue(replaced)
+    data.updateMetadata.mockRejectedValue(new Error('Failed to fetch'))
+    const view = await openSaved(savedSeries(id), { details: 1, filled: 0 })
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), ' 2024')
+    await user.click(screen.getByRole('button', { name: 'All done' }))
+    await user.type(input('Victoria, Iași'), '8')
+    await user.tab()
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalledWith('Not saved. Your changes are still here; try again.', expect.anything()))
+    expect(data.replaceRows).toHaveBeenCalled()
+    view.unmount()
+
+    // The reload: the server has the new rows (and a newer stamp) under the old title.
+    await openSaved(replaced, { filled: 0 })
+    expect(getDatasetEditorDraft(seriesKey(id)).title).toBe('Șomaj 2024')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
+  it('Astra A3: a saved row whose SIRUTA code is not in the list of UATs is sent back with the replacement', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    const outside = { sirutaCode: '999999', valueNumber: '1.25', valueJson: { type: 'text' as const, value: { text: 'vechi' } } }
+    const series = savedSeries(id, { rowCount: 2, rows: [{ sirutaCode: '100005', valueNumber: '3.5', valueJson: null }, outside] })
+    data.replaceRows.mockResolvedValue(series)
+    await openSaved(series, { filled: 0 })
+    await user.type(input('Victoria, Iași'), '8')
+    await user.tab()
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(data.replaceRows).toHaveBeenCalled())
+    const rows = (data.replaceRows.mock.lastCall?.[0] as { input: { rows: unknown[] } }).input.rows
+    expect(rows).toContainEqual(outside)
+    expect(rows).toContainEqual({ sirutaCode: '100004', valueNumber: '8', valueJson: null })
+    expect(rows).toContainEqual({ sirutaCode: '100005', valueNumber: '3.5', valueJson: null })
+  })
+})
+
+describe('SeriesPage — rows outside the list of UATs (Astra r2 4)', () => {
+  /** A saved series' draft kept in this tab from before „Fost” left the list of UATs, newer than the server. */
+  function resumeDraftWithFormerUat(id: string, value: string) {
+    const rows = [
+      { ...UATS[1], valueNumber: '3,5', valueJson: null },
+      { uatId: 'x', cui: '9', sirutaCode: '999999', name: 'Fost', levelName: 'Comuna', countyName: 'Iași', valueNumber: value, valueJson: null },
+    ]
+    sessionStorage.setItem(
+      getAdvancedMapDatasetDraftStorageKey(seriesKey(id)),
+      JSON.stringify({ state: { datasetId: id, title: 'Șomaj', unit: '%', visibility: 'private', rows, updatedAt: '2099-01-01T10:00:00Z' }, version: 2 }),
+    )
+  }
+  const sent = () => (data.replaceRows.mock.lastCall?.[0] as { input: { rows: { sirutaCode: string; valueNumber: string | null }[] } }).input.rows
+  const server = (id: string) =>
+    savedSeries(id, { rowCount: 2, rows: [{ sirutaCode: '100005', valueNumber: '3.5', valueJson: null }, { sirutaCode: '999999', valueNumber: '1.25', valueJson: null }] })
+
+  it('a code the draft already holds is sent once, with the draft’s value', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    resumeDraftWithFormerUat(id, '2')
+    data.replaceRows.mockResolvedValue(server(id))
+    await openSaved(server(id), { filled: 0 })
+    await user.type(input('Victoria, Iași'), '8')
+    await user.tab()
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(data.replaceRows).toHaveBeenCalled())
+    expect(sent().filter((row) => row.sirutaCode === '999999')).toEqual([{ sirutaCode: '999999', valueNumber: '2', valueJson: null }])
+  })
+
+  it('a cleared row the draft holds stays cleared: the server’s value is not brought back', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    resumeDraftWithFormerUat(id, '2')
+    data.replaceRows.mockResolvedValue(server(id))
+    await openSaved(server(id), { filled: 0 })
+    await user.clear(input('Fost, Iași'))
+    await user.tab()
+    await user.type(input('Victoria, Iași'), '8')
+    await user.tab()
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(data.replaceRows).toHaveBeenCalled())
+    expect(sent().map((row) => row.sirutaCode).sort()).toEqual(['100004', '100005'])
+  })
+})
+
+describe('SeriesPage — import notice (Astra A10)', () => {
+  async function importLine(user: ReturnType<typeof userEvent.setup>, line: string, { keep = false } = {}) {
+    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.type(await screen.findByRole('textbox', { name: 'The lines to import' }), line)
+    if (keep) await user.click(screen.getByRole('checkbox', { name: 'Replace the values you already have for the same UATs' }))
+    await user.click(screen.getByRole('button', { name: /^Import \d/ }))
+  }
+  const importNotice = () => sonner.toast.mock.calls.find((call) => /^Imported/.test(call[0]))
+
+  it('nothing imported: no Undo, and the edit before it stays', async () => {
+    const user = userEvent.setup()
+    const draftId = freshId('draft')
+    storeDraft(draftId, 'Șomaj', { '100004': '7' })
+    await openNew(draftId)
+    await user.type(input('Vicovu de Sus, Suceava'), '3')
+    await user.tab()
+    await importLine(user, '100004;9', { keep: true })
+    await waitFor(() => expect(importNotice()).toBeDefined())
+    expect(importNotice()?.[0]).toBe('Imported 0 values.')
+    expect(importNotice()?.[1]?.action).toBeUndefined()
+    expect(input('Vicovu de Sus, Suceava')).toHaveValue('3')
+  })
+
+  it('the Undo takes back the import while it is the latest step, and nothing once another edit follows', async () => {
+    const user = userEvent.setup()
+    const draftId = freshId('draft')
+    storeDraft(draftId, 'Șomaj', { '100004': '7' })
+    await openNew(draftId)
+    await importLine(user, '100005;9')
+    await waitFor(() => expect(importNotice()?.[0]).toBe('Imported 1 value.'))
+    const undoImport = importNotice()?.[1]?.action
+    expect(undoImport?.label).toBe('Undo')
+    await user.type(input('Zau, Mureș'), '4')
+    await user.tab()
+    await act(async () => undoImport?.onClick())
+    expect(input('Zau, Mureș')).toHaveValue('4')
+    expect(input('Vicovu de Sus, Suceava')).toHaveValue('9')
+
+    // Undone with the toolbar, the import's own Undo is spent too.
+    await user.click(screen.getByRole('button', { name: 'Undo the last change' }))
+    expect(input('Zau, Mureș')).toHaveValue('')
+    await act(async () => undoImport?.onClick())
+    expect(input('Vicovu de Sus, Suceava')).toHaveValue('9')
+  })
+
+  it('the Undo right after an import takes it back', async () => {
+    const user = userEvent.setup()
+    const draftId = freshId('draft')
+    storeDraft(draftId, 'Șomaj', { '100004': '7' })
+    await openNew(draftId)
+    await importLine(user, '100005;9')
+    await waitFor(() => expect(importNotice()?.[0]).toBe('Imported 1 value.'))
+    await act(async () => importNotice()?.[1]?.action?.onClick())
+    expect(input('Vicovu de Sus, Suceava')).toHaveValue('')
+  })
+  it('Astra r2 10: leaving the page takes its import notice away, so its Undo cannot act on the draft reopened later', async () => {
+    const user = userEvent.setup()
+    const draftId = freshId('draft')
+    storeDraft(draftId, 'Șomaj', { '100004': '7' })
+    const view = await openNew(draftId)
+    await importLine(user, '100005;9')
+    await waitFor(() => expect(importNotice()?.[0]).toBe('Imported 1 value.'))
+    const id = sonner.toast.mock.results[sonner.toast.mock.calls.findIndex((call) => /^Imported/.test(call[0]))]?.value as number
+    expect(sonner.toast.dismiss).not.toHaveBeenCalledWith(id)
+    view.unmount()
+    expect(sonner.toast.dismiss).toHaveBeenCalledWith(id)
+  })
 })
 
 describe('SeriesPage — leaving', () => {
@@ -570,6 +760,18 @@ describe('SeriesPage — leaving', () => {
     await user.type(input('Victoria, Iași'), '4')
     await user.tab()
     await waitFor(() => expect(armed()).toBe(true))
+  })
+
+  it('Astra A9: a new series warns on unload while a value field holds typed text, and not once it is in the draft', async () => {
+    const user = userEvent.setup()
+    const draftId = freshId('draft')
+    storeDraft(draftId, 'Ciornă', { '100004': '1' })
+    await openNew(draftId, { filled: 0 })
+    expect(armed()).toBe(false)
+    await user.type(input('Vicovu de Sus, Suceava'), '4') // the cursor stays in the field
+    expect(armed()).toBe(true)
+    await user.tab()
+    expect(armed()).toBe(false)
   })
 
   it('back goes to the map the page came from', async () => {

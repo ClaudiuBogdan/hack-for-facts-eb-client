@@ -21,7 +21,7 @@ import {
   validateAdvancedMapDatasetDraftForSave,
   type AdvancedMapDatasetJsonExport,
 } from './draft';
-import { matchImportRows, pasteToMatrix } from './import-rows';
+import { fileTextToMatrix, matchImportRows } from './import-rows';
 import { apiNumberToDisplay } from './read-number';
 
 const referenceRows: AdvancedMapDatasetReferenceRow[] = [
@@ -208,11 +208,11 @@ describe('advanced-map-datasets numeric parsing', () => {
     expect(result).toEqual({ ok: false, issues: ['Write a title: it is how you find the series in lists and maps.'], invalidSirutaCodes: [] });
   });
 
-  it('round-trips a three-decimal value: load → save → CSV → re-import', () => {
+  it('round-trips a three-decimal value: load → save → CSV → re-import from a file', () => {
     const draft = mapDatasetDetailToDraft('k', detail([{ sirutaCode: '100004', valueNumber: '1.234' }]), directory);
     expect(row(draft, '100004').valueNumber).toBe('1,234');
     expect(okPayload(validateAdvancedMapDatasetDraftForSave(draft)).rows[0].valueNumber).toBe('1.234');
-    const lines = matchImportRows({ matrix: pasteToMatrix(serializeAdvancedMapDatasetRowsToCsv(draft.rows)), directory: directoryRows });
+    const lines = matchImportRows({ matrix: fileTextToMatrix(serializeAdvancedMapDatasetRowsToCsv(draft.rows)), directory: directoryRows });
     expect(lines.find((l) => l.sirutaCode === '100004')?.display).toBe('1,234');
   });
 

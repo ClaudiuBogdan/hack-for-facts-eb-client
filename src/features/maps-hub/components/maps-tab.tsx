@@ -90,13 +90,15 @@ export function MapsTab({ userId }: Readonly<{ userId: string }>) {
   const controls = useListControls(maps, search)
 
   /** Today's copy: the state goes to the new-map page through the clone handoff, which creates and opens the copy. */
-  const openCopy = (config: unknown, description: string | null) => {
+  const openCopy = (config: unknown, description: string | null, title?: string) => {
     const parsed = AdvancedMapAnalyticsUrlStateSchema.safeParse(config)
     if (!parsed.success) {
       toast.error(t`The copy couldn't be made. Try again.`)
       return
     }
-    const cloneRef = createMapCloneHandoff({ mapState: parsed.data, mapDescription: description ?? '' })
+    // As the editor opens a map (`withMapTitle`): under its title, the server's „Untitled map” being no title.
+    const mapState = title === undefined ? parsed.data : { ...parsed.data, mapName: isUntitledMap(title) ? '' : title.trim() }
+    const cloneRef = createMapCloneHandoff({ mapState, mapDescription: description ?? '' })
     Analytics.capture(Analytics.EVENTS.AdvancedMapAnalyticsCloneHandoffUsed, { source: 'editor_list' })
     void navigate({ to: '/maps/editor/new', search: { ...lang, cloneRef } })
   }
@@ -108,7 +110,8 @@ export function MapsTab({ userId }: Readonly<{ userId: string }>) {
     copying.current = true
     try {
       const detail = await queryClient.fetchQuery(advancedMapAnalyticsMapQueryOptions(map.id, userId))
-      openCopy(detail.lastSnapshot.config, detail.description)
+      // The map as it is now: a rename since its last save is in its title, not in the version's name.
+      openCopy(detail.lastSnapshot.config, detail.description, detail.title)
     } catch {
       toast.error(t`The copy couldn't be made. Try again.`)
     } finally {

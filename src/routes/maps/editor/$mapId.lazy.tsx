@@ -10,6 +10,7 @@ import { useMapEditorStorageFallbackWarning } from '@/features/advanced-map-anal
 import { useMapEditorDraftStore } from '@/features/advanced-map-analytics/store/map-editor-draft-store';
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics';
 import { Analytics } from '@/lib/analytics';
+import { useOptionalUser } from '@/lib/auth';
 import { t } from '@lingui/core/macro';
 
 export const Route = createLazyFileRoute('/maps/editor/$mapId')({
@@ -20,6 +21,7 @@ export function MapEditorRouteComponent() {
   const params = Route.useParams();
   const rawSearch = Route.useSearch();
   const mapId = params.mapId;
+  const user = useOptionalUser();
   const navigate = useNavigate({ from: '/maps/editor/$mapId' });
   const hasProcessedLegacySearchRef = useRef(false);
 
@@ -88,6 +90,9 @@ export function MapEditorRouteComponent() {
 
   return (
     <MapAnalyticsEditorPage
+      // One editor per account and map: no undo step, pending clipboard read or other state crosses to another map,
+      // and what finishes late for the previous map lands in that map's own draft, never in this one.
+      key={JSON.stringify([user?.id ?? null, mapId])}
       mapId={mapId}
       mapState={mapState}
       setMapState={updateMapState}

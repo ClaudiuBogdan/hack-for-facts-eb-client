@@ -336,6 +336,33 @@ describe('UploadedMapDatasetBrowser', () => {
     expect(screen.queryByText(error.message)).not.toBeInTheDocument();
   });
 
+  it.each([
+    { kind: 'a lost connection', error: new TypeError('Failed to fetch'), sentence: 'The connection was interrupted. Try again.' },
+    {
+      kind: 'a lapsed sign-in',
+      error: Object.assign(new Error('Sign in required for advanced map datasets.'), { status: 401 }),
+      sentence: 'Sign in again to see the series.',
+    },
+    { kind: 'any other failure', error: new Error('duplicate key value violates unique constraint'), sentence: null },
+  ])('Astra A13: both list tabs word $kind in our sentence, never the API’s message', ({ error, sentence }) => {
+    const failed = { data: undefined, isLoading: false, error, refetch: vi.fn() };
+    ownerListQueryMock.mockReturnValue(failed);
+    publicListQueryMock.mockReturnValue(failed);
+
+    const owner = render(<UploadedMapDatasetBrowser open currentSelection={null} onApply={vi.fn()} />);
+    expect(screen.getByText('Failed to load datasets')).toBeInTheDocument();
+    if (sentence) expect(screen.getByText(sentence)).toBeInTheDocument();
+    expect(screen.queryByText(error.message)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    owner.unmount();
+
+    render(<UploadedMapDatasetBrowser open currentSelection={{ source: 'public', datasetPublicId: 'public-dataset-2' }} onApply={vi.fn()} />);
+    expect(screen.getByRole('tab', { name: /Public datasets/, selected: true })).toBeInTheDocument();
+    expect(screen.getByText('Failed to load datasets')).toBeInTheDocument();
+    if (sentence) expect(screen.getByText(sentence)).toBeInTheDocument();
+    expect(screen.queryByText(error.message)).not.toBeInTheDocument();
+  });
+
   it('shows "In use by this series" instead of the button for the dataset the series already uses', async () => {
     const onApply = vi.fn();
 
