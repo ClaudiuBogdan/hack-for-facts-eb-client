@@ -47,6 +47,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ExternalLink, TriangleAlert } from 'lucide-react'
 import { stringifyAppSearch } from '@/lib/router-search-codec'
+import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import type { LegalActDetail, LegalOutlineEntry } from '@/schemas/legal'
@@ -914,6 +915,8 @@ function RenderFailureCard({
  */
 const LEGAL_CHUNK_FETCH_TIMEOUT_MS = 30_000
 
+const logger = createLogger('legal-reader')
+
 type ChunkSlot =
   | { readonly state: 'pending' }
   | { readonly state: 'loading' }
@@ -1015,7 +1018,13 @@ function ChunkedReader({
             })
           }
           if (data.kind !== 'chunk') {
-            setSlot(groupIndex, { state: 'failed', message: `unexpected payload kind ${data.kind}` })
+            // The detail goes to the log; the reader gets a plain line.
+            logger.error('Render part answered with the wrong payload kind', {
+              documentId,
+              chunkIndex: groupIndex + 1,
+              kind: data.kind,
+            })
+            setSlot(groupIndex, { state: 'failed', message: t`Partea nu s-a putut încărca. Încearcă din nou.` })
           } else if (mismatch) {
             setSlot(groupIndex, {
               state: 'failed',
@@ -1028,12 +1037,19 @@ function ChunkedReader({
         .catch((error: unknown) => {
           // Only the time limit aborts this request. Read the timeout from the
           // signal, not the error: an abort before the response is wrapped by
-          // the render lane, one while the body streams arrives raw.
+          // the render lane, one while the body streams arrives raw. Any other
+          // failure reads as one plain line; its technical detail is logged —
+          // by the render lane for its own classified errors, here otherwise.
+          if (!controller.signal.aborted && !(error instanceof LegalRenderFailureError)) {
+            logger.error(
+              'Render part failed',
+              { documentId, chunkIndex: groupIndex + 1, message: String(error) },
+              error instanceof Error ? error : undefined,
+            )
+          }
           const message = controller.signal.aborted
             ? t`Partea nu a sosit în 30 de secunde, așa că am oprit cererea.`
-            : error instanceof LegalRenderFailureError
-              ? error.failure.message
-              : String(error)
+            : t`Partea nu s-a putut încărca. Încearcă din nou.`
           setSlot(groupIndex, { state: 'failed', message })
         })
         .finally(() => clearTimeout(timer))
