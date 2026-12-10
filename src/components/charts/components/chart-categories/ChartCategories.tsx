@@ -7,7 +7,7 @@ import { Input as UITextInput } from "@/components/ui/input";
 import { MoreHorizontal, Pencil, Tag, Trash2, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { ChartCategory, getChartsStore } from "@/components/charts/chartsStore";
+import { CategoryNameError, chartsStore, type ChartCategory } from "@/components/charts/local-store/charts-store";
 import { t } from "@lingui/core/macro";
 
 type ActiveTab = "all" | "favorites" | `category:${string}`;
@@ -19,8 +19,6 @@ type ChartCategoriesProps = {
   onCategoriesChange: (next: readonly ChartCategory[]) => void;
   refreshCharts: () => void;
 };
-
-const chartsStore = getChartsStore();
 
 export const ChartCategories = memo(function ChartCategories({
   categories,
@@ -35,21 +33,21 @@ export const ChartCategories = memo(function ChartCategories({
   const [renameCategoryName, setRenameCategoryName] = useState("");
   const [newCategoryName, setNewCategoryName] = useState("");
 
-  const handleCreateCategory = useCallback(() => {
+  const handleCreateCategory = useCallback(async () => {
     const name = newCategoryName.trim();
     if (!name) {
       toast.error("Please enter a category name");
       return;
     }
     try {
-      const created = chartsStore.createCategory(name);
-      onCategoriesChange(chartsStore.loadCategories());
+      const created = await chartsStore.createCategory(name);
+      onCategoriesChange(await chartsStore.loadCategories());
       setIsCreateCategoryOpen(false);
       setNewCategoryName("");
       onChangeActiveTab(`category:${created.id}`);
       toast.success("Category created");
     } catch (err: unknown) {
-      toast.error((err as Error).message ?? "Failed to create category");
+      toast.error(err instanceof CategoryNameError ? err.message : t`Failed to create category`);
     }
   }, [newCategoryName, onCategoriesChange, onChangeActiveTab]);
 
@@ -64,7 +62,7 @@ export const ChartCategories = memo(function ChartCategories({
     [categories]
   );
 
-  const submitRenameCategory = useCallback(() => {
+  const submitRenameCategory = useCallback(async () => {
     const id = renameCategoryId;
     const name = renameCategoryName.trim();
     if (!id) return;
@@ -72,23 +70,31 @@ export const ChartCategories = memo(function ChartCategories({
       toast.error("Please enter a category name");
       return;
     }
-    chartsStore.renameCategory(id, name);
-    onCategoriesChange(chartsStore.loadCategories());
-    setIsRenameCategoryOpen(false);
-    toast.success("Category renamed");
+    try {
+      await chartsStore.renameCategory(id, name);
+      onCategoriesChange(await chartsStore.loadCategories());
+      setIsRenameCategoryOpen(false);
+      toast.success("Category renamed");
+    } catch {
+      toast.error(t`Failed to rename the category`);
+    }
   }, [renameCategoryId, renameCategoryName, onCategoriesChange]);
 
   const handleDeleteCategory = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const current = categories.find((c) => c.id === id);
       if (!current) return;
-      chartsStore.deleteCategory(id);
-      onCategoriesChange(chartsStore.loadCategories());
-      refreshCharts();
+      try {
+        await chartsStore.deleteCategory(id);
+      } catch {
+        toast.error(t`Failed to delete the category`);
+        return;
+      }
+      refreshCharts(); // the charts lose the category, and the list its tab: one read brings both
       if (activeTab === `category:${id}`) onChangeActiveTab("all");
       toast.success("Category deleted");
     },
-    [categories, activeTab, onChangeActiveTab, onCategoriesChange, refreshCharts]
+    [categories, activeTab, onChangeActiveTab, refreshCharts]
   );
 
   return (

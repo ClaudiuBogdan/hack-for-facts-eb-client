@@ -4,7 +4,7 @@ import { BarChart3, Download, MoreHorizontal, Plus, Search, Upload } from 'lucid
 import { t } from '@lingui/core/macro'
 import { plural } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import type { ChartCategory, StoredChart } from '@/components/charts/chartsStore'
+import type { ChartCategory, StoredChart } from '@/components/charts/local-store/stored-chart'
 import ChartsBackupRestore from '@/components/charts/components/backup-restore/ChartsBackupRestore'
 import { ChartCategories } from '@/components/charts/components/chart-categories/ChartCategories'
 import { Button } from '@/components/ui/button'
@@ -38,7 +38,8 @@ interface ChartsListRedesignProps {
   readonly onToggleFavorite: (chartId: string) => void
   readonly onToggleCategory: (chartId: string, categoryId: string) => void
   readonly onReload: () => void
-  readonly onRefreshCharts: () => void
+  /** False until the saved charts have been read: the empty state waits for it, so it never flashes. */
+  readonly loaded: boolean
 }
 
 /**
@@ -47,7 +48,7 @@ interface ChartsListRedesignProps {
  * configure, categories and delete of each chart, and the empty states.
  */
 export function ChartsListRedesign(props: ChartsListRedesignProps) {
-  const { totalCount, favoritesCount, activeTab, onActiveTabChange, categories, matching } = props
+  const { totalCount, favoritesCount, activeTab, onActiveTabChange, categories, matching, loaded } = props
   const category = activeTab.startsWith('category:') ? categories.find((item) => `category:${item.id}` === activeTab) : undefined
   const shown =
     activeTab === 'favorites' ? matching.filter((chart) => chart.favorite) : category ? matching.filter((chart) => (chart.categories ?? []).includes(category.id)) : matching
@@ -58,7 +59,7 @@ export function ChartsListRedesign(props: ChartsListRedesignProps) {
       <Head {...props} />
       {/* Search and sort stay, as they always have, even before the first chart. */}
       <Toolbar {...props} />
-      {totalCount === 0 ? (
+      {!loaded ? null : totalCount === 0 ? (
         <NoCharts />
       ) : (
         <>
@@ -86,7 +87,7 @@ export function ChartsListRedesign(props: ChartsListRedesignProps) {
                   activeTab={activeTab}
                   onChangeActiveTab={(tab) => onActiveTabChange(tab as ActiveTab)}
                   onCategoriesChange={(next) => props.onCategoriesChange(next)}
-                  refreshCharts={props.onRefreshCharts}
+                  refreshCharts={props.onReload}
                 />
               </TabsList>
             </div>

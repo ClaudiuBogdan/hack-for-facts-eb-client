@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { chartRelatesToEntity } from './chart-entity-utils'
 import type { EntityDetailsData } from '@/lib/api/entities'
-import type { StoredChart } from '@/components/charts/chartsStore'
+import type { StoredChart } from '@/components/charts/local-store/stored-chart'
 
 describe('chart-entity-utils', () => {
   describe('chartRelatesToEntity', () => {

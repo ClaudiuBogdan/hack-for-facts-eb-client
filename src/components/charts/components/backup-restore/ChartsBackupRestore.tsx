@@ -13,12 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { getChartsStore } from "@/components/charts/chartsStore";
+import { chartsStore, type ConflictStrategy } from "@/components/charts/local-store/charts-store";
 import { useClipboard } from "@/lib/hooks/useClipboard";
 import { Analytics } from "@/lib/analytics";
 import { Trans } from "@lingui/react/macro";
-
-export type ConflictStrategy = 'skip' | 'replace' | 'keep-both';
 
 type ChartsBackupRestoreProps = {
   readonly onAfterImport?: () => void;
@@ -31,8 +29,6 @@ type ChartsBackupRestoreProps = {
  * It encapsulates file handling, validation, conflict preview, and import strategies.
  */
 export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBackupRestoreProps) {
-  const chartsStore = getChartsStore();
-
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [importPreview, setImportPreview] = useState<{
@@ -46,9 +42,9 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
   const [importBackupRaw, setImportBackupRaw] = useState<unknown>(null);
   const [conflictStrategy, setConflictStrategy] = useState<ConflictStrategy>("skip");
 
-  const handleExportBackup = useCallback(() => {
+  const handleExportBackup = useCallback(async () => {
     try {
-      const backup = chartsStore.createBackup();
+      const backup = await chartsStore.createBackup();
       const content = JSON.stringify(backup, null, 2);
       const blob = new Blob([content], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -69,7 +65,7 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
       console.error(err);
       toast.error("Failed to export backup");
     }
-  }, [chartsStore]);
+  }, []);
 
   const handleStartImport = useCallback(() => {
     fileInputRef.current?.click();
@@ -81,7 +77,7 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
     try {
       const text = await file.text();
       const json = JSON.parse(text);
-      const preview = chartsStore.previewImport(json);
+      const preview = await chartsStore.previewImport(json);
       if (!preview.ok) {
         toast.error("Invalid backup file");
         return;
@@ -92,7 +88,7 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
         setConflictStrategy('skip');
         setIsImportDialogOpen(true);
       } else {
-        const result = chartsStore.importBackup(preview.backup, 'skip');
+        const result = await chartsStore.importBackup(preview.backup, 'skip');
         if (result.ok) {
           onAfterImport?.();
           toast.success(`Imported ${result.result.added} charts`);
@@ -112,11 +108,11 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
     } finally {
       event.target.value = '';
     }
-  }, [chartsStore, onAfterImport]);
+  }, [onAfterImport]);
 
-  const applyImportWithStrategy = useCallback((strategy: ConflictStrategy) => {
+  const applyImportWithStrategy = useCallback(async (strategy: ConflictStrategy) => {
     if (!importBackupRaw) return;
-    const result = chartsStore.importBackup(importBackupRaw, strategy);
+    const result = await chartsStore.importBackup(importBackupRaw, strategy);
     if (result.ok) {
       onAfterImport?.();
       const { added, replaced, duplicated, skipped } = result.result;
@@ -139,7 +135,7 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
     setIsImportDialogOpen(false);
     setImportPreview(null);
     setImportBackupRaw(null);
-  }, [chartsStore, importBackupRaw, onAfterImport]);
+  }, [importBackupRaw, onAfterImport]);
 
   // Paste-to-import support (only when not typing into an input/textarea/contentEditable)
   useClipboard({
@@ -153,29 +149,38 @@ export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBac
       if (isTypingIntoField) return;
       if (!text || text.trim().length < 2) return;
 
+      let json: unknown;
       try {
-        const json = JSON.parse(text);
-        const preview = chartsStore.previewImport(json);
-        if (!preview.ok) return; // Not a valid backup; ignore
-        setImportBackupRaw(preview.backup);
-        if (preview.preview.conflicts.length > 0) {
-          setImportPreview(preview.preview);
-          setConflictStrategy('skip');
-          setIsImportDialogOpen(true);
-        } else {
-          const result = chartsStore.importBackup(preview.backup, 'skip');
-          if (result.ok) {
-            onAfterImport?.();
-            toast.success(`Imported ${result.result.added} charts from clipboard`);
-          } else {
-            toast.error("Failed to import backup from clipboard");
-          }
-        }
+        json = JSON.parse(text);
       } catch {
-        // Not JSON; ignore
+        return; // Not JSON; ignore
       }
+      void (async () => {
+        try {
+          await importPasted(json);
+        } catch {
+          toast.error("Failed to import backup from clipboard");
+        }
+      })();
     }
   });
+
+  /** A pasted backup: imported at once, or through the conflicts dialog when it holds charts already here. */
+  async function importPasted(json: unknown) {
+    const preview = await chartsStore.previewImport(json);
+    if (!preview.ok) return; // Not a valid backup; ignore
+    setImportBackupRaw(preview.backup);
+    if (preview.preview.conflicts.length > 0) {
+      setImportPreview(preview.preview);
+      setConflictStrategy('skip');
+      setIsImportDialogOpen(true);
+      return;
+    }
+    const result = await chartsStore.importBackup(preview.backup, 'skip');
+    if (!result.ok) throw new Error(result.error);
+    onAfterImport?.();
+    toast.success(`Imported ${result.result.added} charts from clipboard`);
+  }
 
   return (
     <>

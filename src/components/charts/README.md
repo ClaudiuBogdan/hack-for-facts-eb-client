@@ -73,10 +73,10 @@ interface ChartFormData {
 ```
 
 #### Saved Charts
-```typescript
-// Key: 'savedCharts'
-Chart[] // Array of complete chart objects
-```
+Saved charts and their categories live in this browser's IndexedDB (database `charts-local`), behind the async store in
+`local-store/charts-store.ts`. The chart being edited lives in the address (`chart`, or the compressed `z`); the store
+keeps the copy behind the list. Charts saved before the database (localStorage `saved-charts`, `chart-categories`) are
+copied over once. Design: `docs/superpowers/specs/2026-12-10-charts-indexeddb-design.md`.
 
 ### Chart Storage Structure
 ```typescript
@@ -123,14 +123,12 @@ The system implements a mock API layer that simulates real backend operations:
 
 #### Chart Management
 ```typescript
-// Save chart to localStorage
-await saveChart(chart: Chart): Promise<void>
+import { chartsStore } from '@/components/charts/local-store/charts-store'
 
-// Load all saved charts
-await loadSavedCharts(): Promise<Chart[]>
-
-// Delete chart by ID
-await deleteChart(chartId: string): Promise<void>
+await chartsStore.saveChart(chart)          // on entering a chart: adds it if this browser has none under its id
+await chartsStore.updateSavedChart(chart)   // each edit: merges into the saved chart (never rejects)
+await chartsStore.loadSavedCharts()         // the list: newest first, without the deleted ones
+await chartsStore.deleteChart(chartId)      // marks it deleted
 ```
 
 #### Data Fetching
@@ -210,7 +208,7 @@ Each route has a dedicated page component:
 - **Responsive Design**: Works on desktop and mobile
 
 ### Data Management
-- **Automatic Saving**: Charts saved to localStorage immediately
+- **Automatic Saving**: Charts saved to this browser's IndexedDB (`charts-local`) in the background, on every edit
 - **Conflict Resolution**: Timestamps track last modifications
 - **Data Integrity**: Full validation on all operations
 
@@ -242,13 +240,13 @@ src/routes/
 
 ### Performance
 - Lazy loading for all route components  
-- Efficient localStorage operations
+- Background IndexedDB writes: one record per edit, nothing on the edit path waits on storage
 - Debounced form state saving
 - Query caching for chart data
 
 ## Future Enhancements
 
-1. **Backend Integration**: Replace localStorage with real API
+1. **Backend Integration**: Replace the browser database with a real API
 2. **Chart Sharing**: Public chart URLs and embedding
 3. **Advanced Annotations**: visx-style annotations system
 4. **Export Features**: PNG, SVG, PDF export options

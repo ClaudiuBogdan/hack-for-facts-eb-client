@@ -5,6 +5,7 @@
  */
 import { test, expect } from '../utils/api-guard'
 import { chartFromAddress, encodeChartState } from '../utils/chart-address'
+import { savedChartIds } from '../utils/saved-charts'
 
 /** A chart of custom series only: it draws without reading the API. Big enough to need compression. */
 function bigChart(id: string) {
@@ -62,8 +63,7 @@ test.describe('a chart link with the chart compressed', () => {
     const response = await page.goto(`/charts/${chart.id}?z=${token.slice(0, 60)}&view=overview`)
     expect(response?.status()).toBe(200)
     await expect(page.getByRole('alert').filter({ hasText: /damaged|deteriorat/i })).toBeVisible({ timeout: 15000 })
-    const saved = await page.evaluate(() => localStorage.getItem('saved-charts') ?? '')
-    expect(saved).not.toContain('d4m4g3d0')
+    expect(await savedChartIds(page)).not.toContain('d4m4g3d0')
   })
 })
 
@@ -93,8 +93,7 @@ test.describe('chart addresses and the search index', () => {
     await page.goto(`/charts/%24chartId?z=${encodeChartState(chart)}&view=overview`)
     await page.waitForURL(/\/charts\/pl4c3h0l\?/u, { timeout: 15000 })
     await expect(page.locator('.recharts-line')).toHaveCount(1, { timeout: 15000 })
-    const saved = await page.evaluate(() => localStorage.getItem('saved-charts') ?? '')
-    expect(saved).not.toContain('$chartId')
+    expect(await savedChartIds(page)).not.toContain('$chartId')
   })
 
   test('a placeholder link with nothing to draw goes to the chart list', async ({ page, request }) => {
@@ -102,8 +101,7 @@ test.describe('chart addresses and the search index', () => {
     expect(robotsOf(await raw.text())).toBe('noindex,follow')
     await page.goto('/charts/%24chartId?view=overview')
     await page.waitForURL((url) => url.pathname === '/charts', { timeout: 15000 })
-    const saved = await page.evaluate(() => localStorage.getItem('saved-charts') ?? '')
-    expect(saved).not.toContain('$chartId')
+    expect(await savedChartIds(page)).not.toContain('$chartId')
   })
 
   test('the chart list stays a page of the index, with its canonical', async ({ request }) => {
