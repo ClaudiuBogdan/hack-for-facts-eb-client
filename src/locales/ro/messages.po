@@ -8481,7 +8481,7 @@ msgstr "Adresa nu conține un cod SIRUTA valid."
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:119
 msgid "Adresa nu corespunde niciunei stenograme publice pe care o servim. Verificați linkul sau căutați ședința după dată în lista completă."
-msgstr ""
+msgstr "Adresa nu corespunde niciunei stenograme publice pe care o servim. Verificați linkul sau căutați ședința după dată în lista completă."
 
 #: src/features/public-enterprises/components/authority/authority-states.tsx:30
 #: src/features/public-enterprises/components/enterprise/enterprise-states.tsx:34
@@ -11243,7 +11243,7 @@ msgstr "Arată primele {0}"
 
 #: src/features/parliament/components/parliament-stenogram-filter-notice.tsx:82
 msgid "Arată stenograma integrală"
-msgstr ""
+msgstr "Arată stenograma integrală"
 
 #: src/features/budget-map/components/map-page-map.tsx:69
 #: src/features/landing/components/budget-map/budget-map.tsx:62
@@ -13751,7 +13751,7 @@ msgstr "Captura aceleiași ședințe: {source}"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:128
 msgid "Captura acestei ședințe conține doar navigația sursei, nu și dezbaterea. Ședința a avut loc și îi păstrăm adresa oficială — o puteți citi direct la sursă."
-msgstr ""
+msgstr "Captura acestei ședințe conține doar navigația sursei, nu și dezbaterea. Ședința a avut loc și îi păstrăm adresa oficială — o puteți citi direct la sursă."
 
 #: src/features/parliament/components/parliament-stenogram-session-card.tsx:110
 #~ msgid "Captura acestei ședințe nu conține textul dezbaterii. Păstrăm ședința și adresa ei oficială, ca să puteți merge direct la sursă."
@@ -13777,7 +13777,7 @@ msgstr "captura sursei a eșuat"
 #. placeholder {0}: formatSittingDateShort(session.sourceUpdatedAt.slice(0, 10), locale)
 #: src/features/parliament/components/stenogram-sitting-head.tsx:285
 msgid "Captura sursei, actualizată la {0}."
-msgstr ""
+msgstr "Captura sursei, actualizată la {0}."
 
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:232
 msgid "captura zilei nu a fost încă finalizată după încheiere"
@@ -14927,7 +14927,7 @@ msgstr "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:150
 msgid "Căutarea în stenograme nu este disponibilă"
-msgstr ""
+msgstr "Căutarea în stenograme nu este disponibilă"
 
 #: src/features/parliament/components/parliament-stenograme-page.tsx:123
 msgid "Căutarea în textul ședințelor nu este disponibilă acum."
@@ -16264,11 +16264,11 @@ msgstr "Cererea a fost înregistrată. Îți mulțumim!"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:156
 msgid "Cererea a fost refuzată de server"
-msgstr ""
+msgstr "Cererea a fost refuzată de server"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:163
 msgid "Cererea nu a ajuns la API sau răspunsul nu a putut fi citit. Nu știm dacă ședința există — verificați conexiunea și reîncercați."
-msgstr ""
+msgstr "Cererea nu a ajuns la API sau răspunsul nu a putut fi citit. Nu știm dacă ședința există — verificați conexiunea și reîncercați."
 
 #: src/features/statistics/api/statistics-api.live.ts:239
 msgid "Cererea nu a fost acceptată. Verifică setul de date selectat."
@@ -17378,7 +17378,7 @@ msgstr "citite pe {readDate}"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:139
 msgid "Cititorul de stenograme nu este disponibil momentan"
-msgstr ""
+msgstr "Cititorul de stenograme nu este disponibil momentan"
 
 #: src/features/campaigns/buget/components/interactive/ParticipationReport.tsx:151
 msgid "Citizens allowed to speak"
@@ -18955,7 +18955,7 @@ msgstr "Conector"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:226
 msgid "Consemnare"
-msgstr ""
+msgstr "Consemnare"
 
 #: src/features/parliament/components/stenogram-sitting-document.tsx:174
 msgid "Consemnare:"
@@ -20137,7 +20137,7 @@ msgstr "Copiază linkul"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:100
 msgid "Copiază linkul acestei ședințe"
-msgstr ""
+msgstr "Copiază linkul acestei ședințe"
 
 #: src/components/shared/procurement-data/share-filtered-view.tsx:51
 msgid "Copiază linkul către vizualizarea curentă"
@@ -21802,7 +21802,7 @@ msgstr "Data ediției nu este disponibilă; importată la {imported}"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:134
 msgid "Data este citită din titlul tipărit al stenogramei."
-msgstr ""
+msgstr "Data este citită din titlul tipărit al stenogramei."
 
 #: src/features/parliament/components/bills-stages-rows.tsx:450
 msgid "Data este ziua ultimei etape publicate. Un proiect pentru care sursa nu a publicat nicio dată apare „fără dată publicată”."
@@ -21819,7 +21819,7 @@ msgstr "Data în registru"
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:216
 #: src/features/parliament/lib/stenogram-presentation.ts:150
 msgid "Dată indisponibilă"
-msgstr ""
+msgstr "Dată indisponibilă"
 
 #: src/features/private-companies/components/profile/company-registry-band.tsx:100
 msgid "Data înregistrată de ONRC"
@@ -21896,7 +21896,7 @@ msgstr "Perioada datelor afișate:"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:137
 msgid "Data provine din câmpul de dată al sursei."
-msgstr ""
+msgstr "Data provine din câmpul de dată al sursei."
 
 #: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:203
 msgid "Data publicării"
@@ -23836,7 +23836,7 @@ msgstr ""
 
 #: src/features/parliament/lib/stenogram-presentation.ts:114
 msgid "Deschide ședința la sursă ({host})"
-msgstr ""
+msgstr "Deschide ședința la sursă ({host})"
 
 #: src/features/statistics/components/detail/detail-chart-link.tsx:26
 msgid "Deschide seria în pagina de grafice"
@@ -23864,7 +23864,7 @@ msgstr ""
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:99
 msgid "Deschide sursa oficială"
-msgstr ""
+msgstr "Deschide sursa oficială"
 
 #: src/features/national-budget/home/components/home-ministries.tsx:173
 #~ msgid "Deschide un minister ca să vezi pe ce a plătit. Ministerul Muncii plătește alocațiile, ajutoarele și pensiile din bugetul de stat și trimite bani bugetului de pensii; „Finanțe — acțiuni generale” plătește dobânzile la datorie, contribuția României la bugetul UE și cofinanțarea proiectelor europene."
@@ -28033,7 +28033,7 @@ msgstr "Extragerea acestui document a fost marcată ca suspectă, deci titlul, d
 
 #: src/features/parliament/components/parliament-stenogram-filter-notice.tsx:53
 msgid "Extras filtrat — nu este stenograma integrală."
-msgstr ""
+msgstr "Extras filtrat — nu este stenograma integrală."
 
 #: src/features/public-investments/components/SourceProvenanceDrawer.tsx:116
 msgid "Extras raw"
@@ -34088,7 +34088,7 @@ msgstr "Înapoi la începutul actului"
 
 #: src/features/parliament/components/parliament-stenogram-scroll-top.tsx:97
 msgid "Înapoi la începutul stenogramei"
-msgstr ""
+msgstr "Înapoi la începutul stenogramei"
 
 #: src/routes/justitie.dosare.$caseId.tsx:176
 #~ msgid "Înapoi la instanță"
@@ -34151,7 +34151,7 @@ msgstr "Înapoi la statistici"
 
 #: src/features/parliament/components/parliament-stenogram-scroll-top.tsx:113
 msgid "Înapoi sus"
-msgstr ""
+msgstr "Înapoi sus"
 
 #: src/features/privacy/components/cookie-settings-page.tsx:107
 msgid "Înapoi unde erai"
@@ -34569,7 +34569,7 @@ msgstr "index din {0}"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:151
 msgid "Indexul de căutare pe tot istoricul nu răspunde. Nu restrângem căutarea la titluri fără să vă spunem, pentru că ar răspunde la o întrebare mai îngustă arătând ca un răspuns complet. Puteți naviga ședințele după dată sau reîncerca."
-msgstr ""
+msgstr "Indexul de căutare pe tot istoricul nu răspunde. Nu restrângem căutarea la titluri fără să vă spunem, pentru că ar răspunde la o întrebare mai îngustă arătând ca un răspuns complet. Puteți naviga ședințele după dată sau reîncerca."
 
 #: src/features/entity-search/components/entity-empty-state.tsx:218
 #~ msgid "Indexul de căutare sau datele firmelor s-au schimbat, așa că paginile încărcate nu mai pot fi arătate împreună. Reia căutarea pentru \"{query}\" de la prima pagină."
@@ -35836,11 +35836,11 @@ msgstr "Intervenient"
 
 #: src/features/parliament/components/stenogram-sitting-document.tsx:132
 msgid "Intervenția din link"
-msgstr ""
+msgstr "Intervenția din link"
 
 #: src/features/parliament/components/parliament-stenogram-filter-notice.tsx:69
 msgid "Intervenția din link nu aparține vorbitorilor selectați, așa că nu apare în acest extras."
-msgstr ""
+msgstr "Intervenția din link nu aparține vorbitorilor selectați, așa că nu apare în acest extras."
 
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:202
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:228
@@ -36261,7 +36261,7 @@ msgstr ""
 #: src/features/parliament/components/stenogram-sitting-document.tsx:67
 #: src/features/parliament/components/stenogram-sitting-speakers.tsx:36
 msgid "invitat"
-msgstr ""
+msgstr "invitat"
 
 #: src/components/sidebar/nav-user.tsx:41
 msgid "Invitat"
@@ -38047,11 +38047,11 @@ msgstr ""
 
 #: src/features/parliament/lib/stenogram-presentation.ts:87
 msgid "Linkul deschide rădăcina ședinței la sursă, nu poziția exactă a acestei luări de cuvânt — stenogramele Senatului nu conțin ancore pentru fiecare intervenție."
-msgstr ""
+msgstr "Linkul deschide rădăcina ședinței la sursă, nu poziția exactă a acestei luări de cuvânt — stenogramele Senatului nu conțin ancore pentru fiecare intervenție."
 
 #: src/features/parliament/lib/stenogram-presentation.ts:90
 msgid "Linkul duce la înregistrarea capturii pe care o păstrăm, nu la o pagină publicată de instituție."
-msgstr ""
+msgstr "Linkul duce la înregistrarea capturii pe care o păstrăm, nu la o pagină publicată de instituție."
 
 #: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:139
 msgid "Linkul duce la noua publicare a achizițiilor directe, pe care platforma nu o servește încă. Revino mai târziu."
@@ -39325,7 +39325,7 @@ msgstr "Limita inferioară"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:220
 msgid "Luare de cuvânt"
-msgstr ""
+msgstr "Luare de cuvânt"
 
 #: src/features/parliament/components/parliament-stenogram-session-card.tsx:127
 #~ msgid "Luări de cuvânt"
@@ -39619,7 +39619,7 @@ msgstr "mai mulți identificatori, listați mai jos"
 
 #: src/features/parliament/components/stenogram-sitting-document.tsx:72
 msgid "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
-msgstr ""
+msgstr "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:151
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:155
@@ -41629,7 +41629,7 @@ msgstr "Navigare footer"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:273
 msgid "Navigare între ședințe"
-msgstr ""
+msgstr "Navigare între ședințe"
 
 #: src/components/ui/shortcuts.tsx:24
 msgid "Navigate to chart view"
@@ -44139,7 +44139,7 @@ msgstr "Nu afișăm o formă consolidată fără mențiunea Portalului Legislati
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:118
 msgid "Nu am găsit această ședință"
-msgstr ""
+msgstr "Nu am găsit această ședință"
 
 #: src/features/legal/components/legal-act-page.tsx:75
 msgid "Nu am găsit acest act"
@@ -44368,7 +44368,7 @@ msgstr "Nu am putut citi voturile."
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:162
 msgid "Nu am putut contacta serverul"
-msgstr ""
+msgstr "Nu am putut contacta serverul"
 
 #: src/components/shared/procurement-data/share-filtered-view.tsx:32
 msgid "Nu am putut copia linkul. Copiază-l manual din bara adresei."
@@ -44541,7 +44541,7 @@ msgstr "Nu am putut lega acest act de un număr din Monitorul Oficial. Legătura
 
 #: src/features/parliament/components/parliament-stenogram-reader-page.tsx:24
 msgid "Nu am putut localiza intervenția din link în această stenogramă. Textul integral al ședinței este mai jos, neschimbat."
-msgstr ""
+msgstr "Nu am putut localiza intervenția din link în această stenogramă. Textul integral al ședinței este mai jos, neschimbat."
 
 #: src/features/ngos/components/ngo-services-page.tsx:627
 #~ msgid "Nu am putut revalida serviciile"
@@ -45019,7 +45019,7 @@ msgstr "Nu se știe ce conțineau cataloagele surselor când au fost încărcate
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:134
 msgid "Nu servim niciun bloc de text pentru această ședință. Adresa oficială rămâne disponibilă."
-msgstr ""
+msgstr "Nu servim niciun bloc de text pentru această ședință. Adresa oficială rămâne disponibilă."
 
 #: src/features/statistics/lib/territory-derived.ts:193
 msgid "Nu spune cum e împărțit între gospodării. Recalculat după Recensământul 2021: seria se rupe în 2021."
@@ -46672,7 +46672,7 @@ msgstr "Ordinea de zi publicată pentru {days}, legată de această ședință d
 
 #: src/features/parliament/components/parliament-stenogram-filter-notice.tsx:62
 msgid "Ordinea de zi, intervențiile celorlalți vorbitori și notările din sală nu sunt afișate. Textul complet și oficial rămâne stenograma integrală."
-msgstr ""
+msgstr "Ordinea de zi, intervențiile celorlalți vorbitori și notările din sală nu sunt afișate. Textul complet și oficial rămâne stenograma integrală."
 
 #: src/features/national-budget/analytics/components/analytics-law.tsx:298
 msgid "Ordinea legii"
@@ -48579,7 +48579,7 @@ msgstr "Pentru această funcție sunt disponibile aici doar totalurile național
 
 #: src/features/parliament/lib/stenogram-presentation.ts:63
 msgid "Pentru această ședință avem doar înregistrarea sursei și adresa ei oficială — textul dezbaterii nu este servit aici. Nu înseamnă că ședința nu a avut loc sau că nu s-a vorbit în ea."
-msgstr ""
+msgstr "Pentru această ședință avem doar înregistrarea sursei și adresa ei oficială — textul dezbaterii nu este servit aici. Nu înseamnă că ședința nu a avut loc sau că nu s-a vorbit în ea."
 
 #: src/features/procurement/lib/supplier-text.ts:43
 msgid "Pentru acest cod fiscal nu sunt listate contracte atribuite printr-o procedură."
@@ -49010,7 +49010,7 @@ msgstr "peste {0} lei"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:241
 msgid "peste {formatted}"
-msgstr ""
+msgstr "peste {formatted}"
 
 #: src/features/parliament/lib/votes-register-format.ts:29
 msgid "peste {number}"
@@ -50868,11 +50868,11 @@ msgstr "Principalii promotori"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:106
 msgid "Printează extrasul filtrat"
-msgstr ""
+msgstr "Printează extrasul filtrat"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:106
 msgid "Printează stenograma"
-msgstr ""
+msgstr "Printează stenograma"
 
 #: src/components/footer/AppFooter.tsx:115
 #~ msgid "Privacy Policy"
@@ -51524,7 +51524,7 @@ msgstr "Proiectele și propunerile legislative din Parlament, cu etapa la care a
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:140
 msgid "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o problemă de la noi, nu o lipsă în datele Parlamentului — reîncercați în câteva momente."
-msgstr ""
+msgstr "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o problemă de la noi, nu o lipsă în datele Parlamentului — reîncercați în câteva momente."
 
 #: src/components/provenance/source-provenance.tsx:439
 #~ msgid "Proiecție fonduri"
@@ -51917,7 +51917,7 @@ msgstr "Publicat"
 #: src/features/parliament/components/stenogram-sitting-document.tsx:206
 #: src/features/parliament/lib/stenogram-presentation.ts:222
 msgid "Punct pe ordinea de zi"
-msgstr ""
+msgstr "Punct pe ordinea de zi"
 
 #: src/features/elections/analytics/components/mayoralty-section.tsx:154
 msgid "Punctat: fără primării comparabile sau fără date."
@@ -54105,7 +54105,7 @@ msgstr "Rezultat"
 #: src/features/parliament/components/stenogram-sitting-document.tsx:217
 #: src/features/parliament/lib/stenogram-presentation.ts:224
 msgid "Rezultat de vot"
-msgstr ""
+msgstr "Rezultat de vot"
 
 #: src/features/parliament/components/parliament-main-head.tsx:34
 #: src/features/parliament/components/votes-register-filters.tsx:439
@@ -55162,7 +55162,7 @@ msgstr "Se afișează {from}–{to} din {totalCount} rânduri"
 
 #: src/features/parliament/components/parliament-stenogram-filter-notice.tsx:56
 msgid "Se afișează {visibleCount} din {totalCount} luări de cuvânt ale ședinței, doar de la: {speakerList}."
-msgstr ""
+msgstr "Se afișează {visibleCount} din {totalCount} luări de cuvânt ale ședinței, doar de la: {speakerList}."
 
 #: src/features/ngos/components/ngo-profile-page.tsx:1129
 #~ msgid "Se afiseaza datele incarcate initial din ruta."
@@ -55470,7 +55470,7 @@ msgstr "Se încarcă setul de date"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:298
 msgid "Se încarcă stenograma ședinței"
-msgstr ""
+msgstr "Se încarcă stenograma ședinței"
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:235
 msgid "Se încarcă structura"
@@ -56173,7 +56173,7 @@ msgstr "Sectorul {number}"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:201
 msgid "Ședința {chamber} din {day}"
-msgstr ""
+msgstr "Ședința {chamber} din {day}"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:251
 msgid "Ședința anterioară"
@@ -56193,7 +56193,7 @@ msgstr "Ședința Camerei Deputaților, fără dată în sursă"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:21
 msgid "Ședință comună"
-msgstr ""
+msgstr "Ședință comună"
 
 #: src/features/parliament/components/parliament-main-bands.tsx:209
 #~ msgid "Ședință comună · Camera Deputaților și Senatul"
@@ -56221,19 +56221,19 @@ msgstr "Ședință din plen, fără dată în sursă"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:145
 msgid "Ședința este reală; transcrierea nu este disponibilă prin acest cititor."
-msgstr ""
+msgstr "Ședința este reală; transcrierea nu este disponibilă prin acest cititor."
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:133
 msgid "Ședința există, dar nu are blocuri publice de citit"
-msgstr ""
+msgstr "Ședința există, dar nu are blocuri publice de citit"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:144
 msgid "Ședința există, dar nu putem servi textul ei"
-msgstr ""
+msgstr "Ședința există, dar nu putem servi textul ei"
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:127
 msgid "Ședința există, dar textul nu este servit aici"
-msgstr ""
+msgstr "Ședința există, dar textul nu este servit aici"
 
 #: src/features/parliament/components/agenda-list-ledger.tsx:82
 #: src/features/parliament/components/agenda-list-newest.tsx:169
@@ -56242,7 +56242,7 @@ msgstr "Ședință fără dată publicată"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:203
 msgid "Ședință fără titlu în sursă"
-msgstr ""
+msgstr "Ședință fără titlu în sursă"
 
 #: src/features/parliament/components/agenda-list-newest.tsx:167
 msgid "Ședință în prim-plan"
@@ -56891,7 +56891,7 @@ msgstr "Serverul a găsit potriviri pentru această căutare, dar nu le-a putut 
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:157
 msgid "Serverul a răspuns, dar a respins această interogare. Filtrele selectate pot fi în afara a ceea ce poate servi; încercați să le simplificați sau reîncercați."
-msgstr ""
+msgstr "Serverul a răspuns, dar a respins această interogare. Filtrele selectate pot fi în afara a ceea ce poate servi; încercați să le simplificați sau reîncercați."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:390
 #~ msgid "serverul marchează această situație pentru verificare."
@@ -58856,7 +58856,7 @@ msgstr "Stenograme"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:121
 msgid "Stenogramele Camerei Deputaților"
-msgstr ""
+msgstr "Stenogramele Camerei Deputaților"
 
 #: src/features/parliament/lib/parliament-sections.ts:49
 msgid "Stenogramele Parlamentului"
@@ -58868,7 +58868,7 @@ msgstr "Stenogramele ședințelor Parlamentului"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:120
 msgid "Stenogramele Senatului"
-msgstr ""
+msgstr "Stenogramele Senatului"
 
 #: src/features/learning/components/player/MarkComplete.tsx:64
 msgid "Step completed"
@@ -59503,7 +59503,7 @@ msgstr "Sursă"
 
 #: src/features/parliament/components/stenogram-sitting-document.tsx:68
 msgid "Sursa a consemnat această intervenție în afara unui mandat parlamentar (membru al Guvernului, oficial sau invitat)."
-msgstr ""
+msgstr "Sursa a consemnat această intervenție în afara unui mandat parlamentar (membru al Guvernului, oficial sau invitat)."
 
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:240
 msgid "sursa a listat ziua, dar parserul nu a extras voturi"
@@ -59560,7 +59560,7 @@ msgstr "sursă nenumită"
 
 #: src/features/parliament/components/stenogram-sitting-document.tsx:76
 msgid "Sursa nu a identificat acest vorbitor ca membru al Parlamentului."
-msgstr ""
+msgstr "Sursa nu a identificat acest vorbitor ca membru al Parlamentului."
 
 #: src/features/parliament/components/agenda-list-newest.tsx:105
 msgid "Sursa nu a publicat puncte pentru această ordine de zi."
@@ -59572,7 +59572,7 @@ msgstr "Sursa nu clasifică încă toate cursele din {shown}, așa că nu arăt�
 
 #: src/features/parliament/lib/stenogram-presentation.ts:140
 msgid "Sursa nu conține o dată de ședință în care să putem avea încredere; data nu este dedusă."
-msgstr ""
+msgstr "Sursa nu conține o dată de ședință în care să putem avea încredere; data nu este dedusă."
 
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:244
 msgid "sursa nu publică voturi electronice pentru această zi"
@@ -59598,7 +59598,7 @@ msgstr "Sursa nu stabilește lista completă a concurenților. Afișăm voturile
 
 #: src/features/parliament/lib/stenogram-presentation.ts:122
 msgid "Sursă oficială"
-msgstr ""
+msgstr "Sursă oficială"
 
 #: src/routes/ngos.sources.$snapshotId.lazy.tsx:38
 #~ msgid "Sursa ONG negăsită"
@@ -59651,7 +59651,7 @@ msgstr "Sursa: {0}, cum a fost publicată (XML); legătura documentului: în aș
 #. placeholder {0}: sourceSystemLabel(session.sourceSystem)
 #: src/features/parliament/components/stenogram-sitting-head.tsx:280
 msgid "Sursă: {0}."
-msgstr ""
+msgstr "Sursă: {0}."
 
 #: src/features/statistics/components/territory/ins-provenance-drawer.tsx:56
 #~ msgid "Sursă: {datasetName}"
@@ -60445,7 +60445,7 @@ msgstr "Textul integral al dezbaterii, pe vorbitori."
 
 #: src/features/parliament/lib/stenogram-presentation.ts:59
 msgid "Textul integral al ședinței, în ordinea din stenograma oficială."
-msgstr ""
+msgstr "Textul integral al ședinței, în ordinea din stenograma oficială."
 
 #: src/features/parliament/seo/parliament-head.ts:311
 msgid "Textul integral al ședințelor Camerei Deputaților și Senatului, pe vorbitori și intervenții."
@@ -60493,11 +60493,11 @@ msgstr "Textul scris de instituție (descrierea, livrarea și plata) nu e afișa
 
 #: src/features/parliament/components/parliament-stenogram-reader-page.tsx:64
 msgid "Textul ședinței"
-msgstr ""
+msgstr "Textul ședinței"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:61
 msgid "Textul ședinței este disponibil, dar sursa nu a tipărit numele vorbitorilor pentru toate blocurile."
-msgstr ""
+msgstr "Textul ședinței este disponibil, dar sursa nu a tipărit numele vorbitorilor pentru toate blocurile."
 
 #: src/features/legal/components/legislation-guide.tsx:210
 #~ msgid "Textul servit este versiunea publicată, nu forma consolidată la zi."
@@ -62759,11 +62759,11 @@ msgstr "Trăim mai mult, avem mai multe locuințe și primim mai mulți turiști
 
 #: src/features/parliament/lib/stenogram-presentation.ts:40
 msgid "Transcriere completă"
-msgstr ""
+msgstr "Transcriere completă"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:42
 msgid "Transcriere parțială"
-msgstr ""
+msgstr "Transcriere parțială"
 
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:278
 msgid "Transcrierea acestei intervenții nu a fost încă încărcată din stenogramă. Acoperirea este parțială — absența nu înseamnă că nu s-a vorbit."
@@ -65946,7 +65946,7 @@ msgstr "Vezi achizițiile directe"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:113
 msgid "Vezi captura sursă ({host})"
-msgstr ""
+msgstr "Vezi captura sursă ({host})"
 
 #: src/routes/justitie.dosare.$caseId.tsx:309
 #~ msgid "Vezi cauze cu această cheie"
@@ -66019,7 +66019,7 @@ msgstr ""
 
 #: src/features/parliament/lib/stenogram-presentation.ts:115
 msgid "Vezi în stenograma oficială ({host})"
-msgstr ""
+msgstr "Vezi în stenograma oficială ({host})"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1118
 #~ msgid "Vezi indicatorii"
@@ -66092,14 +66092,14 @@ msgstr "Vezi toate în analiză"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:343
 msgid "Vezi toate ședințele"
-msgstr ""
+msgstr "Vezi toate ședințele"
 
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:121
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:169
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:188
 #: src/features/parliament/components/stenogram-not-found-page.tsx:18
 msgid "Vezi toate stenogramele"
-msgstr ""
+msgstr "Vezi toate stenogramele"
 
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:399
 msgid "Vezi toate voturile"
@@ -66261,7 +66261,7 @@ msgstr "Vorbitor nepublicat"
 
 #: src/features/parliament/components/stenogram-sitting-document.tsx:136
 msgid "Vorbitor netipărit în stenogramă"
-msgstr ""
+msgstr "Vorbitor netipărit în stenogramă"
 
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:232
 msgid "Vorbitor:"
@@ -66293,7 +66293,7 @@ msgstr "Vorbitorul din adresă nu a fost găsit în datele Parlamentului."
 
 #: src/features/parliament/components/stenogram-sitting-document.tsx:74
 msgid "Vorbitorul nu a putut fi identificat pe baza a ceea ce publică sursa."
-msgstr ""
+msgstr "Vorbitorul nu a putut fi identificat pe baza a ceea ce publică sursa."
 
 #: src/features/parliament/seo/parliament-head.ts:137
 msgid "Vot"
