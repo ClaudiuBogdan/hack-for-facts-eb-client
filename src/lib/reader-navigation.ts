@@ -1,5 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router'
-import { currentReaderInput, readerInputSettled } from '@/lib/reader-input'
+import { currentReaderInput, readerInputSettled, type ReaderInput } from '@/lib/reader-input'
 
 /**
  * Paint the answer to a click before the page it asked for. Once a link's
@@ -34,17 +34,38 @@ export function paintBeforeReaderNavigation(router: AnyRouter): void {
   router.history.subscribe(({ action }: { readonly action: { readonly type: string } }) => {
     if (action.type !== 'PUSH' && action.type !== 'REPLACE') pops++
   })
+  // The navigations the waiting input asked for. They commit together, in order, in one go: React's sync render runs
+  // in a microtask, and a gap between two commits would draw the page in between (the chart editor's "add series"
+  // writes the series, then switches the view; the view in between reads the new series' figures).
+  let batch: { readonly input: ReaderInput; readonly commits: Array<(go: boolean) => void> } | undefined
   router.buildAndCommitLocation = (options) => {
     const input = currentReaderInput()
     if (!input) return buildAndCommit(options)
-    const asked = pops
-    const turn = (queue ?? Promise.resolve()).then(() => readerInputSettled(input))
-    const committed = turn.then(() => (pops === asked ? buildAndCommit(options) : undefined))
-    // Runs after the commit above has started: the next in line goes after it.
-    const done: Promise<void> = turn.then(() => {
-      if (queue === done) queue = undefined
+    return new Promise<void>((resolve, reject) => {
+      const commit = (go: boolean) => {
+        if (!go) return resolve()
+        try {
+          resolve(buildAndCommit(options))
+        } catch (error) {
+          reject(error)
+        }
+      }
+      if (batch?.input === input) {
+        batch.commits.push(commit)
+        return
+      }
+      const asked = pops
+      const own = { input, commits: [commit] }
+      batch = own
+      // The next input's navigations go after these have committed.
+      const done: Promise<void> = (queue ?? Promise.resolve())
+        .then(() => readerInputSettled(input))
+        .then(() => {
+          if (batch === own) batch = undefined
+          if (queue === done) queue = undefined
+          for (const run of own.commits) run(pops === asked)
+        })
+      queue = done
     })
-    queue = done
-    return committed
   }
 }
