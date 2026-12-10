@@ -19,7 +19,7 @@ export function PlatformMission({
     actionLink
 }: PlatformMissionProps) {
     return (
-        <Card className="p-6 md:p-10 rounded-[2.5rem] shadow-sm my-8 relative overflow-hidden">
+        <Card className="p-6 md:p-10 rounded-[2.5rem] shadow-sm prose-block my-8 relative overflow-hidden">
             <div className="relative z-10 space-y-8">
                 <div className="flex items-center gap-4">
                     <div className="p-2.5 bg-foreground rounded-2xl text-background shadow-xl">

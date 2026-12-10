@@ -167,7 +167,7 @@ export function ExecutionPatternComparison({
   return (
     <div
       ref={ref}
-      className="my-10 p-6 md:p-8 rounded-[2rem] bg-card border border-border"
+      className="prose-block my-10 p-6 md:p-8 rounded-[2rem] bg-card border border-border"
     >
       {title && (
         <h4 className="text-sm font-black uppercase tracking-widest text-muted-foreground mb-6">

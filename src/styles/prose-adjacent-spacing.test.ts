@@ -39,6 +39,20 @@ describe('prose adjacent spacing', () => {
     }
   })
 
+  it('takes the top margin off a marked block after a rule or a heading, without a rule of its own', async () => {
+    // A component that sets its margin with m-* or my-* (sorted before .prose) relied on `h2 + *` to lose its top margin
+    // after a heading; it carries `prose-block` so the per-tag rule still reaches it.
+    const css = await proseCss()
+    const rules = rulesOf(css)
+    for (const scope of ['.prose', '.prose-sm']) {
+      for (const lead of ['hr', 'h2', 'h3', 'h4']) {
+        const spelt = rules.filter((rule) => rule.body === 'margin-top:0').flatMap((rule) => rule.selectors).find((selector) => selector.startsWith(`${scope} :where(${lead}+`))
+        expect(spelt, `${scope} ${lead}`).toContain(`${lead}+.prose-block`)
+      }
+    }
+    expect(rules.filter((rule) => rule.selectors.some((selector) => selector.trim() === '.prose-block'))).toEqual([])
+  })
+
   it('lists every element the typography theme gives a top margin', () => {
     const styles = createRequire(import.meta.url)('@tailwindcss/typography/src/styles') as Record<string, { css?: unknown }>
     const spaced = new Set<string>()

@@ -8,13 +8,21 @@
  * can carry a prose top margin, and none of <body>'s children is one (never `div`: the app's root is a `div`).
  *
  * The list is every element the typography theme gives a top margin, so the rule zeroes exactly the margins it did:
- * Preflight resets every other element's margin, and a utility class beats the plugin's component layer anyway.
+ * Preflight resets every other element's margin; a margin utility on one is the case `.prose-block` covers, below.
  * The theme's `[class~="lead"]` is spelt `.lead`, which matches the same elements: an attribute selector on `class`
  * would match nearly every element after the insertion and keep most of the cost (30 ms instead of 9 at 4x).
+ *
+ * `.prose-block` is the one entry the theme doesn't name. In the built CSS, `m-*`, `-m-*`, `my-*` and `-my-*` sort before
+ * `.prose` at the same specificity, so `h2 + *` used to win over them: a quiz, hint or card deck that MDX places right
+ * after a heading lost its top margin. Those blocks carry `prose-block` so they still do (the components MDX can place
+ * are held to it by `prose-blocks-marked.test.ts`). It is a class, so the rule stays cheap.
  */
+export const PROSE_BLOCK_CLASS = 'prose-block'
+
 export const PROSE_SPACED_SELECTORS = [
   'p',
   '.lead',
+  `.${PROSE_BLOCK_CLASS}`,
   'blockquote',
   'h1',
   'h2',

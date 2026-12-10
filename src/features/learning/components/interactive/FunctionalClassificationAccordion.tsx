@@ -28,7 +28,7 @@ export function FunctionalClassificationAccordion({
   const highlightSet = useMemo(() => new Set(highlightCodes), [highlightCodes])
 
   return (
-    <div className="w-full my-8">
+    <div className="w-full prose-block my-8">
       {/* Header */}
       {(text?.title || text?.subtitle) && (
         <div className="mb-4">

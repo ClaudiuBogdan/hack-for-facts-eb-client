@@ -87,7 +87,7 @@ function createLazyComponent<Props extends object = Record<string, unknown>>(
       <LoadingSpinner
         size="sm"
         text={t`Loading interactive content...`}
-        className="my-6"
+        className="prose-block my-6"
       />
     )
 
