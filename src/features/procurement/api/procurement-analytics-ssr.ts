@@ -10,12 +10,14 @@ import { analyticsSearchOf, cpvKey, POPULATION_ORDER, POPULATIONS, populationQue
 import type { PopulationId } from '../lib/analytics-model'
 import { homeYear } from '../lib/home-model'
 import {
+  canRecoverContractTab,
   isStaleBuild,
   nameKeys,
   planAnswer,
   planNames,
   planRecords,
   readAnalyticsCutoff,
+  readContractTabFigures,
   readCpvDivisions,
   type AnalyticsCutoff,
   type Names,
@@ -128,16 +130,38 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
     const others = POPULATION_ORDER.filter((tip) => tip !== query.tip)
       .map((tip) => populationQuestion(strings, tip))
       .filter(({ drops }) => !drops)
-      .map((other) => planAnswer(other.query, cutoff.value, { topN: 25, years: false }).figures)
-      .filter((read) => read.enabled)
-    // Not waited for with the answer: a slow count must not spend the names' budget.
-    const counting = Promise.allSettled(others.map((read) => seeded(read)))
+      .map((other) => planAnswer(other.query, cutoff.value, { topN: 25, years: false }))
+      .filter((other) => other.figures.enabled)
+    // Preserve each tab's parameters and hydration key. Never batch a direct purchase or a dropped selection.
+    const awards = others.find((other) => other.scopes.now?.recordKind === 'contract_award')
+    const frameworks = others.find((other) => other.scopes.now?.recordKind === 'framework_agreement')
+    const tabs = query.tip === 'directe' && awards?.scopes.now && frameworks?.scopes.now && !awards.scopes.before && !frameworks.scopes.before
+      ? readContractTabFigures(awards.scopes.now, frameworks.scopes.now, cutoff.value.builds.contract, budget)
+      : null
+    const counting = Promise.allSettled(others.map(async (other) => {
+      if (!tabs || (other !== awards && other !== frameworks)) return seeded(other.figures)
+      const tab = other === awards ? 'awards' : 'frameworks'
+      try {
+        return { key: other.figures.key, data: (await tabs)(tab) }
+      } catch (error) {
+        if (!budget.aborted && canRecoverContractTab(error, tab)) return seeded(other.figures)
+        throw error
+      }
+    }))
+    // When the reader asks for the entire annual history, detail and overview have the
+    // same scopes, measures and build. Share only this render's pending read.
+    const annual = query.dupa.axis === 'timp' && query.dupa.bucket === 'year' && plan.series.enabled && plan.years.enabled &&
+      hashKey([plan.scopes.now]) === hashKey([plan.scopes.years]) ? seeded(plan.series) : null
+    const readAnswer = (read: PlannedRead<unknown>) => {
+      if (annual && (read === plan.series || read === plan.years)) return annual.then(({ data }) => ({ key: read.key, data }))
+      return read === plan.ranking && isContractSupplierRanking(query.tip, plan.dimension) ? contractSupplierRankings(() => seeded(read)) : seeded(read)
+    }
     // D6: the newest key when the ranking arrived: its keys go to the names lookup, which sends none once a newer one is seen.
     let rankingSeen: string | null | undefined
     const [settled, listed] = await Promise.all([
       Promise.allSettled(
         answer.map((read) =>
-          (read === plan.ranking && isContractSupplierRanking(query.tip, plan.dimension) ? contractSupplierRankings(() => seeded(read)) : seeded(read)).then((value) => {
+          readAnswer(read).then((value) => {
             if (read === plan.ranking) rankingSeen = newestKey()
             return value
           }),

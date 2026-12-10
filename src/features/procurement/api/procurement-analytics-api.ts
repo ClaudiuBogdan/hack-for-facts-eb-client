@@ -212,6 +212,34 @@ export async function readFigures(scope: Scope, previous: Scope | null, build: s
   return { now: figuresOf(raw.now), before: previous ? figuresOf(raw.before) : null }
 }
 
+/** Only inactive contract tabs share a build and have no prior-period comparison.
+ * Direct purchases always go through their own disclosure checks.
+ */
+export async function readContractTabFigures(awards: Scope, frameworks: Scope, build: string, signal: AbortSignal) {
+  if (awards.grain !== 'contract' || awards.recordKind !== 'contract_award' || frameworks.grain !== 'contract' || frameworks.recordKind !== 'framework_agreement') {
+    throw new Error('Expected the contract award and framework tabs')
+  }
+  const raw = await graphqlQuery<Record<string, unknown>>(
+    `query AnalyticsContractTabs($awards: ProcurementAnalysisScopeInput!, $frameworks: ProcurementAnalysisScopeInput!, $build: String!) {
+      awards: procurementStats(scope: $awards, build: $build) { ${STATS_FIELDS} }
+      frameworks: procurementStats(scope: $frameworks, build: $build) { ${STATS_FIELDS} }
+    }`,
+    { awards, frameworks, build },
+    { operationName: 'AnalyticsContractTabs', signal },
+  )
+  // Parse each tab independently so a malformed block leaves only its own seed absent.
+  return (key: 'awards' | 'frameworks') => ({ now: figuresOf(raw[key]), before: null })
+}
+
+/** A rejected input on one non-null GraphQL field can erase both results.
+ * Recover only its sibling, never a stale build or a transport, quota or auth failure.
+ */
+export function canRecoverContractTab(error: unknown, tab: 'awards' | 'frameworks'): boolean {
+  if (!(error instanceof GraphQLRequestError) || error.timedOut || isStaleBuild(error) || !error.graphQLErrors.length) return false
+  const sibling = tab === 'awards' ? 'frameworks' : 'awards'
+  return error.graphQLErrors.every((entry) => entry.path?.[0] === sibling && ['INVALID_INPUT', 'BAD_USER_INPUT', 'NOT_FOUND'].includes(String(entry.extensions?.code)))
+}
+
 const concentrationSchema = z.array(z.object({ supplierCount: z.number().nullable(), top1Share: decimal, top5Share: decimal, meta: z.object({ disclosureKey: z.string().nullish() }).nullish() }))
 
 export interface Concentration {

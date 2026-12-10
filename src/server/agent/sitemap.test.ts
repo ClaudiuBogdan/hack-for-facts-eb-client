@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
  * `public/sitemap-sections.xml`, the first file of the sitemap index (`/sitemap.xml`), lists the site's section front doors and nothing else.
  * - Owner, 1 Dec 2026, by the question tool: "32 now, design all types".
  * - personal-data reviewed it the same day: GO for exactly these 32, provided the digit and query bans below stay.
+ * - Owner, 10 Dec 2026, by the question tool: add /parlament/voturi, /parlament/proiecte and /parlament/grupuri (35).
+ *   personal-data cleared exactly these three the day before; a record- or member-level address needs a new review.
  * - Detail pages are in the generated child sitemaps (`src/server/sitemap/child-sitemaps.ts`), each type released after
  *   its own privacy GO.
  * The inclusion rule, and the pages checked and left out, are in docs/seo-agent-readiness.md (Sitemap).
@@ -30,6 +32,9 @@ const SECTION_PATHS = [
   '/ngos',
   '/public-enterprises',
   '/parlament',
+  '/parlament/voturi',
+  '/parlament/proiecte',
+  '/parlament/grupuri',
   '/parlament/comisii',
   '/parlament/agenda',
   '/parlament/stenograme',
@@ -79,7 +84,7 @@ describe('public/sitemap-sections.xml', () => {
     expect(rest.trim()).toBe('')
   })
 
-  it('lists exactly the 32 reviewed section pages', () => {
+  it('lists exactly the 35 reviewed section pages', () => {
     expect(listedPaths(SITEMAP)).toEqual(SECTION_PATHS)
   })
 

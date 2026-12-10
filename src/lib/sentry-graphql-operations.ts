@@ -12,6 +12,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'AllFunctionalClassifications',
   'AnalyticsConcentration',
   'AnalyticsContractSupplierNames',
+  'AnalyticsContractTabs',
   'AnalyticsCpvDivisions',
   'AnalyticsCpvSearch',
   'AnalyticsFigures',
