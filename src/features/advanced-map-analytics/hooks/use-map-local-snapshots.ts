@@ -23,6 +23,8 @@ interface UseMapLocalSnapshotsParams {
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   currentVisibility: AdvancedMapAnalyticsVisibility;
+  /** The map's title when the editor opened it, kept with each automatic version (a differing name was typed). */
+  openedTitle?: string | null;
   enabled?: boolean;
   isBaselineReady?: boolean;
 }
@@ -51,6 +53,7 @@ export function useMapLocalSnapshots({
   mapState,
   mapDescription,
   currentVisibility,
+  openedTitle = null,
   enabled = true,
   isBaselineReady = true,
 }: Readonly<UseMapLocalSnapshotsParams>): UseMapLocalSnapshotsResult {
@@ -131,6 +134,7 @@ export function useMapLocalSnapshots({
           mapState,
           mapDescription,
           comparableHash,
+          ...(openedTitle === null ? {} : { openedTitle }),
         });
       } else {
         await createLocalMapSnapshot({
@@ -141,6 +145,7 @@ export function useMapLocalSnapshots({
           mapState,
           mapDescription,
           comparableHash,
+          ...(openedTitle === null ? {} : { openedTitle }),
         });
       }
 
@@ -161,6 +166,7 @@ export function useMapLocalSnapshots({
     mapDescription,
     mapId,
     mapState,
+    openedTitle,
   ]);
 
   const debouncedAutosave = useDebouncedCallback(() => {

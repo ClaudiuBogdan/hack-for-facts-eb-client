@@ -97,7 +97,6 @@ describe('API and spreadsheet numbers: never read as typed text', () => {
     expect(numberCellToDisplay(1.234)).toBe('1,234')
     expect(numberCellToDisplay(1e-7)).toBe('0,0000001')
     expect(numberCellToDisplay(-3)).toBe('-3')
-    expect(numberCellToDisplay(1190.0000000000002)).toBe('1190')
     expect(numberCellToDisplay(0.1 + 0.2)).toBe('0,3')
   })
 

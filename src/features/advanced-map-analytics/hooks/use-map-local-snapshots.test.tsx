@@ -58,6 +58,25 @@ describe('useMapLocalSnapshots', () => {
     });
   }, 15_000);
 
+  it('keeps with an automatic version the title the map was opened under', async () => {
+    const opened = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Harta' });
+    const typed = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Titlul scris' });
+    const { result, rerender } = renderHook(
+      ({ mapState }) =>
+        useMapLocalSnapshots({ mapId: 'map_1', mapState, mapDescription: '', currentVisibility: 'private', openedTitle: 'Harta', enabled: true }),
+      { initialProps: { mapState: opened } }
+    );
+    act(() => {
+      result.current.markCurrentAsSaved();
+    });
+
+    rerender({ mapState: typed });
+    await waitForAutosaveCycle();
+
+    await waitFor(() => expect(result.current.snapshots).toHaveLength(1));
+    expect(result.current.snapshots[0]).toMatchObject({ source: 'auto', openedTitle: 'Harta' });
+  }, 15_000);
+
   it('coalesces recent autosaves into a single auto snapshot entry', async () => {
     const firstState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Version one' });
     const secondState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Version two' });

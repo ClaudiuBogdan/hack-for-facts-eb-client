@@ -9,7 +9,6 @@ import {
 } from '@tanstack/react-query';
 import {
   createAdvancedMapDataset,
-  deleteAdvancedMapDataset,
   getAdvancedMapDataset,
   getPublicAdvancedMapDataset,
   listAdvancedMapDatasets,
@@ -215,18 +214,6 @@ export function useReplaceAdvancedMapDatasetRowsMutation() {
         queryClient.setQueryData(advancedMapDatasetsKeys.ownerDetail(updatedDataset.id), updatedDataset);
       }
 
-      await invalidateAllDatasetQueries(queryClient);
-    },
-  });
-}
-
-export function useDeleteAdvancedMapDatasetMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, AdvancedMapDatasetsApiError, { datasetId: string }>({
-    mutationFn: async ({ datasetId }) => deleteAdvancedMapDataset(datasetId),
-    onSuccess: async (_result, input) => {
-      queryClient.removeQueries({ queryKey: advancedMapDatasetsKeys.ownerDetail(input.datasetId) });
       await invalidateAllDatasetQueries(queryClient);
     },
   });

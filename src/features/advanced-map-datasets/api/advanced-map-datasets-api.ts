@@ -391,12 +391,6 @@ export async function replaceAdvancedMapDatasetRows(
   return normalizeAdvancedMapDatasetDetail(unwrapData(payload));
 }
 
-export async function deleteAdvancedMapDataset(datasetId: string): Promise<void> {
-  await ownerRequest(`/${encodeURIComponent(datasetId)}`, {
-    method: 'DELETE',
-  });
-}
-
 /** The DELETE, signed when the undoable delete starts, sent later with `send()` (`prepareDelete`). */
 export function prepareAdvancedMapDatasetDelete(datasetId: string): Promise<PreparedDelete> {
   return prepareDelete({ url: getOwnerEndpoint(`/${encodeURIComponent(datasetId)}`), toError: buildApiError });

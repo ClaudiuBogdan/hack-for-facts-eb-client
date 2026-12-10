@@ -18,7 +18,8 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { stringifyAppSearch } from '@/lib/router-search-codec';
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { produce } from 'immer';
 import {
@@ -292,7 +293,7 @@ interface MapAnalyticsWorkspaceProps {
   bundledRemoteBaseSeriesHash?: string;
   mobileControlsDefaultCollapsed?: boolean;
   onApplyImportedConfig?: (config: ImportedMapConfig) => Promise<void> | void;
-  layout?: 'full' | 'preview' | 'standalone';
+  layout?: 'full' | 'preview';
   previewContainerClassName?: string;
   onEntityCuiSelect?: (selection: MapEntitySelection) => void;
   localValuesBySeriesId?: MapSeriesVectorCache;
@@ -551,7 +552,7 @@ export function MapAnalyticsWorkspace({
   bar,
 }: Readonly<MapAnalyticsWorkspaceProps>) {
   const mapViewType = mapViewTypeOverride ?? mapState.mapViewType;
-  const navigate = useNavigate();
+  const lang = useMapsLangSearch();
   const [userCurrency] = useUserCurrency();
   const [userInflationAdjusted] = useUserInflationAdjusted();
   const isMobile = useIsMobile();
@@ -591,7 +592,6 @@ export function MapAnalyticsWorkspace({
   };
   const isReadOnly = mode === 'public' || capabilities.readOnly;
   const isPreviewLayout = layout === 'preview';
-  const isStandaloneLayout = layout === 'standalone';
   const shouldUseEntityDetailsPanel =
     !isPreviewLayout &&
     typeof onEntityCuiSelect !== 'function' &&
@@ -603,8 +603,8 @@ export function MapAnalyticsWorkspace({
     isMobileControlsCollapseEnabled &&
     mapState.activeView === 'map';
   const mobileControlsContentId = 'map-analytics-mobile-controls';
-  // From 1024 px the panel folds away (not the phone overlay, not the standalone strip).
-  const canFoldPanel = !isPreviewLayout && !isStandaloneLayout && !shouldOverlayMobileControls;
+  // From 1024 px the panel folds away (not the phone overlay).
+  const canFoldPanel = !isPreviewLayout && !shouldOverlayMobileControls;
   const isPanelFolded = canFoldPanel && isPanelFoldStored;
   useEffect(() => {
     const target = panelFocusAfterFoldRef.current;
@@ -2359,7 +2359,7 @@ export function MapAnalyticsWorkspace({
     modalBinsPreset,
     binsClassification,
     binsCanApply,
-    combinedWarnings: allWarnings,
+    combinedWarnings,
     toggleBinsPanelCollapsed,
     addBinsPreset,
     editBinsPreset,
@@ -2448,11 +2448,6 @@ export function MapAnalyticsWorkspace({
     }
     setPendingWorkspaceDeleteId(null);
   }, [deleteManualGroupWorkspaceWithUndo, pendingWorkspaceDeleteId]);
-
-  // /map stores compact filters, not the generated advanced-map draft, in its URL.
-  const combinedWarnings = isStandaloneLayout
-    ? allWarnings.filter(warning => warning.type !== 'url_budget')
-    : allWarnings;
 
   useEffect(() => {
     if (!selectedSeriesId) {
@@ -3481,6 +3476,14 @@ export function MapAnalyticsWorkspace({
   });
 
 
+  /** A place's page in a new tab, in the reader's language, as the place details open it: the map (unsaved) stays. */
+  const openEntityPage = useCallback(
+    (cui: string) => {
+      window.open(`/entities/${encodeURIComponent(cui)}${stringifyAppSearch(lang)}`, '_blank', 'noopener');
+    },
+    [lang]
+  );
+
   const handleTableRowClick = useCallback(
     (row: AdvancedMapAnalyticsTableRow) => {
       if (!row.entityCui) {
@@ -3496,12 +3499,9 @@ export function MapAnalyticsWorkspace({
         return;
       }
 
-      navigate({
-        to: '/entities/$cui',
-        params: { cui: row.entityCui },
-      });
+      openEntityPage(row.entityCui);
     },
-    [mode, navigate, onEntityCuiSelect]
+    [mode, onEntityCuiSelect, openEntityPage]
   );
 
   const handleMapFeatureClick = useCallback(
@@ -3560,10 +3560,7 @@ export function MapAnalyticsWorkspace({
         return;
       }
 
-      navigate({
-        to: '/entities/$cui',
-        params: { cui: entityCui },
-      });
+      openEntityPage(entityCui);
     },
     [
       addFeatureToManualGroup,
@@ -3572,9 +3569,9 @@ export function MapAnalyticsWorkspace({
       isManualGroupCreateMode,
       mapState.groupWorkspaces,
       mode,
-      navigate,
       onEntityCuiSelect,
       onMapFeatureSelect,
+      openEntityPage,
       shouldUseEntityDetailsPanel,
       updateState,
       uatMetadataBySirutaCode,
@@ -4011,7 +4008,7 @@ export function MapAnalyticsWorkspace({
   return (
     <div className="relative flex flex-col bg-background md:h-screen">
       {bar}
-      <div className={cn("relative flex min-h-0 flex-1 flex-col", !isStandaloneLayout && "md:flex-row")}>
+      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <MapAnalyticsQuickActions
           mode={mode}
           mapState={mapState}
@@ -4019,7 +4016,7 @@ export function MapAnalyticsWorkspace({
           // Under the editor's bar (3.5 rem), not on its Save; left of the place details' 360 px column on wide screens.
           className={cn(bar ? 'md:top-[4.5rem]' : undefined, isEntityDetailsPanelOpen && 'lg:right-[376px]')}
           // Search and the link float over the map only: on Tabel and Analiză they would cover the toolbars.
-          hidden={isStandaloneLayout || mapState.activeView !== 'map'}
+          hidden={mapState.activeView !== 'map'}
           // On phones they sit at the bottom, where the place details' sheet is.
           hiddenOnMobile={(shouldOverlayMobileControls && !isMobileControlsCollapsed) || isEntityDetailsPanelOpen}
         />
@@ -4036,13 +4033,13 @@ export function MapAnalyticsWorkspace({
           className={cn(
             shouldOverlayMobileControls
               ? 'absolute inset-x-0 top-0 z-[650] max-h-[80vh] bg-card rounded-b-2xl shadow-lg'
-              : isStandaloneLayout ? 'border-b border-border bg-background text-foreground' : 'border-r border-border bg-background text-foreground md:w-[430px] md:min-w-[430px]',
+              : 'border-r border-border bg-background text-foreground md:w-[430px] md:min-w-[430px]',
             groupConfigWorkspace ? 'overflow-hidden' : 'overflow-y-auto',
             'relative isolate flex flex-col',
             isPanelFolded && 'lg:hidden'
           )}
         >
-          <div className={cn("flex-1 space-y-0 px-5 py-2", isStandaloneLayout && "flex flex-wrap items-center justify-between gap-4")}>
+          <div className="flex-1 space-y-0 px-5 py-2">
             <div className="pt-2 pb-1">
               <MapPanelTop
                 view={mapState.activeView}
@@ -4055,7 +4052,7 @@ export function MapAnalyticsWorkspace({
               />
             </div>
 
-            {isStandaloneLayout ? null : isMobileControlsCollapseEnabled ? (
+            {isMobileControlsCollapseEnabled ? (
               <>
                 <section className="rounded-2xl border bg-card p-3 shadow-sm">
                   <button

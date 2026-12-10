@@ -5,6 +5,7 @@ import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-anal
 import { getLatestLocalMapSnapshot } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
+import { isUntitledMap } from '@/features/maps-hub/utils/maps-format';
 
 interface UseMapEditorInitialStateInput {
   mapId: string;
@@ -13,6 +14,8 @@ interface UseMapEditorInitialStateInput {
   draftMapState: AdvancedMapAnalyticsUrlState;
   draftMapDescription: string;
   draftUpdatedAt: string | null;
+  /** The map's title when the draft was opened (null in older drafts). */
+  draftOpenedTitle: string | null;
   isLoaded: boolean;
   isSignedIn: boolean;
   setMapState: (
@@ -23,6 +26,33 @@ interface UseMapEditorInitialStateInput {
   setBaselineFromHash: (hash: string) => void;
   setMapDescriptionDraft: (value: string) => void;
   setIsInitialStateResolved: (value: boolean) => void;
+  /** Records the title the map opens under, for the next resume. */
+  setDraftOpenedTitle: (title: string) => void;
+}
+
+const nameOf = (name: string) => (isUntitledMap(name) ? '' : name.trim());
+
+/**
+ * A state under the map's own title. The title is the server's truth: a rename in the hub changes it and not the
+ * versions' `mapName`, so the editor opens, compares and saves the map under its title (a resumed state keeps a title
+ * typed there, `resumeUnderTitle`). The server's „Untitled map” is no title.
+ */
+export function withMapTitle(state: AdvancedMapAnalyticsUrlState, title: string): AdvancedMapAnalyticsUrlState {
+  return nameOf(state.mapName) === nameOf(title) ? state : { ...state, mapName: nameOf(title) };
+}
+
+/**
+ * A resumed state's name: one typed there and not saved (it differs from the title the state was opened under) stays;
+ * otherwise the map's title now, so a rename in the hub since still wins. A state with no opened title (older drafts
+ * and versions) takes the map's title.
+ */
+function resumeUnderTitle(
+  state: AdvancedMapAnalyticsUrlState,
+  openedTitle: string | null | undefined,
+  title: string
+): AdvancedMapAnalyticsUrlState {
+  const typed = typeof openedTitle === 'string' && nameOf(state.mapName) !== nameOf(openedTitle);
+  return typed ? state : withMapTitle(state, title);
 }
 
 function toTimestampMs(value: string | null | undefined): number {
@@ -40,12 +70,14 @@ export function useMapEditorInitialState({
   draftMapState,
   draftMapDescription,
   draftUpdatedAt,
+  draftOpenedTitle,
   isLoaded,
   isSignedIn,
   setMapState,
   setBaselineFromHash,
   setMapDescriptionDraft,
   setIsInitialStateResolved,
+  setDraftOpenedTitle,
 }: Readonly<UseMapEditorInitialStateInput>): void {
   const hasResolvedInitialStateRef = useRef(false);
 
@@ -68,7 +100,7 @@ export function useMapEditorInitialState({
     let isCancelled = false;
 
     const resolveInitialState = async () => {
-      const serverSnapshotState = mapQueryData.lastSnapshot.config;
+      const serverSnapshotState = withMapTitle(mapQueryData.lastSnapshot.config, mapQueryData.title);
       const serverDescription = mapQueryData.description ?? '';
       const serverSnapshotCreatedAtMs = toTimestampMs(
         mapQueryData.lastSnapshot.createdAt
@@ -81,6 +113,7 @@ export function useMapEditorInitialState({
 
       let resolvedMapState = serverSnapshotState;
       let resolvedDescription = serverDescription;
+      let resolvedOpenedTitle: string | null | undefined = null;
       let newestDraftTimestampMs = Number.NaN;
 
       const draftUpdatedAtMs = toTimestampMs(draftUpdatedAt);
@@ -88,10 +121,13 @@ export function useMapEditorInitialState({
         newestDraftTimestampMs = draftUpdatedAtMs;
         resolvedMapState = draftMapState;
         resolvedDescription = draftMapDescription;
+        resolvedOpenedTitle = draftOpenedTitle;
       }
 
       try {
-        const latestLocalSnapshot = await getLatestLocalMapSnapshot(mapId);
+        // Only the automatic versions resume work: the author's own (and the backups before an import or an export)
+        // are restored from Versiuni, so a leave without saving opens the saved map next time.
+        const latestLocalSnapshot = await getLatestLocalMapSnapshot(mapId, 'auto');
         if (latestLocalSnapshot) {
           const latestLocalSnapshotUpdatedAtMs = toTimestampMs(latestLocalSnapshot.updatedAt);
           const shouldUseLocalSnapshot =
@@ -103,6 +139,7 @@ export function useMapEditorInitialState({
             newestDraftTimestampMs = latestLocalSnapshotUpdatedAtMs;
             resolvedMapState = latestLocalSnapshot.mapState;
             resolvedDescription = latestLocalSnapshot.mapDescription;
+            resolvedOpenedTitle = latestLocalSnapshot.openedTitle;
           }
         }
       } catch {
@@ -117,17 +154,19 @@ export function useMapEditorInitialState({
       if (shouldUseServerSnapshot) {
         resolvedMapState = serverSnapshotState;
         resolvedDescription = serverDescription;
+        resolvedOpenedTitle = null;
       }
 
       if (isCancelled) {
         return;
       }
 
-      setMapState(resolvedMapState);
+      setMapState(resumeUnderTitle(resolvedMapState, resolvedOpenedTitle, mapQueryData.title));
       if (isCancelled) {
         return;
       }
       setMapDescriptionDraft(resolvedDescription);
+      setDraftOpenedTitle(nameOf(mapQueryData.title));
       hasResolvedInitialStateRef.current = true;
       setIsInitialStateResolved(true);
     };
@@ -140,6 +179,7 @@ export function useMapEditorInitialState({
   }, [
     draftMapDescription,
     draftMapState,
+    draftOpenedTitle,
     draftUpdatedAt,
     isMapQueryFetching,
     isLoaded,
@@ -150,5 +190,6 @@ export function useMapEditorInitialState({
     setMapState,
     setMapDescriptionDraft,
     setIsInitialStateResolved,
+    setDraftOpenedTitle,
   ]);
 }

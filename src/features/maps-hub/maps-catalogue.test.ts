@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
  */
 export const CHECKED_SOURCES: readonly string[] = [
   'src/features/maps-hub/',
-  'src/features/advanced-map-analytics/components/map-editor-head-row.tsx',
+  'src/features/advanced-map-analytics/components/map-editor-series-link.tsx',
   // The series page (Task 10): the whole feature folder, its parts and the texts its helpers give.
   'src/features/advanced-map-datasets/',
   // The map editor's bar, Detalii and Versiuni (Task 11).
@@ -52,7 +52,7 @@ const PINNED_RO: Readonly<Record<string, string>> = {
   'Not saved': 'Nu s-a salvat',
   'today, {time}': 'azi, {time}',
   'yesterday, {time}': 'ieri, {time}',
-  // map-editor-bar.tsx and map-editor-head-row.tsx (R13-C1)
+  // map-editor-bar.tsx and map-editor-series-link.tsx (R13-C1)
   Maps: 'Hărți',
   'Back to Maps': 'Înapoi la Hărți',
   'Open the public map': 'Deschide harta publică',

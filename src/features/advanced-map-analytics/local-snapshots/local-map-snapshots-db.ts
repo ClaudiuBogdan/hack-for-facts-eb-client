@@ -20,6 +20,8 @@ export interface LocalMapSnapshotRecord {
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   comparableHash: string;
+  /** The map's title when the editor opened it: a name that differs from it was typed (absent in older versions). */
+  openedTitle?: string;
 }
 
 export interface LocalMapSnapshotInput {
@@ -30,6 +32,7 @@ export interface LocalMapSnapshotInput {
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   comparableHash: string;
+  openedTitle?: string;
 }
 
 class LocalMapSnapshotsDatabase extends Dexie {
@@ -93,15 +96,17 @@ export async function listLocalMapSnapshots(mapId: string): Promise<LocalMapSnap
   return snapshots.reverse();
 }
 
+/** The map's latest local version, or its latest of one source. */
 export async function getLatestLocalMapSnapshot(
-  mapId: string
+  mapId: string,
+  source?: LocalMapSnapshotSource
 ): Promise<LocalMapSnapshotRecord | null> {
   if (!isIndexedDbAvailable() || mapId.trim().length === 0) {
     return null;
   }
 
   const snapshots = await listLocalMapSnapshots(mapId);
-  return snapshots[0] ?? null;
+  return snapshots.find((snapshot) => source === undefined || snapshot.source === source) ?? null;
 }
 
 export async function getLocalMapSnapshot(snapshotId: number): Promise<LocalMapSnapshotRecord | undefined> {
@@ -174,6 +179,24 @@ export async function deleteLocalMapSnapshot(snapshotId: number): Promise<void> 
 
   const database = getLocalMapSnapshotsDatabase();
   await database.localSnapshots.delete(snapshotId);
+}
+
+/**
+ * Drops the map's automatic local versions written after `savedAt` (all of them when it is not a date): what a leave
+ * without saving gives up. The author's own versions stay.
+ */
+export async function deleteAutoLocalMapSnapshotsAfter(mapId: string, savedAt: string | undefined): Promise<void> {
+  if (!isIndexedDbAvailable() || mapId.trim().length === 0) {
+    return;
+  }
+
+  const savedAtMs = savedAt ? new Date(savedAt).getTime() : Number.NaN;
+  const database = getLocalMapSnapshotsDatabase();
+  await database.localSnapshots
+    .where('mapId')
+    .equals(mapId)
+    .filter((snapshot) => snapshot.source === 'auto' && !(new Date(snapshot.updatedAt).getTime() <= savedAtMs))
+    .delete();
 }
 
 export async function clearLocalMapSnapshots(mapId: string): Promise<void> {

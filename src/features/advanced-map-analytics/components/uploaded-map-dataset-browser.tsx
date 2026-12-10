@@ -28,7 +28,8 @@ import type { UploadedMapDatasetReference } from '@/features/advanced-map-analyt
 import { formatAdvancedMapDatasetJsonValue } from '@/features/advanced-map-datasets/utils/json-value-format';
 import { apiNumberToDisplay } from '@/features/advanced-map-datasets/utils/read-number';
 import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
-import { MapEditorSeriesLink } from './map-editor-head-row';
+import { seriesReadFailureDetail } from '@/features/maps-hub/data/failure-wording';
+import { MapEditorSeriesLink } from './map-editor-series-link';
 
 const DATASET_TABLE_PREVIEW_ROWS = 12;
 
@@ -466,7 +467,7 @@ export function UploadedMapDatasetBrowser({
             <EmptyState
               icon={<Database className="h-5 w-5" />}
               title={t`Failed to load dataset details`}
-              description={selectedDatasetQuery.error.message}
+              description={seriesReadFailureDetail(selectedDatasetQuery.error) ?? undefined}
             />
             <div className="flex justify-end">
               <Button

@@ -79,11 +79,11 @@ describe('matchImportRows', () => {
   })
 
   it('reads a spreadsheet’s number cells as numbers and its text cells as typed', () => {
-    const lines = matchImportRows({ matrix: [[100004, 1.234], [100013, 1190.0000000000002], ['100022', '1.234,5']], directory })
+    const lines = matchImportRows({ matrix: [[100004, 1.234], [100013, 0.1 + 0.2], ['100022', '1.234,5']], directory })
 
     expect(lines.map(({ sirutaCode, display, problem }) => ({ sirutaCode, display, problem }))).toEqual([
       { sirutaCode: '100004', display: '1,234', problem: null },
-      { sirutaCode: '100013', display: '1190', problem: null },
+      { sirutaCode: '100013', display: '0,3', problem: null },
       { sirutaCode: '100022', display: '1234,5', problem: null },
     ])
   })

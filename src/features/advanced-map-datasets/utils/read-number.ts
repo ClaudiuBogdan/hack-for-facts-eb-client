@@ -100,7 +100,7 @@ export function apiNumberToDisplay(api: string | null | undefined): string {
 
 /**
  * A spreadsheet's numeric cell (already a number, never text to read) in the form a field shows. Rounded to 15
- * significant digits, which a double holds exactly, so a formula's float noise goes (1190.0000000000002 → „1190”).
+ * significant digits, which a double holds exactly, so a formula's float noise goes (0.1 + 0.2 → „0,3”).
  */
 export function numberCellToDisplay(value: number): string {
   return Number.isFinite(value) ? new MapDecimal(value).toSignificantDigits(15).toFixed().replace('.', ',') : String(value)

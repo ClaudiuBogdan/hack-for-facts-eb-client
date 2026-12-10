@@ -2119,11 +2119,6 @@ msgstr "{0} controls it, according to ANAF’s list of public enterprises."
 msgid "{0} obiective cu valori în verificare au fost excluse din filtrele pe sumă."
 msgstr "{0} obiective cu valori în verificare au fost excluse din filtrele pe sumă."
 
-#. placeholder {0}: currentPage + 1
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:194
-msgid "{0} of {totalPages}"
-msgstr "{0} of {totalPages}"
-
 #. placeholder {0}: formatNumber(totalCount)
 #: src/features/statistics/components/detail/detail-dimension-panel.tsx:177
 #~ msgid "{0} opțiuni · se încarcă…"
@@ -9044,7 +9039,7 @@ msgstr "All territories use the same most recent reference period. Missing obser
 #~ msgid "All words"
 #~ msgstr "All words"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:41
+#: src/features/advanced-map-analytics/components/map-editor-series-link.tsx:14
 msgid "All your data series"
 msgstr "All your data series"
 
@@ -10534,10 +10529,6 @@ msgstr "Anyone with the link sees it; it is not listed."
 #~ msgid "Any word or similar"
 #~ msgstr "Any word or similar"
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:77
-#~ msgid "Anyone with the public link will see this saved version."
-#~ msgstr "Anyone with the public link will see this saved version."
-
 #: src/features/statistics/components/uat-map/uat-map-series.ts:172
 msgid "Apă"
 msgstr "Water"
@@ -11721,7 +11712,7 @@ msgstr "Back to learning"
 msgid "Back to Learning Hub"
 msgstr "Back to Learning Hub"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:14
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:64
 msgid "Back to Maps"
 msgstr "Back to Maps"
 
@@ -26868,7 +26859,7 @@ msgstr "Failed to copy email address."
 msgid "Failed to copy link"
 msgstr "Failed to copy link"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:211
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:503
 msgid "Failed to copy public map link"
 msgstr "Failed to copy public map link"
 
@@ -26880,11 +26871,6 @@ msgstr "Failed to copy share link"
 #: src/routes/alerts/new.lazy.tsx:93
 msgid "Failed to create"
 msgstr "Failed to create"
-
-#: src/routes/maps/editor/new.lazy.tsx:197
-#: src/routes/maps/editor/new.lazy.tsx:297
-msgid "Failed to create map"
-msgstr "Failed to create map"
 
 #: src/features/alerts/hooks/useAlertsApi.ts:211
 msgid "Failed to delete alert"
@@ -26904,7 +26890,7 @@ msgstr "Failed to export configuration"
 msgid "Failed to export CSV."
 msgstr "Failed to export CSV."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:288
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:362
 msgid "Failed to import configuration file"
 msgstr "Failed to import configuration file"
 
@@ -26969,7 +26955,7 @@ msgstr "Failed to load UAT profile details."
 msgid "Failed to restore local snapshot"
 msgstr "Failed to restore local snapshot"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:181
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:410
 msgid "Failed to restore version"
 msgstr "Failed to restore version"
 
@@ -28386,10 +28372,6 @@ msgstr "Figure"
 #: src/components/errors/not-found-page.tsx:38
 msgid "Fila asta lipsește din dosar"
 msgstr "This page is missing from the file"
-
-#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:812
-#~ msgid "File imported"
-#~ msgstr "File imported"
 
 #: src/features/ngos/registry/registry-page.tsx:51
 #~ msgid "File received on {date}"
@@ -30184,10 +30166,6 @@ msgstr "Find a legal act by number (Legea 98/2016), by name (Codul civil, the Ci
 msgid "Gata"
 msgstr "Done"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:371
-#~ msgid "General"
-#~ msgstr "General"
-
 #: src/components/charts/components/views/SeriesConfigView.tsx:385
 msgid "Generate random color"
 msgstr "Generate random color"
@@ -31350,10 +31328,6 @@ msgstr "Divided by all inhabitants, not only those connected: it mixes network c
 #: src/features/advanced-map-datasets/components/series-bar.tsx:132
 msgid "Import"
 msgstr "Import"
-
-#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:790
-#~ msgid "Import applied"
-#~ msgstr "Import applied"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:197
 msgid "Import group workspace"
@@ -34549,7 +34523,7 @@ msgstr "Invalid data detected in chart series"
 msgid "Invalid data series link"
 msgstr "Invalid data series link"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:268
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:366
 msgid "Invalid map configuration"
 msgstr "Invalid map configuration"
 
@@ -38016,10 +37990,6 @@ msgstr "Map boundaries"
 #~ msgid "Map configuration"
 #~ msgstr "Map configuration"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:379
-#~ msgid "Map configuration actions"
-#~ msgstr "Map configuration actions"
-
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1628
 msgid "Map configuration copied to clipboard"
 msgstr "Map configuration copied to clipboard"
@@ -38116,10 +38086,6 @@ msgstr "Map source"
 msgid "Map status"
 msgstr "Map status"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:405
-#~ msgid "Map title"
-#~ msgstr "Map title"
-
 #: src/components/filters/MapFilter.tsx:230
 #~ msgid "Map View"
 #~ msgstr "Map View"
@@ -38148,7 +38114,7 @@ msgstr "Mapare"
 #~ msgid "mapare ridicată"
 #~ msgstr "mapare ridicată"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:16
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:66
 #: src/features/maps-hub/components/maps-hub-head.tsx:37
 msgid "Maps"
 msgstr "Maps"
@@ -39572,10 +39538,6 @@ msgstr "Moves"
 #: src/features/statistics/lib/territory-derived.ts:151
 msgid "Mutări de domiciliu, interne și internaționale. Cine pleacă fără să-și schimbe domiciliul nu apare."
 msgstr "Changes of domicile, internal and international. People who leave without changing their domicile do not appear."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:412
-#~ msgid "My Budget Analysis Map…"
-#~ msgstr "My Budget Analysis Map…"
 
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:97
 msgid "My city hall"
@@ -44127,10 +44089,6 @@ msgstr "Only this browser keeps them, as a safety net. They are not the series�
 msgid "Only you see it."
 msgstr "Only you see it."
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:78
-#~ msgid "Only you can access this saved version."
-#~ msgstr "Only you can access this saved version."
-
 #: src/features/private-companies/components/layout/private-company-header.tsx:46
 #~ msgid "ONRC"
 #~ msgstr "ONRC"
@@ -44322,13 +44280,13 @@ msgstr "Open the campaign forum discussion."
 #~ msgid "Open the official source"
 #~ msgstr "Open the official source"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:112
 #: src/features/maps-hub/components/map-row.tsx:65
 #: src/features/maps-hub/components/map-row.tsx:87
 msgid "Open the public map"
 msgstr "Open the public map"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:112
 #: src/features/maps-hub/components/map-row.tsx:64
 msgid "Open the public map “{title}”"
 msgstr "Open the public map “{title}”"
@@ -58390,10 +58348,6 @@ msgstr "This series has no data in the selected years."
 msgid "This series mixes different units."
 msgstr "This series mixes different units."
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:104
-#~ msgid "This snapshot will be visible on the public map URL."
-#~ msgstr "This snapshot will be visible on the public map URL."
-
 #: src/features/studies/components/study-article-page.tsx:71
 msgid "This study is available in Romanian only for now."
 msgstr "This study is available in Romanian only for now."
@@ -58405,10 +58359,6 @@ msgstr "This submitted request was rejected, but new public debate requests are 
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:699
 msgid "This submitted request was rejected. Request availability must be confirmed before it can be updated."
 msgstr "This submitted request was rejected. Request availability must be confirmed before it can be updated."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:416
-#~ msgid "This title is displayed at the top of your map."
-#~ msgstr "This title is displayed at the top of your map."
 
 #: src/components/charts/components/series-config/CustomSeriesValueEditor.tsx:47
 msgid "This value will be used for every year in the chart's range."
@@ -59269,10 +59219,6 @@ msgstr "Toggle notifications for {name}"
 #: src/components/maps/ScrollWheelZoomControl.tsx:32
 msgid "Toggle scroll zoom"
 msgstr "Toggle scroll zoom"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:90
-#~ msgid "Toggle snapshot visibility"
-#~ msgstr "Toggle snapshot visibility"
 
 #: src/components/theme/mode-toggle.tsx:22
 msgid "Toggle theme"
@@ -63033,10 +62979,6 @@ msgstr "It mostly sells {category} directly ({categoryShare} of the money)."
 msgid "Visibility"
 msgstr "Visibility"
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:74
-#~ msgid "Visibility at save"
-#~ msgstr "Visibility at save"
-
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1247
 #~ msgid "Vizualizare"
 #~ msgstr "Vizualizare"
@@ -64538,3 +64480,23 @@ msgstr "What the page shows"
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:595
 msgid "Write a title: it is how you find the map in the list."
 msgstr "Write a title: it is how you find the map in the list."
+
+#: src/features/maps-hub/data/failure-wording.ts:23
+msgid "Sign in again to make the map."
+msgstr "Sign in again to make the map."
+
+#: src/features/maps-hub/data/failure-wording.ts:25
+msgid "The connection was interrupted: the map may have been made anyway. Check the list before you try again."
+msgstr "The connection was interrupted: the map may have been made anyway. Check the list before you try again."
+
+#: src/features/maps-hub/data/failure-wording.ts:35
+msgid "Sign in again to see this series."
+msgstr "Sign in again to see this series."
+
+#: src/features/maps-hub/data/failure-wording.ts:37
+msgid "The connection was interrupted. Try again."
+msgstr "The connection was interrupted. Try again."
+
+#: src/features/maps-hub/data/failure-wording.ts:39
+msgid "The series may have been deleted, or it is no longer public."
+msgstr "The series may have been deleted, or it is no longer public."

@@ -2119,11 +2119,6 @@ msgstr "{0} o controlează, după lista ANAF a întreprinderilor publice."
 msgid "{0} obiective cu valori în verificare au fost excluse din filtrele pe sumă."
 msgstr ""
 
-#. placeholder {0}: currentPage + 1
-#: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:194
-msgid "{0} of {totalPages}"
-msgstr "{0} din {totalPages}"
-
 #. placeholder {0}: formatNumber(totalCount)
 #: src/features/statistics/components/detail/detail-dimension-panel.tsx:177
 #~ msgid "{0} opțiuni · se încarcă…"
@@ -9044,7 +9039,7 @@ msgstr "Toate teritoriile folosesc aceeași perioadă de referință, cea mai re
 #~ msgid "All words"
 #~ msgstr "Toate cuvintele"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:41
+#: src/features/advanced-map-analytics/components/map-editor-series-link.tsx:14
 msgid "All your data series"
 msgstr "Toate seriile tale de date"
 
@@ -10534,10 +10529,6 @@ msgstr "O vede oricine are linkul; nu apare în liste."
 #~ msgid "Any word or similar"
 #~ msgstr "Orice cuvânt sau similar"
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:77
-#~ msgid "Anyone with the public link will see this saved version."
-#~ msgstr "Oricine are linkul public va vedea această versiune salvată."
-
 #: src/features/statistics/components/uat-map/uat-map-series.ts:172
 msgid "Apă"
 msgstr "Apă"
@@ -11721,7 +11712,7 @@ msgstr "Înapoi la învățare"
 msgid "Back to Learning Hub"
 msgstr "Înapoi la Hub-ul de învățare"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:14
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:64
 msgid "Back to Maps"
 msgstr "Înapoi la Hărți"
 
@@ -26868,7 +26859,7 @@ msgstr "Copierea adresei de email a eșuat."
 msgid "Failed to copy link"
 msgstr "Eroare la copierea linkului"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:211
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:503
 msgid "Failed to copy public map link"
 msgstr "Eroare la copierea linkului public al hărții"
 
@@ -26880,11 +26871,6 @@ msgstr "Eroare la copierea linkului de partajare"
 #: src/routes/alerts/new.lazy.tsx:93
 msgid "Failed to create"
 msgstr "Crearea a eșuat"
-
-#: src/routes/maps/editor/new.lazy.tsx:197
-#: src/routes/maps/editor/new.lazy.tsx:297
-msgid "Failed to create map"
-msgstr "Crearea hărții a eșuat"
 
 #: src/features/alerts/hooks/useAlertsApi.ts:211
 msgid "Failed to delete alert"
@@ -26904,7 +26890,7 @@ msgstr "Exportul configurației a eșuat"
 msgid "Failed to export CSV."
 msgstr "Exportul CSV a eșuat."
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:288
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:362
 msgid "Failed to import configuration file"
 msgstr "Importul fișierului de configurație a eșuat"
 
@@ -26969,7 +26955,7 @@ msgstr "Încărcarea detaliilor profilului UAT a eșuat."
 msgid "Failed to restore local snapshot"
 msgstr "Nu s-a putut restaura instantaneul local"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:181
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:410
 msgid "Failed to restore version"
 msgstr "Eroare la restaurarea versiunii"
 
@@ -28386,10 +28372,6 @@ msgstr "Indicator"
 #: src/components/errors/not-found-page.tsx:38
 msgid "Fila asta lipsește din dosar"
 msgstr "Fila asta lipsește din dosar"
-
-#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:812
-#~ msgid "File imported"
-#~ msgstr "Fișier importat"
 
 #: src/features/ngos/registry/registry-page.tsx:51
 #~ msgid "File received on {date}"
@@ -30184,10 +30166,6 @@ msgstr "Găsește un act normativ după număr (Legea 98/2016), după nume (Codu
 msgid "Gata"
 msgstr "Gata"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:371
-#~ msgid "General"
-#~ msgstr "General"
-
 #: src/components/charts/components/views/SeriesConfigView.tsx:385
 msgid "Generate random color"
 msgstr "Generează o culoare aleatorie"
@@ -31346,10 +31324,6 @@ msgstr "Împărțită la toți locuitorii, nu doar la cei racordați: amestecă 
 #: src/features/advanced-map-datasets/components/series-bar.tsx:132
 msgid "Import"
 msgstr "Importă"
-
-#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:790
-#~ msgid "Import applied"
-#~ msgstr "Importul a fost aplicat"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:197
 msgid "Import group workspace"
@@ -34545,7 +34519,7 @@ msgstr "Date invalide detectate în seriile graficului"
 msgid "Invalid data series link"
 msgstr "Link de serie de date invalid"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:268
+#: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:366
 msgid "Invalid map configuration"
 msgstr "Configurație de hartă invalidă"
 
@@ -38012,10 +37986,6 @@ msgstr "Limite teritoriale"
 #~ msgid "Map configuration"
 #~ msgstr "Configurare hartă"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:379
-#~ msgid "Map configuration actions"
-#~ msgstr "Acțiuni configurare hartă"
-
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1628
 msgid "Map configuration copied to clipboard"
 msgstr "Configurația hărții a fost copiată în clipboard"
@@ -38112,10 +38082,6 @@ msgstr "Sursa hărții"
 msgid "Map status"
 msgstr "Starea hărții"
 
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:405
-#~ msgid "Map title"
-#~ msgstr "Titlul hărții"
-
 #: src/components/filters/MapFilter.tsx:230
 #~ msgid "Map View"
 #~ msgstr "Vizualizare hartă"
@@ -38144,7 +38110,7 @@ msgstr ""
 #~ msgid "mapare ridicată"
 #~ msgstr ""
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:16
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:66
 #: src/features/maps-hub/components/maps-hub-head.tsx:37
 msgid "Maps"
 msgstr "Hărți"
@@ -39568,10 +39534,6 @@ msgstr "Mutări"
 #: src/features/statistics/lib/territory-derived.ts:151
 msgid "Mutări de domiciliu, interne și internaționale. Cine pleacă fără să-și schimbe domiciliul nu apare."
 msgstr "Mutări de domiciliu, interne și internaționale. Cine pleacă fără să-și schimbe domiciliul nu apare."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:412
-#~ msgid "My Budget Analysis Map…"
-#~ msgstr "Harta mea de analiză bugetară…"
 
 #: src/features/challenges/components/hub/QuickResourcesPreview.tsx:97
 msgid "My city hall"
@@ -44123,10 +44085,6 @@ msgstr "Le păstrează doar browserul acesta, ca plasă de siguranță. Nu sunt 
 msgid "Only you see it."
 msgstr "Doar tu o vezi."
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:78
-#~ msgid "Only you can access this saved version."
-#~ msgstr "Doar tu poți accesa această versiune salvată."
-
 #: src/features/private-companies/components/layout/private-company-header.tsx:46
 #~ msgid "ONRC"
 #~ msgstr "ONRC"
@@ -44318,13 +44276,13 @@ msgstr "Deschide discuția de pe forum a campaniei."
 #~ msgid "Open the official source"
 #~ msgstr "Deschide sursa oficială"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:112
 #: src/features/maps-hub/components/map-row.tsx:65
 #: src/features/maps-hub/components/map-row.tsx:87
 msgid "Open the public map"
 msgstr "Deschide harta publică"
 
-#: src/features/advanced-map-analytics/components/map-editor-head-row.tsx:22
+#: src/features/advanced-map-analytics/components/map-editor-bar.tsx:112
 #: src/features/maps-hub/components/map-row.tsx:64
 msgid "Open the public map “{title}”"
 msgstr "Deschide harta publică „{title}”"
@@ -58386,10 +58344,6 @@ msgstr "Seria nu are date în anii aleși."
 msgid "This series mixes different units."
 msgstr "Această serie amestecă unități diferite."
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:104
-#~ msgid "This snapshot will be visible on the public map URL."
-#~ msgstr "Acest instantaneu va fi vizibil la URL-ul public al hărții."
-
 #: src/features/studies/components/study-article-page.tsx:71
 msgid "This study is available in Romanian only for now."
 msgstr "Deocamdată, acest studiu este disponibil doar în limba română."
@@ -58401,10 +58355,6 @@ msgstr "Această cerere depusă a fost respinsă, dar nu mai sunt disponibile ce
 #: src/features/campaigns/buget/components/interactive/DebateRequestForm.tsx:699
 msgid "This submitted request was rejected. Request availability must be confirmed before it can be updated."
 msgstr "Această cerere depusă a fost respinsă. Disponibilitatea cererii trebuie confirmată înainte de a putea fi actualizată."
-
-#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:416
-#~ msgid "This title is displayed at the top of your map."
-#~ msgstr "Acest titlu este afișat în partea de sus a hărții tale."
 
 #: src/components/charts/components/series-config/CustomSeriesValueEditor.tsx:47
 msgid "This value will be used for every year in the chart's range."
@@ -59265,10 +59215,6 @@ msgstr "Comută notificările pentru {name}"
 #: src/components/maps/ScrollWheelZoomControl.tsx:32
 msgid "Toggle scroll zoom"
 msgstr "Comută zoomul la scroll"
-
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:90
-#~ msgid "Toggle snapshot visibility"
-#~ msgstr "Comută vizibilitatea instantaneului"
 
 #: src/components/theme/mode-toggle.tsx:22
 msgid "Toggle theme"
@@ -63029,10 +62975,6 @@ msgstr "Vinde direct mai ales {category} ({categoryShare} din bani)."
 msgid "Visibility"
 msgstr "Vizibilitate"
 
-#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:74
-#~ msgid "Visibility at save"
-#~ msgstr "Vizibilitate la salvare"
-
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1247
 #~ msgid "Vizualizare"
 #~ msgstr ""
@@ -64534,3 +64476,23 @@ msgstr "Ce arată pagina"
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:595
 msgid "Write a title: it is how you find the map in the list."
 msgstr "Scrie un titlu: după el găsești harta în listă."
+
+#: src/features/maps-hub/data/failure-wording.ts:23
+msgid "Sign in again to make the map."
+msgstr "Intră din nou în cont ca să faci harta."
+
+#: src/features/maps-hub/data/failure-wording.ts:25
+msgid "The connection was interrupted: the map may have been made anyway. Check the list before you try again."
+msgstr "Conexiunea s-a întrerupt: poate harta s-a făcut totuși. Verifică lista înainte să încerci din nou."
+
+#: src/features/maps-hub/data/failure-wording.ts:35
+msgid "Sign in again to see this series."
+msgstr "Intră din nou în cont ca să vezi seria."
+
+#: src/features/maps-hub/data/failure-wording.ts:37
+msgid "The connection was interrupted. Try again."
+msgstr "Conexiunea s-a întrerupt. Încearcă din nou."
+
+#: src/features/maps-hub/data/failure-wording.ts:39
+msgid "The series may have been deleted, or it is no longer public."
+msgstr "Poate seria a fost ștearsă sau nu mai e publică."

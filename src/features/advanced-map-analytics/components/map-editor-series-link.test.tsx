@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@/test/test-utils'
-import { MapEditorSeriesLink } from './map-editor-head-row'
+import { MapEditorSeriesLink } from './map-editor-series-link'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({

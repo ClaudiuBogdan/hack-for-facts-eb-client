@@ -308,6 +308,34 @@ describe('UploadedMapDatasetBrowser', () => {
     expect(onApply).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { kind: 'a lost connection', error: new TypeError('Failed to fetch'), sentence: 'The connection was interrupted. Try again.' },
+    {
+      kind: 'a lapsed sign-in',
+      error: Object.assign(new Error('Sign in required for advanced map datasets.'), { status: 401 }),
+      sentence: 'Sign in again to see this series.',
+    },
+    {
+      kind: 'a series no longer there',
+      error: Object.assign(new Error('Requested map resource was not found.'), { status: 404 }),
+      sentence: 'The series may have been deleted, or it is no longer public.',
+    },
+    { kind: 'any other failure', error: new Error('duplicate key value violates unique constraint'), sentence: null },
+  ])('words $kind in our sentence, never the API’s message (R13-I10)', async ({ error, sentence }) => {
+    const ownerDetailWithoutError = ownerDetailQueryMock.getMockImplementation();
+    ownerDetailQueryMock.mockImplementation((datasetId: string, enabled: boolean) => ({
+      ...ownerDetailWithoutError?.(datasetId, enabled),
+      error,
+    }));
+
+    render(<UploadedMapDatasetBrowser open currentSelection={null} onApply={vi.fn()} />);
+    fireEvent.click(getDatasetRow('Owned dataset'));
+
+    expect(await screen.findByText('Failed to load dataset details')).toBeInTheDocument();
+    if (sentence) expect(screen.getByText(sentence)).toBeInTheDocument();
+    expect(screen.queryByText(error.message)).not.toBeInTheDocument();
+  });
+
   it('shows "In use by this series" instead of the button for the dataset the series already uses', async () => {
     const onApply = vi.fn();
 

@@ -25,8 +25,9 @@ function buildCustomInteractionKey(params: {
   return `${params.lessonId}:${params.interactionId}:${params.entityCui ?? ''}`
 }
 
-vi.mock('@tanstack/react-router', () => ({
-   
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  // The real search codec helpers: the map workspace, loaded with the lessons, builds addresses with the app's codec.
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: ({ children, to: _to, params: _params, search: _search, ...props }: any) => (
     <a {...props}>{children}</a>
   ),

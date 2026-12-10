@@ -32,7 +32,8 @@ import {
 import type { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api';
 import type { AdvancedMapAnalyticsVisibility } from '@/features/advanced-map-analytics/api/schemas';
 import { useMapLocalSnapshots } from '@/features/advanced-map-analytics/hooks/use-map-local-snapshots';
-import { useMapEditorInitialState } from '@/features/advanced-map-analytics/hooks/use-map-editor-initial-state';
+import { useMapEditorInitialState, withMapTitle } from '@/features/advanced-map-analytics/hooks/use-map-editor-initial-state';
+import { deleteAutoLocalMapSnapshotsAfter } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
 import { useMapStateHistory } from '@/features/advanced-map-analytics/hooks/use-map-state-history';
 import { useMapEditorDraftStore } from '@/features/advanced-map-analytics/store/map-editor-draft-store';
 import { createComparableMapEditorPayload } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
@@ -108,7 +109,10 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   const skipUnsavedChangesBlockerRef = useRef(false);
   const mapDescriptionDraft = useMapEditorDraftStore(mapId, (state) => state.mapDescription);
   const draftUpdatedAt = useMapEditorDraftStore(mapId, (state) => state.updatedAt);
+  const draftOpenedTitle = useMapEditorDraftStore(mapId, (state) => state.openedTitle);
+  const setDraftOpenedTitle = useMapEditorDraftStore(mapId, (state) => state.setOpenedTitle);
   const setMapDescriptionDraft = useMapEditorDraftStore(mapId, (state) => state.updateMapDescription);
+  const clearDraft = useMapEditorDraftStore(mapId, (state) => state.clearDraft);
   const history = useMapStateHistory(mapState, setMapState);
   const { clear: clearHistory, setMapState: setMapStateWithUndo } = history;
 
@@ -131,6 +135,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     mapState,
     mapDescription: mapDescriptionDraft,
     currentVisibility: mapQuery.data?.state ?? 'private',
+    openedTitle: draftOpenedTitle,
     enabled: isLoaded && isSignedIn && Boolean(mapQuery.data),
     isBaselineReady: isInitialStateResolved,
   });
@@ -164,6 +169,20 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     enableBeforeUnload: false,
   });
 
+  // „Pleacă fără să salvezi”, as on the series page: once the page has gone, the tab's draft and the automatic local
+  // versions after the saved one go too (the author's own versions stay), so the next visit opens the saved map.
+  const forgetOnLeaveRef = useRef<{ readonly savedAt: string | undefined } | null>(null);
+  useEffect(() => {
+    const forget = forgetOnLeaveRef;
+    return () => {
+      const leave = forget.current;
+      if (!leave) return;
+      forget.current = null;
+      clearDraft();
+      void deleteAutoLocalMapSnapshotsAfter(snapshotKey, leave.savedAt).catch(() => undefined);
+    };
+  }, [clearDraft, snapshotKey]);
+
   // A load replaces the map: nothing before it can be undone.
   const loadMapState = useCallback<MapAnalyticsEditorPageProps['setMapState']>((next) => {
     clearHistory();
@@ -177,12 +196,14 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     draftMapState: mapState,
     draftMapDescription: mapDescriptionDraft,
     draftUpdatedAt,
+    draftOpenedTitle,
     isLoaded,
     isSignedIn,
     setMapState: loadMapState,
     setBaselineFromHash,
     setMapDescriptionDraft,
     setIsInitialStateResolved,
+    setDraftOpenedTitle,
   });
 
   // Another map in the same page (history): nothing of the previous one may be undone into it.
@@ -467,10 +488,11 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     handleDeleted();
   };
 
+  /** The copy carries the unsaved changes; only with some does the leave dialog ask about the original first. */
   const makeCopy = () => {
     const cloneRef = createMapCloneHandoff({ mapState, mapDescription: mapDescriptionDraft });
     Analytics.capture(Analytics.EVENTS.AdvancedMapAnalyticsCloneHandoffUsed, { source: 'editor_menu' });
-    void navigate({ to: '/maps/editor/new', search: { ...lang, cloneRef } });
+    void navigate({ to: '/maps/editor/new', search: { ...lang, cloneRef }, ignoreBlocker: !isDirtyRef.current });
   };
 
   const savedPublicId = mapQuery.data?.state === 'public' ? mapQuery.data.publicId?.trim() || null : null;
@@ -536,11 +558,19 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         title={title}
         changes={
           leaving
-            ? countMapChanges(mapQuery.data.lastSnapshot.config, mapQuery.data.description ?? '', mapState, mapDescriptionDraft)
+            ? countMapChanges(
+                withMapTitle(mapQuery.data.lastSnapshot.config, mapQuery.data.title),
+                mapQuery.data.description ?? '',
+                mapState,
+                mapDescriptionDraft
+              )
             : 0
         }
         onStay={() => blocker.reset?.()}
-        onDiscard={() => blocker.proceed?.()}
+        onDiscard={() => {
+          forgetOnLeaveRef.current = { savedAt: mapQuery.data?.lastSnapshot.createdAt };
+          blocker.proceed?.();
+        }}
         onSaveAndLeave={() => {
           const { proceed, reset } = blocker;
           void saveMap().then((saved) => (saved ? proceed?.() : reset?.()));

@@ -6,6 +6,7 @@ import {
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils';
 import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-analytics/api/schemas';
 import { isPublicMapGone } from '@/features/advanced-map-analytics/hooks/public-map-read';
+import { isUntitledMap } from '@/features/maps-hub/utils/maps-format';
 import { useAdvancedMapAnalyticsPublicMapQuery } from '@/features/advanced-map-analytics/hooks/use-advanced-map-analytics';
 import { useUploadedMapDatasetPayloads } from '@/features/advanced-map-analytics/hooks/use-uploaded-map-dataset-payloads';
 import { applyMapRuntimeConfig } from '@/features/advanced-map-analytics/map-runtime-config';
@@ -376,7 +377,10 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
     status = seriesData.isLoading ? 'loading' : 'ready';
   }
 
-  const title = mapState.mapName?.trim() || publicMap?.title.trim() || '';
+  // A public map's title first: a rename in the hub changes the title, not the saved version's name. The server's
+  // „Untitled map” is no title.
+  const publicTitle = publicMap && !isUntitledMap(publicMap.title) ? publicMap.title.trim() : '';
+  const title = publicTitle || mapState.mapName?.trim() || '';
   const description = source.kind === 'state' ? (source.description ?? '') : (publicMap?.description ?? '');
 
   return useMemo<MapViewerModel>(

@@ -13,6 +13,8 @@ const useSaveSnapshotMutationMock = vi.fn();
 const useMapLocalSnapshotsMock = vi.fn();
 const useUploadedMapDatasetPublicGuardMock = vi.fn();
 const getLatestLocalMapSnapshotMock = vi.fn();
+const deleteAutoLocalMapSnapshotsAfterMock = vi.fn();
+const clearDraftMock = vi.fn();
 const workspaceMock = vi.fn();
 const workspaceMountMock = vi.fn();
 const workspaceUnmountMock = vi.fn();
@@ -24,7 +26,8 @@ const deleteMapMock = vi.fn();
 const snapshotsQueryMock = vi.fn();
 const fetchSnapshotMock = vi.fn();
 const findPrivateSeriesInMapMock = vi.fn();
-const mapEditorDraftByMapId = new Map<string, { mapDescription: string; updatedAt: string | null }>();
+const mapEditorDraftByMapId = new Map<string, { mapDescription: string; updatedAt: string | null; openedTitle?: string | null }>();
+const setOpenedTitleMock = vi.fn();
 
 vi.mock('@/lib/auth', () => ({
   useAuth: () => useAuthMock(),
@@ -55,6 +58,7 @@ vi.mock('@/features/advanced-map-analytics/hooks/use-uploaded-map-dataset-public
 
 vi.mock('@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db', () => ({
   getLatestLocalMapSnapshot: (...args: unknown[]) => getLatestLocalMapSnapshotMock(...args),
+  deleteAutoLocalMapSnapshotsAfter: (...args: unknown[]) => deleteAutoLocalMapSnapshotsAfterMock(...args),
 }));
 
 vi.mock('@/features/advanced-map-analytics/store/map-editor-draft-store', () => ({
@@ -63,7 +67,10 @@ vi.mock('@/features/advanced-map-analytics/store/map-editor-draft-store', () => 
     selector: (state: {
       mapDescription: string;
       updatedAt: string | null;
+      openedTitle: string | null;
       updateMapDescription: (value: string) => void;
+      setOpenedTitle: (title: string) => void;
+      clearDraft: () => void;
     }) => unknown
   ) => {
     if (!mapEditorDraftByMapId.has(mapId)) {
@@ -74,7 +81,10 @@ vi.mock('@/features/advanced-map-analytics/store/map-editor-draft-store', () => 
     return selector({
       mapDescription: draftState.mapDescription,
       updatedAt: draftState.updatedAt,
+      openedTitle: draftState.openedTitle ?? null,
       updateMapDescription: (value: string) => updateMapDescriptionMock(mapId, value),
+      setOpenedTitle: setOpenedTitleMock,
+      clearDraft: () => clearDraftMock(mapId),
     });
   },
 }));
@@ -247,6 +257,10 @@ describe('MapAnalyticsEditorPage', () => {
       isChecking: false,
     });
     getLatestLocalMapSnapshotMock.mockReset();
+    deleteAutoLocalMapSnapshotsAfterMock.mockReset();
+    deleteAutoLocalMapSnapshotsAfterMock.mockResolvedValue(undefined);
+    clearDraftMock.mockReset();
+    setOpenedTitleMock.mockReset();
     workspaceMock.mockReset();
     workspaceMountMock.mockReset();
     workspaceUnmountMock.mockReset();
@@ -442,7 +456,7 @@ describe('MapAnalyticsEditorPage', () => {
     await waitFor(() => {
       expect(setMapState).toHaveBeenCalledWith(lastSnapshotConfig);
     });
-    expect(getLatestLocalMapSnapshotMock).toHaveBeenCalledWith(JSON.stringify(['alice', 'map1']));
+    expect(getLatestLocalMapSnapshotMock).toHaveBeenCalledWith(JSON.stringify(['alice', 'map1']), 'auto');
   });
 
   it('sets baseline from server snapshot when URL state differs only in ignored fields', async () => {
@@ -517,7 +531,7 @@ describe('MapAnalyticsEditorPage', () => {
       error: null,
       data: {
         publicId: null,
-        title: mapId === 'map1' ? 'Map one' : 'Map two',
+        title: mapId === 'map1' ? 'Map one snapshot' : 'Map two snapshot',
         description: null,
         state: 'private',
         lastSnapshot: {
@@ -590,7 +604,7 @@ describe('MapAnalyticsEditorPage', () => {
   it('loads latest local snapshot when URL state is absent and local is newer than server', async () => {
     const setMapState = vi.fn();
     const localMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Local draft' });
-    const serverMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Server snapshot' });
+    const serverMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' });
     useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
     useMapQueryMock.mockReturnValue({
       isLoading: false,
@@ -639,7 +653,8 @@ describe('MapAnalyticsEditorPage', () => {
     );
 
     await waitFor(() => {
-      expect(setMapState).toHaveBeenCalledWith(localMapState);
+      // Under the map's title, as every state the editor opens.
+      expect(setMapState).toHaveBeenCalledWith({ ...localMapState, mapName: 'Map one' });
     });
     await waitFor(() => {
       expect(workspaceMock).toHaveBeenCalledWith(
@@ -654,7 +669,7 @@ describe('MapAnalyticsEditorPage', () => {
   it('loads server snapshot when URL state is absent and server is newer or equal', async () => {
     const setMapState = vi.fn();
     const localMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Local draft' });
-    const serverMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Server snapshot' });
+    const serverMapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' });
     useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
     useMapQueryMock.mockReturnValue({
       isLoading: false,
@@ -1375,7 +1390,7 @@ describe('MapAnalyticsEditorPage', () => {
     useSaveSnapshotMutationMock.mockReturnValue({ mutateAsync, isPending: false });
     useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
     const untitled = { ...TWO_SERIES, mapName: '' };
-    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData({ lastSnapshot: { snapshotId: 's9', config: untitled } }) });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData({ title: 'Untitled map', lastSnapshot: { snapshotId: 's9', config: untitled } }) });
     useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, createManualSnapshot: vi.fn().mockResolvedValue(undefined) }));
     const store = createStore(untitled);
 
@@ -1429,5 +1444,116 @@ describe('MapAnalyticsEditorPage', () => {
     await waitFor(() => expect(title).toHaveFocus());
     expect(proceed).not.toHaveBeenCalled();
     expect(mutateAsync).not.toHaveBeenCalled();
+  });
+  // ---- R13 final fix
+
+  it('a map renamed in the hub opens under its new title, clean, and Save sends that title (I1)', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    const setBaselineFromHash = vi.fn();
+    useSaveSnapshotMutationMock.mockReturnValue({ mutateAsync, isPending: false });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    // The hub's rename changes the map's title, not the last version's „Metro”.
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData({ title: 'Harta nouă' }) });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ setBaselineFromHash }));
+    const store = createStore(TWO_SERIES);
+
+    const { rerender } = render(<StatefulPage store={store} />);
+
+    await waitFor(() => expect(store.get().mapName).toBe('Harta nouă'));
+    expect(within(screen.getByRole('heading', { level: 1 })).getByRole('button', { name: 'Harta nouă' })).toBeInTheDocument();
+    // Clean: the saved state it is compared with carries the same title.
+    expect(setBaselineFromHash).toHaveBeenCalledWith(createComparableMapEditorHash(store.get(), ''));
+
+    // A later change, then Save: the title sent is the map's, not the old name.
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true, createManualSnapshot: vi.fn().mockResolvedValue(undefined) }));
+    act(() => lastWorkspaceProps().setMapState(toggleSecond));
+    rerender(<StatefulPage store={store} />);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    });
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect((mutateAsync.mock.calls[0]?.[0] as { title: string }).title).toBe('Harta nouă');
+  });
+
+  it('counts the leave dialog’s changes against the map’s title, not its last version’s name (I1)', async () => {
+    useBlockerMock.mockReturnValue({ status: 'blocked', reset: vi.fn(), proceed: vi.fn() });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData({ title: 'Harta nouă' }) });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
+
+    // One change, the second series: the title the editor opened with is the map's own, not a change.
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={{ ...toggleSecond(TWO_SERIES), mapName: 'Harta nouă' }} setMapState={vi.fn()} />);
+
+    expect(await screen.findByText('You have 1 unsaved change to “Harta nouă”.')).toBeInTheDocument();
+  });
+
+  it('„Leave unsaved” forgets the tab’s draft and the automatic versions after the saved one, once the page has gone (I3)', async () => {
+    const proceed = vi.fn();
+    useBlockerMock.mockReturnValue({ status: 'blocked', reset: vi.fn(), proceed });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: mapData({ lastSnapshot: { snapshotId: 's9', createdAt: '2026-12-09T10:00:00.000Z', config: TWO_SERIES } }),
+    });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
+
+    const { unmount } = render(<MapAnalyticsEditorPage mapId="map1" mapState={toggleSecond(TWO_SERIES)} setMapState={vi.fn()} />);
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Leave unsaved' }));
+    expect(proceed).toHaveBeenCalledTimes(1);
+    // Nothing goes while the page still shows the map.
+    expect(clearDraftMock).not.toHaveBeenCalled();
+
+    unmount();
+    expect(clearDraftMock).toHaveBeenCalledWith('map1');
+    expect(deleteAutoLocalMapSnapshotsAfterMock).toHaveBeenCalledWith(JSON.stringify(['alice', 'map1']), '2026-12-09T10:00:00.000Z');
+  });
+
+  it('keeps the draft and the local versions when the page goes any other way (I3)', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty: true }));
+
+    const { unmount } = render(<MapAnalyticsEditorPage mapId="map1" mapState={toggleSecond(TWO_SERIES)} setMapState={vi.fn()} />);
+    unmount();
+
+    expect(clearDraftMock).not.toHaveBeenCalled();
+    expect(deleteAutoLocalMapSnapshotsAfterMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { state: 'nothing unsaved', isDirty: false, ignoreBlocker: true },
+    { state: 'unsaved changes', isDirty: true, ignoreBlocker: false },
+  ])('„Make a copy” with $state: straight to the copy, or the leave dialog first (M-copy)', async ({ isDirty, ignoreBlocker }) => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({ isLoading: false, error: null, data: mapData() });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ isDirty }));
+
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={TWO_SERIES} setMapState={vi.fn()} />);
+    await chooseMenuItem('Make a copy');
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(1));
+    expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/maps/editor/new', ignoreBlocker }));
+  });
+  it('a title typed and not saved survives a resume of the tab’s draft, and counts as a change (follow-up)', async () => {
+    const setBaselineFromHash = vi.fn();
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: mapData({ lastSnapshot: { snapshotId: 's9', createdAt: '2026-12-09T10:00:00.000Z', config: TWO_SERIES } }),
+    });
+    useMapLocalSnapshotsMock.mockReturnValue(localSnapshots({ setBaselineFromHash }));
+    // Opened under „Metro”, then „Harta mea” typed in Detalii and left unsaved.
+    mapEditorDraftByMapId.set('map1', { mapDescription: '', updatedAt: '2026-12-09T11:00:00.000Z', openedTitle: 'Metro' });
+    const store = createStore({ ...TWO_SERIES, mapName: 'Harta mea' });
+
+    render(<StatefulPage store={store} />);
+
+    await waitFor(() => expect(setOpenedTitleMock).toHaveBeenCalledWith('Metro'));
+    expect(store.get().mapName).toBe('Harta mea');
+    expect(setBaselineFromHash).toHaveBeenCalledWith(createComparableMapEditorHash(TWO_SERIES, ''));
+    expect(createComparableMapEditorHash(store.get(), '')).not.toBe(createComparableMapEditorHash(TWO_SERIES, ''));
+    expect(useMapLocalSnapshotsMock).toHaveBeenLastCalledWith(expect.objectContaining({ openedTitle: 'Metro' }));
   });
 });

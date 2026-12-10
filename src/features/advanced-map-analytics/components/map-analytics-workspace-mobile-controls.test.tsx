@@ -353,7 +353,9 @@ async function startAddingUatsToGroupByIndex(groupIndex: number) {
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Add UATs to this group' }));
 }
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  // The real search codec helpers: the place's page opens at an address the app's search stringify builds.
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => navigateMock,
   useSearch: () => mockRouterSearch,
   // The place details link the UAT page: the anchor the router renders, its params and search in the address.
@@ -482,9 +484,11 @@ vi.mock('@/hooks/useAdvancedMapAnalyticsBins', () => ({
   },
 }));
 
+/** Whether the table's colour-class filter lets every row through (off: it shows none, as most tests need). */
+const tableFilterState = vi.hoisted(() => ({ passRows: false }));
 vi.mock('@/hooks/useAdvancedMapAnalyticsTableBinsFilter', () => ({
-  useAdvancedMapAnalyticsTableBinsFilter: () => ({
-    filteredRows: [],
+  useAdvancedMapAnalyticsTableBinsFilter: ({ rows }: { rows: unknown[] }) => ({
+    filteredRows: tableFilterState.passRows ? rows : [],
     binsFilterSections: [],
     hasActiveBinFilters: false,
   }),
@@ -2553,6 +2557,19 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       'https://geo-spatial.org?utm_source=transparenta.eu'
     );
     expect(sourceLink).toHaveTextContent('geo-spatial.org');
+  });
+
+  it('opens a clicked place’s page in a new tab, in the reader’s language, where a map has no details panel (M-row)', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+    render(<MapAnalyticsWorkspace mode="public" layout="preview" mapState={createMapState({ activeView: 'map' })} setMapState={vi.fn()} capabilities={{ readOnly: true }} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
+
+    expect(open).toHaveBeenCalledWith('/entities/12345678?lang=en', '_blank', 'noopener');
+    expect(navigateMock).not.toHaveBeenCalled();
+    open.mockRestore();
   });
 
   it('opens the public UAT details panel on map click instead of navigating away', async () => {
@@ -4840,32 +4857,6 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(latestInteractiveMapProps?.minZoom).toBe(4.5);
   });
 
-  it.each(['map', 'analytics'] as const)('keeps the standalone %s view functional without editor panels', async activeView => {
-    mockIsMobile.mockReturnValue(false);
-    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
-    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
-    render(<MapAnalyticsWorkspace mode="public" layout="standalone"
-      mapState={createMapState({ activeView })} setMapState={vi.fn()} capabilities={{ readOnly: true }} />);
-    await screen.findByTestId(activeView === 'map' ? 'interactive-map' : 'map-analysis-report');
-    expect(screen.queryByRole('group', { name: 'Show on' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Value Filters Panel')).not.toBeInTheDocument();
-    expect(screen.queryByText('Bins Panel')).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'What the page shows' })).toBeInTheDocument();
-    // The standalone strip does not fold.
-    expect(screen.queryByRole('button', { name: 'Hide the panel' })).not.toBeInTheDocument();
-  });
-
-  it('hides only draft URL-size warnings in standalone mode', async () => {
-    mockBinsResult.combinedWarnings = [
-      { type: 'url_budget', message: 'Draft URL too large' },
-      { type: 'BUDGET_MAP_COVERAGE', message: 'Missing territory values' },
-    ];
-    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
-    render(<MapAnalyticsWorkspace mode="public" layout="standalone"
-      mapState={createMapState({ activeView: 'analytics' })} setMapState={vi.fn()} capabilities={{ readOnly: true }} />);
-    expect(screen.getByRole('button', { name: '1 warning about the data' })).toBeInTheDocument();
-  });
-
   async function openGroupItemMenuItem(menuName: 'Open group menu' | 'Open UAT menu', itemName: string) {
     await openFirstGroupWorkspaceConfig();
     fireEvent.pointerDown(screen.getAllByRole('button', { name: menuName })[0]);
@@ -5355,12 +5346,33 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
     mockRouterSearch = {};
     latestReportProps = undefined;
     mockIsMobile.mockReturnValue(false);
+    tableFilterState.passRows = false;
     mockGeoJsonData = { data: { type: 'FeatureCollection', features: FEATURES }, isLoading: false, error: null };
     seriesData('series_grouped');
     mockSeriesDataResult = { ...mockSeriesDataResult, activeValues: undefined };
   });
 
   const hashOf = (state: TestMapState) => createComparableMapEditorHash(state, '');
+
+  it('opens a table row’s place in a new tab, in the reader’s language: the unsaved map stays open (M-row)', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    seriesData('series_first');
+    mockSeriesDataResult = { ...mockSeriesDataResult, mapValuesBySeriesId: mockSeriesDataResult.valuesBySeriesId };
+    tableFilterState.passRows = true;
+    // The series of no set, one row per UAT.
+    await renderEditableWorkspace(
+      { ...analysisState(), activeView: 'table', activeGroupWorkspaceId: undefined, activeSeriesId: 'series_first' },
+      { parseLikeStore: true }
+    );
+
+    const row = (await screen.findByText('Mapped UAT')).closest('tr');
+    expect(row).not.toBeNull();
+    fireEvent.click(row as HTMLElement);
+
+    expect(open).toHaveBeenCalledWith('/entities/12345678?lang=en', '_blank', 'noopener');
+    expect(navigateMock).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
 
   it('offers the series readers get, with the editor’s unit overrides', async () => {
     await renderEditableWorkspace(analysisState(), {

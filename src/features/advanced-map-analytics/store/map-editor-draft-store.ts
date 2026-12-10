@@ -15,6 +15,8 @@ interface MapEditorDraftSnapshot {
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   updatedAt: string | null;
+  /** The map's title when the editor opened it: a name that differs from it was typed (null in older drafts). */
+  openedTitle: string | null;
 }
 
 interface MapEditorDraftStoreState extends MapEditorDraftSnapshot {
@@ -29,6 +31,7 @@ interface MapEditorDraftStoreState extends MapEditorDraftSnapshot {
       | ((previousState: AdvancedMapAnalyticsUrlState) => AdvancedMapAnalyticsUrlState)
   ) => void;
   updateMapDescription: (nextMapDescription: string) => void;
+  setOpenedTitle: (title: string) => void;
   clearDraft: () => void;
 }
 
@@ -45,18 +48,20 @@ function createInitialDraftState(): MapEditorDraftSnapshot {
     mapState: AdvancedMapAnalyticsUrlStateSchema.parse({}),
     mapDescription: '',
     updatedAt: null,
+    openedTitle: null,
   };
 }
 
 function normalizePersistedDraft(
   persistedDraft: unknown,
   currentDraft: MapEditorDraftStoreState
-): Pick<MapEditorDraftStoreState, 'mapState' | 'mapDescription' | 'updatedAt'> {
+): Pick<MapEditorDraftStoreState, 'mapState' | 'mapDescription' | 'updatedAt' | 'openedTitle'> {
   if (typeof persistedDraft !== 'object' || persistedDraft === null) {
     return {
       mapState: currentDraft.mapState,
       mapDescription: currentDraft.mapDescription,
       updatedAt: currentDraft.updatedAt,
+      openedTitle: currentDraft.openedTitle,
     };
   }
 
@@ -71,6 +76,8 @@ function normalizePersistedDraft(
         : currentDraft.mapDescription,
     updatedAt:
       typeof persistedRecord.updatedAt === 'string' ? persistedRecord.updatedAt : currentDraft.updatedAt,
+    openedTitle:
+      typeof persistedRecord.openedTitle === 'string' ? persistedRecord.openedTitle : currentDraft.openedTitle,
   };
 }
 
@@ -113,6 +120,10 @@ function createMapEditorDraftStore(mapId: string): MapEditorDraftStoreApi {
             updatedAt: new Date().toISOString(),
           });
         },
+        // Not a change to the map: the draft's time stays.
+        setOpenedTitle: (title) => {
+          set({ openedTitle: title });
+        },
         clearDraft: () => {
           // Reset in-memory state (persist middleware will write to storage)
           // then explicitly remove the storage entry. The intermediate persist
@@ -126,10 +137,11 @@ function createMapEditorDraftStore(mapId: string): MapEditorDraftStoreApi {
         name: storageKey,
         version: 1,
         storage: createJSONStorage(createSafeSessionStateStorage),
-        partialize: ({ mapState, mapDescription, updatedAt }) => ({
+        partialize: ({ mapState, mapDescription, updatedAt, openedTitle }) => ({
           mapState,
           mapDescription,
           updatedAt,
+          openedTitle,
         }),
         merge: (persistedState, currentState) => ({
           ...currentState,

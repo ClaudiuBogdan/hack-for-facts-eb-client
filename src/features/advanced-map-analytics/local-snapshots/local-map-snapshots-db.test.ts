@@ -4,6 +4,7 @@ import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analy
 import {
   clearLocalMapSnapshots,
   createLocalMapSnapshot,
+  deleteAutoLocalMapSnapshotsAfter,
   deleteLocalMapSnapshot,
   deleteLocalMapSnapshotsDatabase,
   getLatestLocalMapSnapshot,
@@ -114,6 +115,48 @@ describe('local-map-snapshots-db', () => {
 
     const latestSnapshot = await getLatestLocalMapSnapshot('map_1');
     expect(latestSnapshot?.mapState.mapName).toBe('Latest snapshot updated');
+  });
+
+  /** One local version of map_1, written at `at`. */
+  async function writeAt(at: string, source: 'auto' | 'manual', mapName: string, mapId = 'map_1') {
+    vi.setSystemTime(new Date(at));
+    await createLocalMapSnapshot({
+      mapId,
+      source,
+      description: null,
+      stateAtSave: 'private',
+      mapState: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName }),
+      mapDescription: '',
+      comparableHash: `hash_${mapName}`,
+    });
+  }
+
+  it('finds the latest version of one source', async () => {
+    await writeAt('2026-03-03T10:00:00.000Z', 'auto', 'Automatic');
+    await writeAt('2026-03-03T10:05:00.000Z', 'manual', 'Backup before export');
+
+    expect((await getLatestLocalMapSnapshot('map_1'))?.mapState.mapName).toBe('Backup before export');
+    expect((await getLatestLocalMapSnapshot('map_1', 'auto'))?.mapState.mapName).toBe('Automatic');
+    expect(await getLatestLocalMapSnapshot('map_2', 'auto')).toBeNull();
+  });
+
+  it('a leave without saving drops the automatic versions after the saved one, and only those', async () => {
+    await writeAt('2026-03-03T09:00:00.000Z', 'auto', 'Automatic before the save');
+    await writeAt('2026-03-03T11:00:00.000Z', 'auto', 'Automatic after the save');
+    await writeAt('2026-03-03T11:05:00.000Z', 'manual', 'The author’s own');
+    await writeAt('2026-03-03T11:10:00.000Z', 'auto', 'Another map’s', 'map_2');
+
+    await deleteAutoLocalMapSnapshotsAfter('map_1', '2026-03-03T10:00:00.000Z');
+
+    expect((await listLocalMapSnapshots('map_1')).map((snapshot) => snapshot.mapState.mapName)).toEqual([
+      'The author’s own',
+      'Automatic before the save',
+    ]);
+    expect(await listLocalMapSnapshots('map_2')).toHaveLength(1);
+
+    // With no saved date to compare with, every automatic version goes.
+    await deleteAutoLocalMapSnapshotsAfter('map_1', undefined);
+    expect((await listLocalMapSnapshots('map_1')).map((snapshot) => snapshot.mapState.mapName)).toEqual(['The author’s own']);
   });
 
   it('prunes snapshots over retention limit', async () => {

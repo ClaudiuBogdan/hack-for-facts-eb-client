@@ -59,7 +59,7 @@ export function MapPanelTop({
   onOpenWarnings: () => void
   /** The panel's `aside`, which the fold button controls. */
   panelId: string
-  /** Without it the panel does not fold (the phone overlay, the standalone layout). */
+  /** Without it the panel does not fold (the phone overlay, the preview). */
   onFold?: () => void
   /** The fold button, which takes the focus back when the panel reopens. */
   foldButtonRef?: Ref<HTMLButtonElement>

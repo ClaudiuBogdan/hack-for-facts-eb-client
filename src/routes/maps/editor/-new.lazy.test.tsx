@@ -212,10 +212,33 @@ describe('NewMapRouteComponent', () => {
       expect(screen.getByRole('heading', { level: 1, name: "We couldn't create the map" })).toBeInTheDocument();
     });
     expect(document.querySelector('[data-character="torn"]')).not.toBeNull();
-    // The API's reason is the only one the reader gets: kept, under the actions.
-    expect(screen.getByText('Create failed')).toBeInTheDocument();
+    // Never the API's own message (R13-I10): a failure we cannot name says nothing more.
+    expect(screen.queryByText('Create failed')).not.toBeInTheDocument();
 
     expect(createMapMutateAsyncMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {
+      kind: 'a lost connection',
+      error: new TypeError('Failed to fetch'),
+      raw: 'Failed to fetch',
+      sentence: 'The connection was interrupted: the map may have been made anyway. Check the list before you try again.',
+    },
+    {
+      kind: 'a lapsed sign-in',
+      error: Object.assign(new Error('Authentication required'), { status: 401 }),
+      raw: 'Authentication required',
+      sentence: 'Sign in again to make the map.',
+    },
+  ])('words $kind in our sentence, never the raw message (R13-I10)', async ({ error, raw, sentence }) => {
+    createMapMutateAsyncMock.mockRejectedValueOnce(error);
+
+    const { NewMapRouteComponent } = await import('./new.lazy');
+    render(<NewMapRouteComponent />);
+
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+    expect(screen.queryByText(raw)).not.toBeInTheDocument();
   });
 
   it('retries creation only when Retry is clicked', async () => {
