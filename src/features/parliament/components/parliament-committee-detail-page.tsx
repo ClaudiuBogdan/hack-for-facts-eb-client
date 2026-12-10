@@ -44,6 +44,7 @@ import {
   committeeSectionTitleClassName,
   PARLIAMENT_RESOURCE_PURPLE,
 } from '../lib/committee-theme'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 
 /**
@@ -667,7 +668,7 @@ function CommitteeDossier({
 
       <section className="py-8 text-white" style={{ backgroundColor: heroColor }}>
         <div className={committeePageContainerClassName}>
-          <h1 className="text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem]">
+          <h1 tabIndex={-1} className="text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem] focus:outline-none">
             {committee.name}
           </h1>
           <p className="mt-3 text-base text-white/90">
@@ -939,6 +940,7 @@ function CommitteeDossier({
           ) : null}
         </div>
       </div>
+      <ParliamentToTopButton />
     </div>
   )
 }

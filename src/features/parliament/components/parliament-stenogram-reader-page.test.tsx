@@ -600,3 +600,25 @@ describe('print', () => {
     expect(url.className).toContain('print:block')
   })
 })
+
+/** The way back to the top (owner, 10 Dec 2026): read from the window's scroll on mount, so the position is set first. */
+function renderScrolled(draw: () => void) {
+  Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 2000 })
+  try {
+    draw()
+  } finally {
+    Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 0 })
+  }
+}
+
+describe('the way back to the top', () => {
+  it('floats in the corner in place of the button at the end of the text, and leads to the sitting’s name', () => {
+    mockTranscript()
+    renderScrolled(() => {
+      renderReader()
+    })
+    expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Înapoi la începutul stenogramei' })).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: NAME })).toHaveAttribute('tabindex', '-1')
+  })
+})

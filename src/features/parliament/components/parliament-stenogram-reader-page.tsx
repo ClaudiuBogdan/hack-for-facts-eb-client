@@ -6,7 +6,7 @@ import type { ParliamentStenogramReaderSearch } from '@/schemas/parliament'
 import { useStenogramSitting, type StenogramSittingModel } from '../hooks/use-stenogram-sitting'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
 import { ParliamentStenogramFilterNotice } from './parliament-stenogram-filter-notice'
-import { ParliamentStenogramScrollTop } from './parliament-stenogram-scroll-top'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 import { StenogramSittingDayCard } from './stenogram-sitting-day-card'
 import { StenogramSittingDocument } from './stenogram-sitting-document'
 import { SITTING_TOP_ID, StenogramSittingFailure, StenogramSittingFoot, StenogramSittingFrame, StenogramSittingHead, StenogramSittingPending } from './stenogram-sitting-head'
@@ -46,11 +46,12 @@ function SittingReading({ model }: { readonly model: StenogramSittingModel }) {
       <RuledFrame className="py-8 sm:py-10 print:py-0">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_21rem] print:block">
           {/* First in the reading order (keyboard, screen reader): the filter comes before the text it narrows. On a phone
-              it stands above the text; from `lg` the grid places it beside it, sticky. */}
+              it stands above the text; from `lg` the grid places it beside it, sticky. Until the page's margin clears the
+              way back to the top (fixed in the corner, its top 7.5rem over the window's foot) the panel ends above it. */}
           {model.speakers.length > 0 ? (
             <aside
               aria-labelledby={SPEAKERS_TITLE_ID}
-              className="border-y py-5 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto lg:border-y-0 lg:border-l lg:py-0 lg:pl-6 print:hidden"
+              className="border-y py-5 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-9rem)] min-[84rem]:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto lg:border-y-0 lg:border-l lg:py-0 lg:pl-6 print:hidden"
             >
               <StenogramSittingSpeakers model={model} />
             </aside>
@@ -71,10 +72,6 @@ function SittingReading({ model }: { readonly model: StenogramSittingModel }) {
                   onPick={model.pickContribution}
                 />
               </section>
-              {/* In flow at the end of the reading, never floating over the text or the app's dock. */}
-              <div className="mt-6 flex print:hidden">
-                <ParliamentStenogramScrollTop targetId={SITTING_TOP_ID} className="sm:w-auto" />
-              </div>
             </div>
           </div>
         </div>
@@ -123,6 +120,8 @@ export function ParliamentStenogramReaderPage({ sessionKey, search }: { readonly
       <StenogramSittingHead model={model} aside={<StenogramSittingDayCard model={model} />} />
       <SittingReading model={model} />
       <StenogramSittingFoot model={model} />
+      {/* The way back to the sitting's name, in the corner (owner, 10 Dec 2026): it replaces the button at the text's end. */}
+      <ParliamentToTopButton targetId={SITTING_TOP_ID} />
     </StenogramSittingFrame>
   )
 }

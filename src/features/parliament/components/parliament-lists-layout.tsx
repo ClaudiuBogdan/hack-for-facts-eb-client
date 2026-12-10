@@ -3,6 +3,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { parliamentSectionOfPath } from '../lib/parliament-sections'
 import { ParliamentListFramePending } from './parliament-list-frame'
 import { ParliamentSectionBar } from './parliament-section-bar'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 
 /**
  * The six Parliament lists' page (owner, 9 Dec 2026): the section bar first, pinned, then the list. The lists' layout
@@ -13,6 +14,8 @@ export function ParliamentListsLayout({ children }: { readonly children: ReactNo
     <div className="relative min-h-screen w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <ParliamentSectionBar />
       {children}
+      {/* One mount for the six lists: it stays as the reader moves from list to list. */}
+      <ParliamentToTopButton />
     </div>
   )
 }

@@ -175,3 +175,26 @@ describe('a group that did not sit in the chosen term is not a dead end', () => 
     expect(screen.getByText('Grupul parlamentar nu a fost găsit.')).toBeTruthy()
   })
 })
+
+/** The way back to the top (owner, 10 Dec 2026): read from the window's scroll on mount, so the position is set first. */
+function renderScrolled(draw: () => void) {
+  Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 2000 })
+  try {
+    draw()
+  } finally {
+    Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 0 })
+  }
+}
+
+describe('the way back to the top', () => {
+  it('is mounted on the group page, and its h1 can take the focus', () => {
+    useSearchMock.mockReturnValue({})
+    useGroupMock.mockReturnValue(settled(group(93)))
+    useGroupMembersMock.mockReturnValue(settled(roster(91)))
+    renderScrolled(() => {
+      render(<ParliamentGroupDetailPage groupId="psd-camera_deputatilor" />)
+    })
+    expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
+  })
+})

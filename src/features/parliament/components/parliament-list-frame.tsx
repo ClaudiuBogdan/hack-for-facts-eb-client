@@ -37,7 +37,7 @@ export function ParliamentListFrame({
     <RuledFrame className="py-8 sm:py-12">
       <div data-parliament-list={section} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-8">
         <div className="min-w-0">
-          <h1 className={PARLIAMENT_LIST_TITLE_CLASS}>{title ?? i18n._(info.title)}</h1>
+          <h1 tabIndex={-1} className={cn(PARLIAMENT_LIST_TITLE_CLASS, 'focus:outline-none')}>{title ?? i18n._(info.title)}</h1>
           <p className={PARLIAMENT_LIST_LEDE_CLASS}>{lede ?? i18n._(info.lede)}</p>
         </div>
         {source ? <div className="order-last mt-8 min-w-0 lg:order-none lg:col-start-2 lg:row-start-1 lg:mt-0 lg:self-end">{source}</div> : null}

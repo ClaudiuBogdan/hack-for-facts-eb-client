@@ -8,10 +8,11 @@ import {
   matchesAgendaItemFilter,
   type AgendaItemFilter,
 } from '../lib/agenda-format'
-import { AgendaDossierHeader } from './agenda-dossier-header'
+import { AGENDA_TITLE_ID, AgendaDossierHeader } from './agenda-dossier-header'
 import { AgendaItemRow } from './agenda-item-row'
 import { ParliamentBackLink } from './parliament-page-frame'
 import { ParliamentShell } from './parliament-shell'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 
 /** One order of business, with its numbered points in the printed order. */
 export function ParliamentAgendaDetailPage({
@@ -82,6 +83,7 @@ export function ParliamentAgendaDetailPage({
           )}
         </section>
       </div>
+      <ParliamentToTopButton targetId={AGENDA_TITLE_ID} />
     </ParliamentShell>
   )
 }

@@ -32,7 +32,7 @@ export function VoteDetailHero({ detail }: Props) {
           {detail.kind ? (
             <VoteKindChip kind={detail.kind} tone="inverse" className="mb-3 inline-block" />
           ) : null}
-          <h1 className="text-balance text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem]">
+          <h1 tabIndex={-1} className="text-balance text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem] focus:outline-none">
             {detail.title}
           </h1>
           {/* WHAT WAS ON THE FLOOR, in the chamber's own words. Without it the

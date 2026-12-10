@@ -39,6 +39,7 @@ import {
   groupSectionTitleClassName,
   PARLIAMENT_RESOURCE_PURPLE,
 } from '../lib/group-theme'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 import { ParliamentGroupCohesionPanel } from './parliament-group-cohesion-panel'
 import { ParliamentGroupDetailSkeleton } from './parliament-group-detail-skeleton'
 
@@ -277,7 +278,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
 
       <section className="py-8 text-white" style={{ backgroundColor: heroColor }}>
         <div className={groupPageContainerClassName}>
-          <h1 className="text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem]">
+          <h1 tabIndex={-1} className="text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem] focus:outline-none">
             {group.name}
           </h1>
           <p className="mt-3 text-base text-white/90">
@@ -521,6 +522,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
           )}
         </GroupNotice>
       </div>
+      <ParliamentToTopButton />
     </div>
   )
 }

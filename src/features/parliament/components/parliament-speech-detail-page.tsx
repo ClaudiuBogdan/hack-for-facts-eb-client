@@ -224,7 +224,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
               {stenogramChamberLabel(turn.chamber)}
             </span>
           </div>
-          <h1 className={stenogramSectionTitleClassName}>
+          <h1 tabIndex={-1} className={cn(stenogramSectionTitleClassName, 'focus:outline-none')}>
             {turn.title?.trim() || t`Intervenție în plen`}
           </h1>
           {turn.speaker || turn.speakerName ? (

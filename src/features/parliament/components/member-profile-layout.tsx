@@ -16,6 +16,7 @@ import {
 } from '../lib/member-detail-theme'
 import { MemberDetailHero } from './member-detail-hero'
 import { MemberDetailSidebar } from './member-detail-sidebar'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 import { ParliamentRecordWayBack } from './parliament-way-back-line'
 
 type Props = {
@@ -66,6 +67,7 @@ export function MemberProfileLayout({ member, activeTab, children }: Props) {
           <main className={memberDetailContentPanelClassName}>{children}</main>
         </div>
       </div>
+      <ParliamentToTopButton />
     </div>
   )
 }

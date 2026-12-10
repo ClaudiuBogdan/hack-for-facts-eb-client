@@ -10,6 +10,7 @@ import { useParliamentMainFigures } from '../hooks/use-parliament-main-figures'
 import { ParliamentAgendaBand, ParliamentAllPagesBand, ParliamentBillsBand, ParliamentMembersBand, ParliamentVotesBand } from './parliament-main-bands'
 import { ParliamentMainFigures } from './parliament-main-figures'
 import { ParliamentMainHead } from './parliament-main-head'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 
 const mainRoute = getRouteApi('/parlament/')
 
@@ -52,6 +53,7 @@ export function ParliamentMainPage() {
       <ParliamentBillsBand />
       <ParliamentMembersBand />
       <ParliamentAllPagesBand />
+      <ParliamentToTopButton />
     </div>
   )
 }

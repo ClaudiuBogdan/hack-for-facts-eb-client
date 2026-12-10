@@ -555,3 +555,27 @@ describe('ParliamentCommitteeDetailPage — a repeated page renders once', () =>
     expect(documentsSection().getByText('afișate', { exact: false }).textContent).toContain('3')
   })
 })
+
+/** The way back to the top (owner, 10 Dec 2026): read from the window's scroll on mount, so the position is set first. */
+function renderScrolled(draw: () => void) {
+  Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 2000 })
+  try {
+    draw()
+  } finally {
+    Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 0 })
+  }
+}
+
+describe('the way back to the top', () => {
+  it('is mounted on the committee page, and its h1 can take the focus', () => {
+    useCommitteeMock.mockReset()
+    useDocumentsMock.mockReset()
+    useDocumentsMock.mockReturnValue(noDocuments)
+    useCommitteeMock.mockReturnValue({ data: detail, isLoading: false })
+    renderScrolled(() => {
+      render(<ParliamentCommitteeDetailPage committeeKey="camera_deputatilor:buget|2024" />)
+    })
+    expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
+  })
+})

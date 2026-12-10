@@ -16,6 +16,7 @@ import {
   VoteIndividualVotesSection,
   type VoteIndividualVotesTabStateProps,
 } from "./vote-individual-votes-section";
+import { ParliamentToTopButton } from "./parliament-to-top-button";
 import { VotePartyChart } from "./vote-party-chart";
 import { VoteRelatedBillsCard } from "./vote-related-bills-card";
 
@@ -171,6 +172,7 @@ export function VoteDetailContent({
           />
         </section>
       </div>
+      <ParliamentToTopButton />
     </div>
   );
 }

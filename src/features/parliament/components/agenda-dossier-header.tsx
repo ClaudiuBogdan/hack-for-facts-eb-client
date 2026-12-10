@@ -18,6 +18,9 @@ import {
   type AgendaItemFilter,
 } from '../lib/agenda-format'
 
+/** The agenda day's own `h1`: the old Parliament shell above it has another, so the way back to the top names this one. */
+export const AGENDA_TITLE_ID = 'agenda-day-title'
+
 /**
  * Everything that identifies one order of business, in a single card.
  *
@@ -71,7 +74,7 @@ export function AgendaDossierHeader({
           >
             {agendaBodyLabel(joint)}
           </p>
-          <h1 className="mt-1 text-2xl font-black leading-tight text-[#0b0c0c] sm:text-3xl dark:text-[var(--pnrr-fg)]">
+          <h1 id={AGENDA_TITLE_ID} tabIndex={-1} className="mt-1 text-2xl font-black leading-tight text-[#0b0c0c] sm:text-3xl dark:text-[var(--pnrr-fg)] focus:outline-none">
             {range ?? 'Ședință fără dată publicată'}
           </h1>
           <p className="mt-1 text-sm text-[#505a5f] dark:text-[var(--pnrr-muted)]">

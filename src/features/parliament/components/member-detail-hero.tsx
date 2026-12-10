@@ -74,7 +74,7 @@ export function MemberDetailHero({ member }: Props) {
               ? "Camera Deputaților"
               : "Senatul României"}
           </p>
-          <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem]">
+          <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem] focus:outline-none">
             {memberName}
           </h1>
           {isFormer ? (

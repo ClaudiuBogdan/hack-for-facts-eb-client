@@ -183,3 +183,23 @@ describe('ParliamentMainPage', () => {
     expect(within(figures()).getByRole('link', { name: 'Proiecte în dezbatere cu activitate în ultimele 12 luni' })).toBeInTheDocument()
   })
 })
+
+/** The way back to the top (owner, 10 Dec 2026): read from the window's scroll on mount, so the position is set first. */
+function renderScrolled(draw: () => void) {
+  Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 2000 })
+  try {
+    draw()
+  } finally {
+    Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 0 })
+  }
+}
+
+describe('the way back to the top', () => {
+  it('is mounted on the main page, and its h1 can take the focus', () => {
+    renderScrolled(() => {
+      render(<ParliamentMainPage />, { queryClient: seeded('2025-12-10', { total: 1613, totalEstimated: false }) })
+    })
+    expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
+  })
+})

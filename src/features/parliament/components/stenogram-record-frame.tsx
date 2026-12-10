@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { VOTE_DETAIL_SURFACE, voteDetailPageContainerClassName } from '../lib/vote-detail-theme'
 import { ParliamentRecordWayBack } from './parliament-way-back-line'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 
 /**
  * The frame of a stenogram record page (a sitting, a shared contribution) in every state: the way back „Acasă /
@@ -25,6 +26,7 @@ export function StenogramRecordFrame({
         <ParliamentRecordWayBack container={voteDetailPageContainerClassName} section="stenograme" record={record} recordLoading={recordLoading} />
       </div>
       <div className={cn(voteDetailPageContainerClassName, 'pb-8 pt-6')}>{children}</div>
+      <ParliamentToTopButton />
     </div>
   )
 }

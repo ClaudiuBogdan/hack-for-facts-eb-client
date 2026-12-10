@@ -411,3 +411,25 @@ describe('the contribution page sits on the record pages’ way-back line', () =
     expectNoOldShell()
   })
 })
+
+/** The way back to the top (owner, 10 Dec 2026): read from the window's scroll on mount, so the position is set first. */
+function renderScrolled(draw: () => void) {
+  Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 2000 })
+  try {
+    draw()
+  } finally {
+    Object.defineProperty(window, 'scrollY', { writable: true, configurable: true, value: 0 })
+  }
+}
+
+describe('the way back to the top', () => {
+  it('is mounted on a standalone turn (the stenogram record frame), and its h1 can take the focus', () => {
+    useParliamentSpeechContext.mockReturnValue({ ...idle, data: null })
+    useParliamentSpeechDetail.mockReturnValue({ ...idle, data: ORPHAN_TURN })
+    renderScrolled(() => {
+      render(<ParliamentSpeechDetailPage speechKey="cdep:orphan:1" />)
+    })
+    expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
+  })
+})

@@ -9,6 +9,7 @@ import {
 } from '../lib/bill-detail-theme'
 import { BillDetailHero } from './bill-detail-hero'
 import { BillDetailTabNav } from './bill-detail-tab-nav'
+import { ParliamentToTopButton } from './parliament-to-top-button'
 import { ParliamentRecordWayBack } from './parliament-way-back-line'
 
 type Props = {
@@ -34,6 +35,7 @@ export function BillProfileLayout({ bill, activeTab, children }: Props) {
           <div className="px-4 py-8 sm:px-6 lg:px-8">{children}</div>
         </div>
       </div>
+      <ParliamentToTopButton />
     </div>
   )
 }
