@@ -38,6 +38,8 @@ describe('MapsMissingScene', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     // The shell's signal: no page notice and no full-height floor under a state scene.
     expect(document.querySelector('[data-error-scene]')).not.toBeNull()
+    // The scene fills the screen itself (owner, 9 Dec): the footer starts below the fold.
+    expect(document.querySelector('[data-error-scene] section > .max-w-6xl')).toHaveClass('min-h-dvh')
   })
 
   it('leads a missing series to the series list, keeping lang', () => {
@@ -78,6 +80,7 @@ describe('MapsFailedScene', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: "We couldn't load the map" })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveAttribute('data-error-scene')
+    expect(document.querySelector('[data-error-scene] section > .max-w-6xl')).toHaveClass('min-h-dvh')
     expect(screen.queryByText('404')).not.toBeInTheDocument()
     expect(document.querySelector('[data-character="torn"]')).not.toBeNull()
     expect(screen.getByRole('link', { name: 'Mergi la prima pagină' })).toHaveAttribute('href', '/?lang=en')

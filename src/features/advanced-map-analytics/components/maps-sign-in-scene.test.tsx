@@ -25,6 +25,8 @@ describe('MapsSignInScene', () => {
     expect(screen.getByRole('img', { name: /holding up a key/ })).toHaveAttribute('data-character', 'key')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(document.querySelector('[data-error-scene]')).not.toBeNull()
+    // Owner, 9 Dec: a maps page's own state fills the screen; the footer starts below the fold.
+    expect(document.querySelector('[data-error-scene] section > .max-w-6xl')).toHaveClass('min-h-dvh')
   })
 
   it('opens sign-in through the site’s sign-in button, and offers the public map in the reader’s language', () => {

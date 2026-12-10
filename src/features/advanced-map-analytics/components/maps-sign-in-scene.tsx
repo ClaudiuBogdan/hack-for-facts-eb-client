@@ -15,6 +15,7 @@ export function MapsSignInScene({ title, lede }: Readonly<{ title: string; lede:
   const lang = useMapsLangSearch()
   return (
     <ErrorScene
+      fillScreen
       caption={t`Your maps`}
       title={title}
       lede={lede}

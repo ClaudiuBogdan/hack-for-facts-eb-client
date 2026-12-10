@@ -22,6 +22,7 @@ export function ErrorScene({
   actions,
   children,
   alert = false,
+  fillScreen = false,
 }: {
   readonly picture: ReactNode
   /** A code above the title (`404`); mono, since it is read as a code. */
@@ -33,6 +34,9 @@ export function ErrorScene({
   readonly children?: ReactNode
   /** An error announces itself; a missing page is just a page. */
   readonly alert?: boolean
+  /** The band fills the screen, so the footer starts below the fold: for a tool page's own state (the maps pages'),
+   *  not for the site's error pages. */
+  readonly fillScreen?: boolean
 }) {
   const id = useId().replace(/[^\w-]/g, '')
   return (
@@ -41,7 +45,7 @@ export function ErrorScene({
     <div data-error-scene="" className="@container relative w-full bg-background" role={alert ? 'alert' : undefined} aria-labelledby={`${id}-title`}>
       <section className="relative border-b">
         <TwoLayerLattice idPrefix={id} />
-        <RuledFrame className="flex min-h-[70svh] items-center py-14 @3xl:py-20">
+        <RuledFrame className={cn('flex items-center py-14 @3xl:py-20', fillScreen ? 'min-h-dvh' : 'min-h-[70svh]')}>
           <div className="grid w-full grid-cols-1 items-center gap-6 @3xl:grid-cols-12 @3xl:gap-8">
             <div className="min-w-0 @3xl:col-span-7">
               {caption ? <MonoLabel className="mb-4 block text-sm text-primary">{caption}</MonoLabel> : null}
