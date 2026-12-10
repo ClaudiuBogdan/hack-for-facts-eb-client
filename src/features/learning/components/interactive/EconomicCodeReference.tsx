@@ -310,7 +310,7 @@ export function EconomicCodeReference({
   const capitalCategory = categories.find((c) => c.type === 'capital')
 
   return (
-    <div ref={ref} className="w-full my-12 max-w-5xl mx-auto">
+    <div ref={ref} className="w-full prose-block my-12 max-w-5xl mx-auto">
       {/* Header */}
       {(text.title || text.subtitle) && (
         <div className="mb-8 text-center space-y-1">

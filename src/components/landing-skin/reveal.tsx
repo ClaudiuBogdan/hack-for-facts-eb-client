@@ -142,6 +142,28 @@ function show(block: HTMLElement, delay: number) {
 }
 
 /**
+ * An arrival effect split into its reads and its writes, so a batch of blocks
+ * can do all of its reading before any of its writing.
+ *
+ * The plain form, `(block, delay) => void`, runs block by block, after that
+ * block is shown. If it measures anything — a figure's width, a heading's
+ * font — the measurement comes straight after the previous block's writes, and
+ * the engine has to recalculate style and layout on the spot to answer it, once
+ * per block. On the landing that was 24–38 ms of forced style and layout inside
+ * this callback at a 4x CPU, in single callbacks of up to 107 ms, and the first
+ * one lands right after hydration, when a reader starts typing.
+ *
+ * `read` runs for every block in the batch before anything is written, and
+ * must only read. What it returns runs in the write pass, with the block's
+ * delay, after the block is shown, and must only write. The values read are
+ * the ones the plain form would have read: showing a block changes its opacity
+ * and its translate, neither of which moves a width or a font.
+ */
+export type ArrivalPasses = {
+  readonly read: (block: Element) => ((delay: number) => void) | undefined
+}
+
+/**
  * Whether a block is far enough away that hiding it cannot be seen.
  *
  * Deliberately *not* `entry.isIntersecting`, even though with a zero root margin
@@ -184,7 +206,7 @@ export function useRevealOnView(
    * safety clock and the batch stagger are all decided here, and effects that
    * want the same moment ask for it rather than observing again themselves.
    */
-  onBlockShown?: (block: Element, delay: number) => void,
+  onBlockShown?: ((block: Element, delay: number) => void) | ArrivalPasses,
   /**
    * Whether the blocks the page is waiting for are in the document. A page
    * that mounts on skeletons (a client-side navigation whose read is still in
@@ -202,14 +224,23 @@ export function useRevealOnView(
     /** Blocks visible but not yet arrived, and the clock that will bring them. */
     const waiting = new Map<Element, ReturnType<typeof setTimeout>>()
 
-    /** Brings a batch in together, staggered in document order. */
-    function arrive(blocks: Element[]) {
-      if (blocks.length === 0) return
+    /**
+     * Brings a batch in together, staggered in document order, and hides the
+     * blocks the same callback found off screen.
+     *
+     * Every read comes before the first write (`ArrivalPasses`), including the
+     * hiding: a block set to 'pending' is a style change like any other.
+     */
+    function arrive(blocks: Element[], hiding: readonly Element[] = []) {
       // Document order, so a row staggers left to right and a column top to
       // bottom, rather than in whatever order the observer reported them.
       blocks.sort((a, b) =>
         a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
       )
+      const writes =
+        typeof onBlockShown === 'object' ? blocks.map((block) => onBlockShown.read(block)) : null
+      for (const block of hiding) block.setAttribute(REVEAL_ATTR, 'pending')
+      if (blocks.length === 0) return
       // The step can only ever shrink: a short batch keeps the full 70ms and
       // never slows down to fill the window.
       const step =
@@ -224,7 +255,8 @@ export function useRevealOnView(
         safety.unobserve(block)
         const delay = ENTRANCE_DELAY_MS + index * step
         show(block as HTMLElement, delay)
-        onBlockShown?.(block, delay)
+        if (writes) writes[index]?.(delay)
+        else if (typeof onBlockShown === 'function') onBlockShown(block, delay)
       })
     }
 
@@ -260,14 +292,15 @@ export function useRevealOnView(
          * Genuinely off screen: hide it, and let it arrive on the way down.
          */
         const arriving: Element[] = []
+        const hiding: Element[] = []
         for (const entry of entries) {
           if (entry.isIntersecting || !isOffScreen(entry, viewportHeight)) {
             arriving.push(entry.target)
             continue
           }
-          entry.target.setAttribute(REVEAL_ATTR, 'pending')
+          hiding.push(entry.target)
         }
-        arrive(arriving)
+        arrive(arriving, hiding)
       },
       { rootMargin: `0px 0px -${TRIGGER_OFFSET_PX}px 0px` },
     )

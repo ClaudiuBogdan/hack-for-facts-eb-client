@@ -1,0 +1,122 @@
+import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { trackReaderInput } from './reader-input'
+import { paintBeforeReaderNavigation } from './reader-navigation'
+
+// jsdom never marks an event trusted; the tracker takes the test's word for it.
+const trusted = (event: Event) => (event as Event & { testTrusted?: boolean }).testTrusted === true
+function readerClicks(): void {
+  window.dispatchEvent(Object.assign(new MouseEvent('click'), { testTrusted: true }))
+}
+
+/** A router with two pages and a search the pages accept as is; its history is in memory. */
+function makeRouter() {
+  const root = createRootRoute({ validateSearch: (search: Record<string, unknown>) => search })
+  const pages = ['/', '/privacy', '/public-institutions'].map((path) => createRoute({ getParentRoute: () => root, path }))
+  const router = createRouter({ routeTree: root.addChildren(pages), history: createMemoryHistory({ initialEntries: ['/'] }) })
+  // As the app's <Transitioner> does: a router loads on its own only while nothing listens to its history.
+  router.history.subscribe(() => void router.load())
+  paintBeforeReaderNavigation(router)
+  return router
+}
+type TestRouter = ReturnType<typeof makeRouter>
+
+const at = (router: TestRouter) => router.history.location.pathname
+const entries = (router: TestRouter) => {
+  const { __TSR_index: index } = router.history.location.state
+  return { index, href: router.history.location.href }
+}
+/** Let a painted frame and the task after it go by. */
+async function paint(): Promise<void> {
+  // The frame is asked for in a promise callback: let those run first.
+  await vi.advanceTimersByTimeAsync(0)
+  vi.advanceTimersToNextFrame()
+  // A zero-delay timer set inside a fake frame needs the clock to move.
+  await vi.advanceTimersByTimeAsync(1)
+}
+
+let stop: () => void
+let router: TestRouter
+
+beforeEach(async () => {
+  vi.useFakeTimers()
+  stop = trackReaderInput({ target: window, isTrusted: trusted })
+  router = makeRouter()
+  await router.load()
+})
+
+afterEach(() => {
+  stop()
+  vi.runOnlyPendingTimers()
+  vi.useRealTimers()
+})
+
+describe('paintBeforeReaderNavigation', () => {
+  it('commits a navigation no reader started at once, as the router does', () => {
+    void router.navigate({ to: '/privacy' })
+    expect(at(router)).toBe('/privacy')
+  })
+
+  it('lets the browser paint the answer to a click before it commits the click’s navigation', async () => {
+    readerClicks()
+    const navigation = router.navigate({ to: '/privacy' })
+    expect(at(router)).toBe('/')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(at(router)).toBe('/')
+    await paint()
+    expect(at(router)).toBe('/privacy')
+    await navigation
+    expect(router.state.location.pathname).toBe('/privacy')
+  })
+
+  it('commits two quick clicks in order, and the last one wins', async () => {
+    readerClicks()
+    void router.navigate({ to: '/privacy' })
+    await vi.advanceTimersByTimeAsync(0)
+    readerClicks()
+    void router.navigate({ to: '/public-institutions' })
+    await paint()
+    await paint()
+    expect(at(router)).toBe('/public-institutions')
+    expect(entries(router).index).toBe(2)
+    router.history.back()
+    expect(at(router)).toBe('/privacy')
+  })
+
+  it('commits a navigation no reader started at once while a click’s waits, and the click’s after it', async () => {
+    // A search box's debounced filter firing during the paint wait: it must not land on top of the page the click opened.
+    readerClicks()
+    void router.navigate({ to: '/privacy' })
+    await vi.advanceTimersByTimeAsync(0)
+    void router.navigate({ to: '.', search: { q: 'buget' }, replace: true })
+    expect(router.history.location.href).toBe('/?q=buget')
+    await paint()
+    expect(at(router)).toBe('/privacy')
+    expect(entries(router).index).toBe(1)
+    router.history.back()
+    expect(router.history.location.href).toBe('/?q=buget')
+  })
+
+  it('drops a click’s waiting navigation when the reader goes Back or Forward meanwhile', async () => {
+    await router.navigate({ to: '/privacy' })
+    readerClicks()
+    void router.navigate({ to: '/public-institutions' })
+    await vi.advanceTimersByTimeAsync(0)
+    router.history.back()
+    await paint()
+    await paint()
+    expect(at(router)).toBe('/')
+    expect(entries(router).index).toBe(0)
+    router.history.forward()
+    expect(at(router)).toBe('/privacy')
+  })
+
+  it('builds a search update made during the wait on top of the one waiting', async () => {
+    readerClicks()
+    void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, harta: 'venituri' }), replace: true })
+    await vi.advanceTimersByTimeAsync(0)
+    void router.navigate({ to: '.', search: (previous: Record<string, unknown>) => ({ ...previous, an: 2025 }), replace: true })
+    await paint()
+    expect(router.state.location.search).toEqual({ harta: 'venituri', an: 2025 })
+  })
+})

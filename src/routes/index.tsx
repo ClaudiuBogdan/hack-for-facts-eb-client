@@ -6,6 +6,7 @@ import type { SeoLocale } from '@/lib/page-head'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { measureFromSearch, searchForMeasure } from '@/features/landing/lib/budget-map-measures'
 import { readAddressQuery, searchTermFromAddress, type AddressQuery } from '@/features/landing/lib/address-search-term'
+import { LANDING_SEARCH_SHORTCUT_SCRIPT } from '@/features/landing/lib/search-shortcut-script'
 
 /**
  * The landing. Server-rendered and publicly cacheable: nothing on it is
@@ -28,11 +29,14 @@ export const Route = createFileRoute('/')({
       sharedMaxAgeSeconds: 3600,
       staleWhileRevalidateSeconds: 604800,
     }),
-  head: ({ match }) =>
-    buildHomeHead({
+  head: ({ match }) => ({
+    ...buildHomeHead({
       searchTerm: searchTermFromAddress(match.search.q),
       locale: (match.context as { readonly locale?: string } | undefined)?.locale === 'en' ? 'en' : 'ro',
     }),
+    // ⌘K is the search field's from the first paint, before the page's code has run (`search-shortcut-script.ts`).
+    scripts: [{ children: LANDING_SEARCH_SHORTCUT_SCRIPT }],
+  }),
 })
 
 /**

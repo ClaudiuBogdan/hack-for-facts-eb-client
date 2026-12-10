@@ -514,7 +514,7 @@ export function PhaseCards({
   const totalPhases = phases.length
 
   return (
-    <div className="my-8 space-y-5">
+    <div className="prose-block my-8 space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

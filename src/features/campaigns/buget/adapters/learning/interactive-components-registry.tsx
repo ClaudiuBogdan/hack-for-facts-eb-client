@@ -29,7 +29,7 @@ function createLazyInteractiveComponent<Props = LazyWrapperProps>(
 
   return function LazyInteractiveComponent(props: Props) {
     const fallback = (
-      <LoadingSpinner size="sm" text="Se încarcă elementul interactiv..." className="my-6" />
+      <LoadingSpinner size="sm" text="Se încarcă elementul interactiv..." className="prose-block my-6" />
     )
 
     return (

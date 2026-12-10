@@ -70,7 +70,7 @@ export function ExpandableHint({
 
   return (
     <div className={cn(
-      "my-8 rounded-2xl overflow-hidden transition-all duration-300",
+      "prose-block my-8 rounded-2xl overflow-hidden transition-all duration-300",
       "border border-border",
       "bg-card",
       isOpen ? "shadow-md ring-1 ring-border" : "shadow-sm hover:shadow-md"

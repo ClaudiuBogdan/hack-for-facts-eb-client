@@ -1,6 +1,7 @@
 import type { FeatureCollection, Geometry } from 'geojson'
 import { fetchGroupedSeriesData } from '@/lib/api/map-series'
-import { SeriesConfigurationSchema, type AnalyticsFilterType, type SeriesConfiguration } from '@/schemas/charts'
+import { getChartDocumentSchemas } from '@/schemas/chart-search'
+import type { AnalyticsFilterType, SeriesConfiguration } from '@/schemas/charts'
 import type { BudgetFigures } from '../lib/budget-map-measures'
 import type { LabelPoints } from '../lib/budget-map-style'
 
@@ -70,6 +71,9 @@ const STABLE_STAMP = '2026-01-01T00:00:00.000Z'
  * Method, legal basis and checks: `docs/budget-balance-methodology.md`.
  */
 export async function fetchBudgetFigures(year: string, { normalization = 'total', granularity = 'UAT' }: BudgetFiguresOptions = {}): Promise<BudgetMapFigures> {
+  // The chart schemas are built at first use, here, not as the landing loads this module: `@/schemas/charts` builds
+  // all of them when it is imported, 24–57 ms of the landing's route code on a slow desktop.
+  const { SeriesConfigurationSchema } = getChartDocumentSchemas()
   const series = (id: 'income' | 'expenses', account: 'vn' | 'ch') =>
     SeriesConfigurationSchema.parse({
       id,

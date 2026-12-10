@@ -103,7 +103,7 @@ function createLazyComponent<Props extends object = Record<string, unknown>>(
   const LazyComponent = lazy(loader)
 
   return function LazyWrapper(props: Props) {
-    const fallback = <LoadingSpinner size="sm" text={t`Loading interactive content...`} className="my-6" />
+    const fallback = <LoadingSpinner size="sm" text={t`Loading interactive content...`} className="prose-block my-6" />
 
     return (
       <ClientOnly fallback={fallback}>

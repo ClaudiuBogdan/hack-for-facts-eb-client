@@ -46,7 +46,7 @@ export function MarkComplete({ label, contentId }: MarkCompleteProps) {
     return (
       <Card
         className={cn(
-          'my-8 rounded-[2.5rem] bg-status-live-bg border-2 border-status-live-fg/40 shadow-md overflow-hidden relative',
+          'prose-block my-8 rounded-[2.5rem] bg-status-live-bg border-2 border-status-live-fg/40 shadow-md overflow-hidden relative',
           justCompleted && 'animate-in fade-in slide-in-from-bottom-4 duration-700'
         )}
       >
@@ -76,7 +76,7 @@ export function MarkComplete({ label, contentId }: MarkCompleteProps) {
   }
 
   return (
-    <div className="my-8 rounded-[2.5rem] p-[2px] bg-primary/40 shadow-md transition-shadow hover:shadow-xl">
+    <div className="prose-block my-8 rounded-[2.5rem] p-[2px] bg-primary/40 shadow-md transition-shadow hover:shadow-xl">
       <Card className="rounded-[calc(2.5rem-2px)] bg-card border-none shadow-none overflow-hidden relative">
         <CardContent className="p-6 sm:p-8 md:p-12 relative z-10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6 md:gap-8">

@@ -47,7 +47,7 @@ function withLessonWidget<Props extends Record<string, unknown>>(
                 ? 'Loading lesson data...'
                 : 'Încărcăm datele lecției...'
             }
-            className="my-6"
+            className="prose-block my-6"
           />
         }
       >
