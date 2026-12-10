@@ -49,6 +49,7 @@ export function MapsMissingScene({ title, lede, list }: Readonly<{ title: string
   const canGoBack = useCanGoBack()
   return (
     <ErrorScene
+      fillScreen
       caption="404"
       title={title}
       lede={lede}
@@ -91,6 +92,7 @@ export function MapsFailedScene({
   const [mended, setMended] = useState(false)
   return (
     <ErrorScene
+      fillScreen
       alert
       title={title}
       lede={lede ?? t`Something went wrong along the way. Try again; if it still fails, come back a little later.`}
