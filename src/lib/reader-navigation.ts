@@ -29,11 +29,6 @@ import { currentReaderInput, readerInputSettled, type ReaderInput } from '@/lib/
 export function paintBeforeReaderNavigation(router: AnyRouter): void {
   const buildAndCommit = router.buildAndCommitLocation
   let queue: Promise<void> | undefined
-  // Counts Back, Forward and go(n): a waiting navigation commits only if none came since it was asked for.
-  let pops = 0
-  router.history.subscribe(({ action }: { readonly action: { readonly type: string } }) => {
-    if (action.type !== 'PUSH' && action.type !== 'REPLACE') pops++
-  })
   // The navigations the waiting input asked for. They commit together, in order, in one go: React's sync render runs
   // in a microtask, and a gap between two commits would draw the page in between (the chart editor's "add series"
   // writes the series, then switches the view; the view in between reads the new series' figures).
@@ -54,16 +49,23 @@ export function paintBeforeReaderNavigation(router: AnyRouter): void {
         batch.commits.push(commit)
         return
       }
-      const asked = pops
       const own = { input, commits: [commit] }
       batch = own
+      // Back, Forward or go(n) while these wait: the reader has gone elsewhere, and they are dropped. Watched only for
+      // the wait: router-core loads a commit itself only while nothing listens to its history, so a listener for good,
+      // set before <Transitioner> mounts, would leave a redirect at the start (a placeholder chart link) never loaded.
+      let popped = false
+      const unwatch = router.history.subscribe(({ action }: { readonly action: { readonly type: string } }) => {
+        if (action.type !== 'PUSH' && action.type !== 'REPLACE') popped = true
+      })
       // The next input's navigations go after these have committed.
       const done: Promise<void> = (queue ?? Promise.resolve())
         .then(() => readerInputSettled(input))
         .then(() => {
+          unwatch()
           if (batch === own) batch = undefined
           if (queue === done) queue = undefined
-          for (const run of own.commits) run(pops === asked)
+          for (const run of own.commits) run(!popped)
         })
       queue = done
     })

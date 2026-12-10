@@ -134,4 +134,17 @@ describe('paintBeforeReaderNavigation', () => {
     await paint()
     expect(router.state.location.search).toEqual({ harta: 'venituri', an: 2025 })
   })
+
+  it('leaves the history unwatched while no click waits, so a router nothing listens to yet still loads its pages', async () => {
+    // Before <Transitioner> mounts, the router loads a commit itself only while its history has no listener: a
+    // redirect thrown at the start (a placeholder chart link) would otherwise never load its page.
+    const root = createRootRoute()
+    const pages = ['/', '/privacy'].map((path) => createRoute({ getParentRoute: () => root, path }))
+    const early = createRouter({ routeTree: root.addChildren(pages), history: createMemoryHistory({ initialEntries: ['/'] }) })
+    paintBeforeReaderNavigation(early)
+    await early.load()
+    void early.navigate({ to: '/privacy' })
+    await vi.advanceTimersByTimeAsync(10)
+    expect(early.state.location.pathname).toBe('/privacy')
+  })
 })
