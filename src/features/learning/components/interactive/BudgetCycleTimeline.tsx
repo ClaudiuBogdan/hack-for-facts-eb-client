@@ -606,7 +606,7 @@ export function BudgetCycleTimeline({
     <Card
       ref={ref}
       className={cn(
-        'my-8 p-6 md:p-8 rounded-[2.5rem] overflow-hidden relative border-0 shadow-xl',
+        'prose-block my-8 p-6 md:p-8 rounded-[2.5rem] overflow-hidden relative border-0 shadow-xl',
         'bg-card',
         inBudgetSeason && 'ring-4 ring-status-partial-fg/30'
       )}

@@ -93,7 +93,7 @@ function LinkCard({ link }: LinkCardProps) {
 
 export function QuickLinks({ links }: QuickLinksProps) {
   return (
-    <div className="my-8 space-y-4">
+    <div className="prose-block my-8 space-y-4">
       {/* Header */}
       <h3 className="text-lg font-semibold text-foreground px-1">{t`Key Websites`}</h3>
 

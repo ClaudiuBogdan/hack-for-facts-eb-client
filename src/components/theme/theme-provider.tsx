@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react"
 import { readCookieValue, setPreferenceCookie } from "@/lib/user-preferences"
+import { setRootTheme } from "@/lib/document-root"
 
 export type Theme = "dark" | "light" | "system"
 export type ResolvedTheme = "dark" | "light"
@@ -124,9 +125,7 @@ export function ThemeProvider({
     const newResolved = resolveTheme(theme)
     setResolvedTheme(newResolved)
 
-    const root = document.documentElement
-    root.classList.remove("light", "dark")
-    root.classList.add(newResolved)
+    setRootTheme(newResolved)
   }, [theme])
 
   // Listen for system theme changes when in "system" mode
@@ -137,8 +136,7 @@ export function ThemeProvider({
     const handleChange = () => {
       const newResolved = mediaQuery.matches ? "dark" : "light"
       setResolvedTheme(newResolved)
-      document.documentElement.classList.remove("light", "dark")
-      document.documentElement.classList.add(newResolved)
+      setRootTheme(newResolved)
     }
 
     mediaQuery.addEventListener("change", handleChange)

@@ -129,7 +129,7 @@ export function RedFlagCards({ flags: flagsProp, locale = 'en' }: RedFlagCardsPr
   const normalFlags = flags.filter((f) => f.severity === 'green')
 
   return (
-    <div ref={ref} className="my-8 space-y-8">
+    <div ref={ref} className="prose-block my-8 space-y-8">
       {/* Warning Signs Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 px-1">

@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 
 export function DeficitVisual() {
    return (
-      <div className="w-full my-8">
+      <div className="w-full prose-block my-8">
          <Card className="p-6 md:p-8 rounded-[2.5rem] shadow-sm relative overflow-hidden">
             <div className="relative z-10 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-12 text-center">
                <div className="space-y-3 flex-1 min-w-0 max-w-48">

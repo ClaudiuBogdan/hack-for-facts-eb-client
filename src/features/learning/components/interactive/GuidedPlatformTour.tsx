@@ -296,7 +296,7 @@ export function GuidedPlatformTour({
   }
 
   return (
-    <div className="my-8">
+    <div className="prose-block my-8">
       <Card>
         <CardContent className="p-6">
           {/* Header */}

@@ -1,5 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { trackReaderInput } from '@/lib/reader-input'
 import { useWarmRouteCode, useWarmRouteCodeOnIntent } from './use-warm-route-code'
 
 type FakeRoute = {
@@ -158,6 +159,54 @@ describe('useWarmRouteCodeOnIntent', () => {
     render(<IntentProbe />)
     for (const name of ['filă nouă', 'descarcă', 'extern', 'necunoscut', 'stricat']) touch(name)
     expect(detailRoute.lazyFn).not.toHaveBeenCalled()
+  })
+
+  it('warms a link that a press or Enter focuses after the browser paints the input', async () => {
+    // jsdom marks no event trusted: every one counts as the reader's here.
+    const stop = trackReaderInput({ target: window, isTrusted: () => true })
+    render(<IntentProbe />)
+    act(() => {
+      window.dispatchEvent(new PointerEvent('pointerdown'))
+      link('serie').focus()
+    })
+    expect(detailRoute.lazyFn).not.toHaveBeenCalled()
+    // The press's frame, then the task after it: the fetch is set up outside the press, before its click commits.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+      vi.advanceTimersToNextFrame()
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    expect(detailRoute.lazyFn).toHaveBeenCalledTimes(1)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter' }))
+      link('legislație').focus()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+      vi.advanceTimersToNextFrame()
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    // Enter waits for its key to come up, as the navigation it starts does.
+    expect(splitRoute.options.component?.preload).not.toHaveBeenCalled()
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter' }))
+      await vi.advanceTimersByTimeAsync(0)
+      vi.advanceTimersToNextFrame()
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    expect(splitRoute.options.component?.preload).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('warms a link reached with Tab at once', () => {
+    const stop = trackReaderInput({ target: window, isTrusted: () => true })
+    render(<IntentProbe />)
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab' }))
+      link('serie').focus()
+    })
+    expect(detailRoute.lazyFn).toHaveBeenCalledTimes(1)
+    stop()
   })
 
   it('does nothing for a reader who asked to save data', () => {

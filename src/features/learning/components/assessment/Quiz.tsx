@@ -67,7 +67,7 @@ export function Quiz({
   }
 
   return (
-    <Card className="my-4 w-full max-w-3xl mx-auto rounded-[2.5rem] bg-muted/50 border-none shadow-sm relative overflow-hidden">
+    <Card className="prose-block my-4 w-full max-w-3xl mx-auto rounded-[2.5rem] bg-muted/50 border-none shadow-sm relative overflow-hidden">
       <CardContent className="pt-0 px-5 pb-8 md:pt-5 md:px-8 md:pb-8 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 10 }}

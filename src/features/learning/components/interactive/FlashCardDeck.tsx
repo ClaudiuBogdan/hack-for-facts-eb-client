@@ -337,7 +337,7 @@ export function FlashCardDeck({
 
   return (
     <DeckContext.Provider value={contextValue}>
-      <div className="my-8 space-y-6">
+      <div className="prose-block my-8 space-y-6">
         {/* Header */}
         {(title) && (
           <div className="flex items-center justify-between">

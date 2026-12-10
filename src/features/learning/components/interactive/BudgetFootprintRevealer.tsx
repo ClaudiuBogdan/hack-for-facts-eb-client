@@ -552,7 +552,7 @@ export function BudgetFootprintRevealer({
   }, [clearState])
 
   return (
-    <div className="my-8 space-y-6">
+    <div className="prose-block my-8 space-y-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {activities.map((activity) => (
           <ActivityCard

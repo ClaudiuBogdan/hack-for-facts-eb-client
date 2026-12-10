@@ -9,7 +9,7 @@ import { useKeyboardRoom } from '@/lib/hooks/use-keyboard-room'
 import { useClaimSearchShortcut } from '@/features/landing/hooks/use-search-shortcut'
 import type { LandingSearch } from './landing-search'
 import {
-  isApplePlatform,
+  isSearchShortcut,
   ScopePill,
   SEARCH_ACTIONS_CLASS,
   SEARCH_CLEAR_CLASS,
@@ -94,6 +94,15 @@ function loadCombobox() {
     })
 }
 
+/**
+ * The landing's route asks for the combobox as its code arrives (`routes/index.lazy.tsx`), before the field has
+ * hydrated: the same one load, as quiet, failing the same way.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- the load's one-time state lives in this module
+export function preloadCombobox() {
+  loadCombobox()
+}
+
 /** The reader's „try again": a fresh page, which can load the code; offline, the fetch once more in place. */
 function retryCombobox() {
   if (reloadForFreshCode()) return
@@ -110,6 +119,9 @@ function subscribe(listener: () => void) {
 }
 const currentCombobox = () => loadedCombobox
 const noCombobox = () => null
+const noSubscription = () => () => undefined
+const onClient = () => true
+const onServer = () => false
 const currentFailure = () => loadFailed
 const noFailure = () => false
 
@@ -122,10 +134,21 @@ function isTypingTarget(target: EventTarget | null) {
 export function DeferredLandingSearch({ initialTerm, ...props }: DeferredLandingSearchProps) {
   // The server's answer, and so hydration's, is always the plain field.
   const Combobox = useSyncExternalStore(subscribe, currentCombobox, noCombobox)
+  // A field the page hydrates takes the combobox only in a task after hydration's. A press that lands while the page
+  // hydrates hydrates the field inside its pointerdown, effects and all; a combobox already loaded (the landing asks
+  // for it with its code) would then replace the node the browser's mousedown goes on to focus, and the focus would
+  // fall to the page. A field mounted on the client draws a loaded combobox at once.
+  const mountedOnClient = useSyncExternalStore(noSubscription, onClient, onServer)
+  const [settled, setSettled] = useState(mountedOnClient)
+  useEffect(() => {
+    if (settled) return
+    const id = window.setTimeout(() => setSettled(true), 0)
+    return () => window.clearTimeout(id)
+  }, [settled])
   const [term, setTerm] = useState(initialTerm ?? '')
   const [composing, setComposing] = useState(false)
   const focusRef = useRef<SearchFocus | null>(null)
-  if (Combobox && !composing) return <Combobox {...props} handover={{ term, focus: focusRef }} />
+  if (Combobox && settled && !composing) return <Combobox {...props} handover={{ term, focus: focusRef }} />
   return <PlainSearchField {...props} term={term} onTermChange={setTerm} onComposingChange={setComposing} focusRef={focusRef} />
 }
 
@@ -174,10 +197,14 @@ function PlainSearchField({
   // Hydration leaves it in the input but not in the state, and the next render would write the drawn text over it;
   // taken into the state now, it stays, with its caret, and reaches the combobox. A field mounted on the client
   // holds the state already.
+  // A composition in progress there (an IME's word) sent no `compositionstart` this field saw; the landing's head did
+  // (`search-shortcut-script.ts`). The combobox waits for its end, or for the focus to leave, as for one seen here.
   useLayoutEffect(() => {
-    const typed = inputRef.current?.value
+    const input = inputRef.current
+    const typed = input?.value
     if (typed !== undefined && typed !== mountTermRef.current) onTermChange(typed)
-  }, [inputRef, onTermChange])
+    if (input && window.__searchComposing && input.ownerDocument.activeElement === input) onComposingChange(true)
+  }, [inputRef, onTermChange, onComposingChange])
 
   // Idle: the combobox comes in behind the page, ready before most readers reach the field. A field that starts
   // with a queryable term asks for it at once: its answer is what the reader came for.
@@ -216,8 +243,7 @@ function PlainSearchField({
   // ⌘K / Ctrl+K, as the combobox binds `mod+k`: Cmd on Apple platforms, Ctrl elsewhere, nothing else held.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'KeyK' || event.altKey || event.shiftKey || isTypingTarget(event.target)) return
-      if (!(isApplePlatform() ? event.metaKey : event.ctrlKey)) return
+      if (!isSearchShortcut(event) || isTypingTarget(event.target)) return
       event.preventDefault()
       inputRef.current?.focus()
     }
@@ -282,6 +308,8 @@ function PlainSearchField({
           // A task later: some browsers send the composition's last `input` after `compositionend`,
           // and it must reach this field, not one that has just replaced it.
           onCompositionEnd={() => window.setTimeout(() => onComposingChange(false), 0)}
+          // A reader gone elsewhere is composing nowhere here.
+          onBlur={() => onComposingChange(false)}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return
             // There is no list to close yet, so Escape is its second stage at once: the field is emptied.

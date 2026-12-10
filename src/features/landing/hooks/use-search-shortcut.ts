@@ -10,12 +10,21 @@ import { useHotkeys } from 'react-hotkeys-hook'
  */
 let claims = 0
 
-/** The page's search takes ⌘K while it is mounted; the dock's stands down. */
+declare global {
+  interface Window {
+    /** The claims, for the landing head's early ⌘K (`search-shortcut-script.ts`): it stands down once there is one. */
+    __searchShortcutClaims?: number
+  }
+}
+
+/** The page's search takes ⌘K while it is mounted; the dock's stands down, and so does the landing head's early one. */
 export function useClaimSearchShortcut() {
   useEffect(() => {
     claims += 1
+    window.__searchShortcutClaims = claims
     return () => {
       claims -= 1
+      window.__searchShortcutClaims = claims
     }
   }, [])
 }
@@ -33,12 +42,15 @@ export function usePageSearchShortcut(onOpen: () => void) {
   )
 }
 
-/** The dock's opener: ⌘K where the page has claimed nothing. */
+/**
+ * The dock's opener: ⌘K where the page has claimed nothing, and nothing has taken the press already — the landing
+ * head's early ⌘K focuses the field before the field's own claim is in (`search-shortcut-script.ts`).
+ */
 export function useFallbackSearchShortcut(onOpen: () => void) {
   useHotkeys(
     'mod+k',
     (event) => {
-      if (claims > 0) return
+      if (claims > 0 || event.defaultPrevented) return
       event.preventDefault()
       onOpen()
     },

@@ -1122,3 +1122,23 @@ describe('legalStatusOfHit', () => {
     for (const subtitle of [null, '', 'Legea nr. 98/2009', 'Legea nr. 98/2009, In-Vigoare', 'Legea, ceva']) expect(legalStatusOfHit(subtitle)).toBeNull()
   })
 })
+
+describe('⌘K in the combobox', () => {
+  it('leaves ⌘K in the field, and in another field, to the browser, as `useHotkeys` leaves form fields', () => {
+    render(
+      <>
+        <LandingSearch />
+        <input aria-label="Alt câmp" />
+      </>,
+      { queryClient: createTestQueryClient() },
+    )
+    const input = screen.getByRole('combobox')
+    input.focus()
+    expect(fireEvent.keyDown(input, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(true)
+    expect(input).toHaveFocus()
+    const other = screen.getByRole('textbox', { name: 'Alt câmp' })
+    other.focus()
+    expect(fireEvent.keyDown(other, { key: 'k', code: 'KeyK', ctrlKey: true })).toBe(true)
+    expect(other).toHaveFocus()
+  })
+})

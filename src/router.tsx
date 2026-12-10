@@ -3,6 +3,8 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
 import { installAuthScopeSync } from "@/lib/auth/auth-scope";
 import { createQueryClient } from "@/lib/queryClient";
+import { trackReaderInput } from "@/lib/reader-input";
+import { paintBeforeReaderNavigation } from "@/lib/reader-navigation";
 import { quietRoutePreloads } from "@/lib/route-code-warmup";
 import { normalizeHrefSearch } from "@/lib/router-search";
 import { parseAppSearch, stringifyAppSearch } from "@/lib/router-search-codec";
@@ -90,6 +92,10 @@ export function getRouter() {
 
   if (typeof window !== "undefined") {
     quietRoutePreloads(router);
+    // A navigation the reader's click or key started commits once the browser has painted the answer to it
+    // (Interaction to Next Paint); see `src/lib/reader-navigation.ts`.
+    trackReaderInput();
+    paintBeforeReaderNavigation(router);
     // Sign-in, sign-out or another user: no gated page read for one identity is shown to another.
     installAuthScopeSync(queryClient);
   }
