@@ -129,9 +129,10 @@ function ChamberGroups({ chamber, groups, seats }: { readonly chamber: 'camera' 
   const locale = useParliamentLocale()
   return (
     <div className="min-w-0">
-      <h3 id={headingId} className={cn(HUB_CAPTION_CLASS, 'flex flex-wrap items-baseline gap-x-2')}>
+      {/* The seats always on their own line, so both chambers' bars and rows start at the same height (owner, 10 Dec 2026). */}
+      <h3 id={headingId} className={HUB_CAPTION_CLASS}>
         <ChamberMark chamber={chamber} />
-        <span className="font-normal tabular-nums text-muted-foreground">{plural(seats, { one: '# loc ocupat', few: '# locuri ocupate', other: '# de locuri ocupate' })}</span>
+        <span className="block font-normal tabular-nums text-muted-foreground">{plural(seats, { one: '# loc ocupat', few: '# locuri ocupate', other: '# de locuri ocupate' })}</span>
       </h3>
       {/* The proportion at a glance; the rows under it say the same in words and figures. */}
       <div className="mt-3 flex h-2.5 gap-px" aria-hidden="true">

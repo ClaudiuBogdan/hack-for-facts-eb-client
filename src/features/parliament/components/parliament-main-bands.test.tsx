@@ -148,6 +148,14 @@ describe('ParliamentMembersBand', () => {
     expect(screen.getByText('Parlamentarii neafiliați nu formează un grup; sunt numărați separat.')).toBeInTheDocument()
   })
 
+  it('puts the seats on their own line under each chamber, so the two columns start level', () => {
+    render(<ParliamentMembersBand />)
+    for (const name of [/Camera Deputaților/u, /Senat/u]) {
+      const seats = within(screen.getByRole('heading', { name })).getByText(/locuri ocupate/u)
+      expect(seats).toHaveClass('block')
+    }
+  })
+
   it('tells a failed read from an empty one', () => {
     state.hub = { data: { groups: [], memberCountByChamber: { camera: 0, senat: 0 } } }
     const { unmount } = render(<ParliamentMembersBand />)
