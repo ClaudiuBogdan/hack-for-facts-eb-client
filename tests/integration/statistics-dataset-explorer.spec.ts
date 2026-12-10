@@ -112,7 +112,12 @@ test.describe('Dataset explorer — search, filters, pagination', () => {
 
   test('the header leads back to the INS hub, and carries nothing else', async ({
     page,
+    mockApi,
   }) => {
+    // The hub this link opens reads its figures in the browser as soon as it loads (TEST-001), with the answers
+    // the hub's own spec serves. The test used to pass only when it ended before those reads went out.
+    await mockApi.mockGraphQL('InsNationalLatest', '../statistics-hub-flow/tiles')
+    await mockApi.mockGraphQL('InsCountyAnchors', '../statistics-hub-flow/county-anchors')
     await page.goto(ROUTE)
     await waitForPageReady(page)
     await expect(resultRows(page).first()).toBeVisible({ timeout: 15000 })
