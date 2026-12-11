@@ -145,7 +145,8 @@ function serverMessagesFor(
   return messages;
 }
 
-function getCatalogNamesForPathname(pathname?: string): readonly CatalogName[] {
+/** The catalogues a page at `pathname` activates, on the server and in the browser. */
+export function getCatalogNamesForPathname(pathname?: string): readonly CatalogName[] {
   if (isAdminPathname(pathname)) {
     return [DEFAULT_CATALOG, ADMIN_CATALOG] as const;
   }
