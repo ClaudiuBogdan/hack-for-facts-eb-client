@@ -123,7 +123,7 @@ jobs:
         env:
           CI: true
           E2E_MODE: mock
-          VITE_API_URL: https://dev-chronos-api.transparenta.eu
+          VITE_API_URL: https://dev-api.transparenta.eu
           VITE_APP_VERSION: 1.0.0-ci
           VITE_APP_NAME: Transparenta
           VITE_APP_ENVIRONMENT: ci
@@ -185,7 +185,7 @@ jobs:
         run: yarn build && yarn build:validate && node scripts/check-built-cookie-render.mjs && node scripts/check-built-page-cache-headers.mjs
         env:
           NODE_OPTIONS: --max-http-header-size=64384 --max-old-space-size=3072
-          VITE_API_URL: https://dev-chronos-api.transparenta.eu
+          VITE_API_URL: https://dev-api.transparenta.eu
           VITE_APP_VERSION: ${{ github.sha }}
           VITE_APP_NAME: Transparenta
           VITE_APP_ENVIRONMENT: ci
