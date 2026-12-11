@@ -95,7 +95,9 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
   - a chart's bulk filter replace sends the field and the count of occurrences, never the values (they can be budget-entity codes;
     owner, third ruling via root);
   - chart, alert, series and annotation ids stay: they are random ids of the reader's own work (`crypto.randomUUID()`);
-  - a map click keeps its feature id (a UAT's SIRUTA code or a county mnemonic: public geography; owner, third ruling via root).
+  - a map click keeps its feature id (a UAT's SIRUTA code or a county mnemonic: public geography; owner, third ruling via root);
+  - a filter change or CSV export sends the filter's shape (counts, kinds), never `filter_hash`: a 32-bit hash of the whole filter gives
+    back, by brute force, a code that differs from the defaults (verify review). The walker drops any `filter_hash` too.
 - **Unchanged:**
   - consent gating;
   - Sentry (it sends no page address since 2 December);
@@ -112,7 +114,9 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
   - It drops the title, the keyword, and the campaign and click-id fields outside the three tags.
   - It maps an address inside other text the same way, in one pass: a URL, or a root path after a space, quote, bracket or separator.
     The text is read through up to three escape layers, with backslashes as slashes. A tab or line break followed by more of the address
-    is part of it; the text around it keeps its own line breaks, which the free-text scrubs' word boundaries rely on.
+    is part of it; the text around it keeps its own line breaks, which the free-text scrubs' word boundaries rely on. The free-text
+    scrubs read the text before any address in it is mapped, so an address running on across a line break cannot swallow the next
+    line's label („…/api/x\nCUI 14837428").
   - An address after `>`, `|`, `@` or a letter, or behind a malformed escape, is not mapped. The free-text scrubs still read it.
   - It drops a key that is an address or holds a code, and keeps a random id (uuid shape) whole.
   - Everything else goes through the justice, party-code, search-term and personal-code scrubs, which never run over a mapped value.

@@ -1,4 +1,4 @@
-import { sanitizeJusticeEventProperties } from './sensitive-route-sanitizer'
+import { sanitizeJusticeEventProperties, sanitizeJusticeTelemetryString } from './sensitive-route-sanitizer'
 
 /**
  * TEL-001, PostHog back on (owner, 11 December 2026): the only way a page address leaves for PostHog.
@@ -108,7 +108,8 @@ export function telemetryAddress(url: string, origin: string = currentOrigin()):
 
 /** posthog-js 1.408's campaign and click-id parameters (`mn`), copied from the address into properties. */
 const CLICK_IDS: ReadonlySet<string> = new Set(['gad_source', 'mc_cid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'twclid', 'li_fat_id', 'igshid', 'ttclid', 'rdt_cid', 'epik', 'qclid', 'sccid', 'irclid', '_kx'])
-const DROPPED: ReadonlySet<string> = new Set(['title', 'ph_keyword', 'keyword', 'search_keyword'])
+// A filter's hash too: over the whole filter, it gives back a code that differs from the defaults (TEL-001 verify review).
+const DROPPED: ReadonlySet<string> = new Set(['title', 'ph_keyword', 'keyword', 'search_keyword', 'filter_hash'])
 
 /** A property's name without the SDK's prefixes (`$initial_utm_source` → `utm_source`, `$session_entry_url` → `url`). */
 function baseOf(key: string): string {
@@ -210,6 +211,9 @@ function decideString(value: string, origin: string): unknown {
   // this test joins the text; what the free-text scrubs read keeps its line breaks (their word boundaries stand on them).
   const whole = text.replace(/(?<=\S)[\t\r\n]+(?=\S)/gu, '').trim()
   if (ABSOLUTE.test(whole) || PATH.test(whole)) return new Decided(addressOf(whole, origin))
+  // The free-text scrubs first, while every word boundary still stands: an address running on across a line break would
+  // otherwise swallow the next line's label ("…/api/x\nCUI 14837428") before the named-code scrub reads it (verify review).
+  text = sanitizeJusticeTelemetryString(text)
   const mapped = text.replace(EMBEDDED, (_match, url: string | undefined, before: string | undefined, path: string | undefined) =>
     url !== undefined ? telemetryAddress(url, origin) : `${before ?? ''}${telemetryPath(path ?? '/')}`,
   )

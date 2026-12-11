@@ -164,6 +164,8 @@ function* generated(count: number): Generator<string> {
     (u: string) => `line\n${u}\nend`,
     (u: string) => `a\r\n${u}`,
     (u: string) => `\t${u}\t`,
+    // The next line names a code: an address running on across the line break must not swallow its label.
+    (u: string) => `${u}\nCUI ${CODE} x`,
   ]
   for (let index = 0; index < count; index += 1) {
     const prefix = prefixes[next(prefixes.length)]!
@@ -341,5 +343,19 @@ describe('delta review of the fix commit (root, 11 December 2026)', () => {
       d: 'first\n/procurement/suppliers/$cui',
       e: '/procurement/suppliers/$cui',
     })
+  })
+})
+
+describe('verify review of the delta fix (root, 11 December 2026)', () => {
+  it.each([
+    [`GET /api/x\nCUI ${CODE} not found`, 'GET /(unmatched) _ not found'],
+    [`see /\nCUI ${CODE}`, 'see /(unmatched) _'],
+    [`at https://x.ro/a\nCUI ${CODE}`, 'at https://x.ro _'],
+  ])('reads a named code on the line after an address before the address takes the line break: %j', (text, expected) => {
+    expect(routeSafeProperties({ text }, ORIGIN).text).toBe(expected)
+  })
+
+  it('sends no filter hash: a hash of the whole filter gives back a code that differs from the defaults', () => {
+    expect(routeSafeProperties({ filter_hash: '1a2b3c4d', fn_codes_len: 2, $set: { filter_hash: 'x' } }, ORIGIN)).toEqual({ fn_codes_len: 2, $set: {} })
   })
 })
