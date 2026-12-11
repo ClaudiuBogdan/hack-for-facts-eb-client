@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { useEntitySearch } from './useEntitySearch'
+import { Analytics } from '@/lib/analytics'
 
 const navigateMock = vi.fn()
 const searchEntitiesMock = vi.fn()
@@ -180,6 +181,9 @@ describe('useEntitySearch', () => {
       to: '/entities/4305857',
       search: {},
     })
+    // A pick sends no code (TEL-001, owner 11 December 2026).
+    expect(Analytics.capture).toHaveBeenCalledWith('entity_search_selected')
+    expect(JSON.stringify(vi.mocked(Analytics.capture).mock.calls)).not.toContain('4305857')
   })
 
   it('preserves route search state when switching entities', async () => {
