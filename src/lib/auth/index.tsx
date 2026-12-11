@@ -38,7 +38,7 @@ import { AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
 import { readSessionHint } from './session-hint'
 
 export type { AuthUser } from './auth-store'
-export { AUTH_ACCOUNT_URL, AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
+export { AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
 
 const logger = createLogger('auth')
 
@@ -553,6 +553,10 @@ function ClerkWidgetSlot({ kind, props }: { readonly kind: ClerkWidgetKind; read
   )
 }
 
+export function AuthUserProfile() {
+  return <ClerkWidgetSlot kind="user-profile" props={{}} />
+}
+
 export function AuthSignIn({ path = AUTH_SIGN_IN_PATH, ...rest }: AuthSignInProps) {
   const { isEnabled } = useAuth()
   if (!isEnabled) {
@@ -643,6 +647,9 @@ export function AuthSignOutButton({ children = 'Sign out' }: PropsWithChildren) 
 }
 
 export const authKey = env.VITE_CLERK_PUBLISHABLE_KEY
+export const AUTH_ACCOUNT_URL = authKey?.startsWith('pk_test_')
+  ? '/settings/profile'
+  : 'https://accounts.transparenta.eu/user'
 
 /**
  * Loads Clerk if it has not been requested yet and resolves once it has
