@@ -5,7 +5,7 @@ import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
 import { legalFormName } from '../lib/company-legal-forms'
-import { buildCompanyProfileModel, caenEdition } from '../lib/company-profile-model'
+import { buildCompanyProfileModel, caenEdition, type CompanyMoneyRead } from '../lib/company-profile-model'
 import { flowLabel, statusText } from '../lib/company-profile-text'
 import type { CompanySeoSnapshot } from '../seo/company-seo-snapshot'
 
@@ -26,9 +26,14 @@ export type CompanyMarkdownLoaderData = {
   readonly ssrStatus?: 'timed-out'
 }
 
-/** The payers, read for this markdown request alone; `unreadable`: busy, slow or failed, said as such. */
+/**
+ * The payers, read for this markdown request alone; `unreadable`: busy, slow or failed, said as such. And the public
+ * money, which the server's page render no longer reads (owner, 11 December 2026), read here for the markdown alone:
+ * `failed` when slow or failed, said as such — never "none".
+ */
 export type CompanyMarkdownExtras = {
   readonly payers: { readonly status: 'ok'; readonly read: CompanyProcurementRead; readonly directWithheld: boolean } | { readonly status: 'unreadable' }
+  readonly money?: CompanyMoneyRead
 }
 
 export type CompanyMarkdownInput = {
@@ -76,7 +81,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
     return [...front, `# CUI ${mdText(cui)}`, '', t._(msg`Datele acestei firme nu au putut fi citite acum. Încercați din nou peste câteva secunde.`), ''].join('\n')
   }
 
-  const model = buildCompanyProfileModel(profile, { now })
+  // The money read for this markdown (`extras.money`); without it, the profile's own (unreadable when read without it).
+  const model = buildCompanyProfileModel(profile, { now, ...(input.extras?.money ? { money: input.extras.money } : {}) })
   const lei = (value: number | null | undefined) => (typeof value === 'number' ? `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 }).format(value)} lei` : '—')
   const whole = (value: number | null | undefined) => (typeof value === 'number' ? new Intl.NumberFormat(numberLocale).format(value) : '—')
 
@@ -131,7 +137,10 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   const directShown = !directWithheld && money.byYear.some((year) => year.direct !== 0)
   const receipts = money.flows.filter((flow) => flow.receipt && (!directWithheld || flow.flowType !== 'direct_acquisition'))
   const years = money.byYear.filter((year) => directShown || year.contracts !== 0 || year.other !== 0)
-  if (receipts.length > 0 || money.commitments.count > 0) {
+  if (money.status !== 'ready') {
+    // Not read (slow or failed): said so, never left out — a missing section reads as "no public money".
+    lines.push(`## ${t._(msg`Bani publici`)}`, '', t._(msg`Banii publici ai firmei nu au putut fi citiți acum; pagina îi arată.`), '')
+  } else if (receipts.length > 0 || money.commitments.count > 0) {
     lines.push(`## ${t._(msg`Bani publici`)}`, '')
     if (years.length > 0) {
       const amount = (value: number) => (value ? lei(value) : '—')

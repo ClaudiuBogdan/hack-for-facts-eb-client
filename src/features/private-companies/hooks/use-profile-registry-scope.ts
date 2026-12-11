@@ -6,7 +6,7 @@ import { fetchCompanyRegistrationDiff } from '../api/company-registry-api'
 import { isRegistryParentMissing, isRegistryRefusal, retryRegistryRead } from '../api/company-registry-errors'
 import { removeMainActivityHistory } from './use-company-main-activity-history'
 import { removeCompanyStatementFiles } from './use-company-statement-files'
-import { privateCompanyProfileQueryKey } from './use-private-company-profile'
+import { invalidateCompanyProfile } from './use-private-company-profile'
 import { boundScopeKey, useRegistryReadLedger, useReportRegistryMove, type CompanyRegistryScope } from './use-company-registry-scope'
 
 /**
@@ -75,7 +75,7 @@ export function useProfileRegistryScope(
     if (!report || !mismatch || moved || handled.current === answered) return
     handled.current = answered
     report()
-    void queryClient.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(queryClient, cui)
   }, [report, mismatch, moved, answered, queryClient, cui])
 
   // A company gone from the directory: the answer is withdrawn, its presence is read again once per pinned
@@ -97,12 +97,12 @@ export function useProfileRegistryScope(
       return
     }
     rereadUnder.current = pinned
-    void queryClient.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(queryClient, cui)
   }, [gone, profile, bootstrap, pinned, queryClient, cui])
   const reread = useCallback(() => {
     rereadUnder.current = null
     setUnsettled(false)
-    void queryClient.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(queryClient, cui)
   }, [queryClient, cui])
 
   let verdict: ProfileScopeVerdict

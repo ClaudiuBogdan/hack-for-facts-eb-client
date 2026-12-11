@@ -486,6 +486,7 @@ describe('the main activity history', () => {
       { kind: 'OUTCOMES', after: null },
     ]))
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui, 'without-money'], exact: true })
     await waitFor(() => expect(screen.getAllByTestId('company-main-activity-outcome')).toHaveLength(2))
     expect(screen.getByTestId('company-main-activity-history-anaf-withdrawn').textContent).toContain('istoricul nu mai arată niciun câmp ANAF')
     const rows = screen.getAllByTestId('company-main-activity-outcome').map((row) => row.textContent ?? '')
@@ -589,6 +590,7 @@ describe('the main activity history', () => {
     expect(screen.getAllByTestId('company-main-activity-outcome')[1]?.textContent).toContain('date ONRC retrase')
     expect(screen.getAllByTestId('company-main-activity-outcome')[1]?.textContent).not.toContain('Rev.3 4711')
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui, 'without-money'], exact: true })
   })
 
   it('a row read again ANAF-withdrawn (same ids, same cacheKey): the profile’s ANAF fields go at once, before the history read again answers', async () => {
@@ -631,6 +633,7 @@ describe('the main activity history', () => {
     expect(screen.queryAllByTestId('company-main-activity-outcome')).toHaveLength(0)
     expect(screen.getByTestId('company-main-activity-history').textContent).not.toContain('Nicio înregistrare')
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui, 'without-money'], exact: true })
     fireEvent.click(within(failed).getByRole('button', { name: 'Reîncearcă' }))
     await waitFor(() => expect(screen.getAllByTestId('company-main-activity-outcome')).toHaveLength(1))
     expect(history.calls[history.calls.length - 1]).toEqual({ kind: 'OUTCOMES', after: null })
@@ -692,7 +695,9 @@ describe('the main activity history', () => {
     await screen.findByTestId('company-main-activity-history-ahead')
     expect(screen.queryAllByTestId('company-main-activity-outcome')).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'Mai multe' })).toBeNull()
-    expect(invalidate).toHaveBeenCalledTimes(1)
+    // Once: the company page's read (without its public money) and the full profile other pages read, nothing else.
+    expect(invalidate).toHaveBeenCalledTimes(2)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui, 'without-money'], exact: true })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui], exact: true })
   })
 
@@ -774,6 +779,7 @@ describe('a fresh history answer that the company is no longer public (not_publi
     expect(document.body.textContent).not.toMatch(/Sursa ANAF a fost retrasă|date ANAF retrase|nu mai sunt publice/u)
     // The profile is read again (still pending) and every history page of the company is purged.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['private-company', profile.cui, 'without-money'], exact: true })
     await waitFor(() => expect(client.getQueryCache().findAll({ queryKey: ['company-main-activity-history', profile.cui] })).toHaveLength(0))
   })
 

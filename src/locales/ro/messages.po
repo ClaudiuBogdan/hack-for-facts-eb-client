@@ -12425,6 +12425,10 @@ msgstr "Banii drumurilor merg mai ales la asocieri: de aceea numărăm, nu adun�
 msgid "Banii publici"
 msgstr "Banii publici"
 
+#: src/features/private-companies/agent/company-markdown.ts:142
+msgid "Banii publici ai firmei nu au putut fi citiți acum; pagina îi arată."
+msgstr "Banii publici ai firmei nu au putut fi citiți acum; pagina îi arată."
+
 #: src/features/national-budget/home/components/person-budgets.tsx:442
 msgid "Banii publici nu stau într-un singur buget: trec prin bugetul de stat, prin bugetele primăriilor și județelor, prin cel al pensiilor și prin Fondul de sănătate. Unele își primesc o parte din bani de la altele."
 msgstr "Banii publici nu stau într-un singur buget: trec prin bugetul de stat, prin bugetele primăriilor și județelor, prin cel al pensiilor și prin Fondul de sănătate. Unele își primesc o parte din bani de la altele."
@@ -55435,6 +55439,10 @@ msgstr "Se încarcă actul normativ"
 #: src/features/legal/components/legislation-analytics-skeleton.tsx:10
 msgid "Se încarcă analiza legislației"
 msgstr "Se încarcă analiza legislației"
+
+#: src/features/private-companies/components/profile/company-money-band.tsx:94
+msgid "Se încarcă banii publici ai firmei"
+msgstr "Se încarcă banii publici ai firmei"
 
 #: src/features/procurement/components/home/procurement-home-page.tsx:260
 msgid "Se încarcă cifrele achizițiilor…"

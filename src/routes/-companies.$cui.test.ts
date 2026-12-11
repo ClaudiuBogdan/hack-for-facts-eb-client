@@ -35,6 +35,7 @@ vi.mock('@/features/private-companies/seo/company-seo-snapshot', () => ({
 
 vi.mock('@/features/private-companies/api/private-company-api', () => ({
   fetchPrivateCompanyProfile: fetchPrivateCompanyProfileMock,
+  fetchCompanyPublicMoney: vi.fn(async () => null),
 }))
 
 const PROFILE = {
@@ -191,6 +192,9 @@ describe('/companies/$cui loader', () => {
     // Normalised once, in the loader — the page and the cache both read this.
     expect(data.cui).toBe('2816464')
     expect(queryClient.prefetchQuery).not.toHaveBeenCalled()
+    // Without the public money, which took seconds for a heavy payee and sent its page out past the deadline: the
+    // browser reads it after the page (owner, 11 December 2026).
+    expect(fetchPrivateCompanyProfileMock).toHaveBeenCalledWith('2816464', undefined, { publicMoney: false })
   })
 
   it('throws notFound while server-rendering an unknown company', async () => {
@@ -225,11 +229,11 @@ describe('/companies/$cui loader', () => {
     expect(notFoundMock).not.toHaveBeenCalled()
   })
 
-  it('prefetches under the key the page query reads, so the click starts the request', async () => {
+  it('prefetches under the keys the page reads, so the click starts the requests: the profile, then its public money', async () => {
     fetchPrivateCompanyProfileMock.mockResolvedValue(PROFILE)
     const route = await importRoute()
     const queryClient = createQueryClient()
-    const { privateCompanyProfileQueryOptions } = await import(
+    const { companyPageProfileQueryOptions, companyPublicMoneyQueryOptions, privateCompanyProfileQueryOptions } = await import(
       '@/features/private-companies/hooks/use-private-company-profile'
     )
 
@@ -238,10 +242,11 @@ describe('/companies/$cui loader', () => {
       params: { cui: 'RO2816464' },
     })
 
-    // The profile first, synchronously; the procurement reads are imported on demand.
-    expect(queryClient.prefetchQuery.mock.calls[0]?.[0].queryKey).toEqual(
-      privateCompanyProfileQueryOptions('2816464').queryKey,
-    )
+    // The profile first, synchronously, without its public money; the money beside it; the procurement reads are
+    // imported on demand. Never the full profile other pages read.
+    const keys = queryClient.prefetchQuery.mock.calls.map((call) => call[0].queryKey)
+    expect(keys.slice(0, 2)).toEqual([companyPageProfileQueryOptions('2816464').queryKey, companyPublicMoneyQueryOptions('2816464').queryKey])
+    expect(keys).not.toContainEqual(privateCompanyProfileQueryOptions('2816464').queryKey)
   })
 
   it('starts the SEAP read beside the profile, under the key the page reads it by', async () => {
@@ -257,9 +262,9 @@ describe('/companies/$cui loader', () => {
     })
 
     await vi.waitFor(() =>
-      expect(queryClient.prefetchQuery).toHaveBeenCalledTimes(2),
+      expect(queryClient.prefetchQuery).toHaveBeenCalledTimes(3),
     )
-    expect(queryClient.prefetchQuery.mock.calls[1]?.[0].queryKey).toEqual(
+    expect(queryClient.prefetchQuery.mock.calls[2]?.[0].queryKey).toEqual(
       procurementSupplierSliceQueryOptions('2816464').queryKey,
     )
   })

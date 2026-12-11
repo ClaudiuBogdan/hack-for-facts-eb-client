@@ -26,8 +26,8 @@ import { useDocumentBootstrap } from './use-document-bootstrap'
  *   hidden, never guessed — also what an earlier success of that read left in
  *   the cache, once a newer read of it has failed.
  *
- * It reuses the company page's query (`privateCompanyProfileQueryOptions`) and
- * the page's pin; no cache of its own. A record under another scope makes the
+ * It reuses the full profile query other pages read (`privateCompanyProfileQueryOptions`; the company page
+ * reads its profile without the public money, under its own key) and the page's pin; no cache of its own. A record under another scope makes the
  * page re-read the registry, once per such answer.
  */
 export type ScopedCompanyRecord =
