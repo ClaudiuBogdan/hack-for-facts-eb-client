@@ -85,8 +85,10 @@ vi.mock('@/features/private-companies/api/private-company-api', () => ({
   fetchCompanyPublicMoney: async () => null,
 }))
 vi.mock('@/features/private-companies/lib/mock-mode', () => ({ isPrivateCompanyMockEnabled: () => false }))
+// The page's SEAP read (`useCompanySupplierSlice`, over these options): never answering, as before.
 vi.mock('@/features/procurement/hooks/use-procurement-data', () => ({
   useProcurementSupplierSlice: () => ({ data: undefined, isError: false, isPending: true, refetch: vi.fn() }),
+  procurementSupplierSliceQueryOptions: (cui: string) => ({ queryKey: ['procurement', 'company-procurement', cui], queryFn: () => new Promise(() => undefined) }),
 }))
 vi.mock('@/features/private-companies/hooks/use-company-litigation-shown', () => ({ useCompanyLitigationShown: () => null }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))

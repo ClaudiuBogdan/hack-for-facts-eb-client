@@ -111,15 +111,14 @@ const moneyRead = vi.hoisted(() => ({
   current: 'answered' as 'answered' | 'pending' | 'failed' | 'retrying',
   data: null as import('@/schemas/private-company').PrivateCompanyPublicMoney | null,
   refetch: (() => undefined) as () => void,
-  /** Whether the page asked for it as shown, render by render. */
-  shown: [] as boolean[],
 }))
 vi.mock('../../hooks/use-private-company-profile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../hooks/use-private-company-profile')>()),
-  useCompanyPublicMoney: (_cui: string, shown: boolean) => {
-    moneyRead.shown.push(shown)
+  // The page's SEAP read: the test's slice, as the procurement hook's mock below serves it to other parts.
+  useCompanySupplierSlice: () => ({ ...slice.current, isPending: slice.current.data === undefined && !slice.current.isError }),
+  useCompanyPublicMoney: () => {
     const { refetch } = moneyRead
-    if (moneyRead.current === 'pending') return { isPending: true, isSuccess: false, isError: false, isFetching: shown, data: undefined, refetch }
+    if (moneyRead.current === 'pending') return { isPending: true, isSuccess: false, isError: false, isFetching: true, data: undefined, refetch }
     if (moneyRead.current === 'failed') return { isPending: false, isSuccess: false, isError: true, isFetching: false, data: undefined, refetch }
     // Read again after a failure: TanStack keeps the error while the new read runs.
     if (moneyRead.current === 'retrying') return { isPending: false, isSuccess: false, isError: true, isFetching: true, data: undefined, refetch }
@@ -264,7 +263,6 @@ describe('CompanyProfilePage', () => {
     litigation.current = null
     moneyRead.current = 'answered'
     moneyRead.refetch = () => undefined
-    moneyRead.shown = []
   })
 
   it('sends the company in the server HTML, its public money and SEAP names pending', () => {
@@ -299,14 +297,6 @@ describe('CompanyProfilePage', () => {
     rerender(page(builder()))
     expect(await screen.findByText(/^514,5\smil\.\slei$/u)).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: 'Se încarcă banii publici ai firmei' })).toBeNull()
-  })
-
-  it('reads the public money only while the company is shown: none for a company still under check', async () => {
-    render(page(builder()))
-    // A client-side visit: nothing of the company before the page's registry read answers, and no money read either.
-    expect(moneyRead.shown[0]).toBe(false)
-    await registryPinned()
-    expect(moneyRead.shown[moneyRead.shown.length - 1]).toBe(true)
   })
 
   it('shows the money loading again while a failed read is read again', async () => {

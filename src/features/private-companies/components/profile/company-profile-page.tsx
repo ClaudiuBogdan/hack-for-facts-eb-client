@@ -5,14 +5,13 @@ import { useLingui } from '@lingui/react/macro'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
-import { useProcurementSupplierSlice } from '@/features/procurement/hooks/use-procurement-data'
 import { HubFiguresBand } from '@/features/statistics/components/hub/hub-figures'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import type { CompanyPaymentGrain, PrivateCompanyProfile, PrivateCompanySearchState } from '@/schemas/private-company'
 import { useCompanyRegistryScope } from '../../hooks/use-company-registry-scope'
 import { useCompanyLitigationShown } from '../../hooks/use-company-litigation-shown'
 import { useDocumentBootstrap } from '../../hooks/use-document-bootstrap'
-import { useCompanyPublicMoney } from '../../hooks/use-private-company-profile'
+import { useCompanyPublicMoney, useCompanySupplierSlice } from '../../hooks/use-private-company-profile'
 import { useProfileRegistryScope } from '../../hooks/use-profile-registry-scope'
 import { effectiveGrain, paymentGrainsOf, toCompanyProcurementRead } from '../../lib/company-procurement-read'
 import { buildCompanyProfileModel, withAnafWithdrawnSeen, type CompanyMoneyRead } from '../../lib/company-profile-model'
@@ -91,15 +90,16 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   const { i18n } = useLingui()
   const navigate = useNavigate({ from: '/companies/$cui' })
   const rootRef = useRef<HTMLDivElement>(null)
-  const slice = useProcurementSupplierSlice(cui)
+  // The SEAP read and the public money, each taking the read its loader started at the click (`readsAgainOnMount`).
+  const slice = useCompanySupplierSlice(cui)
+  const moneyRead = useCompanyPublicMoney(cui)
   const scope = useCompanyRegistryScope()
   // Only an instance hydrating the server's document holds one: the answer it was rendered with.
   const documentAnswer = useDocumentBootstrap(answer)
   const { verdict, diff, reportGone } = useProfileRegistryScope(answer, documentAnswer, cui, scope)
   const shown = verdict.status === 'show' ? verdict.profile : null
-  // The public money, read while the company is shown (a navigation's prefetch has it in flight already). A failed read
-  // shows no sums, not those an earlier read left in the cache; read again, it is pending: pending or failed is never "none".
-  const moneyRead = useCompanyPublicMoney(cui, shown !== null)
+  // A failed money read shows no sums, not those an earlier read left in the cache; read again, it is pending: pending or
+  // failed is never "none".
   const money: CompanyMoneyRead = moneyRead.isSuccess
     ? { status: 'ready', data: moneyRead.data }
     : moneyRead.isError && !moneyRead.isFetching

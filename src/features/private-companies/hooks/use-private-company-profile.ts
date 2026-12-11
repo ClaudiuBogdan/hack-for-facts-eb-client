@@ -1,6 +1,8 @@
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query'
 import { DA_QUERY_CACHE } from '@/features/procurement/lib/disclosure-cache'
+import { procurementSupplierSliceQueryOptions } from '@/features/procurement/hooks/use-procurement-data'
 import { fetchCompanyPublicMoney, fetchPrivateCompanyProfile } from '../api/private-company-api'
+import { readsAgainOnMount } from '../lib/prefetch-on-mount'
 
 export function privateCompanyProfileQueryKey(cui: string) {
   return ['private-company', cui] as const
@@ -76,11 +78,28 @@ export function companyPublicMoneyQueryOptions(cui: string) {
   })
 }
 
-/** `shown`: the page shows the company; only then is its money read (a company under check or withdrawn reads none). */
-export function useCompanyPublicMoney(cui: string, shown: boolean) {
+/**
+ * The company page's read of its public money. On its first mount it takes the answer its loader prefetched
+ * (`readsAgainOnMount`), and every later mount reads again. It is read from the page's mount, the company shown or
+ * not yet: a withdrawn company's money stays unshown, and goes with the page.
+ */
+export function useCompanyPublicMoney(cui: string) {
   return useQuery({
     ...companyPublicMoneyQueryOptions(cui),
-    enabled: cui.length > 0 && shown,
+    refetchOnMount: readsAgainOnMount,
+    enabled: cui.length > 0,
+  })
+}
+
+/**
+ * The company page's SEAP read (the procurement slice, the NGO page's key too). On the page's first mount it takes
+ * the answer its loader prefetched (`readsAgainOnMount`); everything else is the slice's own options.
+ */
+export function useCompanySupplierSlice(cui: string) {
+  return useQuery({
+    ...procurementSupplierSliceQueryOptions(cui),
+    refetchOnMount: readsAgainOnMount,
+    enabled: cui.length > 0,
   })
 }
 
@@ -95,7 +114,3 @@ export function invalidateCompanyProfile(client: QueryClient, cui: string): Prom
   ])
 }
 
-/** Drops the company's public money (a read in flight is cancelled): a company gone from the directory keeps none. */
-export function removeCompanyPublicMoney(client: QueryClient, cui: string): void {
-  client.removeQueries({ queryKey: companyPublicMoneyQueryOptions(cui).queryKey, exact: true })
-}
