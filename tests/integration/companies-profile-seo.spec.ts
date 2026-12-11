@@ -12,6 +12,9 @@
  *   carry the shared snapshot's publication (2026-11-26T11:34:06.658728Z, build 1795692846658728), not the day
  *   they were recorded: the server keeps the newest publication it has seen, and a newer one would make every later
  *   spec's procurement reads ask under it (TEST-001: one recorded snapshot). Dacia has no direct purchase in either.
+ *   Its public money (CompanyPublicMoney-ff8486f26bc3), which the markdown reads on its own since the page's server
+ *   render no longer asks it (11 Dec 2026), was cut by hand from its recorded profile (CompanyProfile-ff8486f26bc3):
+ *   the same API answer, its `cui` and `publicMoney` alone.
  * - ABC-CON-Internațional SRL (23617561) is companies-profile.spec's recording, made before the eligibility field
  *   existed: the server reads it closed, the safe default.
  * The browser's reads for ABC are mocked with companies-profile.spec's fixtures (tests/fixtures/companies-profile-flow,
@@ -90,6 +93,10 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     expect(body).toMatch(/^---\ntitle: "Automobile-Dacia SA — CUI 160796/)
     expect(body).toContain('\n# Automobile-Dacia SA\n')
     expect(body).toContain('## Situațiile financiare, an cu an')
+    // The public money, read for the markdown alone since the page's server render no longer reads it (owner,
+    // 11 December 2026): there, never a missing section read as "none".
+    expect(body).toContain('## Bani publici')
+    expect(body).toMatch(/- Contracte de achiziție publică: 52\.572\.143 lei \(82\)/u)
     expect(body).toContain('## Cine plătește firma (SEAP)')
     // The payer read answered (the heading alone is also written when it could not be read): Dacia won no contract award.
     expect(body).toContain('SEAP nu listează contracte atribuite acestei firme.')

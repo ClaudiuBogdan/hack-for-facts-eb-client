@@ -92,14 +92,19 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   const navigate = useNavigate({ from: '/companies/$cui' })
   const rootRef = useRef<HTMLDivElement>(null)
   const slice = useProcurementSupplierSlice(cui)
-  const moneyRead = useCompanyPublicMoney(cui)
-  // A failed read shows no sums, not those an earlier read left in the cache: pending or failed is never "none".
-  const money: CompanyMoneyRead = moneyRead.isError ? { status: 'failed' } : moneyRead.isSuccess ? { status: 'ready', data: moneyRead.data } : { status: 'pending' }
   const scope = useCompanyRegistryScope()
   // Only an instance hydrating the server's document holds one: the answer it was rendered with.
   const documentAnswer = useDocumentBootstrap(answer)
   const { verdict, diff, reportGone } = useProfileRegistryScope(answer, documentAnswer, cui, scope)
   const shown = verdict.status === 'show' ? verdict.profile : null
+  // The public money, read while the company is shown (a navigation's prefetch has it in flight already). A failed read
+  // shows no sums, not those an earlier read left in the cache; read again, it is pending: pending or failed is never "none".
+  const moneyRead = useCompanyPublicMoney(cui, shown !== null)
+  const money: CompanyMoneyRead = moneyRead.isSuccess
+    ? { status: 'ready', data: moneyRead.data }
+    : moneyRead.isError && !moneyRead.isFetching
+      ? { status: 'failed' }
+      : { status: 'pending' }
   // The route's head names the company on the server path only; the tab is named while the company is shown, and
   // says the CUI alone otherwise — a name the page no longer shows (withdrawn, moved, unreadable) leaves the tab too.
   useClientDocumentTitle(
@@ -121,7 +126,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
     }),
   )
   // The SEAP detail and the public money mount once their reads settle; re-scanning then gives them the same arrival as the rest.
-  useRevealOnView(rootRef, startArrivalEffects, !slice.isPending && !moneyRead.isPending)
+  useRevealOnView(rootRef, startArrivalEffects, !slice.isPending && money.status !== 'pending')
   // The count-up driver is module state: an unmount mid-flight would leave it ticking.
   useEffect(() => () => stopCounting(), [])
   const litigation = useCompanyLitigationShown(cui)

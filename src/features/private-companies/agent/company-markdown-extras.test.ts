@@ -8,6 +8,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fetchCompanyProcurement = vi.hoisted(() => vi.fn())
 vi.mock('@/features/procurement/api/procurement-company-read', () => ({ fetchCompanyProcurement }))
+// The public money, read here for the markdown alone (the page's server render no longer reads it): none by default.
+const fetchCompanyPublicMoney = vi.hoisted(() => vi.fn())
+vi.mock('../api/private-company-api', () => ({ fetchCompanyPublicMoney }))
 
 const { loadCompanyMarkdownExtras } = await import('./company-markdown-extras')
 
@@ -28,12 +31,42 @@ const SLICE = {
   contracts: { status: 'ready', value: { kind: 'none' } },
 }
 
-beforeEach(() => fetchCompanyProcurement.mockReset())
+beforeEach(() => {
+  fetchCompanyProcurement.mockReset()
+  fetchCompanyPublicMoney.mockReset()
+  fetchCompanyPublicMoney.mockResolvedValue(null)
+})
 
 describe('loadCompanyMarkdownExtras', () => {
   it('reads nothing for a page with no markdown', async () => {
     expect(await loadCompanyMarkdownExtras({ loaderData: { cui: '22202108' } })).toBeUndefined()
     expect(fetchCompanyProcurement).not.toHaveBeenCalled()
+    expect(fetchCompanyPublicMoney).not.toHaveBeenCalled()
+  })
+
+  it('reads the public money beside the payers: its answer, none as an answer, and past its deadline or failed, unread', async () => {
+    fetchCompanyProcurement.mockResolvedValue(SLICE)
+    const money = { totalRon: 10, flowCount: 1, byFlowType: [{ flowType: 'procurement_contract', totalRon: 10, count: 1 }], byYear: [] }
+    fetchCompanyPublicMoney.mockResolvedValueOnce(money)
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.money).toEqual({ status: 'ready', data: money })
+    expect(fetchCompanyPublicMoney).toHaveBeenLastCalledWith('22202108', expect.any(AbortSignal))
+
+    fetchCompanyPublicMoney.mockResolvedValueOnce(null)
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.money).toEqual({ status: 'ready', data: null })
+
+    fetchCompanyPublicMoney.mockRejectedValueOnce(new Error('down'))
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.money).toEqual({ status: 'failed' })
+
+    // Past its deadline: unread, and the request is cancelled.
+    let signal: AbortSignal | undefined
+    fetchCompanyPublicMoney.mockImplementationOnce((_cui: string, given: AbortSignal) => {
+      signal = given
+      return new Promise(() => undefined)
+    })
+    const late = await loadCompanyMarkdownExtras({ loaderData: OPEN, moneyDeadlineMs: 5 })
+    expect(late?.money).toEqual({ status: 'failed' })
+    expect(late?.payers).toMatchObject({ status: 'ok' })
+    expect(signal?.aborted).toBe(true)
   })
 
   it('passes a withheld direct part through as withheld', async () => {

@@ -20,7 +20,7 @@ export async function fetchPrivateCompanyProfile(
 ): Promise<PrivateCompanyProfile | null> {
   if (isPrivateCompanyMockEnabled()) {
     const profile = await fetchPrivateCompanyProfileMock(cui)
-    return profile && options.publicMoney === false ? { ...profile, publicMoney: null } : profile
+    return profile && options.publicMoney === false ? { ...profile, publicMoney: null, publicMoneyUnread: true } : profile
   }
   return fetchPrivateCompanyProfileLive(cui, signal, options)
 }

@@ -48,6 +48,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'CompanyAnalysisStats',
   'CompanyMainActivityHistory',
   'CompanyProfile',
+  'CompanyPublicMoney',
   'CompanyRegistrationDiff',
   'CompanyRegistry',
   'CompanyResolveResult',

@@ -12425,6 +12425,10 @@ msgstr "Road money mostly goes to consortiums: that is why we count, not add up 
 msgid "Banii publici"
 msgstr "Public money"
 
+#: src/features/private-companies/agent/company-markdown.ts:142
+msgid "Banii publici ai firmei nu au putut fi citiți acum; pagina îi arată."
+msgstr "The company’s public money could not be read right now; the page shows it."
+
 #: src/features/national-budget/home/components/person-budgets.tsx:442
 msgid "Banii publici nu stau într-un singur buget: trec prin bugetul de stat, prin bugetele primăriilor și județelor, prin cel al pensiilor și prin Fondul de sănătate. Unele își primesc o parte din bani de la altele."
 msgstr "Public money doesn't sit in a single budget: it goes through the state budget, the budgets of municipalities and counties, the pensions budget and the health fund. Some receive part of their money from the others."

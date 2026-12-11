@@ -134,20 +134,23 @@ export function isPreEligibilityApiError(error: unknown): boolean {
  * activity that changed during the request, an unknown value, the network.
  *
  * `publicMoney: false` asks every document without the public money, which
- * the answer then carries as null (the company page reads it on its own:
- * `fetchCompanyPublicMoneyLive`).
+ * the answer then carries as null, marked unread (`publicMoneyUnread`: the
+ * company page reads it on its own, `fetchCompanyPublicMoneyLive`).
  */
 export async function fetchPrivateCompanyProfileLive(
   cui: string,
   signal?: AbortSignal,
   { publicMoney = true }: { readonly publicMoney?: boolean } = {},
 ): Promise<PrivateCompanyProfile | null> {
+  let profile: PrivateCompanyProfile | null
   try {
-    return await readProfileChain(cui, signal, publicMoney ? PROFILE_DOCUMENTS : PROFILE_DOCUMENTS_WITHOUT_MONEY)
+    profile = await readProfileChain(cui, signal, publicMoney ? PROFILE_DOCUMENTS : PROFILE_DOCUMENTS_WITHOUT_MONEY)
   } catch (error) {
     if (!isPreEligibilityApiError(error)) throw error
-    return readProfileChain(cui, signal, publicMoney ? PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY : PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY_OR_MONEY)
+    profile = await readProfileChain(cui, signal, publicMoney ? PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY : PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY_OR_MONEY)
   }
+  // Not asked: unknown, never "none" — whatever an answer might carry for a field it was not asked.
+  return profile && !publicMoney ? { ...profile, publicMoney: null, publicMoneyUnread: true } : profile
 }
 
 /**

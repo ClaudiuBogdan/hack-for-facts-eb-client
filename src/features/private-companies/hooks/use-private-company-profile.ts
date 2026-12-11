@@ -76,10 +76,11 @@ export function companyPublicMoneyQueryOptions(cui: string) {
   })
 }
 
-export function useCompanyPublicMoney(cui: string) {
+/** `shown`: the page shows the company; only then is its money read (a company under check or withdrawn reads none). */
+export function useCompanyPublicMoney(cui: string, shown: boolean) {
   return useQuery({
     ...companyPublicMoneyQueryOptions(cui),
-    enabled: cui.length > 0,
+    enabled: cui.length > 0 && shown,
   })
 }
 

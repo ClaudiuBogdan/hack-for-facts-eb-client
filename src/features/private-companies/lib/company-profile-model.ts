@@ -725,13 +725,15 @@ export function buildCompanyProfileModel(
   profile: PrivateCompanyProfile,
   {
     now = new Date(),
-    money = { status: 'ready', data: profile.publicMoney },
+    // A profile read without its money and no money given: unknown, said so — never "none".
+    money = profile.publicMoneyUnread ? { status: 'failed' } : { status: 'ready', data: profile.publicMoney },
   }: {
     /** Today, for the calendar year in progress. */
     readonly now?: Date
     /**
      * The public money, when it is read apart from the profile (the company page's read, which leaves it out of the
-     * profile): its answer, or that it is still pending or failed. The profile's own otherwise.
+     * profile): its answer, or that it is still pending or failed. The profile's own otherwise — unreadable for a
+     * profile read without it (`publicMoneyUnread`).
      */
     readonly money?: CompanyMoneyRead
   } = {},

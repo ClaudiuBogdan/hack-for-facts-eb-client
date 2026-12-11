@@ -108,18 +108,23 @@ vi.mock('../../hooks/use-seap-cutoff', () => ({
 // The public money, read apart from the profile (owner, 11 December 2026): by default the rendered profile's own,
 // answered; a test sets it pending or failed. A server render has no answer yet (`pending`), as the page's own read.
 const moneyRead = vi.hoisted(() => ({
-  current: 'answered' as 'answered' | 'pending' | 'failed',
+  current: 'answered' as 'answered' | 'pending' | 'failed' | 'retrying',
   data: null as import('@/schemas/private-company').PrivateCompanyPublicMoney | null,
   refetch: (() => undefined) as () => void,
+  /** Whether the page asked for it as shown, render by render. */
+  shown: [] as boolean[],
 }))
 vi.mock('../../hooks/use-private-company-profile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../hooks/use-private-company-profile')>()),
-  useCompanyPublicMoney: () =>
-    moneyRead.current === 'pending'
-      ? { isPending: true, isSuccess: false, isError: false, data: undefined, refetch: moneyRead.refetch }
-      : moneyRead.current === 'failed'
-        ? { isPending: false, isSuccess: false, isError: true, data: undefined, refetch: moneyRead.refetch }
-        : { isPending: false, isSuccess: true, isError: false, data: moneyRead.data, refetch: moneyRead.refetch },
+  useCompanyPublicMoney: (_cui: string, shown: boolean) => {
+    moneyRead.shown.push(shown)
+    const { refetch } = moneyRead
+    if (moneyRead.current === 'pending') return { isPending: true, isSuccess: false, isError: false, isFetching: shown, data: undefined, refetch }
+    if (moneyRead.current === 'failed') return { isPending: false, isSuccess: false, isError: true, isFetching: false, data: undefined, refetch }
+    // Read again after a failure: TanStack keeps the error while the new read runs.
+    if (moneyRead.current === 'retrying') return { isPending: false, isSuccess: false, isError: true, isFetching: true, data: undefined, refetch }
+    return { isPending: false, isSuccess: true, isError: false, isFetching: false, data: moneyRead.data, refetch }
+  },
 }))
 
 vi.mock('../../hooks/use-company-litigation-shown', () => ({
@@ -259,6 +264,7 @@ describe('CompanyProfilePage', () => {
     litigation.current = null
     moneyRead.current = 'answered'
     moneyRead.refetch = () => undefined
+    moneyRead.shown = []
   })
 
   it('sends the company in the server HTML, its public money and SEAP names pending', () => {
@@ -295,6 +301,23 @@ describe('CompanyProfilePage', () => {
     expect(screen.queryByRole('status', { name: 'Se încarcă banii publici ai firmei' })).toBeNull()
   })
 
+  it('reads the public money only while the company is shown: none for a company still under check', async () => {
+    render(page(builder()))
+    // A client-side visit: nothing of the company before the page's registry read answers, and no money read either.
+    expect(moneyRead.shown[0]).toBe(false)
+    await registryPinned()
+    expect(moneyRead.shown[moneyRead.shown.length - 1]).toBe(true)
+  })
+
+  it('shows the money loading again while a failed read is read again', async () => {
+    moneyRead.current = 'retrying'
+    render(page(builder()))
+    await registryPinned()
+    const band = screen.getByRole('region', { name: 'Contracte, achiziții și PNRR' })
+    expect(within(band).getByRole('status', { name: 'Se încarcă banii publici ai firmei' })).toBeInTheDocument()
+    expect(within(band).queryByRole('button', { name: /Încearcă din nou/u })).toBeNull()
+  })
+
   it('says a failed public-money read and offers it again, never "no public money"', async () => {
     moneyRead.current = 'failed'
     const refetch = vi.fn()
@@ -302,6 +325,8 @@ describe('CompanyProfilePage', () => {
     render(page(builder()))
     await registryPinned()
     const band = screen.getByRole('region', { name: 'Contracte, achiziții și PNRR' })
+    // The section keeps its heading and anchor (the section bar and the figures link to it).
+    expect(band.id).toBe('bani-publici')
     expect(within(band).queryByText(/Firma nu apare în datele de aici/u)).toBeNull()
     fireEvent.click(within(band).getByRole('button', { name: /Încearcă din nou/u }))
     expect(refetch).toHaveBeenCalledTimes(1)
