@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createSharedMemory, forgetShared, sharedRead } from './shared-read'
+import { SNAPSHOT_BOUND, createSharedMemory, forgetShared, sharedRead } from './shared-read'
 
 const POLICY = { fresh: 100, keep: 1000 }
 
@@ -32,6 +32,15 @@ describe('the server’s shared reads', () => {
     land('september')
     await Promise.resolve()
     expect(await memory.read('k', POLICY, next)).toBe('september')
+  })
+
+  it('serve a snapshot-bound copy past its day at once, while one read replaces it: its answer cannot have changed', async () => {
+    const { memory, tick } = setup()
+    await memory.read('k', SNAPSHOT_BOUND, () => Promise.resolve('bulletin'))
+    tick(SNAPSHOT_BOUND.fresh + 1)
+    const next = vi.fn(() => new Promise<string>(() => undefined))
+    expect(await memory.read('k', SNAPSHOT_BOUND, next)).toBe('bulletin')
+    expect(next).toHaveBeenCalledTimes(1)
   })
 
   it('make the reader wait for a copy past keep', async () => {
