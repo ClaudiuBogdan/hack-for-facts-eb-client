@@ -12,9 +12,10 @@ import type { CompanyPaymentGrain, PrivateCompanyProfile, PrivateCompanySearchSt
 import { useCompanyRegistryScope } from '../../hooks/use-company-registry-scope'
 import { useCompanyLitigationShown } from '../../hooks/use-company-litigation-shown'
 import { useDocumentBootstrap } from '../../hooks/use-document-bootstrap'
+import { useCompanyPublicMoney } from '../../hooks/use-private-company-profile'
 import { useProfileRegistryScope } from '../../hooks/use-profile-registry-scope'
 import { effectiveGrain, paymentGrainsOf, toCompanyProcurementRead } from '../../lib/company-procurement-read'
-import { buildCompanyProfileModel, withAnafWithdrawnSeen } from '../../lib/company-profile-model'
+import { buildCompanyProfileModel, withAnafWithdrawnSeen, type CompanyMoneyRead } from '../../lib/company-profile-model'
 import { registrationDiffSaysSomething, registrationDiffText } from '../../lib/company-registry-text'
 import { displayCompanyName } from '../../lib/company-name-display'
 import { isCompanyProfileOpen } from '../../seo/company-profile-access'
@@ -51,8 +52,11 @@ import { CompanyYearsBand } from './company-years-band'
  * renders on the server in full, and the browser hydrating that document
  * keeps it until its first registry read answers; otherwise it is shown only
  * under the ONRC scope the page pins (`useProfileRegistryScope`) — a profile
- * cached from an earlier visit included. The SEAP names behind the public
- * money arrive after it, each with its own pending state.
+ * cached from an earlier visit included. The public money is read apart
+ * from the profile, in the browser, and shown when it comes (owner, 11
+ * December 2026: it took seconds for a company paid hundreds of thousands of
+ * times, and the head must not wait for it); the SEAP names behind it arrive
+ * after it, each with its own pending state.
  */
 
 function startArrivalEffects(block: Element, delay: number) {
@@ -88,6 +92,9 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   const navigate = useNavigate({ from: '/companies/$cui' })
   const rootRef = useRef<HTMLDivElement>(null)
   const slice = useProcurementSupplierSlice(cui)
+  const moneyRead = useCompanyPublicMoney(cui)
+  // A failed read shows no sums, not those an earlier read left in the cache: pending or failed is never "none".
+  const money: CompanyMoneyRead = moneyRead.isError ? { status: 'failed' } : moneyRead.isSuccess ? { status: 'ready', data: moneyRead.data } : { status: 'pending' }
   const scope = useCompanyRegistryScope()
   // Only an instance hydrating the server's document holds one: the answer it was rendered with.
   const documentAnswer = useDocumentBootstrap(answer)
@@ -106,14 +113,15 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
       locale: i18n.locale === 'en' ? 'en' : 'ro',
       siteUrl: typeof window === 'undefined' ? '' : window.location.origin,
       shown,
+      money,
       procurement: toolsProcurement,
       search,
       // The tool's own navigation: the payments view, at its band (client-companies' `choose` below serves the toggle).
       choose: (patch) => void navigate({ search: (previous) => ({ ...previous, ...patch }), hash: MONEY_SECTION, replace: true, resetScroll: false }),
     }),
   )
-  // The SEAP detail mounts once its read settles; re-scanning then gives it the same arrival as the rest.
-  useRevealOnView(rootRef, startArrivalEffects, !slice.isPending)
+  // The SEAP detail and the public money mount once their reads settle; re-scanning then gives them the same arrival as the rest.
+  useRevealOnView(rootRef, startArrivalEffects, !slice.isPending && !moneyRead.isPending)
   // The count-up driver is module state: an unmount mid-flight would leave it ticking.
   useEffect(() => () => stopCounting(), [])
   const litigation = useCompanyLitigationShown(cui)
@@ -125,7 +133,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   if (verdict.status === 'unreadable') return <CompanyProfileError onRetry={verdict.retry} />
   if (shown === null) return <CompanyProfileSkeleton />
   const profile = shown
-  const model = withAnafWithdrawnSeen(buildCompanyProfileModel(profile), anafWithdrawnUnder)
+  const model = withAnafWithdrawnSeen(buildCompanyProfileModel(profile, { money }), anafWithdrawnUnder)
   // A failed comparison read shows no comparison, not the one an earlier read left in the cache.
   // Only a comparison that says something about the company: not „unchanged", not „no earlier edition".
   const diffText = diff.data && !diff.isError && registrationDiffSaysSomething(diff.data) ? registrationDiffText(diff.data) : null
@@ -179,7 +187,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
       <CompanyActivitiesBand model={model} onCompanyGone={reportGone} onAnafWithdrawn={setAnafWithdrawnUnder} />
       {years ? <CompanyYearsBand model={model} cui={cui} /> : null}
       {/* The money band numbers its head by `index`, which the page no longer sets: an empty caption draws none. */}
-      <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} />
+      <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} onRetryMoney={() => void moneyRead.refetch()} />
       {litigation ? <CompanyLitigationBand cui={cui} litigation={litigation} /> : null}
       <CompanyRegistryBand model={model} procurement={read} diffText={diffText} courts={litigation !== null} last />
     </div>

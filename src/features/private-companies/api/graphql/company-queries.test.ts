@@ -3,15 +3,18 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { privateCompanyProfileSchema } from '@/schemas/private-company'
-import { mapCompanyProfile } from './company-mappers'
+import { mapCompanyProfile, mapCompanyPublicMoney } from './company-mappers'
 import {
   COMPANY_PROFILE_QUERY,
+  COMPANY_PUBLIC_MONEY_QUERY,
   COMPANY_PROFILE_QUERY_LEGACY,
   COMPANY_PROFILE_QUERY_WITHOUT_MAIN,
   COMPANY_PROFILE_QUERY_WITHOUT_SELECTION,
   COMPANY_PROFILE_QUERY_WITHOUT_SELECTION_OR_MAIN,
   COMPANY_STATEMENT_FILES_QUERY,
+  companyProfileDocuments,
   companyProfileResponseSchema,
+  companyPublicMoneyResponseSchema,
   companyStatementFilesResponseSchema,
 } from './company-queries'
 
@@ -198,4 +201,51 @@ describe('the CompanyStatementFiles document (trim step 2a)', () => {
     ])
   })
 
+})
+
+/** The company page's documents: the same five shapes, without the public money (owner, 11 December 2026). */
+const WITHOUT_MONEY = { ...companyProfileDocuments(true, false), ...Object.fromEntries(Object.entries(companyProfileDocuments(false, false)).map(([shape, document]) => [`${shape} (no eligibility)`, document])) }
+
+describe('the company page’s CompanyProfile documents, without the public money', () => {
+  it.each(Object.entries(WITHOUT_MONEY))('%s asks no public money and otherwise exactly what the full document asks', (shape, document) => {
+    const paths = pathsOf(selectionOf(document))
+    expect(paths.filter((path) => path.startsWith('company.publicMoney'))).toEqual([])
+    const full = shape.endsWith('(no eligibility)')
+      ? companyProfileDocuments(false)[shape.replace(' (no eligibility)', '') as keyof ReturnType<typeof companyProfileDocuments>]
+      : companyProfileDocuments(true)[shape as keyof ReturnType<typeof companyProfileDocuments>]
+    expect(paths).toEqual(pathsOf(selectionOf(full)).filter((path) => !path.startsWith('company.publicMoney')))
+    expect(unselectedRequired(companyProfileResponseSchema, selectionOf(document), 'data')).toEqual([])
+  })
+
+  it('maps the recorded profiles, cut to it, with no public money: the same company otherwise', () => {
+    const selection = selectionOf(companyProfileDocuments(true, false).current)
+    for (const { name, data } of RECORDED) {
+      const without = mapCompanyProfile(companyProfileResponseSchema.parse(project(data, selection)))
+      const full = mapCompanyProfile(companyProfileResponseSchema.parse(project(data, selectionOf(COMPANY_PROFILE_QUERY))))
+      expect(without?.publicMoney, name).toBeNull()
+      expect({ ...without, publicMoney: full?.publicMoney }, name).toEqual(full)
+    }
+  })
+})
+
+describe('the CompanyPublicMoney document', () => {
+  it('asks the company’s CUI and its public money, every key its raw schema requires, and nothing else', () => {
+    const selection = selectionOf(COMPANY_PUBLIC_MONEY_QUERY)
+    expect(unselectedRequired(companyPublicMoneyResponseSchema, selection, 'data')).toEqual([])
+    expect(pathsOf(selection).filter((path) => !path.startsWith('company.publicMoney'))).toEqual(['company', 'company.cui'])
+    // Exactly what the full profile asks of it, so the two reads say the same.
+    expect(pathsOf(selection).filter((path) => path.startsWith('company.publicMoney'))).toEqual(
+      pathsOf(selectionOf(COMPANY_PROFILE_QUERY)).filter((path) => path.startsWith('company.publicMoney')),
+    )
+  })
+
+  it('maps the recorded profiles’ money, cut to it, as the full profile maps it; a CUI with no company has none', () => {
+    const selection = selectionOf(COMPANY_PUBLIC_MONEY_QUERY)
+    for (const { name, data } of RECORDED) {
+      const money = mapCompanyPublicMoney(companyPublicMoneyResponseSchema.parse(project(data, selection)))
+      const full = mapCompanyProfile(companyProfileResponseSchema.parse(project(data, selectionOf(COMPANY_PROFILE_QUERY))))
+      expect(money, name).toEqual(full?.publicMoney)
+    }
+    expect(mapCompanyPublicMoney(companyPublicMoneyResponseSchema.parse({ company: null }))).toBeNull()
+  })
 })

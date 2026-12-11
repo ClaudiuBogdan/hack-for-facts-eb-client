@@ -7,6 +7,7 @@ import type {
   PrivateCompanyLongFormStatement,
   PrivateCompanyMetricStatus,
   PrivateCompanyProfile,
+  PrivateCompanyPublicMoney,
   PrivateCompanyStatementPublisher,
 } from '@/schemas/private-company'
 import type { CompanyCaenClassState, CompanyRegistryEvidence, CompanyRegistryValue } from '@/schemas/private-company-registry'
@@ -128,6 +129,15 @@ export interface ActivityRow {
   readonly isMainCaen?: boolean | null
   readonly matchesAssumedMainCode?: boolean | null
 }
+
+/** Whether the model's public money is the company's (`ready`), still being read, or unread after a failure. */
+export type CompanyMoneyStatus = 'ready' | 'pending' | 'failed'
+
+/** The public money as a read apart from the profile left it: its answer (null for none), or no answer yet. */
+export type CompanyMoneyRead =
+  | { readonly status: 'ready'; readonly data: PrivateCompanyPublicMoney | null }
+  | { readonly status: 'pending' }
+  | { readonly status: 'failed' }
 
 export interface MoneyYear {
   readonly year: number
@@ -328,6 +338,12 @@ export interface CompanyProfileModel {
     readonly statements: readonly StatementValues[]
   }
   readonly money: {
+    /**
+     * Whether the public money below is the company's: `ready` once read (the profile's own, or the company page's
+     * read of it), `pending` while that read runs, `failed` when it did not answer. Pending or failed, the sums below
+     * are empty and say nothing: never "no public money".
+     */
+    readonly status: CompanyMoneyStatus
     /** Every flow the source reports, receipts first, largest first. */
     readonly flows: readonly MoneyFlowSummary[]
     /** The published amounts of every receipt, dated or not. */
@@ -565,8 +581,7 @@ function valued(totalRon: number | null, count: number): number | null {
  * with no year kept apart from the dated ones, and PNRR commitments —
  * obligations, not payments — outside every total.
  */
-function moneyOf(profile: PrivateCompanyProfile, currentYear: number): CompanyProfileModel['money'] {
-  const money = profile.publicMoney
+function moneyOf(money: PrivateCompanyPublicMoney | null, status: CompanyMoneyStatus, currentYear: number): CompanyProfileModel['money'] {
   const flows: MoneyFlowSummary[] = (money?.byFlowType ?? [])
     .map((row) => ({ flowType: row.flowType, total: valued(row.totalRon, row.count), count: row.count, receipt: isReceiptFlow(row.flowType) }))
     .sort((a, b) => Number(b.receipt) - Number(a.receipt) || (b.total ?? -1) - (a.total ?? -1))
@@ -614,6 +629,7 @@ function moneyOf(profile: PrivateCompanyProfile, currentYear: number): CompanyPr
   // With no rows by year, the flows alone can say which records carry no amount.
   const hasYearRows = (money?.byYear ?? []).some((row) => isReceiptFlow(row.flowType))
   return {
+    status,
     flows,
     received: receipts.reduce((sum, flow) => sum + (flow.total ?? 0), 0),
     receivedCount: receipts.reduce((sum, flow) => sum + flow.count, 0),
@@ -709,9 +725,15 @@ export function buildCompanyProfileModel(
   profile: PrivateCompanyProfile,
   {
     now = new Date(),
+    money = { status: 'ready', data: profile.publicMoney },
   }: {
     /** Today, for the calendar year in progress. */
     readonly now?: Date
+    /**
+     * The public money, when it is read apart from the profile (the company page's read, which leaves it out of the
+     * profile): its answer, or that it is still pending or failed. The profile's own otherwise.
+     */
+    readonly money?: CompanyMoneyRead
   } = {},
 ): CompanyProfileModel {
   const years = [...profile.financials].sort((a, b) => a.fiscalYear - b.fiscalYear)
@@ -800,6 +822,6 @@ export function buildCompanyProfileModel(
       otherBasisYears: years.filter((year) => year.qualification.assessment === 'assessed' && !onBasis(year)).map((year) => year.fiscalYear),
       statements: years.map((year) => statementValuesOf(year, onBasis(year))).reverse(),
     },
-    money: moneyOf(profile, now.getFullYear()),
+    money: moneyOf(money.status === 'ready' ? money.data : null, money.status, now.getFullYear()),
   }
 }

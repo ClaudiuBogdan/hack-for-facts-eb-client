@@ -55440,6 +55440,10 @@ msgstr "Loading the legal act"
 msgid "Se încarcă analiza legislației"
 msgstr "Loading the legislation analysis"
 
+#: src/features/private-companies/components/profile/company-money-band.tsx:94
+msgid "Se încarcă banii publici ai firmei"
+msgstr "Loading the company’s public money"
+
 #: src/features/procurement/components/home/procurement-home-page.tsx:260
 msgid "Se încarcă cifrele achizițiilor…"
 msgstr "Loading the procurement figures…"

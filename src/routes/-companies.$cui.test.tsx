@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { createQueryClient } from '@/lib/queryClient'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
-import { privateCompanyProfileQueryKey } from '@/features/private-companies/hooks/use-private-company-profile'
+import { companyPageProfileQueryKey } from '@/features/private-companies/hooks/use-private-company-profile'
 import { companyProfile } from '@/features/private-companies/lib/company-profile.fixture'
 import { displayCompanyName } from '@/features/private-companies/lib/company-name-display'
 
@@ -78,9 +78,11 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
   }
 })
 
-// The profile read itself: the page's cache flow is what is under test, not its mapping.
+// The profile read itself: the page's cache flow is what is under test, not its mapping. The public money, read on
+// its own after the profile, answers none.
 vi.mock('@/features/private-companies/api/private-company-api', () => ({
   fetchPrivateCompanyProfile: (cui: string) => api.profile(cui),
+  fetchCompanyPublicMoney: async () => null,
 }))
 vi.mock('@/features/private-companies/lib/mock-mode', () => ({ isPrivateCompanyMockEnabled: () => false }))
 vi.mock('@/features/procurement/hooks/use-procurement-data', () => ({
@@ -173,7 +175,7 @@ afterEach(() => {
 describe('/companies/$cui — a profile cached by an earlier visit (C20-R2)', () => {
   it('shows nothing of it before the page’s own registry read answers, then only the answer of the new scope', async () => {
     const client = appQueryClient()
-    client.setQueryData(privateCompanyProfileQueryKey(CUI), companyUnder('S0', 'VECHI SRL'))
+    client.setQueryData(companyPageProfileQueryKey(CUI), companyUnder('S0', 'VECHI SRL'))
     const first = deferred<unknown>()
     api.registry = [() => first.promise, answer(capabilities('S1'))]
     const Page = await routePage()
@@ -195,7 +197,7 @@ describe('/companies/$cui — a profile cached by an earlier visit (C20-R2)', ()
 
   it('keeps it hidden when that registry read fails, and says the profile could not be read', async () => {
     const client = appQueryClient()
-    client.setQueryData(privateCompanyProfileQueryKey(CUI), companyUnder('S0', 'VECHI SRL'))
+    client.setQueryData(companyPageProfileQueryKey(CUI), companyUnder('S0', 'VECHI SRL'))
     const first = deferred<unknown>()
     api.registry = [() => first.promise]
     const Page = await routePage()
@@ -333,7 +335,7 @@ describe('/companies/$cui — a comparison read that finds no directory company 
     expect(document.title).toBe(titled('PREZENT SRL'))
     api.profile.mockImplementationOnce(nextRead)
     await act(async () => {
-      await client.refetchQueries({ queryKey: privateCompanyProfileQueryKey(CUI), exact: true })
+      await client.refetchQueries({ queryKey: companyPageProfileQueryKey(CUI), exact: true })
     })
     expect(await screen.findByRole('heading', { level: 1, name: state })).toBeInTheDocument()
     expect(document.title).toBe(`CUI ${CUI}`)
@@ -644,7 +646,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     expect(reads('registry')).toBe(2)
     // A cached object alone never recovers: the cache still holds the withdrawn answer, and a later render that hands
     // it (and the server's) to the page again shows neither — in the page or in the tab.
-    expect(client.getQueryData(privateCompanyProfileQueryKey(CUI))).toBe(cached)
+    expect(client.getQueryData(companyPageProfileQueryKey(CUI))).toBe(cached)
     await act(async () => root?.render(observed(client, Page)))
     await settle()
     expect(shownSince(lostAt, NAME)).toBe(0)

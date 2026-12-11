@@ -55436,6 +55436,10 @@ msgstr "Se încarcă actul normativ"
 msgid "Se încarcă analiza legislației"
 msgstr "Se încarcă analiza legislației"
 
+#: src/features/private-companies/components/profile/company-money-band.tsx:94
+msgid "Se încarcă banii publici ai firmei"
+msgstr "Se încarcă banii publici ai firmei"
+
 #: src/features/procurement/components/home/procurement-home-page.tsx:260
 msgid "Se încarcă cifrele achizițiilor…"
 msgstr "Se încarcă cifrele achizițiilor…"

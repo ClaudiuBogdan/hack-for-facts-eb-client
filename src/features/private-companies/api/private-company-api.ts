@@ -1,23 +1,34 @@
-import type { PrivateCompanyProfile, PrivateCompanyStatementFiles } from '@/schemas/private-company'
+import type { PrivateCompanyProfile, PrivateCompanyPublicMoney, PrivateCompanyStatementFiles } from '@/schemas/private-company'
 import type { CompanyMainActivityHistoryKind, CompanyMainActivityHistoryResult } from '@/schemas/private-company-main-activity'
 import type { CompanyResolveRequest, CompanyResolveResult } from '@/schemas/private-company-search'
 import { isPrivateCompanyMockEnabled } from '../lib/mock-mode'
 import { assertRegistryScope } from './company-registry-errors'
-import { fetchPrivateCompanyProfileMock } from './private-company-api.mock'
-import { fetchCompanyMainActivityHistoryLive, fetchCompanyStatementFilesLive, fetchPrivateCompanyProfileLive, resolveCompaniesLive } from './private-company-api.live'
+import { fetchCompanyPublicMoneyMock, fetchPrivateCompanyProfileMock } from './private-company-api.mock'
+import { fetchCompanyMainActivityHistoryLive, fetchCompanyPublicMoneyLive, fetchCompanyStatementFilesLive, fetchPrivateCompanyProfileLive, resolveCompaniesLive } from './private-company-api.live'
 import { resolveCompaniesMock } from './private-company-search-api.mock'
 
 export type { CompanyResolveHit, CompanyResolveResult } from '@/schemas/private-company-search'
 
-/** `signal` lets a server read with a deadline stop the request it gives up on. */
+/**
+ * `signal` lets a server read with a deadline stop the request it gives up on. `publicMoney: false` leaves the
+ * public money out of the read (null in the answer): the company page reads it on its own (`fetchCompanyPublicMoney`).
+ */
 export async function fetchPrivateCompanyProfile(
   cui: string,
   signal?: AbortSignal,
+  options: { readonly publicMoney?: boolean } = {},
 ): Promise<PrivateCompanyProfile | null> {
   if (isPrivateCompanyMockEnabled()) {
-    return fetchPrivateCompanyProfileMock(cui)
+    const profile = await fetchPrivateCompanyProfileMock(cui)
+    return profile && options.publicMoney === false ? { ...profile, publicMoney: null } : profile
   }
-  return fetchPrivateCompanyProfileLive(cui, signal)
+  return fetchPrivateCompanyProfileLive(cui, signal, options)
+}
+
+/** The company's public money alone, as the profile carries it: null for none, and for a CUI with no company. */
+export async function fetchCompanyPublicMoney(cui: string, signal?: AbortSignal): Promise<PrivateCompanyPublicMoney | null> {
+  if (isPrivateCompanyMockEnabled()) return fetchCompanyPublicMoneyMock(cui)
+  return fetchCompanyPublicMoneyLive(cui, signal)
 }
 
 /**

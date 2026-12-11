@@ -105,6 +105,23 @@ vi.mock('../../hooks/use-seap-cutoff', () => ({
   useSeapCutoff: () => ({ data: seap.cutoff }),
 }))
 
+// The public money, read apart from the profile (owner, 11 December 2026): by default the rendered profile's own,
+// answered; a test sets it pending or failed. A server render has no answer yet (`pending`), as the page's own read.
+const moneyRead = vi.hoisted(() => ({
+  current: 'answered' as 'answered' | 'pending' | 'failed',
+  data: null as import('@/schemas/private-company').PrivateCompanyPublicMoney | null,
+  refetch: (() => undefined) as () => void,
+}))
+vi.mock('../../hooks/use-private-company-profile', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../hooks/use-private-company-profile')>()),
+  useCompanyPublicMoney: () =>
+    moneyRead.current === 'pending'
+      ? { isPending: true, isSuccess: false, isError: false, data: undefined, refetch: moneyRead.refetch }
+      : moneyRead.current === 'failed'
+        ? { isPending: false, isSuccess: false, isError: true, data: undefined, refetch: moneyRead.refetch }
+        : { isPending: false, isSuccess: true, isError: false, data: moneyRead.data, refetch: moneyRead.refetch },
+}))
+
 vi.mock('../../hooks/use-company-litigation-shown', () => ({
   useCompanyLitigationShown: () => litigation.current,
 }))
@@ -186,6 +203,8 @@ function builderSlice(): CompanyProcurement {
 }
 
 function page(profile: PrivateCompanyProfile, search: PrivateCompanySearchState = {}) {
+  // The page reads the money on its own; here its answer is the fixture's (the profile it renders carries none on the site).
+  moneyRead.data = profile.publicMoney
   return (
     <QueryClientProvider client={createTestQueryClient()}>
       <CompanyProfilePage profile={profile} cui={profile.cui ?? ''} search={search} />
@@ -238,23 +257,54 @@ describe('CompanyProfilePage', () => {
     navigate.mockClear()
     slice.current = { data: undefined, isError: false, refetch: vi.fn() }
     litigation.current = null
+    moneyRead.current = 'answered'
+    moneyRead.refetch = () => undefined
   })
 
-  it('sends the whole company in the server HTML, the SEAP names pending', () => {
+  it('sends the company in the server HTML, its public money and SEAP names pending', () => {
+    // The server renders the company without its public money (owner, 11 December 2026): the browser reads it after.
+    moneyRead.current = 'pending'
     const html = renderToStaticMarkup(page(builder()))
     expect(html).toContain('ABC-CON-Internațional SRL</h1>')
     expect(html).toContain('În procedura insolvenței.')
     // The figures band counts up over values it already holds; the loss is a loss, not a negative profit.
     expect(html).toContain('data-count-value="21.7"')
     expect(html).toContain('Pierdere netă, 2025')
-    expect(html).toContain('data-count-value="517.9"')
+    // No public-money figure yet, and no "none" for it: the band says it is loading.
+    expect(html).not.toContain('data-count-value="517.9"')
     // No chart in the head (owner, 25 November 2026, „Fără grafic"): the business band draws the years.
     expect(html).not.toContain('<caption>Cifra de afaceri, rezultatul net și salariații, 2021–2025</caption>')
     // The money band names its instruments: an award is not money received.
     expect(html).toContain('Contracte, achiziții și PNRR')
     expect(html).not.toContain('Ce a primit de la stat')
-    expect(html).toContain('Se încarcă înregistrările din SEAP')
+    expect(html).toContain('Se încarcă banii publici ai firmei')
+    expect(html).not.toContain('Firma nu apare în datele de aici')
     expect(html).toContain('Datele din registru')
+  })
+
+  it('adds the public money when its own read answers: the figure, then the band', async () => {
+    moneyRead.current = 'pending'
+    const { rerender } = render(page(builder()))
+    await registryPinned()
+    expect(screen.getByRole('status', { name: 'Se încarcă banii publici ai firmei' })).toBeInTheDocument()
+    expect(screen.queryByText(/^514,5\smil\.\slei$/u)).toBeNull()
+    expect(screen.queryByText(/Firma nu apare în datele de aici/u)).toBeNull()
+    moneyRead.current = 'answered'
+    rerender(page(builder()))
+    expect(await screen.findByText(/^514,5\smil\.\slei$/u)).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Se încarcă banii publici ai firmei' })).toBeNull()
+  })
+
+  it('says a failed public-money read and offers it again, never "no public money"', async () => {
+    moneyRead.current = 'failed'
+    const refetch = vi.fn()
+    moneyRead.refetch = refetch
+    render(page(builder()))
+    await registryPinned()
+    const band = screen.getByRole('region', { name: 'Contracte, achiziții și PNRR' })
+    expect(within(band).queryByText(/Firma nu apare în datele de aici/u)).toBeNull()
+    fireEvent.click(within(band).getByRole('button', { name: /Încearcă din nou/u }))
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 
   it('links the bands it has, unnumbered, computes no economy shares, and leaves out litigation it cannot read', async () => {

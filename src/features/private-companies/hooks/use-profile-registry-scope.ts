@@ -6,7 +6,7 @@ import { fetchCompanyRegistrationDiff } from '../api/company-registry-api'
 import { isRegistryParentMissing, isRegistryRefusal, retryRegistryRead } from '../api/company-registry-errors'
 import { removeMainActivityHistory } from './use-company-main-activity-history'
 import { removeCompanyStatementFiles } from './use-company-statement-files'
-import { privateCompanyProfileQueryKey } from './use-private-company-profile'
+import { invalidateCompanyProfile, removeCompanyPublicMoney } from './use-private-company-profile'
 import { boundScopeKey, useRegistryReadLedger, useReportRegistryMove, type CompanyRegistryScope } from './use-company-registry-scope'
 
 /**
@@ -75,7 +75,7 @@ export function useProfileRegistryScope(
     if (!report || !mismatch || moved || handled.current === answered) return
     handled.current = answered
     report()
-    void queryClient.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(queryClient, cui)
   }, [report, mismatch, moved, answered, queryClient, cui])
 
   // A company gone from the directory: the answer is withdrawn, its presence is read again once per pinned
@@ -90,19 +90,20 @@ export function useProfileRegistryScope(
     // Every main-activity history page of the company goes too (a read in flight is cancelled): the page that
     // shows it is unmounted by this withdrawal and can no longer purge it itself.
     removeMainActivityHistory(queryClient, cui)
-    // And its statements' file lines, read when a Ministry year was opened.
+    // And its statements' file lines, read when a Ministry year was opened, and its public money.
     removeCompanyStatementFiles(queryClient, cui)
+    removeCompanyPublicMoney(queryClient, cui)
     if (rereadUnder.current === pinned) {
       setUnsettled(true)
       return
     }
     rereadUnder.current = pinned
-    void queryClient.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(queryClient, cui)
   }, [gone, profile, bootstrap, pinned, queryClient, cui])
   const reread = useCallback(() => {
     rereadUnder.current = null
     setUnsettled(false)
-    void queryClient.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(queryClient, cui)
   }, [queryClient, cui])
 
   let verdict: ProfileScopeVerdict

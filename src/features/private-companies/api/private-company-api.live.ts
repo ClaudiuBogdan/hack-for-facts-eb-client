@@ -6,7 +6,7 @@
  * A registry-bound read carries the scope the page pinned; an answer under
  * another one is refused (`CompanyRegistryScopeMovedError`), never kept.
  */
-import type { PrivateCompanyProfile, PrivateCompanyStatementFiles } from '@/schemas/private-company'
+import type { PrivateCompanyProfile, PrivateCompanyPublicMoney, PrivateCompanyStatementFiles } from '@/schemas/private-company'
 import { GraphQLRequestError, graphqlQuery } from '@/lib/graphql/graphql-client'
 import type { CompanyResolveRequest, CompanyResolveResult } from '@/schemas/private-company-search'
 import type { CompanyMainActivityHistoryKind, CompanyMainActivityHistoryResult } from '@/schemas/private-company-main-activity'
@@ -14,14 +14,16 @@ import {
   COMPANY_MAIN_ACTIVITY_HISTORY_QUERY,
   companyProfileDocuments,
   type CompanyProfileDocuments,
+  COMPANY_PUBLIC_MONEY_QUERY,
   COMPANY_RESOLVE_RESULT_QUERY,
   COMPANY_STATEMENT_FILES_QUERY,
   companyMainActivityHistoryResponseSchema,
   companyProfileResponseSchema,
+  companyPublicMoneyResponseSchema,
   companyResolveResultResponseSchema,
   companyStatementFilesResponseSchema,
 } from './graphql/company-queries'
-import { mapCompanyProfile, mapCompanyResolveResult, mapCompanyStatementFiles } from './graphql/company-mappers'
+import { mapCompanyProfile, mapCompanyPublicMoney, mapCompanyResolveResult, mapCompanyStatementFiles } from './graphql/company-mappers'
 import { mapRegistryEnvelope } from './graphql/company-registry-graphql'
 import { assertRegistryScope, classifyRegistryError } from './company-registry-errors'
 
@@ -97,6 +99,8 @@ const ask = (document: string, cui: string, signal?: AbortSignal) => graphqlQuer
 
 const PROFILE_DOCUMENTS = companyProfileDocuments(true)
 const PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY = companyProfileDocuments(false)
+const PROFILE_DOCUMENTS_WITHOUT_MONEY = companyProfileDocuments(true, false)
+const PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY_OR_MONEY = companyProfileDocuments(false, false)
 
 const PRE_ELIGIBILITY_FIELD = /^Cannot query field "legalPersonEligibility" on type "CompanyRegistryCuiProfile"\.(?: Did you mean .+\?)?$/u
 
@@ -128,17 +132,31 @@ export function isPreEligibilityApiError(error: unknown): boolean {
  *
  * Any other error fails the read as before: a privacy refusal, a main
  * activity that changed during the request, an unknown value, the network.
+ *
+ * `publicMoney: false` asks every document without the public money, which
+ * the answer then carries as null (the company page reads it on its own:
+ * `fetchCompanyPublicMoneyLive`).
  */
 export async function fetchPrivateCompanyProfileLive(
   cui: string,
   signal?: AbortSignal,
+  { publicMoney = true }: { readonly publicMoney?: boolean } = {},
 ): Promise<PrivateCompanyProfile | null> {
   try {
-    return await readProfileChain(cui, signal, PROFILE_DOCUMENTS)
+    return await readProfileChain(cui, signal, publicMoney ? PROFILE_DOCUMENTS : PROFILE_DOCUMENTS_WITHOUT_MONEY)
   } catch (error) {
     if (!isPreEligibilityApiError(error)) throw error
-    return readProfileChain(cui, signal, PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY)
+    return readProfileChain(cui, signal, publicMoney ? PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY : PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY_OR_MONEY)
   }
+}
+
+/**
+ * The company's public money alone (`COMPANY_PUBLIC_MONEY_QUERY`), as the profile carried it: null for none, and for
+ * a CUI the API knows no company under. Every failure is a failure, never "none".
+ */
+export async function fetchCompanyPublicMoneyLive(cui: string, signal?: AbortSignal): Promise<PrivateCompanyPublicMoney | null> {
+  const data = await graphqlQuery<unknown>(COMPANY_PUBLIC_MONEY_QUERY, { cui }, { operationName: 'companyPublicMoney', signal })
+  return mapCompanyPublicMoney(companyPublicMoneyResponseSchema.parse(data))
 }
 
 async function readProfileChain(cui: string, signal: AbortSignal | undefined, documents: CompanyProfileDocuments): Promise<PrivateCompanyProfile | null> {

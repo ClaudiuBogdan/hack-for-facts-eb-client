@@ -62,16 +62,31 @@ const MAIN_ACTIVITY_FIELDS = /* GraphQL */ `
 const MAIN_FLAG_FIELDS = ' isMainCaen matchesAssumedMainCode'
 
 /**
+ * `Company.publicMoney`: an aggregate over every flow naming the company as payee, which the server resolves only
+ * when it is asked — seconds on a company paid hundreds of thousands of times (11 December 2026: 1–2.5 s cold for
+ * the field, about 0.2 s for the rest of the profile). The company page reads it on its own
+ * (`COMPANY_PUBLIC_MONEY_QUERY`), never in the read its server render and header wait for (owner, 11 December 2026).
+ */
+const PUBLIC_MONEY_FIELDS = /* GraphQL */ `
+      publicMoney {
+        totalRon
+        flowCount
+        byFlowType { flowType totalRon count }
+        byYear { year flowType totalRon count }
+      }`
+
+/**
  * The profile document in three shapes: `current` (the derived activity and
  * the CAEN class states), `without-selection` (the selection alone was
  * refused), `legacy` (an API from before them, which rejects those fields at
  * validation — the profile then reads exactly as it did). `main` adds the
  * ANAF-assumed main activity and its flags (never to `legacy`: an API from
- * before the derived activity has no main activity either).
+ * before the derived activity has no main activity either). `money` adds the
+ * public money (`PUBLIC_MONEY_FIELDS`); the company page asks without it.
  */
 type ProfileShape = 'current' | 'without-selection' | 'legacy'
 
-const companyProfileQuery = (shape: ProfileShape, main: boolean, eligibility = true) => /* GraphQL */ `
+const companyProfileQuery = (shape: ProfileShape, main: boolean, eligibility = true, money = true) => /* GraphQL */ `
   query CompanyProfile($cui: CUI!) {
     company(cui: $cui) {
       cui
@@ -93,13 +108,7 @@ const companyProfileQuery = (shape: ProfileShape, main: boolean, eligibility = t
         asOf
       }
       caenActivities { code rev label source${shape === 'legacy' ? '' : ' classState'}${main ? MAIN_FLAG_FIELDS : ''} }${shape === 'current' ? ACTIVITY_SELECTION_FIELDS : ''}${main ? MAIN_ACTIVITY_FIELDS : ''}
-      registry { ${registryEvidenceFields(eligibility)} }
-      publicMoney {
-        totalRon
-        flowCount
-        byFlowType { flowType totalRon count }
-        byYear { year flowType totalRon count }
-      }
+      registry { ${registryEvidenceFields(eligibility)} }${money ? PUBLIC_MONEY_FIELDS : ''}
       asOf { onrc anaf }
     }
     companyFinancials(cui: $cui) {
@@ -188,16 +197,26 @@ export type RawCompanyStatementFiles = z.infer<typeof companyStatementFilesRespo
 /**
  * The five profile documents, with or without the legal-person eligibility. The live read asks them with it, and an
  * API from before the field (it rejects it at validation) the same chain without it (`fetchPrivateCompanyProfileLive`).
+ * Without `money`, none of them asks the public money (the company page's read).
  */
-export function companyProfileDocuments(eligibility: boolean) {
+export function companyProfileDocuments(eligibility: boolean, money = true) {
   return {
-    current: companyProfileQuery('current', true, eligibility),
-    withoutMain: companyProfileQuery('current', false, eligibility),
-    withoutSelection: companyProfileQuery('without-selection', true, eligibility),
-    withoutSelectionOrMain: companyProfileQuery('without-selection', false, eligibility),
-    legacy: companyProfileQuery('legacy', false, eligibility),
+    current: companyProfileQuery('current', true, eligibility, money),
+    withoutMain: companyProfileQuery('current', false, eligibility, money),
+    withoutSelection: companyProfileQuery('without-selection', true, eligibility, money),
+    withoutSelectionOrMain: companyProfileQuery('without-selection', false, eligibility, money),
+    legacy: companyProfileQuery('legacy', false, eligibility, money),
   } as const
 }
+
+/** The company's public money alone, read by the company page after its profile (`PUBLIC_MONEY_FIELDS`). */
+export const COMPANY_PUBLIC_MONEY_QUERY = /* GraphQL */ `
+  query CompanyPublicMoney($cui: CUI!) {
+    company(cui: $cui) {
+      cui${PUBLIC_MONEY_FIELDS}
+    }
+  }
+`
 export type CompanyProfileDocuments = ReturnType<typeof companyProfileDocuments>
 
 export const COMPANY_PROFILE_QUERY = companyProfileQuery('current', true)
@@ -420,7 +439,13 @@ export const companyProfileResponseSchema = z.object({
     .nullable(),
 })
 
+/** `COMPANY_PUBLIC_MONEY_QUERY`'s answer: null for a CUI the API knows no company under, as the profile's. */
+export const companyPublicMoneyResponseSchema = z.object({
+  company: rawCompanySchema.pick({ cui: true, publicMoney: true }).nullable(),
+})
+
 export type RawCompany = z.infer<typeof rawCompanySchema>
+export type CompanyPublicMoneyResponse = z.infer<typeof companyPublicMoneyResponseSchema>
 export type RawActivitySelection = z.infer<typeof rawActivitySelectionSchema>
 export type RawCompanyFinancialYear = z.infer<typeof rawFinancialYearSchema>
 export type RawLongFormStatement = z.infer<typeof rawLongFormStatementSchema>
