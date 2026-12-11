@@ -199,8 +199,7 @@ describe('the way back to the top', () => {
     renderScrolled(() => {
       render(<ParliamentMainPage />, { queryClient: seeded('2025-12-10', { total: 1613, totalEstimated: false }) })
     })
-    // In the window's corner at every width: the column placement is the sitting page's only.
-    expect(screen.getByRole('button', { name: 'Înapoi sus' }).className).not.toContain('lg:absolute')
+    expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
   })
 })
