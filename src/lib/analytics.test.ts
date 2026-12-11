@@ -50,10 +50,20 @@ describe('analytics privacy sanitization', () => {
     Analytics.capturePageview({ pathname: '/justice' })
     // The SDK is imported on first use: init runs once it has resolved.
     await vi.waitFor(() => expect(posthogMock.init).toHaveBeenCalled())
-    const init = posthogMock.init.mock.calls[0]?.[1] as { before_send?: unknown; person_profiles?: unknown } | undefined
+    const init = posthogMock.init.mock.calls[0]?.[1] as Record<string, unknown> | undefined
     expect(init?.before_send).toBe(sanitizePostHogEvent)
     // No VITE_POSTHOG_PERSON_PROFILES (prod sets none): the app never identifies anyone, so no profile is made.
     expect(init?.person_profiles).toBe('identified_only')
+    // The SDK's state stays in the reader's browser, never in a cookie that travels with every request (review B, finding 1);
+    // and nothing the PostHog project could switch on remotely (console logs, surveys, tours, conversations, web vitals) loads.
+    expect(init).toMatchObject({
+      persistence: 'localStorage',
+      disable_external_dependency_loading: true,
+      disable_surveys: true,
+      disable_product_tours: true,
+      disable_conversations: true,
+      capture_performance: false,
+    })
 
     const caseTemplate = telemetryPath('/justice/cases/TribunalulCLUJ/1234/117/2024*')
     expect(caseTemplate).not.toMatch(/1234|TribunalulCLUJ/u)
@@ -160,7 +170,7 @@ describe('analytics privacy sanitization', () => {
 })
 
 describe('the PostHog payload (D6, root; TEL-001)', () => {
-  it('sends no procurement party code in any URL property the SDK adds, on any event, and keeps an institution’s', () => {
+  it('sends no procurement party code in any URL property the SDK adds, on any event', () => {
     const origin = window.location.origin
     const event = sanitizePostHogEvent({
       event: '$pageleave',
@@ -178,7 +188,7 @@ describe('the PostHog payload (D6, root; TEL-001)', () => {
     expect(event?.properties).toEqual({
       $current_url: `${origin}/procurement/suppliers/$cui`,
       $pathname: '/procurement/suppliers/$cui',
-      $prev_pageview_pathname: '/procurement/institutions/4267117',
+      $prev_pageview_pathname: '/procurement/institutions/$cui',
       $referrer: `${origin}/procurement/analytics`,
       $initial_current_url: `${origin}${telemetryPath('/Procurement/Analytics')}`,
     })

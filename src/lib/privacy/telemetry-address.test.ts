@@ -42,12 +42,17 @@ describe('telemetryPath (TEL-001)', () => {
     expect(telemetryPath(input)).toBe(expected)
   })
 
-  it('keeps a public institution’s own code, digits only, on its two routes (owner, 11 December 2026)', () => {
+  it('keeps a public institution’s own code, digits only, on its budget page alone (owner, 11 December 2026)', () => {
     expect(telemetryPath(`/entities/${INSTITUTION}`)).toBe(`/entities/${INSTITUTION}`)
-    expect(telemetryPath(`/procurement/institutions/${INSTITUTION}`)).toBe(`/procurement/institutions/${INSTITUTION}`)
     expect(telemetryPath(`/entities/RO${INSTITUTION}`)).toBe('/entities/$cui')
-    expect(telemetryPath(`/procurement/institutions/${INSTITUTION}x`)).toBe('/procurement/institutions/$cui')
     expect(telemetryPath('/entities/12345678901')).toBe('/entities/$cui')
+    // The site also links companies and NGOs there ('Vezi-l ca cumpărător'): a template (owner, second ruling).
+    expect(telemetryPath(`/procurement/institutions/${INSTITUTION}`)).toBe('/procurement/institutions/$cui')
+  })
+
+  it('treats a path no page answers as unmatched, not as the nearest page (the router matches fuzzily)', () => {
+    expect(telemetryPath(`/companies/${CODE}/foo`)).toBe('/(unmatched)')
+    expect(telemetryPath(`/entities/${INSTITUTION}/x`)).toBe('/(unmatched)')
   })
 
   it('names no input for a path no page answers, and fails closed without a matcher or on an error', () => {
@@ -130,7 +135,7 @@ function* generated(count: number): Generator<string> {
     seed = (seed * 1103515245 + 12345) % 2 ** 31
     return seed % n
   }
-  const prefixes = ['/procurement/suppliers/', '/companies/', '/procurement/contract-awards/winners/', '/procurement/analytics?furnizor=', '/procurement/analytics?cumparator=', '/cookies?redirect=/companies/', '/?q=', '/procurement/analytics?tip=directe&x=', '/charts/']
+  const prefixes = ['/procurement/suppliers/', '/companies/', '/procurement/contract-awards/winners/', '/procurement/analytics?furnizor=', '/procurement/analytics?cumparator=', '/cookies?redirect=/companies/', '/?q=', '/procurement/analytics?tip=directe&x=', '/charts/', '/ngos/', '/pnrr/organizatii/', '/public-enterprises/', '/intreprinderi-publice/', '/primarie/', '/procurement/institutions/', '/entities/group/']
   const spell = [
     (c: string) => c,
     (c: string) => encodeURIComponent(encodeURIComponent(c)),
@@ -153,6 +158,8 @@ function* generated(count: number): Generator<string> {
     (u: string) => `${u}#/../x`,
     (u: string) => `${u};p=1`,
     (u: string) => `${ORIGIN}/?utm_campaign=${encodeURIComponent(u)}`,
+    (u: string) => `see ${u} now`,
+    (u: string) => ` ${u} `,
   ]
   for (let index = 0; index < count; index += 1) {
     const prefix = prefixes[next(prefixes.length)]!
@@ -177,7 +184,7 @@ describe('no address keeps a party code (TEL-001 property)', () => {
       const event = routeSafeProperties(
         {
           event: '$pageview',
-          properties: { $current_url: input, $pathname: input, $referrer: input, $prev_pageview_pathname: input, $initial_person_info: { r: input, u: input }, $session_entry_url: input },
+          properties: { $current_url: input, $pathname: input, $referrer: input, $prev_pageview_pathname: input, $initial_person_info: { r: input, u: input }, $session_entry_url: input, message: input, nested: { detail: input } },
           $set_once: { $initial_current_url: input, $initial_pathname: input, $initial_referrer: input, $initial_utm_campaign: input },
         },
         ORIGIN,
@@ -236,9 +243,15 @@ describe('routeSafeProperties (TEL-001)', () => {
     })
   })
 
-  it('keeps an institution’s code under /procurement/institutions in every address field', () => {
-    const out = routeSafeProperties({ $current_url: `${ORIGIN}/procurement/institutions/${INSTITUTION}`, $pathname: `/procurement/institutions/${INSTITUTION}` }, ORIGIN)
-    expect(out).toEqual({ $current_url: `${ORIGIN}/procurement/institutions/${INSTITUTION}`, $pathname: `/procurement/institutions/${INSTITUTION}` })
+  it('keeps an institution’s code under /entities in every address field, and none under /procurement/institutions', () => {
+    const out = routeSafeProperties({ $current_url: `${ORIGIN}/entities/${INSTITUTION}`, $pathname: `/entities/${INSTITUTION}`, $referrer: `${ORIGIN}/procurement/institutions/${CODE}` }, ORIGIN)
+    expect(out).toEqual({ $current_url: `${ORIGIN}/entities/${INSTITUTION}`, $pathname: `/entities/${INSTITUTION}`, $referrer: `${ORIGIN}/procurement/institutions/$cui` })
+  })
+
+  it('sends no foreign host that holds a code, and maps an address padded with spaces or split by a newline', () => {
+    expect(telemetryAddress(`https://ro${CODE}.example.com/a`, ORIGIN)).toBe(`${ORIGIN}/(error)`)
+    const out = routeSafeProperties({ a: ` /primarie/${CODE}`, b: `/intreprinderi-publice/${CODE}?x=1 `, c: `${ORIGIN}/ngos/${CODE}\nnext`, d: `Navigated to ${ORIGIN}/public-enterprises/${CODE}` }, ORIGIN)
+    expect(JSON.stringify(out)).not.toContain(CODE)
   })
 
   it('drops an address field that is not text, and never throws on a cycle or depth', () => {
@@ -249,5 +262,48 @@ describe('routeSafeProperties (TEL-001)', () => {
     let deep: Record<string, unknown> = { $current_url: `${ORIGIN}/companies/${CODE}` }
     for (let level = 0; level < 20; level += 1) deep = { nested: deep }
     expect(leaks(JSON.stringify(routeSafeProperties(deep, ORIGIN)))).toBe(false)
+  })
+})
+
+describe('review findings (TEL-001 review B, 11 December 2026)', () => {
+  it.each(['1483-7428', '1483_7428', '1850_1011_2345_6', 'a1b2c3d4e5'])('a campaign tag holds at most four digits in all: %s is dropped', (value) => {
+    expect(telemetryAddress(`${ORIGIN}/?utm_campaign=${value}`, ORIGIN)).toBe(`${ORIGIN}/`)
+    expect(routeSafeProperties({ utm_campaign: value, $initial_utm_source: value }, ORIGIN)).toEqual({})
+  })
+
+  it('keeps an institution’s code only on its exact page, not under a deeper path no page answers', () => {
+    expect(telemetryPath(`/entities/${INSTITUTION}/extra/more`)).not.toContain(INSTITUTION)
+    expect(telemetryPath(`/procurement/institutions/${INSTITUTION}/extra`)).not.toContain(INSTITUTION)
+    expect(telemetryPath(`/entities/${INSTITUTION}`)).toBe(`/entities/${INSTITUTION}`)
+  })
+
+  it('maps an address inside longer text, on any route family, and its query', () => {
+    const out = routeSafeProperties(
+      {
+        note: `see ${ORIGIN}/intreprinderi-publice/${CODE}?nume=Ion+Popescu and /ngos/${CODE} or /pnrr/organizatii/${CODE}.`,
+        nested: { message: `GET failed {"href":"${ORIGIN}/pnrr/organizatii/${CODE}?nume=Ion+Popescu"}` },
+      },
+      ORIGIN,
+    )
+    expect(JSON.stringify(out)).not.toContain(CODE)
+    expect(JSON.stringify(out)).not.toContain('Popescu')
+  })
+
+  it('drops a key that is an address or holds a code', () => {
+    expect(routeSafeProperties({ [`/companies/${CODE}`]: 1, [`${ORIGIN}/pnrr/organizatii/${CODE}`]: true, [`x${CODE}`]: 1, ok: 1 }, ORIGIN)).toEqual({ ok: 1 })
+  })
+
+  it('leaves the SDK’s random ids whole: the long-digit mask must not break a uuid', () => {
+    const uuid = '01a265e7-5015-77c2-84ad-123456789012'
+    expect(routeSafeProperties({ uuid, $session_id: uuid, $pageview_id: uuid, $window_id: uuid, $device_id: uuid, distinct_id: uuid, $insert_id: 'k9x2p4', other: `x ${CODE}123` }, ORIGIN)).toEqual({
+      uuid,
+      $session_id: uuid,
+      $pageview_id: uuid,
+      $window_id: uuid,
+      $device_id: uuid,
+      distinct_id: uuid,
+      $insert_id: 'k9x2p4',
+      other: expect.not.stringContaining(`${CODE}123`) as unknown,
+    })
   })
 })

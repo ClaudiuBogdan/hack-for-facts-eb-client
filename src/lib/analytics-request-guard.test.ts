@@ -154,8 +154,10 @@ describe('the PostHog request guard (TEL-001)', () => {
     const posthog = { _send_request: send } as never
     guardPostHogRequests(posthog)
     const guarded = (posthog as { _send_request: (options: unknown) => void })._send_request
+    // The logs endpoint is not used by the app: dropped whole (TEL-001 review A).
     guarded({ url: `https://ph.example/i/v1/logs?u=%2Fprocurement%2Fsuppliers%2F${CODE}`, data: { context: { currentUrl: `https://transparenta.eu/procurement/suppliers/${CODE}` } } })
-    guarded({ url: 'https://ph.example/api/conversations/v1/widget/message', data: { current_url: `https://transparenta.eu/companies/${CODE}`, big: 10n } })
+    guarded({ url: `https://ph.example/i/v0/e/?u=%2Fprocurement%2Fsuppliers%2F${CODE}`, data: { context: { currentUrl: `${window.location.origin}/procurement/suppliers/${CODE}` } } })
+    guarded({ url: 'https://ph.example/api/conversations/v1/widget/message', data: { current_url: `${window.location.origin}/companies/${CODE}`, big: 10n } })
     expect(send).toHaveBeenCalledTimes(2)
     expect(JSON.stringify(send.mock.calls)).not.toContain(CODE)
     // The page's address never goes as `Referer`: origin only.
@@ -165,6 +167,37 @@ describe('the PostHog request guard (TEL-001)', () => {
     const callback = vi.fn()
     guarded({ url: 'https://ph.example/e/', data: cyclic, fireCallbackOnDrop: true, callback })
     expect(send).toHaveBeenCalledTimes(2)
+    expect(callback).toHaveBeenCalledWith({ statusCode: 0 })
+  })
+
+  it('sends nothing to the logs and metrics endpoints, which the app does not use (review A, finding 2)', () => {
+    const send = vi.fn()
+    const posthog = { _send_request: send } as never
+    guardPostHogRequests(posthog)
+    const guarded = (posthog as { _send_request: (options: unknown) => void })._send_request
+    const origin = window.location.origin
+    const otlp = { resourceLogs: [{ scopeLogs: [{ logRecords: [{ body: { stringValue: `[app] failed at ${origin}/ngos/${CODE}` }, attributes: [{ key: 'url.full', value: { stringValue: `${origin}/ngos/${CODE}` } }] }] }] }] }
+    const callback = vi.fn()
+    guarded({ url: 'https://ph.example/i/v1/logs', data: otlp, fireCallbackOnDrop: true, callback })
+    guarded({ url: 'https://ph.example/i/v1/metrics', data: otlp })
+    expect(send).not.toHaveBeenCalled()
+    expect(callback).toHaveBeenCalledWith({ statusCode: 0 })
+    // The same shape on any other endpoint: no code, wherever the address sits.
+    guarded({ url: 'https://ph.example/e/', data: otlp })
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(send.mock.calls)).not.toContain(CODE)
+  })
+
+  it('reads a body PostHog sends as text like one it sends as an object, and drops one it cannot read (review B, finding 4)', () => {
+    const send = vi.fn()
+    const posthog = { _send_request: send } as never
+    guardPostHogRequests(posthog)
+    const guarded = (posthog as { _send_request: (options: unknown) => void })._send_request
+    guarded({ url: 'https://ph.example/e/', data: JSON.stringify({ properties: { $current_url: `https://transparenta.eu/pnrr/organizatii/${CODE}` } }) })
+    const callback = vi.fn()
+    guarded({ url: 'https://ph.example/e/', data: `not json ${CODE}`, fireCallbackOnDrop: true, callback })
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(send.mock.calls)).not.toContain(CODE)
     expect(callback).toHaveBeenCalledWith({ statusCode: 0 })
   })
 
@@ -224,13 +257,13 @@ describe('route templates through the real SDK (TEL-001, owner 11 December 2026)
   })
 
   it('keeps a public institution’s code through the guard: the free-text scrub never runs over a template', async () => {
-    window.history.replaceState(null, '', `/procurement/institutions/${INSTITUTION}?utm_campaign=winter2026`)
+    window.history.replaceState(null, '', `/entities/${INSTITUTION}?utm_campaign=winter2026`)
     const { posthog, sent } = realPostHog()
     posthog.capture('$pageview')
     await vi.waitFor(() => expect(JSON.stringify(sent)).toContain('$pageview'))
     const [event] = eventsOf(sent).filter((item) => item.event === '$pageview')
-    expect(event?.properties.$current_url).toBe(`${window.location.origin}/procurement/institutions/${INSTITUTION}?utm_campaign=winter2026`)
-    expect(event?.properties.$pathname).toBe(`/procurement/institutions/${INSTITUTION}`)
+    expect(event?.properties.$current_url).toBe(`${window.location.origin}/entities/${INSTITUTION}?utm_campaign=winter2026`)
+    expect(event?.properties.$pathname).toBe(`/entities/${INSTITUTION}`)
   })
 
   it('sends a consented page-leave as templates', async () => {

@@ -117,10 +117,8 @@ export function BugetEntitySelectorGate({
         entity_type: entity.entityType,
         is_uat: true,
       })
-      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromSearch, {
-        source: 'search',
-        entityCui: entity.cui,
-      })
+      // TEL-001 (owner, 11 December 2026): the event says a city hall was picked, not which one.
+      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromSearch, { source: 'search' })
       onEntitySelected(entity)
     },
     [addRecentEntity, onEntitySelected],
@@ -128,10 +126,7 @@ export function BugetEntitySelectorGate({
 
   const handleBadgeSelect = useCallback(
     (entityCui: string) => {
-      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromSearch, {
-        source: 'recent-badge',
-        entityCui,
-      })
+      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromSearch, { source: 'recent-badge' })
       onEntitySelected({ cui: entityCui, name: '' })
     },
     [onEntitySelected],
@@ -151,11 +146,7 @@ export function BugetEntitySelectorGate({
         return
       }
 
-      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromMap, {
-        source: 'map',
-        natcode,
-        entityCui,
-      })
+      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromMap, { source: 'map' })
 
       setIsResolvingSelection(true)
       setPendingUatSelection(null)

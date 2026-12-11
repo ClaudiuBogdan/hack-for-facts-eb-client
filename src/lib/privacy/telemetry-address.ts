@@ -4,8 +4,9 @@ import { sanitizeJusticeEventProperties } from './sensitive-route-sanitizer'
  * TEL-001, PostHog back on (owner, 11 December 2026): the only way a page address leaves for PostHog.
  *
  * An address becomes its origin, the router's route template (`/companies/$cui`) and three campaign tags of a fixed
- * shape. Another site's address keeps its origin only. Two routes keep their own code: a public institution's
- * (`/entities/$cui`, `/procurement/institutions/$cui`, digits only), so the owner can see which institutions are read.
+ * shape. Another site's address keeps its origin only. One route keeps its own code: a public institution's budget page
+ * (`/entities/$cui`, digits only), so the owner can see which institutions are read. `/procurement/institutions/$cui` does
+ * not: the site also links companies and NGOs there (owner, second ruling, 11 December 2026).
  * Nothing of the input is copied through: the output is built from route definitions, those two codes after their
  * digit check, and the tags after theirs. These functions never throw.
  *
@@ -31,12 +32,14 @@ export function registerTelemetryRouteMatcher(next: TelemetryRouteMatcher): Tele
 
 const UNMATCHED = '/(unmatched)'
 const UNREADABLE = '/(error)'
-/** The public institutions' routes, whose own code the owner chose to keep. */
-const INSTITUTION_ROUTES: ReadonlySet<string> = new Set(['/entities/$cui', '/procurement/institutions/$cui'])
+/** The public institutions' route whose own code the owner chose to keep: only public bodies are ever linked there. */
+const INSTITUTION_ROUTES: ReadonlySet<string> = new Set(['/entities/$cui'])
 const INSTITUTION_CODE = /^[0-9]{1,10}$/u
 /** What a route definition's path is made of; anything else is not a template. */
 const TEMPLATE = /^\/[A-Za-z0-9/_.$()-]*$/u
 const ROOT_ROUTE_ID = '__root__'
+
+const segments = (path: string): number => path.split('/').filter(Boolean).length
 
 /** A path as its route template, or `/(unmatched)`; on any error `/(error)`. */
 export function telemetryPath(pathname: string): string {
@@ -45,10 +48,12 @@ export function telemetryPath(pathname: string): string {
     // Read as a browser reads it: dot segments, backslashes, tabs and newlines resolved, query and fragment set apart.
     const path = new URL(pathname, 'https://telemetry.invalid/').pathname
     const match = matcher(path)
-    if (!match || match.routeId === ROOT_ROUTE_ID) return UNMATCHED
+    // The router matches fuzzily: a path no page has comes back as its nearest page, marked by a `**` param (review A).
+    if (!match || match.routeId === ROOT_ROUTE_ID || '**' in match.params) return UNMATCHED
     const template = match.fullPath.length > 1 ? match.fullPath.replace(/\/+$/u, '') : match.fullPath
     if (!TEMPLATE.test(template)) return UNMATCHED
-    if (INSTITUTION_ROUTES.has(template)) {
+    // Only on the institution's own page: the router also answers a deeper path no page has with this route (review B, finding 3).
+    if (INSTITUTION_ROUTES.has(template) && segments(path) === segments(template)) {
       const code = match.params.cui
       if (typeof code === 'string' && INSTITUTION_CODE.test(code)) return template.replace('$cui', code)
     }
@@ -61,9 +66,12 @@ export function telemetryPath(pathname: string): string {
 const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign'] as const
 const CAMPAIGN_VALUE = /^[a-z0-9_-]{1,40}$/u
 
-/** A campaign tag the owner allows: a short lowercase tag, with no run of five digits or more. */
+/**
+ * A campaign tag the owner allows: a short lowercase tag with no long digit run. At most four digits in all, so a year
+ * passes (`winter2026`) and a code split by separators does not (`1483_7428`; review B, finding 2).
+ */
 function isCampaignValue(value: unknown): value is string {
-  return typeof value === 'string' && CAMPAIGN_VALUE.test(value) && !/[0-9]{5,}/u.test(value)
+  return typeof value === 'string' && CAMPAIGN_VALUE.test(value) && (value.match(/[0-9]/gu)?.length ?? 0) <= 4
 }
 
 function campaignQuery(params: URLSearchParams): string {
@@ -87,7 +95,8 @@ export function telemetryAddress(url: string, origin: string = currentOrigin()):
   try {
     const parsed = new URL(url, `${origin}/`)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return `${origin}${UNREADABLE}`
-    if (parsed.origin !== origin) return parsed.origin
+    // Another site: its origin only; one whose host holds a code (`ro14837428.example.com`) is not sent at all.
+    if (parsed.origin !== origin) return /[0-9]{5,}/u.test(parsed.host) ? `${origin}${UNREADABLE}` : parsed.origin
     const query = campaignQuery(parsed.searchParams)
     return `${origin}${telemetryPath(parsed.pathname)}${query ? `?${query}` : ''}`
   } catch {
@@ -132,6 +141,13 @@ class Decided {
 
 const ABSOLUTE = /^https?:\/\/\S+$/iu
 const PATH = /^\/\S*$/u
+/** An address inside longer text: a whole URL, or a root path after a space, quote, bracket or separator. */
+const EMBEDDED_URL = /https?:\/\/[^\s"'<>()[\]{}`]+/giu
+const EMBEDDED_PATH = /(^|[\s"'([{=,:;])(\/[^\s"'<>()[\]{}`]*)/gu
+/** A key that is an address or holds a code is not sent (review B, finding 4): the SDK's and the app's keys are fixed names. */
+const UNSENDABLE_KEY = /[/\\]|https?:|[0-9]{5,}/iu
+/** A random id (the SDK's uuid, session, window and page-view ids; a chart's id): whole, so the long-digit mask cannot break it. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 const MAX_DEPTH = 10
 
 function addressOf(value: string, origin: string): string {
@@ -145,6 +161,7 @@ function decide(value: unknown, origin: string, depth: number, inPersonInfo: boo
   if (!value || typeof value !== 'object' || value instanceof Date || value instanceof RegExp) return value
   const out: Record<string, unknown> = {}
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (UNSENDABLE_KEY.test(key)) continue
     const rule = ruleOf(key, inPersonInfo)
     if (rule === 'drop') continue
     if (rule === 'address') {
@@ -167,7 +184,26 @@ function decide(value: unknown, origin: string, depth: number, inPersonInfo: boo
 }
 
 function decideString(value: string, origin: string): unknown {
-  return ABSOLUTE.test(value) || PATH.test(value) ? new Decided(addressOf(value, origin)) : value
+  if (UUID.test(value)) return new Decided(value)
+  if (ABSOLUTE.test(value) || PATH.test(value)) return new Decided(addressOf(value, origin))
+  // An address inside longer text (an error message, a log line): each one as its template, read through up to three
+  // layers of escapes; the free-text scrubs then read the rest.
+  let text = value
+  for (let layer = 0; layer < 3 && /%(?:2f|5c|3a)/iu.test(text); layer += 1) {
+    try {
+      text = decodeURIComponent(text)
+    } catch {
+      break
+    }
+  }
+  // As a browser reads an address: backslashes are slashes, and a tab or line break inside a word is not there.
+  text = text.replace(/\\/gu, '/').replace(/(?<=\S)[\t\r\n]+(?=\S)/gu, '')
+  const whole = text.trim()
+  if (ABSOLUTE.test(whole) || PATH.test(whole)) return new Decided(addressOf(whole, origin))
+  const mapped = text
+    .replace(EMBEDDED_URL, (address) => telemetryAddress(address, origin))
+    .replace(EMBEDDED_PATH, (_whole, before: string, path: string) => `${before}${telemetryPath(path)}`)
+  return mapped === text && text === value ? value : mapped
 }
 
 /** Last pass: each decided value back to its text. */

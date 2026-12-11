@@ -75,18 +75,24 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
 - **Page addresses:** the router's route template only (`/companies/$cui`, `/procurement/suppliers/$cui`).
   - Covers every address field of every event, `$pageleave` included: `$current_url`, `$pathname`, the previous page, every
     `$initial_*` and session-entry field, the referrer, and `$initial_person_info`.
-  - Exception: public institutions keep their real code. That is the `cui` of `/entities/$cui` and of `/procurement/institutions/$cui`,
-    digits only (public authorities; see *Not a D6 leak*). The owner first asked for every code; told about D6 and sole traders, he chose
-    institutions only.
-  - A path no route matches is `/(unmatched)`.
-  - Another site's address keeps its origin only.
+  - Exception: a public institution's budget page keeps its real code, the `cui` of `/entities/$cui`, digits only, on that exact page.
+    Only public bodies are linked there (see *Not a D6 leak*).
+    - The owner first asked for every code; told about D6 and sole traders, he chose institutions only.
+    - Review A then found that the site also links companies (sole-trader suppliers included) and NGOs to
+      `/procurement/institutions/$cui` („Vezi-l ca cumpărător", „Organizația ca cumpărător"). The owner ruled that route a template too.
+  - A path no route matches is `/(unmatched)`, including a deeper path no page has (the router's fuzzy match, marked `**`).
+  - Another site's address keeps its origin only; a host holding five digits or more in a row is not sent.
   - Anything that cannot be read is the origin plus `/(error)`.
 - **Query:** `utm_source`, `utm_medium` and `utm_campaign` only.
-  - Each value must be a short lowercase tag: `^[a-z0-9_-]{1,40}$` with no run of five or more digits.
+  - Each value must be a short lowercase tag: `^[a-z0-9_-]{1,40}$` with at most four digits in all. A year passes; a code split by
+    separators does not.
   - Every other parameter, the fragment and the other campaign and click-id properties PostHog derives from the address are dropped.
-- **Page title:** dropped.
-- **The app's own events:** a search pick sends no `cui` or `entity_id` (the landing search keeps `doc_type`). Chart, alert, series and
-  annotation ids stay; they are random ids of the reader's own work.
+- **Page title:** dropped. So is a referrer's search keyword.
+- **The app's own events:**
+  - a search pick sends no `cui` or `entity_id` (the landing search keeps `doc_type`);
+  - the budget campaign's picker (search, recent badge, map, challenge hub) sends its `source` only, with no city hall code or SIRUTA
+    (owner, second ruling);
+  - chart, alert, series and annotation ids stay: they are random ids of the reader's own work.
 - **Unchanged:**
   - consent gating;
   - Sentry (it sends no page address since 2 December);
@@ -96,21 +102,52 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
 - `telemetryAddress(url)` and `telemetryPath(pathname)` (`src/lib/privacy/telemetry-address.ts`) never throw.
   - They read the route template through the router's own matcher, registered by the browser router at creation.
   - Without a registered matcher every same-origin address is `/(unmatched)`.
-  - Their output is built only from route definitions, the two institution codes after their digit check, and the allowed campaign
-    tags. No input text is copied through.
-- **PostHog `before_send`:** maps the known address fields, drops the title, campaign and click-id properties outside the list, and
-  passes every other string that reads as an address through `telemetryAddress`.
-- **The request guard:** does the same for every string in every request body, the layer that also sees logs and widget calls.
-- The justice and party-code scrubs stay as a second layer for free text.
+  - Their output is built only from route definitions, the institution code after its checks, and the allowed campaign tags. No input
+    text is copied through.
+- **`routeSafeProperties`, used by PostHog's `before_send`, by the request guard and by the app's own event properties:**
+  - It maps the known address fields by name, at any depth.
+  - It drops the title, the keyword, and the campaign and click-id fields outside the three tags.
+  - It maps every address inside other text the same way. The text is first read as a browser reads an address: up to three escape
+    layers, backslashes as slashes, no tab or line break inside a word.
+  - It drops a key that is an address or holds a code, and keeps a random id (uuid shape) whole.
+  - Everything else goes through the justice, party-code, search-term and personal-code scrubs, which never run over a mapped value.
+- **The request guard:**
+  - It sends nothing without analytics consent at that moment (a page-leave on unload, or a retry, after consent was withdrawn).
+  - It sends nothing to the logs and metrics endpoints, which the app does not use.
+  - It reads a body sent as text as the JSON it is; text that is not JSON, or a body it cannot read, is not sent.
+- **`posthog.init`:**
+  - `persistence: "localStorage"`: the default cookie would carry the first page's raw address with every request to the site;
+  - external dependencies, surveys, product tours, conversations and web vitals are off, so the project cannot switch them on remotely.
 - `TELEMETRY_OFF` is set to false as the branch's last commit, after review.
+
+**Reviews:** two Opus-high reviews, 11 December 2026 (A: against the spec; B: adversarial). Neither found a live leak. Their findings
+are fixed and tested:
+- the procurement institution route;
+- addresses inside text, keys and text bodies;
+- the cookie;
+- remote-config extensions and the logs endpoint;
+- split codes in campaign tags;
+- fuzzy matches;
+- foreign hosts holding a code;
+- the long-digit mask on uuids.
+
+Residuals (no carrier today):
+- a bare code in prose („Supplier 14837428 not found") is masked only when named (CUI/CIF) or 11+ digits long;
+- a search term under a key other than `q` passes;
+- a name used as a campaign tag passes; only an allowlist of the owner's real campaign tags would stop it.
 
 **Tests:**
 - A property test places a party code anywhere in an address under every encoding class found so far (the 26 inputs, plus generated
-  ones). The output never contains the code's digits, except an institution route's own `cui`.
-- The guard is tested against the real posthog-js instance.
+  ones). It covers every code-bearing route family, text around the address, and unknown keys. The output never contains the code's
+  digits.
+- The guard is tested against the real posthog-js instance: a hostile address and referrer, the set of property names it sends, an
+  institution page, a consented page-leave, and consent withdrawn.
 
 **Dev proof:** a throwaway container of the built image, with PostHog pointed at a private local capture stub (never the production
-project), in an isolated browser. It covers landing and navigation, consent denied, and consent withdrawn.
+project), in an isolated browser. It covers landing and navigation, consent denied, and consent withdrawn. Script:
+`agent-sessions/client-seo-ssr-20261128/posthog-consented-20261211/tel001-posthog-capture.mjs` (`--mode live` observes prod after
+release). posthog-js drops every event from a browser it takes for a bot (`navigator.webdriver`, a HeadlessChrome user agent or
+brand), so the script's browser presents as an ordinary Chrome.
 
 ## Summary
 

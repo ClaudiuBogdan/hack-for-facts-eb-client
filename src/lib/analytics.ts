@@ -145,6 +145,8 @@ export function guardPostHogRequests(posthog: PostHog): void {
       if (options.fireCallbackOnDrop) options.callback?.({ statusCode: 0 });
     };
     if (!hasAnalyticsConsent()) return drop();
+    // The app uses no logs or metrics: those endpoints carry console text and page addresses in free form (TEL-001 review).
+    if (typeof options.url === "string" && /\/i\/v\d+\/(?:logs|metrics)(?:[/?#]|$)/u.test(options.url)) return drop();
     let scrubbed: PostHogRequest;
     try {
       scrubbed = {
@@ -152,11 +154,18 @@ export function guardPostHogRequests(posthog: PostHog): void {
         // PostHog's own endpoint: not a page address, so not a template; the free-text scrubs still read it.
         ...(typeof options.url === "string" ? { url: sanitizeJusticeTelemetryValue(options.url) } : {}),
         // Read as PostHog writes it (`JSON.stringify`, a bigint as its digits).
-        ...(options.data !== undefined ? { data: routeSafeValue(JSON.parse(JSON.stringify(options.data, (_key, value: unknown) => (typeof value === "bigint" ? value.toString() : value))) as unknown) } : {}),
+        // A body sent as text is read as the JSON it is, and sent back as text; one that is not JSON is not sent.
+        ...(typeof options.data === "string"
+          ? { data: JSON.stringify(routeSafeValue(JSON.parse(options.data) as unknown)) }
+          : options.data !== undefined
+            ? { data: routeSafeValue(JSON.parse(JSON.stringify(options.data, (_key, value: unknown) => (typeof value === "bigint" ? value.toString() : value))) as unknown) }
+            : {}),
       };
     } catch {
       return drop();
     }
+    // A body the scrub could not read comes back empty: it is not sent (fail closed).
+    if (options.data !== undefined && scrubbed.data === undefined) return drop();
     // The page's full address never rides along as `Referer` (a same-origin proxy would get it): origin only, as Sentry's transport sends.
     const fetchOptions = { ...((scrubbed as { fetchOptions?: Record<string, unknown> }).fetchOptions ?? {}), referrerPolicy: "strict-origin" };
     send.call(this ?? posthog, { ...scrubbed, fetchOptions });
@@ -207,6 +216,16 @@ function ensurePostHogInitialized(posthog: PostHog): void {
       advanced_disable_flags: true,
       // Heatmap data is keyed by the raw page URL, which no property hook reaches.
       capture_heatmaps: false,
+      // TEL-001 review (11 December 2026): the SDK's state stays in the reader's browser. Its default also writes a cookie
+      // holding the first page's raw address, which travels with every request to the site.
+      persistence: "localStorage",
+      // Nothing the PostHog project could switch on remotely loads: console logs, surveys, product tours (they read page
+      // text), conversations, web vitals.
+      disable_external_dependency_loading: true,
+      disable_surveys: true,
+      disable_product_tours: true,
+      disable_conversations: true,
+      capture_performance: false,
     });
     posthogInitialized = true;
   } catch {

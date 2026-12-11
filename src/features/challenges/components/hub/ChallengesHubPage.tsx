@@ -185,11 +185,8 @@ export function ChallengesHubPage({
         return
       }
 
-      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromMap, {
-        source: 'challenge-hub-modal',
-        natcode,
-        entityCui: nextEntityCui,
-      })
+      // TEL-001 (owner, 11 December 2026): the event says a city hall was picked, not which one.
+      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromMap, { source: 'challenge-hub-modal' })
 
       setSelectedEntity({ entityCui: nextEntityCui })
       setIsParticipantsMapOpen(false)

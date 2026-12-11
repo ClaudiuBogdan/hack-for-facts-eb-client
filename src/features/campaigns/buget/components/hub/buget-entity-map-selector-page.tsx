@@ -103,11 +103,8 @@ export function BugetEntityMapSelectorPage({
         return
       }
 
-      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromMap, {
-        source: 'map',
-        natcode,
-        entityCui,
-      })
+      // TEL-001 (owner, 11 December 2026): the event says a city hall was picked, not which one.
+      Analytics.capture(Analytics.EVENTS.CampaignEntitySelectedFromMap, { source: 'map' })
 
       const navigationTarget = resolveEntitySelectionNavigationTarget({
         entityCui,

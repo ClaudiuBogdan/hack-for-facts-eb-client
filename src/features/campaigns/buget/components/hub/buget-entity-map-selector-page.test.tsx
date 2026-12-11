@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BugetEntityMapSelectorPage } from './buget-entity-map-selector-page'
+import { Analytics } from '@/lib/analytics'
 
 const navigateMock = vi.fn()
 const setSelectedEntityMock = vi.fn()
@@ -168,6 +169,9 @@ describe('BugetEntityMapSelectorPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Select mapped UAT' }))
     fireEvent.click(await screen.findByRole('button', { name: /Selectează primăria/i }))
 
+    // TEL-001 (owner, 11 December 2026): the event says a city hall was picked, not which one.
+    await waitFor(() => expect(vi.mocked(Analytics.capture)).toHaveBeenCalledWith('CampaignEntitySelectedFromMap', { source: 'map' }))
+    expect(JSON.stringify(vi.mocked(Analytics.capture).mock.calls)).not.toMatch(/4305857|1017/u)
     await waitFor(() => {
       expect(setSelectedEntityMock).toHaveBeenCalledWith({ entityCui: '4305857' })
       expect(navigateMock).toHaveBeenCalledWith({
