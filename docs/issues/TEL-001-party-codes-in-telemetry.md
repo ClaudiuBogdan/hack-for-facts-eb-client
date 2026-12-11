@@ -64,7 +64,53 @@ built and reviewed, then the switch set to false.
 
 The Sentry transport accepts only user-written feedback and browser errors after explicit Sentry consent. It checks consent again immediately before sending. Feedback carries the text and optional contact fields the user enters. Error events carry the error class and application asset stack with source-map IDs. The transport excludes page addresses, raw error messages, diagnostic context and screenshots, and suppresses the HTTP referrer.
 
-PostHog stays off pending the route-template fix. Production Sentry uses `VITE_SENTRY_ENABLED`, `VITE_SENTRY_FEEDBACK_ENABLED` and the approved production browser DSN in `VITE_SENTRY_DSN`. Set `VITE_SENTRY_TRACES_SAMPLE_RATE=0` for this rollout. The production Argo project applies Deployments. Apply the [browser DSN SealedSecret](../../k8s/overlays/chronos-prod/secrets/sentry-browser-dsn.sealed.json) separately through Chronos and verify it is `Synced` before promoting the client image. After enabling, verify one synthetic feedback report and error in Sentry, then withdraw consent and verify both sends stop.
+PostHog stays off pending the route-template fix (closed by *PostHog back on*, below). Production Sentry uses `VITE_SENTRY_ENABLED`, `VITE_SENTRY_FEEDBACK_ENABLED` and the approved production browser DSN in `VITE_SENTRY_DSN`. Set `VITE_SENTRY_TRACES_SAMPLE_RATE=0` for this rollout. The production Argo project applies Deployments. Apply the [browser DSN SealedSecret](../../k8s/overlays/chronos-prod/secrets/sentry-browser-dsn.sealed.json) separately through Chronos and verify it is `Synced` before promoting the client image. After enabling, verify one synthetic feedback report and error in Sentry, then withdraw consent and verify both sends stop.
+
+## PostHog back on (owner, 11 December 2026)
+
+The owner asked for PostHog back on, with consent and route-safe addresses. The request came from his infrastructure chat, relayed by root, and
+he decided the design with the question tool in client-seo-ssr's session. Built on its own branch from `main` and released alone.
+
+**What PostHog may see (owner's decisions):**
+- **Page addresses:** the router's route template only (`/companies/$cui`, `/procurement/suppliers/$cui`).
+  - Covers every address field of every event, `$pageleave` included: `$current_url`, `$pathname`, the previous page, every
+    `$initial_*` and session-entry field, the referrer, and `$initial_person_info`.
+  - Exception: public institutions keep their real code. That is the `cui` of `/entities/$cui` and of `/procurement/institutions/$cui`,
+    digits only (public authorities; see *Not a D6 leak*). The owner first asked for every code; told about D6 and sole traders, he chose
+    institutions only.
+  - A path no route matches is `/(unmatched)`.
+  - Another site's address keeps its origin only.
+  - Anything that cannot be read is the origin plus `/(error)`.
+- **Query:** `utm_source`, `utm_medium` and `utm_campaign` only.
+  - Each value must be a short lowercase tag: `^[a-z0-9_-]{1,40}$` with no run of five or more digits.
+  - Every other parameter, the fragment and the other campaign and click-id properties PostHog derives from the address are dropped.
+- **Page title:** dropped.
+- **The app's own events:** a search pick sends no `cui` or `entity_id` (the landing search keeps `doc_type`). Chart, alert, series and
+  annotation ids stay; they are random ids of the reader's own work.
+- **Unchanged:**
+  - consent gating;
+  - Sentry (it sends no page address since 2 December);
+  - `person_profiles` defaults to `identified_only`. The app never identifies anyone, so no person profiles are made.
+
+**How:**
+- `telemetryAddress(url)` and `telemetryPath(pathname)` (`src/lib/privacy/telemetry-address.ts`) never throw.
+  - They read the route template through the router's own matcher, registered by the browser router at creation.
+  - Without a registered matcher every same-origin address is `/(unmatched)`.
+  - Their output is built only from route definitions, the two institution codes after their digit check, and the allowed campaign
+    tags. No input text is copied through.
+- **PostHog `before_send`:** maps the known address fields, drops the title, campaign and click-id properties outside the list, and
+  passes every other string that reads as an address through `telemetryAddress`.
+- **The request guard:** does the same for every string in every request body, the layer that also sees logs and widget calls.
+- The justice and party-code scrubs stay as a second layer for free text.
+- `TELEMETRY_OFF` is set to false as the branch's last commit, after review.
+
+**Tests:**
+- A property test places a party code anywhere in an address under every encoding class found so far (the 26 inputs, plus generated
+  ones). The output never contains the code's digits, except an institution route's own `cui`.
+- The guard is tested against the real posthog-js instance.
+
+**Dev proof:** a throwaway container of the built image, with PostHog pointed at a private local capture stub (never the production
+project), in an isolated browser. It covers landing and navigation, consent denied, and consent withdrawn.
 
 ## Summary
 

@@ -1,16 +1,11 @@
 import { useEffect, useRef } from "react";
-import { withoutProcurementPartyCodes } from "@/lib/privacy/procurement-party-codes";
-import { withoutSearchTerms } from "@/lib/privacy/search-terms";
+import { routeSafeProperties, routeSafeValue, telemetryAddress, telemetryPath } from "@/lib/privacy/telemetry-address";
 import type { PostHog } from "posthog-js";
 import { useLocation } from "@tanstack/react-router";
 import { env } from "@/config/env";
 import { quietImport } from "@/lib/quiet-chunk-load";
 import { hasAnalyticsConsent } from "@/lib/consent";
-import {
-  sanitizeJusticeEventProperties,
-  sanitizeJusticeTelemetryValue,
-  sanitizeJusticeUrlFragment,
-} from "@/lib/privacy/sensitive-route-sanitizer";
+import { sanitizeJusticeTelemetryValue } from "@/lib/privacy/sensitive-route-sanitizer";
 import type { AnalyticsFilterType } from "@/schemas/charts";
 import { TELEMETRY_OFF } from "@/lib/telemetry-switch";
 
@@ -133,8 +128,11 @@ type PostHogRequest = { url?: unknown; data?: unknown; fireCallbackOnDrop?: bool
  * (`_send_request`: events, retries and `sendBeacon`, and what never meets
  * `before_send` — its logs, which remote config can turn on, carry the page URL;
  * its conversations widget sends `current_url`). TEL-001, the principle of the
- * Sentry transport: the body and the URL go through the shared telemetry
- * sanitizer; a body it cannot read is not sent. `_send_request` is the SDK's
+ * Sentry transport: every address in the body leaves as its route template
+ * (`routeSafeValue`, owner 11 December 2026), the rest through the free-text
+ * scrubs; a body it cannot read is not sent. Nothing is sent without analytics
+ * consent at that moment: the SDK's own page-leave on unload, and its retries,
+ * would otherwise go after consent was withdrawn. `_send_request` is the SDK's
  * internal method (posthog-js 1.408); if it is ever missing, PostHog is not
  * started at all — fail closed.
  */
@@ -143,17 +141,21 @@ export function guardPostHogRequests(posthog: PostHog): void {
   const send = instance._send_request;
   if (typeof send !== "function") throw new Error("PostHog request layer not found: analytics stays off (TEL-001).");
   instance._send_request = function guardedSend(this: unknown, options: PostHogRequest) {
+    const drop = () => {
+      if (options.fireCallbackOnDrop) options.callback?.({ statusCode: 0 });
+    };
+    if (!hasAnalyticsConsent()) return drop();
     let scrubbed: PostHogRequest;
     try {
       scrubbed = {
         ...options,
+        // PostHog's own endpoint: not a page address, so not a template; the free-text scrubs still read it.
         ...(typeof options.url === "string" ? { url: sanitizeJusticeTelemetryValue(options.url) } : {}),
         // Read as PostHog writes it (`JSON.stringify`, a bigint as its digits).
-        ...(options.data !== undefined ? { data: sanitizeJusticeEventProperties({ value: JSON.parse(JSON.stringify(options.data, (_key, value: unknown) => (typeof value === "bigint" ? value.toString() : value))) as unknown }).value } : {}),
+        ...(options.data !== undefined ? { data: routeSafeValue(JSON.parse(JSON.stringify(options.data, (_key, value: unknown) => (typeof value === "bigint" ? value.toString() : value))) as unknown) } : {}),
       };
     } catch {
-      if (options.fireCallbackOnDrop) options.callback?.({ statusCode: 0 });
-      return;
+      return drop();
     }
     // The page's full address never rides along as `Referer` (a same-origin proxy would get it): origin only, as Sentry's transport sends.
     const fetchOptions = { ...((scrubbed as { fetchOptions?: Record<string, unknown> }).fetchOptions ?? {}), referrerPolicy: "strict-origin" };
@@ -222,17 +224,20 @@ function ensurePostHogInitialized(posthog: PostHog): void {
   }
 }
 
-/** A PostHog event as it leaves: its properties and person properties scrubbed of justice identifiers. */
+/**
+ * A PostHog event as it leaves (TEL-001, owner 11 December 2026): every address the SDK or the app put in its
+ * properties and person properties as its route template, the title dropped, only the three campaign tags, and the
+ * rest through the free-text scrubs (`routeSafeProperties`).
+ */
 export function sanitizePostHogEvent<T extends { properties?: Record<string, unknown>; $set?: Record<string, unknown>; $set_once?: Record<string, unknown> }>(
   event: T | null,
 ): T | null {
   if (!event) return event;
-  // The shared sanitizer also masks procurement party codes in every string (D6, root): the SDK's URLs on any event.
   return {
     ...event,
-    ...(event.properties ? { properties: sanitizeJusticeEventProperties(event.properties) } : {}),
-    ...(event.$set ? { $set: sanitizeJusticeEventProperties(event.$set) } : {}),
-    ...(event.$set_once ? { $set_once: sanitizeJusticeEventProperties(event.$set_once) } : {}),
+    ...(event.properties ? { properties: routeSafeProperties(event.properties) } : {}),
+    ...(event.$set ? { $set: routeSafeProperties(event.$set) } : {}),
+    ...(event.$set_once ? { $set_once: routeSafeProperties(event.$set_once) } : {}),
   };
 }
 
@@ -264,14 +269,16 @@ function sanitizeProps(
   props?: Record<string, unknown>
 ): Record<string, unknown> | undefined {
   if (!props) return undefined;
+  // The same reading as what leaves (TEL-001): addresses as templates, the rest through the free-text scrubs.
+  const routed = routeSafeProperties(props);
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
-    if (value === undefined) continue;
+    if (value === undefined || !(key in routed)) continue;
     if (value === null) {
       clean[key] = null;
       continue;
     }
-    const sanitizedValue = sanitizeJusticeTelemetryValue(value, key);
+    const sanitizedValue = routed[key];
     const t = typeof value;
     if (t === "string" || t === "number" || t === "boolean") {
       clean[key] = sanitizedValue;
@@ -324,21 +331,10 @@ export function capturePageview(payload?: {
     const searchRaw = payload?.search ?? window.location.search ?? "";
     const rawSearch = searchRaw && !searchRaw.startsWith("?") ? `?${searchRaw}` : searchRaw;
 
-    // A reader's search text (any `q` parameter, docs/design/landing-search-query-param.md) is masked first,
-    // while its value's boundaries are still encoded.
-    // Sanitize sensitive justice route params (partyKey, caseNumber, from,
-    // unknown params) before they reach PostHog. Only the safe aggregate
-    // allowlist is preserved on /justitie* URLs.
-    const sanitizedFragment = sanitizeJusticeUrlFragment(
-      withoutSearchTerms(`${rawPathname}${rawSearch}`),
-    );
-    // D6 (root, 19 November 2026): no procurement party's code goes to the analytics service.
-    const scrubbedFragment = withoutProcurementPartyCodes(sanitizedFragment);
-    const queryIndex = scrubbedFragment.indexOf("?");
-    const pathname = queryIndex === -1 ? scrubbedFragment : scrubbedFragment.slice(0, queryIndex);
-    const search = queryIndex === -1 ? "" : scrubbedFragment.slice(queryIndex);
-
-    const url = `${window.location.origin}${pathname}${search}`;
+    // TEL-001 (owner, 11 December 2026): the page as its route template and the three campaign tags; no search text,
+    // justice identifier or party code can be in either, since nothing of the address is copied through.
+    const url = telemetryAddress(`${window.location.origin}${rawPathname}${rawSearch}`);
+    const pathname = telemetryPath(rawPathname);
     const host = window.location.host;
     withPostHog((posthog) => {
       posthog.capture("$pageview", {

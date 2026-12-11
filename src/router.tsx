@@ -2,6 +2,7 @@ import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
 import { installAuthScopeSync } from "@/lib/auth/auth-scope";
+import { registerTelemetryRouteMatcher } from "@/lib/privacy/telemetry-address";
 import { createQueryClient } from "@/lib/queryClient";
 import { trackReaderInput } from "@/lib/reader-input";
 import { paintBeforeReaderNavigation } from "@/lib/reader-navigation";
@@ -91,6 +92,11 @@ export function getRouter() {
   };
 
   if (typeof window !== "undefined") {
+    // TEL-001: PostHog reads an address only as this router's route template (`src/lib/privacy/telemetry-address.ts`).
+    registerTelemetryRouteMatcher((pathname) => {
+      const { foundRoute, routeParams } = router.getMatchedRoutes(pathname);
+      return foundRoute ? { routeId: foundRoute.id, fullPath: foundRoute.fullPath, params: routeParams } : null;
+    });
     quietRoutePreloads(router);
     // A navigation the reader's click or key started commits once the browser has painted the answer to it
     // (Interaction to Next Paint); see `src/lib/reader-navigation.ts`.

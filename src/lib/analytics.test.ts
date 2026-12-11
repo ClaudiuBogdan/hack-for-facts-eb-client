@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 // The scrubbing under test runs once telemetry is back on (TEL-001); while it is off nothing starts (`telemetry-switch.test.ts`).
 vi.mock('@/lib/telemetry-switch', () => ({ TELEMETRY_OFF: false }))
 import { Analytics, sanitizePostHogEvent } from './analytics'
+import { getRouter } from '@/router'
+import { telemetryPath } from '@/lib/privacy/telemetry-address'
 
 const posthogMock = vi.hoisted(() => ({
   init: vi.fn(),
@@ -30,6 +32,11 @@ vi.mock('@/lib/consent', () => ({
   hasAnalyticsConsent: () => true,
 }))
 
+// The browser router registers the route matcher the templates are read from (TEL-001).
+beforeAll(() => {
+  getRouter()
+})
+
 describe('analytics privacy sanitization', () => {
   beforeEach(() => {
     posthogMock.init.mockClear()
@@ -38,49 +45,54 @@ describe('analytics privacy sanitization', () => {
     window.history.pushState({}, '', '/')
   })
 
-  it('scrubs what the SDK adds itself: the current and previous URLs, the referrer, the title, the person properties', async () => {
+  it('maps what the SDK adds itself to route templates, drops the title, and makes no person profiles by default', async () => {
+    const origin = window.location.origin
     Analytics.capturePageview({ pathname: '/justice' })
     // The SDK is imported on first use: init runs once it has resolved.
     await vi.waitFor(() => expect(posthogMock.init).toHaveBeenCalled())
-    const init = posthogMock.init.mock.calls[0]?.[1] as { before_send?: unknown } | undefined
+    const init = posthogMock.init.mock.calls[0]?.[1] as { before_send?: unknown; person_profiles?: unknown } | undefined
     expect(init?.before_send).toBe(sanitizePostHogEvent)
+    // No VITE_POSTHOG_PERSON_PROFILES (prod sets none): the app never identifies anyone, so no profile is made.
+    expect(init?.person_profiles).toBe('identified_only')
 
+    const caseTemplate = telemetryPath('/justice/cases/TribunalulCLUJ/1234/117/2024*')
+    expect(caseTemplate).not.toMatch(/1234|TribunalulCLUJ/u)
     const event = sanitizePostHogEvent({
       event: '$pageleave',
       properties: {
-        $current_url: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/1234/117/2024*?an=2025',
+        $current_url: `${origin}/justice/cases/TribunalulCLUJ/1234/117/2024*?an=2025`,
         $pathname: '/justice/cases/TribunalulCLUJ/1234/117/2024*',
         $prev_pageview_pathname: '/justice/cases/TribunalulCLUJ/99/117/2023',
-        $referrer: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/5/117/2022',
+        $referrer: `${origin}/justice/cases/TribunalulCLUJ/5/117/2022`,
         title: 'Dosarul 1234/117/2024* — Tribunalul Cluj — Justiție — Transparenta.eu',
-        $session_entry_url: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/1234/117/2024',
+        $session_entry_url: `${origin}/justice/cases/TribunalulCLUJ/1234/117/2024`,
         $session_entry_pathname: '/justice/cases/TribunalulCLUJ/1234/117/2024',
         $browser: 'Chrome',
       },
-      $set_once: { $initial_current_url: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/1234/117/2024' },
+      $set_once: { $initial_current_url: `${origin}/justice/cases/TribunalulCLUJ/1234/117/2024` },
     })
     expect(event).toEqual({
       event: '$pageleave',
       properties: {
-        $current_url: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/:caseNumber?an=2025',
-        $pathname: '/justice/cases/TribunalulCLUJ/:caseNumber',
-        $prev_pageview_pathname: '/justice/cases/TribunalulCLUJ/:caseNumber',
-        $referrer: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/:caseNumber',
-        title: 'Dosarul :caseNumber — Tribunalul Cluj — Justiție — Transparenta.eu',
-        $session_entry_url: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/:caseNumber',
-        $session_entry_pathname: '/justice/cases/TribunalulCLUJ/:caseNumber',
+        $current_url: `${origin}${caseTemplate}`,
+        $pathname: caseTemplate,
+        $prev_pageview_pathname: caseTemplate,
+        $referrer: `${origin}${caseTemplate}`,
+        $session_entry_url: `${origin}${caseTemplate}`,
+        $session_entry_pathname: caseTemplate,
         $browser: 'Chrome',
       },
-      $set_once: { $initial_current_url: 'https://transparenta.eu/justice/cases/TribunalulCLUJ/:caseNumber' },
+      $set_once: { $initial_current_url: `${origin}${caseTemplate}` },
     })
     expect(sanitizePostHogEvent(null)).toBeNull()
   })
 
-  it('keeps the landing’s search text out of the pageview and of what the SDK adds', async () => {
-    Analytics.capturePageview({ pathname: '/', search: '?harta=venituri&q=primaria%20cluj' })
+  it('keeps the landing’s search text out of the pageview and of what the SDK adds: no query but the campaign tags', async () => {
+    const origin = window.location.origin
+    Analytics.capturePageview({ pathname: '/', search: '?harta=venituri&q=primaria%20cluj&utm_source=newsletter' })
     await vi.waitFor(() =>
       expect(posthogMock.capture).toHaveBeenCalledWith('$pageview', {
-        $current_url: `${window.location.origin}/?harta=venituri&q=_`,
+        $current_url: `${origin}/?utm_source=newsletter`,
         $pathname: '/',
         $host: window.location.host,
       }),
@@ -89,57 +101,57 @@ describe('analytics privacy sanitization', () => {
       sanitizePostHogEvent({
         event: '$pageleave',
         properties: {
-          $current_url: 'https://transparenta.eu/entities/1',
-          $referrer: 'https://transparenta.eu/?q=primaria+cluj',
+          $current_url: `${origin}/entities/1`,
+          $referrer: `${origin}/?q=primaria+cluj`,
           $prev_pageview_pathname: '/',
         },
-        $set_once: { $initial_current_url: 'https://transparenta.eu/?q=2816464', $initial_referrer: '$direct' },
+        $set_once: { $initial_current_url: `${origin}/?q=2816464`, $initial_referrer: '$direct' },
       }),
     ).toEqual({
       event: '$pageleave',
       properties: {
-        $current_url: 'https://transparenta.eu/entities/1',
-        $referrer: 'https://transparenta.eu/?q=_',
+        // A public institution's page keeps its code (owner, 11 December 2026).
+        $current_url: `${origin}/entities/1`,
+        $referrer: `${origin}/`,
         $prev_pageview_pathname: '/',
       },
-      $set_once: { $initial_current_url: 'https://transparenta.eu/?q=_', $initial_referrer: '$direct' },
+      $set_once: { $initial_current_url: `${origin}/`, $initial_referrer: '$direct' },
     })
   })
 
-  it('scrubs justice case path and query identifiers from pageviews', async () => {
-    Analytics.capturePageview({
-      pathname: '/justitie/dosare/portal-just-bucuresti-2024-001',
-      search: '?caseNumber=1234/3/2024&partyKey=sc-secret&court=TB-BUCURESTI',
-    })
-
+  it('sends a justice case page as its template, with no case id or query', async () => {
+    const path = '/justitie/dosare/portal-just-bucuresti-2024-001'
+    Analytics.capturePageview({ pathname: path, search: '?caseNumber=1234/3/2024&partyKey=sc-secret&court=TB-BUCURESTI' })
+    const template = telemetryPath(path)
+    expect(template).not.toContain('portal-just')
     await vi.waitFor(() =>
       expect(posthogMock.capture).toHaveBeenCalledWith('$pageview', {
-        $current_url: `${window.location.origin}/justitie/dosare/:caseId?court=TB-BUCURESTI`,
-        $pathname: '/justitie/dosare/:caseId',
+        $current_url: `${window.location.origin}${template}`,
+        $pathname: template,
         $host: window.location.host,
       }),
     )
   })
 
-  it('scrubs justice URLs and keyed identifiers from custom event properties', async () => {
+  it('maps addresses in custom event properties and keeps scrubbing keyed identifiers', async () => {
+    const origin = window.location.origin
     Analytics.capture(Analytics.EVENTS.ErrorOccurred, {
-      url: 'https://transparenta.eu/justitie/dosare/portal-just-bucuresti-2024-001?caseNumber=1234/3/2024',
+      url: `${origin}/justitie/dosare/portal-just-bucuresti-2024-001?caseNumber=1234/3/2024`,
       caseNumber: '1234/3/2024',
       context: {
         partyKey: 'sc-secret',
-        companyUrl:
-          '/companies/14399840?tab=summary&partyKey=sc-secret&caseNumber=1234/3/2024',
+        companyUrl: '/companies/14399840?tab=summary&partyKey=sc-secret&caseNumber=1234/3/2024',
       },
       safeMetric: 2,
     })
 
     await vi.waitFor(() =>
       expect(posthogMock.capture).toHaveBeenCalledWith('error_occurred', {
-        url: 'https://transparenta.eu/justitie/dosare/:caseId',
+        url: `${origin}${telemetryPath('/justitie/dosare/portal-just-bucuresti-2024-001')}`,
         caseNumber: '[scrubbed]',
         context: {
           partyKey: '[scrubbed]',
-          companyUrl: '/companies/_?tab=summary',
+          companyUrl: '/companies/$cui',
         },
         safeMetric: 2,
       }),
@@ -147,26 +159,28 @@ describe('analytics privacy sanitization', () => {
   })
 })
 
-describe('the PostHog payload (D6, root)', () => {
-  it('scrubs procurement party codes from every URL property the SDK adds, on any event', () => {
+describe('the PostHog payload (D6, root; TEL-001)', () => {
+  it('sends no procurement party code in any URL property the SDK adds, on any event, and keeps an institution’s', () => {
+    const origin = window.location.origin
     const event = sanitizePostHogEvent({
       event: '$pageleave',
       properties: {
-        $current_url: 'https://transparenta.eu/procurement/suppliers/14837428?year=2025',
+        $current_url: `${origin}/procurement/suppliers/14837428?year=2025`,
         $pathname: '/procurement/suppliers/14837428',
         $prev_pageview_pathname: '/procurement/institutions/4267117',
-        $referrer: 'https://transparenta.eu/procurement/analytics?tip=directe&furnizor=14837428',
-        other: '/budget/4267117',
-        $initial_current_url: 'https://transparenta.eu/Procurement/Analytics?tip=directe&furnizor=14837428',
+        $referrer: `${origin}/procurement/analytics?tip=directe&furnizor=14837428`,
+        $initial_current_url: `${origin}/Procurement/Analytics?tip=directe&furnizor=14837428`,
         $title: 'Example SRL (CUI 14837428) — Transparenta.eu',
         title: 'The company with tax ID 4267117',
       },
     })
     expect(JSON.stringify(event)).not.toContain('14837428')
-    expect(JSON.stringify(event)).not.toContain('4267117/')
-    // After the party marker every number is masked, the year too (`procurement-party-codes.ts`: no spelling gets past).
-    expect(event?.properties?.$current_url).toBe('https://transparenta.eu/procurement/suppliers/_?year=_')
-    expect(event?.properties?.$prev_pageview_pathname).toBe('/procurement/institutions/_')
-    expect(event?.properties?.other).toBe('/budget/4267117')
+    expect(event?.properties).toEqual({
+      $current_url: `${origin}/procurement/suppliers/$cui`,
+      $pathname: '/procurement/suppliers/$cui',
+      $prev_pageview_pathname: '/procurement/institutions/4267117',
+      $referrer: `${origin}/procurement/analytics`,
+      $initial_current_url: `${origin}${telemetryPath('/Procurement/Analytics')}`,
+    })
   })
 })
