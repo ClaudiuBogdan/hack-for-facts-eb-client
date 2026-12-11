@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { routeSafeProperties, routeSafeValue, telemetryAddress, telemetryPath } from "@/lib/privacy/telemetry-address";
-import type { PostHog } from "posthog-js";
+import type { PostHog, PostHogConfig } from "posthog-js";
 import { useLocation } from "@tanstack/react-router";
 import { env } from "@/config/env";
 import { quietImport } from "@/lib/quiet-chunk-load";
@@ -198,35 +198,10 @@ function ensurePostHogInitialized(posthog: PostHog): void {
   try {
     // TEL-001: before init, so the requests init itself makes pass through it too.
     guardPostHogRequests(posthog);
-    posthog.init(apiKey, {
-      api_host: apiHost,
-      autocapture: false,
-      rageclick: false,
-      capture_dead_clicks: false,
-      capture_exceptions: false,
-      capture_pageview: false,
-      capture_pageleave: true,
-      disable_session_recording: true,
-      person_profiles: env.VITE_POSTHOG_PERSON_PROFILES ?? "identified_only",
-      // The SDK adds its own properties after `capture` (the current and previous
-      // URLs, the referrer, the document title): scrub the payload it sends.
-      before_send: sanitizePostHogEvent,
-      // The app uses no feature flags, and the flags request carries the initial
-      // URL (a justice case number) without passing `before_send`.
-      advanced_disable_flags: true,
-      // Heatmap data is keyed by the raw page URL, which no property hook reaches.
-      capture_heatmaps: false,
-      // TEL-001 review (11 December 2026): the SDK's state stays in the reader's browser. Its default also writes a cookie
-      // holding the first page's raw address, which travels with every request to the site.
-      persistence: "localStorage",
-      // Nothing the PostHog project could switch on remotely loads: console logs, surveys, product tours (they read page
-      // text), conversations, web vitals.
-      disable_external_dependency_loading: true,
-      disable_surveys: true,
-      disable_product_tours: true,
-      disable_conversations: true,
-      capture_performance: false,
-    });
+    // A cookie the SDK's old default persistence wrote holds the first page's raw address: localStorage persistence neither
+    // reads nor removes it, so it goes once PostHog starts (TEL-001 delta review, 11 December 2026).
+    clearPostHogCookies();
+    posthog.init(apiKey, posthogInitOptions(apiHost));
     posthogInitialized = true;
   } catch {
     return;
@@ -241,6 +216,39 @@ function ensurePostHogInitialized(posthog: PostHog): void {
   } catch {
     // Ignore PostHog registration failures.
   }
+}
+
+/** PostHog's init options: the app's whole configuration, exported so the real-SDK tests run the SDK as production does. */
+export function posthogInitOptions(apiHost: string) {
+  return {
+    api_host: apiHost,
+    autocapture: false,
+    rageclick: false,
+    capture_dead_clicks: false,
+    capture_exceptions: false,
+    capture_pageview: false,
+    capture_pageleave: true,
+    disable_session_recording: true,
+    person_profiles: env.VITE_POSTHOG_PERSON_PROFILES ?? "identified_only",
+    // The SDK adds its own properties after `capture` (the current and previous
+    // URLs, the referrer, the document title): scrub the payload it sends.
+    before_send: sanitizePostHogEvent,
+    // The app uses no feature flags, and the flags request carries the initial
+    // URL (a justice case number) without passing `before_send`.
+    advanced_disable_flags: true,
+    // Heatmap data is keyed by the raw page URL, which no property hook reaches.
+    capture_heatmaps: false,
+    // TEL-001 review (11 December 2026): the SDK's state stays in the reader's browser. Its default also writes a cookie
+    // holding the first page's raw address, which travels with every request to the site.
+    persistence: "localStorage",
+    // Nothing the PostHog project could switch on remotely loads: console logs, surveys, product tours (they read page
+    // text), conversations, web vitals.
+    disable_external_dependency_loading: true,
+    disable_surveys: true,
+    disable_product_tours: true,
+    disable_conversations: true,
+    capture_performance: false,
+  } satisfies Partial<PostHogConfig>;
 }
 
 /**
@@ -406,6 +414,14 @@ export function clearPostHogPersistence(): void {
     // ignore
   }
 
+  clearPostHogCookies();
+}
+
+/** PostHog's cookies (`ph_*`, its opt-in/out marker), on this host and the site's base domain. */
+function clearPostHogCookies(): void {
+  if (!isBrowser) return;
+  const shouldClearKey = (key: string) =>
+    key.startsWith("ph_") || key.startsWith("__ph_opt_in_out_");
   try {
     const cookieNames = document.cookie
       .split(";")

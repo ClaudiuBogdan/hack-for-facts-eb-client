@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PostHog } from 'posthog-js'
-import { guardPostHogRequests } from './analytics'
+import { guardPostHogRequests, posthogInitOptions } from './analytics'
 import { getRouter } from '@/router'
 
 // The guard checks consent again before each request (TEL-001): a page-leave on unload after consent was withdrawn is not sent.
@@ -38,16 +38,14 @@ function realPostHog(options: { pageleave?: boolean } = {}): { posthog: PostHog;
   const sent: Sent[] = []
   ;(posthog as unknown as { _send_request: (request: Sent) => void })._send_request = (request) => sent.push(request)
   guardPostHogRequests(posthog)
+  // The app's own init options, so the SDK runs as it does in production (persistence, everything remote off). Three
+  // overrides: no before_send, so the request layer is shown to hold alone; unbatched sends, so a test reads them at once;
+  // page-leave only where a test asks for it.
   posthog.init('phc_test', {
-    api_host: 'https://ph.example',
-    autocapture: false,
-    capture_pageview: false,
-    capture_pageleave: options.pageleave ?? false,
-    disable_session_recording: true,
-    advanced_disable_flags: true,
+    ...posthogInitOptions('https://ph.example'),
+    before_send: undefined,
     request_batching: false,
-    disable_surveys: true,
-    persistence: 'memory',
+    capture_pageleave: options.pageleave ?? false,
   })
   return { posthog, sent }
 }

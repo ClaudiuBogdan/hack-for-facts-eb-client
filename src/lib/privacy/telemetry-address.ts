@@ -141,9 +141,17 @@ class Decided {
 
 const ABSOLUTE = /^https?:\/\/\S+$/iu
 const PATH = /^\/\S*$/u
-/** An address inside longer text: a whole URL, or a root path after a space, quote, bracket or separator. */
-const EMBEDDED_URL = /https?:\/\/[^\s"'<>()[\]{}`]+/giu
-const EMBEDDED_PATH = /(^|[\s"'([{=,:;])(\/[^\s"'<>()[\]{}`]*)/gu
+/**
+ * An address inside longer text, in one pass so a URL is never read again as a path: a whole URL, or a root path after a
+ * space, quote, bracket or separator. A tab or line break followed by more of the address is part of it (a browser strips
+ * them from an address); the text around it keeps its own.
+ */
+// An apostrophe is part of an address (`/suppliers/'14837428'` ends at the space, not before the code); a double quote ends it.
+const ADDRESS_CHAR = String.raw`[^\s"<>()[\]{}\x60]`
+const EMBEDDED = new RegExp(
+  String.raw`(https?:\/\/(?:${ADDRESS_CHAR}|[\t\r\n]+(?=${ADDRESS_CHAR}))+)|(^|[\s"'([{=,:;])(\/(?:${ADDRESS_CHAR}|[\t\r\n]+(?=${ADDRESS_CHAR}))*)`,
+  'giu',
+)
 /** A key that is an address or holds a code is not sent (review B, finding 4): the SDK's and the app's keys are fixed names. */
 const UNSENDABLE_KEY = /[/\\]|https?:|[0-9]{5,}/iu
 /** A random id (the SDK's uuid, session, window and page-view ids; a chart's id): whole, so the long-digit mask cannot break it. */
@@ -196,13 +204,15 @@ function decideString(value: string, origin: string): unknown {
       break
     }
   }
-  // As a browser reads an address: backslashes are slashes, and a tab or line break inside a word is not there.
-  text = text.replace(/\\/gu, '/').replace(/(?<=\S)[\t\r\n]+(?=\S)/gu, '')
-  const whole = text.trim()
+  // Backslashes are slashes, as a browser reads an address.
+  text = text.replace(/\\/gu, '/')
+  // The whole value an address once a tab or line break inside a word is taken out (a browser would): one template. Only
+  // this test joins the text; what the free-text scrubs read keeps its line breaks (their word boundaries stand on them).
+  const whole = text.replace(/(?<=\S)[\t\r\n]+(?=\S)/gu, '').trim()
   if (ABSOLUTE.test(whole) || PATH.test(whole)) return new Decided(addressOf(whole, origin))
-  const mapped = text
-    .replace(EMBEDDED_URL, (address) => telemetryAddress(address, origin))
-    .replace(EMBEDDED_PATH, (_whole, before: string, path: string) => `${before}${telemetryPath(path)}`)
+  const mapped = text.replace(EMBEDDED, (_match, url: string | undefined, before: string | undefined, path: string | undefined) =>
+    url !== undefined ? telemetryAddress(url, origin) : `${before ?? ''}${telemetryPath(path ?? '/')}`,
+  )
   return mapped === text && text === value ? value : mapped
 }
 

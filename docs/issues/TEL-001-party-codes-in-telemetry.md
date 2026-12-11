@@ -85,14 +85,17 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
   - Anything that cannot be read is the origin plus `/(error)`.
 - **Query:** `utm_source`, `utm_medium` and `utm_campaign` only.
   - Each value must be a short lowercase tag: `^[a-z0-9_-]{1,40}$` with at most four digits in all. A year passes; a code split by
-    separators does not.
+    separators does not, and neither does `newsletter-2026-12` or `q4-2026` (the owner kept this strict rule, third ruling via root).
   - Every other parameter, the fragment and the other campaign and click-id properties PostHog derives from the address are dropped.
 - **Page title:** dropped. So is a referrer's search keyword.
 - **The app's own events:**
   - a search pick sends no `cui` or `entity_id` (the landing search keeps `doc_type`);
   - the budget campaign's picker (search, recent badge, map, challenge hub) sends its `source` only, with no city hall code or SIRUTA
     (owner, second ruling);
-  - chart, alert, series and annotation ids stay: they are random ids of the reader's own work.
+  - a chart's bulk filter replace sends the field and the count of occurrences, never the values (they can be budget-entity codes;
+    owner, third ruling via root);
+  - chart, alert, series and annotation ids stay: they are random ids of the reader's own work (`crypto.randomUUID()`);
+  - a map click keeps its feature id (a UAT's SIRUTA code or a county mnemonic: public geography; owner, third ruling via root).
 - **Unchanged:**
   - consent gating;
   - Sentry (it sends no page address since 2 December);
@@ -107,8 +110,10 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
 - **`routeSafeProperties`, used by PostHog's `before_send`, by the request guard and by the app's own event properties:**
   - It maps the known address fields by name, at any depth.
   - It drops the title, the keyword, and the campaign and click-id fields outside the three tags.
-  - It maps every address inside other text the same way. The text is first read as a browser reads an address: up to three escape
-    layers, backslashes as slashes, no tab or line break inside a word.
+  - It maps an address inside other text the same way, in one pass: a URL, or a root path after a space, quote, bracket or separator.
+    The text is read through up to three escape layers, with backslashes as slashes. A tab or line break followed by more of the address
+    is part of it; the text around it keeps its own line breaks, which the free-text scrubs' word boundaries rely on.
+  - An address after `>`, `|`, `@` or a letter, or behind a malformed escape, is not mapped. The free-text scrubs still read it.
   - It drops a key that is an address or holds a code, and keeps a random id (uuid shape) whole.
   - Everything else goes through the justice, party-code, search-term and personal-code scrubs, which never run over a mapped value.
 - **The request guard:**
@@ -116,7 +121,8 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
   - It sends nothing to the logs and metrics endpoints, which the app does not use.
   - It reads a body sent as text as the JSON it is; text that is not JSON, or a body it cannot read, is not sent.
 - **`posthog.init`:**
-  - `persistence: "localStorage"`: the default cookie would carry the first page's raw address with every request to the site;
+  - `persistence: "localStorage"`: the default cookie would carry the first page's raw address with every request to the site. A `ph_*`
+    cookie the old default left behind is cleared once PostHog starts;
   - external dependencies, surveys, product tours, conversations and web vitals are off, so the project cannot switch them on remotely.
 - `TELEMETRY_OFF` is set to false as the branch's last commit, after review.
 
@@ -131,10 +137,16 @@ are fixed and tested:
 - foreign hosts holding a code;
 - the long-digit mask on uuids.
 
+A third, independent Opus-high review of the fix commit (root, 11 December 2026) found no leak and one regression. Joining line
+breaks across all free text glued words together, defeating the scrubs' word boundaries ("Example SRL\nCUI 14837428"). It is fixed:
+only the whole-address test joins them. Also fixed from that review: an embedded URL mapped twice, the stale cookie, and the real-SDK
+tests now running with the app's own init options.
+
 Residuals (no carrier today):
 - a bare code in prose („Supplier 14837428 not found") is masked only when named (CUI/CIF) or 11+ digits long;
 - a search term under a key other than `q` passes;
-- a name used as a campaign tag passes; only an allowlist of the owner's real campaign tags would stop it.
+- a name used as a campaign tag passes; only an allowlist of the owner's real campaign tags would stop it;
+- an address embedded after `>`, `|`, `@` or a letter, or behind a malformed escape, gets only the free-text scrubs.
 
 **Tests:**
 - A property test places a party code anywhere in an address under every encoding class found so far (the 26 inputs, plus generated

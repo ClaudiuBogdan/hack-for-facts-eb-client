@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { getRouter } from '@/router'
 import { registerTelemetryRouteMatcher, routeSafeProperties, telemetryAddress, telemetryPath } from './telemetry-address'
+import { sanitizeJusticeTelemetryString } from './sensitive-route-sanitizer'
 
 /**
  * TEL-001, PostHog back on (owner, 11 December 2026): an address leaves for PostHog only as its route template, the two public
@@ -160,6 +161,9 @@ function* generated(count: number): Generator<string> {
     (u: string) => `${ORIGIN}/?utm_campaign=${encodeURIComponent(u)}`,
     (u: string) => `see ${u} now`,
     (u: string) => ` ${u} `,
+    (u: string) => `line\n${u}\nend`,
+    (u: string) => `a\r\n${u}`,
+    (u: string) => `\t${u}\t`,
   ]
   for (let index = 0; index < count; index += 1) {
     const prefix = prefixes[next(prefixes.length)]!
@@ -304,6 +308,38 @@ describe('review findings (TEL-001 review B, 11 December 2026)', () => {
       distinct_id: uuid,
       $insert_id: 'k9x2p4',
       other: expect.not.stringContaining(`${CODE}123`) as unknown,
+    })
+  })
+})
+
+describe('delta review of the fix commit (root, 11 December 2026)', () => {
+  it.each(['Example SRL\nCUI 14837428', 'x\nsuppliers/14837428', 'x\nfurnizor=14837428', 'Example SRL\r\nCUI 14837428', 'Example SRL\tCUI 14837428', 'line one\r\nline two'])(
+    'keeps the line breaks of free text, so the scrubs read it as before: %j',
+    (text) => {
+      const out = routeSafeProperties({ text }, ORIGIN).text
+      expect(out).toBe(sanitizeJusticeTelemetryString(text))
+      expect(out).not.toContain(CODE)
+    },
+  )
+
+  it('maps each address inside text once, to its exact template', () => {
+    expect(
+      routeSafeProperties(
+        {
+          a: `err ${ORIGIN}/ngos/${CODE} x`,
+          b: `see /ngos/${CODE} now`,
+          c: `GET failed {"href":"${ORIGIN}/pnrr/organizatii/${CODE}?nume=Ion+Popescu"}`,
+          d: `first\n/procurement/suppli\ters/${CODE}`,
+          e: `/procurement/suppli\ters/${CODE}`,
+        },
+        ORIGIN,
+      ),
+    ).toEqual({
+      a: `err ${ORIGIN}/ngos/$cui x`,
+      b: 'see /ngos/$cui now',
+      c: `GET failed {"href":"${ORIGIN}/pnrr/organizatii/$cui"}`,
+      d: 'first\n/procurement/suppliers/$cui',
+      e: '/procurement/suppliers/$cui',
     })
   })
 })

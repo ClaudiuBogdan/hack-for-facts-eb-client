@@ -47,9 +47,14 @@ describe('analytics privacy sanitization', () => {
 
   it('maps what the SDK adds itself to route templates, drops the title, and makes no person profiles by default', async () => {
     const origin = window.location.origin
+    // A cookie the old default persistence wrote (`$initial_person_info` with the raw first address): dropped once PostHog starts,
+    // since localStorage persistence never reads or removes it (delta review, root, 11 December 2026).
+    document.cookie = 'ph_posthog-test-key_posthog=%7B%22u%22%3A%22%2Fcompanies%2F14837428%22%7D; path=/'
+    expect(document.cookie).toContain('ph_posthog-test-key_posthog')
     Analytics.capturePageview({ pathname: '/justice' })
     // The SDK is imported on first use: init runs once it has resolved.
     await vi.waitFor(() => expect(posthogMock.init).toHaveBeenCalled())
+    expect(document.cookie).not.toContain('ph_')
     const init = posthogMock.init.mock.calls[0]?.[1] as Record<string, unknown> | undefined
     expect(init?.before_send).toBe(sanitizePostHogEvent)
     // No VITE_POSTHOG_PERSON_PROFILES (prod sets none): the app never identifies anyone, so no profile is made.
