@@ -1,3 +1,5 @@
+import { DA_QUERY_CACHE } from '@/features/procurement/lib/disclosure-cache'
+
 /**
  * Whether the company page's mount reads a direct-purchase query again (its `refetchOnMount`). The rule is
  * DA_QUERY_CACHE's (`seedStands`, root, 19 November 2026): never while the query holds only the server's seed, and
@@ -14,8 +16,16 @@
  * same key, a later visit) reads again as before. The publication watch still drops every such answer when the
  * publication moves.
  *
+ * The rule holds on its own, not on the loader: an answer older than a prefetch can live (DA_QUERY_CACHE's gcTime),
+ * or one whose last read failed, is read again too. A query another page has just left, in the same commit, keeps its
+ * data until its removal one tick later.
+ *
  * TanStack Query adds the mounting observer before it asks (`onSubscribe`), so the page's own observer is counted.
  */
-export function readsAgainOnMount(query: { readonly state: { readonly dataUpdateCount: number }; getObserversCount(): number }): boolean {
-  return query.state.dataUpdateCount > 0 && query.getObserversCount() > 1
+export function readsAgainOnMount(query: {
+  readonly state: { readonly dataUpdateCount: number; readonly dataUpdatedAt: number; readonly status: string }
+  getObserversCount(): number
+}): boolean {
+  if (query.state.dataUpdateCount === 0) return false
+  return query.getObserversCount() > 1 || query.state.status === 'error' || Date.now() - query.state.dataUpdatedAt > DA_QUERY_CACHE.gcTime
 }
