@@ -244,7 +244,6 @@ describe('routeSafeProperties (TEL-001)', () => {
       $session_entry_utm_medium: 'email',
       note: expect.not.stringContaining(CODE) as unknown,
       q: expect.not.stringContaining('Cluj') as unknown,
-      chart_id: '7f3c2a10-2b4e-4b0a-9d55-0b6e4a1c2d33',
       $set_once: { $initial_pathname: '/companies/$cui', $initial_utm_source: 'newsletter' },
     })
   })
@@ -359,3 +358,12 @@ describe('verify review of the delta fix (root, 11 December 2026)', () => {
     expect(routeSafeProperties({ filter_hash: '1a2b3c4d', fn_codes_len: 2, $set: { filter_hash: 'x' } }, ORIGIN)).toEqual({ fn_codes_len: 2, $set: {} })
   })
 })
+
+describe('chart ids (owner, 11 December 2026, after the third review)', () => {
+  it('sends no chart or series id: a chart built from a link takes a hash of an institution’s code or a filter as its id', () => {
+    expect(
+      routeSafeProperties({ chart_id: '1a2b3c4d', new_chart_id: '7f3c2a10-2b4e-4b0a-9d55-0b6e4a1c2d33', series_id: '9e8d7c6b', annotation_id: '0b6e4a1c-2b4e-4b0a-9d55-7f3c2a102d33', view: 'config', occurrences: 2 }, ORIGIN),
+    ).toEqual({ annotation_id: '0b6e4a1c-2b4e-4b0a-9d55-7f3c2a102d33', view: 'config', occurrences: 2 })
+  })
+})
+

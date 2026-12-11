@@ -108,8 +108,10 @@ export function telemetryAddress(url: string, origin: string = currentOrigin()):
 
 /** posthog-js 1.408's campaign and click-id parameters (`mn`), copied from the address into properties. */
 const CLICK_IDS: ReadonlySet<string> = new Set(['gad_source', 'mc_cid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'twclid', 'li_fat_id', 'igshid', 'ttclid', 'rdt_cid', 'epik', 'qclid', 'sccid', 'irclid', '_kx'])
-// A filter's hash too: over the whole filter, it gives back a code that differs from the defaults (TEL-001 verify review).
-const DROPPED: ReadonlySet<string> = new Set(['title', 'ph_keyword', 'keyword', 'search_keyword', 'filter_hash'])
+// A filter's hash too: over the whole filter, it gives back a code that differs from the defaults (TEL-001 verify review). And
+// a chart's or series' id: a chart built from a link takes a hash of an institution's code or a filter as its id (owner,
+// 11 December 2026, after the third review); the events keep their action names and counts.
+const DROPPED: ReadonlySet<string> = new Set(['title', 'ph_keyword', 'keyword', 'search_keyword', 'filter_hash', 'chart_id', 'new_chart_id', 'series_id'])
 
 /** A property's name without the SDK's prefixes (`$initial_utm_source` → `utm_source`, `$session_entry_url` → `url`). */
 function baseOf(key: string): string {

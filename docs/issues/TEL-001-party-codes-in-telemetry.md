@@ -94,7 +94,10 @@ he decided the design with the question tool in client-seo-ssr's session. Built 
     (owner, second ruling);
   - a chart's bulk filter replace sends the field and the count of occurrences, never the values (they can be budget-entity codes;
     owner, third ruling via root);
-  - chart, alert, series and annotation ids stay: they are random ids of the reader's own work (`crypto.randomUUID()`);
+  - no chart or series id is sent (`chart_id`, `new_chart_id`, `series_id`). A chart made from scratch has a random id, but one built
+    from a link takes a 32-bit hash of an institution's code or of a filter, which gives the code back (third review; the owner
+    reversed his first choice once told). The walker drops these keys from every event; action names and counts stay;
+  - alert and annotation ids stay: the server's id and `crypto.randomUUID()`;
   - a map click keeps its feature id (a UAT's SIRUTA code or a county mnemonic: public geography; owner, third ruling via root);
   - a filter change or CSV export sends the filter's shape (counts, kinds), never `filter_hash`: a 32-bit hash of the whole filter gives
     back, by brute force, a code that differs from the defaults (verify review). The walker drops any `filter_hash` too.

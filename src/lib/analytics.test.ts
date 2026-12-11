@@ -177,6 +177,14 @@ describe('analytics privacy sanitization', () => {
   })
 })
 
+describe('what no captured event carries (TEL-001, owner 11 December 2026)', () => {
+  it('sends no chart id, series id or filter hash, whatever a call site passes: only action names and counts', async () => {
+    Analytics.capture(Analytics.EVENTS.ChartUpdated, { chart_id: '1a2b3c4d', new_chart_id: 'x', series_id: '9e8d7c6b', filter_hash: 'deadbeef', action: 'bulk_filter_replace', occurrences: 2 })
+    await vi.waitFor(() => expect(posthogMock.capture).toHaveBeenCalledWith('chart_updated', { action: 'bulk_filter_replace', occurrences: 2 }))
+    expect(sanitizePostHogEvent({ event: 'chart_deleted', properties: { chart_id: '1a2b3c4d', series_id: 'x', filter_hash: 'y', $os: 'Linux' } })?.properties).toEqual({ $os: 'Linux' })
+  })
+})
+
 describe('the PostHog payload (D6, root; TEL-001)', () => {
   it('sends no procurement party code in any URL property the SDK adds, on any event', () => {
     const origin = window.location.origin
