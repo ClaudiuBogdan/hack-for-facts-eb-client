@@ -6,6 +6,11 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('virtual:script-chain', () => ({
   default: {
     entryGraph: ['/assets/react-b.js'],
+    lazyRoutes: {
+      '/bills/$id': ['/layout.js', '/shared.js'],
+      '/bills/$id/': ['/bill.js', '/shared.js'],
+      '/bills/$id/votes': ['/votes.js'],
+    },
     catalogues: {
       'ro/messages': ['/assets/messages-ro.js'],
       'en/messages': ['/assets/messages-en.js'],
@@ -21,12 +26,20 @@ const { ScriptChainPreloads } = await import('./script-chain-preloads')
 async function render(path: string, isServer = true) {
   const root = createRootRoute({ component: () => <ScriptChainPreloads /> })
   const page = createRoute({ getParentRoute: () => root, path: '$', component: () => null })
-  const router = createRouter({ routeTree: root.addChildren([page]), history: createMemoryHistory({ initialEntries: [path] }), isServer })
+  const bill = createRoute({ getParentRoute: () => root, path: 'bills/$id' })
+  const index = createRoute({ getParentRoute: () => bill, path: '/' })
+  const router = createRouter({ routeTree: root.addChildren([page, bill.addChildren([index])]), history: createMemoryHistory({ initialEntries: [path] }), isServer })
   await router.load()
   return renderToString(<RouterProvider router={router} />)
 }
 
 describe('ScriptChainPreloads', () => {
+  it('adds just the matched lazy routes, parent first and shared chunks once', async () => {
+    const html = await render('/bills/42')
+    expect(html).toContain('"/assets/messages-ro.js","/layout.js","/shared.js","/bill.js"]')
+    expect(html).not.toContain('votes.js')
+  })
+
   it('writes the entry graph and the Romanian catalogue for a page in the default language', async () => {
     const html = await render('/companies/1590082')
     expect(html).toContain('"/assets/react-b.js","/assets/messages-ro.js"]')

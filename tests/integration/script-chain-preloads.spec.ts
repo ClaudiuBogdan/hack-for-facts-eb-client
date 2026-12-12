@@ -1,48 +1,63 @@
 /**
  * The script chain's preloads (src/components/app/script-chain.ts): the server writes one inline script at the end
- * of the body that preloads the entry's chunks and the page's catalogue once the stylesheet is in. Checked on a
- * build: the catalogue preloaded is the one the page then imports, in the page's language; the stylesheet has
- * arrived before the preloads start (first paint must not wait for them, PERF-002); and the script is gone
- * from the document once it has run.
+ * of the body that preloads the entry's chunks, the page's catalogue and its matched lazy routes. On a build,
+ * check that the stylesheet arrives before the first preload starts (PERF-002), the page imports the preloaded
+ * catalogue in its own language and the script removes itself.
  */
 
-import { test, expect } from '../utils/integration-base'
+import { test, expect } from '../utils/ssr-api/test'
 import { waitForHydration } from '../utils/test-helpers'
 
 interface Loaded {
   readonly preloads: readonly string[]
   readonly catalogues: readonly string[]
   readonly stylesheetEnd: number | null
-  readonly catalogueStart: number | null
+  readonly firstChainStart: number
   readonly inlineScriptLeft: boolean
 }
 
 async function loadAndRead(page: import('@playwright/test').Page, path: string): Promise<Loaded> {
   // The browser keeps 250 resource entries by default, and the catalogue comes after the entry's ~185 chunks.
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000))
+  // Hold the entry until the inline script requests the catalogue. Otherwise its own static imports can start
+  // before the CSS finishes, and Chromium reports both those requests and modulepreloads as "script".
+  const catalogueRequest = page.waitForRequest(/\/assets\/messages-[^/]+\.js$/u)
+  await page.route(
+    /\/assets\/index-[^/]+\.js$/u,
+    async (route) => {
+      await catalogueRequest
+      await route.continue()
+    },
+    { times: 1 },
+  )
   const response = await page.goto(path)
-  // The server HTML's own preloads (the entry, the route's chunks); the chain's are those the inline script adds.
+  // Read the inline list itself. Vite can add more modulepreload links later when the page imports its route.
   const html = (await response?.text()) ?? ''
-  const serverPreloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map((match) => match[1] ?? '')
+  const list = /for\(const h of (\[.*?\])\)/u.exec(html)?.[1]
+  const hrefs: string[] = JSON.parse(list ?? '[]')
+  const head = html.split('</head>')[0] ?? ''
+  expect(hrefs.some((href) => head.includes(`href="${href}"`))).toBe(false)
   await waitForHydration(page)
-  return page.evaluate((serverPreloads) => {
+  const loaded = await page.evaluate((hrefs) => {
     const pathOf = (href: string) => new URL(href, location.href).pathname
-    const preloads = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')].map((link) => pathOf(link.href))
-    const chain = new Set(preloads.filter((href) => !serverPreloads.includes(href)))
+    const chain = new Set(hrefs.map(pathOf))
+    const preloads = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')].map((link) => pathOf(link.href)).filter((path) => chain.has(path))
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const catalogues = [...new Set(resources.map((entry) => pathOf(entry.name)).filter((path) => /\/assets\/messages-[^/]+\.js$/.test(path)))]
     const stylesheet = resources.find((entry) => /\/assets\/index-[^/]+\.css$/.test(pathOf(entry.name)))
-    // The catalogue is a dynamic import the entry starts only once its chunks have run, so only the preload fetches
-    // it this early: its start tells when the preloads began. (The entry's chunks can start sooner on their own.)
-    const catalogue = resources.find((entry) => chain.has(pathOf(entry.name)) && /\/assets\/messages-[^/]+\.js$/.test(pathOf(entry.name)))
+    const starts = resources.filter((entry) => chain.has(pathOf(entry.name))).map((entry) => entry.startTime)
     return {
       preloads,
       catalogues,
       stylesheetEnd: stylesheet ? stylesheet.responseEnd : null,
-      catalogueStart: catalogue ? catalogue.startTime : null,
+      firstChainStart: Math.min(...starts),
       inlineScriptLeft: [...document.querySelectorAll('script:not([src])')].some((script) => script.textContent?.includes("l.rel='modulepreload'")),
     }
-  }, serverPreloads)
+  }, hrefs)
+  expect(loaded.stylesheetEnd).not.toBeNull()
+  expect(loaded.firstChainStart).toBeLessThan(Infinity)
+  expect(loaded.firstChainStart).toBeGreaterThanOrEqual(loaded.stylesheetEnd ?? Infinity)
+  return loaded
 }
 
 test.describe('Script chain preloads', () => {
@@ -51,10 +66,15 @@ test.describe('Script chain preloads', () => {
     expect(loaded.preloads.length).toBeGreaterThan(50)
     expect(loaded.catalogues).toHaveLength(1)
     expect(loaded.preloads).toContain(loaded.catalogues[0])
-    expect(loaded.stylesheetEnd).not.toBeNull()
-    expect(loaded.catalogueStart).not.toBeNull()
-    expect(loaded.catalogueStart ?? 0).toBeGreaterThanOrEqual(loaded.stylesheetEnd ?? Infinity)
+    expect(loaded.preloads).toContainEqual(expect.stringMatching(/\/cookie-policy\.lazy-/u))
     expect(loaded.inlineScriptLeft).toBe(false)
+  })
+
+  test('preloads the bill layout and index after CSS, without the cookie policy route', async ({ page }) => {
+    const bill = await loadAndRead(page, '/parlament/proiecte/23604')
+    expect(bill.preloads).toContainEqual(expect.stringMatching(/\/route\.lazy-/u))
+    expect(bill.preloads).toContainEqual(expect.stringMatching(/\/index\.lazy-/u))
+    expect(bill.preloads).not.toContainEqual(expect.stringMatching(/\/cookie-policy\.lazy-/u))
   })
 
   test("follows the address's language: the English catalogue on lang=en", async ({ page }) => {

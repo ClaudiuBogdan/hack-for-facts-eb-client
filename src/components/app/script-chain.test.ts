@@ -38,6 +38,28 @@ describe('collectScriptChain', () => {
     })
   })
 
+  it('records only the static imports of lazy route files beyond the entry, keyed by TanStack route id', () => {
+    const entity = {
+      ...chunk('entity.js', ['assets/index-a.js', 'panel.js'], { facadeModuleId: '/repo/src/routes/entities.$cui.lazy.tsx' }),
+      dynamicImports: ['section.js'],
+    }
+    const routes = [
+      entity,
+      chunk('panel.js', ['helper.js', 'assets/store-d.js']),
+      chunk('helper.js'),
+      chunk('section.js', [], { facadeModuleId: '/repo/src/features/entities/section.lazy.tsx' }),
+      chunk('home.js', [], { facadeModuleId: '/repo/src/routes/index.lazy.tsx' }),
+      chunk('layout.js', [], { facadeModuleId: '/repo/src/routes/parlament/proiecte/$billId/route.lazy.tsx' }),
+      chunk('bill.js', [], { facadeModuleId: '/repo/src/routes/parlament/proiecte/$billId/index.lazy.tsx' }),
+    ]
+    expect(collectScriptChain({ chunks: [...chunks, ...routes], base: '/app' }).lazyRoutes).toEqual({
+      '/entities/$cui': ['/app/entity.js', '/app/panel.js', '/app/helper.js'],
+      '/': ['/app/home.js'],
+      '/parlament/proiecte/$billId': ['/app/layout.js'],
+      '/parlament/proiecte/$billId/': ['/app/bill.js'],
+    })
+  })
+
   it('writes addresses under the build base', () => {
     expect(collectScriptChain({ chunks, base: '/app' }).entryGraph[0]).toBe('/app/assets/react-b.js')
   })
@@ -47,7 +69,7 @@ describe('collectScriptChain', () => {
   })
 
   it('collects nothing from a bundle without an entry', () => {
-    expect(collectScriptChain({ chunks: chunks.filter((c) => !c.isEntry), base: '/' })).toEqual({ entryGraph: [], catalogues: {} })
+    expect(collectScriptChain({ chunks: chunks.filter((c) => !c.isEntry), base: '/' })).toEqual({ entryGraph: [], catalogues: {}, lazyRoutes: {} })
   })
 })
 
@@ -57,8 +79,8 @@ describe('scriptChainProblem', () => {
   })
 
   it('names a missing entry graph, and a missing default catalogue (a catalogue chunk the build no longer recognises)', () => {
-    expect(scriptChainProblem({ entryGraph: [], catalogues: { 'ro/messages': ['/m.js'] } })).toMatch(/entry graph/)
-    expect(scriptChainProblem({ entryGraph: ['/a.js'], catalogues: { 'en/messages': ['/m.js'] } })).toMatch(/ro\/messages/)
+    expect(scriptChainProblem({ entryGraph: [], catalogues: { 'ro/messages': ['/m.js'] }, lazyRoutes: {} })).toMatch(/entry graph/)
+    expect(scriptChainProblem({ entryGraph: ['/a.js'], catalogues: { 'en/messages': ['/m.js'] }, lazyRoutes: {} })).toMatch(/ro\/messages/)
   })
 })
 
@@ -66,13 +88,13 @@ describe('scriptChainPreloads', () => {
   const chain: ScriptChain = collectScriptChain({ chunks, base: '/' })
 
   it('preloads the entry graph and the catalogues this page activates, in its language only', () => {
-    expect(scriptChainPreloads({ chain, locale: 'ro', catalogNames: ['messages'] })).toEqual([
+    expect(scriptChainPreloads({ chain, locale: 'ro', routeIds: [], catalogNames: ['messages'] })).toEqual([
       '/assets/react-b.js',
       '/assets/router-c.js',
       '/assets/store-d.js',
       '/assets/messages-ro.js',
     ])
-    expect(scriptChainPreloads({ chain, locale: 'en', catalogNames: ['messages', 'pnrr'] }).slice(3)).toEqual([
+    expect(scriptChainPreloads({ chain, locale: 'en', routeIds: [], catalogNames: ['messages', 'pnrr'] }).slice(3)).toEqual([
       '/assets/messages-en.js',
       '/assets/po-helper-f.js',
       '/assets/pnrr-en.js',
@@ -80,8 +102,8 @@ describe('scriptChainPreloads', () => {
   })
 
   it('skips a catalogue the build does not have, and lists each address once', () => {
-    const shared: ScriptChain = { entryGraph: ['/assets/a.js'], catalogues: { 'ro/messages': ['/assets/m.js', '/assets/a.js'] } }
-    expect(scriptChainPreloads({ chain: shared, locale: 'ro', catalogNames: ['messages', 'admin'] })).toEqual(['/assets/a.js', '/assets/m.js'])
+    const shared: ScriptChain = { entryGraph: ['/assets/a.js'], catalogues: { 'ro/messages': ['/assets/m.js', '/assets/a.js'] }, lazyRoutes: {} }
+    expect(scriptChainPreloads({ chain: shared, locale: 'ro', routeIds: [], catalogNames: ['messages', 'admin'] })).toEqual(['/assets/a.js', '/assets/m.js'])
   })
 })
 
