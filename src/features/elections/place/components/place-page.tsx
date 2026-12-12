@@ -1,3 +1,5 @@
+import { formatIsoDate } from '../../catalog/elections-catalog-text'
+import { MAYOR_YEARS } from '../../lib/mayor-ballots'
 import { useReferendumValidity } from '../../analytics/hooks/use-elections-analytics'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -110,7 +112,7 @@ function Ballot({
     ...(!person && earlier ? { before: shareIn(earlier, contender) } : {}),
   }))
   // A first place only where the server computed the race, with no tie, over a complete list of contestants.
-  const ranked = ballot !== null && ballot !== undefined && !ballot.incomplete && turnout?.race !== null && turnout?.race !== undefined && !turnout.race.tied
+  const ranked = !turnout?.annulled && ballot !== null && ballot !== undefined && !ballot.incomplete && turnout?.race !== null && turnout?.race !== undefined && !turnout.race.tied
   const first = ranked ? ballot.contenders[0] : undefined
   const comparison = COMPARISONS[election.key]
   const inCounty = first && comparison?.county ? shareIn(ballots.data?.[comparison.county], first) : undefined
@@ -140,12 +142,14 @@ function Ballot({
       ) : (
         <p className="text-sm text-muted-foreground">—</p>
       )}
-      {ballot?.incomplete ? (
+      {turnout?.annulled ? (
+        <p className="mt-2 text-xs text-muted-foreground">{t`Scrutin anulat`}</p>
+      ) : ballot?.incomplete ? (
         <p className="mt-2 text-xs text-muted-foreground">{t`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.`}</p>
       ) : ballot && !referendum && turnout?.race === null ? (
         <p className="mt-2 text-xs text-muted-foreground">{t`Clasament necalculat: voturile nu numără aceiași votanți sau au un defect cunoscut.`}</p>
       ) : null}
-      {ballot && !referendum && !ballot.incomplete && turnout?.race?.tied ? <p className="mt-2 text-xs text-muted-foreground">{t`Egalitate între primii doi.`}</p> : null}
+      {ballot && !referendum && !ballot.incomplete && !turnout?.annulled && turnout?.race?.tied ? <p className="mt-2 text-xs text-muted-foreground">{t`Egalitate între primii doi.`}</p> : null}
       {!shared && ballot ? <p className="mt-2 text-xs text-muted-foreground">{t`Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului.`}</p> : null}
       {first?.share != null && (inCounty !== undefined || inNation !== undefined) ? (
         <p className="mt-2 text-xs text-muted-foreground">
@@ -172,10 +176,14 @@ function Ballot({
   )
 }
 
+function juneTurnout(turnouts: Turnouts) {
+  return 'mayor2024General' in turnouts ? turnouts.mayor2024General : turnouts.mayor2024 ?? turnouts.generalMayor2024
+}
+
 function Head({ place, turnouts, notes }: { readonly place: PlaceIdentity; readonly turnouts: Turnouts | undefined; readonly notes: readonly string[] }) {
   const format = useAnalyticsFormat()
   const name = formatEntityDisplayName(place.name, format.locale)
-  const registered = turnouts?.['mayor2024']?.registered ?? turnouts?.['generalMayor2024']?.registered ?? null
+  const registered = turnouts ? juneTurnout(turnouts)?.registered ?? null : null
   const shape = place.shape === 'capital' ? t`Capitala` : place.shape === 'sector' ? t`sector al Capitalei` : place.countyCode ? t`în ${countyPhrase(place.countyCode)}` : null
   return (
     <section className="relative border-b" aria-labelledby="loc-titlu">
@@ -218,12 +226,12 @@ function Figures({ turnouts }: { readonly turnouts: Turnouts }) {
       {label}
     </a>
   )
-  const local = turnouts['mayor2024'] ?? turnouts['generalMayor2024']
+  const local = juneTurnout(turnouts)
   const runoff = turnouts['p2025b']
   const european = turnouts['eu2024']
   const facts: HubFact[] = [
     ...(local?.voted != null
-      ? [{ key: 'locale', value: local.voted, digits: 0, label: t`Au votat la alegerile locale`, note: local.registered != null ? t`din ${format.n(local.registered)} înscriși, 9 iunie 2024` : t`9 iunie 2024`, link: link('prezenta') }]
+      ? [{ key: 'locale', value: local.voted, digits: 0, label: local.annulled ? t`Au votat la scrutinul anulat pentru primar` : t`Au votat la alegerile locale`, note: local.registered != null ? t`din ${format.n(local.registered)} înscriși, 9 iunie 2024` : t`9 iunie 2024`, link: link('prezenta') }]
       : []),
     ...(runoff?.rate != null ? [{ key: 'prezidentiale', value: 100 * runoff.rate, digits: 2, unit: '%', label: t`Prezență, turul 2 al prezidențialelor`, note: t`18 mai 2025, cum o dă sursa`, link: link('presedinte') }] : []),
     ...(european?.rate != null ? [{ key: 'europarlamentare', value: 100 * european.rate, digits: 2, unit: '%', label: t`Prezență la europarlamentare`, note: t`9 iunie 2024, cum o dă sursa`, link: link('europarlamentare') }] : []),
@@ -285,7 +293,13 @@ function TurnoutBand({ place, turnouts, errors }: {
   const elections = placeElections(place)
   const labels = new Map(TURNOUT_ROWS)
   for (const key of [...EARLIER_PRESIDENT, ...EARLIER_EUROPEAN]) labels.set(key, () => dayLabel(key))
+  for (const election of elections) {
+    if (!election.mayorDay) continue
+    const date = formatIsoDate(format.locale, election.occurrence.slice(-10))
+    labels.set(election.key, () => turnouts?.[election.key]?.annulled ? t`Locale · ${date} (anulat)` : t`Locale · ${date}`)
+  }
   const rows = elections.flatMap(election => {
+    if (election.mayorDay === 'general' && !turnouts?.[election.key]) return []
     const name = election.office.startsWith('referendum:') ? () => referendumTitle(election) : labels.get(election.key)
     if (!name || !turnouts || !(election.key in turnouts) || (place.shape === 'sector' && election.key === 'generalMayor2024')) return []
     return [{ key: election.key, name, date: election.occurrence.slice(-10) }]
@@ -410,7 +424,12 @@ export function PlacePage({
             ? [ballot('generalMayor2024', t`Primarul general, 2024`, { person: true }), ballot('generalCouncil2024', t`Consiliul General, 2024`)]
             : [
                 ...(place.shape === 'sector' ? [ballot('generalMayor2024', t`Primarul general, 2024 (voturile din sector)`, { person: true })] : []),
-                ...(['2024', '2020', '2016', '2012'] as const).map((year) => ballot(`mayor${year}`, place.shape === 'sector' ? t`Primarul sectorului, ${year}` : t`Primar, ${year}`, { person: true, top: 4 })),
+                ...MAYOR_YEARS.map(year => {
+                  const key = `mayor${year}`
+                  const title = place.shape === 'sector' ? t`Primarul sectorului, ${year}` : t`Primar, ${year}`
+                  const election = elections.get(key)
+                  return ballot(key, election?.mayorDay ? `${title} · ${formatIsoDate(format.locale, election.occurrence.slice(-10))}` : title, { person: true, top: 4 })
+                }),
               ]}
         </div>
       </HomeBand>

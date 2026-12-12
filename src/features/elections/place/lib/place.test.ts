@@ -157,3 +157,22 @@ it('shows a printed candidate beside the party only on a single-seat ballot', ()
   expect(ballots.council2024?.contenders[0].name).toBe('PSD')
   expect(ballots.mayor2020?.contenders[0].name).toBe('PSD')
 })
+
+it.each([
+  ['2012', '2012-06-24', ['102419', '108268', '12509', '153909', '41471', '60482']],
+  ['2016', '2016-06-19', ['158779', '50399']],
+  ['2020', '2020-10-11', ['34262', '151996', '158010']],
+  ['2020', '2021-01-24', ['51056']],
+  ['2024', '2024-06-23', ['6468', '116046']],
+  ['2024', '2024-07-07', ['63286']],
+] as const)('uses the %s deciding ballot on %s', (year, date, codes) => {
+  for (const code of codes) {
+    const elections = placeElections(place(code, 'CJ', 'Exemplu'))
+    expect(elections.find(e => e.key === 'mayor' + year)?.contest).toBe(`ro:local:${year}:${date}:mayor:uat:${code}`)
+  }
+})
+
+it('retains the annulment and drops the race for the earlier count', () => {
+  const count = { contest: { status: 'annulled' }, turnout: [], participation: null, race: { tied: false } }
+  expect(placeTurnoutsOf({ mayor2024General: count }).mayor2024General).toMatchObject({ annulled: true, race: null })
+})

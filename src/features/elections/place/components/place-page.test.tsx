@@ -153,3 +153,39 @@ it('retries base turnout from its table while successful expansion counts remain
   expect(await band.findByRole('row', { name: /Locale 2024/u })).toHaveTextContent('723')
   expect(graphqlQuery.mock.calls.map(([query]) => query.includes('query ElectionsPlacePageTurnout('))).toEqual([true])
 })
+
+it.each([
+  ['63286', '2024', '2024-07-07', 'July 7, 2024'],
+  ['34262', '2020', '2020-10-11', 'October 11, 2020'],
+  ['60482', '2012', '2012-06-24', 'June 24, 2012'],
+  ['51056', '2020', '2021-01-24', 'January 24, 2021'],
+])('shows the deciding mayor ballot and contest link for %s', async (siruta, year, date, label) => {
+  const contest = `ro:local:${year}:${date}:mayor:uat:${siruta}`
+  const read = graphqlQuery.getMockImplementation()!
+  graphqlQuery.mockImplementation(async (query: string) => {
+    const data = await read(query)
+    if (!query.includes(contest)) return data
+    const tally = (party: string, value: string) => ({
+      measure: 'votes', allocationPhase: 'none', value, status: 'VERIFIED', share: null,
+      issues: siruta === '51056' ? ['INCOMPLETE_BALLOT_ROSTER'] : [],
+      competitor: { kind: 'party', label: party },
+    })
+    data['mayor' + year] = query.includes('contest { status }')
+      ? { ...turnout, contest: { status: 'held' }, race: siruta === '51056' ? null : { tied: false } }
+      : { tallies: siruta === '51056'
+          ? [tally('PARTIDUL NAȚIONAL LIBERAL', '2710'), tally('PARTIDUL VERDE', '1184')]
+          : [tally('PARTIDUL NAȚIONAL LIBERAL', '1008'), tally('PARTIDUL SOCIAL DEMOCRAT', '1020')] }
+    if (siruta === '63286' && query.includes('contest { status }')) {
+      data.mayor2024General = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
+    }
+    return data
+  })
+  render(<PlacePage siruta={siruta} initialIdentity={{ ...identity, siruta }} />)
+  const card = within(screen.getByRole('region', { name: `Primar, ${year} · ${label}` }))
+  expect(await card.findByRole('link')).toHaveAttribute('href', '/alegeri/contest/' + contest)
+  if (siruta === '63286') {
+    expect(card.getAllByRole('listitem')[0]).toHaveTextContent('PSD')
+    expect(await screen.findByText(/June 9, 2024.*anulat/u)).toBeInTheDocument()
+  }
+  if (siruta === '51056') expect(card.getByText(/fără clasament/u)).toBeVisible()
+})

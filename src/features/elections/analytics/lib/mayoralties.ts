@@ -1,3 +1,4 @@
+import { mayorBallotDays, mayorOccurrence } from '../../lib/mayor-ballots'
 import { BUCHAREST_MUNICIPALITY_SIRUTA } from '@/features/statistics/lib/territory'
 import type { MayorTable } from '@/schemas/election-uat-table'
 import { isAvailableMayoraltyPair, type MayoraltyPair } from '@/schemas/elections-search'
@@ -7,10 +8,10 @@ import { hasOnePlaceMembers, localLineByName, localPartyByKey, localPartyFamilie
 
 const OCCURRENCES = {
   '2004': ['ro:local:2004:2004-06-06', 'ro:local:2004:2004-06-13', 'ro:local:2004:2004-06-20', 'ro:local:2004:2004-06-27'],
-  '2012': ['ro:local:2012:2012-06-10', 'ro:local:2012:2012-06-24'],
-  '2016': ['ro:local:2016:2016-06-05', 'ro:local:2016:2016-06-19'],
-  '2020': ['ro:local:2020:2020-09-27', 'ro:local:2020:2020-10-11', 'ro:local:2020:2021-01-24'],
-  '2024': ['ro:local:2024:2024-06-09', 'ro:local:2024:2024-06-23', 'ro:local:2024:2024-07-07'],
+  '2012': mayorBallotDays('2012'),
+  '2016': mayorBallotDays('2016'),
+  '2020': mayorBallotDays('2020'),
+  '2024': mayorBallotDays('2024'),
 } as const
 
 export function mayoraltyEditions(pair: MayoraltyPair): readonly (readonly string[])[] {
@@ -20,12 +21,6 @@ export function mayoraltyEditions(pair: MayoraltyPair): readonly (readonly strin
 
 export function isDerivedMayoraltyYear(year: string): year is '2020' | '2024' {
   return year === '2020' || year === '2024'
-}
-
-// Each ballot returns the whole roster. Only the decisive date can supply a locality's leader.
-const DECISIVE_BALLOTS: Readonly<Record<'2020' | '2024', { readonly general: string; readonly repeats: Readonly<Record<string, string>> }>> = {
-  '2020': { general: '2020-09-27', repeats: { '34262': '2020-10-11', '151996': '2020-10-11', '158010': '2020-10-11', '51056': '2021-01-24' } },
-  '2024': { general: '2024-06-09', repeats: { '6468': '2024-06-23', '116046': '2024-06-23', '63286': '2024-07-07' } },
 }
 
 /** `person` is the normalized ballot name of a single named independent, the only winner a person can be matched by. */
@@ -88,7 +83,7 @@ function editionPlaces(tables: readonly MayorTable[]) {
   for (const table of [...tables].sort((a, b) => a.occurrenceKey.localeCompare(b.occurrenceKey))) {
     for (const key of table.unmatched.placeKeys) unmatched.add(key.slice(4))
     const [, , year, date] = table.occurrenceKey.split(':')
-    const derived = isDerivedMayoraltyYear(year) ? DECISIVE_BALLOTS[year] : undefined
+    const derived = isDerivedMayoraltyYear(year) ? year : undefined
     const column = derived ? 'leader' : 'awarded'
     const defaultQuality = table.qualityDefaults.find((q) => q.column === column)
     const exceptions = new Map(table.qualityExceptions.filter(({ quality }) => quality.column === column).map(({ placeIndex, quality }) => [placeIndex, quality]))
@@ -98,7 +93,7 @@ function editionPlaces(tables: readonly MayorTable[]) {
       const quality = exceptions.get(i) ?? defaultQuality
       const annulled = quality?.issues.includes('CONTAINS_ANNULLED_CONTEST') === true
       const index = table[column][i]
-      const applicable = !derived || date === (derived.repeats[siruta] ?? derived.general)
+      const applicable = !derived || table.occurrenceKey === mayorOccurrence(derived, siruta)
       const eligible = quality && !annulled && applicable && (!derived || (table.tied[i] === false && quality.finality === 'final'))
       const winner = eligible && index != null ? (hasOnePlaceMembers(siruta) ? winnerOf(table.competitors[index], date, siruta) : winners[index]) : null
       const withheld = derived !== undefined && applicable && index == null && quality?.issues.includes('INCOMPLETE_BALLOT_ROSTER') === true
