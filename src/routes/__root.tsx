@@ -1,3 +1,4 @@
+import { prepareChartLink } from '@/lib/prepare-chart-link'
 import type { ReactNode } from "react";
 import { createRootRouteWithContext, Scripts } from "@tanstack/react-router";
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
@@ -51,7 +52,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       const active = normalizeLocale(i18n.locale);
       if (active !== null && active !== locale) return loadAsDocument(location.href);
     }
-    await dynamicActivate(locale, { pathname: location.pathname });
+    await Promise.all([
+      dynamicActivate(locale, { pathname: location.pathname }),
+      prepareChartLink({ pathname: location.pathname, search: location.searchStr }),
+    ])
 
     // Read theme from cookie for SSR (prevents FOUC)
     const themeCookie = await readThemeCookie();

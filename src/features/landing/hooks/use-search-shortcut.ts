@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useHotkeys } from 'react-hotkeys-hook'
+import { isSearchShortcut } from '../components/search/search-field'
 
 /**
  * Who answers ⌘K / Ctrl+K, so that one press opens one search.
@@ -29,17 +29,24 @@ export function useClaimSearchShortcut() {
   }, [])
 }
 
+// A native listener can take the very first press. The full hotkey library loads with the tools that use it.
+function useSearchKey({ onOpen, fallback }: { readonly onOpen: () => void; readonly fallback: boolean }) {
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!isSearchShortcut(event) || event.isComposing || (event.target instanceof HTMLElement && event.target.isContentEditable)) return
+      if (fallback && (claims > 0 || event.defaultPrevented)) return
+      event.preventDefault()
+      onOpen()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onOpen, fallback])
+}
+
 /** A page's own opener of the site-wide search: claims ⌘K and opens on it (Cmd on Apple platforms, Ctrl elsewhere). */
 export function usePageSearchShortcut(onOpen: () => void) {
   useClaimSearchShortcut()
-  useHotkeys(
-    'mod+k',
-    (event) => {
-      event.preventDefault()
-      onOpen()
-    },
-    { enableOnFormTags: ['INPUT', 'TEXTAREA', 'SELECT'] },
-  )
+  useSearchKey({ onOpen, fallback: false })
 }
 
 /**
@@ -47,13 +54,5 @@ export function usePageSearchShortcut(onOpen: () => void) {
  * head's early ⌘K focuses the field before the field's own claim is in (`search-shortcut-script.ts`).
  */
 export function useFallbackSearchShortcut(onOpen: () => void) {
-  useHotkeys(
-    'mod+k',
-    (event) => {
-      if (claims > 0 || event.defaultPrevented) return
-      event.preventDefault()
-      onOpen()
-    },
-    { enableOnFormTags: ['INPUT', 'TEXTAREA', 'SELECT'] },
-  )
+  useSearchKey({ onOpen, fallback: true })
 }

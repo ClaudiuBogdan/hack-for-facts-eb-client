@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro'
-import { toast } from 'sonner'
+import { toast } from '@/lib/shell-toast'
 import { logger } from '@/lib/logger'
 import { withSentry } from '@/lib/sentry'
 import { markSentryError } from '@/lib/sentry-error-context'

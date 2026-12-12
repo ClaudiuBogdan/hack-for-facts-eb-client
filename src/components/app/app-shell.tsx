@@ -15,11 +15,11 @@ import { cleanupSentry, initSentry } from "@/lib/sentry";
 import { ThemeProvider, type ResolvedTheme } from "@/components/theme/theme-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
-import { Toaster } from "sonner";
+import { DeferredToaster } from './deferred-toaster'
 import { ErrorProvider } from "@/contexts/ErrorContext";
 import { AppFooter } from "@/components/footer/AppFooter";
 import { NavigationProgress } from "@/components/app/navigation-progress";
-import { APP_TOAST_OFFSET_CLASS, APP_TOASTER_PROPS } from "@/components/app/app-toaster";
+import { APP_TOAST_OFFSET_CLASS } from "@/components/app/app-toaster";
 import { useWarmRouteCodeOnIntent } from "@/hooks/use-warm-route-code";
 import { FeedbackFab } from "@/components/feedback/FeedbackFab";
 import { PageNotice } from "@/components/data-trust/page-notice";
@@ -150,9 +150,7 @@ export function AppShell({
                           <PublicationScope>
                             <SessionOutlet />
                           </PublicationScope>
-                          {/* Its direction given: left to itself, sonner reads the document's computed direction on every
-                              render (`getComputedStyle`), a whole-page style recalc in the middle of a navigation. */}
-                          <Toaster {...APP_TOASTER_PROPS} dir="ltr" />
+                          <DeferredToaster />
                         </div>
                       </main>
                       <AppFooter />

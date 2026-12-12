@@ -1,3 +1,4 @@
+import '@/lib/install-url-state-codec'
 import { describe, expect, it } from 'vitest'
 import { packSearch, unpackSearch, type CompressedSearchKey } from './compressed-search'
 import { encodeUrlState } from './url-state-codec'

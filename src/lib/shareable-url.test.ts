@@ -1,3 +1,4 @@
+import '@/lib/install-url-state-codec'
 import { describe, expect, it } from 'vitest'
 import { stringifyAppSearch } from './router-search-codec'
 import { shareableUrl } from './shareable-url'

@@ -5,7 +5,7 @@ import {
   LifeBuoy,
   Send,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/shell-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,

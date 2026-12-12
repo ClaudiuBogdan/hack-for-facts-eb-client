@@ -49,6 +49,12 @@ describe('withoutDeferredPreloads', () => {
     ])
   })
 
+  it('keeps the matched component but skips the loader already run on the server', () => {
+    const component = preload('/assets/companies.lazy-abc.js')
+    const loader = preload('/assets/route-loader-companies-def.js')
+    expect(withoutDeferredPreloads({ tags: [component, loader], deferred: new Set() })).toEqual([component])
+  })
+
   it('drops a classic script preload of a deferred chunk too', () => {
     const scriptPreload: RouterManagedTag = { tag: 'link', attrs: { rel: 'preload', as: 'script', href: '/assets/clerk-b.js' } }
     expect(withoutDeferredPreloads({ tags: [scriptPreload], deferred: new Set(['/assets/clerk-b.js']) })).toEqual([])
