@@ -1,3 +1,5 @@
+// Lazy chart tools build links synchronously as soon as they render. Load their codec with the full schema.
+import '@/lib/install-url-state-codec'
 import { z } from 'zod';
 import * as filters from './analytics-filter-search';
 import { getChartDocumentSchemas } from './chart-search';

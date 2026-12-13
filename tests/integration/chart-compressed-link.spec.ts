@@ -5,6 +5,7 @@
  */
 import { test, expect } from '../utils/api-guard'
 import { chartFromAddress, encodeChartState } from '../utils/chart-address'
+import { waitForHydration } from '../utils/test-helpers'
 import { savedChartIds } from '../utils/saved-charts'
 
 /** A chart of custom series only: it draws without reading the API. Big enough to need compression. */
@@ -48,6 +49,24 @@ test.describe('a chart link with the chart compressed', () => {
     expect(new URL(page.url()).searchParams.get('chart')).toBeNull()
     expect(chartFromAddress(page.url()).series).toHaveLength(40)
   })
+
+  for (const action of ['history', 'return button'] as const) {
+    test(`reopens a chart via ${action} after reloading cookie settings`, async ({ page }) => {
+      const chart = { ...bigChart('backlink'), series: bigChart('backlink').series.slice(0, 1) }
+      await page.goto(`/charts/${chart.id}?z=${encodeChartState(chart)}&view=overview`)
+      await expect(page.locator('.recharts-line')).toHaveCount(1)
+      await page.locator('footer a[href="/cookies"]').evaluate((link: HTMLAnchorElement) => link.click())
+      const back = page.getByRole('button', { name: /înapoi unde erai|back to where/i })
+      await expect(back).toBeVisible()
+      await page.reload()
+      await waitForHydration(page)
+      await expect(back).toBeVisible()
+      if (action === 'history') await page.goBack()
+      else await back.click()
+      await expect(page.locator('.recharts-line')).toHaveCount(1, { timeout: 15000 })
+      expect(chartFromAddress(page.url()).id).toBe(chart.id)
+    })
+  }
 
   test('still opens a link written before, with the chart as JSON', async ({ page }) => {
     const chart = { ...bigChart('0ldl1nk0'), series: bigChart('0ldl1nk0').series.slice(0, 2) }

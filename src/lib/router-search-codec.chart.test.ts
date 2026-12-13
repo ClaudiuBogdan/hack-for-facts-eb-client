@@ -1,3 +1,4 @@
+import '@/lib/install-url-state-codec'
 import { describe, expect, it } from 'vitest'
 import { encodeUrlState as encodeChartState } from './url-state-codec'
 import { parseAppSearch, stringifyAppSearch } from './router-search-codec'

@@ -1,3 +1,5 @@
+import { deflateRawSync } from 'node:zlib'
+import { parseAppSearch } from '@/lib/router-search-codec'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The root's `beforeLoad` reads the visitor's preferences: a stale English language cookie stands in for any.
@@ -22,7 +24,7 @@ vi.mock('@/config/env', () => ({
 const { Route: rootRoute } = await import('./__root')
 
 type BeforeLoad = (input: {
-  readonly location: { readonly pathname: string; readonly searchStr: string; readonly href: string }
+  readonly location: { readonly pathname: string; readonly searchStr: string; readonly search: Record<string, unknown>; readonly href: string }
   readonly cause: 'enter' | 'stay'
   readonly preload: boolean
 }) => Promise<{ readonly locale: string }>
@@ -30,7 +32,7 @@ const beforeLoad = rootRoute.options.beforeLoad as unknown as BeforeLoad
 /** A load of `href`: the first (`enter`), or a client navigation after it (`stay`, the root match stays). */
 const at = (href: string, cause: 'enter' | 'stay' = 'enter', preload = false) => {
   const url = new URL(href, 'http://localhost:3000')
-  return { location: { pathname: url.pathname, searchStr: url.search, href: url.pathname + url.search + url.hash }, cause, preload }
+  return { location: { pathname: url.pathname, searchStr: url.search, search: parseAppSearch(url.search), href: url.pathname + url.search + url.hash }, cause, preload }
 }
 
 const realLocation = window.location
@@ -86,4 +88,20 @@ describe('the root route\'s language: the address alone (owner, 3 Dec 2026)', ()
     expect(loads.assign).not.toHaveBeenCalled()
     expect(loads.reload).not.toHaveBeenCalled()
   })
+})
+
+it('reparses a chart history entry read before the codec arrived, just once', async () => {
+  const chart = { id: 'demo', title: 'Cheltuieli' }
+  const token = 'v1.' + deflateRawSync(JSON.stringify(chart)).toString('base64url')
+  const href = `/charts/demo?z=${token}&lang=en#series`
+  const first = at(href, 'stay')
+  expect(first.location.search).toEqual({ z: token, lang: 'en' })
+  await expect(beforeLoad(first)).rejects.toMatchObject({ options: { href, replace: true } })
+  const retry = at(href, 'stay')
+  expect(retry.location.search).toEqual({ chart, lang: 'en' })
+  await expect(beforeLoad(retry)).resolves.toMatchObject({ locale: 'en' })
+})
+
+it('does not redirect a genuinely damaged chart link', async () => {
+  await expect(beforeLoad(at('/charts/demo?z=v1.broken&lang=en', 'stay'))).resolves.toMatchObject({ locale: 'en' })
 })

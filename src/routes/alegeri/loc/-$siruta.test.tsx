@@ -12,7 +12,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/features/elections/place/api/place-api', () => ({ readPlaceForSsr }))
 vi.mock('@/features/elections/place/hooks/use-place', () => ({ placeIdentityQueryOptions: identityOptions }))
-vi.mock('@/features/entities/page-core/bootstrap/entity-page-bootstrap', () => ({ readEntityPageRequestOrigin: async () => 'https://request.example' }))
+vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => 'https://request.example' }))
 vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
 vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: { readonly message?: string; readonly values?: Record<string, unknown> }) => JSON.stringify(descriptor.values ?? descriptor) }) }))
 

@@ -1,3 +1,5 @@
+// This link builder uses only chart types, so it does not load the full schema and its codec.
+import '@/lib/install-url-state-codec'
 import { Chart, SeriesConfiguration } from "@/schemas/charts";
 import { getSeriesColor } from "@/components/charts/components/chart-renderer/utils";
 import type { GroupedChapter } from "@/schemas/financial";

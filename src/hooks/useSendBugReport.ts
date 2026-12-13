@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { toast } from "sonner";
+import { toast } from "@/lib/shell-toast";
 import { useNavigate } from "@tanstack/react-router";
 import { useSentryConsent } from "@/hooks/useSentryConsent";
 import { openSentryBugReport } from "@/lib/sentry";

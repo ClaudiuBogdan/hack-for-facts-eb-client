@@ -18,7 +18,7 @@ const inlinedStylesheet = createIsomorphicFn()
 /**
  * TanStack's `HeadContent`, without the root route's chunk preloads (see
  * `getDeferredRootPreloads`). The same tags render on the server and in the
- * browser, so hydration matches; a child route's own preloads stay.
+ * browser, so hydration matches. Child components keep their preloads, loaders do not.
  *
  * A document that starts on the landing carries the global stylesheet inline
  * instead of linking it: the heading, the largest paint, is in the server

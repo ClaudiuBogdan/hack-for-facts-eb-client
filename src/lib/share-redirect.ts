@@ -1,3 +1,4 @@
+import { prepareChartLink } from './prepare-chart-link'
 const DEFAULT_ROUTER_STATE = { __TSR_index: 0 };
 
 type RouterLocationState = {
@@ -50,6 +51,7 @@ export async function navigateShareRedirect(args: {
   const { redirectUrl, currentOrigin, router, navigate, replaceLocation } = args;
 
   try {
+    await prepareChartLink(new URL(redirectUrl, currentOrigin))
     const href = buildShareRedirectHref(router, redirectUrl, currentOrigin);
     await Promise.resolve(navigate({ href, replace: true }));
   } catch (error) {
