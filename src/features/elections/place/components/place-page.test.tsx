@@ -178,6 +178,9 @@ it.each([
     if (siruta === '63286' && query.includes('contest { status }')) {
       data.mayor2024General = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
     }
+    if (siruta === '51056' && query.includes('contest { status }')) {
+      data.mayor2020General = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
+    }
     return data
   })
   render(<PlacePage siruta={siruta} initialIdentity={{ ...identity, siruta }} />)
@@ -185,7 +188,27 @@ it.each([
   expect(await card.findByRole('link')).toHaveAttribute('href', '/alegeri/contest/' + contest)
   if (siruta === '63286') {
     expect(card.getAllByRole('listitem')[0]).toHaveTextContent('PSD')
-    expect(await screen.findByText(/June 9, 2024.*anulat/u)).toBeInTheDocument()
+  }
+  if (siruta === '63286' || siruta === '51056') {
+    // Only the mayor's ballot was annulled that day, not the local elections (review, 13 December 2026).
+    const band = within(screen.getByRole('region', { name: 'Câți au votat aici' }))
+    const day = siruta === '63286' ? 'June 9, 2024' : 'September 27, 2020'
+    expect(await band.findByRole('row', { name: new RegExp(`Primar · ${day} \\(scrutin anulat\\)`, 'u') })).toHaveTextContent('723')
+    expect(band.queryByText(/Locale · .*anulat/u)).toBeNull()
   }
   if (siruta === '51056') expect(card.getByText(/fără clasament/u)).toBeVisible()
+})
+
+it('marks an annulled mayor count on its card and in the headline, and never ranks it', async () => {
+  const read = graphqlQuery.getMockImplementation()!
+  graphqlQuery.mockImplementation(async (query: string) => {
+    const data = await read(query)
+    if (query.includes('contest { status }') && data.mayor2024) data.mayor2024 = { ...data.mayor2024, contest: { status: 'annulled' }, race: { tied: true } }
+    return data
+  })
+  render(<PlacePage siruta={identity.siruta} initialIdentity={identity} />, { queryClient: createTestQueryClient() })
+  const card = within(screen.getByRole('region', { name: 'Primar, 2024' }))
+  expect(await card.findByText('Scrutin anulat')).toBeVisible()
+  expect(card.queryByText('Egalitate între primii doi.')).toBeNull()
+  expect(await screen.findByText('Au votat la scrutinul anulat pentru primar')).toBeVisible()
 })

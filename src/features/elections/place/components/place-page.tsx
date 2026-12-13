@@ -296,7 +296,8 @@ function TurnoutBand({ place, turnouts, errors }: {
   for (const election of elections) {
     if (!election.mayorDay) continue
     const date = formatIsoDate(format.locale, election.occurrence.slice(-10))
-    labels.set(election.key, () => turnouts?.[election.key]?.annulled ? t`Locale · ${date} (anulat)` : t`Locale · ${date}`)
+    // Only the mayor's ballot is ever annulled on these days, never the whole local elections.
+    labels.set(election.key, () => turnouts?.[election.key]?.annulled ? t`Primar · ${date} (scrutin anulat)` : t`Locale · ${date}`)
   }
   const rows = elections.flatMap(election => {
     if (election.mayorDay === 'general' && !turnouts?.[election.key]) return []
