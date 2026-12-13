@@ -31,7 +31,7 @@ const KIND_ON_ROW: Readonly<Record<Exclude<VoteKind, 'unclassified'>, MessageDes
   legislative: msg({ message: 'Proiect de lege', context: 'vote kind' }),
   amendment: msg`Amendament`,
   procedural: msg`Procedură`,
-  chamber_decision: msg`Hotărâre`,
+  chamber_decision: msg({ message: 'Hotărâre', context: 'vote kind' }),
   attendance: msg({ message: 'Prezență', context: 'vote kind' }),
 }
 

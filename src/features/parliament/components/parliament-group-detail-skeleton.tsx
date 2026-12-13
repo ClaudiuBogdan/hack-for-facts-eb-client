@@ -29,7 +29,7 @@ export function ParliamentGroupDetailSkeleton() {
       <nav
         className="py-3 text-sm text-white"
         style={{ backgroundColor: GROUP_BREADCRUMB_BG }}
-        aria-label="Breadcrumb"
+        aria-label={t`Ești aici`}
       >
         <div className={groupPageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">

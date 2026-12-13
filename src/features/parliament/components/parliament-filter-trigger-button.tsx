@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { SlidersHorizontal } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,7 +35,7 @@ export function FilterTriggerButton({
       onClick={onClick}
     >
       <SlidersHorizontal className="h-4 w-4" aria-hidden />
-      <span>Filtre</span>
+      <span>{t`Filtre`}</span>
       {activeCount > 0 ? (
         <Badge
           variant="default"

@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Circle } from 'lucide-react'
 import type { MessageDescriptor } from '@lingui/core'
-import { msg, t } from '@lingui/core/macro'
+import { msg, plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Accordion,
@@ -279,11 +279,11 @@ export function VoteIndividualVotesSection({
         }}
       >
         {conflictingCount > 0 ? (
-          <Trans>
-            {conflictingCount} poziții au alegeri contradictorii în observațiile
-            sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei
-            alegeri.
-          </Trans>
+          plural(conflictingCount, {
+            one: '# poziție are alegeri contradictorii în observațiile sursei. Este numărată ca participare, dar nu este atribuită niciunei alegeri.',
+            few: '# poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
+            other: '# de poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
+          })
         ) : (
           <Trans>
             Numărul de voturi pe grup poate diferi de totalul votului

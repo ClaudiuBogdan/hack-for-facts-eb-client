@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -106,7 +107,7 @@ type Props = {
 };
 
 const defaultUncapturedLabel = (isoDate: string): string =>
-  `${isoDate} — nu am colectat această zi`;
+  t`${isoDate} — nu am colectat această zi`;
 
 type DaySquare =
   | { readonly kind: "counted"; readonly day: ActivityHeatmapDay }

@@ -4,6 +4,7 @@ import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import type { ParliamentMemberSpeech } from '@/schemas/parliament'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { parliamentSiteKeys, withParliamentSiteKeys } from '../lib/parliament-list-address'
 import { formatVoteDayLong } from '../lib/formatting'
 
@@ -109,13 +110,14 @@ export function MemberSpeechRecordCard({
   detailTo,
   showDate = true,
 }: Props) {
+  const locale = useParliamentLocale()
   const badge = sittingBadge(speech.chamber)
   const lead = snippet(leadText(speech))
   const hasSource = Boolean(speech.sourceUrl)
   const isExact = speech.sourceUrlKind === 'exact'
   const sitting = sittingTarget(speech)
   const dateLabel = speech.spokenAt
-    ? formatVoteDayLong(speech.spokenAt)
+    ? formatVoteDayLong(speech.spokenAt, locale)
     : t`Dată indisponibilă`
 
   const dateLinkClassName =

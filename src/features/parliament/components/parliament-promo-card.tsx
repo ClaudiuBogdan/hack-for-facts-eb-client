@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { isMockDataEnabled } from '@/lib/scraper-references'
 import { cn } from '@/lib/utils'
@@ -21,10 +22,10 @@ export function ParliamentPromoCard({ className }: Props) {
       )}
     >
       <h3 className="text-lg font-black group-hover:underline">
-        Parlamentul României
+        {t`Parlamentul României`}
       </h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        Membri, grupuri și voturi legislative.
+        {t`Membri, grupuri și voturi legislative.`}
       </p>
     </Link>
   )

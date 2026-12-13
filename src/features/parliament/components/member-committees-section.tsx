@@ -12,7 +12,7 @@ import {
   memberDetailSubsectionIntroClassName,
 } from "../lib/member-detail-theme";
 import {
-  memberCommitteeRoleLabel,
+  committeeRoleLabel,
   formatCommitteeDate,
 } from "../lib/committee-format";
 import type { SupportedLocale } from "@/lib/i18n";
@@ -105,7 +105,7 @@ function CommitteeRow({
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <span className="rounded-none bg-parliament-resource/10 px-2 py-1 text-xs font-semibold text-parliament-resource">
-            {memberCommitteeRoleLabel(membership.role)}
+            {committeeRoleLabel(membership.role)}
           </span>
           {membership.isBureau ? (
             <span className="rounded-none bg-parliament-success/10 px-2 py-1 text-xs font-semibold text-parliament-commons">

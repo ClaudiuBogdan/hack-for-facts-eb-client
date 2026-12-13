@@ -1,9 +1,12 @@
+import type { MessageDescriptor } from '@lingui/core'
+import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
-import type { ParliamentListPath } from '../lib/parliament-sections'
+import { PARLIAMENT_LIST_SECTIONS, PARLIAMENT_MAIN_LABEL, type ParliamentListPath } from '../lib/parliament-sections'
 
 export type ParliamentTab =
   | 'hub'
@@ -20,23 +23,14 @@ export type ParliamentTab =
  */
 type TabEntry = {
   readonly id: ParliamentTab
-  readonly label: string
+  readonly label: MessageDescriptor
   readonly to: '/parlament' | ParliamentListPath
 }
 
+/** The main page, then the six lists in the bar's order, named as the bar names them. */
 const TABS: ReadonlyArray<TabEntry> = [
-  { id: 'hub', to: '/parlament', label: 'Prezentare' },
-  { id: 'voturi', to: '/parlament/voturi', label: 'Voturi' },
-  { id: 'stenograme', to: '/parlament/stenograme', label: 'Stenograme' },
-  { id: 'proiecte', to: '/parlament/proiecte', label: 'Proiecte' },
-  { id: 'grupuri', to: '/parlament/grupuri', label: 'Parlamentari' },
-  // Committees had NO entry here at all: /parlament/comisii was reachable only
-  // from a link on another page, so a browse surface over 499 bodies was
-  // effectively unlisted.
-  { id: 'comisii', to: '/parlament/comisii', label: 'Comisii' },
-  // The orders of business have been in prod since June with no way to reach
-  // them: 1,296 agendas over 2,110 sittings, and no route, no tab, no link.
-  { id: 'agenda', to: '/parlament/agenda', label: 'Ordinea de zi' },
+  { id: 'hub', to: '/parlament', label: PARLIAMENT_MAIN_LABEL },
+  ...PARLIAMENT_LIST_SECTIONS.map((section) => ({ id: section.id, to: section.path, label: section.label })),
 ]
 
 type Props = {
@@ -49,6 +43,7 @@ type Props = {
  * under it.
  */
 export function ParliamentTabNav({ activeTab }: Props) {
+  const { i18n } = useLingui()
   const activeRef = useRef<HTMLAnchorElement>(null)
 
   // Bring the ACTIVE tab into view on mount. The row scrolls horizontally, and
@@ -63,7 +58,7 @@ export function ParliamentTabNav({ activeTab }: Props) {
   return (
     <nav
       className="flex min-w-0 items-end gap-1 overflow-x-auto hide-scrollbar"
-      aria-label="Secțiuni Parlament"
+      aria-label={t`Secțiuni Parlament`}
     >
       {TABS.map((tab) => {
         const isActive = tab.id === activeTab
@@ -82,7 +77,7 @@ export function ParliamentTabNav({ activeTab }: Props) {
                 : 'font-normal text-parliament-frame-muted hover:text-parliament-fg',
             )}
           >
-            {tab.label}
+            {i18n._(tab.label)}
             <span
               className={cn(
                 'absolute bottom-0 left-0 right-0 h-[3px] bg-parliament-fg transition-opacity',

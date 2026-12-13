@@ -166,6 +166,13 @@ export function BillDetailsTab({ bill }: Props) {
   const classificationMethod = getInitiatorMethodExplanation(bill.initiatorClassification?.method)
   const senateCod = bill.senateCod
   const governmentRegistration = bill.governmentRegistration
+  // The law-milestone line, worded here in the page's language. The mapper also writes it into `summary` in
+  // Romanian, which the search-engine record reads; that copy is printed only for a bill without a milestone.
+  const milestone = bill.lawMilestone
+  const lawNumber = milestone?.lawNumber ?? ''
+  const lawYear = milestone?.lawYear ?? ''
+  const law = milestone ? (milestone.actTitle ?? t`Legea nr. ${lawNumber}/${lawYear}`) : undefined
+  const summaryLine = law ? t`Devenit ${law}.` : bill.summary
 
   return (
     <div className="space-y-10">
@@ -202,9 +209,9 @@ export function BillDetailsTab({ bill }: Props) {
         </section>
       ) : null}
 
-      {bill.summary ? (
+      {summaryLine ? (
         <p className="max-w-4xl text-base leading-7 text-parliament-muted">
-          {bill.summary}
+          {summaryLine}
         </p>
       ) : null}
 

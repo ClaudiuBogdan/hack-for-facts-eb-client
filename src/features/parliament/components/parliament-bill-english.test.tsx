@@ -233,6 +233,13 @@ describe('the bill dossier in English', () => {
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 
+  it('words the law-milestone line in English, not the Romanian copy the mapper keeps in summary', () => {
+    render(<BillDetailsTab bill={fullBill({ lawMilestone: { lawNumber: '78', lawYear: 2026 }, summary: 'Devenit Legea nr. 78/2026.' })} />)
+
+    expect(screen.getByText('Became Law no. 78/2026.')).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
   it('translates the details tab when the initiators and the pages are missing', () => {
     render(
       <BillDetailsTab

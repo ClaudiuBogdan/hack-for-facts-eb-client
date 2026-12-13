@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import { LATEST_LEGISLATURE } from '../api/graphql/parliament-translate'
 import { foldText } from './text-fold'
 
@@ -98,9 +100,10 @@ export function matchesCommitteeQuery(name: string, q: string | undefined): bool
   return foldText(name).includes(foldText(q))
 }
 
-/** A committee's type in one word (the committee's own page). */
-export const COMMITTEE_TYPE_BADGES: Readonly<Record<string, string>> = {
-  permanent: 'Permanentă',
-  joint: 'Comună',
-  special: 'Specială',
+/** A committee's type in one word (the committee's own page); an unknown type is shown as served. */
+export const COMMITTEE_TYPE_BADGES: Readonly<Record<string, MessageDescriptor>> = {
+  permanent: msg`Permanentă`,
+  // „Comună" alone is the catalogue's municipality ("Commune").
+  joint: msg({ message: 'Comună', context: 'committee type' }),
+  special: msg`Specială`,
 }

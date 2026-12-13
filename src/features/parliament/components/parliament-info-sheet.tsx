@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { ExternalLink } from 'lucide-react'
 import {
   Sheet,
@@ -6,6 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { formatSyncDate } from '../lib/formatting'
 
 type Props = {
@@ -22,31 +25,40 @@ export function ParliamentInfoSheet({
   lastSyncedAt,
   sources = ['cdep.ro', 'senat.ro'],
 }: Props) {
+  const locale = useParliamentLocale()
+  const synced = lastSyncedAt ? formatSyncDate(lastSyncedAt, locale) : undefined
+  // „cdep.ro și senat.ro": the last two joined in the page's language.
+  const head = sources.slice(0, -1).join(', ')
+  const last = sources[sources.length - 1] ?? ''
+  const sourceList = head ? t`${head} și ${last}` : last
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Despre date</SheetTitle>
+          <SheetTitle>{t`Despre date`}</SheetTitle>
           <SheetDescription>
-            Surse, limitări și context pentru secțiunea Parlament.
+            {t`Surse, limitări și context pentru secțiunea Parlament.`}
           </SheetDescription>
         </SheetHeader>
         <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground">
-          {lastSyncedAt ? (
+          {synced ? (
             <p>
-              Ultima sincronizare:{' '}
-              <span className="text-foreground">
-                {formatSyncDate(lastSyncedAt)}
-              </span>
+              <Trans>
+                Ultima sincronizare: <span className="text-foreground">{synced}</span>
+              </Trans>
             </p>
           ) : null}
           <p>
-            Date agregate din {sources.join(' și ')}. Verificați informațiile
-            critice pe site-urile oficiale ale Camerei Deputaților și Senatului.
+            <Trans>
+              Date agregate din {sourceList}. Verificați informațiile
+              critice pe site-urile oficiale ale Camerei Deputaților și Senatului.
+            </Trans>
           </p>
           <p>
-            Voturile individuale pot fi incomplete pentru ședințele cu vot
-            secret sau când sursa oficială nu publică nominalizarea.
+            <Trans>
+              Voturile individuale pot fi incomplete pentru ședințele cu vot
+              secret sau când sursa oficială nu publică nominalizarea.
+            </Trans>
           </p>
           <ul className="space-y-2 pt-2">
             <li>
@@ -56,7 +68,7 @@ export function ParliamentInfoSheet({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:underline"
               >
-                Camera Deputaților
+                {t`Camera Deputaților`}
                 <ExternalLink className="h-3 w-3" aria-hidden />
               </a>
             </li>
@@ -67,7 +79,7 @@ export function ParliamentInfoSheet({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:underline"
               >
-                Senatul României
+                {t`Senatul României`}
                 <ExternalLink className="h-3 w-3" aria-hidden />
               </a>
             </li>
@@ -76,7 +88,7 @@ export function ParliamentInfoSheet({
                 href="/national-budget/analytics?tip=ministere"
                 className="text-foreground underline-offset-4 hover:underline"
               >
-                Bugetul instituțiilor parlamentare
+                {t`Bugetul instituțiilor parlamentare`}
               </a>
             </li>
           </ul>

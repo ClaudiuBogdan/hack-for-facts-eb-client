@@ -1,5 +1,4 @@
-import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { plural, t } from '@lingui/core/macro'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
@@ -179,9 +178,9 @@ export function VotesListPagination({
       )}
     >
       <p className="text-sm text-parliament-fg">
-        <Trans>
-          <span className="font-bold">{total}</span> rezultate
-        </Trans>
+        {/* The count stays bold, so the plural names only the noun: „1 rezultat", „25 de rezultate". */}
+        <span className="font-bold">{total}</span>{' '}
+        {plural(total, { one: 'rezultat', few: 'rezultate', other: 'de rezultate' })}
         {totalPages > 1 ? (
           <span className="text-parliament-muted">
             {' '}

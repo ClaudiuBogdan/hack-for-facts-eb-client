@@ -229,7 +229,7 @@ describe('the vote pages in English', () => {
     empty.unmount()
 
     const grouped = render(<VoteIndividualVotesSection detail={fullDetail()} groupColors={{}} memberJudete={{}} activeTab="pentru" onActiveTabChange={vi.fn()} />)
-    expect(screen.getByText(/^The source reports conflicting choices for 1 positions/u)).toBeInTheDocument()
+    expect(screen.getByText(/^The source reports conflicting choices for 1 position\. It counts/u)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Group One (2)' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
     grouped.unmount()
