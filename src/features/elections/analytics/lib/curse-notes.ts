@@ -7,7 +7,6 @@ export const curseYearLabel = (year: ElectionsCurseYear): string => (year === '2
 
 /** Why a year without a ranking draws nothing (owner, 1 December 2026; root: never infer a winner). */
 export const unrankedText = (year: ElectionsCurseYear): string => {
-  if (year === 2020) return t`Cursele din 2020 nu sunt încă afișate aici.`
   const shown = curseYearLabel(year)
   return t`Sursa nu clasifică încă toate cursele din ${shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna.`
 }
@@ -17,7 +16,7 @@ export function raceDayNote(year: ElectionsCurseYear): string | null {
     case '2004a': return t`Sunt incluse cursele din 6 iunie. La 13 iunie 2004 s-au repetat 2 scrutine, care nu sunt incluse.`
     case '2004b': return t`Sunt incluse cursele din 20 iunie. La 27 iunie 2004 au avut loc alte 4 scrutine de turul al doilea, care nu sunt incluse.`
     case 2012: return t`Sunt incluse cursele din 10 iunie. La 24 iunie 2012 au avut loc 5 repetări și turul al doilea la Mireșu Mare. Aceste 6 scrutine nu sunt incluse.`
-    case 2020: return t`Sunt incluse numai cursele din 27 septembrie 2020.`
+    case 2020: return t`Sunt incluse numai cursele din 27 septembrie 2020. Nu sunt incluse cele 3 curse din 11 octombrie 2020 și cea din 24 ianuarie 2021.`
     case 2024: return t`Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse.`
     case 2016: return null
   }
@@ -25,7 +24,7 @@ export function raceDayNote(year: ElectionsCurseYear): string | null {
 
 export function curseNotes(year: ElectionsCurseYear = 2024): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const dayNote = raceDayNote(year)
-  if (!isRankedYear(year) && year !== 2020) return { alerts: [unrankedText(year)], facts: [] }
+  if (!isRankedYear(year)) return { alerts: [unrankedText(year)], facts: [] }
   return {
     alerts: [year === 2024 ? t`Cifrele sunt finale, dar încă neverificate de platformă; cel mai votat nu e numit „ales".` : t`Cel mai votat nu e numit „ales": cursa e numărătoarea, nu rezultatul validat.`],
     facts: [

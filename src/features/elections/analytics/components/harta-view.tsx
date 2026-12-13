@@ -488,8 +488,8 @@ function Diferente(props: PutereProps) {
     {local.showGap && !local.needsCounty ? <>
       {judet && <button className="min-h-11 rounded-md border px-3 text-sm"
         onClick={() => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', intindere: 'tara', judet: undefined })}>{t`Toată țara`}</button>}
-      <Picker label={t`Anul`} value={String(local.year)} options={([2024, 2012, '2004b', '2004a'] as const).map((year) => [String(year), curseYearLabel(year)])}
-        onChange={(value) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', an: value === '2004b' || value === '2004a' ? value : value === '2012' ? 2012 : 2024 })} />
+      <Picker label={t`Anul`} value={String(local.year)} options={([2024, 2020, 2012, '2004b', '2004a'] as const).map((year) => [String(year), curseYearLabel(year)])}
+        onChange={(value) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', an: value === '2004b' || value === '2004a' ? value : value === '2012' ? 2012 : value === '2020' ? 2020 : 2024 })} />
       <LocalityMeasureMap issueDescriptions={local.issueDescriptions} onCounty={(judet) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', judet, intindere: undefined })} query={local.gap} county={judet} measure={{ kind: 'gap' }} title={t`Diferența dintre primii doi la primărie · ${curseYearLabel(local.year)}`} />
     </> : <LocalityScopePicker {...props} section="diferente" />}
   </div>

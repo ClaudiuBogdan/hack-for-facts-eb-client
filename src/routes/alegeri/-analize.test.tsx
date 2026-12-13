@@ -152,3 +152,9 @@ describe('/alegeri/analize', () => {
     expect(route.headers()).toMatchObject({ 'CDN-Cache-Control': 'no-store' })
   })
 })
+
+it('keeps 2020 for Diferențe and names the selected mayor ballot', () => {
+  const search = route.validateSearch({ tip: 'harta', dupa: 'diferente', nivel: 'localitati', an: '2020' })
+  expect(search.an).toBe(2020)
+  expect(JSON.stringify(route.head({ match: { context: { locale: 'ro' }, search } }))).toContain('Primari 2020')
+})

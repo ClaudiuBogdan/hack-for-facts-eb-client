@@ -26,3 +26,7 @@ it.each([
 ] as const)('states the dates covered in %s', (year, expected) => {
   expect(curseNotes(year).facts.join(' ')).toMatch(expected)
 })
+
+it('excludes the four later 2020 mayor races by date', () => {
+  expect(curseNotes(2020).facts.join(' ')).toMatch(/27 septembrie 2020.*3.*11 octombrie 2020.*24 ianuarie 2021/u)
+})

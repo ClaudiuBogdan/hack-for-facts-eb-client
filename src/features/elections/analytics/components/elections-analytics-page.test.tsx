@@ -1464,3 +1464,11 @@ it('exposes the party split of each gap bin on focus, tap and hover', async () =
   fireEvent.keyDown(bin, { key: 'Escape' })
   expect(panel.getByRole('status')).toBeEmptyDOMElement()
 })
+
+it('offers the September 2020 gap map while keeping 2016 guarded', async () => {
+  renderPage({ tip: 'harta', dupa: 'diferente', nivel: 'localitati', judet: 'CJ', an: 2020 })
+  const year = within(document.getElementById('harta-diferente') as HTMLElement).getByRole('combobox', { name: 'Anul' })
+  expect(year).toHaveDisplayValue('2020')
+  expect(within(year).queryByRole('option', { name: '2016' })).toBeNull()
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Primari 2020')
+})

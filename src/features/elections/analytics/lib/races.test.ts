@@ -135,7 +135,7 @@ describe('the sections’ figures', () => {
 })
 
 describe('the Curse years', () => {
-  it('names each year’s ballot day, and ranks none in 2016 and 2020', async () => {
+  it('names each year’s ballot day, and keeps only 2016 unranked', async () => {
     const { CURSE_YEAR_OCCURRENCE, isRankedYear } = await import('./races')
     expect(CURSE_YEAR_OCCURRENCE).toEqual({
       '2024': 'ro:local:2024:2024-06-09',
@@ -145,6 +145,6 @@ describe('the Curse years', () => {
       '2004b': 'ro:local:2004:2004-06-20',
       '2004a': 'ro:local:2004:2004-06-06',
     })
-    expect(([2024, 2020, 2016, 2012, '2004b', '2004a'] as const).filter((year) => isRankedYear(year))).toEqual([2024, 2012, '2004b', '2004a'])
+    expect(([2024, 2020, 2016, 2012, '2004b', '2004a'] as const).filter((year) => isRankedYear(year))).toEqual([2024, 2020, 2012, '2004b', '2004a'])
   })
 })

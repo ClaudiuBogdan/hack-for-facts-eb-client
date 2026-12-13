@@ -148,7 +148,7 @@ export function hartaFocusBallot(search: Pick<ElectionsAnalyticsSearch, 'alegere
     if (search.dupa === 'prezenta') return localityTurnoutBallot(search.scrutin)
     if (search.dupa === 'diferente') {
       if (search.an === '2004a' || search.an === '2004b') return `m${search.an}`
-      return search.an === 2012 ? 'm2012' : 'm2024'
+      return search.an === 2012 || search.an === 2020 ? `m${search.an}` : 'm2024'
     }
   }
   return search.alegere ?? DEFAULT_MAP_BALLOT

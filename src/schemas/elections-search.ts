@@ -151,7 +151,7 @@ export const ELECTIONS_REFERENDUMS = ['r2019a', 'r2019b', 'r2018', 'r2012', 'r20
 export type ElectionsReferendumKey = (typeof ELECTIONS_REFERENDUMS)[number]
 /**
  * The Curse view's year (`an`, owner, 1 December 2026): the local elections' mayor races, newest first; 2004 by round
- * (`b` the runoffs, `a` the first round). 2016 and 2020 are on the switch, their races not ranked by the source yet. A
+ * (`b` the runoffs, `a` the first round). Only 2016 still lacks complete rankings. A
  * plain year is a number, as the router reads `an=2016` and writes it back bare (a string would come back quoted).
  */
 export const ELECTIONS_CURSE_YEARS = [2024, 2020, 2016, 2012, '2004b', '2004a'] as const
@@ -225,7 +225,7 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
     partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined,
     candidat: map ? placeOf(raw.candidat) : undefined,
     referendum: tip === 'referendum' ? oneOf(REFERENDUM_ADDRESS, raw.referendum) : undefined,
-    an: tip === 'curse' || (map && (year === 2024 || year === 2012 || year === '2004b' || year === '2004a')) ? year : undefined,
+    an: tip === 'curse' || (map && (year === 2024 || year === 2020 || year === 2012 || year === '2004b' || year === '2004a')) ? year : undefined,
   }
 }
 
