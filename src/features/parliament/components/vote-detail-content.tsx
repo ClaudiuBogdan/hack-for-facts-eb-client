@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import type { ParliamentVoteDetail } from "@/schemas/parliament";
@@ -5,6 +6,7 @@ import type { VoteTab } from "../lib/vote-detail-search";
 import { exportVoteDetailAsCsv } from "../api/parliament-api-sync";
 import { downloadCsv, formatVoteDayLong } from "../lib/formatting";
 import { cn } from "@/lib/utils";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { parliamentSiteKeys } from "../lib/parliament-list-address";
 import {
   VOTE_DETAIL_SURFACE,
@@ -50,14 +52,17 @@ export function VoteDetailContent({
   activeVoteTab,
   onVoteTabChange,
 }: Props) {
+  const locale = useParliamentLocale();
   // The SOURCE division number when there is one; otherwise the vote's date. The
   // old `?? 1` labelled every division-less vote "Divizare 1".
+  const { divisionNumber, heldAt } = detail;
+  const day = heldAt ? formatVoteDayLong(heldAt, locale) : undefined;
   const divisionLabel =
-    detail.divisionNumber !== undefined
-      ? `Divizare ${String(detail.divisionNumber)}`
-      : detail.heldAt
-        ? `Vot din ${formatVoteDayLong(detail.heldAt)}`
-        : "Vot";
+    divisionNumber !== undefined
+      ? t`Divizare ${divisionNumber}`
+      : day
+        ? t`Vot din ${day}`
+        : t`Vot`;
   const voteTabProps: VoteIndividualVotesTabStateProps =
     activeVoteTab !== undefined && onVoteTabChange !== undefined
       ? {
@@ -97,21 +102,19 @@ export function VoteDetailContent({
         ) : detail.resolutionStatus === "conflict" ? (
           <div className="mb-6 border border-parliament-border bg-parliament-card px-5 py-4">
             <p className="text-sm font-bold text-parliament-muted">
-              Proiect de lege neconfirmat
+              {t`Proiect de lege neconfirmat`}
             </p>
             <p className="mt-1 text-sm text-parliament-muted">
-              Sursele indică mai multe proiecte de lege diferite pentru acest
-              vot, așa că niciunul nu este prezentat ca fiind cel corect.
+              {t`Sursele indică mai multe proiecte de lege diferite pentru acest vot, așa că niciunul nu este prezentat ca fiind cel corect.`}
             </p>
           </div>
         ) : detail.resolutionStatus === "unresolved" ? (
           <div className="mb-6 border border-parliament-border bg-parliament-card px-5 py-4">
             <p className="text-sm font-bold text-parliament-muted">
-              Fără proiect de lege asociat
+              {t`Fără proiect de lege asociat`}
             </p>
             <p className="mt-1 text-sm text-parliament-muted">
-              Nu există dovezi suficiente pentru a lega acest vot de un proiect
-              de lege. Aceasta nu înseamnă că votul nu a avut unul.
+              {t`Nu există dovezi suficiente pentru a lega acest vot de un proiect de lege. Aceasta nu înseamnă că votul nu a avut unul.`}
             </p>
           </div>
         ) : detail.relatedBillId &&
@@ -119,7 +122,7 @@ export function VoteDetailContent({
             detail.resolutionStatus === "adjudicated") ? (
           <div className="mb-6 border border-parliament-border bg-parliament-card px-5 py-4">
             <p className="text-sm text-parliament-muted">
-              Vot asociat proiectului de lege
+              {t`Vot asociat proiectului de lege`}
             </p>
             <Link
               to="/parlament/proiecte/$billId"
@@ -127,7 +130,7 @@ export function VoteDetailContent({
               params={{ billId: detail.relatedBillId }}
               className="mt-1 inline-block text-base font-bold text-parliament-link underline underline-offset-2 hover:text-parliament-link/80"
             >
-              Vezi proiectul de lege
+              {t`Vezi proiectul de lege`}
             </Link>
           </div>
         ) : null}
@@ -139,7 +142,7 @@ export function VoteDetailContent({
             rel="noopener noreferrer"
             className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-parliament-link underline underline-offset-2 hover:text-parliament-link/80"
           >
-            Sursa oficială a votului
+            {t`Sursa oficială a votului`}
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
           </a>
         ) : null}

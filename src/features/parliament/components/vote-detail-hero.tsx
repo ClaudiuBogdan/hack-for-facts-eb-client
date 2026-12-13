@@ -1,6 +1,8 @@
+import { t } from '@lingui/core/macro'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ParliamentVoteDetail } from '@/schemas/parliament'
-import { formatVoteDivisionMeta } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
+import { formatVoteDivisionMeta, getVoteOutcomeSentence } from '../lib/formatting'
 import { cn } from '@/lib/utils'
 import {
   getVoteDetailHeroColor,
@@ -16,6 +18,7 @@ type Props = {
 /** UK Parliament division hero — title, meta, tallies */
 export function VoteDetailHero({ detail }: Props) {
   const heroColor = getVoteDetailHeroColor(detail.chamber)
+  const locale = useParliamentLocale()
 
   return (
     <section
@@ -45,7 +48,7 @@ export function VoteDetailHero({ detail }: Props) {
             </p>
           ) : null}
           <p className="mt-3 text-base text-white/90">
-            {formatVoteDivisionMeta(detail, detail.divisionNumber)}
+            {formatVoteDivisionMeta(detail, detail.divisionNumber, locale)}
           </p>
         </div>
 
@@ -56,17 +59,18 @@ export function VoteDetailHero({ detail }: Props) {
                 <ThumbsUp className="h-8 w-8 shrink-0" strokeWidth={2.25} aria-hidden />
                 <span className="text-4xl font-bold tabular-nums">{detail.tally.pentru}</span>
               </div>
-              <p className="mt-1 text-sm text-white/90">Pentru</p>
+              <p className="mt-1 text-sm text-white/90">{t`Pentru`}</p>
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <ThumbsDown className="h-8 w-8 shrink-0" strokeWidth={2.25} aria-hidden />
                 <span className="text-4xl font-bold tabular-nums">{detail.tally.impotriva}</span>
               </div>
-              <p className="mt-1 text-sm text-white/90">Împotrivă</p>
+              <p className="mt-1 text-sm text-white/90">{t`Împotrivă`}</p>
             </div>
           </div>
-          <p className="mt-4 text-sm italic text-white/90">{detail.outcomeLabel}</p>
+          {/* From the outcome, in the page's language: `outcomeLabel` is the mapper's Romanian copy of the same words. */}
+          <p className="mt-4 text-sm italic text-white/90">{getVoteOutcomeSentence(detail.outcome)}</p>
         </div>
       </div>
     </section>

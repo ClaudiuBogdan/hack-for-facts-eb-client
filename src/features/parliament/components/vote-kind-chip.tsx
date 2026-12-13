@@ -1,6 +1,6 @@
 import type { VoteKind } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
-import { VOTE_KIND_CHIP_LABELS } from '../lib/votes-filter-state'
+import { voteKindChipLabel } from '../lib/votes-filter-state'
 
 /**
  * WHAT THE CHAMBER WAS VOTING ON, for the surfaces that have nothing else.
@@ -42,7 +42,7 @@ export function VoteKindChip({
         className,
       )}
     >
-      {VOTE_KIND_CHIP_LABELS[kind]}
+      {voteKindChipLabel(kind)}
     </span>
   )
 }

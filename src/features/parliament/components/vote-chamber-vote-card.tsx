@@ -1,7 +1,9 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   formatVoteDivisionMeta,
@@ -66,7 +68,9 @@ function VoteTallyColumn({ label, count, icon, className }: TallyColumnProps) {
 
 /** UK Parliament division card — border color reflects vote outcome */
 export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
+  const locale = useParliamentLocale()
   const outcomeLabel = getOutcomeLabel(vote.outcome)
+  const divisionMeta = formatVoteDivisionMeta(vote, vote.divisionNumber, locale)
   // The accent reads the DIVISION's result, always — same rule on every surface.
   // What the division did to the BILL is a different fact, and the badge states
   // it in words rather than recolouring the bar to mean two things at once.
@@ -104,7 +108,7 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
         vote.title,
         subject,
         getVoteChamberLabel(vote.chamber),
-        formatVoteDivisionMeta(vote, vote.divisionNumber),
+        divisionMeta,
         outcomeLabel,
       ]
         .filter(Boolean)
@@ -141,7 +145,7 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
                 muted line and removes the ambiguity the fallback created. */}
             {billContext && !subject ? (
               <p className="mt-1 text-sm italic leading-5 text-parliament-muted">
-                Subiectul votului nu a fost consemnat de sursă
+                {t`Subiectul votului nu a fost consemnat de sursă`}
               </p>
             ) : null}
           </div>
@@ -155,13 +159,13 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
           )}
         >
           <VoteTallyColumn
-            label="Pentru"
+            label={t`Pentru`}
             count={vote.tally.pentru}
             icon="up"
             className="px-4 sm:px-5"
           />
           <VoteTallyColumn
-            label="Împotrivă"
+            label={t`Împotrivă`}
             count={vote.tally.impotriva}
             icon="down"
             className="px-4 sm:px-5"
@@ -192,7 +196,7 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
           )}
         >
           <span className="text-sm leading-5 text-parliament-muted">
-            {formatVoteDivisionMeta(vote, vote.divisionNumber)}
+            {divisionMeta}
           </span>
           {/* On a bill page the edge's ROLE is the sharper fact and takes the
               slot. Off it there is no bill-relative role, so the kind fills the

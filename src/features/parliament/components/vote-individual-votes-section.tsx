@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Circle } from 'lucide-react'
-import { Trans } from '@lingui/react/macro'
+import type { MessageDescriptor } from '@lingui/core'
+import { msg, t } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Accordion,
   AccordionContent,
@@ -83,15 +85,15 @@ const ALL_PARTIES_VALUE = 'all'
  */
 const TAB_CHOICES: ReadonlyArray<{
   readonly id: VoteTab
-  readonly label: string
+  readonly label: MessageDescriptor
 }> = [
-  { id: ALL_CHOICES_TAB, label: 'Toate' },
-  { id: 'pentru', label: 'Voturi pentru' },
-  { id: 'impotriva', label: 'Voturi împotrivă' },
-  { id: 'abtinere', label: 'Abțineri' },
-  { id: 'nu_a_votat', label: 'Fără vot' },
-  { id: 'conflicting_choice', label: 'Conflicte în sursă' },
-  { id: 'unknown', label: 'Poziții neclare' },
+  { id: ALL_CHOICES_TAB, label: msg`Toate` },
+  { id: 'pentru', label: msg`Voturi pentru` },
+  { id: 'impotriva', label: msg`Voturi împotrivă` },
+  { id: 'abtinere', label: msg`Abțineri` },
+  { id: 'nu_a_votat', label: msg`Fără vot` },
+  { id: 'conflicting_choice', label: msg`Conflicte în sursă` },
+  { id: 'unknown', label: msg`Poziții neclare` },
 ]
 
 function filterByChoice(
@@ -191,6 +193,7 @@ export function VoteIndividualVotesSection({
   activeTab: controlledTab,
   onActiveTabChange,
 }: Props) {
+  const { i18n } = useLingui()
   const [viewMode, setViewMode] = useState<ViewMode>('party')
   const [ownTab, setOwnTab] = useState<VoteTab>(DEFAULT_VOTE_TAB)
   const [partyFilter, setPartyFilter] = useState<string>(ALL_PARTIES_VALUE)
@@ -292,7 +295,7 @@ export function VoteIndividualVotesSection({
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <h2 className={voteDetailSectionTitleClassName}>
-          Voturi individuale pe grup
+          {t`Voturi individuale pe grup`}
         </h2>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -313,7 +316,7 @@ export function VoteIndividualVotesSection({
               ) : (
                 <Circle className="mr-2 h-4 w-4" aria-hidden />
               )}
-              Listă pe grup
+              {t`Listă pe grup`}
             </Button>
             <Button
               type="button"
@@ -331,19 +334,19 @@ export function VoteIndividualVotesSection({
               ) : (
                 <Circle className="mr-2 h-4 w-4" aria-hidden />
               )}
-              Listă pe membru
+              {t`Listă pe membru`}
             </Button>
           </div>
 
           <Select value={partyFilter} onValueChange={setPartyFilter}>
             <SelectTrigger
-              aria-label="Filtru grup parlamentar"
+              aria-label={t`Filtru grup parlamentar`}
               className="h-10 w-full min-w-[12rem] rounded-none border-0 bg-parliament-action px-4 text-sm font-normal text-white shadow-none focus:ring-2 focus:ring-white/40 sm:w-auto [&>svg]:text-white [&>svg]:opacity-100"
             >
-              <SelectValue placeholder="Toate grupurile" />
+              <SelectValue placeholder={t`Toate grupurile`} />
             </SelectTrigger>
             <SelectContent className="rounded-none">
-              <SelectItem value={ALL_PARTIES_VALUE}>Toate grupurile</SelectItem>
+              <SelectItem value={ALL_PARTIES_VALUE}>{t`Toate grupurile`}</SelectItem>
               {partyOptions.map((party) => (
                 <SelectItem key={party.groupId} value={party.groupId}>
                   {party.groupName}
@@ -377,7 +380,7 @@ export function VoteIndividualVotesSection({
                   'mr-6 last:mr-0 sm:mr-8',
                 )}
               >
-                {tab.label}
+                {i18n._(tab.label)}
                 {/* BOTH a space and a margin, and both are load-bearing. The
                     trigger is a flex container, so a whitespace-only text node
                     is dropped from the layout — hence `ml-1.5` for the eye. But
@@ -402,7 +405,7 @@ export function VoteIndividualVotesSection({
             <TabsContent key={tab.id} value={tab.id} className="mt-6 space-y-6">
               {tabVotes.length === 0 ? (
                 <p className="text-sm text-parliament-muted">
-                  Nu există membri în această categorie.
+                  {t`Nu există membri în această categorie.`}
                 </p>
               ) : viewMode === 'party' && tab.id === ALL_CHOICES_TAB ? (
                 // The one tab that mixes all four choices is the one where a

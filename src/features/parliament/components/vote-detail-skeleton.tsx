@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -70,7 +71,7 @@ export function VoteDetailSkeleton({ chamber }: Props) {
       className="min-h-screen"
       style={{ backgroundColor: VOTE_DETAIL_SURFACE }}
       aria-busy="true"
-      aria-label="Se încarcă votul"
+      aria-label={t`Se încarcă votul`}
     >
       <ParliamentRecordWayBack container={voteDetailPageContainerClassName} section="voturi" recordLoading />
 
@@ -101,14 +102,14 @@ export function VoteDetailSkeleton({ chamber }: Props) {
                   <ThumbsUp className="h-8 w-8 shrink-0" strokeWidth={2.25} aria-hidden />
                   <Skeleton className="h-9 w-16 rounded-none bg-white/25" />
                 </div>
-                <p className="mt-1 text-sm text-white/90">Pentru</p>
+                <p className="mt-1 text-sm text-white/90">{t`Pentru`}</p>
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <ThumbsDown className="h-8 w-8 shrink-0" strokeWidth={2.25} aria-hidden />
                   <Skeleton className="h-9 w-16 rounded-none bg-white/25" />
                 </div>
-                <p className="mt-1 text-sm text-white/90">Împotrivă</p>
+                <p className="mt-1 text-sm text-white/90">{t`Împotrivă`}</p>
               </div>
             </div>
             <Skeleton className="mt-4 h-5 w-44 rounded-none bg-white/20" />
@@ -126,7 +127,7 @@ export function VoteDetailSkeleton({ chamber }: Props) {
         <section className={voteDetailCardClassName}>
           <div className="p-5 sm:p-6">
             <h2 className={voteDetailSectionTitleClassName}>
-              Voturi pe grupuri parlamentare
+              {t`Voturi pe grupuri parlamentare`}
             </h2>
 
             <div
@@ -185,7 +186,7 @@ export function VoteDetailSkeleton({ chamber }: Props) {
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <h2 className={voteDetailSectionTitleClassName}>
-                Voturi individuale pe grup
+                {t`Voturi individuale pe grup`}
               </h2>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Skeleton className="h-10 w-full rounded-none sm:w-[17rem]" />

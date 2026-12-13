@@ -107,7 +107,7 @@ export function formatMemberSalutation(member: ParliamentMember): string {
 }
 
 export function getVoteTypeLabel(voteType: VoteType): string {
-  return voteType === "deschis" ? "Vot deschis" : "Vot secret";
+  return voteType === "deschis" ? i18n._(msg`Vot deschis`) : i18n._(msg`Vot secret`);
 }
 
 export function getMemberVoteChoiceLabel(choice: MemberVoteChoice): string {
@@ -148,13 +148,31 @@ export function getOutcomeVariant(
 export function getOutcomeLabel(outcome: VoteOutcome): string {
   switch (outcome) {
     case "adoptat":
-      return "Majoritate pentru";
+      return i18n._(msg`Majoritate pentru`);
     case "respins":
-      return "Majoritate împotrivă";
+      return i18n._(msg`Majoritate împotrivă`);
     case "egalitate":
-      return "Egalitate";
+      return i18n._(msg`Egalitate`);
     case "necunoscut":
-      return "Rezultat nepublicat";
+      return i18n._(msg`Rezultat nepublicat`);
+  }
+}
+
+/**
+ * The tally read out as a sentence, under the vote page's counts. The same words
+ * the API mapper writes into `outcomeLabel` (`OUTCOME_LABEL`), here in the page's
+ * language: literally true of every division, including the rejection motions.
+ */
+export function getVoteOutcomeSentence(outcome: VoteOutcome): string {
+  switch (outcome) {
+    case "adoptat":
+      return i18n._(msg`Mai multe voturi „pentru” decât „împotrivă”`);
+    case "respins":
+      return i18n._(msg`Mai multe voturi „împotrivă” decât „pentru”`);
+    case "egalitate":
+      return i18n._(msg`Voturi „pentru” și „împotrivă” în număr egal`);
+    case "necunoscut":
+      return i18n._(msg`Rezultatul votului nu a fost publicat`);
   }
 }
 

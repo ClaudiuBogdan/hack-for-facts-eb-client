@@ -9,6 +9,7 @@ import {
 } from 'recharts'
 import { ChevronDown, Download } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import type { ParliamentGroupVoteBreakdown } from '@/schemas/parliament'
 import { SafeResponsiveContainer } from '@/components/charts/safe-responsive-container'
@@ -169,10 +170,10 @@ function buildChartModel(
   }))
 
   const pentruRow: Record<string, string | number> = {
-    label: `Pentru (${pentruTotal})`,
+    label: t`Pentru (${pentruTotal})`,
   }
   const impotrivaRow: Record<string, string | number> = {
-    label: `Împotrivă (${impotrivaTotal})`,
+    label: t`Împotrivă (${impotrivaTotal})`,
   }
 
   for (const group of activeGroups) {
@@ -237,10 +238,10 @@ export function VotePartyChart({
     return (
       <VotePartyChartShell embedded={embedded} className={sectionClassName}>
         <h2 className={voteDetailSectionTitleClassName}>
-          Voturi pe grupuri parlamentare
+          {t`Voturi pe grupuri parlamentare`}
         </h2>
         <p className="mt-4 text-sm text-parliament-muted">
-          Nu există date de grup disponibile pentru această divizare.
+          {t`Nu există date de grup disponibile pentru această divizare.`}
         </p>
       </VotePartyChartShell>
     )
@@ -249,17 +250,25 @@ export function VotePartyChart({
   return (
     <VotePartyChartShell embedded={embedded} className={sectionClassName}>
       <h2 className={voteDetailSectionTitleClassName}>
-        Voturi pe grupuri parlamentare
+        {t`Voturi pe grupuri parlamentare`}
       </h2>
 
       {conflictingTotal > 0 || unknownTotal > 0 ? (
         <p className="mt-4 border-l-4 border-parliament-error bg-parliament-surface px-4 py-3 text-sm text-parliament-fg">
-          <Trans>
-            Poziții fără alegere efectivă: {conflictingTotal} cu observații
-            contradictorii
-            {unknownTotal > 0 ? ` · ${String(unknownTotal)} neclare` : ''}. Sunt
-            participări, dar nu intră în barele „Pentru” sau „Împotrivă”.
-          </Trans>
+          {/* Two whole sentences, so the unclear count is worded in each language. */}
+          {unknownTotal > 0 ? (
+            <Trans>
+              Poziții fără alegere efectivă: {conflictingTotal} cu observații
+              contradictorii · {unknownTotal} neclare. Sunt participări, dar nu
+              intră în barele „Pentru” sau „Împotrivă”.
+            </Trans>
+          ) : (
+            <Trans>
+              Poziții fără alegere efectivă: {conflictingTotal} cu observații
+              contradictorii. Sunt participări, dar nu intră în barele „Pentru”
+              sau „Împotrivă”.
+            </Trans>
+          )}
         </p>
       ) : null}
 
@@ -356,14 +365,14 @@ export function VotePartyChart({
                 className="h-10 rounded-none border-0 px-4 text-sm font-normal text-white hover:opacity-90"
                 style={{ backgroundColor: PARLIAMENT_ACTION_BLUE }}
               >
-                Descarcă rezultatele
+                {t`Descarcă rezultatele`}
                 <ChevronDown className="ml-2 h-4 w-4" aria-hidden />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="rounded-none">
               <DropdownMenuItem onClick={onDownloadResults}>
                 <Download className="mr-2 h-4 w-4" aria-hidden />
-                Export CSV
+                {t`Export CSV`}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
