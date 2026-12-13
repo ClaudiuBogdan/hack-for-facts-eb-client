@@ -323,7 +323,7 @@ describe('the highlighted contribution keeps its context', () => {
 
   it('resolves a LEGACY key through the server’s redirect map', () => {
     mockTranscript()
-    useParliamentSpeechContext.mockReturnValue({ ...idleQuery, data: { session: { sessionKey: 'canon:s1' }, redirect: { canonicalSpeechKey: 'canon:sp:4' } } })
+    useParliamentSpeechContext.mockReturnValue({ ...idleQuery, data: { session: { sessionKey: 'canon:s1' }, segment: SEGMENTS[4], redirect: { canonicalSpeechKey: 'canon:sp:4' } } })
     renderReader({ interventie: 'legacy:99' })
     expect(useParliamentSpeechContext).toHaveBeenCalledWith('legacy:99')
     expect(document.getElementById(segmentDomId(4))).toHaveAttribute('aria-current', 'true')
@@ -621,4 +621,20 @@ describe('the way back to the top', () => {
     expect(screen.queryByRole('button', { name: 'Înapoi la începutul stenogramei' })).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: NAME })).toHaveAttribute('tabindex', '-1')
   })
+})
+
+it('does not highlight a redirect without a public segment or promise full text in an excerpt', () => {
+  mockTranscript()
+  useParliamentSpeechContext.mockReturnValue({ ...idleQuery, data: { session: { sessionKey: 'canon:s1' }, segment: null, redirect: { canonicalSpeechKey: 'canon:sp:4' } } })
+  renderReader({ interventie: 'legacy:99', vorbitori: ['Alexandru Nazare'] })
+  expect(document.getElementById(segmentDomId(4))).not.toHaveAttribute('aria-current')
+  expect(screen.getByText(/Nu am putut localiza/)).not.toHaveTextContent('Textul integral')
+  expect(screen.getByText(/Extras cu intervențiile/)).toBeInTheDocument()
+})
+
+it('qualifies partial text and never claims a missing plan without a date', () => {
+  mockTranscript({ availability: 'PARTIAL', sessionDate: undefined })
+  renderReader()
+  expect(screen.getByText(/Transcriere parțială, în ordinea/)).toBeInTheDocument()
+  expect(screen.getByText(/Fără data ședinței/)).toBeInTheDocument()
 })

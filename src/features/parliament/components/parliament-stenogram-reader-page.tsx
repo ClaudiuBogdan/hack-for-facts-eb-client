@@ -21,7 +21,7 @@ function ReadingNotices({ model }: { readonly model: StenogramSittingModel }) {
     <>
       {model.unresolvedInterventie ? (
         <p className="mb-4 border-l-2 border-foreground/60 bg-muted/40 px-4 py-3 text-sm text-foreground">
-          <Trans>Nu am putut localiza intervenția din link în această stenogramă. Textul integral al ședinței este mai jos, neschimbat.</Trans>
+          <Trans>Nu am putut localiza intervenția din link în această stenogramă.</Trans>
         </p>
       ) : null}
       {model.filterActive ? (
@@ -58,7 +58,15 @@ function SittingReading({ model }: { readonly model: StenogramSittingModel }) {
           ) : null}
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             <div className="print:sr-only">
-              <HubSectionHead titleId="stenogram-sitting-text-title" title={t`Stenograma`} lede={t`Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei.`} />
+              <HubSectionHead
+                titleId="stenogram-sitting-text-title"
+                title={t`Stenograma`}
+                lede={model.filterActive
+                  ? t`Extras cu intervențiile vorbitorilor selectați.`
+                  : session.availability === 'PARTIAL'
+                    ? t`Transcriere parțială, în ordinea din stenograma oficială.`
+                    : t`Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei.`}
+              />
             </div>
             <div className="mt-6 print:mt-0">
               <ReadingNotices model={model} />

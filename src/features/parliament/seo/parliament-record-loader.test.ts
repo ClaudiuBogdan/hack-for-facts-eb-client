@@ -203,3 +203,10 @@ describe('a shared contribution link', () => {
     expect(isNotFound(await thrownBy(() => loadSpeechPage(new QueryClient(), 'senat:2', undefined)))).toBe(true)
   })
 })
+
+it('keeps joint assembly identity in agenda and vote facts', async () => {
+  const { agendaFacts, voteFacts } = await import('./parliament-record-loader')
+  expect(agendaFacts({ agenda: { title: 'Ordinea de zi pentru ședința comună', chamber: 'camera_deputatilor', agendaKey: 'a' } } as Parameters<typeof agendaFacts>[0])).toMatchObject({ chamber: 'comun' })
+  expect(voteFacts({ voteId: 'v', chamber: 'comun', tally: { pentru: 1, impotriva: 1 }, outcome: 'egalitate' } as Parameters<typeof voteFacts>[0]))
+    .toMatchObject({ chamber: 'comun', path: '/parlament/voturi/camera/v', outcome: 'egalitate' })
+})

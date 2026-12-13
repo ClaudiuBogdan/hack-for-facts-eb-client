@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ParliamentStenogramReaderSearch } from '@/schemas/parliament'
+import { speechFocusKey } from '../lib/speech-focus'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { buildSittingMoments, chairsInOrder, sittingSpeakers, speakersByPrintedName, type SittingSpeaker } from '../lib/stenogram-sitting-model'
 import { countStenogramContributions, filterSegmentsBySpeakers, isSegmentVisibleForSpeakers, normalizeSpeakerSelection } from '../lib/stenogram-speaker-filter'
@@ -49,12 +50,12 @@ export function useStenogramSitting({ sessionKey, search }: { readonly sessionKe
     if (selectedFromDocument) return selectedFromDocument
     const value = context.data
     if (!value || value.session.sessionKey !== sessionKey) return undefined
-    const canonicalKey = value.redirect?.canonicalSpeechKey ?? value.segment?.speechKey
+    const canonicalKey = speechFocusKey(value)
     return canonicalKey ? segments.find((segment) => segment.speechKey === canonicalKey) : undefined
   }, [selectedFromDocument, context.data, sessionKey, segments])
   const selectedVisible = isSegmentVisibleForSpeakers({ segment: selected, speakerNames: speakerSelection })
   const selectedPosition = selectedVisible ? selected?.position : undefined
-  const unresolvedInterventie = Boolean(interventie) && !selected && Boolean(transcript.data) && !context.isLoading
+  const unresolvedInterventie = Boolean(interventie) && !selected && Boolean(transcript.data) && !context.isPending
 
   // ── the one write path to the address ────────────────────────────────────
   const applySearch = useCallback(

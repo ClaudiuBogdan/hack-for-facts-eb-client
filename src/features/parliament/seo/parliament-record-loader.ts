@@ -14,6 +14,8 @@ import type {
   ParliamentStenogramTranscript,
   ParliamentVoteDetail,
 } from '@/schemas/parliament'
+import { toVoteDetailChamberParam } from '../lib/formatting'
+import { isJointSittingTitle } from '../lib/agenda-format'
 import {
   parliamentAgendaQuery,
   parliamentBillQuery,
@@ -144,14 +146,14 @@ export function billFacts(bill: ParliamentBillDetail): ParliamentRecordFacts {
 }
 
 export function voteFacts(vote: ParliamentVoteDetail): ParliamentRecordFacts {
-  const chamber = chamberKey(vote.chamber) ?? 'camera'
+  const chamber = toVoteDetailChamberParam(vote.chamber)
   return {
     kind: 'vote',
     path: `/parlament/voturi/${chamber}/${segment(vote.voteId)}`,
-    chamber,
+    chamber: vote.chamber,
     title: text(vote.voteSubject) ?? vote.title,
     heldAt: text(vote.heldAt),
-    outcome: text(vote.outcomeLabel),
+    outcome: vote.outcome,
     votesFor: vote.tally.pentru,
     votesAgainst: vote.tally.impotriva,
     abstentions: vote.tally.abtinere ?? null,
@@ -184,6 +186,7 @@ export function sittingFacts(transcript: ParliamentStenogramTranscript): Parliam
     // The page's own figures, from the same transcript: its turns, and its speakers counted as people.
     speeches: transcript.segments.length > 0 ? countStenogramContributions(transcript.segments) : (session.speechCount ?? null),
     speakers: transcript.segments.length > 0 ? countSittingSpeakers(transcript.segments) : (session.speakerCount ?? null),
+    partial: session.availability === 'PARTIAL',
     transcribed: transcript.segments.length > 0,
   }
 }
@@ -214,7 +217,7 @@ export function agendaFacts(detail: ParliamentAgendaDetail): ParliamentRecordFac
     kind: 'agenda',
     path: `/parlament/agenda/${segment(agenda.agendaKey)}`,
     title: text(agenda.title) ?? text(agenda.approvedDateText) ?? agenda.agendaKey,
-    chamber: chamberKey(agenda.chamber),
+    chamber: isJointSittingTitle(agenda.title) ? 'comun' : chamberKey(agenda.chamber),
     date: text(agenda.approvedDate),
     items: typeof agenda.itemCount === 'number' ? agenda.itemCount : null,
     bills: typeof agenda.billCount === 'number' ? agenda.billCount : null,

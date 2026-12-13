@@ -32,7 +32,7 @@ function AboutNote() {
     <HubInfoNote label={t`Despre stenograme`}>
       <p>
         <Trans>
-          Fiecare ședință se poate citi integral, în ordinea din stenograma oficială. Treceți la intervenții dacă vă interesează cine a spus ceva anume, indiferent de ședință.
+          Textul disponibil urmează ordinea din stenograma oficială. Treceți la intervenții dacă vă interesează cine a spus ceva anume, indiferent de ședință.
         </Trans>
       </p>
       <p>

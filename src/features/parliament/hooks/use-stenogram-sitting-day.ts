@@ -75,10 +75,10 @@ export function useStenogramSittingDay({
   const groupsError = (chambers.includes('camera') && camera.isError) || (chambers.includes('senat') && senat.isError)
 
   const date = session?.sessionDate
-  const isCamera = session?.chamber === 'camera_deputatilor'
-  const agendasEnabled = isCamera && Boolean(date) && !hasPrintedPoints
+  const joint = session?.chamber === 'comun'
+  const agendasEnabled = (joint || session?.chamber === 'camera_deputatilor') && Boolean(date) && !hasPrintedPoints
   const agendas = useQuery({ ...parliamentAgendasQuery(1, { sittingFrom: date ?? '', sittingTo: date ?? '' }), enabled: agendasEnabled })
-  const plannedAgenda = useMemo(() => plannedAgendaFor({ agendas: agendas.data?.agendas, date, sessionKey }), [agendas.data, date, sessionKey])
+  const plannedAgenda = useMemo(() => plannedAgendaFor({ agendas: agendasEnabled ? agendas.data?.agendas : undefined, date, sessionKey, joint }), [agendasEnabled, agendas.data, date, sessionKey, joint])
   const points = useQuery({ ...parliamentAgendaPointsQuery(plannedAgenda?.agendaKey ?? ''), enabled: Boolean(plannedAgenda) })
 
   const voteChamber = voteChamberOf(session?.chamber)
