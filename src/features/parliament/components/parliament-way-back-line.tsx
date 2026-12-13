@@ -3,16 +3,12 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
 
-/** The site's own key, the language: a record's own view (`alegere`, a tab) means nothing on another page. */
-const siteKeys = (previous: Record<string, unknown>): Record<string, unknown> => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
-
 // The hubs' way-home line (`HubWayHome`): 44px tall links on a phone without moving the line.
 const LINK_CLASS = '-my-3 inline-block py-3 transition-colors hover:text-foreground'
-// A way-back link is never the current page: each is active only on its own path, which a record page never is.
-const WAY_BACK_ACTIVE = PARLIAMENT_EXACT_PATH_ACTIVE
 
 function Separator() {
   return (
@@ -47,15 +43,15 @@ export function ParliamentWayBackLine({
   const info = parliamentListSection(section)
   return (
     <nav aria-label={t`Ești aici`} className={cn('text-sm text-muted-foreground', className)}>
-      <Link to="/" search={siteKeys as never} activeOptions={WAY_BACK_ACTIVE} className={LINK_CLASS}>
+      <Link to="/" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className={LINK_CLASS}>
         {t`Acasă`}
       </Link>
       <Separator />
-      <Link to="/parlament" search={siteKeys as never} activeOptions={WAY_BACK_ACTIVE} className={LINK_CLASS}>
+      <Link to="/parlament" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className={LINK_CLASS}>
         {t`Parlament`}
       </Link>
       <Separator />
-      <Link to={info.path} search={siteKeys as never} activeOptions={WAY_BACK_ACTIVE} className={LINK_CLASS}>
+      <Link to={info.path} search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className={LINK_CLASS}>
         {i18n._(info.label)}
       </Link>
       {recordLoading || record !== undefined ? <Separator /> : null}

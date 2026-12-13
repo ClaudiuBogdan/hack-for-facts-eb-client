@@ -18,7 +18,7 @@ type Props = {
   readonly title: string;
   readonly description: string;
   readonly onRetry?: () => void;
-  /** A record page's failure: the way back to its list, in place of the dark band (committee and agenda pages keep the band). */
+  /** A record page's failure: the way back to its list, in place of the dark band (committee pages keep the band). */
   readonly wayBack?: ParliamentListSectionId;
   readonly breadcrumbLabel?: string;
   readonly className?: string;
@@ -66,7 +66,7 @@ export function ParliamentInlineLoadError({
               onClick={onRetry}
             >
               <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
-              Reîncearcă
+              {t`Reîncearcă`}
             </Button>
           ) : null}
         </div>
@@ -104,7 +104,7 @@ export function ParliamentLoadErrorPage({
         <nav
           className="py-3 text-sm text-white"
           style={{ backgroundColor: VOTE_DETAIL_BREADCRUMB_BG }}
-          aria-label="Breadcrumb"
+          aria-label={t`Ești aici`}
         >
           <div className={voteDetailPageContainerClassName}>
             <ol className="flex flex-wrap items-center gap-1">
@@ -115,7 +115,7 @@ export function ParliamentLoadErrorPage({
                   activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                   className="hover:underline"
                 >
-                  Parlament
+                  {t`Parlament`}
                 </Link>
               </li>
               <li aria-hidden className="opacity-70">
@@ -146,7 +146,7 @@ export function ParliamentLoadErrorPage({
 
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold uppercase tracking-wide text-parliament-error">
-                Eroare temporară
+                {t`Eroare temporară`}
               </p>
               <h1 className="mt-2 text-2xl font-bold leading-tight text-parliament-fg sm:text-3xl">
                 {title}
@@ -163,7 +163,7 @@ export function ParliamentLoadErrorPage({
                   onClick={onRetry}
                 >
                   <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
-                  Reîncearcă
+                  {t`Reîncearcă`}
                 </Button>
               ) : null}
 
@@ -174,7 +174,7 @@ export function ParliamentLoadErrorPage({
                 className="mt-6 flex items-center gap-2 text-sm font-medium text-parliament-link hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />
-                Înapoi la Parlament
+                {t`Înapoi la Parlament`}
               </Link>
             </div>
           </div>

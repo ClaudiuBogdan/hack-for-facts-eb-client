@@ -1,20 +1,19 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { z } from 'zod'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { ParliamentVoteNotFoundPage } from '@/features/parliament/components/parliament-not-found-page'
 import { FILTERED_VIEW, parliamentRecordHeaders, parliamentRecordRouteHead } from '@/features/parliament/seo/parliament-head'
 import {
   parseVoteDetailSearch,
   type VoteDetailSearch,
 } from '@/features/parliament/lib/vote-detail-search'
 
-const VoteDetailParamsSchema = z.object({
-  chamber: z.enum(['camera', 'senat']),
-  voteId: z.string(),
-})
-
 export const Route = createFileRoute('/parlament/voturi/$chamber/$voteId')({
   params: {
-    parse: (params) => VoteDetailParamsSchema.parse(params),
+    parse: ({ chamber, voteId }) => {
+      if (chamber !== 'camera' && chamber !== 'senat') throw notFound()
+      return { chamber, voteId } as const
+    },
   },
+  notFoundComponent: ParliamentVoteRouteNotFound,
   // Which positions are on screen is shareable state, so it lives in the URL and
   // is validated on the server side of the render — the tab a link names is the
   // tab the first paint shows, with no client-side correction step.
@@ -32,3 +31,8 @@ export const Route = createFileRoute('/parlament/voturi/$chamber/$voteId')({
   head: ({ loaderData, match }) =>
     parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: match.search.alegere ? FILTERED_VIEW : null }),
 })
+
+function ParliamentVoteRouteNotFound() {
+  const { chamber, voteId } = Route.useParams()
+  return <ParliamentVoteNotFoundPage chamber={chamber} voteId={voteId} />
+}

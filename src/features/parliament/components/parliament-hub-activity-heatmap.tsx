@@ -16,6 +16,7 @@ import { Trans } from "@lingui/react/macro";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { ParliamentSearch } from "@/schemas/parliament";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { appendDayToHref } from "../lib/activity-heatmap-href";
 import {
   PARLIAMENT_HEATMAP_RAMP,
@@ -185,9 +186,10 @@ export function ParliamentHubActivityHeatmap({
   cta,
 }: Props) {
   const router = useRouter();
+  const locale = useParliamentLocale();
   const grid = useMemo(
-    () => buildWindowGrid({ startIso: window.startIso, endIso: window.endIso }),
-    [window],
+    () => buildWindowGrid({ startIso: window.startIso, endIso: window.endIso, locale }),
+    [window, locale],
   );
 
   // Open on the RECENT end. When the grid does fall back to scrolling, the left

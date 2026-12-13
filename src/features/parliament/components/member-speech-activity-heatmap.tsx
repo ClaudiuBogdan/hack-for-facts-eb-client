@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useMemo } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -11,11 +12,13 @@ import type {
   ParliamentMemberSpeechActivity,
   ParliamentMemberSpeechActivityDay,
 } from '@/schemas/parliament'
+import { formatActivityDate } from '../lib/activity-heatmap-format'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
   speechBucketFor,
   buildWindowGrid,
   buildYearGrid,
-  RO_WEEKDAY_LABELS,
+  weekdayLabels,
 } from '../lib/vote-activity-grid'
 import {
   PARLIAMENT_HEATMAP_RAMP,
@@ -49,20 +52,6 @@ type Props = {
   readonly emptyLabel?: string
 }
 
-function formatLongDate(isoDate: string): string {
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${isoDate}T00:00:00Z`))
-}
-
-/** "1 intervenție" vs "N intervenții" (short plural; skips the 20+ "de" rule). */
-function interventionsLabel(count: number): string {
-  return `${count} ${count === 1 ? 'intervenție' : 'intervenții'}`
-}
-
 /** GitHub-style calendar heatmap of a member's per-day speech turns for a year. */
 export function MemberSpeechActivityHeatmap({
   activity,
@@ -75,9 +64,10 @@ export function MemberSpeechActivityHeatmap({
   window: dayWindow,
   emptyLabel,
 }: Props) {
+  const locale = useParliamentLocale()
   const grid = useMemo(
-    () => (dayWindow ? buildWindowGrid(dayWindow) : buildYearGrid(year)),
-    [dayWindow, year],
+    () => (dayWindow ? buildWindowGrid({ ...dayWindow, locale }) : buildYearGrid(year, locale)),
+    [dayWindow, year, locale],
   )
   const dayMap = useMemo(() => {
     const map = new Map<string, ParliamentMemberSpeechActivityDay>()
@@ -115,7 +105,7 @@ export function MemberSpeechActivityHeatmap({
             <Skeleton className="h-32 w-full rounded-none" />
           ) : !hasActivity ? (
             <p className="text-base leading-7 text-parliament-muted">
-              {emptyLabel ?? `Nicio intervenție în plen în ${String(year)}.`}
+              {emptyLabel ?? t`Nicio intervenție în plen în ${String(year)}.`}
             </p>
           ) : (
             <TooltipProvider delayDuration={100}>
@@ -143,7 +133,7 @@ export function MemberSpeechActivityHeatmap({
                   <div className="flex gap-[3px]">
                     {/* Weekday-letter column (L / M / V shown sparsely). */}
                     <div className="mr-1 flex w-7 shrink-0 flex-col gap-[3px]">
-                      {RO_WEEKDAY_LABELS.map((label, row) => (
+                      {weekdayLabels(locale).map((label, row) => (
                         <div
                           key={row}
                           className="h-3 text-[10px] leading-3 text-parliament-muted"
@@ -182,7 +172,8 @@ export function MemberSpeechActivityHeatmap({
                             )
                           }
 
-                          const label = `${formatLongDate(cell.isoDate)} — ${interventionsLabel(total)}`
+                          const count = plural(total, { one: '# intervenție', few: '# intervenții', other: '# de intervenții' })
+                          const label = `${formatActivityDate(cell.isoDate, locale)} — ${count}`
                           return (
                             <Tooltip key={cell.isoDate}>
                               <TooltipTrigger asChild>
@@ -201,12 +192,12 @@ export function MemberSpeechActivityHeatmap({
                                 />
                               </TooltipTrigger>
                               <TooltipContent className="rounded-none bg-parliament-ink text-white">
-                                <p className="font-semibold">{formatLongDate(cell.isoDate)}</p>
+                                <p className="font-semibold">{formatActivityDate(cell.isoDate, locale)}</p>
                                 <p className="mb-1 text-[11px] text-white/80">
-                                  {interventionsLabel(total)}
+                                  {count}
                                 </p>
                                 <p className="text-[11px] text-white/80">
-                                  Cameră proprie {day.proprie} · Ședințe comune {day.comun}
+                                  {t`Cameră proprie ${day.proprie} · Ședințe comune ${day.comun}`}
                                 </p>
                               </TooltipContent>
                             </Tooltip>
@@ -218,7 +209,7 @@ export function MemberSpeechActivityHeatmap({
 
                   {/* Legend: Mai puține [5 squares] Mai multe. */}
                   <div className="mt-2 flex items-center gap-2 pl-8 text-[11px] text-parliament-muted">
-                    <span>Mai puține</span>
+                    <span>{t`Mai puține`}</span>
                     <span className={cn('inline-block h-3 w-3', parliamentHeatmapEmptyCellClassName)} />
                     {PARLIAMENT_HEATMAP_RAMP.map((color) => (
                       <span
@@ -227,7 +218,7 @@ export function MemberSpeechActivityHeatmap({
                         style={{ backgroundColor: color }}
                       />
                     ))}
-                    <span>Mai multe</span>
+                    <span>{t`Mai multe`}</span>
                   </div>
                 </div>
               </div>

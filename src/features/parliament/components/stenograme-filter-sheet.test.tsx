@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { Sheet } from '@/components/ui/sheet'
 import type { StenogrameModel } from '../hooks/use-stenograme-model'
 
 const people = [
@@ -62,7 +63,7 @@ describe('describeMandates', () => {
 describe('the speaker in the filter sheet', () => {
   it('finds people across legislatures and writes the person, dropping a mandate speaker', async () => {
     const commit = vi.fn()
-    render(<StenogrameFilterSheet model={model({ commit })} open onOpenChange={vi.fn()} />)
+    render(<Sheet defaultOpen><StenogrameFilterSheet model={model({ commit })} /></Sheet>)
     const field = screen.getByRole('combobox', { name: 'Vorbitor' })
     await userEvent.type(field, 'Iliescu')
     expect(screen.getAllByRole('option')).toHaveLength(2)
@@ -74,17 +75,17 @@ describe('the speaker in the filter sheet', () => {
 
   it('shows the chosen speaker as a chip that clears both speaker keys', async () => {
     const commit = vi.fn()
-    render(<StenogrameFilterSheet model={model({ commit, speaker: { kind: 'mandate', mandateKey: '2:2024:1' } })} open onOpenChange={vi.fn()} />)
+    render(<Sheet defaultOpen><StenogrameFilterSheet model={model({ commit, speaker: { kind: 'mandate', mandateKey: '2:2024:1' } })} /></Sheet>)
     expect(screen.queryByRole('combobox', { name: 'Vorbitor' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: /vorbitorul/u }))
     expect(commit).toHaveBeenCalledWith({ vorbitor: undefined, persoana: undefined })
   })
 
   it('offers the availability on sittings only', () => {
-    const { unmount } = render(<StenogrameFilterSheet model={model()} open onOpenChange={vi.fn()} />)
+    const { unmount } = render(<Sheet defaultOpen><StenogrameFilterSheet model={model()} /></Sheet>)
     expect(screen.getByText('Ce se poate citi')).toBeInTheDocument()
     unmount()
-    render(<StenogrameFilterSheet model={model({ view: 'interventii' })} open onOpenChange={vi.fn()} />)
+    render(<Sheet defaultOpen><StenogrameFilterSheet model={model({ view: 'interventii' })} /></Sheet>)
     expect(screen.queryByText('Ce se poate citi')).toBeNull()
   })
 })

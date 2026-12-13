@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useMemo, useState } from 'react'
 import { Download, ExternalLink, Search } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -111,6 +112,7 @@ function MemberName({ membership }: { readonly membership: ParliamentCommitteeMe
     return (
       <Link
         to="/parlament/membri/$memberId"
+        search={parliamentSiteKeys as never}
         params={{ memberId: member.mandateKey }}
         className="text-base font-bold text-[#1d70b8] underline-offset-2 hover:underline"
       >
@@ -167,6 +169,7 @@ function LinkedBillRow({ bill }: { readonly bill: ParliamentBillSummary }) {
   return (
     <Link
       to="/parlament/proiecte/$billId"
+      search={parliamentSiteKeys as never}
       params={{ billId: bill.billId }}
       className={cn(
         committeeCardClassName,
@@ -336,7 +339,7 @@ function CommitteeDocumentsSection({
   readonly committeeKey: string
   readonly isSenate: boolean
 }) {
-  const { data, isLoading, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useParliamentCommitteeDocuments(committeeKey)
 
   // Deduped at the FLATTEN boundary, first occurrence wins.
@@ -350,7 +353,7 @@ function CommitteeDocumentsSection({
   const documents = dedupeDocuments(data?.pages.flatMap((page) => page.documents) ?? [])
   const total = data?.pages[0]?.total ?? 0
 
-  if (isLoading) {
+  if (isPending) {
     return (
       <section className="space-y-4">
         <h2 className={committeeSectionTitleClassName}>Documente</h2>
@@ -429,20 +432,20 @@ function CommitteeDocumentsSection({
 
 /** Committee detail at /parlament/comisii/$committeeKey */
 export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
-  const { data: committee, isLoading, isError, refetch } = useParliamentCommittee(committeeKey)
+  const { data: committee, isPending, isError, refetch } = useParliamentCommittee(committeeKey)
   const [showAllBills, setShowAllBills] = useState(false)
   const [billQuery, setBillQuery] = useState('')
   const [billLocation, setBillLocation] = useState('all')
 
-  if (isLoading) return <CommitteeDetailSkeleton />
+  if (isPending) return <CommitteeDetailSkeleton />
 
   if (isError) {
     return (
       <CommitteeShell>
         <div className={cn(committeeCardClassName, 'px-5 py-8')}>
-          <p className="text-base font-bold">Comisia nu a putut fi încărcată</p>
+          <p className="text-base font-bold">{t`Comisia nu a putut fi încărcată`}</p>
           <p className={cn('mt-2', committeeMutedTextClassName)}>
-            Este o eroare temporară a serviciului de date, nu o comisie inexistentă.
+            {t`Serviciul de date nu a răspuns. Încearcă din nou în câteva momente.`}
           </p>
           <Button
             type="button"
@@ -450,7 +453,7 @@ export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
             className="mt-4 h-10 rounded-none border-2"
             onClick={() => void refetch()}
           >
-            Reîncearcă
+            {t`Reîncearcă`}
           </Button>
         </div>
       </CommitteeShell>
@@ -461,10 +464,9 @@ export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
     return (
       <CommitteeShell>
         <div className={cn(committeeCardClassName, 'px-5 py-8')}>
-          <p className="text-base font-bold">Comisia nu a fost găsită</p>
+          <p className="text-base font-bold">{t`Comisia nu a fost găsită`}</p>
           <p className={cn('mt-2', committeeMutedTextClassName)}>
-            Cheia <span className="tabular-nums">{committeeKey}</span> nu corespunde
-            niciunei comisii publicate.
+            {t`Adresa nu corespunde niciunei comisii publicate.`}
           </p>
         </div>
       </CommitteeShell>
@@ -539,7 +541,7 @@ function CommitteeDetailSkeleton() {
       className="min-h-screen"
       style={{ backgroundColor: COMMITTEE_SURFACE }}
       aria-busy="true"
-      aria-label="Se încarcă comisia"
+      aria-label={t`Se încarcă comisia`}
     >
       <div className="py-3" style={{ backgroundColor: COMMITTEE_BREADCRUMB_BG }}>
         <div className={committeePageContainerClassName}>

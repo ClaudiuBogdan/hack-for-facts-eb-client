@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ParliamentBillDetail, ParliamentMember, ParliamentVoteDetail } from '@/schemas/parliament'
@@ -24,26 +23,16 @@ vi.mock('./member-detail-sidebar', () => ({ MemberDetailSidebar: () => null }))
 vi.mock('./vote-detail-hero', () => ({ VoteDetailHero: () => <h1 tabIndex={-1}>Divizare 12</h1> }))
 vi.mock('./vote-party-chart', () => ({ VotePartyChart: () => null }))
 vi.mock('./vote-individual-votes-section', () => ({ VoteIndividualVotesSection: () => null }))
-vi.mock('./parliament-shell', () => ({
-  ParliamentShell: ({ children }: { readonly children: ReactNode }) => (
-    <div>
-      <h1>Parlamentul României</h1>
-      {children}
-    </div>
-  ),
-}))
-vi.mock('./parliament-page-frame', () => ({ ParliamentBackLink: () => null }))
 vi.mock('./agenda-item-row', () => ({ AgendaItemRow: () => null }))
 vi.mock('./agenda-dossier-header', () => ({
-  AGENDA_TITLE_ID: 'agenda-day-title',
   AgendaDossierHeader: () => (
-    <h1 id="agenda-day-title" tabIndex={-1}>
+    <h1 tabIndex={-1}>
       10 decembrie 2026
     </h1>
   ),
 }))
 vi.mock('../hooks/use-parliament-data', () => ({
-  useParliamentAgenda: () => ({ data: { agenda: {}, items: [] }, isLoading: false, isError: false }),
+  useParliamentAgenda: () => ({ data: { agenda: {}, items: [] }, isPending: false, isError: false }),
 }))
 
 function setScrollY(value: number) {
@@ -101,7 +90,7 @@ describe('the way back to the top is mounted', () => {
     expect(toTop()).toBeInTheDocument()
   })
 
-  it("on an agenda day, leading to the day's own h1 and not the old shell's", () => {
+  it("on an agenda day, leading to the only heading", () => {
     render(<ParliamentAgendaDetailPage agendaKey="cdep:2026-12-10" />)
     expect(toTop()).toBeInTheDocument()
     toTop().click()

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { SheetTrigger } from '@/components/ui/sheet'
 import { FIELD, TALL } from '@/components/filters/filter-sheet/filter-sheet-parts'
 import { ChoiceSelect } from '@/components/ui/choice-select'
 import { cn } from '@/lib/utils'
@@ -47,6 +48,7 @@ export function StenogrameFilterLink({
   return (
     <Link
       to="."
+      activeOptions={{ exact: true }}
       search={((previous: Record<string, unknown>) => mergeListSearch(previous, patch)) as never}
       replace
       resetScroll={false}
@@ -147,7 +149,7 @@ function ViewSwitch({ model, className }: { readonly model: StenogrameModel; rea
 
 /**
  * The year: optional on sittings („Toți anii"), the list's bound on interventions (no „all years" there). Not shown on
- * interventions with a speaker and no period: that list is the speaker's whole record, and a year would change nothing.
+ * interventions when a speaker or explicit dates already bound the list.
  */
 export function StenogrameYearSelect({ model, className }: { readonly model: StenogrameModel; readonly className?: string }) {
   if (!model.yearApplies) return null
@@ -184,16 +186,14 @@ function ChamberSelect({ model, className }: { readonly model: StenogrameModel; 
  * One line from `sm` (search, the views, the year, the chamber from `lg`, „Filtre"); on a phone two: the search with
  * „Filtre", then the views and the year.
  */
-export function StenogrameToolbar({ model, onOpenFilters }: { readonly model: StenogrameModel; readonly onOpenFilters: () => void }) {
+export function StenogrameToolbar({ model }: { readonly model: StenogrameModel }) {
   return (
     <div
       className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-b bg-background py-2 sm:flex sm:items-center print:hidden', STENOGRAME_TOOLBAR_PIN_CLASS)}
       data-steno-toolbar
     >
       <SearchField model={model} className="sm:flex-1" />
-      <button
-        type="button"
-        onClick={onOpenFilters}
+      <SheetTrigger
         className={cn(
           TALL,
           'inline-flex shrink-0 items-center justify-center gap-2 border bg-background px-3 text-sm hover:bg-muted sm:order-last',
@@ -203,7 +203,7 @@ export function StenogrameToolbar({ model, onOpenFilters }: { readonly model: St
         <SlidersHorizontal aria-hidden="true" className="size-4" />
         <Trans>Filtre</Trans>
         {model.activeCount > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{model.activeCount}</span> : null}
-      </button>
+      </SheetTrigger>
       <div className="col-span-2 flex min-w-0 items-center gap-2">
         <ViewSwitch model={model} className="flex-1 sm:flex-none" />
         <StenogrameYearSelect model={model} className="w-28 shrink-0" />

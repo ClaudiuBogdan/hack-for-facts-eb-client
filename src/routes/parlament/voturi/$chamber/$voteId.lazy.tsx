@@ -16,14 +16,7 @@ import { useParliamentVoteDetail } from '@/features/parliament/hooks/use-parliam
 
 export const Route = createLazyFileRoute('/parlament/voturi/$chamber/$voteId')({
   component: ParliamentVoteDetailRoutePage,
-  // The server's 404 for a division the API does not have: the page's own not-found view.
-  notFoundComponent: ParliamentVoteRouteNotFound,
 })
-
-function ParliamentVoteRouteNotFound() {
-  const { chamber, voteId } = Route.useParams()
-  return <ParliamentVoteNotFoundPage chamber={chamber} voteId={voteId} />
-}
 
 // Group colours are a derive-on-access Proxy (safe to read at module scope).
 const groupColors = getParliamentGroupColorMap()
@@ -34,12 +27,12 @@ function ParliamentVoteDetailRoutePage() {
   // component that works uncontrolled wherever it is embedded without a URL.
   const { alegere } = Route.useSearch()
   const navigate = useNavigate({ from: '/parlament/voturi/$chamber/$voteId' })
-  const { data: detail, isLoading, isError, refetch } = useParliamentVoteDetail(
+  const { data: detail, isPending, isError, refetch } = useParliamentVoteDetail(
     chamber,
     voteId,
   )
 
-  if (isLoading) {
+  if (isPending) {
     return <VoteDetailSkeleton chamber={chamber} />
   }
 
@@ -50,8 +43,8 @@ function ParliamentVoteDetailRoutePage() {
       <ParliamentLoadErrorPage
         wayBack="voturi"
         breadcrumbLabel={t`Vot indisponibil`}
-        title="Votul nu a putut fi încărcat"
-        description="Serviciul de date nu a răspuns. Divizarea poate exista — reîncearcă în câteva momente."
+        title={t`Votul nu a putut fi încărcat`}
+        description={t`Serviciul de date nu a răspuns. Votul poate exista — reîncearcă în câteva momente.`}
         onRetry={() => void refetch()}
       />
     )

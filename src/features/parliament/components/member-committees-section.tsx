@@ -4,6 +4,7 @@ import type {
   ParliamentCommitteeMembership,
   ParliamentMember,
 } from "@/schemas/parliament";
+import { parliamentSiteKeys } from "../lib/parliament-list-address";
 import {
   memberDetailSubsectionTitleClassName,
   memberDetailSubsectionIntroClassName,
@@ -55,6 +56,7 @@ function CommitteeRow({
           {committeeKey ? (
             <Link
               to="/parlament/comisii/$committeeKey"
+              search={parliamentSiteKeys as never}
               params={{ committeeKey }}
               className="text-base font-bold text-parliament-link underline underline-offset-2 hover:text-parliament-link/80"
             >

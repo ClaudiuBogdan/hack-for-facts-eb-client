@@ -70,3 +70,14 @@ test.describe('Parliament lists - their own addresses', () => {
     expect(canonicalsOf(html)).toHaveLength(0)
   })
 })
+
+for (const path of ['stenograme?view=interventii', 'grupuri?chamber=senat', 'comisii?chamber=senat', 'agenda?an=2024']) {
+  test(`only the selected filter is current on ${path}`, async ({ request }) => {
+    const html = await (await request.get(`/parlament/${path}`)).text()
+    const content = html.split('data-parliament-list=')[1]?.split('</main>')[0] ?? ''
+    expect(content).toBeTruthy()
+    const current = content.match(/<a [^>]*aria-current="(?:page|true)"[^>]*>/gu) ?? []
+    expect(current).toHaveLength(path.startsWith('agenda') ? 0 : 1)
+    if (current.length) expect(current[0]).toContain(`href="/parlament/${path}"`)
+  })
+}

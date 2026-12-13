@@ -283,7 +283,7 @@ export function VoteIndividualVotesSection({
           </Trans>
         ) : (
           <Trans>
-            Numărul de voturi pe grup poate diferi de totalul din divizare
+            Numărul de voturi pe grup poate diferi de totalul votului
             atunci când unii membri nu au participat sau nu au votat în mod
             explicit.
           </Trans>

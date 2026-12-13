@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { formatMemberName } from '../lib/formatting'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import type { MemberDetailTab } from '../lib/member-detail-nav'
@@ -25,9 +26,6 @@ type Props = {
   readonly children: ReactNode
 }
 
-/** The language is the one key a link to the profile keeps: a tab's own filters mean nothing on the overview. */
-const siteKeys = (previous: Record<string, unknown>): Record<string, unknown> => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
-
 /** Full shell for member profile pages: the way back („Acasă / Parlament / Parlamentari / <name>"), the hero, then the tabs. */
 export function MemberProfileLayout({ member, activeTab, children }: Props) {
   const memberName = formatMemberName(member.firstName, member.lastName)
@@ -45,7 +43,7 @@ export function MemberProfileLayout({ member, activeTab, children }: Props) {
             <Link
               to="/parlament/membri/$memberId"
               params={{ memberId: member.memberId }}
-              search={siteKeys as never}
+              search={parliamentSiteKeys as never}
               activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
               className="-my-3 inline-block py-3 text-foreground transition-colors hover:underline"
             >

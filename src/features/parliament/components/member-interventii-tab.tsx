@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { cn } from '@/lib/utils'
 import type { MemberSpeechesSearch, ParliamentMember } from '@/schemas/parliament'
+import { parliamentSiteKeys, withParliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   useParliamentMemberSpeeches,
   useParliamentMemberSpeechActivity,
@@ -181,7 +182,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
             Puteți consulta și lista completă de voturi din{' '}
             <Link
               to="/parlament/voturi"
-              search={{ chamber: member.chamber }}
+              search={withParliamentSiteKeys({ chamber: member.chamber }) as never}
               className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link"
             >
               {getChamberLabel(member.chamber)}
@@ -189,7 +190,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
             sau puteți{' '}
             <Link
               to="/parlament/stenograme"
-              search={{ vorbitor: member.memberId }}
+              search={withParliamentSiteKeys({ vorbitor: member.memberId }) as never}
               className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link"
             >
               căuta în toate stenogramele Parlamentului
@@ -310,6 +311,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
                 {group.sessionKey ? (
                   <Link
                     to="/parlament/stenograme/sedinte/$sessionKey"
+                    search={parliamentSiteKeys as never}
                     params={{ sessionKey: group.sessionKey }}
                     className={cn(
                       stenogramLinkClassName,

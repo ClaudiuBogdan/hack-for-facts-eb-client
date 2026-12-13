@@ -3,6 +3,7 @@ import type {
   ParliamentBillStepLink,
   ParliamentBillTimelineStep,
 } from '@/schemas/parliament'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { chamberOfVoteKey } from '../lib/bill-step-format'
 
 /**
@@ -93,6 +94,7 @@ export function StepLinks({
           <Link
             key={linkIdentity(link)}
             to="/parlament/comisii/$committeeKey"
+            search={parliamentSiteKeys as never}
             params={{ committeeKey: link.targetKey }}
             className="inline-flex max-w-full items-center rounded-sm border border-parliament-border bg-parliament-card px-2 py-0.5 text-xs font-semibold text-parliament-link hover:bg-parliament-surface"
           >
@@ -115,6 +117,7 @@ export function StepLinks({
         <Link
           key={linkIdentity(link)}
           to="/parlament/voturi/$chamber/$voteId"
+          search={parliamentSiteKeys as never}
           params={{
             chamber: chamberOfVoteKey(link.targetKey ?? ''),
             voteId: link.targetKey ?? '',
@@ -144,6 +147,7 @@ export function StepLinks({
           // The SITTING transcript, not a single speech: /stenograme/$speechKey
           // is a different surface and a session key there resolves to nothing.
           to="/parlament/stenograme/sedinte/$sessionKey"
+          search={parliamentSiteKeys as never}
           params={{ sessionKey: link.targetKey ?? '' }}
           className="inline-flex items-center rounded-sm border border-parliament-resource px-2 py-0.5 text-xs font-semibold text-parliament-resource hover:bg-parliament-resource/5"
         >
@@ -166,6 +170,7 @@ export function StepActions({
       {step.voteId ? (
         <Link
           to="/parlament/voturi/$chamber/$voteId"
+          search={parliamentSiteKeys as never}
           params={{
             chamber: chamberOfVoteKey(step.voteId),
             voteId: step.voteId,

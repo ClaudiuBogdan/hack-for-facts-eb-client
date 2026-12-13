@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { t } from '@lingui/core/macro'
+import { Sheet } from '@/components/ui/sheet'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useAfterIdle } from '@/hooks/use-after-idle'
 import { cn } from '@/lib/utils'
@@ -29,15 +30,14 @@ export function VotesRegisterPage({ search }: { readonly search: ParliamentVotes
   const update = useListSearchUpdate()
   const change = (patch: VotesPatch) => update(patchToAddress(withGroupRules(read, patch, new Date())))
   const list = useVotesRegisterList(read)
-  const [open, setOpen] = useState(false)
   const onClear = hasAnyVotesFilter(read) ? () => change(EVERY_FILTER_CLEARED) : undefined
   const byChamber = chamberOf(read) === undefined
   return (
-    <div>
+    <Sheet>
       <div id={LIST_ANCHOR_ID} className={cn('flex flex-col gap-3 lg:flex-row lg:items-center', PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS)} data-votes-top>
         <div className="flex min-w-0 gap-2 lg:contents">
           <VotesSearchField value={read.q} onCommit={(q) => change({ q })} className="flex-1 lg:order-1" />
-          <FilterButton count={panelFilterCount(read)} onClick={() => setOpen(true)} className="lg:order-3" />
+          <FilterButton count={panelFilterCount(read)} className="lg:order-3" />
         </div>
         <ChamberSegments search={read} change={change} className="lg:order-2" />
       </div>
@@ -57,8 +57,8 @@ export function VotesRegisterPage({ search }: { readonly search: ParliamentVotes
         )}
       </div>
       <VotesCalendarBand search={search} change={change} />
-      <VotesFilterSheet open={open} onOpenChange={setOpen} search={read} change={change} total={list.total} totalEstimated={list.totalEstimated} />
-    </div>
+      <VotesFilterSheet search={read} change={change} total={list.total} totalEstimated={list.totalEstimated} />
+    </Sheet>
   )
 }
 

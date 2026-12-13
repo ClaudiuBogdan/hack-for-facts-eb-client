@@ -26,7 +26,7 @@ type Props = {
   readonly title: string
   readonly description: string
   readonly actions: ReadonlyArray<ActionLink>
-  /** A record page's failure: the way back to its list, in place of the dark band (committee and agenda pages keep the band). */
+  /** A record page's failure: the way back to its list, in place of the dark band (committee pages keep the band). */
   readonly wayBack?: ParliamentListSectionId
   readonly breadcrumbLabel?: string
   readonly className?: string
@@ -49,13 +49,13 @@ export function ParliamentNotFoundPage({
         <nav
           className="py-3 text-sm text-white"
           style={{ backgroundColor: VOTE_DETAIL_BREADCRUMB_BG }}
-          aria-label="Breadcrumb"
+          aria-label={t`Ești aici`}
         >
           <div className={voteDetailPageContainerClassName}>
             <ol className="flex flex-wrap items-center gap-1">
               <li>
                 <Link to="/parlament" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
-                  Parlament
+                  {t`Parlament`}
                 </Link>
               </li>
               <li aria-hidden className="opacity-70">
@@ -81,7 +81,7 @@ export function ParliamentNotFoundPage({
 
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold uppercase tracking-wide text-parliament-resource">
-                Nu am găsit pagina
+                {t`Nu am găsit pagina`}
               </p>
               <h1 className="mt-2 text-2xl font-bold leading-tight text-parliament-fg sm:text-3xl">
                 {title}
@@ -125,7 +125,7 @@ export function ParliamentNotFoundPage({
                 className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-parliament-link hover:underline"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden />
-                Înapoi la Parlament
+                {t`Înapoi la Parlament`}
               </Link>
             </div>
           </div>
@@ -136,34 +136,26 @@ export function ParliamentNotFoundPage({
 }
 
 type VoteNotFoundProps = {
-  readonly chamber: 'camera' | 'senat'
+  readonly chamber: string
   readonly voteId: string
 }
 
 /** Vote division detail not found */
 export function ParliamentVoteNotFoundPage({ chamber, voteId }: VoteNotFoundProps) {
-  const chamberVotesLabel =
-    chamber === 'camera' ? 'Voturi în Camera Deputaților' : 'Voturi în Senat'
+  const chamberVotesLabel = chamber === 'camera' ? t`Voturi în Camera Deputaților` : chamber === 'senat' ? t`Voturi în Senat` : undefined
+  // The chamber's own list leads when the address names a real chamber; „all votes" is always there.
+  const actions: ActionLink[] = [
+    ...(chamberVotesLabel ? [{ label: chamberVotesLabel, to: '/parlament/voturi', search: { chamber }, variant: 'primary' } as const] : []),
+    { label: t`Toate voturile`, to: '/parlament/voturi', variant: chamberVotesLabel ? 'secondary' : 'primary' },
+  ]
 
   return (
     <ParliamentNotFoundPage
       wayBack="voturi"
       breadcrumbLabel={t`Vot negăsit`}
-      title="Votul nu a fost găsit"
-      description={`Nu am găsit divizarea „${voteId}”. Verifică linkul sau revino la lista de voturi.`}
-      actions={[
-        {
-          label: chamberVotesLabel,
-          to: '/parlament/voturi',
-          search: { chamber },
-          variant: 'primary',
-        },
-        {
-          label: 'Toate voturile',
-          to: '/parlament/voturi',
-          variant: 'secondary',
-        },
-      ]}
+      title={t`Votul nu a fost găsit`}
+      description={t`Nu am găsit votul „${voteId}”. Verifică linkul sau revino la lista de voturi.`}
+      actions={actions}
     />
   )
 }

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { ParliamentVoteBillLink, VoteOutcome } from '@/schemas/parliament'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { BillVoteRoleBadge } from './bill-vote-role-badge'
 
 /**
@@ -41,6 +42,7 @@ export function VoteRelatedBillsCard({
             <div className="min-w-0 flex-1">
               <Link
                 to="/parlament/proiecte/$billId"
+                search={parliamentSiteKeys as never}
                 params={{ billId: link.billId }}
                 className="text-base font-bold text-parliament-link underline underline-offset-2 hover:text-parliament-link/80"
               >

@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro'
 import type { ParliamentAgendaList, ParliamentChamber, ParliamentStenogramSegment, ParliamentStenogramSession, ParliamentVoteSummary } from '@/schemas/parliament'
+import { isJointSittingTitle } from './agenda-format'
 import { compareRomanianNames } from './stenogram-speaker-filter'
 
 /**
@@ -266,19 +267,23 @@ export function plannedAgendaFor({
   agendas,
   date,
   sessionKey,
+  joint = false,
 }: {
+  readonly joint?: boolean
   readonly agendas: ParliamentAgendaList['agendas'] | undefined
   readonly date: string | undefined
   readonly sessionKey: string
 }): PlannedAgenda | undefined {
   if (!date) return undefined
-  for (const agenda of agendas ?? []) {
-    const sitting = agenda.sittings.find((entry) => entry.date === date && entry.chamber === 'camera_deputatilor')
-    if (!sitting) continue
-    const days = [...new Set(agenda.sittings.flatMap((entry) => (entry.date ? [entry.date] : [])))].sort()
-    return { agendaKey: agenda.agendaKey, days, itemCount: agenda.itemCount, link: sitting.stenogramSessionKey === sessionKey ? 'exact' : 'candidate' }
-  }
-  return undefined
+  // The Chamber publishes joint plans under its own chamber token too.
+  const exact = agendas?.find((agenda) => agenda.sittings.some((entry) => entry.stenogramSessionKey === sessionKey))
+  const plan = exact ?? agendas?.find((agenda) =>
+    isJointSittingTitle(agenda.title) === joint &&
+    agenda.sittings.some((entry) => entry.date === date && entry.chamber === 'camera_deputatilor' && !entry.stenogramSessionKey),
+  )
+  if (!plan) return undefined
+  const days = [...new Set(plan.sittings.flatMap((entry) => (entry.date ? [entry.date] : [])))].sort()
+  return { agendaKey: plan.agendaKey, days, itemCount: plan.itemCount, link: exact ? 'exact' : 'candidate' }
 }
 
 /** The votes register's chamber for the sitting's chamber. */

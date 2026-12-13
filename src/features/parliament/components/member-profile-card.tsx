@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
+import { withParliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   memberDetailCareerCardBodyClassName,
   memberDetailCareerCardClassName,
@@ -73,7 +74,7 @@ export function MemberProfileCareerCard(props: CareerCardLinkProps) {
       {to ? (
         <Link
           to={to}
-          search={'search' in props ? props.search : undefined}
+          search={withParliamentSiteKeys(props.search ?? {}) as never}
           params={'params' in props ? props.params : undefined}
           className={cn(
             memberDetailCareerCardClassName,

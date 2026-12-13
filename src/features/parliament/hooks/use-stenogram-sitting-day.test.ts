@@ -106,3 +106,14 @@ describe('useStenogramSittingDay', () => {
     expect(read.agendaPointsError).toBe(true)
   })
 })
+
+it('prefers the exact joint plan over same-day candidates from either assembly', () => {
+  const day = { date: '2026-12-07', chamber: 'camera_deputatilor' }
+  const joint = { title: 'Ședința comună', agendaKey: 'joint', sittings: [day] }
+  const chamber = { agendaKey: 'camera', sittings: [day] }
+  const exact = { ...joint, agendaKey: 'matched', sittings: [{ ...day, stenogramSessionKey: 'cdep:9095' }] }
+  reads.answers.agendas = { data: { agendas: [chamber, joint, exact] }, isPending: false }
+  expect(run(false, { chamber: 'comun' }).plannedAgenda).toMatchObject({ agendaKey: 'matched', link: 'exact' })
+  reads.answers.agendas.data = { agendas: [chamber, joint] }
+  expect(run(false, { chamber: 'comun' }).plannedAgenda).toMatchObject({ agendaKey: 'joint', link: 'candidate' })
+})

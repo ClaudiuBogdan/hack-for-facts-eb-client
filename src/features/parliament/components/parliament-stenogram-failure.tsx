@@ -18,6 +18,7 @@ type Props = {
   readonly children?: ReactNode
   /** The notice IS the page (a sitting nobody holds, a failed read): its title is the page's one `h1`. */
   readonly asPageTitle?: boolean
+  readonly contribution?: boolean
 }
 
 /**
@@ -37,8 +38,9 @@ export function ParliamentStenogramFailureNotice({
   className,
   children,
   asPageTitle = false,
+  contribution = false,
 }: Props) {
-  const content = describeFailure(failure)
+  const content = describeFailure(failure, contribution)
   const Title = asPageTitle ? 'h1' : 'p'
 
   return (
@@ -108,15 +110,21 @@ export function ParliamentStenogramFailureNotice({
   )
 }
 
-function describeFailure(failure: ParliamentStenogramFailure): {
+function describeFailure(failure: ParliamentStenogramFailure, contribution: boolean): {
   title: string
   description: string
 } {
   switch (failure.kind) {
     case 'not_found':
+      if (contribution) {
+        return {
+          title: t`Nu am găsit această intervenție`,
+          description: t`Verifică linkul sau caută intervenția în lista de stenograme.`,
+        }
+      }
       return {
         title: t`Nu am găsit această ședință`,
-        description: t`Adresa nu corespunde niciunei stenograme publice pe care o servim. Verificați linkul sau căutați ședința după dată în lista completă.`,
+        description: t`Adresa nu corespunde niciunei stenograme publice pe care o servim. Verifică linkul sau caută ședința după dată în lista completă.`,
       }
 
     case 'transcript_unavailable':

@@ -38,11 +38,9 @@ export function parseGroupDetailSearch(
   const judet = search['judet']
   const legislatura = search['legislatura']
   return {
-    ...(typeof q === 'string' && q.trim() ? { q: q.trim() } : {}),
-    ...(typeof judet === 'string' && judet.trim() ? { judet: judet.trim() } : {}),
-    ...(toLegislature(legislatura) !== null
-      ? { legislatura: toLegislature(legislatura)! }
-      : {}),
+    q: typeof q === 'string' ? q.trim() || undefined : undefined,
+    judet: typeof judet === 'string' ? judet.trim() || undefined : undefined,
+    legislatura: toLegislature(legislatura) ?? undefined,
   }
 }
 

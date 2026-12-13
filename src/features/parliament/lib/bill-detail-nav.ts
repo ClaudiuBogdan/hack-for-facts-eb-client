@@ -1,9 +1,11 @@
+import type { MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 /** Bill detail tab navigation — synced to sub-routes under /parlament/proiecte/$billId */
 export type BillDetailTab = 'detalii' | 'etape' | 'documente' | 'voturi'
 
 type NavItem = {
   readonly id: BillDetailTab
-  readonly label: string
+  readonly label: MessageDescriptor
   readonly to:
     | '/parlament/proiecte/$billId'
     | '/parlament/proiecte/$billId/etape'
@@ -14,22 +16,22 @@ type NavItem = {
 export const BILL_DETAIL_NAV_ITEMS: readonly NavItem[] = [
   {
     id: 'detalii',
-    label: 'Detalii',
+    label: msg`Detalii`,
     to: '/parlament/proiecte/$billId',
   },
   {
     id: 'etape',
-    label: 'Etape',
+    label: msg`Etape`,
     to: '/parlament/proiecte/$billId/etape',
   },
   {
     id: 'documente',
-    label: 'Documente',
+    label: msg`Documente`,
     to: '/parlament/proiecte/$billId/documente',
   },
   {
     id: 'voturi',
-    label: 'Voturi',
+    label: msg`Voturi`,
     to: '/parlament/proiecte/$billId/voturi',
   },
 ] as const

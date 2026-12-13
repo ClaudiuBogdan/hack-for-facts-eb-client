@@ -1,3 +1,4 @@
+import { msg } from '@lingui/core/macro'
 import {
   PARLIAMENT_CAMERA_GREEN,
   PARLIAMENT_ICON_BG,
@@ -7,6 +8,7 @@ import {
   PARLIAMENT_SURFACE,
 } from './hub-theme'
 import type { ParliamentChamber } from '@/schemas/parliament'
+import type { MessageDescriptor } from '@lingui/core'
 import type { CohesionBand } from './group-roster'
 
 /**
@@ -82,12 +84,12 @@ export const GROUP_BALLOT_TEXT_CLASS_NAMES: Readonly<Record<keyof typeof GROUP_B
 }
 
 export const GROUP_BALLOT_LABELS = {
-  pentru: 'Pentru',
-  impotriva: 'Împotrivă',
-  abtinere: 'Abțineri',
-  absent: 'Nu au votat',
-  conflicting: 'Conflict în sursă',
-  unknown: 'Poziție neclară',
+  pentru: msg`Pentru`,
+  impotriva: msg`Împotrivă`,
+  abtinere: msg`Abțineri`,
+  absent: msg`Nu au votat`,
+  conflicting: msg`Conflict în sursă`,
+  unknown: msg`Poziție neclară`,
 } as const
 
 /**
@@ -102,10 +104,11 @@ export const groupCohesionBandToneClassName: Readonly<
   low: 'border-parliament-error text-parliament-error',
 }
 
-export const groupCohesionBandLabel: Readonly<Record<CohesionBand, string>> = {
-  high: 'Foarte unit',
-  medium: 'Unit',
-  low: 'Divizat frecvent',
+export const groupCohesionBandLabel: Readonly<Record<CohesionBand, MessageDescriptor>> = {
+  // A context: „Unit" alone is the English source word of another message.
+  high: msg({ message: 'Foarte unit', context: 'cohesion band' }),
+  medium: msg({ message: 'Unit', context: 'cohesion band' }),
+  low: msg({ message: 'Divizat frecvent', context: 'cohesion band' }),
 }
 
 export const groupBadgeClassName =

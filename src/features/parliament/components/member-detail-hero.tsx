@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ParliamentMember } from "@/schemas/parliament";
 import { cn } from "@/lib/utils";
+import { parliamentSiteKeys, withParliamentSiteKeys } from "../lib/parliament-list-address";
 import {
   formatMemberName,
   formatVoteDayLong,
@@ -87,7 +88,7 @@ export function MemberDetailHero({ member }: Props) {
             circumscripția{" "}
             <Link
               to="/parlament/grupuri"
-              search={{ judet: member.judetSlug }}
+              search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
               className="font-semibold underline underline-offset-4 hover:text-white"
             >
               {member.judetName}
@@ -95,6 +96,7 @@ export function MemberDetailHero({ member }: Props) {
             , {isFormer ? "fost membru" : "membru"} al grupului{" "}
             <Link
               to="/parlament/grupuri/$groupId"
+              search={parliamentSiteKeys as never}
               params={{ groupId: member.groupId }}
               className="font-semibold underline underline-offset-4 hover:text-white"
             >

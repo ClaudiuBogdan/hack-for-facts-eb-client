@@ -5,6 +5,8 @@ import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { StenogramNotFoundPage } from './stenogram-not-found-page'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   useParliamentSpeechContext,
   useParliamentSpeechDetail,
@@ -61,7 +63,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
   const context = useParliamentSpeechContext(speechKey)
   // Only asked for once the canonical lane has said it cannot place the key —
   // the standalone turn is the fallback, not the primary answer.
-  const fallbackEnabled = !context.isLoading && !context.isError && !context.data
+  const fallbackEnabled = !context.isError && context.data === null
   const speech = useParliamentSpeechDetail(fallbackEnabled ? speechKey : '')
 
   const target = context.data
@@ -83,7 +85,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
     })
   }, [target, canonicalKey, lang, navigate])
 
-  if (context.isLoading || (fallbackEnabled && speech.isLoading)) {
+  if (context.isPending || (fallbackEnabled && speech.isPending)) {
     return (
       <StenogramRecordFrame recordLoading>
         <div className="space-y-4">
@@ -116,8 +118,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
             failure={classifyStenogramFailure(context.error)}
             onRetry={() => void context.refetch()}
             asPageTitle
+            contribution
           >
-            <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
+            <Link to="/parlament/stenograme" search={parliamentSiteKeys as never} className={stenogramLinkClassName}>
               <Trans>Vezi toate stenogramele</Trans>
             </Link>
           </ParliamentStenogramFailureNotice>
@@ -133,7 +136,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
       <StenogramRecordFrame record={stenogramSittingWayBackLabel(target.session, i18n.locale)}>
         <div className="space-y-4">
           <p className={stenogramMutedTextClassName} aria-live="polite">
-            <Trans>Vă redirecționăm către stenograma ședinței…</Trans>
+            <Trans>Te redirecționăm către stenograma ședinței…</Trans>
           </p>
           <Link
             to="/parlament/stenograme/sedinte/$sessionKey"
@@ -146,9 +149,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           {target.redirect && !canonicalKey ? (
             <p className={stenogramNoticeClassName}>
               <Trans>
-                Linkul vechi indică această ședință, dar nu am putut dovedi care
-                anume este intervenția din ea. Deschidem stenograma completă,
-                fără să evidențiem un bloc ghicit.
+                Linkul vechi duce la această ședință, dar nu am putut stabili
+                care este intervenția. Deschidem stenograma completă, fără să
+                evidențiem vreun pasaj.
               </Trans>
             </p>
           ) : null}
@@ -164,8 +167,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           failure={classifyStenogramFailure(speech.error)}
           onRetry={() => void speech.refetch()}
           asPageTitle
+          contribution
         >
-          <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
+          <Link to="/parlament/stenograme" search={parliamentSiteKeys as never} className={stenogramLinkClassName}>
             <Trans>Vezi toate stenogramele</Trans>
           </Link>
         </ParliamentStenogramFailureNotice>
@@ -173,24 +177,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
     )
   }
 
-  if (!speech.data) {
-    return (
-      <StenogramRecordFrame record={t`Pagină negăsită`}>
-        <ParliamentStenogramFailureNotice
-          asPageTitle
-          failure={{
-            kind: 'not_found',
-            message: `Unknown speech key ${speechKey}`,
-            retryable: false,
-          }}
-        >
-          <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
-            <Trans>Vezi toate stenogramele</Trans>
-          </Link>
-        </ParliamentStenogramFailureNotice>
-      </StenogramRecordFrame>
-    )
-  }
+  if (!speech.data) return <StenogramNotFoundPage />
 
   // The turn exists but the canonical lane has not mapped it to a sitting yet.
   // Render it standalone, and say plainly that the surrounding debate is not
@@ -203,6 +190,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
       <div className="space-y-6">
         <Link
           to="/parlament/stenograme"
+          search={parliamentSiteKeys as never}
           className={cn(stenogramLinkClassName, 'text-sm')}
         >
           <Trans>Toate stenogramele</Trans>
@@ -233,6 +221,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
               {turn.speaker ? (
                 <Link
                   to="/parlament/membri/$memberId/interventii"
+                  search={parliamentSiteKeys as never}
                   params={{ memberId: turn.speaker.mandateKey }}
                   className={stenogramLinkClassName}
                 >
@@ -248,9 +237,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
 
         <p className={stenogramNoticeClassName}>
           <Trans>
-            Această intervenție nu are încă o poziție dovedită într-o stenogramă
-            de ședință, așa că nu o putem arăta în contextul dezbaterii. Textul
-            de mai jos este doar această luare de cuvânt.
+            Nu am putut încă plasa această intervenție în stenograma unei
+            ședințe, așa că nu o putem arăta în contextul dezbaterii. Mai jos
+            este doar această luare de cuvânt.
           </Trans>
         </p>
 

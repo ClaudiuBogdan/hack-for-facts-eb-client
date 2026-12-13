@@ -1,5 +1,5 @@
 import type { I18n, MessageDescriptor } from '@lingui/core'
-import { msg } from '@lingui/core/macro'
+import { msg, plural } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -20,7 +20,7 @@ import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram
  * (`-route-tree-weight.test.ts`); the facts are read by `parliament-record-loader.ts`, loaded with the loaders.
  */
 
-export type ParliamentChamberKey = 'camera' | 'senat'
+export type ParliamentChamberKey = 'camera' | 'senat' | 'comun'
 
 export type ParliamentRecordFacts =
   | {
@@ -37,7 +37,7 @@ export type ParliamentRecordFacts =
       readonly chamber: ParliamentChamberKey
       readonly title: string
       readonly heldAt: string | null
-      readonly outcome: string | null
+      readonly outcome: 'adoptat' | 'respins' | 'egalitate' | 'necunoscut'
       readonly votesFor: number
       readonly votesAgainst: number
       readonly abstentions: number | null
@@ -61,6 +61,7 @@ export type ParliamentRecordFacts =
       readonly speakers: number | null
       /** False when the sitting is known but its words are not (a capture kept as source only): no page to index. */
       readonly transcribed: boolean
+      readonly partial?: boolean
     }
   | {
       readonly kind: 'committee'
@@ -93,6 +94,14 @@ const TITLE_PART_MAX = 110
 const CHAMBER: Record<ParliamentChamberKey, MessageDescriptor> = {
   camera: msg`Camera Deputaților`,
   senat: msg`Senatul`,
+  comun: msg`Camerele reunite`,
+}
+
+const VOTE_RESULT = {
+  adoptat: msg`Mai multe voturi „pentru” decât „împotrivă”`,
+  respins: msg`Mai multe voturi „împotrivă” decât „pentru”`,
+  egalitate: msg`Egalitate`,
+  necunoscut: msg`Rezultat nepublicat`,
 }
 
 function clampTitle(text: string): string {
@@ -117,7 +126,7 @@ function formatCount(value: number, locale: SeoLocale): string {
 const join = (parts: readonly (string | null | undefined)[], separator = ', ') => parts.filter((part): part is string => Boolean(part)).join(separator)
 
 /** The record's own name and sentence, in the response's language around the source's words. */
-function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: SeoLocale): { readonly title: string; readonly description: string } {
+function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: SeoLocale, filtered: boolean): { readonly title: string; readonly description: string } {
   switch (facts.kind) {
     case 'bill': {
       const title = facts.number ? `${facts.number}: ${clampTitle(facts.title)}` : clampTitle(facts.title)
@@ -129,13 +138,14 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       const date = formatDate(facts.heldAt, locale)
       const votesFor = formatCount(facts.votesFor, locale)
       const votesAgainst = formatCount(facts.votesAgainst, locale)
-      const tally =
-        facts.abstentions === null
-          ? translator._(msg`${votesFor} pentru, ${votesAgainst} împotrivă`)
-          : translator._(msg`${votesFor} pentru, ${votesAgainst} împotrivă, ${formatCount(facts.abstentions, locale)} abțineri`)
+      const abstentions = facts.abstentions
+      const tally = facts.outcome === 'necunoscut' ? null : join([
+        translator._(msg`${votesFor} pentru, ${votesAgainst} împotrivă`),
+        abstentions === null ? null : translator._(msg`${plural(abstentions, { one: '# abținere', few: '# abțineri', other: '# de abțineri' })}`),
+      ])
       return {
         title: `${translator._(msg`Vot`)}: ${clampTitle(facts.title)}${date ? ` (${date})` : ''}`,
-        description: `${join([facts.outcome, tally], ': ')}. ${join([chamber, date])}. ${facts.title}`,
+        description: `${join([translator._(VOTE_RESULT[facts.outcome]), tally], ': ')}. ${join([chamber, date])}. ${facts.title}`,
       }
     }
     case 'member': {
@@ -150,13 +160,14 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
       // The page's h1, the same message: the served title is English on the Chamber's Romanian page and letter-spaced
       // on the Senate's, so it stays out of the head.
       const name = translator._(sittingHeadingMessage(facts.chamber, formatSittingHeadingDay(facts.date, locale)))
+      const reading = filtered ? msg`Extras cu intervențiile vorbitorilor selectați.` : facts.partial ? msg`Transcriere parțială.` : msg`Textul integral al dezbaterii, pe vorbitori.`
       const counts =
-        facts.speeches !== null && facts.speakers !== null
+        !filtered && !facts.partial && facts.speeches !== null && facts.speakers !== null
           ? translator._(msg`${formatCount(facts.speeches, locale)} intervenții, ${formatCount(facts.speakers, locale)} vorbitori`)
           : null
       return {
         title: `${translator._(msg`Stenograma`)}: ${clampTitle(name)}`,
-        description: `${name}. ${counts ? `${counts}. ` : ''}${translator._(msg`Textul integral al dezbaterii, pe vorbitori.`)}`,
+        description: `${name}. ${counts ? `${counts}. ` : ''}${translator._(reading)}`,
       }
     }
     case 'committee': {
@@ -202,7 +213,7 @@ export function buildParliamentRecordHead(input: {
 }) {
   const { facts, siteUrl, locale } = input
   const translator = translatorFor(locale)
-  const record = describeRecord(facts, translator, locale)
+  const record = describeRecord(facts, translator, locale, Boolean(input.view))
   const view = input.view ? translator._(input.view) : null
   const indexable = !view && (facts.kind !== 'sitting' || facts.transcribed)
   return buildRouteHead({
@@ -303,12 +314,12 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   agenda: {
     path: '/parlament/agenda',
     title: msg`Ordinea de zi a Parlamentului`,
-    description: msg`Ordinile de zi aprobate ale Camerei Deputaților și Senatului: punctele dezbătute și proiectele de lege.`,
+    description: msg`Punctele și proiectele de lege propuse pentru ședințele Camerei Deputaților și pentru ședințele comune cu Senatul.`,
   },
   stenograme: {
     path: '/parlament/stenograme',
     title: msg`Stenogramele ședințelor Parlamentului`,
-    description: msg`Textul integral al ședințelor Camerei Deputaților și Senatului, pe vorbitori și intervenții.`,
+    description: msg`Stenogramele disponibile ale ședințelor Camerei Deputaților și Senatului, pe vorbitori și intervenții.`,
   },
 }
 

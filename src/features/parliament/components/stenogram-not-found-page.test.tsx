@@ -24,6 +24,7 @@ import { StenogramNotFoundPage } from './stenogram-not-found-page'
 describe('StenogramNotFoundPage', () => {
   it('sits on the way-back line „Acasă / Parlament / Stenograme / Pagină negăsită", the language kept', () => {
     render(<StenogramNotFoundPage />)
+    expect(screen.getByRole('link', { name: 'Vezi toate stenogramele' })).toHaveAttribute('href', '/parlament/stenograme?lang=en')
     const line = screen.getByRole('navigation', { name: 'Ești aici' })
     expect(line.textContent).toBe('Acasă/Parlament/Stenograme/Pagină negăsită')
     expect(within(line).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/?lang=en', '/parlament?lang=en', '/parlament/stenograme?lang=en'])
@@ -33,7 +34,7 @@ describe('StenogramNotFoundPage', () => {
     render(<StenogramNotFoundPage />)
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
-    expect(headings[0]).toHaveTextContent('Nu am găsit această ședință')
+    expect(headings[0]).toHaveTextContent('Nu am găsit această intervenție')
     // The old head's h1 „Parlamentul / României", one word a line.
     expect(screen.queryByText('Parlamentul')).toBeNull()
     expect(screen.queryByText('României')).toBeNull()

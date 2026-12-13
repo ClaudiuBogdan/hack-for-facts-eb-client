@@ -1,3 +1,5 @@
+const language = vi.hoisted(() => ({ value: 'ro' }))
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => language.value }))
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ParliamentMemberVoteActivity } from '@/schemas/parliament'
@@ -52,7 +54,7 @@ describe('MemberVoteActivityHeatmap', () => {
   it('renders a button for each active day with an aria-label', () => {
     renderHeatmap()
     expect(
-      screen.getByRole('button', { name: /20 martie 2026 — 280 voturi/ }),
+      screen.getByRole('button', { name: /20 martie 2026 — 280 de voturi/ }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /2 februarie 2026 — 5 voturi/ }),
@@ -95,4 +97,15 @@ describe('MemberVoteActivityHeatmap', () => {
       screen.getByText('Nicio activitate de vot în 2026.'),
     ).toBeInTheDocument()
   })
+})
+
+it('renders the English calendar and the same UTC day', () => {
+  language.value = 'en'
+  try {
+    renderHeatmap()
+    expect(screen.getByText('Mar')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /20 March 2026/ })).toBeInTheDocument()
+  } finally {
+    language.value = 'ro'
+  }
 })
