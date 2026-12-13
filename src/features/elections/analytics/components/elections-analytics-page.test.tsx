@@ -1428,3 +1428,9 @@ describe('the Curse view’s sources', () => {
     expect(await screen.findByText(/Surse: rezultatele oficiale \(locale 2012\), publicate în platformă pe/u)).toBeInTheDocument()
   })
 })
+
+it('explains unavailable county breakdowns on older Putere links', async () => {
+  fetchMapCounties.mockResolvedValue({ ballot: 'm2012', counties: [], noBreakdown: true })
+  renderPage({ tip: 'harta', dupa: 'putere', alegere: 'm2012' })
+  expect(await within(document.getElementById('harta-putere') as HTMLElement).findByText(/Nu avem voturile pe partide și județe/u)).toBeVisible()
+})

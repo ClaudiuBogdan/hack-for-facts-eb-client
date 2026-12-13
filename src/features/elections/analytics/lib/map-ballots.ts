@@ -131,6 +131,12 @@ export function ballotOffice(ballot: MapBallot): string {
   return kind === 'r' ? `referendum:${REFERENDUM_QUESTIONS[ballot as ReferendumBallot].question}` : OFFICES[kind]
 }
 
+// Older local returns have no county vote breakdown or party keys for a locality map.
+export function hasPowerBreakdown(ballot: MapBallot) {
+  const kind = mapKindOf(ballot)
+  return (kind !== 'lc' && kind !== 'm') || ballot === 'lc2024' || ballot === 'm2024'
+}
+
 export const hasLocalities = (ballot: MapBallot) => ballot !== 'c2012' && !isCountyCouncilBallot(ballot)
 
 export function localityTurnoutBallot(scrutin?: MapBallot) {

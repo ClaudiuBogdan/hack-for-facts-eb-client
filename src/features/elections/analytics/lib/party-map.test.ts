@@ -224,3 +224,8 @@ describe('countyChangesOf', () => {
     expect(isNoChange(0.0006)).toBe(false)
   })
 })
+
+it.each([{ items: [] }, { items: [{ place: { countyCode: 'CJ' }, tallies: [] }] }])('identifies absent county vote breakdowns (%j)', ({ items }) => {
+  const raw = scopeCountiesResponseSchema.parse({ counties: { total: items.length, hasMore: false, items } })
+  expect(scopeCountiesOf('m2020', raw)).toMatchObject({ noBreakdown: true })
+})
