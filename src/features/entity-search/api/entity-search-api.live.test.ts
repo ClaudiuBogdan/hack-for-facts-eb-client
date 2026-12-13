@@ -14,6 +14,7 @@ import {
   answerBody,
   CURRENT_EMPTY_PAGE_WITH_MORE,
   CURRENT_PAGE,
+  PARTIAL_PAGE,
   REFUSED_BODY,
   UNAVAILABLE_PAGE,
   WITHHELD_EMPTY_PAGE_WITH_MORE,
@@ -89,6 +90,21 @@ describe('searchEntitiesLive under the shared-search contract', () => {
     expect(result.companyContribution).toBe('UNAVAILABLE')
     expect(result.companyContributionReason).toBe('control_missing')
     expect(result.hits.map((hit) => hit.docType)).toEqual(['organization', 'legal_act'])
+  })
+
+  it('keeps safe hits and pagination when a newer registry makes company results unavailable', async () => {
+    fetchMock.mockResolvedValue(respond(answerBody({
+      ...UNAVAILABLE_PAGE,
+      generation: PARTIAL_PAGE.generation,
+      companyContributionReason: 'generation_scope_stale',
+    })))
+
+    const result = await searchEntitiesLive({ q: 'dedeman', limit: 20 })
+
+    expect(result.companyContribution).toBe('UNAVAILABLE')
+    expect(result.companyContributionReason).toBe('generation_scope_stale')
+    expect(result.hits.map((hit) => hit.docType)).toEqual(['organization', 'legal_act'])
+    expect(result.continuation.nextOffset).toBe(20)
   })
 
   it('sends the offset it is given and accepts the next offset that follows it', async () => {
