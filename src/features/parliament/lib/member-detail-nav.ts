@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+
 /** Member profile sidebar section ids — synced to sub-routes under /parlament/membri/$memberId */
 export type MemberDetailTab =
   | 'contact'
@@ -12,7 +15,8 @@ export type MemberDetailTab =
 
 type NavItem = {
   readonly id: MemberDetailTab
-  readonly label: string
+  /** Resolved with `i18n._` at render, in the page's language. */
+  readonly label: MessageDescriptor
   readonly to:
     | '/parlament/membri/$memberId'
     | '/parlament/membri/$memberId/contact'
@@ -25,65 +29,65 @@ type NavItem = {
     | '/parlament/membri/$memberId/portret'
 }
 
-/** UK Parliament–style member profile navigation (Romanian labels) */
+/** UK Parliament–style member profile navigation (labels as Lingui descriptors) */
 export const MEMBER_DETAIL_NAV_ITEMS: readonly NavItem[] = [
   {
     id: 'contact',
-    label: 'Informații de contact',
+    label: msg`Informații de contact`,
     to: '/parlament/membri/$memberId/contact',
   },
   {
     id: 'overview',
-    label: 'Carieră parlamentară',
+    label: msg`Carieră parlamentară`,
     to: '/parlament/membri/$memberId',
   },
   {
     id: 'voturi',
-    label: 'Istoric voturi',
+    label: msg`Istoric voturi`,
     to: '/parlament/membri/$memberId/voturi',
   },
   {
     id: 'initiative',
-    label: 'Inițiative legislative',
+    label: msg`Inițiative legislative`,
     to: '/parlament/membri/$memberId/initiative',
   },
   {
     id: 'interventii',
-    label: 'Intervenții în plen',
+    label: msg`Intervenții în plen`,
     to: '/parlament/membri/$memberId/interventii',
   },
   {
     id: 'intrebari',
-    label: 'Întrebări și interpelări',
+    label: msg`Întrebări și interpelări`,
     to: '/parlament/membri/$memberId/intrebari',
   },
   {
     id: 'interese',
-    label: 'Declarații de interese',
+    label: msg`Declarații de interese`,
     to: '/parlament/membri/$memberId/interese',
   },
   {
     id: 'alegeri',
-    label: 'Rezultatul alegerilor',
+    label: msg`Rezultatul alegerilor`,
     to: '/parlament/membri/$memberId/alegeri',
   },
   {
     id: 'portret',
-    label: 'Portret oficial',
+    label: msg`Portret oficial`,
     to: '/parlament/membri/$memberId/portret',
   },
 ] as const
 
-export const MEMBER_DETAIL_TAB_LABELS: Record<MemberDetailTab, string> = {
-  contact: 'Informații de contact',
-  overview: 'Carieră parlamentară',
-  voturi: 'Istoric voturi',
-  initiative: 'Inițiative legislative',
-  interventii: 'Intervenții în plen',
-  intrebari: 'Întrebări și interpelări',
-  interese: 'Declarații de interese',
-  alegeri: 'Rezultatul alegerilor',
-  portret: 'Portret oficial',
+export const MEMBER_DETAIL_TAB_LABELS: Record<MemberDetailTab, MessageDescriptor> = {
+  contact: msg`Informații de contact`,
+  overview: msg`Carieră parlamentară`,
+  voturi: msg`Istoric voturi`,
+  initiative: msg`Inițiative legislative`,
+  interventii: msg`Intervenții în plen`,
+  intrebari: msg`Întrebări și interpelări`,
+  interese: msg`Declarații de interese`,
+  alegeri: msg`Rezultatul alegerilor`,
+  portret: msg`Portret oficial`,
 }
 
 /**

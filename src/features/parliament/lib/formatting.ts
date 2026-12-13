@@ -25,34 +25,29 @@ export function formatMemberName(firstName: string, lastName: string): string {
 export function formatMemberMandatePeriod(
   mandateStart?: string,
   mandateEnd?: string,
+  locale: SupportedLocale = "ro",
 ): string {
-  if (!mandateStart) {
-    if (!mandateEnd) return "Prezent";
-    const end = new Intl.DateTimeFormat("ro-RO", {
+  const formatDay = (iso: string) =>
+    new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
       day: "numeric",
       month: "long",
       year: "numeric",
-    }).format(new Date(`${mandateEnd.slice(0, 10)}T00:00:00Z`));
-    return `Încheiat la ${end}`;
+    }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+  const present = i18n._(msg`Prezent`);
+
+  if (!mandateStart) {
+    if (!mandateEnd) return present;
+    const end = formatDay(mandateEnd);
+    return i18n._(msg`Încheiat la ${end}`);
   }
 
-  const start = new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(`${mandateStart.slice(0, 10)}T00:00:00Z`));
+  const start = formatDay(mandateStart);
 
   if (!mandateEnd) {
-    return `${start} – Prezent`;
+    return `${start} – ${present}`;
   }
 
-  const end = new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(`${mandateEnd.slice(0, 10)}T00:00:00Z`));
-
-  return `${start} – ${end}`;
+  return `${start} – ${formatDay(mandateEnd)}`;
 }
 
 export function getChamberLabel(chamber: "camera" | "senat"): string {
@@ -65,7 +60,9 @@ export function getChamberLabel(chamber: "camera" | "senat"): string {
 }
 
 export function getChamberShortLabel(chamber: "camera" | "senat"): string {
-  return chamber === "camera" ? "Camera" : "Senat";
+  return chamber === "camera"
+    ? i18n._(msg({ message: "Camera", context: "chamber of deputies, short" }))
+    : i18n._(msg`Senat`);
 }
 
 /**
@@ -102,7 +99,7 @@ export function toVoteDetailChamberParam(
 }
 
 export function getMemberChamberRoleLabel(chamber: "camera" | "senat"): string {
-  return chamber === "camera" ? "deputat" : "senator";
+  return chamber === "camera" ? i18n._(msg`deputat`) : i18n._(msg`senator`);
 }
 
 export function formatMemberSalutation(member: ParliamentMember): string {
@@ -116,13 +113,13 @@ export function getVoteTypeLabel(voteType: VoteType): string {
 export function getMemberVoteChoiceLabel(choice: MemberVoteChoice): string {
   switch (choice) {
     case "pentru":
-      return "Pentru";
+      return i18n._(msg`Pentru`);
     case "impotriva":
-      return "Împotrivă";
+      return i18n._(msg`Împotrivă`);
     case "abtinere":
-      return "Abținere";
+      return i18n._(msg`Abținere`);
     case "nu_a_votat":
-      return "Nu a votat";
+      return i18n._(msg`Nu a votat`);
   }
 }
 
@@ -276,9 +273,10 @@ export function formatSeatSharePercent(
 export function formatVoteDivisionMeta(
   vote: { readonly heldAt: string | null; readonly heldAtSourceText?: string },
   divisionNumber?: number,
+  locale: SupportedLocale = "ro",
 ): string {
   const clock = formatVotePrintedClock(vote.heldAtSourceText);
-  const day = vote.heldAt ? formatVoteDayLong(vote.heldAt) : null;
+  const day = vote.heldAt ? formatVoteDayLong(vote.heldAt, locale) : null;
   const formatted = day ? (clock ? i18n._(msg`${day}, ora ${clock}`) : day) : null;
   if (divisionNumber !== undefined && divisionNumber > 0) {
     return formatted ? i18n._(msg`Divizare ${divisionNumber}: ${formatted}`) : i18n._(msg`Divizare ${divisionNumber}`);

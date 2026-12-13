@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type { ParliamentMember } from '@/schemas/parliament'
 import {
@@ -29,7 +30,7 @@ export function MemberListRow({ member }: Props) {
           */}
           {member.isCurrent === false ? (
             <span className="rounded-none border border-border px-1.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
-              Mandat încheiat
+              {t`Mandat încheiat`}
             </span>
           ) : null}
         </p>

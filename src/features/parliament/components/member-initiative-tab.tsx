@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isAuthRequired } from '@/lib/api/auth-required'
+import type { SupportedLocale } from '@/lib/i18n'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
-import { formatMemberName } from '../lib/formatting'
+import { formatMemberName, parliamentIntlLocale } from '../lib/formatting'
 import { useParliamentMemberInitiatives } from '../hooks/use-parliament-data'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { memberDetailNoticeClassName } from '../lib/member-detail-theme'
 import { MemberProfileActivityRow } from './member-profile-activity-row'
 import { MemberProfileSectionHeader } from './member-profile-section-header'
@@ -23,8 +24,8 @@ type Props = {
 
 const PAGE_SIZE = 10
 
-function formatActivityDate(isoDate: string): string {
-  return new Intl.DateTimeFormat('ro-RO', {
+function formatActivityDate(isoDate: string, locale: SupportedLocale): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -48,6 +49,7 @@ export function MemberInitiativeTab({ member }: Props) {
     error,
   })
   const memberName = formatMemberName(member.firstName, member.lastName)
+  const locale = useParliamentLocale()
 
   if (isLoading && !data) {
     return <Skeleton className="h-48 w-full rounded-none" />
@@ -90,8 +92,7 @@ export function MemberInitiativeTab({ member }: Props) {
     >
       <aside className={memberDetailNoticeClassName}>
         <p>
-          Lista include titlul inițiativei, data înregistrării și stadiul curent.
-          Faceți clic pe „Vezi proiectul” pentru parcursul legislativ complet.
+          {t`Lista include titlul inițiativei, data înregistrării și stadiul curent. Faceți clic pe „Vezi proiectul” pentru parcursul legislativ complet.`}
         </p>
       </aside>
 
@@ -108,14 +109,12 @@ export function MemberInitiativeTab({ member }: Props) {
       <div className="space-y-4">
         {initiatives.length > 0 ? (
           initiatives.map((entry) => {
-            const law =
-              entry.promulgatedLawNumber && entry.promulgatedLawYear
-                ? `Lege ${entry.promulgatedLawNumber}/${entry.promulgatedLawYear}`
-                : null
+            const lawNumber = entry.promulgatedLawNumber
+            const lawYear = entry.promulgatedLawYear
+            const law = lawNumber && lawYear ? t`Lege ${lawNumber}/${lawYear}` : null
+            const registered = entry.registeredAt ? formatActivityDate(entry.registeredAt, locale) : null
             const metaParts = [
-              entry.registeredAt
-                ? `Înregistrată ${formatActivityDate(entry.registeredAt)}`
-                : null,
+              registered ? t`Înregistrată ${registered}` : null,
               law ?? entry.status,
             ].filter((p): p is string => Boolean(p))
             return (
@@ -137,7 +136,7 @@ export function MemberInitiativeTab({ member }: Props) {
                         params={{ billId: entry.billId }}
                         className="text-sm font-semibold text-parliament-link underline underline-offset-4"
                       >
-                        Vezi proiectul
+                        {t`Vezi proiectul`}
                       </Link>
                     ) : null}
                   </div>
@@ -147,10 +146,7 @@ export function MemberInitiativeTab({ member }: Props) {
           })
         ) : (
           <p className="text-base leading-7 text-parliament-muted">
-            <Trans>
-              Nu există inițiative legislative publicate pentru acest
-              parlamentar.
-            </Trans>
+            {t`Nu există inițiative legislative publicate pentru acest parlamentar.`}
           </p>
         )}
       </div>

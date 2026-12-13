@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,11 +11,14 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import type { SupportedLocale } from '@/lib/i18n'
 import type { MemberSpeechesSearch } from '@/schemas/parliament'
 import {
   countActiveMemberSpeechFilters,
   getMemberSpeechQ,
 } from '../lib/member-speeches-filter'
+import { parliamentIntlLocale } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
   memberFilterDateInputClassName,
   memberFilterInputClassName,
@@ -78,23 +82,23 @@ export function MemberSpeechesFilterSheet({
       >
         <SheetHeader className="border-b-2 border-parliament-border p-6 pr-14 text-left">
           <SheetTitle className="text-left text-2xl font-black tracking-tight text-parliament-fg">
-            Filtre intervenții
+            {t`Filtre intervenții`}
           </SheetTitle>
           <SheetDescription className="pt-1 text-left text-sm font-semibold text-parliament-muted">
-            {activeCount} {activeCount === 1 ? 'filtru activ' : 'filtre active'}
+            {plural(activeCount, { one: '# filtru activ', few: '# filtre active', other: '# de filtre active' })}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 space-y-6 overflow-y-auto p-6">
           <section className="space-y-2">
-            <Label className={memberFilterSectionLabelClassName}>Interval de timp</Label>
+            <Label className={memberFilterSectionLabelClassName}>{t`Interval de timp`}</Label>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label
                   htmlFor="member-speeches-from"
                   className="text-xs font-normal text-parliament-muted"
                 >
-                  De la
+                  {t`De la`}
                 </Label>
                 <input
                   id="member-speeches-from"
@@ -112,7 +116,7 @@ export function MemberSpeechesFilterSheet({
                   htmlFor="member-speeches-to"
                   className="text-xs font-normal text-parliament-muted"
                 >
-                  Până la
+                  {t`Până la`}
                 </Label>
                 <input
                   id="member-speeches-to"
@@ -129,7 +133,7 @@ export function MemberSpeechesFilterSheet({
           </section>
 
           <section className="space-y-2">
-            <Label className={memberFilterSectionLabelClassName}>Tipul ședinței</Label>
+            <Label className={memberFilterSectionLabelClassName}>{t`Tipul ședinței`}</Label>
             <ToggleGroup
               type="single"
               value={search.session ?? ''}
@@ -142,10 +146,10 @@ export function MemberSpeechesFilterSheet({
               className="grid grid-cols-2 gap-2"
             >
               <ToggleGroupItem value="proprie" className={memberFilterToggleItemClassName}>
-                Camera proprie
+                {t`Camera proprie`}
               </ToggleGroupItem>
               <ToggleGroupItem value="comun" className={memberFilterToggleItemClassName}>
-                Ședință comună
+                {t`Ședință comună`}
               </ToggleGroupItem>
             </ToggleGroup>
           </section>
@@ -155,20 +159,19 @@ export function MemberSpeechesFilterSheet({
               htmlFor="member-speeches-q"
               className={memberFilterSectionLabelClassName}
             >
-              Căutare în intervenții
+              {t`Căutare în intervenții`}
             </Label>
             <input
               id="member-speeches-q"
               type="search"
               inputMode="search"
-              placeholder="Caută în titlu, rezumat și transcriere…"
+              placeholder={t`Caută în titlu, rezumat și transcriere…`}
               className={memberFilterInputClassName}
               value={qDraft}
               onChange={(event) => setQDraft(event.target.value)}
             />
             <p className="text-xs font-normal text-parliament-muted">
-              Caută textul integral al intervenției, unde transcrierea este
-              disponibilă.
+              {t`Caută textul integral al intervenției, unde transcrierea este disponibilă.`}
             </p>
           </section>
         </div>
@@ -181,14 +184,14 @@ export function MemberSpeechesFilterSheet({
               className="h-11 rounded-none border-2 border-parliament-border bg-parliament-card px-2 text-xs font-black uppercase tracking-wide text-parliament-fg hover:bg-parliament-surface sm:text-sm"
               onClick={onClearAll}
             >
-              Golește filtrele
+              {t`Golește filtrele`}
             </Button>
             <Button
               type="button"
               className="h-11 rounded-none border-2 border-parliament-link bg-parliament-action px-2 text-xs font-black uppercase tracking-wide text-white hover:opacity-90 sm:text-sm"
               onClick={() => onOpenChange(false)}
             >
-              Închide
+              {t`Închide`}
             </Button>
           </div>
         </div>
@@ -206,8 +209,8 @@ type ChipsProps = {
   readonly onClearAll: () => void
 }
 
-function formatChipDate(iso: string): string {
-  return new Intl.DateTimeFormat('ro-RO', {
+function formatChipDate(iso: string, locale: SupportedLocale): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -221,33 +224,34 @@ export function MemberSpeechesActiveFilters({
   onChange,
   onClearAll,
 }: ChipsProps) {
+  const locale = useParliamentLocale()
   const chips: Array<{ key: string; label: string; onRemove: () => void }> = []
 
   if (search.from || search.to) {
     const clearDate = () => onChange({ from: undefined, to: undefined })
     if (search.from && search.from === search.to) {
+      const day = formatChipDate(search.from, locale)
       chips.push({
         key: 'day',
-        label: `Ziua: ${formatChipDate(search.from)}`,
+        label: t`Ziua: ${day}`,
         onRemove: clearDate,
       })
     } else {
-      const parts = [
-        search.from ? formatChipDate(search.from) : '…',
-        search.to ? formatChipDate(search.to) : '…',
-      ]
+      const from = search.from ? formatChipDate(search.from, locale) : '…'
+      const to = search.to ? formatChipDate(search.to, locale) : '…'
       chips.push({
         key: 'period',
-        label: `Perioadă: ${parts[0]} – ${parts[1]}`,
+        label: t`Perioadă: ${from} – ${to}`,
         onRemove: clearDate,
       })
     }
   }
 
   if (search.session) {
+    const session = search.session === 'proprie' ? t`Camera proprie` : t`Ședință comună`
     chips.push({
       key: 'session',
-      label: `Ședință: ${search.session === 'proprie' ? 'Camera proprie' : 'Ședință comună'}`,
+      label: t`Ședință: ${session}`,
       onRemove: () => onChange({ session: undefined }),
     })
   }
@@ -256,7 +260,7 @@ export function MemberSpeechesActiveFilters({
   if (q) {
     chips.push({
       key: 'q',
-      label: `Conține: ${q}`,
+      label: t`Conține: ${q}`,
       onRemove: () => onChange({ q: undefined }),
     })
   }
@@ -265,16 +269,16 @@ export function MemberSpeechesActiveFilters({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {chips.map((chip) => (
+      {chips.map(({ key, label, onRemove }) => (
         <span
-          key={chip.key}
+          key={key}
           className="inline-flex max-w-full items-center gap-1.5 border-2 border-parliament-border bg-parliament-surface px-2.5 py-1 text-sm font-semibold text-parliament-fg"
         >
-          <span className="min-w-0 truncate">{chip.label}</span>
+          <span className="min-w-0 truncate">{label}</span>
           <button
             type="button"
-            onClick={chip.onRemove}
-            aria-label={`Elimină filtrul ${chip.label}`}
+            onClick={onRemove}
+            aria-label={t`Elimină filtrul ${label}`}
             className="inline-flex h-4 w-4 shrink-0 items-center justify-center hover:text-parliament-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
           >
             <X className="h-3.5 w-3.5" aria-hidden />
@@ -286,7 +290,7 @@ export function MemberSpeechesActiveFilters({
         onClick={onClearAll}
         className="text-sm font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
       >
-        Șterge tot
+        {t`Șterge tot`}
       </button>
     </div>
   )

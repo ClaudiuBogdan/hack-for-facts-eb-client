@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import type { CSSProperties } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -61,7 +63,7 @@ export function MemberProfileSkeleton({ memberId, activeTab }: Props) {
       className="min-h-screen"
       style={{ backgroundColor: MEMBER_DETAIL_SURFACE }}
       aria-busy="true"
-      aria-label="Se încarcă profilul parlamentarului"
+      aria-label={t`Se încarcă profilul parlamentarului`}
     >
       <ParliamentRecordWayBack container={memberDetailPageContainerClassName} section="grupuri" recordLoading />
 
@@ -84,7 +86,7 @@ export function MemberProfileSkeleton({ memberId, activeTab }: Props) {
           <div className="max-w-3xl">
             {chamber ? (
               <p className="text-sm font-bold uppercase tracking-wide text-white/85">
-                {chamber === 'camera' ? 'Camera Deputaților' : 'Senatul României'}
+                {chamber === 'camera' ? t`Camera Deputaților` : t`Senatul României`}
               </p>
             ) : (
               <Skeleton className="h-5 w-44 rounded-none bg-white/25" />
@@ -131,6 +133,7 @@ function MemberTabContentSkeleton({
 }: {
   readonly activeTab: MemberDetailTab
 }) {
+  const { i18n } = useLingui()
   return (
     <div className="space-y-8">
       <div>
@@ -138,7 +141,7 @@ function MemberTabContentSkeleton({
           // The only heading that carries the member's name — "Contact X" —
           // so the fixed half is written and the name is greyed in place.
           <h2 className={memberDetailSectionTitleClassName}>
-            Contact{' '}
+            {t`Contact`}{' '}
             <Skeleton
               aria-hidden
               className="inline-block h-6 w-44 rounded-none align-middle"
@@ -146,7 +149,7 @@ function MemberTabContentSkeleton({
           </h2>
         ) : (
           <h2 className={memberDetailSectionTitleClassName}>
-            {MEMBER_DETAIL_TAB_LABELS[activeTab]}
+            {i18n._(MEMBER_DETAIL_TAB_LABELS[activeTab])}
           </h2>
         )}
         {/* One intro line. Every tab's intro names the member, so none of it can
@@ -179,8 +182,8 @@ function MemberTabBodySkeleton({
           </div>
           <div className="space-y-8">
             {/* Both card labels are fixed text on every profile. */}
-            <CareerCardSkeleton label="Reprezentare" />
-            <CareerCardSkeleton label="Afiliere la grup parlamentar" />
+            <CareerCardSkeleton label={t`Reprezentare`} />
+            <CareerCardSkeleton label={t`Afiliere la grup parlamentar`} />
           </div>
         </section>
       </>
@@ -216,11 +219,10 @@ function MemberTabBodySkeleton({
           <div>
             {/* Fixed text on every profile — heading and explanation both. */}
             <h3 className={memberDetailSectionTitleClassName}>
-              Activitatea de vot
+              {t`Activitatea de vot`}
             </h3>
             <p className={memberDetailSectionIntroClassName}>
-              Fiecare pătrat reprezintă o zi; intensitatea arată câte voturi a
-              exprimat parlamentarul. Faceți clic pe o zi pentru a filtra lista.
+              {t`Fiecare pătrat reprezintă o zi; intensitatea arată câte voturi a exprimat parlamentarul. Faceți clic pe o zi pentru a filtra lista.`}
             </p>
           </div>
           <ActivityGridSkeleton />

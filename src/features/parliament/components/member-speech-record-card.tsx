@@ -1,5 +1,7 @@
 import { BookOpen, ExternalLink } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
+import { i18n } from '@lingui/core'
+import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import type { ParliamentMemberSpeech } from '@/schemas/parliament'
 import { parliamentSiteKeys, withParliamentSiteKeys } from '../lib/parliament-list-address'
@@ -37,11 +39,11 @@ function sittingBadge(chamber: string | undefined): {
   readonly label: string
   readonly joint: boolean
 } {
-  if (chamber === 'comun') return { label: 'Ședință comună', joint: true }
-  if (chamber === 'senat') return { label: 'Cameră proprie · Senat', joint: false }
+  if (chamber === 'comun') return { label: i18n._(msg`Ședință comună`), joint: true }
+  if (chamber === 'senat') return { label: i18n._(msg`Cameră proprie · Senat`), joint: false }
   if (chamber === 'camera_deputatilor')
-    return { label: 'Cameră proprie · Camera Deputaților', joint: false }
-  return { label: 'În plen', joint: false }
+    return { label: i18n._(msg`Cameră proprie · Camera Deputaților`), joint: false }
+  return { label: i18n._(msg`În plen`), joint: false }
 }
 
 /**
@@ -79,7 +81,7 @@ function leadText(speech: ParliamentMemberSpeech): string {
   if (fromTranscript) return fromTranscript
   const title = speech.title?.trim()
   if (title) return title
-  return '(conținut indisponibil în rezumat)'
+  return i18n._(msg`(conținut indisponibil în rezumat)`)
 }
 
 function snippet(text: string): string {
@@ -114,7 +116,7 @@ export function MemberSpeechRecordCard({
   const sitting = sittingTarget(speech)
   const dateLabel = speech.spokenAt
     ? formatVoteDayLong(speech.spokenAt)
-    : 'Dată indisponibilă'
+    : t`Dată indisponibilă`
 
   const dateLinkClassName =
     'text-sm font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus'
@@ -180,8 +182,8 @@ export function MemberSpeechRecordCard({
 
       <details className="group mt-3">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-parliament-link underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus">
-          <span className="group-open:hidden">Transcriere completă</span>
-          <span className="hidden group-open:inline">Ascunde transcrierea</span>
+          <span className="group-open:hidden">{t`Transcriere completă`}</span>
+          <span className="hidden group-open:inline">{t`Ascunde transcrierea`}</span>
         </summary>
         {speech.fullText ? (
           <p className="mt-2 whitespace-pre-wrap border-l-2 border-parliament-border pl-4 text-sm leading-7 text-parliament-fg">
@@ -189,7 +191,7 @@ export function MemberSpeechRecordCard({
           </p>
         ) : (
           <p className="mt-2 text-sm leading-7 text-parliament-muted">
-            Transcrierea completă nu este încă disponibilă.
+            {t`Transcrierea completă nu este încă disponibilă.`}
           </p>
         )}
       </details>
@@ -217,7 +219,7 @@ export function MemberSpeechRecordCard({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
             >
-              Vezi în stenogramă (cdep.ro)
+              {t`Vezi în stenogramă (cdep.ro)`}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
             </a>
           ) : (
@@ -228,12 +230,11 @@ export function MemberSpeechRecordCard({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
               >
-                Stenogramele Senatului (senat.ro)
+                {t`Stenogramele Senatului (senat.ro)`}
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden />
               </a>
               <p className="text-xs text-parliament-muted">
-                Linkul deschide lista stenogramelor; pagina exactă a acestei
-                intervenții trebuie găsită după dată.
+                {t`Linkul deschide lista stenogramelor; pagina exactă a acestei intervenții trebuie găsită după dată.`}
               </p>
             </div>
           )}

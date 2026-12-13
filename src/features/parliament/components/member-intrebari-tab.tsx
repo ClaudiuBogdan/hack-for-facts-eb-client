@@ -1,8 +1,13 @@
+import { i18n } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Sparkles } from "lucide-react";
+import type { SupportedLocale } from "@/lib/i18n";
 import type { ParliamentMember } from "@/schemas/parliament";
-import { formatMemberName } from "../lib/formatting";
+import { formatMemberName, parliamentIntlLocale } from "../lib/formatting";
 import { useParliamentMemberProfile } from "../hooks/use-parliament-data";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { memberDetailNoticeClassName } from "../lib/member-detail-theme";
 import { AiSummaryCard } from "./ai-summary-card";
 import { MemberProfileActivityRow } from "./member-profile-activity-row";
@@ -13,8 +18,8 @@ type Props = {
   readonly member: ParliamentMember;
 };
 
-function formatActivityDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
+function formatActivityDate(isoDate: string, locale: SupportedLocale): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -24,7 +29,9 @@ function formatActivityDate(isoDate: string): string {
 function getQuestionStatusLabel(
   status: "raspuns" | "fara_raspuns_inregistrat",
 ): string {
-  return status === "raspuns" ? "Răspuns primit" : "Fără răspuns înregistrat";
+  return status === "raspuns"
+    ? i18n._(msg`Răspuns primit`)
+    : i18n._(msg`Fără răspuns înregistrat`);
 }
 
 /** Written questions and interpellations tab */
@@ -33,6 +40,9 @@ export function MemberIntrebariTab({ member }: Props) {
     member.memberId,
   );
   const memberName = formatMemberName(member.firstName, member.lastName);
+  const locale = useParliamentLocale();
+  const title = t`Întrebări și interpelări`;
+  const intro = t`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile.`;
 
   if (isLoading) {
     return <Skeleton className="h-48 w-full rounded-none" />;
@@ -41,12 +51,12 @@ export function MemberIntrebariTab({ member }: Props) {
   if (isError) {
     return (
       <MemberProfileSectionHeader
-        title="Întrebări și interpelări"
-        intro={`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile.`}
+        title={title}
+        intro={intro}
       >
         <ParliamentInlineLoadError
-          title="Întrebările nu au putut fi încărcate"
-          description="O eroare de citire nu înseamnă că acest parlamentar nu are întrebări înregistrate."
+          title={t`Întrebările nu au putut fi încărcate`}
+          description={t`O eroare de citire nu înseamnă că acest parlamentar nu are întrebări înregistrate.`}
           onRetry={() => void refetch()}
         />
       </MemberProfileSectionHeader>
@@ -58,49 +68,45 @@ export function MemberIntrebariTab({ member }: Props) {
   // The payload is the FIRST page. Saying so — with the real total — is the
   // difference between "here are 25 of 137" and implying 25 is the whole record.
   const isPartial = total !== undefined && total > questions.length;
+  const shown = questions.length;
+  const count = total ?? questions.length;
 
   return (
     <MemberProfileSectionHeader
-      title="Întrebări și interpelări"
-      intro={`Întrebările și interpelările adresate de ${memberName} instituțiilor responsabile.`}
+      title={title}
+      intro={intro}
     >
       <aside className={memberDetailNoticeClassName}>
         <p>
-          Statusul indică dacă un răspuns oficial este înregistrat în sursa
-          parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că
-          nu s-a răspuns. Rezumatul răspunsului este afișat când este
-          disponibil.
+          {t`Statusul indică dacă un răspuns oficial este înregistrat în sursa parlamentară. Lipsa unui răspuns înregistrat nu înseamnă neapărat că nu s-a răspuns. Rezumatul răspunsului este afișat când este disponibil.`}
         </p>
       </aside>
 
       {questions.length > 0 ? (
         <p className="text-sm text-parliament-muted">
           {isPartial ? (
-            <>
-              Se afișează cele mai recente{" "}
-              <span className="font-bold">{questions.length}</span> din{" "}
-              <span className="font-bold">{total}</span> întrebări și
-              interpelări înregistrate.
-            </>
+            <Trans>
+              Se afișează cele mai recente <span className="font-bold">{shown}</span> din{" "}
+              <span className="font-bold">{count}</span> întrebări și interpelări înregistrate.
+            </Trans>
           ) : (
-            <>
-              <span className="font-bold">{total ?? questions.length}</span>{" "}
-              întrebări și interpelări înregistrate.
-            </>
+            <Trans>
+              <span className="font-bold">{count}</span> întrebări și interpelări înregistrate.
+            </Trans>
           )}
         </p>
       ) : null}
 
       <div className="space-y-4">
         {questions.length > 0 ? (
-          questions.map((entry) => (
+          questions.map((entry) => {
+            const submitted = entry.submittedAt ? formatActivityDate(entry.submittedAt, locale) : undefined;
+            return (
             <div key={entry.questionId} className="space-y-3">
               <MemberProfileActivityRow
                 title={entry.title}
                 meta={[
-                  entry.submittedAt
-                    ? `Depusă ${formatActivityDate(entry.submittedAt)}`
-                    : undefined,
+                  submitted ? t`Depusă ${submitted}` : undefined,
                   getQuestionStatusLabel(entry.status),
                   entry.answerSummary,
                 ]
@@ -125,7 +131,7 @@ export function MemberIntrebariTab({ member }: Props) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-sm text-parliament-link underline underline-offset-2 hover:text-parliament-link/80"
                 >
-                  Sursa oficială
+                  {t`Sursa oficială`}
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 </a>
               ) : null}
@@ -133,7 +139,7 @@ export function MemberIntrebariTab({ member }: Props) {
                 <details className="group border border-parliament-resource/30 bg-parliament-resource/5">
                   <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-parliament-resource marker:content-none">
                     <Sparkles className="h-4 w-4" aria-hidden />
-                    Rezumat generat de AI
+                    {t`Rezumat generat de AI`}
                   </summary>
                   <div className="border-t border-parliament-resource/15 p-1">
                     <AiSummaryCard
@@ -153,10 +159,11 @@ export function MemberIntrebariTab({ member }: Props) {
                 </details>
               ) : null}
             </div>
-          ))
+            );
+          })
         ) : (
           <p className="text-base leading-7 text-parliament-muted">
-            Nu există întrebări publicate pentru acest parlamentar.
+            {t`Nu există întrebări publicate pentru acest parlamentar.`}
           </p>
         )}
       </div>

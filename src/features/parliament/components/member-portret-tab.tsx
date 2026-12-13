@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { formatMemberName } from '../lib/formatting'
@@ -25,21 +26,18 @@ export function MemberPortretTab({ member }: Props) {
 
   return (
     <MemberProfileSectionHeader
-      title="Portret oficial"
-      intro={`Portretul oficial al ${memberName}, publicat de instituția parlamentară.`}
+      title={t`Portret oficial`}
+      intro={t`Portretul oficial al ${memberName}, publicat de instituția parlamentară.`}
     >
       <aside className={memberDetailNoticeClassName}>
-        <p>
-          Portretul poate fi reutilizat cu menționarea sursei oficiale a camerei
-          parlamentare.
-        </p>
+        <p>{t`Portretul poate fi reutilizat cu menționarea sursei oficiale a camerei parlamentare.`}</p>
       </aside>
 
       {portraitUrl ? (
         <figure className="max-w-md border border-parliament-border bg-parliament-card p-4">
           <img
             src={portraitUrl}
-            alt={`Portret oficial ${memberName}`}
+            alt={t`Portret oficial ${memberName}`}
             className="aspect-[3/4] w-full object-cover"
           />
           {data?.officialPortraitCaption ? (
@@ -63,12 +61,10 @@ export function MemberPortretTab({ member }: Props) {
             </span>
             <div className="min-w-0">
               <p className="text-base font-bold text-parliament-fg">
-                Portretul oficial nu este disponibil
+                {t`Portretul oficial nu este disponibil`}
               </p>
               <p className="mt-2 text-base leading-7 text-parliament-muted">
-                Platforma nu preia încă portretele publicate de Camera Deputaților și
-                Senat. Inițialele de mai sus sunt un substitut vizual, nu portretul
-                oficial al {memberName}.
+                {t`Platforma nu preia încă portretele publicate de Camera Deputaților și Senat. Inițialele de mai sus sunt un substitut vizual, nu portretul oficial al ${memberName}.`}
               </p>
             </div>
           </div>

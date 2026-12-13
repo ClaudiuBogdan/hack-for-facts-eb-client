@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { ParliamentMember } from "@/schemas/parliament";
@@ -7,8 +8,8 @@ import { PARLIAMENT_GROUP_FALLBACK_COLOR } from "../lib/group-colors";
 import {
   formatMemberMandatePeriod,
   formatMemberName,
-  getMemberChamberRoleLabel,
 } from "../lib/formatting";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import {
   memberDetailNoticeClassName,
   memberDetailSectionIntroClassName,
@@ -31,25 +32,34 @@ const groupColors = getParliamentGroupColorMap();
 
 /** Overview tab — UK Parliamentary career layout */
 export function MemberOverviewTab({ member }: Props) {
+  const locale = useParliamentLocale();
   const memberName = formatMemberName(member.firstName, member.lastName);
-  const roleLabel = getMemberChamberRoleLabel(member.chamber);
   const isFormer = member.isCurrent === false;
   const mandatePeriod = formatMemberMandatePeriod(
     member.mandateStart,
     member.mandateEndDate ?? member.mandateEnd,
+    locale,
   );
   const groupColor = groupColors[member.groupId] ?? PARLIAMENT_GROUP_FALLBACK_COLOR;
   const county = member.judetName;
+  // One whole line per chamber and tense: "Fost " + a role is a Romanian construction, not a translatable one.
+  const representation =
+    member.chamber === "camera"
+      ? isFormer
+        ? t`Fost deputat ales pentru circumscripția ${county}`
+        : t`deputat ales pentru circumscripția ${county}`
+      : isFormer
+        ? t`Fost senator ales pentru circumscripția ${county}`
+        : t`senator ales pentru circumscripția ${county}`;
 
   return (
     <div className="space-y-8">
       <div>
         <h2 className={memberDetailSectionTitleClassName}>
-          Carieră parlamentară
+          {t`Carieră parlamentară`}
         </h2>
         <p className={memberDetailSectionIntroClassName}>
-          Aflați detalii despre cariera parlamentară a {memberName}, inclusiv
-          funcții și roluri deținute.
+          {t`Aflați detalii despre cariera parlamentară a ${memberName}, inclusiv funcții și roluri deținute.`}
         </p>
       </div>
 
@@ -73,20 +83,20 @@ export function MemberOverviewTab({ member }: Props) {
       <section className="space-y-6">
         <div>
           <h3 className={memberDetailSubsectionTitleClassName}>
-            {isFormer ? "Mandat încheiat" : "Curent"}
+            {isFormer ? t`Mandat încheiat` : t`Curent`}
           </h3>
           <p className={memberDetailSubsectionIntroClassName}>
             {isFormer
-              ? "Posturi, roluri și afilieri înregistrate pentru acest mandat."
-              : "Posturi, roluri, afiliere la grup parlamentar și alte informații relevante."}
+              ? t`Posturi, roluri și afilieri înregistrate pentru acest mandat.`
+              : t`Posturi, roluri, afiliere la grup parlamentar și alte informații relevante.`}
           </p>
         </div>
 
         <div className="space-y-8">
           <MemberProfileCareerCard
-            label="Reprezentare"
+            label={t`Reprezentare`}
             title={member.judetName}
-            subtitle={`${isFormer ? "Fost " : ""}${roleLabel} ales pentru circumscripția ${member.judetName}`}
+            subtitle={representation}
             footerLeft={mandatePeriod}
             footerRight={<MemberProfileChamberBadge chamber={member.chamber} />}
             to="/parlament/grupuri"
@@ -94,13 +104,13 @@ export function MemberOverviewTab({ member }: Props) {
           />
 
           <MemberProfileCareerCard
-            label="Afiliere la grup parlamentar"
+            label={t`Afiliere la grup parlamentar`}
             title={member.groupName}
             subtitle={
               member.role ??
               (isFormer
-                ? "Fost membru al grupului parlamentar"
-                : "Membru al grupului parlamentar")
+                ? t`Fost membru al grupului parlamentar`
+                : t`Membru al grupului parlamentar`)
             }
             footerLeft={mandatePeriod}
             footerRight={<MemberProfileChamberBadge chamber={member.chamber} />}
