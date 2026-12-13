@@ -17,6 +17,14 @@ import {
   WITHHELD_NEXT_PAGE,
 } from './entity-search.fixtures'
 
+// ONRC can advance before the next search index is ready. The current API
+// withholds the company part instead of returning legacy PARTIAL values.
+const stalePage = {
+  ...UNAVAILABLE_PAGE,
+  generation: PARTIAL_PAGE.generation,
+  companyContributionReason: 'generation_scope_stale',
+} as const
+
 const parse = (searchEntities: unknown) =>
   searchEntitiesResponseSchema.safeParse({ searchEntities })
 
@@ -55,6 +63,8 @@ describe('the strict searchEntities schema', () => {
     ['a current no match', CURRENT_NO_MATCH],
     ['a partial page', PARTIAL_PAGE],
     ['an unavailable page', UNAVAILABLE_PAGE],
+    ['safe hits while the registry is ahead of the index', stalePage],
+    ['no visible hits on a stale page', { ...stalePage, hits: [] }],
     ['a withheld empty page with a next page', WITHHELD_EMPTY_PAGE_WITH_MORE],
     ['its next page', WITHHELD_NEXT_PAGE],
     ['a page of a new generation', MOVED_GENERATION_PAGE],
@@ -73,7 +83,13 @@ describe('the strict searchEntities schema', () => {
     ['CURRENT with a reason', { ...CURRENT_PAGE, companyContributionReason: 'control_missing' }],
     ['UNAVAILABLE without a reason', { ...UNAVAILABLE_PAGE, companyContributionReason: null }],
     ['PARTIAL with another reason', { ...PARTIAL_PAGE, companyContributionReason: 'control_missing' }],
-    ['generation_scope_stale outside PARTIAL', { ...UNAVAILABLE_PAGE, companyContributionReason: 'generation_scope_stale' }],
+    ['stale without a witnessed generation', { ...stalePage, generation: null }],
+    ['stale without a live scope', { ...stalePage, companyScope: null }],
+    ['stale with a blank scope', { ...stalePage, companyScope: ' ' }],
+    ['stale with matching scopes', { ...stalePage, generation: CURRENT_PAGE.generation }],
+    ['stale with a company document', { ...stalePage, hits: [{ ...COMPANY_HIT, company: null }] }],
+    ['stale with a nested company value', { ...stalePage, hits: [MIXED_ENTERPRISE_HIT] }],
+    ['stale marked current', { ...stalePage, companyContribution: 'CURRENT' }],
     ['CURRENT on a generation built for another scope', { ...CURRENT_PAGE, generation: PARTIAL_PAGE.generation }],
     ['CURRENT without a witnessed generation', { ...CURRENT_PAGE, generation: null }],
     ['CURRENT without a company scope', { ...CURRENT_PAGE, companyScope: null }],
