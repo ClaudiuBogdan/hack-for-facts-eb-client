@@ -3710,10 +3710,6 @@ msgstr "{day} · question {0}"
 msgid "{day}, ora {clock}"
 msgstr "{day}, at {clock}"
 
-#: src/features/elections/front-door/components/front-door-lists.tsx:55
-msgid "{days, plural, one {# zi de vot} few {# zile de vot} other {# de zile de vot}}"
-msgstr "{days, plural, one {# polling day} other {# polling days}}"
-
 #: src/features/procurement/lib/procedure-text.ts:105
 msgid "{days, plural, one {a doua zi după contract} few {la # zile după contract} other {la # de zile după contract}}"
 msgstr "{days, plural, one {the day after the contract} other {# days after the contract}}"
@@ -6899,10 +6895,6 @@ msgstr "Aceste cifre sunt parțiale."
 #: src/components/identity/identity-confidence-badge.tsx:161
 #~ msgid "Aceste înregistrări provin din registre publice (MJ, SGG) și nu au fost asociate unui CUI confirmat. Sunt afișate ca referințe, nu ca identitatea confirmată a organizației."
 #~ msgstr "Aceste înregistrări provin din registre publice (MJ, SGG) și nu au fost asociate unui CUI confirmat. Sunt afișate ca referințe, nu ca identitatea confirmată a organizației."
-
-#: src/features/elections/components/election-shared.tsx:443
-msgid "Acestea sunt alocari numerice publicate de sursa, nu persoane alese nominal."
-msgstr "Acestea sunt alocari numerice publicate de sursa, nu persoane alese nominal."
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:273
 msgid "Achiziția a fost făcută în afara catalogului electronic, iar instituția a notificat-o în SEAP. O notificare are doar furnizorul, obiectul, codul CPV și valoarea: fără listă de produse, fără condiții de livrare sau plată."
@@ -13845,10 +13837,6 @@ msgstr "The candidates at every local election, with their share of the valid vo
 msgid "Candidatul"
 msgstr "Candidate"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:169
-msgid "Candidaturi"
-msgstr "Candidaturi"
-
 #: src/features/map-viewer/map/map-viewer-layers.ts:464
 msgid "cannot be added up"
 msgstr "cannot be added up"
@@ -14659,10 +14647,6 @@ msgstr "Search for “{words}” in the speeches"
 msgid "Caută „laptop\" în titlu: un coș numit altfel nu apare."
 msgstr "Searches “laptop” in the title: a basket named differently does not appear."
 
-#: src/features/elections/components/elections-landing-page.tsx:111
-msgid "Cauta alegeri"
-msgstr "Cauta alegeri"
-
 #: src/features/parliament/components/parliament-year-combobox.tsx:103
 msgid "Caută anul…"
 msgstr "Caută anul…"
@@ -14704,10 +14688,6 @@ msgstr "Search by name or matrix code"
 #: src/features/parliament/components/parliament-members-list-controls.tsx:106
 msgid "Caută după nume"
 msgstr "Search by name"
-
-#: src/features/elections/components/elections-landing-page.tsx:117
-msgid "Cauta dupa nume, an sau autoritate"
-msgstr "Cauta dupa nume, an sau autoritate"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:432
 #~ msgid "Caută după nume, CUI sau ticker"
@@ -15024,10 +15004,6 @@ msgstr "Search for a territory to add to the comparison"
 #: src/features/parliament/components/stenogram-sitting-speakers.tsx:115
 msgid "Caută un vorbitor"
 msgstr "Search for a speaker"
-
-#: src/features/elections/components/elections-landing-page.tsx:87
-msgid "Cauta zona ta"
-msgstr "Cauta zona ta"
 
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:149
 msgid "Caută: {label}"
@@ -16678,10 +16654,6 @@ msgstr "Checking..."
 msgid "Cheia alegerii"
 msgstr "Election key"
 
-#: src/features/elections/components/election-hub-page.tsx:62
-msgid "Cheia ceruta nu exista in fixture-ul MVP."
-msgstr "Cheia ceruta nu exista in fixture-ul MVP."
-
 #: src/features/elections/catalog/election-edition-page.tsx:126
 #~ msgid "Cheia ediției"
 #~ msgstr "Edition key"
@@ -17977,10 +17949,6 @@ msgstr "Closed"
 msgid "Club sportiv public"
 msgstr "Public sports club"
 
-#: src/features/elections/components/elections-landing-page.tsx:101
-msgid "Cluj-Napoca - primar 2024"
-msgstr "Cluj-Napoca - primar 2024"
-
 #: src/features/statistics/lib/comparison-presets.ts:110
 msgid "Cluj-Napoca vs Iași vs Timișoara"
 msgstr "Cluj-Napoca vs Iași vs Timișoara"
@@ -18825,10 +18793,6 @@ msgstr "Compare with death rate and migration to understand if growth is structu
 msgid "Competitor"
 msgstr "Competitor"
 
-#: src/features/elections/components/election-shared.tsx:296
-msgid "Competitor din sursa"
-msgstr "Competitor din sursa"
-
 #: src/development/prototypes/elections/pagini/harta.tsx:152
 #~ msgid "Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe."
 #~ msgstr "The competitor with the most mayoral mandates in each county in the 9 June 2024 ballot."
@@ -18966,18 +18930,6 @@ msgstr "Concerning"
 #: src/features/procurement/lib/home-model.ts:228
 msgid "Concurs de soluții"
 msgstr "Design contest"
-
-#: src/features/elections/components/contest-result-explorer-page.tsx:83
-msgid "Concurs negasit"
-msgstr "Concurs negasit"
-
-#: src/features/elections/components/election-shared.tsx:489
-msgid "Concursul este listat in hub, dar explorerul mock este conectat doar pentru fixture-ul Cluj-Napoca primar."
-msgstr "Concursul este listat in hub, dar explorerul mock este conectat doar pentru fixture-ul Cluj-Napoca primar."
-
-#: src/features/elections/components/election-hub-page.tsx:93
-msgid "Concursuri"
-msgstr "Concursuri"
 
 #. placeholder {0}: index + 1
 #: src/components/alerts/components/ConditionsList.tsx:64
@@ -27475,10 +27427,6 @@ msgstr "The stage the cases dated {0} are at now: first instance, appeal, second
 msgid "Etape"
 msgstr "Stages"
 
-#: src/features/elections/components/election-shared.tsx:156
-msgid "Eticheta candidatului sau competitorului este preluata din sursa; nu implica identitate de persoana rezolvata."
-msgstr "Eticheta candidatului sau competitorului este preluata din sursa; nu implica identitate de persoana rezolvata."
-
 #: src/features/elections/catalog/election-contest-page.tsx:94
 #~ msgid "Etichetă de arie"
 #~ msgstr "Area label"
@@ -27494,10 +27442,6 @@ msgstr "Eticheta candidatului sau competitorului este preluata din sursa; nu imp
 #: src/features/procurement/components/cpv-label.tsx:48
 msgid "etichetă oficială RO indisponibilă"
 msgstr "etichetă oficială RO indisponibilă"
-
-#: src/features/elections/components/election-shared.tsx:316
-msgid "eticheta sursa fara rezolvare"
-msgstr "eticheta sursa fara rezolvare"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:181
 msgid "Etichetele sunt ale dicționarului Ministerului Finanțelor din acel an. „—\" e o celulă goală în sursă; 0 e un zero raportat."
@@ -27918,10 +27862,6 @@ msgstr "EximBank, sources component"
 #~ msgid "EximBank, Trezoreria, creditele externe ale ministerelor, alte fonduri"
 #~ msgstr "EximBank, the Treasury, ministries' external loans, other funds"
 
-#: src/features/elections/components/elections-landing-page.tsx:193
-msgid "Exista scrutine istorice ascunse; activeaza arhiva pentru a le vedea."
-msgstr "Exista scrutine istorice ascunse; activeaza arhiva pentru a le vedea."
-
 #: src/lib/ins/ins-metric-registry.ts:24
 #: src/lib/ins/ins-metric-registry.ts:30
 msgid "Existing dwellings"
@@ -27952,10 +27892,6 @@ msgstr "Expand group"
 #: src/routes/entity-analytics.lazy.tsx:305
 msgid "Expenses"
 msgstr "Expenses"
-
-#: src/features/elections/components/election-shared.tsx:379
-msgid "Expert"
-msgstr "Expert"
 
 #: src/features/ngos/components/ngo-services-page.tsx:85
 #~ msgid "Expira curand"
@@ -28045,10 +27981,6 @@ msgstr "explored"
 #: src/features/statistics/lib/territory-links.ts:28
 msgid "Explorer bugetar"
 msgstr "Budget Explorer"
-
-#: src/features/elections/components/contest-result-explorer-page.tsx:58
-msgid "Explorer de rezultate pe competitor si geografie, cu provenienta pentru fiecare cifra afisata."
-msgstr "Explorer de rezultate pe competitor si geografie, cu provenienta pentru fiecare cifra afisata."
 
 #: src/components/charts/components/chart-quick-config/components/ShareChart.tsx:209
 #~ msgid "Export as Image"
@@ -29159,10 +29091,6 @@ msgstr "No CAEN revision"
 msgid "fără rezultat legat"
 msgstr "no linked outcome"
 
-#: src/features/elections/components/election-shared.tsx:133
-msgid "Fara rezultat publicat"
-msgstr "Fara rezultat publicat"
-
 #: src/features/procurement/lib/procedure-text.ts:81
 #~ msgid "fără rezultat publicat"
 #~ msgstr "no published outcome"
@@ -30118,10 +30046,6 @@ msgstr "Filtrează după {label}"
 #~ msgid "Filtrează după data ultimei etape publicate pentru fiecare proiect."
 #~ msgstr "Filtrează după data ultimei etape publicate pentru fiecare proiect."
 
-#: src/features/elections/components/election-hub-page.tsx:104
-msgid "Filtreaza dupa functie sau localitate"
-msgstr "Filtreaza dupa functie sau localitate"
-
 #: src/features/entity-search/components/entity-facet-chips.tsx:66
 #~ msgid "Filtrează după tip"
 #~ msgstr "Filtrează după tip"
@@ -30270,11 +30194,6 @@ msgstr "The filter stays in the URL. The history may be incomplete or the source
 #: src/features/statistics/components/detail-territory-control.tsx:163
 #~ msgid "Filtrul se intersectează cu selecțiile geografice INS de mai jos."
 #~ msgstr "The filter intersects with the INS geographic selections below."
-
-#: src/features/elections/components/election-hub-page.tsx:74
-#: src/features/elections/components/elections-landing-page.tsx:186
-msgid "Final"
-msgstr "Final"
 
 #: src/lib/commitments-metrics.ts:51
 msgid "Final budget credits"
@@ -31088,10 +31007,6 @@ msgstr "The file on data.gov.ro"
 #~ msgid "Fișierul publicat de Ministerul Finanțelor pe data.gov.ro, {year}"
 #~ msgstr "The file published by the Ministry of Finance on data.gov.ro, {year}"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:84
-msgid "Fixture-ul MVP contine contestKey local-2024-cluj-napoca-primar."
-msgstr "Fixture-ul MVP contine contestKey local-2024-cluj-napoca-primar."
-
 #. placeholder {0}: physical === null ? '—' : formatPercent(physical, locale)
 #. placeholder {1}: financial === null ? '—' : formatPercent(financial, locale)
 #: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:222
@@ -31770,10 +31685,6 @@ msgstr "Generate random color"
 msgid "geo-spatial.org"
 msgstr "geo-spatial.org"
 
-#: src/features/elections/components/election-shared.tsx:368
-msgid "Geografie"
-msgstr "Geografie"
-
 #: src/features/statistics/components/landing/landing-source.tsx:79
 #: src/features/statistics/components/landing/landing-stat-tile.tsx:69
 #~ msgid "Geografie cu limitări de acoperire"
@@ -32385,10 +32296,6 @@ msgstr "Local budgets map"
 msgid "Harta bugetelor locale - Transparenta.eu"
 msgstr "Local budgets map - Transparenta.eu"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:142
-msgid "Harta este pregatita pentru integrarea API"
-msgstr "Harta este pregatita pentru integrarea API"
-
 #: src/features/budget-map/components/map-page-table.tsx:195
 msgid "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
 msgstr "Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare."
@@ -32766,10 +32673,6 @@ msgstr "How we choose"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3872
 msgid "How we count the population"
 msgstr "How we count the population"
-
-#: src/features/elections/components/election-hub-page.tsx:35
-msgid "Hub de scrutin cu concursuri, acoperire si rezultate principale."
-msgstr "Hub de scrutin cu concursuri, acoperire si rezultate principale."
 
 #: src/features/justice/lib/justice-format.ts:181
 #~ msgid "HUDOC (CEDO)"
@@ -34273,10 +34176,6 @@ msgstr "Back to the first page"
 #~ msgid "Înapoi la profilul companiei"
 #~ msgstr "Înapoi la profilul companiei"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:98
-msgid "Inapoi la scrutin"
-msgstr "Inapoi la scrutin"
-
 #: src/features/statistics/components/detail/detail-page-pending.tsx:19
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:134
 #: src/routes/ins/seturi/$cod.lazy.tsx:56
@@ -34581,10 +34480,6 @@ msgstr "Rental and leasing"
 #~ msgid "include actele abrogate sau ieșite din vigoare"
 #~ msgstr "includes repealed acts and acts no longer in force"
 
-#: src/features/elections/components/elections-landing-page.tsx:126
-msgid "Include arhiva 1992-2007"
-msgstr "Include arhiva 1992-2007"
-
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:107
 #: src/features/entity-groups/components/group-page.tsx:256
 msgid "Include instituțiile finanțate"
@@ -34692,10 +34587,6 @@ msgstr "Defendant (criminal)"
 #: src/features/elections/catalog/catalog-parts.tsx:45
 msgid "independent"
 msgstr "independent"
-
-#: src/features/elections/components/election-shared.tsx:410
-msgid "Independent"
-msgstr "Independent"
 
 #: src/features/elections/analytics/lib/lines.ts:306
 msgid "Independenți"
@@ -36035,10 +35926,6 @@ msgstr "enters into force on {0}"
 #: src/features/legal/seo/legal-act-seo.ts:113
 msgid "Intrare în vigoare: {inForce}."
 msgstr "Entry into force: {inForce}."
-
-#: src/features/elections/components/elections-landing-page.tsx:90
-msgid "Intrarea geografica foloseste acum fixture-ul validat pentru Cluj-Napoca."
-msgstr "Intrarea geografica foloseste acum fixture-ul validat pentru Cluj-Napoca."
 
 #: src/features/legal/components/legislation-changes-feed.tsx:310
 #~ msgid "Intrarea în vigoare"
@@ -38346,11 +38233,6 @@ msgstr "missing from the statement"
 #~ msgid "List only"
 #~ msgstr "List only"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:127
-#: src/features/elections/components/election-shared.tsx:379
-msgid "Lista"
-msgstr "Lista"
-
 #: src/features/ngos/registry/components/registry-county-map.tsx:21
 #: src/features/public-investments/pages/PublicInvestmentsSearchPage.tsx:291
 msgid "Listă"
@@ -38487,10 +38369,6 @@ msgstr "The list is the one published by the Chamber of Deputies (cdep.ro) and t
 msgid "Lista este exportul registrului, filtrat de API, în ordinea exportului: data din registru, cea mai recentă întâi. API-ul nu numără și nu grupează."
 msgstr "The list is the registry's export, filtered by the API, in the export's order: the registry date, newest first. The API neither counts nor groups."
 
-#: src/features/elections/components/election-shared.tsx:413
-msgid "Lista finala"
-msgstr "Lista finala"
-
 #: src/routes/intreprinderi-publice/index.tsx:17
 #~ msgid "Listă întreprinderi publice — Transparenta.eu"
 #~ msgstr "Listă întreprinderi publice — Transparenta.eu"
@@ -38586,10 +38464,6 @@ msgstr "The list of contests did not load."
 #: src/features/elections/analytics/lib/harta-notes.ts:38
 msgid "Lista selectată nu are o cheie publică de partid pentru această alegere. Ponderea este disponibilă numai pe județe."
 msgstr "The selected list has no public party key at this election. Its share is available by county only."
-
-#: src/features/elections/components/election-shared.tsx:374
-msgid "Lista sincronizata cu harta va fi conectata dupa API."
-msgstr "Lista sincronizata cu harta va fi conectata dupa API."
 
 #: src/features/parliament/components/votes-register-rows.tsx:263
 msgid "Lista voturilor nu a putut fi încărcată."
@@ -39977,10 +39851,6 @@ msgstr "Chamber seats"
 msgid "Mandate la Senat"
 msgstr "Senate seats"
 
-#: src/features/elections/components/election-shared.tsx:440
-msgid "Mandate pe lista/partid"
-msgstr "Mandate pe lista/partid"
-
 #: src/features/elections/catalog/election-contest-page.tsx:331
 msgid "Mandate, {phase}"
 msgstr "Mandates, {phase}"
@@ -40712,10 +40582,6 @@ msgstr "Methodologies"
 msgid "Metric"
 msgstr "Metric"
 
-#: src/features/elections/components/election-shared.tsx:68
-msgid "metric indisponibil"
-msgstr "metric indisponibil"
-
 #: src/components/data-trust/source-provenance-drawer.tsx:151
 msgid "Metrica"
 msgstr "Metrica"
@@ -41162,10 +41028,6 @@ msgstr "Mod afișare"
 #: src/features/parliament/components/stenograme-controls.tsx:134
 msgid "Mod de citire a stenogramelor"
 msgstr "How to read the records"
-
-#: src/features/elections/components/contest-result-explorer-page.tsx:136
-msgid "Mod expert"
-msgstr "Mod expert"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:544
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:557
@@ -42365,10 +42227,6 @@ msgstr "No activity selected"
 msgid "Nicio alegere încă"
 msgstr "No choice yet"
 
-#: src/features/elections/components/elections-landing-page.tsx:162
-msgid "Nicio alegere nu corespunde filtrelor"
-msgstr "Nicio alegere nu corespunde filtrelor"
-
 #: src/features/privacy/components/cookie-settings-page.tsx:253
 msgid "Nicio alegere salvată"
 msgstr "No choice saved"
@@ -42874,10 +42732,6 @@ msgstr "No CIF is linked to this organisation. ANAF data, financial statements a
 #: src/features/private-companies/components/hub/hub-sectors.tsx:82
 #~ msgid "Niciun cod CAEN fiscal ANAF pentru anul ales."
 #~ msgstr "No ANAF fiscal CAEN code for the chosen year."
-
-#: src/features/elections/components/election-hub-page.tsx:109
-msgid "Niciun concurs nu corespunde filtrelor"
-msgstr "Niciun concurs nu corespunde filtrelor"
 
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:182
 msgid "Niciun contract atribuit câștigat în {year}."
@@ -44577,10 +44431,6 @@ msgstr "This part of the analysis could not be loaded."
 msgid "Nu am putut încărca actele."
 msgstr "The acts could not be loaded."
 
-#: src/features/elections/components/elections-landing-page.tsx:74
-msgid "Nu am putut incarca alegerile"
-msgstr "Nu am putut incarca alegerile"
-
 #: src/features/statistics/components/landing/landing-hero.tsx:164
 #~ msgid "Nu am putut încărca cifrele pentru acest teritoriu"
 #~ msgstr "Could not load figures for this territory"
@@ -44666,10 +44516,6 @@ msgstr "Nu am putut încărca obiectivul."
 msgid "Nu am putut încărca opțiunile."
 msgstr "We could not load the options."
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:75
-msgid "Nu am putut incarca rezultatele"
-msgstr "Nu am putut incarca rezultatele"
-
 #: src/routes/justitie.cautare.tsx:108
 #~ msgid "Nu am putut încărca rezultatele"
 #~ msgstr "Nu am putut încărca rezultatele"
@@ -44685,10 +44531,6 @@ msgstr "We couldn't load the upcoming changes."
 #: src/features/legal/components/changes/legislation-changes-page.tsx:227
 msgid "Nu am putut încărca schimbările."
 msgstr "We couldn't load the changes."
-
-#: src/features/elections/components/election-hub-page.tsx:54
-msgid "Nu am putut incarca scrutinul"
-msgstr "Nu am putut incarca scrutinul"
 
 #: src/features/statistics/components/detail/detail-body.tsx:211
 msgid "Nu am putut încărca seria de date"
@@ -45515,10 +45357,6 @@ msgstr "name from ANAF’s list"
 #: src/components/data-trust/identity-confidence-badge.tsx:18
 msgid "Nume din sursa"
 msgstr "Nume din sursa"
-
-#: src/features/elections/components/election-shared.tsx:405
-msgid "Nume din sursa - identitate nerezolvata"
-msgstr "Nume din sursa - identitate nerezolvata"
 
 #: src/features/ngos/components/ngo-services-page.tsx:253
 #~ msgid "Nume furnizor, serviciu, CUI sau licenta"
@@ -47994,10 +47832,6 @@ msgstr "Paste or upload a CSV file first."
 msgid "Păstrată"
 msgstr "Kept"
 
-#: src/features/elections/components/election-hub-page.tsx:110
-msgid "Pastrez cheia scrutinului si poti reseta cautarea."
-msgstr "Pastrez cheia scrutinului si poti reseta cautarea."
-
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:153
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:357
 #: src/features/procurement/components/analytics/analytics-period-menu.tsx:117
@@ -50159,10 +49993,6 @@ msgstr "matched with ONRC (latest revision)"
 msgid "Poziția unui grup"
 msgstr "A group's position"
 
-#: src/features/elections/components/election-shared.tsx:412
-msgid "Pozitie buletin"
-msgstr "Pozitie buletin"
-
 #: src/features/parliament/lib/vote-position-labels.ts:45
 #: src/features/parliament/lib/vote-position-labels.ts:47
 msgid "Poziție neclară"
@@ -50346,10 +50176,6 @@ msgstr "President {year}, round {round} (annulled)"
 msgid "Președinte de consiliu județean"
 msgstr "County council president"
 
-#: src/features/elections/analytics/lib/harta-notes.ts:51
-msgid "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
-msgstr "President: a party's candidate appears with the party's short name, an independent with the name on the ballot; the order starts from the published national totals. By county there are only the 2000 runoff and the 2014–2025 rounds; the 2024 first round was annulled."
-
 #: src/features/elections/front-door/components/front-door-map.tsx:77
 msgid "Președintele"
 msgstr "President"
@@ -50494,10 +50320,6 @@ msgstr "Transparenta.eu platform preview"
 msgctxt "votes period with no end date"
 msgid "prezent"
 msgstr "today"
-
-#: src/features/elections/components/election-shared.tsx:213
-msgid "Prezenta"
-msgstr "Prezenta"
 
 #: src/features/elections/analytics/components/referendum-view.tsx:303
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:55
@@ -51006,10 +50828,6 @@ msgstr "First by votes:"
 #: src/features/elections/catalog/election-edition-page.tsx:416
 msgid "Primul la voturi: necalculat"
 msgstr "First by votes: not computed"
-
-#: src/features/elections/components/election-shared.tsx:130
-msgid "Primul rezultat publicat de sursa"
-msgstr "Primul rezultat publicat de sursa"
 
 #: src/features/legal/components/changes/legislation-changes-blocks.tsx:87
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:118
@@ -51762,10 +51580,6 @@ msgstr "Proveniență"
 msgid "Proveniența datelor"
 msgstr "Proveniența datelor"
 
-#: src/features/elections/components/election-shared.tsx:57
-msgid "provenienta indisponibila"
-msgstr "provenienta indisponibila"
-
 #: src/components/data-trust/source-provenance-drawer.tsx:193
 msgid "Provenienta indisponibila pentru aceasta valoare."
 msgstr "Provenienta indisponibila pentru aceasta valoare."
@@ -51809,11 +51623,6 @@ msgstr "Provisions"
 #: src/features/procurement/components/home/home-chrome.tsx:32
 msgid "provizoriu"
 msgstr "provisional"
-
-#: src/features/elections/components/election-hub-page.tsx:74
-#: src/features/elections/components/elections-landing-page.tsx:186
-msgid "Provizoriu"
-msgstr "Provizoriu"
 
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:99
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:84
@@ -52392,10 +52201,6 @@ msgstr "Rows not shown: another {0} acts."
 #: src/features/procurement/components/analytics/analytics-answer.tsx:413
 #~ msgid "rândurile unei asocieri, într-unul"
 #~ msgstr "a consortium's rows, as one"
-
-#: src/features/elections/components/election-shared.tsx:293
-msgid "Rang"
-msgstr "Rang"
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:158
 #: src/features/map-analysis/components/distribution-section.tsx:237
@@ -53831,10 +53636,6 @@ msgstr "Reset to available period"
 msgid "Reset to default"
 msgstr "Reset to default"
 
-#: src/features/elections/components/elections-landing-page.tsx:154
-msgid "Reseteaza"
-msgstr "Reseteaza"
-
 #: src/features/statistics/components/detail-scope-sentence.tsx:733
 #~ msgid "Resetează"
 #~ msgstr "Reset"
@@ -53850,10 +53651,6 @@ msgstr "Reset comparison"
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:568
 #~ msgid "Resetează filtrele"
 #~ msgstr "Resetează filtrele"
-
-#: src/features/elections/components/elections-landing-page.tsx:163
-msgid "Reseteaza filtrele sau include arhiva istorica."
-msgstr "Reseteaza filtrele sau include arhiva istorica."
 
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:243
 msgid "Resetează selecția sursei"
@@ -54321,12 +54118,6 @@ msgstr "Results"
 #~ msgid "Rezultate — {shownRange} din ~{totalLabel}"
 #~ msgstr "Rezultate — {shownRange} din ~{totalLabel}"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:51
-#: src/features/elections/components/election-shared.tsx:107
-#: src/features/elections/components/elections-landing-page.tsx:55
-msgid "Rezultate alegeri"
-msgstr "Rezultate alegeri"
-
 #: src/features/entity-search/components/entity-search-results.tsx:31
 #~ msgid "Rezultate căutare"
 #~ msgstr "Rezultate căutare"
@@ -54358,10 +54149,6 @@ msgstr "Results by office and area"
 #: src/features/ngos/components/ngo-services-page.tsx:698
 #~ msgid "Rezultate servicii"
 #~ msgstr "Rezultate servicii"
-
-#: src/features/elections/components/elections-landing-page.tsx:57
-msgid "Rezultatele alegerilor din Romania, 1992-2025, explorabile cu sursa langa fiecare cifra."
-msgstr "Rezultatele alegerilor din Romania, 1992-2025, explorabile cu sursa langa fiecare cifra."
 
 #: src/features/landing/lib/landing-groups.ts:145
 msgid "Rezultatele alegerilor, pe partide: voturi și prezență la fiecare scrutin."
@@ -54631,10 +54418,6 @@ msgstr "Rule name"
 #: src/features/ngos/components/ngo-landing-page.tsx:237
 #~ msgid "run"
 #~ msgstr "run"
-
-#: src/features/elections/components/election-shared.tsx:476
-msgid "Ruta de referendum este planificata, dar nu face parte din acest MVP."
-msgstr "Ruta de referendum este planificata, dar nu face parte din acest MVP."
 
 #: src/features/private-companies/lib/company-registry-text.ts:171
 msgid "S-au schimbat înscrierile pentru: {fields}."
@@ -55206,10 +54989,6 @@ msgstr "ballot annulled"
 #: src/features/elections/catalog/election-contest-page.tsx:56
 #~ msgid "Scrutin din sursă"
 #~ msgstr "Source contest"
-
-#: src/features/elections/components/election-hub-page.tsx:61
-msgid "Scrutin negasit"
-msgstr "Scrutin negasit"
 
 #: src/features/elections/catalog/election-edition-page.tsx:186
 msgid "Scrutine"
@@ -56243,10 +56022,6 @@ msgstr "Secondary aggregated"
 #: src/features/justice/components/case/justice-case-head.tsx:78
 msgid "Secția"
 msgstr "Section"
-
-#: src/features/elections/components/election-shared.tsx:372
-msgid "Sectii de votare disponibile in modul expert."
-msgstr "Sectii de votare disponibile in modul expert."
 
 #: src/features/elections/catalog/contest-figures.ts:87
 msgid "Secțiile din străinătate contribuie la {included}. Pentru {excluded} se folosesc evidențele din țară."
@@ -59522,17 +59297,9 @@ msgstr "Suma rambursată/decontată din valoarea contractată, plătită efectiv
 #~ msgid "Suma raportată în fiecare an fiscal al ediției, din situațiile financiare depuse. Un an fără valori e un gol, nu un zero."
 #~ msgstr "The sum reported in each fiscal year of the release, from the financial statements filed. A year without values is a gap, not a zero."
 
-#: src/features/elections/components/election-hub-page.tsx:96
-msgid "Sumar"
-msgstr "Sumar"
-
 #: src/components/data-trust/source-provenance-drawer.tsx:147
 msgid "Sumar metrica"
 msgstr "Sumar metrica"
-
-#: src/features/elections/components/election-hub-page.tsx:129
-msgid "Sumarul pastreaza distinctia dintre rezultate de alegeri si voturi parlamentare. Legaturile catre mandate parlamentare raman indisponibile pana cand tabela dedicata este populata."
-msgstr "Sumarul pastreaza distinctia dintre rezultate de alegeri si voturi parlamentare. Legaturile catre mandate parlamentare raman indisponibile pana cand tabela dedicata este populata."
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:345
 msgctxt "national budget classification"
@@ -59695,11 +59462,6 @@ msgstr "Living space"
 #: src/features/landing/components/provenance-band.tsx:34
 #~ msgid "suprafețe"
 #~ msgstr "surfaces"
-
-#: src/features/elections/components/election-shared.tsx:79
-#: src/features/elections/components/election-shared.tsx:99
-msgid "sursa"
-msgstr "sursa"
 
 #: src/components/data-trust/source-provenance-drawer.tsx:178
 #: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:219
@@ -60286,10 +60048,6 @@ msgstr "The table shows the first {0} entries: for the rest, narrow the selectio
 #: src/features/private-companies/components/profile/company-years-band.tsx:125
 msgid "Tabelul bilanțurilor"
 msgstr "The statements table"
-
-#: src/features/elections/components/contest-result-explorer-page.tsx:201
-msgid "Tabelul complet al randurilor brute ramane in adapterul API. In MVP afisam aceleasi randuri agregate cu pointere sursa."
-msgstr "Tabelul complet al randurilor brute ramane in adapterul API. In MVP afisam aceleasi randuri agregate cu pointere sursa."
 
 #: src/features/elections/front-door/components/front-door-map.tsx:99
 msgid "Tabelul hărții"
@@ -64734,12 +64492,6 @@ msgstr "Upper fence"
 msgid "URL sursă indisponibil"
 msgstr "URL sursă indisponibil"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:76
-#: src/features/elections/components/election-hub-page.tsx:55
-#: src/features/elections/components/elections-landing-page.tsx:75
-msgid "URL-ul a fost pastrat; incearca din nou dupa refresh."
-msgstr "URL-ul a fost pastrat; incearca din nou dupa refresh."
-
 #: src/features/ngos/components/ngo-services-page.tsx:245
 #~ msgid "URL-ul pastreaza filtrele pentru analiza si partajare."
 #~ msgstr "URL-ul pastreaza filtrele pentru analiza si partajare."
@@ -66336,10 +66088,6 @@ msgstr "Vezi clasamentul complet"
 msgid "Vezi Cluj"
 msgstr "Vezi Cluj"
 
-#: src/features/elections/components/election-hub-page.tsx:142
-msgid "Vezi concursurile"
-msgstr "Vezi concursurile"
-
 #: src/features/procurement/components/buyer/buyer-bands.tsx:293
 #: src/features/procurement/components/supplier/supplier-bands.tsx:168
 msgid "Vezi contractele"
@@ -66415,10 +66163,6 @@ msgstr "Inspect source observations"
 #: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:21
 msgid "Vezi proiectele"
 msgstr "See the projects"
-
-#: src/features/elections/components/election-shared.tsx:172
-msgid "vezi provenienta"
-msgstr "vezi provenienta"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1604
 #~ msgid "Vezi proveniența datelor"
@@ -66606,10 +66350,6 @@ msgstr "Visibility"
 #~ msgid "Vizualizare"
 #~ msgstr "Vizualizare"
 
-#: src/features/elections/components/contest-result-explorer-page.tsx:143
-msgid "Vizualizarea implicita ramane lista populata; harta nu blocheaza MVP-ul."
-msgstr "Vizualizarea implicita ramane lista populata; harta nu blocheaza MVP-ul."
-
 #: src/routes/justitie.instante.$courtId.tsx:134
 #~ msgid "Volum"
 #~ msgstr "Volum"
@@ -66753,10 +66493,6 @@ msgstr "Votes and seats won or lost between two elections."
 #: src/features/elections/catalog/election-contest-page.tsx:386
 msgid "Voturi valabile"
 msgstr "Valid votes"
-
-#: src/features/elections/components/election-shared.tsx:191
-msgid "Voturi valide"
-msgstr "Voturi valide"
 
 #: src/features/parliament/seo/parliament-head.ts:146
 msgid "Voturi, intervenții, inițiative legislative și întrebări în Parlamentul României."
@@ -67579,10 +67315,6 @@ msgstr "days (median)"
 msgid "Zile cu intervenții consemnate"
 msgstr "Days with recorded speeches"
 
-#: src/features/elections/analytics/components/prezenta-view.tsx:44
-msgid "Zile de vot în date"
-msgstr "Ballot days in the data"
-
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:244
 msgid "Zile de vot publicate"
 msgstr "Published polling days"
@@ -67654,3 +67386,143 @@ msgstr "Σ POP201D / Σ POP108D × 1,000"
 #: src/features/statistics/lib/territory-derived.ts:134
 msgid "Σ POP206D / Σ POP108D × 1.000"
 msgstr "Σ POP206D / Σ POP108D × 1,000"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:55
+msgid "{days, plural, one {# scrutin} few {# scrutine} other {# de scrutine}}"
+msgstr "{days, plural, one {# ballot} other {# ballots}}"
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:30
+msgid "Arhiva rapoartelor județene nu conține raportul pentru municipiul București."
+msgstr "The county reports archive contains no report for Bucharest."
+
+#: src/features/elections/place/components/place-page.tsx:234
+msgid "Au votat la scrutinul anulat pentru primar"
+msgstr "Voters in the annulled mayoral ballot"
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:21
+msgid "Cifra a fost preluată dintr-o sursă secundară sau confirmată prin comparație cu o astfel de sursă."
+msgstr "A secondary source supplied or corroborated this figure."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:25
+msgid "Cifra de prezență include plicurile exterioare primite prin corespondență. Procesul-verbal stabilește dacă sunt incluse și plicurile sosite cu întârziere sau cele declarate nule."
+msgstr "Turnout includes outer envelopes received by post. The official report specifies whether late envelopes are included."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:17
+msgid "Cifra diferă de totalul oficial folosit pentru comparație."
+msgstr "This figure differs from the official total used for comparison."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:16
+msgid "Corespondența dintre localitatea din sursă și registrul SIRUTA nu a fost stabilită. Păstrăm codul istoric dacă este disponibil."
+msgstr "We could not match the locality in the source to the SIRUTA register. We keep the historical code when available."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:32
+msgid "Documentele disponibile nu atestă repartizarea mandatelor pentru acest rezultat."
+msgstr "The available documents do not establish how seats were allocated for this result."
+
+#: src/features/elections/analytics/lib/map-ballots.ts:161
+msgid "Fluxuri · {pair}"
+msgstr "Flows · {pair}"
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:23
+msgid "În același proces-verbal apar valori diferite pentru aceeași rubrică de total."
+msgstr "The same report gives different values for the same total."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:26
+msgid "În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total."
+msgstr "The registered voter total in the report may include supplementary lists, mobile ballot box lists and postal voting lists. We do not calculate turnout from this total."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:13
+msgid "Indicatorul lipsește din una sau mai multe surse folosite pentru acest rezultat. Dacă există cifre în celelalte surse, totalul poate fi parțial."
+msgstr "One or more sources omit this measure. Figures from the remaining sources may give only a partial total."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:12
+msgid "Lipsesc date pentru locul indicat după cod. Un total cu acest marcaj are acoperire parțială."
+msgstr "Data is missing for the area identified by the code. A total with this note covers only part of the area."
+
+#: src/features/elections/place/components/place-page.tsx:299
+msgid "Locale · {date}"
+msgstr "Local elections · {date}"
+
+#: src/features/elections/place/components/place-page.tsx:299
+msgid "Locale · {date} (anulat)"
+msgstr "Local elections · {date} (annulled)"
+
+#: src/features/elections/analytics/components/harta-view.tsx:275
+msgid "Nu avem voturile pe partide și județe pentru această alegere."
+msgstr "A county breakdown of votes by party is unavailable for this election."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:28
+msgid "O secție de votare obișnuită a raportat zero la toate rubricile, inclusiv la numărul de alegători înscriși."
+msgstr "A regular polling station reported zero in every field, including the registered voter count."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:55
+msgid "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Voturile pe județe sunt disponibile pentru ambele tururi din 2000 și pentru tururile din 2014–2025. Prezența este afișată doar unde există o rată publicată. Primul tur din 2024 a fost anulat."
+msgstr "Presidential candidates appear under their party’s short name. Independents appear under their ballot name. The order follows published national totals. County votes are available for both rounds in 2000 and for rounds in 2014–2025. Turnout is shown only where a rate was published. The first round in 2024 was annulled."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:27
+msgid "Prezența îi include și pe cei care au votat pe listele suplimentare. Numărul de alegători înscriși folosit pentru comparație provine din listele permanente."
+msgstr "Turnout includes voters on supplementary lists. The registered voter count used for comparison comes from the permanent lists."
+
+#: src/features/elections/analytics/lib/map-ballots.ts:161
+msgid "Primării · {pair}"
+msgstr "Mayoralties · {pair}"
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:18
+msgid "Raportul național omite un competitor care apare în rezultatele locale."
+msgstr "The national report omits a contestant listed in the local results."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:15
+msgid "Repartizarea finală a mandatelor acoperă întreaga ediție a alegerilor, cu mai multe zile de vot."
+msgstr "The final seat allocation covers the entire election, including all polling days."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:19
+msgid "Rezultatul corespunde limitelor administrative ale localității la data votului. Acestea pot diferi de limitele actuale."
+msgstr "The result uses the administrative boundaries in effect on polling day. They may differ from today’s boundaries."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:22
+msgid "Rezultatul privește un scrutin anulat sau include cifre dintr-un astfel de scrutin."
+msgstr "This result concerns an annulled contest or includes figures from one."
+
+#: src/features/elections/place/components/place-page.tsx:146
+msgid "Scrutin anulat"
+msgstr "Annulled ballot"
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:44
+msgid "Scrutine în date"
+msgstr "Ballots in the data"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:18
+msgid "Sunt incluse cursele din 10 iunie. La 24 iunie 2012 au avut loc 5 repetări și turul al doilea la Mireșu Mare. Aceste 6 scrutine nu sunt incluse."
+msgstr "The figures cover 10 June. They exclude the 6 ballots held on 24 June 2012, including 5 repeats and the runoff in Mireșu Mare."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:17
+msgid "Sunt incluse cursele din 20 iunie. La 27 iunie 2004 au avut loc alte 4 scrutine de turul al doilea, care nu sunt incluse."
+msgstr "The figures cover 20 June. They exclude the 4 other runoffs held on 27 June 2004."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:16
+msgid "Sunt incluse cursele din 6 iunie. La 13 iunie 2004 s-au repetat 2 scrutine, care nu sunt incluse."
+msgstr "The figures cover 6 June. They exclude the 2 repeat ballots held on 13 June 2004."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:19
+msgid "Sunt incluse numai cursele din 27 septembrie 2020. Nu sunt incluse cele 3 curse din 11 octombrie 2020 și cea din 24 ianuarie 2021."
+msgstr "The figures cover 27 September 2020 only. They exclude the 3 races on 11 October 2020 and the one on 24 January 2021."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:24
+msgid "Sursa nu include alegătorii înscriși pentru votul prin corespondență în numărul alegătorilor înscriși."
+msgstr "The source excludes voters registered to vote by post from the registered voter count."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:31
+msgid "Sursa nu publică această informație."
+msgstr "The source does not publish this information."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:14
+msgid "Unele opțiuni de pe buletinul de vot lipsesc din date sau nu pot fi identificate cu certitudine. De aceea nu afișăm clasamentul."
+msgstr "Some ballot options are missing or cannot be identified with confidence, so we show no ranking."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:20
+msgid "Unul dintre mandatele atribuite la alegerile europene din 2019 a intrat în vigoare la 1 februarie 2020."
+msgstr "One seat awarded in the 2019 European elections took effect on 1 February 2020."
+
+#: src/features/elections/hooks/use-issue-descriptions.ts:29
+msgid "Votul s-a repetat, iar noul rezultat l-a înlocuit pe cel al scrutinului anulat."
+msgstr "Voting was repeated and the new result replaced the annulled result."
