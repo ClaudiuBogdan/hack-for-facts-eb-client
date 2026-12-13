@@ -465,6 +465,7 @@ export function ElectionsAnalyticsPage({
                   maps: [mapCounties, chamber2020, chamber2024],
                   tables,
                   keyless: local.keyless,
+                  gapYear: local.showGap ? local.year : undefined,
                   ...(countyTurnout.data ? { turnout: countyTurnout.data } : {}),
                   ...(presidentMap ? { president: presidentMap } : {}),
                 })

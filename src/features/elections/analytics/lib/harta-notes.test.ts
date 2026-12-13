@@ -53,3 +53,7 @@ it('counts each unmatched historical place once across the visible tables', () =
   const values = { unmatched: { count: 2, placeKeys: ['uat:100', 'uat:200'] }, qualityDefaults: [], qualityExceptions: [] }
   expect(hartaNotes({ maps: [], tables: [values, values] }).alerts).toContain('Localități istorice fără corespondent pe harta actuală: 2.')
 })
+
+it('distinguishes both 2000 presidential vote rounds from turnout availability', () => {
+  expect(hartaNotes({ maps: [] }).facts.join(' ')).toMatch(/ambele tururi din 2000.*[Pp]rezen/u)
+})

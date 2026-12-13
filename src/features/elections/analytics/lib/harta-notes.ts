@@ -1,3 +1,5 @@
+import type { ElectionsCurseYear } from '@/schemas/elections-search'
+import { raceDayNote } from './curse-notes'
 import { t } from '@lingui/core/macro'
 import type { ElectionUatTable } from '@/schemas/election-uat-table'
 import { mapBallotLabel, mapLinesOf, type MapCounties, type PresidentMap } from './party-map'
@@ -10,6 +12,7 @@ export type HartaFigures = {
   readonly maps: readonly (MapCounties | undefined)[]
   readonly tables?: readonly (Pick<ElectionUatTable, 'unmatched' | 'qualityDefaults' | 'qualityExceptions'> | undefined)[]
   readonly keyless?: boolean
+  readonly gapYear?: ElectionsCurseYear
   /** The county turnout read whose two presidential 2025 rounds the Prezență map compares. */
   readonly turnout?: CountyTurnout
   /** The presidential round the Putere map draws, when it draws one. */
@@ -22,6 +25,7 @@ export type HartaFigures = {
  */
 export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const alerts: string[] = []
+  const gapNote = figures.gapYear && raceDayNote(figures.gapYear)
   const seen = new Set<string>()
   for (const map of [...figures.maps, figures.president]) {
     if (!map || seen.has(map.ballot)) continue
@@ -48,7 +52,7 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
       t`Listele legate de partide de Transparenta.eu: „Alianța USR PLUS" (2020) la USR, „Alianța AUR" (europarlamentare 2024) la AUR.`,
       t`Camera, pe județe: cele 42 de circumscripții din țară; circumscripția din străinătate nu e pe hartă.`,
       t`Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj") rămâne la „Alte partide", iar partidul ei apare „fără listă" în acel județ. Bucureștiul: Consiliul General.`,
-      t`Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat.`,
+      t`Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Voturile pe județe sunt disponibile pentru ambele tururi din 2000 și pentru tururile din 2014–2025. Prezența este afișată doar unde există o rată publicată. Primul tur din 2024 a fost anulat.`,
       t`Listele fără cheie de partid rămân pe județe. Pentru un candidat fără cheie folosim voturile publicate când apare între primii doi în localitate. Sectoarele Bucureștiului apar în tabel.`,
       t`Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria. Dacă la votul decisiv sursa nu identifică toți candidații, nu stabilim primul la voturi, iar primăria apare la „Lipsă” (Moldova Nouă, la repetarea din 24 ianuarie 2021).`,
       t`O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate.`,
@@ -58,6 +62,7 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
       t`Localitățile istorice fără județ sunt numărate numai în totalul național.`,
       t`Pașii hărții: cinci pași egali între cel mai mic și cel mai mare județ (sau localitate) de pe hartă.`,
       t`Prezența pe hartă folosește numai ratele publicate. Tabelul păstrează și numărul celor care au votat și al celor înscriși.`,
+      ...(gapNote ? [gapNote] : []),
       t`Diferențe: diferența dintre primii doi o calculează API-ul din voturile numărate; primul la voturi nu e numit „ales".`,
     ],
   }
