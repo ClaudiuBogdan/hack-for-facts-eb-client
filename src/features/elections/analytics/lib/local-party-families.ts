@@ -48,6 +48,12 @@ const HUNGARIAN_CIVIC_MEMBERS = ['party:partidul-civic-maghiar', 'party:partidul
 // fixtures or named in the Hartă history spec (Dolj and Buzău). Keep each list's own flow key.
 // An unreviewed name containing a party acronym is insufficient to identify its members.
 const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
+  // The 2012 local ballots print the members. Keep each alliance's own flow key.
+  'ALIANTA ELECTORALA PSD PNL VALCEA': ['psd', 'pnl'],
+  'ALIANTA ELECTORALA PSD PNL MEHEDINTI': ['psd', 'pnl'],
+  'ALIANTA ELECTORALA PARTIDUL SOCIAL DEMOCRAT PARTIDUL NATIONAL LIBERAL': ['psd', 'pnl'],
+  'ALIANTA DE CENTRU DREAPTA PARTIDUL NATIONAL LIBERAL PARTIDUL CONSERVATOR': ['pnl', 'party:partidul-conservator'],
+  'ALIANTA DE CENTRU DREAPTA PNL PC': ['pnl', 'party:partidul-conservator'],
   'PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA ELECTORALA PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA PSD PRO BUZAU': ['psd', 'pro'],

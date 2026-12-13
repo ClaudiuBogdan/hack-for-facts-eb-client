@@ -464,3 +464,18 @@ describe('mayoralty comparisons', () => {
     expect(full.awarded[0]).toBe(0)
   })
 })
+
+it.each([
+  ['ALIANŢA ELECTORALĂ PSD-PNL VÂLCEA', 'PSD', 'kept'],
+  ['ALIANŢA ELECTORALĂ PSD+PNL MEHEDINŢI', 'PNL', 'kept'],
+  ['ALIANŢA ELECTORALĂ PARTIDUL SOCIAL DEMOCRAT-PARTIDUL NAŢIONAL LIBERAL', 'PSD', 'kept'],
+  ['ALIANŢA DE CENTRU - DREAPTA PARTIDUL NAŢIONAL LIBERAL - PARTIDUL CONSERVATOR', 'PNL', 'kept'],
+  ['ALIANŢA DE CENTRU - DREAPTA PNL - PC', 'PC', 'kept'],
+  ['ALIANŢA ELECTORALĂ PSD-PNL VÂLCEA', 'ALDE', 'changed'],
+  ['ALIANŢA NECUNOSCUTĂ PSD PNL', 'PSD', 'incomparable'],
+])('compares the printed 2012 alliance %s with %s', (label, later, status) => {
+  const ballot = (date: string, name: string) => day(date, [0], { competitors: [{ kind: 'list', actorKey: null, label: name }] })
+  const alliance = ballot('2012-06-10', label)
+  expect(compareMayoralties([alliance], [ballot('2016-06-05', later)]).places[0].status).toBe(status)
+  expect(compareMayoralties([ballot('2004-06-06', later)], [alliance]).places[0].status).toBe(status)
+})
