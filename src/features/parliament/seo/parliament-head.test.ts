@@ -70,7 +70,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
         chamber: 'camera',
         title: 'Proiectul de Lege privind aprobarea OUG nr. 40/2026',
         heldAt: '2026-10-21T12:00:00Z',
-        outcome: 'Adoptat',
+        outcome: 'adoptat',
         votesFor: 210,
         votesAgainst: 45,
         abstentions: 12,
@@ -79,7 +79,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
       locale: 'ro',
     })
     expect(titleOf(head)).toBe('Vot: Proiectul de Lege privind aprobarea OUG nr. 40/2026 (21 octombrie 2026) — Transparenta.eu')
-    expect(descriptionOf(head)).toMatch(/^Adoptat: 210 pentru, 45 împotrivă, 12 abțineri\. Camera Deputaților, 21 octombrie 2026\./u)
+    expect(descriptionOf(head)).toMatch(/^Mai multe voturi .*: 210 pentru, 45 împotrivă, 12 abțineri\. Camera Deputaților, 21 octombrie 2026\./u)
     expect(canonicalOf(head)).toEqual(['https://transparenta.eu/parlament/voturi/camera/cdep%3A37477'])
   })
 
@@ -213,4 +213,26 @@ describe('committees of one name in two legislatures (GSC-001 A5)', () => {
     expect(first).not.toBe(second)
     expect(first).toBe('Comisia Parlamentului României pentru Integrare Europeană — Camera Deputaților, legislatura 1992 — Transparenta.eu')
   })
+})
+
+it('labels a joint vote independently of its route and counts one abstention', () => {
+  const head = buildParliamentRecordHead({
+    facts: { kind: 'vote', chamber: 'comun', title: 'Vot', path: '/parlament/voturi/camera/test', outcome: 'egalitate', votesFor: 4, votesAgainst: 4, abstentions: 1, heldAt: null },
+    siteUrl: SITE, locale: 'ro',
+  })
+  expect(descriptionOf(head)).toContain('Egalitate: 4 pentru, 4 împotrivă, 1 abținere. Camerele reunite')
+})
+
+it('qualifies partial and filtered readings', () => {
+  const facts = { kind: 'sitting', path: '/p', chamber: 'comun', date: null, speeches: 0, speakers: 0, transcribed: true, partial: true } as const
+  const head = { facts, siteUrl: SITE, locale: 'ro' } as const
+  expect(descriptionOf(buildParliamentRecordHead(head))).toContain('Transcriere parțială')
+  expect(descriptionOf(buildParliamentRecordHead({ ...head, view: FILTERED_VIEW }))).toContain('Extras cu intervențiile')
+})
+
+it('describes the agenda as a plan', async () => {
+  const { buildParliamentListHead } = await import('./parliament-head')
+  const description = descriptionOf(buildParliamentListHead({ page: 'agenda', siteUrl: SITE, locale: 'ro', search: {} }))
+  expect(description).toContain('propuse')
+  expect(description).toContain('ședințele comune')
 })

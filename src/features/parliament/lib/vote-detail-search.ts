@@ -56,7 +56,7 @@ function isVoteTab(value: unknown): value is VoteTab {
 export function parseVoteDetailSearch(
   search: Record<string, unknown>,
 ): VoteDetailSearch {
-  return isVoteTab(search.alegere) ? { alegere: search.alegere } : {}
+  return { alegere: isVoteTab(search.alegere) ? search.alegere : undefined }
 }
 
 /**

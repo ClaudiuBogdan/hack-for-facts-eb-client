@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   getMemberDetailNavItems,
   type MemberDetailTab,
@@ -36,6 +37,7 @@ export function MemberDetailSidebar({ memberId, activeTab }: Props) {
             <Link
               key={item.id}
               to={item.to}
+              search={parliamentSiteKeys as never}
               params={{ memberId }}
               activeOptions={{ exact: item.id === 'overview' }}
               className={cn(

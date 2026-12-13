@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import type { ParliamentMember } from '@/schemas/parliament'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { formatMemberName } from '../lib/formatting'
 import { useParliamentMemberInitiatives } from '../hooks/use-parliament-data'
 import { memberDetailNoticeClassName } from '../lib/member-detail-theme'
@@ -73,7 +74,7 @@ export function MemberInitiativeTab({ member }: Props) {
       >
         <ParliamentInlineLoadError
           title={t`Inițiativele legislative nu au putut fi încărcate`}
-          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a inițiat proiecte de lege. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
+          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a inițiat proiecte de lege. Reîncearcă; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
           onRetry={() => void refetch()}
         />
       </MemberProfileSectionHeader>
@@ -132,6 +133,7 @@ export function MemberInitiativeTab({ member }: Props) {
                     {entry.billId ? (
                       <Link
                         to="/parlament/proiecte/$billId"
+                        search={parliamentSiteKeys as never}
                         params={{ billId: entry.billId }}
                         className="text-sm font-semibold text-parliament-link underline underline-offset-4"
                       >

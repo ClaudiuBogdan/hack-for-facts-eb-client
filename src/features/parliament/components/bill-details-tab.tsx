@@ -1,9 +1,11 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { ChevronRight, Download, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { getParliamentVoteSummary } from '../api/parliament-api-sync'
 import {
   formatBillDate,
@@ -260,10 +262,11 @@ export function BillDetailsTab({ bill }: Props) {
             that expands the one fact they just read. */}
         <Link
           to="/parlament/proiecte/$billId/etape"
+          search={parliamentSiteKeys as never}
           params={{ billId: bill.billId }}
           className="mt-4 inline-flex items-center gap-1 text-base font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-link-hover"
         >
-          Vezi toate etapele parcursului
+          {t`Vezi toate etapele parcursului`}
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
         </Link>
       </section>
@@ -282,6 +285,7 @@ export function BillDetailsTab({ bill }: Props) {
           {bill.initiator.memberId && bill.initiator.memberName ? (
             <Link
               to="/parlament/membri/$memberId"
+              search={parliamentSiteKeys as never}
               params={{ memberId: bill.initiator.memberId }}
               className="flex items-center gap-4 px-5 py-4 hover:bg-parliament-surface focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parliament-focus"
             >
@@ -532,10 +536,11 @@ export function BillDetailsTab({ bill }: Props) {
             {bill.relatedVotes.length > 2 ? (
               <Link
                 to="/parlament/proiecte/$billId/voturi"
+                search={parliamentSiteKeys as never}
                 params={{ billId: bill.billId }}
                 className="text-sm font-semibold text-parliament-link underline underline-offset-2"
               >
-                Vezi toate voturile
+                {t`Vezi toate voturile`}
               </Link>
             ) : null}
           </div>
@@ -551,10 +556,11 @@ export function BillDetailsTab({ bill }: Props) {
           {bill.relatedVotes.length <= 2 ? (
             <Link
               to="/parlament/proiecte/$billId/voturi"
+              search={parliamentSiteKeys as never}
               params={{ billId: bill.billId }}
               className="mt-4 inline-block text-sm font-semibold text-parliament-link underline underline-offset-2"
             >
-              Detalii voturi
+              {t`Detalii voturi`}
             </Link>
           ) : null}
         </section>

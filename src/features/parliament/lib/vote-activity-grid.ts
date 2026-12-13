@@ -1,3 +1,4 @@
+import type { SupportedLocale } from '@/lib/i18n'
 /**
  * Pure geometry + labelling helpers for the member vote-activity heatmap
  * (GitHub-style calendar grid). No React, no I/O — unit-tested directly.
@@ -37,6 +38,10 @@ export interface VoteActivityGrid {
   readonly monthLabels: readonly VoteActivityMonthLabel[]
 }
 
+/** English month abbreviations (index 0 = January), shared with the agenda's day chips. */
+export const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+const EN_WEEKDAY_LABELS = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su'] as const
+
 /** Romanian month abbreviations (index 0 = ianuarie). */
 export const RO_MONTHS_SHORT = [
   'ian.',
@@ -57,7 +62,12 @@ export const RO_MONTHS_SHORT = [
  * Romanian weekday letters, Monday-first (index 0 = Luni). The heatmap shows
  * these sparsely (rows 0/2/4 → L / M / V), matching the GitHub convention.
  */
-export const RO_WEEKDAY_LABELS = ['L', 'Ma', 'M', 'J', 'V', 'S', 'D'] as const
+const RO_WEEKDAY_LABELS = ['L', 'Ma', 'M', 'J', 'V', 'S', 'D'] as const
+
+/** The weekday letters of the member heatmaps' rows, Monday first, in the page's language. */
+export function weekdayLabels(locale: SupportedLocale): readonly string[] {
+  return locale === 'en' ? EN_WEEKDAY_LABELS : RO_WEEKDAY_LABELS
+}
 
 function pad2(value: number): string {
   return value < 10 ? `0${value}` : String(value)
@@ -90,7 +100,9 @@ function mondayIndex(date: Date): number {
 export function buildWindowGrid({
   startIso,
   endIso,
+  locale = 'ro',
 }: {
+  readonly locale?: SupportedLocale
   readonly startIso: string
   readonly endIso: string
 }): VoteActivityGrid {
@@ -123,7 +135,7 @@ export function buildWindowGrid({
         monthLabels.push({
           columnIndex: weeks.length,
           month,
-          label: RO_MONTHS_SHORT[month],
+          label: (locale === 'en' ? EN_MONTHS_SHORT : RO_MONTHS_SHORT)[month],
         })
       }
       days.push({ isoDate: isoFromUtc(cursor), inYear })
@@ -139,8 +151,9 @@ export function buildWindowGrid({
  * Build the Monday-first calendar grid for `year`. The first column starts on
  * the Monday on/before Jan 1; the last ends on the Sunday on/after Dec 31.
  */
-export function buildYearGrid(year: number): VoteActivityGrid {
+export function buildYearGrid(year: number, locale: SupportedLocale = 'ro'): VoteActivityGrid {
   return buildWindowGrid({
+    locale,
     startIso: isoFromUtc(new Date(Date.UTC(year, 0, 1))),
     endIso: isoFromUtc(new Date(Date.UTC(year, 11, 31))),
   })

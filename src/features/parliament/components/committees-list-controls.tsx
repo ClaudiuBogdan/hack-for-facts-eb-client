@@ -115,6 +115,7 @@ export function CommitteesChamberCells({ chamber, className }: { readonly chambe
           <Link
             key={cell.value}
             to="."
+            activeOptions={{ exact: true }}
             search={((previous: Record<string, unknown>) => mergeListSearch(previous, committeesAddressPatch({ chamber: cell.value }))) as never}
             replace
             resetScroll={false}

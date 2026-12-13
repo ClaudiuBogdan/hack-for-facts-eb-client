@@ -6,6 +6,8 @@ import { useLingui } from '@lingui/react/macro'
 import { CalendarDays, Landmark, MessageSquareText, ScrollText, UsersRound, Vote, type LucideIcon } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
+import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import {
   PARLIAMENT_LIST_SECTIONS,
   PARLIAMENT_MAIN_LABEL,
@@ -35,12 +37,6 @@ const PARLIAMENT_BAR_ENTRIES: readonly BarEntry[] = [
   ...PARLIAMENT_LIST_SECTIONS.map((section) => ({ id: section.id, to: section.path, label: section.label, icon: ICONS[section.id] })),
 ]
 
-/** A bar link keeps only the site's own key, the language: a list's filters or a record's view mean nothing elsewhere. */
-const siteKeys = (previous: Record<string, unknown>): Record<string, unknown> => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
-
-/** A link is current by its path alone, whatever the address's filters; `/parlament` is not current on its lists. */
-const EXACT_PATH = { exact: true, includeSearch: false } as const
-
 const ITEM_CLASS = 'relative inline-flex h-12 items-center gap-2 px-2.5 text-sm focus-visible:-outline-offset-2'
 
 /**
@@ -52,9 +48,8 @@ function useCurrentSection(): ParliamentSectionId | undefined {
 }
 
 /**
- * Parliament's section bar (owner, 9 Dec 2026): the main page and the six lists, the hubs' pinned bar
- * (`HomeSectionNav`) with links to pages. The current entry says `aria-current="page"` and is underlined. Pinned at the
- * top of the six lists; on the main page it follows the head and pins once scrolled past. On a phone the row scrolls
+ * The pinned bar on the six lists. The current entry says `aria-current="page"` and is underlined.
+ * On a phone the row scrolls
  * sideways and brings the current entry to its middle; the row alone moves, never the window.
  */
 export function ParliamentSectionBar({ className }: { readonly className?: string }) {
@@ -80,8 +75,8 @@ export function ParliamentSectionBar({ className }: { readonly className?: strin
               <li key={entry.id} className="shrink-0">
                 <Link
                   to={entry.to}
-                  search={siteKeys as never}
-                  activeOptions={EXACT_PATH}
+                  search={parliamentSiteKeys as never}
+                  activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={cn(
                     ITEM_CLASS,

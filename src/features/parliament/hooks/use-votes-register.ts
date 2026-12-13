@@ -41,7 +41,7 @@ export function useVotesRegisterList(search: ParliamentVotesSearch): VotesRegist
     votes,
     total: first?.total,
     totalEstimated: first?.totalEstimated === true,
-    isLoading: query.isLoading,
+    isLoading: query.isPending,
     failed: failure === 'list',
     laterPageFailed: failure === 'later-page',
     hasMore: query.hasNextPage,

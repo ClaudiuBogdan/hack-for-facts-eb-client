@@ -399,13 +399,13 @@ describe('fix pass 2 (review B4–B9)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Lista de intervenții nu s-a încărcat.')
   })
 
-  it('B4: hides the year on interventions while a speaker bounds the list with no period, and keeps it elsewhere', () => {
+  it('hides the intervention year when a speaker or a date bounds the list', () => {
     const { unmount } = renderPage({ view: 'interventii', vorbitor: '2:2024:1' })
     expect(screen.queryByLabelText('Anul intervențiilor')).toBeNull()
     unmount()
-    // A half-open period is closed by the year: the year counts again.
+    // A single date gives its own year.
     const second = renderPage({ view: 'interventii', vorbitor: '2:2024:1', from: '2025-03-01' })
-    expect(screen.getByLabelText('Anul intervențiilor')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Anul intervențiilor')).toBeNull()
     second.unmount()
     renderPage({ vorbitor: '2:2024:1' })
     expect(screen.getByLabelText('Anul ședințelor')).toBeInTheDocument()
@@ -481,6 +481,13 @@ describe('the interventions', () => {
       '.?view=interventii&an=2025&q=buget&from=2025-10-01&to=2025-12-31',
     )
   })
+
+  it('offers the full-text step in the year the period reads, not the bar’s', () => {
+    useStenogrameSpeeches.mockReturnValue(speechesAnswer([speech()], { searchDepth: 'TITLE_SUMMARY' }))
+    renderPage({ view: 'interventii', an: 2026, q: 'buget', from: '2024-03-01' })
+    const link = within(screen.getByRole('note')).getByRole('link', { name: 'caută în ultimele 3 luni din 2024' })
+    expect(link.getAttribute('href')).toContain('from=2024-10-01&to=2024-12-31')
+  })
 })
 
 describe('a speaker across legislatures (`persoana`)', () => {
@@ -533,4 +540,31 @@ describe('a speaker across legislatures (`persoana`)', () => {
     expect(useStenogramePerson).toHaveBeenLastCalledWith(undefined)
     expect(useStenogrameSittings).toHaveBeenLastCalledWith({ mandateKey: { eq: '2:2024:1' } }, undefined, true)
   })
+})
+
+it.each([
+  ['2024-01-01', '2025-01-01', /366 de zile/],
+  ['2026-02-01', '2026-01-01', /Data de început/],
+] as const)('explains invalid speech dates %s to %s before fetching', (from, to, warning) => {
+  renderPage({ view: 'interventii', from, to })
+  expect(useStenogrameSpeeches).toHaveBeenLastCalledWith(expect.anything(), undefined, false)
+  expect(screen.getByRole('alert')).toHaveTextContent(warning)
+})
+
+it('allows a longer interval with a mandate', () => {
+  renderPage({ view: 'interventii', vorbitor: '2:2024:1', from: '2024-01-01', to: '2025-12-31' })
+  expect(useStenogrameSpeeches).toHaveBeenLastCalledWith(expect.anything(), undefined, true)
+})
+
+it('moves keyboard focus into filters and restores it on Escape', async () => {
+  renderPage()
+  const opener = screen.getByRole('button', { name: 'Filtre' })
+  opener.focus()
+  await userEvent.keyboard('{Enter}')
+  const dialog = screen.getByRole('dialog')
+  expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  await userEvent.tab()
+  expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  await userEvent.keyboard('{Escape}')
+  await vi.waitFor(() => expect(opener).toHaveFocus())
 })

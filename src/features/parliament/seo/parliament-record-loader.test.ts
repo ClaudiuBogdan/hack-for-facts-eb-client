@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../api/parliament-api', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), ...api }))
 
-const { loadBillPage, loadMemberPage, loadSittingPage, loadSpeechPage, memberFacts } = await import('./parliament-record-loader')
+const { loadBillPage, loadMemberPage, loadSittingPage, loadSpeechPage, memberFacts, sittingFacts } = await import('./parliament-record-loader')
 const { parliamentBillQuery, parliamentTranscriptQuery } = await import('../hooks/parliament-record-queries')
 
 const BILL = {
@@ -137,16 +137,23 @@ describe('a sitting', () => {
     // The page's own figures: three turns, two people (a minister printed twice is one speaker).
     const turn = (speechKey: string, speakerName: string, mandateKey?: string) => ({ kind: 'SPEECH', speechKey, speakerName, ...(mandateKey ? { mandateKey } : {}) })
     const transcript = {
-      session: { sessionKey: 'cdep:8980', chamber: 'camera_deputatilor', title: 'Sittings of the Chamber of Deputies of February 25, 2026', sessionDate: '2026-02-25', speechCount: 3, speakerCount: 3 },
+      session: { sessionKey: 'cdep:8980', chamber: 'camera_deputatilor', title: 'Sittings of the Chamber of Deputies of February 25, 2026', sessionDate: '2026-02-25', speechCount: 3, speakerCount: 3, availability: 'COMPLETE' },
       segments: [turn('a', 'Ana Pop', '2:2024:1'), turn('b', 'Alexandru Nazare'), turn('c', 'Alexandru Nazare – ministrul finanțelor')],
     } as unknown as ParliamentStenogramTranscript
     api.fetchParliamentTranscript.mockResolvedValue(transcript)
     const client = new QueryClient()
     expect(await loadSittingPage(client, 'cdep:8980')).toMatchObject({
       status: 'found',
-      facts: { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', chamber: 'camera_deputatilor', date: '2026-02-25', transcribed: true, speeches: 3, speakers: 2 },
+      facts: { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', chamber: 'camera_deputatilor', date: '2026-02-25', transcribed: true, speeches: 3, speakers: 2, partial: false },
     })
     expect(client.getQueryData(parliamentTranscriptQuery('cdep:8980').queryKey)).toBe(transcript)
+  })
+
+  it('promises the full text only for a complete transcript', () => {
+    const facts = (availability: string) => sittingFacts({ session: { sessionKey: 'cdep:1', availability }, segments: [] } as unknown as ParliamentStenogramTranscript)
+    expect(facts('COMPLETE')).toMatchObject({ partial: false })
+    expect(facts('PARTIAL')).toMatchObject({ partial: true })
+    expect(facts('SOURCE_ONLY')).toMatchObject({ partial: true })
   })
 
   it('is a 404 when the API does not know it, unlisted when only its source is kept, degraded otherwise', async () => {
@@ -202,4 +209,11 @@ describe('a shared contribution link', () => {
     api.fetchParliamentSpeechDetail.mockResolvedValueOnce(null)
     expect(isNotFound(await thrownBy(() => loadSpeechPage(new QueryClient(), 'senat:2', undefined)))).toBe(true)
   })
+})
+
+it('keeps joint assembly identity in agenda and vote facts', async () => {
+  const { agendaFacts, voteFacts } = await import('./parliament-record-loader')
+  expect(agendaFacts({ agenda: { title: 'Ordinea de zi pentru ședința comună', chamber: 'camera_deputatilor', agendaKey: 'a' } } as Parameters<typeof agendaFacts>[0])).toMatchObject({ chamber: 'comun' })
+  expect(voteFacts({ voteId: 'v', chamber: 'comun', tally: { pentru: 1, impotriva: 1 }, outcome: 'egalitate' } as Parameters<typeof voteFacts>[0]))
+    .toMatchObject({ chamber: 'comun', path: '/parlament/voturi/camera/v', outcome: 'egalitate' })
 })

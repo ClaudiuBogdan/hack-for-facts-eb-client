@@ -40,6 +40,8 @@ describe('buildParliamentSpeechesFilter (list shape — always bounded)', () => 
   })
 
   it('a half-open range is closed with the year edge (stays server-valid)', () => {
+    expect(buildParliamentSpeechesFilter({ to: '2024-05-01' }, YEAR)?.spokenAt).toEqual({ gte: '2024-01-01', lte: '2024-05-01' })
+    expect(buildParliamentSpeechesFilter({ from: '2024-05-01' }, YEAR)?.spokenAt).toEqual({ gte: '2024-05-01', lte: '2024-12-31' })
     expect(buildParliamentSpeechesFilter({ from: '2026-06-01' }, YEAR)).toEqual({
       spokenAt: { gte: '2026-06-01', lte: '2026-12-31' },
     })

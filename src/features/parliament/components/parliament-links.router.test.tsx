@@ -1,10 +1,14 @@
+import { renderToString } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { BillRouteLayout } from './bill-route-layout'
+import { MemberProfileRouteLayout } from './member-profile-route-layout'
 import { ParliamentGroupDetailSkeleton } from './parliament-group-detail-skeleton'
 import { ParliamentLoadErrorPage } from './parliament-load-error-page'
 import { ParliamentVoteNotFoundPage } from './parliament-not-found-page'
+import { VoteChamberVoteCard } from './vote-chamber-vote-card'
 import { ParliamentTabNav } from './parliament-tab-nav'
 
 /**
@@ -13,17 +17,21 @@ import { ParliamentTabNav } from './parliament-tab-nav'
  * Each of these pages sits under the lists its links lead to; none of those links may be current, and each keeps the
  * language.
  */
-function renderAt(address: string, page: () => ReactNode) {
+function routerAt(address: string, page: () => ReactNode, isServer = false) {
   const root = createRootRoute({ component: Outlet })
   const home = createRoute({ getParentRoute: () => root, path: '/', component: () => null })
   const parliament = createRoute({ getParentRoute: () => root, path: 'parlament', component: Outlet })
   const parliamentIndex = createRoute({ getParentRoute: () => parliament, path: '/', component: () => null })
   const record = createRoute({ getParentRoute: () => parliament, path: '$section/$', component: page })
-  const router = createRouter({
+  return createRouter({
+    isServer,
     routeTree: root.addChildren([home, parliament.addChildren([parliamentIndex, record])]),
     history: createMemoryHistory({ initialEntries: [address] }),
   })
-  return render(<RouterProvider router={router} />)
+}
+
+function renderAt(address: string, page: () => ReactNode) {
+  return render(<RouterProvider router={routerAt(address, page)} />)
 }
 
 async function linksOf(name: string | RegExp) {
@@ -70,4 +78,40 @@ describe('Parliament links on the real router', () => {
     // The section the sitting belongs to stays the one the row marks.
     expect(currentLinks().map((link) => link.textContent)).toEqual(['Stenograme'])
   })
+})
+
+vi.mock('../hooks/use-parliament-data', () => ({
+  useParliamentBillDetail: () => ({ isPending: true, isLoading: false }),
+  useParliamentMember: () => ({ isPending: true, isLoading: false }),
+}))
+
+it('keeps bill navigation usable in English while the first read is paused', async () => {
+  renderAt('/parlament/proiecte/b1?lang=en&q=x', () => <BillRouteLayout billId="b1" />)
+  expect(await screen.findByLabelText('Se încarcă proiectul de lege')).toHaveAttribute('aria-busy', 'true')
+  for (const link of screen.getAllByRole('link')) expect(link.getAttribute('href')).toMatch(/\?lang=en$/)
+})
+
+it('keeps member navigation usable in English while the first read is paused', async () => {
+  renderAt('/parlament/membri/m1?lang=en&q=x', () => <MemberProfileRouteLayout memberId="m1" />)
+  expect(await screen.findByLabelText('Se încarcă profilul parlamentarului')).toHaveAttribute('aria-busy', 'true')
+  for (const link of screen.getAllByRole('link')) expect(link.getAttribute('href')).toMatch(/\?lang=en$/)
+})
+
+it('takes the language from a bill to its related division', async () => {
+  const address = '/parlament/proiecte/b1/voturi?lang=en&q=x'
+  const card = () => (
+    <VoteChamberVoteCard
+      billContext={{}}
+      vote={{
+        voteId: 'cdep:1', chamber: 'camera', title: 'Vot final', heldAt: '2026-03-20',
+        voteType: 'deschis', outcome: 'adoptat', outcomeLabel: 'Adoptat', tally: { pentru: 5, impotriva: 1 },
+      }}
+    />
+  )
+  const server = routerAt(address, card, true)
+  await server.load()
+  const href = '/parlament/voturi/camera/cdep%3A1?lang=en'
+  expect(renderToString(<RouterProvider router={server} />)).toContain(`href="${href}"`)
+  renderAt(address, card)
+  expect(await screen.findByRole('link')).toHaveAttribute('href', href)
 })

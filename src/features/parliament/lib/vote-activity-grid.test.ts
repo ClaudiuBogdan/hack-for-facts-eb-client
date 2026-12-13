@@ -5,9 +5,9 @@ import {
   buildWindowGrid,
   buildYearGrid,
   RO_MONTHS_SHORT,
-  RO_WEEKDAY_LABELS,
   rollingWindow,
   speechBucketFor,
+  weekdayLabels,
 } from './vote-activity-grid'
 
 /** UTC weekday (0 = Sun … 6 = Sat) for a `YYYY-MM-DD` cell. */
@@ -74,8 +74,9 @@ describe('buildYearGrid', () => {
 
   it('exposes 12 month + 7 weekday labels', () => {
     expect(RO_MONTHS_SHORT).toHaveLength(12)
-    expect(RO_WEEKDAY_LABELS).toHaveLength(7)
-    expect(RO_WEEKDAY_LABELS[0]).toBe('L')
+    expect(weekdayLabels('ro')).toHaveLength(7)
+    expect(weekdayLabels('ro')[0]).toBe('L')
+    expect(weekdayLabels('en')[1]).toBe('Tu')
   })
 })
 
@@ -220,4 +221,11 @@ describe('speechBucketFor', () => {
   it('treats negative/zero as empty', () => {
     expect(speechBucketFor(-2)).toBe(0)
   })
+})
+
+it('uses English calendar labels without shifting the day', async () => {
+  const { formatActivityDate } = await import('./activity-heatmap-format')
+  expect(buildYearGrid(2026, 'en').monthLabels[2]?.label).toBe('Mar')
+  expect(formatActivityDate('2026-03-20', 'en')).toBe('20 March 2026')
+  expect(formatActivityDate('2026-03-20', 'ro')).toBe('20 martie 2026')
 })

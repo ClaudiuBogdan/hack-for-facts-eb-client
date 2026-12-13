@@ -3,9 +3,8 @@ import { useHoldLaterPage, usePagingGate, type PagingGateState } from '@/compone
 import { isAuthRequired } from '@/lib/api/auth-required'
 import type { ParliamentAgenda } from '@/schemas/parliament'
 import { AGENDAS_PAGE_SIZE, type ParliamentAgendaFilterInput } from '../api/parliament-agenda-api.live'
-import { AGENDA_POINTS_FIRST, fetchAgendaPoints } from '../api/parliament-agenda-points-api'
 import type { ParliamentAgendaSearch } from '../lib/agenda-format'
-import { PARLIAMENT_QUERY_KEY } from './parliament-hub-queries'
+import { parliamentAgendaPointsQuery } from './parliament-hub-queries'
 import { useParliamentAgendas } from './use-parliament-data'
 
 /**
@@ -72,9 +71,5 @@ export function useAgendaList(search: ParliamentAgendaSearch): AgendaListRead {
  * the points with their documents).
  */
 export function useAgendaPoints(agendaKey: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'agenda-points', agendaKey, AGENDA_POINTS_FIRST],
-    queryFn: () => fetchAgendaPoints(agendaKey),
-    staleTime: 5 * 60 * 1000,
-  })
+  return useQuery(parliamentAgendaPointsQuery(agendaKey))
 }

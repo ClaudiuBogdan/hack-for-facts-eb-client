@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -198,6 +199,7 @@ describe('the states', () => {
     render(<BillsStagesList search={{ q: 'buget' }} />)
     expect(screen.getByText(/1 din 42 de proiecte/)).toBeInTheDocument()
     expect(screen.queryByText(/23\.147 de proiecte/)).toBeNull()
+    expect(screen.getByRole('group', { name: 'Stadiu' })).not.toHaveTextContent('23.147')
   })
 
   it('has no buttons inside a live region', () => {
@@ -272,4 +274,41 @@ describe('pages (?page=)', () => {
     expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).toBeNull()
     expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
   })
+})
+
+it('keeps new totals off the old rows and holds the old pager inert, still focusable', () => {
+  useBillsList.mockReturnValue({ ...settled, isPlaceholderData: true, isFetching: true, data: page(1, [row({})]) })
+  render(<BillsStagesList search={{ q: 'nou' }} />)
+  expect(document.querySelector('[data-bills-count]')).toHaveTextContent('1 din 230')
+  const next = screen.getByLabelText('Pagina următoare')
+  expect(next).toHaveAttribute('aria-disabled', 'true')
+  expect(next).toBeEnabled()
+  fireEvent.click(next)
+  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('counts today in the 30-day shortcut', () => {
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date('2026-12-12T12:00:00Z'))
+    render(<BillsStagesList search={{}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Filtre' }))
+    fireEvent.click(screen.getByText('Ultimele 30 de zile'))
+    expect(lastAddress()).toMatchObject({ from: '2026-11-13', to: '2026-12-12' })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('moves keyboard focus into filters and restores it on Escape', async () => {
+  render(<BillsStagesList search={{}} />)
+  const opener = screen.getByRole('button', { name: 'Filtre' })
+  opener.focus()
+  await userEvent.keyboard('{Enter}')
+  const dialog = screen.getByRole('dialog')
+  expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  await userEvent.tab()
+  expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  await userEvent.keyboard('{Escape}')
+  await vi.waitFor(() => expect(opener).toHaveFocus())
 })

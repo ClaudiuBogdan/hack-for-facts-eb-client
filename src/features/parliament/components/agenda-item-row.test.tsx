@@ -8,18 +8,20 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     params,
+    search,
     ...rest
   }: {
     children: React.ReactNode
     to: string
     params?: Record<string, string>
+    search?: (previous: Record<string, unknown>) => Record<string, unknown>
   }) => {
     const href = Object.entries(params ?? {}).reduce(
       (acc, [key, value]) => acc.replace(`$${key}`, value),
       to,
     )
     return (
-      <a href={href} {...(rest as Record<string, unknown>)}>
+      <a href={search?.({ lang: 'en' }).lang === 'en' ? `${href}?lang=en` : href} {...(rest as Record<string, unknown>)}>
         {children}
       </a>
     )
@@ -54,7 +56,7 @@ describe('AgendaItemRow — the bill', () => {
     )
     expect(screen.getByText('Pl-x 418/2023').closest('a')).toHaveAttribute(
       'href',
-      '/parlament/proiecte/21012',
+      '/parlament/proiecte/21012?lang=en',
     )
   })
 

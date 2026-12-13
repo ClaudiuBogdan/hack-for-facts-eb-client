@@ -7,6 +7,7 @@ import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { MemberVotesSearch, ParliamentMember } from '@/schemas/parliament'
+import { withParliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   useParliamentMemberVoteActivity,
   useParliamentMemberVotingHistory,
@@ -142,7 +143,7 @@ export function MemberVotingTab({ member, search }: Props) {
           consulta și lista completă de voturi din{' '}
           <Link
             to="/parlament/voturi"
-            search={{ chamber: member.chamber }}
+            search={withParliamentSiteKeys({ chamber: member.chamber }) as never}
             className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link"
           >
             {getChamberLabel(member.chamber)}
@@ -201,7 +202,7 @@ export function MemberVotingTab({ member, search }: Props) {
       isError && votes.length === 0 ? (
         <ParliamentInlineLoadError
           title={t`Istoricul de vot nu a putut fi încărcat`}
-          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
+          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncearcă; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
           onRetry={() => void refetch()}
         />
       ) : votes.length > 0 ? (

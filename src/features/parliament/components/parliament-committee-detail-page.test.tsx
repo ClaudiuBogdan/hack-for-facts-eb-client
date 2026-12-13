@@ -19,7 +19,7 @@ const noDocuments = {
   fetchNextPage: vi.fn(),
 }
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, ...rest }: { children: React.ReactNode }) => (
+  Link: ({ children, search: _search, activeOptions: _active, ...rest }: { children: React.ReactNode; search?: unknown; activeOptions?: unknown }) => (
     <a {...(rest as Record<string, unknown>)}>{children}</a>
   ),
 }))
@@ -427,7 +427,7 @@ describe('ParliamentCommitteeDetailPage — Documente', () => {
   it('announces the loading state instead of going silently blank', () => {
     useDocumentsMock.mockReturnValue({
       data: undefined,
-      isLoading: true,
+      isPending: true,
       isError: false,
       hasNextPage: false,
       isFetchingNextPage: false,
@@ -578,4 +578,11 @@ describe('the way back to the top', () => {
     expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
   })
+})
+
+it('keeps a paused first read distinct from a missing committee', () => {
+  useCommitteeMock.mockReturnValue({ isPending: true, isLoading: false })
+  render(<ParliamentCommitteeDetailPage committeeKey="c1" />)
+  expect(screen.getByLabelText('Se încarcă comisia')).toHaveAttribute('aria-busy', 'true')
+  expect(screen.queryByText('Comisia nu a fost găsită')).toBeNull()
 })

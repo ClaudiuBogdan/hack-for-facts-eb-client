@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   getFinalBillVoteVerdict,
   isFinalBillVote,
@@ -78,6 +79,7 @@ export function BillOutcomeSummary({
         {headlineVote ? (
           <Link
             to="/parlament/voturi/$chamber/$voteId"
+            search={parliamentSiteKeys as never}
             params={{
               chamber: headlineVote.chamber,
               voteId: headlineVote.voteId,

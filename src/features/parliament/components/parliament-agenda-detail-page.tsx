@@ -1,18 +1,40 @@
-import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { Button } from '@/components/ui/button'
+import { useState, type ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
 import { Skeleton } from '@/components/ui/skeleton'
+import { VOTE_DETAIL_SURFACE, voteDetailPageContainerClassName as CONTAINER } from '../lib/vote-detail-theme'
 import { useParliamentAgenda } from '../hooks/use-parliament-data'
 import {
   countAgendaItemFilters,
   matchesAgendaItemFilter,
   type AgendaItemFilter,
 } from '../lib/agenda-format'
-import { AGENDA_TITLE_ID, AgendaDossierHeader } from './agenda-dossier-header'
+import { AgendaDossierHeader } from './agenda-dossier-header'
 import { AgendaItemRow } from './agenda-item-row'
-import { ParliamentBackLink } from './parliament-page-frame'
-import { ParliamentShell } from './parliament-shell'
+import { ParliamentRecordWayBack } from './parliament-way-back-line'
+import { ParliamentNotFoundPage } from './parliament-not-found-page'
+import { ParliamentLoadErrorPage } from './parliament-load-error-page'
 import { ParliamentToTopButton } from './parliament-to-top-button'
+
+export function AgendaNotFound() {
+  return (
+    <ParliamentNotFoundPage
+      wayBack="agenda"
+      breadcrumbLabel={t`Ordine de zi negăsită`}
+      title={t`Nu am găsit această ordine de zi`}
+      description={t`Adresa nu corespunde niciunei ordini de zi publicate.`}
+      actions={[{ label: t`Înapoi la ordinile de zi`, to: '/parlament/agenda', variant: 'primary' }]}
+    />
+  )
+}
+
+/** Every state of the page on the record pages' surface, the screen's height at least: the footer never mid-screen. */
+function AgendaFrame({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="min-h-screen min-w-0" style={{ backgroundColor: VOTE_DETAIL_SURFACE }}>
+      {children}
+    </div>
+  )
+}
 
 /** One order of business, with its numbered points in the printed order. */
 export function ParliamentAgendaDetailPage({
@@ -20,48 +42,48 @@ export function ParliamentAgendaDetailPage({
 }: {
   readonly agendaKey: string
 }) {
-  const { data, isLoading, isError } = useParliamentAgenda(agendaKey)
+  const { data, isPending, isError, refetch } = useParliamentAgenda(agendaKey)
   const [filter, setFilter] = useState<AgendaItemFilter>('toate')
 
-  // Counted inline rather than memoised: the largest agenda holds 613 points,
-  // so three passes over it cost nothing, and React 19's compiler handles the
-  // memoisation that would actually matter.
-  const items = data?.items ?? []
+  // A failed background read keeps the agenda (or its known absence) on screen.
+  if (isError && data === undefined) {
+    return (
+      <AgendaFrame>
+        <ParliamentLoadErrorPage
+          wayBack="agenda"
+          title={t`Ordinea de zi nu a putut fi încărcată`}
+          description={t`Serviciul de date nu a răspuns. Încearcă din nou în câteva momente.`}
+          onRetry={() => void refetch()}
+        />
+      </AgendaFrame>
+    )
+  }
+  if (isPending) {
+    return (
+      <AgendaFrame>
+        <ParliamentRecordWayBack section="agenda" container={CONTAINER} />
+        <div className={CONTAINER} aria-busy="true">
+          <Skeleton className="mt-8 h-64 w-full rounded-none" />
+        </div>
+      </AgendaFrame>
+    )
+  }
+  if (!data) {
+    return (
+      <AgendaFrame>
+        <AgendaNotFound />
+      </AgendaFrame>
+    )
+  }
+
+  const { agenda, items } = data
   const counts = countAgendaItemFilters(items)
   const visible = items.filter((item) => matchesAgendaItemFilter(item, filter))
 
-  if (isLoading) {
-    return (
-      <ParliamentShell activeTab="agenda">
-        <Skeleton className="h-64 w-full rounded-none" />
-      </ParliamentShell>
-    )
-  }
-
-  if (isError || !data) {
-    return (
-      <ParliamentShell activeTab="agenda">
-        <div className="space-y-4">
-          <p className="text-base text-[#505a5f] dark:text-[var(--pnrr-muted)]">
-            Nu am găsit această ordine de zi.
-          </p>
-          <Button asChild variant="outline" className="rounded-none">
-            <Link to="/parlament/agenda" search={{}}>
-              Înapoi la ordinile de zi
-            </Link>
-          </Button>
-        </div>
-      </ParliamentShell>
-    )
-  }
-
-  const { agenda } = data
-
   return (
-    <ParliamentShell activeTab="agenda">
-      <div className="space-y-6">
-        <ParliamentBackLink to="/parlament/agenda" label="Ordinea de zi" />
-
+    <AgendaFrame>
+      <ParliamentRecordWayBack section="agenda" container={CONTAINER} />
+      <div className={`${CONTAINER} space-y-6 py-8`}>
         <AgendaDossierHeader
           agenda={agenda}
           counts={counts}
@@ -69,10 +91,10 @@ export function ParliamentAgendaDetailPage({
           onFilterChange={setFilter}
         />
 
-        <section aria-label="Puncte pe ordinea de zi">
+        <section aria-label={t`Puncte pe ordinea de zi`}>
           {items.length === 0 ? (
             <p className="text-base text-[#505a5f] dark:text-[var(--pnrr-muted)]">
-              Sursa nu a publicat puncte pentru această ordine de zi.
+              {t`Sursa nu a publicat puncte pentru această ordine de zi.`}
             </p>
           ) : (
             <ul className="border-t border-[#e5e5e5] dark:border-[var(--pnrr-border)]">
@@ -83,7 +105,7 @@ export function ParliamentAgendaDetailPage({
           )}
         </section>
       </div>
-      <ParliamentToTopButton targetId={AGENDA_TITLE_ID} />
-    </ParliamentShell>
+      <ParliamentToTopButton />
+    </AgendaFrame>
   )
 }

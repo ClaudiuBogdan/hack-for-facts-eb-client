@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   formatVoteDivisionMeta,
   getOutcomeLabel,
@@ -88,6 +89,7 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
   return (
     <Link
       to="/parlament/voturi/$chamber/$voteId"
+      search={parliamentSiteKeys as never}
       params={{
         chamber: toVoteDetailChamberParam(vote.chamber),
         voteId: vote.voteId,

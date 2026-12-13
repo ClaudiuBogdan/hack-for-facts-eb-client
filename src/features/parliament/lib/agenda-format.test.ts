@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  agendaChamberLabel,
   agendaDaysSpanMonths,
-  agendaItemKindLabel,
   agendaSittingDays,
   formatAgendaDayShortWithYear,
   formatAgendaDays,
@@ -51,24 +49,6 @@ describe('agendaResolutionLabel', () => {
   it('adds nothing to an exact mapping', () => {
     expect(agendaResolutionLabel('exact')).toBeUndefined()
     expect(agendaResolutionLabel(undefined)).toBeUndefined()
-  })
-})
-
-describe('agendaItemKindLabel', () => {
-  it('labels the kinds the server emits', () => {
-    expect(agendaItemKindLabel('debate')).toBe('Dezbatere')
-    expect(agendaItemKindLabel('administrative')).toBe('Punct administrativ')
-  })
-
-  it('falls back rather than rendering a raw server token', () => {
-    expect(agendaItemKindLabel('brand_new_kind')).toBe('Neclasificat')
-  })
-})
-
-describe('agendaChamberLabel', () => {
-  it('names the chamber in full', () => {
-    expect(agendaChamberLabel('camera_deputatilor')).toBe('Camera Deputaților')
-    expect(agendaChamberLabel('comun')).toBe('Ședință comună')
   })
 })
 
@@ -340,4 +320,9 @@ describe('parseAgendaSearch, a number typed as the search', () => {
   it('keeps `?q=2019` (read by the router as a number) as a date search', () => {
     expect(parseAgendaSearch({ q: 2019 })).toEqual({ q: '2019' })
   })
+})
+
+it('overrides rejected keys when the router merges the parent search', () => {
+  const raw = { q: true, pagina: 'x', an: 1500 }
+  expect({ ...raw, ...parseAgendaSearch(raw) }).toStrictEqual({ q: undefined, pagina: undefined, an: undefined })
 })

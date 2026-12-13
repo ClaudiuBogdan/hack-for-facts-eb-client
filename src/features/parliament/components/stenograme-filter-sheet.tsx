@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { CELL, Chip, FIELD, Group, Notice, OPTION, Options, Row, SHEET_CLOSE, TALL } from '@/components/filters/filter-sheet/filter-sheet-parts'
 import { useActiveOption } from '@/components/filters/filter-sheet/use-active-option'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
 import { cn } from '@/lib/utils'
@@ -123,101 +123,99 @@ function Cells<K extends string>({
   )
 }
 
-export function StenogrameFilterSheet({ model, open, onOpenChange }: { readonly model: StenogrameModel; readonly open: boolean; readonly onOpenChange: (open: boolean) => void }) {
+export function StenogrameFilterSheet({ model }: { readonly model: StenogrameModel }) {
   const { i18n } = useLingui()
   const phone = useIsMobile()
   const { search, view, commit } = model
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={phone ? 'bottom' : 'right'}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        closeClassName={SHEET_CLOSE}
-        className={cn('flex flex-col gap-0 p-0', phone ? 'max-h-[90vh] rounded-t-2xl' : 'w-full sm:max-w-sm')}
-      >
-        <div className="flex items-baseline gap-2 border-b px-4 py-3">
-          <SheetTitle className="text-base font-semibold">
-            <Trans>Filtre</Trans>
-          </SheetTitle>
-          {model.activeCount > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{model.activeCount}</span> : null}
-        </div>
-        <div className="min-h-0 flex-1 divide-y overflow-y-auto px-4 py-4">
-          <Group title={t`Cine`}>
-            <Row label={t`Vorbitor`}>
-              <SpeakerField model={model} />
+    <SheetContent
+      aria-describedby={undefined}
+      side={phone ? 'bottom' : 'right'}
+      closeClassName={SHEET_CLOSE}
+      className={cn('flex flex-col gap-0 p-0', phone ? 'max-h-[90vh] rounded-t-2xl' : 'w-full sm:max-w-sm')}
+    >
+      <div className="flex items-baseline gap-2 border-b px-4 py-3">
+        <SheetTitle className="text-base font-semibold">
+          <Trans>Filtre</Trans>
+        </SheetTitle>
+        {model.activeCount > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{model.activeCount}</span> : null}
+      </div>
+      <div className="min-h-0 flex-1 divide-y overflow-y-auto px-4 py-4">
+        <Group title={t`Cine`}>
+          <Row label={t`Vorbitor`}>
+            <SpeakerField model={model} />
+          </Row>
+        </Group>
+        <Group title={t`Unde`}>
+          <Row label={t`Camera`}>
+            <Cells
+              options={STENOGRAME_CAMERAS.map((camera) => ({ key: camera, label: i18n._(STENOGRAME_CAMERA_LABEL[camera]) }))}
+              value={search.camera}
+              onChange={(camera) => commit({ camera })}
+            />
+          </Row>
+        </Group>
+        <Group title={t`Când`}>
+          {model.yearApplies ? (
+            <Row label={t`Anul`}>
+              <StenogrameYearSelect model={model} />
             </Row>
-          </Group>
-          <Group title={t`Unde`}>
-            <Row label={t`Camera`}>
+          ) : null}
+          <Row label={t`De la`}>
+            <input
+              type="date"
+              aria-label={t`De la`}
+              value={search.from ?? ''}
+              max={search.to ?? undefined}
+              onChange={(event) => commit({ from: event.target.value || undefined })}
+              className={FIELD}
+            />
+          </Row>
+          <Row label={t`Până la`}>
+            <input
+              type="date"
+              aria-label={t`Până la`}
+              value={search.to ?? ''}
+              min={search.from ?? undefined}
+              onChange={(event) => commit({ to: event.target.value || undefined })}
+              className={FIELD}
+            />
+          </Row>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {view === 'sedinte'
+              ? t`Fără interval, lista arată toate ședințele, cele mai recente primele. Un interval are întâietate față de an.`
+              : t`Fără vorbitor sau interval, lista arată anul ales. Dacă alegi o singură dată, completăm intervalul până la începutul sau sfârșitul aceluiași an. Căutarea în textul integral cere un vorbitor dintr-o singură legislatură sau un interval de cel mult 92 de zile.`}
+          </p>
+        </Group>
+        {/* The availability describes a sitting's capture, so it exists on the sittings view only. */}
+        {view === 'sedinte' ? (
+          <Group title={t`Ce se poate citi`}>
+            <Row label={t`Text`}>
               <Cells
-                options={STENOGRAME_CAMERAS.map((camera) => ({ key: camera, label: i18n._(STENOGRAME_CAMERA_LABEL[camera]) }))}
-                value={search.camera}
-                onChange={(camera) => commit({ camera })}
-              />
-            </Row>
-          </Group>
-          <Group title={t`Când`}>
-            {model.yearApplies ? (
-              <Row label={t`Anul`}>
-                <StenogrameYearSelect model={model} />
-              </Row>
-            ) : null}
-            <Row label={t`De la`}>
-              <input
-                type="date"
-                aria-label={t`De la`}
-                value={search.from ?? ''}
-                max={search.to ?? undefined}
-                onChange={(event) => commit({ from: event.target.value || undefined })}
-                className={FIELD}
-              />
-            </Row>
-            <Row label={t`Până la`}>
-              <input
-                type="date"
-                aria-label={t`Până la`}
-                value={search.to ?? ''}
-                min={search.from ?? undefined}
-                onChange={(event) => commit({ to: event.target.value || undefined })}
-                className={FIELD}
+                options={AVAILABILITIES.map((availability) => ({ key: availability, label: stenogramAvailabilityLabel(availability) }))}
+                value={search.disponibilitate}
+                onChange={(disponibilitate) => commit({ disponibilitate })}
               />
             </Row>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {view === 'sedinte'
-                ? t`Fără interval, lista arată toate ședințele, cele mai recente primele. Un interval are întâietate față de an.`
-                : t`Fără vorbitor sau interval, lista arată anul ales. Căutarea în textul integral cere un vorbitor sau un interval de cel mult 3 luni.`}
+              <Trans>„Doar linkul oficial”: păstrăm ședința și adresa ei la sursă, dar textul dezbaterii nu este servit aici. Nu înseamnă că ședința nu a avut loc.</Trans>
             </p>
           </Group>
-          {/* The availability describes a sitting's capture, so it exists on the sittings view only. */}
-          {view === 'sedinte' ? (
-            <Group title={t`Ce se poate citi`}>
-              <Row label={t`Text`}>
-                <Cells
-                  options={AVAILABILITIES.map((availability) => ({ key: availability, label: stenogramAvailabilityLabel(availability) }))}
-                  value={search.disponibilitate}
-                  onChange={(disponibilitate) => commit({ disponibilitate })}
-                />
-              </Row>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                <Trans>„Doar linkul oficial”: păstrăm ședința și adresa ei la sursă, dar textul dezbaterii nu este servit aici. Nu înseamnă că ședința nu a avut loc.</Trans>
-              </p>
-            </Group>
-          ) : null}
-        </div>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
-          <button
-            type="button"
-            onClick={model.clearAll}
-            disabled={model.activeCount === 0 && !model.q}
-            className={cn(TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}
-          >
-            <Trans>Șterge tot</Trans>
-          </button>
-          <button type="button" onClick={() => onOpenChange(false)} className={cn(TALL, 'bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90')}>
-            <Trans>Arată lista</Trans>
-          </button>
-        </div>
-      </SheetContent>
-    </Sheet>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
+        <button
+          type="button"
+          onClick={model.clearAll}
+          disabled={model.activeCount === 0 && !model.q}
+          className={cn(TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}
+        >
+          <Trans>Șterge tot</Trans>
+        </button>
+        <SheetClose className={cn(TALL, 'bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90')}>
+          <Trans>Arată lista</Trans>
+        </SheetClose>
+      </div>
+    </SheetContent>
   )
 }

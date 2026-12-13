@@ -5,6 +5,7 @@ import type {
   ParliamentVotePositionStatus,
 } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   getMemberVoteChoiceLabel,
   formatVoteDivisionMeta,
@@ -69,6 +70,7 @@ export function MemberVoteRecordCard({
   return (
     <Link
       to="/parlament/voturi/$chamber/$voteId"
+      search={parliamentSiteKeys as never}
       params={{ chamber, voteId }}
       className={cn(
         memberDetailCareerCardClassName,

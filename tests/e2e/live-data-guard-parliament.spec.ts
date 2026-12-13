@@ -50,100 +50,29 @@ test.describe('Live-data guard (parliament)', () => {
     expect(bodyText).toContain('Abrudean')
   })
 
-  test('parliament hub recent votes are live, not mock fixtures', async ({
-    page,
-  }) => {
-    const response = await page.goto('/parlament').catch(() => null)
-    test.skip(!response, 'Parliament hub route unavailable')
+  test('the hub has live votes and current seats in both chambers', async ({ page }) => {
+    const response = await page.goto('/parlament')
+    test.skip((response?.status() ?? 0) >= 500, 'Parliament hub unavailable')
+    expect(response?.ok()).toBe(true)
 
-    const ready = await page
-      .getByRole('heading', { level: 1 })
-      .first()
-      .waitFor({ state: 'visible', timeout: 20000 })
-      .then(() => true)
-      .catch(() => false)
-    test.skip(!ready, 'Live parliament hub unavailable (API/tunnel down)')
-
-    // Wait for the recent-votes section (driven by the live votes query) to fill.
-    await page.waitForTimeout(1500)
-    const bodyText = (await page.locator('body').textContent()) ?? ''
-
-    // The hub's "recent votes" section renders mock-only synthetic titles when
-    // on fixtures; their presence proves the app is serving mock data.
-    const MOCK_ONLY_VOTE_TITLES = [
+    const votes = page.locator('#voturi [data-vote-row]')
+    await expect(votes.first()).toBeVisible({ timeout: 20000 })
+    await expect(votes.first()).toHaveAttribute('href', /\/parlament\/voturi\/(camera|senat)\/(cdep|senat)(%3A|:)/i)
+    for (const title of [
       'Proiect de Lege privind sănătatea publică',
       'Moțiune de cenzură împotriva Guvernului',
       'Proiect de Lege privind digitalizarea justiției',
-    ]
-    for (const title of MOCK_ONLY_VOTE_TITLES) {
-      expect(bodyText).not.toContain(title)
+    ]) {
+      await expect(votes.filter({ hasText: title })).toHaveCount(0)
     }
-  })
 
-  test('hub Parlamentari shows CURRENT seats (330 / 134), not 472 / 0', async ({
-    page,
-  }) => {
-    const response = await page.goto('/parlament').catch(() => null)
-    test.skip(!response, 'Parliament hub route unavailable')
-
-    const ready = await page
-      .getByRole('heading', { level: 1 })
-      .first()
-      .waitFor({ state: 'visible', timeout: 20000 })
-      .then(() => true)
-      .catch(() => false)
-    test.skip(!ready, 'Live parliament hub unavailable (API/tunnel down)')
-
-    // SC-1: the headline is CURRENT seats (camera 330 / senat 134), with the
-    // all-mandates total (335 / 137) as a secondary "mandate în total" note.
-    // Never the old broken "472 / 0" (no-chamber aggregate bucketed into Camera).
-    await page.waitForTimeout(2500)
-    const bodyText = (await page.locator('body').textContent()) ?? ''
-    expect(bodyText).toContain('330') // Camera Deputaților, current
-    expect(bodyText).toContain('134') // Senat, current
-    expect(bodyText).not.toContain('472membri')
-  })
-
-  test('group swatches use distinct official brand colours (PNL ≠ AUR)', async ({
-    page,
-  }) => {
-    const response = await page.goto('/parlament').catch(() => null)
-    test.skip(!response, 'Parliament hub route unavailable')
-
-    const ready = await page
-      .getByRole('heading', { level: 1 })
-      .first()
-      .waitFor({ state: 'visible', timeout: 20000 })
-      .then(() => true)
-      .catch(() => false)
-    test.skip(!ready, 'Live parliament hub unavailable (API/tunnel down)')
-
-    // Wait until the Parlamentari group swatches have painted the PNL brand
-    // colour (centralized resolver) before reading them — cold-start safe.
-    const PNL = 'rgb(255, 210, 0)' // #FFD200 yellow
-    const AUR = 'rgb(17, 17, 17)' //  #111111 black
-    const sawPnl = await page
-      .waitForFunction(
-        (pnl) =>
-          Array.from(document.querySelectorAll('[style*="background-color"]')).some(
-            (el) => (el as HTMLElement).style.backgroundColor === pnl,
-          ),
-        PNL,
-        { timeout: 20000 },
-      )
-      .then(() => true)
-      .catch(() => false)
-    test.skip(!sawPnl, 'Group swatches not painted (API/tunnel down)')
-
-    const bgColors = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[style*="background-color"]')).map(
-        (el) => (el as HTMLElement).style.backgroundColor,
-      ),
-    )
-    // Both brand colours present and clearly distinct (the reported PNL≡AUR bug).
-    expect(bgColors).toContain(PNL)
-    expect(bgColors).toContain(AUR)
-    expect(PNL).not.toBe(AUR)
+    await expect(page.locator('#parlament-main-groups-camera')).toContainText('330 de locuri ocupate')
+    await expect(page.locator('#parlament-main-groups-senat')).toContainText('134 de locuri ocupate')
+    const groups = page.locator('ul[aria-labelledby="parlament-main-groups-camera"]')
+    for (const [party, color] of [['PNL', 'rgb(255, 210, 0)'], ['AUR', 'rgb(17, 17, 17)']] as const) {
+      const row = groups.getByRole('link').filter({ has: page.getByText(party, { exact: true }) })
+      await expect(row.locator('[aria-hidden="true"]')).toHaveCSS('background-color', color)
+    }
   })
 
   test('golden bill 12760 renders the live Legea 423/2023 reference', async ({
@@ -242,25 +171,12 @@ test.describe('Live-data guard (parliament)', () => {
     // (server-capped at 100) → PSD showed ~22 not 92. The rows use the
     // authoritative parliamentGroups(current).memberCount, and the hemicycle draws
     // one named seat per current seat from parliamentSeats (one read).
-    const response = await page.goto('/parlament/grupuri').catch(() => null)
-    test.skip(!response, 'Parliament groups route unavailable')
-
-    const ready = await page
-      .getByRole('heading', { level: 1 })
-      .first()
-      .waitFor({ state: 'visible', timeout: 20000 })
-      .then(() => true)
-      .catch(() => false)
-    test.skip(!ready, 'Live parliament groups unavailable (API/tunnel down)')
-
-    // Wait for the Camera's hemicycle to paint its named seats.
-    const painted = await page
-      .waitForFunction(() => document.querySelectorAll('[data-members-hemicycle="camera"] [data-seat]').length > 50, undefined, {
-        timeout: 20000,
-      })
-      .then(() => true)
-      .catch(() => false)
-    test.skip(!painted, 'Hemicycle not painted (API/tunnel down)')
+    const response = await page.goto('/parlament/grupuri')
+    test.skip((response?.status() ?? 0) >= 500, 'Members page unavailable')
+    expect(response?.ok()).toBe(true)
+    const chamber = page.locator('[data-members-chamber="camera"]')
+    await expect(chamber.locator('h3')).toContainText('330 de locuri ocupate', { timeout: 20000 })
+    await expect(chamber.locator('[data-seat]')).toHaveCount(330, { timeout: 20000 })
 
     const camera = await page.evaluate(() => {
       const block = document.querySelector('[data-members-chamber="camera"]')
@@ -334,23 +250,10 @@ test.describe('Live-data guard (parliament)', () => {
   })
 
   test('/parlament/comisii lists committees (live)', async ({ page }) => {
-    const response = await page.goto('/parlament/comisii').catch(() => null)
-    test.skip(!response, 'Committees route unavailable')
-
-    const ready = await page
-      .getByRole('heading', { level: 1 })
-      .first()
-      .waitFor({ state: 'visible', timeout: 20000 })
-      .then(() => true)
-      .catch(() => false)
-    test.skip(!ready, 'Live committees page unavailable (API/tunnel down)')
-
-    // At least one committee row links to a detail page; the rows come after the heading.
-    const rows = page.locator('a[href*="/parlament/comisii/"]')
-    await rows.first().waitFor({ state: 'attached', timeout: 20000 }).catch(() => undefined)
-    const rowCount = await rows.count()
-    test.skip(rowCount === 0, 'No committees returned (API/tunnel down or empty)')
-    expect(rowCount).toBeGreaterThan(0)
+    const response = await page.goto('/parlament/comisii')
+    test.skip((response?.status() ?? 0) >= 500, 'Committees page unavailable')
+    expect(response?.ok()).toBe(true)
+    await expect(page.locator('main a[href*="/parlament/comisii/"]').first()).toBeVisible({ timeout: 20000 })
   })
 
   test('member 1:2024:1 /voturi renders the live vote-activity heatmap (≥20 active days in 2026)', async ({
@@ -439,7 +342,7 @@ test.describe('Live-data guard (parliament)', () => {
     test.skip(!painted, 'Heatmap day cell not painted (API/tunnel down)')
 
     // 2026-03-20 is a complete past day with exactly 280 votes recorded.
-    expect(await day.getAttribute('aria-label')).toContain('280 voturi')
+    expect(await day.getAttribute('aria-label')).toContain('280 de voturi')
 
     await day.click()
     await expect

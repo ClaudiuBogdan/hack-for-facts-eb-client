@@ -32,7 +32,7 @@ export type StenogrameModel = {
   readonly years: readonly number[]
   /** The year the interventions list is bound to: the address's, else the newest with turns. */
   readonly year: number
-  /** The year changes the list: not on interventions with a speaker and no period, where the list is the whole record. */
+  /** The year changes the list: unless a speaker or explicit dates already bound the interventions. */
   readonly yearApplies: boolean
   /**
    * The year the list reads is known: the address's, or the activity read has said which years have turns (or failed).
@@ -84,9 +84,9 @@ export function useStenogrameModel(search: ParliamentSpeechesSearch): Stenograme
   const years = serverYears.length > 0 ? serverYears : Array.from({ length: 12 }, (_, index) => currentYear - index)
   const year = search.an ?? (serverYears.length > 0 ? Math.max(...serverYears) : currentYear)
   const period = Boolean(search.from || search.to)
-  const yearApplies = view === 'sedinte' || speaker.kind === 'none' || period
-  // The interventions list sends the year's window unless a full period or a speaker (with no period) bounds it.
-  const yearBoundsList = view === 'interventii' && !(search.from && search.to) && (speaker.kind === 'none' || period)
+  const yearApplies = view === 'sedinte' || (speaker.kind === 'none' && !period)
+  // The interventions list sends the year's window unless a date or a speaker bounds it.
+  const yearBoundsList = view === 'interventii' && yearApplies
   const yearReady = search.an !== undefined || !yearBoundsList || bootstrap.data !== undefined || bootstrap.isError
 
   return {
