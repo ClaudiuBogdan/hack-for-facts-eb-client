@@ -47,6 +47,15 @@ describe('hartaNotes, the older elections', () => {
     for (const anchor of ['Alianța Național Țărănistă', 'succesorul spiritual', 'Partida Romilor', 'Blocul Suveranist Român', 'Coaliția pentru Baia Mare', 'nu e confirmată'])
       expect(leftovers).toContain(anchor)
   })
+
+  it('cites the 2012 county alliances and says what their members rest on (owner, 12 December 2026)', () => {
+    const facts = hartaNotes({ maps: [] }).facts
+    const alliances = facts.find((fact) => fact.startsWith('Alianțe județene din 2012'))
+    for (const anchor of ['Monitorul Oficial nr. 275/2012', 'nu dintr-o hotărâre', 'Mișcarea Creștin-Liberală (Arad): PDL și PER (Gândul, 11 iunie 2012)',
+      'Alianța pentru Bacău: PDL', 'Uniunea pentru Timiș: PNȚCD și Forumul Democrat al Germanilor din România (Gândul, 11 mai 2012)',
+      'retrospective din 2015', 'Uniunea pentru Maramureș PDL UNPR']) expect(alliances).toContain(anchor)
+    expect(alliances).not.toMatch(/https?:|www\./u)
+  })
 })
 
 it('counts each unmatched historical place once across the visible tables', () => {
