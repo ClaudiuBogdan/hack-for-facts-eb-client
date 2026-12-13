@@ -5,7 +5,8 @@ export const DEFAULT_LOCALE = "ro" as const;
 export const LOCALE_COOKIE_NAME = "user-locale";
 export type SupportedLocale = "ro" | "en";
 
-type CatalogName = "messages" | "admin" | "pnrr";
+type CatalogGroup = 'messages' | 'admin' | 'pnrr'
+type CatalogName = CatalogGroup | 'core' | 'legislation'
 type CatalogLoader = () => Promise<unknown>;
 type CatalogEntry = unknown | CatalogLoader;
 type ActivationOptions = {
@@ -17,15 +18,15 @@ const ADMIN_CATALOG: CatalogName = "admin";
 const PNRR_CATALOG: CatalogName = "pnrr";
 const loadedCatalogs = new Map<string, Messages>();
 const loadingCatalogs = new Map<string, Promise<Messages>>();
-/** Catalogs already in Lingui's messages for their locale (`i18n.load` merges). */
-const mergedCatalogs = new Set<string>();
+let activeBrowserScope: string | undefined
 
 // The client's loaders: one chunk per language and catalog, fetched when a page
 // needs it. Eager globs here would compile into static imports, so both
 // languages' catalogs would load on every page, whatever this module picks at
 // runtime (2026-10-27 audit, PERF-004). The server compiles them in instead:
 // see `registerServerCatalogs`.
-const localeCatalogs: Record<CatalogName, Record<string, CatalogEntry>> = {
+const localeCatalogs: Record<CatalogGroup | 'parts', Record<string, CatalogEntry>> = {
+  parts: import.meta.glob('../locales/*/parts/{core,legislation}.js'),
   messages: import.meta.glob("../locales/*/messages.po") as Record<string, CatalogLoader>,
   admin: import.meta.glob("../locales/*/admin.po") as Record<string, CatalogLoader>,
   pnrr: import.meta.glob("../locales/*/pnrr.po") as Record<string, CatalogLoader>,
@@ -40,8 +41,9 @@ const DEFAULT_SCOPE = [DEFAULT_CATALOG] as const;
  * first request.
  */
 export function registerServerCatalogs(
-  catalogs: Readonly<Record<CatalogName, Record<string, unknown>>>,
+  catalogs: Readonly<Record<CatalogGroup, Record<string, unknown>>> & { readonly parts?: Record<string, unknown> },
 ): void {
+  localeCatalogs.parts = catalogs.parts ?? {}
   localeCatalogs.messages = catalogs.messages;
   localeCatalogs.admin = catalogs.admin;
   localeCatalogs.pnrr = catalogs.pnrr;
@@ -92,9 +94,9 @@ function getCatalogLoader(
   locale: string,
   catalogName: CatalogName,
 ): (() => Promise<unknown>) | undefined {
-  const entry = localeCatalogs[catalogName][
-    `../locales/${locale}/${catalogName}.po`
-  ];
+  const entry = catalogName === 'core' || catalogName === 'legislation'
+    ? localeCatalogs.parts[`../locales/${locale}/parts/${catalogName}.js`]
+    : localeCatalogs[catalogName][`../locales/${locale}/${catalogName}.po`]
   if (!entry) return undefined;
   if (isCatalogLoader(entry)) {
     return entry;
@@ -147,6 +149,7 @@ function serverMessagesFor(
 
 /** The catalogues a page at `pathname` activates, on the server and in the browser. */
 export function getCatalogNamesForPathname(pathname?: string): readonly CatalogName[] {
+  if (pathname && /^\/legislation\/acts\/[^/]+\/?$/u.test(pathname)) return ['core', 'legislation']
   if (isAdminPathname(pathname)) {
     return [DEFAULT_CATALOG, ADMIN_CATALOG] as const;
   }
@@ -199,6 +202,7 @@ async function ensureCatalogLoaded(
       );
     }
     const messages = extractMessages(module);
+    if (Object.keys(messages).length === 0) throw new Error(`Empty i18n catalog "${catalogName}" for "${locale}"`)
     loadedCatalogs.set(cacheKey, messages);
     return messages;
   })();
@@ -264,46 +268,27 @@ export function browserLocaleFor(location: {
   return resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
 }
 
-export async function dynamicActivate(
-  locale: string,
-  options?: ActivationOptions,
-): Promise<void> {
-  const catalogNames = getCatalogNamesForPathname(options?.pathname);
+// Intent may download another scope, but it must never change the page being read.
+export async function preloadCatalogs({ locale, pathname }: { readonly locale: string; readonly pathname?: string }): Promise<void> {
+  await Promise.all(getCatalogNamesForPathname(pathname).map((name) => ensureCatalogLoaded(locale, name)))
+}
+
+export async function dynamicActivate(locale: string, options?: ActivationOptions): Promise<void> {
+  const catalogNames = getCatalogNamesForPathname(options?.pathname)
+  const scope = `${locale}|${catalogNames.join(',')}`
+  if (!import.meta.env.SSR && i18n.locale === locale && activeBrowserScope === scope) return
+
+  await preloadCatalogs({ locale, pathname: options?.pathname })
   if (import.meta.env.SSR) {
-    // Each server request has its own Lingui state (`i18n-request-scope.ts`),
-    // which starts with the shared catalogs. Replace this language's messages
-    // with exactly this page's catalogs: `load` would merge into those shared
-    // objects, and a merge's order decides which of two catalogs wins an id
-    // they both translate (REV-02).
-    await Promise.all(
-      catalogNames.map((catalogName) => ensureCatalogLoaded(locale, catalogName)),
-    );
-    i18n.loadAndActivate({
-      locale,
-      messages: serverMessagesFor(locale, catalogNames),
-    });
-    return;
+    // Replace the request's state. Merging would mutate the frozen catalog shared across requests.
+    i18n.loadAndActivate({ locale, messages: serverMessagesFor(locale, catalogNames) })
+    return
   }
-  const cacheKeys = catalogNames.map((catalogName) =>
-    getCatalogCacheKey(locale, catalogName),
-  );
-  // Already the active language, with these catalogs in it. Loading and
-  // activating again changes nothing but still emits Lingui's `change`, which
-  // re-renders everything that translates — on every navigation, and on
-  // every hover that preloads a link, since the root's `beforeLoad` runs then
-  // too. (So the first hover on a `/pnrr` or `/admin` link, whose catalog is
-  // not in yet, does load it and re-render, where the click used to.)
-  if (i18n.locale === locale && cacheKeys.every((key) => mergedCatalogs.has(key))) {
-    return;
-  }
-  await Promise.all(
-    catalogNames.map((catalogName) => ensureCatalogLoaded(locale, catalogName)),
-  );
-  i18n.load(locale, buildMergedMessages(locale, catalogNames));
-  for (const key of cacheKeys) {
-    if (loadedCatalogs.has(key)) mergedCatalogs.add(key);
-  }
-  i18n.activate(locale);
+  // Keep the outgoing page readable while its replacement loads. Reapply the selected
+  // scope on return, even from memory, so admin and PNRR overrides do not leak.
+  i18n.load(locale, buildMergedMessages(locale, catalogNames))
+  activeBrowserScope = scope
+  i18n.activate(locale)
 }
 
 /**
@@ -332,8 +317,6 @@ export function translatorFor(locale: string, pathname?: string): I18n {
  * At start the server holds only the default language's catalog.
  */
 export async function loadedTranslatorFor(locale: string, pathname?: string): Promise<I18n> {
-  await Promise.all(
-    getCatalogNamesForPathname(pathname).map((catalogName) => ensureCatalogLoaded(locale, catalogName)),
-  )
+  await preloadCatalogs({ locale, pathname })
   return translatorFor(locale, pathname)
 }

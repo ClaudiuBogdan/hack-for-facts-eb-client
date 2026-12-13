@@ -36,7 +36,7 @@ export interface BuiltChunk {
   readonly facadeModuleId: string | null
 }
 
-const CATALOGUE_MODULE = /\/locales\/([^/]+)\/([^/.]+)\.po$/
+const CATALOGUE_MODULE = /\/locales\/([^/]+)\/(?:parts\/([^/.]+)\.js|([^/.]+)\.po)$/
 
 /** The static graph under `from` (breadth first), without `from` and without `known`. */
 function staticGraph(from: BuiltChunk, byName: ReadonlyMap<string, BuiltChunk>, known: ReadonlySet<string>): string[] {
@@ -70,19 +70,20 @@ export function collectScriptChain({ chunks, base }: { readonly chunks: readonly
   for (const chunk of chunks) {
     const match = chunk.facadeModuleId?.replace(/\\/g, '/').match(CATALOGUE_MODULE)
     if (!match) continue
-    catalogues[`${match[1]}/${match[2]}`] = [chunk.fileName, ...staticGraph(chunk, byName, inEntry)].map(address)
+    catalogues[`${match[1]}/${match[2] ?? match[3]}`] = [chunk.fileName, ...staticGraph(chunk, byName, inEntry)].map(address)
   }
   return { entryGraph: entryNames.map(address), catalogues }
 }
 
-/**
- * What is wrong with a server build's chain, or null. Without an entry graph nothing is preloaded; without the
- * default catalogue (a catalogue chunk the build no longer recognises) the page loses the catalogue's part. Either
- * would pass every check and lose the gain silently, so the build fails instead.
- */
+/** Every address must be able to preload its entire catalogue set in either language. */
 export function scriptChainProblem(chain: ScriptChain): string | null {
   if (chain.entryGraph.length === 0) return 'no entry graph recorded; the client environment must build before the server'
-  if (!chain.catalogues['ro/messages']) return 'no ro/messages catalogue chunk found in the client build'
+  for (const locale of ['ro', 'en']) {
+    for (const name of ['messages', 'admin', 'pnrr', 'core', 'legislation']) {
+      const key = `${locale}/${name}`
+      if (!chain.catalogues[key]?.length) return `no ${key} catalogue chunk found in the client build`
+    }
+  }
   return null
 }
 

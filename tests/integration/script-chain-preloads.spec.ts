@@ -6,14 +6,14 @@
  * from the document once it has run.
  */
 
-import { test, expect } from '../utils/integration-base'
+import { test, expect } from '../utils/ssr-api/test'
 import { waitForHydration } from '../utils/test-helpers'
 
 interface Loaded {
   readonly preloads: readonly string[]
   readonly catalogues: readonly string[]
   readonly stylesheetEnd: number | null
-  readonly catalogueStart: number | null
+  readonly catalogueStarts: readonly number[]
   readonly inlineScriptLeft: boolean
 }
 
@@ -30,16 +30,16 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
     const preloads = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')].map((link) => pathOf(link.href))
     const chain = new Set(preloads.filter((href) => !serverPreloads.includes(href)))
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
-    const catalogues = [...new Set(resources.map((entry) => pathOf(entry.name)).filter((path) => /\/assets\/messages-[^/]+\.js$/.test(path)))]
+    const requests = resources.filter((entry) => /\/assets\/(messages|core|legislation|admin|pnrr)-[\w-]{8}\.js$/.test(pathOf(entry.name)))
+    const catalogues = requests.map((entry) => pathOf(entry.name))
     const stylesheet = resources.find((entry) => /\/assets\/index-[^/]+\.css$/.test(pathOf(entry.name)))
     // The catalogue is a dynamic import the entry starts only once its chunks have run, so only the preload fetches
     // it this early: its start tells when the preloads began. (The entry's chunks can start sooner on their own.)
-    const catalogue = resources.find((entry) => chain.has(pathOf(entry.name)) && /\/assets\/messages-[^/]+\.js$/.test(pathOf(entry.name)))
     return {
       preloads,
       catalogues,
       stylesheetEnd: stylesheet ? stylesheet.responseEnd : null,
-      catalogueStart: catalogue ? catalogue.startTime : null,
+      catalogueStarts: requests.filter((entry) => chain.has(pathOf(entry.name))).map((entry) => entry.startTime),
       inlineScriptLeft: [...document.querySelectorAll('script:not([src])')].some((script) => script.textContent?.includes("l.rel='modulepreload'")),
     }
   }, serverPreloads)
@@ -52,8 +52,8 @@ test.describe('Script chain preloads', () => {
     expect(loaded.catalogues).toHaveLength(1)
     expect(loaded.preloads).toContain(loaded.catalogues[0])
     expect(loaded.stylesheetEnd).not.toBeNull()
-    expect(loaded.catalogueStart).not.toBeNull()
-    expect(loaded.catalogueStart ?? 0).toBeGreaterThanOrEqual(loaded.stylesheetEnd ?? Infinity)
+    expect(loaded.catalogueStarts).toHaveLength(1)
+    expect(loaded.catalogueStarts[0] ?? 0).toBeGreaterThanOrEqual(loaded.stylesheetEnd ?? Infinity)
     expect(loaded.inlineScriptLeft).toBe(false)
   })
 
@@ -64,5 +64,72 @@ test.describe('Script chain preloads', () => {
     expect(english.catalogues[0]).not.toBe(romanian.catalogues[0])
     expect(english.preloads).toContain(english.catalogues[0])
     expect(english.preloads).not.toContain(romanian.catalogues[0])
+  })
+
+  test('an act imports exactly its two preloaded catalogues after CSS, in the language of the address', async ({ page }) => {
+    // This test stops at hydration. The reader's later REST reads are covered by legislation-act.spec.ts.
+    await page.route('**/api/v1/legal/documents/**', (route) => route.abort())
+    const seen = new Set<string>()
+    for (const [query, label] of [
+      ['', 'Tip'],
+      ['?lang=en', 'Type'],
+    ] as const) {
+      await page.coverage.startJSCoverage()
+      const loaded = await loadAndRead(page, `/legislation/acts/72159${query}`)
+      const executed = (await page.coverage.stopJSCoverage()).filter((entry) => entry.functions.some((fn) => fn.ranges.some((range) => range.count > 0))).map((entry) => entry.url)
+      await expect(page.locator('header dl dt').first()).toHaveText(label)
+      expect(loaded.catalogues).toHaveLength(2)
+      expect(loaded.catalogues).toEqual(expect.arrayContaining([expect.stringMatching(/\/core-/), expect.stringMatching(/\/legislation-/)]))
+      expect(loaded.catalogueStarts).toHaveLength(2)
+      for (const start of loaded.catalogueStarts) expect(start).toBeGreaterThanOrEqual(loaded.stylesheetEnd ?? Infinity)
+      for (const path of loaded.catalogues) {
+        expect(loaded.preloads.filter((href) => href === path)).toHaveLength(1)
+        expect(executed).toContain(new URL(path, page.url()).href)
+        expect(seen.has(path)).toBe(false)
+        seen.add(path)
+      }
+    }
+  })
+
+  test('switches the act to English with its own pair and no full catalogue', async ({ page }) => {
+    await page.route('**/api/v1/legal/documents/**', (route) => route.abort())
+    await loadAndRead(page, '/legislation/acts/72159')
+    const requests: string[] = []
+    page.on('request', (request) => requests.push(new URL(request.url()).pathname))
+    // On a direct load Chromium's pointer starts inside the rail. Cross its boundary after hydration.
+    await page.locator('header dl dt').first().hover()
+    await page.getByRole('img', { name: 'Limbă: română' }).hover()
+    await page.getByRole('group', { name: 'Limbă' }).getByRole('button', { name: 'English' }).click()
+    await page.waitForURL(/\/legislation\/acts\/72159\?lang=en$/)
+    await waitForHydration(page)
+    await expect(page.locator('header dl dt').first()).toHaveText('Type')
+    expect(requests.some((path) => path.startsWith('/assets/messages-'))).toBe(false)
+  })
+
+  test('keeps the act readable after the section fails and one fresh load cannot recover it', async ({ page }) => {
+    let attempts = 0
+    await page.route(/\/assets\/legislation-[\w-]{8}\.js$/, (route) => {
+      attempts++
+      return route.abort()
+    })
+    await page.goto('/legislation/acts/72159', { waitUntil: 'commit' })
+    await expect.poll(() => attempts).toBe(2)
+    await page.waitForLoadState('networkidle')
+    expect(attempts).toBe(2)
+    await expect(page.locator('header dl dt').first()).toHaveText('Tip')
+    expect(await page.evaluate(() => Object.keys(document.body).some((key) => key.startsWith('__reactProps$')))).toBe(false)
+  })
+
+  test('an in-app visit from an act loads messages and back restores the act', async ({ page }) => {
+    await page.route('**/api/v1/legal/documents/**', (route) => route.abort())
+    await loadAndRead(page, '/legislation/acts/72159')
+    const documentStart = await page.evaluate(() => performance.timeOrigin)
+    const full = page.waitForResponse(/\/assets\/messages-[\w-]+\.js$/)
+    await page.locator('footer a[href="/cookie-policy"]').click()
+    expect((await full).ok()).toBe(true)
+    await expect(page).toHaveURL(/\/cookie-policy$/)
+    await page.goBack()
+    await expect(page.locator('header dl dt').first()).toHaveText('Tip')
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart)
   })
 })

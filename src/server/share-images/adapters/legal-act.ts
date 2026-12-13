@@ -108,6 +108,6 @@ export async function loadLegalActShare({ params, locale, signal }: {
   const access = legalActAccess(read)
   if (act === null || !access.indexable) return null
   // The page's labels (type, issuer, status) read the request's Lingui state: this request's, in the image's language.
-  await dynamicActivate(locale)
+  await dynamicActivate(locale, { pathname: `/legislation/acts/${params.actId}` })
   return legalActShareModel({ act, locale, textOpen: LEGAL_ACT_TEXT_OPEN, subject: access.open ? access.subject : null })
 }

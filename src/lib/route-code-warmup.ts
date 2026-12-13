@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { AnyRoute, AnyRouter, ParsedLocation } from '@tanstack/react-router'
 import { quietChunkLoad, reloadForFreshCode } from '@/lib/chunk-recovery'
-import { browserLocaleFor, normalizeLocale } from '@/lib/i18n'
+import { browserLocaleFor, normalizeLocale, preloadCatalogs } from '@/lib/i18n'
 
 /**
  * Having a route's code before the click. A client-side navigation changes
@@ -162,7 +162,12 @@ export function quietRoutePreloads(router: AnyRouter): void {
       router.buildLocation(options as Parameters<typeof router.buildLocation>[0])
     if (switchesLanguage(next)) return undefined
     const routes = routesToFetch(router, next.pathname)
-    if (!(await warmRouteCode(router, routes))) return undefined
+    const [code, catalogs] = await Promise.all([
+      warmRouteCode(router, routes),
+      quietChunkLoad(() => preloadCatalogs({ locale: browserLocaleFor(next), pathname: next.pathname })),
+    ])
+    if (!catalogs) recordFailure(router, routes)
+    if (!code || !catalogs) return undefined
     // The fetch may have outlasted a change of language.
     if (switchesLanguage(next)) return undefined
     let matches: Awaited<ReturnType<typeof preloadRoute>> | undefined

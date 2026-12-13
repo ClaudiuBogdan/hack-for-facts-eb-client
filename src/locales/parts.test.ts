@@ -72,7 +72,12 @@ it('covers every route from the actual Lingui descriptors, including lazy and se
     }
 
     // Also check what each generated path actually loads. Admin and PNRR intentionally override some main strings.
-    const available = { ...parts, messages, admin: (await catalogs[`./${locale}/admin.po`]()).messages, pnrr: (await catalogs[`./${locale}/pnrr.po`]()).messages }
+    const available: Record<string, Messages> = {
+      ...parts,
+      messages,
+      admin: (await catalogs[`./${locale}/admin.po`]()).messages,
+      pnrr: (await catalogs[`./${locale}/pnrr.po`]()).messages,
+    }
     const paths = [...fs.readFileSync('src/routeTree.gen.ts', 'utf8').matchAll(/fullPath: '([^']+)'/gu)]
     expect(paths.length).toBeGreaterThan(200)
     for (const [, route] of paths) {

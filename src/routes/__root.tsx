@@ -12,6 +12,7 @@ import { siteOrganizationId } from "@/lib/site-organization";
 import {
   DEFAULT_LOCALE,
   dynamicActivate,
+  preloadCatalogs,
   normalizeLocale,
   resolveLocale,
 } from "@/lib/i18n";
@@ -51,7 +52,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       const active = normalizeLocale(i18n.locale);
       if (active !== null && active !== locale) return loadAsDocument(location.href);
     }
-    await dynamicActivate(locale, { pathname: location.pathname });
+    if (preload) await preloadCatalogs({ locale, pathname: location.pathname })
+    else await dynamicActivate(locale, { pathname: location.pathname })
 
     // Read theme from cookie for SSR (prevents FOUC)
     const themeCookie = await readThemeCookie();
