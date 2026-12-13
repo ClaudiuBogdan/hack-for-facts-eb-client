@@ -6,8 +6,8 @@ spec:
   template:
     metadata:
       annotations:
-        image-sha: 5d2c739bc2c3cb0bc6689ada5b1ed75cfb59b6e2
+        image-sha: 4e82adbdf2d826b02e4e9837e733f6c0281bd20d
     spec:
       containers:
         - name: hack-for-facts-eb-client
-          image: harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client:5d2c739bc2c3cb0bc6689ada5b1ed75cfb59b6e2@sha256:2a9b989fbc79fc7e86f7d1bcca3ec7e7f072212c0b42f4b816866bea62aa3620
+          image: harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client:4e82adbdf2d826b02e4e9837e733f6c0281bd20d@sha256:0c2daf16779fb2ac5a0dced41b34272b1bd0d089ee8cdaab73262f827f0d155b
