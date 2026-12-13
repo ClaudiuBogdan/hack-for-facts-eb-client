@@ -341,3 +341,8 @@ describe('parseAgendaSearch, a number typed as the search', () => {
     expect(parseAgendaSearch({ q: 2019 })).toEqual({ q: '2019' })
   })
 })
+
+it('overrides rejected keys when the router merges the parent search', () => {
+  const raw = { q: true, pagina: 'x', an: 1500 }
+  expect({ ...raw, ...parseAgendaSearch(raw) }).toStrictEqual({ q: undefined, pagina: undefined, an: undefined })
+})

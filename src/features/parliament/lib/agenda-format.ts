@@ -1,3 +1,4 @@
+import { msg, t } from '@lingui/core/macro'
 /**
  * Presentation rules for the plenary agenda.
  *
@@ -20,13 +21,13 @@ export function sittingDateSourceLabel(source: string): string | undefined {
       // The sitting's own printed transcript title. Nothing to caveat.
       return undefined
     case 'ordinezi_title':
-      return 'Data este cea din titlul ordinii de zi.'
+      return t`Data este cea din titlul ordinii de zi.`
     case 'weekly_agenda':
       // The planned week disagreed with the transcript on 4 of the 5 sittings
       // it dated, so this one always carries a caveat.
-      return 'Data provine din programul săptămânal (planificat), nu din stenogramă.'
+      return t`Data provine din programul săptămânal (planificat), nu din stenogramă.`
     case 'none':
-      return 'Sursa nu a publicat o dată de încredere pentru această ședință.'
+      return t`Sursa nu a publicat o dată de încredere pentru această ședință.`
     default:
       return undefined
   }
@@ -36,7 +37,7 @@ export function sittingDateSourceLabel(source: string): string | undefined {
 export function agendaResolutionLabel(
   status: string | undefined,
 ): string | undefined {
-  if (status === 'candidate') return 'Corespondență probabilă'
+  if (status === 'candidate') return t`Corespondență probabilă`
   return undefined
 }
 
@@ -57,7 +58,7 @@ export function agendaItemKindLabel(kind: string): string {
 export function agendaChamberLabel(chamber: string): string {
   switch (chamber) {
     case 'camera_deputatilor':
-      return 'Camera Deputaților'
+      return t`Camera Deputaților`
     case 'senat':
       return 'Senat'
     case 'comun':
@@ -96,8 +97,8 @@ export function agendaAccent(joint: boolean): string {
 
 export function agendaBodyLabel(joint: boolean): string {
   return joint
-    ? 'Ședință comună · Camera Deputaților și Senatul'
-    : 'Camera Deputaților'
+    ? t`Ședință comună · Camera Deputaților și Senatul`
+    : t`Camera Deputaților`
 }
 
 /** How many of an agenda's sitting days we can open a transcript for. */
@@ -266,10 +267,10 @@ const MONTHS_RO_SHORT = [
  * "27 iul." — a day without its year, for a row of chips that already sits
  * under a heading carrying the year.
  */
-export function formatAgendaDayShort(iso: string): string {
+export function formatAgendaDayShort(iso: string, locale: SupportedLocale = 'ro'): string {
   const parts = readDay(iso)
   if (!parts) return iso
-  return `${String(parts.day)} ${MONTHS_RO_SHORT[parts.month] ?? ''}`
+  return `${String(parts.day)} ${(locale === 'en' ? MONTHS_EN_SHORT : MONTHS_RO_SHORT)[parts.month] ?? ''}`
 }
 
 const MONTHS_EN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -406,13 +407,9 @@ export function parseAgendaSearch(
         ? String(search.q)
         : ''
   return {
-    ...(Number.isInteger(page) && page > 1 ? { pagina: page } : {}),
-    ...(Number.isInteger(year) &&
-    year >= AGENDA_FIRST_YEAR &&
-    year <= AGENDA_FIRST_YEAR + 200
-      ? { an: year }
-      : {}),
-    ...(query ? { q: query } : {}),
+    pagina: Number.isInteger(page) && page > 1 ? page : undefined,
+    an: Number.isInteger(year) && year >= AGENDA_FIRST_YEAR && year <= AGENDA_FIRST_YEAR + 200 ? year : undefined,
+    q: query || undefined,
   }
 }
 
@@ -434,14 +431,12 @@ export const AGENDA_ITEM_FILTERS: readonly AgendaItemFilter[] = [
   'rezerva',
 ]
 
-export const AGENDA_ITEM_FILTER_LABELS: Readonly<
-  Record<AgendaItemFilter, string>
-> = {
-  toate: 'Toate',
-  urgenta: 'Urgență',
-  decizionala: 'Decizională',
-  rezerva: 'Sub rezervă',
-}
+export const AGENDA_ITEM_FILTER_LABELS = {
+  toate: msg`Toate`,
+  urgenta: msg`Urgență`,
+  decizionala: msg`Decizională`,
+  rezerva: msg`Sub rezervă`,
+} as const
 
 type FlaggedItem = {
   readonly procedureUrgency: boolean

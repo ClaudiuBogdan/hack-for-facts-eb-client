@@ -1,7 +1,9 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import type { ParliamentAgendaItem } from '@/schemas/parliament'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { cleanAgendaSourceText } from '../lib/agenda-format'
 import { PARLIAMENT_ACTION_BLUE } from '../lib/hub-theme'
 import { ParliamentCardChevron } from './parliament-card-chevron'
@@ -20,15 +22,15 @@ function ItemFlags({ item }: { readonly item: ParliamentAgendaItem }) {
   if (item.debateReservation) {
     flags.push({
       key: 'reservation',
-      label: 'Se dezbate doar dacă raportul e depus',
+      label: t`Se dezbate doar dacă raportul e depus`,
       tone: 'warn',
     })
   }
   if (item.procedureUrgency) {
-    flags.push({ key: 'urgency', label: 'Procedură de urgență', tone: 'plain' })
+    flags.push({ key: 'urgency', label: t`Procedură de urgență`, tone: 'plain' })
   }
   if (item.decisionalChamber) {
-    flags.push({ key: 'decisional', label: 'Cameră decizională', tone: 'plain' })
+    flags.push({ key: 'decisional', label: t`Cameră decizională`, tone: 'plain' })
   }
   if (flags.length === 0) return null
 
@@ -73,7 +75,7 @@ function ItemDocuments({ item }: { readonly item: ParliamentAgendaItem }) {
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d70b8] underline underline-offset-4"
         aria-expanded={open}
       >
-        {open ? 'Ascunde documentele' : `Documente la dosar (${item.documents.length})`}
+        {open ? t`Ascunde documentele` : t`Documente la dosar (${item.documents.length})`}
         <ParliamentCardChevron
           className={cn('shrink-0 transition-transform', open && 'rotate-90')}
         />
@@ -88,7 +90,7 @@ function ItemDocuments({ item }: { readonly item: ParliamentAgendaItem }) {
                 rel="noopener noreferrer"
                 className="inline-flex max-w-full items-center border border-[#b1b4b6] px-2 py-0.5 text-xs text-[#1d70b8] hover:bg-[#f3f2f1] dark:hover:bg-[var(--pnrr-subtle)]"
               >
-                <span className="truncate">{doc.label ?? 'Document'}</span>
+                <span className="truncate">{doc.label ?? t`Document`}</span>
               </a>
             </li>
           ))}
@@ -117,13 +119,13 @@ function ItemSourceFields({ item }: { readonly item: ParliamentAgendaItem }) {
     <dl className="mt-2 space-y-1 text-sm text-[#505a5f] dark:text-[var(--pnrr-muted)]">
       {disposition ? (
         <div className="flex flex-wrap gap-x-2">
-          <dt className="font-semibold">La Senat:</dt>
+          <dt className="font-semibold">{t`La Senat:`}</dt>
           <dd>{disposition}</dd>
         </div>
       ) : null}
       {rapporteurs.length > 0 ? (
         <div className="flex flex-wrap gap-x-2">
-          <dt className="font-semibold">Raport:</dt>
+          <dt className="font-semibold">{t`Raport:`}</dt>
           {/* NOT links. These are short forms keyed per legislature, and 47 of
               them are ambiguous across 109,250 mentions — a link here would be
               a guess wearing a link. */}
@@ -157,6 +159,7 @@ export function AgendaItemRow({ item }: { readonly item: ParliamentAgendaItem })
               <Link
                 to="/parlament/proiecte/$billId"
                 params={{ billId: item.billKey }}
+                search={parliamentSiteKeys as never}
                 className="text-base font-bold underline underline-offset-4"
                 style={{ color: PARLIAMENT_ACTION_BLUE }}
               >
@@ -168,7 +171,7 @@ export function AgendaItemRow({ item }: { readonly item: ParliamentAgendaItem })
               // without a link is honest; a guessed link is not.
               <span
                 className="text-base font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]"
-                title="Proiectul e numit de sursă, dar nu avem încă fișa lui"
+                title={t`Proiectul e numit de sursă, dar nu avem încă fișa lui`}
               >
                 {item.billLabel}
               </span>

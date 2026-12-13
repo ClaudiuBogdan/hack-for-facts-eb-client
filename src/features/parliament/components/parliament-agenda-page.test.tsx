@@ -60,8 +60,10 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
 }))
 
+const useParliamentAgenda = vi.fn()
 const useParliamentAgendas = vi.fn()
 vi.mock('../hooks/use-parliament-data', () => ({
+  useParliamentAgenda: () => useParliamentAgenda(),
   useParliamentAgendas: (...args: unknown[]) => useParliamentAgendas(...args) as unknown,
 }))
 
@@ -71,6 +73,7 @@ vi.mock('../api/parliament-agenda-points-api', async (importOriginal) => ({
   fetchAgendaPoints: (...args: unknown[]) => fetchAgendaPoints(...args) as unknown,
 }))
 
+const { ParliamentAgendaDetailPage } = await import('./parliament-agenda-detail-page')
 const { ParliamentAgendaPage } = await import('./parliament-agenda-page')
 
 const agenda = (key: string, overrides: Record<string, unknown> = {}) => ({
@@ -343,5 +346,48 @@ describe('the newest agenda, opened', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Punctele ordinii de zi nu s-au încărcat.')
     expect(within(document.querySelector('[data-agenda-newest]') as HTMLElement).getByRole('heading', { level: 2 })).toBeInTheDocument()
+  })
+})
+
+describe('the agenda dossier', () => {
+  function show(read: Record<string, unknown>) {
+    useParliamentAgenda.mockReturnValue(read)
+    return render(<main><ParliamentAgendaDetailPage agendaKey="a" /></main>)
+  }
+
+  it('keeps the way back while the agenda is pending', () => {
+    const { container } = show({ isPending: true })
+    expect(screen.getByRole('link', { name: 'Ordinea de zi' })).toHaveAttribute('href', '/parlament/agenda?lang=en')
+    expect(container.querySelector('[aria-busy]')).toBeTruthy()
+  })
+
+  it('offers retry on failure', () => {
+    const refetch = vi.fn()
+    show({ isError: true, refetch })
+    fireEvent.click(screen.getByRole('button', { name: 'Reîncearcă' }))
+    expect(refetch).toHaveBeenCalledOnce()
+    expect(screen.queryByText(/Nu am găsit/)).toBeNull()
+  })
+
+  it('reports a missing agenda only on null', () => {
+    show({ data: null })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Nu am găsit această ordine de zi')
+    expect(screen.getByRole('link', { name: 'Înapoi la ordinile de zi' })).toHaveAttribute('href', '/parlament/agenda?lang=en')
+  })
+
+  it('has a single focusable title and keeps English on bill and sitting links', () => {
+    state.locale = 'en'
+    show({ data: { agenda: agenda('a'), items: [{ ...points.points[0], documents: [], committeeRapporteurs: [] }] } })
+    expect(screen.getAllByRole('main')).toHaveLength(1)
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveAttribute('tabindex', '-1')
+    expect(heading).toHaveTextContent('7 – 9 December 2026')
+    expect(screen.getByRole('link', { name: /Pl-x 507/ })).toHaveAttribute('href', '/parlament/proiecte/22790?lang=en')
+    expect(screen.getByRole('link', { name: /7 Dec/ })).toHaveAttribute('href', '/parlament/stenograme/sedinte/s1?lang=en')
+  })
+
+  it('distinguishes an empty agenda from missing data', () => {
+    show({ data: { agenda: agenda('a'), items: [] } })
+    expect(screen.getByText(/Sursa nu a publicat puncte/)).toBeInTheDocument()
   })
 })

@@ -3,23 +3,27 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ParliamentAgenda } from '@/schemas/parliament'
 
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
     to,
     params,
+    search,
     ...rest
   }: {
     children: React.ReactNode
     to: string
     params?: Record<string, string>
+    search?: (previous: Record<string, unknown>) => Record<string, unknown>
   }) => {
     const href = Object.entries(params ?? {}).reduce(
       (acc, [key, value]) => acc.replace(`$${key}`, value),
       to,
     )
     return (
-      <a href={href} {...(rest as Record<string, unknown>)}>
+      <a href={search?.({ lang: 'en' }).lang === 'en' ? `${href}?lang=en` : href} {...(rest as Record<string, unknown>)}>
         {children}
       </a>
     )
@@ -111,7 +115,7 @@ describe('AgendaDossierHeader', () => {
         }) as ParliamentAgenda)
     expect(screen.getByText('27 iul.').closest('a')).toHaveAttribute(
       'href',
-      '/parlament/stenograme/sedinte/cdep:99',
+      '/parlament/stenograme/sedinte/cdep:99?lang=en',
     )
     expect(screen.getByText('28 iul.').closest('a')).toBeNull()
   })
