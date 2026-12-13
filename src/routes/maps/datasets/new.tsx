@@ -7,7 +7,7 @@ import { validateSeriesPageSearch } from '@/features/maps-hub/navigation/maps-se
 export const Route = createFileRoute('/maps/datasets/new')({
   // A reader's own tool, drawn in the browser: never a page of the index (GSC-001).
   head: ({ match }) => ({
-    meta: [{ title: translatorFor(match.context.locale)._(msg`New data series – Transparenta.eu`) }, ...NOINDEX_FOLLOW_HEAD.meta],
+    meta: [{ title: translatorFor(match.context.locale, match.pathname)._(msg`New data series – Transparenta.eu`) }, ...NOINDEX_FOLLOW_HEAD.meta],
   }),
   ssr: false,
   validateSearch: validateSeriesPageSearch,

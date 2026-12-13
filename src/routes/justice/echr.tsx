@@ -27,7 +27,7 @@ export const Route = createFileRoute('/justice/echr')({
   // In the request's own language: the shared Lingui instance may hold another request's.
   // The bare page is the page; another year or tab is a reader's own, followed but not indexed, with no canonical to contradict it.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const bare = isBareEchrSearch(match.search as Record<string, unknown>)
     const canonical = `${getSiteUrl()}/justice/echr`
     const title = buildEchrPageTitle(translator)

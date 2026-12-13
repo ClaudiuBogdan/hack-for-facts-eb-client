@@ -19,7 +19,7 @@ const meta = (head: ReturnType<typeof buildPublicEnterpriseHead>, key: string) =
 describe('the enterprise page’s head', () => {
   it('names the enterprise and the authority ANAF’s list gives, in the request’s language', () => {
     const head = buildPublicEnterpriseHead(publicEnterpriseSeo(enterpriseReadFixture(), null), 'ro')
-    expect(translatorFor).toHaveBeenCalledWith('ro')
+    expect(translatorFor).toHaveBeenCalledWith('ro', '/public-enterprises/789401')
     expect(head.meta[0]).toEqual({ title: 'Tursib SA — Întreprinderi publice — Transparenta.eu' })
     expect(meta(head, 'description')).toBe(
       'Tursib SA, întreprindere publică controlată de Consiliul Local Sibiu, după lista ANAF. Ce spun sursele publice despre ea, pe o pagină.',
@@ -30,7 +30,7 @@ describe('the enterprise page’s head', () => {
 
   it('gives English its own canonical and names both languages', () => {
     const head = buildPublicEnterpriseHead(publicEnterpriseSeo(enterpriseReadFixture(), null), 'en')
-    expect(translatorFor).toHaveBeenCalledWith('en')
+    expect(translatorFor).toHaveBeenCalledWith('en', '/public-enterprises/789401')
     expect(head.links).toEqual([
       { rel: 'canonical', href: 'https://transparenta.eu/public-enterprises/789401?lang=en' },
       { rel: 'alternate', hrefLang: 'ro', href: 'https://transparenta.eu/public-enterprises/789401' },

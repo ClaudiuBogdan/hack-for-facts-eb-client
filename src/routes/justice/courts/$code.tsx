@@ -61,7 +61,7 @@ export const Route = createFileRoute('/justice/courts/$code')({
         }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}${courtPath(params.code)}`
     const year = loaderData?.year ?? JUSTICE_REFERENCE_YEAR
     const court = loaderData?.court ?? match.context.queryClient.getQueryData<CourtSheet | null>(justiceKeys.court(params.code, year)) ?? null

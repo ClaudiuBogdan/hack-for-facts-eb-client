@@ -62,7 +62,7 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
         }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}/procurement/direct-acquisitions/${params.id}`
     // After a client-side navigation the loader returns no purchase: the query cache may hold it.
     const purchase = loaderData?.purchase ?? match.context.queryClient.getQueryData<DirectPurchase | null>(procurementDirectPurchaseKeys.purchase(params.id)) ?? null

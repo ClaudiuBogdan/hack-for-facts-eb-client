@@ -24,7 +24,7 @@ describe('the authority portfolio’s head', () => {
 
   it('names the authority and what ANAF’s list gives it, in the request’s language', () => {
     const head = buildAuthorityPortfolioHead(authorityPortfolioSeo(portfolioFixture('4270740')), 'ro')
-    expect(translatorFor).toHaveBeenCalledWith('ro')
+    expect(translatorFor).toHaveBeenCalledWith('ro', '/public-enterprises/authorities/4270740')
     expect(head.meta[0]).toEqual({ title: 'Consiliul Local Sibiu: întreprinderile publice — Transparenta.eu' })
     expect(meta(head, 'description')).toBe('Întreprinderile publice pe care lista ANAF le pune sub Consiliul Local Sibiu (4), cu starea fiecăreia după fiecare sursă și cifrele din 2024.')
     expect(meta(head, 'robots')).toBe('index,follow')
@@ -39,7 +39,7 @@ describe('the authority portfolio’s head', () => {
 
   it('says the announcements’ count for an authority only they name, and gives English its own canonical', () => {
     const head = buildAuthorityPortfolioHead(authorityPortfolioSeo(portfolioFixture('45699112')), 'en')
-    expect(translatorFor).toHaveBeenCalledWith('en')
+    expect(translatorFor).toHaveBeenCalledWith('en', '/public-enterprises/authorities/45699112')
     expect(meta(head, 'description')).toBe(
       'Întreprinderile publice pentru care anunțurile de selecție AMEPIP numesc autoritatea Asociatia de Dezvoltare Intercomunitara Transport Metropolitan Sibiu (1), cu starea fiecăreia după fiecare sursă și cifrele din 2024.',
     )

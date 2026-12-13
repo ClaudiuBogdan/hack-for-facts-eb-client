@@ -42,7 +42,7 @@ export function neutralEnterpriseTitle(cui: string): string {
  */
 export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: string, siteUrl: string = getSiteUrl()) {
   const english = locale === 'en'
-  const translator = translatorFor(english ? 'en' : 'ro')
+  const translator = translatorFor(english ? 'en' : 'ro', publicEnterprisePath(seo.cui))
   const romanianUrl = `${siteUrl}${publicEnterprisePath(seo.cui)}`
   const englishUrl = `${romanianUrl}?lang=en`
   const canonical = english ? englishUrl : romanianUrl

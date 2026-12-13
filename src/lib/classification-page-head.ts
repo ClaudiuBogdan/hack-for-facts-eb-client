@@ -41,12 +41,13 @@ export function buildClassificationCodeHead(input: {
   const { facts, siteUrl, locale } = input
   if (facts === undefined) return {}
   if (facts === null) return { meta: [{ name: 'robots', content: 'noindex,follow' }] }
-  const translator = translatorFor(locale)
+  const path = `/classifications/${facts.kind}/${encodeURIComponent(facts.code)}`
+  const translator = translatorFor(locale, path)
   const kind = translator._(KIND[facts.kind].label)
   const named = facts.chapter ? `${facts.chapter}: ${facts.name}` : facts.name
   return buildRouteHead({
     siteUrl,
-    path: `/classifications/${facts.kind}/${encodeURIComponent(facts.code)}`,
+    path,
     locale,
     title: `${facts.code} ${named} — ${kind}${SITE_SUFFIX}`,
     // A functional code may be a receipt as well as a spending: the wording claims neither (review).
@@ -63,12 +64,13 @@ export function buildClassificationIndexHead(input: {
   readonly locale: SeoLocale
   readonly search: { readonly q?: unknown; readonly view?: unknown }
 }): RouteHead {
-  const translator = translatorFor(input.locale)
+  const path = `/classifications/${input.kind}`
+  const translator = translatorFor(input.locale, path)
   const kind = KIND[input.kind]
   const filtered = (typeof input.search.q === 'string' && input.search.q.trim() !== '') || input.search.view === 'tree'
   return buildRouteHead({
     siteUrl: input.siteUrl,
-    path: `/classifications/${input.kind}`,
+    path,
     locale: input.locale,
     title: `${translator._(kind.list)}${SITE_SUFFIX}`,
     description: translator._(kind.about),

@@ -38,7 +38,7 @@ export interface BuiltChunk {
   readonly facadeModuleId: string | null
 }
 
-const CATALOGUE_MODULE = /\/locales\/([^/]+)\/([^/.]+)\.po$/
+const CATALOGUE_MODULE = /\/locales\/([^/]+)\/(?:parts\/([^/.]+)\.js|([^/.]+)\.po)$/
 const LAZY_ROUTE_MODULE = /\/src\/routes(\/.+)\.lazy\.tsx$/
 
 /** The static graph under `from` (breadth first), without `from` and without `known`. */
@@ -76,7 +76,7 @@ export function collectScriptChain({ chunks, base }: { readonly chunks: readonly
     if (!chunk.facadeModuleId || inEntry.has(chunk.fileName)) continue
     const id = chunk.facadeModuleId.replace(/\\/g, '/')
     const catalogue = id.match(CATALOGUE_MODULE)
-    if (catalogue) catalogues[`${catalogue[1]}/${catalogue[2]}`] = graph(chunk)
+    if (catalogue) catalogues[`${catalogue[1]}/${catalogue[2] ?? catalogue[3]}`] = graph(chunk)
     const route = id.match(LAZY_ROUTE_MODULE)?.[1]
     if (route) {
       // TanStack file routes use both dots and directories. A layout owns the parent id, its index adds '/'.
@@ -90,14 +90,15 @@ export function collectScriptChain({ chunks, base }: { readonly chunks: readonly
   return { entryGraph: entryNames.map(address), catalogues, lazyRoutes }
 }
 
-/**
- * What is wrong with a server build's chain, or null. Without an entry graph nothing is preloaded; without the
- * default catalogue (a catalogue chunk the build no longer recognises) the page loses the catalogue's part. Either
- * would pass every check and lose the gain silently, so the build fails instead.
- */
+/** Every address must be able to preload its entire catalogue set in either language. */
 export function scriptChainProblem(chain: ScriptChain): string | null {
   if (chain.entryGraph.length === 0) return 'no entry graph recorded; the client environment must build before the server'
-  if (!chain.catalogues['ro/messages']) return 'no ro/messages catalogue chunk found in the client build'
+  for (const locale of ['ro', 'en']) {
+    for (const name of ['messages', 'admin', 'pnrr', 'core', 'legislation']) {
+      const key = `${locale}/${name}`
+      if (!chain.catalogues[key]?.length) return `no ${key} catalogue chunk found in the client build`
+    }
+  }
   return null
 }
 

@@ -30,9 +30,9 @@ export function buildNgoProfileHead(
   siteUrl: string = getSiteUrl(),
 ) {
   const english = locale === 'en'
-  const translator = translatorFor(english ? 'en' : 'ro')
   // Its one address: the CUI's where one is admitted, else the registry number's.
   const path = ngoProfileHref({ cui: organization.cui, registryNumber: organization.registryNumber }) ?? '/ngos'
+  const translator = translatorFor(english ? 'en' : 'ro', path)
   const romanianUrl = `${siteUrl}${path}`
   const englishUrl = `${siteUrl}${path}?lang=en`
   const canonical = english ? englishUrl : romanianUrl

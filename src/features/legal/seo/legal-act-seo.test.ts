@@ -58,6 +58,12 @@ describe('legalActRouteId', () => {
 })
 
 describe('the act head', () => {
+  it('reads the title, description and structured data from the act page catalogues', () => {
+    translatorFor.mockClear()
+    buildLegalActRouteHead({ act: ACT, locale: 'en', siteUrl: SITE, search: {} })
+    expect(translatorFor.mock.calls).toEqual([['en', `/legislation/acts/${ACT.actId}`], ['en', `/legislation/acts/${ACT.actId}`]])
+  })
+
   const head = buildLegalActRouteHead({ act: ACT, locale: 'ro', siteUrl: SITE, search: {} })
 
   it('titles the page with the citation, as the h1 says it', () => {

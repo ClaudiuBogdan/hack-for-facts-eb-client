@@ -59,7 +59,7 @@ function factUrl(siteUrl: string, link: NationalFactLink, locale: SeoLocale): st
 }
 
 export function renderLandingMarkdown({ head, locale, siteUrl, search, now = new Date() }: LandingMarkdownInput): string {
-  const i18n = translatorFor(locale)
+  const i18n = translatorFor(locale, '/')
   const t = (descriptor: MessageDescriptor) => i18n._(descriptor)
   const site = siteUrl.replace(/\/+$/u, '')
   const title = head.title ?? 'Transparenta.eu'

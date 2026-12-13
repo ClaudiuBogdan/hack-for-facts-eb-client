@@ -93,8 +93,8 @@ export function buildPrivateCompanyRouteHead({
   /** The share image's language: English only when the page's URL says so (`shareImageLang`). */
   readonly imageLang?: 'en'
 }) {
-  const translator = translatorFor(locale)
   const path = `/companies/${seo.cui}`
+  const translator = translatorFor(locale, path)
   const title = buildPrivateCompanyDocumentTitle(seo, translator)
 
   if (!seo.open) {

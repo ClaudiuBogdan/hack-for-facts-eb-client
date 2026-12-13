@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import { lingui } from "@lingui/vite-plugin";
 import path from "path";
 import { createChallengeStepSectionsPlugin } from "./config/challenge-step-sections-plugin";
+import { createLocalePartsPlugin } from './config/locale-parts-plugin'
 import { createScriptChainPlugin } from "./config/script-chain-plugin";
 
 const ciTestWorkers = Math.min(
@@ -17,6 +18,7 @@ export default defineConfig({
   plugins: [
     shareImageWorkerPlugin(),
     createChallengeStepSectionsPlugin(),
+    createLocalePartsPlugin(),
     createScriptChainPlugin(),
     lingui({ configPath: "lingui.runtime.config.ts" }),
     react(),
