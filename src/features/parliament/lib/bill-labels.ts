@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import type { BillCurrentLocation, BillType } from '@/schemas/parliament'
 
 /**
@@ -9,33 +11,41 @@ import type { BillCurrentLocation, BillType } from '@/schemas/parliament'
 export function getBillTypeLabel(billType: BillType): string {
   switch (billType) {
     case 'guvern':
-      return 'Proiect al Guvernului'
+      return i18n._(msg`Proiect al Guvernului`)
     case 'parlamentar':
-      return 'Inițiativă parlamentară'
+      return i18n._(msg`Inițiativă parlamentară`)
     case 'cetateni':
-      return 'Inițiativă a cetățenilor'
+      return i18n._(msg`Inițiativă a cetățenilor`)
     case 'ordonanta':
-      return 'Ordonanță de urgență'
+      return i18n._(msg`Ordonanță de urgență`)
   }
 }
 
 export function getBillLocationLabel(location: BillCurrentLocation): string {
   switch (location) {
     case 'camera':
-      return 'Camera Deputaților'
+      return i18n._(msg`Camera Deputaților`)
     case 'senat':
-      return 'Senat'
+      return i18n._(msg`Senat`)
     case 'mediere':
-      return 'Comisie de mediere'
+      return i18n._(msg`Comisie de mediere`)
     case 'presedinte':
-      return 'La Președinte'
+      return i18n._(msg`La Președinte`)
     case 'promulgat':
-      return 'Promulgat'
+      return i18n._(msg`Promulgat`)
     case 'respins':
-      return 'Respins'
+      return i18n._(msg`Respins`)
     case 'retras':
-      return 'Retras'
+      return i18n._(msg`Retras`)
     case 'clasat':
-      return 'Clasat'
+      return i18n._(msg`Clasat`)
   }
+}
+
+/**
+ * What a final vote decided, said for the NEGATIVE readings only (see `getFinalBillVoteVerdict`): the vote-role chip
+ * and the outcome summary print the same words.
+ */
+export function getBillVoteVerdictLabel(verdict: 'respins' | 'rejection_failed'): string {
+  return verdict === 'respins' ? i18n._(msg`Respins`) : i18n._(msg`Respingerea nu a trecut`)
 }

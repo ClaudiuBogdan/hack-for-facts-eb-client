@@ -6,7 +6,9 @@ import {
   getFinalBillVoteVerdict,
   isFinalBillVote,
 } from '../api/graphql/parliament-mappers'
-import { formatVoteDayLong, getChamberLabel } from '../lib/formatting'
+import { formatVoteDayLong } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
+import { getBillVoteVerdictLabel } from '../lib/bill-labels'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 
 /** Law + headline-vote summary (the key result), above whichever view is chosen. */
@@ -15,6 +17,7 @@ export function BillOutcomeSummary({
 }: {
   readonly bill: ParliamentBillDetail
 }) {
+  const locale = useParliamentLocale()
   // Prefer a vote the SOURCE marks as final (`bill_vote_links.role`); otherwise
   // fall back to the most recent related vote and LABEL IT AS SUCH. Calling the
   // newest vote "Vot final" was a claim the data never made — an amendment or a
@@ -34,21 +37,23 @@ export function BillOutcomeSummary({
   const verdict = roleFinalVote
     ? getFinalBillVoteVerdict(roleFinalVote)
     : undefined
+  // A whole phrase per chamber, so each language words its own.
   const voteLabel = roleFinalVote
-    ? t`Vot final în ${getChamberLabel(roleFinalVote.chamber)}`
+    ? roleFinalVote.chamber === 'camera'
+      ? t`Vot final în Camera Deputaților`
+      : t`Vot final în Senat`
     : t`Cel mai recent vot asociat`
   // A vote the API serves no date for prints none (never a stand-in day).
-  const voteDay = headlineVote?.heldAt ? formatVoteDayLong(headlineVote.heldAt) : ''
+  const voteDay = headlineVote?.heldAt ? formatVoteDayLong(headlineVote.heldAt, locale) : ''
   // Only the provable readings get a word. A motion that carried on the counts
   // is NOT thereby adopted in law — an organic law needs an absolute majority
   // the tally does not encode — so the date stands alone and the tally below
   // says what it actually says. See `getFinalBillVoteVerdict`.
-  const voteLine =
-    verdict === 'respins'
-      ? ['Respins', voteDay].filter(Boolean).join(' · ')
-      : verdict === 'rejection_failed'
-        ? ['Respingerea nu a trecut', voteDay].filter(Boolean).join(' · ')
-        : voteDay
+  const voteLine = verdict
+    ? [getBillVoteVerdictLabel(verdict), voteDay].filter(Boolean).join(' · ')
+    : voteDay
+  const lawNumber = bill.lawMilestone?.lawNumber ?? ''
+  const lawYear = bill.lawMilestone?.lawYear ?? ''
 
   // The other half of the confusion: a final vote is not necessarily the last
   // thing that happened. Proven from EVENT DATES alone — a step dated after the
@@ -69,11 +74,10 @@ export function BillOutcomeSummary({
         {bill.lawMilestone ? (
           <div className="border-2 border-parliament-success bg-parliament-success/5 p-4">
             <p className="text-xs font-black uppercase tracking-wide text-parliament-success">
-              Promulgată ca lege
+              {t`Promulgată ca lege`}
             </p>
             <p className="mt-1 text-lg font-black text-parliament-fg">
-              {bill.lawMilestone.actTitle ??
-                `Legea nr. ${bill.lawMilestone.lawNumber}/${bill.lawMilestone.lawYear ?? ''}`}
+              {bill.lawMilestone.actTitle ?? t`Legea nr. ${lawNumber}/${lawYear}`}
             </p>
           </div>
         ) : null}
@@ -101,7 +105,7 @@ export function BillOutcomeSummary({
       </div>
       {continuedAfterVote ? (
         <p className="max-w-4xl text-sm leading-6 text-parliament-muted">
-          Procedura a continuat după acest vot — vezi etapele de mai jos.
+          {t`Procedura a continuat după acest vot — vezi etapele de mai jos.`}
         </p>
       ) : null}
     </div>

@@ -325,14 +325,20 @@ export function formatVotePrintedClock(
   return `${match[4]}:${match[5]}`;
 }
 
-export function formatBillUpdatedAt(isoDate: string): string {
+export function formatBillUpdatedAt(
+  isoDate: string,
+  locale: SupportedLocale = "ro",
+): string {
   // `bills.last_event_date` is a DATE. Its midnight is an implementation detail,
   // not the time an event happened, so never publish it as a sourced clock time.
-  return formatBillDate(isoDate);
+  return formatBillDate(isoDate, locale);
 }
 
-export function formatBillDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
+export function formatBillDate(
+  isoDate: string,
+  locale: SupportedLocale = "ro",
+): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",

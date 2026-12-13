@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { ChevronRight, Download, ExternalLink } from 'lucide-react'
@@ -17,6 +18,7 @@ import {
   getBillTypeLabel,
 } from '../lib/bill-labels'
 import {
+  getBillSourceLinkLabel,
   getDecisionChamberLabel,
   getInitiatorClassificationLabel,
   getInitiatorMethodExplanation,
@@ -25,6 +27,7 @@ import {
   getUrgencyLabel,
 } from '../lib/bill-source-facts'
 import { billDetailCardClassName, billDetailSectionTitleClassName } from '../lib/bill-detail-theme'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { AiSummaryCard } from './ai-summary-card'
 import { ParliamentChamberMark } from './parliament-hub-panel'
 import { VoteChamberVoteCard } from './vote-chamber-vote-card'
@@ -83,6 +86,7 @@ function BillProcedureFact({
 
 /** Detalii tab — main bill overview matching UK Parliament Details layout */
 export function BillDetailsTab({ bill }: Props) {
+  const locale = useParliamentLocale()
   const currentDocument = bill.documents[bill.documents.length - 1]
   const originColor =
     bill.originatingChamber === 'camera'
@@ -119,15 +123,15 @@ export function BillDetailsTab({ bill }: Props) {
   }[] = [
     decisionChamberLabel
       ? {
-          term: 'Cameră decizională',
-          detail: 'Camera al cărei vot este definitiv (art. 75 din Constituție).',
+          term: t`Cameră decizională`,
+          detail: t`Camera al cărei vot este definitiv (art. 75 din Constituție).`,
           value: decisionChamberLabel,
         }
       : undefined,
     lawCharacterLabel
       ? {
-          term: 'Caracter',
-          detail: 'Majoritatea necesară pentru adoptare.',
+          term: t`Caracter`,
+          detail: t`Majoritatea necesară pentru adoptare.`,
           value: lawCharacterLabel,
         }
       : undefined,
@@ -137,19 +141,31 @@ export function BillDetailsTab({ bill }: Props) {
     // confusion a tri-state must not create.
     bill.procedure.urgency !== undefined
       ? {
-          term: 'Procedură de urgență',
-          detail: 'Termene scurtate față de procedura obișnuită.',
+          term: t`Procedură de urgență`,
+          detail: t`Termene scurtate față de procedura obișnuită.`,
           value: getUrgencyLabel(bill.procedure.urgency),
         }
       : undefined,
     bill.procedure.constitutionalRegime
       ? {
-          term: 'Cadru constituțional',
-          detail: 'Textul constituțional după care se desfășoară procedura.',
+          term: t`Cadru constituțional`,
+          detail: t`Textul constituțional după care se desfășoară procedura.`,
           value: bill.procedure.constitutionalRegime,
         }
       : undefined,
   ].filter((fact) => fact !== undefined)
+
+  const lastEventDescription = bill.lastEventDescription
+  const nextStageLabel = bill.nextStageLabel
+  const updated = bill.lastUpdatedAt ? formatBillUpdatedAt(bill.lastUpdatedAt, locale) : null
+  const firstStage = bill.firstEventAt ? formatBillDate(bill.firstEventAt, locale) : null
+  const captured = bill.sourceCapturedAt ? formatBillDate(bill.sourceCapturedAt, locale) : null
+  const classificationLabel = bill.initiatorClassification
+    ? getInitiatorClassificationLabel(bill.initiatorClassification)
+    : undefined
+  const classificationMethod = getInitiatorMethodExplanation(bill.initiatorClassification?.method)
+  const senateCod = bill.senateCod
+  const governmentRegistration = bill.governmentRegistration
 
   return (
     <div className="space-y-10">
@@ -179,7 +195,7 @@ export function BillDetailsTab({ bill }: Props) {
       */}
       {bill.objectOfRegulation ? (
         <section>
-          <h2 className={billDetailSectionTitleClassName}>Obiectul reglementării</h2>
+          <h2 className={billDetailSectionTitleClassName}>{t`Obiectul reglementării`}</h2>
           <p className="mt-4 max-w-4xl whitespace-pre-line text-base leading-7 text-parliament-fg">
             {bill.objectOfRegulation}
           </p>
@@ -193,11 +209,11 @@ export function BillDetailsTab({ bill }: Props) {
       ) : null}
 
       <section>
-        <h2 className={billDetailSectionTitleClassName}>Stadiu curent</h2>
+        <h2 className={billDetailSectionTitleClassName}>{t`Stadiu curent`}</h2>
         <div className={cn(billDetailCardClassName, 'mt-4 grid gap-0 sm:grid-cols-2 lg:max-w-4xl')}>
           <div className="border-b border-parliament-border px-5 py-4 sm:border-b-0 sm:border-r">
             <p className="text-sm font-bold text-parliament-fg">
-              Etapa curentă
+              {t`Etapa curentă`}
             </p>
             <p className="mt-2 text-base text-parliament-muted">
               {bill.currentStageLabel}
@@ -206,12 +222,11 @@ export function BillDetailsTab({ bill }: Props) {
                 standing label; this is the event that produced the date the
                 page keeps showing, and without it "Actualizat" is a date with
                 nothing attached to it. */}
-            {bill.lastEventDescription ? (
+            {lastEventDescription ? (
               <p className="mt-3 text-sm text-parliament-muted">
-                Ultima mișcare:{' '}
-                <span className="font-semibold text-parliament-fg">
-                  {bill.lastEventDescription}
-                </span>
+                <Trans>
+                  Ultima mișcare: <span className="font-semibold text-parliament-fg">{lastEventDescription}</span>
+                </Trans>
               </p>
             ) : null}
             {lastEventSourceNote ? (
@@ -219,18 +234,17 @@ export function BillDetailsTab({ bill }: Props) {
                 {lastEventSourceNote}
               </p>
             ) : null}
-            {bill.nextStageLabel ? (
+            {nextStageLabel ? (
               <p className="mt-3 text-sm text-parliament-muted">
-                Următoarea etapă:{' '}
-                <span className="font-semibold text-parliament-fg">
-                  {bill.nextStageLabel}
-                </span>
+                <Trans>
+                  Următoarea etapă: <span className="font-semibold text-parliament-fg">{nextStageLabel}</span>
+                </Trans>
               </p>
             ) : null}
           </div>
           <div className="px-5 py-4">
             <p className="text-sm font-bold text-parliament-fg">
-              Localizare
+              {t`Localizare`}
             </p>
             <p className="mt-2 text-base text-parliament-muted">
               {getBillLocationLabel(bill.currentLocation)}
@@ -238,23 +252,21 @@ export function BillDetailsTab({ bill }: Props) {
             <p className="mt-3 text-sm text-parliament-muted">
               {getBillTypeLabel(bill.billType)}
               {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
-              {bill.lastUpdatedAt ? <> · Actualizat {formatBillUpdatedAt(bill.lastUpdatedAt)}</> : null}
+              {updated ? <> · {t`Actualizat ${updated}`}</> : null}
             </p>
             {/* The other end of the timeline. Held since acquisition on 20,747
                 bills and never shown until now; with the update date it bounds
                 how long the bill has actually been in play. */}
-            {bill.firstEventAt ? (
+            {firstStage ? (
               <p className="mt-2 text-sm text-parliament-muted">
-                Prima etapă: {formatBillDate(bill.firstEventAt)}
+                {t`Prima etapă: ${firstStage}`}
               </p>
             ) : null}
           </div>
         </div>
         {bill.dossierBillIds.length > 1 ? (
           <p className="mt-3 max-w-4xl text-sm text-parliament-muted">
-            Acest proiect are înregistrări atât la Camera Deputaților, cât și la
-            Senat; fișa reunește etapele, documentele și voturile ambelor
-            înregistrări.
+            {t`Acest proiect are înregistrări atât la Camera Deputaților, cât și la Senat; fișa reunește etapele, documentele și voturile ambelor înregistrări.`}
           </p>
         ) : null}
         {/* The card states where the bill stands; this is the way to how it got
@@ -272,7 +284,7 @@ export function BillDetailsTab({ bill }: Props) {
       </section>
 
       <section>
-        <h2 className={billDetailSectionTitleClassName}>Inițiator</h2>
+        <h2 className={billDetailSectionTitleClassName}>{t`Inițiator`}</h2>
         <div className={cn(billDetailCardClassName, 'mt-4 max-w-3xl')}>
           {bill.initiator.departmentName ? (
             <div className="flex items-center justify-between border-b border-parliament-border px-5 py-4">
@@ -301,7 +313,7 @@ export function BillDetailsTab({ bill }: Props) {
                   {bill.initiator.memberName}
                 </p>
                 <p className="text-sm text-parliament-muted">
-                  Inițiator parlamentar
+                  {t`Inițiator parlamentar`}
                 </p>
               </div>
             </Link>
@@ -319,8 +331,7 @@ export function BillDetailsTab({ bill }: Props) {
           */}
           {!bill.initiator.departmentName && !bill.initiator.memberName ? (
             <p className="px-5 py-4 text-sm text-parliament-muted">
-              Nu am putut lega inițiatorii acestui proiect de fișele de parlamentar
-              din baza noastră.
+              {t`Nu am putut lega inițiatorii acestui proiect de fișele de parlamentar din baza noastră.`}
             </p>
           ) : null}
         </div>
@@ -334,22 +345,25 @@ export function BillDetailsTab({ bill }: Props) {
           are deterministic. A badge would imply a gradation that does not exist,
           and an unnecessary caveat teaches readers to ignore the necessary ones.
         */}
-        {bill.initiatorClassification ? (
+        {classificationLabel ? (
           <p className="mt-3 max-w-3xl text-sm text-parliament-muted">
-            Clasificare proprie (nu o mențiune a Parlamentului):{' '}
-            <span className="font-semibold text-parliament-fg">
-              {getInitiatorClassificationLabel(bill.initiatorClassification)}
-            </span>
-            {getInitiatorMethodExplanation(bill.initiatorClassification.method)
-              ? ` — ${getInitiatorMethodExplanation(bill.initiatorClassification.method)}`
-              : '.'}
+            {/* Two whole sentences: with the rule that produced the label, and without one. */}
+            {classificationMethod ? (
+              <Trans>
+                Clasificare proprie (nu o mențiune a Parlamentului): <span className="font-semibold text-parliament-fg">{classificationLabel}</span> — {classificationMethod}
+              </Trans>
+            ) : (
+              <Trans>
+                Clasificare proprie (nu o mențiune a Parlamentului): <span className="font-semibold text-parliament-fg">{classificationLabel}</span>.
+              </Trans>
+            )}
           </p>
         ) : null}
       </section>
 
       {procedureFacts.length > 0 ? (
         <section>
-          <h2 className={billDetailSectionTitleClassName}>Procedură legislativă</h2>
+          <h2 className={billDetailSectionTitleClassName}>{t`Procedură legislativă`}</h2>
           <dl
             className={cn(
               billDetailCardClassName,
@@ -405,11 +419,11 @@ export function BillDetailsTab({ bill }: Props) {
       bill.governmentRegistration ||
       bill.sourceCapturedAt ? (
         <section>
-          <h2 className={billDetailSectionTitleClassName}>Surse oficiale</h2>
+          <h2 className={billDetailSectionTitleClassName}>{t`Surse oficiale`}</h2>
           {bill.sourceLinks.length > 0 ? (
             <>
               <p className="mt-2 max-w-3xl text-base text-parliament-muted">
-                Paginile oficiale de pe care au fost preluate datele de mai sus.
+                {t`Paginile oficiale de pe care au fost preluate datele de mai sus.`}
               </p>
               <ul className="mt-4 space-y-2">
                 {bill.sourceLinks.map((link) => (
@@ -420,7 +434,7 @@ export function BillDetailsTab({ bill }: Props) {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-base font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-link-hover"
                     >
-                      {link.label}
+                      {getBillSourceLinkLabel(link.key)}
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     </a>
                   </li>
@@ -429,7 +443,7 @@ export function BillDetailsTab({ bill }: Props) {
             </>
           ) : (
             <p className="mt-2 max-w-3xl text-base text-parliament-muted">
-              Sursa nu a înregistrat o pagină publică pentru acest proiect.
+              {t`Sursa nu a înregistrat o pagină publică pentru acest proiect.`}
             </p>
           )}
           {/*
@@ -438,12 +452,12 @@ export function BillDetailsTab({ bill }: Props) {
             registers, so they sit with the links rather than in the hero, where
             they would compete with the bill's own number.
           */}
-          {bill.senateCod || bill.governmentRegistration ? (
+          {senateCod || governmentRegistration ? (
             <p className="mt-4 text-sm text-parliament-muted">
               {[
-                bill.senateCod ? `Cod Senat: ${bill.senateCod}` : undefined,
-                bill.governmentRegistration
-                  ? `Înregistrare la Guvern: ${bill.governmentRegistration}`
+                senateCod ? t`Cod Senat: ${senateCod}` : undefined,
+                governmentRegistration
+                  ? t`Înregistrare la Guvern: ${governmentRegistration}`
                   : undefined,
               ]
                 .filter((part) => part !== undefined)
@@ -456,10 +470,9 @@ export function BillDetailsTab({ bill }: Props) {
             so it is emphatically not "when the chamber last touched the bill",
             and is never labelled as though it were.
           */}
-          {bill.sourceCapturedAt ? (
+          {captured ? (
             <p className="mt-2 text-sm text-parliament-muted">
-              Datele au fost preluate de noi la{' '}
-              {formatBillDate(bill.sourceCapturedAt)}.
+              {t`Datele au fost preluate de noi la ${captured}.`}
             </p>
           ) : null}
         </section>
@@ -467,7 +480,7 @@ export function BillDetailsTab({ bill }: Props) {
 
       {currentDocument ? (
         <section>
-          <h2 className={billDetailSectionTitleClassName}>Versiunea curentă a proiectului</h2>
+          <h2 className={billDetailSectionTitleClassName}>{t`Versiunea curentă a proiectului`}</h2>
           <div className={cn(billDetailCardClassName, 'mt-4 max-w-3xl overflow-hidden')}>
             <div className="flex flex-col gap-4 border-l-4 border-parliament-link p-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -485,14 +498,14 @@ export function BillDetailsTab({ bill }: Props) {
               >
                 <a href={currentDocument.url} target="_blank" rel="noopener noreferrer">
                   <Download className="mr-2 h-4 w-4" />
-                  Descarcă document
+                  {t`Descarcă document`}
                 </a>
               </Button>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-parliament-border px-5 py-3">
               {currentDocument.publishedAt ? (
                 <p className="text-sm text-parliament-muted">
-                  {formatBillDate(currentDocument.publishedAt)}
+                  {formatBillDate(currentDocument.publishedAt, locale)}
                 </p>
               ) : (
                 <span />
@@ -528,9 +541,9 @@ export function BillDetailsTab({ bill }: Props) {
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className={billDetailSectionTitleClassName}>Voturi asociate</h2>
+              <h2 className={billDetailSectionTitleClassName}>{t`Voturi asociate`}</h2>
               <p className="mt-2 text-base text-parliament-muted">
-                Divizările parlamentare legate de acest proiect.
+                {t`Divizările parlamentare legate de acest proiect.`}
               </p>
             </div>
             {bill.relatedVotes.length > 2 ? (

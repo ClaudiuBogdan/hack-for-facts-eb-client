@@ -1,3 +1,5 @@
+import { useLingui } from '@lingui/react/macro'
+import { t } from '@lingui/core/macro'
 import {
   Select,
   SelectContent,
@@ -27,19 +29,20 @@ type Props = {
  * same kind of choice, so they should not look like different mechanisms.
  */
 export function BillStagesViewSwitcher({ value, onChange }: Props) {
+  const { i18n } = useLingui()
   return (
     <div className="flex shrink-0 items-center gap-2">
       {/* A plain span, not a <label>: the trigger is a button, so `htmlFor`
           would name nothing. The accessible name comes from the trigger. */}
       <span className="text-sm font-semibold text-parliament-muted">
-        Vizualizare
+        {t`Vizualizare`}
       </span>
       <Select
         value={value}
         onValueChange={(next) => onChange(next as BillStagesView)}
       >
         <SelectTrigger
-          aria-label="Vizualizare"
+          aria-label={t`Vizualizare`}
           className="h-11 w-full min-w-[11rem] rounded-none border-0 bg-parliament-action px-4 text-sm font-normal text-white shadow-none focus:ring-2 focus:ring-white/40 sm:w-auto [&>svg]:text-white [&>svg]:opacity-100"
         >
           <SelectValue />
@@ -47,7 +50,7 @@ export function BillStagesViewSwitcher({ value, onChange }: Props) {
         <SelectContent className="rounded-none">
           {BILL_STAGES_VIEWS.map((view) => (
             <SelectItem key={view} value={view}>
-              {BILL_STAGES_VIEW_LABELS[view]}
+              {i18n._(BILL_STAGES_VIEW_LABELS[view])}
             </SelectItem>
           ))}
         </SelectContent>

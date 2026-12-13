@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
-import { formatBillUpdatedAt, getChamberLabel } from '../lib/formatting'
+import { formatBillUpdatedAt } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { getBillTypeLabel } from '../lib/bill-labels'
 import {
   getDecisionChamberLabel,
@@ -34,8 +35,8 @@ function BillProcedureFlags({ bill }: Props) {
   const decisionChamber = getDecisionChamberLabel(bill.procedure.decisionChamber)
   const lawCharacter = getLawCharacterLabel(bill.procedure.lawCharacter)
   const flags = [
-    bill.procedure.urgency === true ? 'Procedură de urgență' : undefined,
-    decisionChamber ? `Cameră decizională: ${decisionChamber}` : undefined,
+    bill.procedure.urgency === true ? t`Procedură de urgență` : undefined,
+    decisionChamber ? t`Cameră decizională: ${decisionChamber}` : undefined,
     lawCharacter,
   ].filter((flag): flag is string => flag !== undefined)
 
@@ -57,14 +58,17 @@ function BillProcedureFlags({ bill }: Props) {
 
 /** Full-width bill summary band — inner content aligned to main panel */
 export function BillDetailHero({ bill }: Props) {
+  const locale = useParliamentLocale()
   const heroColor = getBillDetailHeroColor(bill.originatingChamber)
   // Honest current-status chip from the SOURCE status string (currentStageLabel
   // = server statusText) — no fabricated Camera→Senat→final progression (the
   // real chamber position isn't known until the source exposes chamberCode).
+  const lawNumber = bill.lawMilestone?.lawNumber ?? ''
+  const lawYear = bill.lawMilestone?.lawYear ?? ''
   const statusLabel = bill.lawMilestone
-    ? bill.lawMilestone.actTitle ??
-      `Legea nr. ${bill.lawMilestone.lawNumber}/${bill.lawMilestone.lawYear ?? ''}`
+    ? bill.lawMilestone.actTitle ?? t`Legea nr. ${lawNumber}/${lawYear}`
     : bill.currentStageLabel
+  const updated = bill.lastUpdatedAt ? formatBillUpdatedAt(bill.lastUpdatedAt, locale) : null
 
   return (
     <section className="py-8 text-white" style={{ backgroundColor: heroColor }}>
@@ -80,12 +84,12 @@ export function BillDetailHero({ bill }: Props) {
           </h1>
           <p className="mt-3 text-base font-bold text-white">{getBillTypeLabel(bill.billType)}</p>
           <p className="mt-3 text-base text-white/90">
-            {t`Inițiat în ${getChamberLabel(bill.originatingChamber)}`} · {bill.number}
+            {bill.originatingChamber === 'camera' ? t`Inițiat în Camera Deputaților` : t`Inițiat în Senat`} · {bill.number}
           </p>
           {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
-          {bill.lastUpdatedAt ? (
+          {updated ? (
             <p className="mt-1 text-sm text-white/80">
-              Actualizat: {formatBillUpdatedAt(bill.lastUpdatedAt)}
+              {t`Actualizat: ${updated}`}
             </p>
           ) : null}
           <BillProcedureFlags bill={bill} />
@@ -93,7 +97,7 @@ export function BillDetailHero({ bill }: Props) {
 
         <div className="min-w-[16rem]">
           <p className="text-xs font-semibold uppercase tracking-wide text-white/80">
-            Stadiu curent
+            {t`Stadiu curent`}
           </p>
           <p className="mt-1 text-lg font-bold leading-snug text-white">
             {statusLabel}

@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import {
   PARLIAMENT_CAMERA_GREEN,
   PARLIAMENT_RESOURCE_PURPLE,
@@ -33,7 +35,8 @@ export const BILL_DETAIL_UNSTATED_TEXT_CLASS_NAME = 'text-parliament-muted'
  * chronological rail — so a step reads the same green wherever it appears.
  *
  * `gutter` is the form used in the timeline's narrow left column: one word, so
- * it holds a single line at 3.5rem on a phone.
+ * it holds a single line at 3.5rem on a phone. Both words are catalogue
+ * descriptors, read with `i18n._` where they render.
  *
  * `mark` is the colour of a rule, dot or glyph that carries no text (the column's
  * top rule and chamber mark, the rail's dot); `textClassName` is the gutter label
@@ -44,39 +47,34 @@ export const BILL_STAGE_COLUMN_META: Readonly<
   Record<
     string,
     {
-      readonly title: string
-      readonly short: string
-      readonly gutter: string
+      readonly title: MessageDescriptor
+      readonly gutter: MessageDescriptor
       readonly mark: string
       readonly textClassName: string
     }
   >
 > = {
   camera: {
-    title: 'Camera Deputaților',
-    short: 'Camera Deputaților',
-    gutter: 'Camera',
+    title: msg`Camera Deputaților`,
+    gutter: msg({ message: 'Camera', context: 'chamber of deputies, short' }),
     mark: PARLIAMENT_CAMERA_MARK,
     textClassName: 'text-parliament-commons',
   },
   senat: {
-    title: 'Senat',
-    short: 'Senat',
-    gutter: 'Senat',
+    title: msg`Senat`,
+    gutter: msg`Senat`,
     mark: PARLIAMENT_SENAT_MARK,
     textClassName: 'text-parliament-senate',
   },
   final: {
-    title: 'Parlament / Promulgare',
-    short: 'Parlament / promulgare',
-    gutter: 'Parlament',
+    title: msg`Parlament / Promulgare`,
+    gutter: msg`Parlament`,
     mark: PARLIAMENT_RESOURCE_MARK,
     textClassName: 'text-parliament-resource',
   },
   unstated: {
-    title: 'Etape fără cameră indicată',
-    short: 'Cameră neindicată',
-    gutter: 'Necunoscut',
+    title: msg`Etape fără cameră indicată`,
+    gutter: msg`Necunoscut`,
     mark: BILL_DETAIL_UNSTATED_GREY,
     textClassName: BILL_DETAIL_UNSTATED_TEXT_CLASS_NAME,
   },

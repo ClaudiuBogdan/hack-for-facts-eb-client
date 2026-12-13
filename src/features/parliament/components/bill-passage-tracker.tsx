@@ -1,3 +1,5 @@
+import { useLingui } from '@lingui/react/macro'
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { ParliamentBillTimelineStep } from '@/schemas/parliament'
@@ -14,6 +16,7 @@ import {
   type BillStageColumnKey,
 } from '../lib/bill-stages-view'
 import { formatStepDate } from '../lib/bill-step-format'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { StepActions, StepLinks } from './bill-step-links'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 import { ParliamentChamberMark } from './parliament-hub-panel'
@@ -42,7 +45,8 @@ function isRoutineStep(step: ParliamentBillTimelineStep): boolean {
 }
 
 function StepRow({ step }: { readonly step: ParliamentBillTimelineStep }) {
-  const date = formatStepDate(step)
+  const locale = useParliamentLocale()
+  const date = formatStepDate(step, locale)
   return (
     <li
       className={cn(
@@ -90,9 +94,10 @@ function PassageColumn({
   readonly columnKey: BillStageColumnKey
   readonly steps: readonly ParliamentBillTimelineStep[]
 }) {
+  const { i18n } = useLingui()
   const [showRoutine, setShowRoutine] = useState(false)
   const meta = BILL_STAGE_COLUMN_META[columnKey]
-  const title = meta?.title ?? ''
+  const title = meta ? i18n._(meta.title) : ''
   const color = meta?.mark ?? BILL_DETAIL_UNSTATED_GREY
 
   if (steps.length === 0) {
@@ -100,7 +105,7 @@ function PassageColumn({
       <div className={cn(billDetailCardClassName, 'flex flex-col opacity-60')}>
         <ColumnHeader title={title} color={color} />
         <p className="px-4 py-4 text-sm text-parliament-muted">
-          Nu a parcurs această etapă.
+          {t`Nu a parcurs această etapă.`}
         </p>
       </div>
     )
@@ -108,6 +113,7 @@ function PassageColumn({
 
   const primary = steps.filter((step) => !isRoutineStep(step))
   const routine = steps.filter(isRoutineStep)
+  const routineCount = routine.length
 
   return (
     <div className={cn(billDetailCardClassName, 'flex flex-col')}>
@@ -126,8 +132,8 @@ function PassageColumn({
           >
             <span>
               {showRoutine
-                ? `Ascunde avize & termene (${routine.length})`
-                : `Avize & termene (${routine.length})`}
+                ? t`Ascunde avize & termene (${routineCount})`
+                : t`Avize & termene (${routineCount})`}
             </span>
             <ParliamentCardChevron
               className={cn(

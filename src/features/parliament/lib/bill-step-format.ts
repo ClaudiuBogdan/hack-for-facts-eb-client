@@ -1,3 +1,4 @@
+import type { SupportedLocale } from '@/lib/i18n'
 import type { ParliamentBillTimelineStep } from '@/schemas/parliament'
 import { formatVoteDayLong } from './formatting'
 
@@ -21,7 +22,8 @@ export function chamberOfVoteKey(voteKey: string): 'camera' | 'senat' {
  */
 export function formatStepDate(
   step: ParliamentBillTimelineStep,
+  locale: SupportedLocale = 'ro',
 ): string | null {
-  if (step.date) return formatVoteDayLong(step.date)
+  if (step.date) return formatVoteDayLong(step.date, locale)
   return step.dateText ?? null
 }

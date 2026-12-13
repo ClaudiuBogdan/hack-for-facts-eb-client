@@ -1,5 +1,9 @@
+import { t } from '@lingui/core/macro'
 import { Sparkles } from 'lucide-react'
+import type { SupportedLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { parliamentIntlLocale } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 
 type Props = {
   /** Server-provided disclaimer — rendered VERBATIM, never paraphrased. */
@@ -14,11 +18,11 @@ type Props = {
   readonly className?: string
 }
 
-function formatLoadedAt(value: string | undefined): string | null {
+function formatLoadedAt(value: string | undefined, locale: SupportedLocale): string | null {
   if (!value) return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
-  return new Intl.DateTimeFormat('ro-RO', {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -49,7 +53,8 @@ export function AiSummaryCard({
   keywords,
   className,
 }: Props) {
-  const loadedAtLabel = formatLoadedAt(loadedAt)
+  const locale = useParliamentLocale()
+  const loadedAtLabel = formatLoadedAt(loadedAt, locale)
   const chips = [...(domains ?? []), ...(keywords ?? [])]
 
   return (
@@ -58,7 +63,7 @@ export function AiSummaryCard({
         'border-2 border-[#512178] border-l-8 bg-[#faf9ff] p-5 dark:bg-[var(--pnrr-card)]',
         className,
       )}
-      aria-label="Rezumat generat de AI"
+      aria-label={t`Rezumat generat de AI`}
     >
       <div className="flex items-center gap-2">
         <span className="inline-flex items-center gap-1 rounded-none bg-[#512178] px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">
@@ -66,7 +71,7 @@ export function AiSummaryCard({
           AI
         </span>
         <h3 className="text-base font-bold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
-          Rezumat generat de AI
+          {t`Rezumat generat de AI`}
         </h3>
       </div>
 
@@ -83,7 +88,7 @@ export function AiSummaryCard({
       {topic ? (
         <p className="mt-4 text-sm text-[#505a5f] dark:text-[var(--pnrr-muted)]">
           <span className="font-semibold text-[#0b0c0c] dark:text-[var(--pnrr-fg)]">
-            Temă:
+            {t`Temă:`}
           </span>{' '}
           {topic}
         </p>
