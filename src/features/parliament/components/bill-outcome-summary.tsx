@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
@@ -34,8 +35,8 @@ export function BillOutcomeSummary({
     ? getFinalBillVoteVerdict(roleFinalVote)
     : undefined
   const voteLabel = roleFinalVote
-    ? `Vot final în ${getChamberLabel(roleFinalVote.chamber)}`
-    : 'Cel mai recent vot asociat'
+    ? t`Vot final în ${getChamberLabel(roleFinalVote.chamber)}`
+    : t`Cel mai recent vot asociat`
   // A vote the API serves no date for prints none (never a stand-in day).
   const voteDay = headlineVote?.heldAt ? formatVoteDayLong(headlineVote.heldAt) : ''
   // Only the provable readings get a word. A motion that carried on the counts
