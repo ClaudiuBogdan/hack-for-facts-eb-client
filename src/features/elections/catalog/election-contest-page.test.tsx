@@ -127,7 +127,7 @@ describe('a contest’s page', () => {
     expect(list).toHaveTextContent('Mandatele nu sunt în date.')
     // A coverage cell's code explains a missing measure, so it is listed too.
     expect(list).toHaveTextContent('NO_ALLOCATION_EVIDENCE')
-    expect(await within(list!).findByText('Descriere exemplu.')).toBeInTheDocument()
+    expect(await within(list!).findByText('Cifra diferă de totalul oficial folosit pentru comparație.')).toBeInTheDocument()
     expect(list).toHaveTextContent('POSTAL_VOTED_ENVELOPES')
   })
 

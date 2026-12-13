@@ -57,7 +57,7 @@ it('renders historical ballots, exact-day validity, absent figures and one share
   expect(screen.queryByRole('region', { name: /Referendum local · 2024/u })).toBeNull()
   const marker = screen.getByRole('button', { name: /De știut despre aceste cifre/u })
   fireEvent.click(marker)
-  expect(await screen.findByText('Descriere exemplu.')).toBeInTheDocument()
+  expect(await screen.findByText('Rezultatul corespunde limitelor administrative ale localității la data votului. Acestea pot diferi de limitele actuale.')).toBeInTheDocument()
   expect(graphqlQuery.mock.calls.filter(([query]) => query.includes('electionIssueDescriptions'))).toHaveLength(1)
 })
 

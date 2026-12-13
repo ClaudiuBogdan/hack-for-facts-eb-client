@@ -648,7 +648,7 @@ describe('the Prezență view', () => {
     expect(within(maps).queryByRole('list', { name: 'Senat 2020' })).toBeNull()
     expect(within(maps).getAllByText(/^Formularul însumează mai multe liste/u).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))
-    expect(await screen.findByText('Descriere exemplu.')).toBeInTheDocument()
+    expect(await screen.findByText('În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total.')).toBeInTheDocument()
   })
 
   it('keeps the counts of a county the map has no served rate for, in its tile and under the map', async () => {
@@ -867,7 +867,7 @@ describe('the Hartă view', () => {
     const flows = within(section('fluxuri'))
     expect(await flows.findByText('PSD → PSD')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))
-    expect(await screen.findByText('Descriere exemplu pentru limitele istorice.')).toBeInTheDocument()
+    expect(await screen.findByText('Rezultatul corespunde limitelor administrative ale localității la data votului. Acestea pot diferi de limitele actuale.')).toBeInTheDocument()
     fireEvent.change(flows.getByRole('combobox'), { target: { value: '2016-2024' } })
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ pereche: '2016-2024', judet: 'CJ' }))
     expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).not.toBeInTheDocument()
@@ -1081,8 +1081,8 @@ describe('the Hartă view', () => {
     renderPage({ tip: 'harta', dupa: 'prezenta', nivel: 'localitati', scrutin: 'r2009b', judet: 'CJ' })
     const table = await within(section('prezenta')).findByRole('table')
     expect(within(table).getByRole('row', { name: /Localitatea Exemplu/u })).toHaveTextContent('—4080')
-    await waitFor(() => expect(table).toHaveTextContent('Descriere exemplu.'))
-    expect(await pinPlace(section('prezenta'), 'Localitatea Exemplu')).toHaveTextContent('Descriere exemplu.')
+    await waitFor(() => expect(table).toHaveTextContent('În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total.'))
+    expect(await pinPlace(section('prezenta'), 'Localitatea Exemplu')).toHaveTextContent('În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total.')
     expect(fetchLocalityTable).toHaveBeenCalledWith(expect.objectContaining({ office: 'referendum:q2', occurrence: 'ro:referendum:2009:2009-11-22' }), expect.any(AbortSignal))
   })
 
