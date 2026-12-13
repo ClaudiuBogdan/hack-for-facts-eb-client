@@ -46,6 +46,8 @@ it('opens Fluxuri on 2020 → 2024 when the address omits the pair', async () =>
   render(<MayoraltySection section="fluxuri" pair={undefined} county={undefined} localities={false} onPair={vi.fn()} onCounty={vi.fn()} />)
   expect(screen.getByRole('combobox', { name: 'Alegerile comparate' })).toHaveDisplayValue('2020 → 2024')
   expect(await screen.findByText('Fluxuri între alegeri')).toBeInTheDocument()
+  expect(screen.queryByText(/Cele șase linii/u)).toBeNull()
+  expect(screen.getByRole('cell', { name: 'Lipsă' }).querySelector('[aria-hidden]')).toHaveClass('border-dashed')
 })
 
 it('explains a re-elected independent and a withheld ranking in the row and under the totals, without moving the counts', async () => {
@@ -66,6 +68,8 @@ it('explains a re-elected independent and a withheld ranking in the row and unde
   const withheld = screen.getByText('Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: 1. Sunt numărate la „Lipsă”.')
   // The counts sit directly under the totals they explain, before the map and the table.
   const totals = screen.getByText('Necomparabil', { selector: 'dt' }).closest('dl')
+  expect(totals?.querySelectorAll('dt [aria-hidden]')).toHaveLength(4)
+  expect(screen.getByRole('cell', { name: /Necomparabil/u }).querySelector('[aria-hidden]')).toBeInTheDocument()
   expect(totals?.nextElementSibling).toHaveTextContent('Același candidat independent, reales: 1.')
   expect(totals?.nextElementSibling?.nextElementSibling).toBe(withheld)
 })

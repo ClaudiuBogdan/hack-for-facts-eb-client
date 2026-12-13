@@ -5,7 +5,7 @@ describe('parseElectionsAnalyticsSearch, the Hartă keys', () => {
   it('accepts only ranked Diferențe editions and ignores a malformed JSON year', () => {
     const year = (an: unknown) => parseElectionsAnalyticsSearch({ tip: 'harta', dupa: 'diferente', an }).an
     expect(year({ toString: '2024' })).toBeUndefined()
-    expect([2024, '2012', '2004a', '2004b', 2016, '2020'].map(year)).toEqual([2024, 2012, '2004a', '2004b', undefined, undefined])
+    expect([2024, '2012', '2004a', '2004b', 2016, '2020'].map(year)).toEqual([2024, 2012, '2004a', '2004b', undefined, 2020])
   })
 
   it('reads the older elections and a candidate’s place', () => {

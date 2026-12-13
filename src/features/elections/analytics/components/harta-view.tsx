@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import { t } from '@lingui/core/macro'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
 import { localitySection, type MapChoice, type HartaLocalities } from '../hooks/use-harta-localities'
-import { hasLocalities, isReferendumBallot } from '../lib/map-ballots'
+import { hasPowerBreakdown, hasLocalities, isReferendumBallot } from '../lib/map-ballots'
 import { curseYearLabel } from '../lib/curse-notes'
 import { ReferendumAnswerMap } from './referendum-view'
 import { LocalityMeasureMap } from './locality-measure-map'
@@ -137,13 +137,14 @@ function LocalityScopePicker({ section, choice, onChoice }: PutereProps & { read
 function Putere(props: PutereProps) {
   const { choice, onChoice } = props
   const ballot = choice.alegere ?? DEFAULT_MAP_BALLOT
+  const canDrill = hasPowerBreakdown(ballot) && hasLocalities(ballot)
   // One election switch above both kinds of map: turning from parties to a presidential round keeps it, and its focus.
   return (
     <div className="space-y-6">
       {/* A new election keeps the party, and drops the candidate: a place in one round is another person in the next. */}
       <HartaBallotPicker ballot={ballot} onBallot={(next) => onChoice({ ...choice, alegere: next, partid: choice.partid, candidat: undefined })} />
-      {hasLocalities(ballot) && <LevelPicker {...props} section="putere" />}
-      {props.local.needsCounty && !props.local.keyless && localitySection(choice, 'putere') && hasLocalities(ballot) ? <LocalityScopePicker {...props} section="putere" /> :
+      {canDrill && <LevelPicker {...props} section="putere" />}
+      {props.local.needsCounty && !props.local.keyless && localitySection(choice, 'putere') && canDrill ? <LocalityScopePicker {...props} section="putere" /> :
         isReferendumBallot(ballot) ? <ReferendumPower {...props} ballot={ballot} /> : isPresidentBallot(ballot) ? <PresidentPutere {...props} ballot={ballot} /> : <PartyPutere {...props} />}
     </div>
   )
@@ -271,6 +272,7 @@ function PartyPutere({ choice, judet, onChoice, local }: PutereProps) {
       </div>
     )
   }
+  if (map.data.noBreakdown) return <p className={NOTE}>{t`Nu avem voturile pe partide și județe pentru această alegere.`}</p>
   if (!line) {
     return (
       <div className="space-y-6">
@@ -486,8 +488,8 @@ function Diferente(props: PutereProps) {
     {local.showGap && !local.needsCounty ? <>
       {judet && <button className="min-h-11 rounded-md border px-3 text-sm"
         onClick={() => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', intindere: 'tara', judet: undefined })}>{t`Toată țara`}</button>}
-      <Picker label={t`Anul`} value={String(local.year)} options={([2024, 2012, '2004b', '2004a'] as const).map((year) => [String(year), curseYearLabel(year)])}
-        onChange={(value) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', an: value === '2004b' || value === '2004a' ? value : value === '2012' ? 2012 : 2024 })} />
+      <Picker label={t`Anul`} value={String(local.year)} options={([2024, 2020, 2012, '2004b', '2004a'] as const).map((year) => [String(year), curseYearLabel(year)])}
+        onChange={(value) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', an: value === '2004b' || value === '2004a' ? value : value === '2012' ? 2012 : value === '2020' ? 2020 : 2024 })} />
       <LocalityMeasureMap issueDescriptions={local.issueDescriptions} onCounty={(judet) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', judet, intindere: undefined })} query={local.gap} county={judet} measure={{ kind: 'gap' }} title={t`Diferența dintre primii doi la primărie · ${curseYearLabel(local.year)}`} />
     </> : <LocalityScopePicker {...props} section="diferente" />}
   </div>

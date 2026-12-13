@@ -25,8 +25,8 @@ export const CURSE_YEAR_OCCURRENCE: Readonly<Record<ElectionsCurseYear, string>>
   '2004a': 'ro:local:2004:2004-06-06',
 }
 
-/** Whether the source ranks the year's races: 2016 and 2020 are not ranked yet (server ask S11), never inferred here. */
-export const isRankedYear = (year: ElectionsCurseYear): boolean => year !== 2016 && year !== 2020
+/** The 2016 roster is still incomplete. Only use served rankings. */
+export const isRankedYear = (year: ElectionsCurseYear): boolean => year !== 2016
 
 export type RaceSide = { readonly line: Line; readonly label: string | null; readonly votes: number }
 

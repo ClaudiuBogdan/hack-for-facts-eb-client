@@ -25,10 +25,10 @@ export function PrezentaFigures({ sectionLink }: { readonly sectionLink: Section
   const rate = last?.rate === null || !last ? t`rata nu e în date` : format.pct(last.rate)
   // The band speaks for the whole country, whatever county the address names.
   const facts: HubFact[] = [
-    ...(last?.voted
+    ...(last?.voted != null
       ? [{ key: 'ultima', value: last.voted / 1_000_000, digits: 2, unit: t`mil.`, label: t`Au votat, ${dayLabel(last.key)}`, note: t`în toată țara; ${rate}`, link: sectionLink('timp') }]
       : []),
-    ...(abroad?.abroadShare
+    ...(abroad?.abroadShare != null
       ? [
           {
             key: 'strainatate',
@@ -41,7 +41,7 @@ export function PrezentaFigures({ sectionLink }: { readonly sectionLink: Section
           },
         ]
       : []),
-    { key: 'zile', value: days.data.length, digits: 0, label: t`Zile de vot în date`, note: t`1990–2025`, link: sectionLink('timp') },
+    { key: 'zile', value: days.data.length, digits: 0, label: t`Scrutine în date`, note: t`1990–2025`, link: sectionLink('timp') },
   ]
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow />
 }

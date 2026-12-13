@@ -42,6 +42,10 @@ export async function fetchPlaceIdentity(siruta: string, signal?: AbortSignal): 
 }
 
 const TURNOUT_FIELDS = 'turnout { measure value status issues includesDiaspora } participation { percent } race { tied issues } coverage { issues }'
+function turnoutFields(election: PlaceElection) {
+  return election.office === 'mayor' ? `${TURNOUT_FIELDS} contest { status }` : TURNOUT_FIELDS
+}
+
 function ballotFields(election: PlaceElection) {
   const candidate = isSingleSeatOffice(election.office) ? 'candidate { label }' : ''
   const question = election.office.startsWith('referendum:') ? 'contest { ballotQuestion }' : ''
@@ -54,8 +58,10 @@ async function readPlaceBatch(
   operation: string,
   fields: string | ((election: PlaceElection) => string),
   signal?: AbortSignal,
+  includeEarlierTurnout = false,
 ) {
-  const elections = placeElections(place).filter(election => placeBatchOf(election.key) === batch)
+  const elections = placeElections(place).filter(election => placeBatchOf(election.key) === batch &&
+    (includeEarlierTurnout || election.mayorDay !== 'general'))
   const raw = await graphqlQuery<Record<string, unknown>>(placeQuery(operation, elections, fields), placeVariables(place), { operationName: operation, signal, auth: 'none' })
   for (const election of elections) {
     if (!(election.key in raw)) throw new Error(`The read of place ${place.siruta} left out ${election.key}`)
@@ -65,7 +71,7 @@ async function readPlaceBatch(
 
 /** Only the original turnout rows share the route loader's deadline with the current identity. */
 export async function fetchPlaceTurnouts(place: PlaceIdentity, signal?: AbortSignal) {
-  const raw = await readPlaceBatch(place, 'base', 'ElectionsPlacePageTurnout', TURNOUT_FIELDS, signal)
+  const raw = await readPlaceBatch(place, 'base', 'ElectionsPlacePageTurnout', turnoutFields, signal, true)
   return placeTurnoutsOf(placeTurnoutsResponseSchema.parse(raw))
 }
 

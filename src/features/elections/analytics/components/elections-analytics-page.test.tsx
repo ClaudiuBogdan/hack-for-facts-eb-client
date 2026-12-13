@@ -648,7 +648,7 @@ describe('the Prezență view', () => {
     expect(within(maps).queryByRole('list', { name: 'Senat 2020' })).toBeNull()
     expect(within(maps).getAllByText(/^Formularul însumează mai multe liste/u).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))
-    expect(await screen.findByText('Descriere exemplu.')).toBeInTheDocument()
+    expect(await screen.findByText('În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total.')).toBeInTheDocument()
   })
 
   it('keeps the counts of a county the map has no served rate for, in its tile and under the map', async () => {
@@ -867,7 +867,7 @@ describe('the Hartă view', () => {
     const flows = within(section('fluxuri'))
     expect(await flows.findByText('PSD → PSD')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))
-    expect(await screen.findByText('Descriere exemplu pentru limitele istorice.')).toBeInTheDocument()
+    expect(await screen.findByText('Rezultatul corespunde limitelor administrative ale localității la data votului. Acestea pot diferi de limitele actuale.')).toBeInTheDocument()
     fireEvent.change(flows.getByRole('combobox'), { target: { value: '2016-2024' } })
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ pereche: '2016-2024', judet: 'CJ' }))
     expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).not.toBeInTheDocument()
@@ -1081,8 +1081,8 @@ describe('the Hartă view', () => {
     renderPage({ tip: 'harta', dupa: 'prezenta', nivel: 'localitati', scrutin: 'r2009b', judet: 'CJ' })
     const table = await within(section('prezenta')).findByRole('table')
     expect(within(table).getByRole('row', { name: /Localitatea Exemplu/u })).toHaveTextContent('—4080')
-    await waitFor(() => expect(table).toHaveTextContent('Descriere exemplu.'))
-    expect(await pinPlace(section('prezenta'), 'Localitatea Exemplu')).toHaveTextContent('Descriere exemplu.')
+    await waitFor(() => expect(table).toHaveTextContent('În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total.'))
+    expect(await pinPlace(section('prezenta'), 'Localitatea Exemplu')).toHaveTextContent('În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total.')
     expect(fetchLocalityTable).toHaveBeenCalledWith(expect.objectContaining({ office: 'referendum:q2', occurrence: 'ro:referendum:2009:2009-11-22' }), expect.any(AbortSignal))
   })
 
@@ -1427,4 +1427,68 @@ describe('the Curse view’s sources', () => {
     renderPage({ tip: 'curse', judet: 'CJ', an: 2012 })
     expect(await screen.findByText(/Surse: rezultatele oficiale \(locale 2012\), publicate în platformă pe/u)).toBeInTheDocument()
   })
+})
+
+it('explains unavailable county breakdowns on older Putere links', async () => {
+  fetchMapCounties.mockResolvedValue({ ballot: 'm2012', counties: [], noBreakdown: true })
+  renderPage({ tip: 'harta', dupa: 'putere', alegere: 'm2012' })
+  expect(await within(document.getElementById('harta-putere') as HTMLElement).findByText(/Nu avem voturile pe partide și județe/u)).toBeVisible()
+})
+
+it('keeps zero voters and zero abroad share and counts same-date ballots', async () => {
+  fetchTurnoutDays.mockResolvedValue([
+    { ...TURNOUT_DAYS[0], voted: 100, abroad: 0, abroadShare: 0 },
+    { ...TURNOUT_DAYS[1], voted: 0, abroad: null, abroadShare: null },
+  ])
+  renderPage({ tip: 'prezenta' }, null)
+  const figures = within(screen.getByRole('region', { name: 'Cifre-cheie' }))
+  expect(await figures.findByText('Scrutine în date')).toBeVisible()
+  expect(figures.getByText('Au votat, Parlamentare 1990')).toBeVisible()
+  expect(figures.getByText('Voturi din străinătate, Prezidențiale 1990')).toBeVisible()
+})
+
+it('exposes the party split of each gap bin on focus, tap and hover, announced once by the bin’s name', async () => {
+  fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+  renderPage({ tip: 'curse', judet: 'CJ' })
+  const panel = within(document.getElementById('curse-diferente') as HTMLElement)
+  const bin = await panel.findByRole('button', { name: /^0–5 puncte: .*PSD/u })
+  const other = panel.getByRole('button', { name: /^95–100 puncte: /u })
+  expect(bin.closest('[role="img"]')).toBeNull()
+  // The button's name carries the reading; the line under the chart is for the eye only (review, 13 December 2026).
+  const reading = panel.getByTestId('curse-diferente-reading')
+  expect(reading).toHaveAttribute('aria-hidden', 'true')
+  expect(panel.queryByRole('status')).toBeNull()
+  fireEvent.focus(bin)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
+  // The pointer passing over another bin shows it, and leaving falls back to the focused bin.
+  fireEvent.pointerEnter(other)
+  expect(reading.textContent).toBe(other.getAttribute('aria-label'))
+  fireEvent.pointerLeave(other)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
+  fireEvent.blur(bin)
+  expect(reading).toBeEmptyDOMElement()
+  fireEvent.pointerEnter(bin)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
+  fireEvent.pointerLeave(bin)
+  expect(reading).toBeEmptyDOMElement()
+  fireEvent.click(bin)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
+  fireEvent.keyDown(bin, { key: 'Escape' })
+  expect(reading).toBeEmptyDOMElement()
+})
+
+it('offers the September 2020 gap map while keeping 2016 guarded', async () => {
+  renderPage({ tip: 'harta', dupa: 'diferente', nivel: 'localitati', judet: 'CJ', an: 2020 })
+  const year = within(document.getElementById('harta-diferente') as HTMLElement).getByRole('combobox', { name: 'Anul' })
+  expect(year).toHaveDisplayValue('2020')
+  expect(within(year).queryByRole('option', { name: '2016' })).toBeNull()
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Primari 2020')
+})
+
+it.each([
+  ['primarii', '2004-2012', 'Primării · 2004 → 2012'],
+  ['fluxuri', undefined, 'Fluxuri · 2020 → 2024'],
+] as const)('heads %s with its pair even with a retained president', (dupa, pereche, title) => {
+  renderPage({ tip: 'harta', dupa, pereche, alegere: 'p2025b' })
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
 })

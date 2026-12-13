@@ -39,3 +39,9 @@ it('offers both Senate county ballots, newest first', () => {
   fireEvent.click(years.getByRole('radio', { name: '2020' }))
   expect(onBallot).toHaveBeenCalledWith('s2020')
 })
+
+it.each(['m2024', 'lc2024'] as const)('offers only %s with a local party breakdown', ballot => {
+  render(<HartaBallotPicker ballot={ballot} onBallot={vi.fn()} />)
+  const years = within(screen.getByRole('radiogroup', { name: 'Anul' }))
+  expect(years.getAllByRole('radio').map(chip => chip.textContent)).toEqual(['2024'])
+})

@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { hasPowerBreakdown } from '../lib/map-ballots'
 import { MAP_KINDS, ballotsOfKind, mapBallotChip, mapKindLabel, mapKindOf, type MapBallot, type MapKind } from '../lib/party-map'
 
 const CHIP = 'h-11 px-3 text-sm data-[state=on]:bg-foreground data-[state=on]:text-background sm:h-8'
@@ -53,7 +54,7 @@ export function HartaBallotPicker({ ballot, onBallot }: { readonly ballot: MapBa
             if (value && value !== ballot) onBallot(value as MapBallot)
           }}
         >
-          {ballotsOfKind(kind).map((key) => (
+          {ballotsOfKind(kind).filter(hasPowerBreakdown).map((key) => (
             <ToggleGroupItem key={key} value={key} className={CHIP}>
               {mapBallotChip(key)}
             </ToggleGroupItem>

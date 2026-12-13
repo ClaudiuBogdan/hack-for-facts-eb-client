@@ -152,3 +152,28 @@ describe('/alegeri/analize', () => {
     expect(route.headers()).toMatchObject({ 'CDN-Cache-Control': 'no-store' })
   })
 })
+
+it('keeps 2020 for Diferențe and names the selected mayor ballot', () => {
+  const search = route.validateSearch({ tip: 'harta', dupa: 'diferente', nivel: 'localitati', an: '2020' })
+  expect(search.an).toBe(2020)
+  expect(JSON.stringify(route.head({ match: { context: { locale: 'ro' }, search } }))).toContain('Primari 2020')
+})
+
+it.each([
+  ['primarii', '2004-2012', 'Primării · 2004 → 2012'],
+  ['fluxuri', undefined, 'Fluxuri · 2020 → 2024'],
+])('names the %s comparison in the document title', (dupa, pereche, expected) => {
+  const search = { tip: 'harta', dupa, pereche, alegere: 'p2025b' }
+  const { meta } = route.head({ match: { context: { locale: 'ro' }, search } })
+  expect(meta.find(item => item.title)?.title).toContain(expected)
+})
+
+it.each([
+  ['primarii', '2004-2012', 'Primăriile păstrate și cele schimbate între 2004 și 2012, pe județe și localități.'],
+  ['fluxuri', undefined, 'Câte primării au trecut de la o linie politică la alta între 2020 și 2024.'],
+])('describes the %s comparison in its own words (review, 13 December 2026)', (dupa, pereche, expected) => {
+  const { meta } = route.head({ match: { context: { locale: 'ro' }, search: { tip: 'harta', dupa, pereche } } })
+  const description = meta.find((item) => item.name === 'description')?.content
+  expect(description).toBe(expected)
+  expect(description?.length).toBeLessThanOrEqual(160)
+})

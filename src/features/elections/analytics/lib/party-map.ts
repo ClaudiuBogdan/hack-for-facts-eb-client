@@ -33,6 +33,7 @@ export type PlaceLines = {
 
 export type MapCounties = {
   readonly ballot: PartyBallot
+  readonly noBreakdown?: boolean
   readonly actors?: Readonly<Partial<Record<Line, readonly string[]>>>
   readonly national?: readonly LineCount[]
   /** Each county the read serves with votes, by county code. */
@@ -84,6 +85,7 @@ export function chamberCountiesOf(ballot: ChamberBallot | Extract<PartyBallot, `
 export function scopeCountiesOf(ballot: Exclude<PartyBallot, CountyCouncilBallot>, raw: ScopeCountiesResponse): MapCounties {
   return {
     ballot,
+    noBreakdown: !raw.counties.items.some(item => item.tallies.some(row => row.measure === 'votes')),
     actors: actorsOf([...(raw.n?.tallies ?? []), ...raw.counties.items.flatMap((item) => item.tallies)]),
     national: foldLines(raw.n?.tallies ?? [], 'votes', 'none') ?? [],
     counties: raw.counties.items.flatMap((item) => {

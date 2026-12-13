@@ -50,7 +50,6 @@ describe('scraper-references', () => {
         'src/features/public-investments/',
         'src/schemas/public-investments.ts',
       ],
-      ['elections', 'src/features/elections/', 'src/schemas/elections.ts'],
     ] as const
 
     for (const [datasetId, featurePath, schemaPath] of entries) {
@@ -110,4 +109,12 @@ describe('scraper-references', () => {
     expect(isMockDataEnabled('investments-anghel-saligny')).toBe(true)
     expect(isMockDataEnabled('investments-pndl')).toBe(false)
   })
+})
+
+it('registers elections as live with the served schemas', () => {
+  const elections = getScraperDatasetById('elections')
+  expect(elections).toMatchObject({ lifecycle: 'production', apiReady: true, mockDataAvailable: false })
+  expect(elections?.clientSchemaPaths).toEqual(expect.arrayContaining([
+    'src/schemas/elections-catalog.ts', 'src/schemas/elections-results.ts', 'src/schemas/election-uat-table.ts',
+  ]))
 })

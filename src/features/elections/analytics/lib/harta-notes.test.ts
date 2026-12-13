@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { hartaNotes } from './harta-notes'
 import type { MapCounties, PresidentMap } from './party-map'
@@ -47,9 +49,52 @@ describe('hartaNotes, the older elections', () => {
     for (const anchor of ['Alianța Național Țărănistă', 'succesorul spiritual', 'Partida Romilor', 'Blocul Suveranist Român', 'Coaliția pentru Baia Mare', 'nu e confirmată'])
       expect(leftovers).toContain(anchor)
   })
+
+  it('cites the 2012 county alliances and says what their members rest on (owner, 12 December 2026)', () => {
+    const facts = hartaNotes({ maps: [] }).facts
+    const alliances = facts.find((fact) => fact.startsWith('Alianțe județene din 2012'))
+    for (const anchor of ['Monitorul Oficial nr. 275/2012', 'nu dintr-o hotărâre', 'Mișcarea Creștin-Liberală (Arad): PDL și PER (Gândul, 11 iunie 2012)',
+      'Alianța pentru Bacău: PDL', 'Uniunea pentru Timiș: PNȚCD și Forumul Democrat al Germanilor din România (Gândul, 11 mai 2012)',
+      'retrospective din 2015', 'Uniunea pentru Maramureș PDL UNPR',
+      // The ballot's own name, and the sources the research re-read.
+      'Alianța Electorală Populară Progresistă Europeană Liberală (A.P.E.L., Neamț)', 'Alianța pentru Progres (Galați): PDL și UNPR (Monitorul de Galați, 29 aprilie 2012)',
+      'Mișcarea pentru Noul Giurgiu: PDL și PER (Adevărul, 6 iunie 2012)']) expect(alliances).toContain(anchor)
+    expect(alliances).not.toMatch(/https?:|www\./u)
+  })
+
+  it('ties each Bacău date to its own claim, names the Bacău paper, and keeps Maramureș out of the 16 (review, 13 December 2026)', () => {
+    const alliances = hartaNotes({ maps: [] }).facts.find((fact) => fact.startsWith('Alianțe județene din 2012'))
+    for (const anchor of ['confirmă că toate cele 16 liste de mai jos sunt alianțe electorale', 'UNPR i s-a alăturat, scrie Ziarul de Gardă (Bacău) la 26 aprilie 2012',
+      'a avut liste proprii în unele comune (același ziar, 4 mai 2012), așa că nu e numărat', 'Uniunea pentru Maramureș PDL UNPR (2012) nu e printre cele 16'])
+      expect(alliances).toContain(anchor)
+    expect(alliances).not.toContain('fiindcă UNPR')
+    expect(alliances).not.toContain('Ziarul de Gardă,')
+  })
+
+  it('names the PUR → PC → ALDE lineage behind the kept mayoralties (review, 13 December 2026)', () => {
+    const rule = hartaNotes({ maps: [] }).facts.find((fact) => fact.startsWith('O primărie este păstrată'))
+    expect(rule).toContain('PUR a devenit PC în 2005, iar PC a fuzionat cu PLR în ALDE în 2015')
+    expect(rule).toContain('un câștigător PUR, PC, USL sau ALDE continuă aceeași familie')
+  })
 })
 
 it('counts each unmatched historical place once across the visible tables', () => {
   const values = { unmatched: { count: 2, placeKeys: ['uat:100', 'uat:200'] }, qualityDefaults: [], qualityExceptions: [] }
   expect(hartaNotes({ maps: [], tables: [values, values] }).alerts).toContain('Localități istorice fără corespondent pe harta actuală: 2.')
+})
+
+it('distinguishes both 2000 presidential vote rounds from turnout availability', () => {
+  expect(hartaNotes({ maps: [] }).facts.join(' ')).toMatch(/ambele tururi din 2000.*[Pp]rezen/u)
+})
+
+it('keeps the six-line flow method in the map notes', () => {
+  expect(hartaNotes({ maps: [] }).facts.join(' ')).toContain('Cele șase linii politice')
+})
+
+it('words the 2012 alliances note and the annulled mayor label plainly in English (review, 13 December 2026)', () => {
+  const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8').split('\n\n')
+  const alliances = catalog.find((block) => /^msgid "Alianțe județene din 2012/m.test(block))
+  expect(alliances).toMatch(/^msgstr ".*from 2015 retrospective articles.*Ziarul de Gardă \(Bacău\) reported on 26 April 2012.*is not among the 16: its name lists its members\."$/m)
+  expect(alliances).not.toContain('has its members in the list')
+  expect(catalog.find((block) => /^msgid "Primar · \{date\} \(scrutin anulat\)"$/m.test(block))).toMatch(/^msgstr "Mayor · \{date\} \(annulled ballot\)"$/m)
 })

@@ -34,9 +34,18 @@ const NOTE = {
 } as const satisfies Record<MayoraltyNote, unknown>
 const noteKeys = Object.keys(NOTE) as MayoraltyNote[]
 
-/** The table's „Situație” cell: the status, then what else explains it. */
-function situation(place: MayoraltyPlace): string {
-  return [STATUS[place.status].label(), place.annulled ? t`scrutin anulat` : null, place.note ? NOTE[place.note].place() : null].filter(Boolean).join(' · ')
+function StatusMark({ status, detail }: { readonly status: MayoraltyStatus; readonly detail?: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className={`mr-1.5 inline-block size-2.5 rounded-[2px] ${STATUS[status].swatch}`} />
+      {detail ? `${STATUS[status].label()} · ${detail}` : STATUS[status].label()}
+    </>
+  )
+}
+
+function situation(place: MayoraltyPlace) {
+  const detail = [place.annulled ? t`scrutin anulat` : null, place.note ? NOTE[place.note].place() : null].filter(Boolean).join(' · ')
+  return <StatusMark status={place.status} detail={detail} />
 }
 
 function countNotes(places: readonly MayoraltyPlace[], county?: string): Map<MayoraltyNote, number> {
@@ -65,12 +74,11 @@ function Flows({ data }: { readonly data: MayoraltyComparison }) {
     for (const winner of [before, after]) if (winner?.key && !labels.has(winner.key)) labels.set(winner.key, winner.label)
   }
   const rows = mayorFlows(data.places).map(({ from, to, status, count }) => ({
-    key: JSON.stringify([from, to, status]), name: `${labels.get(from)} → ${labels.get(to)}`, cells: [STATUS[status].label(), n(count)],
+    key: JSON.stringify([from, to, status]), name: `${labels.get(from)} → ${labels.get(to)}`, cells: [<StatusMark key="status" status={status} />, n(count)],
   }))
-  rows.push({ key: 'missing', name: '—', cells: [STATUS.missing.label(), n(data.totals.missing)] })
+  rows.push({ key: 'missing', name: '—', cells: [<StatusMark key="status" status="missing" />, n(data.totals.missing)] })
   return (
     <>
-      <p className="max-w-prose text-sm">{t`Sunt numărate primăriile. Cele șase linii politice care apar cel mai des la cele două capete ale comparației sunt numite separat. Restul intră la „Alte”.`}</p>
       <MapTable open summary={t`Fluxuri între alegeri`} caption={t`Numărul de primării pentru fiecare trecere`} columns={[t`De la → la`, t`Situație`, t`Primării`]} rows={rows} />
     </>
   )
@@ -96,7 +104,7 @@ function LocalMap({ data, geometry, county, pair }: {
   })
   const served = new Set(rows.map((row) => row.siruta))
   geometry?.siruta.forEach((siruta, index) => {
-    if (mapped.has(siruta) && !served.has(siruta)) rows.push({ siruta, name: geometry.name[index]!, mapped: true, cells: ['—', '—', STATUS.missing.label()] })
+    if (mapped.has(siruta) && !served.has(siruta)) rows.push({ siruta, name: geometry.name[index]!, mapped: true, cells: ['—', '—', <StatusMark key="status" status="missing" />] })
   })
   rows.sort((a, b) => a.name.localeCompare(b.name, 'ro'))
   const title = t`Primăriile din ${countyName(county)}, ${yearLabel(pair)}`
@@ -199,7 +207,7 @@ export function MayoraltySection({ section, county, localities, pair = DEFAULT_M
       {!state && data && <>
         {section === 'primarii' ? <>
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
-            {statusKeys.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{STATUS[key].label()}</dt><dd className="text-xl tabular-nums">{n(data.totals[key])}</dd></div>)}
+            {statusKeys.map((key) => <div key={key}><dt className="text-sm text-muted-foreground"><StatusMark status={key} /></dt><dd className="text-xl tabular-nums">{n(data.totals[key])}</dd></div>)}
           </dl>
           {noteLines}
           <MayoraltyMap data={data} county={county} pair={pair} localities={localities} onCounty={onCounty} />

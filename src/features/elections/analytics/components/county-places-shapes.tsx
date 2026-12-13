@@ -1,4 +1,4 @@
-import { useMemo, useState, type RefObject } from 'react'
+import { useMemo, useState, type ReactNode, type RefObject } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import type { UatMapGeometry } from '@/components/maps/uat/uat-map-geometry'
@@ -14,7 +14,7 @@ export interface LocalityMapRow {
   readonly shade?: string
   readonly valueText?: string
   /** Formatted in table column order, including basis, counts and qualifications. */
-  readonly cells: readonly string[]
+  readonly cells: readonly ReactNode[]
 }
 
 type MapRef = RefObject<UatMapControls | null>

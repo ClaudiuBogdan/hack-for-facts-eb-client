@@ -137,6 +137,10 @@ describe('mayoralty comparisons', () => {
     ['2004', 'PD', '2012', 'PD-L', 'kept'],
     ['2004', 'PD', '2012', 'PNL', 'changed'],
     ['2012', 'PDL', '2016', 'PNL', 'kept'],
+    ['2004', 'PUR', '2012', 'PC', 'kept'],
+    ['2004', 'PUR', '2012', 'USL', 'kept'],
+    ['2012', 'PC', '2016', 'ALDE', 'kept'],
+    ['2012', 'PC', '2016', 'PNL', 'changed'],
     ['2004', 'PNL', '2012', 'PDL', 'changed'],
     ['2004', 'PDSR', '2012', 'PSD', 'kept'],
     ['2004', 'FSN', '2012', 'PDL', 'kept'],
@@ -462,5 +466,136 @@ describe('mayoralty comparisons', () => {
       { optionVotes: [{ label: 'Da', votes: ['0'], share: counts }] }, { optionVotes: [{ label: 'Nu', votes: counts, share: [] }] },
     ]) expect(electionUatTableSchema.safeParse({ ...full, ...invalid }).success).toBe(false)
     expect(full.awarded[0]).toBe(0)
+  })
+})
+
+it.each([
+  ['ALIANŢA ELECTORALĂ PSD-PNL VÂLCEA', 'PSD', 'kept'],
+  ['ALIANŢA ELECTORALĂ PSD+PNL MEHEDINŢI', 'PNL', 'kept'],
+  ['ALIANŢA ELECTORALĂ PARTIDUL SOCIAL DEMOCRAT-PARTIDUL NAŢIONAL LIBERAL', 'PSD', 'kept'],
+  ['ALIANŢA DE CENTRU - DREAPTA PARTIDUL NAŢIONAL LIBERAL - PARTIDUL CONSERVATOR', 'PNL', 'kept'],
+  ['ALIANŢA DE CENTRU - DREAPTA PNL - PC', 'PC', 'kept'],
+  ['ALIANŢA ELECTORALĂ PSD-PNL VÂLCEA', 'ALDE', 'changed'],
+  ['ALIANŢA NECUNOSCUTĂ PSD PNL', 'PSD', 'incomparable'],
+])('compares the printed 2012 alliance %s with %s', (label, later, status) => {
+  const ballot = (date: string, name: string) => day(date, [0], { competitors: [{ kind: 'list', actorKey: null, label: name }] })
+  const alliance = ballot('2012-06-10', label)
+  expect(compareMayoralties([alliance], [ballot('2016-06-05', later)]).places[0].status).toBe(status)
+  expect(compareMayoralties([ballot('2004-06-06', later)], [alliance]).places[0].status).toBe(status)
+})
+
+// The 2012 county alliances whose names hide their members (owner, 12 December 2026: core members only). The Central
+// Electoral Bureau's 2012 sign list captions each as an electoral alliance; the members come from dated press.
+describe('the 2012 county alliances', () => {
+  const PDL = ['pd', 'pld']
+  const UNPR = 'party:uniunea-nationala-pentru-progresul-romaniei'
+  const PNTCD = 'party:partidul-national-taranesc-crestin-democrat'
+  const PER = 'party:partidul-ecologist-roman'
+  const FDGR = 'party:forumul-democrat-al-germanilor-din-romania'
+  const ALLIANCES: readonly (readonly [string, readonly string[]])[] = [
+    ['MIŞCAREA CREŞTIN-LIBERALĂ', [...PDL, PER]],
+    ['ALIANŢA ELECTORALĂ POPULARĂ PROGRESISTĂ EUROPEANĂ LIBERALĂ', [...PDL, UNPR, PNTCD]],
+    ['MIŞCAREA PENTRU NOUL MEHEDINŢI', [...PDL, UNPR, PNTCD, PER]],
+    ['MIŞCAREA PENTRU BOTOŞANI', PDL],
+    ['ALIANŢA PENTRU ARGEŞ ŞI MUSCEL', [...PDL, PNTCD]],
+    ['ALIANŢA PENTRU TELEORMAN', [...PDL, PNTCD]],
+    // Bacău: UNPR ran its own lists in some communes, so only PDL holds for every place.
+    ['ALIANŢA PENTRU BACĂU', PDL],
+    ['UNIUNEA SOCIAL POPULARĂ', [...PDL, UNPR, PNTCD]],
+    ['ALIANŢA PENTRU IALOMIŢA', [...PDL, UNPR]],
+    ['ALIANŢA POPULAR-CREŞTINĂ', [...PDL, UNPR, PNTCD]],
+    ['ALIANŢA PENTRU VIITORUL BRĂILEI', [...PDL, UNPR, PNTCD]],
+    ['ALIANŢA PENTRU MUREŞ', [...PDL, UNPR, PER]],
+    ['ALIANŢA PENTRU PROGRES', [...PDL, UNPR]],
+    ['ALIANŢA PENTRU VRANCEA', [...PDL, UNPR]],
+    ['MIŞCAREA PENTRU NOUL GIURGIU', [...PDL, PER]],
+    ['UNIUNEA PENTRU TIMIŞ', [PNTCD, FDGR]],
+  ]
+  const RESEARCHED = new Set([...PDL, UNPR, PNTCD, PER, FDGR])
+  const at = (siruta: string, date: string, label: string) => day(date, [0], { siruta: [siruta], competitors: [{ kind: 'list', actorKey: null, label }] })
+  const place = (siruta: string, from: readonly [string, string], to: readonly [string, string]) =>
+    compareMayoralties([at(siruta, ...from)], [at(siruta, ...to)]).places[0]
+
+  it.each([...ALLIANCES, ['UNIUNEA PENTRU MARAMUREŞ PDL UNPR', [...PDL, UNPR]] as const])('gives %s exactly its core members, under its own list key', (label, families) => {
+    const before = place('1', ['2012-06-10', label], ['2016-06-05', 'PARTIDUL SOCIAL DEMOCRAT'])?.before
+    expect(before?.key).toMatch(/^list:/u)
+    expect([...(before?.families ?? [])].sort()).toEqual([...families].sort())
+  })
+
+  // A 2016 PNL mayor continues a PDL alliance, because PDL merged into PNL in 2014.
+  it.each([
+    ['10006', 'Birchiș', 'MIŞCAREA CREŞTIN-LIBERALĂ', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['10195', 'Bocsig', 'MIŞCAREA CREŞTIN-LIBERALĂ', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['120726', 'Piatra-Neamț', 'ALIANŢA ELECTORALĂ POPULARĂ PROGRESISTĂ EUROPEANĂ LIBERALĂ', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['122187', 'Crăcăoani', 'ALIANŢA ELECTORALĂ POPULARĂ PROGRESISTĂ EUROPEANĂ LIBERALĂ', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['123790', 'Poiana Teiului', 'ALIANŢA ELECTORALĂ POPULARĂ PROGRESISTĂ EUROPEANĂ LIBERALĂ', 'ALIANŢA ELECTORALĂ PSD+UNPR', 'kept'],
+    ['111097', 'Căzănești', 'MIŞCAREA PENTRU NOUL MEHEDINŢI', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['109924', 'Baia de Aramă', 'MIŞCAREA PENTRU NOUL MEHEDINŢI', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['36131', 'Albești', 'MIŞCAREA PENTRU BOTOŞANI', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['35884', 'Stăuceni', 'MIŞCAREA PENTRU BOTOŞANI', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['13668', 'Costești', 'ALIANŢA PENTRU ARGEŞ ŞI MUSCEL', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['13276', 'Bradu', 'ALIANŢA PENTRU ARGEŞ ŞI MUSCEL', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['152500', 'Cervenia', 'ALIANŢA PENTRU TELEORMAN', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['151816', 'Nanov', 'ALIANŢA PENTRU TELEORMAN', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['21098', 'Ardeoani', 'ALIANŢA PENTRU BACĂU', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['20563', 'Onești', 'ALIANŢA PENTRU BACĂU', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['86990', 'Petroșani', 'UNIUNEA SOCIAL POPULARĂ', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['86810', 'Hunedoara', 'UNIUNEA SOCIAL POPULARĂ', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['100736', 'Manasia', 'ALIANŢA PENTRU IALOMIŢA', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['100709', 'Ciocârlia', 'ALIANŢA PENTRU IALOMIŢA', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['101724', 'Căscioarele', 'ALIANŢA POPULAR-CREŞTINĂ', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['103014', 'Fundeni', 'ALIANŢA POPULAR-CREŞTINĂ', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['42771', 'Surdila-Greci', 'ALIANŢA PENTRU VIITORUL BRĂILEI', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['42708', 'Chiscani', 'ALIANŢA PENTRU VIITORUL BRĂILEI', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['115307', 'Bahnea', 'ALIANŢA PENTRU MUREŞ', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['116545', 'Deda', 'ALIANŢA PENTRU MUREŞ', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['75819', 'Buciumeni', 'ALIANŢA PENTRU PROGRES', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['75472', 'Târgu Bujor', 'ALIANŢA PENTRU PROGRES', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['175590', 'Ciorăști', 'ALIANŢA PENTRU VRANCEA', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['174780', 'Câmpineanca', 'ALIANŢA PENTRU VRANCEA', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    // No Giurgiu or Maramureș place of these lists had a PNL mayor in 2016, so their PNL rows are synthetic.
+    ['1', 'synthetic', 'MIŞCAREA PENTRU NOUL GIURGIU', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['101519', 'Bulbucata', 'MIŞCAREA PENTRU NOUL GIURGIU', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['1', 'synthetic', 'UNIUNEA PENTRU MARAMUREŞ PDL UNPR', 'PARTIDUL NAȚIONAL LIBERAL', 'kept'],
+    ['107485', 'Botiza', 'UNIUNEA PENTRU MARAMUREŞ PDL UNPR', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    // Uniunea pentru Timiș is PNȚCD and FDGR, not a PDL alliance.
+    ['155289', 'Ghiroda', 'UNIUNEA PENTRU TIMIŞ', 'PARTIDUL NAȚIONAL LIBERAL', 'changed'],
+    ['157736', 'Mănăștiur', 'UNIUNEA PENTRU TIMIŞ', 'PARTIDUL SOCIAL DEMOCRAT', 'changed'],
+    ['1', 'synthetic', 'UNIUNEA PENTRU TIMIŞ', 'FORUMUL DEMOCRAT AL GERMANILOR DIN ROMÂNIA', 'kept'],
+  ] as const)('compares 2012 → 2016 at %s (%s): %s → %s is %s', (siruta, _name, label, later, status) => {
+    expect(place(siruta, ['2012-06-10', label], ['2016-06-05', later])?.status).toBe(status)
+  })
+
+  it.each([
+    ['10006', 'Birchiș', 'PARTIDUL  DEMOCRAT', 'MIŞCAREA CREŞTIN-LIBERALĂ', 'kept'],
+    ['1', 'synthetic', 'PARTIDUL ECOLOGIST ROMAN', 'MIŞCAREA CREŞTIN-LIBERALĂ', 'kept'],
+    ['17824', 'Oarja', 'PARTIDUL NATIONAL TARANESC CRESTIN DEMOCRAT', 'ALIANŢA PENTRU ARGEŞ ŞI MUSCEL', 'kept'],
+    ['16427', 'Dobrești', 'PARTIDUL NATIONAL LIBERAL', 'ALIANŢA PENTRU ARGEŞ ŞI MUSCEL', 'changed'],
+    ['157736', 'Mănăștiur', 'PARTIDUL NATIONAL TARANESC CRESTIN DEMOCRAT', 'UNIUNEA PENTRU TIMIŞ', 'kept'],
+    // Core members only: PER and PNȚCD are weak members in Botoșani, so these stay changed.
+    ['36952', 'Cristinești', 'PARTIDUL ECOLOGIST ROMAN', 'MIŞCAREA PENTRU BOTOŞANI', 'changed'],
+    ['37173', 'Drăgușeni', 'PARTIDUL NATIONAL TARANESC CRESTIN DEMOCRAT', 'MIŞCAREA PENTRU BOTOŞANI', 'changed'],
+  ] as const)('compares 2004 → 2012 at %s (%s): %s → %s is %s', (siruta, _name, earlier, label, status) => {
+    expect(place(siruta, ['2004-06-06', earlier], ['2012-06-10', label])?.status).toBe(status)
+  })
+
+  it.each(ALLIANCES)('gives %s none of its 2012 members in another edition', (label) => {
+    for (const [from, to] of [[['2016-06-05', label], ['2020-09-27', 'PARTIDUL NAȚIONAL LIBERAL']], [['2004-06-06', label], ['2012-06-10', 'PDL']]] as const) {
+      const result = place('1', from, to)
+      expect(result?.before?.families.filter((family) => RESEARCHED.has(family))).toEqual([])
+      expect(result?.status).not.toBe('kept')
+    }
+  })
+
+  it('keeps an unknown „Mișcarea pentru …" list incomparable, not a party of its own', () => {
+    for (const date of ['2012-06-10', '2016-06-05']) {
+      const result = place('1', [date, 'MIȘCAREA PENTRU EXEMPLU'], ['2020-09-27', 'PARTIDUL SOCIAL DEMOCRAT'])
+      expect(result).toMatchObject({ status: 'incomparable', before: { key: 'list:miscarea-pentru-exemplu', families: [] } })
+    }
+  })
+
+  it('still reads a single organisation named „Uniunea pentru …" as itself', () => {
+    const result = place('1', ['2004-06-20', 'UNIUNEA PENTRU RECONSTRUCTIA ROMANIEI'], ['2012-06-10', 'UNIUNEA PENTRU RECONSTRUCȚIA ROMÂNIEI'])
+    expect(result).toMatchObject({ status: 'kept', before: { key: 'party:uniunea-pentru-reconstructia-romaniei' } })
   })
 })

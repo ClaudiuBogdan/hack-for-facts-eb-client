@@ -64,6 +64,18 @@ describe('the front door’s turnout band', () => {
     expect(label.split(';')[0]).not.toContain('%')
     expect(screen.getByRole('img').querySelector('[data-day="p2024"]')?.className).toContain('repeating-linear-gradient')
   })
+
+  it('says each ballot, as the turnout tile counts them, not each voting day (review, 13 December 2026)', () => {
+    hooks.turnoutDays = { isPending: true, isError: false, data: undefined }
+    const { unmount } = render(<TurnoutBand />)
+    expect(screen.getByText('Aici apar toate scrutinele pe țară, cu câți au votat la fiecare.')).toBeInTheDocument()
+    unmount()
+    hooks.turnoutDays = { isPending: false, isError: false, data: [turnoutDay('eu2024', 7_000_000), turnoutDay('lc2024', 8_000_000)] }
+    render(<TurnoutBand />)
+    expect(screen.getByText(/^Fiecare scrutin pe țară: prezidențiale/u)).toBeInTheDocument()
+    expect(screen.getByText('Prezența, scrutin cu scrutin și pe județe')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/zi(le)? de vot|zi cu zi/u)
+  })
 })
 
 describe('the head’s latest elections', () => {
@@ -86,4 +98,11 @@ describe('the head’s latest elections', () => {
     render(<LatestPanel events={[runoff]} />)
     expect(screen.getByRole('link')).toHaveTextContent('—')
   })
+})
+
+it('counts two ballots on the same calendar day', async () => {
+  const { AllElectionsBand } = await import('./front-door-lists')
+  const occurrences = [day('2024-06-09')]
+  render(<AllElectionsBand events={[event({ occurrences }), event({ eventKey: 'ro:european:2024', family: 'european', occurrences })]} pending={false} complete />)
+  expect(screen.getByText(/2 scrutine/u)).toBeVisible()
 })
