@@ -67,7 +67,7 @@ test.describe('Member votes — heatmap + filters', () => {
         return `${params.get('from')}|${params.get('to')}`
       })
       .toBe('2026-03-20|2026-03-20')
-    await expect(page.getByText(/din 280 voturi/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 280 de voturi/)).toBeVisible({ timeout: 15000 })
   })
 
   test('opening the sheet and picking Împotrivă filters the URL + list', async ({
@@ -83,7 +83,7 @@ test.describe('Member votes — heatmap + filters', () => {
     await expect
       .poll(() => new URL(page.url()).searchParams.get('choice'))
       .toContain('impotriva')
-    await expect(page.getByText(/din 240 voturi/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 240 de voturi/)).toBeVisible({ timeout: 15000 })
   })
 
   test('a chip removes its filter and restores the unfiltered list', async ({
@@ -91,7 +91,7 @@ test.describe('Member votes — heatmap + filters', () => {
   }) => {
     await page.goto(`${ROUTE}&choice=impotriva`)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 240 voturi/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 240 de voturi/)).toBeVisible({ timeout: 15000 })
 
     // The "Vot: Împotrivă" chip carries a remove button.
     await page
@@ -108,7 +108,7 @@ test.describe('Member votes — heatmap + filters', () => {
     await page.goto(`${ROUTE}&choice=impotriva`)
     await waitForPageReady(page)
 
-    await expect(page.getByText(/din 240 voturi/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 240 de voturi/)).toBeVisible({ timeout: 15000 })
     await page.screenshot({ path: 'tmp/shots/member-votes-deeplink.png', fullPage: true })
   })
 })
