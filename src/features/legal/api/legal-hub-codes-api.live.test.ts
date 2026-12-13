@@ -72,9 +72,10 @@ describe('servedTextOf: the latest form has no text (dev API, 13 December 2026)'
 })
 
 describe('hubCodesDatesQuery', () => {
-  it('asks only the version list of the acts named, each by a BigInt variable', () => {
+  it("asks only the version list of the acts named, with what the act page's date rule reads, each by a BigInt variable", () => {
     const query = hubCodesDatesQuery(3)
-    expect(query.match(/legalAct\(actId: \$a\d+\) \{ documents \{ documentId versionDate \} \}/g)).toHaveLength(3)
+    const documents = /legalAct\(actId: \$a\d+\) \{ documents \{ documentId versionKind caveat versionDate portalLabelDate firstPublicationDate \} \}/g
+    expect(query.match(documents)).toHaveLength(3)
     expect(query.match(/\$a\d+: BigInt/g)).toHaveLength(3)
     expect(query).not.toContain('canonical')
   })
@@ -92,6 +93,18 @@ describe('formDateOf', () => {
     expect(formDateOf({ documents: [{ documentId: 'f1', versionDate: '2026-02-31' }] }, 'f1')).toBeNull()
     expect(formDateOf({ documents: [{ documentId: 'f1', versionDate: null }] }, 'f1')).toBeNull()
     for (const value of [null, undefined, {}, { documents: null }, { documents: [null, 7] }]) expect(formDateOf(value, 'f1')).toBeNull()
+  })
+
+  it('dates the form as the act page does (listedVersionDate)', () => {
+    const date = (doc: Record<string, unknown>) => formDateOf({ documents: [{ documentId: 'f1', ...doc }] }, 'f1')
+    // A consolidation by the Portal's date, known by its kind or by its caveat.
+    expect(date({ versionKind: 'consolidare', caveat: null, versionDate: '2026-05-08', portalLabelDate: '2026-05-09' })).toBe('2026-05-09')
+    expect(date({ versionKind: 'x', caveat: 'unofficial_consolidation', versionDate: '2026-05-08', portalLabelDate: '2026-05-09' })).toBe('2026-05-09')
+    // Without the Portal's date, its own.
+    expect(date({ versionKind: 'consolidare', versionDate: '2026-05-08', portalLabelDate: null })).toBe('2026-05-08')
+    // Any other form by its own date, the Portal's ignored; else its first publication's.
+    expect(date({ versionKind: 'republicare', versionDate: '2003-10-31', portalLabelDate: '2026-05-09' })).toBe('2003-10-31')
+    expect(date({ versionKind: 'original', versionDate: null, firstPublicationDate: '2019-01-17' })).toBe('2019-01-17')
   })
 })
 

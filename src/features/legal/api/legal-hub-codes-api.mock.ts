@@ -1,4 +1,5 @@
 import { HUB_CODES, type HubCodeForm, type ServedText } from '../lib/legal-hub-codes'
+import { listedVersionDate } from '../lib/legal-versions'
 import { legalActDetailById } from '../mocks/fixtures/legal-act-detail'
 
 /**
@@ -25,12 +26,15 @@ export async function fetchHubCodesTextsMock(): Promise<ReadonlyMap<string, Serv
   )
 }
 
-/** The older forms' dates in mock mode, from the same fixtures' version lists: null for a form they do not hold. */
+/**
+ * The older forms' dates in mock mode, from the same fixtures' version lists by the act page's rule: null for a form
+ * they do not hold.
+ */
 export async function fetchHubCodesFormDatesMock(forms: readonly HubCodeForm[]): Promise<ReadonlyMap<string, string | null>> {
   return new Map(
     forms.map((form): [string, string | null] => {
       const doc = legalActDetailById(form.actId)?.documents.find((item) => item.documentId === form.documentId)
-      return [form.actId, doc?.versionDate ?? null]
+      return [form.actId, doc ? listedVersionDate(doc) : null]
     }),
   )
 }

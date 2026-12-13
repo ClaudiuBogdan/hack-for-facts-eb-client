@@ -372,6 +372,36 @@ describe('the hub codes band: older forms', () => {
     expect(within(list()).getByText('Codul civil').closest('a')?.textContent).toBe('Codul civilLegea nr. 287/2009Text din May 3, 2026')
   })
 
+  it('says only that it is not the current version when the read answers without its date, the others keeping theirs', async () => {
+    // The read succeeds, but the fiscal code's form is not in its version list, or has no day.
+    datesMock.mockResolvedValue(new Map([...OLDER_DATES].map(([id, date]) => [id, id === '66150' ? null : date])))
+    render(<CodesBand />, { queryClient: createTestQueryClient() })
+    await screen.findByText(/din 16/)
+    const fiscal = within(list()).getByText('Codul fiscal').closest('a')
+    expect(fiscal).toHaveAttribute('href', '/legislation/acts/66150')
+    expect(fiscal?.textContent).toBe('Codul fiscalLegea nr. 227/2015Nu este versiunea curentă')
+    expect(within(list()).getByText('Codul administrativ').closest('a')?.textContent).toBe(
+      'Codul administrativOUG nr. 57/2019Text din March 30, 2026nu este versiunea curentă',
+    )
+    expect(lede()).toMatch(/^Legătura duce la text pentru 16 din 16\./)
+    expect(lede()).not.toContain('fiecare')
+  })
+
+  it('reads the dates again when an older form changes, never showing the date of the form it replaced', async () => {
+    const queryClient = createTestQueryClient()
+    render(<CodesBand />, { queryClient })
+    await screen.findByText(/din 16/)
+    expect(within(list()).getByText('Codul fiscal').closest('a')?.textContent).toContain('May 8, 2026')
+    textsMock.mockResolvedValue(new Map([...SERVED_OLDER].map(([id, served]) => [id, id === '66150' ? older(4, 'f275357') : served])))
+    datesMock.mockReturnValue(new Promise(() => {}))
+    await queryClient.refetchQueries({ queryKey: ['legal', 'landing', 'codes'] })
+    await waitFor(() => expect(datesMock).toHaveBeenCalledTimes(2))
+    expect(datesMock.mock.calls[1]?.[0]).toContainEqual({ actId: '66150', documentId: 'f275357' })
+    const fiscal = within(list()).getByText('Codul fiscal').closest('a')
+    expect(fiscal?.textContent).not.toContain('May 8, 2026')
+    expect(fiscal?.querySelector('.animate-pulse')).not.toBeNull()
+  })
+
   it('keeps a code with no readable form unlinked, and does not count it', async () => {
     textsMock.mockResolvedValue(new Map([...SERVED_OLDER].map(([id, served]) => [id, id === '66150' ? { canonicalDocumentId: null, newerNotAvailable: 4, versionDate: null } : served])))
     render(<CodesBand />, { queryClient: createTestQueryClient() })

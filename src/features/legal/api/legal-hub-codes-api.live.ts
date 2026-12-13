@@ -1,6 +1,7 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { NOTICE_KINDS } from '../lib/act-notice-kinds'
 import { HUB_CODES, type HubCodeForm, type NewerOnPortal, type ServedText } from '../lib/legal-hub-codes'
+import { listedVersionDate } from '../lib/legal-versions'
 
 /**
  * One aliased `legalAct(actId:)` per code, asking only what the text state needs: one request for the band's rows. The
@@ -70,26 +71,45 @@ export async function fetchHubCodesTextsLive(signal?: AbortSignal): Promise<Read
   return new Map(HUB_CODES.map((code, i) => [code.actId, servedTextOf(data[`a${i}`])]))
 }
 
+/** What the act page's date rule reads of a form (`listedVersionDate`), and the form's id. */
+const DATE_FIELDS = 'documentId versionKind caveat versionDate portalLabelDate firstPublicationDate'
+
 /**
  * The version lists of the acts whose page shows an older form, the only field that dates it (`LegalAct.documents`
- * takes no arguments). Asked for those acts alone: the seven on the dev API on 13 December 2026 came to 25 KB in about
- * 0.15 s, where all 16 would be 60 KB.
+ * takes no arguments). Asked for those acts alone: the seven on the dev API on 13 December 2026 came to 83 KB, 5 KB on
+ * the wire, in about 0.15 s.
  */
 export function hubCodesDatesQuery(count: number): string {
   const aliases = Array.from({ length: count }, (_, i) => i)
   return /* GraphQL */ `
   query LegislationHubCodesDates(${aliases.map((i) => `$a${i}: BigInt`).join(', ')}) {
-${aliases.map((i) => `    a${i}: legalAct(actId: $a${i}) { documents { documentId versionDate } }`).join('\n')}
+${aliases.map((i) => `    a${i}: legalAct(actId: $a${i}) { documents { ${DATE_FIELDS} } }`).join('\n')}
   }
 `
 }
 
-/** The named form's date in one act's version list; null when the form is not listed or its date is not a calendar day. */
+const text = (value: unknown): string | null => (typeof value === 'string' ? value : null)
+
+/**
+ * The named form's date in one act's version list, by the act page's own rule (`listedVersionDate`: a consolidation by
+ * the Portal's date, else the form's own, else its first publication's), so the band and the page name it alike. Null
+ * when the form is not listed or the date is not a calendar day.
+ */
 export function formDateOf(value: unknown, documentId: string): string | null {
   const documents = rec(value)?.documents
   if (!Array.isArray(documents)) return null
-  const date = documents.map(rec).find((doc) => doc?.documentId === documentId)?.versionDate
-  return typeof date === 'string' && isCalendarDay(date) ? date : null
+  const doc = documents.map(rec).find((item) => item?.documentId === documentId)
+  if (!doc) return null
+  const date = listedVersionDate({
+    versionKind: text(doc.versionKind) ?? '',
+    caveat: text(doc.caveat),
+    // Its type names the Portal's label; the rule reads only the label's date, so the label is not asked.
+    portalLabelRaw: null,
+    portalLabelDate: text(doc.portalLabelDate),
+    versionDate: text(doc.versionDate),
+    firstPublicationDate: text(doc.firstPublicationDate),
+  })
+  return date !== null && isCalendarDay(date) ? date : null
 }
 
 /** The date of each older form, by act id. */
