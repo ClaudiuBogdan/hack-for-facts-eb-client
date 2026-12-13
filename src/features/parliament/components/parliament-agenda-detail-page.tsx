@@ -21,7 +21,7 @@ export function AgendaNotFound() {
       wayBack="agenda"
       breadcrumbLabel={t`Ordine de zi negăsită`}
       title={t`Nu am găsit această ordine de zi`}
-      description={t`Cheia nu corespunde niciunei ordini de zi publicate.`}
+      description={t`Adresa nu corespunde niciunei ordini de zi publicate.`}
       actions={[{ label: t`Înapoi la ordinile de zi`, to: '/parlament/agenda', variant: 'primary' }]}
     />
   )

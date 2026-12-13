@@ -8704,6 +8704,10 @@ msgstr "Adresa nu conține un cod SIRUTA valid."
 msgid "Adresa nu corespunde niciunei comisii publicate."
 msgstr "Adresa nu corespunde niciunei comisii publicate."
 
+#: src/features/parliament/components/parliament-agenda-detail-page.tsx:24
+msgid "Adresa nu corespunde niciunei ordini de zi publicate."
+msgstr "Adresa nu corespunde niciunei ordini de zi publicate."
+
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:127
 msgid "Adresa nu corespunde niciunei stenograme publice pe care o servim. Verifică linkul sau caută ședința după dată în lista completă."
 msgstr "Adresa nu corespunde niciunei stenograme publice pe care o servim. Verifică linkul sau caută ședința după dată în lista completă."
@@ -16752,8 +16756,8 @@ msgstr ""
 #~ msgstr "Cheia nu corespunde niciunei comisii publicate."
 
 #: src/features/parliament/components/parliament-agenda-detail-page.tsx:24
-msgid "Cheia nu corespunde niciunei ordini de zi publicate."
-msgstr "Cheia nu corespunde niciunei ordini de zi publicate."
+#~ msgid "Cheia nu corespunde niciunei ordini de zi publicate."
+#~ msgstr "Cheia nu corespunde niciunei ordini de zi publicate."
 
 #: src/features/justice/components/litigation-slice-section.tsx:173
 #~ msgid "Cheia publicabilă există, dar fixture-ul mock nu are dosare pentru intervalul acoperit."
@@ -46121,8 +46125,12 @@ msgstr "O eroare de citire nu înseamnă că acest parlamentar nu a inițiat pro
 #~ msgstr "O eroare de citire nu înseamnă că acest parlamentar nu a inițiat proiecte de lege. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă."
 
 #: src/features/parliament/components/member-voting-tab.tsx:205
-msgid "O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă."
-msgstr "O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă."
+msgid "O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncearcă; dacă problema persistă, sursa poate fi temporar indisponibilă."
+msgstr "O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncearcă; dacă problema persistă, sursa poate fi temporar indisponibilă."
+
+#: src/features/parliament/components/member-voting-tab.tsx:205
+#~ msgid "O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă."
+#~ msgstr "O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă."
 
 #: src/features/parliament/components/parliament-hub-bills-section.tsx:48
 #~ msgid "O eroare de citire nu înseamnă că nu există proiecte de lege în lucru. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă."

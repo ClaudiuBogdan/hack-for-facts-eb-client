@@ -202,7 +202,7 @@ export function MemberVotingTab({ member, search }: Props) {
       isError && votes.length === 0 ? (
         <ParliamentInlineLoadError
           title={t`Istoricul de vot nu a putut fi încărcat`}
-          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
+          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a votat. Reîncearcă; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
           onRetry={() => void refetch()}
         />
       ) : votes.length > 0 ? (
