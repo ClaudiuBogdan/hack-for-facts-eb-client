@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { ParliamentVoteDetail } from '@/schemas/parliament'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { formatVoteDivisionMeta, getVoteOutcomeSentence } from '../lib/formatting'
+import { formatVoteDivisionMeta, getRecordTitle, getVoteOutcomeSentence } from '../lib/formatting'
 import { cn } from '@/lib/utils'
 import {
   getVoteDetailHeroColor,
@@ -36,7 +36,7 @@ export function VoteDetailHero({ detail }: Props) {
             <VoteKindChip kind={detail.kind} tone="inverse" className="mb-3 inline-block" />
           ) : null}
           <h1 tabIndex={-1} className="text-balance text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem] focus:outline-none">
-            {detail.title}
+            {getRecordTitle(detail)}
           </h1>
           {/* WHAT WAS ON THE FLOOR, in the chamber's own words. Without it the
               page for a bill-linked division shows only the BILL's title — the

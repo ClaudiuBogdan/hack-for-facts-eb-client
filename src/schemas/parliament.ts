@@ -326,6 +326,8 @@ export type ParliamentVoteTally = z.infer<typeof ParliamentVoteTallySchema>;
 export const ParliamentGroupVoteBreakdownSchema = z.object({
   groupId: z.string(),
   groupName: z.string(),
+  /** Set when the source served no group name: `groupName` then holds the Romanian placeholder. */
+  groupNameMissing: z.boolean().optional(),
   pentru: z.number().int().nonnegative(),
   impotriva: z.number().int().nonnegative(),
   abtinere: z.number().int().nonnegative().optional(),
@@ -352,8 +354,12 @@ export const ParliamentMemberVoteRecordSchema = z.object({
    */
   memberId: z.string().optional(),
   memberName: z.string(),
+  /** Set when the source served no member name: `memberName` then holds the Romanian placeholder. */
+  memberNameMissing: z.boolean().optional(),
   groupId: z.string(),
   groupName: z.string(),
+  /** Set when the source served no group name: `groupName` then holds the Romanian placeholder. */
+  groupNameMissing: z.boolean().optional(),
   choice: MemberVoteChoiceSchema.optional(),
   positionStatus: ParliamentVotePositionStatusSchema.default("confirmed"),
   observationCount: z.number().int().positive().default(1),
@@ -398,6 +404,8 @@ export const ParliamentVoteSummarySchema = z.object({
    */
   kind: VoteKindSchema.optional(),
   title: z.string(),
+  /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
+  titleMissing: z.boolean().optional(),
   /** The vote's day as served; `null` when the API serves none (never a stand-in date). */
   heldAt: z.string().nullable(),
   /** The chamber's printed timestamp, verbatim ("20.12.2023 16:16"): Camera and joint divisions only. */
@@ -742,6 +750,8 @@ export const ParliamentMemberVotingHistorySchema = z.object({
       voteId: z.string(),
       chamber: z.enum(["camera", "senat"]),
       title: z.string(),
+      /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
+      titleMissing: z.boolean().optional(),
       /** As served; `null` when the API serves no date. */
       heldAt: z.string().nullable(),
       choice: MemberVoteChoiceSchema.optional(),
@@ -1241,6 +1251,8 @@ export const MemberWrittenQuestionSchema = z.object({
   questionId: z.string(),
   submittedAt: z.string().optional(),
   title: z.string(),
+  /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
+  titleMissing: z.boolean().optional(),
   /**
    * Whether a response is RECORDED in the source (cdep/senat). The server's
    * `responseStatus` is a raw source string, not an answered/unanswered fact:
@@ -1311,6 +1323,8 @@ export type ParliamentMemberProfile = z.infer<
 export const MemberInitiativeSchema = z.object({
   initiativeId: z.string(),
   title: z.string(),
+  /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
+  titleMissing: z.boolean().optional(),
   /** Registration date (ISO); server orders these registration-date DESC. */
   registeredAt: z.string().optional(),
   status: z.string().optional(),
@@ -1346,10 +1360,17 @@ export const ParliamentBillSummarySchema = z.object({
   billId: z.string(),
   number: z.string(),
   title: z.string(),
+  /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
+  titleMissing: z.boolean().optional(),
   billType: BillTypeSchema,
   originatingChamber: ParliamentChamberSchema,
   currentLocation: BillCurrentLocationSchema,
   currentStageLabel: z.string(),
+  /**
+   * Set when the source served no status string: `currentStageLabel` then holds the Romanian label of
+   * `currentLocation`, and the page prints that location in its own language.
+   */
+  currentStageLabelIsFallback: z.boolean().optional(),
   nextStageLabel: z.string().optional(),
   /**
    * The day of the bill's last published step. Absent when the source published none: never a made-up date (it was
@@ -1437,6 +1458,8 @@ export const ParliamentBillRelatedVoteSchema = z.object({
   /** The question this division put — see `ParliamentVoteSummary.voteSubject`. */
   voteSubject: z.string().optional(),
   title: z.string(),
+  /** Set when the source served no title: `title` then holds the Romanian placeholder, and the page prints its own. */
+  titleMissing: z.boolean().optional(),
   /** As served; `null` when the API serves no date. */
   heldAt: z.string().nullable(),
   /**
@@ -1509,6 +1532,8 @@ export const ParliamentBillTimelineStepSchema = z.object({
   sourceBillKey: z.string().optional(),
   /** Cleaned event description (rendered as-is; source fix handles glued tokens). */
   description: z.string(),
+  /** Set when the source served no description: `description` then holds the Romanian placeholder. */
+  descriptionMissing: z.boolean().optional(),
   /** ISO date when known; `dateText` is the source's display string. */
   date: z.string().optional(),
   dateText: z.string().optional(),

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
@@ -12,7 +12,7 @@ import {
   useParliamentMemberVoteActivity,
   useParliamentMemberVotingHistory,
 } from '../hooks/use-parliament-data'
-import { formatMemberName, getChamberLabel } from '../lib/formatting'
+import { formatMemberName, getChamberLabel, getRecordTitle } from '../lib/formatting'
 import {
   buildMemberVotesFilter,
   countActiveMemberVoteFilters,
@@ -107,6 +107,8 @@ export function MemberVotingTab({ member, search }: Props) {
   const votes = pages.flatMap((page) => page?.votes ?? [])
   const total = pages[0]?.total ?? votes.length
   const shown = votes.length
+  // The noun follows the total; the counts stay bold and are printed as before.
+  const votesNoun = plural(total, { one: 'vot', few: 'voturi', other: 'de voturi' })
   const activeCount = countActiveMemberVoteFilters(search)
   const selectedDay =
     search.from && search.from === search.to ? search.from : undefined
@@ -210,7 +212,7 @@ export function MemberVotingTab({ member, search }: Props) {
         <div className="space-y-4">
           <p className="border border-parliament-border bg-parliament-surface px-5 py-3 text-sm text-parliament-fg">
             <Trans>
-              Afișate <span className="font-bold">{shown}</span> din <span className="font-bold">{total}</span> voturi
+              Afișate <span className="font-bold">{shown}</span> din <span className="font-bold">{total}</span> {votesNoun}
             </Trans>
           </p>
           {votes.map((vote) => (
@@ -218,7 +220,7 @@ export function MemberVotingTab({ member, search }: Props) {
               key={vote.positionKey ?? vote.voteId}
               voteId={vote.voteId}
               chamber={vote.chamber}
-              title={vote.title}
+              title={getRecordTitle(vote)}
               heldAt={vote.heldAt}
               choice={vote.choice}
               positionStatus={vote.positionStatus}

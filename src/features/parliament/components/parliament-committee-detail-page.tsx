@@ -32,7 +32,7 @@ import {
   formatCommitteeDate,
 } from '../lib/committee-format'
 import { COMMITTEE_TYPE_BADGES } from '../lib/committee-browse-search'
-import { parliamentIntlLocale } from '../lib/formatting'
+import { getRecordTitle, parliamentIntlLocale } from '../lib/formatting'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { foldText } from '../lib/text-fold'
@@ -173,7 +173,7 @@ function LinkedBillRow({ bill }: { readonly bill: ParliamentBillSummary }) {
     >
       <div className="min-w-0">
         <p className="text-base font-bold text-[#1d70b8] underline-offset-2 group-hover:underline">
-          {bill.title}
+          {getRecordTitle(bill)}
         </p>
         <p className={cn('mt-1 tabular-nums', committeeMutedTextClassName)}>
           {bill.number}
@@ -648,6 +648,9 @@ function CommitteeDossier({
   const rankCount = rank.length
   const matchedCount = matchedBills.length
   const loadedCount = committee.linkedBills.length
+  // The counts stay outside the noun, so the noun alone is the plural; the numbers are printed as before.
+  const rosterMembersNoun = plural(rankCount, { one: 'membru', few: 'membri', other: 'de membri' })
+  const loadedBillsNoun = plural(loadedCount, { one: 'proiect încărcat', few: 'proiecte încărcate', other: 'de proiecte încărcate' })
   const shown = visibleBills.length
   const total = formatCount(committee.linkedBillsTotal)
   const site = isSenate ? 'senat.ro' : 'cdep.ro'
@@ -711,13 +714,13 @@ function CommitteeDossier({
             {!isSenate || committee.linkedBillsTotal > 0 ? (
               <StatBlock
                 value={formatCount(committee.linkedBillsTotal)}
-                label={t`proiecte repartizate`}
+                label={plural(committee.linkedBillsTotal, { one: 'proiect repartizat', other: 'proiecte repartizate' })}
               />
             ) : null}
             {!isSenate || committee.meetingsCount > 0 ? (
               <StatBlock
                 value={formatCount(committee.meetingsCount)}
-                label={t`ședințe`}
+                label={plural(committee.meetingsCount, { one: 'ședință', other: 'ședințe' })}
               />
             ) : null}
           </div>
@@ -745,7 +748,7 @@ function CommitteeDossier({
             {rankCount > 0 ? (
               <span className={committeeMutedTextClassName}>
                 <Trans>
-                  <span className="tabular-nums">{rankCount}</span> membri, pe grupuri
+                  <span className="tabular-nums">{rankCount}</span> {rosterMembersNoun}, pe grupuri
                 </Trans>
               </span>
             ) : null}
@@ -862,7 +865,7 @@ function CommitteeDossier({
                   <Trans>
                     Căutarea acoperă cele{' '}
                     <span className="tabular-nums">{loadedCount}</span>{' '}
-                    proiecte încărcate pentru această comisie.
+                    {loadedBillsNoun} pentru această comisie.
                   </Trans>
                 </p>
               </div>

@@ -11,6 +11,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { romanianGuard } from '../test-utils/english-lingui'
 import { ParliamentVoteDetailSchema, type ParliamentVoteDetail, type ParliamentVoteSummary } from '@/schemas/parliament'
 
 const lingui = await vi.hoisted(async () => {
@@ -65,9 +66,10 @@ const { VoteChamberVoteCard } = await import('./vote-chamber-vote-card')
 const { VotesListPagination, ParliamentListPaginationNav } = await import('./votes-list-pagination')
 const { getOutcomeLabel, getVoteTypeLabel } = await import('../lib/formatting')
 
-/** Romanian the vote pages' own words would leave behind if one were not translated. */
-const ROMANIAN =
-  /[ăâîșțşţĂÂÎȘȚ„]|\b(Camera|Camere\w*|Senat(?:ul|ului)?|Parlament\w*|Sursa|Surse\w*|Vezi|Vot|Votul|Voturi|Pentru|Toate|Abțineri|Abtineri|Fără|Fara|Conflicte|Poziți\w*|Listă|Lista|Filtru|Grup\w*|Proiect\w*|Diviz\w*|Neasociat|Descarc\w*|Paginare|Pagina|pagina|Prima|Ultima|rezultate|Majoritate|Egalitate|Rezultat\w*|Amendament|Procedur\w*|Neclasificat|Se|Nu|de|la|din|pentru|sau|si|al|ale|mai|multe|ianuarie|februarie|martie|aprilie|iunie|iulie|septembrie|octombrie|noiembrie|decembrie)\b/u
+/** Romanian the page's own words would leave behind if one were not translated, beside the common words. */
+const ROMANIAN = romanianGuard([
+  'Camera', 'Camere\\w*', 'Senat(?:ul|ului)?', 'Parlament\\w*', 'Sursa', 'Surse\\w*', 'Vezi', 'Vot', 'Votul', 'Toate', 'Abțineri', 'Abtineri', 'Fără', 'Fara', 'Conflicte', 'Poziți\\w*', 'Listă', 'Lista', 'Filtru', 'Grup\\w*', 'Proiect\\w*', 'Diviz\\w*', 'Neasociat', 'Descarc\\w*', 'Paginare', 'Pagina', 'Prima', 'Ultima', 'Majoritate', 'Egalitate', 'Rezultat\\w*', 'Amendament', 'Procedur\\w*', 'Neclasificat', 'Necunoscut', 'multe',
+])
 
 /** Text, placeholders, titles, alt text and accessible names: everything a reader or a screen reader meets. */
 function pageText(): string {
@@ -169,6 +171,45 @@ describe('the vote pages in English', () => {
     expect(screen.getByTitle('We could not match the vote to a member (Ion g)')).toBeInTheDocument()
     expect(screen.getByText('Conflicting source records')).toBeInTheDocument()
     expect(screen.getByText('Unclear position')).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
+  it('prints its own words for a title, a group and a member name the source did not serve', async () => {
+    const user = userEvent.setup()
+    // What the mapper writes for a missing value: its Romanian placeholder, flagged.
+    const missing = { memberId: undefined, memberName: 'Necunoscut', memberNameMissing: true, groupId: 'g3', groupName: 'Necunoscut', groupNameMissing: true }
+    render(
+      <VoteDetailContent
+        detail={fullDetail({
+          title: '(fără titlu)',
+          titleMissing: true,
+          groupBreakdown: [
+            { groupId: 'g1', groupName: 'Group One', pentru: 5, impotriva: 30 },
+            { groupId: 'g3', groupName: 'Necunoscut', groupNameMissing: true, pentru: 0, impotriva: 1 },
+          ],
+          memberVotes: [ballot('a', { choice: 'pentru' }), ballot('n', { ...missing, choice: 'impotriva' })],
+        })}
+        groupColors={{}}
+        memberJudete={{}}
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: '(untitled)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Unknown \(1\)/u })).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+
+    await user.click(screen.getByRole('button', { name: 'List by member' }))
+    expect(screen.getByTitle('We could not match the vote to a member (Unknown)')).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
+  it('prints its own words for an untitled vote on the cards', () => {
+    const row = render(<VoteListRowCard vote={summary({ title: '(fără titlu)', titleMissing: true })} />)
+    expect(screen.getByRole('heading', { name: '(untitled)' })).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+    row.unmount()
+
+    render(<VoteChamberVoteCard vote={summary({ title: '(fără titlu)', titleMissing: true })} />)
+    expect(screen.getAllByText('(untitled)').length).toBeGreaterThan(0)
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 

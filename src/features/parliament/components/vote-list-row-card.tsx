@@ -8,6 +8,7 @@ import {
   getOutcomeLabel,
   getVoteChamberLabel,
   toVoteDetailChamberParam,
+  getRecordTitle,
 } from '../lib/formatting'
 import { voteKindChipLabel } from '../lib/votes-filter-state'
 import { ParliamentCardChevron } from './parliament-card-chevron'
@@ -75,7 +76,7 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
       // identical links. The subject and the division meta are what separate
       // them, and the kind places the rows that have neither.
       aria-label={[
-        vote.title,
+        getRecordTitle(vote),
         vote.voteSubject,
         // The chamber chip is VISIBLE on a mixed list; an explicit aria-label
         // replaces the link's text content, so omitting it hid a distinction
@@ -96,7 +97,7 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
       <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:gap-6">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold leading-snug text-parliament-fg group-hover:underline">
-            {vote.title}
+            {getRecordTitle(vote)}
           </h3>
           {/* The chamber's own label for the question. On this surface the title
               leads — the hub is where a vote is IDENTIFIED, and for a bill-linked

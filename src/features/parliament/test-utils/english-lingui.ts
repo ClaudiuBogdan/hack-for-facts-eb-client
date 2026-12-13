@@ -16,6 +16,23 @@ import { resolve } from 'node:path'
 import * as React from 'react'
 import type { ReactNode } from 'react'
 
+/**
+ * Short Romanian words any Parliament page could leave behind, in any case: none of them is an English word. A page's
+ * own guard adds its terms to these.
+ */
+const COMMON_ROMANIAN_WORDS = [
+  'de', 'la', 'din', 'pentru', 'sau', 'si', 'al', 'ale', 'nu', 'se', 'pe', 'cu', 'mai', 'etape', 'zile', 'voturi', 'proiecte', 'membri', 'rezultate',
+  'ianuarie', 'februarie', 'martie', 'aprilie', 'iunie', 'iulie', 'septembrie', 'octombrie', 'noiembrie', 'decembrie',
+] as const
+
+/**
+ * The Romanian an English page must not show: any Romanian letter or opening quote, or one of `words` (regular
+ * expression parts) or the common words, as a whole word in any case.
+ */
+export function romanianGuard(words: readonly string[]): RegExp {
+  return new RegExp(`[ăâîșțşţ„]|\\b(${[...words, ...COMMON_ROMANIAN_WORDS].join('|')})\\b`, 'iu')
+}
+
 type Descriptor = { readonly message?: string; readonly context?: string }
 
 type Options = {

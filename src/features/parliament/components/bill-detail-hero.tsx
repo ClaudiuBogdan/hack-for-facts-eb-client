@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
-import { formatBillUpdatedAt } from '../lib/formatting'
+import { formatBillUpdatedAt, getRecordTitle } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { getBillTypeLabel } from '../lib/bill-labels'
+import { getBillCurrentStageLabel, getBillTypeLabel } from '../lib/bill-labels'
 import {
   getDecisionChamberLabel,
   getLawCharacterLabel,
@@ -67,7 +67,7 @@ export function BillDetailHero({ bill }: Props) {
   const lawYear = bill.lawMilestone?.lawYear ?? ''
   const statusLabel = bill.lawMilestone
     ? bill.lawMilestone.actTitle ?? t`Legea nr. ${lawNumber}/${lawYear}`
-    : bill.currentStageLabel
+    : getBillCurrentStageLabel(bill)
   const updated = bill.lastUpdatedAt ? formatBillUpdatedAt(bill.lastUpdatedAt, locale) : null
 
   return (
@@ -80,7 +80,7 @@ export function BillDetailHero({ bill }: Props) {
       >
         <div>
           <h1 tabIndex={-1} className="text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem] focus:outline-none">
-            {bill.title}
+            {getRecordTitle(bill)}
           </h1>
           <p className="mt-3 text-base font-bold text-white">{getBillTypeLabel(bill.billType)}</p>
           <p className="mt-3 text-base text-white/90">

@@ -13,6 +13,7 @@ import type { BillSortBy } from '@/schemas/parliament'
 import type { ParliamentBillsListPage, ParliamentBillsListRow } from '../api/parliament-bills-list-api'
 import { initiativeMethodText, INITIATIVE_KIND_LABEL, STATUS_WORD } from '../lib/bills-list-labels'
 import { hasAnyFilter, NO_FILTERS, nextPageStep, type BillsPatch, type BillsQuestion } from '../lib/bills-list-question'
+import { getRecordTitle } from '../lib/formatting'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { useBillsCountFormat } from './bills-stages-format'
 import { BillStatusMark } from './bills-stages-tiles'
@@ -64,7 +65,7 @@ function CompactRow({ bill }: { readonly bill: ParliamentBillsListRow }) {
   return (
     <li className={cn(ROW_CLASS, 'relative')}>
       <Link {...rowLink(bill)} className={cn(TITLE_CLASS, 'line-clamp-3 after:absolute after:inset-0')}>
-        {bill.title}
+        {getRecordTitle(bill)}
       </Link>
       {bill.objectOfRegulation ? <span className={cn(SUMMARY_CLASS, 'block')}>{bill.objectOfRegulation}</span> : null}
       <span className={cn(META_CLASS, 'mt-1.5 flex flex-wrap items-center gap-x-1.5')}>
@@ -131,8 +132,8 @@ function TableRow({ bill }: { readonly bill: ParliamentBillsListRow }) {
     <tr className="align-top transition-colors hover:bg-muted/40">
       <td className="whitespace-nowrap py-3 pl-1 pr-4 text-xs tabular-nums leading-5 text-muted-foreground">{bill.number}</td>
       <td className="py-3 pr-4">
-        <Link {...rowLink(bill)} title={bill.title} className="line-clamp-2 font-medium leading-snug text-foreground underline-offset-4 hover:underline">
-          {bill.title}
+        <Link {...rowLink(bill)} title={getRecordTitle(bill)} className="line-clamp-2 font-medium leading-snug text-foreground underline-offset-4 hover:underline">
+          {getRecordTitle(bill)}
         </Link>
         {bill.objectOfRegulation ? <p className={SUMMARY_CLASS}>{bill.objectOfRegulation}</p> : null}
       </td>

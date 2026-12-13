@@ -9,7 +9,7 @@ import { isAuthRequired } from '@/lib/api/auth-required'
 import type { SupportedLocale } from '@/lib/i18n'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
-import { formatMemberName, parliamentIntlLocale } from '../lib/formatting'
+import { formatMemberName, getRecordTitle, parliamentIntlLocale } from '../lib/formatting'
 import { useParliamentMemberInitiatives } from '../hooks/use-parliament-data'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { memberDetailNoticeClassName } from '../lib/member-detail-theme'
@@ -120,7 +120,7 @@ export function MemberInitiativeTab({ member }: Props) {
             return (
               <MemberProfileActivityRow
                 key={entry.initiativeId}
-                title={entry.title}
+                title={getRecordTitle(entry)}
                 meta={metaParts.join(' · ')}
                 trailing={
                   <div className="flex items-center gap-2">

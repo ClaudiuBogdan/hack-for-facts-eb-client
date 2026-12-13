@@ -12,6 +12,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { romanianGuard } from '../test-utils/english-lingui'
 import type { ParliamentBillSummary, ParliamentCommitteeDetail, ParliamentCommitteeDocument, ParliamentMemberSpeech } from '@/schemas/parliament'
 
 const lingui = await vi.hoisted(async () => {
@@ -62,9 +63,10 @@ const { VotesListPagination } = await import('./votes-list-pagination')
 const { VoteKindChip } = await import('./vote-kind-chip')
 const { MemberSpeechRecordCard } = await import('./member-speech-record-card')
 
-/** Romanian the batch's own words would leave behind if one were not translated. */
-const ROMANIAN =
-  /[ăâîșțşţĂÂÎȘȚ„]|\b(Parlament\w*|Comisi\w*|Camera|Senat(?:ul|ului)?|Legislatura|membr[iu]|proiect\w*|Proiect\w*|din|Vezi|Neafiliat|Toate|Caut\w*|Descarc\w*|Document(?:e|ele)|Conducere|Componen\w*|afi\w*|Afi\w*|Arat\w*|Niciun|Surs\w*|Pagina|Lista|Mandat|Unele|Filtr\w*|Prezentare|Voturi|Stenograme|Ordinea|senatori|deputati|Despre|Date|Verifica\w*|Ultima|Hotar\w*|rezultat\w*|pozi\w*|Permanent\w*|Comun\w*|repartizate|incarcate|gasite|sedinte|Mai|Bugetul|Informatii|Sectiuni|sau|si|de|la|pe|al|ale|nu|Nu|Se|ianuarie|februarie|martie|aprilie|iunie|iulie|septembrie|octombrie|noiembrie|decembrie)\b/u
+/** Romanian the page's own words would leave behind if one were not translated, beside the common words. */
+const ROMANIAN = romanianGuard([
+  'Parlament\\w*', 'Comisi\\w*', 'Camera', 'Senat(?:ul|ului)?', 'Legislatura', 'membr[iu]', 'proiect\\w*', 'Vezi', 'Neafiliat', 'Toate', 'Caut\\w*', 'Descarc\\w*', 'Document(?:e|ele)', 'Conducere', 'Componen\\w*', 'afi\\w*', 'Arat\\w*', 'Niciun', 'Surs\\w*', 'Pagina', 'Lista', 'Mandat', 'Unele', 'Filtr\\w*', 'Prezentare', 'Stenograme', 'Ordinea', 'senatori', 'deputati', 'Despre', 'Date', 'Verifica\\w*', 'Ultima', 'Hotar\\w*', 'rezultat\\w*', 'pozi\\w*', 'Permanent\\w*', 'Comun\\w*', 'repartizate', 'incarcate', 'gasite', 'sedinte', 'Bugetul', 'Informatii', 'Sectiuni',
+])
 
 /** The innermost element whose whole text is `text`: for sentences that set their numbers in their own spans. */
 function sentence(text: string): HTMLElement {
@@ -74,12 +76,15 @@ function sentence(text: string): HTMLElement {
   return innermost
 }
 
-/** Text, placeholders, titles, alt text and accessible names: everything a reader or a screen reader meets. */
+/**
+ * Text, placeholders, titles, alt text and accessible names: everything a reader or a screen reader meets. The
+ * chambers' site names (senat.ro, cdep.ro) are source names, not Romanian words, and are left out.
+ */
 function pageText(): string {
   const attributes = [...document.body.querySelectorAll('[placeholder], [title], [aria-label], [alt]')].flatMap((node) =>
     ['placeholder', 'title', 'aria-label', 'alt'].map((name) => node.getAttribute(name) ?? ''),
   )
-  return [document.body.textContent ?? '', ...attributes].join(' ')
+  return [document.body.textContent ?? '', ...attributes].join(' ').replace(/\b(?:senat|cdep)\.ro\b/gu, '')
 }
 
 const bill = (index: number, currentLocation: ParliamentBillSummary['currentLocation']): ParliamentBillSummary =>

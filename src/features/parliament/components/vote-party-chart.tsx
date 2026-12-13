@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { getRecordName } from '../lib/formatting'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { PARLIAMENT_ACTION_BLUE } from '../lib/hub-theme'
 import {
@@ -165,7 +166,7 @@ function buildChartModel(
   )
   const series = activeGroups.map((group) => ({
     id: group.groupId,
-    name: group.groupName,
+    name: getRecordName(group.groupName, group.groupNameMissing),
     color: groupColors[group.groupId] ?? PARLIAMENT_GROUP_FALLBACK_COLOR,
   }))
 

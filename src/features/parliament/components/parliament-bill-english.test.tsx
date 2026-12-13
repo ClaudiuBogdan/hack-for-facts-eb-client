@@ -9,6 +9,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { romanianGuard } from '../test-utils/english-lingui'
 import { ParliamentBillDetailSchema, type ParliamentBillDetail } from '@/schemas/parliament'
 
 const lingui = await vi.hoisted(async () => {
@@ -44,9 +45,10 @@ const { BillStagesTab } = await import('./bill-stages-tab')
 const { BillDetailSkeleton } = await import('./bill-detail-skeleton')
 const { BillVoteRoleBadge, getVoteTallySubjectNote } = await import('./bill-vote-role-badge')
 
-/** Romanian the bill pages' own words would leave behind if one were not translated. */
-const ROMANIAN =
-  /[ăâîșțşţĂÂÎȘȚ„]|\b(Camera|Camere\w*|Cameră|Senat(?:ul|ului)?|Parlamentul\w*|Parlamentari|Comisi\w*|Sursa|Surse|Vezi|Lege|Legea|Vot|Votul|Voturi|Etap\w*|Etape|Proiect\w*|Fi[sș]a|Descarc\w*|Documente|Stadiu|Localizare|Vizualizare|Parcurs|Cronologic|Procedur[aăi]\w*|Caracter|Cadru|Majoritatea|Termene|Obiectul|Ultima|Prima|Actualizat|Promulgat|Respins\w*|Respingerea|Retras|Clasat|Guvern\w*|Avize|Ascunde|Dezbaterea|Diviz\w*|Nu|Da|Intre|Inainte|consemnat|Rezumat|Monitorul|de|la|din|pentru|sau|si|al|ale|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|septembrie|octombrie|noiembrie|decembrie)\b/u
+/** Romanian the page's own words would leave behind if one were not translated, beside the common words. */
+const ROMANIAN = romanianGuard([
+  'Camera', 'Camere\\w*', 'Cameră', 'Senat(?:ul|ului)?', 'Parlamentul\\w*', 'Parlamentari', 'Comisi\\w*', 'Sursa', 'Surse', 'Vezi', 'Lege', 'Legea', 'Vot', 'Votul', 'Etap\\w*', 'Proiect\\w*', 'Fi[sș]a', 'Descarc\\w*', 'Documente', 'Stadiu', 'Localizare', 'Vizualizare', 'Parcurs', 'Cronologic', 'Procedur(?:a|ă|i|ii|ile|ilor)', 'Caracter', 'Cadru', 'Majoritatea', 'Termene', 'Obiectul', 'Ultima', 'Prima', 'Actualizat', 'Promulgat', 'Respins\\w*', 'Respingerea', 'Retras', 'Clasat', 'Guvern\\w*', 'Avize', 'Ascunde', 'Dezbaterea', 'Diviz\\w*', 'Da', 'Intre', 'Inainte', 'consemnat', 'Rezumat', 'Monitorul',
+])
 
 /** Text, placeholders, titles, alt text and accessible names: everything a reader or a screen reader meets. */
 function pageText(): string {
@@ -260,6 +262,56 @@ describe('the bill dossier in English', () => {
     expect(screen.getByText('Constitutional law')).toBeInTheDocument()
     expect(screen.getByText('Senate', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Vote details' })).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
+  it('names a Government bill and a citizens\' initiative in English on the initiator card', () => {
+    // The mapper's own Romanian names, as it writes them into `departmentName`.
+    const government = render(
+      <BillDetailsTab bill={fullBill({ billType: 'guvern', initiator: { type: 'guvern', departmentName: 'Guvernul României' }, initiatorClassification: { value: 'government' } })} />,
+    )
+    expect(screen.getByRole('heading', { name: 'Initiator' })).toBeInTheDocument()
+    expect(screen.getByText('Government of Romania')).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+    government.unmount()
+
+    render(<BillDetailsTab bill={fullBill({ billType: 'cetateni', initiator: { type: 'cetateni', departmentName: 'Inițiativă legislativă a cetățenilor' } })} />)
+    expect(screen.getByText("Citizens' legislative initiative")).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
+  it('names the location in English where the source printed no status, in the hero and the details', () => {
+    // What the mapper writes when `statusText` is empty: the Romanian label of the location, flagged.
+    const bill = fullBill({ currentLocation: 'camera', currentStageLabel: 'La Camera Deputaților', currentStageLabelIsFallback: true })
+    const hero = render(
+      <BillProfileLayout bill={bill} activeTab="detalii">
+        <span />
+      </BillProfileLayout>,
+    )
+    expect(screen.getByText('Current status')).toBeInTheDocument()
+    expect(screen.getByText('In the Chamber of Deputies')).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+    hero.unmount()
+
+    render(<BillDetailsTab bill={bill} />)
+    expect(screen.getByText('Current stage')).toBeInTheDocument()
+    expect(screen.getByText('In the Chamber of Deputies')).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+  })
+
+  it('prints its own words for a bill title and a step description the source did not serve', () => {
+    const steps = [step('s1', { position: 1, chamberCode: 'CD', date: '2026-03-23', description: 'Etapă procedurală', descriptionMissing: true })]
+    const hero = render(
+      <BillProfileLayout bill={fullBill({ title: '(fără titlu)', titleMissing: true })} activeTab="detalii">
+        <span />
+      </BillProfileLayout>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: '(untitled)' })).toBeInTheDocument()
+    expect(pageText()).not.toMatch(ROMANIAN)
+    hero.unmount()
+
+    render(<BillStagesTab bill={fullBill({ timeline: steps, dossierBillIds: [], relatedVotes: [] })} />)
+    expect(screen.getByText('Procedural stage')).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 

@@ -15,6 +15,7 @@ import {
   sourceRecordLabel,
   type BillStageColumnKey,
 } from '../lib/bill-stages-view'
+import { getStepDescription } from '../lib/formatting'
 import { formatStepDate } from '../lib/bill-step-format'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { StepActions, StepLinks } from './bill-step-links'
@@ -73,7 +74,7 @@ function StepRow({ step }: { readonly step: ParliamentBillTimelineStep }) {
             step.isMilestone ? 'text-sm font-bold' : 'text-sm',
           )}
         >
-          {step.description}
+          {getStepDescription(step)}
         </p>
         <StepActions step={step} />
         <StepLinks step={step} />

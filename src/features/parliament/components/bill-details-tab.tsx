@@ -14,6 +14,8 @@ import {
   getChamberLabel,
 } from '../lib/formatting'
 import {
+  getBillCurrentStageLabel,
+  getBillInitiatorDepartmentLabel,
   getBillLocationLabel,
   getBillTypeLabel,
 } from '../lib/bill-labels'
@@ -223,7 +225,7 @@ export function BillDetailsTab({ bill }: Props) {
               {t`Etapa curentă`}
             </p>
             <p className="mt-2 text-base text-parliament-muted">
-              {bill.currentStageLabel}
+              {getBillCurrentStageLabel(bill)}
             </p>
             {/* WHAT the last move was. The status string above is the source's
                 standing label; this is the event that produced the date the
@@ -296,7 +298,7 @@ export function BillDetailsTab({ bill }: Props) {
           {bill.initiator.departmentName ? (
             <div className="flex items-center justify-between border-b border-parliament-border px-5 py-4">
               <span className="text-base font-bold text-parliament-fg">
-                {bill.initiator.departmentName}
+                {getBillInitiatorDepartmentLabel(bill.initiator)}
               </span>
               <ChevronRight className="h-5 w-5 text-parliament-muted" aria-hidden />
             </div>

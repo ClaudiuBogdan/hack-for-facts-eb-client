@@ -18,7 +18,7 @@ import {
 } from '../lib/bill-stages-view'
 // The shared UTC-pinned day formatter: formatting a date-only value in browser
 // time renders 2026-03-23 as 22 March for anyone west of Bucharest.
-import { formatVoteDayLong as formatDayLong } from '../lib/formatting'
+import { formatVoteDayLong as formatDayLong, getStepDescription } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { StepActions, StepLinks } from './bill-step-links'
 
@@ -267,7 +267,7 @@ function TimelineStep({
           step.isMilestone && 'font-bold',
         )}
       >
-        {step.description}
+        {getStepDescription(step)}
       </p>
       {/* WHOSE record this row is — said only where the gutter's chamber does
           not already imply it. */}

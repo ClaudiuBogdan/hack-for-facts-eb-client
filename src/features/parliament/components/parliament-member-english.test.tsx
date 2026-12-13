@@ -9,6 +9,7 @@
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { romanianGuard } from '../test-utils/english-lingui'
 import type { MemberSpeechesSearch, MemberVotesSearch, ParliamentMember, ParliamentMemberSpeech } from '@/schemas/parliament'
 
 const lingui = await vi.hoisted(async () => {
@@ -92,16 +93,20 @@ const sittingSenator = {
   contact: undefined,
 } as unknown as ParliamentMember
 
-/** Romanian the member pages' own words would leave behind if one were not translated. */
-const ROMANIAN =
-  /[ăâîșțĂÂÎȘȚ]|\b(Parlament\w*|Camera|Senat(?:ul)?|Comisi\w*|Birou|Sursa|Filtre|Vezi|Lege|Depus\w*|Ales|Neales|Procent\w*|Rezultat\w*|Curent|Prezent|Reprezentare|Afiliere|Istoric|voturi|parlamentar\w*|membru|grupului|pentru|din|sau|Vot|Ziua|Perioad\w*|Contine|Portret\w*|Tipul|Inchide|Sterge|Mandat|Membru|Pre\w*edinte|Secretar|Transcriere\w*|Ascunde|deputat|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|septembrie|octombrie|noiembrie|decembrie)\b/u
+/** Romanian the page's own words would leave behind if one were not translated, beside the common words. */
+const ROMANIAN = romanianGuard([
+  'Parlament\\w*', 'Camera', 'Senat(?:ul)?', 'Comisi\\w*', 'Birou', 'Sursa', 'Filtre', 'Vezi', 'Lege', 'Depus\\w*', 'Ales', 'Neales', 'Procent\\w*', 'Rezultat\\w*', 'Curent', 'Prezent', 'Reprezentare', 'Afiliere', 'Istoric', 'parlamentar\\w*', 'membru', 'grupului', 'Vot', 'Ziua', 'Perioad\\w*', 'Contine', 'Portret\\w*', 'Tipul', 'Inchide', 'Sterge', 'Mandat', 'Pre\\w*edinte', 'Secretar', 'Transcriere\\w*', 'Ascunde', 'deputat',
+])
 
-/** Text, placeholders, titles, alt text and accessible names: everything a reader or a screen reader meets. */
+/**
+ * Text, placeholders, titles, alt text and accessible names: everything a reader or a screen reader meets. The
+ * chambers' site names (senat.ro, cdep.ro) are source names, not Romanian words, and are left out.
+ */
 function pageText(): string {
   const attributes = [...document.body.querySelectorAll('[placeholder], [title], [aria-label], [alt]')].flatMap((node) =>
     ['placeholder', 'title', 'aria-label', 'alt'].map((name) => node.getAttribute(name) ?? ''),
   )
-  return [document.body.textContent ?? '', ...attributes].join(' ')
+  return [document.body.textContent ?? '', ...attributes].join(' ').replace(/\b(?:senat|cdep)\.ro\b/gu, '')
 }
 
 const settled = <T,>(data: T) => ({ data, isLoading: false, isError: false, error: null, refetch: vi.fn() })

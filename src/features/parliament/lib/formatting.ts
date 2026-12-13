@@ -18,6 +18,31 @@ export function parliamentIntlLocale(locale: SupportedLocale = "ro"): string {
   return locale === "en" ? "en-GB" : "ro-RO";
 }
 
+/**
+ * A record's title in the page's language. Where the source served none, the
+ * mapper keeps a Romanian placeholder in `title` and sets `titleMissing`; the
+ * page prints its own placeholder instead.
+ */
+export function getRecordTitle(record: {
+  readonly title: string;
+  readonly titleMissing?: boolean;
+}): string {
+  return record.titleMissing ? i18n._(msg`(fără titlu)`) : record.title;
+}
+
+/** A name the source did not serve (a member or a group on a vote), said in the page's language. */
+export function getRecordName(name: string, missing: boolean | undefined): string {
+  return missing ? i18n._(msg`Necunoscut`) : name;
+}
+
+/** A bill step the source left undescribed, said in the page's language. */
+export function getStepDescription(step: {
+  readonly description: string;
+  readonly descriptionMissing?: boolean;
+}): string {
+  return step.descriptionMissing ? i18n._(msg`Etapă procedurală`) : step.description;
+}
+
 export function formatMemberName(firstName: string, lastName: string): string {
   return `${firstName} ${lastName}`;
 }

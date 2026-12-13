@@ -454,6 +454,82 @@ describe("mapBillSummary lastUpdatedAt (list path = lastEventDate)", () => {
   });
 });
 
+describe("values the source did not serve", () => {
+  // The record keeps its Romanian placeholder (the search-engine head and the
+  // sorts read it); the flag is what lets an English page print its own words.
+  const bill: RawParliamentBillSummary = {
+    billKey: "senat:286-2026",
+    plxNumber: null,
+    plxYear: null,
+    senateNumber: "286",
+    senateYear: 2026,
+    title: "Propunere legislativă X",
+    finalLawNumber: null,
+    finalLawYear: null,
+    statusText: null,
+    billType: null,
+    lastEventDate: "2026-06-15",
+  };
+
+  it("flags a stage label made from the location when the source printed no status", () => {
+    const summary = mapBillSummary(bill);
+    expect(summary.currentLocation).toBe("senat");
+    expect(summary.currentStageLabel).toBe("La Senat");
+    expect(summary.currentStageLabelIsFallback).toBe(true);
+    const printed = mapBillSummary({ ...bill, statusText: "  în lucru  " });
+    expect(printed.currentStageLabel).toBe("în lucru");
+    expect("currentStageLabelIsFallback" in printed).toBe(false);
+  });
+
+  it("flags a missing bill or vote title and keeps the Romanian placeholder", () => {
+    const untitled = mapBillSummary({ ...bill, title: null });
+    expect(untitled.title).toBe("(fără titlu)");
+    expect(untitled.titleMissing).toBe(true);
+    expect("titleMissing" in mapBillSummary(bill)).toBe(false);
+    const vote = mapVoteDetail({ ...goldenVoteDetail, title: null });
+    expect(vote.title).toBe("(fără titlu)");
+    expect(vote.titleMissing).toBe(true);
+  });
+
+  it("flags a missing group or member name on a vote", () => {
+    const [ballot] = goldenVoteDetail.ballots.edges;
+    const detail = mapVoteDetail({
+      ...goldenVoteDetail,
+      groupBreakdown: [{ ...goldenVoteDetail.groupBreakdown[0]!, groupName: null }],
+      ballots: {
+        ...goldenVoteDetail.ballots,
+        edges: [{ node: { ...ballot!.node, memberName: null, groupName: null } }],
+      },
+    });
+    expect(detail.groupBreakdown[0]).toMatchObject({ groupName: "Necunoscut", groupNameMissing: true });
+    expect(detail.memberVotes[0]).toMatchObject({
+      memberName: "Necunoscut",
+      memberNameMissing: true,
+      groupName: "Necunoscut",
+      groupNameMissing: true,
+    });
+    const named = mapVoteDetail(goldenVoteDetail);
+    expect("groupNameMissing" in named.groupBreakdown[0]!).toBe(false);
+    expect("memberNameMissing" in named.memberVotes[0]!).toBe(false);
+  });
+
+  it("flags a step the source left undescribed", () => {
+    const detail = mapBillDetail({
+      ...goldenBill,
+      events: [
+        { ...goldenBill.events[0]!, position: 1, description: null },
+        { ...goldenBill.events[0]!, position: 2, description: " 12.03.2026 | " },
+        { ...goldenBill.events[0]!, position: 3, description: "înregistrat" },
+      ],
+    });
+    expect(detail.timeline.map((step) => [step.description, step.descriptionMissing])).toEqual([
+      ["Etapă procedurală", true],
+      ["Etapă procedurală", true],
+      ["înregistrat", undefined],
+    ]);
+  });
+});
+
 describe("mapBillDetail (golden anchor)", () => {
   it("derives promulgat location, summary from the law link, and real docs/votes", () => {
     const detail = mapBillDetail(goldenBill);

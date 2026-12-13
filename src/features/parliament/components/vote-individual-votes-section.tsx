@@ -28,6 +28,7 @@ import {
   DEFAULT_VOTE_TAB,
   type VoteTab,
 } from '../lib/vote-detail-search'
+import { getRecordName } from '../lib/formatting'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { PARLIAMENT_NOTICE_TINT, PARLIAMENT_RESOURCE_MARK } from '../lib/hub-theme'
 import {
@@ -151,11 +152,11 @@ function getPartyOptions(
   const options = new Map<string, string>()
 
   for (const group of detail.groupBreakdown) {
-    options.set(group.groupId, group.groupName)
+    options.set(group.groupId, getRecordName(group.groupName, group.groupNameMissing))
   }
 
   for (const vote of detail.memberVotes) {
-    options.set(vote.groupId, vote.groupName)
+    options.set(vote.groupId, getRecordName(vote.groupName, vote.groupNameMissing))
   }
 
   return [...options.entries()]
@@ -435,7 +436,7 @@ export function VoteIndividualVotesSection({
                       className="mb-5 border-0 last:mb-0"
                     >
                       <AccordionTrigger className="rounded-none border-0 bg-transparent px-0 py-2 text-lg font-bold text-parliament-resource-heading hover:no-underline [&>svg]:h-5 [&>svg]:w-5 [&>svg]:stroke-[2] [&>svg]:text-parliament-resource-heading">
-                        {votes[0]?.groupName} ({votes.length})
+                        {votes[0] ? getRecordName(votes[0].groupName, votes[0].groupNameMissing) : undefined} ({votes.length})
                       </AccordionTrigger>
                       <AccordionContent className="px-1 pt-3 pb-5">
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -443,8 +444,8 @@ export function VoteIndividualVotesSection({
                             <VoteMemberResultCard
                               key={vote.ballotKey}
                               memberId={vote.memberId}
-                              memberName={vote.memberName}
-                              groupName={vote.groupName}
+                              memberName={getRecordName(vote.memberName, vote.memberNameMissing)}
+                              groupName={getRecordName(vote.groupName, vote.groupNameMissing)}
                               judetName={
                                 vote.judet ??
                                 (vote.memberId
@@ -470,8 +471,8 @@ export function VoteIndividualVotesSection({
                     <VoteMemberResultCard
                       key={vote.ballotKey}
                       memberId={vote.memberId}
-                      memberName={vote.memberName}
-                      groupName={vote.groupName}
+                      memberName={getRecordName(vote.memberName, vote.memberNameMissing)}
+                      groupName={getRecordName(vote.groupName, vote.groupNameMissing)}
                       judetName={
                         vote.judet ?? (vote.memberId ? memberJudete[vote.memberId] : undefined)
                       }

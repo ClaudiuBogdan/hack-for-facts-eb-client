@@ -10,6 +10,7 @@ import {
   getOutcomeLabel,
   getVoteChamberLabel,
   toVoteDetailChamberParam,
+  getRecordTitle,
 } from '../lib/formatting'
 import {
   VOTE_OUTCOME_STRIPE_CLASS_NAMES,
@@ -87,7 +88,7 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
   // and the subject explains underneath. Where the source printed no label (a
   // large minority) both fall back to the title, which is always true.
   const subject = vote.voteSubject
-  const heading = billContext && subject ? subject : vote.title
+  const heading = billContext && subject ? subject : getRecordTitle(vote)
   const subheading = billContext ? undefined : subject
 
   return (
@@ -105,7 +106,7 @@ export function VoteChamberVoteCard({ vote, className, billContext }: Props) {
       // case nine divisions on one bill on a single day: they would all have
       // announced identically. The meta line is what actually separates them.
       aria-label={[
-        vote.title,
+        getRecordTitle(vote),
         subject,
         getVoteChamberLabel(vote.chamber),
         divisionMeta,

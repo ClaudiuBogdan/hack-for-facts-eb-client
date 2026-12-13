@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import type { ParliamentVoteSummary, VoteKind } from '@/schemas/parliament'
 import type { VotesRegisterList } from '../hooks/use-votes-register'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { toVoteDetailChamberParam } from '../lib/formatting'
+import { getRecordTitle, toVoteDetailChamberParam } from '../lib/formatting'
 import { PARLIAMENT_UNDER_BAR_TOP_CLASS } from '../lib/parliament-bar'
 import { withParliamentSiteKeys } from '../lib/parliament-list-address'
 import { registerDays, repeatsTitle, tallyLead, voteClock, voteDay } from '../lib/votes-register'
@@ -149,7 +149,7 @@ export function VoteRegisterRow({ vote, withDay = false, withChamber = false }: 
         ) : null}
       </span>
       <span className="min-w-0">
-        <span className={cn('line-clamp-4 sm:line-clamp-2', TITLE_CLASS)}>{vote.title}</span>
+        <span className={cn('line-clamp-4 sm:line-clamp-2', TITLE_CLASS)}>{getRecordTitle(vote)}</span>
         {hidden ? <span className="sr-only">, {hidden}</span> : null}
         {facts.length > 0 || number !== undefined ? (
           <span className={cn('mt-0.5 block text-xs text-muted-foreground', facts.length === 0 && 'sm:hidden')}>

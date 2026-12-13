@@ -1,11 +1,11 @@
 import { i18n } from "@lingui/core";
-import { msg, t } from "@lingui/core/macro";
+import { msg, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Sparkles } from "lucide-react";
 import type { SupportedLocale } from "@/lib/i18n";
 import type { ParliamentMember } from "@/schemas/parliament";
-import { formatMemberName, parliamentIntlLocale } from "../lib/formatting";
+import { formatMemberName, getRecordTitle, parliamentIntlLocale } from "../lib/formatting";
 import { useParliamentMemberProfile } from "../hooks/use-parliament-data";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { memberDetailNoticeClassName } from "../lib/member-detail-theme";
@@ -70,6 +70,12 @@ export function MemberIntrebariTab({ member }: Props) {
   const isPartial = total !== undefined && total > questions.length;
   const shown = questions.length;
   const count = total ?? questions.length;
+  // The noun follows the count; the counts stay bold and are printed as before.
+  const questionsNoun = plural(count, {
+    one: "întrebare sau interpelare înregistrată",
+    few: "întrebări și interpelări înregistrate",
+    other: "de întrebări și interpelări înregistrate",
+  });
 
   return (
     <MemberProfileSectionHeader
@@ -87,11 +93,11 @@ export function MemberIntrebariTab({ member }: Props) {
           {isPartial ? (
             <Trans>
               Se afișează cele mai recente <span className="font-bold">{shown}</span> din{" "}
-              <span className="font-bold">{count}</span> întrebări și interpelări înregistrate.
+              <span className="font-bold">{count}</span> {questionsNoun}.
             </Trans>
           ) : (
             <Trans>
-              <span className="font-bold">{count}</span> întrebări și interpelări înregistrate.
+              <span className="font-bold">{count}</span> {questionsNoun}.
             </Trans>
           )}
         </p>
@@ -104,7 +110,7 @@ export function MemberIntrebariTab({ member }: Props) {
             return (
             <div key={entry.questionId} className="space-y-3">
               <MemberProfileActivityRow
-                title={entry.title}
+                title={getRecordTitle(entry)}
                 meta={[
                   submitted ? t`Depusă ${submitted}` : undefined,
                   getQuestionStatusLabel(entry.status),
