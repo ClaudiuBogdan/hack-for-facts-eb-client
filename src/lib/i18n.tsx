@@ -290,8 +290,10 @@ export async function dynamicActivate(locale: string, options?: ActivationOption
     return
   }
 
-  const current = ++activation
+  // A call that changes nothing (an intent preload's root beforeLoad looks the same) must not
+  // supersede a navigation still loading its catalogues.
   if (i18n.locale === locale && activeBrowserScope === catalogNames) return
+  const current = ++activation
   await preloadCatalogs({ locale, pathname: options?.pathname })
   if (current !== activation) return
   activeBrowserScope = catalogNames

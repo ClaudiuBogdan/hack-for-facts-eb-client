@@ -80,6 +80,25 @@ describe('the act catalogue pilot', () => {
     expect(activate).toHaveBeenCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Admin', other: 'Company' } })
   })
 
+  it('still installs the full catalogue when a hover on the act page lands mid-navigation', async () => {
+    const { dynamicActivate, main, i18n } = await setup()
+    await dynamicActivate('en', act)
+    let finish!: () => void
+    main.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ messages: { shell: 'Home', title: 'Law', other: 'Company' } })
+        }),
+    )
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
+    const navigation = dynamicActivate('en', { pathname: '/companies' })
+    // The root's beforeLoad of an intent preload for another act, while the full catalogue downloads.
+    await dynamicActivate('en', act)
+    finish()
+    await navigation
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Law', other: 'Company' } })
+  })
+
   it('does not evaluate unsplit code with just the act pair active', async () => {
     const { dynamicActivate } = await setup()
     await dynamicActivate('en', act)
