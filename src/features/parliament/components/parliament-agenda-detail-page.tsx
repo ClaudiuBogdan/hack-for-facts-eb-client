@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Skeleton } from '@/components/ui/skeleton'
+import { VOTE_DETAIL_SURFACE, voteDetailPageContainerClassName as CONTAINER } from '../lib/vote-detail-theme'
 import { useParliamentAgenda } from '../hooks/use-parliament-data'
 import {
   countAgendaItemFilters,
@@ -14,8 +15,6 @@ import { ParliamentNotFoundPage } from './parliament-not-found-page'
 import { ParliamentLoadErrorPage } from './parliament-load-error-page'
 import { ParliamentToTopButton } from './parliament-to-top-button'
 
-const CONTAINER = 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'
-
 export function AgendaNotFound() {
   return (
     <ParliamentNotFoundPage
@@ -28,6 +27,15 @@ export function AgendaNotFound() {
   )
 }
 
+/** Every state of the page on the record pages' surface, the screen's height at least: the footer never mid-screen. */
+function AgendaFrame({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="min-h-screen min-w-0" style={{ backgroundColor: VOTE_DETAIL_SURFACE }}>
+      {children}
+    </div>
+  )
+}
+
 /** One order of business, with its numbered points in the printed order. */
 export function ParliamentAgendaDetailPage({
   agendaKey,
@@ -37,34 +45,43 @@ export function ParliamentAgendaDetailPage({
   const { data, isPending, isError, refetch } = useParliamentAgenda(agendaKey)
   const [filter, setFilter] = useState<AgendaItemFilter>('toate')
 
-  if (isError) {
+  // A failed background read keeps the agenda (or its known absence) on screen.
+  if (isError && data === undefined) {
     return (
-      <ParliamentLoadErrorPage
-        wayBack="agenda"
-        title={t`Ordinea de zi nu a putut fi încărcată`}
-        description={t`Serviciul de date nu a răspuns. Încearcă din nou în câteva momente.`}
-        onRetry={() => void refetch()}
-      />
+      <AgendaFrame>
+        <ParliamentLoadErrorPage
+          wayBack="agenda"
+          title={t`Ordinea de zi nu a putut fi încărcată`}
+          description={t`Serviciul de date nu a răspuns. Încearcă din nou în câteva momente.`}
+          onRetry={() => void refetch()}
+        />
+      </AgendaFrame>
     )
   }
   if (isPending) {
     return (
-      <>
-        <ParliamentRecordWayBack section="agenda" container={CONTAINER} recordLoading />
+      <AgendaFrame>
+        <ParliamentRecordWayBack section="agenda" container={CONTAINER} />
         <div className={CONTAINER} aria-busy="true">
           <Skeleton className="mt-8 h-64 w-full rounded-none" />
         </div>
-      </>
+      </AgendaFrame>
     )
   }
-  if (!data) return <AgendaNotFound />
+  if (!data) {
+    return (
+      <AgendaFrame>
+        <AgendaNotFound />
+      </AgendaFrame>
+    )
+  }
 
   const { agenda, items } = data
   const counts = countAgendaItemFilters(items)
   const visible = items.filter((item) => matchesAgendaItemFilter(item, filter))
 
   return (
-    <>
+    <AgendaFrame>
       <ParliamentRecordWayBack section="agenda" container={CONTAINER} />
       <div className={`${CONTAINER} space-y-6 py-8`}>
         <AgendaDossierHeader
@@ -89,6 +106,6 @@ export function ParliamentAgendaDetailPage({
         </section>
       </div>
       <ParliamentToTopButton />
-    </>
+    </AgendaFrame>
   )
 }

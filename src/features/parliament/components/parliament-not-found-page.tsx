@@ -143,26 +143,19 @@ type VoteNotFoundProps = {
 /** Vote division detail not found */
 export function ParliamentVoteNotFoundPage({ chamber, voteId }: VoteNotFoundProps) {
   const chamberVotesLabel = chamber === 'camera' ? t`Voturi în Camera Deputaților` : chamber === 'senat' ? t`Voturi în Senat` : undefined
+  // The chamber's own list leads when the address names a real chamber; „all votes" is always there.
+  const actions: ActionLink[] = [
+    ...(chamberVotesLabel ? [{ label: chamberVotesLabel, to: '/parlament/voturi', search: { chamber }, variant: 'primary' } as const] : []),
+    { label: t`Toate voturile`, to: '/parlament/voturi', variant: chamberVotesLabel ? 'secondary' : 'primary' },
+  ]
 
   return (
     <ParliamentNotFoundPage
       wayBack="voturi"
       breadcrumbLabel={t`Vot negăsit`}
       title={t`Votul nu a fost găsit`}
-      description={t`Nu am găsit divizarea „${voteId}". Verifică linkul sau revino la lista de voturi.`}
-      actions={chamberVotesLabel ? [
-        {
-          label: chamberVotesLabel,
-          to: '/parlament/voturi',
-          search: { chamber },
-          variant: 'primary',
-        },
-        {
-          label: t`Toate voturile`,
-          to: '/parlament/voturi',
-          variant: 'secondary',
-        },
-      ] : [{ label: t`Toate voturile`, to: '/parlament/voturi', variant: 'primary' }]}
+      description={t`Nu am găsit votul „${voteId}”. Verifică linkul sau revino la lista de voturi.`}
+      actions={actions}
     />
   )
 }

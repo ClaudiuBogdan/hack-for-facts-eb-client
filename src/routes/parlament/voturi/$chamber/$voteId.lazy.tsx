@@ -44,7 +44,7 @@ function ParliamentVoteDetailRoutePage() {
         wayBack="voturi"
         breadcrumbLabel={t`Vot indisponibil`}
         title={t`Votul nu a putut fi încărcat`}
-        description={t`Serviciul de date nu a răspuns. Divizarea poate exista — reîncearcă în câteva momente.`}
+        description={t`Serviciul de date nu a răspuns. Votul poate exista — reîncearcă în câteva momente.`}
         onRetry={() => void refetch()}
       />
     )

@@ -321,7 +321,10 @@ describe('VotesRegisterPage', () => {
 
 it('describes a group stance as the unique leading choice', () => {
   renderPage({ chamber: 'senat', grupVot: 'PSD', alegere: 'pentru' })
-  expect(screen.getByText(/cea mai frecventă opțiune în grupul PSD/)).toHaveTextContent('La egalitate pe primul loc')
+  expect(screen.getByText(/cea mai frecventă opțiune în grupul PSD/)).toHaveTextContent('„Pentru” a fost cea mai frecventă opțiune în grupul PSD. La egalitate pe primul loc')
+  fireEvent.click(screen.getByRole('button', { name: /^Filtre/u }))
+  expect(screen.getByText('Cea mai frecventă opțiune în grup')).toBeInTheDocument()
+  expect(screen.queryByText(/Majoritatea grupului/u)).toBeNull()
 })
 
 it('moves keyboard focus into filters and restores it on Escape', async () => {

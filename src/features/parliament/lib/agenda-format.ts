@@ -13,6 +13,7 @@ import {
   PARLIAMENT_RESOURCE_PURPLE,
 } from './hub-theme'
 import { foldText } from './text-fold'
+import { EN_MONTHS_SHORT as MONTHS_EN_SHORT } from './vote-activity-grid'
 
 /** Where a sitting's date came from, in words a reader can act on. */
 export function sittingDateSourceLabel(source: string): string | undefined {
@@ -41,32 +42,6 @@ export function agendaResolutionLabel(
   return undefined
 }
 
-const ITEM_KIND_LABEL: Record<string, string> = {
-  administrative: 'Punct administrativ',
-  debate: 'Dezbatere',
-  unknown: 'Neclasificat',
-}
-
-export function agendaItemKindLabel(kind: string): string {
-  return ITEM_KIND_LABEL[kind] ?? 'Neclasificat'
-}
-
-/**
- * The chamber label. Deliberately explicit: the whole surface is the Chamber of
- * Deputies, and a reader must not extrapolate to Parliament as a whole.
- */
-export function agendaChamberLabel(chamber: string): string {
-  switch (chamber) {
-    case 'camera_deputatilor':
-      return t`Camera Deputaților`
-    case 'senat':
-      return 'Senat'
-    case 'comun':
-      return 'Ședință comună'
-    default:
-      return chamber
-  }
-}
 
 /**
  * Whether the source calls this a JOINT sitting of both chambers.
@@ -272,8 +247,6 @@ export function formatAgendaDayShort(iso: string, locale: SupportedLocale = 'ro'
   if (!parts) return iso
   return `${String(parts.day)} ${(locale === 'en' ? MONTHS_EN_SHORT : MONTHS_RO_SHORT)[parts.month] ?? ''}`
 }
-
-const MONTHS_EN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** "7 dec. 2026" ("7 Dec 2026" in English): a day with its year, for a narrow column. */
 export function formatAgendaDayShortWithYear(iso: string, locale: SupportedLocale = 'ro'): string {

@@ -1,14 +1,17 @@
 import { useLingui } from '@lingui/react/macro'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type {
   MemberVoteChoice,
   ParliamentChamber,
   ParliamentGroupCohesion,
 } from '@/schemas/parliament'
+import type { SupportedLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { cohesionBand, cohesionRank } from '../lib/group-roster'
 import { withParliamentSiteKeys } from '../lib/parliament-list-address'
+import { memberChoiceLabel } from '../lib/vote-position-labels'
 import {
   GROUP_BALLOT_COLORS,
   GROUP_BALLOT_LABELS,
@@ -20,16 +23,23 @@ import {
   groupMutedTextClassName,
 } from '../lib/group-theme'
 
-/** `2026-01-28` → `28 ian. 2026`. */
-function formatDay(iso: string): string {
+const LOCALE_TAG: Readonly<Record<SupportedLocale, string>> = { ro: 'ro-RO', en: 'en-GB' }
+
+/** `2026-01-28` → `28 ian. 2026` (`28 Jan 2026` in English). */
+function formatDay(iso: string, locale: SupportedLocale): string {
   const parsed = new Date(`${iso}T00:00:00Z`)
   if (Number.isNaN(parsed.getTime())) return iso
-  return parsed.toLocaleDateString('ro-RO', {
+  return parsed.toLocaleDateString(LOCALE_TAG[locale], {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
   })
+}
+
+/** „locul 2 din 7 grupuri din cameră". */
+function rankText(place: number, groups: number): string {
+  return t`locul ${place} din ${groups} grupuri din cameră`
 }
 
 type Segment = {
@@ -114,6 +124,8 @@ export function ParliamentGroupCohesionPanel({
   isError,
 }: Props) {
   const { i18n } = useLingui()
+  const locale = useParliamentLocale()
+  const tag = LOCALE_TAG[locale]
   if (isLoading) {
     return (
       <div className={cn(groupCardClassName, 'p-5 sm:p-6')}>
@@ -132,26 +144,15 @@ export function ParliamentGroupCohesionPanel({
       <div className={cn(groupCardClassName, 'p-5 sm:p-6')}>
         <p className={groupMutedTextClassName}>
           {isError || rows === undefined ? (
-            <>
-              Nu am putut încărca datele de vot pentru {groupName}. Încercați
-              din nou mai târziu.
-            </>
+            t`Nu am putut încărca datele de vot pentru ${groupName}. Încearcă din nou mai târziu.`
           ) : rows.length === 0 ? (
-            <>
-              Sursa nu raportează voturi în intervalul analizat, așa că nu putem
-              descrie comportamentul de vot al grupului {groupName}.
-            </>
+            t`Sursa nu raportează voturi în intervalul analizat, așa că nu putem descrie comportamentul de vot al grupului ${groupName}.`
           ) : (
             // The endpoint answers with "neafiliat" / "Senatori neafiliați" /
             // "PIR" for groups the directory calls something else. Guessing
             // which row belongs to which group would put one group's voting
             // record on another's page.
-            <>
-              Nu putem afișa comportamentul de vot pentru {groupName}. Sursa
-              raportează rezultatele de vot sub alte denumiri de grup decât cele
-              din nomenclator, iar o potrivire aproximativă ar risca să atribuie
-              acestui grup voturile altuia.
-            </>
+            t`Nu putem afișa comportamentul de vot pentru ${groupName}. Sursa raportează rezultatele de vot sub alte denumiri de grup decât cele din nomenclator, iar o potrivire aproximativă ar risca să atribuie acestui grup voturile altuia.`
           )}
         </p>
       </div>
@@ -164,14 +165,16 @@ export function ParliamentGroupCohesionPanel({
       ? undefined
       : cohesionBand(row.cohesionIndex)
   const rank = rows?.length ? cohesionRank(row, rows) : undefined
+  const total = row.voteCount
+  const rankLine = rank ? rankText(rank.rank, rank.total) : undefined
 
   return (
     <div className={cn(groupCardClassName, 'p-5 sm:p-6')}>
       <p className={groupEyebrowClassName}>
-        {row.voteCount === undefined
-          ? 'Perioada analizată'
-          : `${row.voteCount.toLocaleString('ro-RO')} voturi`}{' '}
-        · {formatDay(window.from)} – {formatDay(window.to)}
+        {total === undefined
+          ? t`Perioada analizată`
+          : plural(total, { one: '# vot', few: '# voturi', other: '# de voturi' })}{' '}
+        · {formatDay(window.from, locale)} – {formatDay(window.to, locale)}
       </p>
 
       {parts.length > 0 ? (
@@ -180,54 +183,50 @@ export function ParliamentGroupCohesionPanel({
             <BallotBar parts={parts} />
           </div>
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
-            {parts.map((part) => (
-              <div key={part.key} className="flex items-start gap-2">
-                <span
-                  aria-hidden
-                  className="mt-1.5 h-3 w-3 shrink-0"
-                  style={{ backgroundColor: GROUP_BALLOT_COLORS[part.key] }}
-                />
-                <div className="min-w-0">
-                  <dt className={groupMutedTextClassName}>
-                    {i18n._(GROUP_BALLOT_LABELS[part.key])}
-                  </dt>
-                  <dd className="text-lg font-bold tabular-nums">
-                    {/* The group name sent to the votes list is the COHESION
-                        row's, not the nomenclator's: the filter matches
-                        `vote_records.group_name` exactly, and the two spell
-                        some groups differently. */}
-                    {SEGMENT_CHOICE[part.key] ? (
-                      <Link
-                        to="/parlament/voturi"
-                        search={withParliamentSiteKeys({
-                          chamber,
-                          from: window.from,
-                          to: window.to,
-                          grupVot: row.groupName,
-                          alegere: SEGMENT_CHOICE[part.key],
-                        })}
-                        className="underline decoration-2 underline-offset-4 hover:no-underline"
-                      >
-                        {part.pct.toLocaleString('ro-RO', {
-                          maximumFractionDigits: 1,
-                        })}
-                        %
-                        <span className="sr-only">
-                          {' '}{t`Vezi voturile în care „${i18n._(GROUP_BALLOT_LABELS[part.key])}" a fost cea mai frecventă opțiune în grup.`}
-                        </span>
-                      </Link>
-                    ) : (
-                      <span>
-                        {part.pct.toLocaleString('ro-RO', {
-                          maximumFractionDigits: 1,
-                        })}
-                        %
-                      </span>
-                    )}
-                  </dd>
+            {parts.map((part) => {
+              const choice = SEGMENT_CHOICE[part.key]
+              const share = `${part.pct.toLocaleString(tag, { maximumFractionDigits: 1 })}%`
+              return (
+                <div key={part.key} className="flex items-start gap-2">
+                  <span
+                    aria-hidden
+                    className="mt-1.5 h-3 w-3 shrink-0"
+                    style={{ backgroundColor: GROUP_BALLOT_COLORS[part.key] }}
+                  />
+                  <div className="min-w-0">
+                    <dt className={groupMutedTextClassName}>
+                      {i18n._(GROUP_BALLOT_LABELS[part.key])}
+                    </dt>
+                    <dd className="text-lg font-bold tabular-nums">
+                      {/* The group name sent to the votes list is the COHESION
+                          row's, not the nomenclator's: the filter matches
+                          `vote_records.group_name` exactly, and the two spell
+                          some groups differently. */}
+                      {choice ? (
+                        <Link
+                          to="/parlament/voturi"
+                          search={withParliamentSiteKeys({
+                            chamber,
+                            from: window.from,
+                            to: window.to,
+                            grupVot: row.groupName,
+                            alegere: choice,
+                          })}
+                          className="underline decoration-2 underline-offset-4 hover:no-underline"
+                        >
+                          {share}
+                          <span className="sr-only">
+                            {' '}{t`Vezi voturile în care „${memberChoiceLabel(choice)}” a fost cea mai frecventă opțiune în grup.`}
+                          </span>
+                        </Link>
+                      ) : (
+                        <span>{share}</span>
+                      )}
+                    </dd>
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </dl>
           {/* Named, because the two numbers genuinely differ: the percentage is
               a share of the group's ballot slots across the window, the list
@@ -240,8 +239,7 @@ export function ParliamentGroupCohesionPanel({
         </>
       ) : (
         <p className={cn(groupMutedTextClassName, 'mt-4')}>
-          Sursa nu raportează repartiția voturilor pentru acest grup în perioada
-          de mai sus.
+          {t`Sursa nu raportează repartiția voturilor pentru acest grup în perioada de mai sus.`}
         </p>
       )}
 
@@ -255,24 +253,20 @@ export function ParliamentGroupCohesionPanel({
                 groupCohesionBandToneClassName[band],
               )}
             >
-              {groupCohesionBandLabel[band]}
+              {i18n._(groupCohesionBandLabel[band])}
             </span>
             <span className="text-lg font-bold tabular-nums">
-              {row.cohesionIndex.toLocaleString('ro-RO', {
+              {row.cohesionIndex.toLocaleString(tag, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}
             </span>
-            {rank ? (
-              <span className={groupMutedTextClassName}>
-                locul {rank.rank} din {rank.total} grupuri din cameră
-              </span>
+            {rankLine ? (
+              <span className={groupMutedTextClassName}>{rankLine}</span>
             ) : null}
           </div>
           <p className={cn(groupMutedTextClassName, 'mt-2')}>
-            Indicele de coeziune măsoară cât de des au votat membrii grupului la
-            fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din
-            perioadă.
+            {t`Indicele de coeziune măsoară cât de des au votat membrii grupului la fel. 1,00 înseamnă că grupul a votat unitar la fiecare vot din perioadă.`}
           </p>
         </div>
       ) : null}

@@ -466,7 +466,7 @@ export function ParliamentCommitteeDetailPage({ committeeKey }: Props) {
         <div className={cn(committeeCardClassName, 'px-5 py-8')}>
           <p className="text-base font-bold">{t`Comisia nu a fost găsită`}</p>
           <p className={cn('mt-2', committeeMutedTextClassName)}>
-            {t`Cheia nu corespunde niciunei comisii publicate.`}
+            {t`Adresa nu corespunde niciunei comisii publicate.`}
           </p>
         </div>
       </CommitteeShell>

@@ -14,7 +14,7 @@ function CommitteeNotFound() {
     <ParliamentNotFoundPage
       breadcrumbLabel={t`Comisie negăsită`}
       title={t`Comisia nu a fost găsită`}
-      description={t`Cheia nu corespunde niciunei comisii publicate.`}
+      description={t`Adresa nu corespunde niciunei comisii publicate.`}
       actions={[{ label: t`Toate comisiile`, to: '/parlament/comisii', variant: 'primary' }]}
     />
   )

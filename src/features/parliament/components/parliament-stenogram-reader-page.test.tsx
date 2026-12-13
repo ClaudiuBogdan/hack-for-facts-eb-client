@@ -638,3 +638,10 @@ it('qualifies partial text and never claims a missing plan without a date', () =
   expect(screen.getByText(/Transcriere parțială, în ordinea/)).toBeInTheDocument()
   expect(screen.getByText(/Fără data ședinței/)).toBeInTheDocument()
 })
+
+it('says the Senate agenda is not read before it mentions a missing date', () => {
+  mockTranscript({ chamber: 'senat', sessionDate: undefined })
+  renderReader()
+  expect(screen.getByText(/Ordinea de zi a Senatului nu este preluată/)).toBeInTheDocument()
+  expect(screen.queryByText(/Fără data ședinței/)).toBeNull()
+})

@@ -5,9 +5,9 @@ import {
   buildWindowGrid,
   buildYearGrid,
   RO_MONTHS_SHORT,
-  RO_WEEKDAY_LABELS,
   rollingWindow,
   speechBucketFor,
+  weekdayLabels,
 } from './vote-activity-grid'
 
 /** UTC weekday (0 = Sun … 6 = Sat) for a `YYYY-MM-DD` cell. */
@@ -74,8 +74,9 @@ describe('buildYearGrid', () => {
 
   it('exposes 12 month + 7 weekday labels', () => {
     expect(RO_MONTHS_SHORT).toHaveLength(12)
-    expect(RO_WEEKDAY_LABELS).toHaveLength(7)
-    expect(RO_WEEKDAY_LABELS[0]).toBe('L')
+    expect(weekdayLabels('ro')).toHaveLength(7)
+    expect(weekdayLabels('ro')[0]).toBe('L')
+    expect(weekdayLabels('en')[1]).toBe('Tu')
   })
 })
 

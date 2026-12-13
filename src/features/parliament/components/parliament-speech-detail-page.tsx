@@ -136,7 +136,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
       <StenogramRecordFrame record={stenogramSittingWayBackLabel(target.session, i18n.locale)}>
         <div className="space-y-4">
           <p className={stenogramMutedTextClassName} aria-live="polite">
-            <Trans>Vă redirecționăm către stenograma ședinței…</Trans>
+            <Trans>Te redirecționăm către stenograma ședinței…</Trans>
           </p>
           <Link
             to="/parlament/stenograme/sedinte/$sessionKey"
@@ -149,9 +149,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           {target.redirect && !canonicalKey ? (
             <p className={stenogramNoticeClassName}>
               <Trans>
-                Linkul vechi indică această ședință, dar nu am putut dovedi care
-                anume este intervenția din ea. Deschidem stenograma completă,
-                fără să evidențiem un bloc ghicit.
+                Linkul vechi duce la această ședință, dar nu am putut stabili
+                care este intervenția. Deschidem stenograma completă, fără să
+                evidențiem vreun pasaj.
               </Trans>
             </p>
           ) : null}
@@ -237,9 +237,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
 
         <p className={stenogramNoticeClassName}>
           <Trans>
-            Această intervenție nu are încă o poziție dovedită într-o stenogramă
-            de ședință, așa că nu o putem arăta în contextul dezbaterii. Textul
-            de mai jos este doar această luare de cuvânt.
+            Nu am putut încă plasa această intervenție în stenograma unei
+            ședințe, așa că nu o putem arăta în contextul dezbaterii. Mai jos
+            este doar această luare de cuvânt.
           </Trans>
         </p>
 

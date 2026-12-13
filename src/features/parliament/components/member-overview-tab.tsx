@@ -1,4 +1,4 @@
-import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { ParliamentMember } from "@/schemas/parliament";
 import { withParliamentSiteKeys } from "../lib/parliament-list-address";
@@ -39,6 +39,7 @@ export function MemberOverviewTab({ member }: Props) {
     member.mandateEndDate ?? member.mandateEnd,
   );
   const groupColor = groupColors[member.groupId] ?? PARLIAMENT_GROUP_FALLBACK_COLOR;
+  const county = member.judetName;
 
   return (
     <div className="space-y-8">
@@ -54,16 +55,18 @@ export function MemberOverviewTab({ member }: Props) {
 
       <aside className={memberDetailNoticeClassName}>
         <p>
-          Circumscripțiile electorale și componența grupurilor parlamentare se
-          pot modifica între legislaturi. Pentru context legislativ, consultați{" "}
-          <Link
-            to="/parlament/grupuri"
-            search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
-            className="font-semibold underline underline-offset-4"
-          >
-            {t`lista membrilor din ${member.judetName}`}
-          </Link>
-          .
+          <Trans>
+            Circumscripțiile electorale și componența grupurilor parlamentare se
+            pot modifica între legislaturi. Pentru context legislativ, consultă{" "}
+            <Link
+              to="/parlament/grupuri"
+              search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
+              className="font-semibold underline underline-offset-4"
+            >
+              lista membrilor din {county}
+            </Link>
+            .
+          </Trans>
         </p>
       </aside>
 

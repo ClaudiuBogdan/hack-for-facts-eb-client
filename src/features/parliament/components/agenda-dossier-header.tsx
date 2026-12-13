@@ -99,7 +99,7 @@ export function AgendaDossierHeader({
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d70b8] underline underline-offset-4"
             >
               <FileText className="size-4 shrink-0" aria-hidden />
-              {t`PDF`}
+              PDF
             </a>
           ) : null}
           <a

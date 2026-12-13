@@ -114,10 +114,10 @@ function AgendaBlock({ model }: { readonly model: StenogramSittingModel }) {
         <HubPending rows={SHOWN} className="mt-2" />
       ) : (
         <p className={QUIET_NOTE}>
-          {!model.session?.sessionDate
-            ? t`Fără data ședinței, nu putem identifica ordinea de zi.`
-            : model.session.chamber === 'senat'
-              ? t`Stenograma nu tipărește titluri de puncte. Ordinea de zi a Senatului nu este preluată.`
+          {model.session?.chamber === 'senat'
+            ? t`Stenograma nu tipărește titluri de puncte. Ordinea de zi a Senatului nu este preluată.`
+            : !model.session?.sessionDate
+              ? t`Fără data ședinței, nu putem identifica ordinea de zi.`
               : t`Stenograma nu tipărește titluri de puncte și nu avem o ordine de zi publicată pentru această zi.`}
         </p>
       )}

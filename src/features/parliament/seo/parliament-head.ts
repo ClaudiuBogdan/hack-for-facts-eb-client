@@ -98,8 +98,8 @@ const CHAMBER: Record<ParliamentChamberKey, MessageDescriptor> = {
 }
 
 const VOTE_RESULT = {
-  adoptat: msg`Mai multe voturi „pentru" decât „împotrivă"`,
-  respins: msg`Mai multe voturi „împotrivă" decât „pentru"`,
+  adoptat: msg`Mai multe voturi „pentru” decât „împotrivă”`,
+  respins: msg`Mai multe voturi „împotrivă” decât „pentru”`,
   egalitate: msg`Egalitate`,
   necunoscut: msg`Rezultat nepublicat`,
 }

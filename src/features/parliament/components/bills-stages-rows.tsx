@@ -347,7 +347,7 @@ export function BillsListBody({ read, question, onChange, children }: { readonly
   )
 }
 
-const PAGE_BUTTON = 'flex size-11 items-center justify-center border bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:hover:bg-background sm:size-9'
+const PAGE_BUTTON = 'flex size-11 items-center justify-center border bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:hover:bg-background aria-disabled:opacity-40 aria-disabled:hover:bg-background sm:size-9'
 
 /**
  * Under the rows. The first page grows where it stands ("Arată încă 25") to the hundred rows a reader not signed in may
@@ -372,16 +372,20 @@ export function BillsListFoot({
   readonly className?: string
 }) {
   const { formatCount, billsCountText } = useBillsCountFormat()
-  const { data, gate } = read
+  const { data, gate, stale } = read
   if (!data || data.bills.length === 0) return null
   const firstRow = (data.page - 1) * data.pageSize + 1
   const lastRow = firstRow + data.bills.length - 1
-  const total = read.stale ? data.total : exactTotal ?? data.total
-  const estimated = (read.stale || exactTotal === undefined) && data.totalEstimated
+  const total = stale ? data.total : exactTotal ?? data.total
+  const estimated = (stale || exactTotal === undefined) && data.totalEstimated
   const nextStep = nextPageStep(data.pageSize)
   const growing = data.page === 1 && question.page === 1 && nextStep !== undefined && total > data.bills.length
   const held = gate === 'pending'
+  // While the next answer is read the controls stay in place and inert: `aria-disabled`, since `disabled` drops the
+  // focused button's focus to the page.
+  const inert = stale || undefined
   const toPage = (page: number) => {
+    if (stale) return
     onChange({ page, pageSize: data.pageSize })
     onPageMoved?.()
   }
@@ -389,11 +393,13 @@ export function BillsListFoot({
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-x-6 gap-y-2', className)}>
       {/* The count of the rows on screen: dimmed with them while the next answer is read, and announced once it is in. */}
-      <p className={cn('text-sm tabular-nums text-muted-foreground transition-opacity', read.stale && 'opacity-50')} aria-live="polite" aria-busy={read.stale || undefined} data-bills-count>
+      <p className={cn('text-sm tabular-nums text-muted-foreground transition-opacity', stale && 'opacity-50')} aria-live="polite" aria-busy={inert} data-bills-count>
         {t`${shown} din ${billsCountText(total, estimated)}`}
       </p>
-      {read.stale ? null : growing ? (
-        <button type="button" onClick={() => onChange({ page: 1, pageSize: nextStep })} className={cn(SHOW_MORE_CLASS, 'mt-0')}>
+      {growing ? (
+        <button type="button" aria-disabled={inert} onClick={() => {
+            if (!stale) onChange({ page: 1, pageSize: nextStep })
+          }} className={cn(SHOW_MORE_CLASS, 'mt-0 aria-disabled:opacity-40')}>
           {t`Arată încă ${nextStep - data.pageSize}`}
           <span aria-hidden="true">&nbsp;↓</span>
         </button>
@@ -401,20 +407,20 @@ export function BillsListFoot({
         <SignInToSeeMore state={gate} />
       ) : (
         <nav aria-label={t`Paginile listei de proiecte`} className="flex items-center gap-1">
-          <button type="button" aria-label={t`Prima pagină`} disabled={data.page <= 1} onClick={() => toPage(1)} className={PAGE_BUTTON}>
+          <button type="button" aria-label={t`Prima pagină`} aria-disabled={inert} disabled={data.page <= 1} onClick={() => toPage(1)} className={PAGE_BUTTON}>
             <ChevronsLeft aria-hidden="true" className="size-4" />
           </button>
-          <button type="button" aria-label={t`Pagina anterioară`} disabled={data.page <= 1} onClick={() => toPage(data.page - 1)} className={PAGE_BUTTON}>
+          <button type="button" aria-label={t`Pagina anterioară`} aria-disabled={inert} disabled={data.page <= 1} onClick={() => toPage(data.page - 1)} className={PAGE_BUTTON}>
             <ChevronLeft aria-hidden="true" className="size-4" />
           </button>
           <span className="px-2 text-sm tabular-nums text-muted-foreground">
             {data.totalEstimated ? t`pagina ${data.page}` : t`pagina ${data.page} din ${formatCount(data.totalPages)}`}
           </span>
-          <button type="button" aria-label={t`Pagina următoare`} disabled={held || data.page >= data.totalPages} onClick={() => toPage(data.page + 1)} className={PAGE_BUTTON}>
+          <button type="button" aria-label={t`Pagina următoare`} aria-disabled={inert} disabled={held || data.page >= data.totalPages} onClick={() => toPage(data.page + 1)} className={PAGE_BUTTON}>
             <ChevronRight aria-hidden="true" className="size-4" />
           </button>
           {data.totalEstimated ? null : (
-            <button type="button" aria-label={t`Ultima pagină`} disabled={held || data.page >= data.totalPages} onClick={() => toPage(data.totalPages)} className={PAGE_BUTTON}>
+            <button type="button" aria-label={t`Ultima pagină`} aria-disabled={inert} disabled={held || data.page >= data.totalPages} onClick={() => toPage(data.totalPages)} className={PAGE_BUTTON}>
               <ChevronsRight aria-hidden="true" className="size-4" />
             </button>
           )}

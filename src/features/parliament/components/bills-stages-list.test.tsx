@@ -276,11 +276,15 @@ describe('pages (?page=)', () => {
   })
 })
 
-it('keeps new totals off the old rows and hides the old pager', () => {
+it('keeps new totals off the old rows and holds the old pager inert, still focusable', () => {
   useBillsList.mockReturnValue({ ...settled, isPlaceholderData: true, isFetching: true, data: page(1, [row({})]) })
   render(<BillsStagesList search={{ q: 'nou' }} />)
   expect(document.querySelector('[data-bills-count]')).toHaveTextContent('1 din 230')
-  expect(screen.queryByLabelText('Pagina următoare')).toBeNull()
+  const next = screen.getByLabelText('Pagina următoare')
+  expect(next).toHaveAttribute('aria-disabled', 'true')
+  expect(next).toBeEnabled()
+  fireEvent.click(next)
+  expect(navigate).not.toHaveBeenCalled()
 })
 
 it('counts today in the 30-day shortcut', () => {

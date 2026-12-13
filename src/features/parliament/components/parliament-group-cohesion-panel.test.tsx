@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const language = vi.hoisted(() => ({ value: 'ro' as 'ro' | 'en' }))
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => language.value }))
 
 // The bar segments link into the filtered votes list; the panel itself needs no
 // router state, so a plain anchor is enough to assert the search params. The
@@ -23,6 +26,10 @@ import type { ParliamentGroupCohesion } from '@/schemas/parliament'
 import { ParliamentGroupCohesionPanel } from './parliament-group-cohesion-panel'
 
 const WINDOW = { from: '2026-01-28', to: '2026-07-28' }
+
+beforeEach(() => {
+  language.value = 'ro'
+})
 
 function renderPanel(props: Partial<Parameters<typeof ParliamentGroupCohesionPanel>[0]>) {
   return render(
@@ -72,7 +79,7 @@ describe('ParliamentGroupCohesionPanel — the three empty states are distinct',
 describe('ParliamentGroupCohesionPanel — the reported figures', () => {
   it('prints the window alongside the vote count, so the claim stays bounded', () => {
     renderPanel({ row: PSD, rows: [PSD] })
-    expect(screen.getByText(/296 voturi/)).toBeInTheDocument()
+    expect(screen.getByText(/296 de voturi/)).toBeInTheDocument()
     expect(screen.getByText(/28 ian\. 2026/)).toBeInTheDocument()
     expect(screen.getByText(/28 iul\. 2026/)).toBeInTheDocument()
   })
@@ -91,6 +98,14 @@ describe('ParliamentGroupCohesionPanel — the reported figures', () => {
     expect(screen.getByText('Foarte unit')).toBeInTheDocument()
     expect(screen.getByText('0,87')).toBeInTheDocument()
     expect(screen.getByText(/locul 2 din 2/)).toBeInTheDocument()
+  })
+
+  it('formats numbers and dates in the page’s language', () => {
+    language.value = 'en'
+    renderPanel({ row: PSD, rows: [PSD] })
+    expect(screen.getByText('86.2%')).toBeInTheDocument()
+    expect(screen.getByText('0.87')).toBeInTheDocument()
+    expect(screen.getByText(/28 Jan 2026/)).toBeInTheDocument()
   })
 
   it('omits a share the source did not report rather than printing 0%', () => {
@@ -153,6 +168,8 @@ describe('ParliamentGroupCohesionPanel — the drill-down link', () => {
   it('warns that the percentage and the linked list count different things', () => {
     renderPanel({ row: PSD, rows: [PSD] })
     expect(screen.getByText(/Procentele arată cum se împart/)).toHaveTextContent('Egalitățile pe primul loc sunt excluse')
-    expect(screen.getAllByRole('link')[0]).toHaveAccessibleName(/cea mai frecventă opțiune/)
+    expect(screen.getAllByRole('link')[0]).toHaveAccessibleName(/^86,2%\s*Vezi voturile în care „Pentru” a fost cea mai frecventă opțiune în grup\.$/u)
+    // A choice, not a tally: „Abținere”, never the column's „Abțineri”.
+    expect(screen.getByText('5%').closest('a')).toHaveAccessibleName(/„Abținere”/)
   })
 })

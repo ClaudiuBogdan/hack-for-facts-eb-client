@@ -224,6 +224,22 @@ describe('the extra reads', () => {
     expect(plannedAgendaFor({ agendas, date: '2026-12-07', sessionKey: 'cdep:9095' })).toEqual({ agendaKey: 'a1', days: ['2026-12-07', '2026-12-09'], itemCount: 86, link: 'candidate' })
     expect(plannedAgendaFor({ agendas, date: '2026-12-08', sessionKey: 'cdep:9095' })).toBeUndefined()
   })
+
+  it('leaves a plan linked to another sitting of the day to that sitting', () => {
+    const agendas = [
+      { agendaKey: 'a1', title: 'Ordinea de zi pentru sedinţa Camerei Deputaţilor', itemCount: 12, sittings: [{ date: '2026-12-07', chamber: 'camera_deputatilor', stenogramSessionKey: 'cdep:9094' }] },
+    ] as unknown as Parameters<typeof plannedAgendaFor>[0]['agendas']
+    expect(plannedAgendaFor({ agendas, date: '2026-12-07', sessionKey: 'cdep:9094' })).toMatchObject({ agendaKey: 'a1', link: 'exact' })
+    expect(plannedAgendaFor({ agendas, date: '2026-12-07', sessionKey: 'cdep:9095' })).toBeUndefined()
+  })
+
+  it('does not offer a joint plan to a Chamber sitting, nor a Chamber plan to a joint one', () => {
+    const agendas = [
+      { agendaKey: 'j1', title: 'Ordinea de zi pentru sedinţa comună a Camerei Deputaţilor şi Senatului', itemCount: 3, sittings: [{ date: '2026-12-07', chamber: 'camera_deputatilor', stenogramSessionKey: null }] },
+    ] as unknown as Parameters<typeof plannedAgendaFor>[0]['agendas']
+    expect(plannedAgendaFor({ agendas, date: '2026-12-07', sessionKey: 'cdep:9095' })).toBeUndefined()
+    expect(plannedAgendaFor({ agendas, date: '2026-12-07', sessionKey: 'cdep:9096', joint: true })).toMatchObject({ agendaKey: 'j1', link: 'candidate' })
+  })
 })
 
 describe('the sitting’s name and day, in a fixed zone', () => {

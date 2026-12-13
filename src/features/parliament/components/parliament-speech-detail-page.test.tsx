@@ -198,7 +198,7 @@ describe('legacy speech links resolve into the canonical sitting reader', () => 
     )
     // And the reader is told WHY there is no highlight.
     expect(
-      screen.getByText(/nu am putut dovedi care anume este intervenția/),
+      screen.getByText(/nu am putut stabili care este intervenția/),
     ).toBeInTheDocument()
   })
 

@@ -8,6 +8,7 @@ import {
   PARLIAMENT_SURFACE,
 } from './hub-theme'
 import type { ParliamentChamber } from '@/schemas/parliament'
+import type { MessageDescriptor } from '@lingui/core'
 import type { CohesionBand } from './group-roster'
 
 /**
@@ -103,10 +104,11 @@ export const groupCohesionBandToneClassName: Readonly<
   low: 'border-parliament-error text-parliament-error',
 }
 
-export const groupCohesionBandLabel: Readonly<Record<CohesionBand, string>> = {
-  high: 'Foarte unit',
-  medium: 'Unit',
-  low: 'Divizat frecvent',
+export const groupCohesionBandLabel: Readonly<Record<CohesionBand, MessageDescriptor>> = {
+  // A context: „Unit" alone is the English source word of another message.
+  high: msg({ message: 'Foarte unit', context: 'cohesion band' }),
+  medium: msg({ message: 'Unit', context: 'cohesion band' }),
+  low: msg({ message: 'Divizat frecvent', context: 'cohesion band' }),
 }
 
 export const groupBadgeClassName =

@@ -124,7 +124,7 @@ function describeFailure(failure: ParliamentStenogramFailure, contribution: bool
       }
       return {
         title: t`Nu am găsit această ședință`,
-        description: t`Adresa nu corespunde niciunei stenograme publice pe care o servim. Verificați linkul sau căutați ședința după dată în lista completă.`,
+        description: t`Adresa nu corespunde niciunei stenograme publice pe care o servim. Verifică linkul sau caută ședința după dată în lista completă.`,
       }
 
     case 'transcript_unavailable':

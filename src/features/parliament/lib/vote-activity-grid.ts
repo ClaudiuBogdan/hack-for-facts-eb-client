@@ -38,8 +38,9 @@ export interface VoteActivityGrid {
   readonly monthLabels: readonly VoteActivityMonthLabel[]
 }
 
-const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
-export const EN_WEEKDAY_LABELS = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su'] as const
+/** English month abbreviations (index 0 = January), shared with the agenda's day chips. */
+export const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+const EN_WEEKDAY_LABELS = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su'] as const
 
 /** Romanian month abbreviations (index 0 = ianuarie). */
 export const RO_MONTHS_SHORT = [
@@ -61,7 +62,12 @@ export const RO_MONTHS_SHORT = [
  * Romanian weekday letters, Monday-first (index 0 = Luni). The heatmap shows
  * these sparsely (rows 0/2/4 → L / M / V), matching the GitHub convention.
  */
-export const RO_WEEKDAY_LABELS = ['L', 'Ma', 'M', 'J', 'V', 'S', 'D'] as const
+const RO_WEEKDAY_LABELS = ['L', 'Ma', 'M', 'J', 'V', 'S', 'D'] as const
+
+/** The weekday letters of the member heatmaps' rows, Monday first, in the page's language. */
+export function weekdayLabels(locale: SupportedLocale): readonly string[] {
+  return locale === 'en' ? EN_WEEKDAY_LABELS : RO_WEEKDAY_LABELS
+}
 
 function pad2(value: number): string {
   return value < 10 ? `0${value}` : String(value)

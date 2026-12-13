@@ -186,7 +186,8 @@ export function sittingFacts(transcript: ParliamentStenogramTranscript): Parliam
     // The page's own figures, from the same transcript: its turns, and its speakers counted as people.
     speeches: transcript.segments.length > 0 ? countStenogramContributions(transcript.segments) : (session.speechCount ?? null),
     speakers: transcript.segments.length > 0 ? countSittingSpeakers(transcript.segments) : (session.speakerCount ?? null),
-    partial: session.availability === 'PARTIAL',
+    // Only a complete transcript is „the full text”: a partial one, or a capture kept as source only, is not.
+    partial: session.availability !== 'COMPLETE',
     transcribed: transcript.segments.length > 0,
   }
 }

@@ -18,8 +18,7 @@ import {
   speechBucketFor,
   buildWindowGrid,
   buildYearGrid,
-  EN_WEEKDAY_LABELS,
-  RO_WEEKDAY_LABELS,
+  weekdayLabels,
 } from '../lib/vote-activity-grid'
 import {
   PARLIAMENT_HEATMAP_RAMP,
@@ -134,7 +133,7 @@ export function MemberSpeechActivityHeatmap({
                   <div className="flex gap-[3px]">
                     {/* Weekday-letter column (L / M / V shown sparsely). */}
                     <div className="mr-1 flex w-7 shrink-0 flex-col gap-[3px]">
-                      {(locale === 'en' ? EN_WEEKDAY_LABELS : RO_WEEKDAY_LABELS).map((label, row) => (
+                      {weekdayLabels(locale).map((label, row) => (
                         <div
                           key={row}
                           className="h-3 text-[10px] leading-3 text-parliament-muted"

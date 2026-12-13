@@ -390,4 +390,20 @@ describe('the agenda dossier', () => {
     show({ data: { agenda: agenda('a'), items: [] } })
     expect(screen.getByText(/Sursa nu a publicat puncte/)).toBeInTheDocument()
   })
+
+  it('keeps a loaded agenda when a background read fails', () => {
+    show({ data: { agenda: agenda('a'), items: [] }, isError: true })
+    expect(screen.getByText(/Sursa nu a publicat puncte/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reîncearcă' })).toBeNull()
+  })
+
+  it('holds every state in one frame at least the screen tall', () => {
+    for (const read of [{ isPending: true }, { data: { agenda: agenda('a'), items: [] } }, { data: null }, { isError: true }]) {
+      const { container, unmount } = show(read)
+      const frame = container.querySelector('main > div')
+      expect(frame).toHaveClass('min-h-screen')
+      expect(frame).toContainElement(screen.getByRole('navigation', { name: 'Ești aici' }))
+      unmount()
+    }
+  })
 })

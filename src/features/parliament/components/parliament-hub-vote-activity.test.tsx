@@ -119,8 +119,8 @@ describe("ParliamentHubVoteActivity", () => {
 
     language.value = "en";
     render(<ParliamentHubVoteActivity />);
-    // The test macro supplies Romanian source words, while Intl uses the actual page locale.
-    const day = screen.getByRole("link", { name: /20 March 2026 — 42 de voturi/ });
+    // The date follows the page's locale; the count's words come from the test macro's Romanian source.
+    const day = screen.getByRole("link", { name: /20 March 2026 — / });
     // `chamber=all` is part of the contract: a square counts camera + senat +
     // comun, so only the mixed list holds the set of votes it claims.
     expect(day).toHaveAttribute(

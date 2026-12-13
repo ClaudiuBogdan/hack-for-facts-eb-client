@@ -59,33 +59,33 @@ test.describe('Parliament record pages - SEO (gsc-duplicates-20261207)', () => {
     expect(response.status()).toBe(404)
     expect(canonicalsOf(await response.text())).toEqual([])
   })
-})
 
-test('invalid vote chambers get the vote 404 before the loader runs', async ({ request }) => {
-  const response = await request.get('/parlament/voturi/bad/1?lang=en')
-  expect(response.status()).toBe(404)
-  const html = await response.text()
-  expect(h1sOf(html)).toEqual(['Vote not found'])
-  expect(html).toContain('href="/parlament/voturi?lang=en"')
-  expect(html).not.toContain('chamber=bad')
-})
+  test('invalid vote chambers get the vote 404 before the loader runs', async ({ request }) => {
+    const response = await request.get('/parlament/voturi/bad/1?lang=en')
+    expect(response.status()).toBe(404)
+    const html = await response.text()
+    expect(h1sOf(html)).toEqual(['Vote not found'])
+    expect(html).toContain('href="/parlament/voturi?lang=en"')
+    expect(html).not.toContain('chamber=bad')
+  })
 
-test('English bill tabs preserve the language without carrying filters', async ({ request }) => {
-  const base = `/parlament/proiecte/${BILLS[0].key}`
-  const html = await (await request.get(`${base}?lang=en&q=abc`)).text()
-  const body = html.split('<main')[1]?.split('</main>')[0] ?? ''
-  const links = [...body.matchAll(/<a [^>]*href="(\/parlament[^"]*)"/gu)].map((match) => match[1]!)
-  expect(links.length).toBeGreaterThan(4)
-  for (const href of links) expect(href).toContain('lang=en')
-  for (const suffix of ['', '/documente', '/etape', '/voturi']) {
-    expect(html).toContain(`href="${base}${suffix}?lang=en"`)
-  }
-})
+  test('English bill tabs preserve the language without carrying filters', async ({ request }) => {
+    const base = `/parlament/proiecte/${BILLS[0].key}`
+    const html = await (await request.get(`${base}?lang=en&q=abc`)).text()
+    const body = html.split('<main')[1]?.split('</main>')[0] ?? ''
+    const links = [...body.matchAll(/<a [^>]*href="(\/parlament[^"]*)"/gu)].map((match) => match[1]!)
+    expect(links.length).toBeGreaterThan(4)
+    for (const href of links) expect(href).toContain('lang=en')
+    for (const suffix of ['', '/documente', '/etape', '/voturi']) {
+      expect(html).toContain(`href="${base}${suffix}?lang=en"`)
+    }
+  })
 
-test('member tabs and overview links preserve English', async ({ request }) => {
-  const response = await request.get('/parlament/membri/1%3A2024%3A1?lang=en')
-  expect(response.status()).toBe(200)
-  const html = await response.text()
-  expect(html).toContain('href="/parlament/membri/1%3A2024%3A1/voturi?lang=en"')
-  expect(html).toMatch(/href="\/parlament\/grupuri\?judet=cluj&amp;lang=en"/u)
+  test('member tabs and overview links preserve English', async ({ request }) => {
+    const response = await request.get('/parlament/membri/1%3A2024%3A1?lang=en')
+    expect(response.status()).toBe(200)
+    const html = await response.text()
+    expect(html).toContain('href="/parlament/membri/1%3A2024%3A1/voturi?lang=en"')
+    expect(html).toMatch(/href="\/parlament\/grupuri\?judet=cluj&amp;lang=en"/u)
+  })
 })

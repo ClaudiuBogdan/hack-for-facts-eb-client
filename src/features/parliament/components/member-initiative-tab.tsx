@@ -74,7 +74,7 @@ export function MemberInitiativeTab({ member }: Props) {
       >
         <ParliamentInlineLoadError
           title={t`Inițiativele legislative nu au putut fi încărcate`}
-          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a inițiat proiecte de lege. Reîncercați; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
+          description={t`O eroare de citire nu înseamnă că acest parlamentar nu a inițiat proiecte de lege. Reîncearcă; dacă problema persistă, sursa poate fi temporar indisponibilă.`}
           onRetry={() => void refetch()}
         />
       </MemberProfileSectionHeader>

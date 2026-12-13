@@ -481,6 +481,13 @@ describe('the interventions', () => {
       '.?view=interventii&an=2025&q=buget&from=2025-10-01&to=2025-12-31',
     )
   })
+
+  it('offers the full-text step in the year the period reads, not the bar’s', () => {
+    useStenogrameSpeeches.mockReturnValue(speechesAnswer([speech()], { searchDepth: 'TITLE_SUMMARY' }))
+    renderPage({ view: 'interventii', an: 2026, q: 'buget', from: '2024-03-01' })
+    const link = within(screen.getByRole('note')).getByRole('link', { name: 'caută în ultimele 3 luni din 2024' })
+    expect(link.getAttribute('href')).toContain('from=2024-10-01&to=2024-12-31')
+  })
 })
 
 describe('a speaker across legislatures (`persoana`)', () => {

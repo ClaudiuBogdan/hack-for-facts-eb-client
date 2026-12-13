@@ -295,7 +295,7 @@ function GroupField({ search, change }: { readonly search: ParliamentVotesSearch
           <Notice kind="empty">{key ? t`Nimic pentru „${typed}".` : t`Niciun grup cu voturi în ultimele șase luni.`}</Notice>
         )}
       </div>
-      <p className="pt-1.5 text-xs text-muted-foreground">{t`Majoritatea grupului a votat`}</p>
+      <p className="pt-1.5 text-xs text-muted-foreground">{t`Cea mai frecventă opțiune în grup`}</p>
       <div className="grid grid-cols-2 gap-1">
         {MEMBER_VOTE_CHOICES.map((choice) => {
           const pressed = search.alegere === choice
@@ -503,7 +503,7 @@ function GroupRule({ search }: { readonly search: ParliamentVotesSearch }) {
   const choice = search.alegere ? i18n._(CHOICE_NAMES[search.alegere]) : undefined
   return (
     <p className="max-w-[70ch] text-xs leading-relaxed text-muted-foreground" data-votes-group-rule>
-      {choice ? t`Voturile în care „${choice}" a fost cea mai frecventă opțiune în grupul ${group}. La egalitate pe primul loc, votul nu apare.` : t`Voturile la care grupul ${group} a participat.`}
+      {choice ? t`Voturile în care „${choice}” a fost cea mai frecventă opțiune în grupul ${group}. La egalitate pe primul loc, votul nu apare.` : t`Voturile la care grupul ${group} a participat.`}
       {chamberOf(search) === undefined ? ` ${t`Cu toate camerele, poziția unui grup se caută într-o perioadă.`}` : null}
     </p>
   )
