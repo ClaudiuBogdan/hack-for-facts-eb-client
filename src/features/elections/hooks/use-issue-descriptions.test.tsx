@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { ZodError } from 'zod'
 import { createTestQueryClient, render, screen, waitFor } from '@/test/test-utils'
 import { useIssueDescriptions } from './use-issue-descriptions'
@@ -102,4 +104,10 @@ describe('public issue descriptions', () => {
     expect(await screen.findByText('Descriere. / Missing data.')).toBeVisible()
     locale.current = 'ro'
   })
+})
+
+it('keeps the void envelopes in the English postal-envelopes text (review, 13 December 2026)', () => {
+  const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
+  const entry = catalog.split('\n\n').find((block) => /^msgid "Cifra de prezență include plicurile exterioare/m.test(block))
+  expect(entry).toMatch(/^msgstr ".*late or void envelopes/m)
 })

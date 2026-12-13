@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { hartaNotes } from './harta-notes'
 import type { MapCounties, PresidentMap } from './party-map'
@@ -87,4 +89,12 @@ it('distinguishes both 2000 presidential vote rounds from turnout availability',
 
 it('keeps the six-line flow method in the map notes', () => {
   expect(hartaNotes({ maps: [] }).facts.join(' ')).toContain('Cele șase linii politice')
+})
+
+it('words the 2012 alliances note and the annulled mayor label plainly in English (review, 13 December 2026)', () => {
+  const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8').split('\n\n')
+  const alliances = catalog.find((block) => /^msgid "Alianțe județene din 2012/m.test(block))
+  expect(alliances).toMatch(/^msgstr ".*from 2015 retrospective articles.*Ziarul de Gardă \(Bacău\) reported on 26 April 2012.*is not among the 16: its name lists its members\."$/m)
+  expect(alliances).not.toContain('has its members in the list')
+  expect(catalog.find((block) => /^msgid "Primar · \{date\} \(scrutin anulat\)"$/m.test(block))).toMatch(/^msgstr "Mayor · \{date\} \(annulled ballot\)"$/m)
 })

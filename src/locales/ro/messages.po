@@ -8902,10 +8902,6 @@ msgstr "Aici apar mandatele de primar, de consilier local și de consilier jude�
 msgid "Aici apar toate alegerile din date, pe feluri, fiecare cu pagina ei."
 msgstr "Aici apar toate alegerile din date, pe feluri, fiecare cu pagina ei."
 
-#: src/features/elections/front-door/components/front-door-turnout.tsx:64
-msgid "Aici apar toate zilele de vot pe țară, cu câți au votat la fiecare."
-msgstr "Aici apar toate zilele de vot pe țară, cu câți au votat la fiecare."
-
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:209
 msgid "Aici apar ultimele alegeri, cu prezența la fiecare."
 msgstr "Aici apar ultimele alegeri, cu prezența la fiecare."
@@ -12445,10 +12441,6 @@ msgstr "Banii sectorului <0/>non-profit"
 #~ msgid "Bar Chart (Aggregated)"
 #~ msgstr "Grafic bare (agregat)"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:50
-msgid "Bara: câți au votat, pe aceeași scară pentru toate zilele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
-msgstr "Bara: câți au votat, pe aceeași scară pentru toate zilele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
-
 #: src/features/parliament/components/stenogram-sitting-speakers.tsx:146
 msgid "Bara: luările de cuvânt, față de cel mai activ vorbitor."
 msgstr "Bara: luările de cuvânt, față de cel mai activ vorbitor."
@@ -14596,10 +14588,6 @@ msgstr "Câți au votat în fiecare județ, la fiecare alegere care o publică."
 #: src/features/elections/analytics/lib/analytics-views.ts:67
 msgid "Câți au votat la fiecare referendum"
 msgstr "Câți au votat la fiecare referendum"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:50
-msgid "Câți au votat la fiecare zi de vot, 1990–2025, în toată țara"
-msgstr "Câți au votat la fiecare zi de vot, 1990–2025, în toată țara"
 
 #: src/features/elections/analytics/components/referendum-view.tsx:107
 msgid "Câți au votat nu e în date."
@@ -29815,10 +29803,6 @@ msgstr ""
 #: src/features/elections/place/components/place-page.tsx:437
 msgid "Fiecare tur, cu voturile de aici. Primul tur din 24 noiembrie 2024 a fost anulat."
 msgstr "Fiecare tur, cu voturile de aici. Primul tur din 24 noiembrie 2024 a fost anulat."
-
-#: src/features/elections/front-door/components/front-door-turnout.tsx:52
-msgid "Fiecare zi de vot pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa."
-msgstr "Fiecare zi de vot pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa."
 
 #: src/features/legal/components/reader/tldf-blocks.tsx:794
 msgid "Figură din actul original (imagine indisponibilă)"
@@ -45760,10 +45744,6 @@ msgstr "o populație minimă"
 #~ msgid "O presupunere: codul CAEN din datele fiscale ANAF, potrivit cu activitățile din ediția ONRC. Nu e o informație publicată de ONRC."
 #~ msgstr "O presupunere: codul CAEN din datele fiscale ANAF, potrivit cu activitățile din ediția ONRC. Nu e o informație publicată de ONRC."
 
-#: src/features/elections/analytics/lib/harta-notes.ts:54
-msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
-msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
-
 #: src/routes/procurement/procedures/$id.tsx:69
 msgid "O procedură de achiziție publică din SEAP: ce s-a cerut, cui s-a atribuit, cu cât și când."
 msgstr "O procedură de achiziție publică din SEAP: ce s-a cerut, cui s-a atribuit, cu cât și când."
@@ -50428,10 +50408,6 @@ msgstr "Prezența, pe județe"
 #: src/features/elections/place/components/place-page.tsx:228
 msgid "Prezență, turul 2 al prezidențialelor"
 msgstr "Prezență, turul 2 al prezidențialelor"
-
-#: src/features/elections/front-door/components/front-door-turnout.tsx:60
-msgid "Prezența, zi cu zi și pe județe"
-msgstr "Prezența, zi cu zi și pe județe"
 
 #: src/features/parliament/lib/parliament-sections.ts:35
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:105
@@ -67439,10 +67415,6 @@ msgstr "Lipsesc date pentru locul indicat după cod. Un total cu acest marcaj ar
 msgid "Locale · {date}"
 msgstr "Locale · {date}"
 
-#: src/features/elections/place/components/place-page.tsx:299
-msgid "Locale · {date} (anulat)"
-msgstr "Locale · {date} (anulat)"
-
 #: src/features/elections/analytics/components/harta-view.tsx:275
 msgid "Nu avem voturile pe partide și județe pentru această alegere."
 msgstr "Nu avem voturile pe partide și județe pentru această alegere."
@@ -67491,10 +67463,6 @@ msgstr "Scrutine în date"
 msgid "Sunt incluse cursele din 10 iunie. La 24 iunie 2012 au avut loc 5 repetări și turul al doilea la Mireșu Mare. Aceste 6 scrutine nu sunt incluse."
 msgstr "Sunt incluse cursele din 10 iunie. La 24 iunie 2012 au avut loc 5 repetări și turul al doilea la Mireșu Mare. Aceste 6 scrutine nu sunt incluse."
 
-#: src/features/elections/analytics/lib/curse-notes.ts:17
-msgid "Sunt incluse cursele din 20 iunie. La 27 iunie 2004 au avut loc alte 4 scrutine de turul al doilea, care nu sunt incluse."
-msgstr "Sunt incluse cursele din 20 iunie. La 27 iunie 2004 au avut loc alte 4 scrutine de turul al doilea, care nu sunt incluse."
-
 #: src/features/elections/analytics/lib/curse-notes.ts:16
 msgid "Sunt incluse cursele din 6 iunie. La 13 iunie 2004 s-au repetat 2 scrutine, care nu sunt incluse."
 msgstr "Sunt incluse cursele din 6 iunie. La 13 iunie 2004 s-au repetat 2 scrutine, care nu sunt incluse."
@@ -67523,6 +67491,46 @@ msgstr "Unul dintre mandatele atribuite la alegerile europene din 2019 a intrat 
 msgid "Votul s-a repetat, iar noul rezultat l-a înlocuit pe cel al scrutinului anulat."
 msgstr "Votul s-a repetat, iar noul rezultat l-a înlocuit pe cel al scrutinului anulat."
 
+#: src/features/elections/front-door/components/front-door-turnout.tsx:64
+msgid "Aici apar toate scrutinele pe țară, cu câți au votat la fiecare."
+msgstr "Aici apar toate scrutinele pe țară, cu câți au votat la fiecare."
+
 #: src/features/elections/analytics/lib/harta-notes.ts:62
-msgid "Alianțe județene din 2012 cu membri documentați de Transparenta.eu (12 decembrie 2026). Lista semnelor electorale a Biroului Electoral Central (Monitorul Oficial nr. 275/2012) confirmă că fiecare este o alianță electorală, dar nu îi numește membrii. Membrii vin din presa din 2012 (la Ialomița și Brăila, din revista Sfera Politicii nr. 5/2012 și din articole retrospective din 2015), nu dintr-o hotărâre a unui birou electoral. Partenerii numiți numai de surse slabe nu sunt numărați. Mișcarea Creștin-Liberală (Arad): PDL și PER (Gândul, 11 iunie 2012); Alianța Electorală Populară Progresistă Europeană Liberală (A.P.E.L., Neamț): PDL, UNPR și PNȚCD (Evenimentul Zilei, 5 aprilie 2012; Sfera Politicii nr. 5/2012); Mișcarea pentru Noul Mehedinți: PDL, UNPR, PNȚCD și PER (Evenimentul Zilei, 2 aprilie 2012); Mișcarea pentru Botoșani: PDL (Botoșăneanul, 15 martie 2012); Alianța pentru Argeș și Muscel: PDL și PNȚCD (Adevărul, 30 mai 2012); Alianța pentru Teleorman: PDL și PNȚCD (B1TV, 11 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Bacău: PDL, fiindcă UNPR a avut liste proprii în unele comune (Ziarul de Gardă, 26 aprilie și 4 mai 2012); Uniunea Social Populară (Hunedoara): PDL, UNPR și PNȚCD (Gândul, 29 aprilie 2012); Alianța pentru Ialomița: PDL și UNPR (Știri pe Surse, 16 octombrie 2015); Alianța Popular-Creștină (Călărași): PDL, UNPR și PNȚCD (Expres de Călărași, 19 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Viitorul Brăilei: PDL, UNPR și PNȚCD (Știri pe Surse, 22 septembrie 2015); Alianța pentru Mureș: PDL, UNPR și PER (Adevărul, 2 mai 2012); Alianța pentru Progres (Galați): PDL și UNPR (Monitorul de Galați, 29 aprilie 2012); Alianța pentru Vrancea: PDL și UNPR (Ziarul de Vrancea, 1 octombrie 2012); Mișcarea pentru Noul Giurgiu: PDL și PER (Adevărul, 6 iunie 2012); Uniunea pentru Timiș: PNȚCD și Forumul Democrat al Germanilor din România (Gândul, 11 mai 2012), nu o alianță a PDL. Uniunea pentru Maramureș PDL UNPR (2012) își are membrii în numele listei."
-msgstr "Alianțe județene din 2012 cu membri documentați de Transparenta.eu (12 decembrie 2026). Lista semnelor electorale a Biroului Electoral Central (Monitorul Oficial nr. 275/2012) confirmă că fiecare este o alianță electorală, dar nu îi numește membrii. Membrii vin din presa din 2012 (la Ialomița și Brăila, din revista Sfera Politicii nr. 5/2012 și din articole retrospective din 2015), nu dintr-o hotărâre a unui birou electoral. Partenerii numiți numai de surse slabe nu sunt numărați. Mișcarea Creștin-Liberală (Arad): PDL și PER (Gândul, 11 iunie 2012); Alianța Electorală Populară Progresistă Europeană Liberală (A.P.E.L., Neamț): PDL, UNPR și PNȚCD (Evenimentul Zilei, 5 aprilie 2012; Sfera Politicii nr. 5/2012); Mișcarea pentru Noul Mehedinți: PDL, UNPR, PNȚCD și PER (Evenimentul Zilei, 2 aprilie 2012); Mișcarea pentru Botoșani: PDL (Botoșăneanul, 15 martie 2012); Alianța pentru Argeș și Muscel: PDL și PNȚCD (Adevărul, 30 mai 2012); Alianța pentru Teleorman: PDL și PNȚCD (B1TV, 11 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Bacău: PDL, fiindcă UNPR a avut liste proprii în unele comune (Ziarul de Gardă, 26 aprilie și 4 mai 2012); Uniunea Social Populară (Hunedoara): PDL, UNPR și PNȚCD (Gândul, 29 aprilie 2012); Alianța pentru Ialomița: PDL și UNPR (Știri pe Surse, 16 octombrie 2015); Alianța Popular-Creștină (Călărași): PDL, UNPR și PNȚCD (Expres de Călărași, 19 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Viitorul Brăilei: PDL, UNPR și PNȚCD (Știri pe Surse, 22 septembrie 2015); Alianța pentru Mureș: PDL, UNPR și PER (Adevărul, 2 mai 2012); Alianța pentru Progres (Galați): PDL și UNPR (Monitorul de Galați, 29 aprilie 2012); Alianța pentru Vrancea: PDL și UNPR (Ziarul de Vrancea, 1 octombrie 2012); Mișcarea pentru Noul Giurgiu: PDL și PER (Adevărul, 6 iunie 2012); Uniunea pentru Timiș: PNȚCD și Forumul Democrat al Germanilor din România (Gândul, 11 mai 2012), nu o alianță a PDL. Uniunea pentru Maramureș PDL UNPR (2012) își are membrii în numele listei."
+msgid "Alianțe județene din 2012 cu membri documentați de Transparenta.eu (12 decembrie 2026). Lista semnelor electorale a Biroului Electoral Central (Monitorul Oficial nr. 275/2012) confirmă că toate cele 16 liste de mai jos sunt alianțe electorale, dar nu le numește membrii. Membrii vin din presa din 2012 (la Ialomița și Brăila, din revista Sfera Politicii nr. 5/2012 și din articole retrospective din 2015), nu dintr-o hotărâre a unui birou electoral. Partenerii numiți numai de surse slabe nu sunt numărați. Mișcarea Creștin-Liberală (Arad): PDL și PER (Gândul, 11 iunie 2012); Alianța Electorală Populară Progresistă Europeană Liberală (A.P.E.L., Neamț): PDL, UNPR și PNȚCD (Evenimentul Zilei, 5 aprilie 2012; Sfera Politicii nr. 5/2012); Mișcarea pentru Noul Mehedinți: PDL, UNPR, PNȚCD și PER (Evenimentul Zilei, 2 aprilie 2012); Mișcarea pentru Botoșani: PDL (Botoșăneanul, 15 martie 2012); Alianța pentru Argeș și Muscel: PDL și PNȚCD (Adevărul, 30 mai 2012); Alianța pentru Teleorman: PDL și PNȚCD (B1TV, 11 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Bacău: PDL — UNPR i s-a alăturat, scrie Ziarul de Gardă (Bacău) la 26 aprilie 2012, dar a avut liste proprii în unele comune (același ziar, 4 mai 2012), așa că nu e numărat; Uniunea Social Populară (Hunedoara): PDL, UNPR și PNȚCD (Gândul, 29 aprilie 2012); Alianța pentru Ialomița: PDL și UNPR (Știri pe Surse, 16 octombrie 2015); Alianța Popular-Creștină (Călărași): PDL, UNPR și PNȚCD (Expres de Călărași, 19 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Viitorul Brăilei: PDL, UNPR și PNȚCD (Știri pe Surse, 22 septembrie 2015); Alianța pentru Mureș: PDL, UNPR și PER (Adevărul, 2 mai 2012); Alianța pentru Progres (Galați): PDL și UNPR (Monitorul de Galați, 29 aprilie 2012); Alianța pentru Vrancea: PDL și UNPR (Ziarul de Vrancea, 1 octombrie 2012); Mișcarea pentru Noul Giurgiu: PDL și PER (Adevărul, 6 iunie 2012); Uniunea pentru Timiș: PNȚCD și Forumul Democrat al Germanilor din România (Gândul, 11 mai 2012), nu o alianță a PDL. Uniunea pentru Maramureș PDL UNPR (2012) nu e printre cele 16: își are membrii în numele listei."
+msgstr "Alianțe județene din 2012 cu membri documentați de Transparenta.eu (12 decembrie 2026). Lista semnelor electorale a Biroului Electoral Central (Monitorul Oficial nr. 275/2012) confirmă că toate cele 16 liste de mai jos sunt alianțe electorale, dar nu le numește membrii. Membrii vin din presa din 2012 (la Ialomița și Brăila, din revista Sfera Politicii nr. 5/2012 și din articole retrospective din 2015), nu dintr-o hotărâre a unui birou electoral. Partenerii numiți numai de surse slabe nu sunt numărați. Mișcarea Creștin-Liberală (Arad): PDL și PER (Gândul, 11 iunie 2012); Alianța Electorală Populară Progresistă Europeană Liberală (A.P.E.L., Neamț): PDL, UNPR și PNȚCD (Evenimentul Zilei, 5 aprilie 2012; Sfera Politicii nr. 5/2012); Mișcarea pentru Noul Mehedinți: PDL, UNPR, PNȚCD și PER (Evenimentul Zilei, 2 aprilie 2012); Mișcarea pentru Botoșani: PDL (Botoșăneanul, 15 martie 2012); Alianța pentru Argeș și Muscel: PDL și PNȚCD (Adevărul, 30 mai 2012); Alianța pentru Teleorman: PDL și PNȚCD (B1TV, 11 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Bacău: PDL — UNPR i s-a alăturat, scrie Ziarul de Gardă (Bacău) la 26 aprilie 2012, dar a avut liste proprii în unele comune (același ziar, 4 mai 2012), așa că nu e numărat; Uniunea Social Populară (Hunedoara): PDL, UNPR și PNȚCD (Gândul, 29 aprilie 2012); Alianța pentru Ialomița: PDL și UNPR (Știri pe Surse, 16 octombrie 2015); Alianța Popular-Creștină (Călărași): PDL, UNPR și PNȚCD (Expres de Călărași, 19 iunie 2012; Sfera Politicii nr. 5/2012); Alianța pentru Viitorul Brăilei: PDL, UNPR și PNȚCD (Știri pe Surse, 22 septembrie 2015); Alianța pentru Mureș: PDL, UNPR și PER (Adevărul, 2 mai 2012); Alianța pentru Progres (Galați): PDL și UNPR (Monitorul de Galați, 29 aprilie 2012); Alianța pentru Vrancea: PDL și UNPR (Ziarul de Vrancea, 1 octombrie 2012); Mișcarea pentru Noul Giurgiu: PDL și PER (Adevărul, 6 iunie 2012); Uniunea pentru Timiș: PNȚCD și Forumul Democrat al Germanilor din România (Gândul, 11 mai 2012), nu o alianță a PDL. Uniunea pentru Maramureș PDL UNPR (2012) nu e printre cele 16: își are membrii în numele listei."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:50
+msgid "Bara: câți au votat, pe aceeași scară pentru toate scrutinele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
+msgstr "Bara: câți au votat, pe aceeași scară pentru toate scrutinele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
+
+#: src/routes/alegeri/analize.tsx:42
+msgid "Câte primării au trecut de la o linie politică la alta între {from} și {to}."
+msgstr "Câte primării au trecut de la o linie politică la alta între {from} și {to}."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:50
+msgid "Câți au votat la fiecare scrutin, 1990–2025, în toată țara"
+msgstr "Câți au votat la fiecare scrutin, 1990–2025, în toată țara"
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:52
+msgid "Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa."
+msgstr "Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:59
+msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Astfel, PUR a devenit PC în 2005, iar PC a fuzionat cu PLR în ALDE în 2015: la primării, un câștigător PUR, PC, USL sau ALDE continuă aceeași familie. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
+msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Astfel, PUR a devenit PC în 2005, iar PC a fuzionat cu PLR în ALDE în 2015: la primării, un câștigător PUR, PC, USL sau ALDE continuă aceeași familie. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile; când același candidat independent (același nume pe buletin, în aceeași localitate) câștigă de două ori, tabelul o spune, dar primăria rămâne necomparabilă. Ponderea se calculează din primăriile păstrate și cele schimbate."
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:60
+msgid "Prezența, scrutin cu scrutin și pe județe"
+msgstr "Prezența, scrutin cu scrutin și pe județe"
+
+#: src/features/elections/place/components/place-page.tsx:300
+msgid "Primar · {date} (scrutin anulat)"
+msgstr "Primar · {date} (scrutin anulat)"
+
+#: src/routes/alegeri/analize.tsx:41
+msgid "Primăriile păstrate și cele schimbate între {from} și {to}, pe județe și localități."
+msgstr "Primăriile păstrate și cele schimbate între {from} și {to}, pe județe și localități."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:17
+msgid "Sunt incluse cursele din 20 iunie. La 27 iunie 2004, turul al doilea a avut loc în alte 4 localități, care nu sunt incluse."
+msgstr "Sunt incluse cursele din 20 iunie. La 27 iunie 2004, turul al doilea a avut loc în alte 4 localități, care nu sunt incluse."
