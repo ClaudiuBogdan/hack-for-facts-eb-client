@@ -8,7 +8,7 @@
  * would drift.
  *
  * Each takes the translator of the request's language: the route's head
- * passes `translatorFor(locale)`, the page its `useLingui()` instance. The
+ * passes `translatorFor(locale, pathname)`, the page its `useLingui()` instance. The
  * record's own names stay as SEAP writes them; the page's words translate.
  */
 import type { I18n } from '@lingui/core'

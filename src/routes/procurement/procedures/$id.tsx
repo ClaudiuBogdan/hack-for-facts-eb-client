@@ -52,7 +52,7 @@ export const Route = createFileRoute('/procurement/procedures/$id')({
   head: ({ params, loaderData, match }) => {
     // PROC-001: a hidden page's 404 names no procedure and claims no canonical address.
     if (LEGACY_RECORD_PAGES_HIDDEN) return {}
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}/procurement/procedures/${params.id}`
     // After a client-side navigation the loader returns no procedure: the query cache may hold it.
     const procedure = loaderData?.procedure ?? match.context.queryClient.getQueryData<ProcedureSheet | null>(procurementProcedureKeys.procedure(params.id)) ?? null

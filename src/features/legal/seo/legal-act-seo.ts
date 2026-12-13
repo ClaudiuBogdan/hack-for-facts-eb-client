@@ -89,7 +89,7 @@ const knownStatus = (status: LegalActStatus | null): LegalActStatus | null => (s
  */
 export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: LegalActSeoSnapshot; readonly locale: SeoLocale; readonly textOpen: boolean }): string {
   if (textOpen && seo.aiDescription !== null) return clampDescription(seo.aiDescription)
-  const translator = translatorFor(locale)
+  const translator = translatorFor(locale, `/legislation/acts/${seo.actId}`)
   const translate: Translate = (descriptor) => translator._(descriptor)
 
   const name = nameOf(seo, textOpen, translate)
@@ -165,9 +165,9 @@ export function buildLegalActRouteHead({
   readonly imageLang?: 'en'
   readonly textOpen?: boolean
 }) {
-  const translator = translatorFor(locale)
-  const translate: Translate = (descriptor) => translator._(descriptor)
   const path = `/legislation/acts/${seo.actId}`
+  const translator = translatorFor(locale, path)
+  const translate: Translate = (descriptor) => translator._(descriptor)
   const name = nameOf(seo, textOpen, translate)
   // An OPEN act's served subject completes its name („Legea nr. 286/2009 privind Codul penal"); in the title, cut at a
   // word so the title stays readable.

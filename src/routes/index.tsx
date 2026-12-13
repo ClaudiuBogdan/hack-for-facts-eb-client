@@ -46,7 +46,7 @@ export const Route = createFileRoute('/')({
 export function buildHomeHead({ searchTerm, locale = 'ro' }: { readonly searchTerm?: string; readonly locale?: SeoLocale } = {}) {
   // One slash between the site and its paths, as the shared head writes it (`localizedPageUrl`).
   const site = getSiteUrl().replace(/\/+$/u, '')
-  const translator = translatorFor(locale)
+  const translator = translatorFor(locale, '/')
   const pageTitle = translator._(msg`Transparenta.eu – Date publice, pe înțeles`)
   const description = translator._(
     msg`Bugete, achiziții, legislație, justiție și instituții — fiecare cifră cu sursa și perioada ei. Caută o entitate sau pornește de la domeniul care te interesează.`,

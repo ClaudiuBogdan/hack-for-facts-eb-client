@@ -41,7 +41,7 @@ export const Route = createFileRoute('/entity-analytics')({
   },
   // In the request's own language: the shared Lingui instance may hold another request's.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     return buildPageHead({
       title: translator._(msg`Entity analytics – Transparenta.eu`),
       description: translator._(msg`Analyze aggregated values per entity and explore top entities by amount and per capita.`),

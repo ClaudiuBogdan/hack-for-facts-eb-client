@@ -44,7 +44,7 @@ describe('buildNgoHubHead', () => {
   const meta = (key: string) => head.meta.find((entry) => ('name' in entry && entry.name === key) || ('property' in entry && entry.property === key))
 
   it('names the page and describes it with its own figures, in the request’s language', () => {
-    expect(translatorFor).toHaveBeenCalledWith('ro')
+    expect(translatorFor).toHaveBeenCalledWith('ro', '/ngos')
     expect(head.meta[0]).toEqual({ title: 'ONG-urile din România — Transparenta.eu' })
     const description = (meta('description') as { content: string }).content
     const ro = new Intl.NumberFormat('ro-RO')
@@ -63,7 +63,7 @@ describe('buildNgoHubHead', () => {
       { rel: 'alternate', hrefLang: 'x-default', href: 'https://transparenta.eu/ngos' },
     ])
     const english = buildNgoHubHead(FIGURES, 'en')
-    expect(translatorFor).toHaveBeenLastCalledWith('en')
+    expect(translatorFor).toHaveBeenLastCalledWith('en', '/ngos')
     expect(english.links[0]).toEqual({ rel: 'canonical', href: 'https://transparenta.eu/ngos?lang=en' })
     expect(english.meta).toContainEqual({ property: 'og:locale', content: 'en_US' })
     expect(meta('robots')).toEqual({ name: 'robots', content: 'index,follow' })

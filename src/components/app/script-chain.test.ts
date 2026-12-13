@@ -74,8 +74,19 @@ describe('collectScriptChain', () => {
 })
 
 describe('scriptChainProblem', () => {
-  it('passes a chain with an entry graph and the default catalogue', () => {
-    expect(scriptChainProblem(collectScriptChain({ chunks, base: '/' }))).toBeNull()
+  it('requires every catalogue in each language, including both generated pieces', () => {
+    const all = ['ro', 'en'].flatMap((locale) =>
+      ['messages', 'admin', 'pnrr', 'core', 'legislation'].map((name) => {
+        const file = ['core', 'legislation'].includes(name) ? `parts/${name}.js` : `${name}.po`
+        return chunk(`assets/${name}-${locale}.js`, [], { facadeModuleId: `/repo/src/locales/${locale}/${file}` })
+      }),
+    )
+    const chain = collectScriptChain({ chunks: [chunks[0], ...all], base: '/' })
+    expect(chain.catalogues['en/legislation']).toEqual(['/assets/legislation-en.js'])
+    expect(scriptChainProblem(chain)).toBeNull()
+    for (const key of Object.keys(chain.catalogues)) {
+      expect(scriptChainProblem({ ...chain, catalogues: { ...chain.catalogues, [key]: [] } })).toContain(key)
+    }
   })
 
   it('names a missing entry graph, and a missing default catalogue (a catalogue chunk the build no longer recognises)', () => {

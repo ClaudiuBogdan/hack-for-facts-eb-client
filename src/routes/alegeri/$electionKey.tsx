@@ -77,7 +77,7 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
   headers: electionsNoStoreHeaders,
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     // After a client-side navigation the loader returns no event: the query cache may hold it.
     const event = loaderData?.event ?? match.context.queryClient.getQueryData<ElectionEvent | null>(electionsCatalogKeys.event(params.electionKey)) ?? null
     const name = event ? eventName(translator, event) : params.electionKey

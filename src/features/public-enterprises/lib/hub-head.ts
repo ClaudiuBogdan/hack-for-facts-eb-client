@@ -47,7 +47,7 @@ export function publicEnterpriseHubSeoFigures(snapshot: PublicEnterpriseHubSnaps
  */
 export function buildPublicEnterpriseHubHead(figures: PublicEnterpriseHubSeoFigures, locale: string, siteUrl: string = getSiteUrl()) {
   const english = locale === 'en'
-  const translator = translatorFor(english ? 'en' : 'ro')
+  const translator = translatorFor(english ? 'en' : 'ro', PUBLIC_ENTERPRISE_HUB_PATH)
   const numbers = new Intl.NumberFormat(english ? 'en-GB' : 'ro-RO')
   const romanianUrl = `${siteUrl}${PUBLIC_ENTERPRISE_HUB_PATH}`
   const englishUrl = `${romanianUrl}?lang=en`

@@ -93,7 +93,7 @@ export const Route = createFileRoute('/alegeri/analize')({
   headers: electionsNoStoreHeaders,
   // In the request's own language. The bare page is indexed; a reader's own question is answered, not indexed.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const search = match.search as Record<string, unknown>
     // Only the page's own keys make a question; the language (`lang`) is the site's, and leaves the page bare.
     const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid', 'candidat', 'referendum', 'an'].every((key) => search[key] === undefined)

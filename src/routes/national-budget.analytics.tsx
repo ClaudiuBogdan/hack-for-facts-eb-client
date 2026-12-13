@@ -43,7 +43,7 @@ export const Route = createFileRoute('/national-budget/analytics')({
   headers: () => ({ ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }),
   // In the request's own language. The bare page is indexed; a reader's own question is answered, not indexed.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const bare = Object.keys(match.search as Record<string, unknown>).filter((key) => (SEARCH_KEYS as readonly string[]).includes(key)).length === 0
     const title = translator._(msg`Bugetul național: execuția și legile bugetului, pe rânduri, bugete și ani — Transparenta.eu`)
     const description = translator._(

@@ -177,15 +177,15 @@ export async function readCompanyForShare(cui: string, signal: AbortSignal): Pro
 }
 
 /** The request language's translator, its catalogs loaded first: the image has no page render to load them. */
-async function requestTranslator(locale: ShareImageLocale): Promise<ShareTranslate> {
-  const i18n = await loadedTranslatorFor(locale)
+async function requestTranslator(locale: ShareImageLocale, cui: string): Promise<ShareTranslate> {
+  const i18n = await loadedTranslatorFor(locale, `/companies/${cui}`)
   return (descriptor) => i18n._(descriptor)
 }
 
 export async function loadCompanyShare(
   { params, locale, signal }: { readonly params: { readonly cui: string }; readonly locale: ShareImageLocale; readonly signal: AbortSignal },
   read: (cui: string, signal: AbortSignal) => Promise<PrivateCompanyProfile | null> = readCompanyForShare,
-  { isMock = isPrivateCompanyMockEnabled, translator = requestTranslator }: {
+  { isMock = isPrivateCompanyMockEnabled, translator = (language) => requestTranslator(language, params.cui) }: {
     /** Mocked companies data are no served truth: never drawn as a filing. */
     readonly isMock?: () => boolean
     readonly translator?: (locale: ShareImageLocale) => Promise<ShareTranslate>

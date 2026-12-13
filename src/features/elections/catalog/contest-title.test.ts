@@ -24,7 +24,7 @@ const contest = (contestKey: string): ElectionContest =>
   }) as unknown as ElectionContest
 
 describe('an election contest’s title and heading (GSC-001 A6)', () => {
-  const ro = translatorFor('ro')
+  const ro = translatorFor('ro', `/alegeri/contest/${KEY_2009}`)
 
   it('reads the ballot day from the key, or the year when the key has no day', () => {
     expect(contestBallotDate(ro, KEY_2009)).toBe('7 iunie 2009')

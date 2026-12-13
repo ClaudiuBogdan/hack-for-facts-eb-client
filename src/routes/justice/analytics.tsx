@@ -43,7 +43,7 @@ export const Route = createFileRoute('/justice/analytics')({
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   // The bare page is the page; any other question is a reader's own, answered and shared but not indexed, with no canonical to contradict it.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const bare = ANALYSIS_SEARCH_KEYS.every((key) => (match.search as Record<string, unknown>)[key] === undefined)
     const canonical = `${getSiteUrl()}/justice/analytics`
     const title = buildAnalysisPageTitle(translator)

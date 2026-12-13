@@ -103,7 +103,7 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       publicId: params.mapId,
       locale,
       // In the request's own language: the shared Lingui instance may hold another request's.
-      translator: translatorFor(locale),
+      translator: translatorFor(locale, match.pathname),
     })
   },
 })

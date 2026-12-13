@@ -81,7 +81,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   // In the request's own language: the shared Lingui instance may hold another
   // request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}/procurement/suppliers/${params.cui}`
     const profile = loaderData?.profile
     // After a period is picked in the browser the loader returns only the choice: any period's profile of the firm names it.

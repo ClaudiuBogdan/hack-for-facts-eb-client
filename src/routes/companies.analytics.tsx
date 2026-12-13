@@ -33,7 +33,7 @@ export const Route = createFileRoute('/companies/analytics')({
   headers: () => ({ ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }),
   // In the request's own language. The bare page is indexed; a reader's own question is answered, not indexed.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const bare = Object.keys(match.search as Record<string, unknown>).filter((key) => (SEARCH_KEYS as readonly string[]).includes(key)).length === 0
     const title = translator._(msg`Analiza firmelor: cifra de afaceri, profitul și salariații, pe județe și ani — Transparenta.eu`)
     const description = translator._(

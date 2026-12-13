@@ -96,7 +96,7 @@ describe('loadLegalActShare', () => {
     const model = await loadLegalActShare({ params: { actId: '103524' }, locale: 'en', signal })
     expect(fetchLegalActDetail).toHaveBeenCalledWith('103524', signal)
     expect(fetchLegalActAccess).toHaveBeenCalledWith('103524', signal)
-    expect(dynamicActivate).toHaveBeenCalledWith('en')
+    expect(dynamicActivate).toHaveBeenCalledWith('en', { pathname: '/legislation/acts/103524' })
     expect(model?.citation).toBe('Legea nr. 2/2020')
     expect(model?.subject).toBe('privind Codul penal')
     expect(model?.summary).toBeNull()

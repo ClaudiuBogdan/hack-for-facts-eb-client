@@ -17,7 +17,7 @@ export const Route = createFileRoute('/charts/')({
   },
   // In the request's own language: the shared Lingui instance may hold another request's.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     return buildPageHead({
       title: translator._(msg`Saved charts – Transparenta.eu`),
       description: translator._(msg`Manage and search your locally saved charts. Create, favorite, categorize, and share your visualizations.`),

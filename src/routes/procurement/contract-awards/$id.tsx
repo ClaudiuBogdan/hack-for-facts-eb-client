@@ -50,7 +50,7 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
   },
   headers: () => NO_STORE,
   head: ({ params, loaderData, match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}/procurement/contract-awards/${encodeURIComponent(params.id)}`
     const read = loaderData?.read ?? match.context.queryClient.getQueryData<ContractAwardRead>(procurementContractAwardKeys.award(params.id))
     const award = read?.kind === 'found' ? read.award : null

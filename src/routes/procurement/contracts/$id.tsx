@@ -56,7 +56,7 @@ export const Route = createFileRoute('/procurement/contracts/$id')({
   head: ({ params, loaderData, match }) => {
     // PROC-001: a hidden page's 404 names no contract and claims no canonical address.
     if (LEGACY_RECORD_PAGES_HIDDEN) return {}
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}/procurement/contracts/${params.id}`
     // After a client-side navigation the loader returns no contract: the query cache may hold it.
     const contract = loaderData?.contract ?? match.context.queryClient.getQueryData<ContractSheet | null>(procurementContractKeys.contract(params.id)) ?? null

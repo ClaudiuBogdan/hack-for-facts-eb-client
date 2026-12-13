@@ -36,7 +36,7 @@ export const Route = createFileRoute('/ngos/registry/')({
       : createPublicPageCacheHeaders({ sharedMaxAgeSeconds: 600, staleWhileRevalidateSeconds: 3600, vary: ['Accept-Encoding', 'Cookie'] }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     return {
       meta: [
         { title: `${translator._(msg`Registrul ONG`)} — Transparenta.eu` },

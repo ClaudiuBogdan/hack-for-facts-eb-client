@@ -38,7 +38,7 @@ export const Route = createFileRoute('/national-budget/')({
   headers: () => ({ ...createNoStoreHeaders(), 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' }),
   // In the request's own language. The bare page is indexed; a chosen year is a view of it.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const an = (match.search as NationalBudgetHomeSearch).an
     const bare = an === undefined
     const title = translator._(msg`Bugetul național: de unde vin banii publici și pe ce se duc — Transparenta.eu`)

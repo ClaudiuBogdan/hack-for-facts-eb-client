@@ -212,7 +212,7 @@ export function buildParliamentRecordHead(input: {
   readonly view?: MessageDescriptor | null
 }) {
   const { facts, siteUrl, locale } = input
-  const translator = translatorFor(locale)
+  const translator = translatorFor(locale, facts.path)
   const record = describeRecord(facts, translator, locale, Boolean(input.view))
   const view = input.view ? translator._(input.view) : null
   const indexable = !view && (facts.kind !== 'sitting' || facts.transcribed)
@@ -345,8 +345,8 @@ export function buildParliamentListHead(input: {
   readonly search: Readonly<Record<string, unknown>>
   readonly degraded?: boolean
 }) {
-  const translator = translatorFor(input.locale)
   const page = LIST_PAGES[input.page]
+  const translator = translatorFor(input.locale, page.path)
   return buildRouteHead({
     siteUrl: input.siteUrl,
     path: page.path,

@@ -14,6 +14,7 @@ import { siteOrganizationId } from "@/lib/site-organization";
 import {
   DEFAULT_LOCALE,
   dynamicActivate,
+  preloadCatalogs,
   normalizeLocale,
   resolveLocale,
 } from "@/lib/i18n";
@@ -54,7 +55,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       if (active !== null && active !== locale) return loadAsDocument(location.href);
     }
     await Promise.all([
-      dynamicActivate(locale, { pathname: location.pathname }),
+      preload ? preloadCatalogs({ locale, pathname: location.pathname }) : dynamicActivate(locale, { pathname: location.pathname }),
       prepareChartLink({ pathname: location.pathname, search: location.searchStr }),
     ])
 

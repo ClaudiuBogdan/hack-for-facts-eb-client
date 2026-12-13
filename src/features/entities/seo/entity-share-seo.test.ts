@@ -220,7 +220,7 @@ describe('buildEntityRouteHead', () => {
 
     expect(titleOf(head.meta)).toBe('Municipiul Bucuresti — [en] Buget 2025 — Transparenta.eu')
     expect(metaContent(head.meta, { name: 'description' })).toMatch(/^\[en\] Municipiul Bucuresti: /u)
-    expect(translatorFor).toHaveBeenLastCalledWith('en')
+    expect(translatorFor).toHaveBeenLastCalledWith('en', '/entities/4267117')
     expect(head.links[0]).toEqual({ rel: 'canonical', href: 'https://transparenta.eu/entities/4267117?lang=en' })
     expect(metaContent(head.meta, { property: 'og:locale' })).toBe('en_US')
   })

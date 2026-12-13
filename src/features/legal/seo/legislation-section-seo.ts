@@ -62,8 +62,8 @@ export function buildLegislationSectionHead({ section, locale, search, siteUrl =
   readonly search: Readonly<Record<string, unknown>>
   readonly siteUrl?: string
 }) {
-  const translator = translatorFor(locale)
   const page = PAGES[section]
+  const translator = translatorFor(locale, page.path)
   return buildRouteHead({
     siteUrl,
     path: page.path,

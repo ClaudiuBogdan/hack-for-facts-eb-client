@@ -2,7 +2,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { localized } from '../registry/study-types'
-import { buildStudyHead, type StudyPageKind } from './study-head'
+import { buildStudyHead, studyPath, type StudyPageKind } from './study-head'
 import type { StudyPageData } from './study-page-loader'
 
 /**
@@ -31,7 +31,7 @@ export function studyRouteHead({
   // A not-found match has no loader data: the root's head stands.
   if (!loaderData) return {}
   const locale = requestLocale === 'en' ? 'en' : 'ro'
-  const translator = translatorFor(locale)
+  const translator = translatorFor(locale, studyPath(loaderData.study.slug, kind))
   const { study } = loaderData
   const studyTitle = localized(study.title, locale)
   const catalogue = translator._(msg`Studii`)

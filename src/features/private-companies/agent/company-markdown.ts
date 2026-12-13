@@ -58,11 +58,11 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   const { loaderData, head, locale, siteUrl, search } = input
   const { profile, seo } = loaderData
   const now = input.now ?? new Date()
-  const t = translatorFor(locale)
   const numberLocale = locale === 'en' ? 'en-GB' : 'ro-RO'
   const cui = seo?.cui ?? loaderData.cui
   // Every address is built from the CUI and the re-encoded query, never from the raw request.
   const path = `/companies/${encodeURIComponent(cui)}`
+  const t = translatorFor(locale, path)
   const htmlUrl = `${siteUrl}${path}${search}`
   const front = [
     '---',

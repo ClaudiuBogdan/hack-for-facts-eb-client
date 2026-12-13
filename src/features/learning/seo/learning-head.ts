@@ -39,13 +39,14 @@ export function buildLearningHead(input: { readonly facts: LearningPageFacts | n
   if (facts === undefined) return {}
   if (facts === null || facts.kind === 'personal' || (facts.lang !== 'ro' && facts.lang !== 'en')) return NOINDEX_FOLLOW_HEAD
   const locale: SeoLocale = facts.lang
-  const translator = translatorFor(locale)
+  const ids = facts.kind === 'hub' ? [] : facts.kind === 'path' ? [facts.pathId] : [facts.home.pathId, facts.home.moduleId, facts.home.lessonId]
+  const languagePaths = both(ids.map((id) => `/${encodeURIComponent(id)}`).join(''))
+  const translator = translatorFor(locale, languagePaths[locale])
   const learn = translator._(msg`Învață despre bugetele publice`)
   switch (facts.kind) {
     case 'hub': {
       // The reader's own dashboard (their progress), which sends a first visit — a crawler's too — to onboarding:
       // named, crawled, not indexed (review). The paths and lessons are the pages of the index.
-      const languagePaths = both('')
       return buildRouteHead({
         siteUrl,
         path: languagePaths[locale],
@@ -57,7 +58,6 @@ export function buildLearningHead(input: { readonly facts: LearningPageFacts | n
       })
     }
     case 'path': {
-      const languagePaths = both(`/${encodeURIComponent(facts.pathId)}`)
       return buildRouteHead({
         siteUrl,
         path: languagePaths[locale],
@@ -69,8 +69,6 @@ export function buildLearningHead(input: { readonly facts: LearningPageFacts | n
       })
     }
     case 'lesson': {
-      const { pathId, moduleId, lessonId } = facts.home
-      const languagePaths = both(`/${[pathId, moduleId, lessonId].map(encodeURIComponent).join('/')}`)
       return buildRouteHead({
         siteUrl,
         path: languagePaths[locale],
