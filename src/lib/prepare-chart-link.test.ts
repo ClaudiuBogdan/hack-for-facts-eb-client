@@ -35,3 +35,19 @@ it('decodes the target of a short link before the first router parse', async () 
   })
   expect(navigate).toHaveBeenCalledOnce()
 })
+
+it('lets hydration continue if the codec cannot load', async () => {
+  vi.resetModules()
+  vi.doMock('./install-url-state-codec', () => {
+    throw new Error('Failed to fetch dynamically imported module')
+  })
+  try {
+    const { prepareChartLink } = await import('./prepare-chart-link')
+    const { parseAppSearch } = await import('./router-search-codec')
+    const url = new URL('https://example.test/charts/demo?z=v1.unread')
+    await prepareChartLink(url)
+    expect(parseAppSearch(url.search)).toEqual({ z: 'v1.unread' })
+  } finally {
+    vi.doUnmock('./install-url-state-codec')
+  }
+})

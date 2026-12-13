@@ -1,4 +1,4 @@
-import { routeSplitGroups } from './config/route-code-splitting'
+import { preloadableRouteLoaders, routeSplitGroups } from './config/route-code-splitting'
 import { shareImageWorkerPlugin } from "./config/share-image-worker-plugin";
 import path from "path";
 import http from "http";
@@ -240,6 +240,7 @@ export default defineConfig(({ mode }) => {
       createScriptChainPlugin(),
       lingui({ configPath: "lingui.runtime.config.ts" }),
       tanstackStart({ router: { codeSplittingOptions: { splitBehavior: routeSplitGroups } } }),
+      preloadableRouteLoaders(),
       nitro({
         preset: "node_server",
         handlers: [
