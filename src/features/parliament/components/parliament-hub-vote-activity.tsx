@@ -5,6 +5,8 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@/components/ui/button";
 import type { ParliamentSearch } from "@/schemas/parliament";
+import { parliamentIntlLocale } from "../lib/formatting";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { toGraphqlVoteChamber } from "../api/graphql/parliament-translate";
 import { useParliamentVoteActivity } from "../hooks/use-parliament-data";
 import {
@@ -24,10 +26,10 @@ import {
 } from "../lib/parliament-list-address";
 
 
-function formatCoverageAsOf(value: string): string {
+function formatCoverageAsOf(value: string, locale: string): string {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString("ro-RO", {
+  return parsed.toLocaleString(locale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Europe/Bucharest",
@@ -70,6 +72,7 @@ export function ParliamentHubVoteActivity({
   onSelectDay,
   cta,
 }: Props = {}) {
+  const locale = useParliamentLocale();
   const window = useMemo(
     () => rollingWindow({ months: HUB_ACTIVITY_MONTHS, today: new Date() }),
     [],
@@ -128,9 +131,9 @@ export function ParliamentHubVoteActivity({
     const latestAsOf = sortedAsOf[sortedAsOf.length - 1];
     return {
       scope,
-      asOf: latestAsOf ? formatCoverageAsOf(latestAsOf) : undefined,
+      asOf: latestAsOf ? formatCoverageAsOf(latestAsOf, parliamentIntlLocale(locale)) : undefined,
     };
-  }, [lanes]);
+  }, [lanes, locale]);
 
   /**
    * The chambers this square SUMS, so the chambers coverage must account for.
@@ -266,7 +269,7 @@ export function ParliamentHubVoteActivity({
     for (const part of [primary.data, secondary.data]) {
       for (const day of part?.days ?? []) {
         if (day.date < window.startIso || day.date > window.endIso) continue;
-        const dateLabel = formatActivityDate(day.date);
+        const dateLabel = formatActivityDate(day.date, locale);
         const countLabel = plural(day.total, {
           one: "# vot",
           few: "# voturi",
@@ -312,6 +315,7 @@ export function ParliamentHubVoteActivity({
     window,
     verdictFor,
     coverageExplanation,
+    locale,
   ]);
 
   /**
@@ -345,10 +349,10 @@ export function ParliamentHubVoteActivity({
   const emptyDayLabel = useMemo(
     () =>
       (iso: string): string => {
-        const dateLabel = formatActivityDate(iso);
+        const dateLabel = formatActivityDate(iso, locale);
         return t`${dateLabel} — ${coverageExplanation(iso)}`;
       },
-    [coverageExplanation],
+    [coverageExplanation, locale],
   );
 
   return (

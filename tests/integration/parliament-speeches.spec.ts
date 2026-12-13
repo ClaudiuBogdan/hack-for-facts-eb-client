@@ -132,6 +132,8 @@ test.describe('Stenograme — journal by day, interventions, honest search', () 
     await expect(page.locator('[data-steno-count]')).toContainText('120 de intervenții', { timeout: 15000 })
 
     await page.getByRole('button', { name: 'Calendar' }).click()
+    await page.getByRole('combobox', { name: 'Perioada afișată' }).click()
+    await page.getByRole('option', { name: '2026', exact: true }).click()
     await expect(page.locator(DAY_CELL).first()).toBeVisible({ timeout: 15000 })
     await page.locator(DAY_CELL).first().click()
 

@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useMemo } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -12,13 +13,16 @@ import type {
   ParliamentMemberVoteActivity,
   ParliamentMemberVoteActivityDay,
 } from '@/schemas/parliament'
+import { formatActivityDate } from '../lib/activity-heatmap-format'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
+import { memberChoiceLabel } from '../lib/vote-position-labels'
 import {
-  getMemberVoteChoiceLabel,
   getVoteChoiceAccentColor,
 } from '../lib/formatting'
 import {
   bucketFor,
   buildYearGrid,
+  EN_WEEKDAY_LABELS,
   RO_WEEKDAY_LABELS,
 } from '../lib/vote-activity-grid'
 import {
@@ -44,15 +48,6 @@ type Props = {
   readonly year: number
   readonly onSelectYear: (year: number) => void
   readonly isLoading: boolean
-}
-
-function formatLongDate(isoDate: string): string {
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${isoDate}T00:00:00Z`))
 }
 
 function choiceCount(
@@ -89,7 +84,7 @@ function YearSelector({
         orientation === 'vertical' ? 'flex-col' : 'flex-row flex-wrap',
       )}
       role="group"
-      aria-label="Alege anul"
+      aria-label={t`Alege anul`}
     >
       {years.map((option) => {
         const active = option === year
@@ -123,7 +118,8 @@ export function MemberVoteActivityHeatmap({
   onSelectYear,
   isLoading,
 }: Props) {
-  const grid = useMemo(() => buildYearGrid(year), [year])
+  const locale = useParliamentLocale()
+  const grid = useMemo(() => buildYearGrid(year, locale), [year, locale])
   const dayMap = useMemo(() => {
     const map = new Map<string, ParliamentMemberVoteActivityDay>()
     for (const day of activity?.days ?? []) map.set(day.date, day)
@@ -156,7 +152,7 @@ export function MemberVoteActivityHeatmap({
             <Skeleton className="h-32 w-full rounded-none" />
           ) : !hasActivity ? (
             <p className="text-base leading-7 text-parliament-muted">
-              Nicio activitate de vot în {year}.
+              {t`Nicio activitate de vot în ${year}.`}
             </p>
           ) : (
             <TooltipProvider delayDuration={100}>
@@ -186,7 +182,7 @@ export function MemberVoteActivityHeatmap({
                   <div className="flex gap-[3px]">
                     {/* Weekday-letter column (L / M / V shown sparsely). */}
                     <div className="mr-1 flex w-7 shrink-0 flex-col gap-[3px]">
-                      {RO_WEEKDAY_LABELS.map((label, row) => (
+                      {(locale === 'en' ? EN_WEEKDAY_LABELS : RO_WEEKDAY_LABELS).map((label, row) => (
                         <div
                           key={row}
                           className="h-3 text-[10px] leading-3 text-parliament-muted"
@@ -231,7 +227,8 @@ export function MemberVoteActivityHeatmap({
                             )
                           }
 
-                          const label = `${formatLongDate(cell.isoDate)} — ${total} voturi`
+                          const count = plural(total, { one: '# vot', few: '# voturi', other: '# de voturi' })
+                          const label = `${formatActivityDate(cell.isoDate, locale)} — ${count}`
                           return (
                             <Tooltip key={cell.isoDate}>
                               <TooltipTrigger asChild>
@@ -252,10 +249,10 @@ export function MemberVoteActivityHeatmap({
                               </TooltipTrigger>
                               <TooltipContent className="rounded-none bg-parliament-ink text-white">
                                 <p className="font-semibold">
-                                  {formatLongDate(cell.isoDate)}
+                                  {formatActivityDate(cell.isoDate, locale)}
                                 </p>
                                 <p className="mb-1 text-[11px] text-white/80">
-                                  {total} voturi
+                                  {count}
                                 </p>
                                 {TOOLTIP_CHOICES.map((choice) => (
                                   <p
@@ -270,18 +267,18 @@ export function MemberVoteActivityHeatmap({
                                           getVoteChoiceAccentColor(choice),
                                       }}
                                     />
-                                    {getMemberVoteChoiceLabel(choice)}:{' '}
+                                    {memberChoiceLabel(choice)}:{' '}
                                     {choiceCount(day, choice)}
                                   </p>
                                 ))}
                                 {day.conflicting > 0 ? (
                                   <p className="text-[11px] text-parliament-highlight">
-                                    Conflicte în sursă: {day.conflicting}
+                                    {t`Conflicte în sursă: ${day.conflicting}`}
                                   </p>
                                 ) : null}
                                 {day.unknown > 0 ? (
                                   <p className="text-[11px] text-white/80">
-                                    Poziții neclare: {day.unknown}
+                                    {t`Poziții neclare: ${day.unknown}`}
                                   </p>
                                 ) : null}
                               </TooltipContent>
@@ -294,7 +291,7 @@ export function MemberVoteActivityHeatmap({
 
                   {/* Legend: Mai puține [5 squares] Mai multe. */}
                   <div className="mt-2 flex items-center gap-2 pl-8 text-[11px] text-parliament-muted">
-                    <span>Mai puține</span>
+                    <span>{t`Mai puține`}</span>
                     <span className={cn('inline-block h-3 w-3', parliamentHeatmapEmptyCellClassName)} />
                     {PARLIAMENT_HEATMAP_RAMP.map((color) => (
                       <span
@@ -303,7 +300,7 @@ export function MemberVoteActivityHeatmap({
                         style={{ backgroundColor: color }}
                       />
                     ))}
-                    <span>Mai multe</span>
+                    <span>{t`Mai multe`}</span>
                   </div>
                 </div>
               </div>

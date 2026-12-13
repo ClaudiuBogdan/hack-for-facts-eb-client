@@ -221,3 +221,10 @@ describe('speechBucketFor', () => {
     expect(speechBucketFor(-2)).toBe(0)
   })
 })
+
+it('uses English calendar labels without shifting the day', async () => {
+  const { formatActivityDate } = await import('./activity-heatmap-format')
+  expect(buildYearGrid(2026, 'en').monthLabels[2]?.label).toBe('Mar')
+  expect(formatActivityDate('2026-03-20', 'en')).toBe('20 March 2026')
+  expect(formatActivityDate('2026-03-20', 'ro')).toBe('20 martie 2026')
+})

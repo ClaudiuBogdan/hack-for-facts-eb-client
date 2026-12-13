@@ -55,6 +55,9 @@ vi.mock("@tanstack/react-router", () => ({
   useSearch: () => ({ lang: "en", page: 2 }),
 }));
 
+const language = vi.hoisted(() => ({ value: "ro" }));
+vi.mock("../hooks/use-parliament-locale", () => ({ useParliamentLocale: () => language.value }));
+
 const useParliamentVoteActivity = vi.fn();
 vi.mock("../hooks/use-parliament-data", () => ({
   useParliamentVoteActivity: (year: number, filter?: unknown) =>
@@ -91,6 +94,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  language.value = "ro";
   vi.useRealTimers();
   useParliamentVoteActivity.mockReset();
 });
@@ -113,12 +117,10 @@ describe("ParliamentHubVoteActivity", () => {
       ),
     );
 
+    language.value = "en";
     render(<ParliamentHubVoteActivity />);
-
-    // Matched on the date only: the count is pluralised by the active locale,
-    // and the test harness aliases the Lingui macros to stubs that pick the
-    // right plural form but leave `#` unsubstituted (see src/test/mocks).
-    const day = screen.getByRole("link", { name: /20 martie 2026 — .*voturi/ });
+    // The test macro supplies Romanian source words, while Intl uses the actual page locale.
+    const day = screen.getByRole("link", { name: /20 March 2026 — 42 de voturi/ });
     // `chamber=all` is part of the contract: a square counts camera + senat +
     // comun, so only the mixed list holds the set of votes it claims.
     expect(day).toHaveAttribute(
