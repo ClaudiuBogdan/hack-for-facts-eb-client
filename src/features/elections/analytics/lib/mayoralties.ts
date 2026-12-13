@@ -52,6 +52,8 @@ const PARTY_CODES = new Set([...PARTY_ACRONYMS, ...NAMED_LINES])
 /** A list with no reviewed membership needs an identifiable single organisation to be comparable. */
 function isSinglePartyList(label: string, normalized: string): boolean {
   if (/\b(?:ALIANTA|COALITIA|BLOCUL)\b/u.test(normalized) || /[+&/]/u.test(label)) return false
+  // Every „Mișcarea …" list among the 2012 winners was an electoral alliance (the BEC's 2012 sign list).
+  if (normalized.startsWith('MISCAREA ')) return false
   const words = normalized.toLowerCase().split(' ')
   const members = words.filter((word) => PARTY_CODES.has(word))
   if (new Set(members).size > 1 || PARTY_CODES.has(words[words.length - 1])) return false
