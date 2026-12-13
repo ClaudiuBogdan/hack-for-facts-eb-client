@@ -125,10 +125,12 @@ describe('a contest’s page', () => {
     expect(list).toHaveTextContent('Verificarea unora dintre cifre este incompletă.')
     expect(list).toHaveTextContent('Unele procente lipsesc')
     expect(list).toHaveTextContent('Mandatele nu sunt în date.')
-    // A coverage cell's code explains a missing measure, so it is listed too.
-    expect(list).toHaveTextContent('NO_ALLOCATION_EVIDENCE')
+    // A coverage cell's code explains a missing measure, so it is listed too. The test locale is English, which has its
+    // own text for every known code even where the server dictionary lacks it (review, 13 December 2026).
+    expect(list).toHaveTextContent('Documentele disponibile nu atestă repartizarea mandatelor pentru acest rezultat.')
     expect(await within(list!).findByText('Cifra diferă de totalul oficial folosit pentru comparație.')).toBeInTheDocument()
-    expect(list).toHaveTextContent('POSTAL_VOTED_ENVELOPES')
+    expect(list).toHaveTextContent('Cifra de prezență include plicurile exterioare primite prin corespondență.')
+    expect(list).not.toHaveTextContent(/NO_ALLOCATION_EVIDENCE|POSTAL_VOTED_ENVELOPES/u)
   })
 
   it.each([true, false])('explains the deferred European seat only for the flagged final award (%s)', (deferred) => {
