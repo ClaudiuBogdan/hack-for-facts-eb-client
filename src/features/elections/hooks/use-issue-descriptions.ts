@@ -3,6 +3,9 @@ import { msg } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
+import { createLogger } from '@/lib/logger'
+
+const logger = createLogger('elections-issue-descriptions')
 
 const QUERY = 'query ElectionsIssueDescriptions { electionIssueDescriptions { code description } }'
 const responseSchema = z.object({ electionIssueDescriptions: z.array(z.object({ code: z.string(), description: z.string() })) })
@@ -32,14 +35,21 @@ const ISSUE_MESSAGES = new Map([
   ['NO_ALLOCATION_EVIDENCE', msg`Documentele disponibile nu atestă repartizarea mandatelor pentru acest rezultat.`],
 ])
 
-/** One shared browser dictionary. A missing entry or an unavailable dictionary leaves the public code readable. */
+/** One shared browser dictionary. A missing entry or an unavailable dictionary leaves the public code readable, except in English for a known code. */
 export function useIssueDescriptionMap(codes: readonly string[]): ReadonlyMap<string, string> {
   const { i18n } = useLingui()
   const { data } = useQuery({
     queryKey: ['elections', 'issue-descriptions'],
     queryFn: async (): Promise<Record<string, string>> => {
+      // `graphqlQuery` reports its own transport, HTTP and GraphQL errors; only a dictionary of the wrong shape is reported here.
       const raw = await graphqlQuery<unknown>(QUERY, {}, { operationName: 'ElectionsIssueDescriptions', auth: 'none' })
-      return Object.fromEntries(responseSchema.parse(raw).electionIssueDescriptions.map(row => [row.code, row.description]))
+      const parsed = responseSchema.safeParse(raw)
+      if (!parsed.success) {
+        logger.error('Invalid issue dictionary', {}, parsed.error)
+        // Rethrown so Query retries; the codes stay readable meanwhile.
+        throw parsed.error
+      }
+      return Object.fromEntries(parsed.data.electionIssueDescriptions.map(row => [row.code, row.description]))
     },
     enabled: typeof window !== 'undefined' && codes.length > 0,
     staleTime: Infinity,
@@ -49,7 +59,8 @@ export function useIssueDescriptionMap(codes: readonly string[]): ReadonlyMap<st
     const [base, ...scope] = code.split(':')
     const source = data?.[base]
     const message = ISSUE_MESSAGES.get(base)
-    const description = source && message && i18n.locale === 'en' ? i18n._(message) : source
+    // English has its own text for a known code, with or without the server's dictionary; Romanian reads the server's.
+    const description = message && i18n.locale === 'en' ? i18n._(message) : source
     return [code, description && scope.length ? `${description} (${scope.join(':')})` : description ?? code]
   }))
 }

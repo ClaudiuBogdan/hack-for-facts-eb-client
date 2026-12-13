@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ZodError } from 'zod'
 import { createTestQueryClient, render, screen, waitFor } from '@/test/test-utils'
 import { useIssueDescriptions } from './use-issue-descriptions'
 
@@ -10,6 +11,12 @@ vi.mock('@lingui/react', async original => ({
 
 const graphqlQuery = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery }))
+const logged = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn(), verbose: vi.fn() }))
+vi.mock('@/lib/logger', () => ({ createLogger: () => logged }))
+
+afterEach(() => {
+  locale.current = 'ro'
+})
 
 function Notes({ codes = ['UNKNOWN', 'EXAMPLE', 'EXAMPLE'] }: { readonly codes?: readonly string[] }) {
   const notes = useIssueDescriptions(codes)
@@ -48,6 +55,51 @@ describe('public issue descriptions', () => {
     rerender(<Notes codes={codes} />)
     expect(screen.getByText('Missing data. (county:CT) / UNKNOWN')).toBeVisible()
     expect(graphqlQuery).toHaveBeenCalledTimes(1)
+    locale.current = 'ro'
+  })
+
+  it('reports a dictionary of the wrong shape once per failure, and leaves transport errors to the client (review, 13 December 2026)', async () => {
+    logged.error.mockClear()
+    graphqlQuery.mockReset().mockResolvedValueOnce({ electionIssueDescriptions: [{ code: 'EXAMPLE', text: 'Descriere.' }] })
+      .mockResolvedValueOnce({ electionIssueDescriptions: [{ code: 'EXAMPLE', description: 'Descriere.' }] })
+    const queryClient = createTestQueryClient()
+    const { rerender } = render(<Notes />, { queryClient })
+    await waitFor(() => expect(queryClient.getQueryState(['elections', 'issue-descriptions'])?.status).toBe('error'))
+    expect(screen.getByText('EXAMPLE / UNKNOWN')).toBeVisible()
+    expect(logged.error).toHaveBeenCalledTimes(1)
+    expect(logged.error).toHaveBeenCalledWith('Invalid issue dictionary', {}, expect.any(ZodError))
+    // The error is rethrown, so a later read retries and recovers.
+    rerender(<Notes codes={[]} />)
+    rerender(<Notes />)
+    expect(await screen.findByText('Descriere. / UNKNOWN')).toBeVisible()
+    expect(logged.error).toHaveBeenCalledTimes(1)
+    // `graphqlQuery` logs its own transport, HTTP and GraphQL errors.
+    logged.error.mockClear()
+    graphqlQuery.mockReset().mockRejectedValue(new Error('Unavailable'))
+    const offline = createTestQueryClient()
+    render(<Notes />, { queryClient: offline })
+    await waitFor(() => expect(offline.getQueryState(['elections', 'issue-descriptions'])?.status).toBe('error'))
+    expect(logged.error).not.toHaveBeenCalled()
+  })
+
+  it('shows the English text without the dictionary, keeping the scope; Romanian keeps the code (review, 13 December 2026)', async () => {
+    graphqlQuery.mockReset().mockRejectedValue(new Error('Unavailable'))
+    const codes = ['MISSING_SCOPE:county:CT', 'UNKNOWN']
+    const queryClient = createTestQueryClient()
+    const { rerender } = render(<Notes codes={codes} />, { queryClient })
+    await waitFor(() => expect(queryClient.getQueryState(['elections', 'issue-descriptions'])?.status).toBe('error'))
+    expect(screen.getByText('MISSING_SCOPE:county:CT / UNKNOWN')).toBeVisible()
+    locale.current = 'en'
+    rerender(<Notes codes={codes} />)
+    expect(screen.getByText('Missing data. (county:CT) / UNKNOWN')).toBeVisible()
+    locale.current = 'ro'
+  })
+
+  it('shows the English text for a code the server dictionary lacks', async () => {
+    locale.current = 'en'
+    graphqlQuery.mockReset().mockResolvedValue({ electionIssueDescriptions: [{ code: 'EXAMPLE', description: 'Descriere.' }] })
+    render(<Notes codes={['MISSING_SCOPE', 'EXAMPLE']} />, { queryClient: createTestQueryClient() })
+    expect(await screen.findByText('Descriere. / Missing data.')).toBeVisible()
     locale.current = 'ro'
   })
 })
