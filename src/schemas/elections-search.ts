@@ -231,9 +231,9 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
 
 /** Optional reporting area within the contest. The contest's own jurisdiction is the default. */
 export function parseElectionScopeSearch(search: unknown): { loc?: string } {
-  if (typeof search !== 'object' || search === null || !('loc' in search)) return {}
+  if (typeof search !== 'object' || search === null || !('loc' in search)) return { loc: undefined }
   const loc = search.loc
   return typeof loc === 'string' && loc.length <= MAX_KEY_LENGTH && /^(?:national|diaspora|county:[A-Z]{1,2}|uat:[1-9][0-9]*)$/u.test(loc)
     ? { loc }
-    : {}
+    : { loc: undefined }
 }

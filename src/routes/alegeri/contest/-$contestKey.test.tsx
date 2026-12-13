@@ -72,7 +72,7 @@ beforeEach(() => {
 describe('/alegeri/contest/$contestKey', () => {
   it('keeps a valid reporting area and drops unrelated parameters', () => {
     expect(route.validateSearch({loc:'uat:95499',tab:'ignored'})).toEqual({loc:'uat:95499'})
-    expect(route.validateSearch({loc:'a bad code'})).toEqual({})
+    expect(route.validateSearch({ loc: 'a bad code' })).toStrictEqual({ loc: undefined })
   })
 
   it('in the browser, starts the contest’s read, then its figures and event, and returns at once', async () => {
@@ -116,4 +116,17 @@ describe('/alegeri/contest/$contestKey', () => {
     const pending = route.head({ params: { contestKey: KEY }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     expect(pending.meta[0]).toEqual({ title: `Scrutinul ${KEY} — Alegeri — Transparenta.eu` })
   })
+})
+
+it.each([['bad', undefined], ['uat:95499', 'uat:95499'], ['%7B%7D', undefined]])('merges loc=%s over root passthrough', async (value, expected) => {
+  const { createMemoryHistory, createRootRoute, createRoute, createRouter } = await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router')
+  const { globalSearchSchema } = await import('@/lib/global-search-schema')
+  const root = createRootRoute({ validateSearch: globalSearchSchema })
+  const contest = createRoute({
+    getParentRoute: () => root, path: '/contest', validateSearch: route.validateSearch,
+    loaderDeps: ({ search }) => search,
+  })
+  const router = createRouter({ routeTree: root.addChildren([contest]), history: createMemoryHistory({ initialEntries: ['/contest?loc=' + value] }) })
+  await router.load()
+  expect(router.state.matches[router.state.matches.length - 1]?.loaderDeps).toHaveProperty('loc', expected)
 })
