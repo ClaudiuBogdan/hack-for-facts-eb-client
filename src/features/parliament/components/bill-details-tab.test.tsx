@@ -13,18 +13,20 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     params,
+    search,
     ...rest
   }: {
     children: React.ReactNode
     to?: string
     params?: Record<string, string>
+    search?: (previous: Record<string, unknown>) => Record<string, unknown>
   }) => {
     const href = Object.entries(params ?? {}).reduce(
       (acc, [key, value]) => acc.replace(`$${key}`, value),
       to ?? '',
     )
     return (
-      <a href={href} {...(rest as Record<string, unknown>)}>
+      <a href={search?.({ lang: 'en' }).lang === 'en' ? `${href}?lang=en` : href} {...(rest as Record<string, unknown>)}>
         {children}
       </a>
     )
@@ -125,6 +127,6 @@ describe('BillDetailsTab — Stadiu curent', () => {
     render(<BillDetailsTab bill={buildBill({})} />)
     expect(
       screen.getByRole('link', { name: /Vezi toate etapele parcursului/ }),
-    ).toHaveAttribute('href', '/parlament/proiecte/12760/etape')
+    ).toHaveAttribute('href', '/parlament/proiecte/12760/etape?lang=en')
   })
 })

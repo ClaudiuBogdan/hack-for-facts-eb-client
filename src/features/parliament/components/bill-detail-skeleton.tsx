@@ -1,7 +1,9 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import type { BillDetailTab } from '../lib/bill-detail-nav'
 import {
   BILL_DETAIL_SURFACE,
@@ -146,10 +148,11 @@ function BillDetailsTabSkeleton({ billId }: { readonly billId: string }) {
         </div>
         <Link
           to="/parlament/proiecte/$billId/etape"
+          search={parliamentSiteKeys as never}
           params={{ billId }}
           className="mt-4 inline-flex items-center gap-1 text-base font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-link-hover"
         >
-          Vezi toate etapele parcursului
+          {t`Vezi toate etapele parcursului`}
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
         </Link>
       </section>

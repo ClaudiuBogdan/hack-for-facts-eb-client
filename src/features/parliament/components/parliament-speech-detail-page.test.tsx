@@ -233,7 +233,7 @@ describe('legacy speech links resolve into the canonical sitting reader', () => 
   })
 
   it('promises a redirect while a LEGACY key is resolving', () => {
-    useParliamentSpeechContext.mockReturnValue({ ...idle, isLoading: true })
+    useParliamentSpeechContext.mockReturnValue({ ...idle, isPending: true, isLoading: false })
     render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
     expect(
       screen.getByText(/Link vechi — căutăm intervenția în stenograma ședinței/),
@@ -251,7 +251,7 @@ describe('the four states stay distinguishable on the legacy route', () => {
 
     render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
     expect(screen.getByText(/Nu am putut contacta serverul/)).toBeInTheDocument()
-    expect(screen.queryByText(/Nu am găsit această ședință/)).toBeNull()
+    expect(screen.queryByText(/Nu am găsit această intervenție/)).toBeNull()
     // …and it is retryable.
     expect(screen.getByRole('button', { name: /Reîncearcă/ })).toBeInTheDocument()
   })
@@ -279,7 +279,7 @@ describe('the four states stay distinguishable on the legacy route', () => {
     useParliamentSpeechDetail.mockReturnValue({ ...idle, data: null })
 
     render(<ParliamentSpeechDetailPage speechKey="cdep:nope:1" />)
-    expect(screen.getByText(/Nu am găsit această ședință/)).toBeInTheDocument()
+    expect(screen.getByText(/Nu am găsit această intervenție/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
   })
 
@@ -314,7 +314,7 @@ describe('the four states stay distinguishable on the legacy route', () => {
   })
 
   it('does not fetch the standalone turn while the context is still resolving', () => {
-    useParliamentSpeechContext.mockReturnValue({ ...idle, isLoading: true })
+    useParliamentSpeechContext.mockReturnValue({ ...idle, isPending: true, isLoading: false })
     render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
     // Disabled by passing an empty key — the sitting is the primary answer.
     expect(useParliamentSpeechDetail).toHaveBeenCalledWith('')
@@ -372,7 +372,7 @@ describe('the contribution page sits on the record pages’ way-back line', () =
   })
 
   it('a resolving key: the line with a placeholder', () => {
-    useParliamentSpeechContext.mockReturnValue({ ...idle, isLoading: true })
+    useParliamentSpeechContext.mockReturnValue({ ...idle, isPending: true, isLoading: false })
     render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
     expect(within(wayBackLine()).getAllByRole('link')).toHaveLength(3)
     expect(within(wayBackLine()).getByText('Se încarcă')).toHaveClass('sr-only')
@@ -407,7 +407,7 @@ describe('the contribution page sits on the record pages’ way-back line', () =
     expect(wayBackLine().textContent).toBe('Acasă/Parlament/Stenograme/Pagină negăsită')
     const headings = screen.getAllByRole('heading', { level: 1 })
     expect(headings).toHaveLength(1)
-    expect(headings[0]).toHaveTextContent('Nu am găsit această ședință')
+    expect(headings[0]).toHaveTextContent('Nu am găsit această intervenție')
     expectNoOldShell()
   })
 })

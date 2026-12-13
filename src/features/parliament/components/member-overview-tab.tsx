@@ -1,5 +1,7 @@
+import { t } from "@lingui/core/macro";
 import { Link } from "@tanstack/react-router";
 import type { ParliamentMember } from "@/schemas/parliament";
+import { withParliamentSiteKeys } from "../lib/parliament-list-address";
 import { getParliamentGroupColorMap } from "../api/parliament-api-sync";
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from "../lib/group-colors";
 import {
@@ -56,10 +58,10 @@ export function MemberOverviewTab({ member }: Props) {
           pot modifica între legislaturi. Pentru context legislativ, consultați{" "}
           <Link
             to="/parlament/grupuri"
-            search={{ judet: member.judetSlug }}
+            search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
             className="font-semibold underline underline-offset-4"
           >
-            lista membrilor din {member.judetName}
+            {t`lista membrilor din ${member.judetName}`}
           </Link>
           .
         </p>

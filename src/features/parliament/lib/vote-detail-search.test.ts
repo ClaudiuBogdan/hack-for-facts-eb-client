@@ -83,3 +83,8 @@ describe('voteTabNavigation', () => {
     expect(navigation.search({ ref: 'newsletter' })).toEqual({ ref: 'newsletter', alegere: 'pentru' })
   })
 })
+
+it('overrides rejected keys when the router merges the parent search', () => {
+  const raw = { alegere: 'bad' }
+  expect({ ...raw, ...parseVoteDetailSearch(raw) }).toStrictEqual({ alegere: undefined })
+})

@@ -15,9 +15,9 @@ type Props = {
 export function MemberProfileRouteLayout({ memberId }: Props) {
   const { pathname } = useLocation()
   const activeTab = resolveMemberDetailActiveTab(pathname)
-  const { data: member, isLoading, isError, refetch } = useParliamentMember(memberId)
+  const { data: member, isPending, isError, refetch } = useParliamentMember(memberId)
 
-  if (isLoading) {
+  if (isPending) {
     return <MemberProfileSkeleton memberId={memberId} activeTab={activeTab} />
   }
 
@@ -30,8 +30,8 @@ export function MemberProfileRouteLayout({ memberId }: Props) {
       <ParliamentLoadErrorPage
         wayBack="grupuri"
         breadcrumbLabel={t`Profil indisponibil`}
-        title="Profilul parlamentarului nu a putut fi încărcat"
-        description="Serviciul de date nu a răspuns. Parlamentarul poate exista — reîncearcă în câteva momente."
+        title={t`Profilul parlamentarului nu a putut fi încărcat`}
+        description={t`Serviciul de date nu a răspuns. Parlamentarul poate exista — reîncearcă în câteva momente.`}
         onRetry={() => void refetch()}
       />
     )
@@ -54,16 +54,16 @@ export function MemberNotFoundPage() {
     <ParliamentNotFoundPage
       wayBack="grupuri"
       breadcrumbLabel={t`Parlamentar negăsit`}
-      title="Parlamentarul nu a fost găsit"
-      description="Nu am găsit profilul parlamentarului cerut. Verifică linkul sau revino la lista de membri."
+      title={t`Parlamentarul nu a fost găsit`}
+      description={t`Nu am găsit profilul parlamentarului cerut. Verifică linkul sau revino la lista de membri.`}
       actions={[
         {
-          label: 'Lista membrilor',
+          label: t`Lista membrilor`,
           to: '/parlament/grupuri',
           variant: 'primary',
         },
         {
-          label: 'Prezentare Parlament',
+          label: t`Prezentare Parlament`,
           to: '/parlament',
           variant: 'secondary',
         },

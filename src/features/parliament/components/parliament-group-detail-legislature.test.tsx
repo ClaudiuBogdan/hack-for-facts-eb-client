@@ -8,7 +8,7 @@
  * computed from a today-bounded vote window shown under a 2016 heading, or a
  * failed read rendered as "this group held no mandates".
  */
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { ParliamentGroup, ParliamentMember } from '@/schemas/parliament'
 
@@ -25,7 +25,7 @@ vi.mock('../hooks/use-parliament-data', () => ({
   useParliamentGroupCohesion: () => useCohesionMock(),
 }))
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, ...rest }: { children: React.ReactNode }) => (
+  Link: ({ children, search: _search, activeOptions: _active, ...rest }: { children: React.ReactNode; search?: unknown; activeOptions?: unknown }) => (
     <a {...(rest as Record<string, unknown>)}>{children}</a>
   ),
   useNavigate: () => vi.fn(),
@@ -197,4 +197,23 @@ describe('the way back to the top', () => {
     expect(screen.getByRole('button', { name: 'Înapoi sus' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1')
   })
+})
+
+it('waits for the roster before counting active or ended seats', () => {
+  useSearchMock.mockReturnValue({})
+  useGroupMock.mockReturnValue(settled(group(27)))
+  useGroupMembersMock.mockReturnValue({ isPending: true })
+  render(<ParliamentGroupDetailPage groupId="pnl-senat" />)
+  expect(screen.getByText('Se încarcă lista…')).toBeInTheDocument()
+  expect(screen.queryByText(/mandate active|mandate încheiate|circumscripții reprezentate|Toate \(0\)/)).toBeNull()
+})
+
+it('retries a failed identity read instead of claiming absence', () => {
+  const refetch = vi.fn()
+  useSearchMock.mockReturnValue({})
+  useGroupMock.mockReturnValue({ isError: true, refetch })
+  useGroupMembersMock.mockReturnValue(settled([]))
+  render(<ParliamentGroupDetailPage groupId="pnl-senat" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Reîncearcă' }))
+  expect(refetch).toHaveBeenCalledOnce()
 })

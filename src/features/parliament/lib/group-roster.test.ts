@@ -225,3 +225,8 @@ describe('cohesionBand', () => {
     expect(cohesionBand(0.46)).toBe('low')
   })
 })
+
+it('overrides rejected keys when the router merges the parent search', () => {
+  const raw = { q: true, judet: 42, legislatura: 'bad' }
+  expect({ ...raw, ...parseGroupDetailSearch(raw) }).toStrictEqual({ q: undefined, judet: undefined, legislatura: undefined })
+})

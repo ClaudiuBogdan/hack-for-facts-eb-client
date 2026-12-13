@@ -1,8 +1,10 @@
+import { t } from '@lingui/core/macro'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
+import { ParliamentLoadErrorPage } from './parliament-load-error-page'
 import {
   useParliamentGroup,
   useParliamentGroupCohesion,
@@ -85,6 +87,7 @@ function RosterCard({ member }: { readonly member: ParliamentMember }) {
   return (
     <Link
       to="/parlament/membri/$memberId"
+      search={parliamentSiteKeys as never}
       params={{ memberId: member.memberId }}
       className={cn(
         groupCardClassName,
@@ -125,15 +128,11 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
   // in — `parliamentGroups` returns a DIFFERENT SET per legislature (11 groups
   // today, 8 in 2016, 18 in 1992), so a null here means "held no seats then",
   // not "no such group". On the current term both resolve to one cache entry.
-  const { data: termGroup, isLoading: groupLoading } = useParliamentGroup(
-    groupId,
-    legislature,
-  )
-  const { data: latestGroup, isLoading: latestLoading } = useParliamentGroup(
-    groupId,
-    LATEST_LEGISLATURE,
-  )
-  const group = termGroup ?? latestGroup
+  const term = useParliamentGroup(groupId, legislature)
+  const latest = useParliamentGroup(groupId, LATEST_LEGISLATURE)
+  const termGroup = term.data
+  const identity = termGroup === null ? latest : term
+  const group = identity.data
 
   // `isError` is carried, not swallowed. A failed roster read defaults `data` to
   // [], and the historical empty state would then report "this group held no
@@ -141,7 +140,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
   // failure. Same rule as the bill dossier: a FAILED READ is not an absence.
   const {
     data: members = [],
-    isLoading: membersLoading,
+    isPending: membersLoading,
     isError: membersError,
     refetch: refetchMembers,
   } = useParliamentGroupMembers(groupId, legislature)
@@ -181,7 +180,17 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
 
   // The fallback read has to settle too, or a group absent from the shown term
   // flashes "not found" before its current-term identity arrives.
-  if (groupLoading || (!termGroup && latestLoading)) {
+  if (identity.isError) {
+    return (
+      <ParliamentLoadErrorPage
+        wayBack="grupuri"
+        title={t`Grupul parlamentar nu a putut fi încărcat`}
+        description={t`Serviciul de date nu a răspuns. Încearcă din nou în câteva momente.`}
+        onRetry={() => void identity.refetch()}
+      />
+    )
+  }
+  if (identity.isPending) {
     return <ParliamentGroupDetailSkeleton />
   }
 
@@ -196,22 +205,22 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
       <div className="min-h-screen" style={{ backgroundColor: GROUP_SURFACE }}>
         <div className={cn(groupPageContainerClassName, 'py-10')}>
           <Link to="/parlament/grupuri" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="text-sm underline">
-            ‹ Toate grupurile
+            ‹ {t`Toate grupurile`}
           </Link>
           {isCurrentTerm ? (
-            <p className="mt-4">Grupul parlamentar nu a fost găsit.</p>
+            <p className="mt-4">{t`Grupul parlamentar nu a fost găsit.`}</p>
           ) : (
             <>
               <p className="mt-4">
-                Acest grup nu a deținut mandate în legislatura {legislature}.
+                {t`Acest grup nu a deținut mandate în legislatura ${legislature}.`}
               </p>
               <Link
                 to="/parlament/grupuri/$groupId"
                 params={{ groupId }}
-                search={{}}
+                search={parliamentSiteKeys as never}
                 className="mt-3 inline-block text-sm font-semibold underline underline-offset-2"
               >
-                Vezi legislatura {LATEST_LEGISLATURE}
+                {t`Vezi legislatura ${LATEST_LEGISLATURE}`}
               </Link>
             </>
           )}
@@ -233,8 +242,9 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
   // fallback, whose count would be subtracted from an unrelated roster.
   // A failed roster read makes `members` [], which would turn the whole seat
   // count into "ended mandates" (93 for PSD) — a fabricated number.
+  const rosterReady = !membersLoading && !membersError
   const endedSeats =
-    isCurrentTerm && termGroup && !membersError
+    isCurrentTerm && termGroup && rosterReady
       ? Math.max(0, termGroup.memberCount - members.length)
       : 0
   const filtersActive = Boolean(search.q || search.judet)
@@ -285,39 +295,41 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             {getChamberLabel(group.chamber)} · Legislatura {legislature}
           </p>
 
-          <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-            {/* "active" is a claim about TODAY, so it is only made about the
-                sitting term. A past term's roster is every seat it held, which
-                is a different number and a different statement. */}
-            <StatBlock
-              value={members.length.toLocaleString('ro-RO')}
-              label={
-                isCurrentTerm
-                  ? members.length === 1
-                    ? 'mandat activ'
-                    : 'mandate active'
-                  : members.length === 1
-                    ? 'mandat'
-                    : 'mandate'
-              }
-            />
-            <StatBlock
-              value={counties.length.toLocaleString('ro-RO')}
-              label={
-                counties.length === 1
-                  ? 'circumscripție'
-                  : 'circumscripții reprezentate'
-              }
-            />
-            {endedSeats > 0 ? (
+          {rosterReady ? (
+            <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
+              {/* "active" is a claim about TODAY, so it is only made about the
+                  sitting term. A past term's roster is every seat it held, which
+                  is a different number and a different statement. */}
               <StatBlock
-                value={endedSeats.toLocaleString('ro-RO')}
+                value={members.length.toLocaleString('ro-RO')}
                 label={
-                  endedSeats === 1 ? 'mandat încheiat' : 'mandate încheiate'
+                  isCurrentTerm
+                    ? members.length === 1
+                      ? t`mandat activ`
+                      : t`mandate active`
+                    : members.length === 1
+                      ? t`mandat`
+                      : t`mandate`
                 }
               />
-            ) : null}
-          </div>
+              <StatBlock
+                value={counties.length.toLocaleString('ro-RO')}
+                label={
+                  counties.length === 1
+                    ? t`circumscripție`
+                    : t`circumscripții reprezentate`
+                }
+              />
+              {endedSeats > 0 ? (
+                <StatBlock
+                  value={endedSeats.toLocaleString('ro-RO')}
+                  label={
+                    endedSeats === 1 ? t`mandat încheiat` : t`mandate încheiate`
+                  }
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -425,7 +437,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                   onChange={(event) => setFilter({ judet: event.target.value })}
                   className={cn(groupControlClassName, 'mt-1.5 w-full px-3 dark:scheme-dark')}
                 >
-                  <option value="">Toate ({members.length})</option>
+                  <option value="">{rosterReady ? t`Toate (${members.length})` : t`Toate`}</option>
                   {counties.map((county) => (
                     <option key={county.slug} value={county.slug}>
                       {county.name} ({county.count})
@@ -436,11 +448,11 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-parliament-border pt-3">
-              <p className={groupMutedTextClassName}>
-                {membersLoading
-                  ? 'Se încarcă lista…'
-                  : `${roster.length.toLocaleString('ro-RO')} din ${members.length.toLocaleString('ro-RO')} mandate`}
-              </p>
+              {!membersError ? (
+                <p className={groupMutedTextClassName}>
+                  {membersLoading ? t`Se încarcă lista…` : t`${roster.length} din ${members.length} mandate`}
+                </p>
+              ) : null}
               {filtersActive ? (
                 <button
                   type="button"
@@ -465,16 +477,14 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
           ) : membersError ? (
             <div className={cn(groupCardClassName, 'p-5 sm:p-6 space-y-3')}>
               <p className={groupMutedTextClassName}>
-                Lista de mandate nu a putut fi încărcată. Grupul poate avea
-                mandate în legislatura {legislature} — reîncearcă în câteva
-                momente.
+                {t`Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura ${legislature}. Încearcă din nou în câteva momente.`}
               </p>
               <button
                 type="button"
                 onClick={() => void refetchMembers()}
                 className="text-sm font-semibold underline underline-offset-2"
               >
-                Reîncearcă
+                {t`Reîncearcă`}
               </button>
             </div>
           ) : roster.length === 0 ? (
@@ -485,8 +495,8 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                   chosen term (the group set changes every legislature). */}
               <p className={groupMutedTextClassName}>
                 {members.length === 0
-                  ? `Acest grup nu a deținut mandate în legislatura ${legislature}.`
-                  : 'Niciun mandat nu corespunde filtrelor alese.'}
+                  ? t`Acest grup nu a deținut mandate în legislatura ${legislature}.`
+                  : t`Niciun mandat nu corespunde filtrelor alese.`}
               </p>
             </div>
           ) : (

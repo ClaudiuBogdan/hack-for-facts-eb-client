@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { voteMemberCardShadowClassName } from '../lib/vote-detail-theme'
 
 type Props = {
@@ -59,6 +60,7 @@ function VoteMemberResultCardShell({
   return (
     <Link
       to="/parlament/membri/$memberId"
+      search={parliamentSiteKeys as never}
       params={{ memberId }}
       className={cn(CARD_CLASS_NAME, voteMemberCardShadowClassName, className)}
     >

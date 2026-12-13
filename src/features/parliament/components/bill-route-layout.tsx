@@ -15,9 +15,9 @@ type Props = {
 export function BillRouteLayout({ billId }: Props) {
   const { pathname } = useLocation()
   const activeTab = resolveBillDetailActiveTab(pathname)
-  const { data: bill, isLoading, isError, refetch } = useParliamentBillDetail(billId)
+  const { data: bill, isPending, isError, refetch } = useParliamentBillDetail(billId)
 
-  if (isLoading) {
+  if (isPending) {
     return <BillDetailSkeleton billId={billId} activeTab={activeTab} />
   }
 
@@ -27,8 +27,8 @@ export function BillRouteLayout({ billId }: Props) {
       <ParliamentLoadErrorPage
         wayBack="proiecte"
         breadcrumbLabel={t`Proiect indisponibil`}
-        title="Proiectul de lege nu a putut fi încărcat"
-        description="Serviciul de date nu a răspuns. Proiectul poate exista — reîncearcă în câteva momente."
+        title={t`Proiectul de lege nu a putut fi încărcat`}
+        description={t`Serviciul de date nu a răspuns. Proiectul poate exista — reîncearcă în câteva momente.`}
         onRetry={() => void refetch()}
       />
     )
@@ -51,16 +51,16 @@ export function BillNotFoundPage() {
     <ParliamentNotFoundPage
       wayBack="proiecte"
       breadcrumbLabel={t`Proiect negăsit`}
-      title="Proiectul de lege nu a fost găsit"
-      description="Nu am găsit proiectul legislativ cerut. Verifică linkul sau revino la lista de proiecte."
+      title={t`Proiectul de lege nu a fost găsit`}
+      description={t`Nu am găsit proiectul legislativ cerut. Verifică linkul sau revino la lista de proiecte.`}
       actions={[
         {
-          label: 'Lista proiectelor',
+          label: t`Toate proiectele de lege`,
           to: '/parlament/proiecte',
           variant: 'primary',
         },
         {
-          label: 'Prezentare Parlament',
+          label: t`Prezentare Parlament`,
           to: '/parlament',
           variant: 'secondary',
         },

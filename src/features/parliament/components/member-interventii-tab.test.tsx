@@ -21,7 +21,7 @@ vi.mock('@tanstack/react-router', () => ({
     children: ReactNode
     to: string
     params?: Record<string, string>
-    search?: Record<string, unknown>
+    search?: Record<string, unknown> | ((previous: Record<string, unknown>) => Record<string, unknown>)
     className?: string
   }) => {
     const path = Object.entries(params ?? {}).reduce(
@@ -29,7 +29,7 @@ vi.mock('@tanstack/react-router', () => ({
       to,
     )
     const query = new URLSearchParams(
-      Object.entries(search ?? {}).reduce<Record<string, string>>(
+      Object.entries(typeof search === 'function' ? search({ lang: 'en' }) : search ?? {}).reduce<Record<string, string>>(
         (acc, [key, value]) => {
           if (value !== undefined) acc[key] = String(value)
           return acc
@@ -160,7 +160,7 @@ describe('member interventions — grouped by sitting', () => {
 
     expect(
       screen.getByRole('link', { name: /Stenograma completă a ședinței/ }),
-    ).toHaveAttribute('href', '/parlament/stenograme/sedinte/canon:s1')
+    ).toHaveAttribute('href', '/parlament/stenograme/sedinte/canon:s1?lang=en')
   })
 
   it('offers NO sitting link for a date-grouped (unproven) bucket', () => {
@@ -187,7 +187,7 @@ describe('member interventions — grouped by sitting', () => {
       }),
     ).toHaveAttribute(
       'href',
-      '/parlament/stenograme/sedinte/canon:s1?interventie=canon%3Asp%3A7',
+      '/parlament/stenograme/sedinte/canon:s1?interventie=canon%3Asp%3A7&lang=en',
     )
   })
 

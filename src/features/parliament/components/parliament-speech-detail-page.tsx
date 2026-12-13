@@ -5,6 +5,8 @@ import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { StenogramNotFoundPage } from './stenogram-not-found-page'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
   useParliamentSpeechContext,
   useParliamentSpeechDetail,
@@ -61,7 +63,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
   const context = useParliamentSpeechContext(speechKey)
   // Only asked for once the canonical lane has said it cannot place the key —
   // the standalone turn is the fallback, not the primary answer.
-  const fallbackEnabled = !context.isLoading && !context.isError && !context.data
+  const fallbackEnabled = !context.isError && context.data === null
   const speech = useParliamentSpeechDetail(fallbackEnabled ? speechKey : '')
 
   const target = context.data
@@ -83,7 +85,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
     })
   }, [target, canonicalKey, lang, navigate])
 
-  if (context.isLoading || (fallbackEnabled && speech.isLoading)) {
+  if (context.isPending || (fallbackEnabled && speech.isPending)) {
     return (
       <StenogramRecordFrame recordLoading>
         <div className="space-y-4">
@@ -116,8 +118,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
             failure={classifyStenogramFailure(context.error)}
             onRetry={() => void context.refetch()}
             asPageTitle
+            contribution
           >
-            <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
+            <Link to="/parlament/stenograme" search={parliamentSiteKeys as never} className={stenogramLinkClassName}>
               <Trans>Vezi toate stenogramele</Trans>
             </Link>
           </ParliamentStenogramFailureNotice>
@@ -164,8 +167,9 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           failure={classifyStenogramFailure(speech.error)}
           onRetry={() => void speech.refetch()}
           asPageTitle
+          contribution
         >
-          <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
+          <Link to="/parlament/stenograme" search={parliamentSiteKeys as never} className={stenogramLinkClassName}>
             <Trans>Vezi toate stenogramele</Trans>
           </Link>
         </ParliamentStenogramFailureNotice>
@@ -173,24 +177,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
     )
   }
 
-  if (!speech.data) {
-    return (
-      <StenogramRecordFrame record={t`Pagină negăsită`}>
-        <ParliamentStenogramFailureNotice
-          asPageTitle
-          failure={{
-            kind: 'not_found',
-            message: `Unknown speech key ${speechKey}`,
-            retryable: false,
-          }}
-        >
-          <Link to="/parlament/stenograme" className={stenogramLinkClassName}>
-            <Trans>Vezi toate stenogramele</Trans>
-          </Link>
-        </ParliamentStenogramFailureNotice>
-      </StenogramRecordFrame>
-    )
-  }
+  if (!speech.data) return <StenogramNotFoundPage />
 
   // The turn exists but the canonical lane has not mapped it to a sitting yet.
   // Render it standalone, and say plainly that the surrounding debate is not
@@ -203,6 +190,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
       <div className="space-y-6">
         <Link
           to="/parlament/stenograme"
+          search={parliamentSiteKeys as never}
           className={cn(stenogramLinkClassName, 'text-sm')}
         >
           <Trans>Toate stenogramele</Trans>
@@ -233,6 +221,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
               {turn.speaker ? (
                 <Link
                   to="/parlament/membri/$memberId/interventii"
+                  search={parliamentSiteKeys as never}
                   params={{ memberId: turn.speaker.mandateKey }}
                   className={stenogramLinkClassName}
                 >

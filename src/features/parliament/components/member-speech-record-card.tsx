@@ -2,6 +2,7 @@ import { BookOpen, ExternalLink } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
 import type { ParliamentMemberSpeech } from '@/schemas/parliament'
+import { parliamentSiteKeys, withParliamentSiteKeys } from '../lib/parliament-list-address'
 import { formatVoteDayLong } from '../lib/formatting'
 
 type Props = {
@@ -126,7 +127,7 @@ export function MemberSpeechRecordCard({
             <Link
               to="/parlament/stenograme/sedinte/$sessionKey"
               params={{ sessionKey: sitting.sessionKey }}
-              search={{ interventie: sitting.interventie }}
+              search={withParliamentSiteKeys({ interventie: sitting.interventie }) as never}
               className={dateLinkClassName}
             >
               {dateLabel}
@@ -134,6 +135,7 @@ export function MemberSpeechRecordCard({
           ) : detailTo ? (
             <Link
               to="/parlament/stenograme/$speechKey"
+              search={parliamentSiteKeys as never}
               params={{ speechKey: detailTo }}
               className={dateLinkClassName}
             >
@@ -157,6 +159,7 @@ export function MemberSpeechRecordCard({
           {speaker.memberId ? (
             <Link
               to="/parlament/membri/$memberId/interventii"
+              search={parliamentSiteKeys as never}
               params={{ memberId: speaker.memberId }}
               className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
             >
@@ -196,7 +199,7 @@ export function MemberSpeechRecordCard({
           <Link
             to="/parlament/stenograme/sedinte/$sessionKey"
             params={{ sessionKey: sitting.sessionKey }}
-            search={{ interventie: sitting.interventie }}
+            search={withParliamentSiteKeys({ interventie: sitting.interventie }) as never}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-parliament-link underline underline-offset-4 hover:text-parliament-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
           >
             <BookOpen className="h-3.5 w-3.5" aria-hidden />

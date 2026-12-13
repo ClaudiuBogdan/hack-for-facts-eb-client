@@ -5,6 +5,7 @@ import type { VoteTab } from "../lib/vote-detail-search";
 import { exportVoteDetailAsCsv } from "../api/parliament-api-sync";
 import { downloadCsv, formatVoteDayLong } from "../lib/formatting";
 import { cn } from "@/lib/utils";
+import { parliamentSiteKeys } from "../lib/parliament-list-address";
 import {
   VOTE_DETAIL_SURFACE,
   voteDetailCardClassName,
@@ -122,6 +123,7 @@ export function VoteDetailContent({
             </p>
             <Link
               to="/parlament/proiecte/$billId"
+              search={parliamentSiteKeys as never}
               params={{ billId: detail.relatedBillId }}
               className="mt-1 inline-block text-base font-bold text-parliament-link underline underline-offset-2 hover:text-parliament-link/80"
             >

@@ -15,6 +15,7 @@ import type {
   MemberVoteChoice,
   ParliamentMemberVoteRecord,
 } from '@/schemas/parliament'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { GROUP_BALLOT_TEXT_CLASS_NAMES } from '../lib/group-theme'
 import {
@@ -157,6 +158,7 @@ function MemberIdentityCell({
   const name = vote.memberId ? (
     <Link
       to="/parlament/membri/$memberId"
+      search={parliamentSiteKeys as never}
       params={{ memberId: vote.memberId }}
       className="text-sm text-parliament-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
     >

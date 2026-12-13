@@ -1,5 +1,8 @@
+import { useLingui } from '@lingui/react/macro'
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
+import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { BILL_DETAIL_NAV_ITEMS, type BillDetailTab } from '../lib/bill-detail-nav'
 import {
   billDetailTabActiveClassName,
@@ -14,9 +17,10 @@ type Props = {
 
 /** Horizontal tab navigation for bill detail sub-routes */
 export function BillDetailTabNav({ billId, activeTab }: Props) {
+  const { i18n } = useLingui()
   return (
     <nav
-      aria-label="Secțiuni proiect de lege"
+      aria-label={t`Secțiuni proiect de lege`}
       className="flex min-w-0 items-end gap-1 overflow-x-auto border-b border-parliament-border px-4 hide-scrollbar sm:px-6 lg:px-8"
     >
       {BILL_DETAIL_NAV_ITEMS.map((item) => {
@@ -26,6 +30,7 @@ export function BillDetailTabNav({ billId, activeTab }: Props) {
           <Link
             key={item.id}
             to={item.to}
+            search={parliamentSiteKeys as never}
             params={{ billId }}
             activeOptions={{ exact: item.id === 'detalii' }}
             className={cn(
@@ -35,7 +40,7 @@ export function BillDetailTabNav({ billId, activeTab }: Props) {
             )}
             aria-current={isActive ? 'page' : undefined}
           >
-            {item.label}
+            {i18n._(item.label)}
             <span
               className={cn(
                 'absolute bottom-0 left-0 right-0 h-[3px] bg-parliament-link transition-opacity',
