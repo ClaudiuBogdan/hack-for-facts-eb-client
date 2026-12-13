@@ -53,7 +53,10 @@ describe('hartaNotes, the older elections', () => {
     const alliances = facts.find((fact) => fact.startsWith('Alianțe județene din 2012'))
     for (const anchor of ['Monitorul Oficial nr. 275/2012', 'nu dintr-o hotărâre', 'Mișcarea Creștin-Liberală (Arad): PDL și PER (Gândul, 11 iunie 2012)',
       'Alianța pentru Bacău: PDL', 'Uniunea pentru Timiș: PNȚCD și Forumul Democrat al Germanilor din România (Gândul, 11 mai 2012)',
-      'retrospective din 2015', 'Uniunea pentru Maramureș PDL UNPR']) expect(alliances).toContain(anchor)
+      'retrospective din 2015', 'Uniunea pentru Maramureș PDL UNPR',
+      // The ballot's own name, and the sources the research re-read.
+      'Alianța Electorală Populară Progresistă Europeană Liberală (A.P.E.L., Neamț)', 'Alianța pentru Progres (Galați): PDL și UNPR (Monitorul de Galați, 29 aprilie 2012)',
+      'Mișcarea pentru Noul Giurgiu: PDL și PER (Adevărul, 6 iunie 2012)']) expect(alliances).toContain(anchor)
     expect(alliances).not.toMatch(/https?:|www\./u)
   })
 })
