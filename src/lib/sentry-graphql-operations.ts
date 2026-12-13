@@ -150,6 +150,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'LegislationGazetteDirectory',
   'LegislationGazetteIssueContents',
   'LegislationHubCodes',
+  'LegislationHubCodesDates',
   'LegislationOverview',
   'LegislationSearchTitles',
   'LegislationStatusCounts',
