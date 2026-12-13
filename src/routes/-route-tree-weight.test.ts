@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
  * level is loaded and evaluated on every page. A family whose URL contract has
  * moved to its own lazy module (`docs/route-contracts.md`) lists here the
  * modules that must stay out: its data schemas, its API adapters and its mocks.
- * Each must be reached only through `await import(...)` or a lazy component.
+ * Each must be reached only through a split loader, lazy component or dynamic import.
  */
 const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly RegExp[] }[] = [
   {
@@ -20,6 +20,7 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
     family: 'statistics',
     modules: [/^src\/schemas\/statistics\.ts$/, /^src\/features\/statistics\/(api|hooks)\//],
   },
+  { family: 'entity profile', modules: [/^src\/lib\/(hooks\/useEntityDetails|queries\/entity-identity)\.ts$/] },
   { family: 'entity analytics', modules: [/^src\/lib\/entity-analytics-query\.ts$/] },
   { family: 'parliament', modules: [/^src\/schemas\/parliament\.ts$/] },
   {
@@ -65,8 +66,14 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
   },
 ]
 
+const DEFERRED_PACKAGES = ['sonner', 'react-hotkeys-hook', 'fflate']
+
 describe('the start-up graph', () => {
-  const graph = staticGraph([...START_UP_ROOTS.map(root => path.join(ROOT, root)), ...eagerRouteFiles()])
+  const graph = staticGraph([...START_UP_ROOTS.map(root => path.join(ROOT, root)), ...eagerRouteFiles()], DEFERRED_PACKAGES)
+
+  it.each(DEFERRED_PACKAGES)('keeps %s out of the shell', (name) => {
+    expect(graph.get(name)).toBeUndefined()
+  })
 
   it('is walked from the start-up roots and the eager route files', () => {
     for (const root of [...START_UP_ROOTS, 'src/routes/__root.tsx', 'src/schemas/legal-search.ts']) expect(graph.has(root), root).toBe(true)
@@ -97,12 +104,11 @@ describe('the start-up graph', () => {
     expect(() => probe("import { a } from '@/schemas/no-such-module'")).toThrow(/cannot resolve/)
   })
 
-  it('models the splitting Start is configured for: its default groupings', () => {
-    // The model above is Start's default (`defaultCodeSplitGroupings`); a configured split changes what the route tree keeps.
-    expect(fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8')).not.toMatch(/codeSplittingOptions|codeSplitGroupings|autoCodeSplitting/u)
+  it('uses the same split groups as the Start client build', () => {
+    expect(fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8')).toMatch(/splitBehavior:\s*routeSplitGroups/u)
   })
 
-  it('leaves out what only the components Start splits off use, and keeps the rest', () => {
+  it('leaves out dependencies used only by split components and loaders', () => {
     const file = path.join(ROOT, 'src/routes/legislation/probe.tsx')
     const kept = (code: string) => valueImports(file, code).specifiers
     const route = (options: string, rest = '') =>
@@ -110,21 +116,26 @@ describe('the start-up graph', () => {
     // Only the component uses `a`, directly or through a local function: split off with it.
     expect(kept(route('component: () => a()'))).toEqual(['@tanstack/react-router'])
     expect(kept(route('component: Page, errorComponent: Failed', 'function Page() { return a() }\nconst Failed = () => b()'))).toEqual(['@tanstack/react-router'])
-    // The loader, the pending component, the head and the search validation stay in the route file.
-    expect(kept(route('loader: () => a(), component: () => b()'))).toEqual(['@tanstack/react-router', '@/lib/a'])
+    expect(kept(route('loader: () => a(), headers: () => b()'))).toEqual(['@tanstack/react-router'])
+    expect(kept(route('loader: () => a(), beforeLoad: () => a(), validateSearch: b'))).toEqual(['@tanstack/react-router', '@/lib/a', '@/lib/b'])
+    // Client-only editors run their loader on first entry. The chart store is also written by the loader and read by onEnter.
+    for (const id of ['/charts/$chartId', '/maps/editor/$mapId']) {
+      expect(kept(route('loader: () => a(), component: () => b()').replace('/x', id))).toEqual(['@tanstack/react-router', '@/lib/a'])
+    }
+    // The pending component, head and search validation stay in the route file.
     expect(kept(route('pendingComponent: Pending', 'function Pending() { return a() }'))).toEqual(['@tanstack/react-router', '@/lib/a'])
     expect(kept(route('head: () => headOf(), component: () => b()', 'function headOf() { return a() }'))).toEqual(['@tanstack/react-router', '@/lib/a'])
-    // A declaration goes with whoever uses it: the loader keeps it, a split component alone does not.
-    expect(kept(route('loader: () => logger, component: () => b()', 'const logger = a()'))).toEqual(['@tanstack/react-router', '@/lib/a'])
+    // A declaration goes with whoever uses it: neither a split loader nor a split component keeps it eager.
+    expect(kept(route('loader: () => logger, component: () => b()', 'const logger = a()'))).toEqual(['@tanstack/react-router'])
     expect(kept(route('component: () => data', 'const data = a()'))).toEqual(['@tanstack/react-router'])
     // A top-level statement runs, and an export stays.
     expect(kept(route('component: () => b()', 'a()'))).toEqual(['@tanstack/react-router', '@/lib/a'])
     expect(kept(route('component: () => b()', 'export function helper() { return a() }'))).toEqual(['@tanstack/react-router', '@/lib/a'])
     // A component written as a method is not split.
     expect(kept(route('component() { return a() }'))).toEqual(['@tanstack/react-router', '@/lib/a'])
-    // A destructured declaration the loader uses is kept, its source with it.
-    expect(kept(route('loader: () => statuses, component: () => b()', 'const { options: statuses } = a'))).toEqual(['@tanstack/react-router', '@/lib/a'])
-    expect(kept(route('loader: () => first, component: () => b()', 'const [, first] = a'))).toEqual(['@tanstack/react-router', '@/lib/a'])
+    // A destructured declaration the head uses is kept, its source with it.
+    expect(kept(route('head: () => statuses, component: () => b()', 'const { options: statuses } = a'))).toEqual(['@tanstack/react-router', '@/lib/a'])
+    expect(kept(route('head: () => first, component: () => b()', 'const [, first] = a'))).toEqual(['@tanstack/react-router', '@/lib/a'])
     // A route that sets its own split groupings is not split by this model.
     expect(kept(route('codeSplitGroupings: [], component: () => a()'))).toEqual(['@tanstack/react-router', '@/lib/a'])
     // A side-effect import always stays; a module that declares no route is not split.
@@ -134,7 +145,7 @@ describe('the start-up graph', () => {
 
   it.each(KEPT_OUT.map(({ family, modules }) => [family, modules] as const))('%s: carries none of its data schemas, API adapters or mocks', (_family, modules) => {
     const carried = [...graph].filter(([rel]) => modules.some((pattern) => pattern.test(rel))).map(([rel, chain]) => `${rel}\n    via ${chain.join('\n     -> ')}`)
-    expect(carried, 'import these through `await import(...)` in a loader, or from a lazy component').toEqual([])
+    expect(carried, 'import these from a split loader or a lazy component').toEqual([])
   })
 })
 

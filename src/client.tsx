@@ -1,3 +1,4 @@
+import { prepareChartLink } from '@/lib/prepare-chart-link'
 import { StrictMode, startTransition } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { StartClient } from "@tanstack/react-start/client";
@@ -27,10 +28,10 @@ async function bootstrap() {
     }
     registerChunkErrorHandler();
     // Without its catalog the page stays as the server rendered it, or loads afresh.
-    const ready = await activateLanguageForHydration(
-      userLocale,
-      window.location.pathname,
-    );
+    const [ready] = await Promise.all([
+      activateLanguageForHydration(userLocale, window.location.pathname),
+      prepareChartLink(window.location),
+    ])
     if (!ready) return;
   } else {
     i18n.load(userLocale, {});

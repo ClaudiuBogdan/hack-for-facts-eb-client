@@ -1,3 +1,4 @@
+import { preloadableRouteLoaders, routeSplitGroups } from './config/route-code-splitting'
 import { shareImageWorkerPlugin } from "./config/share-image-worker-plugin";
 import path from "path";
 import http from "http";
@@ -240,7 +241,8 @@ export default defineConfig(({ mode }) => {
       createLocalePartsPlugin(),
       createScriptChainPlugin(),
       lingui({ configPath: "lingui.runtime.config.ts" }),
-      tanstackStart(),
+      tanstackStart({ router: { codeSplittingOptions: { splitBehavior: routeSplitGroups } } }),
+      preloadableRouteLoaders(),
       nitro({
         preset: "node_server",
         handlers: [
@@ -441,6 +443,9 @@ export default defineConfig(({ mode }) => {
           rollupOptions: {
             output: {
               codeSplitting: CLIENT_CODE_SPLITTING,
+              // Start preloads every split option of the matched route. Give loader chunks a name
+              // the head can recognise on both sides of hydration (head-preloads.ts).
+              chunkFileNames: ({ facadeModuleId }) => facadeModuleId?.includes('?tsr-split=loader') ? 'assets/route-loader-[name]-[hash].js' : 'assets/[name]-[hash].js',
             },
           },
         },

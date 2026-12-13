@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
+import { routeSplitGroups } from '../config/route-code-splitting'
 /**
  * The start-up roots besides the eager route files: the client entry, Start's
  * options (`#tanstack-start-entry`), the router and its generated tree (which
@@ -73,14 +74,6 @@ function globMatches(file: string, source: ts.SourceFile, call: ts.CallExpressio
   return out
 }
 
-/**
- * The route options Start's code splitting moves into their own chunk by
- * default (`defaultCodeSplitGroupings` in `@tanstack/router-plugin`): what only
- * they use is not loaded with the route tree. `loader` and `pendingComponent`
- * stay in the route file.
- */
-const SPLIT_OPTIONS = new Set(['component', 'errorComponent', 'notFoundComponent'])
-
 /** The identifiers a node uses, leaving out property names (`a.b`, `{ b: … }`) and the nodes in `skip`. */
 function usedNames(node: ts.Node, into: Set<string>, skip: ReadonlySet<ts.Node> = new Set()): void {
   const visit = (current: ts.Node) => {
@@ -106,16 +99,17 @@ function boundNames(name: ts.BindingName): string[] {
 
 /**
  * In a route file, the names the route tree keeps once Start has split the
- * route's components out: the route options that are not split, what is
+ * route's components and loader out: the route options that are not split, what is
  * exported, a top-level statement that is not a declaration, and,
  * transitively, the top-level declarations those use. A declaration only a
- * split component uses is moved out with it, initializer and all. Null when the
+ * split option uses is moved out with it, initializer and all. Null when the
  * file declares no route.
  */
 function namesKeptAfterSplit(source: ts.SourceFile): Set<string> | null {
   const declarations = new Map<string, ts.Node>()
   const roots: ts.Node[] = []
   const split = new Set<ts.Node>()
+  let routeId = ''
   let routeOptions: ts.ObjectLiteralExpression | null = null
   const findRoute = (node: ts.Node) => {
     // `createFileRoute('/x')({ … })`, `createRootRouteWithContext<…>()({ … })`.
@@ -125,6 +119,8 @@ function namesKeptAfterSplit(source: ts.SourceFile): Set<string> | null {
       ts.isIdentifier(node.expression.expression) &&
       /^create\w*Route\w*$/.test(node.expression.expression.text)
     ) {
+      const [id] = node.expression.arguments
+      if (id && ts.isStringLiteralLike(id)) routeId = id.text
       const [options] = node.arguments
       if (options && ts.isObjectLiteralExpression(options)) routeOptions = options
     }
@@ -133,6 +129,8 @@ function namesKeptAfterSplit(source: ts.SourceFile): Set<string> | null {
   findRoute(source)
   if (!routeOptions) return null
   const options: ts.ObjectLiteralExpression = routeOptions
+  // Start also deletes these server options in the client transform.
+  const removed = new Set<string>(['headers', 'ssr', 'server', ...routeSplitGroups({ routeId }).flat()])
   const propertyName = (property: ts.ObjectLiteralElementLike) =>
     property.name && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) ? property.name.text : null
   // A route that sets its own split groupings is read as unsplit: everything it imports counts.
@@ -140,7 +138,7 @@ function namesKeptAfterSplit(source: ts.SourceFile): Set<string> | null {
   for (const property of ownGroupings ? [] : options.properties) {
     const name = propertyName(property)
     // Only a property's value is moved out; a method (`component() {…}`) stays with the route.
-    if (name !== null && SPLIT_OPTIONS.has(name) && (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property))) split.add(property)
+    if (name !== null && removed.has(name) && (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property))) split.add(property)
   }
   for (const statement of source.statements) {
     if (ts.isImportDeclaration(statement) || ts.isImportEqualsDeclaration(statement)) continue
@@ -151,7 +149,7 @@ function namesKeptAfterSplit(source: ts.SourceFile): Set<string> | null {
     } else if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
         for (const name of boundNames(declaration.name)) declarations.set(name, declaration)
-        // A declaration is kept when eager code uses it, or exported; one only the split components use goes with
+        // A declaration is kept when eager code uses it, or exported; one only the split options use goes with
         // them (the splitter removes it, initializer and imports, from the route file).
         if (exported) roots.push(declaration)
       }
@@ -186,7 +184,7 @@ function namesKeptAfterSplit(source: ts.SourceFile): Set<string> | null {
  * The modules a file loads when it is evaluated: value imports and re-exports
  * (not type-only ones), `require()`, and the matches of eager globs; with
  * `import()` and lazy globs only for the full route walk. In a route file, an import only the split-out
- * components use is not loaded with the route tree.
+ * options use is not loaded with the route tree.
  */
 export function valueImports(file: string, code = fs.readFileSync(file, 'utf8'), includeLazy = false): { readonly specifiers: string[]; readonly files: string[] } {
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
@@ -256,20 +254,21 @@ export function eagerRouteFiles(): string[] {
   return out
 }
 
-/** Every module loaded at start-up, with the chain that first reached it. */
-export function staticGraph(roots: readonly string[]): Map<string, readonly string[]> {
+/** Every module loaded at start-up, with the chain that first reached it. A bare package in `packages` is recorded under its name. */
+export function staticGraph(roots: readonly string[], packages: readonly string[] = []): Map<string, readonly string[]> {
   const reached = new Map<string, readonly string[]>()
   const queue: [string, readonly string[]][] = roots.map((file) => [file, [file]])
   while (queue.length > 0) {
     const [file, chain] = queue.shift()!
     const rel = path.relative(ROOT, file)
     if (reached.has(rel)) continue
-    reached.set(
-      rel,
-      chain.map((step) => path.relative(ROOT, step)),
-    )
+    const relativeChain = chain.map((step) => path.relative(ROOT, step))
+    reached.set(rel, relativeChain)
     if (!/\.[mc]?[jt]sx?$/.test(file)) continue // data (JSON): reached, imports nothing
     const { specifiers, files } = valueImports(file)
+    for (const specifier of specifiers) {
+      if (packages.includes(specifier) && !reached.has(specifier)) reached.set(specifier, [...relativeChain, specifier])
+    }
     for (const next of [...specifiers.map((specifier) => resolve(file, specifier)), ...files]) if (next) queue.push([next, [...chain, next]])
   }
   return reached

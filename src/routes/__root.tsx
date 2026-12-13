@@ -1,5 +1,7 @@
+import { unpackSearch } from '@/lib/compressed-search'
+import { prepareChartLink } from '@/lib/prepare-chart-link'
 import type { ReactNode } from "react";
-import { createRootRouteWithContext, Scripts } from "@tanstack/react-router";
+import { createRootRouteWithContext, redirect, Scripts } from "@tanstack/react-router";
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
 import { NotFoundPage } from "@/components/errors/not-found-page";
 import { i18n } from "@lingui/core";
@@ -52,8 +54,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       const active = normalizeLocale(i18n.locale);
       if (active !== null && active !== locale) return loadAsDocument(location.href);
     }
-    if (preload) await preloadCatalogs({ locale, pathname: location.pathname })
-    else await dynamicActivate(locale, { pathname: location.pathname })
+    await Promise.all([
+      preload ? preloadCatalogs({ locale, pathname: location.pathname }) : dynamicActivate(locale, { pathname: location.pathname }),
+      prepareChartLink({ pathname: location.pathname, search: location.searchStr }),
+    ])
+
+    // Back after a reload and navigate({ href }) can parse a chart before its codec arrives.
+    // Re-enter only when the token now decodes. A damaged link must never redirect to itself.
+    const search: Record<string, unknown> = location.search
+    if (location.pathname.startsWith('/charts/') && search.z !== undefined && search.chart === undefined && unpackSearch(search).z === undefined) {
+      throw redirect({ href: location.href, replace: true })
+    }
 
     // Read theme from cookie for SSR (prevents FOUC)
     const themeCookie = await readThemeCookie();

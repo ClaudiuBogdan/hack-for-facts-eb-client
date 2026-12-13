@@ -1,4 +1,9 @@
-import { decodeUrlState, encodeUrlState, isUrlStateToken } from '@/lib/url-state-codec'
+type UrlStateCodec = typeof import('./url-state-codec')
+let codec: UrlStateCodec | undefined
+
+export function installUrlStateCodec(module: UrlStateCodec) {
+  codec = module
+}
 
 /**
  * Search values that travel compressed in the address (src/lib/url-state-codec.ts). Inside the app a route's search
@@ -31,7 +36,8 @@ function encodeOnce(value: Record<string, unknown>): string {
   const json = JSON.stringify(value)
   const cached = encoded.get(json)
   if (cached !== undefined) return cached
-  const token = encodeUrlState(value)
+  if (!codec) throw new Error('URL codec unavailable')
+  const token = codec.encodeUrlState(value)
   if (encoded.size >= ENCODED_KEPT) encoded.delete(encoded.keys().next().value as string)
   encoded.set(json, token)
   return token
@@ -67,7 +73,7 @@ export function unpackSearch(search: Record<string, unknown>, keys: readonly Com
     }
     let value: unknown
     try {
-      value = isUrlStateToken(token) ? decodeUrlState(token) : undefined
+      value = codec?.isUrlStateToken(token) ? codec.decodeUrlState(token) : undefined
     } catch {
       value = undefined
     }

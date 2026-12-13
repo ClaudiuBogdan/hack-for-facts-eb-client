@@ -69,11 +69,10 @@ export function reloadIfCodeFailed(router: AnyRouter, pathname: string): void {
 }
 
 /**
- * What loading a route's page takes: its lazy file (`*.lazy.tsx`), or the
- * component the bundler split out of the route file. Not its error or
- * not-found components, which most visits never need — the router's own
- * preload fetches those, and whatever its loaders import, under the same
- * quiet guard (`quietRoutePreloads`).
+ * Warm the lazy file, split component and split loader together. The loader's
+ * preload handle (config/route-code-splitting.ts) imports only the code.
+ * The router's own preload runs the loader and fetches error and not-found
+ * components under the same quiet guard (`quietRoutePreloads`).
  *
  * A split component's wrapper (`lazyRouteComponent`) remembers a failed
  * import itself and, for a missing module, reloads the page when it renders
@@ -86,8 +85,10 @@ export function reloadIfCodeFailed(router: AnyRouter, pathname: string): void {
 function codeLoads(route: AnyRoute): ReadonlyArray<() => Promise<unknown>> {
   const loads: Array<() => Promise<unknown>> = []
   if (route.lazyFn) loads.push(route.lazyFn)
-  const preload = (route.options.component as Preloadable | undefined)?.preload
-  if (preload) loads.push(preload)
+  for (const option of [route.options.component, route.options.loader]) {
+    const preload = (option as Preloadable | undefined)?.preload
+    if (preload) loads.push(preload)
+  }
   return loads
 }
 
