@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createCompiledCatalog, extractor, getCatalogs } from '@lingui/cli/api'
 import { getConfig, type LinguiConfigNormalized } from '@lingui/conf'
+import { CATALOG_PARTS } from '../src/lib/catalog-scopes'
 import { resolve, ROOT, START_UP_ROOTS, staticGraph, valueImports } from './route-graph'
 
 const SECTIONS: Record<string, readonly string[]> = {
@@ -181,8 +182,10 @@ export async function generateLocaleParts() {
   for (const [locale, modules] of languages) {
     const directory = `src/locales/${locale}/parts`
     fs.mkdirSync(directory, { recursive: true })
-    for (const [name, source] of Object.entries(modules)) {
-      const file = `${directory}/${name}.js`
+    // Compile every planned section for coverage, but ship only those the router selects.
+    for (const name of CATALOG_PARTS) {
+      const source = modules[name]
+      const file = `${directory}/catalog-${name}.js`
       if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== source) fs.writeFileSync(file, source)
     }
   }

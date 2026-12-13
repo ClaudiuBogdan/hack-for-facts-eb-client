@@ -1,32 +1,35 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const act = { pathname: '/legislation/acts/105735' }
+const bill = { pathname: '/parlament/proiecte/23698' }
 
 async function setup() {
   vi.resetModules()
   const api = await import('./i18n')
   const { i18n } = await import('@lingui/core')
-  const main = vi.fn(async () => ({ messages: { shell: 'Home', title: 'Law', other: 'Company' } }))
+  const full = { shell: 'Home', title: 'Law', bill: 'Bill', other: 'Company' }
+  const main = vi.fn(async () => ({ messages: full }))
   const section = vi.fn(async (): Promise<{ messages: Record<string, string> }> => ({ messages: { title: 'Law' } }))
   api.registerServerCatalogs({
     messages: { '../locales/en/messages.po': main },
     admin: { '../locales/en/admin.po': { messages: { title: 'Admin' } } },
     pnrr: {},
     parts: {
-      '../locales/en/parts/core.js': { messages: { shell: 'Home' } },
-      '../locales/en/parts/legislation.js': section,
+      '../locales/en/parts/catalog-core.js': { messages: { shell: 'Home' } },
+      '../locales/en/parts/catalog-legislation.js': section,
+      '../locales/en/parts/catalog-parliament.js': { messages: { bill: 'Bill' } },
     },
   })
-  return { ...api, main, section, i18n }
+  return { ...api, main, section, i18n, full }
 }
 
-describe('the act catalogue pilot', () => {
+describe('split catalogues', () => {
   afterEach(() => {
     vi.stubEnv('SSR', false)
     vi.restoreAllMocks()
   })
 
-  it('only splits the act page', async () => {
+  it('splits only act pages within legislation', async () => {
     const { getCatalogNamesForPathname } = await setup()
     expect(getCatalogNamesForPathname(act.pathname)).toEqual(['core', 'legislation'])
     expect(getCatalogNamesForPathname(act.pathname + '/')).toEqual(['core', 'legislation'])
@@ -35,12 +38,39 @@ describe('the act catalogue pilot', () => {
     }
   })
 
-  it('uses the full catalogue for an act reached from an unsplit page, including its head', async () => {
+  it('uses one parliament scope for bills, tabs and the rest of the family', async () => {
+    const { getCatalogNamesForPathname } = await setup()
+    const pair = getCatalogNamesForPathname(bill.pathname)
+    expect(pair).toEqual(['core', 'parliament'])
+    for (const path of ['/parlament', '/parlament/', bill.pathname + '/documente', '/parlament/voturi', '/parlament/membri/1', '/parlament/stenograme', '/parlament/comisii']) {
+      expect(getCatalogNamesForPathname(path)).toBe(pair)
+    }
+    expect(getCatalogNamesForPathname('/parlamentar')).toEqual(['messages'])
+    expect(getCatalogNamesForPathname('/companies/1')).toEqual(['messages'])
+    expect(getCatalogNamesForPathname('/legislation/acts/1')).toEqual(['core', 'legislation'])
+  })
+
+  it('keeps both sections on a visit from an act to a bill and back', async () => {
+    const { dynamicActivate, preloadCatalogs, main, i18n } = await setup()
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
+    await dynamicActivate('en', act)
+    await preloadCatalogs({ locale: 'en', ...bill })
+    expect(activate).toHaveBeenCalledTimes(1)
+    await dynamicActivate('en', bill)
+    await dynamicActivate('en', act)
+    expect(activate).toHaveBeenCalledTimes(2)
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Law', bill: 'Bill' } })
+    expect(main).not.toHaveBeenCalled()
+  })
+
+  it('reuses the full catalogue on both sections and their heads after visiting an unsplit page', async () => {
     const { dynamicActivate, translatorFor, preloadCatalogs, main, section, i18n } = await setup()
     const activate = vi.spyOn(i18n, 'loadAndActivate')
     await dynamicActivate('en', { pathname: '/companies' })
     await preloadCatalogs({ locale: 'en', ...act })
     await dynamicActivate('en', act)
+    await dynamicActivate('en', bill)
+    expect(translatorFor('en', bill.pathname)._('bill')).toBe('Bill')
     expect(main).toHaveBeenCalledTimes(1)
     expect(section).not.toHaveBeenCalled()
     expect(activate).toHaveBeenCalledTimes(1)
@@ -48,22 +78,22 @@ describe('the act catalogue pilot', () => {
   })
 
   it('reapplies override wording only when entering and leaving admin', async () => {
-    const { dynamicActivate, main, section, i18n } = await setup()
+    const { dynamicActivate, main, section, i18n, full } = await setup()
     const activate = vi.spyOn(i18n, 'loadAndActivate')
     await dynamicActivate('en', act)
     await dynamicActivate('en', { pathname: '/admin' })
     await dynamicActivate('en', { pathname: '/admin/campaigns/funky' })
-    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Admin', other: 'Company' } })
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { ...full, title: 'Admin' } })
     await dynamicActivate('en', act)
     await dynamicActivate('en', { pathname: '/companies' })
-    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Law', other: 'Company' } })
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: full })
     expect(activate).toHaveBeenCalledTimes(3)
     expect(main).toHaveBeenCalledTimes(1)
     expect(section).toHaveBeenCalledTimes(1)
   })
 
   it('does not undo a later admin navigation when the act finishes loading', async () => {
-    const { dynamicActivate, section, i18n } = await setup()
+    const { dynamicActivate, section, i18n, full } = await setup()
     let finish!: () => void
     section.mockImplementationOnce(
       () =>
@@ -77,26 +107,27 @@ describe('the act catalogue pilot', () => {
     finish()
     await slow
     expect(activate).toHaveBeenCalledTimes(1)
-    expect(activate).toHaveBeenCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Admin', other: 'Company' } })
+    expect(activate).toHaveBeenCalledWith({ locale: 'en', messages: { ...full, title: 'Admin' } })
   })
 
-  it('still installs the full catalogue when a hover on the act page lands mid-navigation', async () => {
-    const { dynamicActivate, main, i18n } = await setup()
-    await dynamicActivate('en', act)
+  it.each([act, bill])('still installs the full catalogue when a hover on $pathname lands mid-navigation', async (page) => {
+    const { dynamicActivate, main, i18n, full } = await setup()
+    await dynamicActivate('en', page)
+    expect(main).not.toHaveBeenCalled()
     let finish!: () => void
     main.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          finish = () => resolve({ messages: { shell: 'Home', title: 'Law', other: 'Company' } })
+          finish = () => resolve({ messages: full })
         }),
     )
     const activate = vi.spyOn(i18n, 'loadAndActivate')
     const navigation = dynamicActivate('en', { pathname: '/companies' })
-    // The root's beforeLoad of an intent preload for another act, while the full catalogue downloads.
-    await dynamicActivate('en', act)
+    // The root's beforeLoad of an intent preload for the same section, while the full catalogue downloads.
+    await dynamicActivate('en', page)
     finish()
     await navigation
-    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Law', other: 'Company' } })
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: full })
   })
 
   it('does not evaluate unsplit code with just the act pair active', async () => {
@@ -121,6 +152,12 @@ describe('the act catalogue pilot', () => {
     expect(activate).toHaveBeenCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Law' } })
     expect(Object.isFrozen(activate.mock.calls[0][0].messages)).toBe(true)
     expect(translatorFor('en', act.pathname)._('title')).toBe('Law')
+    await dynamicActivate('en', bill)
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', bill: 'Bill' } })
+    expect(Object.isFrozen(activate.mock.calls[1][0].messages)).toBe(true)
+    expect(translatorFor('en', bill.pathname)._('bill')).toBe('Bill')
+    await dynamicActivate('en', act)
+    expect(activate.mock.calls[2][0].messages).toBe(activate.mock.calls[0][0].messages)
     expect(main).not.toHaveBeenCalled()
   })
 

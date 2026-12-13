@@ -21,7 +21,7 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000))
   // Hold the entry until the inline script requests the catalogue. Otherwise its own static imports can start
   // before the CSS finishes, and Chromium reports both those requests and modulepreloads as "script".
-  const catalogueRequest = page.waitForRequest(/\/assets\/(?:messages|core)-[^/]+\.js$/u)
+  const catalogueRequest = page.waitForRequest(/\/assets\/(?:messages|catalog-core)-[^/]+\.js$/u)
   await page.route(
     /\/assets\/index-[^/]+\.js$/u,
     async (route) => {
@@ -43,7 +43,7 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
     const chain = new Set(hrefs.map(pathOf))
     const preloads = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')].map((link) => pathOf(link.href)).filter((path) => chain.has(path))
     const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
-    const requests = resources.filter((entry) => /\/assets\/(messages|core|legislation|admin|pnrr)-[\w-]{8}\.js$/.test(pathOf(entry.name)))
+    const requests = resources.filter((entry) => /\/assets\/(messages|catalog-[\w-]+|admin|pnrr)-[\w-]{8}\.js$/.test(pathOf(entry.name)))
     const catalogues = requests.map((entry) => pathOf(entry.name))
     const stylesheet = resources.find((entry) => /\/assets\/index-[^/]+\.css$/.test(pathOf(entry.name)))
     const starts = resources.filter((entry) => chain.has(pathOf(entry.name))).map((entry) => entry.startTime)
@@ -87,28 +87,31 @@ test.describe('Script chain preloads', () => {
     expect(english.preloads).not.toContain(romanian.catalogues[0])
   })
 
-  test('an act imports exactly its two preloaded catalogues after CSS, in the language of the address', async ({ page }) => {
-    // This test stops at hydration. The reader's later REST reads are covered by legislation-act.spec.ts.
-    await page.route('**/api/v1/legal/documents/**', (route) => route.abort())
-    const seen = new Set<string>()
-    for (const [query, label] of [
-      ['', 'Tip'],
-      ['?lang=en', 'Type'],
-    ] as const) {
-      await page.coverage.startJSCoverage()
-      const loaded = await loadAndRead(page, `/legislation/acts/72159${query}`)
-      const executed = (await page.coverage.stopJSCoverage()).filter((entry) => entry.functions.some((fn) => fn.ranges.some((range) => range.count > 0))).map((entry) => entry.url)
-      await expect(page.locator('header dl dt').first()).toHaveText(label)
-      expect(loaded.catalogues).toHaveLength(2)
-      expect(loaded.catalogues).toEqual(expect.arrayContaining([expect.stringMatching(/\/core-/), expect.stringMatching(/\/legislation-/)]))
-      for (const path of loaded.catalogues) {
-        expect(loaded.preloads.filter((href) => href === path)).toHaveLength(1)
-        expect(executed).toContain(new URL(path, page.url()).href)
-        expect(seen.has(path)).toBe(false)
-        seen.add(path)
+  for (const { section, path, selector, labels } of [
+    { section: 'legislation', path: '/legislation/acts/72159', selector: 'header dl dt', labels: ['Tip', 'Type'] },
+    { section: 'parliament', path: '/parlament/proiecte/23604', selector: 'main a[href*="/23604/documente"]', labels: ['Documente', 'Documents'] },
+  ] as const) {
+    test(`${section} imports exactly its two preloaded catalogues after CSS, in the language of the address`, async ({ page }) => {
+      if (section === 'legislation') await page.route('**/api/v1/legal/documents/**', (route) => route.abort())
+      const seen = new Set<string>()
+      for (const [index, query] of ['', '?lang=en'].entries()) {
+        await page.coverage.startJSCoverage()
+        const loaded = await loadAndRead(page, path + query)
+        const executed = (await page.coverage.stopJSCoverage())
+          .filter((entry) => entry.functions.some((fn) => fn.ranges.some((range) => range.count > 0)))
+          .map((entry) => entry.url)
+        await expect(page.locator(selector).first()).toContainText(labels[index])
+        expect(loaded.catalogues).toHaveLength(2)
+        expect(loaded.catalogues).toEqual(expect.arrayContaining([expect.stringContaining('/catalog-core-'), expect.stringContaining(`/catalog-${section}-`)]))
+        for (const file of loaded.catalogues) {
+          expect(loaded.preloads.filter((href) => href === file)).toHaveLength(1)
+          expect(executed).toContain(new URL(file, page.url()).href)
+          expect(seen.has(file)).toBe(false)
+          seen.add(file)
+        }
       }
-    }
-  })
+    })
+  }
 
   test('switches the act to English with its own pair and no full catalogue', async ({ page }) => {
     await page.route('**/api/v1/legal/documents/**', (route) => route.abort())
@@ -127,7 +130,7 @@ test.describe('Script chain preloads', () => {
 
   test('keeps the act readable after the section fails and one fresh load cannot recover it', async ({ page }) => {
     let attempts = 0
-    await page.route(/\/assets\/legislation-[\w-]{8}\.js$/, (route) => {
+    await page.route(/\/assets\/catalog-legislation-[\w-]{8}\.js$/, (route) => {
       attempts++
       return route.abort()
     })

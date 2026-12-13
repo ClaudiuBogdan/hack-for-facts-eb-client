@@ -8,7 +8,7 @@ import { registerServerCatalogs } from "@/lib/i18n";
  */
 export function installServerCatalogs(): void {
   registerServerCatalogs({
-    parts: import.meta.glob('../locales/*/parts/{core,legislation}.js', { eager: true }),
+    parts: import.meta.glob('../locales/*/parts/catalog-*.js', { eager: true }),
     messages: import.meta.glob("../locales/*/messages.po", { eager: true }),
     admin: import.meta.glob("../locales/*/admin.po", { eager: true }),
     pnrr: import.meta.glob("../locales/*/pnrr.po", { eager: true }),

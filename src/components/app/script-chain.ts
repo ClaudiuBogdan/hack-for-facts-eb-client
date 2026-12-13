@@ -1,4 +1,5 @@
 // Relative, not `@/`: `config/script-chain-plugin.ts` loads this module into the Vite config, where aliases don't resolve.
+import { CATALOG_PARTS } from '../../lib/catalog-scopes'
 import { serializeForInlineScript } from '../../lib/inline-script-json'
 
 /**
@@ -38,7 +39,7 @@ export interface BuiltChunk {
   readonly facadeModuleId: string | null
 }
 
-const CATALOGUE_MODULE = /\/locales\/([^/]+)\/(?:parts\/([^/.]+)\.js|([^/.]+)\.po)$/
+const CATALOGUE_MODULE = /\/locales\/([^/]+)\/(?:parts\/catalog-([^/.]+)\.js|([^/.]+)\.po)$/
 const LAZY_ROUTE_MODULE = /\/src\/routes(\/.+)\.lazy\.tsx$/
 
 /** The static graph under `from` (breadth first), without `from` and without `known`. */
@@ -94,7 +95,7 @@ export function collectScriptChain({ chunks, base }: { readonly chunks: readonly
 export function scriptChainProblem(chain: ScriptChain): string | null {
   if (chain.entryGraph.length === 0) return 'no entry graph recorded; the client environment must build before the server'
   for (const locale of ['ro', 'en']) {
-    for (const name of ['messages', 'admin', 'pnrr', 'core', 'legislation']) {
+    for (const name of ['messages', 'admin', 'pnrr', ...CATALOG_PARTS]) {
       const key = `${locale}/${name}`
       if (!chain.catalogues[key]?.length) return `no ${key} catalogue chunk found in the client build`
     }

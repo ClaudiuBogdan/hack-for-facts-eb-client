@@ -33,8 +33,8 @@ it('the mounted root upgrades once on intent and keeps the full language on subs
     admin: {},
     pnrr: {},
     parts: {
-      '../locales/ro/parts/core.js': { messages: { shell: 'Acasă' } },
-      '../locales/ro/parts/legislation.js': section,
+      '../locales/ro/parts/catalog-core.js': { messages: { shell: 'Acasă' } },
+      '../locales/ro/parts/catalog-legislation.js': section,
     },
   })
   const act = createRoute({ getParentRoute: () => root, path: 'legislation/acts/$actId' })

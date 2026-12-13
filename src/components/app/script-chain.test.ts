@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CATALOG_PARTS } from '../../lib/catalog-scopes'
 import { collectScriptChain, scriptChainPreloads, scriptChainPreloadScript, scriptChainProblem, type BuiltChunk, type ScriptChain } from './script-chain'
 
 const chunk = (fileName: string, imports: readonly string[] = [], extra: Partial<BuiltChunk> = {}): BuiltChunk => ({
@@ -74,15 +75,16 @@ describe('collectScriptChain', () => {
 })
 
 describe('scriptChainProblem', () => {
-  it('requires every catalogue in each language, including both generated pieces', () => {
+  it('requires every catalogue in each language, including all generated pieces', () => {
     const all = ['ro', 'en'].flatMap((locale) =>
-      ['messages', 'admin', 'pnrr', 'core', 'legislation'].map((name) => {
-        const file = ['core', 'legislation'].includes(name) ? `parts/${name}.js` : `${name}.po`
+      ['messages', 'admin', 'pnrr', ...CATALOG_PARTS].map((name) => {
+        const file = ['messages', 'admin', 'pnrr'].includes(name) ? `${name}.po` : `parts/catalog-${name}.js`
         return chunk(`assets/${name}-${locale}.js`, [], { facadeModuleId: `/repo/src/locales/${locale}/${file}` })
       }),
     )
     const chain = collectScriptChain({ chunks: [chunks[0], ...all], base: '/' })
     expect(chain.catalogues['en/legislation']).toEqual(['/assets/legislation-en.js'])
+    expect(chain.catalogues['ro/parliament']).toEqual(['/assets/parliament-ro.js'])
     expect(scriptChainProblem(chain)).toBeNull()
     for (const key of Object.keys(chain.catalogues)) {
       expect(scriptChainProblem({ ...chain, catalogues: { ...chain.catalogues, [key]: [] } })).toContain(key)

@@ -42,6 +42,14 @@ describe('catalogue coverage', () => {
     expect(() => checkCoverage({ ...page, parts: { ...parts, legislation: {}, messages: parts.legislation } })).toThrow(/missing title/)
   })
 
+  it('covers bill ids with the selected parliament pair alone', () => {
+    const route = '/parlament/proiecte/23698'
+    const bill = { locale: 'ro', route, required: ['shell', 'bill'], names: getCatalogNamesForPathname(route) }
+    const parts = { core: { shell: 'Acasă' }, parliament: { bill: 'Proiect' }, messages: { bill: 'Proiect' } }
+    checkCoverage({ ...bill, parts })
+    expect(() => checkCoverage({ ...bill, parts: { ...parts, parliament: {} } })).toThrow(/missing bill in core, parliament/)
+  })
+
   it('rejects a conflicting copy', () => {
     expect(() => checkCoverage({ ...page, parts: { ...parts, core: { ...parts.core, title: 'Act' } } })).toThrow(/conflict.*title/)
   })

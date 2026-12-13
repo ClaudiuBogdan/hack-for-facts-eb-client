@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { AnyRoute, AnyRouter, ParsedLocation } from '@tanstack/react-router'
 import { quietChunkLoad, reloadForFreshCode } from '@/lib/chunk-recovery'
-import { browserLocaleFor, catalogOverride, dynamicActivate, normalizeLocale, onlyActCatalogsActive } from '@/lib/i18n'
+import { browserLocaleFor, catalogOverride, dynamicActivate, getCatalogNamesForPathname, normalizeLocale, onlySplitCatalogsActive, preloadCatalogs } from '@/lib/i18n'
 
 /**
  * Having a route's code before the click. A client-side navigation changes
@@ -113,7 +113,7 @@ function fetchCode(router: AnyRouter, route: AnyRoute): Promise<boolean> {
  */
 export function warmRouteCode(router: AnyRouter, routes: readonly AnyRoute[]): Promise<boolean> {
   // A code-only warm-up can freeze module-level translations before the destination's catalogue is active.
-  if (onlyActCatalogsActive()) return Promise.resolve(false)
+  if (onlySplitCatalogsActive()) return Promise.resolve(false)
   return Promise.all(routes.map((route) => fetchCode(router, route))).then((arrived) =>
     arrived.every(Boolean),
   )
@@ -162,9 +162,14 @@ export function quietRoutePreloads(router: AnyRouter): void {
       router.buildLocation(options as Parameters<typeof router.buildLocation>[0])
     if (switchesLanguage(next) || catalogOverride(next.pathname) !== catalogOverride(router.state.location.pathname)) return undefined
     const routes = routesToFetch(router, next.pathname)
-    if (onlyActCatalogsActive() && routes.length) {
-      // The full catalogue is a superset. Install it once before evaluating unsplit code.
-      const ready = await quietChunkLoad(() => dynamicActivate(browserLocaleFor(next), { pathname: next.pathname }))
+    if (onlySplitCatalogsActive() && routes.length) {
+      // A second section cannot replace the current one on hover. Only the full
+      // catalogue is a superset that can be installed before evaluating unsplit code.
+      const locale = browserLocaleFor(next)
+      const pathname = next.pathname
+      const ready = await quietChunkLoad(() =>
+        getCatalogNamesForPathname(pathname)[0] === 'core' ? preloadCatalogs({ locale, pathname }) : dynamicActivate(locale, { pathname }),
+      )
       if (!ready) {
         recordFailure(router, routes)
         return undefined

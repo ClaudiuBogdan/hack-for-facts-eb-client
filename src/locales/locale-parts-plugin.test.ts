@@ -9,7 +9,7 @@ it('generates before Vite loads its modules and refreshes the parts when a PO ch
   await plugin.buildStart()
   await plugin.buildStart()
   expect(generateLocaleParts).toHaveBeenCalledTimes(1)
-  await plugin.handleHotUpdate({ file: 'src/locales/ro/parts/core.js' })
+  await plugin.handleHotUpdate({ file: 'src/locales/ro/parts/catalog-core.js' })
   expect(generateLocaleParts).toHaveBeenCalledTimes(1)
   await plugin.handleHotUpdate({ file: 'src/locales/ro/messages.po' })
   expect(generateLocaleParts).toHaveBeenCalledTimes(2)
