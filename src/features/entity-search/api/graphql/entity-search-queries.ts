@@ -182,13 +182,16 @@ function searchResultProblems(result: RawSearchResult): readonly string[] {
   if ((state === 'CURRENT') !== (reason === null)) {
     problems.push('the reason must be null exactly when the contribution is CURRENT')
   }
-  if ((state === 'PARTIAL') !== (reason === 'generation_scope_stale')) {
-    problems.push('PARTIAL comes exactly with generation_scope_stale')
+  // Older readers sent PARTIAL on a scope change. Current readers send
+  // UNAVAILABLE and withhold all company values. Both must prove the mismatch.
+  const stale = reason === 'generation_scope_stale'
+  if (state === 'PARTIAL' && !stale) {
+    problems.push('PARTIAL requires generation_scope_stale')
   }
   if (result.degraded !== (reason === 'engine_unavailable')) {
     problems.push('degraded comes exactly with engine_unavailable')
   }
-  if (state !== 'UNAVAILABLE') {
+  if (state !== 'UNAVAILABLE' || stale) {
     const witnessed = result.generation?.registryScopeKey
     if (witnessed === undefined || result.companyScope === null) {
       problems.push(`${state} needs a witnessed generation and a company scope`)

@@ -13,9 +13,9 @@ import { serializeForInlineScript } from '../../lib/inline-script-json'
  * Measured on prod's files (Slow 4G, CPU 4×): the page answers clicks about 2 s sooner on every page type, with
  * first paint unchanged. See the design note of 11 Dec 2026 (client-script-chain-20261211).
  *
- * The client build records what to preload (`config/script-chain-plugin.ts`): the entry's whole static graph, and
- * each catalogue chunk by language and name. A page adds the catalogues the browser will import for it: the
- * language of its address, and the catalogue set of its path, by the same functions the browser uses.
+ * The client build records the entry's static graph, catalogues by language and name, and lazy components by
+ * route id. The server selects the browser's catalogues and the matched routes. Only static imports follow each
+ * chunk, so later dynamic imports such as the entity page's sections stay lazy.
  */
 
 /** What the client build hands the server: addresses under the build's base. */
@@ -24,9 +24,11 @@ export interface ScriptChain {
   readonly entryGraph: readonly string[]
   /** Each catalogue chunk and what it imports beyond the entry graph, by `<language>/<catalogue>` (`ro/messages`). */
   readonly catalogues: Readonly<Record<string, readonly string[]>>
+  /** Matched by route id, including layout routes and the trailing slash on index routes. */
+  readonly lazyRoutes: Readonly<Record<string, readonly string[]>>
 }
 
-export const EMPTY_SCRIPT_CHAIN: ScriptChain = { entryGraph: [], catalogues: {} }
+export const EMPTY_SCRIPT_CHAIN: ScriptChain = { entryGraph: [], catalogues: {}, lazyRoutes: {} }
 
 /** The part of a bundler output chunk this reads. */
 export interface BuiltChunk {
@@ -37,6 +39,7 @@ export interface BuiltChunk {
 }
 
 const CATALOGUE_MODULE = /\/locales\/([^/]+)\/(?:parts\/([^/.]+)\.js|([^/.]+)\.po)$/
+const LAZY_ROUTE_MODULE = /\/src\/routes(\/.+)\.lazy\.tsx$/
 
 /** The static graph under `from` (breadth first), without `from` and without `known`. */
 function staticGraph(from: BuiltChunk, byName: ReadonlyMap<string, BuiltChunk>, known: ReadonlySet<string>): string[] {
@@ -45,9 +48,9 @@ function staticGraph(from: BuiltChunk, byName: ReadonlyMap<string, BuiltChunk>, 
   const queue: BuiltChunk[] = [from]
   for (let next = queue.shift(); next; next = queue.shift()) {
     for (const name of next.imports) {
-      if (seen.has(name)) continue
+      if (seen.has(name) || known.has(name)) continue
       seen.add(name)
-      if (!known.has(name)) order.push(name)
+      order.push(name)
       const imported = byName.get(name)
       if (imported) queue.push(imported)
     }
@@ -66,13 +69,25 @@ export function collectScriptChain({ chunks, base }: { readonly chunks: readonly
   const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]))
   const entryNames = staticGraph(entry, byName, new Set())
   const inEntry = new Set([entry.fileName, ...entryNames])
+  const graph = (chunk: BuiltChunk) => [chunk.fileName, ...staticGraph(chunk, byName, inEntry)].map(address)
   const catalogues: Record<string, readonly string[]> = {}
+  const lazyRoutes: Record<string, readonly string[]> = {}
   for (const chunk of chunks) {
-    const match = chunk.facadeModuleId?.replace(/\\/g, '/').match(CATALOGUE_MODULE)
-    if (!match) continue
-    catalogues[`${match[1]}/${match[2] ?? match[3]}`] = [chunk.fileName, ...staticGraph(chunk, byName, inEntry)].map(address)
+    if (!chunk.facadeModuleId || inEntry.has(chunk.fileName)) continue
+    const id = chunk.facadeModuleId.replace(/\\/g, '/')
+    const catalogue = id.match(CATALOGUE_MODULE)
+    if (catalogue) catalogues[`${catalogue[1]}/${catalogue[2] ?? catalogue[3]}`] = graph(chunk)
+    const route = id.match(LAZY_ROUTE_MODULE)?.[1]
+    if (route) {
+      // TanStack file routes use both dots and directories. A layout owns the parent id, its index adds '/'.
+      const routeId = route
+        .replace(/\./g, '/')
+        .replace(/\/route$/, '')
+        .replace(/\/index$/, '/')
+      lazyRoutes[routeId] = graph(chunk)
+    }
   }
-  return { entryGraph: entryNames.map(address), catalogues }
+  return { entryGraph: entryNames.map(address), catalogues, lazyRoutes }
 }
 
 /** Every address must be able to preload its entire catalogue set in either language. */
@@ -87,18 +102,21 @@ export function scriptChainProblem(chain: ScriptChain): string | null {
   return null
 }
 
-/** What a page preloads: the entry graph, then the catalogues its language and path activate, each address once. */
+/** Entry graph, active catalogues, then matched routes from root to leaf, each address once. */
 export function scriptChainPreloads({
   chain,
   locale,
   catalogNames,
+  routeIds,
 }: {
   readonly chain: ScriptChain
   readonly locale: string
   readonly catalogNames: readonly string[]
+  readonly routeIds: readonly string[]
 }): readonly string[] {
   const catalogueAddresses = catalogNames.flatMap((name) => chain.catalogues[`${locale}/${name}`] ?? [])
-  return [...new Set([...chain.entryGraph, ...catalogueAddresses])]
+  const routeAddresses = routeIds.flatMap((id) => chain.lazyRoutes[id] ?? [])
+  return [...new Set([...chain.entryGraph, ...catalogueAddresses, ...routeAddresses])]
 }
 
 /** The inline script that adds the preloads, or nothing when there are none (`yarn dev`, tests). */
