@@ -183,7 +183,10 @@ export function CurseSection({ section, judet, year }: { readonly section: strin
 /** Twenty columns of 5 points each, stacked by the most voted's line; single candidates and ties said under it. */
 function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
   const format = useAnalyticsFormat()
-  const [active, setActive] = useState<number | null>(null)
+  // The bin under the pointer, and the one focused or tapped: the pointer leaving falls back to the held bin.
+  const [hovered, setHovered] = useState<number | null>(null)
+  const [held, setHeld] = useState<number | null>(null)
+  const active = hovered ?? held
   const { bins, solo, ties, unknown } = marginBins(races)
   const tallest = Math.max(1, ...bins.map((bin) => bin.reduce((sum, row) => sum + row.value, 0)))
   const lines = new Map<string, LineCount>()
@@ -207,12 +210,16 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
               key={index}
               className="flex h-full min-w-0 flex-1 flex-col-reverse hover:bg-muted focus-visible:ring-2 focus-visible:ring-foreground"
               aria-label={readings[index]}
-              onPointerEnter={() => setActive(index)}
-              onPointerLeave={() => setActive(null)}
-              onFocus={() => setActive(index)}
-              onBlur={() => setActive(null)}
-              onClick={() => setActive(index)}
-              onKeyDown={event => { if (event.key === 'Escape') setActive(null) }}
+              onPointerEnter={() => setHovered(index)}
+              onPointerLeave={() => setHovered(null)}
+              onFocus={() => setHeld(index)}
+              onBlur={() => setHeld(null)}
+              onClick={() => setHeld(index)}
+              onKeyDown={event => {
+                if (event.key !== 'Escape') return
+                setHovered(null)
+                setHeld(null)
+              }}
             >
               {bin.map((row) => (
                 <span key={row.line} className={cn('block w-full', lineStyle(row.line).swatch)} style={{ height: `${(100 * row.value) / tallest}%` }} />
@@ -228,7 +235,10 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
         <span>75</span>
         <span>{t`100 puncte`}</span>
       </div>
-      <p role="status" className="mt-2 min-h-5 text-sm tabular-nums">{active === null ? null : readings[active]}</p>
+      {/* For the eye only: each bin's name already carries its reading, so a screen reader hears it once. */}
+      <p className="mt-2 min-h-5 text-sm tabular-nums" aria-hidden="true" data-testid="curse-diferente-reading">
+        {active === null ? null : readings[active]}
+      </p>
       <figcaption className="mt-4 space-y-2">
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {[...lines.values()]

@@ -1447,22 +1447,34 @@ it('keeps zero voters and zero abroad share and counts same-date ballots', async
   expect(figures.getByText('Voturi din străinătate, Prezidențiale 1990')).toBeVisible()
 })
 
-it('exposes the party split of each gap bin on focus, tap and hover', async () => {
+it('exposes the party split of each gap bin on focus, tap and hover, announced once by the bin’s name', async () => {
   fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
   renderPage({ tip: 'curse', judet: 'CJ' })
   const panel = within(document.getElementById('curse-diferente') as HTMLElement)
   const bin = await panel.findByRole('button', { name: /^0–5 puncte: .*PSD/u })
+  const other = panel.getByRole('button', { name: /^95–100 puncte: /u })
   expect(bin.closest('[role="img"]')).toBeNull()
+  // The button's name carries the reading; the line under the chart is for the eye only (review, 13 December 2026).
+  const reading = panel.getByTestId('curse-diferente-reading')
+  expect(reading).toHaveAttribute('aria-hidden', 'true')
+  expect(panel.queryByRole('status')).toBeNull()
   fireEvent.focus(bin)
-  expect(panel.getByRole('status')).toHaveTextContent(bin.getAttribute('aria-label')!)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
+  // The pointer passing over another bin shows it, and leaving falls back to the focused bin.
+  fireEvent.pointerEnter(other)
+  expect(reading.textContent).toBe(other.getAttribute('aria-label'))
+  fireEvent.pointerLeave(other)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
   fireEvent.blur(bin)
+  expect(reading).toBeEmptyDOMElement()
   fireEvent.pointerEnter(bin)
-  expect(panel.getByRole('status')).toHaveTextContent(bin.getAttribute('aria-label')!)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
   fireEvent.pointerLeave(bin)
+  expect(reading).toBeEmptyDOMElement()
   fireEvent.click(bin)
-  expect(panel.getByRole('status')).toHaveTextContent(bin.getAttribute('aria-label')!)
+  expect(reading.textContent).toBe(bin.getAttribute('aria-label'))
   fireEvent.keyDown(bin, { key: 'Escape' })
-  expect(panel.getByRole('status')).toBeEmptyDOMElement()
+  expect(reading).toBeEmptyDOMElement()
 })
 
 it('offers the September 2020 gap map while keeping 2016 guarded', async () => {
