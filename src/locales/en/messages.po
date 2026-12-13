@@ -3357,7 +3357,7 @@ msgstr "{code} (broad code)"
 msgid "{conflictingCount, plural, one {# poziție are alegeri contradictorii în observațiile sursei. Este numărată ca participare, dar nu este atribuită niciunei alegeri.} few {# poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.} other {# de poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.}}"
 msgstr "{conflictingCount, plural, one {The source reports conflicting choices for # position. It counts towards participation, but no choice is attributed to it.} other {The source reports conflicting choices for # positions. They count towards participation, but no choice is attributed to them.}}"
 
-#: src/features/parliament/components/vote-individual-votes-section.tsx:282
+#: src/features/parliament/components/vote-individual-votes-section.tsx:279
 #~ msgid "{conflictingCount} poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri."
 #~ msgstr "The source reports conflicting choices for {conflictingCount} positions. They count towards participation, but no choice is attributed to them."
 
@@ -4339,7 +4339,7 @@ msgstr "{measure}, {0}: the companies with the smallest values"
 msgid "{memberCount, plural, one {{total} member} other {{total} members}}"
 msgstr "{memberCount, plural, one {{total} member} other {{total} members}}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:707
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:709
 msgid "{memberCount, plural, one {membru} other {membri}}"
 msgstr "{memberCount, plural, one {member} other {members}}"
 
@@ -5926,11 +5926,11 @@ msgstr "<0>{form}</0>."
 msgid "<0>{litCount}</0> / {0} evidențiate"
 msgstr "<0>{litCount}</0> / {0} highlighted"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:812
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:814
 msgid "<0>{matchedCount}</0> din <1>{loadedCount}</1> proiecte încărcate"
 msgstr "<0>{matchedCount}</0> of <1>{loadedCount}</1> loaded bills"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:745
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:747
 msgid "<0>{rankCount}</0> membri, pe grupuri"
 msgstr "<0>{rankCount}</0> members, by group"
 
@@ -5941,10 +5941,6 @@ msgstr "<0>{stepCount}</0> {stepsNoun} over <1>{daySpan}</1> {daysNoun}."
 #: src/features/parliament/components/bill-stages-timeline.tsx:107
 msgid "<0>{stepCount}</0> {stepsNoun}."
 msgstr "<0>{stepCount}</0> {stepsNoun}."
-
-#: src/features/parliament/components/votes-list-pagination.tsx:182
-#~ msgid "<0>{total}</0> rezultate"
-#~ msgstr "<0>{total}</0> results"
 
 #: src/features/parliament/components/parliament-shell.tsx:107
 msgid "<0>Parlamentul</0><1>României</1>"
@@ -8799,7 +8795,7 @@ msgstr "The address asks for {0}, which this series cannot use; the comparison s
 msgid "Adresa nu conține un cod SIRUTA valid."
 msgstr "The URL does not contain a valid SIRUTA code."
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:471
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:472
 #: src/routes/parlament/comisii/$committeeKey.lazy.tsx:17
 msgid "Adresa nu corespunde niciunei comisii publicate."
 msgstr "This address does not match any published committee."
@@ -8860,7 +8856,7 @@ msgstr "We show the newest version with text, which is not the current version."
 #~ msgid "Afișăm metadata publică despre dosare, nu documente sau căutare în textul soluțiilor."
 #~ msgstr "Afișăm metadata publică despre dosare, nu documente sau căutare în textul soluțiilor."
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:898
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:900
 msgid "Afișăm primele <0>{loadedCount}</0> proiecte din cele <1>{total}</1> asociate acestei comisii."
 msgstr "Showing the first <0>{loadedCount}</0> of the <1>{total}</1> bills linked to this committee."
 
@@ -8889,8 +8885,8 @@ msgstr "Parts shown: {loadedCount} of {groupCount} — scroll or press for the r
 msgid "Afișate <0>{0}</0> din <1>{total}</1> intervenții"
 msgstr "Showing <0>{0}</0> of <1>{total}</1> speeches"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:405
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:818
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:406
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:820
 msgid "afișate <0>{shown}</0> din <1>{total}</1>"
 msgstr "showing <0>{shown}</0> of <1>{total}</1>"
 
@@ -11603,7 +11599,7 @@ msgstr "Show less of the note"
 #: src/features/justice/components/hub/justice-hub-hero.tsx:130
 #: src/features/legal/components/act-timeline-band.tsx:136
 #: src/features/legal/components/act-versions-band.tsx:167
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:80
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
 #: src/features/ngos/hub/ngo-hub-page.tsx:164
 #: src/features/ngos/organization/components/purpose-section.tsx:130
 #: src/features/ngos/organization/components/service-lists.tsx:179
@@ -11668,15 +11664,15 @@ msgstr "Show all {count, plural, one {# institution} other {# institutions}}"
 msgid "Arată toate cele {count}"
 msgstr "Show all {count}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:884
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:886
 msgid "Arată toate cele {matchedCount} proiecte găsite"
 msgstr "Show all {matchedCount} matching bills"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:885
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:887
 msgid "Arată toate cele {matchedCount} proiecte încărcate"
 msgstr "Show all {matchedCount} loaded bills"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:80
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
 msgid "Arată toate cele {total}"
 msgstr "Show all {total}"
 
@@ -15030,7 +15026,7 @@ msgstr "Search by name…"
 msgid "Caută după titlu sau număr divizare"
 msgstr "Search by title or division number"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:836
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:838
 msgid "Caută după titlu sau număr…"
 msgstr "Search by title or number…"
 
@@ -15322,7 +15318,7 @@ msgstr "Search for a name…"
 msgid "Caută un parlamentar"
 msgstr "Find a member of Parliament"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:837
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:839
 msgid "Caută un proiect după titlu sau număr"
 msgstr "Search for a bill by title or number"
 
@@ -15401,7 +15397,7 @@ msgstr "partial search"
 msgid "Căutare și filtre"
 msgstr "Search and filters"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:860
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:862
 msgid "Căutarea acoperă cele <0>{loadedCount}</0> proiecte încărcate pentru această comisie."
 msgstr "The search covers the <0>{loadedCount}</0> bills loaded for this committee."
 
@@ -18783,7 +18779,7 @@ msgstr "Codes"
 #~ msgid "Codurile ANAF: situații între {0} și {1}."
 #~ msgstr "ANAF codes: statuses between {0} and {1}."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:62
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:104
 msgid "Codurile și legile de bază"
 msgstr "The codes and basic laws"
 
@@ -18920,12 +18916,12 @@ msgstr "Comfortable"
 msgid "Comisia este publicată de sursă, dar nu figurează în registrul nostru"
 msgstr "The source publishes this committee, but it is not in our register"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:469
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:470
 #: src/routes/parlament/comisii/$committeeKey.lazy.tsx:16
 msgid "Comisia nu a fost găsită"
 msgstr "Committee not found"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:448
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:449
 msgid "Comisia nu a putut fi încărcată"
 msgstr "We could not load the committee"
 
@@ -18945,8 +18941,8 @@ msgid "Comisie negăsită"
 msgstr "Committee not found"
 
 #: src/features/parliament/components/member-committees-section.tsx:133
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:521
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:670
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:522
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:672
 #: src/features/parliament/lib/parliament-sections.ts:70
 msgid "Comisii"
 msgstr "Committees"
@@ -19309,13 +19305,13 @@ msgstr "The export's national completeness has not been independently verified."
 msgid "completul {0}"
 msgstr "panel {0}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:742
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:744
 #: src/features/parliament/components/parliament-group-detail-page.tsx:364
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:98
 msgid "Componență"
 msgstr "Membership"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:754
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:756
 msgid "Componența acestei comisii nu este publicată de sursă. Absența listei nu înseamnă o comisie fără membri."
 msgstr "The source does not publish this committee's membership. A missing list does not mean the committee has no members."
 
@@ -19419,7 +19415,7 @@ msgstr "Condition {0}"
 msgid "Conducere"
 msgstr "Governance"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:730
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:732
 msgctxt "committee bureau"
 msgid "Conducere"
 msgstr "Leadership"
@@ -19779,7 +19775,7 @@ msgstr "Constant Value"
 msgid "Constituția României"
 msgstr "Constitution of Romania"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:56
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:98
 msgid "Constituția, codurile și legile pe care le caută cei mai mulți."
 msgstr "The Constitution, the codes and the laws most people look for."
 
@@ -22451,9 +22447,13 @@ msgstr "the registry date, below"
 msgid "Data din SEAP: {on}."
 msgstr "Date in SEAP: {on}."
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:109
+msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Când cea mai nouă formă a unui act nu are încă text aici, pagina lui arată cea mai recentă formă cu text și spune că nu este versiunea curentă. Un act fără niciun text aici nu are legătură."
+msgstr "The date is that of the form the act's page shows; the Legislative Portal may list newer consolidations in the meantime. When an act's newest form has no text here yet, its page shows the latest form with text and says it is not the current version. An act with no text here has no link."
+
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:67
-msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul."
-msgstr "The date is that of the form the act's page shows; the Legislative Portal may list newer consolidations in the meantime. An act with no text here, or only an older form, has no link: its page would show an old text or none."
+#~ msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul."
+#~ msgstr "The date is that of the form the act's page shows; the Legislative Portal may list newer consolidations in the meantime. An act with no text here, or only an older form, has no link: its page would show an old text or none."
 
 #: src/features/ngos/organization/components/service-lists.tsx:152
 msgid "Data ediției nu este disponibilă; importată la {imported}"
@@ -24390,11 +24390,11 @@ msgid "Des comparate"
 msgstr "Often compared"
 
 #: src/features/parliament/components/bill-documents-tab.tsx:67
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:298
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:299
 msgid "Descarcă"
 msgstr "Download"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:258
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:259
 msgid "Descarcă {label}"
 msgstr "Download {label}"
 
@@ -24767,7 +24767,7 @@ msgstr "About the years on the IFRS form"
 msgid "Despre ce"
 msgstr "About what"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:64
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:106
 msgid "Despre coduri"
 msgstr "About the codes"
 
@@ -26365,7 +26365,7 @@ msgstr "document {0} — no act page here"
 msgid "Document {position}"
 msgstr "Document {position}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:251
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:252
 msgid "Document fără titlu în sursă"
 msgstr "Document untitled in the source"
 
@@ -26384,10 +26384,10 @@ msgid "Document your participation in the local budget debate."
 msgstr "Document your participation in the local budget debate."
 
 #: src/features/parliament/components/bill-documents-tab.tsx:27
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:357
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:373
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:392
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:403
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:358
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:374
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:393
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:404
 #: src/features/parliament/lib/bill-detail-nav.ts:29
 #: src/features/parliament/seo/parliament-head.ts:231
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:420
@@ -26408,7 +26408,7 @@ msgstr "Documents on file ({0})"
 msgid "Documente până la {0}"
 msgstr "Documents up to {0}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:375
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:376
 msgid "Documentele comisiei nu au putut fi încărcate. Restul paginii este neafectat; reîncărcați pagina pentru a încerca din nou."
 msgstr "The committee's documents could not be loaded. The rest of the page is unaffected; reload the page to try again."
 
@@ -28037,8 +28037,8 @@ msgstr "This is a temporary error of the data service, not an empty list."
 #: src/features/elections/place/components/place-page.tsx:194
 #: src/features/legal/components/hub/legislation-hub.tsx:111
 #: src/features/national-budget/home/components/person-head.tsx:136
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:509
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:658
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:510
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:660
 #: src/features/parliament/components/parliament-group-detail-page.tsx:257
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:32
 #: src/features/parliament/components/parliament-load-error-page.tsx:107
@@ -30935,7 +30935,7 @@ msgstr "Period filter"
 msgid "Filtru program"
 msgstr "Filtru program"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:845
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:847
 msgid "Filtru stare a proiectului"
 msgstr "Bill status filter"
 
@@ -35175,7 +35175,7 @@ msgstr "uncertain placement"
 msgid "Încarcă mai multe"
 msgstr "Load more"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:428
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:429
 msgid "Încarcă mai multe documente"
 msgstr "Load more documents"
 
@@ -38425,8 +38425,16 @@ msgid "Legătura cu CIF-ul"
 msgstr "Link to the CIF"
 
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:49
-msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
-msgstr "The link leads to the text for <0>{dated}</0> of {total}, each with the date of its form."
+#~ msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
+#~ msgstr "The link leads to the text for <0>{dated}</0> of {total}, each with the date of its form."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:91
+msgid "Legătura duce la text pentru <0>{linked}</0> din {total}, fiecare cu data formei lui."
+msgstr "The link leads to the text for <0>{linked}</0> of {total}, each with the date of its form."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:85
+msgid "Legătura duce la text pentru <0>{linked}</0> din {total}."
+msgstr "The link leads to the text for <0>{linked}</0> of {total}."
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:525
 #~ msgid "Legătura îi cere acum ANAF-ului bilanțul pe {year} al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici."
@@ -38856,7 +38864,7 @@ msgstr "{0} legislature"
 
 #: src/features/parliament/components/committees-chambers-list.tsx:139
 #: src/features/parliament/components/committees-list-controls.tsx:164
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:690
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:692
 #: src/features/parliament/components/parliament-group-detail-page.tsx:295
 #: src/features/parliament/components/parliament-members-list-page.tsx:78
 msgid "Legislatura {legislature}"
@@ -39373,7 +39381,7 @@ msgstr "The list shows only some of the committees. Narrow the search to see the
 msgid "Lista comisiilor nu a putut fi încărcată"
 msgstr "The list of committees could not be loaded"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:954
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:956
 msgid "Lista comisiilor pe senat.ro"
 msgstr "List of committees on senat.ro"
 
@@ -40802,12 +40810,12 @@ msgstr "several identifiers, listed below"
 msgid "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 msgstr "Several members of Parliament bear this name in that legislature; the source does not allow choosing between them."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:151
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:155
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:232
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:236
 msgid "mai nou pe Portal"
 msgstr "newer on the Portal"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:152
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:233
 msgid "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
 msgstr "newer on the Portal, newest version listed on the Portal: {date}"
 
@@ -42917,7 +42925,7 @@ msgstr "not admitted"
 msgid "neadmisă pentru acest an"
 msgstr "not admitted for this year"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:208
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:619
 msgid "Neafiliat"
 msgstr "Unaffiliated"
 
@@ -44158,7 +44166,7 @@ msgstr "No bill in the served list."
 msgid "Niciun proiect de lege nu corespunde."
 msgstr "No bill matches."
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:858
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:860
 msgid "Niciun proiect nu corespunde filtrelor"
 msgstr "No bill matches the filters"
 
@@ -45469,7 +45477,7 @@ msgstr "We could not find this act"
 #~ msgid "Nu am găsit divizarea „{voteId}\". Verifică linkul sau revino la lista de voturi."
 #~ msgstr "We could not find division “{voteId}”. Check the link or return to the list of votes."
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:394
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:395
 msgid "Nu am găsit documente publicate de această comisie în datele sursă."
 msgstr "We found no documents published by this committee in the source data."
 
@@ -45538,7 +45546,7 @@ msgstr "Page not found"
 msgid "Nu am găsit profilul parlamentarului cerut. Verifică linkul sau revino la lista de membri."
 msgstr "We could not find this member’s profile. Check the link or return to the member list."
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:913
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:915
 msgid "Nu am găsit proiecte de lege asociate acestei comisii în datele sursă. Absența listei nu înseamnă o comisie fără activitate."
 msgstr "We found no bills linked to this committee in the source data. A missing list does not mean the committee has been inactive."
 
@@ -46087,6 +46095,14 @@ msgstr "Not loaded when this was read: {0}. The page says nothing from them."
 msgid "Nu este precizat de sursă"
 msgstr "Not stated by the source"
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:212
+msgid "nu este versiunea curentă"
+msgstr "not the current version"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:201
+msgid "Nu este versiunea curentă"
+msgstr "Not the current version"
+
 #: src/features/ngos/components/ngo-profile-page.tsx:537
 #~ msgid "Nu exista acreditari directe pentru acest CUI in mock."
 #~ msgstr "Nu exista acreditari directe pentru acest CUI in mock."
@@ -46621,7 +46637,7 @@ msgstr "Registry number"
 msgid "Numărul de registru {number}"
 msgstr "Registry number {number}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:928
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:930
 msgid "Numărul de ședințe pentru această comisie nu este încă disponibil."
 msgstr "The number of meetings of this committee is not yet available."
 
@@ -48649,7 +48665,7 @@ msgstr "The locality page"
 msgid "Pagină negăsită"
 msgstr "Page not found"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:954
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:956
 msgid "Pagina oficială a comisiei"
 msgstr "The committee's official page"
 
@@ -48877,8 +48893,8 @@ msgstr "Parent Categories"
 #: src/features/elections/place/components/place-page.tsx:47
 #: src/features/landing/lib/landing-groups.ts:138
 #: src/features/legal/lib/analytics-labels.ts:114
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:515
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:664
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:516
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:666
 #: src/features/parliament/components/parliament-group-detail-page.tsx:268
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:43
 #: src/features/parliament/components/parliament-load-error-page.tsx:118
@@ -53008,7 +53024,7 @@ msgctxt "national budget classification"
 msgid "Proiecte cu fonduri UE"
 msgstr "Projects with EU funds"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:806
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:808
 #: src/features/parliament/components/parliament-main-bands.tsx:81
 #: src/features/parliament/components/parliament-main-page.tsx:22
 #: src/features/parliament/components/votes-register-filters.tsx:33
@@ -53060,7 +53076,7 @@ msgstr "NRRP projects from loans"
 #~ msgid "proiecte PNRR din împrumuturi, active financiare, rambursări, alte cheltuieli; în anii cu buletine PDF, și rândurile pe care acestea nu le detaliază"
 #~ msgstr "PNRR loan projects, financial assets, repayments, other spending; in years with PDF bulletins, also the lines they don't break down"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:712
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:714
 msgid "proiecte repartizate"
 msgstr "bills assigned"
 
@@ -54937,7 +54953,7 @@ msgstr "Reload the page"
 
 #: src/features/elections/catalog/referendum-validity-mark.tsx:17
 #: src/features/parliament/components/committees-chambers-list.tsx:199
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:458
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:459
 #: src/features/parliament/components/parliament-group-detail-page.tsx:485
 #: src/features/parliament/components/parliament-load-error-page.tsx:69
 #: src/features/parliament/components/parliament-load-error-page.tsx:166
@@ -57001,7 +57017,7 @@ msgstr "Loading the Parliament figures…"
 msgid "Se încarcă clasamentul"
 msgstr "Loading the ranking"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:546
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:547
 msgid "Se încarcă comisia"
 msgstr "Loading the committee"
 
@@ -57013,7 +57029,7 @@ msgstr "Loading the contract"
 #~ msgid "Se încarcă cuprinsul…"
 #~ msgstr "Loading the contents…"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:360
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:361
 msgid "Se încarcă documentele comisiei"
 msgstr "Loading the committee's documents"
 
@@ -57216,7 +57232,7 @@ msgstr "loading…"
 #: src/features/parliament/components/list-later-page-failed.tsx:28
 #: src/features/parliament/components/member-interventii-tab.tsx:354
 #: src/features/parliament/components/member-voting-tab.tsx:244
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:428
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:429
 #: src/features/parliament/components/stenograme-list-parts.tsx:171
 #: src/features/parliament/components/votes-register-rows.tsx:315
 #: src/features/procurement/components/analytics/analytics-place-field.tsx:139
@@ -58029,7 +58045,7 @@ msgstr "Next sitting"
 msgid "Ședință: {session}"
 msgstr "Sitting: {session}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:718
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:720
 msgid "ședințe"
 msgstr "meetings"
 
@@ -58791,7 +58807,7 @@ msgstr "Service published with its county only"
 #~ msgstr "The data service did not respond. This division may exist. Try again in a few moments."
 
 #: src/features/parliament/components/parliament-agenda-detail-page.tsx:55
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:450
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:451
 #: src/features/parliament/components/parliament-group-detail-page.tsx:188
 msgid "Serviciul de date nu a răspuns. Încearcă din nou în câteva momente."
 msgstr "The data service did not respond. Try again in a few moments."
@@ -61586,7 +61602,7 @@ msgstr "Source: {0}."
 #~ msgid "Sursă: {datasetName}"
 #~ msgstr "Source: {datasetName}"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:941
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:943
 msgid "Sursă: {site}. Componența, rolurile și legăturile cu proiectele provin din pagina oficială a camerei."
 msgstr "Source: {site}. The membership, roles and links to bills come from the chamber's official page."
 
@@ -62330,7 +62346,8 @@ msgstr "Text aligned in columns, scrolls sideways"
 msgid "Text ascuns în registru"
 msgstr "Text hidden in the registry"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:176
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:210
 msgid "Text din {date}"
 msgstr "Text of {date}"
 
@@ -62429,7 +62446,7 @@ msgstr "The full text of the sitting, in the order of the official transcript."
 msgid "Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei."
 msgstr "The full text, in the order of the official transcript. Each turn has its own link."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:176
 msgid "Textul la zi nu e încă aici"
 msgstr "The current text is not here yet"
 
@@ -64319,7 +64336,7 @@ msgstr "All datasets"
 #~ msgid "Toate seturile INS Tempo, grupate pe domeniile oficiale."
 #~ msgstr "All INS Tempo datasets, grouped by official topic."
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:847
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:849
 msgid "Toate stările"
 msgstr "All statuses"
 
@@ -65531,7 +65548,7 @@ msgstr "Latest value"
 msgid "Ultima valoare a fiecărui indicator și evoluția lui, fără interpolarea perioadelor lipsă. Fiecare rând deschide seria completă."
 msgstr "Each indicator's latest value and how it moved, with no missing periods filled in. Each row opens the full series."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:145
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:226
 msgid "Ultima versiune listată pe Portal: {date}"
 msgstr "Newest version listed on the Portal: {date}"
 
@@ -66175,7 +66192,7 @@ msgstr "Some filters in the address are not applied"
 msgid "Unele județe lipsesc din totalurile naționale."
 msgstr "Some counties are missing from the national totals."
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:791
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:793
 msgid "Unele mandate nu sunt încă asociate unui profil."
 msgstr "Some mandates are not yet linked to a profile."
 
@@ -68249,11 +68266,11 @@ msgstr "View the {LATEST_LEGISLATURE} parliamentary term"
 msgid "Vezi observațiile sursă"
 msgstr "Inspect source observations"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:252
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:253
 msgid "Vezi pe cdep.ro"
 msgstr "View on cdep.ro"
 
-#: src/features/parliament/components/parliament-committee-detail-page.tsx:252
+#: src/features/parliament/components/parliament-committee-detail-page.tsx:253
 msgid "Vezi pe senat.ro"
 msgstr "View on senat.ro"
 

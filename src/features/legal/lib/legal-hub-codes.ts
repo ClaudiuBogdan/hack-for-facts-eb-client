@@ -63,37 +63,63 @@ export type ServedText = {
   readonly versionDate: string | null
   /** Absent when the server sends no such notice, or none the band can read. */
   readonly newerOnPortal?: NewerOnPortal
+  /**
+   * The newest form that has text, when the latest form has none (`defaultBasis: latest_not_available`): the act page
+   * shows it, saying it is not the current version. Absent otherwise, and when no form has text.
+   */
+  readonly latestReadableDocumentId?: string
 }
+
+/** An act whose page shows an older form, and that form: what the band dates in its second read. */
+export type HubCodeForm = { readonly actId: string; readonly documentId: string }
 
 export type CodeTextState =
   /**
-   * A text is here, dated by its form: the name links to the act page. Not called current: the Portal may list newer
-   * consolidations that have no form here (LEG-Z3MP), so the row says the form's date (owner, 29 November 2026: "Show
-   * the text's date"). When the server's notice says the Portal does, `newerOnPortal` carries it, for the row's quiet
-   * mark (owner, 9 December 2026); only in this state, as on the act page, which shows the notice only when no newer
-   * form is held without text (legislation-prod).
+   * The canonical text is here, dated by its form: the name links to the act page. Not called current: the Portal may
+   * list newer consolidations that have no form here (LEG-Z3MP), so the row says the form's date (owner, 29 November
+   * 2026: "Show the text's date"). When the server's notice says the Portal does, `newerOnPortal` carries it, for the
+   * row's quiet mark (owner, 9 December 2026); only in this state, as on the act page, which shows the notice only when
+   * no newer form is held without text (legislation-prod). A count of forms without text beside a current canonical is
+   * of same-day forms ranked below it (server SDL): the act page shows the canonical as current, and so does the row.
    */
   | { readonly kind: 'dated'; readonly date: string; readonly newerOnPortal?: NewerOnPortal }
   /**
-   * The current text is not here: no text at all, or only an earlier form. One state, because the act page of either
-   * may show nothing (the Constitution's lists an earlier form yet renders none). No link (root, 29 November 2026: no
-   * code may link to a wrong or empty act page).
+   * The latest form has no text yet, so the act page shows the newest form that has one and says it is not the current
+   * version. The name links to it (owner, 13 December 2026: "Link all 16"), and the row says what the page says: the
+   * form's date when its read answered, and that it is not the current version.
    */
+  | { readonly kind: 'older'; readonly date: string | null }
+  /** The server names no form with text (none has any, or no form is known): the act page has none to show, so no link. */
   | { readonly kind: 'missing' }
   /** The act did not come back: no link, no claim. */
   | { readonly kind: 'unknown' }
 
-export function codeTextState(served: ServedText | null | undefined): CodeTextState {
+/** The row's state; `olderDate` is the date read for the older form the act page shows, when there is one. */
+export function codeTextState(served: ServedText | null | undefined, olderDate: string | null = null): CodeTextState {
   if (served === null || served === undefined) return { kind: 'unknown' }
-  if (served.newerNotAvailable === 0 && served.canonicalDocumentId !== null && served.versionDate !== null) {
+  if (served.canonicalDocumentId !== null && served.versionDate !== null) {
     const date = served.versionDate
     return served.newerOnPortal ? { kind: 'dated', date, newerOnPortal: served.newerOnPortal } : { kind: 'dated', date }
   }
+  if (served.latestReadableDocumentId !== undefined) return { kind: 'older', date: olderDate }
   return { kind: 'missing' }
 }
 
-/** How many have a dated text here; null while any act's state is unknown, so the band claims no count it cannot back. */
-export function datedCount(states: readonly CodeTextState[]): number | null {
+/** A row links to its act page when that page shows a text: the current one, or an older one it says is not current. */
+export function linksToActPage(state: CodeTextState | null): boolean {
+  return state?.kind === 'dated' || state?.kind === 'older'
+}
+
+/** How many rows link; null while any act's state is unknown, so the band claims no count it cannot back. */
+export function linkedCount(states: readonly CodeTextState[]): number | null {
   if (states.some((state) => state.kind === 'unknown')) return null
-  return states.filter((state) => state.kind === 'dated').length
+  return states.filter(linksToActPage).length
+}
+
+/** The acts, in the band's order, whose page shows an older form, with that form. */
+export function olderForms(served: ReadonlyMap<string, ServedText | null>): HubCodeForm[] {
+  return HUB_CODES.flatMap((code) => {
+    const documentId = served.get(code.actId)?.latestReadableDocumentId
+    return documentId === undefined ? [] : [{ actId: code.actId, documentId }]
+  })
 }

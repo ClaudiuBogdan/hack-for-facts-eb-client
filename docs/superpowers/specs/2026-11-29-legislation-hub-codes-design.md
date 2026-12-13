@@ -64,6 +64,10 @@ Repo rules:
     yet.
   - **None:** no canonical text and no newer version known. No link; the row says the text isn't here yet.
   - **The act read failed or the act is missing:** no link, no claim about the text.
+  - **Changed 13 December 2026 (owner, "Link all 16").** When the latest form has no text and the server names
+    an older one that has (`defaultBasis: latest_not_available`, `latestAvailableDocumentId`), the name links to
+    the act page too, and the row says that form's date (read in a second, small request) and „nu este versiunea
+    curentă", as the page does. A code with no readable text stays unlinked. The sentence counts the links.
 - **The band's sentence** counts the current ones ("8 of 16 have their current text here").
 - **Show more.** Six rows show first; „Arată toate cele 16” opens the rest in place.
   - The state is component state, not in the address (my call: it is a view toggle, not a shareable filter).
