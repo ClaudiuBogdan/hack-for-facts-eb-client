@@ -6,7 +6,7 @@ vi.mock('@/lib/graphql/graphql-client', () => ({
 
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { HUB_CODES } from '../lib/legal-hub-codes'
-import { HUB_CODES_QUERY, fetchHubCodesTextsLive, servedTextOf } from './legal-hub-codes-api.live'
+import { HUB_CODES_QUERY, fetchHubCodesFormDatesLive, fetchHubCodesTextsLive, formDateOf, hubCodesDatesQuery, servedTextOf } from './legal-hub-codes-api.live'
 
 const graphqlQueryMock = vi.mocked(graphqlQuery)
 
@@ -27,6 +27,98 @@ describe('HUB_CODES_QUERY', () => {
 
   it("asks for the act's notices, for the Portal's newer versions (owner, 9 December 2026)", () => {
     expect(HUB_CODES_QUERY).toContain('notices { kind newestListedDate newerVersions }')
+  })
+
+  it('asks which form the page shows when the latest has no text (owner, 13 December 2026: "Link all 16"), and not the version list', () => {
+    expect(HUB_CODES_QUERY).toContain('defaultBasis latestAvailableDocumentId')
+    expect(HUB_CODES_QUERY).not.toContain('documents')
+  })
+})
+
+describe('servedTextOf: the latest form has no text (dev API, 13 December 2026)', () => {
+  it('names the newest form with text, which the act page shows', () => {
+    const served = servedTextOf({
+      canonicalDocumentId: null,
+      newerNotAvailable: 4,
+      defaultBasis: 'latest_not_available',
+      latestAvailableDocumentId: 'f238982',
+      canonical: null,
+      notices: [],
+    })
+    expect(served).toEqual({ canonicalDocumentId: null, newerNotAvailable: 4, versionDate: null, latestReadableDocumentId: 'f238982' })
+  })
+
+  it('names none for a current act, though the server sends its canonical id there too', () => {
+    const served = servedTextOf({
+      canonicalDocumentId: 'f274736',
+      newerNotAvailable: 0,
+      defaultBasis: 'current',
+      latestAvailableDocumentId: 'f274736',
+      canonical: { versionDate: '2026-05-03' },
+      notices: [],
+    })
+    expect(served).toEqual({ canonicalDocumentId: 'f274736', newerNotAvailable: 0, versionDate: '2026-05-03' })
+  })
+
+  it('names none when no form has text, or no form is known', () => {
+    for (const raw of [
+      { canonicalDocumentId: null, newerNotAvailable: 1, defaultBasis: 'latest_not_available', latestAvailableDocumentId: null, canonical: null },
+      { canonicalDocumentId: null, newerNotAvailable: 1, defaultBasis: 'latest_not_available', latestAvailableDocumentId: '', canonical: null },
+      { canonicalDocumentId: null, newerNotAvailable: 0, defaultBasis: 'no_known_form', latestAvailableDocumentId: null, canonical: null },
+    ]) {
+      expect(servedTextOf(raw)).not.toHaveProperty('latestReadableDocumentId')
+    }
+  })
+})
+
+describe('hubCodesDatesQuery', () => {
+  it('asks only the version list of the acts named, each by a BigInt variable', () => {
+    const query = hubCodesDatesQuery(3)
+    expect(query.match(/legalAct\(actId: \$a\d+\) \{ documents \{ documentId versionDate \} \}/g)).toHaveLength(3)
+    expect(query.match(/\$a\d+: BigInt/g)).toHaveLength(3)
+    expect(query).not.toContain('canonical')
+  })
+})
+
+describe('formDateOf', () => {
+  const act = { documents: [{ documentId: 'f275357', versionDate: '2026-08-08' }, { documentId: 'f238982', versionDate: '2026-05-08' }] }
+
+  it("picks the named form's date from the act's version list", () => {
+    expect(formDateOf(act, 'f238982')).toBe('2026-05-08')
+  })
+
+  it('is null when the form is not listed, its date is not a calendar day, or the list is unreadable', () => {
+    expect(formDateOf(act, 'f1')).toBeNull()
+    expect(formDateOf({ documents: [{ documentId: 'f1', versionDate: '2026-02-31' }] }, 'f1')).toBeNull()
+    expect(formDateOf({ documents: [{ documentId: 'f1', versionDate: null }] }, 'f1')).toBeNull()
+    for (const value of [null, undefined, {}, { documents: null }, { documents: [null, 7] }]) expect(formDateOf(value, 'f1')).toBeNull()
+  })
+})
+
+describe('fetchHubCodesFormDatesLive', () => {
+  it('reads the named acts only, in one request, and maps each date by act id', async () => {
+    graphqlQueryMock.mockResolvedValueOnce({
+      a0: { documents: [{ documentId: 'f238982', versionDate: '2026-05-08' }] },
+      a1: { documents: [{ documentId: 'f1', versionDate: '2026-01-01' }] },
+    })
+    const dates = await fetchHubCodesFormDatesLive([
+      { actId: '66150', documentId: 'f238982' },
+      { actId: '99147', documentId: 'f247059' },
+    ])
+    expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
+    expect(graphqlQueryMock.mock.calls[0]?.[0]).toBe(hubCodesDatesQuery(2))
+    expect(graphqlQueryMock.mock.calls[0]?.[1]).toEqual({ a0: '66150', a1: '99147' })
+    expect(dates).toEqual(
+      new Map([
+        ['66150', '2026-05-08'],
+        ['99147', null],
+      ]),
+    )
+  })
+
+  it('sends nothing when there is no form to date', async () => {
+    expect(await fetchHubCodesFormDatesLive([])).toEqual(new Map())
+    expect(graphqlQueryMock).not.toHaveBeenCalled()
   })
 })
 
