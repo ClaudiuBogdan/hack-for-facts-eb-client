@@ -43,6 +43,14 @@ export const FAMILIES: readonly Family[] = ['psd', 'pnl', 'pd', 'cdr', 'pld']
 /** The family's form at an election, if it had one there. */
 export const familyForm = (office: FamilyOffice, family: Family, year: string): Line | undefined => (office === 'parliament' ? PARLIAMENT : EUROPEAN)[family][year]
 
+// PUR became PC in 2005. PC ran in USL through ACD (PNL + PC), then merged into ALDE in 2015.
+// A local list inherits the lineage even when ALDE or PUR is only one of its members.
+export const PC_FAMILY = 'party:partidul-conservator'
+
+export function carriesConservativeFamily(members: readonly string[], ballotDate: string): boolean {
+  return members.includes('pur') || (ballotDate >= '2015-06-19' && members.includes('alde'))
+}
+
 /** Families documented for this ballot line across the two series. A merger's date matters when comparing local ballots. */
 export function familiesOfForm(line: Line): readonly Family[] {
   return FAMILIES.filter((family) => Object.values(PARLIAMENT[family]).includes(line) || Object.values(EUROPEAN[family]).includes(line))

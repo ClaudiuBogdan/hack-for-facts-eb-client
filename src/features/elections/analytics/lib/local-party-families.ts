@@ -1,5 +1,5 @@
 import { NAMED_LINES, type Line } from './lines'
-import { familiesOfForm } from './party-families'
+import { carriesConservativeFamily, familiesOfForm, PC_FAMILY } from './party-families'
 
 // Normalized ballot spellings supplementing the full list names in lines.ts.
 const LOCAL_LINES: Readonly<Record<string, Line | undefined>> = {
@@ -34,8 +34,9 @@ const CHART_FAMILIES = new Map<Line, readonly string[]>(NAMED_LINES.map((line) =
 
 // Partide also names members without a family curve of their own (partide-notes.ts).
 const OTHER_MEMBERS: Readonly<Partial<Record<Line, readonly string[]>>> = {
-  pdsr2000: ['pur', 'party:partidul-social-democrat-roman'], psdpur: ['pur'], psdpc: ['party:partidul-conservator'],
-  psdunprpc: ['party:uniunea-nationala-pentru-progresul-romaniei', 'party:partidul-conservator'],
+  usl: [PC_FAMILY],
+  pdsr2000: ['pur', 'party:partidul-social-democrat-roman'], psdpur: ['pur'], psdpc: [PC_FAMILY],
+  psdunprpc: ['party:uniunea-nationala-pentru-progresul-romaniei', PC_FAMILY],
   usd: ['party:partidul-social-democrat-roman'], ard: ['pld', 'party:forta-civica', 'party:partidul-national-taranesc-crestin-democrat'],
   adu: ['usr', 'pmp', 'party:forta-dreptei'],
 }
@@ -52,8 +53,8 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'ALIANTA ELECTORALA PSD PNL VALCEA': ['psd', 'pnl'],
   'ALIANTA ELECTORALA PSD PNL MEHEDINTI': ['psd', 'pnl'],
   'ALIANTA ELECTORALA PARTIDUL SOCIAL DEMOCRAT PARTIDUL NATIONAL LIBERAL': ['psd', 'pnl'],
-  'ALIANTA DE CENTRU DREAPTA PARTIDUL NATIONAL LIBERAL PARTIDUL CONSERVATOR': ['pnl', 'party:partidul-conservator'],
-  'ALIANTA DE CENTRU DREAPTA PNL PC': ['pnl', 'party:partidul-conservator'],
+  'ALIANTA DE CENTRU DREAPTA PARTIDUL NATIONAL LIBERAL PARTIDUL CONSERVATOR': ['pnl', PC_FAMILY],
+  'ALIANTA DE CENTRU DREAPTA PNL PC': ['pnl', PC_FAMILY],
   'PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA ELECTORALA PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA PSD PRO BUZAU': ['psd', 'pro'],
@@ -183,5 +184,6 @@ export function localPartyFamilies(line: Line, name: string, ballotDate: string,
   const historical = line === 'pnl' ? ['pnl'] : line === 'cdr' && !ballotDate.startsWith('1996-') ? ['cdr'] : chart
   const members = line === 'other' ? listMembers(name, ballotDate, siruta) : [...(historical?.length ? historical : [line]), ...(OTHER_MEMBERS[line] ?? [])]
   // PDL brought both PD and PLD into PNL in 2014, including when PNL later stood in an alliance.
-  return ballotDate >= PDL_PNL_MERGER_DATE && members.includes('pnl') ? [...members, 'pd', 'pld'] : members
+  const families = ballotDate >= PDL_PNL_MERGER_DATE && members.includes('pnl') ? [...members, 'pd', 'pld'] : members
+  return carriesConservativeFamily(families, ballotDate) ? [...families, PC_FAMILY] : families
 }
