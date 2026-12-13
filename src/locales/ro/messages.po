@@ -11467,7 +11467,7 @@ msgstr "Arată mai puțin din notă"
 #: src/features/justice/components/hub/justice-hub-hero.tsx:130
 #: src/features/legal/components/act-timeline-band.tsx:136
 #: src/features/legal/components/act-versions-band.tsx:167
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:80
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
 #: src/features/ngos/hub/ngo-hub-page.tsx:164
 #: src/features/ngos/organization/components/purpose-section.tsx:130
 #: src/features/ngos/organization/components/service-lists.tsx:179
@@ -11532,7 +11532,7 @@ msgstr "Arată toate cele {count, plural, one {# instituție} few {# instituții
 msgid "Arată toate cele {count}"
 msgstr "Arată toate cele {count}"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:80
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
 msgid "Arată toate cele {total}"
 msgstr "Arată toate cele {total}"
 
@@ -18500,7 +18500,7 @@ msgstr "Codurile"
 #~ msgid "Codurile ANAF: situații între {0} și {1}."
 #~ msgstr "Codurile ANAF: situații între {0} și {1}."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:62
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:104
 msgid "Codurile și legile de bază"
 msgstr "Codurile și legile de bază"
 
@@ -19441,7 +19441,7 @@ msgstr "Valoare constantă"
 msgid "Constituția României"
 msgstr "Constituția României"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:56
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:98
 msgid "Constituția, codurile și legile pe care le caută cei mai mulți."
 msgstr "Constituția, codurile și legile pe care le caută cei mai mulți."
 
@@ -22095,9 +22095,13 @@ msgstr "data din registru, mai jos"
 msgid "Data din SEAP: {on}."
 msgstr "Data din SEAP: {on}."
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:109
+msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Când cea mai nouă formă a unui act nu are încă text aici, pagina lui arată cea mai recentă formă cu text și spune că nu este versiunea curentă. Un act fără niciun text aici nu are legătură."
+msgstr "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Când cea mai nouă formă a unui act nu are încă text aici, pagina lui arată cea mai recentă formă cu text și spune că nu este versiunea curentă. Un act fără niciun text aici nu are legătură."
+
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:67
-msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul."
-msgstr "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul."
+#~ msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul."
+#~ msgstr "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul."
 
 #: src/features/ngos/organization/components/service-lists.tsx:152
 msgid "Data ediției nu este disponibilă; importată la {imported}"
@@ -24328,7 +24332,7 @@ msgstr "Despre anii pe formularul IFRS"
 msgid "Despre ce"
 msgstr "Despre ce"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:64
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:106
 msgid "Despre coduri"
 msgstr "Despre coduri"
 
@@ -37709,8 +37713,16 @@ msgid "Legătura cu CIF-ul"
 msgstr "Legătura cu CIF-ul"
 
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:49
-msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
-msgstr "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
+#~ msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
+#~ msgstr "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:91
+msgid "Legătura duce la text pentru <0>{linked}</0> din {total}, fiecare cu data formei lui."
+msgstr "Legătura duce la text pentru <0>{linked}</0> din {total}, fiecare cu data formei lui."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:85
+msgid "Legătura duce la text pentru <0>{linked}</0> din {total}."
+msgstr "Legătura duce la text pentru <0>{linked}</0> din {total}."
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:525
 #~ msgid "Legătura îi cere acum ANAF-ului bilanțul pe {year} al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici."
@@ -40032,12 +40044,12 @@ msgstr "mai mulți identificatori, listați mai jos"
 msgid "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 msgstr "Mai mulți parlamentari poartă acest nume în legislatura respectivă; sursa nu permite alegerea între ei."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:151
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:155
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:232
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:236
 msgid "mai nou pe Portal"
 msgstr "mai nou pe Portal"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:152
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:233
 msgid "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
 msgstr "mai nou pe Portal, ultima versiune listată pe Portal: {date}"
 
@@ -45213,6 +45225,14 @@ msgstr "Nu e un număr de dosar: cifre și bare, ca 1234/117/2024. Numele părț
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:292
 msgid "Nu erau încărcate la citire: {0}. Pagina nu spune nimic din ele."
 msgstr "Nu erau încărcate la citire: {0}. Pagina nu spune nimic din ele."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:212
+msgid "nu este versiunea curentă"
+msgstr "nu este versiunea curentă"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:201
+msgid "Nu este versiunea curentă"
+msgstr "Nu este versiunea curentă"
 
 #: src/features/ngos/components/ngo-profile-page.tsx:537
 #~ msgid "Nu exista acreditari directe pentru acest CUI in mock."
@@ -61036,7 +61056,8 @@ msgstr "Text aliniat pe coloane, derulabil orizontal"
 msgid "Text ascuns în registru"
 msgstr "Text ascuns în registru"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:176
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:210
 msgid "Text din {date}"
 msgstr "Text din {date}"
 
@@ -61131,7 +61152,7 @@ msgstr "Textul integral al ședinței, în ordinea din stenograma oficială."
 msgid "Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei."
 msgstr "Textul integral, în ordinea din stenograma oficială. Fiecare intervenție are linkul ei."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:176
 msgid "Textul la zi nu e încă aici"
 msgstr "Textul la zi nu e încă aici"
 
@@ -64207,7 +64228,7 @@ msgstr "Ultima valoare"
 msgid "Ultima valoare a fiecărui indicator și evoluția lui, fără interpolarea perioadelor lipsă. Fiecare rând deschide seria completă."
 msgstr "Ultima valoare a fiecărui indicator și evoluția lui, fără interpolarea perioadelor lipsă. Fiecare rând deschide seria completă."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:145
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:226
 msgid "Ultima versiune listată pe Portal: {date}"
 msgstr "Ultima versiune listată pe Portal: {date}"
 
