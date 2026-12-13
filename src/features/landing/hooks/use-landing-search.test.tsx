@@ -423,6 +423,12 @@ describe('landing universal search', () => {
     await waitFor(() => expect(result.current.status.kind).toBe('error'))
     expect(result.current.isCurrent).toBe(false)
   })
+  it('sends a pick as its kind of result only: no entity id (TEL-001, owner 11 December 2026)', () => {
+    const { result } = renderHook(() => useEntitySelection())
+    act(() => result.current(COMPANY))
+    expect(capture).toHaveBeenCalledWith('selected', { doc_type: 'company' })
+    expect(JSON.stringify(capture.mock.calls)).not.toContain('14399840')
+  })
   it('reports transport errors without substituting sample institutions', async () => {
     searchEntities.mockRejectedValue(new Error('offline'))
     const { result } = setup()
@@ -586,11 +592,11 @@ describe('landing selection', () => {
     act(() => result.current({ ...COMPANY, docType, href }))
     expect(navigate).toHaveBeenCalledWith({ to: href })
   })
-  it('lets an anchor navigate and records a typed identity, not a fabricated CUI', () => {
+  it('lets an anchor navigate and records the kind of result only (TEL-001: no entity id)', () => {
     const { result } = renderHook(() => useEntitySelection())
     act(() => result.current(COMPANY, { skipNavigate: true }))
     expect(navigate).not.toHaveBeenCalled()
-    expect(capture).toHaveBeenCalledWith('selected', { entity_id: COMPANY.id, doc_type: 'company' })
+    expect(capture).toHaveBeenCalledWith('selected', { doc_type: 'company' })
   })
   it('ignores missing or unusable destinations', () => {
     const { result } = renderHook(() => useEntitySelection())

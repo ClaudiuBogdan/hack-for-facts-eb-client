@@ -35,6 +35,8 @@ const IDEATICA = '47387800'
  */
 async function mockCompany(mockApi: MockApiFixture, name: 'abc' | 'ideatica', cui: string): Promise<void> {
   await mockApi.mockGraphQL('CompanyProfile', `${name}-profile`, { variables: { cui } })
+  // Its public money, read on its own after the profile (owner, 11 December 2026): the recorded profile's own.
+  await mockApi.mockGraphQL('CompanyPublicMoney', `${name}-public-money`, { variables: { cui } })
   await mockApi.mockGraphQL('CompanyRegistrationDiff', `${name}-registration-diff`, { variables: { cui } })
   await mockApi.mockGraphQL('ProcurementAggregates', `${name}-aggregates`, { variables: { scope: { supplierCui: cui, grain: 'direct_acquisition' } } })
   await mockApi.mockGraphQL('ProcurementDaSupplierNewest', `${name}-da-newest`, { variables: { filter: { supplierFiscalCode: cui, outcomes: ['accepted'] } } })
@@ -91,7 +93,7 @@ test.describe('Company profile', () => {
       { timeout: 30000 },
     )
     await expect(money.getByRole('link', { name: /Contractele atribuite firmei/ })).toHaveAttribute('href', `/procurement/contract-awards/winners/${ABC}`)
-    expect(operations).toEqual(expect.arrayContaining(['ProcurementAggregates', 'ProcurementDaSupplierNewest', 'ProcurementWinnerContractAwards']))
+    expect(operations).toEqual(expect.arrayContaining(['CompanyPublicMoney', 'ProcurementAggregates', 'ProcurementDaSupplierNewest', 'ProcurementWinnerContractAwards']))
     // No legacy read (PROC-001).
     expect(operations).not.toContain('ProcurementSupplierRecords')
   })

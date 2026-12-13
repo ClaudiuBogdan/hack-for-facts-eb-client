@@ -652,7 +652,7 @@ msgid "{0, plural, one {# contract atribuit în {period}} few {# contracte atrib
 msgstr "{0, plural, one {# contract atribuit în {period}} few {# contracte atribuite în {period}} other {# de contracte atribuite în {period}}}"
 
 #. placeholder {0}: contracts.count
-#: src/features/private-companies/components/profile/company-money-band.tsx:368
+#: src/features/private-companies/components/profile/company-money-band.tsx:389
 msgid "{0, plural, one {# contract atribuit} few {# contracte atribuite} other {# de contracte atribuite}}"
 msgstr "{0, plural, one {# contract atribuit} few {# contracte atribuite} other {# de contracte atribuite}}"
 
@@ -857,7 +857,7 @@ msgstr "{0, plural, one {Dintr-un bilanț pe {YEAR}} few {Din # bilanțuri pe {Y
 #. placeholder {1}: moneyText(commitments.total)
 #. placeholder {2}: moneyText(commitments.total)
 #. placeholder {3}: moneyText(commitments.total)
-#: src/features/private-companies/components/profile/company-money-band.tsx:257
+#: src/features/private-companies/components/profile/company-money-band.tsx:278
 msgid "{0, plural, one {Fără angajamentul PNRR de {1}: o obligație asumată, nu o plată.} few {Fără cele # angajamente PNRR, de {2}: obligații asumate, nu plăți.} other {Fără cele # de angajamente PNRR, de {3}: obligații asumate, nu plăți.}}"
 msgstr "{0, plural, one {Fără angajamentul PNRR de {1}: o obligație asumată, nu o plată.} few {Fără cele # angajamente PNRR, de {2}: obligații asumate, nu plăți.} other {Fără cele # de angajamente PNRR, de {3}: obligații asumate, nu plăți.}}"
 
@@ -920,12 +920,12 @@ msgstr "{0, plural, one {Nici # act cu un an după 2100.} few {Nici # acte cu un
 #. placeholder {1}: moneyText(undated.total)
 #. placeholder {2}: moneyText(undated.total)
 #. placeholder {3}: moneyText(undated.total)
-#: src/features/private-companies/components/profile/company-money-band.tsx:242
+#: src/features/private-companies/components/profile/company-money-band.tsx:263
 msgid "{0, plural, one {Nu apare pe grafic o înregistrare fără an în sursă ({1}).} few {Nu apar pe grafic # înregistrări fără an în sursă ({2}).} other {Nu apar pe grafic # de înregistrări fără an în sursă ({3}).}}"
 msgstr "{0, plural, one {Nu apare pe grafic o înregistrare fără an în sursă ({1}).} few {Nu apar pe grafic # înregistrări fără an în sursă ({2}).} other {Nu apar pe grafic # de înregistrări fără an în sursă ({3}).}}"
 
 #. placeholder {0}: undated.count
-#: src/features/private-companies/components/profile/company-money-band.tsx:247
+#: src/features/private-companies/components/profile/company-money-band.tsx:268
 msgid "{0, plural, one {Nu apare pe grafic o înregistrare fără an și fără valoare publicată.} few {Nu apar pe grafic # înregistrări fără an și fără valoare publicată.} other {Nu apar pe grafic # de înregistrări fără an și fără valoare publicată.}}"
 msgstr "{0, plural, one {Nu apare pe grafic o înregistrare fără an și fără valoare publicată.} few {Nu apar pe grafic # înregistrări fără an și fără valoare publicată.} other {Nu apar pe grafic # de înregistrări fără an și fără valoare publicată.}}"
 
@@ -1342,7 +1342,7 @@ msgid "{0} (ONRC, activitate principală presupusă)"
 msgstr "{0} (ONRC, activitate principală presupusă)"
 
 #. placeholder {0}: year.year
-#: src/features/private-companies/agent/company-markdown.ts:138
+#: src/features/private-companies/agent/company-markdown.ts:147
 #: src/features/private-companies/components/profile/company-money-table.tsx:41
 msgid "{0} (parțial)"
 msgstr "{0} (parțial)"
@@ -1368,7 +1368,7 @@ msgid "{0} +{extraMemberCount}"
 msgstr "{0} +{extraMemberCount}"
 
 #. placeholder {0}: whole(direct.stats.count)
-#: src/features/private-companies/agent/company-markdown.ts:237
+#: src/features/private-companies/agent/company-markdown.ts:246
 msgid "{0} achiziții directe."
 msgstr "{0} achiziții directe."
 
@@ -1539,7 +1539,7 @@ msgstr "{0} cheltuiți. Banii lui:"
 
 #. placeholder {0}: whole(contracts.count)
 #. placeholder {1}: contracts.dataAsOf
-#: src/features/private-companies/agent/company-markdown.ts:226
+#: src/features/private-companies/agent/company-markdown.ts:235
 msgid "{0} contracte atribuite, publicate până la {1}; cele mai noi:"
 msgstr "{0} contracte atribuite, publicate până la {1}; cele mai noi:"
 
@@ -4667,7 +4667,7 @@ msgstr "{offCount, plural, one {# din {institutions} nu are un teritoriu pe hart
 msgid "{offers} până la termen."
 msgstr "{offers} până la termen."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:236
+#: src/features/private-companies/components/profile/company-money-band.tsx:257
 msgid "{openYear} e anul în curs: bara lui nu e un an întreg."
 msgstr "{openYear} e anul în curs: bara lui nu e un an întreg."
 
@@ -6945,7 +6945,7 @@ msgstr "Achiziția nu a fost găsită"
 msgid "Achiziția nu este disponibilă încă"
 msgstr "Achiziția nu este disponibilă încă"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:546
+#: src/features/private-companies/components/profile/company-money-band.tsx:567
 msgid "achiziție directă"
 msgstr "achiziție directă"
 
@@ -6970,7 +6970,7 @@ msgstr "Achiziție directă, notificată"
 msgid "Achiziție directă: instituția alege firma și cumpără fără licitație, pentru sume sub pragurile legii. Valorile sunt fără TVA."
 msgstr "Achiziție directă: instituția alege firma și cumpără fără licitație, pentru sume sub pragurile legii. Valorile sunt fără TVA."
 
-#: src/features/private-companies/agent/company-markdown.ts:240
+#: src/features/private-companies/agent/company-markdown.ts:249
 #: src/features/procurement/components/analytics/analytics-view.ts:62
 #: src/features/procurement/components/home/procurement-home-search-field.tsx:29
 #: src/features/procurement/lib/analytics-text.ts:295
@@ -6989,7 +6989,7 @@ msgstr "Achiziții"
 msgid "achiziții directe"
 msgstr "achiziții directe"
 
-#: src/features/private-companies/agent/company-markdown.ts:231
+#: src/features/private-companies/agent/company-markdown.ts:240
 #: src/features/private-companies/lib/company-profile-text.ts:439
 #: src/features/private-companies/lib/company-profile-text.ts:475
 #: src/features/procurement/components/buyer/buyer-bands.tsx:323
@@ -7157,7 +7157,7 @@ msgstr "Achizițiile directe"
 msgid "Achizițiile directe ale firmei"
 msgstr "Achizițiile directe ale firmei"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:417
+#: src/features/private-companies/components/profile/company-money-band.tsx:438
 msgid "Achizițiile directe ale firmei din {from} →"
 msgstr "Achizițiile directe ale firmei din {from} →"
 
@@ -7248,7 +7248,7 @@ msgstr "Achizițiile directe din {DIRECT_COMPARABLE_FROM} →"
 msgid "Achizițiile directe din {period} nu s-au putut citi acum."
 msgstr "Achizițiile directe din {period} nu s-au putut citi acum."
 
-#: src/features/private-companies/agent/company-markdown.ts:233
+#: src/features/private-companies/agent/company-markdown.ts:242
 msgid "Achizițiile directe nu au putut fi citite acum; pagina le arată."
 msgstr "Achizițiile directe nu au putut fi citite acum; pagina le arată."
 
@@ -7449,7 +7449,7 @@ msgstr "Acoperirea se oprește la ultima lună încărcată; o lună lipsă nu d
 msgid "Acord"
 msgstr "Acord"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:546
+#: src/features/private-companies/components/profile/company-money-band.tsx:567
 #: src/features/procurement/components/contract/contract-context.tsx:111
 msgid "acord-cadru"
 msgstr "acord-cadru"
@@ -8277,7 +8277,7 @@ msgstr "Activități economice"
 msgid "Activități fără scop patrimonial"
 msgstr "Activități fără scop patrimonial"
 
-#: src/features/private-companies/agent/company-markdown.ts:172
+#: src/features/private-companies/agent/company-markdown.ts:181
 msgid "Activități înregistrate (CAEN)"
 msgstr "Activități înregistrate (CAEN)"
 
@@ -9646,7 +9646,7 @@ msgid "Alte firme, împreună: {0}."
 msgstr "Alte firme, împreună: {0}."
 
 #: src/features/entities/agent/entity-markdown.ts:395
-#: src/features/private-companies/agent/company-markdown.ts:194
+#: src/features/private-companies/agent/company-markdown.ts:203
 msgid "Alte forme ale paginii"
 msgstr "Alte forme ale paginii"
 
@@ -10000,9 +10000,9 @@ msgstr "an"
 #: src/features/elections/catalog/election-edition-page.tsx:140
 #: src/features/legal/components/analytics/analysis-acts.tsx:35
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:157
-#: src/features/private-companies/agent/company-markdown.ts:112
-#: src/features/private-companies/agent/company-markdown.ts:141
-#: src/features/private-companies/agent/company-markdown.ts:142
+#: src/features/private-companies/agent/company-markdown.ts:118
+#: src/features/private-companies/agent/company-markdown.ts:150
+#: src/features/private-companies/agent/company-markdown.ts:151
 #: src/features/private-companies/components/profile/company-balance-trend.tsx:309
 #: src/features/private-companies/components/profile/company-money-table.tsx:25
 #: src/features/private-companies/components/profile/company-years-chart.tsx:480
@@ -10373,7 +10373,7 @@ msgstr "Alertă pentru serie analitică"
 msgid "Analyze aggregated values per entity and explore top entities by amount and per capita."
 msgstr "Analizați valorile cumulate pe entitate și explorați entitățile de top după sumă și pe cap de locuitor."
 
-#: src/routes/entity-analytics.lazy.tsx:196
+#: src/routes/entity-analytics.lazy.tsx:194
 msgid "Analyze aggregated values per entity and explore top entities."
 msgstr "Analizați valorile cumulate pe entitate și explorați entitățile de top."
 
@@ -10436,7 +10436,7 @@ msgid "Angajamente PNRR"
 msgstr "Angajamente PNRR"
 
 #. placeholder {0}: pledged.amount
-#: src/features/private-companies/agent/company-markdown.ts:156
+#: src/features/private-companies/agent/company-markdown.ts:165
 msgid "Angajamente PNRR, de {0}: obligații asumate, nu plăți; nu sunt adunate cu plățile."
 msgstr "Angajamente PNRR, de {0}: obligații asumate, nu plăți; nu sunt adunate cu plățile."
 
@@ -10739,7 +10739,7 @@ msgstr "Anul fiscal {0} nu este în această ediție."
 msgid "Anul hotărârii"
 msgstr "Anul hotărârii"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:225
+#: src/features/private-companies/components/profile/company-money-band.tsx:246
 msgid "anul în curs"
 msgstr "anul în curs"
 
@@ -12434,7 +12434,8 @@ msgstr "Bani de la UE, cadrul 2014–2020"
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:108
 #: src/features/ngos/organization/components/public-money-band.tsx:37
-#: src/features/private-companies/agent/company-markdown.ts:135
+#: src/features/private-companies/agent/company-markdown.ts:142
+#: src/features/private-companies/agent/company-markdown.ts:144
 #: src/features/private-companies/components/profile/company-profile-sections.ts:14
 #: src/features/public-enterprises/components/enterprise/enterprise-sections.ts:11
 #: src/features/public-enterprises/lib/hub-sections.ts:19
@@ -12477,6 +12478,10 @@ msgstr "Banii drumurilor merg mai ales la asocieri: de aceea numărăm, nu adun�
 msgid "Banii publici"
 msgstr "Banii publici"
 
+#: src/features/private-companies/agent/company-markdown.ts:142
+msgid "Banii publici ai firmei nu au putut fi citiți acum; pagina îi arată."
+msgstr "Banii publici ai firmei nu au putut fi citiți acum; pagina îi arată."
+
 #: src/features/national-budget/home/components/person-budgets.tsx:442
 msgid "Banii publici nu stau într-un singur buget: trec prin bugetul de stat, prin bugetele primăriilor și județelor, prin cel al pensiilor și prin Fondul de sănătate. Unele își primesc o parte din bani de la altele."
 msgstr "Banii publici nu stau într-un singur buget: trec prin bugetul de stat, prin bugetele primăriilor și județelor, prin cel al pensiilor și prin Fondul de sănătate. Unele își primesc o parte din bani de la altele."
@@ -12485,7 +12490,7 @@ msgstr "Banii publici nu stau într-un singur buget: trec prin bugetul de stat, 
 #~ msgid "Banii publici, deciziile și documentele care le însoțesc — într-un singur loc, cu sursa și data lângă fiecare cifră."
 #~ msgstr "Banii publici, deciziile și documentele care le însoțesc — într-un singur loc, cu sursa și data lângă fiecare cifră."
 
-#: src/features/private-companies/agent/company-markdown.ts:190
+#: src/features/private-companies/agent/company-markdown.ts:199
 msgid "Banii publici: SEAP (e-licitatie.ro), PNRR și execuția bugetară."
 msgstr "Banii publici: SEAP (e-licitatie.ro), PNRR și execuția bugetară."
 
@@ -12798,7 +12803,7 @@ msgstr "Bonul"
 #~ msgstr ""
 
 #: src/components/maps/HeatmapDataTable.tsx:478
-#: src/routes/entity-analytics.lazy.tsx:238
+#: src/routes/entity-analytics.lazy.tsx:236
 msgid "Both"
 msgstr "Ambele"
 
@@ -13596,7 +13601,7 @@ msgstr "Calendarul numără zilele cu intervenții consemnate: o ședință păs
 msgid "Calendarul procedurii"
 msgstr "Calendarul procedurii"
 
-#: src/features/private-companies/lib/company-profile-model.ts:495
+#: src/features/private-companies/lib/company-profile-model.ts:511
 msgid "Calificare indisponibilă"
 msgstr "Calificare indisponibilă"
 
@@ -13814,7 +13819,7 @@ msgid "Can’t save: {values}."
 msgstr "Nu se poate salva: {values}."
 
 #: src/components/charts/components/chart-annotations/AnnotationItemMenu.tsx:65
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:136
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:137
 #: src/components/charts/components/series-config/SeriesItemMenu.tsx:80
 #: src/components/charts/components/views/AnnotationConfigView.tsx:246
 #: src/components/charts/components/views/ChartConfigView.tsx:92
@@ -15200,7 +15205,7 @@ msgstr "Căutarea după sens nu este încă disponibilă, iar căutarea în text
 msgid "Căutarea în nume ignoră diacriticele și găsește cuvintele oriunde în nume."
 msgstr "Căutarea în nume ignoră diacriticele și găsește cuvintele oriunde în nume."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:301
+#: src/features/private-companies/components/profile/company-money-band.tsx:322
 msgid "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că cumpărătorii nu pot fi numiți aici."
 msgstr "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa că cumpărătorii nu pot fi numiți aici."
 
@@ -16409,8 +16414,8 @@ msgstr "Cele mai numite în decizii ale instanțelor"
 
 #: src/features/parliament/components/votes-register-filters.tsx:42
 #: src/features/parliament/lib/bills-list-labels.ts:49
-#: src/features/private-companies/components/profile/company-money-band.tsx:351
-#: src/features/private-companies/components/profile/company-money-band.tsx:390
+#: src/features/private-companies/components/profile/company-money-band.tsx:372
+#: src/features/private-companies/components/profile/company-money-band.tsx:411
 msgid "Cele mai recente"
 msgstr "Cele mai recente"
 
@@ -17079,7 +17084,7 @@ msgstr "CIF-ul declarat"
 msgid "cifra de afaceri"
 msgstr "cifra de afaceri"
 
-#: src/features/private-companies/agent/company-markdown.ts:112
+#: src/features/private-companies/agent/company-markdown.ts:118
 #: src/features/private-companies/components/hub/company-hub-pending.tsx:39
 #: src/features/private-companies/components/hub/hub-sectors.tsx:194
 #: src/features/private-companies/components/hub/hub-sectors.tsx:269
@@ -17238,7 +17243,7 @@ msgstr "Cifre schimbate:"
 #: src/features/parliament/components/parliament-main-figures.tsx:17
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:106
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:254
-#: src/features/private-companies/components/profile/company-profile-page.tsx:171
+#: src/features/private-companies/components/profile/company-profile-page.tsx:184
 #: src/features/procurement/components/analytics/analytics-head.tsx:357
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:301
 #: src/features/procurement/components/home/procurement-home-page.tsx:200
@@ -17500,7 +17505,7 @@ msgstr "Cine cheltuie cel mai mult pe transporturi"
 msgid "Cine controlează cele mai multe"
 msgstr "Cine controlează cele mai multe"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:338
+#: src/features/private-companies/components/profile/company-money-band.tsx:359
 #: src/features/procurement/components/analytics/analytics-filters.tsx:471
 #: src/features/procurement/components/home/procurement-home-page.tsx:119
 #: src/features/procurement/lib/analytics-questions.ts:51
@@ -17576,7 +17581,7 @@ msgstr "Cine o controlează"
 #~ msgid "Cine plătește"
 #~ msgstr "Cine plătește"
 
-#: src/features/private-companies/agent/company-markdown.ts:162
+#: src/features/private-companies/agent/company-markdown.ts:171
 msgid "Cine plătește firma (SEAP)"
 msgstr "Cine plătește firma (SEAP)"
 
@@ -17931,7 +17936,7 @@ msgstr "Șterge toate filtrele"
 #~ msgstr "Șterge căutarea de seturi de date"
 
 #: src/components/filters/EntityAnalyticsFilter.tsx:431
-#: src/routes/entity-analytics.lazy.tsx:222
+#: src/routes/entity-analytics.lazy.tsx:220
 msgid "Clear filters"
 msgstr "Șterge filtrele"
 
@@ -18187,7 +18192,7 @@ msgstr "Cod CAEN fiscal ANAF necatalogat (observație din sursă, nu un domeniu)
 
 #. placeholder {0}: `${mdText(model.mainActivity.code)}${label}`
 #. placeholder {0}: joined(scope.mainCaen.map((selector) => (selector.revision ? caenToken(selector) : t`${selector.code} (revizie necunoscută)`)))
-#: src/features/private-companies/agent/company-markdown.ts:96
+#: src/features/private-companies/agent/company-markdown.ts:102
 #: src/features/private-companies/lib/company-analytics-scope-text.ts:100
 msgid "Cod CAEN fiscal ANAF: {0}"
 msgstr "Cod CAEN fiscal ANAF: {0}"
@@ -18563,7 +18568,7 @@ msgstr "Coloană"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1152
 #: src/components/maps/HeatmapDataTable.tsx:480
-#: src/routes/entity-analytics.lazy.tsx:240
+#: src/routes/entity-analytics.lazy.tsx:238
 msgid "Columns"
 msgstr "Coloane"
 
@@ -18606,7 +18611,7 @@ msgstr "Comerț și service auto"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1142
 #: src/components/maps/HeatmapDataTable.tsx:472
-#: src/routes/entity-analytics.lazy.tsx:232
+#: src/routes/entity-analytics.lazy.tsx:230
 msgid "Comfortable"
 msgstr "Confortabil"
 
@@ -18701,8 +18706,8 @@ msgstr "Angajamente minus plăți"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1148
 #: src/components/maps/HeatmapDataTable.tsx:473
 #: src/components/maps/HeatmapDataTable.tsx:477
-#: src/routes/entity-analytics.lazy.tsx:233
-#: src/routes/entity-analytics.lazy.tsx:237
+#: src/routes/entity-analytics.lazy.tsx:231
+#: src/routes/entity-analytics.lazy.tsx:235
 msgid "Compact"
 msgstr "Compact"
 
@@ -19170,7 +19175,7 @@ msgstr "Configurează sursa seriei și logica de filtrare pentru acest filtru de
 msgid "Configure the map name and review its status."
 msgstr "Configurează numele hărții și verifică starea acesteia."
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:140
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:141
 msgid "Confirm"
 msgstr "Confirmă"
 
@@ -19185,7 +19190,7 @@ msgstr "Confirmă"
 msgid "Confirm Delete"
 msgstr "Confirmă ștergerea"
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:130
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:131
 msgid "Confirm replace"
 msgstr "Confirmă înlocuirea"
 
@@ -19629,7 +19634,7 @@ msgstr "Contract {id}"
 #~ msgid "contract and subsequent-contract"
 #~ msgstr "contracte și contracte subsecvente"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:546
+#: src/features/private-companies/components/profile/company-money-band.tsx:567
 msgid "contract atribuit"
 msgstr "contract atribuit"
 
@@ -19718,7 +19723,7 @@ msgstr ""
 msgid "contracte"
 msgstr "contracte"
 
-#: src/features/private-companies/agent/company-markdown.ts:221
+#: src/features/private-companies/agent/company-markdown.ts:230
 #: src/features/procurement/components/analytics/analytics-view.ts:62
 #: src/features/procurement/components/buyer/buyer-bands.tsx:324
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:285
@@ -19736,7 +19741,7 @@ msgstr "Contracte"
 msgid "contracte atribuite"
 msgstr "contracte atribuite"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:379
+#: src/features/private-companies/components/profile/company-money-band.tsx:400
 #: src/features/private-companies/lib/company-profile-text.ts:475
 #: src/features/procurement/components/buyer/buyer-time.tsx:57
 #: src/features/procurement/components/entity/entity-procurement-cards.tsx:120
@@ -19917,7 +19922,7 @@ msgstr "contracte și contracte subsecvente"
 msgid "contracte, {year}"
 msgstr "contracte, {year}"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:78
+#: src/features/private-companies/components/profile/company-money-band.tsx:82
 #: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:183
 msgid "Contracte, achiziții și PNRR"
 msgstr "Contracte, achiziții și PNRR"
@@ -19971,7 +19976,7 @@ msgstr "contractele atribuite de instituție în perioadă, în analiză; acordu
 msgid "Contractele atribuite din {period} nu s-au putut citi acum."
 msgstr "Contractele atribuite din {period} nu s-au putut citi acum."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:413
+#: src/features/private-companies/components/profile/company-money-band.tsx:434
 msgid "Contractele atribuite firmei →"
 msgstr "Contractele atribuite firmei →"
 
@@ -20106,7 +20111,7 @@ msgstr "contractele firmei pe diviziuni CPV, în analiză"
 msgid "contractele instituției pe diviziuni CPV, în analiză"
 msgstr "contractele instituției pe diviziuni CPV, în analiză"
 
-#: src/features/private-companies/agent/company-markdown.ts:222
+#: src/features/private-companies/agent/company-markdown.ts:231
 msgid "Contractele nu au putut fi citite acum; pagina le arată."
 msgstr "Contractele nu au putut fi citite acum; pagina le arată."
 
@@ -20800,7 +20805,7 @@ msgstr "Județe"
 #: src/features/advanced-map-datasets/components/series-values-grid.tsx:121
 #: src/features/map-analysis/components/place-table.tsx:108
 #: src/features/map-analysis/stats/format.ts:145
-#: src/routes/entity-analytics.lazy.tsx:242
+#: src/routes/entity-analytics.lazy.tsx:240
 msgid "County"
 msgstr "Județ"
 
@@ -21760,8 +21765,8 @@ msgstr "cumpără prin SEAP"
 msgid "Cumpără prin SEAP"
 msgstr "Cumpără prin SEAP"
 
-#: src/features/private-companies/agent/company-markdown.ts:215
-#: src/features/private-companies/agent/company-markdown.ts:240
+#: src/features/private-companies/agent/company-markdown.ts:224
+#: src/features/private-companies/agent/company-markdown.ts:249
 #: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:188
 msgid "Cumpărător"
 msgstr "Cumpărător"
@@ -21866,7 +21871,7 @@ msgstr "Curățenie și întreținerea clădirilor"
 #: src/components/charts/components/series-config/SeriesFilter.tsx:754
 #: src/components/maps/HeatmapDataTable.tsx:475
 #: src/components/normalization/normalization-controls.tsx:85
-#: src/routes/entity-analytics.lazy.tsx:235
+#: src/routes/entity-analytics.lazy.tsx:233
 msgid "Currency"
 msgstr "Monedă"
 
@@ -21997,7 +22002,7 @@ msgstr "Întunecat"
 #~ msgid "Dashboard"
 #~ msgstr "Tablou de bord"
 
-#: src/features/private-companies/agent/company-markdown.ts:215
+#: src/features/private-companies/agent/company-markdown.ts:224
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:237
 msgid "Data"
 msgstr "Dată"
@@ -22521,7 +22526,7 @@ msgid "date până la {0} (arhiva ÎCCJ: {1})"
 msgstr "date până la {0} (arhiva ÎCCJ: {1})"
 
 #. placeholder {0}: dateText(contracts.dataAsOf.slice(0, 10))
-#: src/features/private-companies/components/profile/company-money-band.tsx:372
+#: src/features/private-companies/components/profile/company-money-band.tsx:393
 msgid "Date până la {0}."
 msgstr "Date până la {0}."
 
@@ -22576,7 +22581,7 @@ msgstr "Date publice,<0/>pe înțeles"
 msgid "date revizuite"
 msgstr "date revizuite"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:450
+#: src/features/private-companies/components/profile/company-money-band.tsx:471
 msgid "Date SEAP până în {seapMonth}."
 msgstr "Date SEAP până în {seapMonth}."
 
@@ -22600,7 +22605,7 @@ msgstr ""
 msgid "Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde."
 msgstr "Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde."
 
-#: src/features/private-companies/agent/company-markdown.ts:76
+#: src/features/private-companies/agent/company-markdown.ts:81
 msgid "Datele acestei firme nu au putut fi citite acum. Încercați din nou peste câteva secunde."
 msgstr "Datele acestei firme nu au putut fi citite acum. Încercați din nou peste câteva secunde."
 
@@ -22670,7 +22675,7 @@ msgstr "Datele fiscale ANAF ale firmei nu mai sunt publice: nu e afișat niciun 
 msgid "Datele fiscale ANAF pe care se baza au fost retrase: activitatea principală presupusă nu mai e afișată, iar lista de activități nu are marcaje."
 msgstr "Datele fiscale ANAF pe care se baza au fost retrase: activitatea principală presupusă nu mai e afișată, iar lista de activități nu are marcaje."
 
-#: src/features/private-companies/agent/company-markdown.ts:184
+#: src/features/private-companies/agent/company-markdown.ts:193
 msgid "Datele fiscale publice ale ANAF."
 msgstr "Datele fiscale publice ale ANAF."
 
@@ -23808,7 +23813,7 @@ msgstr "Demografie"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1137
 #: src/components/maps/HeatmapDataTable.tsx:471
-#: src/routes/entity-analytics.lazy.tsx:231
+#: src/routes/entity-analytics.lazy.tsx:229
 msgid "Density"
 msgstr "Densitate"
 
@@ -24752,7 +24757,7 @@ msgstr "din {from}"
 msgid "din {from}–{to}"
 msgstr "din {from}–{to}"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:370
+#: src/features/private-companies/components/profile/company-money-band.tsx:391
 msgid "Din {from}, SEAP numește firma câștigătoare în {awards}."
 msgstr "Din {from}, SEAP numește firma câștigătoare în {awards}."
 
@@ -25560,11 +25565,11 @@ msgid "Diviziunea {division} ({0})"
 msgstr "Diviziunea {division} ({0})"
 
 #. placeholder {0}: caenEdition(revision)
-#: src/features/private-companies/lib/company-profile-model.ts:433
+#: src/features/private-companies/lib/company-profile-model.ts:449
 msgid "Diviziunea {division} (CAEN {0})"
 msgstr "Diviziunea {division} (CAEN {0})"
 
-#: src/features/private-companies/lib/company-profile-model.ts:433
+#: src/features/private-companies/lib/company-profile-model.ts:449
 msgid "Diviziunea {division} (fără revizie CAEN)"
 msgstr "Diviziunea {division} (fără revizie CAEN)"
 
@@ -27337,7 +27342,7 @@ msgstr "Introduceți titlul graficului..."
 #~ msgid "Enter entity name or CUI..."
 #~ msgstr "Introduceți denumirea entității sau CUI..."
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:109
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:110
 msgid "Enter new value"
 msgstr "Introduceți valoarea nouă"
 
@@ -27367,7 +27372,7 @@ msgstr "Se exclud entitățile care au oricare dintre etichetele selectate."
 
 #: src/components/entity-analytics/EntityAnalyticsTable.tsx:75
 #: src/lib/chart-filter-utils.ts:37
-#: src/routes/entity-analytics.lazy.tsx:241
+#: src/routes/entity-analytics.lazy.tsx:239
 msgid "Entity"
 msgstr "Entitate"
 
@@ -27446,7 +27451,7 @@ msgstr "Eroare temporară"
 msgid "Error"
 msgstr "Eroare"
 
-#: src/routes/entity-analytics.lazy.tsx:215
+#: src/routes/entity-analytics.lazy.tsx:213
 msgid "Error loading analytics"
 msgstr "Eroare la încărcarea analizei"
 
@@ -28106,7 +28111,7 @@ msgstr "Extinde grupul"
 #: src/components/filters/EntityAnalyticsFilter.tsx:460
 #: src/components/maps/utils.ts:39
 #: src/hooks/filters/useFilterLabels.tsx:279
-#: src/routes/entity-analytics.lazy.tsx:305
+#: src/routes/entity-analytics.lazy.tsx:303
 msgid "Expenses"
 msgstr "Cheltuieli"
 
@@ -28216,7 +28221,7 @@ msgstr "Explorer de rezultate pe competitor și geografie, cu proveniența pentr
 #~ msgstr "Exportă ca imagine sau partajează printr-un link"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1177
-#: src/routes/entity-analytics.lazy.tsx:251
+#: src/routes/entity-analytics.lazy.tsx:249
 msgid "Export CSV"
 msgstr "Exportă CSV"
 
@@ -28228,7 +28233,7 @@ msgstr "Export din {captured}"
 msgid "Export the configuration"
 msgstr "Exportă configurația"
 
-#: src/routes/entity-analytics.lazy.tsx:251
+#: src/routes/entity-analytics.lazy.tsx:249
 msgid "Exporting…"
 msgstr "Se exportă…"
 
@@ -28753,7 +28758,7 @@ msgstr "Fără CAEN (cod larg)"
 msgid "fără câștigător publicat"
 msgstr "fără câștigător publicat"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:518
+#: src/features/private-companies/components/profile/company-money-band.tsx:539
 msgid "Fără categorie CPV"
 msgstr "Fără categorie CPV"
 
@@ -29486,7 +29491,7 @@ msgstr "fără titlu"
 msgid "Fără titlu în SEAP"
 msgstr "Fără titlu în SEAP"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:548
+#: src/features/private-companies/components/profile/company-money-band.tsx:569
 #: src/features/procurement/components/home/home-chart-bands.tsx:366
 #: src/features/procurement/components/home/home-rows.tsx:298
 #: src/features/procurement/components/home/home-rows.tsx:350
@@ -30122,7 +30127,7 @@ msgstr "Filtrează după clasa de culoare"
 msgid "Filter entity analytics results on mobile."
 msgstr "Filtrați rezultatele analizelor entității pe mobil."
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:65
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:66
 msgid "Filter field"
 msgstr "Câmp de filtrare"
 
@@ -30628,7 +30633,7 @@ msgstr "Firma apare în {through} din bani publici, cu valori publicate de {sum}
 msgid "Firma apare în {through} din bani publici, fără nicio valoare publicată."
 msgstr "Firma apare în {through} din bani publici, fără nicio valoare publicată."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:421
+#: src/features/private-companies/components/profile/company-money-band.tsx:442
 msgid "Firma ca furnizor al statului →"
 msgstr "Firma ca furnizor al statului →"
 
@@ -30668,7 +30673,7 @@ msgstr "Firma nu a fost găsită"
 msgid "firma nu a răspuns la timp."
 msgstr "firma nu a răspuns la timp."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:135
+#: src/features/private-companies/components/profile/company-money-band.tsx:156
 msgid "Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR."
 msgstr "Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR."
 
@@ -31606,7 +31611,7 @@ msgid "Forum discussion"
 msgstr "Discuție pe forum"
 
 #. placeholder {0}: replacementCount === 1 ? '' : 's'
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:115
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:116
 msgid "Found {replacementCount} occurrence{0}"
 msgstr "S-au găsit {replacementCount} apariții{0}"
 
@@ -32011,7 +32016,7 @@ msgstr "Ghid pentru agenți"
 #~ msgstr "Ghidul legislației: cum citești corect aceste date"
 
 #: src/features/entities/agent/entity-markdown.ts:403
-#: src/features/private-companies/agent/company-markdown.ts:199
+#: src/features/private-companies/agent/company-markdown.ts:208
 msgid "Ghidul site-ului pentru agenți"
 msgstr "Ghidul site-ului pentru agenți"
 
@@ -34824,7 +34829,7 @@ msgstr "inclusiv pentru clădiri, terenuri și mijloace de transport"
 #: src/components/filters/EntityAnalyticsFilter.tsx:461
 #: src/components/maps/utils.ts:39
 #: src/hooks/filters/useFilterLabels.tsx:280
-#: src/routes/entity-analytics.lazy.tsx:305
+#: src/routes/entity-analytics.lazy.tsx:303
 msgid "Income"
 msgstr "Venituri"
 
@@ -35321,7 +35326,7 @@ msgstr "Înregistrări"
 #~ msgid "Înregistrări"
 #~ msgstr "Înregistrări"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:216
+#: src/features/private-companies/components/profile/company-money-band.tsx:237
 msgid "Înregistrări de bani publici pe an"
 msgstr "Înregistrări de bani publici pe an"
 
@@ -35350,11 +35355,11 @@ msgstr ""
 msgid "înregistrările firmei în SEAP din {seapFrom}"
 msgstr "înregistrările firmei în SEAP din {seapFrom}"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:449
+#: src/features/private-companies/components/profile/company-money-band.tsx:470
 msgid "Înregistrările firmei în SEAP, {window}."
 msgstr "Înregistrările firmei în SEAP, {window}."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:307
+#: src/features/private-companies/components/profile/company-money-band.tsx:328
 msgid "Înregistrările SEAP"
 msgstr "Înregistrările SEAP"
 
@@ -35379,7 +35384,7 @@ msgid "Înregistrată la ANAF din <0>{registered}</0>."
 msgstr "Înregistrată la ANAF din <0>{registered}</0>."
 
 #. placeholder {0}: model.recordedYear
-#: src/features/private-companies/agent/company-markdown.ts:90
+#: src/features/private-companies/agent/company-markdown.ts:96
 msgid "înregistrată la ONRC în {0}"
 msgstr "înregistrată la ONRC în {0}"
 
@@ -35995,7 +36000,7 @@ msgstr "Instituții subordonate"
 msgid "instituțiile care au atribuit contracte firmei în perioadă, în analiză"
 msgstr "instituțiile care au atribuit contracte firmei în perioadă, în analiză"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:385
+#: src/features/private-companies/components/profile/company-money-band.tsx:406
 msgid "Instituțiile care au atribuit contractele și categoriile lor sunt în lista contractelor atribuite firmei."
 msgstr "Instituțiile care au atribuit contractele și categoriile lor sunt în lista contractelor atribuite firmei."
 
@@ -36541,7 +36546,7 @@ msgstr "Valoare agregată invalidă"
 msgid "Invalid bins configuration."
 msgstr "Configurație de intercale invalidă."
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:40
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:41
 msgid "Invalid chart schema"
 msgstr "Schemă grafic invalidă"
 
@@ -42453,7 +42458,7 @@ msgstr "Noua realitate"
 msgid "New series"
 msgstr "Serie nouă"
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:108
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:109
 msgid "New value"
 msgstr "Valoare nouă"
 
@@ -42717,7 +42722,7 @@ msgstr "Nicio grupă nu are valori raportate: sunt ordonate după numărul de fi
 msgid "Nicio înregistrare în această selecție."
 msgstr "Nicio înregistrare în această selecție."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:219
+#: src/features/private-companies/components/profile/company-money-band.tsx:240
 msgid "Nicio înregistrare în acest an"
 msgstr "Nicio înregistrare în acest an"
 
@@ -43962,7 +43967,7 @@ msgstr "Niciun link adăugat"
 msgid "No map matches “{query}”."
 msgstr "Nicio hartă nu se potrivește cu „{query}”."
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:115
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:116
 msgid "No matches yet"
 msgstr "Nicio potrivire încă"
 
@@ -44178,7 +44183,7 @@ msgstr "Nicio valoare neobișnuită: toate stau între praguri."
 msgid "No unusual value: all the values above zero lie between the fences."
 msgstr "Nicio valoare neobișnuită: toate valorile peste zero stau între praguri."
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:97
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:98
 msgid "No values to replace"
 msgstr "Nicio valoare de înlocuit"
 
@@ -45420,7 +45425,7 @@ msgstr "nu mai produc efecte"
 #~ msgid "Nu persistăm text liber sau nume de persoane. Pentru companii și instituții folosește filtrele publicabile."
 #~ msgstr ""
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:170
+#: src/features/private-companies/components/profile/company-money-band.tsx:191
 msgid "nu plăți"
 msgstr "nu plăți"
 
@@ -46357,7 +46362,7 @@ msgstr "O valoare reținută sau lipsă nu e arătată și nu intră în sume."
 msgid "Oamenii din spatele<0/>platformei"
 msgstr "Oamenii din spatele<0/>platformei"
 
-#: src/features/private-companies/agent/company-markdown.ts:215
+#: src/features/private-companies/agent/company-markdown.ts:224
 msgid "Obiect"
 msgstr "Obiect"
 
@@ -46440,7 +46445,7 @@ msgstr "observații incomplete"
 msgid "Observații INS"
 msgstr "Observații INS"
 
-#: src/features/private-companies/lib/company-profile-model.ts:493
+#: src/features/private-companies/lib/company-profile-model.ts:509
 msgid "Observații necalificate"
 msgstr "Observații necalificate"
 
@@ -47307,7 +47312,7 @@ msgstr "Ordonate după"
 msgid "Ordonate după câte alte acte le citează — cel mai direct semn că un act contează."
 msgstr "Ordonate după câte alte acte le citează — cel mai direct semn că un act contează."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:447
+#: src/features/private-companies/components/profile/company-money-band.tsx:468
 msgid "Ordonate după numărul de înregistrări: prea puține au valoare publicată."
 msgstr "Ordonate după numărul de înregistrări: prea puține au valoare publicată."
 
@@ -47576,7 +47581,7 @@ msgstr ""
 #~ msgstr ""
 
 #: src/features/entities/agent/entity-markdown.ts:397
-#: src/features/private-companies/agent/company-markdown.ts:196
+#: src/features/private-companies/agent/company-markdown.ts:205
 msgid "Pagina (HTML)"
 msgstr "Pagina (HTML)"
 
@@ -47924,7 +47929,7 @@ msgid "parametri periodici"
 msgstr "parametri periodici"
 
 #: src/features/entities/agent/entity-markdown.ts:402
-#: src/features/private-companies/agent/company-markdown.ts:198
+#: src/features/private-companies/agent/company-markdown.ts:207
 msgid "Parametrii adresei"
 msgstr "Parametrii adresei"
 
@@ -48480,7 +48485,7 @@ msgstr "Pe an fiscal"
 msgid "Pe an fiscal, în lei nominali"
 msgstr "Pe an fiscal, în lei nominali"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:120
+#: src/features/private-companies/components/profile/company-money-band.tsx:141
 msgid "Pe an, după anul contractului sau al achiziției"
 msgstr "Pe an, după anul contractului sau al achiziției"
 
@@ -49154,7 +49159,7 @@ msgid "pentru agricultură, transport, energie"
 msgstr "pentru agricultură, transport, energie"
 
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:427
-#: src/features/private-companies/components/profile/company-money-band.tsx:347
+#: src/features/private-companies/components/profile/company-money-band.tsx:368
 msgid "Pentru ce"
 msgstr "Pentru ce"
 
@@ -49265,7 +49270,7 @@ msgstr "Pe cap de locuitor"
 #: src/components/common/NormalizationSelector.tsx:22
 #: src/components/entity-analytics/EntityAnalyticsTable.tsx:113
 #: src/components/filters/normalization-filter/NormalizationFilter.tsx:14
-#: src/routes/entity-analytics.lazy.tsx:244
+#: src/routes/entity-analytics.lazy.tsx:242
 msgid "Per Capita"
 msgstr "Pe cap de locuitor"
 
@@ -49853,7 +49858,7 @@ msgstr "Plătitor de TVA"
 msgid "plătitor de TVA: {0}"
 msgstr "plătitor de TVA: {0}"
 
-#: src/features/private-companies/agent/company-markdown.ts:164
+#: src/features/private-companies/agent/company-markdown.ts:173
 msgid "Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată."
 msgstr "Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată."
 
@@ -49922,9 +49927,9 @@ msgstr "Angajamente PNRR"
 msgid "PNRR payments"
 msgstr "Plăți PNRR"
 
-#: src/features/private-companies/agent/company-markdown.ts:141
-#: src/features/private-companies/agent/company-markdown.ts:142
-#: src/features/private-companies/components/profile/company-money-band.tsx:204
+#: src/features/private-companies/agent/company-markdown.ts:150
+#: src/features/private-companies/agent/company-markdown.ts:151
+#: src/features/private-companies/components/profile/company-money-band.tsx:225
 #: src/features/private-companies/components/profile/company-money-table.tsx:34
 msgid "PNRR și buget"
 msgstr "PNRR și buget"
@@ -50202,7 +50207,7 @@ msgstr "Populație, muncă și salarii, educație, sănătate"
 #: src/features/map-viewer/model/map-viewer-source.ts:20
 #: src/lib/ins/ins-metric-registry.ts:21
 #: src/lib/ins/ins-metric-registry.ts:27
-#: src/routes/entity-analytics.lazy.tsx:243
+#: src/routes/entity-analytics.lazy.tsx:241
 msgid "Population"
 msgstr "Populație"
 
@@ -51769,7 +51774,7 @@ msgstr "Profilul public era în ediția anterioară și nu e în aceasta; asta n
 msgid "Profit brut"
 msgstr "Profit brut"
 
-#: src/features/private-companies/agent/company-markdown.ts:112
+#: src/features/private-companies/agent/company-markdown.ts:118
 #: src/features/private-companies/lib/company-profile-text.ts:258
 #: src/features/private-companies/lib/company-profile-text.ts:311
 #: src/features/private-companies/lib/company-profile-text.ts:584
@@ -52356,7 +52361,7 @@ msgstr "Publice"
 #~ msgid "publicat {0}"
 #~ msgstr "publicat {0}"
 
-#: src/features/private-companies/agent/company-markdown.ts:112
+#: src/features/private-companies/agent/company-markdown.ts:118
 msgid "Publicat de"
 msgstr "Publicat de"
 
@@ -53616,7 +53621,7 @@ msgstr "Registrul comerțului (ONRC), ediția {0} publicată pe {date}"
 #~ msgid "Registrul comerțului (ONRC), ediția din {0}"
 #~ msgstr "Registrul comerțului (ONRC), ediția din {0}"
 
-#: src/features/private-companies/agent/company-markdown.ts:183
+#: src/features/private-companies/agent/company-markdown.ts:192
 msgid "Registrul comerțului (ONRC)."
 msgstr "Registrul comerțului (ONRC)."
 
@@ -54063,7 +54068,7 @@ msgstr "Reperele pe județ și pe țară nu s-au încărcat de această dată; c
 #~ msgid "Reperele pe județ și pe țară sunt fapte despre ultima perioadă, așa că nu apar cât timp filtrezi o perioadă anume."
 #~ msgstr ""
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:125
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:126
 msgid "Replace"
 msgstr "Înlocuiește"
 
@@ -54071,7 +54076,7 @@ msgstr "Înlocuiește"
 msgid "Replace the values you already have for the same UATs"
 msgstr "Înlocuiește valorile pe care le ai deja la aceleași UAT-uri"
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:94
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:95
 msgid "Replace value"
 msgstr "Înlocuiește valoarea"
 
@@ -54677,7 +54682,7 @@ msgid "Rezultat nepublicat"
 msgstr "Rezultat nepublicat"
 
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:143
-#: src/features/private-companies/agent/company-markdown.ts:112
+#: src/features/private-companies/agent/company-markdown.ts:118
 #: src/features/private-companies/components/profile/company-years-chart.tsx:315
 #: src/features/private-companies/lib/company-profile-text.ts:237
 #: src/features/private-companies/lib/company-profile-text.ts:258
@@ -55099,7 +55104,7 @@ msgid "salariați"
 msgstr "salariați"
 
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:144
-#: src/features/private-companies/agent/company-markdown.ts:112
+#: src/features/private-companies/agent/company-markdown.ts:118
 #: src/features/private-companies/components/analytics/analytics-records.tsx:63
 #: src/features/private-companies/components/hub/company-hub-pending.tsx:40
 #: src/features/private-companies/components/hub/hub-sectors.tsx:193
@@ -55859,6 +55864,10 @@ msgstr "Se încarcă actul normativ"
 msgid "Se încarcă analiza legislației"
 msgstr "Se încarcă analiza legislației"
 
+#: src/features/private-companies/components/profile/company-money-band.tsx:94
+msgid "Se încarcă banii publici ai firmei"
+msgstr "Se încarcă banii publici ai firmei"
+
 #: src/features/procurement/components/home/procurement-home-page.tsx:260
 msgid "Se încarcă cifrele achizițiilor…"
 msgstr "Se încarcă cifrele achizițiilor…"
@@ -55907,7 +55916,7 @@ msgstr "Se încarcă harta…"
 msgid "Se încarcă indicatorii"
 msgstr "Se încarcă indicatorii"
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:282
+#: src/features/private-companies/components/profile/company-money-band.tsx:303
 msgid "Se încarcă înregistrările din SEAP"
 msgstr "Se încarcă înregistrările din SEAP"
 
@@ -56268,7 +56277,7 @@ msgstr "SEAP nu leagă de anunț niciun contract al instituției."
 msgid "SEAP nu leagă încă de anunț niciun contract."
 msgstr "SEAP nu leagă încă de anunț niciun contract."
 
-#: src/features/private-companies/agent/company-markdown.ts:223
+#: src/features/private-companies/agent/company-markdown.ts:232
 msgid "SEAP nu listează contracte atribuite acestei firme."
 msgstr "SEAP nu listează contracte atribuite acestei firme."
 
@@ -56983,15 +56992,15 @@ msgstr "Selectează altă perioadă sau treci la valori nominale în lei. Compar
 msgid "Select color mode"
 msgstr "Selectează modul de culoare"
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:97
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:98
 msgid "Select current value"
 msgstr "Selectează valoarea curentă"
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:68
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:69
 msgid "Select field"
 msgstr "Selectează câmpul"
 
-#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:97
+#: src/components/charts/components/chart-config/FilterBulkEdit.tsx:98
 msgid "Select field first"
 msgstr "Selectează mai întâi câmpul"
 
@@ -58105,7 +58114,7 @@ msgstr "și"
 #. placeholder {0}: decisionsCount(figures.decisions)
 #. placeholder {0}: unvaluedNote(year.unvalued)
 #: src/features/justice/components/echr/echr-view.tsx:50
-#: src/features/private-companies/components/profile/company-money-band.tsx:226
+#: src/features/private-companies/components/profile/company-money-band.tsx:247
 msgid "și {0}"
 msgstr "și {0}"
 
@@ -58456,13 +58465,13 @@ msgstr "situațiile financiare {0} ({1})"
 #. placeholder {0}: source.first
 #. placeholder {1}: source.last
 #. placeholder {2}: PUBLISHERS[source.publisher] ?? source.publisher
-#: src/features/private-companies/agent/company-markdown.ts:187
+#: src/features/private-companies/agent/company-markdown.ts:196
 msgid "Situațiile financiare {0}–{1}, publicate de {2}."
 msgstr "Situațiile financiare {0}–{1}, publicate de {2}."
 
 #. placeholder {0}: source.first
 #. placeholder {1}: source.last
-#: src/features/private-companies/agent/company-markdown.ts:188
+#: src/features/private-companies/agent/company-markdown.ts:197
 msgid "Situațiile financiare {0}–{1}."
 msgstr "Situațiile financiare {0}–{1}."
 
@@ -58501,7 +58510,7 @@ msgstr "Situațiile financiare nu s-au încărcat. Asta nu spune nimic despre or
 #~ msgstr "Situațiile financiare pe {0}, după codul CAEN fiscal ANAF din instantaneul ediției analizei — nu activitatea pe care o avea firma în {1}. Fiecare firmă e numărată o dată."
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:199
-#: src/features/private-companies/agent/company-markdown.ts:110
+#: src/features/private-companies/agent/company-markdown.ts:116
 msgid "Situațiile financiare, an cu an"
 msgstr "Situațiile financiare, an cu an"
 
@@ -58757,7 +58766,7 @@ msgstr "Ceva nu a funcționat corect la redarea acestei pagini."
 #: src/components/sidebar/nav-user.tsx:62
 #: src/features/agent/components/agent-chat.tsx:72
 #: src/lib/auth/index.tsx:398
-#: src/lib/auth/index.tsx:623
+#: src/lib/auth/index.tsx:627
 msgid "Something went wrong."
 msgstr "Ceva nu a funcționat corect."
 
@@ -59056,14 +59065,14 @@ msgstr ""
 
 #: src/components/maps/HeatmapDataTable.tsx:476
 #: src/features/learning/components/interactive/VATReformCard.tsx:29
-#: src/routes/entity-analytics.lazy.tsx:236
+#: src/routes/entity-analytics.lazy.tsx:234
 msgid "Standard"
 msgstr "Standard"
 
 #: src/features/elections/catalog/election-contest-page.tsx:151
 #: src/features/legal/components/legislation-search-filters.tsx:303
 #: src/features/ngos/organization/components/profile-parts.tsx:421
-#: src/features/private-companies/agent/company-markdown.ts:89
+#: src/features/private-companies/agent/company-markdown.ts:95
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:169
 #: src/features/statistics/agent/ins-dataset-markdown.ts:167
 msgid "Stare"
@@ -60020,7 +60029,7 @@ msgstr "Sume în curs de distribuire"
 msgid "Sume în lei"
 msgstr "Sume în lei"
 
-#: src/features/private-companies/agent/company-markdown.ts:119
+#: src/features/private-companies/agent/company-markdown.ts:125
 msgid "Sume în lei, la prețuri curente, din situațiile financiare depuse."
 msgstr "Sume în lei, la prețuri curente, din situațiile financiare depuse."
 
@@ -60495,7 +60504,7 @@ msgstr "Sursa: stenogramele publicate de <0>Camera Deputaților</0> și de <1>Se
 #: src/features/entities/agent/entity-markdown.ts:393
 #: src/features/legal/components/hub/legislation-hub.tsx:343
 #: src/features/ngos/hub/ngo-hub-page.tsx:569
-#: src/features/private-companies/agent/company-markdown.ts:192
+#: src/features/private-companies/agent/company-markdown.ts:201
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:640
 #: src/features/public-enterprises/components/authority/authority-portfolio-page.tsx:34
 #: src/features/public-enterprises/components/enterprise/enterprise-sections.ts:15
@@ -62663,7 +62672,7 @@ msgstr "Toate alegerile"
 #~ msgid "Toate au fost negociate fără anunț public."
 #~ msgstr "Toate au fost negociate fără anunț public."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:371
+#: src/features/private-companies/components/profile/company-money-band.tsx:392
 msgid "Toate au valoarea publicată."
 msgstr "Toate au valoarea publicată."
 
@@ -63329,7 +63338,7 @@ msgstr "Sumă totală"
 #: src/components/maps/HeatmapDataTable.tsx:305
 #: src/components/maps/HeatmapDataTable.tsx:484
 #: src/components/maps/utils.ts:176
-#: src/routes/entity-analytics.lazy.tsx:245
+#: src/routes/entity-analytics.lazy.tsx:243
 msgid "Total Amount"
 msgstr "Sumă totală"
 
@@ -63443,7 +63452,7 @@ msgstr "Totalurile arată doar instituția."
 msgid "Totalurile arată doar primăria."
 msgstr "Totalurile arată doar primăria."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:89
+#: src/features/private-companies/components/profile/company-money-band.tsx:110
 #: src/features/procurement/components/supplier/supplier-bands.tsx:578
 msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
 msgstr "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
@@ -65026,7 +65035,7 @@ msgstr "Județ necunoscut"
 msgid "Unknown CPV division"
 msgstr "Diviziune CPV necunoscută"
 
-#: src/routes/entity-analytics.lazy.tsx:216
+#: src/routes/entity-analytics.lazy.tsx:214
 msgid "Unknown error"
 msgstr "Eroare necunoscută"
 
@@ -65176,7 +65185,7 @@ msgstr "Unul din cele {0} din {year} a fost câștigat împreună cu alți câș
 msgid "Unusual values"
 msgstr "Valori neobișnuite"
 
-#: src/features/challenges/components/hub/ChallengesHubPage.tsx:369
+#: src/features/challenges/components/hub/ChallengesHubPage.tsx:366
 msgid "Up Next"
 msgstr "Următoarele"
 
@@ -65566,8 +65575,8 @@ msgstr "Validitatea referendumului"
 #: src/components/shared/procurement-data/coverage-ribbon.tsx:49
 #: src/features/entities/agent/entity-markdown.ts:298
 #: src/features/entities/agent/entity-markdown.ts:298
-#: src/features/private-companies/agent/company-markdown.ts:215
-#: src/features/private-companies/agent/company-markdown.ts:240
+#: src/features/private-companies/agent/company-markdown.ts:224
+#: src/features/private-companies/agent/company-markdown.ts:249
 #: src/features/procurement/components/analytics/analytics-answer.tsx:420
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:286
 #: src/features/statistics/agent/ins-dataset-markdown.ts:132
@@ -65673,9 +65682,9 @@ msgstr "valoare maximă"
 #~ msgid "Valoare neatribuibilă"
 #~ msgstr ""
 
-#: src/features/private-companies/agent/company-markdown.ts:152
-#: src/features/private-companies/agent/company-markdown.ts:155
-#: src/features/private-companies/components/profile/company-money-band.tsx:175
+#: src/features/private-companies/agent/company-markdown.ts:161
+#: src/features/private-companies/agent/company-markdown.ts:164
+#: src/features/private-companies/components/profile/company-money-band.tsx:196
 #: src/features/procurement/components/analytics/analytics-years.tsx:112
 msgid "valoare nepublicată"
 msgstr "valoare nepublicată"
@@ -65877,12 +65886,12 @@ msgstr "Valoarea e a întregului contract: SEAP o publică pe numele fiecăreia 
 
 #. placeholder {0}: count(stats.withValue)
 #. placeholder {1}: grainCount(grain, stats.count)
-#: src/features/private-companies/components/profile/company-money-band.tsx:445
+#: src/features/private-companies/components/profile/company-money-band.tsx:466
 msgid "Valoarea e publicată pentru {0} din {1}, deci sumele sunt o limită de jos."
 msgstr "Valoarea e publicată pentru {0} din {1}, deci sumele sunt o limită de jos."
 
 #. placeholder {0}: count(contracts.withValue)
-#: src/features/private-companies/components/profile/company-money-band.tsx:371
+#: src/features/private-companies/components/profile/company-money-band.tsx:392
 msgid "Valoarea e publicată pentru {0} din {awards}."
 msgstr "Valoarea e publicată pentru {0} din {awards}."
 
@@ -67030,7 +67039,7 @@ msgstr "Vezi-le pe pagina achiziției din SEAP"
 #: src/components/maps/HeatmapDataTable.tsx:468
 #: src/features/challenges/components/hub/BudgetTimelineStrip.tsx:44
 #: src/features/map-viewer/components/map-viewer-controls.tsx:99
-#: src/routes/entity-analytics.lazy.tsx:227
+#: src/routes/entity-analytics.lazy.tsx:225
 msgid "View"
 msgstr "Vizualizare"
 

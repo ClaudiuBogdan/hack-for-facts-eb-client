@@ -3,7 +3,6 @@ import { createContext, use, useCallback } from 'react'
 import { z } from 'zod'
 import type { AnalyticsFilterType } from '@/schemas/charts'
 import { Analytics } from '@/lib/analytics'
-import { generateHash } from '@/lib/utils'
 import { defaultEntityAnalyticsFilter, entityAnalyticsFilterSchema } from '@/lib/entity-analytics-query'
 
 const viewEnum = z.enum(['table', 'chart', 'line-items'])
@@ -58,11 +57,8 @@ export function useEntityAnalyticsFilter() {
     change((prev) => {
       const prevFilter = (prev as unknown as EntityAnalyticsSearch).filter ?? defaultEntityAnalyticsFilter
       const merged = { ...prevFilter, ...partial }
-      const filterHash = generateHash(JSON.stringify(merged))
-      Analytics.capture(Analytics.EVENTS.EntityAnalyticsFilterChanged, {
-        filter_hash: filterHash,
-        ...Analytics.summarizeFilter(merged),
-      })
+      // TEL-001: the filter's shape only (counts, kinds), no hash of it: a hash gives back a code that differs from the defaults.
+      Analytics.capture(Analytics.EVENTS.EntityAnalyticsFilterChanged, Analytics.summarizeFilter(merged))
       return { ...prev, filter: merged, page: 1 }
     })
   }
@@ -84,10 +80,7 @@ export function useEntityAnalyticsFilter() {
 
   /** A whole new selection (a ready question): the list goes back to its own order and its first page. */
   const replaceFilter = (filter: AnalyticsFilterType) => {
-    Analytics.capture(Analytics.EVENTS.EntityAnalyticsFilterChanged, {
-      filter_hash: generateHash(JSON.stringify(filter)),
-      ...Analytics.summarizeFilter(filter),
-    })
+    Analytics.capture(Analytics.EVENTS.EntityAnalyticsFilterChanged, Analytics.summarizeFilter(filter))
     change((prev) => ({ ...prev, filter, sortBy: undefined, sortOrder: undefined, transferFilter: undefined, treemapPath: undefined, page: 1 }))
   }
 

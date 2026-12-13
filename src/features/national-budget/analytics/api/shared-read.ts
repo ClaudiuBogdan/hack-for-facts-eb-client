@@ -6,10 +6,11 @@
  * rendered for its request, private and no-store (CACHE-001).
  *
  * A read bound to a bulletin snapshot answers the same for as long as the
- * snapshot lives, and a new bulletin brings a new snapshot, hence new keys:
- * the page moves to it by itself, the December bulletin included. A read
- * without one (the catalog for a minute, ANAF for five) is fresh, then
- * served while a single read behind it replaces it, for up to a day. A failed read
+ * snapshot lives (past a day it is served while a read replaces it), and a
+ * new bulletin brings a new snapshot, hence new keys: the page moves to it
+ * by itself, the December bulletin included. A read without one (the
+ * catalog for a minute, ANAF for five) is fresh, then served while a
+ * single read behind it replaces it, for up to a day. A failed read
  * keeps nothing and leaves the copy it would have replaced. In the browser
  * nothing is kept here: TanStack Query keeps the tab's reads.
  */
@@ -24,8 +25,12 @@ export type SharedPolicy = {
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 
-/** A read bound to a snapshot: the same answer for as long as it is asked. */
-export const SNAPSHOT_BOUND: SharedPolicy = { fresh: DAY, keep: DAY }
+/**
+ * A read bound to a snapshot: the same answer for as long as it is asked. Past its day the copy is still served while
+ * one read behind it replaces it (it cannot have changed), so no reader waits on a copy the memory still holds; the
+ * size bound, not the clock, ends it.
+ */
+export const SNAPSHOT_BOUND: SharedPolicy = { fresh: DAY, keep: 30 * DAY }
 /** A read of the current state: ANAF's reports. */
 export const CURRENT_STATE: SharedPolicy = { fresh: 5 * MINUTE, keep: DAY }
 /** The catalog: it names the bulletins' snapshot, which the browser reads after it, so it is kept fresh a minute only. */

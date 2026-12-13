@@ -28,6 +28,8 @@ const registry = vi.hoisted(() => ({
 vi.mock('../../api/private-company-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/private-company-api')>()),
   fetchCompanyMainActivityHistory: (...args: unknown[]) => registry.history(...args),
+  // The public money, read on its own: none here (no request leaves the test).
+  fetchCompanyPublicMoney: async () => null,
 }))
 
 vi.mock('../../api/company-registry-api', () => ({
@@ -44,8 +46,10 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
 }))
 
+// The page's SEAP read (`useCompanySupplierSlice`, over these options): never answering, as the SEAP part is not under test.
 vi.mock('@/features/procurement/hooks/use-procurement-data', () => ({
   useProcurementSupplierSlice: () => ({ data: undefined, isError: false, isPending: false, refetch: vi.fn() }),
+  procurementSupplierSliceQueryOptions: (cui: string) => ({ queryKey: ['procurement', 'company-procurement', cui], queryFn: () => new Promise(() => undefined) }),
 }))
 
 vi.mock('../../hooks/use-company-litigation-shown', () => ({ useCompanyLitigationShown: () => null }))

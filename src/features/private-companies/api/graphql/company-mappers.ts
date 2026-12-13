@@ -68,6 +68,7 @@ import {
 import { notAssessed, QUALIFICATION_EVALUATOR, SUMMARY_METRICS } from '../../lib/financial-qualification'
 import type {
   CompanyProfileResponse,
+  CompanyPublicMoneyResponse,
   RawActivitySelection,
   RawCompany,
   RawCompanyFinancialYear,
@@ -572,7 +573,12 @@ function mapLongFormStatements(raw: readonly RawLongFormStatement[] | null | und
  * Public money received as a payee. Null (not a zeroed object) when the company
  * appears in no flow at all, so the UI can stay silent instead of asserting 0.
  */
-function mapPublicMoney(company: RawCompany): PrivateCompanyPublicMoney | null {
+/** The company page's own public-money read (`COMPANY_PUBLIC_MONEY_QUERY`): null for none, and for no company. */
+export function mapCompanyPublicMoney(raw: CompanyPublicMoneyResponse): PrivateCompanyPublicMoney | null {
+  return raw.company ? mapPublicMoney(raw.company) : null
+}
+
+function mapPublicMoney(company: Pick<RawCompany, 'publicMoney'>): PrivateCompanyPublicMoney | null {
   const money = company.publicMoney
   if (!money) return null
   const byFlowType = money.byFlowType.map((flow) => ({

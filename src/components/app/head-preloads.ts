@@ -8,9 +8,9 @@ import { rootRouteId, type Manifest, type RouterManagedTag } from '@tanstack/rea
  * 135) as root preloads, and TanStack writes them all into every page's head.
  * They start together with the stylesheet, the only render-blocking request,
  * and on a slow link they leave it a small share: first paint waited ≈7 s on
- * the mobile profile. The entry imports those chunks itself, so the browser
- * still fetches them as soon as the entry arrives; without the preloads, the
- * stylesheet goes first (2026-10-27 audit, PERF-002).
+ * the mobile profile. Without them the stylesheet goes first (2026-10-27
+ * audit, PERF-002); the same chunks are preloaded at the end of the body once
+ * the stylesheet is in (`script-chain.ts`).
  */
 export function getDeferredRootPreloads(manifest: Manifest | undefined): ReadonlySet<string> {
   const root = manifest?.routes[rootRouteId]

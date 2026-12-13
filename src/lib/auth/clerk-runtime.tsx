@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react'
+import { ClerkProvider, SignIn, SignUp, UserProfile, useAuth, useClerk, useUser } from '@clerk/react'
 import { roRO } from '@clerk/localizations'
 import type { SupportedLocale } from '@/lib/i18n'
 import { createLogger } from '@/lib/logger'
@@ -49,6 +49,9 @@ function ClerkStateBridge() {
 }
 
 function ClerkWidgetPortal({ widget }: { readonly widget: ClerkWidget }) {
+  if (widget.kind === 'user-profile') {
+    return createPortal(<UserProfile routing="hash" />, widget.node)
+  }
   const element = widget.kind === 'sign-in' ? <SignIn {...widget.props} /> : <SignUp {...widget.props} />
   return createPortal(element, widget.node)
 }

@@ -81,6 +81,19 @@ describe('buildCompanyWebMcpTools', () => {
     expect(financials).toMatchObject({ status: 'ready', currency: 'RON', years: [{ year: 2024, turnover: 1_800_000, employees: 15 }] })
   })
 
+  it('says the public money is loading or unreadable while the page’s own read of it is, never none', async () => {
+    for (const [status, said] of [
+      ['pending', 'loading'],
+      ['failed', 'unreadable'],
+    ] as const) {
+      const tools = buildCompanyWebMcpTools(context({ money: { status } }))
+      expect(await run(tools, 'get_company_public_money')).toEqual({ status: said })
+      expect((await run(tools, 'get_company_summary')).publicMoney).toEqual({ status: said })
+    }
+    const ready = await run(buildCompanyWebMcpTools(context({ money: { status: 'ready', data: OPEN.publicMoney } })), 'get_company_public_money')
+    expect(ready.status).toBe('ready')
+  })
+
   it('says the payers are loading while the page reads them, never another view’s figures', async () => {
     const money = await run(buildCompanyWebMcpTools(context()), 'get_company_public_money')
     expect(money).toMatchObject({ status: 'ready', payers: { status: 'loading' } })

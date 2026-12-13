@@ -99,7 +99,11 @@ describe('useWarmRouteCodeOnIntent', () => {
   beforeEach(() => {
     vi.useFakeTimers()
   })
-  afterEach(() => {
+  afterEach(async () => {
+    // Nothing a test started may outlive it: run every timer and frame still due, and what their promises start, on
+    // the fake clock. One left for the real clock ran after the test's document was gone (CI, 11 Dec 2026).
+    await vi.runAllTimersAsync()
+    expect(vi.getTimerCount()).toBe(0)
     vi.useRealTimers()
     Reflect.deleteProperty(navigator, 'connection')
   })

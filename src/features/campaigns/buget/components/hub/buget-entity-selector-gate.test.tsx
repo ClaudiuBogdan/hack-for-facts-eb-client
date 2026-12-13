@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { render, screen, waitFor } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BugetEntitySelectorGate } from './buget-entity-selector-gate'
+import { Analytics } from '@/lib/analytics'
 
 type MockLinkProps = {
   readonly children: ReactNode
@@ -126,6 +127,14 @@ describe('BugetEntitySelectorGate', () => {
 
     expect(screen.getByText(/sau alege de pe hartă/i)).toBeInTheDocument()
     expect(screen.getByText('Participant map')).toBeInTheDocument()
+  })
+
+  it('sends a search pick as its source only, with no city hall code (TEL-001, owner 11 December 2026)', () => {
+    render(<BugetEntitySelectorGate locale="ro" onEntitySelected={vi.fn()} />)
+    const props = entitySearchInputMock.mock.calls[entitySearchInputMock.mock.calls.length - 1]?.[0] as { onSelect: (entity: { cui: string; name: string }) => void }
+    props.onSelect({ cui: '4305857', name: 'Primăria Cluj-Napoca' })
+    expect(Analytics.capture).toHaveBeenCalledWith('CampaignEntitySelectedFromSearch', { source: 'search' })
+    expect(JSON.stringify(vi.mocked(Analytics.capture).mock.calls)).not.toContain('4305857')
   })
 
   it('defers search autofocus until after mount on desktop', async () => {

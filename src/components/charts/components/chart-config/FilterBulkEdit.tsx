@@ -13,6 +13,7 @@ import { ArrowLeftRight, CheckCircle2, RefreshCw } from 'lucide-react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { ChartSchema } from '@/schemas/charts';
+import { bulkReplaceEventProperties } from './bulk-replace-event';
 
 interface FilterBulkEditProps {
     withCard?: boolean;
@@ -43,7 +44,7 @@ export function FilterBulkEdit({ withCard = true, onClose }: FilterBulkEditProps
 
         updateChart(updated);
         setConfirmOpen(false);
-        Analytics.capture(Analytics.EVENTS.ChartUpdated, { action: 'bulk_filter_replace', field: bulkField, from: fromValue, to: toValue, occurrences: replacementCount });
+        Analytics.capture(Analytics.EVENTS.ChartUpdated, bulkReplaceEventProperties(bulkField, replacementCount));
         toast.success('Filters updated', { description: `Replaced ${replacementCount} occurrence${replacementCount === 1 ? '' : 's'}.`, icon: <CheckCircle2 className="h-4 w-4 text-green-600" /> });
         setFromValue('');
         setToValue('');

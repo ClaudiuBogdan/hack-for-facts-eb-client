@@ -1,4 +1,4 @@
-import { AUTH_ACCOUNT_URL, useAuth, AuthSignInButton, AuthSignOutButton } from '@/lib/auth'
+import { AUTH_ACCOUNT_URL, useAuth, AuthUserProfile, AuthSignInButton, AuthSignOutButton } from '@/lib/auth'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,10 @@ export function ProfilePage() {
       <p className="text-muted-foreground">{copy.loading}</p>
       <p className="text-muted-foreground">{copy.loadingHint}</p>
     </div>
+  }
+
+  if (isSignedIn && user && AUTH_ACCOUNT_URL === '/settings/profile') {
+    return <div className="flex justify-center p-4"><AuthUserProfile /></div>
   }
 
   return (

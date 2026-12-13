@@ -64,7 +64,109 @@ built and reviewed, then the switch set to false.
 
 The Sentry transport accepts only user-written feedback and browser errors after explicit Sentry consent. It checks consent again immediately before sending. Feedback carries the text and optional contact fields the user enters. Error events carry the error class and application asset stack with source-map IDs. The transport excludes page addresses, raw error messages, diagnostic context and screenshots, and suppresses the HTTP referrer.
 
-PostHog stays off pending the route-template fix. Production Sentry uses `VITE_SENTRY_ENABLED`, `VITE_SENTRY_FEEDBACK_ENABLED` and the approved production browser DSN in `VITE_SENTRY_DSN`. Set `VITE_SENTRY_TRACES_SAMPLE_RATE=0` for this rollout. The production Argo project applies Deployments. Apply the [browser DSN SealedSecret](../../k8s/overlays/chronos-prod/secrets/sentry-browser-dsn.sealed.json) separately through Chronos and verify it is `Synced` before promoting the client image. After enabling, verify one synthetic feedback report and error in Sentry, then withdraw consent and verify both sends stop.
+PostHog stays off pending the route-template fix (closed by *PostHog back on*, below). Production Sentry uses `VITE_SENTRY_ENABLED`, `VITE_SENTRY_FEEDBACK_ENABLED` and the approved production browser DSN in `VITE_SENTRY_DSN`. Set `VITE_SENTRY_TRACES_SAMPLE_RATE=0` for this rollout. The production Argo project applies Deployments. Apply the [browser DSN SealedSecret](../../k8s/overlays/chronos-prod/secrets/sentry-browser-dsn.sealed.json) separately through Chronos and verify it is `Synced` before promoting the client image. After enabling, verify one synthetic feedback report and error in Sentry, then withdraw consent and verify both sends stop.
+
+## PostHog back on (owner, 11 December 2026)
+
+The owner asked for PostHog back on, with consent and route-safe addresses. The request came from his infrastructure chat, relayed by root, and
+he decided the design with the question tool in client-seo-ssr's session. Built on its own branch from `main` and released alone.
+
+**What PostHog may see (owner's decisions):**
+- **Page addresses:** the router's route template only (`/companies/$cui`, `/procurement/suppliers/$cui`).
+  - Covers every address field of every event, `$pageleave` included: `$current_url`, `$pathname`, the previous page, every
+    `$initial_*` and session-entry field, the referrer, and `$initial_person_info`.
+  - Exception: a public institution's budget page keeps its real code, the `cui` of `/entities/$cui`, digits only, on that exact page.
+    Only public bodies are linked there (see *Not a D6 leak*).
+    - The owner first asked for every code; told about D6 and sole traders, he chose institutions only.
+    - Review A then found that the site also links companies (sole-trader suppliers included) and NGOs to
+      `/procurement/institutions/$cui` („Vezi-l ca cumpărător", „Organizația ca cumpărător"). The owner ruled that route a template too.
+  - A path no route matches is `/(unmatched)`, including a deeper path no page has (the router's fuzzy match, marked `**`).
+  - Another site's address keeps its origin only; a host holding five digits or more in a row is not sent.
+  - Anything that cannot be read is the origin plus `/(error)`.
+- **Query:** `utm_source`, `utm_medium` and `utm_campaign` only.
+  - Each value must be a short lowercase tag: `^[a-z0-9_-]{1,40}$` with at most four digits in all. A year passes; a code split by
+    separators does not, and neither does `newsletter-2026-12` or `q4-2026` (the owner kept this strict rule, third ruling via root).
+  - Every other parameter, the fragment and the other campaign and click-id properties PostHog derives from the address are dropped.
+- **Page title:** dropped. So is a referrer's search keyword.
+- **The app's own events:**
+  - a search pick sends no `cui` or `entity_id` (the landing search keeps `doc_type`);
+  - the budget campaign's picker (search, recent badge, map, challenge hub) sends its `source` only, with no city hall code or SIRUTA
+    (owner, second ruling);
+  - a chart's bulk filter replace sends the field and the count of occurrences, never the values (they can be budget-entity codes;
+    owner, third ruling via root);
+  - no chart or series id is sent (`chart_id`, `new_chart_id`, `series_id`). A chart made from scratch has a random id, but one built
+    from a link takes a 32-bit hash of an institution's code or of a filter, which gives the code back (third review; the owner
+    reversed his first choice once told). The walker drops these keys from every event; action names and counts stay;
+  - alert and annotation ids stay: the server's id and `crypto.randomUUID()`;
+  - a map click keeps its feature id (a UAT's SIRUTA code or a county mnemonic: public geography; owner, third ruling via root);
+  - a filter change or CSV export sends the filter's shape (counts, kinds), never `filter_hash`: a 32-bit hash of the whole filter gives
+    back, by brute force, a code that differs from the defaults (verify review). The walker drops any `filter_hash` too.
+- **Unchanged:**
+  - consent gating;
+  - Sentry (it sends no page address since 2 December);
+  - `person_profiles` defaults to `identified_only`. The app never identifies anyone, so no person profiles are made.
+
+**How:**
+- `telemetryAddress(url)` and `telemetryPath(pathname)` (`src/lib/privacy/telemetry-address.ts`) never throw.
+  - They read the route template through the router's own matcher, registered by the browser router at creation.
+  - Without a registered matcher every same-origin address is `/(unmatched)`.
+  - Their output is built only from route definitions, the institution code after its checks, and the allowed campaign tags. No input
+    text is copied through.
+- **`routeSafeProperties`, used by PostHog's `before_send`, by the request guard and by the app's own event properties:**
+  - It maps the known address fields by name, at any depth.
+  - It drops the title, the keyword, and the campaign and click-id fields outside the three tags.
+  - It maps an address inside other text the same way, in one pass: a URL, or a root path after a space, quote, bracket or separator.
+    The text is read through up to three escape layers, with backslashes as slashes. A tab or line break followed by more of the address
+    is part of it; the text around it keeps its own line breaks, which the free-text scrubs' word boundaries rely on. The free-text
+    scrubs read the text before any address in it is mapped, so an address running on across a line break cannot swallow the next
+    line's label („…/api/x\nCUI 14837428").
+  - An address after `>`, `|`, `@` or a letter, or behind a malformed escape, is not mapped. The free-text scrubs still read it.
+  - It drops a key that is an address or holds a code, and keeps a random id (uuid shape) whole.
+  - Everything else goes through the justice, party-code, search-term and personal-code scrubs, which never run over a mapped value.
+- **The request guard:**
+  - It sends nothing without analytics consent at that moment (a page-leave on unload, or a retry, after consent was withdrawn).
+  - It sends nothing to the logs and metrics endpoints, which the app does not use.
+  - It reads a body sent as text as the JSON it is; text that is not JSON, or a body it cannot read, is not sent.
+- **`posthog.init`:**
+  - `persistence: "localStorage"`: the default cookie would carry the first page's raw address with every request to the site. A `ph_*`
+    cookie the old default left behind is cleared once PostHog starts;
+  - external dependencies, surveys, product tours, conversations and web vitals are off, so the project cannot switch them on remotely.
+- `TELEMETRY_OFF` is set to false as the branch's last commit, after review.
+
+**Reviews:** two Opus-high reviews, 11 December 2026 (A: against the spec; B: adversarial). Neither found a live leak. Their findings
+are fixed and tested:
+- the procurement institution route;
+- addresses inside text, keys and text bodies;
+- the cookie;
+- remote-config extensions and the logs endpoint;
+- split codes in campaign tags;
+- fuzzy matches;
+- foreign hosts holding a code;
+- the long-digit mask on uuids.
+
+A third, independent Opus-high review of the fix commit (root, 11 December 2026) found no leak and one regression. Joining line
+breaks across all free text glued words together, defeating the scrubs' word boundaries ("Example SRL\nCUI 14837428"). It is fixed:
+only the whole-address test joins them. Also fixed from that review: an embedded URL mapped twice, the stale cookie, and the real-SDK
+tests now running with the app's own init options.
+
+Residuals (no carrier today):
+- a bare code in prose („Supplier 14837428 not found") is masked only when named (CUI/CIF) or 11+ digits long;
+- a search term under a key other than `q` passes;
+- a name used as a campaign tag passes; only an allowlist of the owner's real campaign tags would stop it;
+- an address embedded after `>`, `|`, `@` or a letter, or behind a malformed escape, gets only the free-text scrubs.
+
+**Tests:**
+- A property test places a party code anywhere in an address under every encoding class found so far (the 26 inputs, plus generated
+  ones). It covers every code-bearing route family, text around the address, and unknown keys. The output never contains the code's
+  digits.
+- The guard is tested against the real posthog-js instance: a hostile address and referrer, the set of property names it sends, an
+  institution page, a consented page-leave, and consent withdrawn.
+
+**Dev proof:** a throwaway container of the built image, with PostHog pointed at a private local capture stub (never the production
+project), in an isolated browser. It covers landing and navigation, consent denied, and consent withdrawn. Script:
+`agent-sessions/client-seo-ssr-20261128/posthog-consented-20261211/tel001-posthog-capture.mjs` (`--mode live` observes prod after
+release). posthog-js drops every event from a browser it takes for a bot (`navigator.webdriver`, a HeadlessChrome user agent or
+brand), so the script's browser presents as an ordinary Chrome.
 
 ## Summary
 

@@ -291,9 +291,8 @@ export function useEntitySelection({
   const navigate = useNavigate()
   return useCallback((entity: EntitySearchHit | undefined, options?: { readonly skipNavigate?: boolean }) => {
     if (!entity?.href || entity.isExternal) return
-    Analytics.capture(Analytics.EVENTS.EntitySearchSelected, {
-      entity_id: entity.id, doc_type: entity.docType,
-    })
+    // TEL-001 (owner, 11 December 2026): a pick sends its kind of result only, no entity id.
+    Analytics.capture(Analytics.EVENTS.EntitySearchSelected, { doc_type: entity.docType })
     if (!options?.skipNavigate) navigate({ to: entity.href as '/' })
     onSelect?.(entity)
   }, [navigate, onSelect])

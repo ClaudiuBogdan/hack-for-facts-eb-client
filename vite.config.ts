@@ -20,6 +20,7 @@ import { lingui, linguiTransformerBabelPreset } from "@lingui/vite-plugin";
 import { nitro } from "nitro/vite";
 import fs from "fs";
 import { createChallengeStepSectionsPlugin } from "./config/challenge-step-sections-plugin";
+import { createScriptChainPlugin } from "./config/script-chain-plugin";
 import { createSafariRegexFixPlugin } from "./config/safari-regex-fix-plugin";
 import { createStudiesDraftsPlugin } from "./config/studies-drafts-plugin";
 
@@ -235,6 +236,7 @@ export default defineConfig(({ mode }) => {
       createSafariRegexFixPlugin(),
       createChallengeStepSectionsPlugin(),
       createStudiesDraftsPlugin(),
+      createScriptChainPlugin(),
       lingui({ configPath: "lingui.runtime.config.ts" }),
       tanstackStart(),
       nitro({

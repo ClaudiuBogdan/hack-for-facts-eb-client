@@ -6,7 +6,7 @@ import {
   CompanyProfileNotFound,
   CompanyProfileSkeleton,
 } from '@/features/private-companies/components/profile/company-profile-states'
-import { usePrivateCompanyProfile } from '@/features/private-companies/hooks/use-private-company-profile'
+import { useCompanyPageProfile } from '@/features/private-companies/hooks/use-private-company-profile'
 import { buildPrivateCompanyNeutralTitle } from '@/features/private-companies/seo/private-company-seo'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import type { PrivateCompanyRouteLoaderData } from './companies.$cui'
@@ -23,8 +23,9 @@ function PrivateCompanyRoutePage() {
     | undefined
   const companyCui = loaderData?.cui ?? cui
 
+  // The profile without its public money: the page reads that on its own and shows it when it comes.
   const { data, isLoading, isSuccess, isError, isFetching, refetch } =
-    usePrivateCompanyProfile(companyCui)
+    useCompanyPageProfile(companyCui)
 
   // The server's answer for this document stands in only until the browser's
   // own read settles; a failed read leaves nothing to show. Whether either may

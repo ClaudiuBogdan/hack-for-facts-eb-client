@@ -1,0 +1,181 @@
+{
+  "data": {
+    "company": {
+      "cui": "23617561",
+      "publicMoney": {
+        "totalRon": "517828448.99",
+        "flowCount": 99,
+        "byFlowType": [
+          {
+            "flowType": "procurement_contract",
+            "totalRon": "514455024.39",
+            "count": 70
+          },
+          {
+            "flowType": "direct_acquisition",
+            "totalRon": "3373424.60",
+            "count": 29
+          }
+        ],
+        "byYear": [
+          {
+            "year": 2025,
+            "flowType": "procurement_contract",
+            "totalRon": "36413180.00",
+            "count": 2
+          },
+          {
+            "year": 2025,
+            "flowType": "direct_acquisition",
+            "totalRon": "262349.42",
+            "count": 1
+          },
+          {
+            "year": 2024,
+            "flowType": "procurement_contract",
+            "totalRon": "11003021.65",
+            "count": 6
+          },
+          {
+            "year": 2024,
+            "flowType": "direct_acquisition",
+            "totalRon": "1139107.67",
+            "count": 3
+          },
+          {
+            "year": 2023,
+            "flowType": "procurement_contract",
+            "totalRon": "265219868.14",
+            "count": 15
+          },
+          {
+            "year": 2023,
+            "flowType": "direct_acquisition",
+            "totalRon": "765875.29",
+            "count": 4
+          },
+          {
+            "year": 2022,
+            "flowType": "procurement_contract",
+            "totalRon": "492056.00",
+            "count": 6
+          },
+          {
+            "year": 2022,
+            "flowType": "direct_acquisition",
+            "totalRon": "145019.76",
+            "count": 2
+          },
+          {
+            "year": 2021,
+            "flowType": "procurement_contract",
+            "totalRon": "156262222.14",
+            "count": 13
+          },
+          {
+            "year": 2021,
+            "flowType": "direct_acquisition",
+            "totalRon": "165333.87",
+            "count": 9
+          },
+          {
+            "year": 2020,
+            "flowType": "direct_acquisition",
+            "totalRon": "9151.55",
+            "count": 1
+          },
+          {
+            "year": 2020,
+            "flowType": "procurement_contract",
+            "totalRon": "0",
+            "count": 2
+          },
+          {
+            "year": 2019,
+            "flowType": "procurement_contract",
+            "totalRon": "4782261.89",
+            "count": 5
+          },
+          {
+            "year": 2019,
+            "flowType": "direct_acquisition",
+            "totalRon": "594816.26",
+            "count": 5
+          },
+          {
+            "year": 2018,
+            "flowType": "procurement_contract",
+            "totalRon": "2089145.58",
+            "count": 1
+          },
+          {
+            "year": 2018,
+            "flowType": "direct_acquisition",
+            "totalRon": "11320.00",
+            "count": 1
+          },
+          {
+            "year": 2017,
+            "flowType": "procurement_contract",
+            "totalRon": "4244038.92",
+            "count": 3
+          },
+          {
+            "year": 2017,
+            "flowType": "direct_acquisition",
+            "totalRon": "225342.90",
+            "count": 2
+          },
+          {
+            "year": 2016,
+            "flowType": "procurement_contract",
+            "totalRon": "4727942.47",
+            "count": 3
+          },
+          {
+            "year": 2016,
+            "flowType": "direct_acquisition",
+            "totalRon": "55107.88",
+            "count": 1
+          },
+          {
+            "year": 2015,
+            "flowType": "procurement_contract",
+            "totalRon": "5356304.79",
+            "count": 2
+          },
+          {
+            "year": 2014,
+            "flowType": "procurement_contract",
+            "totalRon": "4621331.00",
+            "count": 2
+          },
+          {
+            "year": 2011,
+            "flowType": "procurement_contract",
+            "totalRon": "422670.81",
+            "count": 2
+          },
+          {
+            "year": 2010,
+            "flowType": "procurement_contract",
+            "totalRon": "609200.00",
+            "count": 1
+          },
+          {
+            "year": 2009,
+            "flowType": "procurement_contract",
+            "totalRon": "1021260.00",
+            "count": 1
+          },
+          {
+            "year": null,
+            "flowType": "procurement_contract",
+            "totalRon": "17190521.00",
+            "count": 6
+          }
+        ]
+      }
+    }
+  }
+}

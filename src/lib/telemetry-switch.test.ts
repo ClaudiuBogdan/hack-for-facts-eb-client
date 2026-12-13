@@ -34,26 +34,37 @@ vi.mock('@/config/env', () => ({
     VITE_APP_ENVIRONMENT: 'test',
   },
 }))
-const consent = vi.hoisted(() => ({ sentry: false }))
-vi.mock('@/lib/consent', () => ({ hasAnalyticsConsent: () => true, hasSentryConsent: () => consent.sentry }))
+const consent = vi.hoisted(() => ({ sentry: false, analytics: false }))
+vi.mock('@/lib/consent', () => ({ hasAnalyticsConsent: () => consent.analytics, hasSentryConsent: () => consent.sentry }))
 
 const { TELEMETRY_OFF } = await import('./telemetry-switch')
 const { Analytics, isAnalyticsEnabled } = await import('./analytics')
 const sentrySdk = await import('./sentry-sdk')
 const sentryLoader = await import('./sentry')
 
-describe('telemetry off (TEL-001)', () => {
-  it('is off', () => {
-    expect(TELEMETRY_OFF).toBe(true)
+describe('telemetry switch (TEL-001: PostHog back on, owner 11 December 2026)', () => {
+  it('is on: route templates are built and reviewed', () => {
+    expect(TELEMETRY_OFF).toBe(false)
   })
 
-  it('starts no PostHog, whatever the environment and the consent say', async () => {
+  it('starts no PostHog without analytics consent, whatever the environment says', async () => {
+    consent.analytics = false
     expect(isAnalyticsEnabled()).toBe(false)
     Analytics.capturePageview({ pathname: '/procurement/suppliers/14837428' })
     // The SDK would be imported on first use: give it the chance.
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(posthogMock.init).not.toHaveBeenCalled()
     expect(posthogMock.capture).not.toHaveBeenCalled()
+  })
+
+  it('starts PostHog with consent and its environment, and sends a page as its template, never its code', async () => {
+    consent.analytics = true
+    expect(isAnalyticsEnabled()).toBe(true)
+    Analytics.capturePageview({ pathname: '/procurement/suppliers/14837428' })
+    await vi.waitFor(() => expect(posthogMock.capture).toHaveBeenCalled())
+    expect(posthogMock.init).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(posthogMock.capture.mock.calls)).not.toContain('14837428')
+    consent.analytics = false
   })
 
   it('starts no Sentry before Sentry consent, from the loader or the SDK setup', async () => {

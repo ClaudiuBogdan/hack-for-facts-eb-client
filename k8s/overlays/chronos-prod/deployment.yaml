@@ -54,6 +54,15 @@ spec:
               value: production
             - name: CLOUDFLARE_PUBLIC_HTML
               value: homepage
+            - name: VITE_POSTHOG_ENABLED
+              value: "true"
+            - name: VITE_POSTHOG_HOST
+              value: "https://eu.i.posthog.com"
+            - name: VITE_POSTHOG_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: transparenta-client-posthog
+                  key: VITE_POSTHOG_API_KEY
             - name: VITE_SENTRY_ENABLED
               value: "true"
             - name: VITE_SENTRY_FEEDBACK_ENABLED

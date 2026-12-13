@@ -24,7 +24,7 @@ export type AuthContextValue = {
   readonly signOut: () => Promise<void>
 }
 
-export type ClerkWidgetKind = 'sign-in' | 'sign-up'
+export type ClerkWidgetKind = 'sign-in' | 'sign-up' | 'user-profile'
 
 export type ClerkWidget = {
   readonly id: string

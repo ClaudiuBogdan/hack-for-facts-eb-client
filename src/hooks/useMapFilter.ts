@@ -6,7 +6,6 @@ import { OptionItem } from '@/components/filters/base-filter/interfaces';
 import { AnalyticsFilterType } from '@/schemas/charts';
 import { LabelStore } from '@/hooks/filters/interfaces';
 import { Analytics } from '@/lib/analytics';
-import { generateHash } from '@/lib/utils';
 
 export function useMapFilter() {
     const navigate = useNavigate({ from: '/map' });
@@ -26,12 +25,8 @@ export function useMapFilter() {
                 const prevState = (prev as unknown as MapUrlState);
                 const prevFilter = prevState?.filters || defaultMapFilters;
                 const newFilters = { ...prevState, filters: { ...prevFilter, ...filters } };
-                // Emit a summarized change to avoid sending sensitive data
-                const filterHash = generateHash(JSON.stringify(newFilters.filters));
-                Analytics.capture(Analytics.EVENTS.MapFilterChanged, {
-                    filter_hash: filterHash,
-                    ...Analytics.summarizeFilter(newFilters.filters),
-                });
+                // The filter's shape only (counts, kinds), no hash of it: a hash gives back a code that differs from the defaults (TEL-001).
+                Analytics.capture(Analytics.EVENTS.MapFilterChanged, Analytics.summarizeFilter(newFilters.filters));
                 return newFilters;
             },
             replace: true,

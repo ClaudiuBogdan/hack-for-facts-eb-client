@@ -12,6 +12,14 @@ declare module '*.mdx' {
   export default MDXComponent
 }
 
+declare module 'virtual:script-chain' {
+  import type { ScriptChain } from '@/components/app/script-chain'
+
+  /** The client build's script chain (`config/script-chain-plugin.ts`); empty outside the server build. */
+  const scriptChain: ScriptChain
+  export default scriptChain
+}
+
 declare module 'virtual:challenge-step-section-metadata' {
   import type { ChallengeStepSectionMetadataIndex } from '@/features/challenges/utils/sectioned-step-markdown'
 

@@ -49,6 +49,7 @@ vi.mock('@clerk/react', () => ({
     }, [])
     return children
   },
+  UserProfile: ({ routing }: { routing: string }) => <div data-testid="clerk-user-profile" data-routing={routing} />,
   SignIn: (props: Record<string, unknown>) => <div data-testid="clerk-sign-in" data-props={JSON.stringify(props)} />,
   SignUp: (props: Record<string, unknown>) => <div data-testid="clerk-sign-up" data-props={JSON.stringify(props)} />,
   useAuth: () => ({ ...clerk.state, signOut: clerk.signOut }),
@@ -569,6 +570,20 @@ describe('Clerk widgets', () => {
     expect(props).toMatchObject({ routing: 'path', path: '/sign-in', signUpUrl: '/sign-up' })
     expect(props).not.toHaveProperty('redirectUrl')
     expect(props).not.toHaveProperty('afterSignInUrl')
+  })
+
+  it('opens the test instance profile locally under the active Clerk provider', async () => {
+    expect(auth.AUTH_ACCOUNT_URL).toBe('/settings/profile')
+    renderApp(<auth.AuthUserProfile />)
+    expect(await screen.findByTestId('clerk-user-profile')).toHaveAttribute('data-routing', 'hash')
+    expect(lastProviderProps()).toMatchObject({ publishableKey: 'pk_test_abc' })
+  })
+
+  it('keeps the production account portal for a live instance', async () => {
+    mockAuthKey.value = 'pk_live_example'
+    vi.resetModules()
+    const liveAuth = await import('./index')
+    expect(liveAuth.AUTH_ACCOUNT_URL).toBe('https://accounts.transparenta.eu/user')
   })
 
   it('renders the sign-up form with its own route props', async () => {

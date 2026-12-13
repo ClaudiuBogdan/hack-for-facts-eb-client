@@ -14,7 +14,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { shareImageLang } from '@/lib/share-image-version'
 
 export type PrivateCompanyRouteLoaderData = {
-  /** Absent on a client-side navigation — the page's own query supplies it. */
+  /** Absent on a client-side navigation — the page's own query supplies it. Without its public money (null in it). */
   readonly profile?: PrivateCompanyProfile
   readonly cui: string
   /** D6 (root, scope B): the publication the server read under, and when — its public money carries direct purchases. */
@@ -72,10 +72,10 @@ export const Route = createFileRoute('/companies/$cui')({
     // The profile's reads (and their fixtures) load with the loader, not in
     // every page's code: this file is in every route's entry chunk.
     if (!shouldBlockLoaderForSsr()) {
-      const { privateCompanyProfileQueryOptions } = await import('@/features/private-companies/hooks/use-private-company-profile')
-      void context.queryClient.prefetchQuery(
-        privateCompanyProfileQueryOptions(cui),
-      )
+      const { companyPageProfileQueryOptions, companyPublicMoneyQueryOptions } = await import('@/features/private-companies/hooks/use-private-company-profile')
+      // The profile without its public money, which the head waits for, and the money beside it, shown when it comes.
+      void context.queryClient.prefetchQuery(companyPageProfileQueryOptions(cui))
+      void context.queryClient.prefetchQuery(companyPublicMoneyQueryOptions(cui))
       // The SEAP names behind the public money, started beside the profile
       // rather than after the page mounts. Imported here, not at the top:
       // this file is in every route's entry chunk, and the procurement reads
@@ -100,9 +100,11 @@ export const Route = createFileRoute('/companies/$cui')({
     ])
     // Read under the publication read first, and stamped: the page drops a seed the open tab no longer accepts (D6).
     // Under the SSR deadline: past it the shell goes out as a 503 and the page reads the company itself; only the
-    // API's null is a missing company.
+    // API's null is a missing company. Without the public money: the browser reads it after the page (owner,
+    // 11 December 2026), as it took seconds for a company paid hundreds of thousands of times and sent those pages
+    // out past the deadline.
     const outcome = await settleWithinDeadline(
-      seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui) })),
+      seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui, undefined, { publicMoney: false }) })),
       createEntityPageSsrDeadline(),
     )
     if (outcome.status === 'timed-out') {

@@ -38,7 +38,8 @@ const TITLE_ID = 'company-money-title'
 /**
  * The SEAP read as the band sees it. It loads after the page, so the names
  * behind the money (who pays, for what, the newest records) have a pending
- * and a failed state of their own; the sums above them come with the profile.
+ * and a failed state of their own; the sums above them come with the profile,
+ * or — on the company page — with their own read (`model.money.status`).
  */
 export type ProcurementState =
   | { readonly status: 'pending' }
@@ -68,15 +69,35 @@ export function CompanyMoneyBand({
   index,
   procurement,
   onGrain,
+  onRetryMoney,
 }: {
   readonly model: CompanyProfileModel
   /** The band's caption, when the page numbers its bands; none, and no offset beside the title for it. */
   readonly index?: string
   readonly procurement: ProcurementState
   readonly onGrain: (grain: CompanyPaymentGrain) => void
+  /** Reads the public money again, where the page reads it apart from the profile and that read failed. */
+  readonly onRetryMoney?: () => void
 }) {
   const title = <Trans>Contracte, achiziții și PNRR</Trans>
   const { money } = model
+  // The sums still being read, or unread after a failure: their state alone, never "no public money".
+  if (money.status !== 'ready') {
+    return (
+      <ProfileBand id="bani-publici" titleId={TITLE_ID}>
+        <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
+        {money.status === 'failed' && onRetryMoney ? (
+          <div className="mt-8">
+            <HubLoadError onRetry={onRetryMoney} />
+          </div>
+        ) : (
+          <div className="mt-8" role="status" aria-label={t`Se încarcă banii publici ai firmei`}>
+            <HubPending rows={6} />
+          </div>
+        )}
+      </ProfileBand>
+    )
+  }
   const seapGrains = procurement.status === 'ready' ? procurement.grains.length : 0
   // Nothing is said absent until the SEAP read has answered that it has nothing too: pending or failed is not none.
   if (money.receivedCount === 0 && money.commitments.count === 0 && procurement.status === 'ready' && seapGrains === 0) {

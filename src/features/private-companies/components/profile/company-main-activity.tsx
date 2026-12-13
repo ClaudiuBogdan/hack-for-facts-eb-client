@@ -22,7 +22,7 @@ import {
   useCompanyMainActivityHistory,
   usePurgeMainActivityHistory,
 } from '../../hooks/use-company-main-activity-history'
-import { privateCompanyProfileQueryKey } from '../../hooks/use-private-company-profile'
+import { invalidateCompanyProfile } from '../../hooks/use-private-company-profile'
 import { mainActivityAnalysisSearch } from '../../lib/company-analytics-main-activity'
 import { companyAnalyticsKeys } from '../../lib/company-analytics-keys'
 import { useRefusedReleases } from '../../lib/company-release-refusals'
@@ -326,7 +326,7 @@ function MainActivityHistory({
   useEffect(() => {
     if (!ahead || reread.current === identity) return
     reread.current = identity
-    void client.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(client, cui)
   }, [ahead, identity, client, cui])
   useEffect(() => {
     if (withdrawalUnseen) onAnafWithdrawn(identity)
@@ -346,7 +346,7 @@ function MainActivityHistory({
     revalidated.current.add(`${identity}:${reason}`)
     // A company no longer public: its pages were already removed (removeMainActivityHistory above), not read again.
     if (reason === 'withdrawn' || reason === 'visibility') void resetMainActivityHistory(client, cui)
-    void client.invalidateQueries({ queryKey: privateCompanyProfileQueryKey(cui), exact: true })
+    void invalidateCompanyProfile(client, cui)
   }, [reason, identity, client, cui])
   // An API from before the history root: no history at all, never an inferred one.
   if (pages.some((page) => page.status === 'unsupported')) return null

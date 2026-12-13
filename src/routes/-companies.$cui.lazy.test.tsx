@@ -34,8 +34,9 @@ vi.mock('@tanstack/react-router', () => ({
   useParams: () => routeParams.current,
 }))
 
+// The page's profile read (without its public money, which the page reads on its own).
 vi.mock('@/features/private-companies/hooks/use-private-company-profile', () => ({
-  usePrivateCompanyProfile: () => query.current,
+  useCompanyPageProfile: () => query.current,
 }))
 
 vi.mock('@/hooks/use-client-document-title', () => ({ useClientDocumentTitle: vi.fn() }))

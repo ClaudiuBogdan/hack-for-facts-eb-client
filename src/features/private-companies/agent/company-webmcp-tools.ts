@@ -4,7 +4,7 @@ import { contractAwardPath } from '@/features/procurement/agent/procurement-webm
 import { COMPANY_PAYMENT_GRAINS, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { effectiveGrain, paymentGrainsOf, type CompanyProcurementRead, type ProcurementRecordRow } from '../lib/company-procurement-read'
-import { buildCompanyProfileModel, type CompanyProfileModel } from '../lib/company-profile-model'
+import { buildCompanyProfileModel, type CompanyMoneyRead, type CompanyProfileModel } from '../lib/company-profile-model'
 import { displayCompanyName } from '../lib/company-name-display'
 import { statusText } from '../lib/company-profile-text'
 import { isCompanyProfileOpen } from '../seo/company-profile-access'
@@ -35,6 +35,8 @@ export type CompanyWebMcpContext = {
   readonly shown: PrivateCompanyProfile | null
   /** The company the page shows when a tool runs (defaults to `shown`). */
   readonly readShown?: () => PrivateCompanyProfile | null
+  /** The public money, where the page reads it apart from the profile (the company page): the profile's own otherwise. */
+  readonly money?: CompanyMoneyRead
   readonly procurement: CompanyToolsProcurement
   readonly search: PrivateCompanySearchState
   /** Changes the page's URL state, as its own controls do. */
@@ -74,8 +76,11 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     `${siteUrl}${row.grain === 'contract' ? contractAwardPath(row.id) : `/procurement/direct-acquisitions/${row.id}`}${locale === 'en' ? '?lang=en' : ''}`
   const readModel = () => {
     const profile = readShown()
-    return profile && isCompanyProfileOpen(profile) ? buildCompanyProfileModel(profile) : null
+    return profile && isCompanyProfileOpen(profile) ? buildCompanyProfileModel(profile, context.money ? { money: context.money } : {}) : null
   }
+  // The public money while its own read is pending or failed: said so, never an empty answer read as "none".
+  const moneyUnread = (model: CompanyProfileModel) =>
+    model.money.status === 'pending' ? { status: 'loading' as const } : model.money.status === 'failed' ? { status: 'unreadable' as const } : null
   // The API's public money already drops a D6-withheld code's direct money (server `withSupplierDisclosure`); a code
   // the page's SEAP read answers as withheld (PROC-DG0B) gets no direct-purchase figure here either, never "none".
   const directShown = () => !(context.procurement.status === 'ready' && context.procurement.read.directWithheld)
@@ -115,7 +120,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
             employees: at(model.series.employees, latest.fiscalYear),
           }
         : null,
-      publicMoney: {
+      publicMoney: moneyUnread(model) ?? {
         receipts: money.flows
           .filter((flow) => flow.receipt && (direct || flow.flowType !== 'direct_acquisition'))
           .map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count })),
@@ -148,6 +153,8 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
   const publicMoney = async () => {
     const model = readModel()
     if (!model) return { status: 'unavailable' }
+    const unread = moneyUnread(model)
+    if (unread) return unread
     const { money } = model
     const procurement = context.procurement
     // No year with a direct purchase: no directPurchases field, never a row of zeros (CSEO-034).

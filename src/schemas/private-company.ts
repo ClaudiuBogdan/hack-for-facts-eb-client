@@ -441,8 +441,13 @@ export const privateCompanyProfileSchema = z.object({
   /** IFRS-form years held only in the publisher's own file, oldest first. Null or absent: not served (nothing drawn). */
   ifrsFormYears: z.array(privateCompanyIfrsFormYearSchema).nullish(),
   financialTrajectory: privateCompanyFinancialTrajectorySchema.nullable(),
-  /** Null when the company received no public money at all. */
+  /** Null when the company received no public money at all — or when it was not read (`publicMoneyUnread`). */
   publicMoney: privateCompanyPublicMoneySchema.nullable(),
+  /**
+   * Set when the profile was read without its public money (the company page's read, which reads it apart): its null
+   * `publicMoney` is then unknown, never "none" (`buildCompanyProfileModel` takes it so unless given the money).
+   */
+  publicMoneyUnread: z.literal(true).optional(),
   sources: z.array(privateCompanySourceSchema),
   /** The pinned ONRC scope and this CUI's evidence in it. */
   registry: companyRegistryEvidenceSchema,

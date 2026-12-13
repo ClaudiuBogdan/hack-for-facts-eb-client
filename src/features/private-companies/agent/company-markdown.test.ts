@@ -217,6 +217,23 @@ describe('the payers (markdown only, Q1)', () => {
     expect(markdown).not.toContain('\\\\|')
   })
 
+  it('takes its public money from its own read, as the server’s page render reads the profile without it', () => {
+    // The loader's profile: read without its money (owner, 11 December 2026), marked so.
+    const unread = loaderData({ ...PROFILE, publicMoney: null, publicMoneyUnread: true })
+    const payers = { status: 'unreadable' } as const
+    const shown = section(render({ payers, money: { status: 'ready', data: PROFILE.publicMoney } }, unread), 'Bani publici')
+    expect(shown).toContain('514.500 lei')
+    expect(render({ payers, money: { status: 'ready', data: PROFILE.publicMoney } }, unread)).toContain('Banii publici: SEAP')
+    // Its read failed or ran out of time, or no read was given: said so, never a missing section read as "none".
+    for (const extras of [{ payers, money: { status: 'failed' } } as const, { payers }, undefined]) {
+      const markdown = render(extras, unread)
+      expect(section(markdown, 'Bani publici')).toMatch(/Banii publici ai firmei nu au putut fi citiți acum/u)
+      expect(markdown).not.toContain('514.500 lei')
+    }
+    // A company with no public money, read so: no section, as before.
+    expect(section(render({ payers, money: { status: 'ready', data: null } }, unread), 'Bani publici')).toBe('')
+  })
+
   it('says a read it could not make, never "none"', () => {
     const markdown = render({ payers: { status: 'unreadable' } })
     expect(markdown).toMatch(/nu au putut fi citiți acum/u)

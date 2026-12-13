@@ -176,10 +176,8 @@ function EntityAnalyticsPage() {
       a.download = 'entity-analytics.csv'
       a.click()
       URL.revokeObjectURL(url)
-      Analytics.capture(Analytics.EVENTS.EntityAnalyticsExportCsv, {
-        rows: all.length,
-        filter_hash: filterHash,
-      })
+      // TEL-001: how many rows, not a hash of the filter (a hash gives back a code that differs from the defaults).
+      Analytics.capture(Analytics.EVENTS.EntityAnalyticsExportCsv, { rows: all.length })
     } catch (error) {
       // A batch the API refused for want of a signed-in visitor: the button becomes the sign-in control.
       if (isAuthRequired(error)) setExportRefusal({ scope: authScope, error })

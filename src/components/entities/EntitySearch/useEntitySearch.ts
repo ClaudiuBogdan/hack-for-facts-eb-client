@@ -87,9 +87,8 @@ export function useEntitySearch({
     const handleSelection = useCallback((index: number, options?: { skipNavigate?: boolean }) => {
         if (results?.[index]) {
             const selectedEntity = results[index];
-            Analytics.capture(Analytics.EVENTS.EntitySearchSelected, {
-                cui: selectedEntity.cui,
-            });
+            // TEL-001 (owner, 11 December 2026): a pick sends no code.
+            Analytics.capture(Analytics.EVENTS.EntitySearchSelected);
             const shouldNavigate =
                 selectionBehavior !== 'callback-only' && !options?.skipNavigate;
 

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@/test/test-utils'
 
 const mockAuthState = vi.fn()
+const mockAccountUrl = vi.fn(() => 'https://accounts.transparenta.eu/user')
 const mockLocale = vi.fn(() => 'en')
 
 vi.mock('@tanstack/react-router', () => ({
@@ -10,7 +11,8 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 vi.mock('@/lib/auth', () => ({
-  AUTH_ACCOUNT_URL: 'https://accounts.transparenta.eu/user',
+  get AUTH_ACCOUNT_URL() { return mockAccountUrl() },
+  AuthUserProfile: () => <div data-testid="local-user-profile" />,
   useAuth: () => mockAuthState(),
   AuthSignInButton: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="auth-sign-in-button">{children}</div>
@@ -34,6 +36,7 @@ describe('ProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockLocale.mockReturnValue('en')
+    mockAccountUrl.mockReturnValue('https://accounts.transparenta.eu/user')
   })
 
   it('renders the external account link for signed-in users', () => {
@@ -51,6 +54,14 @@ describe('ProfilePage', () => {
       'https://accounts.transparenta.eu/user',
     )
     expect(screen.getByTestId('auth-sign-out-button')).toBeInTheDocument()
+  })
+
+  it('renders the local widget for a signed-in development account', () => {
+    mockAccountUrl.mockReturnValue('/settings/profile')
+    mockAuthState.mockReturnValue({ user: { id: 'test-user' }, isSignedIn: true, isLoaded: true })
+    render(<ProfilePage />)
+    expect(screen.getByTestId('local-user-profile')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open account' })).not.toBeInTheDocument()
   })
 
   it('renders Romanian account copy when locale is ro', () => {
