@@ -59,6 +59,21 @@ describe('hartaNotes, the older elections', () => {
       'Mișcarea pentru Noul Giurgiu: PDL și PER (Adevărul, 6 iunie 2012)']) expect(alliances).toContain(anchor)
     expect(alliances).not.toMatch(/https?:|www\./u)
   })
+
+  it('ties each Bacău date to its own claim, names the Bacău paper, and keeps Maramureș out of the 16 (review, 13 December 2026)', () => {
+    const alliances = hartaNotes({ maps: [] }).facts.find((fact) => fact.startsWith('Alianțe județene din 2012'))
+    for (const anchor of ['confirmă că toate cele 16 liste de mai jos sunt alianțe electorale', 'UNPR i s-a alăturat, scrie Ziarul de Gardă (Bacău) la 26 aprilie 2012',
+      'a avut liste proprii în unele comune (același ziar, 4 mai 2012), așa că nu e numărat', 'Uniunea pentru Maramureș PDL UNPR (2012) nu e printre cele 16'])
+      expect(alliances).toContain(anchor)
+    expect(alliances).not.toContain('fiindcă UNPR')
+    expect(alliances).not.toContain('Ziarul de Gardă,')
+  })
+
+  it('names the PUR → PC → ALDE lineage behind the kept mayoralties (review, 13 December 2026)', () => {
+    const rule = hartaNotes({ maps: [] }).facts.find((fact) => fact.startsWith('O primărie este păstrată'))
+    expect(rule).toContain('PUR a devenit PC în 2005, iar PC a fuzionat cu PLR în ALDE în 2015')
+    expect(rule).toContain('un câștigător PUR, PC, USL sau ALDE continuă aceeași familie')
+  })
 })
 
 it('counts each unmatched historical place once across the visible tables', () => {

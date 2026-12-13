@@ -14,7 +14,7 @@ export const unrankedText = (year: ElectionsCurseYear): string => {
 export function raceDayNote(year: ElectionsCurseYear): string | null {
   switch (year) {
     case '2004a': return t`Sunt incluse cursele din 6 iunie. La 13 iunie 2004 s-au repetat 2 scrutine, care nu sunt incluse.`
-    case '2004b': return t`Sunt incluse cursele din 20 iunie. La 27 iunie 2004 au avut loc alte 4 scrutine de turul al doilea, care nu sunt incluse.`
+    case '2004b': return t`Sunt incluse cursele din 20 iunie. La 27 iunie 2004, turul al doilea a avut loc în alte 4 localități, care nu sunt incluse.`
     case 2012: return t`Sunt incluse cursele din 10 iunie. La 24 iunie 2012 au avut loc 5 repetări și turul al doilea la Mireșu Mare. Aceste 6 scrutine nu sunt incluse.`
     case 2020: return t`Sunt incluse numai cursele din 27 septembrie 2020. Nu sunt incluse cele 3 curse din 11 octombrie 2020 și cea din 24 ianuarie 2021.`
     case 2024: return t`Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse.`

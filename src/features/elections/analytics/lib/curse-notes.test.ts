@@ -20,7 +20,7 @@ describe('curseNotes, by year', () => {
 
 it.each([
   ['2004a', /13 iunie 2004.*2 scrutine/u],
-  ['2004b', /27 iunie 2004.*4 scrutine/u],
+  ['2004b', /La 27 iunie 2004, turul al doilea a avut loc în alte 4 localități/u],
   [2012, /24 iunie 2012.*5.*Mireșu Mare/u],
   [2020, /27 septembrie 2020/u],
 ] as const)('states the dates covered in %s', (year, expected) => {
