@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
@@ -39,7 +40,7 @@ export function ParliamentGroupDetailSkeleton() {
                 activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                 className="hover:underline"
               >
-                Parlament
+                {t`Parlament`}
               </Link>
             </li>
             <li aria-hidden className="opacity-70">
@@ -47,14 +48,14 @@ export function ParliamentGroupDetailSkeleton() {
             </li>
             <li>
               <Link to="/parlament/grupuri" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
-                Grupuri
+                {t`Grupuri`}
               </Link>
             </li>
             <li aria-hidden className="opacity-70">
               ›
             </li>
             <li aria-current="page">
-              <span className="sr-only">Se încarcă</span>
+              <span className="sr-only">{t`Se încarcă`}</span>
               <span
                 aria-hidden
                 className="inline-block h-4 w-24 animate-pulse bg-white/30 align-middle"
@@ -81,7 +82,7 @@ export function ParliamentGroupDetailSkeleton() {
 
       <div className={cn(groupPageContainerClassName, 'space-y-10 py-8')}>
         <section className="space-y-4">
-          <h2 className={groupSectionTitleClassName}>Cum a votat grupul</h2>
+          <h2 className={groupSectionTitleClassName}>{t`Cum a votat grupul`}</h2>
           <div className={cn(groupCardClassName, 'p-5 sm:p-6')}>
             <div className="h-4 w-48 animate-pulse bg-parliament-border/40" />
             <div className="mt-4 h-4 w-full animate-pulse bg-parliament-border/40" />
@@ -94,7 +95,7 @@ export function ParliamentGroupDetailSkeleton() {
         </section>
 
         <section className="space-y-4">
-          <h2 className={groupSectionTitleClassName}>Componență</h2>
+          <h2 className={groupSectionTitleClassName}>{t`Componență`}</h2>
           <div className={cn(groupCardClassName, 'p-4 sm:p-5')}>
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="h-11 flex-1 animate-pulse bg-parliament-border/40" />

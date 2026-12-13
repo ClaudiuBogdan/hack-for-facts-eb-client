@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { formatBillUpdatedAt, getChamberLabel } from '../lib/formatting'
@@ -79,7 +80,7 @@ export function BillDetailHero({ bill }: Props) {
           </h1>
           <p className="mt-3 text-base font-bold text-white">{getBillTypeLabel(bill.billType)}</p>
           <p className="mt-3 text-base text-white/90">
-            Inițiat în {getChamberLabel(bill.originatingChamber)} · {bill.number}
+            {t`Inițiat în ${getChamberLabel(bill.originatingChamber)}`} · {bill.number}
           </p>
           {/* A bill the source dated nowhere has no date: nothing is printed (never a made-up one). */}
           {bill.lastUpdatedAt ? (

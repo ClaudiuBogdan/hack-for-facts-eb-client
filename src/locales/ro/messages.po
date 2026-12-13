@@ -1645,7 +1645,7 @@ msgstr "{0} din {1} în județ"
 
 #. placeholder {0}: roster.length
 #. placeholder {1}: members.length
-#: src/features/parliament/components/parliament-group-detail-page.tsx:453
+#: src/features/parliament/components/parliament-group-detail-page.tsx:451
 msgid "{0} din {1} mandate"
 msgstr "{0} din {1} mandate"
 
@@ -5637,6 +5637,10 @@ msgstr "{year} · t{round}"
 msgid "{year} · t{round} · tur anulat"
 msgstr "{year} · t{round} · tur anulat"
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:402
+msgid "{year} (curentă)"
+msgstr "{year} (curentă)"
+
 #. placeholder {0}: lastMonthText(snapshot)
 #. placeholder {0}: lastMonthText(source)
 #: src/features/justice/lib/analysis-text.ts:15
@@ -6883,7 +6887,7 @@ msgstr "aceleași luni din {0}"
 #~ msgstr ""
 
 #: src/features/parliament/components/parliament-group-detail-page.tsx:215
-#: src/features/parliament/components/parliament-group-detail-page.tsx:498
+#: src/features/parliament/components/parliament-group-detail-page.tsx:496
 msgid "Acest grup nu a deținut mandate în legislatura {legislature}."
 msgstr "Acest grup nu a deținut mandate în legislatura {legislature}."
 
@@ -13736,6 +13740,7 @@ msgstr "Cameră decizională"
 #: src/features/parliament/components/votes-register-filters.tsx:126
 #: src/features/parliament/components/votes-register-rows.tsx:39
 #: src/features/parliament/lib/agenda-format.ts:76
+#: src/features/parliament/lib/formatting.ts:61
 #: src/features/parliament/lib/stenogram-presentation.ts:23
 #: src/features/parliament/lib/stenograme-labels.ts:16
 #: src/features/parliament/seo/parliament-head.ts:95
@@ -13786,6 +13791,8 @@ msgstr "Camera: voturi, 2024 față de 2020"
 #: src/features/parliament/components/chamber-mark.tsx:22
 #: src/features/parliament/components/votes-register-filters.tsx:128
 #: src/features/parliament/components/votes-register-rows.tsx:41
+#: src/features/parliament/lib/formatting.ts:81
+#: src/features/parliament/lib/formatting.ts:90
 #: src/features/parliament/lib/stenograme-labels.ts:18
 #: src/features/parliament/seo/parliament-head.ts:97
 msgid "Camerele reunite"
@@ -14768,6 +14775,7 @@ msgstr "Caută după denumire sau cod de matrice"
 #~ msgid "Caută după număr exact de dosar"
 #~ msgstr ""
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:412
 #: src/features/parliament/components/parliament-members-list-controls.tsx:107
 msgid "Caută după nume"
 msgstr "Caută după nume"
@@ -16069,6 +16077,10 @@ msgstr "Cel mai nou an"
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:543
 #~ msgid "cel mai recent pe {0}"
 #~ msgstr "cel mai recent pe {0}"
+
+#: src/features/parliament/components/bill-outcome-summary.tsx:39
+msgid "Cel mai recent vot asociat"
+msgstr "Cel mai recent vot asociat"
 
 #. placeholder {0}: lineLabel(first.line)
 #: src/features/elections/analytics/components/partide-view.tsx:47
@@ -17624,9 +17636,17 @@ msgstr "Circulația pe drumurile publice"
 msgid "circumscripție"
 msgstr "circumscripție"
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:428
+msgid "Circumscripție"
+msgstr "Circumscripție"
+
 #: src/features/elections/catalog/elections-catalog-text.ts:43
 #~ msgid "Circumscripție din sursă"
 #~ msgstr "Circumscripție din sursă"
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:101
+msgid "Circumscripție nespecificată"
+msgstr "Circumscripție nespecificată"
 
 #: src/features/parliament/components/parliament-group-detail-page.tsx:320
 msgid "circumscripții reprezentate"
@@ -18324,7 +18344,7 @@ msgid "Codul"
 msgstr "Codul"
 
 #. placeholder {0}: facts.code
-#: src/lib/classification-page-head.ts:53
+#: src/lib/classification-page-head.ts:54
 msgid "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
 msgstr "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
 
@@ -18983,6 +19003,15 @@ msgstr "Completitudinea la nivel național a exportului nu a fost verificată in
 #: src/features/justice/components/case/justice-case-page.tsx:156
 msgid "completul {0}"
 msgstr "completul {0}"
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:364
+#: src/features/parliament/components/parliament-group-detail-skeleton.tsx:98
+msgid "Componență"
+msgstr "Componență"
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:514
+msgid "Componența este cea a mandatelor active din legislatura {legislature}; mandatele încheiate în timpul legislaturii nu apar în listă, dar voturile lor rămân înregistrate pe profilul fiecărui parlamentar."
+msgstr "Componența este cea a mandatelor active din legislatura {legislature}; mandatele încheiate în timpul legislaturii nu apar în listă, dar voturile lor rămân înregistrate pe profilul fiecărui parlamentar."
 
 #: src/features/public-enterprises/lib/enterprise-text.ts:48
 #: src/features/statistics/components/uat-map/uat-map-series.ts:60
@@ -21507,6 +21536,11 @@ msgstr "Cum a fost selectată"
 msgid "Cum a votat {name}: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
 msgstr "Cum a votat {name}: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:345
+#: src/features/parliament/components/parliament-group-detail-skeleton.tsx:85
+msgid "Cum a votat grupul"
+msgstr "Cum a votat grupul"
+
 #: src/features/elections/place/lib/place-head.ts:47
 msgid "Cum a votat o localitate: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
 msgstr "Cum a votat o localitate: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
@@ -22743,6 +22777,10 @@ msgstr "Datele preluate nu au obiectul dosarului."
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:299
 #~ msgid "Datele profilului nu s-au putut reîmprospăta"
 #~ msgstr ""
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:512
+msgid "Datele provin din nomenclatorul de grupuri parlamentare și din rezultatele de vot publicate de Camera Deputaților și Senat."
+msgstr "Datele provin din nomenclatorul de grupuri parlamentare și din rezultatele de vot publicate de Camera Deputaților și Senat."
 
 #. placeholder {0}: dateText ? ` (${dateText})` : ''
 #: src/components/provenance/source-provenance.tsx:607
@@ -27814,6 +27852,10 @@ msgstr "Evoluția primelor 15 UAT-uri"
 #~ msgid "ex. Legea 227/2015 sau codul fiscal"
 #~ msgstr "ex. Legea 227/2015 sau codul fiscal"
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:418
+msgid "ex. Popescu"
+msgstr "ex. Popescu"
+
 #: src/features/procurement/components/procurement-match-mode-select.tsx:37
 #~ msgid "Exact phrase"
 #~ msgstr "Expresie exactă"
@@ -32435,6 +32477,8 @@ msgstr "Grupul parlamentar nu a fost găsit."
 msgid "Grupul parlamentar nu a putut fi încărcat"
 msgstr "Grupul parlamentar nu a putut fi încărcat"
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:276
+#: src/features/parliament/components/parliament-group-detail-skeleton.tsx:51
 #: src/features/parliament/components/parliament-members-list-controls.tsx:302
 #: src/features/parliament/components/parliament-members-list-controls.tsx:303
 msgid "Grupuri"
@@ -35154,6 +35198,11 @@ msgstr "Credite bugetare inițiale"
 msgid "Initial commitment credits"
 msgstr "Credite de angajament inițiale"
 
+#. placeholder {0}: getChamberLabel(bill.originatingChamber)
+#: src/features/parliament/components/bill-detail-hero.tsx:83
+msgid "Inițiat în {0}"
+msgstr "Inițiat în {0}"
+
 #: src/features/parliament/seo/parliament-head.ts:240
 msgid "Inițiative"
 msgstr "Inițiative"
@@ -36516,7 +36565,7 @@ msgstr "Valoare X invalidă"
 msgid "Invalid Y value"
 msgstr "Valoare Y invalidă"
 
-#: src/features/learning/seo/learning-head.ts:43
+#: src/features/learning/seo/learning-head.ts:45
 msgid "Învață despre bugetele publice"
 msgstr "Învață despre bugetele publice"
 
@@ -37586,7 +37635,7 @@ msgstr "Părăsește fără a salva"
 msgid "Leave without saving?"
 msgstr "Pleci fără să salvezi?"
 
-#: src/features/learning/seo/learning-head.ts:54
+#: src/features/learning/seo/learning-head.ts:55
 msgid "Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale."
 msgstr "Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale."
 
@@ -38056,6 +38105,10 @@ msgstr "Legislația<0/>României"
 msgid "Legislație"
 msgstr "Legislație"
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:379
+msgid "Legislatura"
+msgstr "Legislatura"
+
 #. placeholder {0}: facts.legislature
 #. placeholder {0}: facts.term
 #: src/features/parliament/seo/parliament-head.ts:153
@@ -38065,6 +38118,7 @@ msgstr "legislatura {0}"
 
 #: src/features/parliament/components/committees-chambers-list.tsx:139
 #: src/features/parliament/components/committees-list-controls.tsx:164
+#: src/features/parliament/components/parliament-group-detail-page.tsx:295
 #: src/features/parliament/components/parliament-members-list-page.tsx:78
 msgid "Legislatura {legislature}"
 msgstr "Legislatura {legislature}"
@@ -38605,7 +38659,7 @@ msgstr "Lista cuprinde plenul Camerei Deputaților și ședințele comune cu Sen
 msgid "Lista de intervenții nu s-a încărcat."
 msgstr "Lista de intervenții nu s-a încărcat."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:480
+#: src/features/parliament/components/parliament-group-detail-page.tsx:478
 msgid "Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura {legislature}. Încearcă din nou în câteva momente."
 msgstr "Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura {legislature}. Încearcă din nou în câteva momente."
 
@@ -40137,6 +40191,7 @@ msgstr "mandat activ"
 msgid "mandat încheiat"
 msgstr "mandat încheiat"
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:110
 #: src/features/parliament/components/parliament-members-list-rows.tsx:31
 msgid "Mandat încheiat"
 msgstr "Mandat încheiat"
@@ -40198,6 +40253,10 @@ msgstr "mandatele"
 msgid "Mandatele de primar și de consilier, județ cu județ."
 msgstr "Mandatele de primar și de consilier, județ cu județ."
 
+#: src/features/parliament/components/parliament-group-detail-page.tsx:367
+msgid "Mandatele deținute în prezent de acest grup, în legislatura {legislature}."
+msgstr "Mandatele deținute în prezent de acest grup, în legislatura {legislature}."
+
 #: src/features/elections/analytics/lib/mandate-notes.ts:21
 msgid "Mandatele independenților sunt grupate pe o singură linie."
 msgstr "Mandatele independenților sunt grupate pe o singură linie."
@@ -40205,6 +40264,10 @@ msgstr "Mandatele independenților sunt grupate pe o singură linie."
 #: src/features/elections/catalog/contest-figures.ts:97
 msgid "Mandatele nu sunt în date."
 msgstr "Mandatele nu sunt în date."
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:368
+msgid "Mandatele pe care fișa lor le atribuie acestui grup în legislatura {legislature}, inclusiv cele încheiate pe parcursul ei."
+msgstr "Mandatele pe care fișa lor le atribuie acestui grup în legislatura {legislature}, inclusiv cele încheiate pe parcursul ei."
 
 #: src/features/elections/front-door/components/front-door-bands.tsx:116
 msgid "Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat."
@@ -43207,7 +43270,7 @@ msgstr "Niciun județ potrivit."
 msgid "Niciun loc în lista servită."
 msgstr "Niciun loc în lista servită."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:499
+#: src/features/parliament/components/parliament-group-detail-page.tsx:497
 #: src/features/parliament/components/parliament-members-list-rows.tsx:295
 msgid "Niciun mandat nu corespunde filtrelor alese."
 msgstr "Niciun mandat nu corespunde filtrelor alese."
@@ -47853,6 +47916,8 @@ msgstr "Categorii părinte"
 #: src/features/elections/place/components/place-page.tsx:47
 #: src/features/landing/lib/landing-groups.ts:138
 #: src/features/legal/lib/analytics-labels.ts:114
+#: src/features/parliament/components/parliament-group-detail-page.tsx:268
+#: src/features/parliament/components/parliament-group-detail-skeleton.tsx:43
 #: src/features/parliament/components/parliament-load-error-page.tsx:118
 #: src/features/parliament/components/parliament-main-head.tsx:165
 #: src/features/parliament/components/parliament-main-page.tsx:50
@@ -49129,6 +49194,10 @@ msgstr "Pentru firmă: în {year} a câștigat {contracts}, toate de la această
 #: src/features/procurement/lib/contract-text.ts:342
 msgid "Pentru firmă: în {year} a câștigat un singur contract, de la această instituție."
 msgstr "Pentru firmă: în {year} a câștigat un singur contract, de la această instituție."
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:515
+msgid "Pentru legislatura {legislature} sunt afișate mandatele pe care fișa lor le atribuie acestui grup, inclusiv cele încheiate pe parcursul legislaturii. Fișa reține o singură apartenență per mandat, așa că un parlamentar care a schimbat grupul în cursul legislaturii apare o singură dată, la grupul din fișă — nu la fiecare grup pe care l-a reprezentat."
+msgstr "Pentru legislatura {legislature} sunt afișate mandatele pe care fișa lor le atribuie acestui grup, inclusiv cele încheiate pe parcursul legislaturii. Fișa reține o singură apartenență per mandat, așa că un parlamentar care a schimbat grupul în cursul legislaturii apare o singură dată, la grupul din fișă — nu la fiecare grup pe care l-a reprezentat."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:57
 msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria. Dacă la votul decisiv sursa nu identifică toți candidații, nu stabilim primul la voturi, iar primăria apare la „Lipsă” (Moldova Nouă, la repetarea din 24 ianuarie 2021)."
@@ -53757,7 +53826,7 @@ msgstr "Reîncarcă pagina"
 #: src/features/elections/catalog/referendum-validity-mark.tsx:17
 #: src/features/parliament/components/committees-chambers-list.tsx:199
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:456
-#: src/features/parliament/components/parliament-group-detail-page.tsx:487
+#: src/features/parliament/components/parliament-group-detail-page.tsx:485
 #: src/features/parliament/components/parliament-load-error-page.tsx:69
 #: src/features/parliament/components/parliament-load-error-page.tsx:166
 #: src/features/parliament/components/parliament-members-list-controls.tsx:236
@@ -53939,6 +54008,10 @@ msgstr "Reparații de bunuri personale"
 #: src/features/procurement/lib/home-categories.ts:43
 msgid "Reparații și întreținere"
 msgstr "Reparații și întreținere"
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:347
+msgid "Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi."
+msgstr "Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi."
 
 #: src/features/elections/catalog/elections-catalog-text.ts:178
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:251
@@ -55729,6 +55802,7 @@ msgstr "Se dezbate doar dacă raportul e depus"
 #: src/features/elections/catalog/catalog-parts.tsx:298
 #: src/features/elections/catalog/election-contest-page.tsx:144
 #: src/features/elections/catalog/region-results-picker.tsx:160
+#: src/features/parliament/components/parliament-group-detail-skeleton.tsx:58
 #: src/features/parliament/components/parliament-way-back-line.tsx:60
 #: src/features/statistics/components/comparison/comparison-standings.tsx:142
 msgid "Se încarcă"
@@ -55846,7 +55920,7 @@ msgstr "Se încarcă lista de intervenții"
 msgid "Se încarcă lista de ședințe"
 msgstr "Se încarcă lista de ședințe"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:453
+#: src/features/parliament/components/parliament-group-detail-page.tsx:451
 #: src/features/parliament/components/parliament-members-list-rows.tsx:274
 msgid "Se încarcă lista…"
 msgstr "Se încarcă lista…"
@@ -57105,6 +57179,7 @@ msgstr "Semnul scurt e al aceleiași linii de partid în 2020: un partid după c
 #: src/features/parliament/components/votes-register-filters.tsx:127
 #: src/features/parliament/components/votes-register-filters.tsx:127
 #: src/features/parliament/components/votes-register-rows.tsx:40
+#: src/features/parliament/lib/formatting.ts:63
 #: src/features/parliament/lib/stenogram-presentation.ts:22
 #: src/features/parliament/lib/stenogram-presentation.ts:30
 #: src/features/parliament/lib/stenograme-labels.ts:17
@@ -59490,6 +59565,7 @@ msgstr "Șterge clasificările invalide înainte de a alege alte valori."
 #: src/features/parliament/components/agenda-list-toolbar.tsx:140
 #: src/features/parliament/components/bills-stages-controls.tsx:312
 #: src/features/parliament/components/committees-chambers-list.tsx:215
+#: src/features/parliament/components/parliament-group-detail-page.tsx:460
 #: src/features/parliament/components/parliament-members-list-rows.tsx:279
 #: src/features/parliament/components/stenograme-controls.tsx:297
 #: src/features/parliament/components/stenograme-list-parts.tsx:146
@@ -62425,7 +62501,7 @@ msgstr "toate"
 #: src/features/parliament/components/bills-stages-tiles.tsx:79
 #: src/features/parliament/components/committees-list-controls.tsx:101
 #: src/features/parliament/components/committees-list-controls.tsx:101
-#: src/features/parliament/components/parliament-group-detail-page.tsx:440
+#: src/features/parliament/components/parliament-group-detail-page.tsx:438
 #: src/features/parliament/components/parliament-members-list-controls.tsx:157
 #: src/features/parliament/lib/agenda-format.ts:408
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:739
@@ -62449,7 +62525,7 @@ msgid "Toate"
 msgstr "Toate"
 
 #. placeholder {0}: members.length
-#: src/features/parliament/components/parliament-group-detail-page.tsx:440
+#: src/features/parliament/components/parliament-group-detail-page.tsx:438
 msgid "Toate ({0})"
 msgstr "Toate ({0})"
 
@@ -67094,6 +67170,11 @@ msgstr "Vorbitorul nu a putut fi identificat pe baza a ceea ce publică sursa."
 #: src/features/parliament/seo/parliament-head.ts:147
 msgid "Vot"
 msgstr "Vot"
+
+#. placeholder {0}: getChamberLabel(roleFinalVote.chamber)
+#: src/features/parliament/components/bill-outcome-summary.tsx:38
+msgid "Vot final în {0}"
+msgstr "Vot final în {0}"
 
 #: src/features/elections/catalog/elections-catalog-text.ts:160
 msgid "vot general"

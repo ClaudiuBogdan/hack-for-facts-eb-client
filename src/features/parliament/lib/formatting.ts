@@ -58,9 +58,9 @@ export function formatMemberMandatePeriod(
 export function getChamberLabel(chamber: "camera" | "senat"): string {
   switch (chamber) {
     case "camera":
-      return "Camera Deputaților";
+      return i18n._(msg`Camera Deputaților`);
     case "senat":
-      return "Senat";
+      return i18n._(msg`Senat`);
   }
 }
 
@@ -78,7 +78,7 @@ export function getVoteChamberLabel(
 ): string {
   switch (chamber) {
     case "comun":
-      return "Camerele reunite";
+      return i18n._(msg`Camerele reunite`);
     default:
       return getChamberLabel(chamber);
   }
@@ -87,7 +87,7 @@ export function getVoteChamberLabel(
 export function getVoteChamberShortLabel(
   chamber: "camera" | "senat" | "comun",
 ): string {
-  return chamber === "comun" ? "Camerele reunite" : getChamberShortLabel(chamber);
+  return chamber === "comun" ? i18n._(msg`Camerele reunite`) : getChamberShortLabel(chamber);
 }
 
 /**
