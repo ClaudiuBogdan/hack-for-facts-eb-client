@@ -87,3 +87,10 @@ describe('the head’s latest elections', () => {
     expect(screen.getByRole('link')).toHaveTextContent('—')
   })
 })
+
+it('counts two ballots on the same calendar day', async () => {
+  const { AllElectionsBand } = await import('./front-door-lists')
+  const occurrences = [day('2024-06-09')]
+  render(<AllElectionsBand events={[event({ occurrences }), event({ eventKey: 'ro:european:2024', family: 'european', occurrences })]} pending={false} complete />)
+  expect(screen.getByText(/2 scrutine/u)).toBeVisible()
+})

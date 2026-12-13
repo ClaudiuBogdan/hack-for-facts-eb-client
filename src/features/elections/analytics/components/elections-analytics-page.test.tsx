@@ -1434,3 +1434,15 @@ it('explains unavailable county breakdowns on older Putere links', async () => {
   renderPage({ tip: 'harta', dupa: 'putere', alegere: 'm2012' })
   expect(await within(document.getElementById('harta-putere') as HTMLElement).findByText(/Nu avem voturile pe partide și județe/u)).toBeVisible()
 })
+
+it('keeps zero voters and zero abroad share and counts same-date ballots', async () => {
+  fetchTurnoutDays.mockResolvedValue([
+    { ...TURNOUT_DAYS[0], voted: 100, abroad: 0, abroadShare: 0 },
+    { ...TURNOUT_DAYS[1], voted: 0, abroad: null, abroadShare: null },
+  ])
+  renderPage({ tip: 'prezenta' }, null)
+  const figures = within(screen.getByRole('region', { name: 'Cifre-cheie' }))
+  expect(await figures.findByText('Scrutine în date')).toBeVisible()
+  expect(figures.getByText('Au votat, Parlamentare 1990')).toBeVisible()
+  expect(figures.getByText('Voturi din străinătate, Prezidențiale 1990')).toBeVisible()
+})

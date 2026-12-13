@@ -52,7 +52,7 @@ export function AllElectionsBand({ events, pending, complete }: { readonly event
   }
   const days = events.reduce((sum, event) => sum + event.occurrences.length, 0)
   const elections = plural(events.length, { one: '# alegere', few: '# alegeri', other: '# de alegeri' })
-  const ballotDays = plural(days, { one: '# zi de vot', few: '# zile de vot', other: '# de zile de vot' })
+  const ballotDays = plural(days, { one: '# scrutin', few: '# scrutine', other: '# de scrutine' })
   return (
     <HomeBand id="toate" labelledBy="alegeri-toate-titlu">
       <HubSectionHead
