@@ -1,3 +1,4 @@
+import { MAYOR_YEARS, mayorOccurrence } from '../../lib/mayor-ballots'
 import { MAP_BALLOT_OCCURRENCE } from '../../analytics/lib/map-ballots'
 import { REFERENDUM_QUESTIONS } from '../../analytics/lib/referendum-questions'
 import { ELECTIONS_REFERENDUMS } from '@/schemas/elections-search'
@@ -48,7 +49,6 @@ export function identityOf(place: PlaceJurisdiction, siruta: string, historical 
   }
 }
 
-const LOCAL = { 2012: 'ro:local:2012:2012-06-10', 2016: 'ro:local:2016:2016-06-05', 2020: 'ro:local:2020:2020-09-27', 2024: LOCAL_2024 } as const
 const [P2025A, P2025B] = PRESIDENT_2025_ROUNDS
 const P2024 = 'ro:presidential:2024:2024-11-24'
 const P2019B = 'ro:presidential:2019:2019-11-24'
@@ -58,6 +58,7 @@ export type PlaceElection = {
   /** The alias: the read's key for the election. */
   readonly key: string
   readonly occurrence: string
+  readonly mayorDay?: 'general' | 'deciding'
   readonly office: string
   /** The scope read: the place, its county, or the country (for the comparisons). */
   readonly scope: 'place' | 'county' | 'nation'
@@ -108,7 +109,16 @@ export function placeElections(place: Pick<PlaceIdentity, 'siruta' | 'countyCode
   const local: PlaceElection[] = isCapital
     ? [capital('generalMayor2024', 'general_mayor'), capital('generalCouncil2024', 'general_council')]
     : [
-        ...([2024, 2020, 2016, 2012] as const).map((year) => own(`mayor${year}`, LOCAL[year], 'mayor')),
+        ...MAYOR_YEARS.flatMap((year): PlaceElection[] => {
+          const key = `mayor${year}`
+          const general = mayorOccurrence(year)
+          const deciding = mayorOccurrence(year, place.siruta)
+          const ballot = own(key, deciding, 'mayor')
+          return deciding === general ? [ballot] : [
+            { ...ballot, mayorDay: 'deciding' },
+            { ...own(key + 'General', general, 'mayor'), mayorDay: 'general' },
+          ]
+        }),
         own('council2024', LOCAL_2024, 'local_council'),
         ...(place.shape === 'sector' ? [capital('generalMayor2024', 'general_mayor'), capital('generalCouncil2024', 'general_council')] : [county('countyCouncil2024', LOCAL_2024, 'county_council')]),
       ]
@@ -157,6 +167,7 @@ export const placeVariables = (place: PlaceIdentity) => ({ place: `uat:${place.s
 // ───────────────────────────────────────────────────── the folds ──
 
 export type PlaceTurnout = {
+  readonly annulled?: boolean
   readonly registered: number | null
   readonly voted: number | null
   /** The served rate (0–1); `null` where the API serves none, never computed here. */
@@ -178,7 +189,8 @@ export function placeTurnoutsOf(raw: PlaceTurnoutsResponse): Readonly<Record<str
       }
       const percent = result.participation?.percent
       const issues = [...new Set([...result.turnout, ...(result.coverage ?? [])].flatMap(row => row.issues).concat(result.race?.issues ?? []))]
-      return [key, { registered: count('registered'), voted: count('voted'), rate: percent == null ? null : Number(percent) / 100, issues, notes: countsNotesOf(result.turnout), race: result.race }]
+      const annulled = result.contest?.status === 'annulled'
+      return [key, { annulled, registered: count('registered'), voted: count('voted'), rate: percent == null ? null : Number(percent) / 100, issues, notes: countsNotesOf(result.turnout), race: annulled ? null : result.race }]
     }),
   )
 }

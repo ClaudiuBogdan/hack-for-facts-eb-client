@@ -1,5 +1,6 @@
 import { useIssueDescriptionMap } from '../../hooks/use-issue-descriptions'
-import { hartaFocusBallot, isReferendumBallot } from '../lib/map-ballots'
+import { useLingui } from '@lingui/react'
+import { hartaHeading, isReferendumBallot } from '../lib/map-ballots'
 import { Fragment, useEffect, useLayoutEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
@@ -29,7 +30,7 @@ import { CurseFigures, CurseSection } from './curse-view'
 import { MandateFigures, MandateSection, type SectionLink } from './mandate-view'
 import { HartaSection } from './harta-view'
 import { localitySection, useHartaLocalities, type HartaLocalities, type MapChoice } from '../hooks/use-harta-localities'
-import { DEFAULT_MAP_BALLOT, isPresidentBallot, mapBallotLabel } from '../lib/party-map'
+import { DEFAULT_MAP_BALLOT, isPresidentBallot } from '../lib/party-map'
 import { hartaNotes } from '../lib/harta-notes'
 
 /**
@@ -465,16 +466,20 @@ export function ElectionsAnalyticsPage({
                   maps: [mapCounties, chamber2020, chamber2024],
                   tables,
                   keyless: local.keyless,
+                  gapYear: local.showGap ? local.year : undefined,
                   ...(countyTurnout.data ? { turnout: countyTurnout.data } : {}),
                   ...(presidentMap ? { president: presidentMap } : {}),
                 })
               : view === 'referendum'
                 ? referendumNotes(referendumDays, referendumCounties)
                 : null
-  const election = harta ? mapBallotLabel(hartaFocusBallot(search))
+  const { i18n } = useLingui()
+  const heading = harta ? hartaHeading(search) : undefined
+  const election = heading ? (heading.comparison ? undefined : i18n._(heading.message))
     : view === 'curse' ? t`locale ${curseYearLabel(search.an ?? 2024)}`
     : view === 'referendum' && search.referendum ? formatIsoDate(locale, REFERENDUM_QUESTIONS[chosenReferendum].day) : undefined
-  const question = harta && localitySection(choice, 'prezenta') ? t`Prezența pe localități`
+  const question = heading?.comparison ? i18n._(heading.message)
+    : harta && localitySection(choice, 'prezenta') ? t`Prezența pe localități`
     : harta && localitySection(choice, 'diferente') ? t`Diferența dintre primii doi la primărie`
     : harta && isReferendumBallot(mapBallot) ? t`Cum au răspuns alegătorii la referendum`
     : harta && isPresidentBallot(mapBallot) ? t`Unde e puternic un candidat` : spec.question

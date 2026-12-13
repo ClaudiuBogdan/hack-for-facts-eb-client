@@ -216,6 +216,7 @@ export type PlaceJurisdiction = NonNullable<z.infer<typeof placeIdentityResponse
 
 /** A place's elections, one alias each: its turnout and race (name-free), the server's read. */
 const placeElectionTurnoutSchema = turnoutSchema.extend({
+  contest: z.object({ status: z.string().optional() }).nullish(),
   race: z.object({ tied: z.boolean(), issues: z.array(z.string()).optional() }).nullable(),
   coverage: z.array(z.object({ issues: z.array(z.string()) })).optional(),
 })

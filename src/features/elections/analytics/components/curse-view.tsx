@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { plural, t } from '@lingui/core/macro'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
@@ -183,6 +183,10 @@ export function CurseSection({ section, judet, year }: { readonly section: strin
 /** Twenty columns of 5 points each, stacked by the most voted's line; single candidates and ties said under it. */
 function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
   const format = useAnalyticsFormat()
+  // The bin under the pointer, and the one focused or tapped: the pointer leaving falls back to the held bin.
+  const [hovered, setHovered] = useState<number | null>(null)
+  const [held, setHeld] = useState<number | null>(null)
+  const active = hovered ?? held
   const { bins, solo, ties, unknown } = marginBins(races)
   const tallest = Math.max(1, ...bins.map((bin) => bin.reduce((sum, row) => sum + row.value, 0)))
   const lines = new Map<string, LineCount>()
@@ -190,22 +194,37 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
     const was = lines.get(row.line)
     lines.set(row.line, { ...row, value: (was?.value ?? 0) + row.value })
   }
+  const readings = bins.map((bin, index) => {
+    const count = bin.reduce((sum, row) => sum + row.value, 0)
+    const from = index * BIN_POINTS
+    const split = bin.map(row => `${lineLabel(row.line)} ${format.n(row.value)}`).join(', ')
+    return `${from}–${from + BIN_POINTS} ${t`puncte`}: ${format.n(count)}${split ? ` (${split})` : ''}`
+  })
   return (
     <figure className="min-w-0">
-      <div className="flex h-48 items-end gap-[3px] border-b" role="img" aria-label={t`Cursele, după diferența dintre primii doi, în pași de ${BIN_POINTS} puncte`}>
+      <div className="flex h-48 items-end gap-[3px] border-b" role="group" aria-label={t`Cursele, după diferența dintre primii doi, în pași de ${BIN_POINTS} puncte`}>
         {bins.map((bin, index) => {
-          const count = bin.reduce((sum, row) => sum + row.value, 0)
-          const from = index * BIN_POINTS
           return (
-            <div
-              key={from}
-              className="flex h-full min-w-0 flex-1 flex-col-reverse"
-              title={`${from}–${from + BIN_POINTS} ${t`puncte`}: ${format.n(count)}${bin.length ? ` (${bin.map((row) => `${lineLabel(row.line)} ${format.n(row.value)}`).join(', ')})` : ''}`}
+            <button
+              type="button"
+              key={index}
+              className="flex h-full min-w-0 flex-1 flex-col-reverse hover:bg-muted focus-visible:ring-2 focus-visible:ring-foreground"
+              aria-label={readings[index]}
+              onPointerEnter={() => setHovered(index)}
+              onPointerLeave={() => setHovered(null)}
+              onFocus={() => setHeld(index)}
+              onBlur={() => setHeld(null)}
+              onClick={() => setHeld(index)}
+              onKeyDown={event => {
+                if (event.key !== 'Escape') return
+                setHovered(null)
+                setHeld(null)
+              }}
             >
               {bin.map((row) => (
                 <span key={row.line} className={cn('block w-full', lineStyle(row.line).swatch)} style={{ height: `${(100 * row.value) / tallest}%` }} />
               ))}
-            </div>
+            </button>
           )
         })}
       </div>
@@ -216,6 +235,10 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
         <span>75</span>
         <span>{t`100 puncte`}</span>
       </div>
+      {/* For the eye only: each bin's name already carries its reading, so a screen reader hears it once. */}
+      <p className="mt-2 min-h-5 text-sm tabular-nums" aria-hidden="true" data-testid="curse-diferente-reading">
+        {active === null ? null : readings[active]}
+      </p>
       <figcaption className="mt-4 space-y-2">
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {[...lines.values()]

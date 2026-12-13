@@ -22,9 +22,9 @@ const FAMILY_FILL: Readonly<Record<TurnoutFamily, string>> = {
 const FAMILY_ORDER: readonly TurnoutFamily[] = ['presidential', 'parliamentary', 'european', 'local']
 
 /**
- * How many voted on every national ballot day, 1990–2025 (the Prezență view's read): a column per day, as tall as
- * the count, coloured by the kind of election. A day the data has no count for is outlined, never drawn as 0; an
- * annulled round is hatched. The rate appears only where the API serves one (owner, 29 November 2026).
+ * How many voted on every national ballot, 1990–2025 (the Prezență view's read): a column per ballot (two on one day
+ * are two columns), as tall as the count, coloured by the kind of election. A ballot the data has no count for is
+ * outlined, never drawn as 0; an annulled round is hatched. The rate appears only where the API serves one (owner, 29 November 2026).
  */
 export function TurnoutBand() {
   const format = useAnalyticsFormat()
@@ -49,7 +49,7 @@ export function TurnoutBand() {
         title={list.length ? t`Câți au votat, ${year(list[0])}–${year(list[list.length - 1])}` : t`Câți au votat`}
         lede={
           <>
-            {t`Fiecare zi de vot pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa.`}{' '}
+            {t`Fiecare scrutin pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa.`}{' '}
             <HubInfoNote>
               {t`Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde sursa o publică.`}
             </HubInfoNote>
@@ -57,11 +57,11 @@ export function TurnoutBand() {
         }
         aside={
           <BandMore link={(className, children) => <Link to="/alegeri/analize" search={analyticsSearch('prezenta', 'timp') as never} className={className}>{children}</Link>}>
-            {t`Prezența, zi cu zi și pe județe`}
+            {t`Prezența, scrutin cu scrutin și pe județe`}
           </BandMore>
         }
       />
-      {days.isPending ? <BandPending className="min-h-56">{t`Aici apar toate zilele de vot pe țară, cu câți au votat la fiecare.`}</BandPending> : null}
+      {days.isPending ? <BandPending className="min-h-56">{t`Aici apar toate scrutinele pe țară, cu câți au votat la fiecare.`}</BandPending> : null}
       {days.isError ? <p className="mt-10 text-sm text-muted-foreground">{t`Nu am putut citi prezența. Reîncearcă peste câteva secunde.`}</p> : null}
       {list.length ? (
         <figure className="mt-10" data-testid="alegeri-prezenta">

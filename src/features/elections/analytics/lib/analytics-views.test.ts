@@ -23,3 +23,9 @@ describe('putereText: Hartă › Putere follows the election shown', () => {
     expect(putere?.title).toBe('Unde e puternic un candidat')
   })
 })
+
+it('counts ballots on the turnout timeline, as its tile does (review, 13 December 2026)', () => {
+  const timp = viewSpec('prezenta').sections.find((section) => section.key === 'timp')
+  expect(timp?.title).toBe('Câți au votat la fiecare scrutin, 1990–2025, în toată țara')
+  expect(timp?.note).toContain('pe aceeași scară pentru toate scrutinele')
+})

@@ -1,5 +1,5 @@
 import { NAMED_LINES, type Line } from './lines'
-import { familiesOfForm } from './party-families'
+import { carriesConservativeFamily, familiesOfForm, PC_FAMILY } from './party-families'
 
 // Normalized ballot spellings supplementing the full list names in lines.ts.
 const LOCAL_LINES: Readonly<Record<string, Line | undefined>> = {
@@ -34,8 +34,9 @@ const CHART_FAMILIES = new Map<Line, readonly string[]>(NAMED_LINES.map((line) =
 
 // Partide also names members without a family curve of their own (partide-notes.ts).
 const OTHER_MEMBERS: Readonly<Partial<Record<Line, readonly string[]>>> = {
-  pdsr2000: ['pur', 'party:partidul-social-democrat-roman'], psdpur: ['pur'], psdpc: ['party:partidul-conservator'],
-  psdunprpc: ['party:uniunea-nationala-pentru-progresul-romaniei', 'party:partidul-conservator'],
+  usl: [PC_FAMILY],
+  pdsr2000: ['pur', 'party:partidul-social-democrat-roman'], psdpur: ['pur'], psdpc: [PC_FAMILY],
+  psdunprpc: ['party:uniunea-nationala-pentru-progresul-romaniei', PC_FAMILY],
   usd: ['party:partidul-social-democrat-roman'], ard: ['pld', 'party:forta-civica', 'party:partidul-national-taranesc-crestin-democrat'],
   adu: ['usr', 'pmp', 'party:forta-dreptei'],
 }
@@ -48,6 +49,12 @@ const HUNGARIAN_CIVIC_MEMBERS = ['party:partidul-civic-maghiar', 'party:partidul
 // fixtures or named in the Hartă history spec (Dolj and Buzău). Keep each list's own flow key.
 // An unreviewed name containing a party acronym is insufficient to identify its members.
 const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
+  // The 2012 local ballots print the members. Keep each alliance's own flow key.
+  'ALIANTA ELECTORALA PSD PNL VALCEA': ['psd', 'pnl'],
+  'ALIANTA ELECTORALA PSD PNL MEHEDINTI': ['psd', 'pnl'],
+  'ALIANTA ELECTORALA PARTIDUL SOCIAL DEMOCRAT PARTIDUL NATIONAL LIBERAL': ['psd', 'pnl'],
+  'ALIANTA DE CENTRU DREAPTA PARTIDUL NATIONAL LIBERAL PARTIDUL CONSERVATOR': ['pnl', PC_FAMILY],
+  'ALIANTA DE CENTRU DREAPTA PNL PC': ['pnl', PC_FAMILY],
   'PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA ELECTORALA PSD ALDE DOLJ': ['psd', 'alde'],
   'ALIANTA PSD PRO BUZAU': ['psd', 'pro'],
@@ -85,6 +92,8 @@ const MEMBERS_BY_NAME: Readonly<Record<string, readonly string[]>> = {
   'ALIANTA UNIUNEA SALVATI ROMANIA PARTIDUL LIBERTATE UNITATE SI SOLIDARITATE ALIANTA USR PLUS': USR_PLUS_MEMBERS,
   'ALIANTA USR PLUS BRAILA': USR_PLUS_MEMBERS,
   'ALIANTA ELECTORALA PSD UNPR': ['psd', 'party:uniunea-nationala-pentru-progresul-romaniei'],
+  // 2012, Maramureș: PDL keyed by its PD and PLD families, as ARD is.
+  'UNIUNEA PENTRU MARAMURES PDL UNPR': ['pd', 'pld', 'party:uniunea-nationala-pentru-progresul-romaniei'],
 }
 
 // Alliances whose ballot names hide their members, researched for the owner on 8 December 2026. Each membership holds
@@ -97,8 +106,35 @@ const EDITION_2024 = ['2024-'] as const
 const PPU_SL = 'party:partidul-umanist-social-liberal'
 const PNTCD = 'party:partidul-national-taranesc-crestin-democrat'
 const in2020 = (members: readonly string[]): readonly ResearchedEdition[] => [{ members, dates: EDITION_2020 }]
+const EDITION_2012 = ['2012-'] as const
+const in2012 = (members: readonly string[]): readonly ResearchedEdition[] => [{ members, dates: EDITION_2012 }]
+// PDL is keyed by its PD and PLD families, as ARD is, so a 2016 PNL mayor continues it after the 2014 merger.
+const PDL = ['pd', 'pld'] as const
+const UNPR = 'party:uniunea-nationala-pentru-progresul-romaniei'
+const PER = 'party:partidul-ecologist-roman'
+const FDGR = 'party:forumul-democrat-al-germanilor-din-romania'
 
 const RESEARCHED_MEMBERS: Readonly<Record<string, readonly ResearchedEdition[]>> = {
+  // The 2012 county alliances (owner, 12 December 2026: core members only). The Central Electoral Bureau's list of
+  // electoral signs (Monitorul Oficial nr. 275/2012) captions each as an electoral alliance; the members come from dated
+  // press. Bacău: UNPR ran its own lists in some communes, so only PDL, which holds for every place, is recorded.
+  'MISCAREA CRESTIN LIBERALA': in2012([...PDL, PER]),
+  'ALIANTA ELECTORALA POPULARA PROGRESISTA EUROPEANA LIBERALA': in2012([...PDL, UNPR, PNTCD]),
+  'MISCAREA PENTRU NOUL MEHEDINTI': in2012([...PDL, UNPR, PNTCD, PER]),
+  'MISCAREA PENTRU BOTOSANI': in2012(PDL),
+  'ALIANTA PENTRU ARGES SI MUSCEL': in2012([...PDL, PNTCD]),
+  'ALIANTA PENTRU TELEORMAN': in2012([...PDL, PNTCD]),
+  'ALIANTA PENTRU BACAU': in2012(PDL),
+  'UNIUNEA SOCIAL POPULARA': in2012([...PDL, UNPR, PNTCD]),
+  'ALIANTA PENTRU IALOMITA': in2012([...PDL, UNPR]),
+  'ALIANTA POPULAR CRESTINA': in2012([...PDL, UNPR, PNTCD]),
+  'ALIANTA PENTRU VIITORUL BRAILEI': in2012([...PDL, UNPR, PNTCD]),
+  'ALIANTA PENTRU MURES': in2012([...PDL, UNPR, PER]),
+  'ALIANTA PENTRU PROGRES': in2012([...PDL, UNPR]),
+  'ALIANTA PENTRU VRANCEA': in2012([...PDL, UNPR]),
+  'MISCAREA PENTRU NOUL GIURGIU': in2012([...PDL, PER]),
+  // Not a PDL alliance: PNȚCD with the German Democratic Forum.
+  'UNIUNEA PENTRU TIMIS': in2012([PNTCD, FDGR]),
   'ALIANTA ELECTORALA COALITIA PENTRU MARAMURES CMM': in2020(['psd', PNTCD, PPU_SL]),
   'PRO CARAS SEVERIN': in2020(['psd', 'pro', 'alde']),
   'ALIANTA SOCIAL LIBERALA': in2020(['psd', 'alde']),
@@ -177,5 +213,6 @@ export function localPartyFamilies(line: Line, name: string, ballotDate: string,
   const historical = line === 'pnl' ? ['pnl'] : line === 'cdr' && !ballotDate.startsWith('1996-') ? ['cdr'] : chart
   const members = line === 'other' ? listMembers(name, ballotDate, siruta) : [...(historical?.length ? historical : [line]), ...(OTHER_MEMBERS[line] ?? [])]
   // PDL brought both PD and PLD into PNL in 2014, including when PNL later stood in an alliance.
-  return ballotDate >= PDL_PNL_MERGER_DATE && members.includes('pnl') ? [...members, 'pd', 'pld'] : members
+  const families = ballotDate >= PDL_PNL_MERGER_DATE && members.includes('pnl') ? [...members, 'pd', 'pld'] : members
+  return carriesConservativeFamily(families, ballotDate) ? [...families, PC_FAMILY] : families
 }

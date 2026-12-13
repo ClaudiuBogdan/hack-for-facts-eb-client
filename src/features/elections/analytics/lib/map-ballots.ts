@@ -1,7 +1,7 @@
 import { REFERENDUM_QUESTIONS } from './referendum-questions'
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
-import { ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
+import { DEFAULT_MAYORALTY_PAIR, ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 
 /**
  * The elections the Putere map switches between (`ELECTIONS_MAP_BALLOTS`, the one list): every election the API
@@ -131,6 +131,12 @@ export function ballotOffice(ballot: MapBallot): string {
   return kind === 'r' ? `referendum:${REFERENDUM_QUESTIONS[ballot as ReferendumBallot].question}` : OFFICES[kind]
 }
 
+// Older local returns have no county vote breakdown or party keys for a locality map.
+export function hasPowerBreakdown(ballot: MapBallot) {
+  const kind = mapKindOf(ballot)
+  return (kind !== 'lc' && kind !== 'm') || ballot === 'lc2024' || ballot === 'm2024'
+}
+
 export const hasLocalities = (ballot: MapBallot) => ballot !== 'c2012' && !isCountyCouncilBallot(ballot)
 
 export function localityTurnoutBallot(scrutin?: MapBallot) {
@@ -142,8 +148,17 @@ export function hartaFocusBallot(search: Pick<ElectionsAnalyticsSearch, 'alegere
     if (search.dupa === 'prezenta') return localityTurnoutBallot(search.scrutin)
     if (search.dupa === 'diferente') {
       if (search.an === '2004a' || search.an === '2004b') return `m${search.an}`
-      return search.an === 2012 ? 'm2012' : 'm2024'
+      return search.an === 2012 || search.an === 2020 ? `m${search.an}` : 'm2024'
     }
   }
   return search.alegere ?? DEFAULT_MAP_BALLOT
+}
+
+
+export function hartaHeading(search: ElectionsAnalyticsSearch) {
+  if (search.dupa === 'primarii' || search.dupa === 'fluxuri') {
+    const pair = (search.pereche ?? DEFAULT_MAYORALTY_PAIR).replace('-', ' → ')
+    return { comparison: true, message: search.dupa === 'primarii' ? msg`Primării · ${pair}` : msg`Fluxuri · ${pair}` }
+  }
+  return { comparison: false, message: mapBallotMessage(hartaFocusBallot(search)) }
 }

@@ -11,18 +11,24 @@ export const unrankedText = (year: ElectionsCurseYear): string => {
   return t`Sursa nu clasifică încă toate cursele din ${shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna.`
 }
 
-/**
- * What a reader should know before the Curse view's numbers, for the year shown: alerts in amber, the platform's
- * choices after them. Checked against the API on 2026-11-28 (2024: all 3,185 races of 9 June `final` and
- * `UNCHECKED`; the event's other ballot days hold 2 mayor contests on 23 June and 1 on 7 July) and 2026-11-30 (the
- * older years: ranked in 2004 and 2012, not in 2016 and 2020).
- */
+export function raceDayNote(year: ElectionsCurseYear): string | null {
+  switch (year) {
+    case '2004a': return t`Sunt incluse cursele din 6 iunie. La 13 iunie 2004 s-au repetat 2 scrutine, care nu sunt incluse.`
+    case '2004b': return t`Sunt incluse cursele din 20 iunie. La 27 iunie 2004, turul al doilea a avut loc în alte 4 localități, care nu sunt incluse.`
+    case 2012: return t`Sunt incluse cursele din 10 iunie. La 24 iunie 2012 au avut loc 5 repetări și turul al doilea la Mireșu Mare. Aceste 6 scrutine nu sunt incluse.`
+    case 2020: return t`Sunt incluse numai cursele din 27 septembrie 2020. Nu sunt incluse cele 3 curse din 11 octombrie 2020 și cea din 24 ianuarie 2021.`
+    case 2024: return t`Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse.`
+    case 2016: return null
+  }
+}
+
 export function curseNotes(year: ElectionsCurseYear = 2024): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
+  const dayNote = raceDayNote(year)
   if (!isRankedYear(year)) return { alerts: [unrankedText(year)], facts: [] }
   return {
     alerts: [year === 2024 ? t`Cifrele sunt finale, dar încă neverificate de platformă; cel mai votat nu e numit „ales".` : t`Cel mai votat nu e numit „ales": cursa e numărătoarea, nu rezultatul validat.`],
     facts: [
-      ...(year === 2024 ? [t`Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse.`] : []),
+      ...(dayNote ? [dayNote] : []),
       ...(year === '2004b' ? [t`Turul al doilea din 2004: doar localitățile cu tur al doilea, nu toate primăriile.`] : []),
       ...(year === '2004a' ? [t`Turul întâi din 2004: unde niciun candidat n-a trecut pragul, primarul s-a ales în turul al doilea.`] : []),
       ...(year !== 2024 ? [t`Înainte de 2024 listele nu au o cheie de partid în date: le legăm de partid după numele de pe buletin.`] : []),

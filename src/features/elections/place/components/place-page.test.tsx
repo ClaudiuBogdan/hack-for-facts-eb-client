@@ -57,7 +57,7 @@ it('renders historical ballots, exact-day validity, absent figures and one share
   expect(screen.queryByRole('region', { name: /Referendum local · 2024/u })).toBeNull()
   const marker = screen.getByRole('button', { name: /De știut despre aceste cifre/u })
   fireEvent.click(marker)
-  expect(await screen.findByText('Descriere exemplu.')).toBeInTheDocument()
+  expect(await screen.findByText('Rezultatul corespunde limitelor administrative ale localității la data votului. Acestea pot diferi de limitele actuale.')).toBeInTheDocument()
   expect(graphqlQuery.mock.calls.filter(([query]) => query.includes('electionIssueDescriptions'))).toHaveLength(1)
 })
 
@@ -152,4 +152,63 @@ it('retries base turnout from its table while successful expansion counts remain
   fireEvent.click(band.getByRole('button', { name: 'Încearcă din nou' }))
   expect(await band.findByRole('row', { name: /Locale 2024/u })).toHaveTextContent('723')
   expect(graphqlQuery.mock.calls.map(([query]) => query.includes('query ElectionsPlacePageTurnout('))).toEqual([true])
+})
+
+it.each([
+  ['63286', '2024', '2024-07-07', 'July 7, 2024'],
+  ['34262', '2020', '2020-10-11', 'October 11, 2020'],
+  ['60482', '2012', '2012-06-24', 'June 24, 2012'],
+  ['51056', '2020', '2021-01-24', 'January 24, 2021'],
+])('shows the deciding mayor ballot and contest link for %s', async (siruta, year, date, label) => {
+  const contest = `ro:local:${year}:${date}:mayor:uat:${siruta}`
+  const read = graphqlQuery.getMockImplementation()!
+  graphqlQuery.mockImplementation(async (query: string) => {
+    const data = await read(query)
+    if (!query.includes(contest)) return data
+    const tally = (party: string, value: string) => ({
+      measure: 'votes', allocationPhase: 'none', value, status: 'VERIFIED', share: null,
+      issues: siruta === '51056' ? ['INCOMPLETE_BALLOT_ROSTER'] : [],
+      competitor: { kind: 'party', label: party },
+    })
+    data['mayor' + year] = query.includes('contest { status }')
+      ? { ...turnout, contest: { status: 'held' }, race: siruta === '51056' ? null : { tied: false } }
+      : { tallies: siruta === '51056'
+          ? [tally('PARTIDUL NAȚIONAL LIBERAL', '2710'), tally('PARTIDUL VERDE', '1184')]
+          : [tally('PARTIDUL NAȚIONAL LIBERAL', '1008'), tally('PARTIDUL SOCIAL DEMOCRAT', '1020')] }
+    if (siruta === '63286' && query.includes('contest { status }')) {
+      data.mayor2024General = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
+    }
+    if (siruta === '51056' && query.includes('contest { status }')) {
+      data.mayor2020General = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
+    }
+    return data
+  })
+  render(<PlacePage siruta={siruta} initialIdentity={{ ...identity, siruta }} />)
+  const card = within(screen.getByRole('region', { name: `Primar, ${year} · ${label}` }))
+  expect(await card.findByRole('link')).toHaveAttribute('href', '/alegeri/contest/' + contest)
+  if (siruta === '63286') {
+    expect(card.getAllByRole('listitem')[0]).toHaveTextContent('PSD')
+  }
+  if (siruta === '63286' || siruta === '51056') {
+    // Only the mayor's ballot was annulled that day, not the local elections (review, 13 December 2026).
+    const band = within(screen.getByRole('region', { name: 'Câți au votat aici' }))
+    const day = siruta === '63286' ? 'June 9, 2024' : 'September 27, 2020'
+    expect(await band.findByRole('row', { name: new RegExp(`Primar · ${day} \\(scrutin anulat\\)`, 'u') })).toHaveTextContent('723')
+    expect(band.queryByText(/Locale · .*anulat/u)).toBeNull()
+  }
+  if (siruta === '51056') expect(card.getByText(/fără clasament/u)).toBeVisible()
+})
+
+it('marks an annulled mayor count on its card and in the headline, and never ranks it', async () => {
+  const read = graphqlQuery.getMockImplementation()!
+  graphqlQuery.mockImplementation(async (query: string) => {
+    const data = await read(query)
+    if (query.includes('contest { status }') && data.mayor2024) data.mayor2024 = { ...data.mayor2024, contest: { status: 'annulled' }, race: { tied: true } }
+    return data
+  })
+  render(<PlacePage siruta={identity.siruta} initialIdentity={identity} />, { queryClient: createTestQueryClient() })
+  const card = within(screen.getByRole('region', { name: 'Primar, 2024' }))
+  expect(await card.findByText('Scrutin anulat')).toBeVisible()
+  expect(card.queryByText('Egalitate între primii doi.')).toBeNull()
+  expect(await screen.findByText('Au votat la scrutinul anulat pentru primar')).toBeVisible()
 })

@@ -2,14 +2,14 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
-import { hartaFocusBallot, mapBallotMessage } from '@/features/elections/analytics/lib/map-ballots'
+import { hartaHeading } from '@/features/elections/analytics/lib/map-ballots'
 import { REFERENDUM_QUESTIONS } from '@/features/elections/analytics/lib/referendum-questions'
 import type { LocalMandates } from '@/features/elections/analytics/lib/mandates'
 import { formatIsoDate } from '@/features/elections/catalog/elections-catalog-text'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, parseElectionsAnalyticsSearch, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
+import { DEFAULT_MAYORALTY_PAIR, ELECTIONS_ANALYTICS_DEFAULT_VIEW, parseElectionsAnalyticsSearch, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 
 export interface ElectionsAnalyticsLoaderData {
   /** The local mandates, on a server render whose read succeeded; the page's own query reads them otherwise. */
@@ -29,10 +29,17 @@ function analyticsHeadCopy(selected: ElectionsAnalyticsSearch, translator: I18n)
         description: translator._(msg`Prezența la vot în țară și în străinătate, pe zile de vot, județe și localități, la alegerile din 1990–2025.`),
       }
     case 'harta': {
-      const ballot = translator._(mapBallotMessage(hartaFocusBallot(selected)))
+      const heading = hartaHeading(selected)
+      const ballot = translator._(heading.message)
+      // A comparison of two mayoral elections says what it compares, not „maps for Primării · 2004 → 2012”.
+      const [from, to] = (selected.pereche ?? DEFAULT_MAYORALTY_PAIR).split('-')
       return {
         title: translator._(msg`Hartă · ${ballot} — Transparenta.eu`),
-        description: translator._(msg`Hărți și tabele electorale pentru ${ballot}, pe județe și localități.`),
+        description: !heading.comparison
+          ? translator._(msg`Hărți și tabele electorale pentru ${ballot}, pe județe și localități.`)
+          : selected.dupa === 'primarii'
+            ? translator._(msg`Primăriile păstrate și cele schimbate între ${from} și ${to}, pe județe și localități.`)
+            : translator._(msg`Câte primării au trecut de la o linie politică la alta între ${from} și ${to}.`),
       }
     }
     case 'referendum': {
