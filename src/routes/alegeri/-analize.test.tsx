@@ -158,3 +158,12 @@ it('keeps 2020 for Diferențe and names the selected mayor ballot', () => {
   expect(search.an).toBe(2020)
   expect(JSON.stringify(route.head({ match: { context: { locale: 'ro' }, search } }))).toContain('Primari 2020')
 })
+
+it.each([
+  ['primarii', '2004-2012', 'Primării · 2004 → 2012'],
+  ['fluxuri', undefined, 'Fluxuri · 2020 → 2024'],
+])('names the %s comparison in the document title', (dupa, pereche, expected) => {
+  const search = { tip: 'harta', dupa, pereche, alegere: 'p2025b' }
+  const { meta } = route.head({ match: { context: { locale: 'ro' }, search } })
+  expect(meta.find(item => item.title)?.title).toContain(expected)
+})

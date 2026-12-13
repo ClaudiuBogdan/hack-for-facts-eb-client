@@ -1472,3 +1472,11 @@ it('offers the September 2020 gap map while keeping 2016 guarded', async () => {
   expect(within(year).queryByRole('option', { name: '2016' })).toBeNull()
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Primari 2020')
 })
+
+it.each([
+  ['primarii', '2004-2012', 'Primării · 2004 → 2012'],
+  ['fluxuri', undefined, 'Fluxuri · 2020 → 2024'],
+] as const)('heads %s with its pair even with a retained president', (dupa, pereche, title) => {
+  renderPage({ tip: 'harta', dupa, pereche, alegere: 'p2025b' })
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
+})

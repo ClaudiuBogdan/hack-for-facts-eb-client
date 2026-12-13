@@ -1,7 +1,7 @@
 import { REFERENDUM_QUESTIONS } from './referendum-questions'
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
-import { ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
+import { DEFAULT_MAYORALTY_PAIR, ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 
 /**
  * The elections the Putere map switches between (`ELECTIONS_MAP_BALLOTS`, the one list): every election the API
@@ -152,4 +152,13 @@ export function hartaFocusBallot(search: Pick<ElectionsAnalyticsSearch, 'alegere
     }
   }
   return search.alegere ?? DEFAULT_MAP_BALLOT
+}
+
+
+export function hartaHeading(search: ElectionsAnalyticsSearch) {
+  if (search.dupa === 'primarii' || search.dupa === 'fluxuri') {
+    const pair = (search.pereche ?? DEFAULT_MAYORALTY_PAIR).replace('-', ' → ')
+    return { comparison: true, message: search.dupa === 'primarii' ? msg`Primării · ${pair}` : msg`Fluxuri · ${pair}` }
+  }
+  return { comparison: false, message: mapBallotMessage(hartaFocusBallot(search)) }
 }

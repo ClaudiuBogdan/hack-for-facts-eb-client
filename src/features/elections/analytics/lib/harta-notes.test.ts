@@ -57,3 +57,7 @@ it('counts each unmatched historical place once across the visible tables', () =
 it('distinguishes both 2000 presidential vote rounds from turnout availability', () => {
   expect(hartaNotes({ maps: [] }).facts.join(' ')).toMatch(/ambele tururi din 2000.*[Pp]rezen/u)
 })
+
+it('keeps the six-line flow method in the map notes', () => {
+  expect(hartaNotes({ maps: [] }).facts.join(' ')).toContain('Cele șase linii politice')
+})
