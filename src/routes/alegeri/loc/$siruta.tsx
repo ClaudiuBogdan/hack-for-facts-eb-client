@@ -4,7 +4,7 @@ import { isSiruta } from '@/features/elections/place/lib/cui-map'
 import type { PlaceIdentity, PlaceTurnout } from '@/features/elections/place/lib/place'
 import { placeHead } from '@/features/elections/place/lib/place-head'
 import { electionsNoStoreHeaders } from '@/features/elections/lib/elections-head'
-import { readEntityPageRequestOrigin } from '@/features/entities/page-core/bootstrap/entity-page-bootstrap'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute('/alegeri/loc/$siruta')({
   loader: async ({ context, params, abortController }): Promise<ElectionsPlaceLoaderData> => {
     const { siruta } = params
     if (!isSiruta(siruta)) throw notFound()
-    const origin = await readEntityPageRequestOrigin()
+    const origin = await readRequestOrigin()
     const base = { siruta, ...(origin ? { origin } : {}) }
     if (!shouldBlockLoaderForSsr()) {
       // Wait for identity on navigation so a historical SIRUTA has the same head as a current place.

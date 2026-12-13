@@ -1,3 +1,4 @@
+import '@/lib/install-url-state-codec'
 import {
   createStartHandler,
   defaultStreamHandler,

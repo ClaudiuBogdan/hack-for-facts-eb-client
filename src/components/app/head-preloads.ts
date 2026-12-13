@@ -30,7 +30,8 @@ function isScriptPreload(tag: RouterManagedTag): boolean {
   return rel === 'modulepreload' || (rel === 'preload' && tag.attrs?.as === 'script')
 }
 
-/** The head's tags without the preloads `getDeferredRootPreloads` names. */
+/** Skip the root graph and the matched loader (named in vite.config.ts). Hydration restores its result.
+ * An intent preload, navigation or explicit retry still imports it through the router. */
 export function withoutDeferredPreloads({
   tags,
   deferred,
@@ -38,6 +39,9 @@ export function withoutDeferredPreloads({
   readonly tags: readonly RouterManagedTag[]
   readonly deferred: ReadonlySet<string>
 }): RouterManagedTag[] {
-  if (deferred.size === 0) return [...tags]
-  return tags.filter((tag) => !(isScriptPreload(tag) && deferred.has(String(tag.attrs?.href))))
+  return tags.filter((tag) => {
+    if (!isScriptPreload(tag)) return true
+    const href = String(tag.attrs?.href)
+    return !deferred.has(href) && !href.includes('/assets/route-loader-')
+  })
 }

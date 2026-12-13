@@ -4,7 +4,7 @@ import { useLocation } from "@tanstack/react-router";
 import { Check, Link2, MessageSquare, Search } from "lucide-react";
 import logo from "@/assets/logo/logo-mark.webp";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/shell-toast";
 import { GlobalSearchDialogLoader } from "@/features/landing/components/search/global-search-dialog-loader";
 import { useFallbackSearchShortcut } from "@/features/landing/hooks/use-search-shortcut";
 import { SupportMenu } from "@/components/footer/support-menu";

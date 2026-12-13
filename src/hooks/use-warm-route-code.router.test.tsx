@@ -91,6 +91,22 @@ async function flush() {
   })
 }
 
+it('warms a split loader beside the lazy page without reading data until navigation', async () => {
+  const preload = vi.fn(async () => undefined)
+  const loader = Object.assign(vi.fn(() => 'loaded'), { preload })
+  const { router, lazyFn } = renderRouter([], { loader })
+  await screen.findByText('acasă')
+  touchLink()
+  await flush()
+  expect(lazyFn).toHaveBeenCalledOnce()
+  expect(preload).toHaveBeenCalledOnce()
+  expect(loader).not.toHaveBeenCalled()
+
+  await act(() => router.navigate({ to: '/ins/seturi/$cod', params: { cod: 'POP107D' } }))
+  expect(loader).toHaveBeenCalledOnce()
+  expect(preload).toHaveBeenCalledOnce()
+})
+
 describe('a warm-up that failed, on a real router', () => {
   beforeEach(() => {
     reload.mockReset()

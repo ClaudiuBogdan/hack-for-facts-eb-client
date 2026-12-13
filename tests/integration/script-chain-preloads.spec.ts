@@ -86,3 +86,30 @@ test.describe('Script chain preloads', () => {
     expect(english.preloads).not.toContain(romanian.catalogues[0])
   })
 })
+
+test('a code-only warm-up fetches the loader before the click', async ({ page }) => {
+  const loader = /\/assets\/route-loader-privacy-[^/]+\.js$/u
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (loader.test(request.url())) requests.push(request.url())
+  })
+  await page.goto('/cookie-policy')
+  await waitForHydration(page)
+  expect(requests).toHaveLength(0)
+
+  // A plain anchor reaches the shell's warm-up without TanStack Link's own preload.
+  const response = page.waitForResponse(loader)
+  await page.evaluate(() => {
+    const link = document.createElement('a')
+    link.href = '/privacy'
+    document.body.append(link)
+    link.dispatchEvent(new Event('touchstart', { bubbles: true }))
+    link.remove()
+  })
+  await (await response).finished()
+  expect(requests).toHaveLength(1)
+
+  await page.locator('footer a[href="/privacy"]').evaluate((link: HTMLAnchorElement) => link.click())
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/privacy$/u)
+  expect(requests).toHaveLength(1)
+})

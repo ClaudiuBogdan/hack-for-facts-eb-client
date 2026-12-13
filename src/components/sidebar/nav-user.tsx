@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Keyboard, LogIn, LogOut, Settings, UserRound } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/shell-toast";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
