@@ -79,7 +79,7 @@ export const Route = createFileRoute('/procurement/analytics')({
   // og:url elsewhere for those: with noindex it would contradict it, and a shared question's preview would be the bare page's.
   head: ({ match, loaderData }) => {
     const locale = match.context.locale
-    const translator = translatorFor(locale)
+    const translator = translatorFor(locale, match.pathname)
     const search = analyticsSearchOf(match.search as Record<string, unknown>)
     const landing = categoryLandingOf(search)
     const bare = Object.keys(search).length === 0

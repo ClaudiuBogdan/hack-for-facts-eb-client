@@ -206,11 +206,11 @@ export type EntityRouteHeadInput = {
  */
 export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget, now = new Date() }: EntityRouteHeadInput) {
   const locale: SeoLocale = (requestLocale ?? contract.localeSearchContext.lang) === "en" ? "en" : "ro";
-  const translator = translatorFor(locale);
   const siteUrl = contract.requestOrigin ?? getSiteUrl();
   const snapshot = contract.seoSnapshot ?? null;
   const sourceName = snapshot?.name?.trim() || null;
   const path = contract.routePolicy.canonicalPathname;
+  const translator = translatorFor(locale, path)
 
   if (!snapshot || !sourceName) {
     const cui = contract.cui;

@@ -195,7 +195,7 @@ describe('renderEntityMarkdown', () => {
   it('writes in the request language and links the other one', () => {
     const markdown = render({ locale: 'en' })
 
-    expect(translatorFor).toHaveBeenLastCalledWith('en')
+    expect(translatorFor).toHaveBeenLastCalledWith('en', '/entities/4267117')
     expect(markdown).toContain('[en] Execuția bugetară 2025')
     expect(markdown).toContain('[Română](https://transparenta.eu/entities/4267117)')
   })

@@ -28,6 +28,7 @@ describe('buildLegislationSectionHead', () => {
     ['analytics', '/legislation/analytics', 'Analiza legislației — Transparenta.eu'],
   ] as const)('names %s in its own title, social tags and canonical', (section, path, title) => {
     const head = buildLegislationSectionHead({ section, locale: 'ro', search: {}, siteUrl: SITE })
+    expect(translatorFor).toHaveBeenLastCalledWith('ro', path)
     expect(titleOf(head)).toBe(title)
     expect(metaOf(head, 'og:title')).toBe(title)
     expect(metaOf(head, 'robots')).toBe('index,follow')

@@ -114,7 +114,7 @@ describe('parliament record heads (gsc-duplicates-20261207)', () => {
     for (const locale of ['ro', 'en'] as const) {
       const facts: ParliamentRecordFacts = { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A9095', chamber: 'camera_deputatilor', date: '2026-12-07', speeches: 62, speakers: 21, transcribed: true }
       const head = buildParliamentRecordHead({ facts, siteUrl: SITE, locale })
-      const name = translatorFor(locale)._(sittingHeadingMessage('camera_deputatilor', formatSittingHeadingDay('2026-12-07', locale)))
+      const name = translatorFor(locale, facts.path)._(sittingHeadingMessage('camera_deputatilor', formatSittingHeadingDay('2026-12-07', locale)))
       expect(titleOf(head)).toBe(`Stenograma: ${name} — Transparenta.eu`)
       expect(descriptionOf(head)?.startsWith(`${name}. `)).toBe(true)
       expect(`${titleOf(head)} ${descriptionOf(head)}`).not.toMatch(/Sittings of the Chamber/u)

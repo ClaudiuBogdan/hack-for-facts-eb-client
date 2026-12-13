@@ -13,7 +13,7 @@ describe('a catalog chunk that resolves to nothing', () => {
   })
 
   it('fails the activation and is asked for again next time, never cached as an empty catalog', async () => {
-    const load = vi.spyOn(i18n, 'load')
+    const load = vi.spyOn(i18n, 'loadAndActivate')
     let module: unknown = undefined
     // The catalogs as loaders, the way the browser has them.
     registerServerCatalogs({
@@ -27,6 +27,6 @@ describe('a catalog chunk that resolves to nothing', () => {
 
     module = { messages: { greeting: 'Hello' } }
     await dynamicActivate('en', { pathname: '/ins' })
-    expect(load).toHaveBeenCalledWith('en', { greeting: 'Hello' })
+    expect(load).toHaveBeenCalledWith({ locale: 'en', messages: { greeting: 'Hello' } })
   })
 })

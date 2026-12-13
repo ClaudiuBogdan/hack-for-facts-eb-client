@@ -18,7 +18,8 @@ const ADMIN_CATALOG: CatalogName = "admin";
 const PNRR_CATALOG: CatalogName = "pnrr";
 const loadedCatalogs = new Map<string, Messages>();
 const loadingCatalogs = new Map<string, Promise<Messages>>();
-let activeBrowserScope: string | undefined
+let activeBrowserScope: readonly CatalogName[] | undefined
+let activation = 0
 
 // The client's loaders: one chunk per language and catalog, fetched when a page
 // needs it. Eager globs here would compile into static imports, so both
@@ -32,7 +33,10 @@ const localeCatalogs: Record<CatalogGroup | 'parts', Record<string, CatalogEntry
   pnrr: import.meta.glob("../locales/*/pnrr.po") as Record<string, CatalogLoader>,
 };
 
-const DEFAULT_SCOPE = [DEFAULT_CATALOG] as const;
+const DEFAULT_SCOPE = [DEFAULT_CATALOG] as const
+const ACT_SCOPE = ['core', 'legislation'] as const
+const ADMIN_SCOPE = [DEFAULT_CATALOG, ADMIN_CATALOG] as const
+const PNRR_SCOPE = [DEFAULT_CATALOG, PNRR_CATALOG] as const
 
 /**
  * The server's catalogs, every language compiled in, from
@@ -149,22 +153,27 @@ function serverMessagesFor(
 
 /** The catalogues a page at `pathname` activates, on the server and in the browser. */
 export function getCatalogNamesForPathname(pathname?: string): readonly CatalogName[] {
-  if (pathname && /^\/legislation\/acts\/[^/]+\/?$/u.test(pathname)) return ['core', 'legislation']
-  if (isAdminPathname(pathname)) {
-    return [DEFAULT_CATALOG, ADMIN_CATALOG] as const;
-  }
-  if (isPnrrPathname(pathname)) {
-    return [DEFAULT_CATALOG, PNRR_CATALOG] as const;
-  }
-  return DEFAULT_SCOPE;
+  if (pathname && /^\/legislation\/acts\/[^/]+\/?$/u.test(pathname)) return ACT_SCOPE
+  if (pathname?.startsWith('/admin')) return ADMIN_SCOPE
+  if (pathname === '/pnrr' || pathname?.startsWith('/pnrr/')) return PNRR_SCOPE
+  return DEFAULT_SCOPE
 }
 
-function isAdminPathname(pathname?: string): boolean {
-  return typeof pathname === "string" && pathname.startsWith("/admin");
+// An existing full catalogue includes every act message, including the ones read by route heads.
+// The server always uses the request's exact set, even when another request loaded the full file.
+function catalogsFor({ locale, pathname }: { readonly locale: string; readonly pathname?: string }) {
+  const names = getCatalogNamesForPathname(pathname)
+  if (!import.meta.env.SSR && names === ACT_SCOPE && loadedCatalogs.has(getCatalogCacheKey(locale, DEFAULT_CATALOG))) return DEFAULT_SCOPE
+  return names
 }
 
-function isPnrrPathname(pathname?: string): boolean {
-  return pathname === "/pnrr" || pathname?.startsWith("/pnrr/") === true;
+export function onlyActCatalogsActive(): boolean {
+  return activeBrowserScope === ACT_SCOPE
+}
+
+export function catalogOverride(pathname: string) {
+  const names = getCatalogNamesForPathname(pathname)
+  return names === PNRR_SCOPE || names === ADMIN_SCOPE ? names[1] : undefined
 }
 
 async function ensureCatalogLoaded(
@@ -270,25 +279,23 @@ export function browserLocaleFor(location: {
 
 // Intent may download another scope, but it must never change the page being read.
 export async function preloadCatalogs({ locale, pathname }: { readonly locale: string; readonly pathname?: string }): Promise<void> {
-  await Promise.all(getCatalogNamesForPathname(pathname).map((name) => ensureCatalogLoaded(locale, name)))
+  await Promise.all(catalogsFor({ locale, pathname }).map((name) => ensureCatalogLoaded(locale, name)))
 }
 
 export async function dynamicActivate(locale: string, options?: ActivationOptions): Promise<void> {
-  const catalogNames = getCatalogNamesForPathname(options?.pathname)
-  const scope = `${locale}|${catalogNames.join(',')}`
-  if (!import.meta.env.SSR && i18n.locale === locale && activeBrowserScope === scope) return
-
-  await preloadCatalogs({ locale, pathname: options?.pathname })
+  const catalogNames = catalogsFor({ locale, pathname: options?.pathname })
   if (import.meta.env.SSR) {
-    // Replace the request's state. Merging would mutate the frozen catalog shared across requests.
+    await preloadCatalogs({ locale, pathname: options?.pathname })
     i18n.loadAndActivate({ locale, messages: serverMessagesFor(locale, catalogNames) })
     return
   }
-  // Keep the outgoing page readable while its replacement loads. Reapply the selected
-  // scope on return, even from memory, so admin and PNRR overrides do not leak.
-  i18n.load(locale, buildMergedMessages(locale, catalogNames))
-  activeBrowserScope = scope
-  i18n.activate(locale)
+
+  const current = ++activation
+  if (i18n.locale === locale && activeBrowserScope === catalogNames) return
+  await preloadCatalogs({ locale, pathname: options?.pathname })
+  if (current !== activation) return
+  activeBrowserScope = catalogNames
+  i18n.loadAndActivate({ locale, messages: buildMergedMessages(locale, catalogNames) })
 }
 
 /**
@@ -300,9 +307,9 @@ export async function dynamicActivate(locale: string, options?: ActivationOption
  * catalogs already loaded for that locale (the root loaded them for this
  * request); a message missing from them resolves to its source text.
  */
-export function translatorFor(locale: string, pathname?: string): I18n {
+export function translatorFor(locale: string, pathname: string): I18n {
   const translator = setupI18n()
-  const catalogNames = getCatalogNamesForPathname(pathname)
+  const catalogNames = catalogsFor({ locale, pathname })
   translator.load(
     locale,
     import.meta.env.SSR ? serverMessagesFor(locale, catalogNames) : buildMergedMessages(locale, catalogNames),
@@ -316,7 +323,7 @@ export function translatorFor(locale: string, pathname?: string): I18n {
  * with no page render behind it (a share image), where no root loaded them.
  * At start the server holds only the default language's catalog.
  */
-export async function loadedTranslatorFor(locale: string, pathname?: string): Promise<I18n> {
+export async function loadedTranslatorFor(locale: string, pathname: string): Promise<I18n> {
   await preloadCatalogs({ locale, pathname })
   return translatorFor(locale, pathname)
 }

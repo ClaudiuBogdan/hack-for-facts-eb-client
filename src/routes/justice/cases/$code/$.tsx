@@ -65,7 +65,7 @@ export const Route = createFileRoute('/justice/cases/$code/$')({
         }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const number = params._splat
     const canonical = `${getSiteUrl()}${casePath(params.code, number)}`
     const sheet = loaderData?.sheet ?? match.context.queryClient.getQueryData<CaseSheet | null>(justiceKeys.case(params.code, number)) ?? null

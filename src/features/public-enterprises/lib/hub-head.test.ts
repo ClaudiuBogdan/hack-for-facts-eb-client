@@ -34,7 +34,7 @@ describe('the hub’s head', () => {
 
   it('names the page and quotes its own figures in the description', () => {
     const head = buildPublicEnterpriseHubHead(FIGURES, 'ro')
-    expect(translatorFor).toHaveBeenCalledWith('ro')
+    expect(translatorFor).toHaveBeenCalledWith('ro', '/public-enterprises')
     expect(head.meta[0]).toEqual({ title: 'Întreprinderile publice din România — Transparenta.eu' })
     const description = meta(head, 'description')
     expect(description && 'content' in description ? description.content : '').toBe(

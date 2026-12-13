@@ -183,7 +183,6 @@ function seriesByPeriod(series: EntityDetailsData['incomeTrend']): Map<string, n
 export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const { loaderData, queryClient, head, locale, siteUrl, search } = input
   const now = input.now ?? new Date()
-  const t = translatorFor(locale)
   const numberLocale = locale === 'en' ? 'en-GB' : 'ro-RO'
   const { entitySeoSnapshot: snapshot } = loaderData.entityPageBootstrap.loaderPayload
   const details = queryClient.getQueryData<EntityDetailsData | null>(
@@ -192,6 +191,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const { year, period, normalization, currency, inflationAdjusted, quarter, month } = snapshot.filterContext
   // Every address is built from the CUI and the re-encoded query, never from the raw request.
   const path = `/entities/${encodeURIComponent(snapshot.cui)}`
+  const t = translatorFor(locale, path)
   const htmlUrl = `${siteUrl}${path}${search}`
   const frontMatter = (extra: readonly string[] = []) => [
     '---',

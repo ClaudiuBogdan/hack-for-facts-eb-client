@@ -24,7 +24,7 @@ export const Route = createFileRoute('/procurement/contract-awards/winners/$cui'
   validateSearch: parseProcurementContractAwardWinnerSearch,
   headers: () => NO_STORE,
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const title = buildContractAwardWinnerDocumentTitle(translator, {})
     const description = translator._(msg`Contractele de achiziție publică atribuite unei firme, din SEAP: de cine, ce, cu cât și când.`)
     return {

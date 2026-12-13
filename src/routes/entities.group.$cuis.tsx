@@ -129,7 +129,7 @@ export const Route = createFileRoute('/entities/group/$cuis')({
     const { cuis, requestSiteUrl, memberCount } = match.loaderData
     const locale = match.context.locale
     // In the request's own language: the shared Lingui instance may hold another request's.
-    const translator = translatorFor(locale)
+    const translator = translatorFor(locale, match.pathname)
     // The confirmed members, as the page's title counts them; the address's codes until the identity is read.
     const count = memberCount ?? cuis.length
     // No confirmed member: a title without a count, as the page's.

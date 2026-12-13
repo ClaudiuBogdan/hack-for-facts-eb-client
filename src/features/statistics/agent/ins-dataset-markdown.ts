@@ -44,10 +44,10 @@ const CADENCE = { ANNUAL: 'annual', QUARTERLY: 'quarterly', MONTHLY: 'monthly' }
 export function renderInsDatasetMarkdown(input: InsDatasetMarkdownInput): string {
   const { loaderData, head, locale, siteUrl, search } = input
   const now = input.now ?? new Date()
-  const t = translatorFor(locale)
   const dataset = loaderData.failed ? null : (loaderData.tier0?.dataset ?? null)
   const code = (dataset?.code ?? input.params?.cod ?? '').toUpperCase()
   const path = `/ins/seturi/${encodeURIComponent(code)}`
+  const t = translatorFor(locale, path)
   // Every address is built from the code and the re-encoded query, never from the raw request.
   const htmlUrl = `${siteUrl}${path}${search}`
   const canonicalPage = `${siteUrl}${path}${locale === 'en' ? '?lang=en' : ''}`

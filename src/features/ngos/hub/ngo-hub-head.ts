@@ -52,7 +52,7 @@ export function ngoHubSeoFigures(summary: NgoRegistrySummary, finance: NgoFinanc
  */
 export function buildNgoHubHead(figures: NgoHubSeoFigures, locale: string, siteUrl: string = getSiteUrl()) {
   const english = locale === 'en'
-  const translator = translatorFor(english ? 'en' : 'ro')
+  const translator = translatorFor(english ? 'en' : 'ro', HUB_PATH)
   const numbers = new Intl.NumberFormat(english ? 'en-GB' : 'ro-RO')
   const romanianUrl = `${siteUrl}${HUB_PATH}`
   const englishUrl = `${siteUrl}${HUB_PATH}?lang=en`

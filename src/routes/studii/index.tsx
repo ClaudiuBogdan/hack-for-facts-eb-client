@@ -31,7 +31,7 @@ export const Route = createFileRoute('/studii/')({
   head: ({ loaderData, match }) => {
     if (!loaderData) return {}
     const locale = match.context.locale === 'en' ? 'en' : 'ro'
-    const translator = translatorFor(locale)
+    const translator = translatorFor(locale, match.pathname)
     return buildRouteHead({
       siteUrl: loaderData.requestSiteUrl ?? getSiteUrl(),
       path: '/studii',

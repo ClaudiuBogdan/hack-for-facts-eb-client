@@ -34,7 +34,7 @@ export const Route = createFileRoute('/public-institutions')({
   },
   // In the request's own language. The bare page is indexed; a reader's own selection is answered, not indexed.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const bare = !Object.keys(match.search as Record<string, unknown>).some((key) => ADDRESS_KEYS.includes(key))
     const title = translator._(msg`Instituții publice: cheltuieli și venituri, instituție cu instituție — Transparenta.eu`)
     const description = translator._(msg`Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF.`)

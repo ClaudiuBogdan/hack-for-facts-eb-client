@@ -46,7 +46,7 @@ export const Route = createFileRoute('/alegeri/')({
   headers: electionsNoStoreHeaders,
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     return electionsPageHead({
       title: buildCatalogDocumentTitle(translator),
       description: translator._(msg`Cum a votat România: voturile, mandatele și prezența la alegerile din 1990 încoace, pe județe și localități, din rezultatele oficiale.`),

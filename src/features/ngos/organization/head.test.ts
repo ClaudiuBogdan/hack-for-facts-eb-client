@@ -94,7 +94,7 @@ describe('buildNgoProfileHead', () => {
 
   it('is canonical at its path in Romanian and at ?lang=en in English, each naming the other', () => {
     const english = buildNgoProfileHead({ organization: FUNKY, statements: [] }, 'en')
-    expect(translatorFor).toHaveBeenLastCalledWith('en')
+    expect(translatorFor).toHaveBeenLastCalledWith('en', '/ngos/30339344')
     expect(english.links).toEqual([
       { rel: 'canonical', href: 'https://transparenta.eu/ngos/30339344?lang=en' },
       { rel: 'alternate', hrefLang: 'ro', href: 'https://transparenta.eu/ngos/30339344' },

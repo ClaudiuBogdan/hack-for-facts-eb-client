@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { AnyRoute, AnyRouter, ParsedLocation } from '@tanstack/react-router'
 import { quietChunkLoad, reloadForFreshCode } from '@/lib/chunk-recovery'
-import { browserLocaleFor, normalizeLocale, preloadCatalogs } from '@/lib/i18n'
+import { browserLocaleFor, catalogOverride, dynamicActivate, normalizeLocale, onlyActCatalogsActive } from '@/lib/i18n'
 
 /**
  * Having a route's code before the click. A client-side navigation changes
@@ -111,6 +111,8 @@ function fetchCode(router: AnyRouter, route: AnyRoute): Promise<boolean> {
  * document, reading no data. Resolves to whether all of it arrived.
  */
 export function warmRouteCode(router: AnyRouter, routes: readonly AnyRoute[]): Promise<boolean> {
+  // A code-only warm-up can freeze module-level translations before the destination's catalogue is active.
+  if (onlyActCatalogsActive()) return Promise.resolve(false)
   return Promise.all(routes.map((route) => fetchCode(router, route))).then((arrived) =>
     arrived.every(Boolean),
   )
@@ -128,11 +130,8 @@ export function routesToFetch(router: AnyRouter, pathname: string): readonly Any
 }
 
 /**
- * Whether loading this address would switch the page's language. A preload
- * runs every `beforeLoad` of its address, the root's included, and the root
- * activates the language it resolves for the address (`browserLocaleFor`:
- * `?lang=`, `/en/…`, then the saved preference); hovering a link must not
- * translate the page under the pointer.
+ * A mounted root runs beforeLoad on intent just as it does on navigation.
+ * A speculative load must preserve the open page's language and overrides.
  */
 function switchesLanguage(location: Pick<ParsedLocation, 'pathname' | 'searchStr'>): boolean {
   const active = normalizeLocale(i18n.locale)
@@ -160,14 +159,17 @@ export function quietRoutePreloads(router: AnyRouter): void {
     const next =
       (options as { readonly _builtLocation?: ParsedLocation })._builtLocation ??
       router.buildLocation(options as Parameters<typeof router.buildLocation>[0])
-    if (switchesLanguage(next)) return undefined
+    if (switchesLanguage(next) || catalogOverride(next.pathname) !== catalogOverride(router.state.location.pathname)) return undefined
     const routes = routesToFetch(router, next.pathname)
-    const [code, catalogs] = await Promise.all([
-      warmRouteCode(router, routes),
-      quietChunkLoad(() => preloadCatalogs({ locale: browserLocaleFor(next), pathname: next.pathname })),
-    ])
-    if (!catalogs) recordFailure(router, routes)
-    if (!code || !catalogs) return undefined
+    if (onlyActCatalogsActive() && routes.length) {
+      // The full catalogue is a superset. Install it once before evaluating unsplit code.
+      const ready = await quietChunkLoad(() => dynamicActivate(browserLocaleFor(next), { pathname: next.pathname }))
+      if (!ready) {
+        recordFailure(router, routes)
+        return undefined
+      }
+    }
+    if (routes.length && !(await warmRouteCode(router, routes))) return undefined
     // The fetch may have outlasted a change of language.
     if (switchesLanguage(next)) return undefined
     let matches: Awaited<ReturnType<typeof preloadRoute>> | undefined

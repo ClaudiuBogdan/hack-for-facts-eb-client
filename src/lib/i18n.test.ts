@@ -10,7 +10,7 @@ describe('dynamicActivate', () => {
 
   beforeEach(() => {
     // The test build's Lingui is a stand-in whose `activate` does nothing: make it switch.
-    vi.spyOn(i18n, 'activate').mockImplementation((locale: string) => {
+    vi.spyOn(i18n, 'loadAndActivate').mockImplementation(({ locale }) => {
       lingui.locale = locale
     })
     vi.spyOn(i18n, 'load')
@@ -23,21 +23,21 @@ describe('dynamicActivate', () => {
   it('activates a language, and again only when the language or its catalogs change', async () => {
     lingui.locale = 'ro'
     await dynamicActivate('en', { pathname: '/ins' })
-    expect(i18n.activate).toHaveBeenCalledTimes(1)
+    expect(i18n.loadAndActivate).toHaveBeenCalledTimes(1)
     expect(i18n.locale).toBe('en')
 
     // Every navigation and every hover preload runs this: nothing to do, so nothing emitted.
     await dynamicActivate('en', { pathname: '/ins/seturi/POP107D' })
-    expect(i18n.activate).toHaveBeenCalledTimes(1)
-    expect(i18n.load).toHaveBeenCalledTimes(1)
+    expect(i18n.loadAndActivate).toHaveBeenCalledTimes(1)
+    expect(i18n.load).not.toHaveBeenCalled()
 
     // PNRR pages bring a catalog of their own.
     await dynamicActivate('en', { pathname: '/pnrr' })
-    expect(i18n.activate).toHaveBeenCalledTimes(2)
+    expect(i18n.loadAndActivate).toHaveBeenCalledTimes(2)
 
     await dynamicActivate('ro', { pathname: '/ins' })
     expect(i18n.locale).toBe('ro')
-    expect(i18n.activate).toHaveBeenCalledTimes(3)
+    expect(i18n.loadAndActivate).toHaveBeenCalledTimes(3)
   })
 })
 
@@ -160,8 +160,8 @@ describe('registerServerCatalogs', () => {
     const descriptor = { id: 'form', message: 'Societate pe acțiuni' }
 
     // Only Romanian is in at start: a bare translator falls back to the source text.
-    expect(translatorFor('en')._(descriptor)).toBe('Societate pe acțiuni')
-    expect((await loadedTranslatorFor('en'))._(descriptor)).toBe('Joint-stock company')
+    expect(translatorFor('en', '/companies/1')._(descriptor)).toBe('Societate pe acțiuni')
+    expect((await loadedTranslatorFor('en', '/companies/1'))._(descriptor)).toBe('Joint-stock company')
     vi.stubEnv('SSR', false)
   })
 })

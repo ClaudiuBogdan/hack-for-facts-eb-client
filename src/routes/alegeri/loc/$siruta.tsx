@@ -45,6 +45,6 @@ export const Route = createFileRoute('/alegeri/loc/$siruta')({
   head: ({ params, loaderData, match }) => {
     if (!loaderData) return {}
     const locale = match.context.locale === 'en' ? 'en' : 'ro'
-    return placeHead({ i18n: translatorFor(locale), locale, siteUrl: loaderData.origin ?? getSiteUrl(), siruta: params.siruta, place: loaderData.identity })
+    return placeHead({ i18n: translatorFor(locale, match.pathname), locale, siteUrl: loaderData.origin ?? getSiteUrl(), siruta: params.siruta, place: loaderData.identity })
   },
 })

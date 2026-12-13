@@ -66,7 +66,7 @@ export const Route = createFileRoute('/procurement/')({
   // In the request's own language: the shared Lingui instance may hold another
   // request's by the time a head that waited on its loader runs.
   head: ({ match }) => {
-    const translator = translatorFor(match.context.locale)
+    const translator = translatorFor(match.context.locale, match.pathname)
     const canonical = `${getSiteUrl()}/procurement`
     const title = `${translator._(msg`Achiziții publice`)} — Transparenta.eu`
     const description = translator._(

@@ -66,7 +66,7 @@ export function routeSection({ file }: { readonly file: string }): string {
 /** All files of a family, including layouts, errors, lazy views and server-only loaders. */
 function sectionFiles() {
   const common = staticGraph(START_UP_ROOTS.map((file) => path.join(ROOT, file)))
-  const sections = new Map<string, Set<string>>([['core', new Set(START_UP_ROOTS)]])
+  const sections = new Map<string, Set<string>>([['core', new Set([...START_UP_ROOTS, 'src/server.ts'])]])
   for (const file of fs.globSync('src/routes/**/*.{ts,tsx}')) {
     if (file.includes('/-') || file.includes('.test.')) continue
     const name = routeSection({ file })
@@ -81,13 +81,18 @@ function sectionFiles() {
       if (!imports.has(file)) {
         const from = path.join(ROOT, file)
         const edges = valueImports(from, undefined, true)
-        const targets = [...edges.specifiers.map((specifier) => resolve(from, specifier, true)), ...edges.files]
+        const targets = [...edges.specifiers.map((specifier) => resolve(from, specifier)), ...edges.files]
         imports.set(
           file,
           targets.flatMap((target) => (target ? [path.relative(ROOT, target)] : [])),
         )
       }
       for (const target of imports.get(file)!) {
+        // Markdown is rendered only for the matched feature. Include each renderer's own imports there.
+        if (file === 'src/server/agent/markdown-response.ts' && target.startsWith('src/features/')) {
+          sections.get(routeSection({ file: target }))!.add(target)
+          continue
+        }
         // This registry dispatches to just the requested card's adapter.
         if (file === 'src/server/share-images/registry.ts' && target.includes('/adapters/')) {
           const cards: Record<string, string> = {
@@ -129,6 +134,13 @@ export async function descriptors({ files, config }: { readonly files: Iterable<
   return byFile
 }
 
+export function compilePart({ locale, name, messages }: { readonly locale: string; readonly name: string; readonly messages: Record<string, string> }) {
+  const { source, errors } = createCompiledCatalog(locale, messages, { namespace: 'es' })
+  const failure = errors[0]
+  if (failure) throw new Error(`${locale}/${name}: cannot compile ${failure.id}: ${failure.error.message}`, { cause: failure.error })
+  return source
+}
+
 export async function localeParts() {
   const config = getConfig({ configPath: 'lingui.runtime.config.ts' })
   const catalogs = await getCatalogs(config)
@@ -157,11 +169,21 @@ export async function localeParts() {
     const modules: Record<string, string> = {}
     for (const [name, keys] of ids) {
       const selected = Object.fromEntries([...keys].sort().map((id) => [id, messages[id]]))
-      const { source, errors } = createCompiledCatalog(locale, selected, { namespace: 'es' })
-      if (errors.length) throw errors[0].error
-      modules[name] = source
+      modules[name] = compilePart({ locale, name, messages: selected })
     }
     languages.set(locale, modules)
   }
   return { sections, languages, config }
+}
+
+export async function generateLocaleParts() {
+  const { languages } = await localeParts()
+  for (const [locale, modules] of languages) {
+    const directory = `src/locales/${locale}/parts`
+    fs.mkdirSync(directory, { recursive: true })
+    for (const [name, source] of Object.entries(modules)) {
+      const file = `${directory}/${name}.js`
+      if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== source) fs.writeFileSync(file, source)
+    }
+  }
 }

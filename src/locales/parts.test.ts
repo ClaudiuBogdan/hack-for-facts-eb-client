@@ -1,8 +1,10 @@
+import path from 'node:path'
+import { resolve } from '../../scripts/route-graph'
 import fs from 'node:fs'
 import { getCatalogNamesForPathname } from '@/lib/i18n'
 import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import { descriptors, routeSection, localeParts } from '../../scripts/locale-parts'
+import { compilePart, descriptors, routeSection, localeParts } from '../../scripts/locale-parts'
 
 type Messages = Readonly<Record<string, unknown>>
 function checkCoverage({
@@ -44,6 +46,17 @@ describe('catalogue coverage', () => {
     expect(() => checkCoverage({ ...page, parts: { ...parts, core: { ...parts.core, title: 'Act' } } })).toThrow(/conflict.*title/)
   })
 
+  it('rejects unknown package subpaths and direct MDX imports even in lazy views', () => {
+    const file = path.resolve('src/routes/index.tsx')
+    expect(() => resolve(file, '#unmapped')).toThrow(/#unmapped/)
+    const [chapter] = fs.globSync('src/features/studies/content/*/chapters/*.mdx')
+    expect(() => resolve(file, '/' + chapter)).toThrow(/mdx/)
+  })
+
+  it('names the locale, part and id of a broken translation', () => {
+    expect(() => compilePart({ locale: 'ro', name: 'legislation', messages: { invalid: '{count, plural,' } })).toThrow(/ro.*legislation.*invalid/)
+  })
+
   it('requires an assignment for each route family', () => {
     expect(() => routeSection({ file: 'src/routes/new-section/index.tsx' })).toThrow(/unassigned.*new-section/)
   })
@@ -51,7 +64,14 @@ describe('catalogue coverage', () => {
 
 it('covers every route from the actual Lingui descriptors, including lazy and server imports', async () => {
   const { sections, languages, config } = await localeParts()
-  const byFile = await descriptors({ files: new Set([...sections.values()].flatMap((files) => [...files])), config })
+  expect(sections.get('core')).toContain('src/server.ts')
+  expect(sections.get('core')).toContain('src/server/agent/markdown-response.ts')
+  expect(sections.get('companies')).toContain('src/features/private-companies/agent/company-markdown.ts')
+  expect(sections.get('core')).not.toContain('src/features/private-companies/agent/company-markdown.ts')
+  const files = new Set([...sections.values()].flatMap((files) => [...files]))
+  expect(files).toContain('src/lib/classification-trees.browser.ts')
+  expect(files).toContain('src/lib/classification-trees.server.ts')
+  const byFile = await descriptors({ files, config })
   const catalogs = import.meta.glob<{ messages: Record<string, unknown> }>('./*/*.po')
   for (const [locale, modules] of languages) {
     const { messages } = await catalogs[`./${locale}/messages.po`]()

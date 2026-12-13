@@ -9,6 +9,7 @@ import ts from 'typescript'
 export const START_UP_ROOTS = ['src/client.tsx', 'src/start.ts', 'src/router.tsx', 'src/routeTree.gen.ts']
 
 export const ROOT = path.resolve(import.meta.dirname, '..')
+const SUBPATHS: Record<string, { readonly default: string; readonly node?: string }> = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).imports
 const CODE = ['.ts', '.tsx', '/index.ts', '/index.tsx']
 /** Query keys that make Vite hand back a URL or a string instead of running the module. */
 const NOT_RUN = new Set(['url', 'raw'])
@@ -25,19 +26,23 @@ const UNREADABLE = /\.(mdx|vue|svelte)$/
  * image). Anything else it cannot find is an error, so that an import the walk
  * does not follow never passes unnoticed.
  */
-export function resolve(from: string, specifier: string, includeLazy = false): string | null {
+export function resolve(from: string, specifier: string): string | null {
   const [pathname = '', query = ''] = specifier.split('?', 2)
   let base: string
   if (pathname.startsWith('@/')) base = path.join(ROOT, 'src', pathname.slice(2))
   else if (pathname.startsWith('/')) base = path.join(ROOT, pathname)
   else if (pathname.startsWith('.')) base = path.resolve(path.dirname(from), pathname)
-  else return null // a package
+  else if (pathname.startsWith('#')) {
+    const target = SUBPATHS[pathname]?.default
+    if (!target) throw new Error(`${path.relative(ROOT, from)}: unhandled package import "${specifier}"`)
+    base = path.join(ROOT, target)
+  } else return null // a package
   if (ASSET_FILE.test(pathname) || [...new URLSearchParams(query).keys()].some((key) => NOT_RUN.has(key))) return null
   const candidates = [base, ...CODE.map((extension) => base + extension)]
   if (/\.jsx?$/.test(base)) candidates.push(...['.ts', '.tsx'].map((extension) => base.replace(/\.jsx?$/, extension)))
   const found = candidates.find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile())
   if (!found) throw new Error(`${path.relative(ROOT, from)}: cannot resolve "${specifier}"`)
-  if (!includeLazy && UNREADABLE.test(found)) throw new Error(`${path.relative(ROOT, from)}: "${specifier}" compiles to code this test cannot read; load it lazily`)
+  if (UNREADABLE.test(found)) throw new Error(`${path.relative(ROOT, from)}: "${specifier}" compiles to code the import walk cannot read`)
   return found
 }
 
@@ -54,7 +59,16 @@ function globMatches(file: string, source: ts.SourceFile, call: ts.CallExpressio
     if (!ts.isStringLiteralLike(element)) throw new Error(`${path.relative(ROOT, file)}: a glob with a computed pattern`)
     if (element.text.startsWith('!')) continue
     const cwd = element.text.startsWith('/') ? ROOT : path.dirname(file)
-    for (const match of fs.globSync(element.text.replace(/^\//, ''), { cwd })) out.push(path.join(cwd, match))
+    for (const match of fs.globSync(element.text.replace(/^\//, ''), { cwd })) {
+      const found = path.join(cwd, match)
+      if (UNREADABLE.test(found)) {
+        // Existing bilingual chapters and lessons are content. Fail if they start importing code or using Lingui.
+        const content = /^src\/(?:content\/(?:learning|challenges)|features\/studies\/content)\/.*\.mdx$/.test(path.relative(ROOT, found))
+        if (content && !/(?:@lingui\/|<Trans\b|\b(?:msg|t)`|\bimport\b\s*[(\w{*]|\bexport\s+.*\bfrom\s)/u.test(fs.readFileSync(found, 'utf8'))) continue
+        throw new Error(`${path.relative(ROOT, file)}: cannot check catalogue imports in ${match}`)
+      }
+      out.push(found)
+    }
   }
   return out
 }
@@ -219,6 +233,13 @@ export function valueImports(file: string, code = fs.readFileSync(file, 'utf8'),
     ts.forEachChild(node, visit)
   }
   visit(source)
+  // The startup graph follows the browser target. Full coverage also needs the server target.
+  if (includeLazy) {
+    for (const specifier of specifiers) {
+      const server = SUBPATHS[specifier]?.node
+      if (server) files.push(path.join(ROOT, server))
+    }
+  }
   return { specifiers, files }
 }
 

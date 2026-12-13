@@ -42,7 +42,7 @@ export function neutralAuthorityTitle(cui: string): string {
  */
 export function buildAuthorityPortfolioHead(seo: AuthorityPortfolioSeo, locale: string, siteUrl: string = getSiteUrl()) {
   const english = locale === 'en'
-  const translator = translatorFor(english ? 'en' : 'ro')
+  const translator = translatorFor(english ? 'en' : 'ro', authorityPortfolioPath(seo.cui))
   const romanianUrl = `${siteUrl}${authorityPortfolioPath(seo.cui)}`
   const englishUrl = `${romanianUrl}?lang=en`
   const canonical = english ? englishUrl : romanianUrl

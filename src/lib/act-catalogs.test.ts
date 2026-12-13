@@ -35,23 +35,63 @@ describe('the act catalogue pilot', () => {
     }
   })
 
-  it('loads the full catalogue on intent without changing the open page and reapplies the right wording on return', async () => {
-    const { dynamicActivate, preloadCatalogs, main, section, i18n } = await setup()
-    const load = vi.spyOn(i18n, 'load')
-    await dynamicActivate('en', act)
-    expect(main).not.toHaveBeenCalled()
-    expect(load).toHaveBeenLastCalledWith('en', { shell: 'Home', title: 'Law' })
-    await preloadCatalogs({ locale: 'en', pathname: '/admin' })
-    expect(main).toHaveBeenCalledTimes(1)
-    expect(load).toHaveBeenCalledTimes(1)
-    await dynamicActivate('en', { pathname: '/admin' })
-    expect(load).toHaveBeenLastCalledWith('en', { shell: 'Home', title: 'Admin', other: 'Company' })
-    await dynamicActivate('en', act)
-    expect(load).toHaveBeenLastCalledWith('en', { shell: 'Home', title: 'Law' })
+  it('uses the full catalogue for an act reached from an unsplit page, including its head', async () => {
+    const { dynamicActivate, translatorFor, preloadCatalogs, main, section, i18n } = await setup()
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
     await dynamicActivate('en', { pathname: '/companies' })
-    expect(load).toHaveBeenLastCalledWith('en', { shell: 'Home', title: 'Law', other: 'Company' })
-    expect(section).toHaveBeenCalledTimes(1)
+    await preloadCatalogs({ locale: 'en', ...act })
+    await dynamicActivate('en', act)
     expect(main).toHaveBeenCalledTimes(1)
+    expect(section).not.toHaveBeenCalled()
+    expect(activate).toHaveBeenCalledTimes(1)
+    expect(translatorFor('en', act.pathname)._('title')).toBe('Law')
+  })
+
+  it('reapplies override wording only when entering and leaving admin', async () => {
+    const { dynamicActivate, main, section, i18n } = await setup()
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
+    await dynamicActivate('en', act)
+    await dynamicActivate('en', { pathname: '/admin' })
+    await dynamicActivate('en', { pathname: '/admin/campaigns/funky' })
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Admin', other: 'Company' } })
+    await dynamicActivate('en', act)
+    await dynamicActivate('en', { pathname: '/companies' })
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Law', other: 'Company' } })
+    expect(activate).toHaveBeenCalledTimes(3)
+    expect(main).toHaveBeenCalledTimes(1)
+    expect(section).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not undo a later admin navigation when the act finishes loading', async () => {
+    const { dynamicActivate, section, i18n } = await setup()
+    let finish!: () => void
+    section.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ messages: { title: 'Law' } })
+        }),
+    )
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
+    const slow = dynamicActivate('en', act)
+    await dynamicActivate('en', { pathname: '/admin' })
+    finish()
+    await slow
+    expect(activate).toHaveBeenCalledTimes(1)
+    expect(activate).toHaveBeenCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Admin', other: 'Company' } })
+  })
+
+  it('does not evaluate unsplit code with just the act pair active', async () => {
+    const { dynamicActivate } = await setup()
+    await dynamicActivate('en', act)
+    const { warmRouteCode } = await import('./route-code-warmup')
+    const { createRootRoute, createRoute, createRouter, createMemoryHistory } = await import('@tanstack/react-router')
+    const root = createRootRoute()
+    const page = createRoute({ getParentRoute: () => root, path: 'companies' })
+    const router = createRouter({ routeTree: root.addChildren([page]), history: createMemoryHistory({ initialEntries: [act.pathname] }) })
+    const preload = vi.fn()
+    page.options.component = Object.assign(() => null, { preload })
+    await warmRouteCode(router, [page])
+    expect(preload).not.toHaveBeenCalled()
   })
 
   it('activates only the frozen pair on the server and pins the same translator for the head', async () => {
