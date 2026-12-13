@@ -167,3 +167,13 @@ it.each([
   const { meta } = route.head({ match: { context: { locale: 'ro' }, search } })
   expect(meta.find(item => item.title)?.title).toContain(expected)
 })
+
+it.each([
+  ['primarii', '2004-2012', 'Primăriile păstrate și cele schimbate între 2004 și 2012, pe județe și localități.'],
+  ['fluxuri', undefined, 'Câte primării au trecut de la o linie politică la alta între 2020 și 2024.'],
+])('describes the %s comparison in its own words (review, 13 December 2026)', (dupa, pereche, expected) => {
+  const { meta } = route.head({ match: { context: { locale: 'ro' }, search: { tip: 'harta', dupa, pereche } } })
+  const description = meta.find((item) => item.name === 'description')?.content
+  expect(description).toBe(expected)
+  expect(description?.length).toBeLessThanOrEqual(160)
+})
