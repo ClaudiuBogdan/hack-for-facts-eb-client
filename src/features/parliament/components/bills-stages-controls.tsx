@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { HUB_CAPTION_CLASS } from '@/features/statistics/components/hub/hub-chrome'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
@@ -143,7 +143,13 @@ function PeriodFields({ question, onChange }: { readonly question: BillsQuestion
   const toId = useId()
   const year = (offset: number) => String(Number(todayInRomania().slice(0, 4)) - offset)
   const shortcuts: readonly { readonly label: string; readonly range: () => { from: string; to: string } }[] = [
-    { label: t`Ultimele 30 de zile`, range: () => ({ from: daysBefore(todayInRomania(), 30), to: todayInRomania() }) },
+    {
+      label: t`Ultimele 30 de zile`,
+      range: () => {
+        const to = todayInRomania()
+        return { from: daysBefore(to, 29), to }
+      },
+    },
     { label: t`Anul acesta`, range: () => ({ from: `${year(0)}-01-01`, to: `${year(0)}-12-31` }) },
     { label: t`Anul trecut`, range: () => ({ from: `${year(1)}-01-01`, to: `${year(1)}-12-31` }) },
   ]
@@ -190,9 +196,9 @@ function SortSelect({ question, onChange }: { readonly question: BillsQuestion; 
 }
 
 /** The button that opens the sheet, with the number of filters it holds. */
-export function BillsFiltersButton({ count, onClick, className }: { readonly count: number; readonly onClick: () => void; readonly className?: string }) {
+export function BillsFiltersButton({ count, className }: { readonly count: number; readonly className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cn(BILLS_TALL, 'inline-flex shrink-0 items-center gap-2 border bg-background px-3 text-sm font-medium hover:bg-muted', count > 0 && 'border-primary', className)}>
+    <SheetTrigger className={cn(BILLS_TALL, 'inline-flex shrink-0 items-center gap-2 border bg-background px-3 text-sm font-medium hover:bg-muted', count > 0 && 'border-primary', className)}>
       <SlidersHorizontal aria-hidden="true" className="size-4" />
       {t`Filtre`}
       {count > 0 ? (
@@ -203,7 +209,7 @@ export function BillsFiltersButton({ count, onClick, className }: { readonly cou
           <span className="sr-only">{plural(count, { one: '# filtru activ', few: '# filtre active', other: '# de filtre active' })}</span>
         </>
       ) : null}
-    </button>
+    </SheetTrigger>
   )
 }
 
@@ -212,15 +218,11 @@ export function BillsFiltersButton({ count, onClick, className }: { readonly cou
  * change applies at once; the closing button says how many bills the list now has.
  */
 export function BillsFiltersSheet({
-  open,
-  onOpenChange,
   question,
   onChange,
   total,
   estimated,
 }: {
-  readonly open: boolean
-  readonly onOpenChange: (open: boolean) => void
   readonly question: BillsQuestion
   readonly onChange: Change
   /** The list's count for the filters as they stand; `undefined` while it is read. */
@@ -231,40 +233,36 @@ export function BillsFiltersSheet({
   const phone = useIsMobile()
   const count = sheetFilterCount(question)
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={phone ? 'bottom' : 'right'}
-        onOverlayClick={() => onOpenChange(false)}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        aria-describedby={undefined}
-        closeClassName="right-2 top-1 flex size-11 items-center justify-center focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-offset-2 data-[state=open]:bg-transparent sm:top-1.5 sm:size-10"
-        className={cn('flex flex-col gap-0 p-0', phone ? 'max-h-[90vh] rounded-t-2xl' : 'w-full sm:max-w-sm')}
-      >
-        <div className="flex items-baseline gap-2 border-b px-4 py-3">
-          <SheetTitle className="text-base font-semibold">{t`Filtre`}</SheetTitle>
-          {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
-        </div>
-        <div className="min-h-0 flex-1 divide-y overflow-y-auto px-4 py-4">
-          <Group title={t`Inițiator`} note={t`Clasificarea noastră, nu un câmp publicat de Parlament: după felul inițiativei sau după lista inițiatorilor.`}>
-            <InitiatorOptions question={question} onChange={onChange} />
-          </Group>
-          <Group title={t`Ultima etapă`} note={t`Ziua ultimei etape publicate pentru fiecare proiect.`}>
-            <PeriodFields question={question} onChange={onChange} />
-          </Group>
-          <Group title={t`Ordine`}>
-            <SortSelect question={question} onChange={onChange} />
-          </Group>
-        </div>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
-          <button type="button" onClick={() => onChange(NO_FILTERS)} disabled={!hasAnyFilter(question)} className={cn(BILLS_TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}>
-            {t`Șterge tot`}
-          </button>
-          <button type="button" onClick={() => onOpenChange(false)} className={cn(BILLS_TALL, 'bg-primary px-3 text-sm font-medium tabular-nums text-primary-foreground hover:bg-primary/90')}>
-            {total !== undefined ? t`Arată ${billsCountText(total, estimated)}` : t`Arată`}
-          </button>
-        </div>
-      </SheetContent>
-    </Sheet>
+    <SheetContent
+      side={phone ? 'bottom' : 'right'}
+      aria-describedby={undefined}
+      closeClassName="right-2 top-1 flex size-11 items-center justify-center focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-offset-2 data-[state=open]:bg-transparent sm:top-1.5 sm:size-10"
+      className={cn('flex flex-col gap-0 p-0', phone ? 'max-h-[90vh] rounded-t-2xl' : 'w-full sm:max-w-sm')}
+    >
+      <div className="flex items-baseline gap-2 border-b px-4 py-3">
+        <SheetTitle className="text-base font-semibold">{t`Filtre`}</SheetTitle>
+        {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
+      </div>
+      <div className="min-h-0 flex-1 divide-y overflow-y-auto px-4 py-4">
+        <Group title={t`Inițiator`} note={t`Clasificarea noastră, nu un câmp publicat de Parlament: după felul inițiativei sau după lista inițiatorilor.`}>
+          <InitiatorOptions question={question} onChange={onChange} />
+        </Group>
+        <Group title={t`Ultima etapă`} note={t`Ziua ultimei etape publicate pentru fiecare proiect.`}>
+          <PeriodFields question={question} onChange={onChange} />
+        </Group>
+        <Group title={t`Ordine`}>
+          <SortSelect question={question} onChange={onChange} />
+        </Group>
+      </div>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
+        <button type="button" onClick={() => onChange(NO_FILTERS)} disabled={!hasAnyFilter(question)} className={cn(BILLS_TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}>
+          {t`Șterge tot`}
+        </button>
+        <SheetClose className={cn(BILLS_TALL, 'bg-primary px-3 text-sm font-medium tabular-nums text-primary-foreground hover:bg-primary/90')}>
+          {total !== undefined ? t`Arată ${billsCountText(total, estimated)}` : t`Arată`}
+        </SheetClose>
+      </div>
+    </SheetContent>
   )
 }
 

@@ -22,6 +22,7 @@ export function AgendaListLink({
   return (
     <Link
       to="/parlament/agenda"
+      activeOptions={{ exact: true }}
       search={((previous: Readonly<Record<string, unknown>>) => mergeListSearch(previous, patch, AGENDA_NUMBER_KEYS)) as never}
       resetScroll={toTop}
       className={className}

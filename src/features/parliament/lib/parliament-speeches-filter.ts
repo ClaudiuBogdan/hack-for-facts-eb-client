@@ -117,15 +117,11 @@ export function buildParliamentSpeechesFilter(
   if (!options.stripDate) {
     const gte = toDateBound(search.from)
     const lte = toDateBound(search.to)
-    if (gte && lte) {
-      filter.spokenAt = { gte, lte }
-    } else if (gte || lte) {
-      // Half-open ranges don't bound the server query; close the open end with
-      // the selected year's edge so the URL facet still narrows the list.
-      filter.spokenAt = {
-        gte: gte ?? `${options.year}-01-01`,
-        lte: lte ?? `${options.year}-12-31`,
-      }
+    const endpoint = gte ?? lte
+    if (endpoint) {
+      // Explicit dates win over the toolbar year, including a single endpoint.
+      const year = endpoint.slice(0, 4)
+      filter.spokenAt = { gte: gte ?? `${year}-01-01`, lte: lte ?? `${year}-12-31` }
     } else if (!speaker) {
       // No explicit bound at all — the year window keeps the query bounded.
       filter.spokenAt = {

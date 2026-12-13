@@ -95,3 +95,15 @@ describe('ParliamentToTopButton', () => {
     expect(screen.getByText('Ordinea de zi')).toHaveFocus()
   })
 })
+
+it('restores focus on threshold crossing only if the arrow had focus', () => {
+  render(<main><h1 tabIndex={-1}>Titlu</h1><a href="/">Link</a><ParliamentToTopButton /></main>)
+  scrollWindowTo(900)
+  button()!.focus()
+  scrollWindowTo(800)
+  expect(screen.getByRole('heading')).toHaveFocus()
+  scrollWindowTo(900)
+  screen.getByRole('link').focus()
+  scrollWindowTo(700)
+  expect(screen.getByRole('link')).toHaveFocus()
+})

@@ -152,6 +152,7 @@ describe('ParliamentGroupCohesionPanel — the drill-down link', () => {
 
   it('warns that the percentage and the linked list count different things', () => {
     renderPanel({ row: PSD, rows: [PSD] })
-    expect(screen.getByText(/deci un număr diferit/)).toBeInTheDocument()
+    expect(screen.getByText(/Procentele arată cum se împart/)).toHaveTextContent('Egalitățile pe primul loc sunt excluse')
+    expect(screen.getAllByRole('link')[0]).toHaveAccessibleName(/cea mai frecventă opțiune/)
   })
 })

@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Info } from 'lucide-react'
+import { Sheet } from '@/components/ui/sheet'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
 import type { ParliamentSpeechesSearch } from '@/schemas/parliament'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { useStenogrameSittings, useStenogrameSpeeches } from '../hooks/use-stenograme-lists'
 import { useStenogrameModel, type StenogrameModel } from '../hooks/use-stenograme-model'
 import { listReadFailure } from '../lib/list-read-failure'
-import { buildParliamentSpeechesFilter, expectedSearchDepth } from '../lib/parliament-speeches-filter'
+import { buildParliamentSpeechesFilter, expectedSearchDepth, speechWindowDays } from '../lib/parliament-speeches-filter'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
 import { buildStenogramSessionsFilter } from '../lib/parliament-stenogram-filter'
 import { lastQuarterOf } from '../lib/stenograme-dates'
@@ -34,12 +35,13 @@ import { StenogrameSpeechGroups } from './stenograme-speech-groups'
  */
 export function ParliamentStenogramePage({ search }: { readonly search: ParliamentSpeechesSearch }) {
   const model = useStenogrameModel(search)
-  const [filtersOpen, setFiltersOpen] = useState(false)
   return (
     <div data-steno-page>
-      <StenogrameToolbar model={model} onOpenFilters={() => setFiltersOpen(true)} />
-      {model.view === 'sedinte' ? <Sittings model={model} /> : <Speeches model={model} />}
-      <StenogrameFilterSheet model={model} open={filtersOpen} onOpenChange={setFiltersOpen} />
+      <Sheet>
+        <StenogrameToolbar model={model} />
+        {model.view === 'sedinte' ? <Sittings model={model} /> : <Speeches model={model} />}
+        <StenogrameFilterSheet model={model} />
+      </Sheet>
     </div>
   )
 }
@@ -202,10 +204,17 @@ function DepthLine({ model, depth }: { readonly model: StenogrameModel; readonly
 function Speeches({ model }: { readonly model: StenogrameModel }) {
   const locale = useParliamentLocale()
   const filter = useMemo(() => buildParliamentSpeechesFilter(model.search, { year: model.year, mandateKeys: model.mandateKeys }), [model.search, model.year, model.mandateKeys])
+  const range = filter?.spokenAt
+  const days = range && speechWindowDays(range.gte, range.lte)
+  const dateError = days === null
+    ? t`Data de început nu poate fi după data de sfârșit.`
+    : days !== undefined && days > 366 && !filter?.mandateKey
+      ? t`Alege un interval de cel mult 366 de zile sau selectează un vorbitor.`
+      : undefined
   // The list waits for the year it is bound to (the address's, or the newest with turns), as for the speaker.
-  const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && model.yearReady)
+  const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && model.yearReady && !dateError)
   const calendar = useCalendar(model)
-  const pages = data?.pages ?? []
+  const pages = dateError ? [] : data?.pages ?? []
   const speeches = pages.flatMap((page) => page.speeches)
   const first = pages[0]
   const gate = usePagingGate({ hasMore: hasNextPage, error })
@@ -236,6 +245,8 @@ function Speeches({ model }: { readonly model: StenogrameModel }) {
       <StenogrameActiveChips model={model} />
       {speakerBlocks(model) ? (
         <SpeakerGate model={model} pendingLabel={pendingLabel} />
+      ) : dateError ? (
+        <StenogrameListFailed title={dateError} />
       ) : failure ? (
         <StenogrameListFailed title={t`Lista de intervenții nu s-a încărcat.`} onRetry={failure.retryable ? () => void refetch() : undefined} />
       ) : !first ? (

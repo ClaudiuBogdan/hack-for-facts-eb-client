@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
+import { useRef } from 'react'
 import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import type { ParliamentBillsListSearch } from '@/schemas/parliament-search'
@@ -21,25 +22,24 @@ export function BillsStagesList({ search }: { readonly search: ParliamentBillsLi
   const change = (patch: BillsPatch) => update(billsAddressPatch(question, patch))
   const read = useBillsRead(question)
   const counts = useBillStatusCounts(billsReadSearch(question, 1))
-  const [sheet, setSheet] = useState(false)
   const rowsTop = useRef<HTMLDivElement>(null)
   // The selection's exact count, once the counts are read: the pressed tile's number, never the list's capped total.
   // Another filter's counts, kept on screen while this one's are read (`keepPreviousData`), are not this list's.
   const ownCounts = counts.isPlaceholderData ? undefined : counts.data
   const exactTotal = ownCounts ? (question.stage ? ownCounts[STAGE_STATUS[question.stage]] : ownCounts.total) : undefined
   return (
-    <>
+    <Sheet>
       <BillsStageTiles
         stage={question.stage}
-        counts={counts.data}
-        pending={counts.isPending}
+        counts={ownCounts}
+        pending={counts.isPending || counts.isPlaceholderData}
         failed={counts.isError && counts.data === undefined}
         onChange={change}
         onRetry={() => void counts.refetch()}
       />
       <div className="mt-3 flex gap-2">
         <BillsSearchField value={question.q} onCommit={(q) => change({ q })} className="flex-1" />
-        <BillsFiltersButton count={sheetFilterCount(question)} onClick={() => setSheet(true)} />
+        <BillsFiltersButton count={sheetFilterCount(question)} />
       </div>
       <BillsActiveChips question={question} onChange={change} className="mt-3" />
       <div ref={rowsTop} className={`mt-4 ${PARLIAMENT_UNDER_BAR_SCROLL_MARGIN_CLASS}`}>
@@ -56,14 +56,12 @@ export function BillsStagesList({ search }: { readonly search: ParliamentBillsLi
         className="mt-3"
       />
       <BillsFiltersSheet
-        open={sheet}
-        onOpenChange={setSheet}
         question={question}
         onChange={change}
-        total={exactTotal ?? read.data?.total}
+        total={exactTotal ?? (read.stale ? undefined : read.data?.total)}
         estimated={exactTotal === undefined && (read.data?.totalEstimated ?? false)}
       />
-    </>
+    </Sheet>
   )
 }
 
@@ -73,13 +71,13 @@ export function BillsStagesList({ search }: { readonly search: ParliamentBillsLi
  */
 function useBillsRead(question: BillsQuestion): BillsListRead {
   const hold = useHoldLaterPage(question.page > 1)
-  const { data, isPending, isPlaceholderData, isFetching, isError, error, refetch } = useBillsList(billsReadSearch(question, hold ? 1 : question.page))
+  const { data, isPending, isPlaceholderData, isError, error, refetch } = useBillsList(billsReadSearch(question, hold ? 1 : question.page))
   const gate = usePagingGate({ hasMore: data !== undefined && data.page < data.totalPages, error })
   const refused = isError && isAuthRequired(error) && data === undefined
   const failed = isError && !isAuthRequired(error)
   return {
     data: failed || refused ? undefined : data,
-    stale: isPlaceholderData && isFetching,
+    stale: isPlaceholderData,
     pending: isPending && data === undefined,
     failed,
     refused,

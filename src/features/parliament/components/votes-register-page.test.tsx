@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ParliamentVoteSummary } from '@/schemas/parliament'
@@ -239,7 +240,7 @@ describe('VotesRegisterPage', () => {
   })
 
   it('shows the reading state while the first page loads', () => {
-    votesBrowseMock.mockReturnValue({ ...listOf([]), data: undefined, isLoading: true })
+    votesBrowseMock.mockReturnValue({ ...listOf([]), data: undefined, isPending: true, isLoading: false })
     renderPage()
     expect(screen.getByLabelText('Se încarcă voturile')).toHaveAttribute('aria-busy', 'true')
   })
@@ -316,4 +317,22 @@ describe('VotesRegisterPage', () => {
       expect(lastAddress({ lang: 'en', q: 'buget', chamber: 'camera' })).toEqual({ lang: 'en' })
     })
   })
+})
+
+it('describes a group stance as the unique leading choice', () => {
+  renderPage({ chamber: 'senat', grupVot: 'PSD', alegere: 'pentru' })
+  expect(screen.getByText(/cea mai frecventă opțiune în grupul PSD/)).toHaveTextContent('La egalitate pe primul loc')
+})
+
+it('moves keyboard focus into filters and restores it on Escape', async () => {
+  renderPage()
+  const opener = screen.getByRole('button', { name: 'Filtre' })
+  opener.focus()
+  await userEvent.keyboard('{Enter}')
+  const dialog = screen.getByRole('dialog')
+  expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  await userEvent.tab()
+  expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  await userEvent.keyboard('{Escape}')
+  await vi.waitFor(() => expect(opener).toHaveFocus())
 })

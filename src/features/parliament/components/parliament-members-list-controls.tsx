@@ -59,6 +59,7 @@ export function MembersListLink({
   return (
     <Link
       to="/parlament/grupuri"
+      activeOptions={{ exact: true }}
       search={((previous: Readonly<Record<string, unknown>>) => mergeListSearch(previous, toAddressPatch(patch))) as never}
       replace={replace}
       resetScroll={false}

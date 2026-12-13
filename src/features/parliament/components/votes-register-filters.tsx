@@ -5,7 +5,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Check, Search, SlidersHorizontal, X } from 'lucide-react'
 import { CELL, FIELD, Notice, SHEET_CLOSE, TALL } from '@/components/filters/filter-sheet/filter-sheet-parts'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { HubInfoNote } from '@/features/statistics/components/hub/hub-info-note'
 import { useWindowSize } from '@/hooks/useWindowSize'
 import { cn } from '@/lib/utils'
@@ -262,7 +262,7 @@ function GroupField({ search, change }: { readonly search: ParliamentVotesSearch
       title={t`Poziția unui grup`}
       note={
         <>
-          <p>{t`Doar grupul: toate voturile la care grupul a participat. Cu o variantă aleasă: doar voturile în care majoritatea grupului a ales-o. Un vot în care grupul s-a împărțit egal nu apare.`}</p>
+          <p>{t`Doar grupul: toate voturile la care grupul a participat. Dacă alegi o variantă, vezi doar voturile în care aceasta a fost cea mai frecventă în grup. La egalitate pe primul loc, votul nu apare.`}</p>
           <p>{t`Cu toate camerele, poziția unui grup se caută într-o perioadă: la alegerea grupului, o perioadă goală se completează cu ultimele 12 luni.`}</p>
         </>
       }
@@ -363,13 +363,13 @@ function VotesFilterFields({ search, change }: { readonly search: ParliamentVote
 // ── the panel as a sheet ────────────────────────────────────────────────────
 
 /** Opens the panel. On a phone the icon alone, so the search beside it keeps its room. */
-export function FilterButton({ count, onClick, className }: { readonly count: number; readonly onClick: () => void; readonly className?: string }) {
+export function FilterButton({ count, className }: { readonly count: number; readonly className?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={count > 0 ? t`Filtre, ${count} active` : t`Filtre`} className={cn('inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted', className)} data-votes-filter-button>
+    <SheetTrigger aria-label={count > 0 ? t`Filtre, ${count} active` : t`Filtre`} className={cn('inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted', className)} data-votes-filter-button>
       <SlidersHorizontal aria-hidden="true" className="size-4" />
       <span className="sr-only sm:not-sr-only">{t`Filtre`}</span>
       {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
-    </button>
+    </SheetTrigger>
   )
 }
 
@@ -379,15 +379,11 @@ export function FilterButton({ count, onClick, className }: { readonly count: nu
  * everything, the search words and the chamber included.
  */
 export function VotesFilterSheet({
-  open,
-  onOpenChange,
   search,
   change,
   total,
   totalEstimated,
 }: {
-  readonly open: boolean
-  readonly onOpenChange: (open: boolean) => void
   readonly search: ParliamentVotesSearch
   readonly change: Change
   readonly total: number | undefined
@@ -399,25 +395,23 @@ export function VotesFilterSheet({
   const count = panelFilterCount(search)
   const totalText = total === undefined ? undefined : formatVotesTotal(total, totalEstimated, locale)
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side={phone ? 'bottom' : 'right'} onOverlayClick={() => onOpenChange(false)} onOpenAutoFocus={(event) => event.preventDefault()} closeClassName={SHEET_CLOSE} aria-describedby={undefined} className={cn('flex flex-col gap-0 p-0', phone ? 'max-h-[90vh] rounded-t-2xl' : 'w-full sm:max-w-sm')}>
-        <div className="flex items-baseline gap-2 border-b px-4 py-3">
-          <SheetTitle className="text-base font-semibold">{t`Filtre`}</SheetTitle>
-          {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" data-votes-panel>
-          <VotesFilterFields search={search} change={change} />
-        </div>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
-          <button type="button" onClick={() => change(EVERY_FILTER_CLEARED)} disabled={!hasAnyVotesFilter(search)} className={cn(TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}>
-            {t`Șterge tot`}
-          </button>
-          <button type="button" onClick={() => onOpenChange(false)} className={cn(TALL, 'bg-primary px-3 text-sm font-medium tabular-nums text-primary-foreground hover:bg-primary/90')}>
-            {total === undefined || totalText === undefined ? t`Arată voturile` : t`Arată ${totalText} ${votesNoun(total)}`}
-          </button>
-        </div>
-      </SheetContent>
-    </Sheet>
+    <SheetContent side={phone ? 'bottom' : 'right'} closeClassName={SHEET_CLOSE} aria-describedby={undefined} className={cn('flex flex-col gap-0 p-0', phone ? 'max-h-[90vh] rounded-t-2xl' : 'w-full sm:max-w-sm')}>
+      <div className="flex items-baseline gap-2 border-b px-4 py-3">
+        <SheetTitle className="text-base font-semibold">{t`Filtre`}</SheetTitle>
+        {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" data-votes-panel>
+        <VotesFilterFields search={search} change={change} />
+      </div>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
+        <button type="button" onClick={() => change(EVERY_FILTER_CLEARED)} disabled={!hasAnyVotesFilter(search)} className={cn(TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}>
+          {t`Șterge tot`}
+        </button>
+        <SheetClose className={cn(TALL, 'bg-primary px-3 text-sm font-medium tabular-nums text-primary-foreground hover:bg-primary/90')}>
+          {total === undefined || totalText === undefined ? t`Arată voturile` : t`Arată ${totalText} ${votesNoun(total)}`}
+        </SheetClose>
+      </div>
+    </SheetContent>
   )
 }
 
@@ -509,7 +503,7 @@ function GroupRule({ search }: { readonly search: ParliamentVotesSearch }) {
   const choice = search.alegere ? i18n._(CHOICE_NAMES[search.alegere]) : undefined
   return (
     <p className="max-w-[70ch] text-xs leading-relaxed text-muted-foreground" data-votes-group-rule>
-      {choice ? t`Voturile în care majoritatea grupului ${group} a ales „${choice}". Un vot în care grupul s-a împărțit egal nu apare.` : t`Voturile la care grupul ${group} a participat.`}
+      {choice ? t`Voturile în care „${choice}" a fost cea mai frecventă opțiune în grupul ${group}. La egalitate pe primul loc, votul nu apare.` : t`Voturile la care grupul ${group} a participat.`}
       {chamberOf(search) === undefined ? ` ${t`Cu toate camerele, poziția unui grup se caută într-o perioadă.`}` : null}
     </p>
   )

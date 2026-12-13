@@ -165,7 +165,7 @@ function LegislatureSections({ model }: { readonly model: CommitteesListModel })
 /** A link that changes some of the list's keys and keeps the rest (the language included). */
 function ListKeysLink({ patch, className, children }: { readonly patch: Record<string, string | undefined>; readonly className?: string; readonly children: ReactNode }) {
   return (
-    <Link to="." search={((previous: Record<string, unknown>) => mergeListSearch(previous, patch)) as never} resetScroll={false} className={className}>
+    <Link to="." activeOptions={{ exact: true }} search={((previous: Record<string, unknown>) => mergeListSearch(previous, patch)) as never} resetScroll={false} className={className}>
       {children}
     </Link>
   )

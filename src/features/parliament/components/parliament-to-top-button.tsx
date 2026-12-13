@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 
@@ -31,10 +31,10 @@ function pageHeading(targetId: string | undefined): HTMLElement | null {
  *
  * On click the window jumps to the top at once (as on laws: a sitting is hundreds of screens long), then the focus
  * goes to the page's `h1` without scrolling, so a keyboard or screen-reader user starts again from the title.
- * `targetId` names that heading when the page has more than one `h1` (the agenda day, still in the old shell) or
- * already names its own (the sitting page).
+ * `targetId` names that heading when a page already names its own (the sitting page).
  */
 export function ParliamentToTopButton({ targetId }: { readonly targetId?: string }) {
+  const button = useRef<HTMLButtonElement>(null)
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -44,7 +44,11 @@ export function ParliamentToTopButton({ targetId }: { readonly targetId?: string
     let scheduled = false
     const read = () => {
       scheduled = false
-      setVisible(window.scrollY > PARLIAMENT_TO_TOP_AFTER_PX)
+      const show = window.scrollY > PARLIAMENT_TO_TOP_AFTER_PX
+      if (!show && button.current && document.activeElement === button.current) {
+        pageHeading(targetId)?.focus({ preventScroll: true })
+      }
+      setVisible(show)
     }
     const schedule = () => {
       if (scheduled) return
@@ -58,7 +62,7 @@ export function ParliamentToTopButton({ targetId }: { readonly targetId?: string
       if (frame !== 0) window.cancelAnimationFrame(frame)
       window.removeEventListener('scroll', schedule)
     }
-  }, [])
+  }, [targetId])
 
   if (!visible) return null
 
@@ -68,7 +72,7 @@ export function ParliamentToTopButton({ targetId }: { readonly targetId?: string
   }
 
   return (
-    <button type="button" onClick={toTop} aria-label={t`Înapoi sus`} title={t`Înapoi sus`} className={TO_TOP_CLASS}>
+    <button ref={button} type="button" onClick={toTop} aria-label={t`Înapoi sus`} title={t`Înapoi sus`} className={TO_TOP_CLASS}>
       <ArrowUp className="size-4" aria-hidden />
     </button>
   )

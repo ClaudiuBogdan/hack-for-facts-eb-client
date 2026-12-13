@@ -376,8 +376,8 @@ export function BillsListFoot({
   if (!data || data.bills.length === 0) return null
   const firstRow = (data.page - 1) * data.pageSize + 1
   const lastRow = firstRow + data.bills.length - 1
-  const total = exactTotal ?? data.total
-  const estimated = exactTotal === undefined && data.totalEstimated
+  const total = read.stale ? data.total : exactTotal ?? data.total
+  const estimated = (read.stale || exactTotal === undefined) && data.totalEstimated
   const nextStep = nextPageStep(data.pageSize)
   const growing = data.page === 1 && question.page === 1 && nextStep !== undefined && total > data.bills.length
   const held = gate === 'pending'
@@ -392,7 +392,7 @@ export function BillsListFoot({
       <p className={cn('text-sm tabular-nums text-muted-foreground transition-opacity', read.stale && 'opacity-50')} aria-live="polite" aria-busy={read.stale || undefined} data-bills-count>
         {t`${shown} din ${billsCountText(total, estimated)}`}
       </p>
-      {growing ? (
+      {read.stale ? null : growing ? (
         <button type="button" onClick={() => onChange({ page: 1, pageSize: nextStep })} className={cn(SHOW_MORE_CLASS, 'mt-0')}>
           {t`Arată încă ${nextStep - data.pageSize}`}
           <span aria-hidden="true">&nbsp;↓</span>

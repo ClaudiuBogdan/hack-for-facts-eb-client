@@ -1,3 +1,5 @@
+import { useLingui } from '@lingui/react/macro'
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type {
   MemberVoteChoice,
@@ -111,6 +113,7 @@ export function ParliamentGroupCohesionPanel({
   isLoading,
   isError,
 }: Props) {
+  const { i18n } = useLingui()
   if (isLoading) {
     return (
       <div className={cn(groupCardClassName, 'p-5 sm:p-6')}>
@@ -186,7 +189,7 @@ export function ParliamentGroupCohesionPanel({
                 />
                 <div className="min-w-0">
                   <dt className={groupMutedTextClassName}>
-                    {GROUP_BALLOT_LABELS[part.key]}
+                    {i18n._(GROUP_BALLOT_LABELS[part.key])}
                   </dt>
                   <dd className="text-lg font-bold tabular-nums">
                     {/* The group name sent to the votes list is the COHESION
@@ -210,9 +213,7 @@ export function ParliamentGroupCohesionPanel({
                         })}
                         %
                         <span className="sr-only">
-                          {' '}
-                          — vezi voturile în care majoritatea grupului a ales „
-                          {GROUP_BALLOT_LABELS[part.key]}”
+                          {' '}{t`Vezi voturile în care „${i18n._(GROUP_BALLOT_LABELS[part.key])}" a fost cea mai frecventă opțiune în grup.`}
                         </span>
                       </Link>
                     ) : (
@@ -230,13 +231,11 @@ export function ParliamentGroupCohesionPanel({
           </dl>
           {/* Named, because the two numbers genuinely differ: the percentage is
               a share of the group's ballot slots across the window, the list
-              behind it counts VOTES where the group's majority chose that
+              behind it counts VOTES where the group most often chose that
               option. Letting a reader assume they match would be the whole
               point of the link quietly lying. */}
           <p className={cn(groupMutedTextClassName, 'mt-3')}>
-            Procentele sunt din totalul voturilor exprimate de membrii grupului.
-            Apăsând pe un procent vedeți voturile în care majoritatea grupului a
-            ales acea variantă — o listă de voturi, deci un număr diferit.
+            {t`Procentele arată cum se împart voturile membrilor grupului. Apasă pe un procent pentru a vedea voturile în care acea opțiune a fost cea mai frecventă în grup. Egalitățile pe primul loc sunt excluse.`}
           </p>
         </>
       ) : (

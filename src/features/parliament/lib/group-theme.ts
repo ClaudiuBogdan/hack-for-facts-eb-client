@@ -1,3 +1,4 @@
+import { msg } from '@lingui/core/macro'
 import {
   PARLIAMENT_CAMERA_GREEN,
   PARLIAMENT_ICON_BG,
@@ -82,12 +83,12 @@ export const GROUP_BALLOT_TEXT_CLASS_NAMES: Readonly<Record<keyof typeof GROUP_B
 }
 
 export const GROUP_BALLOT_LABELS = {
-  pentru: 'Pentru',
-  impotriva: 'Împotrivă',
-  abtinere: 'Abțineri',
-  absent: 'Nu au votat',
-  conflicting: 'Conflict în sursă',
-  unknown: 'Poziție neclară',
+  pentru: msg`Pentru`,
+  impotriva: msg`Împotrivă`,
+  abtinere: msg`Abțineri`,
+  absent: msg`Nu au votat`,
+  conflicting: msg`Conflict în sursă`,
+  unknown: msg`Poziție neclară`,
 } as const
 
 /**
