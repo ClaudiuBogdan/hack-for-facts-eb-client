@@ -69,7 +69,7 @@ earlier month than the year-to-date figures.
 The header and chart cache their reads separately for five minutes, so they can briefly differ after publication.
 
 Commitments keep the newest `budgetReports` entry, so their line can still name a month whose figures are not
-published yet.
+published yet ([ENT-003](../../../issues/ENT-003-commitments-header-month-before-figures.md)).
 
 ## Shared by every version
 
