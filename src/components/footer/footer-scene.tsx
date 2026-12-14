@@ -1,7 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- the styles component
    and the hook that drives it are one contract; splitting them would let the
    CSS and the attribute state machine drift apart. */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useLocation } from '@tanstack/react-router'
+import { isFullHeightPage } from '@/components/app/full-height-page'
 import type { RefObject } from 'react'
 import cloudsFar from '@/assets/images/landing-footer-clouds-far.webp'
 import cloudsFront from '@/assets/images/landing-footer-clouds-front.webp'
@@ -549,6 +551,8 @@ async function loadAlpha(src: string) {
  * blend, because the drift never stopped.
  */
 export function useFooterScene(rootRef: RefObject<HTMLElement | null>) {
+  const loadArt = useRef<(() => void) | null>(null)
+  const deferArt = useLocation({ select: ({ pathname }) => isFullHeightPage(pathname) })
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -854,20 +858,15 @@ export function useFooterScene(rootRef: RefObject<HTMLElement | null>) {
            to be caught, or it surfaces as an unhandled rejection. */
       })
 
-    const nearby = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return
-        nearby.disconnect()
-        scene.dataset.sceneArt = 'in'
-        void artReady()
-      },
-      { rootMargin: '100% 0px' },
-    )
-    nearby.observe(scene)
+    loadArt.current = () => {
+      scene.dataset.sceneArt = 'in'
+      void artReady()
+    }
+    if (scene.dataset.sceneArt === 'in') loadArt.current()
 
     return () => {
       live = false
-      nearby.disconnect()
+      loadArt.current = null
       onScreen.disconnect()
       resized.disconnect()
       scene.removeEventListener('pointerdown', onDown)
@@ -878,6 +877,31 @@ export function useFooterScene(rootRef: RefObject<HTMLElement | null>) {
       if (frame) cancelAnimationFrame(frame)
     }
   }, [rootRef])
+
+  // Only the artwork observer depends on the route. Keep the scene and drag handlers alive across navigation.
+  useEffect(() => {
+    const scene = rootRef.current?.querySelector<HTMLElement>('.tpz-scene')
+    if (!scene || !loadArt.current) return
+    if (scene.dataset.sceneArt === 'in') return
+    let active = true
+    const nearby = new IntersectionObserver(
+      ([entry]) => {
+        if (!active || !entry?.isIntersecting) return
+        active = false
+        nearby.disconnect()
+        loadArt.current?.()
+      },
+      // A full-height public map puts the footer just below the fold. Leave bandwidth for the map
+      // until the reader scrolls to the artwork. Restore the normal margin on other pages.
+      { rootMargin: deferArt ? '0px' : '100% 0px' },
+    )
+    nearby.observe(scene)
+
+    return () => {
+      active = false
+      nearby.disconnect()
+    }
+  }, [rootRef, deferArt])
 }
 
 /**

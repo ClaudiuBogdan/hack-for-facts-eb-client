@@ -19,6 +19,7 @@ import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-
 import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import { connectMapViewerZoom, isWholeCountryCamera, type MapViewerZoomHandle } from './map-viewer-zoom'
+import { loadViewerMapLibre, supportsWebGl2 } from './map-viewer-warmup'
 import { onceUntilRejected } from './map-viewer-once'
 import {
   DEFAULT_MAP_VIEWER_DISPLAY,
@@ -68,8 +69,8 @@ export type { MapViewerTarget }
  *   the active group set's outlines (on a halo) and names, the hovered or selected unit's outline, county names, and
  *   the hovered or selected unit's name.
  * - Server and hydration render the frame alone, at `height` (or, with `fitWidth`, at its width's share of it), so
- *   nothing moves when the map arrives. MapLibre, its
- *   stylesheet and its worker are imported in an effect, and the map is built once the shapes are in, so its first
+ *   nothing moves when the map arrives. The public route warms MapLibre alongside the boundaries in the browser.
+ *   The map is built once the shapes are in, so its first
  *   `idle` is a drawn map. Model changes reach it through `setPaintProperty`, `setFilter` and `setData`.
  * - The map starts in parallel with the values. Until the model is ready the units wear a faint loading wash (never
  *   the no-data colour), there is no hover and no selection, and a small "Loading data…" sits on the frame; an
@@ -138,26 +139,6 @@ const ATTRIBUTION = cn(
 )
 
 type MapLibre = typeof import('maplibre-gl')
-
-/** MapLibre, its stylesheet, and its workers and glyphs started (`prewarmInteractiveMap`, which shares its chunk). */
-async function loadMapLibre(): Promise<MapLibre> {
-  const [maplibre, prewarm] = await Promise.all([
-    import('maplibre-gl'),
-    import('@/components/maps/interactive-map-prewarm'),
-    import('maplibre-gl/dist/maplibre-gl.css'),
-  ])
-  prewarm.prewarmInteractiveMap()
-  return maplibre
-}
-
-/** WebGL 2, which MapLibre draws with; checked in the browser before anything is built. */
-function supportsWebGl2(): boolean {
-  try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'))
-  } catch {
-    return false
-  }
-}
 
 const transformRequest: maplibregl.RequestTransformFunction = (url, resourceType) => {
   if (String(resourceType) !== 'Glyphs') return undefined
@@ -388,6 +369,8 @@ export function MapViewerMap({
 
   useEffect(() => {
     performance.mark('viewer:map-mounted')
+    // Client navigation can prefetch geometry on hover. Start workers only once the map mounts.
+    if (supportsWebGl2()) void loadViewerMapLibre().catch(() => undefined)
   }, [])
 
   // Built once, when the shapes first arrive; a later change of shapes is a `setData`, not a new map.
@@ -566,7 +549,7 @@ export function MapViewerMap({
         cancelled = true
       }
     }
-    loadMapLibre().then(
+    loadViewerMapLibre().then(
       (maplibre) => {
         if (!cancelled) build(maplibre)
       },

@@ -8,9 +8,7 @@ const DECIMAL_TEXT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 export function readMapDecimal(value: unknown): string | undefined {
   if (typeof value !== 'string' && typeof value !== 'number') return undefined;
   const text = String(value).trim();
-  if (!DECIMAL_TEXT.test(text)) return undefined;
-  const decimal = new MapDecimal(text);
-  return decimal.isFinite() ? text : undefined;
+  return parseDecimalText(text) ? text : undefined;
 }
 
 export function compareMapDecimals(left: string, right: string | number): number {
@@ -60,9 +58,29 @@ export function getMapDecimalRanges(values: Iterable<string | number | undefined
   return { dataRange, colourRange: compareMapDecimals(min, max) === 0 ? dataRange : { min, max } };
 }
 
+function parseDecimalText(text: string): Decimal | undefined {
+  if (!DECIMAL_TEXT.test(text)) return undefined;
+  const decimal = new MapDecimal(text);
+  return decimal.isFinite() ? decimal : undefined;
+}
+
+/** Parse the bounds and compute the span once for a whole layer. Round only the final drawing ratio. */
+export function createMapDecimalNormalizer(min: string | number, max: string | number) {
+  const lower = parseDecimalText(String(min).trim());
+  const upper = parseDecimalText(String(max).trim());
+  const span = lower && upper && upper.gt(lower) ? upper.minus(lower) : undefined;
+  return (value: string | number | undefined): number | undefined => {
+    if (value === undefined) return undefined;
+    const decimal = parseDecimalText(String(value).trim());
+    if (!decimal) return undefined;
+    if (!lower || !upper) return 0.5;
+    if (!span) return decimal.isZero() ? 0 : 0.5;
+    if (decimal.lte(lower)) return 0;
+    if (decimal.gte(upper)) return 1;
+    return decimal.minus(lower).div(span).toNumber();
+  };
+}
+
 export function normalizeMapDecimal(value: string | number, min: string | number, max: string | number): number {
-  if (readMapDecimal(value) === undefined || readMapDecimal(min) === undefined || readMapDecimal(max) === undefined) return 0.5;
-  if (new MapDecimal(max).lte(min)) return new MapDecimal(value).isZero() ? 0 : 0.5;
-  const clamped = MapDecimal.max(min, MapDecimal.min(value, max));
-  return clamped.minus(min).div(new MapDecimal(max).minus(min)).toNumber();
+  return createMapDecimalNormalizer(min, max)(value) ?? 0.5;
 }

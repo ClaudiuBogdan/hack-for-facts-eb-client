@@ -34,7 +34,10 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
       </a>
     )
   },
-  useLocation: () => ({ pathname: state.pathname, searchStr: state.searchStr }),
+  useLocation: (options?: { select: (location: { pathname: string }) => boolean }) => {
+    const location = { pathname: state.pathname, searchStr: state.searchStr }
+    return options ? options.select(location) : location
+  },
 }))
 
 vi.mock('@/hooks/useSentryConsent', () => ({
@@ -62,6 +65,24 @@ describe('AppFooter', () => {
     state.sentryConsent = false
     openSentryFeedback.mockClear()
     vi.stubGlobal('fetch', statusFeed('operational'))
+  })
+
+  it('waits for visible artwork on a public map and restores the normal margin on navigation', async () => {
+    const { AppFooter } = await import('./AppFooter')
+    const margins: string[] = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(_callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        if (options?.rootMargin) margins.push(options.rootMargin)
+      }
+      observe() {}
+      disconnect() {}
+    })
+    state.pathname = '/maps/public/example'
+    const { rerender } = render(<AppFooter />)
+    expect(margins[margins.length - 1]).toBe('0px')
+    state.pathname = '/'
+    rerender(<AppFooter />)
+    expect(margins[margins.length - 1]).toBe('100% 0px')
   })
 
   it('offers one navigation landmark with the project and legal links, and no list of sections', async () => {

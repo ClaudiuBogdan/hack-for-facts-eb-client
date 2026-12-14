@@ -7,8 +7,8 @@ import { MAP_LABEL_FONTSTACK } from '@/components/maps/map-glyphs'
 import { populationGridLayer, populationGridSource, roadsLayer, roadsSource } from '@/components/maps/map-overlay-layers'
 import { getHeatmapColor } from '@/components/maps/utils'
 import { ROMANIA_BOUNDS, SOURCE, UAT_LABEL_TEXT, uatLabelLayer, type MapTheme } from '@/features/landing/lib/budget-map-style'
-import { getContinuousGradientColor } from '@/lib/map-bins/bins'
-import { MapDecimal, getMapDecimalRanges, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
+import { createContinuousGradient } from '@/lib/map-bins/bins'
+import { MapDecimal, getMapDecimalRanges, createMapDecimalNormalizer, readMapDecimal } from '@/lib/map-series/decimal'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
 import type { AdvancedMapAnalyticsMapLayers, MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
 import type { Operand } from '@/schemas/charts'
@@ -125,6 +125,17 @@ function gradientRanges(bins: MapViewerBins, values: ReadonlyMap<string, MapValu
   return getMapDecimalRanges(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
 }
 
+function createHeatmapScale(range: { min: string; max: string }, noData: string) {
+  const constant = new MapDecimal(range.min).eq(range.max)
+  const normalize = createMapDecimalNormalizer(range.min, range.max)
+  return (value: MapValue) => {
+    const ratio = normalize(value)
+    if (ratio === undefined) return undefined
+    if (constant && ratio === 0) return DEFAULT_FEATURE_STYLE.fillColor ?? noData
+    return getHeatmapColor(ratio)
+  }
+}
+
 /**
  * A colour for each key with a value, on the public view's three paths: the discrete classes, the continuous
  * gradient, or the heatmap scale when there is no usable preset. A key without a value gets none (the no-data arm).
@@ -136,26 +147,22 @@ export function colourByKey(inputs: FillInputs): Map<string, string> {
   const config = bins.activeBinsPreset?.config
   const continuous = config?.intervalMode === 'continuous'
   const noData = noDataColorOf(bins)
-  const range = bins.binsCanApply ? undefined : gradientRanges(bins, values)?.colourRange
-
-  for (const [key, raw] of values) {
-    const value = readMapDecimal(raw)
-    if (value === undefined) continue
-    if (bins.binsCanApply) {
+  if (bins.binsCanApply) {
+    for (const [key, raw] of values) {
       const classified = bins.binsClassification.groupsBySiruta.get(key)
-      if (classified && !classified.isNoData) colours.set(key, classified.color)
-      continue
+      if (classified && !classified.isNoData && readMapDecimal(raw) !== undefined) colours.set(key, classified.color)
     }
-    if (!range) continue
-    if (continuous) {
-      colours.set(key, getContinuousGradientColor(value, range, config?.gradient ?? FALLBACK_GRADIENT, noData))
-      continue
-    }
-    if (new MapDecimal(range.min).eq(range.max)) {
-      colours.set(key, new MapDecimal(value).isZero() ? (DEFAULT_FEATURE_STYLE.fillColor ?? noData) : getHeatmapColor(0.5))
-      continue
-    }
-    colours.set(key, getHeatmapColor(normalizeMapDecimal(value, range.min, range.max)))
+    return colours
+  }
+
+  const range = gradientRanges(bins, values)?.colourRange
+  if (!range) return colours
+  const colourOf = continuous
+    ? createContinuousGradient(range, config.gradient ?? FALLBACK_GRADIENT, noData)
+    : createHeatmapScale(range, noData)
+  for (const [key, raw] of values) {
+    const colour = colourOf(raw)
+    if (colour !== undefined) colours.set(key, colour)
   }
   return colours
 }

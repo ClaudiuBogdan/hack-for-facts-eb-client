@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { mapViewerUatNamesQueryOptions } from '../model/map-viewer-uat-names'
-import { mapViewerWarmGeometry, mapViewerWarmViewOf, publicMapViewTypeOf, warmMapViewerCode, warmMapViewerGeometry } from './map-viewer-warmup'
+import { mapViewerWarmGeometry, mapViewerWarmViewOf, publicMapViewTypeOf, warmServerRenderedMap, loadViewerMapLibre, warmMapViewerCode, warmMapViewerGeometry } from './map-viewer-warmup'
 
 const quietImport = vi.hoisted(() => vi.fn(async () => ({})))
 vi.mock('@/lib/chunk-recovery', () => ({ quietImport }))
+
+const prewarm = vi.hoisted(() => vi.fn())
+vi.mock('maplibre-gl', () => ({}))
+vi.mock('@/components/maps/interactive-map-prewarm', () => ({ prewarmInteractiveMap: prewarm }))
 
 describe("the public map route's warm-up (Astra 12)", () => {
   beforeEach(() => quietImport.mockClear())
@@ -15,6 +19,34 @@ describe("the public map route's warm-up (Astra 12)", () => {
     expect(quietImport).not.toHaveBeenCalled()
     await warmMapViewerCode('map')
     expect(quietImport).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts drawing code and boundaries together only for a server-rendered map', async () => {
+    const client = new QueryClient()
+    const prefetch = vi.spyOn(client, 'prefetchQuery').mockResolvedValue()
+    const frame = document.createElement('div')
+    document.body.append(frame)
+    try {
+      warmServerRenderedMap(client)
+      expect(quietImport).not.toHaveBeenCalled()
+      expect(prefetch).not.toHaveBeenCalled()
+      const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      frame.dataset.mapViewerType = 'County'
+      warmServerRenderedMap(client)
+      expect(quietImport).toHaveBeenCalledTimes(1)
+      expect(prefetch.mock.calls.map(([options]) => options.queryKey[1])).toEqual(['County'])
+      expect(quietImport).not.toHaveBeenCalledWith(loadViewerMapLibre)
+      context.mockReturnValue({} as WebGL2RenderingContext)
+      frame.dataset.mapViewerType = 'UAT'
+      warmServerRenderedMap(client)
+      expect(prefetch.mock.calls.slice(1).map(([options]) => options.queryKey[1])).toEqual(['UAT', 'County'])
+      expect(quietImport).toHaveBeenCalledWith(loadViewerMapLibre)
+      await Promise.all([loadViewerMapLibre(), loadViewerMapLibre()])
+      expect(prewarm).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.restoreAllMocks()
+      frame.remove()
+    }
   })
 
   it("reads the shapes the view draws: the map its units and the counties, the table and analysis the units' names", () => {
