@@ -1,7 +1,8 @@
 # ENT-002: The entity page's period picker offers months and years the API has no data for
 
-**Status:** open, not fixed in the header fix (root, 2026-12-14). **Type:** defect. **Priority:** P2: a reader can pick a period
-that shows empty figures, and the year list stops at 2026. **Related:** ENT-001 (a month the API does not serve broke the page on
+**Status:** open, not fixed in the header fix (root, 2026-12-14). **Type:** defect. **Priority:** P1 for the years: the list stops at
+2026 by constant, so 2027 cannot be picked once January 2027 is published (about February 2027); fix before then. P2 for the
+months: a reader can pick a period that shows empty figures. **Related:** ENT-001 (a month the API does not serve broke the page on
 29 November), the "Ultimul raport" header fix (owner report, 2026-12-14). Filed by finance-stats-raw-20261031 at root's request
 (refactor-architecture, 2026-12-14).
 
@@ -43,3 +44,4 @@ Closure: the picker offers no period after the latest published month, or marks 
 
 - 2026-12-14 · filed · found by the trace of the "Ultimul raport" header bug (client ed692b244, server 821551aa). Root asked to
   file it separately and not fix it in the header change.
+- 2026-12-14 · priority · the 2026 year constant is P1, due before January 2027 is published (about February 2027) (root).
