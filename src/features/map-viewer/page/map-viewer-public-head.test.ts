@@ -44,7 +44,18 @@ describe('buildPublicMapHead', () => {
     const head = build({ title: 'Cheltuieli pe zone', description: 'Harta arată cheltuielile.' })
     expect(head.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
     expect(head.meta).toContainEqual({ name: 'description', content: 'Harta arată cheltuielile.' })
+    const image = 'https://transparenta.eu/maps/public/73dyMJXG1FLg/share-image?iv=1'
+    expect(head.meta).toContainEqual({ property: 'og:image', content: image })
+    expect(head.meta).toContainEqual({ name: 'twitter:image', content: image })
     expect(head.links.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/maps/public/73dyMJXG1FLg' }])
+  })
+
+  it('changes the image address with the public snapshot and language', () => {
+    const head = publicMapHeadOf({ ...map(), lastSnapshot: { snapshotId: 'amas_example' } })!
+    expect(build(head, 'en').meta).toContainEqual({
+      property: 'og:image',
+      content: 'https://transparenta.eu/maps/public/73dyMJXG1FLg/share-image?lang=en&v=amas_example&iv=1',
+    })
   })
 
   it('falls back to a sentence of ours with no description, and to a generic title with no name', () => {

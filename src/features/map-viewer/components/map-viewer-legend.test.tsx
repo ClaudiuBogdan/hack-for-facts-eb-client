@@ -102,10 +102,13 @@ describe('MapViewerLegend', () => {
 
   it('labels the observed extremes even when the colour scale clips both tails', () => {
     const valuesBySiruta = new Map(Array.from({ length: 21 }, (_, i) => [String(i), String(i + 1)]))
+    valuesBySiruta.set('20', '999')
     const shown = model({ valuesBySiruta })
     render(<MapViewerLegend model={{ ...shown, series: shown.series.map(series => ({ ...series, unit: '%' })) }} />)
     expect(screen.getByText('1%')).toBeInTheDocument()
-    expect(screen.getByText('21%')).toBeInTheDocument()
+    expect(screen.getByText('999%')).toBeInTheDocument()
+    expect(screen.getByTitle('≤ 2%')).toBeInTheDocument()
+    expect(screen.getByTitle('≥ 20%')).toBeInTheDocument()
   })
 
   it('has a no-data item', () => {

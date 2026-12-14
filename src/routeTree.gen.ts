@@ -195,6 +195,7 @@ import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/case
 import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
 import { Route as LegislationActsActIdTextRouteImport } from './routes/legislation/acts/$actId_.text'
 import { Route as MapsDatasetsPublicPublicIdRouteImport } from './routes/maps/datasets/public/$publicId'
+import { Route as MapsPublicMapIdShareImageRouteImport } from './routes/maps/public/$mapId_.share-image'
 import { Route as ParlamentListsAgendaIndexRouteImport } from './routes/parlament/_lists/agenda/index'
 import { Route as ParlamentListsComisiiIndexRouteImport } from './routes/parlament/_lists/comisii/index'
 import { Route as ParlamentListsGrupuriIndexRouteImport } from './routes/parlament/_lists/grupuri/index'
@@ -1433,6 +1434,12 @@ const MapsDatasetsPublicPublicIdRoute =
   } as any).lazy(() =>
     import('./routes/maps/datasets/public/$publicId.lazy').then((d) => d.Route),
   )
+const MapsPublicMapIdShareImageRoute =
+  MapsPublicMapIdShareImageRouteImport.update({
+    id: '/maps/public/$mapId_/share-image',
+    path: '/maps/public/$mapId/share-image',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ParlamentListsAgendaIndexRoute =
   ParlamentListsAgendaIndexRouteImport.update({
     id: '/agenda/',
@@ -1928,6 +1935,7 @@ export interface FileRoutesByFullPath {
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
   '/maps/datasets/public/$publicId': typeof MapsDatasetsPublicPublicIdRoute
+  '/maps/public/$mapId/share-image': typeof MapsPublicMapIdShareImageRoute
   '/parlament/membri/$memberId/alegeri': typeof ParlamentMembriMemberIdAlegeriRoute
   '/parlament/membri/$memberId/contact': typeof ParlamentMembriMemberIdContactRoute
   '/parlament/membri/$memberId/initiative': typeof ParlamentMembriMemberIdInitiativeRoute
@@ -2131,6 +2139,7 @@ export interface FileRoutesByTo {
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
   '/maps/datasets/public/$publicId': typeof MapsDatasetsPublicPublicIdRoute
+  '/maps/public/$mapId/share-image': typeof MapsPublicMapIdShareImageRoute
   '/parlament/membri/$memberId/alegeri': typeof ParlamentMembriMemberIdAlegeriRoute
   '/parlament/membri/$memberId/contact': typeof ParlamentMembriMemberIdContactRoute
   '/parlament/membri/$memberId/initiative': typeof ParlamentMembriMemberIdInitiativeRoute
@@ -2355,6 +2364,7 @@ export interface FileRoutesById {
   '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId_/text': typeof LegislationActsActIdTextRoute
   '/maps/datasets/public/$publicId': typeof MapsDatasetsPublicPublicIdRoute
+  '/maps/public/$mapId_/share-image': typeof MapsPublicMapIdShareImageRoute
   '/parlament/membri/$memberId/alegeri': typeof ParlamentMembriMemberIdAlegeriRoute
   '/parlament/membri/$memberId/contact': typeof ParlamentMembriMemberIdContactRoute
   '/parlament/membri/$memberId/initiative': typeof ParlamentMembriMemberIdInitiativeRoute
@@ -2580,6 +2590,7 @@ export interface FileRouteTypes {
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
     | '/maps/datasets/public/$publicId'
+    | '/maps/public/$mapId/share-image'
     | '/parlament/membri/$memberId/alegeri'
     | '/parlament/membri/$memberId/contact'
     | '/parlament/membri/$memberId/initiative'
@@ -2783,6 +2794,7 @@ export interface FileRouteTypes {
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
     | '/maps/datasets/public/$publicId'
+    | '/maps/public/$mapId/share-image'
     | '/parlament/membri/$memberId/alegeri'
     | '/parlament/membri/$memberId/contact'
     | '/parlament/membri/$memberId/initiative'
@@ -3006,6 +3018,7 @@ export interface FileRouteTypes {
     | '/legislation/acts/$actId_/share-image.png'
     | '/legislation/acts/$actId_/text'
     | '/maps/datasets/public/$publicId'
+    | '/maps/public/$mapId_/share-image'
     | '/parlament/membri/$memberId/alegeri'
     | '/parlament/membri/$memberId/contact'
     | '/parlament/membri/$memberId/initiative'
@@ -3162,6 +3175,7 @@ export interface RootRouteChildren {
   LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
   MapsDatasetsPublicPublicIdRoute: typeof MapsDatasetsPublicPublicIdRoute
+  MapsPublicMapIdShareImageRoute: typeof MapsPublicMapIdShareImageRoute
   ParlamentStenogrameSedinteSessionKeyRoute: typeof ParlamentStenogrameSedinteSessionKeyRoute
   ParlamentVoturiChamberVoteIdRoute: typeof ParlamentVoturiChamberVoteIdRoute
 }
@@ -4484,6 +4498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapsDatasetsPublicPublicIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/maps/public/$mapId_/share-image': {
+      id: '/maps/public/$mapId_/share-image'
+      path: '/maps/public/$mapId/share-image'
+      fullPath: '/maps/public/$mapId/share-image'
+      preLoaderRoute: typeof MapsPublicMapIdShareImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/parlament/_lists/agenda/': {
       id: '/parlament/_lists/agenda/'
       path: '/agenda'
@@ -5359,6 +5380,7 @@ const rootRouteChildren: RootRouteChildren = {
     LegislationActsActIdShareImageDotpngRoute,
   LegislationActsActIdTextRoute: LegislationActsActIdTextRoute,
   MapsDatasetsPublicPublicIdRoute: MapsDatasetsPublicPublicIdRoute,
+  MapsPublicMapIdShareImageRoute: MapsPublicMapIdShareImageRoute,
   ParlamentStenogrameSedinteSessionKeyRoute:
     ParlamentStenogrameSedinteSessionKeyRoute,
   ParlamentVoturiChamberVoteIdRoute: ParlamentVoturiChamberVoteIdRoute,

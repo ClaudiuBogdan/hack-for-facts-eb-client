@@ -126,7 +126,7 @@ function gradientRanges(bins: MapViewerBins, values: ReadonlyMap<string, MapValu
  * A colour for each key with a value, on the public view's three paths: the discrete classes, the continuous
  * gradient, or the heatmap scale when there is no usable preset. A key without a value gets none (the no-data arm).
  */
-function colourByKey(inputs: FillInputs): Map<string, string> {
+export function colourByKey(inputs: FillInputs): Map<string, string> {
   const { bins } = inputs
   const values = colourValues(inputs)
   const colours = new Map<string, string>()
