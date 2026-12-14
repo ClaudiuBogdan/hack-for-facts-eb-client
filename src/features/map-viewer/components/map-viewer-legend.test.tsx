@@ -100,6 +100,14 @@ describe('MapViewerLegend', () => {
     expect(screen.queryByText('No data')).not.toBeInTheDocument()
   })
 
+  it('labels the observed extremes even when the colour scale clips both tails', () => {
+    const valuesBySiruta = new Map(Array.from({ length: 21 }, (_, i) => [String(i), String(i + 1)]))
+    const shown = model({ valuesBySiruta })
+    render(<MapViewerLegend model={{ ...shown, series: shown.series.map(series => ({ ...series, unit: '%' })) }} />)
+    expect(screen.getByText('1%')).toBeInTheDocument()
+    expect(screen.getByText('21%')).toBeInTheDocument()
+  })
+
   it('has a no-data item', () => {
     render(<MapViewerLegend model={model()} />)
     expect(screen.getByText('No data')).toBeInTheDocument()

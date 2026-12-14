@@ -8,7 +8,7 @@ import { populationGridLayer, populationGridSource, roadsLayer, roadsSource } fr
 import { getHeatmapColor } from '@/components/maps/utils'
 import { ROMANIA_BOUNDS, type MapTheme } from '@/features/landing/lib/budget-map-style'
 import { getContinuousGradientColor } from '@/lib/map-bins/bins'
-import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
+import { MapDecimal, getMapDecimalRanges, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
 import type { AdvancedMapAnalyticsMapLayers, MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
 import type { Operand } from '@/schemas/charts'
@@ -116,10 +116,10 @@ function colourValues(inputs: FillInputs): ReadonlyMap<string, MapValue> {
 }
 
 /** The range the gradient and the heatmap scale stretch over: the preset's percentiles, else 5 to 95. */
-function colourRange(bins: MapViewerBins, values: ReadonlyMap<string, MapValue>): { min: string; max: string } {
+function gradientRanges(bins: MapViewerBins, values: ReadonlyMap<string, MapValue>) {
   const config = bins.activeBinsPreset?.config
   const continuous = config?.intervalMode === 'continuous'
-  return getMapDecimalRange(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
+  return getMapDecimalRanges(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
 }
 
 /**
@@ -133,7 +133,7 @@ function colourByKey(inputs: FillInputs): Map<string, string> {
   const config = bins.activeBinsPreset?.config
   const continuous = config?.intervalMode === 'continuous'
   const noData = noDataColorOf(bins)
-  const range = bins.binsCanApply ? undefined : colourRange(bins, values)
+  const range = bins.binsCanApply ? undefined : gradientRanges(bins, values)?.colourRange
 
   for (const [key, raw] of values) {
     const value = readMapDecimal(raw)
@@ -185,7 +185,7 @@ export function buildFillColor(inputs: FillInputs): ExpressionSpecification | st
 /** The legend's scale, as the fill colours are made: the classes, or a gradient over the values' range. */
 export type MapViewerLegendScale =
   | { readonly kind: 'classes'; readonly classes: readonly { readonly id: string; readonly label: string; readonly color: string }[] }
-  | { readonly kind: 'gradient'; readonly min: string; readonly max: string; readonly colors: readonly string[] }
+  | { readonly kind: 'gradient'; readonly min: string; readonly max: string; readonly dataRange: { readonly min: string; readonly max: string }; readonly colors: readonly string[] }
   | { readonly kind: 'none' }
 
 const HEATMAP_STOPS = 11
@@ -198,14 +198,15 @@ export function buildLegendScale(inputs: FillInputs): MapViewerLegendScale {
     return classes.length > 0 ? { kind: 'classes', classes } : { kind: 'none' }
   }
   const values = colourValues(inputs)
-  if (![...values.values()].some((value) => readMapDecimal(value) !== undefined)) return { kind: 'none' }
-  const { min, max } = colourRange(bins, values)
+  const ranges = gradientRanges(bins, values)
+  if (!ranges) return { kind: 'none' }
+  const { colourRange: { min, max }, dataRange } = ranges
   const config = bins.activeBinsPreset?.config
   if (config?.intervalMode === 'continuous') {
     const gradient = config.gradient ?? FALLBACK_GRADIENT
-    return { kind: 'gradient', min, max, colors: [gradient.startColor, gradient.endColor] }
+    return { kind: 'gradient', min, max, dataRange, colors: [gradient.startColor, gradient.endColor] }
   }
-  return { kind: 'gradient', min, max, colors: Array.from({ length: HEATMAP_STOPS }, (_, index) => getHeatmapColor(index / (HEATMAP_STOPS - 1))) }
+  return { kind: 'gradient', min, max, dataRange, colors: Array.from({ length: HEATMAP_STOPS }, (_, index) => getHeatmapColor(index / (HEATMAP_STOPS - 1))) }
 }
 
 /** The loading wash: the theme's muted colour, faint enough never to read as the no-data colour or a class. */

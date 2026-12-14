@@ -707,7 +707,7 @@ describe('buildLegendScale', () => {
 
   it('a continuous preset: its gradient over the range the map colours by', () => {
     const values = new Map<string, string | number | undefined>([['1001', 10], ['1002', 30], ['1003', undefined]])
-    expect(buildLegendScale(uatInputs(values, continuousBins()))).toEqual({ kind: 'gradient', min: '10', max: '30', colors: ['#000000', '#ffffff'] })
+    expect(buildLegendScale(uatInputs(values, continuousBins()))).toEqual({ kind: 'gradient', min: '10', max: '30', dataRange: { min: '10', max: '30' }, colors: ['#000000', '#ffffff'] })
   })
 
   it('no preset: the heatmap scale over the group values when the set has groups', () => {

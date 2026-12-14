@@ -38,6 +38,11 @@ export function mapDecimalToRenderNumber(value: string | number | undefined): nu
 
 /** Match the map's floor/ceil percentile selection without rounding source values. */
 export function getMapDecimalRange(values: Iterable<string | number | undefined>, lower = 0, upper = 100): { min: string; max: string } {
+  return getMapDecimalRanges(values, lower, upper)?.colourRange ?? { min: '0', max: '0' };
+}
+
+/** Keep the observed endpoints and the colour limits from the same sort. */
+export function getMapDecimalRanges(values: Iterable<string | number | undefined>, lower: number, upper: number) {
   // Ordered by the nearest double first (cheap), by the decimals only where two round to the same double: the same
   // order as `compareMapDecimals` alone (rounding keeps order), without a Decimal for every comparison of the sort.
   const sorted = [...values]
@@ -46,14 +51,13 @@ export function getMapDecimalRange(values: Iterable<string | number | undefined>
     .map((text) => ({ text, number: Number(text) }))
     .sort((left, right) => left.number - right.number || compareMapDecimals(left.text, right.text))
     .map((entry) => entry.text);
-  if (sorted.length === 0) return { min: '0', max: '0' };
+  if (sorted.length === 0) return undefined;
   const lowIndex = Math.floor(Math.max(0, Math.min(100, lower)) / 100 * (sorted.length - 1));
   const highIndex = Math.ceil(Math.max(0, Math.min(100, upper)) / 100 * (sorted.length - 1));
   const min = sorted[lowIndex]!;
   const max = sorted[highIndex]!;
-  return compareMapDecimals(min, max) === 0
-    ? { min: sorted[0]!, max: sorted[sorted.length - 1]! }
-    : { min, max };
+  const dataRange = { min: sorted[0]!, max: sorted[sorted.length - 1]! };
+  return { dataRange, colourRange: compareMapDecimals(min, max) === 0 ? dataRange : { min, max } };
 }
 
 export function normalizeMapDecimal(value: string | number, min: string | number, max: string | number): number {

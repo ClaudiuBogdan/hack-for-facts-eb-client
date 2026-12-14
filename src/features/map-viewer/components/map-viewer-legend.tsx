@@ -3,8 +3,9 @@ import { t } from '@lingui/core/macro'
 import { Info } from 'lucide-react'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { normalizeMapDecimal } from '@/lib/map-series/decimal'
 import { cn } from '@/lib/utils'
-import { buildLegendScale, noDataColorOf, noDataTextOf } from '../map/map-viewer-layers'
+import { type MapViewerLegendScale, buildLegendScale, noDataColorOf, noDataTextOf } from '../map/map-viewer-layers'
 import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { mapViewerSource } from '../model/map-viewer-source'
 
@@ -63,6 +64,14 @@ function Swatch({ color }: Readonly<{ color: string }>) {
   return <span className={cn('h-2.5 w-4', LEGEND_SWATCH)} style={{ background: color }} aria-hidden="true" />
 }
 
+// The end colours extend across the tails clipped by the map's percentile limits.
+function gradientStops({ min, max, dataRange, colors }: Extract<MapViewerLegendScale, { kind: 'gradient' }>) {
+  if (min === dataRange.min && max === dataRange.max) return colors.join(', ')
+  const start = normalizeMapDecimal(min, dataRange.min, dataRange.max)
+  const end = normalizeMapDecimal(max, dataRange.min, dataRange.max)
+  return colors.map((color, i) => `${color} ${100 * (start + (end - start) * i / (colors.length - 1))}%`).join(', ')
+}
+
 export interface MapViewerLegendProps {
   readonly model: MapViewerModel
   /** Below `md`, the classes in a wrapped row rather than a list: the compact legend under a phone's map. */
@@ -103,10 +112,10 @@ export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, cla
       ) : null}
       {scale.kind === 'gradient' ? (
         <div className="mt-2 max-w-72">
-          <div className="h-2.5 rounded-[2px]" style={{ background: `linear-gradient(to right, ${scale.colors.join(', ')})` }} aria-hidden="true" />
+          <div className="h-2.5 rounded-[2px]" style={{ background: `linear-gradient(to right, ${gradientStops(scale)})` }} aria-hidden="true" />
           <div className="mt-1 flex justify-between gap-3 text-xs tabular-nums">
-            <span>{formatAdvancedMapAnalyticsSeriesValue(scale.min, activeSeries?.unit)}</span>
-            <span>{formatAdvancedMapAnalyticsSeriesValue(scale.max, activeSeries?.unit)}</span>
+            <span>{formatAdvancedMapAnalyticsSeriesValue(scale.dataRange.min, activeSeries?.unit)}</span>
+            <span>{formatAdvancedMapAnalyticsSeriesValue(scale.dataRange.max, activeSeries?.unit)}</span>
           </div>
         </div>
       ) : null}
