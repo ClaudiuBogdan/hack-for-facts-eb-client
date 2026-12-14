@@ -5,6 +5,8 @@ import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerModel } from '../model/map-v
 import { MapViewerMap } from './map-viewer-map'
 
 // No shapes: the map is never built, so only the frame and its selection rules are under test.
+// The mount effect warms MapLibre even before shapes arrive. Keep browser workers out of these DOM tests.
+vi.mock('./map-viewer-warmup', () => ({ supportsWebGl2: () => true, loadViewerMapLibre: async () => ({}) }))
 vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: () => ({ data: undefined, error: null }) }))
 vi.mock('@/features/advanced-map-analytics/components/map-analytics-group-boundary-hooks', () => ({ useGroupWorkspaceBoundaryGeoJsonData: () => undefined }))
 
