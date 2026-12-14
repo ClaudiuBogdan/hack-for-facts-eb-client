@@ -36,7 +36,7 @@ type ChallengeEntityAnalysisHeaderProps = {
   readonly onViewChange: (view: ChallengeEntityAnalysisView) => void
   readonly showInflationBadge?: boolean
   readonly languageQuery?: ChallengeLocale
-  /** The report type and main creditor the page's figures and reports list use: the newest report's month is theirs. */
+  /** The report type and main creditor the page's figures use: the freshness line's month is theirs. */
   readonly reportType?: GqlReportType
   readonly mainCreditorCui?: string
 }

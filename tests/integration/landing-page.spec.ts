@@ -39,8 +39,9 @@ test.describe('Landing Page', () => {
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
     await mockApi.mockGraphQL('GetEntityMetadata', 'entity-metadata')
-    // The entity page's header reads the newest report in the browser (its freshness line).
+    // The entity page's browser reads: the reports list and the header's latest published execution month.
     await mockApi.mockGraphQL('GetEntityReports', '../entity-exploration-flow/entity-reports')
+    await mockApi.mockGraphQL('GetEntityLatestExecutionMonth', 'shared/entity-latest-execution-month')
     await page.goto('/')
     await expect(page.getByRole('heading', { name: HERO_HEADING, level: 1 })).toBeVisible({
       timeout: 10000,

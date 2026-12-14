@@ -28,6 +28,7 @@ async function mockEntityDetailsOperations(mockApi: MockApiFixture) {
   await mockApi.mockGraphQL('GetEntityRelationships', 'challenge-entity-relationships')
   await mockApi.mockGraphQL('EntitySubordinateRanking', 'entity-subordinate-ranking')
   await mockApi.mockGraphQL('GetEntityReports', 'entity-reports')
+  await mockApi.mockGraphQL('GetEntityLatestExecutionMonth', 'shared/entity-latest-execution-month')
   await mockApi.mockGraphQL('GetReports', 'get-reports')
   // Read in the browser (TEST-001): the dev API's answers of 2026-11-25, the functional chapter 51 series of
   // 2016–2026 and the 2025 UAT population, cut to Cluj-Napoca's cell (the country's 3,186 cells are 845 KB).
@@ -58,8 +59,8 @@ test.describe('Entity Details Page', () => {
     await expect(
       page.getByRole('heading', { name: /MUNICIPIUL CLUJ-NAPOCA/i, level: 1 }),
     ).toBeVisible()
-    // The newest report's month, read in the browser once the page has loaded (the header's freshness line).
-    await expect(page.getByTestId('entity-latest-report')).toHaveText('Ultimul raport: octombrie 2025')
+    // The registry lists November, but the latest published execution figures are for October.
+    await expect(page.getByTestId('entity-latest-report')).toHaveText('Ultimul raport: octombrie 2026')
 
     await expect(page.getByText(/CLUJ/i).first()).toBeVisible()
     // SSR can provide the initial value before browser API mocks run. Assert the

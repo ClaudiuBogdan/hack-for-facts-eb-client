@@ -34,6 +34,7 @@ test.describe('Entity Exploration Flow', () => {
 
     // Mock reports exposed by the redesign API.
     await mockApi.mockGraphQL('GetEntityReports', 'entity-reports')
+    await mockApi.mockGraphQL('GetEntityLatestExecutionMonth', 'shared/entity-latest-execution-month')
 
     // Mock preferred UAT route data used by /primarie/$cui
     await mockApi.mockGraphQL(

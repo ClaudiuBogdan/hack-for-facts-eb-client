@@ -18,6 +18,7 @@ test.describe('Buget Routing', () => {
     await mockApi.mockGraphQL('GetEntityRelationships', '../entity-details-flow/challenge-entity-relationships')
     await mockApi.mockGraphQL('EntitySubordinateRanking', '../entity-details-flow/entity-subordinate-ranking')
     await mockApi.mockGraphQL('GetEntityReports', '../entity-details-flow/entity-reports')
+    await mockApi.mockGraphQL('GetEntityLatestExecutionMonth', 'shared/entity-latest-execution-month')
     await mockApi.mockGraphQL('GetEntityLineItems', ['../entity-details-flow/entity-line-items-expense', '../entity-details-flow/entity-line-items-income'])
     await mockApi.mockGraphQL('EntityNames', 'entity-names')
     await mockApi.mockGraphQL('EntityAnalytics', 'entity-analytics')
