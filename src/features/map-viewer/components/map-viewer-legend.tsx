@@ -3,7 +3,8 @@ import { t } from '@lingui/core/macro'
 import { Info } from 'lucide-react'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { cn } from '@/lib/utils'
+import type { AdvancedMapAnalyticsBin } from '@/schemas/advanced-map-analytics'
+import { cn, getUserLocale } from '@/lib/utils'
 import { type MapViewerLegendScale, buildLegendScale, noDataColorOf, noDataTextOf } from '../map/map-viewer-layers'
 import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { mapViewerSource } from '../model/map-viewer-source'
@@ -83,6 +84,18 @@ export interface MapViewerLegendProps {
   readonly className?: string
 }
 
+// The palette's composed label may already repeat a user-entered interval.
+// Use the actual classification bounds, keeping descriptive titles alongside them.
+function rangeLabel(bin: AdvancedMapAnalyticsBin, showTitle: boolean, unit?: string) {
+  const suffix = unit === '%' ? '%' : unit ? ` ${unit}` : ''
+  const format = (n: number) => n.toLocaleString(getUserLocale(), { maximumSignificantDigits: 15 }) + suffix
+  const range = bin.max === null ? `≥${format(bin.min)}` : `${format(bin.min)} – <${format(bin.max)}`
+  const title = bin.label.trim()
+  const compact = (unit ? title.split(unit).join('') : title).replace(/\s/g, '')
+  const numericRange = /^(?:[<>]=?|[≥≤])?-?\d[\d.,%]*(?:[-–—](?:<=?|≤)?-?\d[\d.,%]*|\+)?$/.test(compact) && /[<>≥≤–—+]|\d-/.test(compact)
+  return showTitle && title && !numericRange && !/^Label \d+$/.test(title) ? `${title} — ${range}` : range
+}
+
 export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, className }: Readonly<MapViewerLegendProps>) {
   const activeSeries = model.series.find((series) => series.id === model.activeSeriesId)
   // The series' label, as the picker and the table's column name it: a bins preset's own title may be another series'.
@@ -93,6 +106,7 @@ export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, cla
   // The colouring set is the model's own set object (or none), so it is stable between renders.
   const colouring = modelColouringGroupWorkspace(model)
   const { valuesBySiruta, groupAggregates, bins } = model
+  const config = bins.activeBinsPreset?.config
   // Nothing is classed, and nothing called missing, until the values are in. Memoised: the range sorts every value, and
   // a selection or the settings panel re-renders the legend.
   const scale = useMemo(
@@ -105,12 +119,15 @@ export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, cla
       {title ? <p className={cn('text-sm font-medium leading-tight', titleClassName)}>{title}</p> : null}
       {scale.kind === 'classes' ? (
         <ul className={cn('mt-2', rowBelowMd ? 'flex flex-wrap gap-x-3 gap-y-1 md:block md:space-y-1' : 'space-y-1')}>
-          {scale.classes.map((entry) => (
-            <li key={entry.id} className="flex items-center gap-2 text-xs">
-              <Swatch color={entry.color} />
-              <span className="min-w-0 break-words">{entry.label}</span>
-            </li>
-          ))}
+          {scale.classes.map((entry) => {
+            const bin = config?.bins.find((candidate) => candidate.id === entry.id)
+            return (
+              <li key={entry.id} className="flex items-center gap-2 text-xs">
+                <Swatch color={entry.color} />
+                <span className="min-w-0 break-words">{bin ? rangeLabel(bin, config?.showBinLabelOnLegend !== false, activeSeries?.unit) : entry.label}</span>
+              </li>
+            )
+          })}
         </ul>
       ) : null}
       {scale.kind === 'gradient' ? (

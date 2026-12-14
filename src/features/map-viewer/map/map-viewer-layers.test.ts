@@ -820,12 +820,14 @@ describe('layerVisibility', () => {
       'group-outline': 'none',
       'county-labels': 'visible',
       'group-labels': 'visible',
+      'uat-labels': 'visible',
     })
     expect(Object.fromEntries(layerVisibility({ outlines: true, labels: false }))).toEqual({
       'group-halo': 'visible',
       'group-outline': 'visible',
       'county-labels': 'none',
       'group-labels': 'none',
+      'uat-labels': 'none',
     })
   })
 })

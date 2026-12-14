@@ -6,7 +6,7 @@ import { DEFAULT_FEATURE_STYLE } from '@/components/maps/constants'
 import { MAP_LABEL_FONTSTACK } from '@/components/maps/map-glyphs'
 import { populationGridLayer, populationGridSource, roadsLayer, roadsSource } from '@/components/maps/map-overlay-layers'
 import { getHeatmapColor } from '@/components/maps/utils'
-import { ROMANIA_BOUNDS, type MapTheme } from '@/features/landing/lib/budget-map-style'
+import { ROMANIA_BOUNDS, SOURCE, UAT_LABEL_TEXT, uatLabelLayer, type MapTheme } from '@/features/landing/lib/budget-map-style'
 import { getContinuousGradientColor } from '@/lib/map-bins/bins'
 import { MapDecimal, getMapDecimalRanges, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
@@ -27,6 +27,7 @@ export const MAP_VIEWER_SOURCE = {
   countyLabels: 'county-labels',
   groups: 'group-outlines',
   groupLabels: 'group-labels',
+  uatLabels: SOURCE.uatLabels,
   focusLabels: 'focus-labels',
 } as const
 
@@ -40,6 +41,7 @@ export const MAP_VIEWER_LAYER = {
   unitFocus: 'unit-focus',
   countyLabels: 'county-labels',
   groupLabels: 'group-labels',
+  uatLabels: SOURCE.uatLabels,
   focusLabels: 'focus-labels',
 } as const
 
@@ -60,6 +62,7 @@ export function layerVisibility(display: MapViewerDisplay): ReadonlyArray<readon
   return [
     [MAP_VIEWER_LAYER.groupHalo, shown(display.outlines)],
     [MAP_VIEWER_LAYER.groupOutline, shown(display.outlines)],
+    [MAP_VIEWER_LAYER.uatLabels, shown(display.labels)],
     [MAP_VIEWER_LAYER.countyLabels, shown(display.labels)],
     [MAP_VIEWER_LAYER.groupLabels, shown(display.labels)],
   ]
@@ -777,6 +780,7 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
       source: MAP_VIEWER_SOURCE.units,
       paint: { 'line-color': theme.foreground, 'line-width': ['case', focused, 2, 0] },
     },
+    uatLabelLayer(theme),
     {
       id: MAP_VIEWER_LAYER.countyLabels,
       type: 'symbol',
@@ -811,12 +815,12 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
       type: 'symbol',
       source: MAP_VIEWER_SOURCE.focusLabels,
       layout: {
-        'text-field': ['get', 'name'],
+        'text-field': UAT_LABEL_TEXT,
         'text-font': [MAP_LABEL_FONTSTACK],
         'text-size': 12,
         'text-max-width': 12,
         'text-allow-overlap': true,
-        'text-ignore-placement': true,
+        'text-ignore-placement': false,
       },
       paint: { 'text-color': theme.foreground, 'text-halo-color': theme.background, 'text-halo-width': HALO },
     },
@@ -836,6 +840,8 @@ export function themePaint(theme: MapTheme): ReadonlyArray<readonly [string, 'li
     [MAP_VIEWER_LAYER.countyLabels, 'text-halo-color', theme.background],
     [MAP_VIEWER_LAYER.groupLabels, 'text-color', theme.foreground],
     [MAP_VIEWER_LAYER.groupLabels, 'text-halo-color', theme.background],
+    [MAP_VIEWER_LAYER.uatLabels, 'text-color', theme.foreground],
+    [MAP_VIEWER_LAYER.uatLabels, 'text-halo-color', theme.background],
     [MAP_VIEWER_LAYER.focusLabels, 'text-color', theme.foreground],
     [MAP_VIEWER_LAYER.focusLabels, 'text-halo-color', theme.background],
   ]
