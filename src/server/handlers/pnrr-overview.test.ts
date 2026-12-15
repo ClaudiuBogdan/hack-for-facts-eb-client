@@ -147,6 +147,7 @@ describe('the release-backed dashboard answers', () => {
       expect(body.overview.beneficiaryRankingSource).toBe('listed-project-value')
       expect(body.meta.paymentCapability).toBe('degraded')
       expect(body.meta.officialAllocatedTotalEur).toBe(21_410_527_592.99)
+      expect(body.meta.officialReceivedTotalEur).toBe(10_100_000_000)
       expect(body.meta.officialPaidTotalEur).toBeNull()
     },
   )

@@ -572,6 +572,7 @@ export function normalizePnrrApiObservation(
       sourceBeneficiaryType: nullableStringValue(observation.beneficiaryType),
       impact: nullableStringValue(observation.impact),
       criName: nullableStringValue(observation.responsibleInstitutionName),
+      reportedStage: observation.status,
       techProgressInput: officialProgressInput(
         observation.physicalProgressRatio,
         observation.status,
@@ -667,6 +668,9 @@ function buildPnrrProjectRecord(
     sourceUrl: identity.sourceUrl,
     techProgress: techRaw,
     finProgress: finRaw,
+    markedComplete: normalized.reportedStage?.trim()
+      ? normalized.reportedStage.trim().toUpperCase() === 'FINALIZAT'
+      : null,
     status: classifyStatus(techRaw),
     componentCode,
     measureCode,
@@ -797,6 +801,7 @@ type NormalizedRawProject = {
   readonly sourceBeneficiaryType: string | null
   readonly impact: string | null
   readonly criName: string | null
+  readonly reportedStage: string | null
   readonly techProgressInput: string | undefined
   readonly finProgressInput: string | undefined
   readonly componentCode: string
@@ -860,6 +865,7 @@ function normalizeRawProject(raw: RawPnrrProject): NormalizedRawProject {
     sourceBeneficiaryType: nullableStringValue(record.tip_beneficiar),
     impact: nullableStringValue(record.impact),
     criName: nullableStringValue(record.cri_denumire),
+    reportedStage: nullableStringValue(record.stadiu),
     techProgressInput,
     finProgressInput,
     componentCode: stringValue(
@@ -1176,6 +1182,9 @@ export function computeAggregates(
   let inProgressCount = 0
   let notStartedCount = 0
   let missingFinProgressCount = 0
+  let noFinancialProgressCount = 0
+  let markedCompleteCount = 0
+  let hasReportedStage = false
   let grantTotal = 0
   let loanTotal = 0
   let mixedTotal = 0
@@ -1229,6 +1238,8 @@ export function computeAggregates(
       value: number
       statuses: Set<PnrrProjectStatus>
       missingFinProgress: boolean
+      allMissing: boolean
+      allMarkedComplete: boolean
     }
   >()
   const beneficiaryMap = new Map<
@@ -1245,17 +1256,22 @@ export function computeAggregates(
     const projectId = getProjectIdentity(p)
     rawTotalValue += p.listedFundingRon
 
+    const missing = isMissingFinancialProgress(p)
+    if (p.markedComplete != null) hasReportedStage = true
     const projectGroup = projectGroups.get(projectId)
     if (projectGroup) {
       projectGroup.value += p.listedFundingRon
       projectGroup.statuses.add(p.status)
-      projectGroup.missingFinProgress =
-        projectGroup.missingFinProgress || isMissingFinancialProgress(p)
+      projectGroup.missingFinProgress ||= missing
+      projectGroup.allMissing &&= missing
+      projectGroup.allMarkedComplete &&= p.markedComplete === true
     } else {
       projectGroups.set(projectId, {
         value: p.listedFundingRon,
         statuses: new Set([p.status]),
-        missingFinProgress: isMissingFinancialProgress(p),
+        missingFinProgress: missing,
+        allMissing: missing,
+        allMarkedComplete: p.markedComplete === true,
       })
     }
 
@@ -1323,6 +1339,8 @@ export function computeAggregates(
   }
 
   for (const group of projectGroups.values()) {
+    if (group.allMarkedComplete) markedCompleteCount++
+    if (group.allMissing) noFinancialProgressCount++
     if (group.missingFinProgress) {
       missingFinProgressCount++
     }
@@ -1397,6 +1415,8 @@ export function computeAggregates(
     completedValue,
     inProgressCount,
     notStartedCount,
+    markedCompleteCount: hasReportedStage ? markedCompleteCount : null,
+    noFinancialProgressCount,
     missingFinProgressCount,
     missingFinProgressPercent:
       projectCount > 0 ? (missingFinProgressCount / projectCount) * 100 : 0,

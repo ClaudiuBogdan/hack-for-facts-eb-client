@@ -1553,6 +1553,7 @@ export function buildQueryMeta(
     indicatorSource: 'worker',
     beneficiaryPaymentCount: model.beneficiaryPayments.length,
     officialAllocatedTotalEur: model.indicators?.allocatedTotalEur ?? null,
+    officialReceivedTotalEur: model.indicators?.receivedFromEuEur ?? null,
     officialPaidTotalEur: model.indicators?.paidTotalEur ?? null,
     paidBeneficiaryCount: model.indicators?.paidBeneficiaryCount ?? null,
     projectCapability: 'legacy_unversioned',

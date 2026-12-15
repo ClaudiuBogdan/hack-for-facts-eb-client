@@ -10,10 +10,11 @@ import {
 } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
-import { formatCurrency, formatNumber, cn } from '@/lib/utils'
+import { formatNumber, cn } from '@/lib/utils'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
 import { formatPnrrCurrency } from '../../lib/formatting'
-import { formatPnrrCompactCurrencyDisplayParts } from '../pnrr-compact-currency-display'
+import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
+import { PnrrHeadlines, PnrrOverviewDetails, type PnrrOverviewMetricStats } from '../pnrr-headlines'
 import type { PnrrAggregates } from '@/schemas/pnrr'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
 import { PnrrEmblematicProjects } from '../PnrrEmblematicProjects'
@@ -50,19 +51,7 @@ const PnrrProgressHistogram = lazy(() =>
   })),
 )
 
-export type PnrrOverviewMetricStats = Pick<
-  PnrrAggregates,
-  | 'rawTotalValue'
-  | 'deduplicatedTotalValue'
-  | 'projectCount'
-  | 'projectRecordCount'
-  | 'completedCount'
-  | 'completedValue'
-  | 'loanTotal'
-  | 'loanPercent'
-  | 'missingFinProgressCount'
-  | 'missingFinProgressPercent'
->
+export type { PnrrOverviewMetricStats } from '../pnrr-headlines'
 
 export function PnrrOverview({
   aggregates,
@@ -73,6 +62,9 @@ export function PnrrOverview({
   mapPreview,
   onMapPreviewUnavailable,
   officialAllocatedTotalEur = null,
+  officialReceivedTotalEur = null,
+  officialPaidTotalEur = null,
+  release,
 }: {
   readonly aggregates: PnrrAggregates
   readonly filterState: ReturnType<typeof usePnrrFilterState>
@@ -83,23 +75,14 @@ export function PnrrOverview({
   readonly mapPreview?: PnrrWorkerMapModel
   readonly onMapPreviewUnavailable?: () => void
   readonly officialAllocatedTotalEur?: number | null
+  readonly officialReceivedTotalEur?: number | null
+  readonly officialPaidTotalEur?: number | null
+  readonly release?: PnrrLiveRelease | null
 }) {
   const currency = usePnrrCurrency()
   const isShowingCachedStats = isLoadingFullData && cachedStats != null
   const metricStats = isShowingCachedStats ? cachedStats : aggregates
-  const absorptionRate =
-    metricStats.rawTotalValue > 0
-      ? (metricStats.completedValue / metricStats.rawTotalValue) * 100
-      : 0
   const hasScopedFilters = hasPnrrDataFilters(filterState.search)
-  const isUsingOfficialAllocation =
-    !hasScopedFilters &&
-    typeof officialAllocatedTotalEur === 'number' &&
-    officialAllocatedTotalEur > 0
-  const headlineTotalValue = isUsingOfficialAllocation
-    ? officialAllocatedTotalEur
-    : metricStats.rawTotalValue
-  const headlineCurrency = isUsingOfficialAllocation ? 'EUR' : 'RON'
 
   const selectedProjectId =
     filterState.search.panel === 'project'
@@ -193,49 +176,13 @@ export function PnrrOverview({
 
   return (
     <div className="space-y-10">
-      {/* Key Metrics */}
-      <section>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <InsightCard
-            label={
-              isUsingOfficialAllocation
-                ? t`Total PNRR allocation`
-                : t`Listed EU funding`
-            }
-            value={formatCurrency(headlineTotalValue, 'compact', headlineCurrency)}
-            valueParts={
-              isUsingOfficialAllocation
-                ? undefined
-                : formatPnrrCompactCurrencyDisplayParts(headlineTotalValue, currency)
-            }
-            sublabel={
-              isUsingOfficialAllocation
-                ? t`${formatPnrrCurrency(metricStats.rawTotalValue, currency)} listed EU funding in ${formatNumber(metricStats.projectRecordCount)} records`
-                : t`${formatNumber(metricStats.projectRecordCount)} records in the official dataset`
-            }
-          />
-
-          <InsightCard
-            label={t`Share of value of projects marked as completed`}
-            value={`${formatNumber(absorptionRate)}%`}
-            sublabel={t`${formatNumber(metricStats.completedCount)} projects marked as completed from ${formatNumber(metricStats.projectCount)}`}
-            progress={absorptionRate}
-          />
-
-          <InsightCard
-            label={t`Funding from the loan component`}
-            value={formatPnrrCurrency(metricStats.loanTotal, currency)}
-            valueParts={formatPnrrCompactCurrencyDisplayParts(metricStats.loanTotal, currency)}
-            sublabel={t`${formatNumber(metricStats.loanPercent)}% of listed EU funding`}
-          />
-
-          <InsightCard
-            label={t`Financial data not published in dataset`}
-            value={`${formatNumber(metricStats.missingFinProgressPercent)}%`}
-            sublabel={t`${formatNumber(metricStats.missingFinProgressCount)} projects without published financial progress`}
-          />
-        </div>
-      </section>
+      <PnrrHeadlines
+        stats={metricStats}
+        filtered={hasScopedFilters}
+        allocation={officialAllocatedTotalEur}
+        receipts={officialReceivedTotalEur}
+        payments={officialPaidTotalEur}
+      />
 
       {isShowingCachedStats ? (
         <>
@@ -359,6 +306,8 @@ export function PnrrOverview({
           />
         </div>
       </section>
+
+      <PnrrOverviewDetails stats={aggregates} filtered={hasScopedFilters} release={release} />
 
       <PnrrProjectDrawer
         project={selectedProject}
@@ -845,66 +794,6 @@ function RankedListCard({
           </button>
         </div>
       )}
-    </div>
-  )
-}
-
-/* ──────────────────────────────────────────────────────────────── */
-/*  InsightCard – clean, minimal, no colored accents               */
-/* ──────────────────────────────────────────────────────────────── */
-
-function InsightCard({
-  label,
-  value,
-  valueParts,
-  sublabel,
-  progress,
-}: {
-  readonly label: string
-  readonly value: string
-  readonly valueParts?: {
-    readonly amount: string
-    readonly unit: string | null
-  }
-  readonly sublabel: string
-  readonly progress?: number
-}) {
-  const formattedValue = valueParts ?? { amount: value, unit: null }
-
-  return (
-    <div
-      className="min-w-0 overflow-hidden border-2 border-[var(--pnrr-border)] p-5"
-      style={{ backgroundColor: 'var(--pnrr-card)' }}
-    >
-      <div className="min-w-0 space-y-4">
-        <p className="text-xs font-bold uppercase tracking-widest text-[var(--pnrr-muted)]">
-          {label}
-        </p>
-        <p className="max-w-full text-4xl font-black leading-none tracking-tight text-[var(--pnrr-fg)] lg:text-[2.75rem]">
-          <span>{formattedValue.amount}</span>
-          {formattedValue.unit ? (
-            <>
-              {' '}
-              <span className="inline-block whitespace-nowrap">
-                {formattedValue.unit}
-              </span>
-            </>
-          ) : null}
-        </p>
-        {progress !== undefined && (
-          <div className="w-full max-w-[200px]">
-            <div className="h-2 w-full bg-[var(--pnrr-track)]">
-              <div
-                className="h-full bg-[var(--pnrr-fg)] transition-all"
-                style={{ width: `${Math.min(progress, 100)}%` }}
-              />
-            </div>
-          </div>
-        )}
-        <p className="break-words text-sm leading-relaxed text-[var(--pnrr-muted)]">
-          {sublabel}
-        </p>
-      </div>
     </div>
   )
 }

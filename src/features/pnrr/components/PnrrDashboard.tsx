@@ -163,9 +163,7 @@ function PnrrDashboardContent({
             : serverOverviewQuery;
 
   const serverOverview = serverOverviewQuery.data;
-  const summary = serverOverview
-    ? { overview: serverOverview.overview, meta: serverOverview.meta }
-    : null;
+  const summary = serverOverview ?? null;
 
   const uatLabelsBySiruta = useMemo(() => {
     const labels = new Map<string, string>();
@@ -350,6 +348,9 @@ function PnrrDashboardContent({
               filterState={filterState}
               overview={summary.overview}
               officialAllocatedTotalEur={officialAllocatedTotalEur}
+              officialReceivedTotalEur={summary.meta.officialReceivedTotalEur ?? null}
+              officialPaidTotalEur={summary.meta.officialPaidTotalEur}
+              release={release?.releaseId === summary.fileSetId ? release : null}
             />
           )
         ) : (

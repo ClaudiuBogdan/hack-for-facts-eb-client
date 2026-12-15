@@ -152,27 +152,16 @@ export function PnrrInfoSheet({
                   title={<Trans>Amounts received and payments</Trans>}
                 >
                   <Trans>
-                    Topul beneficiarilor după sume primite folosește fișierul
-                    oficial dedicat persoanelor/beneficiarilor cu plăți. Nu îl
-                    calculăm din progresul financiar al proiectelor, deoarece
-                    progresul financiar nu conține toate evenimentele de plată,
-                    prefinanțările, corecțiile sau tratamentul TVA/neeligibil.
+                    Receipts are funds Romania received from the EU. MIPE reports payments for both active and withdrawn projects. These totals cover Romania and do not change with project filters. Beneficiary payments require separate payment records and cannot be inferred from financial progress.
                   </Trans>
                 </InfoAccordionItem>
 
                 <InfoAccordionItem
                   value="completed-share"
-                  title={
-                    <Trans>
-                      Share of value of projects marked as completed
-                    </Trans>
-                  }
+                  title={<Trans>Projects marked complete by MIPE</Trans>}
                 >
                   <Trans>
-                    Shows how much of the listed EU funding belongs to projects
-                    marked as completed. It is not the official "absorption
-                    rate": it does not measure money received by Romania or
-                    payments to beneficiaries.
+                    We count a project once when all its records are marked FINALIZAT. Physical progress can reach 100% while the project is still in implementation.
                   </Trans>
                 </InfoAccordionItem>
 

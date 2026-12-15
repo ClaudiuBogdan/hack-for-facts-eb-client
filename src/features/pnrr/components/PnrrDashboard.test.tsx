@@ -136,8 +136,21 @@ function ReleaseProbe({ testId }: { readonly testId: string }) {
 }
 
 vi.mock("./tabs/PnrrOverview", () => ({
-  PnrrOverview: ({ overview }: { readonly overview?: object | null }) => (
-    <div data-testid="pnrr-overview" data-has-overview={String(overview != null)}>
+  PnrrOverview: ({
+    overview, officialReceivedTotalEur, officialPaidTotalEur, release,
+  }: {
+    readonly overview?: object | null;
+    readonly officialReceivedTotalEur?: number | null;
+    readonly officialPaidTotalEur?: number | null;
+    readonly release?: PnrrLiveRelease | null;
+  }) => (
+    <div
+      data-testid="pnrr-overview"
+      data-has-overview={String(overview != null)}
+      data-receipts={officialReceivedTotalEur}
+      data-payments={officialPaidTotalEur}
+      data-release={release?.releaseId}
+    >
       <ReleaseProbe testId="pnrr-overview-release" />
     </div>
   ),
@@ -517,12 +530,20 @@ describe("PnrrDashboard", () => {
   it("uses the publisher-reported allocation in the unfiltered header", () => {
     vi.mocked(usePnrrServerOverview).mockReturnValue(
       queryResult({
-        data: makeServerOverview({}, { officialAllocatedTotalEur: 2_000 }),
+        data: makeServerOverview({ fileSetId: FIXTURE_RELEASE_ID }, {
+          officialAllocatedTotalEur: 2_000,
+          officialReceivedTotalEur: 1_000,
+          officialPaidTotalEur: 1_500,
+        }),
       }),
     );
 
     render(<PnrrDashboard />);
 
+    const overview = screen.getByTestId("pnrr-overview");
+    expect(overview).toHaveAttribute("data-receipts", "1000");
+    expect(overview).toHaveAttribute("data-payments", "1500");
+    expect(overview).toHaveAttribute("data-release", FIXTURE_RELEASE_ID);
     expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent("2000");
     expect(screen.getByTestId("pnrr-header-total-label")).toHaveTextContent(
       /alocat total|total allocated/,
