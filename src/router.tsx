@@ -10,6 +10,7 @@ import { quietRoutePreloads } from "@/lib/route-code-warmup";
 import { normalizeHrefSearch } from "@/lib/router-search";
 import { parseAppSearch, stringifyAppSearch } from "@/lib/router-search-codec";
 import type { RouterContext } from "@/router-context";
+import { warmServerRenderedMap } from "@/features/map-viewer/map/map-viewer-warmup";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -92,6 +93,7 @@ export function getRouter() {
   };
 
   if (typeof window !== "undefined") {
+    warmServerRenderedMap(queryClient);
     // TEL-001: PostHog reads an address only as this router's route template (`src/lib/privacy/telemetry-address.ts`).
     registerTelemetryRouteMatcher((pathname) => {
       const { foundRoute, routeParams } = router.getMatchedRoutes(pathname);

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -77,7 +78,7 @@ export function ParliamentDebouncedSearchInput({
         <button
           type="button"
           onClick={handleClear}
-          aria-label="Șterge căutarea"
+          aria-label={t`Șterge căutarea`}
           className="absolute right-3 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center text-[#505a5f] transition-colors hover:text-[#0b0c0c] dark:text-[var(--pnrr-muted)] dark:hover:text-[var(--pnrr-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]"
         >
           <X aria-hidden className="h-4 w-4" />

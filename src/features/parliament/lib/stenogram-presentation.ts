@@ -26,7 +26,8 @@ export function stenogramChamberLabel(chamber: string | undefined): string {
 
 /** Short badge form, for dense rows where the full name would wrap. */
 export function stenogramChamberShortLabel(chamber: string | undefined): string {
-  if (chamber === 'comun') return t`Comună`
+  // „Comună" alone is the catalogue's municipality ("Commune").
+  if (chamber === 'comun') return t({ message: 'Comună', context: 'joint sitting, short' })
   if (chamber === 'senat') return t`Senat`
   if (chamber === 'camera_deputatilor') return t`Camera`
   return t`Plen`

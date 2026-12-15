@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection, GeoJsonObject, Point } from 'geojson'
 import { t } from '@lingui/core/macro'
+import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
 import type { UatFeature, UatProperties } from '@/components/maps/interfaces'
 import { MAPLIBRE_GLYPHS_URL, resolveSelfHostedGlyphPath } from '@/components/maps/map-glyphs'
 import { useGroupWorkspaceBoundaryGeoJsonData } from '@/features/advanced-map-analytics/components/map-analytics-group-boundary-hooks'
 import { adaptMapBoundaryData } from '@/features/advanced-map-analytics/map-boundary-data'
 import { MAP_ANALYTICS_MIN_ZOOM } from '@/features/advanced-map-analytics/map-viewport-utils'
-import { ROMANIA_BOUNDS, mapAttribution, mapLocale, readTheme, type MapWords } from '@/features/landing/lib/budget-map-style'
+import { useMapLabelPoints } from '@/features/landing/hooks/use-budget-map-data'
+import { ROMANIA_BOUNDS, UAT_LABEL_ZOOM, uatLabelPoints, mapAttribution, mapLocale, readTheme, type MapWords } from '@/features/landing/lib/budget-map-style'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { quietImport } from '@/lib/chunk-recovery'
 import { createLogger } from '@/lib/logger'
@@ -17,6 +19,7 @@ import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-
 import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import { connectMapViewerZoom, isWholeCountryCamera, type MapViewerZoomHandle } from './map-viewer-zoom'
+import { loadViewerMapLibre, supportsWebGl2 } from './map-viewer-warmup'
 import { onceUntilRejected } from './map-viewer-once'
 import {
   DEFAULT_MAP_VIEWER_DISPLAY,
@@ -66,8 +69,8 @@ export type { MapViewerTarget }
  *   the active group set's outlines (on a halo) and names, the hovered or selected unit's outline, county names, and
  *   the hovered or selected unit's name.
  * - Server and hydration render the frame alone, at `height` (or, with `fitWidth`, at its width's share of it), so
- *   nothing moves when the map arrives. MapLibre, its
- *   stylesheet and its worker are imported in an effect, and the map is built once the shapes are in, so its first
+ *   nothing moves when the map arrives. The public route warms MapLibre alongside the boundaries in the browser.
+ *   The map is built once the shapes are in, so its first
  *   `idle` is a drawn map. Model changes reach it through `setPaintProperty`, `setFilter` and `setData`.
  * - The map starts in parallel with the values. Until the model is ready the units wear a faint loading wash (never
  *   the no-data colour), there is no hover and no selection, and a small "Loading data…" sits on the frame; an
@@ -136,26 +139,6 @@ const ATTRIBUTION = cn(
 )
 
 type MapLibre = typeof import('maplibre-gl')
-
-/** MapLibre, its stylesheet, and its workers and glyphs started (`prewarmInteractiveMap`, which shares its chunk). */
-async function loadMapLibre(): Promise<MapLibre> {
-  const [maplibre, prewarm] = await Promise.all([
-    import('maplibre-gl'),
-    import('@/components/maps/interactive-map-prewarm'),
-    import('maplibre-gl/dist/maplibre-gl.css'),
-  ])
-  prewarm.prewarmInteractiveMap()
-  return maplibre
-}
-
-/** WebGL 2, which MapLibre draws with; checked in the browser before anything is built. */
-function supportsWebGl2(): boolean {
-  try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'))
-  } catch {
-    return false
-  }
-}
 
 const transformRequest: maplibregl.RequestTransformFunction = (url, resourceType) => {
   if (String(resourceType) !== 'Glyphs') return undefined
@@ -265,6 +248,32 @@ export function MapViewerMap({
   const renderKeys = useMemo(() => buildRenderKeys(workspace), [workspace])
   const noDataColor = noDataColorOf(model.bins)
   const activeSeries = model.series.find((series) => series.id === model.activeSeriesId)
+  const [closeZoom, setCloseZoom] = useState(false)
+  useEffect(() => {
+    if (!map) return
+    const update = () => setCloseZoom(map.getZoom() >= UAT_LABEL_ZOOM)
+    update()
+    map.on('zoom', update)
+    return () => { map.off('zoom', update) }
+  }, [map])
+
+  const showUats = closeZoom && display.labels && ready && model.mapViewType === 'UAT' && model.activeSeriesDomain === 'uat'
+  const { data: anchors } = useMapLabelPoints(showUats)
+  const { automaticLabels, labelByCode } = useMemo(() => {
+    const labelByCode = new Map<string, { point: number[]; value: string }>()
+    if (!showUats || !anchors) return { automaticLabels: EMPTY, labelByCode }
+    const points = uatLabelPoints(anchors, (code) => featureBySiruta.get(code)?.properties?.name ?? '', (code) => {
+      const value = model.valuesBySiruta.get(code)
+      return value === undefined ? null : formatAdvancedMapAnalyticsSeriesValue(value, activeSeries?.unit)
+    })
+    points.features = points.features.filter(({ geometry, properties }, index) => {
+      if (!properties.name) return false
+      labelByCode.set(anchors.uats.id[index]!, { point: geometry.coordinates, value: String(properties.value) })
+      return true
+    })
+    return { automaticLabels: points, labelByCode }
+  }, [showUats, anchors, featureBySiruta, model.valuesBySiruta, activeSeries?.unit])
+
   const mapTitle = model.title || t`Map`
   const seriesLabel = activeSeries?.label
   let frameLabel: string
@@ -360,6 +369,8 @@ export function MapViewerMap({
 
   useEffect(() => {
     performance.mark('viewer:map-mounted')
+    // Client navigation can prefetch geometry on hover. Start workers only once the map mounts.
+    if (supportsWebGl2()) void loadViewerMapLibre().catch(() => undefined)
   }, [])
 
   // Built once, when the shapes first arrive; a later change of shapes is a `setData`, not a new map.
@@ -449,6 +460,7 @@ export function MapViewerMap({
           [MAP_VIEWER_SOURCE.countyLabels, now.countyLabels],
           [MAP_VIEWER_SOURCE.groups, now.groupOutlines],
           [MAP_VIEWER_SOURCE.groupLabels, now.groupLabels],
+          [MAP_VIEWER_SOURCE.uatLabels, EMPTY],
           [MAP_VIEWER_SOURCE.focusLabels, EMPTY],
         ]
         for (const [id, data] of sources) {
@@ -537,7 +549,7 @@ export function MapViewerMap({
         cancelled = true
       }
     }
-    loadMapLibre().then(
+    loadViewerMapLibre().then(
       (maplibre) => {
         if (!cancelled) build(maplibre)
       },
@@ -560,13 +572,14 @@ export function MapViewerMap({
       [MAP_VIEWER_SOURCE.countyLabels, countyLabels],
       [MAP_VIEWER_SOURCE.groups, groupOutlines],
       [MAP_VIEWER_SOURCE.groupLabels, groupLabels],
+      [MAP_VIEWER_SOURCE.uatLabels, automaticLabels],
     ]
     for (const [id, data] of sources) {
       if (!data || applied.current.get(id) === data) continue
       map.getSource<maplibregl.GeoJSONSource>(id)?.setData(data as FeatureCollection)
       applied.current.set(id, data)
     }
-  }, [map, shapes, counties, countyLabels, groupOutlines, groupLabels])
+  }, [map, shapes, counties, countyLabels, groupOutlines, groupLabels, automaticLabels])
 
   useEffect(() => {
     if (!map || applied.current.get('fill-paint') === fillPaint) return
@@ -753,7 +766,7 @@ export function MapViewerMap({
   const writeLabels = useMemo(
     () =>
       map
-        ? createLabelWriter<FeatureCollection<Point, { name: string }>>((data) => map.getSource<maplibregl.GeoJSONSource>(MAP_VIEWER_SOURCE.focusLabels)?.setData(data))
+        ? createLabelWriter<FeatureCollection<Point, { name: string; value?: string }>>((data) => map.getSource<maplibregl.GeoJSONSource>(MAP_VIEWER_SOURCE.focusLabels)?.setData(data))
         : undefined,
     [map],
   )
@@ -785,7 +798,7 @@ export function MapViewerMap({
     writeLabels?.(
       `${hoverKey ?? ''}|${selectedKey ?? ''}`,
       () => {
-        const labels: FeatureCollection<Point, { name: string }> = { type: 'FeatureCollection', features: [] }
+        const labels: FeatureCollection<Point, { name: string; value?: string }> = { type: 'FeatureCollection', features: [] }
         const seen = new Set<string>()
         for (const target of [targets.hover, targets.selected]) {
           if (!target) continue
@@ -794,10 +807,12 @@ export function MapViewerMap({
           seen.add(key)
           if (target.kind === 'uat') {
             const feature = featureBySiruta.get(target.siruta)
-            const point = labelPointOf(feature?.geometry)
+            // Pin a focused name at the same anchor so it wins collisions with automatic labels.
+            const anchor = labelByCode.get(target.siruta)
+            const point = anchor?.point ?? labelPointOf(feature?.geometry)
             if (point && feature) {
               const name = resolveUatDisplayTitle(feature.properties as UatProperties | undefined, target.siruta)
-              labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: { name } })
+              labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: { name, value: anchor?.value ?? '' } })
             }
             continue
           }
@@ -807,9 +822,9 @@ export function MapViewerMap({
         }
         return labels
       },
-      [featureBySiruta, groupCentreOf],
+      [featureBySiruta, groupCentreOf, labelByCode],
     )
-  }, [map, hoverKey, hoverUnit, selectedKey, selectedUnitGroup, featureBySiruta, workspace, groupCentreOf, writeLabels])
+  }, [map, hoverKey, hoverUnit, selectedKey, selectedUnitGroup, featureBySiruta, workspace, groupCentreOf, writeLabels, labelByCode])
 
   // ── what the hover (or a tap) shows ───────────────────────────────────
   const content = hover

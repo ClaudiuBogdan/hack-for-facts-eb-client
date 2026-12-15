@@ -251,28 +251,34 @@ export function mapLayers(theme: MapTheme): LayerSpecification[] {
       },
       paint: { 'text-color': theme.muted, 'text-halo-color': theme.background, 'text-halo-width': HALO },
     },
-    {
-      id: 'uat-labels',
-      type: 'symbol',
-      source: SOURCE.uatLabels,
-      minzoom: UAT_LABEL_ZOOM,
-      layout: {
-        'text-field': [
-          'step',
-          ['zoom'],
-          ['get', 'name'],
-          VALUE_LABEL_ZOOM,
-          ['case', ['==', ['get', 'value'], ''], ['get', 'name'], ['format', ['get', 'name'], {}, '\n', {}, ['get', 'value'], { 'font-scale': 0.9 }]],
-        ],
-        'text-font': [MAP_LABEL_FONTSTACK],
-        'text-size': 11,
-        'text-line-height': 1.15,
-        // The largest UATs are named first; collisions drop the rest.
-        'symbol-sort-key': ['-', 0, ['get', 'room']],
-        'text-padding': 2,
-        'text-max-width': 12,
-      },
-      paint: { 'text-color': theme.foreground, 'text-halo-color': theme.background, 'text-halo-width': HALO },
-    },
+    uatLabelLayer(theme),
   ]
+}
+
+export const UAT_LABEL_TEXT: ExpressionSpecification = [
+  'step',
+  ['zoom'],
+  ['get', 'name'],
+  VALUE_LABEL_ZOOM,
+  ['case', ['==', ['coalesce', ['get', 'value'], ''], ''], ['get', 'name'], ['format', ['get', 'name'], {}, '\n', {}, ['get', 'value'], { 'font-scale': 0.9 }]],
+]
+
+export function uatLabelLayer(theme: MapTheme): LayerSpecification {
+  return {
+    id: SOURCE.uatLabels,
+    type: 'symbol',
+    source: SOURCE.uatLabels,
+    minzoom: UAT_LABEL_ZOOM,
+    layout: {
+      'text-field': UAT_LABEL_TEXT,
+      'text-font': [MAP_LABEL_FONTSTACK],
+      'text-size': 11,
+      'text-line-height': 1.15,
+      // The largest UATs are named first; collisions drop the rest.
+      'symbol-sort-key': ['-', 0, ['get', 'room']],
+      'text-padding': 2,
+      'text-max-width': 12,
+    },
+    paint: { 'text-color': theme.foreground, 'text-halo-color': theme.background, 'text-halo-width': HALO },
+  }
 }

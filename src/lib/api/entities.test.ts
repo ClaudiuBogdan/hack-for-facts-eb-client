@@ -31,6 +31,7 @@ import {
   searchEntities,
   type ExecutionLineItem,
 } from "./entities";
+import { fetchLatestExecutionMonth } from "./entities-redesign";
 import { graphqlQuery } from "@/lib/graphql/graphql-client";
 
 // Helper to create mock line items
@@ -399,6 +400,48 @@ describe("entities api", () => {
 
       expect(result).toBeNull();
       expect(graphqlQuery).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("fetchLatestExecutionMonth", () => {
+    const params = { cui: "123456", reportType: "PRINCIPAL_AGGREGATED" } as const;
+
+    it.each([undefined, ""])("reads all months without an empty creditor (%s)", async (mainCreditorCui) => {
+      vi.mocked(graphqlQuery).mockResolvedValue({
+        budgetTimeseries: [
+          { periodLabel: "2025-12" },
+          { periodLabel: "2026-02" },
+          { periodLabel: "2026-13" },
+          { periodLabel: "2026-01" },
+        ],
+      });
+      const { signal } = new AbortController();
+      expect(await fetchLatestExecutionMonth({ ...params, mainCreditorCui }, signal)).toBe("2026-02");
+
+      expect(graphqlQuery).toHaveBeenCalledTimes(1);
+      const [document, variables, options] = vi.mocked(graphqlQuery).mock.calls[0];
+      expect(document).toContain("query GetEntityLatestExecutionMonth");
+      expect(document).toContain("frequency: MONTH");
+      expect(document).toContain("metric: INCOME");
+      expect(document).toContain("normalization: TOTAL");
+      expect(document).not.toMatch(/yearFrom|yearTo/);
+      expect(variables).toStrictEqual({ cui: "123456", reportType: "EXECUTION_AGG_PRINCIPAL" });
+      expect(options).toMatchObject({ auth: "none", signal });
+    });
+
+    it("scopes the series to a supplied main creditor", async () => {
+      vi.mocked(graphqlQuery).mockResolvedValue({ budgetTimeseries: [] });
+      await fetchLatestExecutionMonth({ ...params, mainCreditorCui: "654321" });
+      expect(vi.mocked(graphqlQuery).mock.calls[0][1]).toMatchObject({ mainCreditorCui: "654321" });
+    });
+
+    it.each([
+      { budgetTimeseries: [] },
+      { budgetTimeseries: [{ periodLabel: "2026-00" }, { periodLabel: "2026-1" }, { periodLabel: null }, {}] },
+      { budgetTimeseries: null },
+    ])("returns null without a valid monthly label", async (response) => {
+      vi.mocked(graphqlQuery).mockResolvedValue(response);
+      expect(await fetchLatestExecutionMonth(params)).toBeNull();
     });
   });
 

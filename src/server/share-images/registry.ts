@@ -1,3 +1,5 @@
+import { renderMapShare } from './templates/map'
+import type { loadMapShare } from './adapters/map'
 import { renderEntityShare } from './templates/entity'
 import { renderNationalBudgetBalance, type NationalBudgetShareData } from './templates/national-budget'
 import { renderPnrrShare } from './templates/pnrr'
@@ -14,6 +16,10 @@ import type { loadInsDatasetShare } from './adapters/ins-dataset'
 
 /** One shared contract per family. API code loads only when that family's request is admitted. */
 export const templates = {
+  map: {
+    id: 'map', version: SHARE_IMAGE_VERSIONS.map, render: renderMapShare,
+    load: async (input: Parameters<typeof loadMapShare>[0]) => (await import('./adapters/map')).loadMapShare(input),
+  },
   // The open company page's read and gate, rechecked on every request (adapters/company.ts).
   company: {
     id: 'company', version: SHARE_IMAGE_VERSIONS.company, render: renderCompanyShare,

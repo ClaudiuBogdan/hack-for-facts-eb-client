@@ -12,7 +12,8 @@ import type { ParliamentGroup } from '@/schemas/parliament'
 import { HUB_BILLS_SEARCH, HUB_VOTES_BAND_SEARCH, HUB_VOTES_BAND_SIZE } from '../hooks/parliament-hub-queries'
 import { useParliamentAgendas, useParliamentBills, useParliamentHub, useParliamentVotes } from '../hooks/use-parliament-data'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { formatSeatSharePercent, formatVoteDayLong } from '../lib/formatting'
+import { getBillCurrentStageLabel } from '../lib/bill-labels'
+import { formatSeatSharePercent, formatVoteDayLong, getRecordTitle } from '../lib/formatting'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_ROW_CLASS, PARLIAMENT_ROWS_CLASS } from '../lib/parliament-main-theme'
@@ -98,9 +99,9 @@ export function ParliamentBillsBand() {
                     className={cn(PARLIAMENT_ROW_CLASS, 'grid-cols-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]')}
                   >
                     <span className="min-w-0">
-                      <span className={TITLE_CLASS}>{bill.title}</span>
+                      <span className={TITLE_CLASS}>{getRecordTitle(bill)}</span>
                       <span className={META_CLASS}>
-                        {bill.number} · {bill.currentStageLabel}
+                        {bill.number} · {getBillCurrentStageLabel(bill)}
                         {/* On a phone the date joins this line, so the title keeps the row's width. */}
                         {date ? <span className="sm:hidden"> · {date}</span> : null}
                       </span>

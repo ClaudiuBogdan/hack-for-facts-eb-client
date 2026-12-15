@@ -1,4 +1,6 @@
-import type { ParliamentBillInitiatorClassification } from '@/schemas/parliament'
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import type { ParliamentBillInitiatorClassification, ParliamentBillSourceLink } from '@/schemas/parliament'
 
 /**
  * Presentation rules for the procedural facts and identifiers the source prints
@@ -45,17 +47,18 @@ function vocabularyKey(raw: string): string {
  * Covers 16,410 of the 16,421 rows that carry a value. The other 11 are the
  * welded ones and return undefined.
  */
-const DECISION_CHAMBER_LABELS = new Map<string, string>([
-  ['camera deputatilor', 'Camera Deputaților'],
-  ['senatul', 'Senatul'],
-  ['camera deputatilor + senatul', 'Camera Deputaților și Senatul'],
+const DECISION_CHAMBER_LABELS = new Map<string, MessageDescriptor>([
+  ['camera deputatilor', msg`Camera Deputaților`],
+  ['senatul', msg`Senatul`],
+  ['camera deputatilor + senatul', msg`Camera Deputaților și Senatul`],
 ])
 
 export function getDecisionChamberLabel(
   raw: string | undefined,
 ): string | undefined {
   if (!raw) return undefined
-  return DECISION_CHAMBER_LABELS.get(vocabularyKey(raw))
+  const label = DECISION_CHAMBER_LABELS.get(vocabularyKey(raw))
+  return label ? i18n._(label) : undefined
 }
 
 /**
@@ -65,17 +68,18 @@ export function getDecisionChamberLabel(
  * alone reads as an adjective about the text; "lege organică" is the thing a
  * reader can look up.
  */
-const LAW_CHARACTER_LABELS = new Map<string, string>([
-  ['ordinar', 'Lege ordinară'],
-  ['organic', 'Lege organică'],
-  ['constitutional', 'Lege constituțională'],
+const LAW_CHARACTER_LABELS = new Map<string, MessageDescriptor>([
+  ['ordinar', msg`Lege ordinară`],
+  ['organic', msg`Lege organică`],
+  ['constitutional', msg`Lege constituțională`],
 ])
 
 export function getLawCharacterLabel(
   raw: string | undefined,
 ): string | undefined {
   if (!raw) return undefined
-  return LAW_CHARACTER_LABELS.get(vocabularyKey(raw))
+  const label = LAW_CHARACTER_LABELS.get(vocabularyKey(raw))
+  return label ? i18n._(label) : undefined
 }
 
 /**
@@ -97,16 +101,16 @@ export function getLawCharacterLabel(
  * table, where there is room to say it in words.
  */
 export function getUrgencyLabel(urgency: boolean | undefined): string {
-  if (urgency === true) return 'Da'
-  if (urgency === false) return 'Nu'
-  return 'Nu este precizat de sursă'
+  if (urgency === true) return i18n._(msg`Da`)
+  if (urgency === false) return i18n._(msg`Nu`)
+  return i18n._(msg`Nu este precizat de sursă`)
 }
 
 /** OUR classification of the initiator, said as the actor it names. */
 export function getInitiatorClassificationLabel(
   classification: ParliamentBillInitiatorClassification,
 ): string {
-  return classification.value === 'government' ? 'Guvernul' : 'Parlamentari'
+  return classification.value === 'government' ? i18n._(msg`Guvernul`) : i18n._(msg`Parlamentari`)
 }
 
 /**
@@ -117,16 +121,17 @@ export function getInitiatorClassificationLabel(
  * An unknown method returns undefined and the note falls back to saying only
  * that the value is derived.
  */
-const INITIATOR_METHOD_LABELS = new Map<string, string>([
-  ['initiators:guvern', 'Guvernul figurează în lista de inițiatori.'],
-  ['initiators:members', 'Lista de inițiatori conține doar parlamentari.'],
+const INITIATOR_METHOD_LABELS = new Map<string, MessageDescriptor>([
+  ['initiators:guvern', msg`Guvernul figurează în lista de inițiatori.`],
+  ['initiators:members', msg`Lista de inițiatori conține doar parlamentari.`],
 ])
 
 export function getInitiatorMethodExplanation(
   method: string | undefined,
 ): string | undefined {
   if (!method) return undefined
-  return INITIATOR_METHOD_LABELS.get(method.trim())
+  const label = INITIATOR_METHOD_LABELS.get(method.trim())
+  return label ? i18n._(label) : undefined
 }
 
 /**
@@ -140,7 +145,22 @@ export function getLastEventSourceNote(
   source: string | undefined,
 ): string | undefined {
   if (source?.trim() === 'votes') {
-    return 'Cea mai recentă mișcare provine dintr-un vot, nu din fișa proiectului.'
+    return i18n._(msg`Cea mai recentă mișcare provine dintr-un vot, nu din fișa proiectului.`)
   }
   return undefined
+}
+
+/**
+ * What each official page is, in the page's language. The mapper names the links in Romanian, in these same words;
+ * the key says which page a link is, so the label is said here, at render.
+ */
+const SOURCE_LINK_LABELS: Readonly<Record<ParliamentBillSourceLink['key'], MessageDescriptor>> = {
+  cdepProject: msg`Fișa proiectului la Camera Deputaților`,
+  senateDetail: msg`Fișa proiectului la Senat`,
+  senateFile: msg`Fișa de înregistrare (Senat)`,
+  senateOpinions: msg`Avize și puncte de vedere (Senat)`,
+}
+
+export function getBillSourceLinkLabel(key: ParliamentBillSourceLink['key']): string {
+  return i18n._(SOURCE_LINK_LABELS[key])
 }

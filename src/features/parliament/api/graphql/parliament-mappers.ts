@@ -105,6 +105,13 @@ import { primeMemberJudet, primeVoteSummary } from "./vote-summary-cache";
 
 // ── primitives ────────────────────────────────────────────────────────────
 
+/**
+ * Placeholders for a value the source did not serve. They stay Romanian in the record (the search-engine head and
+ * the sorts read them) and each comes with a `…Missing` flag, so a page prints its own words instead.
+ */
+const UNTITLED = "(fără titlu)";
+const UNKNOWN_NAME = "Necunoscut";
+
 function num(value: number | null | undefined): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
@@ -507,7 +514,9 @@ function mapVoteSummaryCommon(
     // as a string this client has no label for, and is dropped rather than
     // printed raw. A missing chip beats "chamber_decision" in the UI.
     ...(isVoteKind(raw.kind) ? { kind: raw.kind } : {}),
-    title: raw.title ?? "(fără titlu)",
+    // The Romanian placeholder stays in `title` (search-engine head, sorting); the flag lets a page print its own.
+    title: raw.title ?? UNTITLED,
+    ...(raw.title == null ? { titleMissing: true } : {}),
     heldAt: toVoteDate(raw.voteDate),
     // Carried VERBATIM. `heldAt` is parsed out of this string's date prefix, so
     // it holds no time of day; this is the chamber's own clock and the only
@@ -554,7 +563,8 @@ export function mapVoteDetail(
 
   const groupBreakdown = raw.groupBreakdown.map((g) => ({
     groupId: deriveGroupId(g.groupName, gqlChamber),
-    groupName: g.groupName ?? "Necunoscut",
+    groupName: g.groupName ?? UNKNOWN_NAME,
+    ...(g.groupName == null ? { groupNameMissing: true } : {}),
     pentru: num(g.pentru),
     impotriva: num(g.impotriva),
     abtinere: num(g.abtinere),
@@ -648,9 +658,11 @@ function mapBallot(raw: RawParliamentBallot, chamber: GraphqlChamber) {
   return {
     ballotKey: raw.positionKey,
     ...(raw.mandateKey ? { memberId: raw.mandateKey } : {}),
-    memberName: raw.memberName ?? "Necunoscut",
+    memberName: raw.memberName ?? UNKNOWN_NAME,
+    ...(raw.memberName == null ? { memberNameMissing: true } : {}),
     groupId: deriveGroupId(raw.groupName, chamber),
-    groupName: raw.groupName ?? "Necunoscut",
+    groupName: raw.groupName ?? UNKNOWN_NAME,
+    ...(raw.groupName == null ? { groupNameMissing: true } : {}),
     ...(choice ? { choice } : {}),
     positionStatus: toPositionStatus(raw.positionStatus),
     observationCount: raw.observationCount,
@@ -678,7 +690,8 @@ export function mapMemberVotingHistory(
         positionKey: v.positionKey,
         voteId: v.voteKey,
         chamber: fromGraphqlChamber(v.chamber) ?? "camera",
-        title: v.title ?? "(fără titlu)",
+        title: v.title ?? UNTITLED,
+        ...(v.title == null ? { titleMissing: true } : {}),
         heldAt: toVoteDate(v.voteDate),
         ...(choice ? { choice } : {}),
         positionStatus: toPositionStatus(v.positionStatus),
@@ -986,10 +999,11 @@ export function mapBillSummary(
   );
 
   // Prefer the server's source-stored status string for the current-stage label;
-  // fall back to the derived-location label when the source carries none.
-  const stageLabel = raw.statusText?.trim()
-    ? raw.statusText.trim()
-    : LOCATION_LABEL[currentLocation];
+  // fall back to the derived-location label when the source carries none. The
+  // fallback is Romanian (the search-engine head reads it); the flag lets a page
+  // print the location in its own language.
+  const statusText = raw.statusText?.trim();
+  const stageLabel = statusText || LOCATION_LABEL[currentLocation];
 
   // The day of the last published step. The bills LIST carries no events, so
   // it is the server's `lastEventDate` (which also drives the default
@@ -1008,11 +1022,13 @@ export function mapBillSummary(
   return ParliamentBillSummarySchema.parse({
     billId: raw.billKey,
     number: billNumber(raw),
-    title: raw.title ?? "(fără titlu)",
+    title: raw.title ?? UNTITLED,
+    ...(raw.title == null ? { titleMissing: true } : {}),
     billType: classifyBillType(raw),
     originatingChamber,
     currentLocation,
     currentStageLabel: stageLabel,
+    ...(statusText ? {} : { currentStageLabelIsFallback: true }),
     ...(lastUpdatedAt ? { lastUpdatedAt } : {}),
     legislatureId: String(billYear(raw)),
     // Prose the source printed, passed through verbatim. Blank-safe: the server
@@ -1064,7 +1080,8 @@ export function mapBillRelatedVotes(
         voteId: v.voteKey,
         chamber: fromGraphqlChamber(v.chamber) ?? "camera",
         ...(v.voteSubject?.trim() ? { voteSubject: v.voteSubject.trim() } : {}),
-        title: v.title ?? "(fără titlu)",
+        title: v.title ?? UNTITLED,
+        ...(v.title == null ? { titleMissing: true } : {}),
         heldAt: toVoteDate(v.voteDate),
         // Same derivation the primed summary uses, so the hero and the vote
         // cards below it can never disagree about whether the division carried.
@@ -1192,7 +1209,8 @@ function primeRelatedVoteSummary(v: {
     voteId: v.voteKey,
     chamber,
     ...(v.voteSubject?.trim() ? { voteSubject: v.voteSubject.trim() } : {}),
-    title: v.title ?? "(fără titlu)",
+    title: v.title ?? UNTITLED,
+    ...(v.title == null ? { titleMissing: true } : {}),
     heldAt: toVoteDate(v.voteDate),
     voteType: "deschis",
     outcome,
@@ -1529,14 +1547,16 @@ function extractEventDocUrls(docs: unknown): string[] {
  * text that follows a leading date).
  */
 function cleanEventDescription(description: string | null | undefined): string {
-  if (!description) return "Etapă procedurală";
-  const cleaned = description
+  if (!description) return "";
+  return description
     .replace(/^\s*\d{1,2}\.\d{1,2}\.\d{4}\s*\|?\s*/, "") // leading "dd.mm.yyyy |"
     .replace(/^\s*-\s*/, "") // leading bullet
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned || "Etapă procedurală";
 }
+
+/** A step the source left undescribed. Romanian, like the rest of the record; the page prints its own label. */
+const UNDESCRIBED_STEP = "Etapă procedurală";
 
 /**
  * Build the chronological timeline in raw `position` order (NOT date-sorted — a
@@ -1564,7 +1584,8 @@ function buildBillTimeline(
       return aView - bView || a.position - b.position;
     })
     .map((e) => {
-      const description = cleanEventDescription(e.description);
+      const cleanedDescription = cleanEventDescription(e.description);
+      const description = cleanedDescription || UNDESCRIBED_STEP;
       const sourceBillKey = e.sourceBillKey ?? fallbackBillId;
       return {
         stepId: `ev-${sourceBillKey}-${e.position}`,
@@ -1576,6 +1597,7 @@ function buildBillTimeline(
         // sequence that does not exist.
         sourceBillKey,
         description,
+        ...(cleanedDescription ? {} : { descriptionMissing: true }),
         ...(e.eventDate
           ? { date: toIsoDate(e.eventDate, "") || undefined }
           : {}),
@@ -1642,7 +1664,8 @@ export function mapMemberProfile(raw: {
   const writtenQuestions = raw.controlItems.items.map((c) => ({
     questionId: c.itemKey,
     ...(c.itemDate ? { submittedAt: toIsoDate(c.itemDate, c.itemDate) } : {}),
-    title: c.title ?? "(fără titlu)",
+    title: c.title ?? UNTITLED,
+    ...(c.title == null ? { titleMissing: true } : {}),
     status: c.responseStatus
       ? ("raspuns" as const)
       : ("fara_raspuns_inregistrat" as const),
@@ -1692,7 +1715,8 @@ export function mapMemberInitiatives(
     memberId,
     initiatives: raw.initiatives.map((i) => ({
       initiativeId: i.initiativeKey,
-      title: i.title ?? "(fără titlu)",
+      title: i.title ?? UNTITLED,
+      ...(i.title == null ? { titleMissing: true } : {}),
       registeredAt: i.registrationDate
         ? toIsoDate(i.registrationDate, "")
         : undefined,

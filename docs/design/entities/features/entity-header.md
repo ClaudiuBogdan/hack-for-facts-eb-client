@@ -1,6 +1,6 @@
 # Entity page header: freshness line and long titles
 
-**Status:** decided by the owner (29 November 2026 19:30 UTC) and promoted to the live header; the prototypes stay. **Owner of the decision:** the product owner.
+**Status:** the owner chose the live header on 29 November 2026 and revised the execution data source on 14 December 2026. The prototypes stay.
 **Route:** `/entities/$cui` (and `/primarie/$cui`), header in
 `src/features/challenges/components/analysis/challenge-entity-analysis-header.tsx`. **Prototype:**
 `/development/entities/entity-header` (`?v=size`, `?v=clamp`, `?v=calm`).
@@ -15,7 +15,8 @@ to 7 lines (316 px), and the fixed compact bar repeats it at 40 px, 358 px tall:
 
 ## Goals
 
-- A freshness line in the header: the month of the newest report the API holds for the entity.
+- The header shows the newest month with published execution figures for the entity; commitments keep the newest
+  report (below).
 - A title that reads well at every name length, on phone first.
 - A compact bar that is a bar: one line, whatever the name.
 - The scroll mechanics stay as they are (below).
@@ -28,13 +29,13 @@ to 7 lines (316 px), and the fixed compact bar repeats it at 40 px, 358 px tall:
 
 ## Anti-goals
 
-- A line that claims more than the data: it says which report is the newest, not that the figures are complete.
+- A freshness line that implies the figures are complete.
 - A title that hides the name from search engines or screen readers.
 - Layout jumps when the freshness line arrives.
 
 ## Decided by the owner (29 November 2026)
 
-- **Source:** the reports list, lazily. `budgetReports` returns newest first (the server orders by
+- **Source (superseded for execution on 14 December):** the reports list, lazily. `budgetReports` returns newest first (the server orders by
   `report_date desc nulls last`), so one report (`pageSize: 1`) is the newest. Checked on the dev API: Municipiul
   București → 2026-10-31, of 128.
 - **Wording:** `Ultimul raport: octombrie 2026` (en: `Latest report: October 2026`).
@@ -42,12 +43,38 @@ to 7 lines (316 px), and the fixed compact bar repeats it at 40 px, 358 px tall:
 - **Fix the reports card's date here:** its "Publicat 31 octombrie 2026" is the end of the reporting month, not a
   publication date. The card shows the reporting month only; the download links' names say the month too.
 
+## Execution source decision (14 December 2026)
+
+**Owner's report**
+
+> There is a bug with the header. We show last report november but we only have enabled up to october.
+
+**Question to the owner**
+
+> Change the budget-execution header to show the newest month with published figures, the same month the chart ends on? Commitments pages unchanged.
+
+**Owner's answer**
+
+> Yes, published month
+
+This supersedes the 29 November **Source** decision for execution on both routes. A report can enter the
+registry before its figures are published. Following [“Freshness is derived, not invented”](../../../../DESIGN.md#data-trust--provenance),
+the header shows the latest month with published monthly execution figures for the page's report type and main
+creditor. It takes the greatest valid month from `budgetTimeseries` across all years, including declared zeros
+(`MONTH`, `INCOME`, `TOTAL`). If the series has no valid month or the read fails, the line stays empty.
+
+The chart can end earlier for a selected year, or where a normalization input (price index, exchange rate, GDP or
+population) is missing. The header counts monthly figures only, so after an interval-only filing it can show an
+earlier month than the year-to-date figures.
+The header and chart cache their reads separately for five minutes, so they can briefly differ after publication.
+
+Commitments keep the newest `budgetReports` entry, so their line can still name a month whose figures are not
+published yet.
+
 ## Shared by every version
 
-- **Freshness line:** read after the page loads (client only, no effect on the server render), for the report type
-  and main creditor the page is showing, so it matches the figures. Its height is reserved, so nothing moves when it
-  arrives; a quiet skeleton while loading; hidden if the read fails or there is no report. Same query cache as the
-  reports card where the keys allow.
+- **Freshness line:** the browser reads the month after the page loads. The header reserves its height and shows
+  a skeleton while loading. An empty or failed read leaves the space blank.
 - **Name casing:** the display name keeps today's title-casing but lowercases Romanian function words after the first
   word, with the list of `authorityName` in `national-budget/home/lib/home-format.ts` (si, și, de, a, al, ale, pentru,
   din, cu, la, in, în, privind, pe) and its acronyms kept upper case. The source has no diacritics; none are added.

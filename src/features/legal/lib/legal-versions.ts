@@ -66,7 +66,7 @@ export function isSelectableVersion(doc: LegalActDocumentVersion): boolean {
 }
 
 /** The date a version is listed by: its version date, else its first publication. */
-export function versionDateOf(doc: LegalActDocumentVersion): string | null {
+export function versionDateOf(doc: Pick<LegalActDocumentVersion, 'versionDate' | 'firstPublicationDate'>): string | null {
   return doc.versionDate ?? doc.firstPublicationDate
 }
 
@@ -78,7 +78,7 @@ export function versionDateOf(doc: LegalActDocumentVersion): string | null {
  * version's own date stands in, so it still has a name and a place in the list (the legislation session's ruling,
  * 26 November 2026). Any other version goes by its own date.
  */
-export function listedVersionDate(doc: LegalActDocumentVersion): string | null {
+export function listedVersionDate(doc: VersionLike & Pick<LegalActDocumentVersion, 'versionDate' | 'firstPublicationDate'>): string | null {
   return (isConsolidationVersion(doc) ? doc.portalLabelDate : null) ?? versionDateOf(doc)
 }
 

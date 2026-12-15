@@ -1,3 +1,5 @@
+import { useLingui } from '@lingui/react/macro'
+import { t } from '@lingui/core/macro'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { billDetailSectionTitleClassName } from '../lib/bill-detail-theme'
 import {
@@ -28,19 +30,21 @@ type Props = {
  * app's shareable-state contract.
  */
 export function BillStagesTab({ bill, view, onViewChange }: Props) {
+  const { i18n } = useLingui()
   const active = view ?? DEFAULT_BILL_STAGES_VIEW
   const steps = bill.timeline.filter(isProceduralStep)
   const recordOrder =
     bill.dossierBillIds.length > 0 ? bill.dossierBillIds : [bill.billId]
   const isMergedDossier =
     new Set(steps.map((step) => step.sourceBillKey ?? bill.billId)).size > 1
+  const hint = BILL_STAGES_VIEW_HINTS[active]
 
   return (
     <div className="space-y-6">
       <BillOutcomeSummary bill={bill} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className={billDetailSectionTitleClassName}>Parcurs legislativ</h2>
+        <h2 className={billDetailSectionTitleClassName}>{t`Parcurs legislativ`}</h2>
         {onViewChange ? (
           <BillStagesViewSwitcher value={active} onChange={onViewChange} />
         ) : null}
@@ -49,13 +53,13 @@ export function BillStagesTab({ bill, view, onViewChange }: Props) {
       {/* Say what the chosen reading does BEFORE it is read, where the layout
           cannot say it itself — most of all the duplication in `camere`. The
           rail carries no hint: it would only restate what is on screen. */}
-      {BILL_STAGES_VIEW_HINTS[active] ? (
+      {hint ? (
         <p className="max-w-4xl text-sm leading-6 text-parliament-muted">
-          {BILL_STAGES_VIEW_HINTS[active]}
+          {i18n._(hint)}
           {isMergedDossier ? (
             <>
               {' '}
-              Nu am eliminat suprapunerile: ambele sunt înregistrări oficiale.
+              {t`Nu am eliminat suprapunerile: ambele sunt înregistrări oficiale.`}
             </>
           ) : null}
         </p>
@@ -63,7 +67,7 @@ export function BillStagesTab({ bill, view, onViewChange }: Props) {
 
       {steps.length === 0 ? (
         <p className="text-base leading-7 text-parliament-muted">
-          Nu există etape procedurale înregistrate pentru acest proiect.
+          {t`Nu există etape procedurale înregistrate pentru acest proiect.`}
         </p>
       ) : active === 'cronologic' ? (
         <BillStagesTimeline

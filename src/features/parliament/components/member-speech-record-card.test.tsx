@@ -4,6 +4,9 @@ import type { ReactNode } from 'react'
 import type { ParliamentMemberSpeech } from '@/schemas/parliament'
 import { MemberSpeechRecordCard } from './member-speech-record-card'
 
+// The card's date follows the page's language; these cases read the Romanian page.
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
+
 // The card renders router Links only for the OPTIONAL global-page props
 // (speaker / detailTo); a plain anchor stub keeps the tests router-free.
 vi.mock('@tanstack/react-router', () => ({

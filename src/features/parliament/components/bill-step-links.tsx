@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type {
   ParliamentBillStepLink,
@@ -98,7 +99,7 @@ export function StepLinks({
             params={{ committeeKey: link.targetKey }}
             className="inline-flex max-w-full items-center rounded-sm border border-parliament-border bg-parliament-card px-2 py-0.5 text-xs font-semibold text-parliament-link hover:bg-parliament-surface"
           >
-            <span className="truncate">{link.sourceText ?? 'Comisie'}</span>
+            <span className="truncate">{link.sourceText ?? t`Comisie`}</span>
           </Link>
         ) : (
           <a
@@ -106,10 +107,10 @@ export function StepLinks({
             href={link.sourceHref}
             target="_blank"
             rel="noopener noreferrer"
-            title="Comisia este publicată de sursă, dar nu figurează în registrul nostru"
+            title={t`Comisia este publicată de sursă, dar nu figurează în registrul nostru`}
             className="inline-flex max-w-full items-center rounded-sm border border-dashed border-parliament-border px-2 py-0.5 text-xs text-parliament-muted"
           >
-            <span className="truncate">{link.sourceText ?? 'Comisie'}</span>
+            <span className="truncate">{link.sourceText ?? t`Comisie`}</span>
           </a>
         ),
       )}
@@ -124,7 +125,7 @@ export function StepLinks({
           }}
           className="inline-flex items-center rounded-sm border border-parliament-link px-2 py-0.5 text-xs font-semibold text-parliament-link hover:bg-parliament-link/5"
         >
-          Votul
+          {t`Votul`}
         </Link>
       ))}
       {citations.map((link) => (
@@ -136,8 +137,8 @@ export function StepLinks({
           className="inline-flex max-w-full items-center rounded-sm border border-parliament-resource px-2 py-0.5 text-xs font-semibold text-parliament-resource hover:bg-parliament-resource/5"
         >
           <span className="truncate">
-            {link.linkKind === 'mo_issue' ? 'Monitorul Oficial ' : ''}
-            {link.sourceText ?? 'Act'}
+            {link.linkKind === 'mo_issue' ? `${t`Monitorul Oficial`} ` : ''}
+            {link.sourceText ?? t`Act`}
           </span>
         </a>
       ))}
@@ -151,7 +152,7 @@ export function StepLinks({
           params={{ sessionKey: link.targetKey ?? '' }}
           className="inline-flex items-center rounded-sm border border-parliament-resource px-2 py-0.5 text-xs font-semibold text-parliament-resource hover:bg-parliament-resource/5"
         >
-          Dezbaterea
+          {t`Dezbaterea`}
         </Link>
       ))}
     </div>
@@ -177,22 +178,25 @@ export function StepActions({
           }}
           className="text-sm font-semibold text-parliament-link underline underline-offset-4"
         >
-          Vezi votul
+          {t`Vezi votul`}
         </Link>
       ) : null}
-      {step.docUrls.map((url, index) => (
-        <a
-          // Position-qualified: the label is "Document N" by position, so a
-          // repeated URL is still two distinct links and must not share a key.
-          key={`${String(index)}-${url}`}
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm text-parliament-link underline underline-offset-4"
-        >
-          {step.docUrls.length > 1 ? `Document ${index + 1}` : 'Document'}
-        </a>
-      ))}
+      {step.docUrls.map((url, index) => {
+        const position = index + 1
+        return (
+          <a
+            // Position-qualified: the label is "Document N" by position, so a
+            // repeated URL is still two distinct links and must not share a key.
+            key={`${String(index)}-${url}`}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-parliament-link underline underline-offset-4"
+          >
+            {step.docUrls.length > 1 ? t`Document ${position}` : t`Document`}
+          </a>
+        )
+      })}
     </div>
   )
 }

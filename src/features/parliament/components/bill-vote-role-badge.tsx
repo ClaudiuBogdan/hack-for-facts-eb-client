@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
 import type { VoteChamber, VoteOutcome } from '@/schemas/parliament'
 import {
@@ -8,6 +10,7 @@ import {
   BILL_VOTE_ROLE_NEUTRAL_BADGE_CLASS_NAME,
   BILL_VOTE_VERDICT_BADGE_CLASS_NAMES,
 } from '../lib/bill-detail-theme'
+import { getBillVoteVerdictLabel } from '../lib/bill-labels'
 import { getVoteChamberLabel } from '../lib/formatting'
 import { foldText } from '../lib/text-fold'
 
@@ -19,17 +22,17 @@ import { foldText } from '../lib/text-fold'
  * costs a missing chip, never a wrong label: the reader sees the chamber and the
  * tally, which are always true, instead of a guess at what the vote was about.
  */
-const VOTE_ROLE_LABEL: Readonly<Record<string, string>> = {
-  final_adoption: 'Vot final',
-  final_rejection: 'Vot final',
-  amendment: 'Amendament',
-  procedural: 'Vot procedural',
+const VOTE_ROLE_LABEL: Readonly<Record<string, MessageDescriptor>> = {
+  final_adoption: msg`Vot final`,
+  final_rejection: msg`Vot final`,
+  amendment: msg`Amendament`,
+  procedural: msg`Vot procedural`,
 }
 
-/**
- * What the chip says for each composed verdict — NEGATIVE READINGS ONLY.
+/*
+ * What the chip says for each composed verdict (`getBillVoteVerdictLabel`) — NEGATIVE READINGS ONLY.
  *
- * There is no „Adoptat" here and that is deliberate: a motion that carried on
+ * There is no „Adoptat" there and that is deliberate: a motion that carried on
  * the counts is not thereby adopted in law (cdep:33731 carried 164–60 and the
  * official page says the qualified majority was not reached). Where a motion
  * carried, the chip names the motion and stops.
@@ -39,11 +42,6 @@ const VOTE_ROLE_LABEL: Readonly<Record<string, string>> = {
  * true, and the tally beside it (58–206 on cdep:18797) reads as a rejection
  * unless the card says otherwise.
  */
-const VERDICT_TEXT = {
-  respins: 'Respins',
-  rejection_failed: 'Respingerea nu a trecut',
-} as const
-
 
 type Props = {
   /**
@@ -84,11 +82,12 @@ export function BillVoteRoleBadge({
 }: Props) {
   // A contradicted role states nothing: keep the chamber, drop the claim.
   const contradicted = roleContradictsSubject(linkRole, voteSubject)
-  const roleLabel = contradicted
+  const roleMessage = contradicted
     ? undefined
     : linkRole
       ? VOTE_ROLE_LABEL[linkRole]
       : undefined
+  const roleLabel = roleMessage ? i18n._(roleMessage) : undefined
   const verdict = contradicted
     ? undefined
     : getFinalBillVoteVerdict({ linkRole, outcome, voteSubject })
@@ -112,7 +111,7 @@ export function BillVoteRoleBadge({
             chipClassName,
           )}
         >
-          {verdict ? `${roleLabel} · ${VERDICT_TEXT[verdict]}` : roleLabel}
+          {verdict ? `${roleLabel} · ${getBillVoteVerdictLabel(verdict)}` : roleLabel}
         </span>
       ) : null}
     </div>
@@ -149,7 +148,7 @@ export function getVoteTallySubjectNote(
   // reader assumes — nothing needs rescuing, and printing this line over it
   // would invert the meaning it exists to protect.
   if (linkRole === 'final_rejection' && outcome === 'adoptat') {
-    return '„Pentru” = pentru respingerea proiectului'
+    return i18n._(msg`„Pentru” = pentru respingerea proiectului`)
   }
   return undefined
 }

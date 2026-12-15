@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import type {
   ParliamentVotesSearch,
   VoteChamber,
@@ -101,6 +103,24 @@ export const VOTE_KIND_CHIP_LABELS: Readonly<Record<VoteKind, string>> = {
   chamber_decision: 'Hotărâre',
   attendance: 'Prezență',
   unclassified: 'Neclasificat',
+}
+
+/**
+ * `VOTE_KIND_CHIP_LABELS` in the page's language, for the vote pages' chip and
+ * row labels. The constant above stays plain Romanian for the /development
+ * prototypes that still read it; the ids are the votes register's own.
+ */
+const VOTE_KIND_CHIP_MESSAGES: Readonly<Record<VoteKind, MessageDescriptor>> = {
+  legislative: msg({ message: 'Proiect de lege', context: 'vote kind' }),
+  amendment: msg`Amendament`,
+  procedural: msg`Procedură`,
+  chamber_decision: msg({ message: 'Hotărâre', context: 'vote kind' }),
+  attendance: msg({ message: 'Prezență', context: 'vote kind' }),
+  unclassified: msg`Neclasificat`,
+}
+
+export function voteKindChipLabel(kind: VoteKind): string {
+  return i18n._(VOTE_KIND_CHIP_MESSAGES[kind])
 }
 
 /** Display order: the substantive buckets first, the residue last. */

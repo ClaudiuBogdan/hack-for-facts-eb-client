@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
@@ -12,7 +12,7 @@ import {
   useParliamentMemberVoteActivity,
   useParliamentMemberVotingHistory,
 } from '../hooks/use-parliament-data'
-import { formatMemberName, getChamberLabel } from '../lib/formatting'
+import { formatMemberName, getChamberLabel, getRecordTitle } from '../lib/formatting'
 import {
   buildMemberVotesFilter,
   countActiveMemberVoteFilters,
@@ -56,6 +56,7 @@ export function MemberVotingTab({ member, search }: Props) {
   })
   const [filterOpen, setFilterOpen] = useState(false)
   const memberName = formatMemberName(member.firstName, member.lastName)
+  const chamberLabel = getChamberLabel(member.chamber)
   const currentYear = new Date().getFullYear()
 
   const listFilter = useMemo(
@@ -105,6 +106,9 @@ export function MemberVotingTab({ member, search }: Props) {
   const pages = data?.pages ?? []
   const votes = pages.flatMap((page) => page?.votes ?? [])
   const total = pages[0]?.total ?? votes.length
+  const shown = votes.length
+  // The noun follows the total; the counts stay bold and are printed as before.
+  const votesNoun = plural(total, { one: 'vot', few: 'voturi', other: 'de voturi' })
   const activeCount = countActiveMemberVoteFilters(search)
   const selectedDay =
     search.from && search.from === search.to ? search.from : undefined
@@ -137,29 +141,30 @@ export function MemberVotingTab({ member, search }: Props) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className={memberDetailSectionTitleClassName}>Istoric voturi</h2>
+        <h2 className={memberDetailSectionTitleClassName}>{t`Istoric voturi`}</h2>
         <p className={memberDetailSectionIntroClassName}>
-          Voturile publicate pentru {memberName} sunt afișate mai jos. Puteți
-          consulta și lista completă de voturi din{' '}
-          <Link
-            to="/parlament/voturi"
-            search={withParliamentSiteKeys({ chamber: member.chamber }) as never}
-            className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link"
-          >
-            {getChamberLabel(member.chamber)}
-          </Link>
-          .
+          <Trans>
+            Voturile publicate pentru {memberName} sunt afișate mai jos. Puteți consulta și lista completă de voturi
+            din{' '}
+            <Link
+              to="/parlament/voturi"
+              search={withParliamentSiteKeys({ chamber: member.chamber }) as never}
+              className="font-semibold text-parliament-fg underline underline-offset-4 hover:text-parliament-link"
+            >
+              {chamberLabel}
+            </Link>
+            .
+          </Trans>
         </p>
       </div>
 
       <section className="space-y-4">
         <div>
           <h3 className={memberDetailSectionTitleClassName}>
-            Activitatea de vot
+            {t`Activitatea de vot`}
           </h3>
           <p className={memberDetailSectionIntroClassName}>
-            Fiecare pătrat reprezintă o zi; intensitatea arată câte voturi a
-            exprimat parlamentarul. Faceți clic pe o zi pentru a filtra lista.
+            {t`Fiecare pătrat reprezintă o zi; intensitatea arată câte voturi a exprimat parlamentarul. Faceți clic pe o zi pentru a filtra lista.`}
           </p>
         </div>
         <MemberVoteActivityHeatmap
@@ -188,9 +193,7 @@ export function MemberVotingTab({ member, search }: Props) {
 
       <aside className={memberDetailNoticeClassName}>
         <p>
-          Alegerea individuală a parlamentarului este afișată alături de
-          rezultatul general al divizării. Faceți clic pe un vot pentru detalii
-          complete.
+          {t`Alegerea individuală a parlamentarului este afișată alături de rezultatul general al divizării. Faceți clic pe un vot pentru detalii complete.`}
         </p>
       </aside>
 
@@ -208,15 +211,16 @@ export function MemberVotingTab({ member, search }: Props) {
       ) : votes.length > 0 ? (
         <div className="space-y-4">
           <p className="border border-parliament-border bg-parliament-surface px-5 py-3 text-sm text-parliament-fg">
-            Afișate <span className="font-bold">{votes.length}</span> din{' '}
-            <span className="font-bold">{total}</span> voturi
+            <Trans>
+              Afișate <span className="font-bold">{shown}</span> din <span className="font-bold">{total}</span> {votesNoun}
+            </Trans>
           </p>
           {votes.map((vote) => (
             <MemberVoteRecordCard
               key={vote.positionKey ?? vote.voteId}
               voteId={vote.voteId}
               chamber={vote.chamber}
-              title={vote.title}
+              title={getRecordTitle(vote)}
               heldAt={vote.heldAt}
               choice={vote.choice}
               positionStatus={vote.positionStatus}
@@ -239,8 +243,8 @@ export function MemberVotingTab({ member, search }: Props) {
                 }}
               >
                 {isFetchingNextPage
-                  ? 'Se încarcă…'
-                  : 'Încarcă mai multe voturi'}
+                  ? t`Se încarcă…`
+                  : t`Încarcă mai multe voturi`}
               </Button>
             </div>
           ) : null}

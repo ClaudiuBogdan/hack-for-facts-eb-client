@@ -7,6 +7,9 @@ import type {
   ParliamentBillTimelineStep,
 } from '@/schemas/parliament'
 
+// The suite's `useLingui` reports `en`; these assertions read the Romanian page, dates included.
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
+
 // The tab renders TanStack <Link>s; stub the router to a plain anchor so the
 // component renders without a RouterProvider (mirrors bill-details-tab.test).
 vi.mock('@tanstack/react-router', () => ({

@@ -6,6 +6,9 @@ import {
   type ParliamentBillDetail,
 } from '@/schemas/parliament'
 
+// The suite's `useLingui` reports `en`; these assertions read the Romanian page, dates included.
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,

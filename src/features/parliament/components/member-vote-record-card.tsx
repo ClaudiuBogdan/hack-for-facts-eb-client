@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, CircleHelp, ThumbsDown, ThumbsUp } from 'lucide-react'
 import type {
@@ -10,6 +11,7 @@ import {
   getMemberVoteChoiceLabel,
   formatVoteDivisionMeta,
 } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
   MEMBER_VOTE_CHOICE_MARK_COLORS,
   MEMBER_VOTE_CONFLICT_MARK_COLOR,
@@ -44,6 +46,7 @@ export function MemberVoteRecordCard({
   divisionNumber,
   tally,
 }: Props) {
+  const locale = useParliamentLocale()
   const isConflict = positionStatus === 'conflicting_choice'
   const isUnknown =
     positionStatus === 'unknown_marker' ||
@@ -62,9 +65,9 @@ export function MemberVoteRecordCard({
       ? MEMBER_VOTE_UNKNOWN_MARK_COLOR
       : MEMBER_VOTE_CHOICE_MARK_COLORS[choice]
   const positionLabel = isConflict
-    ? 'Conflict în sursă'
+    ? t`Conflict în sursă`
     : isUnknown || choice === undefined
-      ? 'Poziție neclară'
+      ? t`Poziție neclară`
       : getMemberVoteChoiceLabel(choice)
 
   return (
@@ -98,20 +101,20 @@ export function MemberVoteRecordCard({
               {title}
             </p>
             <p className="mt-1 text-sm text-parliament-muted">
-              {formatVoteDivisionMeta({ heldAt }, divisionNumber)}
+              {formatVoteDivisionMeta({ heldAt }, divisionNumber, locale)}
             </p>
           </div>
 
           {tally ? (
             <div className="hidden shrink-0 gap-6 sm:flex">
               <div>
-                <p className="text-sm text-parliament-muted">Pentru</p>
+                <p className="text-sm text-parliament-muted">{t`Pentru`}</p>
                 <p className="text-2xl font-bold tabular-nums text-parliament-fg">
                   {tally.pentru}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-parliament-muted">Împotrivă</p>
+                <p className="text-sm text-parliament-muted">{t`Împotrivă`}</p>
                 <p className="text-2xl font-bold tabular-nums text-parliament-fg">
                   {tally.impotriva}
                 </p>

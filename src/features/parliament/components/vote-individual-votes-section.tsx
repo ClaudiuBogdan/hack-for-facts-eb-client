@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Circle } from 'lucide-react'
-import { Trans } from '@lingui/react/macro'
+import type { MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import {
   Accordion,
   AccordionContent,
@@ -26,6 +28,7 @@ import {
   DEFAULT_VOTE_TAB,
   type VoteTab,
 } from '../lib/vote-detail-search'
+import { getRecordName } from '../lib/formatting'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { PARLIAMENT_NOTICE_TINT, PARLIAMENT_RESOURCE_MARK } from '../lib/hub-theme'
 import {
@@ -83,15 +86,15 @@ const ALL_PARTIES_VALUE = 'all'
  */
 const TAB_CHOICES: ReadonlyArray<{
   readonly id: VoteTab
-  readonly label: string
+  readonly label: MessageDescriptor
 }> = [
-  { id: ALL_CHOICES_TAB, label: 'Toate' },
-  { id: 'pentru', label: 'Voturi pentru' },
-  { id: 'impotriva', label: 'Voturi împotrivă' },
-  { id: 'abtinere', label: 'Abțineri' },
-  { id: 'nu_a_votat', label: 'Fără vot' },
-  { id: 'conflicting_choice', label: 'Conflicte în sursă' },
-  { id: 'unknown', label: 'Poziții neclare' },
+  { id: ALL_CHOICES_TAB, label: msg`Toate` },
+  { id: 'pentru', label: msg`Voturi pentru` },
+  { id: 'impotriva', label: msg`Voturi împotrivă` },
+  { id: 'abtinere', label: msg`Abțineri` },
+  { id: 'nu_a_votat', label: msg`Fără vot` },
+  { id: 'conflicting_choice', label: msg`Conflicte în sursă` },
+  { id: 'unknown', label: msg`Poziții neclare` },
 ]
 
 function filterByChoice(
@@ -149,11 +152,11 @@ function getPartyOptions(
   const options = new Map<string, string>()
 
   for (const group of detail.groupBreakdown) {
-    options.set(group.groupId, group.groupName)
+    options.set(group.groupId, getRecordName(group.groupName, group.groupNameMissing))
   }
 
   for (const vote of detail.memberVotes) {
-    options.set(vote.groupId, vote.groupName)
+    options.set(vote.groupId, getRecordName(vote.groupName, vote.groupNameMissing))
   }
 
   return [...options.entries()]
@@ -191,6 +194,7 @@ export function VoteIndividualVotesSection({
   activeTab: controlledTab,
   onActiveTabChange,
 }: Props) {
+  const { i18n } = useLingui()
   const [viewMode, setViewMode] = useState<ViewMode>('party')
   const [ownTab, setOwnTab] = useState<VoteTab>(DEFAULT_VOTE_TAB)
   const [partyFilter, setPartyFilter] = useState<string>(ALL_PARTIES_VALUE)
@@ -276,11 +280,11 @@ export function VoteIndividualVotesSection({
         }}
       >
         {conflictingCount > 0 ? (
-          <Trans>
-            {conflictingCount} poziții au alegeri contradictorii în observațiile
-            sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei
-            alegeri.
-          </Trans>
+          plural(conflictingCount, {
+            one: '# poziție are alegeri contradictorii în observațiile sursei. Este numărată ca participare, dar nu este atribuită niciunei alegeri.',
+            few: '# poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
+            other: '# de poziții au alegeri contradictorii în observațiile sursei. Sunt numărate ca participare, dar nu sunt atribuite niciunei alegeri.',
+          })
         ) : (
           <Trans>
             Numărul de voturi pe grup poate diferi de totalul votului
@@ -292,7 +296,7 @@ export function VoteIndividualVotesSection({
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <h2 className={voteDetailSectionTitleClassName}>
-          Voturi individuale pe grup
+          {t`Voturi individuale pe grup`}
         </h2>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -313,7 +317,7 @@ export function VoteIndividualVotesSection({
               ) : (
                 <Circle className="mr-2 h-4 w-4" aria-hidden />
               )}
-              Listă pe grup
+              {t`Listă pe grup`}
             </Button>
             <Button
               type="button"
@@ -331,19 +335,19 @@ export function VoteIndividualVotesSection({
               ) : (
                 <Circle className="mr-2 h-4 w-4" aria-hidden />
               )}
-              Listă pe membru
+              {t`Listă pe membru`}
             </Button>
           </div>
 
           <Select value={partyFilter} onValueChange={setPartyFilter}>
             <SelectTrigger
-              aria-label="Filtru grup parlamentar"
+              aria-label={t`Filtru grup parlamentar`}
               className="h-10 w-full min-w-[12rem] rounded-none border-0 bg-parliament-action px-4 text-sm font-normal text-white shadow-none focus:ring-2 focus:ring-white/40 sm:w-auto [&>svg]:text-white [&>svg]:opacity-100"
             >
-              <SelectValue placeholder="Toate grupurile" />
+              <SelectValue placeholder={t`Toate grupurile`} />
             </SelectTrigger>
             <SelectContent className="rounded-none">
-              <SelectItem value={ALL_PARTIES_VALUE}>Toate grupurile</SelectItem>
+              <SelectItem value={ALL_PARTIES_VALUE}>{t`Toate grupurile`}</SelectItem>
               {partyOptions.map((party) => (
                 <SelectItem key={party.groupId} value={party.groupId}>
                   {party.groupName}
@@ -377,7 +381,7 @@ export function VoteIndividualVotesSection({
                   'mr-6 last:mr-0 sm:mr-8',
                 )}
               >
-                {tab.label}
+                {i18n._(tab.label)}
                 {/* BOTH a space and a margin, and both are load-bearing. The
                     trigger is a flex container, so a whitespace-only text node
                     is dropped from the layout — hence `ml-1.5` for the eye. But
@@ -402,7 +406,7 @@ export function VoteIndividualVotesSection({
             <TabsContent key={tab.id} value={tab.id} className="mt-6 space-y-6">
               {tabVotes.length === 0 ? (
                 <p className="text-sm text-parliament-muted">
-                  Nu există membri în această categorie.
+                  {t`Nu există membri în această categorie.`}
                 </p>
               ) : viewMode === 'party' && tab.id === ALL_CHOICES_TAB ? (
                 // The one tab that mixes all four choices is the one where a
@@ -432,7 +436,7 @@ export function VoteIndividualVotesSection({
                       className="mb-5 border-0 last:mb-0"
                     >
                       <AccordionTrigger className="rounded-none border-0 bg-transparent px-0 py-2 text-lg font-bold text-parliament-resource-heading hover:no-underline [&>svg]:h-5 [&>svg]:w-5 [&>svg]:stroke-[2] [&>svg]:text-parliament-resource-heading">
-                        {votes[0]?.groupName} ({votes.length})
+                        {votes[0] ? getRecordName(votes[0].groupName, votes[0].groupNameMissing) : undefined} ({votes.length})
                       </AccordionTrigger>
                       <AccordionContent className="px-1 pt-3 pb-5">
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -440,8 +444,8 @@ export function VoteIndividualVotesSection({
                             <VoteMemberResultCard
                               key={vote.ballotKey}
                               memberId={vote.memberId}
-                              memberName={vote.memberName}
-                              groupName={vote.groupName}
+                              memberName={getRecordName(vote.memberName, vote.memberNameMissing)}
+                              groupName={getRecordName(vote.groupName, vote.groupNameMissing)}
                               judetName={
                                 vote.judet ??
                                 (vote.memberId
@@ -467,8 +471,8 @@ export function VoteIndividualVotesSection({
                     <VoteMemberResultCard
                       key={vote.ballotKey}
                       memberId={vote.memberId}
-                      memberName={vote.memberName}
-                      groupName={vote.groupName}
+                      memberName={getRecordName(vote.memberName, vote.memberNameMissing)}
+                      groupName={getRecordName(vote.groupName, vote.groupNameMissing)}
                       judetName={
                         vote.judet ?? (vote.memberId ? memberJudete[vote.memberId] : undefined)
                       }

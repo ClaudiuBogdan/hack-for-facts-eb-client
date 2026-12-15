@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import type { ParliamentBillTimelineStep } from '@/schemas/parliament'
 
 /**
@@ -28,12 +30,12 @@ export type BillStagesView = (typeof BILL_STAGES_VIEWS)[number]
  */
 export const DEFAULT_BILL_STAGES_VIEW: BillStagesView = 'cronologic'
 
-/** Short enough to read at a glance; the hint below carries the precision. */
-export const BILL_STAGES_VIEW_LABELS: Readonly<Record<BillStagesView, string>> =
+/** Short enough to read at a glance; the hint below carries the precision. Read with `i18n._` where they render. */
+export const BILL_STAGES_VIEW_LABELS: Readonly<Record<BillStagesView, MessageDescriptor>> =
   {
-    cronologic: 'Cronologic',
-    camere: 'Camere unificate',
-    fise: 'Camere separate',
+    cronologic: msg`Cronologic`,
+    camere: msg`Camere unificate`,
+    fise: msg`Camere separate`,
   }
 
 /**
@@ -45,11 +47,10 @@ export const BILL_STAGES_VIEW_LABELS: Readonly<Record<BillStagesView, string>> =
  * `camere` in particular has to warn that the same moment appears twice.
  */
 export const BILL_STAGES_VIEW_HINTS: Readonly<
-  Partial<Record<BillStagesView, string>>
+  Partial<Record<BillStagesView, MessageDescriptor>>
 > = {
-  camere:
-    'Ambele fișe, turnate în aceleași trei coloane. Momentele consemnate de amândouă apar de două ori.',
-  fise: 'Fiecare Cameră își ține propria fișă. Le arătăm separat, așa cum au fost publicate.',
+  camere: msg`Ambele fișe, turnate în aceleași trei coloane. Momentele consemnate de amândouă apar de două ori.`,
+  fise: msg`Fiecare Cameră își ține propria fișă. Le arătăm separat, așa cum au fost publicate.`,
 }
 
 export type BillStagesSearch = {
@@ -180,8 +181,15 @@ export function groupByRecord(
 /** Which chamber's official record a set of steps came from. */
 export function sourceRecordLabel(sourceBillKey: string): string {
   return sourceBillKey.startsWith('senat:')
-    ? 'Fișa Senatului'
-    : 'Fișa Camerei Deputaților'
+    ? i18n._(msg`Fișa Senatului`)
+    : i18n._(msg`Fișa Camerei Deputaților`)
+}
+
+/** The note under a rail step that names its record: a whole phrase per chamber, so each language words its own. */
+export function sourceRecordNote(sourceBillKey: string): string {
+  return sourceBillKey.startsWith('senat:')
+    ? i18n._(msg`consemnat în fișa Senatului`)
+    : i18n._(msg`consemnat în fișa Camerei Deputaților`)
 }
 
 /** Genitive form, to read as "din fișa Senatului" in the chronological view. */

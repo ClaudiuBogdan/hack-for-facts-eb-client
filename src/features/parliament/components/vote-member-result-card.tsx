@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -50,7 +51,7 @@ function VoteMemberResultCardShell({
     return (
       <div
         className={cn(CARD_CLASS_NAME, className)}
-        title={`Votul nu a putut fi asociat unui parlamentar (${memberName})`}
+        title={`${t`Votul nu a putut fi asociat unui parlamentar`} (${memberName})`}
       >
         {children}
       </div>
@@ -118,7 +119,7 @@ export function VoteMemberResultCard({
           </p>
           {resolved ? null : (
             <p className="mt-0.5 truncate text-xs leading-tight text-parliament-muted">
-              Neasociat unui profil
+              {t`Neasociat unui profil`}
             </p>
           )}
         </div>

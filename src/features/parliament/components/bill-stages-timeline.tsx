@@ -1,3 +1,6 @@
+import { plural, t } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
+import type { SupportedLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { ParliamentBillTimelineStep } from '@/schemas/parliament'
 import {
@@ -9,14 +12,14 @@ import {
   billStageColumnOf,
   buildChronology,
   chronologySpanDays,
-  romanianNeedsDe,
   shouldNameRecord,
-  sourceRecordShortLabel,
+  sourceRecordNote,
   type ChronologyEntry,
 } from '../lib/bill-stages-view'
 // The shared UTC-pinned day formatter: formatting a date-only value in browser
 // time renders 2026-03-23 as 22 March for anyone west of Bucharest.
-import { formatVoteDayLong as formatDayLong } from '../lib/formatting'
+import { formatVoteDayLong as formatDayLong, getStepDescription } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { StepActions, StepLinks } from './bill-step-links'
 
 type Props = {
@@ -59,7 +62,7 @@ export function BillStagesTimeline({
   if (entries.length === 0) {
     return (
       <p className="text-base leading-7 text-parliament-muted">
-        Nu există etape procedurale înregistrate pentru acest proiect.
+        {t`Nu există etape procedurale înregistrate pentru acest proiect.`}
       </p>
     )
   }
@@ -94,41 +97,28 @@ function TimelineSummary({
   readonly span: number | undefined
   readonly undatedCount: number
 }) {
+  // The counts stay bold and outside the noun, so the noun alone is the plural; the numbers are printed as before.
+  const stepsNoun = plural(stepCount, { one: 'etapă', few: 'etape', other: 'de etape' })
+  const daySpan = span !== undefined && span > 0 ? span : undefined
+  const daysNoun = daySpan === undefined ? '' : plural(daySpan, { one: 'zi', few: 'zile', other: 'de zile' })
   return (
     <p className="max-w-4xl text-sm leading-6 text-parliament-muted">
-      <span className="font-bold text-parliament-fg">
-        {stepCount}
-      </span>{' '}
-      {romanianNeedsDe(stepCount) ? 'de ' : ''}
-      {stepCount === 1 ? 'etapă' : 'etape'}
-      {span !== undefined && span > 0 ? (
-        <>
-          , pe parcursul a{' '}
-          <span className="font-bold text-parliament-fg">
-            {span}
-          </span>{' '}
-          {romanianNeedsDe(span) ? 'de ' : ''}
-          {span === 1 ? 'zi' : 'zile'}
-        </>
-      ) : null}
-      .{' '}
-      {undatedCount > 0 ? (
-        <>
-          Sursa nu a consemnat data pentru{' '}
-          {undatedCount === 1 ? (
-            'una dintre ele'
-          ) : (
-            <>
-              <span className="font-bold text-parliament-fg">
-                {undatedCount}
-              </span>{' '}
-              dintre ele
-            </>
-          )}
-          ; {undatedCount === 1 ? 'o arătăm' : 'le arătăm'} în intervalul pe care
-          fișa îl dovedește, nu la o dată inventată.
-        </>
-      ) : null}
+      {daySpan === undefined ? (
+        <Trans>
+          <span className="font-bold text-parliament-fg">{stepCount}</span> {stepsNoun}.
+        </Trans>
+      ) : (
+        <Trans>
+          <span className="font-bold text-parliament-fg">{stepCount}</span> {stepsNoun}, pe parcursul a <span className="font-bold text-parliament-fg">{daySpan}</span> {daysNoun}.
+        </Trans>
+      )}{' '}
+      {undatedCount === 1
+        ? t`Sursa nu a consemnat data pentru una dintre ele; o arătăm în intervalul pe care fișa îl dovedește, nu la o dată inventată.`
+        : undatedCount > 1 ? (
+            <Trans>
+              Sursa nu a consemnat data pentru <span className="font-bold text-parliament-fg">{undatedCount}</span> dintre ele; le arătăm în intervalul pe care fișa îl dovedește, nu la o dată inventată.
+            </Trans>
+          ) : null}
     </p>
   )
 }
@@ -179,6 +169,7 @@ function EntryHeading({
   readonly entry: ChronologyEntry
   readonly isMilestoneDay: boolean
 }) {
+  const locale = useParliamentLocale()
   // The date is set in sentence case at a larger size, and the chamber captions
   // below it stay small and uppercase. Both levels shouting in caps flattened
   // the hierarchy and made a day hard to pick out while scrolling.
@@ -192,17 +183,17 @@ function EntryHeading({
             : 'text-parliament-fg',
         )}
       >
-        {formatDayLong(entry.date)}
+        {formatDayLong(entry.date, locale)}
       </h4>
     )
   }
   return (
     <div>
       <h4 className="text-base font-bold leading-6 text-parliament-muted">
-        {undatedRangeLabel(entry)}
+        {undatedRangeLabel(entry, locale)}
       </h4>
       <p className="text-xs text-parliament-muted">
-        Dată neconsemnată de sursă — poziția în fișă este singura dovadă
+        {t`Dată neconsemnată de sursă — poziția în fișă este singura dovadă`}
       </p>
     </div>
   )
@@ -217,13 +208,14 @@ function EntryHeading({
  */
 function undatedRangeLabel(
   entry: Extract<ChronologyEntry, { kind: 'undated' }>,
+  locale: SupportedLocale,
 ): string {
-  if (entry.after && entry.before) {
-    return `Între ${formatDayLong(entry.after)} și ${formatDayLong(entry.before)}`
-  }
-  if (entry.after) return `După ${formatDayLong(entry.after)}`
-  if (entry.before) return `Înainte de ${formatDayLong(entry.before)}`
-  return 'Fără dată'
+  const after = entry.after ? formatDayLong(entry.after, locale) : undefined
+  const before = entry.before ? formatDayLong(entry.before, locale) : undefined
+  if (after && before) return t`Între ${after} și ${before}`
+  if (after) return t`După ${after}`
+  if (before) return t`Înainte de ${before}`
+  return t`Fără dată`
 }
 
 /**
@@ -243,6 +235,7 @@ function TimelineStep({
   readonly step: ParliamentBillTimelineStep
   readonly showRecordChip: boolean
 }) {
+  const { i18n } = useLingui()
   const column = billStageColumnOf(step)
   const meta = BILL_STAGE_COLUMN_META[column]
   const mark = meta?.mark ?? BILL_DETAIL_UNSTATED_GREY
@@ -261,7 +254,7 @@ function TimelineStep({
           meta?.textClassName ?? BILL_DETAIL_UNSTATED_TEXT_CLASS_NAME,
         )}
       >
-        {meta?.gutter ?? 'Necunoscut'}
+        {meta ? i18n._(meta.gutter) : t`Necunoscut`}
       </span>
       <span
         className="absolute top-1.5 -left-[7px] h-3 w-3 rounded-full"
@@ -274,13 +267,13 @@ function TimelineStep({
           step.isMilestone && 'font-bold',
         )}
       >
-        {step.description}
+        {getStepDescription(step)}
       </p>
       {/* WHOSE record this row is — said only where the gutter's chamber does
           not already imply it. */}
       {nameRecord && step.sourceBillKey ? (
         <p className="mt-0.5 text-xs text-parliament-muted">
-          consemnat în fișa {sourceRecordShortLabel(step.sourceBillKey)}
+          {sourceRecordNote(step.sourceBillKey)}
         </p>
       ) : null}
       <StepActions step={step} />

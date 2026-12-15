@@ -18,6 +18,31 @@ export function parliamentIntlLocale(locale: SupportedLocale = "ro"): string {
   return locale === "en" ? "en-GB" : "ro-RO";
 }
 
+/**
+ * A record's title in the page's language. Where the source served none, the
+ * mapper keeps a Romanian placeholder in `title` and sets `titleMissing`; the
+ * page prints its own placeholder instead.
+ */
+export function getRecordTitle(record: {
+  readonly title: string;
+  readonly titleMissing?: boolean;
+}): string {
+  return record.titleMissing ? i18n._(msg`(fără titlu)`) : record.title;
+}
+
+/** A name the source did not serve (a member or a group on a vote), said in the page's language. */
+export function getRecordName(name: string, missing: boolean | undefined): string {
+  return missing ? i18n._(msg`Necunoscut`) : name;
+}
+
+/** A bill step the source left undescribed, said in the page's language. */
+export function getStepDescription(step: {
+  readonly description: string;
+  readonly descriptionMissing?: boolean;
+}): string {
+  return step.descriptionMissing ? i18n._(msg`Etapă procedurală`) : step.description;
+}
+
 export function formatMemberName(firstName: string, lastName: string): string {
   return `${firstName} ${lastName}`;
 }
@@ -25,47 +50,44 @@ export function formatMemberName(firstName: string, lastName: string): string {
 export function formatMemberMandatePeriod(
   mandateStart?: string,
   mandateEnd?: string,
+  locale: SupportedLocale = "ro",
 ): string {
-  if (!mandateStart) {
-    if (!mandateEnd) return "Prezent";
-    const end = new Intl.DateTimeFormat("ro-RO", {
+  const formatDay = (iso: string) =>
+    new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
       day: "numeric",
       month: "long",
       year: "numeric",
-    }).format(new Date(`${mandateEnd.slice(0, 10)}T00:00:00Z`));
-    return `Încheiat la ${end}`;
+    }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+  const present = i18n._(msg`Prezent`);
+
+  if (!mandateStart) {
+    if (!mandateEnd) return present;
+    const end = formatDay(mandateEnd);
+    return i18n._(msg`Încheiat la ${end}`);
   }
 
-  const start = new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(`${mandateStart.slice(0, 10)}T00:00:00Z`));
+  const start = formatDay(mandateStart);
 
   if (!mandateEnd) {
-    return `${start} – Prezent`;
+    return `${start} – ${present}`;
   }
 
-  const end = new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(`${mandateEnd.slice(0, 10)}T00:00:00Z`));
-
-  return `${start} – ${end}`;
+  return `${start} – ${formatDay(mandateEnd)}`;
 }
 
 export function getChamberLabel(chamber: "camera" | "senat"): string {
   switch (chamber) {
     case "camera":
-      return "Camera Deputaților";
+      return i18n._(msg`Camera Deputaților`);
     case "senat":
-      return "Senat";
+      return i18n._(msg`Senat`);
   }
 }
 
 export function getChamberShortLabel(chamber: "camera" | "senat"): string {
-  return chamber === "camera" ? "Camera" : "Senat";
+  return chamber === "camera"
+    ? i18n._(msg({ message: "Camera", context: "chamber of deputies, short" }))
+    : i18n._(msg`Senat`);
 }
 
 /**
@@ -78,7 +100,7 @@ export function getVoteChamberLabel(
 ): string {
   switch (chamber) {
     case "comun":
-      return "Camerele reunite";
+      return i18n._(msg`Camerele reunite`);
     default:
       return getChamberLabel(chamber);
   }
@@ -87,7 +109,7 @@ export function getVoteChamberLabel(
 export function getVoteChamberShortLabel(
   chamber: "camera" | "senat" | "comun",
 ): string {
-  return chamber === "comun" ? "Camerele reunite" : getChamberShortLabel(chamber);
+  return chamber === "comun" ? i18n._(msg`Camerele reunite`) : getChamberShortLabel(chamber);
 }
 
 /**
@@ -102,7 +124,7 @@ export function toVoteDetailChamberParam(
 }
 
 export function getMemberChamberRoleLabel(chamber: "camera" | "senat"): string {
-  return chamber === "camera" ? "deputat" : "senator";
+  return chamber === "camera" ? i18n._(msg`deputat`) : i18n._(msg`senator`);
 }
 
 export function formatMemberSalutation(member: ParliamentMember): string {
@@ -110,19 +132,19 @@ export function formatMemberSalutation(member: ParliamentMember): string {
 }
 
 export function getVoteTypeLabel(voteType: VoteType): string {
-  return voteType === "deschis" ? "Vot deschis" : "Vot secret";
+  return voteType === "deschis" ? i18n._(msg`Vot deschis`) : i18n._(msg`Vot secret`);
 }
 
 export function getMemberVoteChoiceLabel(choice: MemberVoteChoice): string {
   switch (choice) {
     case "pentru":
-      return "Pentru";
+      return i18n._(msg`Pentru`);
     case "impotriva":
-      return "Împotrivă";
+      return i18n._(msg`Împotrivă`);
     case "abtinere":
-      return "Abținere";
+      return i18n._(msg`Abținere`);
     case "nu_a_votat":
-      return "Nu a votat";
+      return i18n._(msg`Nu a votat`);
   }
 }
 
@@ -151,13 +173,31 @@ export function getOutcomeVariant(
 export function getOutcomeLabel(outcome: VoteOutcome): string {
   switch (outcome) {
     case "adoptat":
-      return "Majoritate pentru";
+      return i18n._(msg`Majoritate pentru`);
     case "respins":
-      return "Majoritate împotrivă";
+      return i18n._(msg`Majoritate împotrivă`);
     case "egalitate":
-      return "Egalitate";
+      return i18n._(msg`Egalitate`);
     case "necunoscut":
-      return "Rezultat nepublicat";
+      return i18n._(msg`Rezultat nepublicat`);
+  }
+}
+
+/**
+ * The tally read out as a sentence, under the vote page's counts. The same words
+ * the API mapper writes into `outcomeLabel` (`OUTCOME_LABEL`), here in the page's
+ * language: literally true of every division, including the rejection motions.
+ */
+export function getVoteOutcomeSentence(outcome: VoteOutcome): string {
+  switch (outcome) {
+    case "adoptat":
+      return i18n._(msg`Mai multe voturi „pentru” decât „împotrivă”`);
+    case "respins":
+      return i18n._(msg`Mai multe voturi „împotrivă” decât „pentru”`);
+    case "egalitate":
+      return i18n._(msg`Voturi „pentru” și „împotrivă” în număr egal`);
+    case "necunoscut":
+      return i18n._(msg`Rezultatul votului nu a fost publicat`);
   }
 }
 
@@ -276,9 +316,10 @@ export function formatSeatSharePercent(
 export function formatVoteDivisionMeta(
   vote: { readonly heldAt: string | null; readonly heldAtSourceText?: string },
   divisionNumber?: number,
+  locale: SupportedLocale = "ro",
 ): string {
   const clock = formatVotePrintedClock(vote.heldAtSourceText);
-  const day = vote.heldAt ? formatVoteDayLong(vote.heldAt) : null;
+  const day = vote.heldAt ? formatVoteDayLong(vote.heldAt, locale) : null;
   const formatted = day ? (clock ? i18n._(msg`${day}, ora ${clock}`) : day) : null;
   if (divisionNumber !== undefined && divisionNumber > 0) {
     return formatted ? i18n._(msg`Divizare ${divisionNumber}: ${formatted}`) : i18n._(msg`Divizare ${divisionNumber}`);
@@ -327,14 +368,20 @@ export function formatVotePrintedClock(
   return `${match[4]}:${match[5]}`;
 }
 
-export function formatBillUpdatedAt(isoDate: string): string {
+export function formatBillUpdatedAt(
+  isoDate: string,
+  locale: SupportedLocale = "ro",
+): string {
   // `bills.last_event_date` is a DATE. Its midnight is an implementation detail,
   // not the time an event happened, so never publish it as a sourced clock time.
-  return formatBillDate(isoDate);
+  return formatBillDate(isoDate, locale);
 }
 
-export function formatBillDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
+export function formatBillDate(
+  isoDate: string,
+  locale: SupportedLocale = "ro",
+): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",

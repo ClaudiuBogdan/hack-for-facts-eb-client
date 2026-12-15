@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal, sumMapDecimals, mapDecimalToRenderNumber } from './decimal';
+import { MapDecimal, createMapDecimalNormalizer, getMapDecimalRange, normalizeMapDecimal, readMapDecimal, sumMapDecimals, mapDecimalToRenderNumber } from './decimal';
 import { calculateMapSeriesValues } from './calculation';
 import { parseGroupedSeriesWideCsv, serializeGroupedSeriesWideMatrixCsv } from './csv';
 import { applyAdvancedMapAnalyticsValueFilters } from './value-filters';
@@ -14,6 +14,14 @@ const LOW = '9007199254740992';
 const HIGH = '9007199254740993';
 
 describe('map decimal source values', () => {
+  it('reuses exact bounds for a layer, including values indistinguishable as doubles', () => {
+    const normalize = createMapDecimalNormalizer(LOW, HIGH);
+    expect([undefined, 'NaN', '1_000', ''].map(normalize)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(['0', LOW, LOW + '.25', LOW + '.5', HIGH, '1e100'].map(normalize)).toEqual([0, 0, 0.25, 0.5, 1, 1]);
+    expect(['0', '-0', '1'].map(createMapDecimalNormalizer(0, 0))).toEqual([0, 0, 0.5]);
+    expect(createMapDecimalNormalizer('-1e309', '1e309')('0')).toBe(0.5);
+  });
+
   it('round trips adjacent large values and fractional text through CSV', () => {
     const rows = [
       { series_id: 's', siruta_code: '1', value: LOW },

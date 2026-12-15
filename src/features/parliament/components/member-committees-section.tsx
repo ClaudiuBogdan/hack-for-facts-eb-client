@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import type {
@@ -13,17 +15,22 @@ import {
   committeeRoleLabel,
   formatCommitteeDate,
 } from "../lib/committee-format";
+import type { SupportedLocale } from "@/lib/i18n";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 
 type Props = {
   readonly member: ParliamentMember;
 };
 
-function formatInterval(m: ParliamentCommitteeMembership): string | null {
-  const from = formatCommitteeDate(m.joinedDate);
-  const to = formatCommitteeDate(m.leftDate);
+function formatInterval(
+  m: ParliamentCommitteeMembership,
+  locale: SupportedLocale,
+): string | null {
+  const from = formatCommitteeDate(m.joinedDate, locale);
+  const to = formatCommitteeDate(m.leftDate, locale);
   if (from && to) return `${from} – ${to}`;
-  if (from) return `din ${from}`;
-  if (to) return `până la ${to}`;
+  if (from) return i18n._(msg`din ${from}`);
+  if (to) return i18n._(msg`până la ${to}`);
   return null;
 }
 
@@ -37,10 +44,11 @@ function CommitteeRow({
   readonly membership: ParliamentCommitteeMembership;
 }) {
   const committee = membership.committee;
-  const name = committee?.name ?? "Comisie";
+  const name = committee?.name ?? t`Comisie`;
   const url = committee?.sourceUrl;
   const committeeKey = committee?.committeeKey;
-  const interval = formatInterval(membership);
+  const locale = useParliamentLocale();
+  const interval = formatInterval(membership, locale);
 
   return (
     <li className="border border-parliament-border bg-parliament-card p-4">
@@ -89,7 +97,7 @@ function CommitteeRow({
               rel="noopener noreferrer"
               className="mt-1 inline-flex items-center gap-1.5 text-sm text-parliament-muted underline underline-offset-2 hover:text-parliament-link"
             >
-              Sursa oficială
+              {t`Sursa oficială`}
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
             </a>
           ) : null}
@@ -101,7 +109,7 @@ function CommitteeRow({
           </span>
           {membership.isBureau ? (
             <span className="rounded-none bg-parliament-success/10 px-2 py-1 text-xs font-semibold text-parliament-commons">
-              Birou
+              {t`Birou`}
             </span>
           ) : null}
         </div>
@@ -116,17 +124,17 @@ export function MemberCommitteesSection({ member }: Props) {
 
   const emptyMessage =
     member.chamber === "senat"
-      ? "Datele despre comisiile din legislaturile anterioare ale Senatului sunt în curs de integrare."
-      : "Nu sunt disponibile date despre comisii pentru acest parlamentar.";
+      ? t`Datele despre comisiile din legislaturile anterioare ale Senatului sunt în curs de integrare.`
+      : t`Nu sunt disponibile date despre comisii pentru acest parlamentar.`;
 
   return (
     <section className="space-y-4">
       <div>
-        <h3 className={memberDetailSubsectionTitleClassName}>Comisii</h3>
+        <h3 className={memberDetailSubsectionTitleClassName}>{t`Comisii`}</h3>
         <p className={memberDetailSubsectionIntroClassName}>
           {member.isCurrent === false
-            ? "Comisiile parlamentare înregistrate pentru acest mandat."
-            : "Comisiile parlamentare din care face parte acest parlamentar."}
+            ? t`Comisiile parlamentare înregistrate pentru acest mandat.`
+            : t`Comisiile parlamentare din care face parte acest parlamentar.`}
         </p>
       </div>
 

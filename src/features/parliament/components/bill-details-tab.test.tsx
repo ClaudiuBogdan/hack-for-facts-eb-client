@@ -113,7 +113,8 @@ describe('BillDetailsTab — no long-title restatement', () => {
 
   it('keeps the law-milestone line, which the long title never carried', () => {
     render(
-      <BillDetailsTab bill={buildBill({ summary: 'Devenit Legea nr. 12/2023.' })} />,
+      // The milestone itself, not the mapper's Romanian copy in `summary`: the line is worded from it.
+      <BillDetailsTab bill={buildBill({ lawMilestone: { lawNumber: '12', lawYear: 2023 } })} />,
     )
     expect(screen.getByText('Devenit Legea nr. 12/2023.')).toBeInTheDocument()
   })

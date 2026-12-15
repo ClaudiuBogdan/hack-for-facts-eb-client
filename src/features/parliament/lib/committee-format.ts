@@ -1,26 +1,37 @@
-/** GraphQL chamber token ('camera_deputatilor' | 'senat') → display label. */
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import type { SupportedLocale } from '@/lib/i18n'
+import { parliamentIntlLocale } from './formatting'
+
+/** GraphQL chamber token ('camera_deputatilor' | 'senat') → display label, in the page's language. */
 export function committeeChamberLabel(chamber: string | undefined): string {
   switch (chamber) {
     case 'camera_deputatilor':
-      return 'Camera Deputaților'
+      return i18n._(msg`Camera Deputaților`)
     case 'senat':
-      return 'Senatul României'
+      return i18n._(msg`Senatul României`)
     default:
-      return chamber ?? 'Parlament'
+      return chamber ?? i18n._(msg`Parlament`)
   }
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  presedinte: 'Președinte',
-  vicepresedinte: 'Vicepreședinte',
-  secretar: 'Secretar',
-  membru: 'Membru',
+const MEMBER_ROLE = msg({ message: 'Membru', context: 'committee role' })
+
+const ROLE_MESSAGES: Readonly<Record<string, MessageDescriptor>> = {
+  presedinte: msg({ message: 'Președinte', context: 'committee role' }),
+  vicepresedinte: msg({ message: 'Vicepreședinte', context: 'committee role' }),
+  secretar: msg({ message: 'Secretar', context: 'committee role' }),
+  membru: MEMBER_ROLE,
 }
 
-/** Map a source committee-role token to its Romanian label (unknown → raw). */
+/**
+ * A source committee-role token in the page's language, for the committee page and the member profile. No role
+ * reads as a member; an unknown token stays raw.
+ */
 export function committeeRoleLabel(role: string | undefined): string {
-  if (!role) return 'Membru'
-  return ROLE_LABELS[role.toLowerCase()] ?? role
+  if (!role) return i18n._(MEMBER_ROLE)
+  const descriptor = ROLE_MESSAGES[role.toLowerCase()]
+  return descriptor ? i18n._(descriptor) : role
 }
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -39,8 +50,13 @@ const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
  * Building the date in UTC and formatting it in UTC makes the day printed the
  * day stored, for every reader. Anything that is NOT a bare calendar date keeps
  * the old instant formatting — a real timestamp genuinely has a zone.
+ *
+ * `locale` is the page's language; it defaults to Romanian.
  */
-export function formatCommitteeDate(value: string | undefined): string | null {
+export function formatCommitteeDate(
+  value: string | undefined,
+  locale: SupportedLocale = 'ro',
+): string | null {
   if (!value) return null
   const parts = CALENDAR_DATE.exec(value)
   if (parts) {
@@ -48,7 +64,7 @@ export function formatCommitteeDate(value: string | undefined): string | null {
       Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])),
     )
     if (Number.isNaN(utc.getTime())) return value
-    return new Intl.DateTimeFormat('ro-RO', {
+    return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -57,7 +73,7 @@ export function formatCommitteeDate(value: string | undefined): string | null {
   }
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('ro-RO', {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

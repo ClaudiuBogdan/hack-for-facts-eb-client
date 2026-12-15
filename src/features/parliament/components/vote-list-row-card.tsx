@@ -1,13 +1,16 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
   formatVoteDivisionMeta,
   getOutcomeLabel,
   getVoteChamberLabel,
   toVoteDetailChamberParam,
+  getRecordTitle,
 } from '../lib/formatting'
-import { VOTE_KIND_CHIP_LABELS } from '../lib/votes-filter-state'
+import { voteKindChipLabel } from '../lib/votes-filter-state'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 import { VoteKindChip } from './vote-kind-chip'
 
@@ -43,16 +46,18 @@ type Props = {
  * the row.
  */
 export function VoteListRowCard({ vote, className, showChamber }: Props) {
+  const locale = useParliamentLocale()
   const outcomeLabel = getOutcomeLabel(vote.outcome)
+  const divisionMeta = formatVoteDivisionMeta(vote, vote.divisionNumber, locale)
   const { pentru, impotriva, abtinere, nuAVotat } = vote.tally
 
   // Only the counts the source actually recorded. `abtinere` / `nuAVotat` are
   // optional on the summary shape, and a missing count is not a zero.
   const counts = [
-    { label: 'Pentru', value: pentru },
-    { label: 'Împotrivă', value: impotriva },
-    ...(abtinere === undefined ? [] : [{ label: 'Abțineri', value: abtinere }]),
-    ...(nuAVotat === undefined ? [] : [{ label: 'Nu au votat', value: nuAVotat }]),
+    { label: t`Pentru`, value: pentru },
+    { label: t`Împotrivă`, value: impotriva },
+    ...(abtinere === undefined ? [] : [{ label: t`Abțineri`, value: abtinere }]),
+    ...(nuAVotat === undefined ? [] : [{ label: t`Nu au votat`, value: nuAVotat }]),
   ]
 
   return (
@@ -71,14 +76,14 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
       // identical links. The subject and the division meta are what separate
       // them, and the kind places the rows that have neither.
       aria-label={[
-        vote.title,
+        getRecordTitle(vote),
         vote.voteSubject,
         // The chamber chip is VISIBLE on a mixed list; an explicit aria-label
         // replaces the link's text content, so omitting it hid a distinction
         // sighted readers can see.
         showChamber ? getVoteChamberLabel(vote.chamber) : undefined,
-        vote.kind ? VOTE_KIND_CHIP_LABELS[vote.kind] : undefined,
-        formatVoteDivisionMeta(vote, vote.divisionNumber),
+        vote.kind ? voteKindChipLabel(vote.kind) : undefined,
+        divisionMeta,
         outcomeLabel,
       ]
         .filter(Boolean)
@@ -92,7 +97,7 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
       <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:gap-6">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold leading-snug text-parliament-fg group-hover:underline">
-            {vote.title}
+            {getRecordTitle(vote)}
           </h3>
           {/* The chamber's own label for the question. On this surface the title
               leads — the hub is where a vote is IDENTIFIED, and for a bill-linked
@@ -126,7 +131,7 @@ export function VoteListRowCard({ vote, className, showChamber }: Props) {
               {outcomeLabel}
             </span>
             <span aria-hidden>·</span>
-            <span>{formatVoteDivisionMeta(vote, vote.divisionNumber)}</span>
+            <span>{divisionMeta}</span>
             {vote.kind ? (
               <>
                 <span aria-hidden>·</span>

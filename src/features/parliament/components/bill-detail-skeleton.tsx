@@ -46,7 +46,7 @@ export function BillDetailSkeleton({ billId, activeTab }: Props) {
       className="min-h-screen"
       style={{ backgroundColor: BILL_DETAIL_SURFACE }}
       aria-busy="true"
-      aria-label="Se încarcă proiectul de lege"
+      aria-label={t`Se încarcă proiectul de lege`}
     >
       <ParliamentRecordWayBack container={billDetailPageContainerClassName} section="proiecte" recordLoading />
 
@@ -74,7 +74,7 @@ export function BillDetailSkeleton({ billId, activeTab }: Props) {
 
           <div className="min-w-[16rem]">
             <p className="text-xs font-semibold uppercase tracking-wide text-white/80">
-              Stadiu curent
+              {t`Stadiu curent`}
             </p>
             <Skeleton className="mt-1 h-7 w-48 rounded-none bg-white/25" />
           </div>
@@ -123,7 +123,7 @@ function BillDetailsTabSkeleton({ billId }: { readonly billId: string }) {
           it: the AI summary renders for standard-value bills only, and the
           law line only once a bill has been promulgated. */}
       <section>
-        <h2 className={billDetailSectionTitleClassName}>Stadiu curent</h2>
+        <h2 className={billDetailSectionTitleClassName}>{t`Stadiu curent`}</h2>
         <div
           className={cn(
             billDetailCardClassName,
@@ -134,13 +134,13 @@ function BillDetailsTabSkeleton({ billId }: { readonly billId: string }) {
               card re-layout on arrival instead of filling in. */}
           <div className="border-b border-parliament-border px-5 py-4 sm:border-b-0 sm:border-r">
             <p className="text-sm font-bold text-parliament-fg">
-              Etapa curentă
+              {t`Etapa curentă`}
             </p>
             <Skeleton className="mt-2 h-6 w-40 rounded-none" />
           </div>
           <div className="px-5 py-4">
             <p className="text-sm font-bold text-parliament-fg">
-              Localizare
+              {t`Localizare`}
             </p>
             <Skeleton className="mt-2 h-6 w-44 rounded-none" />
             <Skeleton className="mt-3 h-5 w-56 rounded-none" />
@@ -158,7 +158,7 @@ function BillDetailsTabSkeleton({ billId }: { readonly billId: string }) {
       </section>
 
       <section>
-        <h2 className={billDetailSectionTitleClassName}>Inițiator</h2>
+        <h2 className={billDetailSectionTitleClassName}>{t`Inițiator`}</h2>
         <div className={cn(billDetailCardClassName, 'mt-4 max-w-3xl')}>
           <div className="flex items-center gap-4 px-5 py-4">
             <Skeleton className="h-12 w-12 shrink-0 rounded-full" />
@@ -180,10 +180,10 @@ function BillStagesTabSkeleton() {
           law milestone or a related vote, and no hint either — the default
           reading (`cronologic`) has none. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className={billDetailSectionTitleClassName}>Parcurs legislativ</h2>
+        <h2 className={billDetailSectionTitleClassName}>{t`Parcurs legislativ`}</h2>
         <div className="flex shrink-0 items-center gap-2">
           <span className="text-sm font-semibold text-parliament-muted">
-            Vizualizare
+            {t`Vizualizare`}
           </span>
           <Skeleton className="h-11 w-44 rounded-none" />
         </div>

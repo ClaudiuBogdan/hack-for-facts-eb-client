@@ -1,4 +1,6 @@
-import { t } from '@lingui/core/macro'
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { Download, ExternalLink, Search } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -12,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import type { SupportedLocale } from '@/lib/i18n'
 import type {
   ParliamentBillSummary,
   ParliamentCommitteeDetail,
@@ -22,12 +25,14 @@ import {
   useParliamentCommittee,
   useParliamentCommitteeDocuments,
 } from '../hooks/use-parliament-data'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import {
   committeeChamberLabel,
   committeeRoleLabel,
   formatCommitteeDate,
 } from '../lib/committee-format'
 import { COMMITTEE_TYPE_BADGES } from '../lib/committee-browse-search'
+import { getRecordTitle, parliamentIntlLocale } from '../lib/formatting'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { foldText } from '../lib/text-fold'
@@ -49,23 +54,8 @@ import { ParliamentToTopButton } from './parliament-to-top-button'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 
 /**
- * I18N: DEFERRED DEBT — not resolved, and not an oversight in one section.
- *
- * Every user-facing string on this page is hardcoded Romanian and every number
- * is formatted `ro-RO` directly; there is no Lingui macro anywhere in this file.
- * 27 of the 175 parliament components DO use Lingui, so the feature is midway
- * through a conversion this page has not had.
- *
- * New copy here follows the page rather than the repo convention on purpose:
- * half-converting one section would leave the page switching languages mid-scroll
- * for a reader on `en`, which is worse than being uniformly untranslated and
- * makes the remaining work harder to see.
- *
- * This is a DEFERRAL, not a decision that the page is finished. It is open work
- * awaiting product acceptance of the `en` parliament surface, and it lands as
- * ONE pass over this file: the strings, `formatCommitteeDate`'s locale, and
- * every `toLocaleString('ro-RO')`. Until that happens the page is Romanian-only,
- * and a reader on `en` sees it that way.
+ * The page's words go through Lingui, and its dates and counts follow the page's language
+ * (`useParliamentLocale`). Names, titles, group names and document types are the source's and print as served.
  */
 type Props = {
   readonly committeeKey: string
@@ -75,14 +65,19 @@ type Props = {
 const BILLS_PREVIEW = 10
 
 /** Where a bill currently sits. Labels for the facet; unknown tokens pass through. */
-const BILL_LOCATION_LABELS: Readonly<Record<string, string>> = {
-  camera: 'La Camera Deputaților',
-  senat: 'La Senat',
-  mediere: 'În mediere',
-  presedinte: 'La promulgare',
-  promulgat: 'Promulgat',
-  respins: 'Respins',
-  retras: 'Retras',
+const BILL_LOCATION_LABELS: Readonly<Record<string, MessageDescriptor>> = {
+  camera: msg`La Camera Deputaților`,
+  senat: msg`La Senat`,
+  mediere: msg`În mediere`,
+  presedinte: msg`La promulgare`,
+  promulgat: msg`Promulgat`,
+  respins: msg`Respins`,
+  retras: msg`Retras`,
+}
+
+function billLocationLabel(location: string): string {
+  const descriptor = BILL_LOCATION_LABELS[location]
+  return descriptor ? i18n._(descriptor) : location
 }
 
 /** Bureau roles, in the order the institution ranks them. */
@@ -96,12 +91,12 @@ function isHttp(url: string | undefined): url is string {
   return Boolean(url && /^https?:\/\//i.test(url))
 }
 
-function membershipInterval(m: ParliamentCommitteeMembership): string | null {
-  const from = formatCommitteeDate(m.joinedDate)
-  const to = formatCommitteeDate(m.leftDate)
+function membershipInterval(m: ParliamentCommitteeMembership, locale: SupportedLocale): string | null {
+  const from = formatCommitteeDate(m.joinedDate, locale)
+  const to = formatCommitteeDate(m.leftDate, locale)
   if (from && to) return `${from} – ${to}`
-  if (from) return `din ${from}`
-  if (to) return `până la ${to}`
+  if (from) return t`din ${from}`
+  if (to) return t`până la ${to}`
   return null
 }
 
@@ -128,14 +123,14 @@ function MemberName({ membership }: { readonly membership: ParliamentCommitteeMe
     )
   }
   return (
-    <span className={committeeMutedTextClassName} aria-label="Mandat neasociat unui profil">
+    <span className={committeeMutedTextClassName} aria-label={t`Mandat neasociat unui profil`}>
       —
     </span>
   )
 }
 
 function BureauCard({ membership }: { readonly membership: ParliamentCommitteeMembership }) {
-  const interval = membershipInterval(membership)
+  const interval = membershipInterval(membership, useParliamentLocale())
   return (
     <div className={cn(committeeCardClassName, 'p-4')}>
       <p className={committeeGroupHeadingClassName}>
@@ -152,7 +147,7 @@ function BureauCard({ membership }: { readonly membership: ParliamentCommitteeMe
 }
 
 function RosterRow({ membership }: { readonly membership: ParliamentCommitteeMembership }) {
-  const interval = membershipInterval(membership)
+  const interval = membershipInterval(membership, useParliamentLocale())
   return (
     <li className="flex flex-col gap-1 border-b border-[#dee0e2] py-2.5 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 dark:border-[var(--pnrr-border)]/60">
       <MemberName membership={membership} />
@@ -178,7 +173,7 @@ function LinkedBillRow({ bill }: { readonly bill: ParliamentBillSummary }) {
     >
       <div className="min-w-0">
         <p className="text-base font-bold text-[#1d70b8] underline-offset-2 group-hover:underline">
-          {bill.title}
+          {getRecordTitle(bill)}
         </p>
         <p className={cn('mt-1 tabular-nums', committeeMutedTextClassName)}>
           {bill.number}
@@ -204,13 +199,14 @@ function StatBlock({
   )
 }
 
-/** Group the roster by parliamentary group, largest delegation first. */
+/** Group the roster by parliamentary group, largest delegation first; a member with no group goes under `unaffiliated`. */
 function groupRoster(
   members: readonly ParliamentCommitteeMembership[],
+  unaffiliated: string,
 ): ReadonlyArray<readonly [string, ParliamentCommitteeMembership[]]> {
   const byGroup = new Map<string, ParliamentCommitteeMembership[]>()
   for (const membership of members) {
-    const key = membership.member?.groupName ?? 'Neafiliat'
+    const key = membership.member?.groupName ?? unaffiliated
     byGroup.set(key, [...(byGroup.get(key) ?? []), membership])
   }
   return [...byGroup.entries()].sort((left, right) => {
@@ -251,15 +247,16 @@ function CommitteeDocumentRow({
   readonly document: ParliamentCommitteeDocument
   readonly isSenate: boolean
 }) {
+  const locale = useParliamentLocale()
   const href = document.documentUrl ?? document.sourceUrl
-  const label = document.title ?? 'Document fără titlu în sursă'
-  const sourceLabel = isSenate ? 'Vezi pe senat.ro' : 'Vezi pe cdep.ro'
+  const label = document.title ?? t`Document fără titlu în sursă`
+  const sourceLabel = isSenate ? t`Vezi pe senat.ro` : t`Vezi pe cdep.ro`
   // Every row's link reads "Descarcă" / "Vezi pe senat.ro" visually, which is
   // fine beside the title but useless in a screen reader's link list — twenty
   // identical "Descarcă" entries name nothing. The accessible name carries the
   // document.
   const linkLabel = document.documentUrl
-    ? `Descarcă ${label}`
+    ? t`Descarcă ${label}`
     : `${sourceLabel}: ${label}`
   return (
     <div
@@ -274,7 +271,7 @@ function CommitteeDocumentRow({
         </p>
         {document.publishedAt ? (
           <p className={cn('mt-1', committeeMutedTextClassName)}>
-            {formatCommitteeDate(document.publishedAt)}
+            {formatCommitteeDate(document.publishedAt, locale)}
           </p>
         ) : null}
         {document.docType ? (
@@ -299,7 +296,7 @@ function CommitteeDocumentRow({
           {document.documentUrl ? (
             <>
               <Download className="mr-2 h-4 w-4" aria-hidden />
-              Descarcă
+              {t`Descarcă`}
             </>
           ) : (
             <>
@@ -339,6 +336,7 @@ function CommitteeDocumentsSection({
   readonly committeeKey: string
   readonly isSenate: boolean
 }) {
+  const locale = useParliamentLocale()
   const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useParliamentCommitteeDocuments(committeeKey)
 
@@ -351,15 +349,16 @@ function CommitteeDocumentsSection({
   // keys, and "afișate N" counting a document the reader can see only once.
   // The count is derived from this list for exactly that reason.
   const documents = dedupeDocuments(data?.pages.flatMap((page) => page.documents) ?? [])
-  const total = data?.pages[0]?.total ?? 0
+  const shown = documents.length
+  const total = (data?.pages[0]?.total ?? 0).toLocaleString(parliamentIntlLocale(locale))
 
   if (isPending) {
     return (
       <section className="space-y-4">
-        <h2 className={committeeSectionTitleClassName}>Documente</h2>
+        <h2 className={committeeSectionTitleClassName}>{t`Documente`}</h2>
         {/* A bare Skeleton is invisible to a screen reader — the section just
             goes quiet. Announce that it is loading. */}
-        <div role="status" aria-label="Se încarcă documentele comisiei">
+        <div role="status" aria-label={t`Se încarcă documentele comisiei`}>
           <Skeleton className="h-24 w-full rounded-none" />
         </div>
       </section>
@@ -372,10 +371,12 @@ function CommitteeDocumentsSection({
   if (isError) {
     return (
       <section className="space-y-4">
-        <h2 className={committeeSectionTitleClassName}>Documente</h2>
+        <h2 className={committeeSectionTitleClassName}>{t`Documente`}</h2>
         <CommitteeNotice>
-          Documentele comisiei nu au putut fi încărcate. Restul paginii este
-          neafectat; reîncărcați pagina pentru a încerca din nou.
+          <Trans>
+            Documentele comisiei nu au putut fi încărcate. Restul paginii este
+            neafectat; reîncărcați pagina pentru a încerca din nou.
+          </Trans>
         </CommitteeNotice>
       </section>
     )
@@ -389,9 +390,9 @@ function CommitteeDocumentsSection({
   if (documents.length === 0) {
     return (
       <section className="space-y-4">
-        <h2 className={committeeSectionTitleClassName}>Documente</h2>
+        <h2 className={committeeSectionTitleClassName}>{t`Documente`}</h2>
         <CommitteeNotice>
-          Nu am găsit documente publicate de această comisie în datele sursă.
+          <Trans>Nu am găsit documente publicate de această comisie în datele sursă.</Trans>
         </CommitteeNotice>
       </section>
     )
@@ -400,10 +401,12 @@ function CommitteeDocumentsSection({
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className={committeeSectionTitleClassName}>Documente</h2>
+        <h2 className={committeeSectionTitleClassName}>{t`Documente`}</h2>
         <span className={committeeMutedTextClassName}>
-          afișate <span className="tabular-nums">{documents.length}</span> din{' '}
-          <span className="tabular-nums">{total.toLocaleString('ro-RO')}</span>
+          <Trans>
+            afișate <span className="tabular-nums">{shown}</span> din{' '}
+            <span className="tabular-nums">{total}</span>
+          </Trans>
         </span>
       </div>
       <div className="space-y-3">
@@ -423,7 +426,7 @@ function CommitteeDocumentsSection({
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
         >
-          {isFetchingNextPage ? 'Se încarcă…' : 'Încarcă mai multe documente'}
+          {isFetchingNextPage ? t`Se încarcă…` : t`Încarcă mai multe documente`}
         </Button>
       ) : null}
     </section>
@@ -504,19 +507,19 @@ function CommitteeShell({
       <nav
         className="py-3 text-sm text-white"
         style={{ backgroundColor: COMMITTEE_BREADCRUMB_BG }}
-        aria-label="Breadcrumb"
+        aria-label={t`Ești aici`}
       >
         <div className={committeePageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">
             <li>
               <Link to="/parlament" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
-                Parlament
+                {t`Parlament`}
               </Link>
             </li>
             <li aria-hidden className="opacity-70">›</li>
             <li>
               <Link to="/parlament/comisii" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
-                Comisii
+                {t`Comisii`}
               </Link>
             </li>
             {chamber ? (
@@ -587,8 +590,12 @@ function CommitteeDossier({
   readonly onBillQuery: (value: string) => void
   readonly onBillLocation: (value: string) => void
 }) {
+  const locale = useParliamentLocale()
+  const formatCount = (value: number) => value.toLocaleString(parliamentIntlLocale(locale))
   const heroColor = committeeChamberColor(committee.chamber)
   const isSenate = committee.chamber === 'senat'
+  const typeBadge = committee.committeeType ? COMMITTEE_TYPE_BADGES[committee.committeeType] : undefined
+  const legislature = committee.legislature
 
   const bureau = useMemo(
     () =>
@@ -609,7 +616,8 @@ function CommitteeDossier({
     () => committee.members.filter((m) => !bureauKeys.has(m.membershipKey)),
     [committee.members, bureauKeys],
   )
-  const rosterGroups = useMemo(() => groupRoster(rank), [rank])
+  const unaffiliated = t`Neafiliat`
+  const rosterGroups = useMemo(() => groupRoster(rank, unaffiliated), [rank, unaffiliated])
 
   // The facet options come from the bills actually loaded, so the control can
   // never offer a state that yields nothing.
@@ -617,12 +625,9 @@ function CommitteeDossier({
     const seen = new Set<string>()
     for (const bill of committee.linkedBills) seen.add(bill.currentLocation)
     return [...seen].sort((left, right) =>
-      (BILL_LOCATION_LABELS[left] ?? left).localeCompare(
-        BILL_LOCATION_LABELS[right] ?? right,
-        'ro',
-      ),
+      billLocationLabel(left).localeCompare(billLocationLabel(right), locale),
     )
-  }, [committee.linkedBills])
+  }, [committee.linkedBills, locale])
 
   const matchedBills = useMemo(() => {
     const needle = foldText(billQuery.trim())
@@ -639,25 +644,35 @@ function CommitteeDossier({
   const visibleBills = showAllBills ? matchedBills : matchedBills.slice(0, BILLS_PREVIEW)
   const cappedByServer = committee.linkedBillsTotal > committee.linkedBills.length
   const hasUnassociatedRoster = committee.members.some((m) => !m.member?.fullName)
+  const memberCount = committee.members.length
+  const rankCount = rank.length
+  const matchedCount = matchedBills.length
+  const loadedCount = committee.linkedBills.length
+  // The counts stay outside the noun, so the noun alone is the plural; the numbers are printed as before.
+  const rosterMembersNoun = plural(rankCount, { one: 'membru', few: 'membri', other: 'de membri' })
+  const loadedBillsNoun = plural(loadedCount, { one: 'proiect încărcat', few: 'proiecte încărcate', other: 'de proiecte încărcate' })
+  const shown = visibleBills.length
+  const total = formatCount(committee.linkedBillsTotal)
+  const site = isSenate ? 'senat.ro' : 'cdep.ro'
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: COMMITTEE_SURFACE }}>
       <nav
         className="py-3 text-sm text-white"
         style={{ backgroundColor: COMMITTEE_BREADCRUMB_BG }}
-        aria-label="Breadcrumb"
+        aria-label={t`Ești aici`}
       >
         <div className={committeePageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">
             <li>
               <Link to="/parlament" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
-                Parlament
+                {t`Parlament`}
               </Link>
             </li>
             <li aria-hidden className="opacity-70">›</li>
             <li>
               <Link to="/parlament/comisii" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
-                Comisii
+                {t`Comisii`}
               </Link>
             </li>
             <li aria-hidden className="opacity-70">›</li>
@@ -675,11 +690,9 @@ function CommitteeDossier({
           </h1>
           <p className="mt-3 text-base text-white/90">
             {[
-              committee.committeeType
-                ? (COMMITTEE_TYPE_BADGES[committee.committeeType] ?? committee.committeeType)
-                : null,
+              typeBadge ? i18n._(typeBadge) : (committee.committeeType ?? null),
               committeeChamberLabel(committee.chamber),
-              committee.legislature ? `Legislatura ${committee.legislature}` : null,
+              legislature ? t`Legislatura ${legislature}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -695,19 +708,19 @@ function CommitteeDossier({
               Senate's), not a different KIND of number. */}
           <div className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
             <StatBlock
-              value={committee.members.length.toLocaleString('ro-RO')}
-              label={committee.members.length === 1 ? 'membru' : 'membri'}
+              value={formatCount(memberCount)}
+              label={plural(memberCount, { one: 'membru', other: 'membri' })}
             />
             {!isSenate || committee.linkedBillsTotal > 0 ? (
               <StatBlock
-                value={committee.linkedBillsTotal.toLocaleString('ro-RO')}
-                label="proiecte repartizate"
+                value={formatCount(committee.linkedBillsTotal)}
+                label={plural(committee.linkedBillsTotal, { one: 'proiect repartizat', other: 'proiecte repartizate' })}
               />
             ) : null}
             {!isSenate || committee.meetingsCount > 0 ? (
               <StatBlock
-                value={committee.meetingsCount.toLocaleString('ro-RO')}
-                label="ședințe"
+                value={formatCount(committee.meetingsCount)}
+                label={plural(committee.meetingsCount, { one: 'ședință', other: 'ședințe' })}
               />
             ) : null}
           </div>
@@ -717,7 +730,10 @@ function CommitteeDossier({
       <div className={cn(committeePageContainerClassName, 'space-y-10 py-8')}>
         {bureau.length > 0 ? (
           <section className="space-y-4">
-            <h2 className={committeeSectionTitleClassName}>Conducere</h2>
+            <h2 className={committeeSectionTitleClassName}>
+              {/* „Conducere" alone is a public enterprise's "Governance". */}
+              {t({ message: 'Conducere', context: 'committee bureau' })}
+            </h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {bureau.map((membership) => (
                 <BureauCard key={membership.membershipKey} membership={membership} />
@@ -728,18 +744,22 @@ function CommitteeDossier({
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className={committeeSectionTitleClassName}>Componență</h2>
-            {rank.length > 0 ? (
+            <h2 className={committeeSectionTitleClassName}>{t`Componență`}</h2>
+            {rankCount > 0 ? (
               <span className={committeeMutedTextClassName}>
-                <span className="tabular-nums">{rank.length}</span> membri, pe grupuri
+                <Trans>
+                  <span className="tabular-nums">{rankCount}</span> {rosterMembersNoun}, pe grupuri
+                </Trans>
               </span>
             ) : null}
           </div>
 
           {committee.members.length === 0 ? (
             <CommitteeNotice>
-              Componența acestei comisii nu este publicată de sursă. Absența listei
-              nu înseamnă o comisie fără membri.
+              <Trans>
+                Componența acestei comisii nu este publicată de sursă. Absența listei
+                nu înseamnă o comisie fără membri.
+              </Trans>
             </CommitteeNotice>
           ) : rosterGroups.length > 0 ? (
             <>
@@ -773,7 +793,7 @@ function CommitteeDossier({
               </Accordion>
               {hasUnassociatedRoster ? (
                 <p className={committeeMutedTextClassName}>
-                  Unele mandate nu sunt încă asociate unui profil.
+                  <Trans>Unele mandate nu sunt încă asociate unui profil.</Trans>
                 </p>
               ) : null}
             </>
@@ -788,25 +808,22 @@ function CommitteeDossier({
         {committee.linkedBills.length > 0 ? (
           <section className="space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className={committeeSectionTitleClassName}>Proiecte de lege</h2>
+              <h2 className={committeeSectionTitleClassName}>{t`Proiecte de lege`}</h2>
               {/* The count says WHICH set it counts. A filtered view reporting
                   "din 208" would be counting bills that are not on screen, and
                   the loaded set is itself capped below the total. */}
               <span className={committeeMutedTextClassName}>
                 {billFilterActive ? (
-                  <>
-                    <span className="tabular-nums">{matchedBills.length}</span>{' '}
-                    din <span className="tabular-nums">{committee.linkedBills.length}</span>{' '}
+                  <Trans>
+                    <span className="tabular-nums">{matchedCount}</span>{' '}
+                    din <span className="tabular-nums">{loadedCount}</span>{' '}
                     proiecte încărcate
-                  </>
+                  </Trans>
                 ) : (
-                  <>
-                    afișate <span className="tabular-nums">{visibleBills.length}</span>{' '}
-                    din{' '}
-                    <span className="tabular-nums">
-                      {committee.linkedBillsTotal.toLocaleString('ro-RO')}
-                    </span>
-                  </>
+                  <Trans>
+                    afișate <span className="tabular-nums">{shown}</span> din{' '}
+                    <span className="tabular-nums">{total}</span>
+                  </Trans>
                 )}
               </span>
             </div>
@@ -821,8 +838,8 @@ function CommitteeDossier({
                   type="search"
                   value={billQuery}
                   onChange={(event) => onBillQuery(event.target.value)}
-                  placeholder="Caută după titlu sau număr…"
-                  aria-label="Caută un proiect după titlu sau număr"
+                  placeholder={t`Caută după titlu sau număr…`}
+                  aria-label={t`Caută un proiect după titlu sau număr`}
                   className={cn(committeeControlClassName, 'w-full pl-9')}
                 />
               </div>
@@ -830,12 +847,12 @@ function CommitteeDossier({
                 value={billLocation}
                 onChange={(event) => onBillLocation(event.target.value)}
                 className={cn(committeeControlClassName, 'px-3 text-sm font-semibold sm:w-56')}
-                aria-label="Filtru stare a proiectului"
+                aria-label={t`Filtru stare a proiectului`}
               >
-                <option value="all">Toate stările</option>
+                <option value="all">{t`Toate stările`}</option>
                 {locationOptions.map((location) => (
                   <option key={location} value={location}>
-                    {BILL_LOCATION_LABELS[location] ?? location}
+                    {billLocationLabel(location)}
                   </option>
                 ))}
               </select>
@@ -843,11 +860,13 @@ function CommitteeDossier({
 
             {matchedBills.length === 0 ? (
               <div className={cn(committeeCardClassName, 'px-5 py-8')}>
-                <p className="text-base font-bold">Niciun proiect nu corespunde filtrelor</p>
+                <p className="text-base font-bold">{t`Niciun proiect nu corespunde filtrelor`}</p>
                 <p className={cn('mt-2', committeeMutedTextClassName)}>
-                  Căutarea acoperă cele{' '}
-                  <span className="tabular-nums">{committee.linkedBills.length}</span>{' '}
-                  proiecte încărcate pentru această comisie.
+                  <Trans>
+                    Căutarea acoperă cele{' '}
+                    <span className="tabular-nums">{loadedCount}</span>{' '}
+                    {loadedBillsNoun} pentru această comisie.
+                  </Trans>
                 </p>
               </div>
             ) : (
@@ -866,27 +885,25 @@ function CommitteeDossier({
                 className="h-11 w-full rounded-none border-2 border-[#0b0c0c] text-base font-normal dark:border-[var(--pnrr-border)]"
                 onClick={onShowAllBills}
               >
-                Arată toate cele {matchedBills.length} proiecte
-                {billFilterActive ? ' găsite' : ' încărcate'}
+                {billFilterActive
+                  ? t`Arată toate cele ${matchedCount} proiecte găsite`
+                  : t`Arată toate cele ${matchedCount} proiecte încărcate`}
               </Button>
             ) : null}
             {/* OUR bound, said as ours. This used to read "Sursa returnează cel
                 mult N" — blaming cdep.ro/senat.ro for a limit the API applies.
                 Both numbers come from the payload, so state them plainly. */}
+            {/* No "the rest are on the official page": the payload does not
+                establish that. A Senate committee's sourceUrl is the shared
+                committee INDEX — the same reason the provenance link below
+                says "Lista comisiilor pe senat.ro" rather than naming the
+                committee's own page. Say what was cut, not where to find it. */}
             {showAllBills && cappedByServer ? (
               <CommitteeNotice>
-                Afișăm primele{' '}
-                <span className="tabular-nums">{committee.linkedBills.length}</span>{' '}
-                proiecte din cele{' '}
-                <span className="tabular-nums">
-                  {committee.linkedBillsTotal.toLocaleString('ro-RO')}
-                </span>{' '}
-                asociate acestei comisii.
-                {/* No "the rest are on the official page": the payload does not
-                    establish that. A Senate committee's sourceUrl is the shared
-                    committee INDEX — the same reason the provenance link below
-                    says "Lista comisiilor pe senat.ro" rather than naming the
-                    committee's own page. Say what was cut, not where to find it. */}
+                <Trans>
+                  Afișăm primele <span className="tabular-nums">{loadedCount}</span> proiecte din cele{' '}
+                  <span className="tabular-nums">{total}</span> asociate acestei comisii.
+                </Trans>
               </CommitteeNotice>
             ) : null}
           </section>
@@ -898,8 +915,10 @@ function CommitteeDossier({
           // that claim is both false and chamber-specific; the honest statement
           // is that we found none, not why the reader should have expected none.
           <CommitteeNotice>
-            Nu am găsit proiecte de lege asociate acestei comisii în datele sursă.
-            Absența listei nu înseamnă o comisie fără activitate.
+            <Trans>
+              Nu am găsit proiecte de lege asociate acestei comisii în datele sursă.
+              Absența listei nu înseamnă o comisie fără activitate.
+            </Trans>
           </CommitteeNotice>
         )}
 
@@ -911,7 +930,7 @@ function CommitteeDossier({
             removed for bills. Say which one it is. */}
         {isSenate && committee.meetingsCount === 0 ? (
           <CommitteeNotice>
-            Numărul de ședințe pentru această comisie nu este încă disponibil.
+            <Trans>Numărul de ședințe pentru această comisie nu este încă disponibil.</Trans>
           </CommitteeNotice>
         ) : null}
 
@@ -924,8 +943,9 @@ function CommitteeDossier({
           }}
         >
           <p>
-            Sursă: {isSenate ? 'senat.ro' : 'cdep.ro'}. Componența, rolurile și
-            legăturile cu proiectele provin din pagina oficială a camerei.
+            <Trans>
+              Sursă: {site}. Componența, rolurile și legăturile cu proiectele provin din pagina oficială a camerei.
+            </Trans>
           </p>
           {isHttp(committee.sourceUrl) ? (
             <a
@@ -936,7 +956,7 @@ function CommitteeDossier({
             >
               {/* Senate committees all point at ONE index page, so promising
                   "the committee's page" would overstate where the link lands. */}
-              {isSenate ? 'Lista comisiilor pe senat.ro' : 'Pagina oficială a comisiei'}
+              {isSenate ? t`Lista comisiilor pe senat.ro` : t`Pagina oficială a comisiei`}
               <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
             </a>
           ) : null}

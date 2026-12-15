@@ -15,6 +15,7 @@ import type {
   MemberVoteChoice,
   ParliamentMemberVoteRecord,
 } from '@/schemas/parliament'
+import { getRecordName } from '../lib/formatting'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_GROUP_FALLBACK_COLOR } from '../lib/group-colors'
 import { GROUP_BALLOT_TEXT_CLASS_NAMES } from '../lib/group-theme'
@@ -162,14 +163,14 @@ function MemberIdentityCell({
       params={{ memberId: vote.memberId }}
       className="text-sm text-parliament-link hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus"
     >
-      {vote.memberName}
+      {getRecordName(vote.memberName, vote.memberNameMissing)}
     </Link>
   ) : (
     <span
       className="text-sm text-parliament-fg"
       title={t`Votul nu a putut fi asociat unui parlamentar`}
     >
-      {vote.memberName}
+      {getRecordName(vote.memberName, vote.memberNameMissing)}
     </span>
   )
 
@@ -324,7 +325,7 @@ export function VoteGroupVotesTable({
       </TableHeader>
 
       {groups.map(([groupId, votes], index) => {
-        const groupName = votes[0]?.groupName ?? groupId
+        const groupName = votes[0] ? getRecordName(votes[0].groupName, votes[0].groupNameMissing) : groupId
         const counts = countByChoice(votes)
         const explicitTotal = VOTE_KIND_COLUMNS.reduce(
           (total, column) => total + counts[column.choice],

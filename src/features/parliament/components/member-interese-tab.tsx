@@ -1,8 +1,11 @@
+import { t } from "@lingui/core/macro";
 import { ExternalLink } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { SupportedLocale } from "@/lib/i18n";
 import type { ParliamentMember } from "@/schemas/parliament";
-import { formatMemberName } from "../lib/formatting";
+import { formatMemberName, parliamentIntlLocale } from "../lib/formatting";
 import { useParliamentMemberProfile } from "../hooks/use-parliament-data";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import { memberDetailNoticeClassName } from "../lib/member-detail-theme";
 import { MemberProfileActivityRow } from "./member-profile-activity-row";
 import { MemberProfileSectionHeader } from "./member-profile-section-header";
@@ -12,8 +15,8 @@ type Props = {
   readonly member: ParliamentMember;
 };
 
-function formatActivityDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
+function formatActivityDate(isoDate: string, locale: SupportedLocale): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -26,6 +29,9 @@ export function MemberIntereseTab({ member }: Props) {
     member.memberId,
   );
   const memberName = formatMemberName(member.firstName, member.lastName);
+  const locale = useParliamentLocale();
+  const title = t`Declarații de interese`;
+  const intro = t`Declarațiile de interese publicate de ${memberName}, conform procedurilor camerei.`;
 
   if (isLoading) {
     return <Skeleton className="h-48 w-full rounded-none" />;
@@ -34,12 +40,12 @@ export function MemberIntereseTab({ member }: Props) {
   if (isError) {
     return (
       <MemberProfileSectionHeader
-        title="Declarații de interese"
-        intro={`Declarațiile de interese publicate de ${memberName}, conform procedurilor camerei.`}
+        title={title}
+        intro={intro}
       >
         <ParliamentInlineLoadError
-          title="Declarațiile nu au putut fi încărcate"
-          description="O eroare de citire nu înseamnă că nu există declarații publicate."
+          title={t`Declarațiile nu au putut fi încărcate`}
+          description={t`O eroare de citire nu înseamnă că nu există declarații publicate.`}
           onRetry={() => void refetch()}
         />
       </MemberProfileSectionHeader>
@@ -50,26 +56,25 @@ export function MemberIntereseTab({ member }: Props) {
 
   return (
     <MemberProfileSectionHeader
-      title="Declarații de interese"
-      intro={`Declarațiile de interese publicate de ${memberName}, conform procedurilor camerei.`}
+      title={title}
+      intro={intro}
     >
       <aside className={memberDetailNoticeClassName}>
         <p>
-          Declarațiile includ funcții, activități profesionale și alte situații
-          relevante pentru transparența mandatului parlamentar.
+          {t`Declarațiile includ funcții, activități profesionale și alte situații relevante pentru transparența mandatului parlamentar.`}
         </p>
       </aside>
 
       <div className="space-y-4">
         {declarations.length > 0 ? (
-          declarations.map((entry) => (
+          declarations.map((entry) => {
+            const registered = entry.registeredAt ? formatActivityDate(entry.registeredAt, locale) : undefined;
+            return (
             <div key={entry.declarationId} className="space-y-2">
               <MemberProfileActivityRow
                 title={entry.category}
                 meta={[
-                  entry.registeredAt
-                    ? `Înregistrată ${formatActivityDate(entry.registeredAt)}`
-                    : undefined,
+                  registered ? t`Înregistrată ${registered}` : undefined,
                   entry.description,
                 ]
                   .filter(Boolean)
@@ -83,7 +88,7 @@ export function MemberIntereseTab({ member }: Props) {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-parliament-link underline underline-offset-2 hover:text-parliament-link/80"
                         >
-                          Deschide declarația
+                          {t`Deschide declarația`}
                           <ExternalLink
                             className="h-3.5 w-3.5 shrink-0"
                             aria-hidden
@@ -94,10 +99,11 @@ export function MemberIntereseTab({ member }: Props) {
                   : {})}
               />
             </div>
-          ))
+            );
+          })
         ) : (
           <p className="text-base leading-7 text-parliament-muted">
-            Nu există declarații publicate pentru acest parlamentar.
+            {t`Nu există declarații publicate pentru acest parlamentar.`}
           </p>
         )}
       </div>

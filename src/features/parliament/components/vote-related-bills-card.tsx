@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type { ParliamentVoteBillLink, VoteOutcome } from '@/schemas/parliament'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
@@ -30,8 +31,8 @@ export function VoteRelatedBillsCard({
     <div className="mb-6 border border-parliament-border bg-parliament-card px-5 py-4">
       <p className="text-sm text-parliament-muted">
         {links.length > 1
-          ? 'Vot asociat mai multor proiecte de lege'
-          : 'Vot asociat proiectului de lege'}
+          ? t`Vot asociat mai multor proiecte de lege`
+          : t`Vot asociat proiectului de lege`}
       </p>
       <ul className="mt-2 space-y-3">
         {links.map((link) => (
@@ -50,7 +51,7 @@ export function VoteRelatedBillsCard({
                     short and citable. The title is the fallback, and "Vezi
                     proiectul de lege" only when the server resolved no bill row
                     behind the key — never as the default label. */}
-                {link.billNumber ?? link.billTitle ?? 'Vezi proiectul de lege'}
+                {link.billNumber ?? link.billTitle ?? t`Vezi proiectul de lege`}
               </Link>
               {link.billNumber && link.billTitle ? (
                 <p className="mt-1 text-sm leading-5 text-parliament-muted">

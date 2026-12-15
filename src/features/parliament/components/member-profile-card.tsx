@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import { withParliamentSiteKeys } from '../lib/parliament-list-address'
@@ -96,7 +97,7 @@ type ChamberBadgeProps = {
 
 /** Small chamber badge for career card footers */
 export function MemberProfileChamberBadge({ chamber }: ChamberBadgeProps) {
-  const label = chamber === 'camera' ? 'Camera Deputaților' : 'Senat'
+  const label = chamber === 'camera' ? t`Camera Deputaților` : t`Senat`
   // A solid disc under white text: the non-flipping chamber fill.
   const color = chamber === 'camera' ? PARLIAMENT_CAMERA_GREEN : PARLIAMENT_SENAT_RED
 

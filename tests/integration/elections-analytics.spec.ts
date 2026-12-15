@@ -178,7 +178,7 @@ test.describe('Elections analysis — the Curse view, one county at a time', () 
     await waitForPageReady(page)
 
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Curse pentru primărie')
-    await expect(page.locator('#curse-diferente [role="img"]')).toBeVisible()
+    await expect(page.locator('#curse-diferente [role="group"]')).toBeVisible()
     await expect(page.locator('#curse-stranse li')).toHaveCount(10)
     await expect(page.locator('#curse-candidati li').filter({ hasText: '10+' })).toHaveCount(1)
     await expect(page.locator('#curse-tip')).toContainText('Comune')

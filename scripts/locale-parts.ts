@@ -97,6 +97,7 @@ function sectionFiles() {
         // This registry dispatches to just the requested card's adapter.
         if (file === 'src/server/share-images/registry.ts' && target.includes('/adapters/')) {
           const cards: Record<string, string> = {
+            map: 'maps',
             company: 'companies',
             entity: 'entities',
             'national-budget': 'budget',
@@ -104,7 +105,7 @@ function sectionFiles() {
             'legal-act': 'legislation',
             'ins-dataset': 'statistics',
           }
-          const owner = cards[path.basename(target, '.ts')]
+          const owner = cards[path.parse(target).name]
           if (!owner) throw new Error(`unassigned share image: ${target}`)
           if (owner !== section) continue
         }

@@ -1,9 +1,11 @@
+import { t } from '@lingui/core/macro'
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ParliamentBillDetail } from '@/schemas/parliament'
 import { cn } from '@/lib/utils'
 import { formatBillDate, getChamberLabel } from '../lib/formatting'
 import { billDetailCardClassName, billDetailSectionTitleClassName } from '../lib/bill-detail-theme'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 
 type Props = {
   readonly bill: ParliamentBillDetail
@@ -11,17 +13,18 @@ type Props = {
 
 /** Documente tab — bill document versions */
 export function BillDocumentsTab({ bill }: Props) {
+  const locale = useParliamentLocale()
   if (bill.documents.length === 0) {
     return (
       <p className="text-base text-parliament-muted">
-        Nu există documente publicate pentru acest proiect.
+        {t`Nu există documente publicate pentru acest proiect.`}
       </p>
     )
   }
 
   return (
     <div className="space-y-6">
-      <h2 className={billDetailSectionTitleClassName}>Documente</h2>
+      <h2 className={billDetailSectionTitleClassName}>{t`Documente`}</h2>
       <div className="space-y-4">
         {bill.documents.map((document) => (
           <div
@@ -41,7 +44,7 @@ export function BillDocumentsTab({ bill }: Props) {
               {document.publishedAt || document.chamber ? (
                 <p className="mt-1 text-sm text-parliament-muted">
                   {[
-                    document.publishedAt ? formatBillDate(document.publishedAt) : null,
+                    document.publishedAt ? formatBillDate(document.publishedAt, locale) : null,
                     document.chamber ? getChamberLabel(document.chamber) : null,
                   ]
                     .filter(Boolean)
@@ -61,7 +64,7 @@ export function BillDocumentsTab({ bill }: Props) {
             >
               <a href={document.url} target="_blank" rel="noopener noreferrer">
                 <Download className="mr-2 h-4 w-4" />
-                Descarcă
+                {t`Descarcă`}
               </a>
             </Button>
           </div>

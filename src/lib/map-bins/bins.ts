@@ -1,4 +1,4 @@
-import { MapDecimal, readMapDecimal, mapDecimalToRenderNumber, normalizeMapDecimal } from '@/lib/map-series/decimal';
+import { MapDecimal, readMapDecimal, mapDecimalToRenderNumber, createMapDecimalNormalizer } from '@/lib/map-series/decimal';
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces';
 import { getUserLocale } from '@/lib/utils';
 import {
@@ -415,21 +415,28 @@ export function getContinuousGradientColor(
   gradient: AdvancedMapAnalyticsBinsPresetConfig['gradient'],
   noDataColor: string
 ): string {
-  if (value === undefined || readMapDecimal(value) === undefined) {
-    return noDataColor;
-  }
+  return createContinuousGradient(range, gradient, noDataColor)(value) ?? noDataColor;
+}
 
-  const startColor = hexToRgb(gradient.startColor);
-  const endColor = hexToRgb(gradient.endColor);
-  if (!startColor || !endColor) {
-    return noDataColor;
-  }
-
-  const normalized = normalizeMapDecimal(value, range.min, range.max);
-  const red = Math.round(startColor.r + (endColor.r - startColor.r) * normalized);
-  const green = Math.round(startColor.g + (endColor.g - startColor.g) * normalized);
-  const blue = Math.round(startColor.b + (endColor.b - startColor.b) * normalized);
-  return rgbToHex(red, green, blue);
+/** Keep the color endpoints and the decimal scale for all the features in one render. */
+export function createContinuousGradient(
+  range: { min: string | number; max: string | number },
+  gradient: AdvancedMapAnalyticsBinsPresetConfig['gradient'],
+  noDataColor: string
+) {
+  const start = hexToRgb(gradient.startColor);
+  const end = hexToRgb(gradient.endColor);
+  const normalize = createMapDecimalNormalizer(range.min, range.max);
+  return (value: string | number | undefined): string | undefined => {
+    const ratio = normalize(value);
+    if (ratio === undefined) return undefined;
+    if (!start || !end) return noDataColor;
+    return rgbToHex(
+      Math.round(start.r + (end.r - start.r) * ratio),
+      Math.round(start.g + (end.g - start.g) * ratio),
+      Math.round(start.b + (end.b - start.b) * ratio)
+    );
+  };
 }
 
 export function buildDiscretePaletteFromConfig(config: AdvancedMapAnalyticsBinsPresetConfig): ClassifiedBin[] {

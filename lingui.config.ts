@@ -1,5 +1,9 @@
 import { defineConfig } from "@lingui/cli";
 
+// Tests may call i18n._() with throwaway ids; they never belong in a catalogue (and the parts generator
+// rejects origins it cannot place in a section).
+const TESTS = "<rootDir>/src/**/*.test.{ts,tsx}";
+
 const config = defineConfig({
   sourceLocale: "en",
   locales: ["en", "ro"],
@@ -8,6 +12,7 @@ const config = defineConfig({
       path: "<rootDir>/src/locales/{locale}/messages",
       include: ["<rootDir>/src"],
       exclude: [
+        TESTS,
         "<rootDir>/src/routes/admin/**",
         "<rootDir>/src/routes/pnrr.tsx",
         "<rootDir>/src/routes/pnrr.lazy.tsx",
@@ -26,6 +31,7 @@ const config = defineConfig({
         "<rootDir>/src/routes/admin/**",
         "<rootDir>/src/features/campaigns/buget/admin/**",
       ],
+      exclude: [TESTS],
     },
     {
       path: "<rootDir>/src/locales/{locale}/pnrr",
@@ -35,6 +41,7 @@ const config = defineConfig({
         "<rootDir>/src/routes/pnrr_*.tsx",
         "<rootDir>/src/features/pnrr/**",
       ],
+      exclude: [TESTS],
     },
   ],
 });

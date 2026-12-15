@@ -1,9 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import type { FeatureCollection, Geometry } from 'geojson'
 import { t } from '@lingui/core/macro'
+import { Link } from '@tanstack/react-router'
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search'
 import { ExternalLink, X } from 'lucide-react'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
-import { resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
+import { getEntityCuiFromUatProperties, resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
 import type { UatProperties } from '@/components/maps/interfaces'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -78,6 +80,7 @@ interface MemberRow {
 
 interface DetailsContent {
   readonly title: string
+  readonly entityCui?: string
   readonly county?: string
   /** The selection's own value: absent for a UAT inside a group under a group series. */
   readonly own?: MapViewerHover
@@ -275,8 +278,10 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
   const county = model.mapViewType === 'UAT' && typeof properties?.county === 'string' ? properties.county.trim() || undefined : undefined
   const group = workspace?.groups.find((entry) => entry.memberSirutaCodes.includes(siruta))
   const title = nameOf(siruta)
+  const cui = model.mapViewType === 'UAT' ? getEntityCuiFromUatProperties(properties) : undefined
   return {
     title,
+    entityCui: cui && /^[1-9]\d*$/.test(cui) ? cui : undefined,
     county,
     own: !group || model.activeSeriesDomain === 'uat' ? ownOf(siruta, title) : undefined,
     group: group ? groupOf(group) : undefined,
@@ -289,8 +294,21 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
 export function MapViewerDetails({ model, selected, onClose, placement = 'panel', className }: Readonly<MapViewerDetailsProps>) {
   // The width is read from the browser after hydration (false on the server, where nothing is selected anyway).
   const wide = useMediaQuery(WIDE)
+  const lang = useMapsLangSearch()
   const content = useDetailsContent(model, selected)
   if (!content || !selected) return null
+  const title = content.entityCui ? (
+    <Link
+      to="/entities/$cui"
+      params={{ cui: content.entityCui }}
+      search={lang}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="rounded-sm underline decoration-current/40 underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {content.title} <ExternalLink aria-hidden="true" className="inline size-3.5" />
+    </Link>
+  ) : content.title
   const groupKey = selected.kind === 'group' ? selected.groupId : selected.siruta
 
   if (placement === 'inline') {
@@ -302,7 +320,7 @@ export function MapViewerDetails({ model, selected, onClose, placement = 'panel'
       <aside aria-label={content.title} data-placement={placement} className={className}>
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold leading-tight break-words">{content.title}</h3>
+            <h3 className="text-base font-semibold leading-tight break-words">{title}</h3>
             {context ? <p className="text-sm text-muted-foreground">{context}</p> : null}
           </div>
           <button
@@ -323,7 +341,7 @@ export function MapViewerDetails({ model, selected, onClose, placement = 'panel'
       <aside aria-label={content.title} data-placement={placement} className={cn(placement === 'overlay' ? OVERLAY : PANEL, className)}>
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold leading-tight break-words">{content.title}</h2>
+            <h2 className="text-base font-semibold leading-tight break-words">{title}</h2>
             {content.county ? <p className="text-sm text-muted-foreground">{content.county}</p> : null}
           </div>
           <Button type="button" variant="ghost" size="icon" className="-mr-2 -mt-1 size-8 shrink-0" onClick={onClose} aria-label={t`Close`}>
@@ -339,7 +357,7 @@ export function MapViewerDetails({ model, selected, onClose, placement = 'panel'
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="bottom" aria-describedby={undefined} closeLabel={t`Close`} closeClassName="size-11 grid place-items-center right-2 top-2" className="max-h-[85dvh] overflow-y-auto rounded-t-lg px-4 pb-6 pt-5">
         <SheetHeader className="mb-3 space-y-0 pr-10 text-left">
-          <SheetTitle className="text-base leading-tight break-words">{content.title}</SheetTitle>
+          <SheetTitle className="text-base leading-tight break-words">{title}</SheetTitle>
           {content.county ? <p className="text-sm text-muted-foreground">{content.county}</p> : null}
         </SheetHeader>
         <DetailsBody content={content} groupKey={groupKey} />

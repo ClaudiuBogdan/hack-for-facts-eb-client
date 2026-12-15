@@ -13,7 +13,7 @@ import type { ParliamentVoteSummary } from '@/schemas/parliament'
 import { hubChamberVotesSearch } from '../hooks/parliament-hub-queries'
 import { useParliamentFreshness, useParliamentHub, useParliamentVotes } from '../hooks/use-parliament-data'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
-import { formatSyncDate, formatVoteDayLong, toVoteDetailChamberParam } from '../lib/formatting'
+import { formatSyncDate, formatVoteDayLong, getRecordTitle, toVoteDetailChamberParam } from '../lib/formatting'
 import { formatParliamentVoteDay } from '../lib/freshness-format'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import { PARLIAMENT_ROW_CLASS, PARLIAMENT_ROWS_CLASS } from '../lib/parliament-main-theme'
@@ -74,7 +74,7 @@ function ChamberVotes({ chamber, idPrefix }: { readonly chamber: 'camera' | 'sen
                     className={PARLIAMENT_ROW_CLASS}
                   >
                     <span className="min-w-0">
-                      <span className="line-clamp-2 text-sm font-medium text-foreground group-hover:underline">{vote.title}</span>
+                      <span className="line-clamp-2 text-sm font-medium text-foreground group-hover:underline">{getRecordTitle(vote)}</span>
                       {day ? <span className="mt-0.5 block text-xs text-muted-foreground">{day}</span> : null}
                     </span>
                     <VoteTally vote={vote} />

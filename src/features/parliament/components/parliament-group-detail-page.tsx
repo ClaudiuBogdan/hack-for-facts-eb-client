@@ -98,7 +98,7 @@ function RosterCard({ member }: { readonly member: ParliamentMember }) {
         {formatMemberName(member.firstName, member.lastName)}
       </p>
       <p className={cn(groupMutedTextClassName, 'mt-1')}>
-        {member.judetName || 'Circumscripție nespecificată'}
+        {member.judetName || t`Circumscripție nespecificată`}
       </p>
       {member.isCurrent === false ? (
         <span
@@ -107,7 +107,7 @@ function RosterCard({ member }: { readonly member: ParliamentMember }) {
             'mt-2 border-parliament-muted text-parliament-muted',
           )}
         >
-          Mandat încheiat
+          {t`Mandat încheiat`}
         </span>
       ) : null}
     </Link>
@@ -254,7 +254,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
       <nav
         className="py-3 text-sm text-white"
         style={{ backgroundColor: GROUP_BREADCRUMB_BG }}
-        aria-label="Breadcrumb"
+        aria-label={t`Ești aici`}
       >
         <div className={groupPageContainerClassName}>
           <ol className="flex flex-wrap items-center gap-1">
@@ -265,7 +265,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                 activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE}
                 className="hover:underline"
               >
-                Parlament
+                {t`Parlament`}
               </Link>
             </li>
             <li aria-hidden className="opacity-70">
@@ -273,7 +273,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             </li>
             <li>
               <Link to="/parlament/grupuri" search={parliamentSiteKeys as never} activeOptions={PARLIAMENT_EXACT_PATH_ACTIVE} className="hover:underline">
-                Grupuri
+                {t`Grupuri`}
               </Link>
             </li>
             <li aria-hidden className="opacity-70">
@@ -292,7 +292,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
             {group.name}
           </h1>
           <p className="mt-3 text-base text-white/90">
-            {getChamberLabel(group.chamber)} · Legislatura {legislature}
+            {getChamberLabel(group.chamber)} · {t`Legislatura ${legislature}`}
           </p>
 
           {rosterReady ? (
@@ -342,10 +342,9 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
         {isCurrentTerm ? (
           <section className="space-y-4">
             <div>
-              <h2 className={groupSectionTitleClassName}>Cum a votat grupul</h2>
+              <h2 className={groupSectionTitleClassName}>{t`Cum a votat grupul`}</h2>
               <p className={cn(groupMutedTextClassName, 'mt-1')}>
-                Repartiția voturilor exprimate de membrii grupului și cât de unit a
-                votat, pe un interval mărginit de voturi.
+                {t`Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi.`}
               </p>
             </div>
             <ParliamentGroupCohesionPanel
@@ -362,11 +361,11 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
 
         <section className="space-y-4">
           <div>
-            <h2 className={groupSectionTitleClassName}>Componență</h2>
+            <h2 className={groupSectionTitleClassName}>{t`Componență`}</h2>
             <p className={cn(groupMutedTextClassName, 'mt-1')}>
               {isCurrentTerm
-                ? `Mandatele deținute în prezent de acest grup, în legislatura ${legislature}.`
-                : `Mandatele pe care fișa lor le atribuie acestui grup în legislatura ${legislature}, inclusiv cele încheiate pe parcursul ei.`}
+                ? t`Mandatele deținute în prezent de acest grup, în legislatura ${legislature}.`
+                : t`Mandatele pe care fișa lor le atribuie acestui grup în legislatura ${legislature}, inclusiv cele încheiate pe parcursul ei.`}
             </p>
           </div>
 
@@ -377,7 +376,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                   htmlFor="group-roster-legislature"
                   className={cn(groupEyebrowClassName, 'block')}
                 >
-                  Legislatura
+                  {t`Legislatura`}
                 </label>
                 <select
                   id="group-roster-legislature"
@@ -400,8 +399,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                 >
                   {PARLIAMENT_LEGISLATURE_YEARS.map((year) => (
                     <option key={year} value={year}>
-                      {year}
-                      {year === LATEST_LEGISLATURE ? ' (curentă)' : ''}
+                      {year === LATEST_LEGISLATURE ? t`${year} (curentă)` : year}
                     </option>
                   ))}
                 </select>
@@ -411,13 +409,13 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                   htmlFor="group-roster-search"
                   className={cn(groupEyebrowClassName, 'block')}
                 >
-                  Caută după nume
+                  {t`Caută după nume`}
                 </label>
                 <Input
                   id="group-roster-search"
                   type="search"
                   value={search.q ?? ''}
-                  placeholder="ex. Popescu"
+                  placeholder={t`ex. Popescu`}
                   onChange={(event) => setFilter({ q: event.target.value })}
                   className={cn(groupControlClassName, 'mt-1.5 w-full')}
                 />
@@ -427,7 +425,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                   htmlFor="group-roster-county"
                   className={cn(groupEyebrowClassName, 'block')}
                 >
-                  Circumscripție
+                  {t`Circumscripție`}
                 </label>
                 {/* A native select: 40 options, and the OS picker is the most
                     usable control for that on a phone. */}
@@ -459,7 +457,7 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
                   onClick={() => setFilter({ q: undefined, judet: undefined })}
                   className="text-sm font-semibold underline underline-offset-2"
                 >
-                  Șterge filtrele
+                  {t`Șterge filtrele`}
                 </button>
               ) : null}
             </div>
@@ -511,25 +509,10 @@ export function ParliamentGroupDetailPage({ groupId }: Props) {
         </section>
 
         <GroupNotice>
-          Datele provin din nomenclatorul de grupuri parlamentare și din
-          rezultatele de vot publicate de Camera Deputaților și Senat.{' '}
-          {isCurrentTerm ? (
-            <>
-              Componența este cea a mandatelor active din legislatura{' '}
-              {legislature}; mandatele încheiate în timpul legislaturii nu apar
-              în listă, dar voturile lor rămân înregistrate pe profilul fiecărui
-              parlamentar.
-            </>
-          ) : (
-            <>
-              Pentru legislatura {legislature} sunt afișate mandatele pe care
-              fișa lor le atribuie acestui grup, inclusiv cele încheiate pe
-              parcursul legislaturii. Fișa reține o singură apartenență per
-              mandat, așa că un parlamentar care a schimbat grupul în cursul
-              legislaturii apare o singură dată, la grupul din fișă — nu la
-              fiecare grup pe care l-a reprezentat.
-            </>
-          )}
+          {t`Datele provin din nomenclatorul de grupuri parlamentare și din rezultatele de vot publicate de Camera Deputaților și Senat.`}{' '}
+          {isCurrentTerm
+            ? t`Componența este cea a mandatelor active din legislatura ${legislature}; mandatele încheiate în timpul legislaturii nu apar în listă, dar voturile lor rămân înregistrate pe profilul fiecărui parlamentar.`
+            : t`Pentru legislatura ${legislature} sunt afișate mandatele pe care fișa lor le atribuie acestui grup, inclusiv cele încheiate pe parcursul legislaturii. Fișa reține o singură apartenență per mandat, așa că un parlamentar care a schimbat grupul în cursul legislaturii apare o singură dată, la grupul din fișă — nu la fiecare grup pe care l-a reprezentat.`}
         </GroupNotice>
       </div>
       <ParliamentToTopButton />

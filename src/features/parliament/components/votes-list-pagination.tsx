@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
@@ -66,7 +67,7 @@ export function ParliamentListPaginationNav({
   page,
   totalPages,
   onPageChange,
-  ariaLabel = 'Paginare',
+  ariaLabel,
   held = false,
   estimated = false,
 }: NavProps) {
@@ -76,7 +77,7 @@ export function ParliamentListPaginationNav({
   const pageItems = estimated ? [] : buildPageItems(safePage, totalPages)
 
   return (
-    <nav className="flex flex-wrap items-center gap-1" aria-label={ariaLabel}>
+    <nav className="flex flex-wrap items-center gap-1" aria-label={ariaLabel ?? t`Paginare`}>
       <Button
         type="button"
         variant="outline"
@@ -84,7 +85,7 @@ export function ParliamentListPaginationNav({
         className="h-9 w-9 rounded-none border-parliament-border bg-parliament-card"
         onClick={() => onPageChange(1)}
         disabled={safePage <= 1}
-        aria-label="Prima pagină"
+        aria-label={t`Prima pagină`}
       >
         <ChevronsLeft className="h-4 w-4" />
       </Button>
@@ -95,7 +96,7 @@ export function ParliamentListPaginationNav({
         className="h-9 w-9 rounded-none border-parliament-border bg-parliament-card"
         onClick={() => onPageChange(safePage - 1)}
         disabled={safePage <= 1}
-        aria-label="Pagina anterioară"
+        aria-label={t`Pagina anterioară`}
       >
         <ChevronLeft className="h-4 w-4" />
       </Button>
@@ -135,7 +136,7 @@ export function ParliamentListPaginationNav({
         className="h-9 w-9 rounded-none border-parliament-border bg-parliament-card"
         onClick={() => onPageChange(safePage + 1)}
         disabled={safePage >= totalPages || held}
-        aria-label="Pagina următoare"
+        aria-label={t`Pagina următoare`}
       >
         <ChevronRight className="h-4 w-4" />
       </Button>
@@ -146,7 +147,7 @@ export function ParliamentListPaginationNav({
         className="h-9 w-9 rounded-none border-parliament-border bg-parliament-card"
         onClick={() => onPageChange(totalPages)}
         disabled={safePage >= totalPages || held}
-        aria-label="Ultima pagină"
+        aria-label={t`Ultima pagină`}
       >
         <ChevronsRight className="h-4 w-4" />
       </Button>}
@@ -164,7 +165,7 @@ export function VotesListPagination({
   total,
   onPageChange,
   className,
-  ariaLabel = 'Paginare voturi',
+  ariaLabel,
   gate = 'open',
 }: Props) {
   const safePage = Math.min(Math.max(1, page), totalPages)
@@ -177,11 +178,13 @@ export function VotesListPagination({
       )}
     >
       <p className="text-sm text-parliament-fg">
-        <span className="font-bold">{total}</span> rezultate
+        {/* The count stays bold, so the plural names only the noun: „1 rezultat", „25 de rezultate". */}
+        <span className="font-bold">{total}</span>{' '}
+        {plural(total, { one: 'rezultat', few: 'rezultate', other: 'de rezultate' })}
         {totalPages > 1 ? (
           <span className="text-parliament-muted">
             {' '}
-            (pagina {safePage} din {totalPages})
+            ({t`pagina ${String(safePage)} din ${String(totalPages)}`})
           </span>
         ) : null}
       </p>
@@ -193,7 +196,7 @@ export function VotesListPagination({
           page={page}
           totalPages={totalPages}
           onPageChange={onPageChange}
-          ariaLabel={ariaLabel}
+          ariaLabel={ariaLabel ?? t`Paginare voturi`}
           held={gate === 'pending'}
         />
       )}

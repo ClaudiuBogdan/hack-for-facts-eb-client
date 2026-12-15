@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
 import { Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,6 +11,7 @@ import {
   useParliamentFreshness,
   useParliamentHub,
 } from '../hooks/use-parliament-data'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { formatSyncDate } from '../lib/formatting'
 import {
   parliamentHeaderDescriptionClassName,
@@ -34,16 +37,18 @@ type Props = {
 /** Shared layout — UK Parliament typography on default surface */
 export function ParliamentShell({ activeTab, children, actions }: Props) {
   const [infoOpen, setInfoOpen] = useState(false)
+  const locale = useParliamentLocale()
   const { data, isError } = useParliamentHub()
   const { data: freshness } = useParliamentFreshness()
 
-  const legislatureLabel = data?.legislature.label ?? 'Legislatura curentă'
+  const legislatureLabel = data?.legislature.label ?? t`Legislatura curentă`
   // When the DATA was last loaded (`lastLoadedAt`), never the request time;
   // absent when the API has no freshness signal, and the line then omits it.
   const lastSynced = freshness?.lastLoadedAt
   // The freshness line used to sit on the hub body, repeating "Actualizat …"
   // that this meta line already carries. Only the part it ADDS moves up here.
-  const latestVote = formatParliamentVoteDay(freshness?.latestVoteDate)
+  const latestVote = formatParliamentVoteDay(freshness?.latestVoteDate, locale)
+  const updated = lastSynced ? formatSyncDate(lastSynced, locale) : null
 
   return (
     <div className="min-h-screen min-w-0 bg-background">
@@ -87,7 +92,7 @@ export function ParliamentShell({ activeTab, children, actions }: Props) {
                 size="icon"
                 className="h-9 w-9 rounded-none border-2"
                 onClick={() => setInfoOpen(true)}
-                aria-label="Informații despre date"
+                aria-label={t`Informații despre date`}
               >
                 <Info className="h-4 w-4" aria-hidden />
               </Button>
@@ -99,12 +104,10 @@ export function ParliamentShell({ activeTab, children, actions }: Props) {
                 className={parliamentHeaderTitleClassName}
                 style={parliamentHeaderTitleStyle}
               >
-                <span className={parliamentHeaderTitleLineClassName}>
-                  Parlamentul
-                </span>
-                <span className={parliamentHeaderTitleLineClassName}>
-                  României
-                </span>
+                <Trans>
+                  <span className={parliamentHeaderTitleLineClassName}>Parlamentul</span>
+                  <span className={parliamentHeaderTitleLineClassName}>României</span>
+                </Trans>
               </h1>
               <p
                 className={cn(
@@ -112,17 +115,17 @@ export function ParliamentShell({ activeTab, children, actions }: Props) {
                   'mt-6 sm:mt-8',
                 )}
               >
-                Parlamentul României este format din Camera Deputaților și
-                Senat. Cele două camere adoptă legi, controlează activitatea
-                Guvernului și dezbat deciziile importante pentru țară.
+                <Trans>
+                  Parlamentul României este format din Camera Deputaților și
+                  Senat. Cele două camere adoptă legi, controlează activitatea
+                  Guvernului și dezbat deciziile importante pentru țară.
+                </Trans>
               </p>
               <p className={cn(parliamentHeaderMetaClassName, 'mt-4')}>
                 {legislatureLabel}
-                {lastSynced
-                  ? ` · Actualizat ${formatSyncDate(lastSynced)}`
-                  : null}
+                {updated ? ` · ${t`Actualizat ${updated}`}` : null}
                 {latestVote
-                  ? ` · ultimul vot înregistrat: ${latestVote}`
+                  ? ` · ${t`ultimul vot înregistrat: ${latestVote}`}`
                   : null}
               </p>
 
@@ -138,7 +141,7 @@ export function ParliamentShell({ activeTab, children, actions }: Props) {
                           {data.memberCountByChamber.camera}
                         </span>
                         <span className={parliamentHeaderStatLabelClassName}>
-                          deputați
+                          {t`deputați`}
                         </span>
                       </div>
                       <div className={parliamentHeaderStatClassName}>
@@ -146,7 +149,7 @@ export function ParliamentShell({ activeTab, children, actions }: Props) {
                           {data.memberCountByChamber.senat}
                         </span>
                         <span className={parliamentHeaderStatLabelClassName}>
-                          senatori
+                          {t`senatori`}
                         </span>
                       </div>
                     </>

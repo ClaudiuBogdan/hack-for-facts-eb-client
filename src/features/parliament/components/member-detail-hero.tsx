@@ -1,5 +1,9 @@
+import { i18n } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import type { ParliamentMember } from "@/schemas/parliament";
+import type { SupportedLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { parliamentSiteKeys, withParliamentSiteKeys } from "../lib/parliament-list-address";
 import {
@@ -7,6 +11,7 @@ import {
   formatVoteDayLong,
   getMemberChamberRoleLabel,
 } from "../lib/formatting";
+import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import {
   getMemberDetailHeroColor,
   memberDetailPageContainerClassName,
@@ -39,24 +44,29 @@ function getInitialsBackground(memberId: string): string {
  * every attributed vote, question and initiative. Say so plainly instead of
  * describing a historical mandate in the present tense.
  */
-function endedMandateNote(member: ParliamentMember): string | null {
+function endedMandateNote(member: ParliamentMember, locale: SupportedLocale): string | null {
   if (member.isCurrent !== false) return null;
   const when = member.mandateEndDate
-    ? formatVoteDayLong(member.mandateEndDate)
+    ? formatVoteDayLong(member.mandateEndDate, locale)
     : null;
+  // The reason is the source's own words: printed as published.
   const why = member.mandateEndReason?.trim();
-  if (when && why) return `Mandat încheiat la ${when} (${why}).`;
-  if (when) return `Mandat încheiat la ${when}.`;
-  if (why) return `Mandat încheiat (${why}).`;
-  return "Mandat încheiat.";
+  if (when && why) return i18n._(msg`Mandat încheiat la ${when} (${why}).`);
+  if (when) return i18n._(msg`Mandat încheiat la ${when}.`);
+  if (why) return i18n._(msg`Mandat încheiat (${why}).`);
+  return i18n._(msg`Mandat încheiat.`);
 }
 
 /** Chamber-colored member hero with constituency and group context. */
 export function MemberDetailHero({ member }: Props) {
+  const locale = useParliamentLocale();
   const memberName = formatMemberName(member.firstName, member.lastName);
   const roleLabel = getMemberChamberRoleLabel(member.chamber);
-  const endedNote = endedMandateNote(member);
+  const endedNote = endedMandateNote(member, locale);
   const isFormer = endedNote !== null;
+  const county = member.judetName;
+  const groupName = member.groupName;
+  const initials = getMemberInitials(member);
 
   return (
     <section
@@ -72,42 +82,58 @@ export function MemberDetailHero({ member }: Props) {
         <div className="max-w-3xl">
           <p className="text-sm font-bold uppercase tracking-wide text-white/85">
             {member.chamber === "camera"
-              ? "Camera Deputaților"
-              : "Senatul României"}
+              ? t`Camera Deputaților`
+              : t`Senatul României`}
           </p>
           <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem] focus:outline-none">
             {memberName}
           </h1>
           {isFormer ? (
             <p className="mt-3 inline-block border-2 border-white/70 px-3 py-1 text-sm font-bold uppercase tracking-wide text-white">
-              Mandat încheiat
+              {t`Mandat încheiat`}
             </p>
           ) : null}
           <p className="mt-4 text-base leading-7 text-white/90 sm:text-lg">
-            {memberName} {isFormer ? "a fost" : "este"} {roleLabel} pentru
-            circumscripția{" "}
-            <Link
-              to="/parlament/grupuri"
-              search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
-              className="font-semibold underline underline-offset-4 hover:text-white"
-            >
-              {member.judetName}
-            </Link>
-            , {isFormer ? "fost membru" : "membru"} al grupului{" "}
-            <Link
-              to="/parlament/grupuri/$groupId"
-              search={parliamentSiteKeys as never}
-              params={{ groupId: member.groupId }}
-              className="font-semibold underline underline-offset-4 hover:text-white"
-            >
-              {member.groupName}
-            </Link>
-            .
+            {/* Two whole sentences, not a sentence assembled from a verb and a noun: each language orders its own. */}
+            {isFormer ? (
+              <Trans>
+                {memberName} a fost {roleLabel} pentru circumscripția <Link
+                  to="/parlament/grupuri"
+                  search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {county}
+                </Link>, fost membru al grupului <Link
+                  to="/parlament/grupuri/$groupId"
+                  search={parliamentSiteKeys as never}
+                  params={{ groupId: member.groupId }}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {groupName}
+                </Link>.
+              </Trans>
+            ) : (
+              <Trans>
+                {memberName} este {roleLabel} pentru circumscripția <Link
+                  to="/parlament/grupuri"
+                  search={withParliamentSiteKeys({ judet: member.judetSlug }) as never}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {county}
+                </Link>, membru al grupului <Link
+                  to="/parlament/grupuri/$groupId"
+                  search={parliamentSiteKeys as never}
+                  params={{ groupId: member.groupId }}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {groupName}
+                </Link>.
+              </Trans>
+            )}
           </p>
           {endedNote ? (
             <p className="mt-3 text-sm font-semibold text-white/85">
-              {endedNote} Voturile, întrebările și inițiativele de mai jos rămân
-              atribuite acestui mandat.
+              {endedNote} {t`Voturile, întrebările și inițiativele de mai jos rămân atribuite acestui mandat.`}
             </p>
           ) : null}
           {member.role ? (
@@ -122,7 +148,7 @@ export function MemberDetailHero({ member }: Props) {
             {member.photoUrl ? (
               <img
                 src={member.photoUrl}
-                alt={`Portret ${memberName}`}
+                alt={t`Portret ${memberName}`}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -131,9 +157,9 @@ export function MemberDetailHero({ member }: Props) {
                 style={{
                   backgroundColor: getInitialsBackground(member.memberId),
                 }}
-                aria-label={`Inițiale ${getMemberInitials(member)}`}
+                aria-label={t`Inițiale ${initials}`}
               >
-                {getMemberInitials(member)}
+                {initials}
               </span>
             )}
           </div>

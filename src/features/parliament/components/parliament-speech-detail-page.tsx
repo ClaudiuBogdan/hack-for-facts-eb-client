@@ -12,6 +12,7 @@ import {
   useParliamentSpeechDetail,
 } from '../hooks/use-parliament-data'
 import { formatVoteDayLong } from '../lib/formatting'
+import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
 import { speechFocusKey } from '../lib/speech-focus'
 import { isLegacySpeechKey } from '../lib/parliament-speech-keys'
@@ -58,6 +59,7 @@ type Props = {
  */
 export function ParliamentSpeechDetailPage({ speechKey }: Props) {
   const { i18n } = useLingui()
+  const locale = useParliamentLocale()
   const navigate = useNavigate()
 
   const context = useParliamentSpeechContext(speechKey)
@@ -200,7 +202,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-sm font-semibold text-parliament-fg">
               {turn.spokenAt
-                ? formatVoteDayLong(turn.spokenAt)
+                ? formatVoteDayLong(turn.spokenAt, locale)
                 : t`Dată indisponibilă`}
             </span>
             <span

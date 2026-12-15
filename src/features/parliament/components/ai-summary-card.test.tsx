@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AiSummaryCard } from './ai-summary-card'
+
+// The suite's `useLingui` reports `en`; these assertions read the Romanian page, dates included.
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
 
 const DISCLAIMER =
   'Acest rezumat a fost generat automat de un model AI și poate conține erori.'

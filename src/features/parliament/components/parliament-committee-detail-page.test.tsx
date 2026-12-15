@@ -24,6 +24,9 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
+// The page's dates and counts follow its language; these cases read the Romanian page.
+vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
+
 import { ParliamentCommitteeDetailPage } from './parliament-committee-detail-page'
 
 const detail: ParliamentCommitteeDetail = {

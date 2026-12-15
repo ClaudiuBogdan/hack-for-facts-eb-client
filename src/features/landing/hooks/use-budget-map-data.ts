@@ -19,6 +19,10 @@ const fileQuery = <T,>(url: string) => ({
   staleTime: Infinity,
 })
 
+export function useMapLabelPoints(enabled: boolean) {
+  return useQuery({ ...fileQuery<LabelPoints>(LABEL_POINTS_URL), enabled })
+}
+
 /**
  * A year's figures. The landing's own (totals per primărie) keep their key, so
  * the map page finds what the landing fetched; any other count adds to it.
@@ -41,7 +45,7 @@ const figuresQuery = (year: string) => budgetFiguresQuery(year)
 export function useBudgetMapShapes() {
   const uats = useQuery(fileQuery<ShapeCollection>(UAT_SHAPES_URL))
   const counties = useQuery(fileQuery<ShapeCollection>(COUNTY_SHAPES_URL))
-  const labels = useQuery(fileQuery<LabelPoints>(LABEL_POINTS_URL))
+  const labels = useMapLabelPoints(true)
   return { uats, counties, labels }
 }
 
