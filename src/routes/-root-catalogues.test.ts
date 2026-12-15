@@ -38,7 +38,7 @@ it('the mounted root upgrades once on intent and keeps the full language on subs
     },
   })
   const act = createRoute({ getParentRoute: () => root, path: 'legislation/acts/$actId' })
-  const other = createRoute({ getParentRoute: () => root, path: 'companies' })
+  const other = createRoute({ getParentRoute: () => root, path: 'cookie-policy' })
   const router = createRouter({
     routeTree: root.addChildren([act, other]),
     history: createMemoryHistory({ initialEntries: ['/legislation/acts/1'] }),
@@ -50,7 +50,7 @@ it('the mounted root upgrades once on intent and keeps the full language on subs
   expect(main).not.toHaveBeenCalled()
   const changed = vi.fn()
   i18n.on('change', changed)
-  await router.preloadRoute({ to: '/companies' })
+  await router.preloadRoute({ to: '/cookie-policy' })
   const next = { to: '/legislation/acts/$actId', params: { actId: '2' } } as const
   await router.preloadRoute(next)
   expect(i18n._('other')).toBe('Companie')

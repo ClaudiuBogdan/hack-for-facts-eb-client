@@ -3,6 +3,7 @@
 export const SPLIT_SCOPES = [
   { pattern: /^\/legislation\/acts\/[^/]+\/?$/u, scope: ['core', 'legislation'] },
   { pattern: /^\/parlament(?:\/|$)/u, scope: ['core', 'parliament'] },
+  { pattern: /^\/companies(?:\/|$)/u, scope: ['core', 'companies'] },
 ] as const
 
 export const CATALOG_PARTS = [...new Set(SPLIT_SCOPES.flatMap(({ scope }) => scope))]

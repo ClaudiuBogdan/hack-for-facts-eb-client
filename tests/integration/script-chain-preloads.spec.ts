@@ -89,6 +89,7 @@ test.describe('Script chain preloads', () => {
 
   for (const { section, path, selector, labels } of [
     { section: 'legislation', path: '/legislation/acts/72159', selector: 'header dl dt', labels: ['Tip', 'Type'] },
+    { section: 'companies', path: '/companies', selector: 'h1', labels: ['Firmele din', 'Companies in'] },
     { section: 'parliament', path: '/parlament/proiecte/23604', selector: 'main a[href*="/23604/documente"]', labels: ['Documente', 'Documents'] },
   ] as const) {
     test(`${section} imports exactly its two preloaded catalogues after CSS, in the language of the address`, async ({ page }) => {

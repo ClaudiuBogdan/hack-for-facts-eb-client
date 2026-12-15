@@ -12,6 +12,8 @@ vi.mock('virtual:script-chain', () => ({
       '/bills/$id/votes': ['/votes.js'],
     },
     catalogues: {
+      'ro/core': ['/assets/catalog-core-ro.js'],
+      'ro/companies': ['/assets/catalog-companies-ro.js'],
       'ro/messages': ['/assets/messages-ro.js'],
       'en/messages': ['/assets/messages-en.js'],
       'en/pnrr': ['/assets/pnrr-en.js'],
@@ -41,9 +43,14 @@ describe('ScriptChainPreloads', () => {
   })
 
   it('writes the entry graph and the Romanian catalogue for a page in the default language', async () => {
-    const html = await render('/companies/1590082')
+    const html = await render('/cookie-policy')
     expect(html).toContain('"/assets/react-b.js","/assets/messages-ro.js"]')
     expect(html).not.toContain('messages-en')
+  })
+
+  it('writes only core and companies for a Romanian profile', async () => {
+    const html = await render('/companies/1590082')
+    expect(html).toContain('"/assets/react-b.js","/assets/catalog-core-ro.js","/assets/catalog-companies-ro.js"]')
   })
 
   it("follows the address's language and the path's catalogue set, as the browser will", async () => {
