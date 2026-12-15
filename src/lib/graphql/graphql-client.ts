@@ -158,6 +158,8 @@ export interface GraphQLQueryOptions {
    * `GraphQLRequestError` with `timedOut`; a plain abort is rethrown as is.
    */
   readonly signal?: AbortSignal
+  /** Telemetry only. The supplier privacy watcher and interactive reads share a query. */
+  readonly disclosurePoll?: boolean
   /**
    * Short label used in logs/error messages (e.g. "company", "companies").
    * Helps trace which feature query failed without dumping the full query.
@@ -255,7 +257,7 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
     if (options.signal?.aborted) {
       if (isTimeoutReason(options.signal.reason)) {
         // The deadline the caller set passed: the read failed, and says so.
-        const error = requestError('graphql_timeout', `GraphQL request timed out: ${message}`, { timedOut: true })
+        const error = requestError(options.disclosurePoll ? 'graphql_disclosure_poll_timeout' : 'graphql_timeout', `GraphQL request timed out: ${message}`, { timedOut: true })
         logger.warn('GraphQL request timed out', { label }, error)
         throw error
       }
@@ -264,7 +266,11 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
       logger.info('GraphQL request aborted', { label })
       throw cause
     }
-    const error = requestError('graphql_network_error', `GraphQL request failed: ${message}`)
+    // An offline hint changes the diagnostic only. Never serve stale data on a failed check.
+    const networkCode = typeof window !== 'undefined' && window.navigator.onLine === false
+      ? 'graphql_offline'
+      : options.disclosurePoll ? 'graphql_disclosure_poll_network' : 'graphql_network_error'
+    const error = requestError(networkCode, `GraphQL request failed: ${message}`)
     logger.error('GraphQL transport error', { label }, error)
     throw error
   }

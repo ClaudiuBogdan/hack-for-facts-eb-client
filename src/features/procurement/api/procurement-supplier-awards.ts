@@ -109,7 +109,7 @@ export async function fetchSupplierContractAwards(request: SupplierAwardsRequest
   })
 
   const read = async (): Promise<FirstAnswer> => {
-    const raw = await graphqlQuery<Record<string, unknown>>(supplierAwardsQuery(asked.length), variables, { operationName: 'ProcurementSupplierAwards', signal })
+    const raw = await graphqlQuery<Record<string, unknown>>(supplierAwardsQuery(asked.length), variables, { operationName: 'ProcurementSupplierAwards', expectedErrorCodes: ['NOT_FOUND'], signal })
     return {
       summary: supplierAwardSummarySchema.parse(raw.summary),
       years: asked.map((_, index) => supplierAwardCountsSchema.parse(raw[supplierAwardYearAlias(index)])),
@@ -175,7 +175,7 @@ export interface SupplierAwardsAnswer {
 export async function fetchSupplierHasAwards(cui: string, signal?: AbortSignal): Promise<SupplierAwardsAnswer> {
   if (!isCaWinnerCode(cui)) return { awarded: false, dataAsOf: null }
   try {
-    const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_ANY_QUERY, { code: cui }, { operationName: 'ProcurementSupplierAwardsAny', signal })
+    const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_ANY_QUERY, { code: cui }, { operationName: 'ProcurementSupplierAwardsAny', expectedErrorCodes: ['NOT_FOUND'], signal })
     const { summary } = supplierAwardsAnySchema.parse(raw)
     return { awarded: summary.recordCount > 0, dataAsOf: summary.dataAsOf }
   } catch (error) {
@@ -190,7 +190,7 @@ export async function fetchSupplierHasAwards(cui: string, signal?: AbortSignal):
  */
 async function readMore(cui: string, window: { readonly from: string; readonly to: string }, page: number, signal?: AbortSignal): Promise<RawSupplierAwardPage | null | 'missing' | 'refused'> {
   try {
-    const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_MORE_QUERY, { code: cui, ...window, page }, { operationName: 'ProcurementSupplierAwardsMore', auth: 'gated', signal })
+    const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_MORE_QUERY, { code: cui, ...window, page }, { operationName: 'ProcurementSupplierAwardsMore', expectedErrorCodes: ['NOT_FOUND'], auth: 'gated', signal })
     return supplierAwardsMoreSchema.parse(raw).records
   } catch (error) {
     if (signal?.aborted) throw error

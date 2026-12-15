@@ -88,7 +88,7 @@ describe('fetchSupplierContractAwards', () => {
     expect(read.awards.picture).toMatchObject({ count: 3, scanned: 3, complete: true })
     expect(read.awards.years).toHaveLength(6)
     const [query, variables, options] = graphqlQuery.mock.calls[0] as [string, Raw, Raw]
-    expect(options).toMatchObject({ operationName: 'ProcurementSupplierAwards' })
+    expect(options).toMatchObject({ operationName: 'ProcurementSupplierAwards', expectedErrorCodes: ['NOT_FOUND'] })
     expect(options).not.toHaveProperty('legacy')
     expect(variables).toMatchObject({ code: CUI, from: `${LATEST}-01-01`, to: `${LATEST}-12-31`, y5From: `${PART}-01-01`, y5To: `${PART}-05-31` })
     expect(query).toContain('sort: amountDesc, page: 1, pageSize: 50')
