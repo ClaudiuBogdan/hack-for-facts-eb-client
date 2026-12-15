@@ -1,7 +1,7 @@
 import { formatCurrency, formatNumber } from '@/lib/utils'
 import type { Currency } from '@/schemas/charts'
 
-/** Fixed presentation estimates for converting source-native RON values. */
+/** Fixed display rates. National indicators are in EUR, project amounts in RON. */
 export const PNRR_ESTIMATED_RON_PER_UNIT: Readonly<Record<Currency, number>> = {
   RON: 1,
   EUR: 5,
@@ -9,10 +9,12 @@ export const PNRR_ESTIMATED_RON_PER_UNIT: Readonly<Record<Currency, number>> = {
 }
 
 export function convertPnrrValue(
-  listedFundingRon: number,
+  amount: number,
   currency: Currency,
+  source: 'RON' | 'EUR' = 'RON',
 ): number {
-  return listedFundingRon / PNRR_ESTIMATED_RON_PER_UNIT[currency]
+  if (source === currency) return amount
+  return (amount * PNRR_ESTIMATED_RON_PER_UNIT[source]) / PNRR_ESTIMATED_RON_PER_UNIT[currency]
 }
 
 /**

@@ -19,6 +19,9 @@ import {
   hasPnrrDataFilters,
 } from "../lib/active-filters";
 import { PnrrCurrencyProvider } from "../lib/PnrrCurrencyProvider";
+import { usePnrrCurrency } from "../lib/usePnrrCurrency";
+import { convertPnrrValue } from "../lib/formatting";
+import { PnrrCurrencyNote } from "./pnrr-currency-note";
 import { PnrrDashboardReleaseContext } from "../lib/pnrr-release-context";
 import { PnrrContentSkeleton } from "./PnrrSkeleton";
 import { PnrrHeader } from "./PnrrHeader";
@@ -37,7 +40,6 @@ import {
 } from "@/components/auth/use-paging-gate";
 import { isAuthRequired } from "@/lib/api/auth-required";
 import { AlertTriangle, Info, RefreshCw } from "lucide-react";
-import type { Currency } from "@/schemas/charts";
 import type { PnrrSearchState } from "@/schemas/pnrr";
 import type { PnrrWorkerAnomalyModel } from "../workers/pnrr-worker-types";
 
@@ -62,17 +64,12 @@ const PnrrMapView = lazy(() =>
  * the reader opens. The browser downloads no dataset and no file set. The
  * release read pins every request, so all panels show the same release.
  */
-export function PnrrDashboard({
-  initialCurrency,
-}: {
-  readonly initialCurrency?: Currency;
-}) {
+export function PnrrDashboard() {
   const filterState = usePnrrFilterState();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [infoSheetOpen, setInfoSheetOpen] = useState(false);
 
   const view = filterState.search.view ?? "overview";
-  const effectiveCurrency = filterState.search.currency ?? initialCurrency;
 
   const status = usePnrrLiveStatus();
   const release = status.data?.pnrrCurrentRelease ?? null;
@@ -80,14 +77,10 @@ export function PnrrDashboard({
 
   return (
     <PnrrDashboardReleaseContext value={releaseId}>
-      <PnrrCurrencyProvider
-        currency={filterState.search.currency}
-        initialCurrency={effectiveCurrency}
-      >
+      <PnrrCurrencyProvider currency={filterState.search.currency}>
         <PnrrDashboardContent
           filterState={filterState}
           view={view}
-          effectiveCurrency={effectiveCurrency}
           status={status}
           filterSheetOpen={filterSheetOpen}
           onFilterSheetOpenChange={setFilterSheetOpen}
@@ -102,7 +95,6 @@ export function PnrrDashboard({
 function PnrrDashboardContent({
   filterState,
   view,
-  effectiveCurrency,
   status,
   filterSheetOpen,
   onFilterSheetOpenChange,
@@ -113,13 +105,13 @@ function PnrrDashboardContent({
   readonly view: NonNullable<
     ReturnType<typeof usePnrrFilterState>["search"]["view"]
   >;
-  readonly effectiveCurrency: Currency | undefined;
   readonly status: ReturnType<typeof usePnrrLiveStatus>;
   readonly filterSheetOpen: boolean;
   readonly onFilterSheetOpenChange: (open: boolean) => void;
   readonly infoSheetOpen: boolean;
   readonly onInfoSheetOpenChange: (open: boolean) => void;
 }) {
+  const currency = usePnrrCurrency();
   const search = filterState.search;
   const release = status.data?.pnrrCurrentRelease ?? null;
   const releaseId = getPnrrFactReleaseId(release) ?? null;
@@ -243,8 +235,8 @@ function PnrrDashboardContent({
     typeof officialAllocatedTotalEur === "number" &&
     officialAllocatedTotalEur > 0;
   const headerTotalValue = isUsingOfficialHeaderTotal
-    ? officialAllocatedTotalEur
-    : (filteredAggregates?.rawTotalValue ?? 0);
+    ? convertPnrrValue(officialAllocatedTotalEur, currency, "EUR")
+    : convertPnrrValue(filteredAggregates?.rawTotalValue ?? 0, currency);
   const isHeaderLoading =
     !summary &&
     (isReleasePending || (!releaseError && serverOverviewQuery.isLoading));
@@ -257,7 +249,7 @@ function PnrrDashboardContent({
       <PnrrHeader
         projectsCount={headerProjectCount}
         totalValue={headerTotalValue}
-        totalValueCurrency={isUsingOfficialHeaderTotal ? "EUR" : "RON"}
+        totalValueCurrency={currency}
         totalValueLabel={
           isUsingOfficialHeaderTotal ? t`total allocated` : t`listed EU funding`
         }
@@ -292,24 +284,12 @@ function PnrrDashboardContent({
         }
       />
 
-      {effectiveCurrency && effectiveCurrency !== "RON" && (
-        <div className="mx-auto mt-4 flex max-w-7xl items-start gap-3 border-2 border-[var(--pnrr-blue)] bg-[var(--pnrr-card)] px-4 py-3 text-sm text-[var(--pnrr-fg)] sm:px-6">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--pnrr-blue)]" />
-          <div>
-            <p className="font-black uppercase tracking-wide">
-              <Trans>Estimated currency conversion</Trans>
-            </p>
-            <p className="mt-1 text-[var(--pnrr-muted)]">
-              <Trans>
-                Project values are published in RON. EUR and USD displays use
-                fixed estimates of 5 RON/EUR and 4.44 RON/USD, not live
-                exchange rates. Official EUR indicators remain labeled
-                separately.
-              </Trans>
-            </p>
-          </div>
-        </div>
-      )}
+      <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <p className="flex items-start gap-2 text-sm leading-5 text-[var(--pnrr-muted)]">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <PnrrCurrencyNote />
+        </p>
+      </div>
 
       {/* Tab Content */}
       <main

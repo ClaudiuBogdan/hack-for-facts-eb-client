@@ -113,10 +113,9 @@ export function PnrrInfoSheet({
                   title={<Trans>Total PNRR allocation</Trans>}
                 >
                   <Trans>
-                    It is the official aggregated value from the
-                    indicatori_total file, the alocat_eur field. We display it
-                    as the main value for parity with the official table. Its
-                    source unit is EUR and it is shown only in EUR.
+                    MIPE publishes the national allocation in EUR in the
+                    alocat_eur field. It is the plan budget, not the sum of
+                    the listed projects.
                   </Trans>
                 </InfoAccordionItem>
 
@@ -198,10 +197,9 @@ export function PnrrInfoSheet({
                   title={<Trans>Source currency units</Trans>}
                 >
                   <Trans>
-                    Official data is published in EUR for national indicators
-                    and in RON for current MIPE project values. The client keeps
-                    those source units separate and does not estimate one from
-                    the other.
+                    MIPE reports national totals in EUR and project amounts
+                    in RON. Selecting another currency converts the displayed
+                    amounts at fixed rates. Exports keep the source units.
                   </Trans>
                 </InfoAccordionItem>
 

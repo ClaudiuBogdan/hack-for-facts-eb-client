@@ -2,12 +2,6 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { createLogger } from "@/lib/logger";
 import { shouldBlockLoaderForSsr } from "@/lib/ssr/loader-blocking";
-import {
-  DEFAULT_CURRENCY,
-  readClientCurrencyPreference,
-  readUserCurrencyPreference,
-} from "@/lib/user-preferences";
-import type { Currency } from "@/schemas/charts";
 import type { PnrrSearchState } from "@/schemas/pnrr";
 import type { PnrrServerOverview } from "../workers/pnrr-worker-types";
 import {
@@ -30,21 +24,12 @@ import {
 
 const logger = createLogger("pnrr-dashboard-route-loader");
 
-export type PnrrDashboardRouteLoaderData = PnrrLiveRouteLoaderData & {
-  readonly initialCurrency: Currency;
-};
+export type PnrrDashboardRouteLoaderData = PnrrLiveRouteLoaderData;
 
 type ServerOverviewInput = {
   readonly search: Partial<PnrrSearchState>;
   readonly releaseId: string;
 };
-
-const readInitialCurrency = createIsomorphicFn()
-  .client(
-    async (): Promise<Currency> =>
-      readClientCurrencyPreference() ?? DEFAULT_CURRENCY,
-  )
-  .server(async (): Promise<Currency> => readUserCurrencyPreference());
 
 const readServerOverview = createIsomorphicFn()
   .client(
@@ -66,7 +51,6 @@ export async function loadPnrrDashboardRoute({
   includeOverview,
   blockForSsr = shouldBlockLoaderForSsr(),
   readOverview = readServerOverview,
-  readCurrency = readInitialCurrency,
 }: {
   readonly queryClient: QueryClient;
   /** The overview's data filters (the SEO-normalised page search). */
@@ -77,19 +61,15 @@ export async function loadPnrrDashboardRoute({
   readonly readOverview?: (
     input: ServerOverviewInput,
   ) => Promise<PnrrServerOverview | null>;
-  readonly readCurrency?: () => Promise<Currency>;
 }): Promise<PnrrDashboardRouteLoaderData> {
-  const [live, initialCurrency] = await Promise.all([
-    loadPnrrLiveOverviewRoute({ queryClient, blockForSsr }),
-    readCurrency(),
-  ]);
+  const live = await loadPnrrLiveOverviewRoute({ queryClient, blockForSsr });
   const releaseId =
     live.head && live.head.releaseState !== "abstained"
       ? live.head.releaseId
       : null;
 
   if (!blockForSsr || !includeOverview || !releaseId) {
-    return { ...live, initialCurrency };
+    return live;
   }
 
   let overview: PnrrServerOverview | null = null;
@@ -103,12 +83,12 @@ export async function loadPnrrDashboardRoute({
   }
   // Built from another release, it must not be shown under this one.
   if (!overview || overview.fileSetId !== releaseId) {
-    return { ...live, seeded: false, initialCurrency };
+    return { ...live, seeded: false };
   }
 
   queryClient.setQueryData(
     pnrrOverviewQueryKey(releaseId, buildPnrrOverviewSearchKey(search)),
     overview,
   );
-  return { ...live, initialCurrency };
+  return live;
 }

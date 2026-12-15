@@ -1,3 +1,4 @@
+import { PnrrCurrencyProvider } from '../../lib/PnrrCurrencyProvider'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
@@ -262,6 +263,30 @@ describe('PnrrOverview', () => {
     expect(screen.getByText('110')).toBeInTheDocument()
     expect(screen.getByText('Includes active and withdrawn projects')).toBeInTheDocument()
     expect(screen.queryByText('What changed')).not.toBeInTheDocument()
+  })
+
+  it('converts the three MIPE totals together and leaves the project count alone', () => {
+    const overview = (
+      <PnrrOverview
+        aggregates={computeAggregates([makeProject({})])}
+        filterState={makeFilterState()}
+        officialAllocatedTotalEur={20_106_860_700}
+        officialReceivedTotalEur={13_274_906_265}
+        officialPaidTotalEur={16_117_396_968.77}
+      />
+    )
+    const { container, rerender } = render(<PnrrCurrencyProvider>{overview}</PnrrCurrencyProvider>)
+    const figures = () => Array.from(container.querySelectorAll('dl dt + dd'))
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['20.11', '13.27', '16.12', '1'])
+    rerender(<PnrrCurrencyProvider currency="RON">{overview}</PnrrCurrencyProvider>)
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['100.53', '66.37', '80.59', '1'])
+    for (const el of figures().slice(0, 3)) {
+      expect(el).toHaveTextContent('RON')
+      expect(el.getAttribute('title')).toMatch(/EUR|€/)
+    }
+    rerender(<PnrrCurrencyProvider currency="USD">{overview}</PnrrCurrencyProvider>)
+    for (const el of figures().slice(0, 3)) expect(el).toHaveTextContent('USD')
+    expect(figures()[3]).toHaveTextContent(/^1$/)
   })
 
   it('hides national amounts when projects are filtered', () => {

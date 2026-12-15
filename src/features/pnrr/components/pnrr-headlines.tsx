@@ -5,7 +5,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
-import { cn, formatNumber, getUserLocale } from '@/lib/utils'
+import { cn, formatCurrency, formatNumber, getUserLocale } from '@/lib/utils'
 import type { PnrrAggregates } from '@/schemas/pnrr'
 import type { Currency } from '@/schemas/charts'
 import { convertPnrrValue, formatPnrrCurrency } from '../lib/formatting'
@@ -36,16 +36,25 @@ const decemberComparison = {
 
 function Figure({
   label,
-  value,
+  value: sourceValue,
   note,
   currency,
+  sourceCurrency = 'RON',
 }: {
   readonly label: string
   readonly value: number | null
   readonly note: string
   readonly currency?: Currency
+  readonly sourceCurrency?: 'EUR' | 'RON'
 }) {
+  const value = sourceValue != null && currency
+    ? convertPnrrValue(sourceValue, currency, sourceCurrency)
+    : sourceValue
   const available = value !== null && Number.isFinite(value)
+  const original =
+    available && sourceValue != null && currency && currency !== sourceCurrency
+      ? formatCurrency(sourceValue, 'standard', sourceCurrency)
+      : undefined
   const parts =
     available && currency
       ? new Intl.NumberFormat(getUserLocale() === 'ro' ? 'ro-RO' : 'en-US', {
@@ -68,7 +77,7 @@ function Figure({
       <dt className="min-h-8 text-[11px] font-bold sm:min-h-0 uppercase tracking-wide sm:text-xs sm:tracking-wider text-[var(--pnrr-muted)]">
         {label}
       </dt>
-      <dd className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:gap-x-2">
+      <dd title={original} className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:gap-x-2">
         <span className="text-3xl font-black sm:text-4xl leading-none tracking-tight [overflow-wrap:anywhere] xl:text-[2.75rem]">
           {amount}
         </span>
@@ -78,6 +87,7 @@ function Figure({
             {unit ? `${unit} ${currency}` : currency}
           </span>
         )}
+        {original && <span className="sr-only"> ({original})</span>}
       </dd>
       <dd className="text-xs leading-4 text-[var(--pnrr-muted)] sm:text-sm sm:leading-5 lg:min-h-10">
         {available ? note : t`Unavailable for this release`}
@@ -118,26 +128,29 @@ export function PnrrHeadlines({
           <Figure
             label={t`Listed EU funding`}
             currency={currency}
-            value={convertPnrrValue(stats.rawTotalValue, currency)}
+            value={stats.rawTotalValue}
             note={t`${records} records in this selection`}
           />
         ) : (
           <>
             <Figure
-              currency="EUR"
+              currency={currency}
               label={t`Total PNRR allocation`}
+              sourceCurrency="EUR"
               value={allocation}
               note={t`Romania’s approved budget`}
             />
             <Figure
-              currency="EUR"
+              currency={currency}
               label={t`Received from the EU`}
+              sourceCurrency="EUR"
               value={receipts}
               note={t`Funds received by Romania`}
             />
             <Figure
-              currency="EUR"
+              currency={currency}
               label={t`Project payments`}
+              sourceCurrency="EUR"
               value={payments}
               note={t`Includes active and withdrawn projects`}
             />
