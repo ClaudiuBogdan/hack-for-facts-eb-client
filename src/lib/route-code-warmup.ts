@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { AnyRoute, AnyRouter, ParsedLocation } from '@tanstack/react-router'
 import { quietChunkLoad, reloadForFreshCode } from '@/lib/chunk-recovery'
-import { browserLocaleFor, catalogOverride, dynamicActivate, getCatalogNamesForPathname, normalizeLocale, onlySplitCatalogsActive, preloadCatalogs } from '@/lib/i18n'
+import { browserLocaleFor, catalogActivationPending, catalogOverride, dynamicActivate, getCatalogNamesForPathname, normalizeLocale, onlySplitCatalogsActive, preloadCatalogs } from '@/lib/i18n'
 
 /**
  * Having a route's code before the click. A client-side navigation changes
@@ -161,6 +161,9 @@ export function quietRoutePreloads(router: AnyRouter): void {
       (options as { readonly _builtLocation?: ParsedLocation })._builtLocation ??
       router.buildLocation(options as Parameters<typeof router.buildLocation>[0])
     if (switchesLanguage(next) || catalogOverride(next.pathname) !== catalogOverride(router.state.location.pathname)) return undefined
+    // On a split page, any activation a hover starts (the full catalogue, or the root's beforeLoad for
+    // the target) would supersede a navigation still loading its own section, which then renders without it.
+    if (onlySplitCatalogsActive() && catalogActivationPending()) return undefined
     const routes = routesToFetch(router, next.pathname)
     if (onlySplitCatalogsActive() && routes.length) {
       // A second section cannot replace the current one on hover. Only the full

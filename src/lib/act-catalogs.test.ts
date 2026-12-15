@@ -144,6 +144,38 @@ describe('split catalogues', () => {
     expect(preload).not.toHaveBeenCalled()
   })
 
+  it('does not let a hover cancel the next section loading during a navigation', async () => {
+    const { dynamicActivate, i18n } = await setup()
+    await dynamicActivate('en', act)
+    const fullLoad = vi.fn(() => new Promise<never>(() => {}))
+    const parts = (await import('./i18n')) as typeof import('./i18n')
+    let finish!: () => void
+    const slowBill = new Promise<{ messages: Record<string, string> }>((resolve) => {
+      finish = () => resolve({ messages: { bill: 'Bill' } })
+    })
+    parts.registerServerCatalogs({
+      messages: { '../locales/en/messages.po': fullLoad },
+      admin: {},
+      pnrr: {},
+      parts: { '../locales/en/parts/catalog-parliament.js': () => slowBill },
+    })
+    const { quietRoutePreloads } = await import('./route-code-warmup')
+    const { createRootRoute, createRoute, createRouter, createMemoryHistory } = await import('@tanstack/react-router')
+    const root = createRootRoute({ beforeLoad: ({ location }) => dynamicActivate('en', { pathname: location.pathname }) })
+    const page = createRoute({ getParentRoute: () => root, path: 'companies' })
+    page.options.component = Object.assign(() => null, { preload: vi.fn() })
+    const router = createRouter({ routeTree: root.addChildren([page]), history: createMemoryHistory({ initialEntries: [act.pathname] }) })
+    quietRoutePreloads(router)
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
+    const navigation = dynamicActivate('en', bill)
+    void router.preloadRoute({ to: '/companies', search: { lang: 'en' } } as never)
+    // Let the hover's preload run its course (in the router, the root's beforeLoad) before the bill arrives.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    finish()
+    await navigation
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { shell: 'Home', title: 'Law', bill: 'Bill' } })
+  })
+
   it('activates only the frozen pair on the server and pins the same translator for the head', async () => {
     vi.stubEnv('SSR', true)
     const { dynamicActivate, main, translatorFor, i18n } = await setup()

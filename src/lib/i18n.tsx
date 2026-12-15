@@ -21,6 +21,7 @@ const loadedCatalogs = new Map<string, Messages>();
 const loadingCatalogs = new Map<string, Promise<Messages>>();
 let activeBrowserScopes: (readonly CatalogName[])[] = []
 let activation = 0
+let pendingActivations = 0
 
 // The client's loaders: one chunk per language and catalog, fetched when a page
 // needs it. Eager globs here would compile into static imports, so both
@@ -173,6 +174,11 @@ export function onlySplitCatalogsActive(): boolean {
   return activeBrowserScopes[0]?.[0] === 'core'
 }
 
+/** A browser activation is still downloading its catalogues. */
+export function catalogActivationPending(): boolean {
+  return pendingActivations > 0
+}
+
 export function catalogOverride(pathname: string) {
   const names = getCatalogNamesForPathname(pathname)
   return names === PNRR_SCOPE || names === ADMIN_SCOPE ? names[1] : undefined
@@ -296,12 +302,17 @@ export async function dynamicActivate(locale: string, options?: ActivationOption
   // supersede a navigation still loading its catalogues.
   if (i18n.locale === locale && activeBrowserScopes.includes(catalogNames)) return
   const current = ++activation
-  await preloadCatalogs({ locale, pathname: options?.pathname })
+  pendingActivations++
+  try {
+    await preloadCatalogs({ locale, pathname: options?.pathname })
+  } finally {
+    pendingActivations--
+  }
   if (current !== activation) return
   // Keep the previous section readable while its replacement renders. The full
   // catalogue supersedes every section, and overrides apply only on their own pages.
   if (i18n.locale !== locale || catalogNames[0] !== 'core') activeBrowserScopes = []
-  activeBrowserScopes.push(catalogNames)
+  if (!activeBrowserScopes.includes(catalogNames)) activeBrowserScopes.push(catalogNames)
   const names = [...new Set(activeBrowserScopes.flat())]
   i18n.loadAndActivate({ locale, messages: buildMergedMessages(locale, names) })
 }
