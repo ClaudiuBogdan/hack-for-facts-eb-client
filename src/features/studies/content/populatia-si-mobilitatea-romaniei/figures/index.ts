@@ -2,7 +2,9 @@ import type { StudyFigureDefinition } from '../../../registry/study-figure-types
 import { localized } from '../../../registry/study-types'
 import { formatStudyPercent } from '../../../lib/study-format'
 import { METRO_COVERAGE_ROWS } from './metro-coverage-data'
-import { MetroCoverageStatic } from './metro-coverage-static'
+import { MetroCoverageView } from './metro-coverage-view'
+
+export { ARTICLE } from '../article'
 
 /** The study's figures, by the id its chapters name in `<Figure id="…" />`. */
 export const FIGURES: readonly StudyFigureDefinition[] = [
@@ -15,9 +17,9 @@ export const FIGURES: readonly StudyFigureDefinition[] = [
     // Every value the figure draws or prints: each row's total, its municipalities and their surroundings.
     claimIds: METRO_COVERAGE_ROWS.flatMap((row) => [row.claimId, `${row.claimId}.cores`, `${row.claimId}.surroundings`]),
     sourceIds: ['LAW', 'R21', 'POP107D', 'FOM104D', 'LOC101B'],
-    boxClassName: 'min-h-72',
-    Static: MetroCoverageStatic,
-    loadInteractive: () => import('./metro-coverage-interactive').then((module) => ({ default: module.MetroCoverageInteractive })),
+    // One view, the same on the server and in the browser: the measures are tabs, and nothing loads later.
+    boxClassName: '',
+    Static: MetroCoverageView,
     table: {
       caption: { ro: 'Ponderea în totalul României, pe măsuri' },
       columns: [{ ro: 'Măsura' }, { ro: 'Perioada' }, { ro: 'Cele 100 de municipii' }, { ro: 'Localitățile listate în jurul lor' }, { ro: 'Municipii și împrejurimi' }],

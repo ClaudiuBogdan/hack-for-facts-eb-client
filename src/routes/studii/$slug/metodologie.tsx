@@ -14,7 +14,7 @@ export const Route = createFileRoute('/studii/$slug/metodologie')({
         .then(() => readRequestOrigin())
         .catch(() => undefined),
     ])
-    const page = await loadStudyPage({ slug: context.studySlug as StudySlug, locale: context.locale, withChapters: false })
+    const page = await loadStudyPage({ slug: context.studySlug as StudySlug, locale: context.locale, kind: 'methodology' })
     if (!page.study.pages.methodology) throw notFound()
     return { ...page, requestSiteUrl }
   },

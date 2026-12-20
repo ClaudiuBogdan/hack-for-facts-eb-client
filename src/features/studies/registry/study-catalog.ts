@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { MDXComponents } from 'mdx/types'
+import type { StudyPageKind } from '../lib/study-head'
 import type { StudySlug } from './study-index'
 import { POPULATIA_SI_MOBILITATEA_STATUS, visibleStudySlugs } from './study-index'
 import type { StudyFiguresModule } from './study-figure-types'
@@ -12,6 +13,8 @@ export type StudyChapterModule = {
 /** Everything a study loads on demand: its metadata, claims and sources, its figures and its chapters' prose. */
 export interface StudyBundle {
   readonly content: () => Promise<StudyContentModule>
+  /** Optional page layouts loaded separately so Play and the maps stay off the article path. */
+  readonly views?: Partial<Record<StudyPageKind, () => Promise<ComponentType>>>
   readonly figures: () => Promise<StudyFiguresModule>
   /** One loader per MDX file, keyed by its path from the project root (`/src/features/studies/content/<slug>/chapters/<chapter id>.<locale>.mdx`). */
   readonly chapters: Readonly<Record<string, () => Promise<StudyChapterModule>>>
@@ -30,9 +33,17 @@ export interface StudyBundle {
  */
 const STUDY_BUNDLES: Readonly<Record<StudySlug, StudyBundle | undefined>> = {
   'populatia-si-mobilitatea-romaniei':
-    POPULATIA_SI_MOBILITATEA_STATUS === 'published' || import.meta.env.DEV
+    POPULATIA_SI_MOBILITATEA_STATUS !== 'draft' || import.meta.env.DEV
       ? {
           content: () => import('../content/populatia-si-mobilitatea-romaniei'),
+          views: {
+            article: () => import('../content/populatia-si-mobilitatea-romaniei/edition/reading').then((m) => m.Reader),
+            demography: () => import('../content/populatia-si-mobilitatea-romaniei/edition/demography').then((m) => m.Demography),
+            methodology: () => import('../content/populatia-si-mobilitatea-romaniei/edition/support').then((m) => m.Evidence),
+            editions: () => import('../content/populatia-si-mobilitatea-romaniei/edition/errata').then((m) => m.Errata),
+            visuals: () => import('../content/populatia-si-mobilitatea-romaniei/edition/visuals').then((m) => m.Visuals),
+            play: () => import('../content/populatia-si-mobilitatea-romaniei/edition/local').then((m) => m.Local),
+          },
           figures: () => import('../content/populatia-si-mobilitatea-romaniei/figures'),
           chapters: import.meta.glob<StudyChapterModule>('/src/features/studies/content/populatia-si-mobilitatea-romaniei/chapters/*.mdx'),
         }

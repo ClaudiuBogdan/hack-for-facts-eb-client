@@ -13,30 +13,43 @@
  * (`import.meta.env.DEV`, as `/development` does). It is never listed in the
  * catalogue, the sitemap or `llms.txt`.
  *
+ * A preview ships in the dev image for manual review. Only the matching
+ * development deployment exposes it. It stays out of public discovery.
+ *
  * Each status is its own literal constant because `study-catalog.ts` gates the
  * study's code on it: a production build then leaves a draft's prose, claims
  * and figures out of the public assets entirely, not merely unrouted.
  */
 
-export type StudyStatus = 'draft' | 'published'
+export type StudyStatus = 'draft' | 'preview' | 'published'
+export const STUDY_PREVIEW_ORIGINS: readonly string[] = ['https://dev.transparenta.eu', 'https://dev-chronos.transparenta.eu']
 
 export interface StudyIndexEntry {
   readonly slug: string
   readonly status: StudyStatus
+  readonly edition: string
+  readonly demography?: boolean
+  readonly languages: readonly ('ro' | 'en')[]
 }
 
 /** România dincolo de granițele administrative. */
-export const POPULATIA_SI_MOBILITATEA_STATUS: StudyStatus = 'draft'
+export const POPULATIA_SI_MOBILITATEA_STATUS: StudyStatus = 'preview'
 
 export const STUDY_INDEX = [
-  { slug: 'populatia-si-mobilitatea-romaniei', status: POPULATIA_SI_MOBILITATEA_STATUS as StudyStatus },
+  { slug: 'populatia-si-mobilitatea-romaniei', status: POPULATIA_SI_MOBILITATEA_STATUS as StudyStatus, edition: 'v1', demography: true, languages: ['ro'] },
 ] as const satisfies readonly StudyIndexEntry[]
 
 export type StudySlug = (typeof STUDY_INDEX)[number]['slug']
 
 /** A draft is shown only by a local Vite dev server; a production build never shows one. */
 export function isStudyStatusVisible(status: StudyStatus): boolean {
-  return status === 'published' || import.meta.env.DEV
+  if (status === 'published' || import.meta.env.DEV) return true
+  if (status !== 'preview') return false
+  // Check deployment configuration, never the incoming Host header.
+  const runtime = 'window' in globalThis
+    ? (globalThis as { __APP_RUNTIME_CONFIG__?: Record<string, unknown> }).__APP_RUNTIME_CONFIG__
+    : process.env
+  return runtime?.VITE_APP_ENVIRONMENT === 'development' && STUDY_PREVIEW_ORIGINS.some(site => site === runtime.VITE_SITE_URL)
 }
 
 /** The study a URL names, when it exists and this build may show it. */

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { MDXComponents } from 'mdx/types'
 import { Link } from '@tanstack/react-router'
 import { CLAIMS, SOURCES, STUDY } from '@/features/studies/content/populatia-si-mobilitatea-romaniei'
-import Chapter2 from '@/features/studies/content/populatia-si-mobilitatea-romaniei/chapters/02-romania-metropolitana.ro.mdx'
+import Chapter2 from './metropolitan-preview.ro.mdx'
 import { FIGURES } from '@/features/studies/content/populatia-si-mobilitatea-romaniei/figures'
 import { StudyProvider } from '@/features/studies/components/study-context'
 import { findClaim } from '@/features/studies/components/use-study'
@@ -23,7 +23,7 @@ export const OPENING = {
   study: STUDY,
   chapters: STUDY.chapters,
   shown: STUDY.chapters.slice(0, 3),
-  writtenChapterId: '02-romania-metropolitana',
+  writtenChapterId: '04-romania-metropolitana',
   date: formatStudyDate(STUDY.revisedAt, 'ro'),
 } as const
 

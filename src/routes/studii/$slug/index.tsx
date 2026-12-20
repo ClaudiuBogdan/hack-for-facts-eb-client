@@ -19,7 +19,7 @@ export const Route = createFileRoute('/studii/$slug/')({
         .then(() => readRequestOrigin())
         .catch(() => undefined),
     ])
-    const page = await loadStudyPage({ slug: context.studySlug as StudySlug, locale: context.locale, withChapters: true })
+    const page = await loadStudyPage({ slug: context.studySlug as StudySlug, locale: context.locale, kind: 'article' })
     return { ...page, requestSiteUrl }
   },
   headers: ({ loaderData }) =>

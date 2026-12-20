@@ -2,7 +2,7 @@ import { buildRouteHead, localizedPageUrl, type SeoLocale } from '@/lib/page-hea
 import type { StudyMeta } from '../registry/study-types'
 import { localized } from '../registry/study-types'
 
-export type StudyPageKind = 'article' | 'methodology' | 'explorer' | 'editions'
+export type StudyPageKind = 'article' | 'demography' | 'methodology' | 'explorer' | 'editions' | 'visuals' | 'play'
 
 export interface StudyHeadInput {
   readonly siteUrl: string
@@ -23,11 +23,18 @@ export interface StudyHeadInput {
   readonly crumbs: { readonly catalogue: string; readonly page?: string }
 }
 
+export const STUDY_ROUTES = {
+  article: '/studii/$slug',
+  demography: '/studii/$slug/demografie',
+  methodology: '/studii/$slug/metodologie',
+  explorer: '/studii/$slug/exploreaza',
+  editions: '/studii/$slug/editii',
+  visuals: '/studii/$slug/sinteza',
+  play: '/studii/$slug/play',
+} as const satisfies Record<StudyPageKind, string>
+
 export function studyPath(slug: string, kind: StudyPageKind): string {
-  if (kind === 'methodology') return `/studii/${slug}/metodologie`
-  if (kind === 'explorer') return `/studii/${slug}/exploreaza`
-  if (kind === 'editions') return `/studii/${slug}/editii`
-  return `/studii/${slug}`
+  return STUDY_ROUTES[kind].replace('$slug', () => slug)
 }
 
 /**
@@ -62,18 +69,31 @@ export function buildStudyHead(input: StudyHeadInput) {
       ? {
           '@context': 'https://schema.org',
           '@type': 'Article',
+          '@id': articleUrl + '#article',
+          mainEntityOfPage: articleUrl,
           headline: studyTitle,
+          isAccessibleForFree: true,
+          timeRequired: `PT${study.readingMinutes}M`,
+          hasPart: study.chapters.map(({ anchor, title }) => ({
+            '@type': 'WebPageElement',
+            name: localized(title, locale),
+            url: articleUrl + '#' + encodeURIComponent(anchor),
+          })),
           description: input.description,
           inLanguage: input.translated ? locale : 'ro',
           url,
           ...(study.publishedAt ? { datePublished: study.publishedAt } : {}),
           dateModified: study.revisedAt,
-          author: study.authors.map((author) => ({ '@type': 'Organization', name: author.name, ...(author.url ? { url: author.url } : {}) })),
+          // People only: an AI co-author is named in the byline, but schema.org has no author type for it.
+          author: study.authors
+            .filter((author) => author.kind === 'person')
+            .map((author) => ({ '@type': 'Person', name: author.name, ...(author.url ? { url: author.url } : {}) })),
           publisher: { '@type': 'Organization', name: 'Transparenta.eu', url: siteUrl },
         }
       : { '@context': 'https://schema.org', '@type': 'WebPage', name: input.title, url, isPartOf: { '@type': 'Article', url: articleUrl } }
 
-  return buildRouteHead({
+  const head = buildRouteHead({
+    markdownAlternate: locale === 'ro' && ['article', 'methodology', 'demography'].includes(kind),
     siteUrl,
     path,
     locale,
@@ -86,4 +106,11 @@ export function buildStudyHead(input: StudyHeadInput) {
       ? { image: { url: `${siteUrl}${study.cover.src}`, alt: localized(study.cover.alt, locale), width: study.cover.width, height: study.cover.height } }
       : {}),
   })
+  if (indexable && kind === 'article') {
+    const type = head.meta.find(tag => tag.property === 'og:type')
+    if (type) type.content = 'article'
+    if (study.publishedAt) head.meta.push({ property: 'article:published_time', content: study.publishedAt })
+    head.meta.push({ property: 'article:modified_time', content: study.revisedAt })
+  }
+  return head
 }

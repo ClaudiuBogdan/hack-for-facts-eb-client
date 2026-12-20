@@ -1,0 +1,339 @@
+# România rurală și rolul orașelor mici
+
+Cum se schimbă satele României? Ce rol mai are pentru ele un oraș care pierde locuitori?
+
+- Între recensămintele din 2011 și 2021, trei din patru comune au pierdut locuitori. În jurul orașelor, 30 de comune au câștigat <Claim id="RU30.gain" display="228.922" /> de locuitori. Restul comunelor metropolitane, luate împreună, au rămas aproape la același nivel.
+- În afara teritoriilor metropolitane, 120 de orașe au pierdut locuitori între recensăminte. Pentru <Claim id="INV01.villageResidents" display="2.881.627" /> de oameni din sate, modelul rutier indică unul dintre aceste orașe ca fiind cel mai apropiat.
+- În iulie 2026, peste patru din zece elevi repartizați la liceu de la școli din comune au primit loc într-un oraș cu mai puțin de <Claim id="LY.cutoff" display="50.000" /> de locuitori.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [source](R11)
+> [source](R21)
+> [source](ADM26)
+> [source](OSRM)
+> [source](LAW)
+> [Ce servicii găsim în orașele din apropiere](?v=metoda#orașe-și-licee)
+> [Cum am calculat timpii de drum](?v=metoda#cât-de-departe-este-orașul-de-sat)
+
+### Unde a crescut populația?
+
+Între 2011 și 2021, cele <Claim id="RU.communes.units" display="2.862" /> de comune pe care le avea România în 2021 au pierdut împreună aproape <Claim id="W05.03.2" display="154.000" /> de locuitori. Dacă separăm comunele după locul în care se află, vedem două evoluții diferite.
+<br />
+Cele <Claim id="RU.inside.units" display="1.074" /> de comune din teritoriile metropolitane definite prin lege au câștigat împreună aproape <Claim id="W05.04.2" display="229.000" /> de rezidenți. Cele <Claim id="RU.outside.units" display="1.788" /> din afara acestor teritorii au pierdut în total aproximativ <Claim id="W05.04.4" display="382.000" />. În <Claim id="W05.04.5" display="1.508" /> dintre ele, adică în peste opt din zece, populația a scăzut.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [source](R11)
+> [source](R21)
+> [source](LAW)
+> [Comparația pe aceleași liste](istorie/revizie/populatie.csv)
+
+Cum s-a împărțit această creștere? Am ordonat comunele metropolitane după numărul de locuitori câștigați. În primele 30, populația aproape s-a dublat. Împreună au câștigat <Claim id="RU30.gain" display="228.922" /> de locuitori. **În celelalte <Claim id="RU30.rest" display="1.044" />, populația a scăzut în total cu doar <Claim id="RU30.loss" display="375" /> de persoane.**
+<br />
+Asta nu înseamnă că în aceste comune lucrurile au rămas pe loc. În 386 dintre ele populația a crescut, în 655 a scăzut, iar în trei a rămas aceeași. Câștigurile și pierderile aproape că s-au anulat.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [source](R11)
+> [source](R21)
+> [source](LAW)
+
+<References />
+> [Vezi cele 30 de comune și cum le-am ales](?v=metoda#aceleași-comune-la-două-recensăminte)
+> [Compară evoluția comunelor](?v=vizual#rural)
+
+### Ce au în comun cele 30?
+
+Primele trei sunt vecine cu mari orașe. Florești are hotar comun cu Cluj-Napoca, Chiajna cu Bucureștiul și Miroslava cu Iașiul. În total, 23 dintre cele 30 de comune au hotar comun cu orașul în jurul căruia se află.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [source](R21)
+> [source](R11)
+> [source](LAW)
+> [Cum am verificat vecinătatea](releases/v5/METHOD.md)
+
+**În toate cele 30 de comune, stabilirile de domiciliu au depășit plecările în fiecare an din 2012 până în 2025.** Dintre celelalte comune metropolitane pentru care avem date complete, doar <Claim id="RU30.persistent" display="170" /> din <Claim id="RU30.complete" display="1.042" /> au avut același parcurs.
+<br />
+INS numără schimbările de adresă din acte, inclusiv pe cele dinspre și spre străinătate. Nu știm câți oameni au venit din orașul vecin sau când s-au mutat efectiv.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [source](POP307A)
+> [source](POP308A)
+
+Au fost și mai multe nașteri decât decese? Din 2014, INS le numără după locul în care oamenii trăiesc de obicei. Între 2014 și 2020, în 25 dintre cele 30 de comune s-au înregistrat mai multe nașteri decât decese. În celelalte cinci a fost invers.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [INS, născuți-vii după reședința obișnuită, POP201K](https://api-ins.gov2.ro/api/datasets/POP201K)
+> [INS, decese după reședința obișnuită, POP206J](https://api-ins.gov2.ro/api/datasets/POP206J)
+
+**În <Claim id="RU30.doubled" display="17" /> dintre cele 30 de comune, în 2021 existau cel puțin de două ori mai multe locuințe decât în 2011.** Dintre celelalte <Claim id="RU30.rest" display="1.044" /> de comune metropolitane, doar trei au cunoscut o asemenea creștere. Sunt incluse și locuințele neocupate.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [source](RU30.housing)
+
+Ce poate înclina balanța când o familie alege unde să locuiască? Cât costă o locuință în oraș? Ce își poate permite aceeași familie câțiva kilometri mai departe? Cât timp ar petrece pe drum până la serviciu sau la școală?
+<br />
+Un raport al Băncii Mondiale despre România leagă extinderea orașelor de cererea tot mai mare de locuințe și de creșterea prețurilor în marile orașe. Pentru cele 30 de comune, datele noastre nu ne spun ce a cântărit în alegerea fiecărei familii.
+> [Banca Mondială, Raport explicativ cu privire la aspecte legate de locuire, 2020, p. 34](https://documents1.worldbank.org/curated/en/099541501192295967/pdf/P17117600f780105e096af01d4f9c5ea692.pdf#page=34)
+
+La recensământul din 2021, **în fiecare dintre cele 30 de comune erau mai mulți copii sub 15 ani decât oameni de 65 de ani și peste**. În restul comunelor metropolitane cu date complete pe vârste, asta se întâmpla în aproximativ trei din zece.
+<br />
+Pentru o familie cu copii contează și în ce sat din comună se află școala, cât de departe e orașul și cum se poate ajunge acolo.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [source](RU30.age)
+
+### Cum se schimbă populația satelor din aceeași comună?
+
+Chiar și în aceeași comună, un sat poate fi la câteva minute de oraș, iar altul la capătul unui drum lung. În 560 de comune avem date de la recensămintele din 2011 și 2021 și sate de ambele părți ale pragului de 30 de minute. Am estimat timpul cu mașina de la un punct de referință din fiecare sat până la un oraș, folosind modelul rutier OSRM și drumurile din 2026.
+> [INS, RPL 2011, tab. 50](https://www.recensamantromania.ro/wp-content/uploads/2021/11/vol1_t50.xls)
+> [INS, RPL 2021, tab. 1.22](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+
+Între recensămintele din 2011 și 2021, satele mai apropiate de oraș au pierdut împreună <Claim id="W05.08.1" display="3,9%" /> din populație. Cele mai îndepărtate au pierdut <Claim id="W05.08.2" display="9,9%" />. În 197 dintre cele 560 de comune, satele mai îndepărtate au avut totuși o evoluție mai bună decât cele apropiate.
+> [source](R11)
+> [source](R21)
+> [Comparația în fiecare comună](rural-access/evolutie-sate/principal.csv)
+
+Se păstrează diferența și în afara teritoriilor metropolitane? În cele 169 de comune din teritoriile metropolitane, populația satelor apropiate de oraș a crescut în total cu <Claim id="W05.09.1" display="0,9%" />, iar a celor îndepărtate a scăzut cu <Claim id="W05.09.2" display="9,1%" />. În cele 391 de comune din afara acestor teritorii, ambele grupuri au pierdut locuitori. Aici diferența e mai mică. Satele apropiate au pierdut <Claim id="W05.09.3" display="6,5%" /> din populație, cele îndepărtate <Claim id="W05.09.4" display="10,2%" />.
+> [source](R11)
+> [source](R21)
+> [Cum se schimbă rezultatul când separăm comunele](?v=metoda#cât-de-departe-este-orașul-de-sat)
+
+Dar dacă satele apropiate erau mai mari de la bun început? În 225 de comune am putut compara câte două sate de mărime apropiată în 2011, lăsând deoparte reședințele de comună. Și aici scăderea a fost mai mare în grupul îndepărtat, de <Claim id="W05.10.1" display="10,5%" /> față de <Claim id="W05.10.2" display="6,4%" /> în cel apropiat.
+> [source](R11)
+> [source](R21)
+> [Cum am ales perechile](rural-access/evolutie-sate/README.md)
+
+Aceste diferențe se pierd când privim doar totalul comunei. Dar am grupat satele după drumurile din 2026. Nu știm cât dura drumul în 2011 sau cât a cântărit el în decizia unei familii de a pleca.
+> Metodă: drumurile-din-2011
+> [INS, TRN139A](http://statistici.insse.ro/tempoins/index.jsp?ind=TRN139A&lang=ro&page=tempo3)
+> [Ce putem reconstitui pentru 2011](?v=metoda#drumurile-din-2011)
+
+### Apropierea de un oraș mare a însemnat creștere?
+
+Cum a evoluat populația comunelor aflate aproape de un oraș cu cel puțin <Claim id="W05.35.1" display="50.000" /> de locuitori? Am considerat apropiate comunele în care, pentru mai mult de jumătate dintre locuitori, drumul estimat cu mașina până la un astfel de oraș durează cel mult 45 de minute.
+> [INS, RPL 2011, tab. 50](https://www.recensamantromania.ro/wp-content/uploads/2021/11/vol1_t50.xls)
+> [RPL 2021, tab. 1.22](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+
+Între 2011 și 2021, populația acestor comune a crescut în total cu <Claim id="W05.36.1" display="4,2%" />, deși în <Claim id="RURAL.nearLoss" display="809" /> din cele <Claim id="W05.36.2" display="1.261" /> de comune a scăzut. Pentru alte 16 comune, datele nu permit încadrarea în vreunul dintre grupuri.
+> Metodă: aceleași-comune-la-două-recensăminte
+> [Calculul actualizat](istorie/revizie/populatie.csv)
+> [Încadrarea pe comună](rural-access/villages/communes.csv)
+> [INS, RPL 2011, tab. 50](https://www.recensamantromania.ro/wp-content/uploads/2021/11/vol1_t50.xls)
+> [RPL 2021, tab. 1.22](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+
+Dacă ne restrângem la comunele din afara teritoriilor metropolitane, ambele grupuri au pierdut locuitori. În cele apropiate, scăderea a fost de <Claim id="W05.37.1" display="5,4%" />, iar în cele mai îndepărtate de <Claim id="W05.37.2" display="8,1%" />. Comparăm evoluția istorică a unor locuri grupate după drumurile disponibile astăzi. Din această comparație nu putem calcula câți oameni ar fi rămas dacă s-ar fi construit un drum.
+> [Comparația și testele cu alte delimitări](rural-access/villages/README.md)
+> [INS, RPL 2011, tab. 50](https://www.recensamantromania.ro/wp-content/uploads/2021/11/vol1_t50.xls)
+> [RPL 2021, tab. 1.22](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+
+### Cât de aproape e orașul?
+
+În ce fel de comună trăiește o familie care are de ajuns la medic, la liceu sau la serviciu? Dintre cele <Claim id="RU.communes.units" display="2.862" /> de comune ale României, <Claim id="RU.inside.units" display="1.074" /> se găsesc în teritoriile metropolitane din lege. Alte 696 au hotar comun cu un oraș, deși se află în afara acestor teritorii. Rămân <Claim id="W05.13.3" display="1.092" /> care nu se învecinează direct cu niciun oraș. În această ultimă categorie trăiau, la recensământ, <Claim id="W05.13.4" display="2,8 milioane" /> de oameni.
+> [source](R21)
+> [source](LAW)
+> [Cum am verificat vecinătatea](outside/METHOD.md)
+> [Populația fiecărui grup](outside/groups.csv)
+
+Am folosit grila Eurostat, care împarte teritoriul în pătrate cu latura de un kilometru. Pentru fiecare pătrat locuit am folosit populația din 2021 și am estimat timpul de mers cu mașina până la oraș pe drumurile din 2026. Astfel ținem seama nu doar de hotarul comunei, ci și de locurile în care trăiesc oamenii din ea. Am repetat calculul cu un al doilea model rutier și am urmărit unde cele două rezultate sunt de acord.
+> [Eurostat, grila de populație 2021](https://gisco-services.ec.europa.eu/census/2021/Eurostat_Census-GRID_2021_V2.2.zip)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+> [Timpul de acces și acordul modelelor](rural-access/isolation/README.md)
+
+În 532 de comune din țară, ambele calcule plasează mai mult de jumătate din populația reprezentată în grilă la peste o jumătate de oră de un oraș. Dintre ele, 82 se află în teritoriile metropolitane, iar 450 în afara lor.
+> [Eurostat, grila de populație 2021](https://gisco-services.ec.europa.eu/census/2021/Eurostat_Census-GRID_2021_V2.2.zip)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+> [Timpul de acces și acordul modelelor](rural-access/isolation/README.md)
+
+Dintre cele <Claim id="RU.outside.units" display="1.788" /> de comune din afara teritoriilor metropolitane, în <Claim id="W05.16.2" display="1.076" /> ambele calcule indică cel mult o jumătate de oră pentru majoritatea populației. Pentru 262 de comune din acest grup, rezultatul rămâne neconcludent. În toată țara sunt 377 de comune pentru care nu putem da un răspuns sigur.
+> [Eurostat, grila de populație 2021](https://gisco-services.ec.europa.eu/census/2021/Eurostat_Census-GRID_2021_V2.2.zip)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+> [Timpul de acces și acordul modelelor](rural-access/isolation/README.md)
+
+Așadar, multe comune din afara teritoriilor metropolitane sunt totuși aproape de un oraș, iar unele din interiorul lor sunt mai departe. Limita administrativă nu descrie singură timpul de acces.
+
+Calculul arată un timp estimat cu mașina, nu cât durează efectiv drumul fiecărui locuitor sau dacă acesta are la dispoziție o mașină.
+> [Testul pe grila populației și limitele lui](rural-access/isolation/README.md)
+> [Eurostat, grila de populație 2021](https://gisco-services.ec.europa.eu/census/2021/Eurostat_Census-GRID_2021_V2.2.zip)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+
+Un hotar comun poate traversa un deal, un râu sau o pădure. Drumul către oraș poate trece printr-o a treia comună. Iar două sate din aceeași comună pot avea legături mai bune cu orașe diferite.
+
+### Ce se întâmplă cu satele aflate la peste o oră de oraș?
+
+Dintre cele <Claim id="W05.21.2" display="12.959" /> de sate din registrul INS din 2026, am putut stabili un punct de pornire pentru <Claim id="W05.21.1" display="12.800" />. Pentru <Claim id="W05.22.2" display="12.328" /> dintre ele avem populația publicată și rutele complete din primul calcul. Ca să identificăm satele aflate cel mai departe de oraș, am comparat două modele rutiere, OSRM și Valhalla.
+> Metodă: cât-de-departe-este-orașul-de-sat
+> [source](OSRM)
+> [source](VALHALLA)
+> [source](OSM)
+
+În <Claim id="INV08.remoteVillages" display="138" /> dintre cele <Claim id="W05.28.1" display="12.328" /> de sate analizate, ambele modele estimează peste o oră cu mașina de la reperul satului până la oricare dintre cele 16 puncte urbane selectate pentru satul respectiv. În aceste sate locuiau aproape <Claim id="W05.28.2" display="40.000" /> de oameni în 2021. Față de recensământul din 2011, populația a scăzut în 116 sate, a crescut în <Claim id="INV08.growingVillages" display="21" /> și a rămas aceeași într-unul.
+> [source](R11)
+> [source](R21)
+> [Cum am comparat traseele](rural-access/sate-izolate/README.md)
+> [Cele două recensăminte](rural-access/evolutie-sate/grupe.csv)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+
+### Ce au în comun satele îndepărtate care au crescut?
+
+Privite împreună, cele 138 de sate au pierdut <Claim id="INV08.remoteLoss" display="11,47%" /> din populație. Dar în cele 21 care au crescut găsim <Claim id="INV08.growingGain" display="590" /> de locuitori în plus. Din acest câștig, <Claim id="INV08.vranceaResidentsGain" display="485" /> de persoane se regăsesc în doar zece sate din Vrancea.
+<br />
+Dintre cele 17 sate în care se află primăria comunei, opt au crescut. Dintre celelalte 121, au crescut 13. Grupurile sunt mici. Iar dacă privim toate cele 138 de sate, proporția celor care au crescut este apropiată de cea din satele aflate la 30–60 de minute de oraș. Din aceste date nu putem afla de ce unele sate au atras sau au păstrat mai mulți locuitori.
+> Metodă: cât-de-departe-este-orașul-de-sat
+> [source](R11)
+> [source](R21)
+> [Comparația între sate](catalog/investigations/growing-remote-villages/all_138_remote_villages.csv)
+> [Grupele după timpul de drum](rural-access/evolutie-sate/grupe.csv)
+
+### Cât de aproape este un liceu?
+
+Chiar și pentru un sat aflat la peste o oră de oraș, un liceu poate fi mai aproape. Am folosit primul model rutier, OSRM, pentru a estima timpul până la liceele din oferta de admitere din iulie 2026. Am putut face comparația pentru <Claim id="RURAL.knownSchool" display="136" /> dintre cele 138 de sate. Pentru <Claim id="RURAL.nearSchool" display="76" /> de sate, modelul indică un drum de cel mult o oră cu mașina.
+> Metodă: nereju-și-panciu
+> [Oferta de admitere](https://static.admitere.edu.ro/2026/repartizare/index.html)
+> [Rezultatele pentru fiecare sat](rural-access/evolutie-sate/servicii.csv)
+
+Pentru <Claim id="RURAL.communeSchool" display="73" /> dintre cele 76 de sate, traseul cel mai rapid dintre cele testate duce la un liceu dintr-o comună. În aceste 73 de trasee apar doar 12 licee. În 68 de cazuri, liceul se află în altă comună decât satul de plecare. Pentru o familie mai contează dacă liceul oferă profilul dorit și dacă există o cursă de întoarcere după ore. Din aceste calcule nu aflăm ce liceu frecventează elevii sau cât durează naveta lor.
+> Metodă: nereju-și-panciu
+> [Oferta de admitere](https://static.admitere.edu.ro/2026/repartizare/index.html)
+
+### Cât de răspândit este riscul de sărăcie sau excluziune?
+
+În 2015, aproape șase din zece persoane din zonele rurale ale României erau expuse riscului de sărăcie sau excluziune socială. În 2025, proporția coborâse la patru din zece. În zonele urbane cele mai dense era de aproximativ una din șapte. Diferența dintre cele două categorii era cea mai mare din Uniunea Europeană.
+> Metodă: condiții-de-viață
+> [Eurostat, comparația europeană, pagina 18](https://ec.europa.eu/eurostat/documents/15216629/24279737/KS-01-26-036-EN-N.pdf#page=18)
+> [Seria pentru România](https://ec.europa.eu/eurostat/databrowser/view/ilc_peps13n/default/table?lang=en)
+> [Eurostat, ilc_peps13n, risc de sărăcie sau excluziune socială](https://ec.europa.eu/eurostat/databrowser/view/ilc_peps13n/default/table?lang=ro)
+
+Eurostat numără o persoană o singură dată dacă se află în cel puțin una dintre trei situații. Venitul gospodăriei este sub pragul de sărăcie, gospodăria se confruntă cu lipsuri materiale și sociale grave sau membrii ei de vârstă activă lucrează foarte puțin în raport cu cât ar putea lucra. Clasificarea teritoriului ține seama de densitatea populației și de felul în care se leagă zonele locuite între ele. De aceea, nu putem aplica procentul rural fiecărei comune.
+> Metodă: condiții-de-viață
+> [Definiții și limite](?v=metoda#condiții-de-viață)
+> [Eurostat, ilc_peps13n, risc de sărăcie sau excluziune socială](https://ec.europa.eu/eurostat/databrowser/view/ilc_peps13n/default/table?lang=ro)
+
+Pentru cine are bani de carburant și o mașină la dispoziție, un drum de 30 de minute înseamnă o opțiune. Pentru a afla dacă aceeași destinație este accesibilă unui pensionar care depinde de autobuz, avem nevoie și de prețul biletului, de orar și de distanța de acasă până la stație.
+
+### Pentru câți oameni contează orașul mic din apropiere?
+
+Cât de repede se poate ajunge la un oraș, indiferent de mărime? Dar la unul cu cel puțin <Claim id="W05.21.3" display="50.000" /> de locuitori?
+
+În <Claim id="W05.22.1" display="4.632" /> dintre cele <Claim id="W05.22.2" display="12.328" /> de sate pentru care avem populația publicată și ambele calcule complete, modelul găsește un oraș la cel mult 30 de minute cu mașina. Până la un oraș cu cel puțin <Claim id="W05.22.3" display="50.000" /> de locuitori ar trebui însă mai mult de 45 de minute.
+> [Rezultatele pe sate](rural-access/villages/sate.csv)
+> [Drumurile testate și limitele calculului](rural-access/villages/METODA.md)
+> [INS, RPL 2021, tabelul 1.22. Model rutier pe rețeaua OpenStreetMap.](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+
+Am refăcut calculul pornind din pătratele de un kilometru în care locuiau oamenii în 2021. Unele cuprind case din mai multe sate. De aceea am verificat cum se schimbă rezultatul când împărțim diferit populația între ele.
+> [INS, RPL 2021, tab. 1.22](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+> [Eurostat, grila de populație 2021](https://gisco-services.ec.europa.eu/census/2021/Eurostat_Census-GRID_2021_V2.2.zip)
+
+În cele <Claim id="W05.24.1" display="12.328" /> de sate trăiau <Claim id="W05.24.2" display="9,24 milioane" /> de oameni în 2021. Sunt incluse și 440 de sate care aparțin administrativ de orașe sau municipii. În funcție de cum repartizăm populația, estimăm că între <Claim id="W05.24.3" display="34%" /> și <Claim id="W05.24.4" display="40%" /> dintre oameni se aflau la cel mult o jumătate de oră cu mașina de un oraș, dar la peste trei sferturi de oră de un centru urban cu cel puțin <Claim id="W05.24.5" display="50.000" /> de locuitori.
+> [Cum am estimat intervalul de 34–40% din cei 9,24 milioane de locuitori](rural-access/sate-grila/README.md)
+> [INS, RPL 2021, tab. 1.22](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+> [Eurostat, grila de populație 2021](https://gisco-services.ec.europa.eu/census/2021/Eurostat_Census-GRID_2021_V2.2.zip)
+
+Pentru acești oameni, contează foarte mult ce găsesc în orașul mai mic din apropiere. Există un spital? Un liceu care oferă specializarea dorită? Locuri de muncă? Și pot ajunge acolo dacă nu au mașină?
+
+### Ce rol au orașele care pierd locuitori?
+
+În afara celor 100 de teritorii metropolitane se află <Claim id="D16.towns" display="138" /> de orașe. Între recensămintele din 2011 și 2021, <Claim id="D16.decline" display="120" /> dintre ele au pierdut locuitori.
+> Metodă: orașe-și-licee
+> [source](R11)
+> [source](R11DATA)
+> [source](R21)
+> [source](LAW)
+> [Datele pentru fiecare oraș](outside/local.csv)
+
+Cele 120 de orașe aveau împreună <Claim id="INV01.ownResidents" display="953.169" /> de locuitori în 2021. Pentru alți <Claim id="INV01.villageResidents" display="2.881.627" /> de oameni din sate, cel mai rapid drum cu mașina dintre cele testate ducea la unul dintre aceste orașe. În total, populația acestor sate era de <Claim id="INV01.catchmentRatio" display="3,02" /> ori cât populația celor 120 de orașe. **În <Claim id="INV01.largerTowns" display="108" /> dintre cele 120 de cazuri, satele respective aveau împreună mai mulți locuitori decât orașul.**
+<br />
+Pentru <Claim id="INV01.acrossCounty" display="457.413" /> dintre locuitorii acestor sate, orașul se află chiar în alt județ. Timpii de drum ne arată ce destinații sunt la îndemână. Unde merg oamenii depinde și de ce găsesc acolo.
+> Metodă: orașe-și-licee
+> [source](R21)
+> [source](OSRM)
+> [Rezultatele celor 120 de orașe](catalog/investigations/urban-service-centres/declining_outside_120.csv)
+
+### Ce găsim în aceste orașe?
+
+În <Claim id="INV01.threeServiceTowns" display="70" /> dintre cele 120 de orașe am găsit toate cele trei servicii căutate. Aveau locuri la admiterea la liceu în iulie 2026, paturi de spitalizare continuă raportate la INS în 2025 și un ghișeu activ pentru cartea electronică de identitate în 2026. Printre ele se numără Târgu Neamț, Găești, Vălenii de Munte și Corabia.
+<br />
+În dreptul a <Claim id="INV01.noBeds" display="49" /> de orașe, rubrica pentru paturi era goală. Le-am trecut la „fără paturi raportate în INS”. Vânju Mare, Negrești din județul Vaslui și Titu sunt în această situație, deși toate trei aveau locuri la liceu. La Budești, în Călărași, rubrica era tot goală, iar orașul se afla și printre cele <Claim id="INV01.noOffer" display="8" /> fără locuri în oferta acelei repartizări.
+> [Datele pentru fiecare oraș](catalog/investigations/urban-service-centres/declining_outside_120.csv)
+> Metodă: orașe-și-licee
+> [source](ADM26)
+> [source](SAN102C)
+> [source](MAI)
+
+Am calculat separat drumul până la spitalele de pe harta europeană GISCO. Pentru <Claim id="INV01.hospitalVillagers" display="1.704.982" /> de locuitori din sate, traseul cel mai rapid dintre cele testate ducea la un spital dintr-unul dintre <Claim id="INV01.hospitalTowns" display="56" /> de orașe din grup. În aceste orașe trăiau <Claim id="INV01.hospitalOwn" display="536.567" /> de oameni. Populația satelor era de <Claim id="INV01.hospitalRatio" display="3,18" /> ori mai mare. Nu știm câți pacienți au mers acolo sau dacă au găsit specialitatea de care aveau nevoie.
+> Metodă: orașe-și-licee
+> [source](ADM.sites)
+> [source](OSRM)
+> [De ce diferă cele două inventare](?v=metoda#orașe-și-licee)
+
+### Unde primesc loc la liceu elevii care termină gimnaziul într-o comună?
+
+Ce înseamnă „repartizarea computerizată”? Elevii trec pe fișă liceele și specializările în ordinea în care și le doresc. Un sistem informatic ia candidații pe rând, de la media cea mai mare la cea mai mică. Când îi vine rândul, elevul primește un loc la prima opțiune pentru care îndeplinește condițiile și mai sunt locuri.
+> Metodă: orașe-și-licee
+> [Ministerul Educației și Cercetării, admiterea din iulie 2026](https://www.edu.ro/press_rel_54_26_rezultate_repartizare_computerizata_liceu)
+> [Cum se atribuie locurile, art. 50 alin. (3)](https://admitere.edu.ro/2021/metodologie/metodologie.pdf#page=21)
+
+Analizăm doar această etapă. În iulie 2026, <Claim id="LY.all" display="46.785" /> de elevi de la școli din comune au primit loc. Am grupat liceele după populația localității la recensământul din 2021.
+> Metodă: orașe-și-licee
+> [source](ADM26)
+> [source](R21)
+> [Cum am grupat liceele](?v=metoda#orașe-și-licee)
+
+| Unde se afla liceul | Elevi | Pondere |
+| --- | --- | --- |
+| Într-o comună | <Claim id="LY.commune" display="6.828" /> | <Claim id="W06.03.1" display="14,6%" /> |
+| Într-un oraș cu mai puțin de <Claim id="LY.cutoff" display="50.000" /> de locuitori | <Claim id="LY.small" display="20.163" /> | <Claim id="W06.03.2" display="43,1%" /> |
+| Într-un oraș cu cel puțin <Claim id="LY.cutoff" display="50.000" /> de locuitori | <Claim id="LY.large" display="19.794" /> | <Claim id="W06.03.3" display="42,3%" /> |
+
+Știm unde a terminat elevul gimnaziul și la ce liceu a primit loc. Din aceste date nu aflăm unde locuiește, dacă s-a înscris la acel liceu sau dacă face naveta.
+
+Să revenim la cele 120 de orașe din afara teritoriilor metropolitane care au pierdut locuitori. În iulie 2026, <Claim id="LY.offer" display="112" /> dintre ele au oferit locuri la liceu. **În <Claim id="D16.majority" display="45" /> dintre cele <Claim id="LY.offer" display="112" /> orașe, majoritatea elevilor repartizați veneau de la școli din comune aflate și ele în afara teritoriilor metropolitane.**
+> Metodă: orașe-și-licee
+> [source](ADM26)
+> [source](LAW)
+> [Oferta și repartizările](editorial/lectura-2026/admiteri.csv)
+> [Totalurile pe grupuri de localități](outside/placements.csv)
+
+### Ce se poate studia în orașul din apropiere?
+
+Am selectat satele din comune de unde drumul cu mașina durează, potrivit estimărilor noastre, cel mult 30 de minute până la un oraș și peste 45 de minute până la unul cu cel puțin <Claim id="LY.cutoff" display="50.000" /> de locuitori.
+> Metodă: cât-de-departe-este-orașul-de-sat
+> [Selecția satelor](rural-access/followup/METODA.md)
+> [source](R21)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+
+De la școlile din <Claim id="W06.08.1" display="1.455" /> de astfel de sate, <Claim id="W06.09.1" display="17.567" /> de elevi au primit loc la liceu. Dintre ei, <Claim id="W06.09.3" display="58%" /> au primit loc în orașul cu cel mai scurt timp de drum dintre cele 16 testate pentru fiecare sat.
+> Metodă: orașe-și-licee
+> [source](ADM26)
+> [Rezultatele pentru satele selectate](rural-access/followup/allocations-2026.csv)
+
+Ceilalți <Claim id="LY.elsewhere" display="7.404" /> au primit loc în altă parte, inclusiv <Claim id="LY.sameCommune" display="1.320" /> chiar în comuna unde au terminat gimnaziul.
+<br />
+**În aproape șapte din zece dintre aceste cazuri, specializarea la care elevul a fost repartizat nu era disponibilă în aceleași condiții în orașul cel mai apropiat.** Am verificat oferta inițială, inclusiv limba de predare. Nu știm ce a pus fiecare elev pe primul loc.
+> Metodă: orașe-și-licee
+> [source](ADM26)
+> [Comparația cu oferta inițială](rural-access/followup/allocations-2026.csv)
+> [Cum am comparat programele](?v=metoda#orașe-și-licee)
+> [Vezi repartizările la liceu](?v=vizual#d16)
+
+### De ce contează și ce se predă la liceu?
+
+Există și comune care au crescut deși sunt departe de un oraș mare. La Voitinel, în Suceava, am găsit peste o mie de rezidenți în plus între recensăminte. Mai recent, școlile primare și gimnaziale din comună au trecut de la 642 de elevi în 2021–2022 la 812 în 2025–2026. Unde pot continua acești copii după clasa a VIII-a?
+> [Evoluția comunei și verificările pe mai mulți indicatori](rural-access/regional-centres/README.md)
+> [INS, RPL 2011, tab. 50](https://www.recensamantromania.ro/wp-content/uploads/2021/11/vol1_t50.xls)
+> [RPL 2021, tab. 1.22](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+> [INS, TEMPO SCL103D](http://statistici.insse.ro/tempoins/index.jsp?ind=SCL103D&lang=ro&page=tempo3)
+
+Din Voitinel, în județul Suceava, ambele modele indicau un drum mai rapid cu mașina spre Vicovu de Sus decât spre Rădăuți. Pe 16 decembrie 2026, Google Maps estima **câte <Claim id="LY.drive" display="19" /> minute pentru ambele trasee**. Spre Vicovu de Sus, ruta ocolea podul închis de pe DN2E.
+> Metodă: orașe-și-licee
+> [CESTRIN, restricțiile din decembrie 2026, poziția 287](https://www.cestrin.ro/restrictii/restrictii/2026/Centralizator/Temporare/12%20Decembrie/Centralizator%20decembrie%202026.htm)
+> [source](LY.vicovu)
+> [source](LY.radauti)
+> [Punctele de plecare și de sosire](rural-access/suceava-case/points.csv)
+> [Traseele comparate în cele două modele](rural-access/suceava-case/roads.csv)
+> [Date rutiere © contribuitorii OpenStreetMap, ODbL](https://www.openstreetmap.org/copyright)
+
+În iulie, 18 dintre cei 20 de elevi repartizați de la școala din Voitinel au primit loc la Rădăuți. În 16 dintre cele 18 cazuri, programul lipsea din oferta inițială de la Vicovu de Sus. Nu știm cât dura drumul atunci sau ce a contat pentru fiecare familie.
+<br />
+Am comparat toate specializările. De exemplu, trei licee din Rădăuți ofereau filologie, iar la Vicovu de Sus niciunul.
+> Metodă: orașe-și-licee
+> [source](ADM26)
+> [Rezultatele repartizării](rural-access/suceava-case/admissions-2026.csv)
+> [Oferta inițială a județului Suceava](https://static.admitere.edu.ro/2026/repartizare/SV/data/specialization.json)
+> [Programele comparate](rural-access/suceava-case/offers.csv)
+
+Pentru o familie dintr-un sat, orașul în care se ajunge cel mai repede și cel în care copilul poate studia ce își dorește pot fi două locuri diferite. De aceea, când judecăm rolul unui oraș mic, merită să ne uităm și la cei care locuiesc dincolo de hotarul lui.

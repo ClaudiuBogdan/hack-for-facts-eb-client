@@ -1,0 +1,215 @@
+# Cum se schimbă populația României?
+
+Cum se face că în patru ani numărul locuitorilor a rămas aproape același, dar cel al copiilor a scăzut atât de mult?
+
+- Din 2022 până în 2025, oamenii veniți să locuiască în România au fost mai numeroși decât cei care au plecat. Această diferență a compensat aproximativ <Claim id="BAL.coverageRounded" display="92%" /> din scăderea naturală a populației.
+- În patru ani, numărul copiilor sub cinci ani a scăzut cu <Claim id="AGE.under5Decline" display="17,11%" />. Cea mai mare parte a scăderii nașterilor se vede la primul copil.
+- La 1 ianuarie 2022, aproape <Claim id="INV09.coreDomicileMillions" display="10 milioane" /> de oameni aveau domiciliul în cele 100 de municipii din centrul teritoriilor metropolitane. La recensământul din 1 decembrie 2021, doar <Claim id="INV09.coreResidentMillions" display="7,8 milioane" /> de oameni locuiau efectiv acolo.
+> Metodă: migrație-și-populație-rezidentă
+> [source](POP105A)
+> [source](POP201J)
+> [source](POP107D)
+> [source](R21)
+> [source](LAW)
+> [Cum am comparat generațiile](?v=metoda#generații)
+
+### Cum se schimbă bilanțul când luăm în calcul migrația?
+
+În 2025, în România au murit cu <Claim id="W02.00.1" display="104.078" /> mai mulți oameni decât s-au născut. Cu toate acestea, de la începutul anului până la sfârșitul lui, populația rezidentă a scăzut cu numai <Claim id="W02.00.2" display="1.829" /> de persoane.
+> Metodă: migrație-și-populație-rezidentă
+> [source](BALANCE)
+> [source](POP105A)
+> [Documentele INS arhivate și amprentele fișierelor](migration/arrival-audit/sources.tsv)
+
+În același an, potrivit estimării provizorii a INS, <Claim id="D05.arrivals" display="307.592" /> de oameni au venit să locuiască în România și <Claim id="D05.departures" display="205.343" /> au plecat să locuiască în altă țară. Diferența de <Claim id="D05.net" display="102.249" /> de persoane a acoperit aproape toată scăderea naturală.
+> Metodă: migrație-și-populație-rezidentă
+> [INS, bilanțul populației la 1 ianuarie 2026](https://insse.ro/cms/sites/default/files/com_presa/com_pdf/poprez_ian2026r.pdf)
+> [Anexa cu datele de migrație](https://insse.ro/cms/sites/default/files/com_presa/anexa_date/poprez_ian2026r.xls)
+> [source](POP105A)
+> [Documentele INS arhivate și amprentele fișierelor](migration/arrival-audit/sources.tsv)
+
+Între 2015 și 2021, în fiecare an au plecat mai mulți oameni decât au sosit. Din 2022 până în 2025, în fiecare an au fost mai multe sosiri. INS ia în calcul schimbarea țării de reședință pentru cel puțin un an, efectiv sau intenționat.
+> Metodă: migrație-și-populație-rezidentă
+> [Seria 2015–2025](migration/national.csv)
+> [Metodologia INS](https://insse.ro/cms/files/statistici/comunicate/com_anuale/populatie/Precizari_metodologice_poprezidenta_1ian2026.pdf)
+> [source](BALANCE)
+
+Din 2022 până în 2025, în România au murit cu <Claim id="BAL.naturalLoss" display="379.523" /> de oameni mai mulți decât s-au născut. În același timp, sosirile din străinătate au depășit plecările cu <Claim id="BAL.net" display="349.156" />. Migrația a compensat astfel peste nouă zecimi din scăderea naturală.
+> Metodă: migrație-și-populație-rezidentă
+> [source](POP201K)
+> [source](POP206J)
+> [source](POP321C)
+> [source](POP320C)
+
+Dacă adunăm cele două solduri, obținem o pierdere de <Claim id="BAL.combinedLoss" display="30.367" /> de persoane. Între 1 ianuarie 2022 și 1 ianuarie 2026, INS estimează însă o scădere de numai <Claim id="W00.02.1" display="1.776" />. De unde vine diferența de <Claim id="BAL.adjustment" display="28.591" /> de persoane?
+<br />
+Unele nașteri și decese ajung în evidențe cu întârziere, iar statisticile se revizuiesc la date diferite. Nu putem stabili cât revine fiecărei ajustări.
+> Metodă: migrație-și-populație-rezidentă
+> [source](POP105A)
+> [Bilanțul pe ani și diferențele dintre serii](?v=metoda#migrație-și-populație-rezidentă)
+> [Eurostat, România, secțiunea 11.1](https://ec.europa.eu/eurostat/cache/metadata/en/demo_gind_esmspop_ro.htm)
+
+Pe termen lung, scăderea este clară. La 1 ianuarie 2003, România avea <Claim id="W02.04.1" display="21,63 milioane" /> de rezidenți. La începutul lui 2022 avea <Claim id="W02.04.2" display="19,04 milioane" />, iar la începutul lui 2026, rotunjind la fel, tot <Claim id="W02.04.3" display="19,04 milioane" />.
+> Metodă: migrație-și-populație-rezidentă
+> [INS, TEMPO POP105A](http://statistici.insse.ro/tempoins/index.jsp?ind=POP105A&lang=ro&page=tempo3)
+
+### Se întorc românii acasă?
+
+În 2024, aproape două treimi dintre cei sosiți erau cetățeni români. Au venit <Claim id="W02.08.1" display="184.793" />, dar au și plecat <Claim id="W02.08.2" display="182.598" />.
+> Metodă: migrație-și-populație-rezidentă
+> [Eurostat, migr_imm1ctz](https://ec.europa.eu/eurostat/databrowser/view/migr_imm1ctz/default/table?lang=ro)
+> [migr_emi1ctz](https://ec.europa.eu/eurostat/databrowser/view/migr_emi1ctz/default/table?lang=ro)
+
+În rândul cetățenilor români, sosirile au depășit plecările cu <Claim id="W02.09.1" display="2.195" />. În rândul cetățenilor străini, cu <Claim id="W02.09.2" display="69.155" />. **Cei mai mulți dintre cei veniți erau români, dar aproape tot câștigul din migrație a venit din rândul cetățenilor străini.**
+> Metodă: migrație-și-populație-rezidentă
+> [Eurostat, fluxurile după cetățenie](migration/citizenship.csv)
+> [Sursele și categoriile cu cetățenie necunoscută](migration/arrival-audit/README.md)
+> [Eurostat, migr_imm1ctz](https://ec.europa.eu/eurostat/databrowser/view/migr_imm1ctz/default/table?lang=ro)
+> [migr_emi1ctz](https://ec.europa.eu/eurostat/databrowser/view/migr_emi1ctz/default/table?lang=ro)
+
+Cetățenia nu ne spune cine s-a întors acasă. Un copil român născut în străinătate poate veni pentru prima dată să locuiască în România.
+
+Pentru 2025 nu am putut verifica câte persoane din fiecare grup au sosit și câte au plecat. Știm însă că, față de 2024, sosirile au crescut cu aproximativ <Claim id="W02.10.1" display="21.000" />. Copiii sub 15 ani explică circa trei sferturi din creștere, aproximativ <Claim id="W02.10.2" display="16.000" /> de sosiri în plus.
+> Metodă: migrație-și-populație-rezidentă
+> [Comparația pe vârste și limitele datelor pentru 2025](migration/arrival-audit/README.md)
+> [INS, estimarea provizorie a migrației pentru 2025](https://insse.ro/cms/sites/default/files/com_presa/com_pdf/poprez_ian2026r.pdf)
+
+### Câți oameni locuiesc în România și câți au aici adresa din acte?
+
+La 1 ianuarie 2026, INS estima că în România trăiau <Claim id="W02.12.1" display="19,04 milioane" /> de oameni. În acte, <Claim id="W02.12.2" display="21,65 milioane" /> de cetățeni români aveau domiciliul în țară. Poți locui în străinătate și păstra domiciliul în România. Iar un cetățean străin care locuiește aici intră doar în prima statistică. Diferența de aproximativ <Claim id="W02.12.3" display="2,6 milioane" /> nu ne spune cât de mare este diaspora.
+> Metodă: migrație-și-populație-rezidentă
+> [source](POP105A)
+> [source](POP107D)
+> [Populația rezidentă](demography/residents.csv)
+> [Populația după domiciliu](registration/README.md)
+
+La 1 ianuarie 2024, celelalte state ale Uniunii Europene numărau în jur de trei milioane de cetățeni români printre rezidenții străini. Aici nu intră cei stabiliți, de exemplu, în Regatul Unit.
+> Metodă: diaspora
+> [Eurostat, populația după cetățenie](https://ec.europa.eu/eurostat/web/interactive-publications/demography-2025)
+
+### Unde diferă cel mai mult cele două numărători?
+
+Pentru fiecare localitate putem compara recensământul din 1 decembrie 2021 cu evidența domiciliilor de la 1 ianuarie 2022. Din diferența națională de aproape trei milioane de persoane, <Claim id="INV09.coreGapShare" display="71,82%" /> se concentra în cele 100 de municipii din centrul teritoriilor metropolitane.
+<br />
+În aceste municipii, numărul celor cu domiciliul acolo îl depășea pe cel al rezidenților cu <Claim id="INV09.coreGap" display="27,46%" />. În comunele din jur, diferența era de <Claim id="INV09.communeGap" display="3,87%" />. Când estimăm câți oameni au nevoie de servicii aproape de casă, contează ce evidență folosim.
+> Metodă: migrație-și-populație-rezidentă
+> [source](R21)
+> [source](POP107D)
+> [source](LAW)
+> [Comparația pe tipuri de localități](catalog/investigations/technical-demography/resident_vs_domicile_gap.csv)
+
+### Generații tot mai mici
+
+La începutul anului 2022, în România trăiau aproape un milion de copii sub cinci ani. La începutul lui 2026, potrivit estimării provizorii a INS, erau <Claim id="AGE.under5Count2026" display="806.302" />. În patru ani, numărul lor a scăzut cu <Claim id="AGE.under5Decline" display="17,11%" />.
+<br />
+**Puțin peste trei sferturi din scăderea numărului de copii sub 15 ani se regăsesc în grupa celor sub cinci ani.**
+> Metodă: generații
+> [source](POP105A)
+> [Cum am calculat ponderea și cum am comparat generațiile](?v=metoda#generații)
+
+### De ce se nasc mai puțini copii?
+
+În 2022 s-au născut <Claim id="BAL.births2022" display="182.890" /> de copii, iar în 2025, potrivit datelor provizorii ale INS, <Claim id="D05.births" display="134.238" />. În doar trei ani, numărul anual al nașterilor a scăzut cu mai mult de un sfert.
+<br />
+**Cea mai mare parte a scăderii se vede la primul copil.** Din cele <Claim id="FIRST.totalBirthsDrop" display="48.652" /> de nașteri în minus, <Claim id="FIRST.allAgesDrop" display="30.319" /> au fost la primul copil, adică <Claim id="FIRST.shareOfLoss" display="62,32%" /> din scăderea totală a nașterilor. INS stabilește ordinea copiilor după mamă.
+> Metodă: generații
+> [source](POP201K)
+> [source](POP201J)
+> [Cum am calculat ponderea primului copil](?v=metoda#generații)
+
+Dacă luăm separat mamele de 15–49 de ani, găsim <Claim id="FIRST.dropObserved" display="30.055" /> de primi născuți în minus. Cât ar fi fost scăderea dacă, în fiecare grupă de vârstă, primul copil s-ar fi născut la fel de frecvent ca în 2022? Doar aproximativ <Claim id="FIRST.mixDrop" display="873" />. Așadar, cea mai mare parte a scăderii rămâne și după ce ținem cont de numărul femeilor din fiecare grupă de vârstă.
+> Metodă: generații
+> [source](POP201J)
+> [source](POP106A)
+> [Cum am separat efectul structurii pe vârste](?v=metoda#generații)
+
+### Avem copii mai târziu sau ajungem să avem mai puțini?
+
+Între 2014 și 2025, vârsta medie la prima naștere a crescut cu aproape un an.
+<br />
+Între 2022 și 2025 însă, media a rămas aproape aceeași. Numărul primilor născuți a scăzut atât la mamele sub 30 de ani, cât și la cele de 30 de ani și peste.
+> Metodă: generații
+> [source](POP201M)
+> [source](POP201J)
+> [Vârsta la prima naștere în România, la oraș și la sat](?v=metoda#generații)
+
+La 30 de ani, femeile născute în 1980–1984 aveau, în medie, mai puțini copii decât cele născute în 1970–1974 la aceeași vârstă. **La 40 de ani, media era aproape aceeași pentru ambele generații**, potrivit estimărilor noastre.
+<br />
+La alte generații, diferența se vedea încă la 50 de ani. La acea vârstă, femeile născute în 1970–1974 aveau în medie mai puțini copii decât cele născute cu zece ani înainte.
+<br />
+Câți copii vor avea, în cele din urmă, tinerii de azi? E prea devreme să știm.
+> Metodă: generații
+> [source](FRATE)
+> [Comparația la 30, 35, 40 și 50 de ani și de ce diferă recensămintele](?v=metoda#generații)
+
+Ne permitem o locuință mai mare? Găsim un loc la creșă? Cât de sigure sunt veniturile noastre? Cum împărțim între noi grija pentru copil?
+<br />
+Studiile OCDE arată că astfel de întrebări pot cântări în decizia de a avea un copil și în alegerea momentului. În România, de exemplu, OCDE semnalează că accesul la servicii de îngrijire pentru copiii mici este deosebit de dificil în mediul rural și pentru familiile cu venituri mici.
+> Metodă: generații
+> [OCDE, factorii care influențează fertilitatea, 2024](https://www.oecd.org/en/publications/society-at-a-glance-2024_918d8db3-en/full-report/fertility-trends-across-the-oecd-underlying-drivers-and-the-role-for-policy_770679b8.html)
+> [OCDE, accesul la servicii de îngrijire a copiilor în România, 2026](https://www.oecd.org/en/publications/oecd-economic-surveys-romania-2026_4844067e-en/full-report/promoting-higher-workforce-participation-and-healthier-working-lives_f58d6551.html)
+
+În două sondaje românești, din 2014 și 2024, oamenii au indicat cel mai des dificultățile materiale când au fost întrebați ce îi împiedică pe alții să aibă câți copii își doresc. Când întrebarea a privit propria viață, într-un sondaj pentru Centrul FILIA, peste patru din zece femei intervievate fără copii au răspuns că „nu este încă momentul”. Nu știm câte au devenit ulterior mame.
+> Metodă: generații
+> [Iulian Stănescu, ICCV, comparația sondajelor din 2014 și 2024, p. 160](https://www.ince.md/wp-content/uploads/2026/09/EXTENDED_Programme_NIER-Conference-2026.pdf#page=161)
+> [Centrul FILIA, întrebările A4 și B1, p. 101](https://centrulfilia.ro/new/wp-content/uploads/2025/03/Grija-pentru-democratie-Interesele-Politice-ale-Femeilor-in-2024.pdf#page=102)
+> [Pe cine au întrebat cercetătorii și ce putem afla](?v=metoda#generații)
+
+### Câți vârstnici avem la o sută de copii?
+
+În ianuarie 2026, în România trăiau cu aproape <Claim id="W00.02.2" display="219.000" /> mai puțini copii sub 15 ani și cu aproape <Claim id="W00.02.3" display="197.000" /> mai mulți oameni de 65 de ani și peste decât în ianuarie 2022.
+> Metodă: generații
+> [source](POP105A)
+> [Efectivele pe vârste](demography/residents.csv)
+> [Vezi cum s-au schimbat generațiile](?v=vizual#d07)
+
+În rândul rezidenților, la fiecare sută de copii sub 15 ani reveneau 120 de persoane de cel puțin 65 de ani la 1 ianuarie 2022 și 136 la 1 ianuarie 2026.
+> Metodă: generații
+> [INS, estimările la 1 ianuarie, POP105A](http://statistici.insse.ro/tempoins/index.jsp?ind=POP105A&lang=ro&page=tempo3)
+> [Calculele pe vârste, sexe și județe](demography/residents.csv)
+
+Pentru o comparație pe termen lung folosim altă serie, cea după domiciliu. La 1 iulie 1968, la o sută de copii sub 15 ani reveneau 32 de persoane de cel puțin 65 de ani. La 1 iulie 2026 reveneau 139.
+> Metodă: generații
+> [INS, seria veche, POP112A](http://statistici.insse.ro/tempoins/index.jsp?ind=POP112A&lang=ro&page=tempo3)
+> [Seria din 1992, POP108B](http://statistici.insse.ro/tempoins/index.jsp?ind=POP108B&lang=ro&page=tempo3)
+
+### Unde sunt mai mulți copii?
+
+În 2022, în mediul urban trăiau cu aproape <Claim id="W03.07.1" display="50.000" /> mai mulți copii sub 15 ani decât în rural. La 1 ianuarie 2026, în mediul rural trăiau cu aproximativ <Claim id="W03.07.2" display="11.400" /> mai mulți decât în urban.
+> Metodă: generații
+> [INS, POP105A, grupe de vârstă și medii de reședință](http://statistici.insse.ro/tempoins/index.jsp?ind=POP105A&lang=ro&page=tempo3)
+
+Cum a trecut mediul rural în față? Numărul copiilor a scăzut în ambele medii, dar în ritmuri diferite. În rural au fost cu aproape <Claim id="W03.08.1" display="79.000" /> mai puțini, iar în urban cu aproape <Claim id="W03.08.2" display="140.000" />.
+> Metodă: generații
+> [Seria anuală și calculul diferenței](?v=metoda#generații)
+> [INS, POP105A, grupe de vârstă și medii de reședință](http://statistici.insse.ro/tempoins/index.jsp?ind=POP105A&lang=ro&page=tempo3)
+
+Ponderea celor de 65 de ani și peste variază de la aproximativ un locuitor din șapte în Ilfov la mai mult de unul din patru în Teleorman. Pentru a înțelege nevoia de sprijin, ar mai trebui să știm câți locuiesc singuri și cine îi poate ajuta.
+> Metodă: generații
+> [Profilurile demografice pentru 2026](demography/README.md)
+> [INS, POP105A, repartiția pe județe](http://statistici.insse.ro/tempoins/index.jsp?ind=POP105A&lang=ro&page=tempo3)
+
+În 2021, în comunele din afara teritoriilor metropolitane, <Claim id="INV09.outsideOlderCount" display="454.250" /> de oameni aveau cel puțin 75 de ani. Ei reprezentau <Claim id="INV09.outsideOlder" display="9,31%" /> din populația acestor comune, cea mai mare pondere dintre cele cinci grupuri de localități comparate.
+> Metodă: generații
+> [source](RU30.age)
+> [source](LAW)
+> [Structura pe vârste](catalog/investigations/technical-demography/age_structure_by_territory.csv)
+
+### Două comune de aceeași mărime au la fel de mulți copii?
+
+La recensământul din 2021, pentru <Claim id="W03.11.1" display="1.227" /> dintre cele <Claim id="RU.communes.units" display="2.862" /> de comune am găsit cel puțin o altă comună cu exact același număr de locuitori. Cât de asemănătoare erau când venea vorba de copii?
+> Metodă: comune-cu-aceeași-populație
+> [INS, tabelul 1.03.2](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.03_1.3.1-si-1.03.2.xls)
+> [source](R21)
+
+Trei comune aveau fiecare <Claim id="W03.12.1" display="1.271" /> de locuitori. În Sălciua, județul Alba, trăiau 91 de copii sub 15 ani. În Avram Iancu, din același județ, erau 146. În Grindu, județul Tulcea, erau 158.
+> Metodă: trei-comune
+> [INS, tabelul 1.03.2](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.03_1.3.1-si-1.03.2.xls)
+> [source](R21)
+
+Pentru a estima de câte clase va fi nevoie în fiecare comună, mai avem de aflat câți dintre acești copii se apropie de vârsta școlii și unde vor învăța.
+> Metodă: copii-și-școli
+> [Comparația națională între comune cu populații egale](?v=metoda#comune-cu-aceeași-populație)
+
+<References />
+> [Vârste, domiciliu și generații](?v=demografie#varste)

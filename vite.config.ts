@@ -133,6 +133,9 @@ export default defineConfig(({ mode }) => {
   // Proxy best practices: https://vite.dev/config/server-options
   // Cookie handling: https://github.com/sagemathinc/http-proxy-3
   // Origin header security: https://github.com/vitejs/vite/issues/17562
+  const markdown = mdx({
+    remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter, remarkGfm],
+  });
   // Keep config-time env loading narrow. An empty prefix loads every value from
   // `.env` and the parent shell, which can expose unrelated credentials in Vite
   // debug output even though they are not part of the browser runtime config.
@@ -215,7 +218,8 @@ export default defineConfig(({ mode }) => {
             try {
               const parsed = new URL(url, 'http://localhost');
               const pathname = decodeURIComponent(parsed.pathname);
-              if (pathname.endsWith('.md')) {
+              const rawStudy = pathname.startsWith('/src/features/studies/content/') && parsed.searchParams.has('raw');
+              if (pathname.endsWith('.md') && !rawStudy && !pathname.startsWith('/studii/')) {
                 const rel = pathname.startsWith('/') ? pathname.slice(1) : pathname;
                 const filePath = path.resolve(__dirname, 'public', rel);
                 if (!fs.existsSync(filePath)) {
@@ -301,9 +305,13 @@ export default defineConfig(({ mode }) => {
       }),
       {
         enforce: 'pre' as const,
-        ...mdx({
-          remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter, remarkGfm],
-        }),
+        ...markdown,
+        // The MDX plugin discards query strings before filtering. Keep explicit
+        // raw Markdown imports as text for the study reader and its source checks.
+        transform(value: string, id: string) {
+          if (/\.mdx?\?(?:[^&]*&)*raw(?:&|$)/.test(id)) return;
+          return markdown.transform(value, id);
+        },
       },
       babel({
         presets: [linguiTransformerBabelPreset()],

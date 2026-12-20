@@ -19,7 +19,7 @@ describe('discovery files', () => {
   it('introduces every supported Markdown address before the domain guides', () => {
     const intro = readFileSync(path.join(PUBLIC, 'llms.txt'), 'utf8').split('\n## ')[0]
     for (const route of Object.keys(MARKDOWN_RENDERERS)) {
-      const address = route === '/' ? '/index.md' : route.replace(/\$(\w+)/gu, '{$1}') + '.md'
+      const address = route === '/' ? '/index.md' : route.replace(/\/$/u, '').replace(/\$(\w+)/gu, '{$1}') + '.md'
       expect(intro).toContain(address)
       expect(stripMarkdownSuffix(address.replace('{cui}', '1').replace('{cod}', 'POP107D'))).not.toBeNull()
     }

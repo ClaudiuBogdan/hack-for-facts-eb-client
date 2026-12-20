@@ -13,11 +13,51 @@ export interface LocalizedText {
   readonly en?: string
 }
 
+/**
+ * Who wrote a study. `person` is a human author; `ai` is an AI tool credited as
+ * a co-author, named in the byline so the reader knows it took part, and left
+ * out of the structured data's `author` (schema.org has no type for it).
+ */
+export type StudyAuthorKind = 'person' | 'ai'
+
 export interface StudyAuthor {
+  /** Stable id (`study-authors.ts`); also keys the author's picture. */
+  readonly id: string
   readonly name: string
+  readonly kind: StudyAuthorKind
   readonly role?: LocalizedText
   readonly url?: string
 }
+
+/**
+ * How a study used AI, said twice (AI Act, Regulation (EU) 2024/1689, art.
+ * 50(4)–(5): text on a matter of public interest that was generated with AI is
+ * disclosed clearly, at the latest when the reader first sees it).
+ *
+ * - `notice` stands under the byline, before the text begins, and links to the
+ *   account. It names the person who checked the work and holds editorial
+ *   responsibility; it says „generat", the regulation's word, not „asistat".
+ * - `steps` is that account, on the methodology page: one paragraph per part of
+ *   the work, saying only what was done. No figures typed in: numbers come from
+ *   the claim ledger.
+ *
+ * A study that credits an AI author must carry it (`content.test.ts`).
+ */
+export interface StudyAiUse {
+  readonly notice: LocalizedText
+  readonly steps: readonly { readonly title: LocalizedText; readonly body: LocalizedText }[]
+}
+
+/** The methodology section the notice links to: a fragment readers share, so never renamed. */
+export const STUDY_AI_USE_ANCHOR = 'inteligenta-artificiala'
+
+/**
+ * The methodology section that says how to read the study's figures (what they
+ * are shares of, why they are not a series, what the territory is and is not).
+ * The key-figures band points here with an asterisk instead of carrying these
+ * caveats itself (owner, 8 December 2026). A shared fragment: never renamed.
+ */
+export const STUDY_HOW_TO_READ_ANCHOR = 'cum-citim-cifrele'
 
 /**
  * One chapter of a study's article. `anchor` is the section's `id` and the
@@ -43,6 +83,8 @@ export interface StudySource {
   readonly publisher: string
   readonly title: LocalizedText
   readonly url: string
+  /** Direct publisher citation when the reader-facing URL opens a local dataset. */
+  readonly original?: { readonly label: string; readonly url: string }
   /** The edition, table or release used (`FOM104D, 2024`, `Anexa 1, consolidare 24.12.2025`). */
   readonly edition: string
   /** Reuse terms as the publisher states them; `unverified` blocks a download (docs/studies/README.md). */
@@ -57,7 +99,7 @@ export interface StudySource {
 export interface StudyClaim {
   readonly id: string
   readonly value: number
-  readonly unit: 'percent' | 'count'
+  readonly unit: 'percent' | 'count' | 'ratio'
   readonly numerator?: number
   readonly denominator?: number
   /** The period the number describes, as readers should see it (`recensământ 2021`, `ianuarie 2026`). */
@@ -96,6 +138,8 @@ export interface StudyMeta {
   readonly status: StudyStatus
   readonly title: LocalizedText
   readonly subtitle: LocalizedText
+  /** The separately issued print edition can predate corrections to the web text. */
+  readonly printEdition?: { readonly url: string; readonly label: LocalizedText }
   /** The search and share description: 160 characters at most. */
   readonly description: LocalizedText
   /** ISO date. Absent while the study is a draft. */
@@ -107,12 +151,17 @@ export interface StudyMeta {
   /** The study's history, newest first; the first entry is the current edition at `revisedAt`. */
   readonly revisions: readonly StudyRevision[]
   readonly authors: readonly StudyAuthor[]
+  /** Required when an author is an AI. */
+  readonly aiUse?: StudyAiUse
+  /** How to read the figures, one paragraph each, on the methodology page (`STUDY_HOW_TO_READ_ANCHOR`). */
+  readonly howToRead?: readonly LocalizedText[]
   readonly readingMinutes: number
   readonly chapters: readonly StudyChapter[]
   readonly cover?: { readonly src: string; readonly alt: LocalizedText; readonly width: number; readonly height: number }
   readonly relatedSlugs: readonly StudySlug[]
   /** Which sub-pages the study has. */
-  readonly pages: { readonly methodology: boolean; readonly explorer: boolean }
+  readonly pages: { readonly methodology: boolean; readonly explorer: boolean; readonly visuals?: boolean;
+    readonly demography?: boolean; readonly play?: boolean }
 }
 
 /** What a study's content module exports (`content/<slug>/index.ts`). */

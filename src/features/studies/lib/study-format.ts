@@ -17,6 +17,9 @@ export function formatStudyCount(value: number, locale: StudyLocale): string {
 }
 
 export function formatStudyClaim(claim: StudyClaim, locale: StudyLocale): string {
+  if (claim.unit === 'ratio') {
+    return new Intl.NumberFormat(intlLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(claim.value)
+  }
   return claim.unit === 'percent' ? formatStudyPercent(claim.value, locale) : formatStudyCount(claim.value, locale)
 }
 

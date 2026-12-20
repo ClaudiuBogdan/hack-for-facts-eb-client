@@ -1,0 +1,101 @@
+# Ce resurse au comunitățile României?
+
+De ce pot avea două comune de aceeași mărime bugete atât de diferite și cum aflăm ce servicii au primit oamenii în schimbul banilor?
+
+- În <Claim id="INV03.initialDouble" display="199" /> dintre cele <Claim id="INV03.pairCount" display="1.041" /> de perechi de comune comparate, o comună încasa pe persoană cel puțin dublul celeilalte din taxele și impozitele analizate. Dacă adăugăm banii pentru echilibrarea bugetelor, numărul acestor perechi scade la <Claim id="INV03.afterDouble" display="23" />.
+- În aproape jumătate dintre comunele comparate, plățile pentru dezvoltare din 2025 au fost cel puțin duble sau cel mult jumătate din cele din 2024. La funcționare, o singură comună a trecut un asemenea prag.
+- O comună poate plăti lucrări și pentru vecini. Iar între prima plată și ziua în care o familie poate folosi gazul acasă pot trece ani.
+> Metodă: bugete
+> [source](FXB.history)
+> [source](HICP)
+> [source](POP107D)
+> [Cum am comparat veniturile](?v=metoda#cine-contribuie-la-veniturile-locale)
+> [Proiectul pentru trei comune, poziția 17](https://www.senat.ro/legis/PDF/2025/25L054OG.pdf#page=15)
+
+### Ce diferență fac banii pentru echilibrarea bugetelor?
+
+Am pus alături câte două comune din același județ, cu cel mult cinci persoane în plus la fiecare sută de persoane din comuna mai mică. Am urmărit trei ani, din 2023 până în 2025. Ca să putem compara sumele, le-am exprimat în lei din 2025 și am calculat cât revenea pe an fiecărei persoane cu domiciliul în comună.
+> Metodă: cine-contribuie-la-veniturile-locale
+> [source](POP107D)
+> [source](HICP)
+> [Cele 1.041 de perechi](catalog/investigations/fiscal-capacity/pairs.csv)
+
+Mai întâi am adunat taxele și impozitele locale pe clădiri, terenuri și mijloace de transport, plus partea din impozitul pe venit care revine comunei. Apoi am adăugat două sume destinate echilibrării bugetelor locale, una din impozitul pe venit, cealaltă din TVA.
+
+| Din ce surse numărăm banii | Perechi în care o comună încasează cel puțin dublu pe persoană | Din totalul perechilor |
+| --- | --- | --- |
+| Impozitele și taxele selectate | <Claim id="INV03.initialDouble" display="199" /> | <Claim id="INV03.doubleRevenuePairs" display="19,12%" /> |
+| Aceleași venituri și banii pentru echilibrare | <Claim id="INV03.afterDouble" display="23" /> | <Claim id="INV03.afterEqualisation" display="2,21%" /> |
+> Metodă: cine-contribuie-la-veniturile-locale
+> [source](FXB.history)
+> [Verificarea cu alte definiții ale veniturilor](catalog/investigations/fiscal-capacity/sensitivity.csv)
+
+Uneori ordinea se schimbă. În <Claim id="INV03.reversedPairs" display="239" /> dintre toate cele <Claim id="INV03.pairCount" display="1.041" /> de perechi, comuna care pornea cu mai puțini bani pe persoană ajungea să aibă mai mult după echilibrare. Comparăm aceleași comune în aceeași perioadă. Se schimbă doar veniturile pe care le punem la socoteală.
+> Metodă: cine-contribuie-la-veniturile-locale
+> [Perechile de comune](catalog/investigations/fiscal-capacity/pairs.csv)
+
+**Ce explică diferențele mari de la început?** În <Claim id="INV03.taxLeads" display="144" /> dintre cele <Claim id="INV03.initialDouble" display="199" /> de perechi, partea din impozitul pe venit a contribuit cel mai mult la diferență. În <Claim id="INV03.moreStaff" display="183" /> dintre cele <Claim id="INV03.initialDouble" display="199" />, comuna cu încasări mai mari pe persoană avea și mai mulți salariați în 2024. Primul calcul ne spune ce venituri diferențiază cel mai mult comunele. Al doilea arată o legătură cu economia locală, fără să ne spună cât din diferență se datorează numărului de salariați.
+> Metodă: cine-contribuie-la-veniturile-locale
+> [source](FOM104D)
+> [source](FXB.history)
+> [Componentele diferențelor](catalog/investigations/fiscal-capacity/pairs.csv)
+
+### Ce riscăm să înțelegem greșit dacă privim un singur an?
+
+O primărie plătește salarii și facturi în fiecare lună. În schimb, o lucrare care durează câțiva ani poate concentra multe plăți în anul în care se încheie o etapă. Cât de des vedem asemenea oscilații în bugete?
+<br />
+În <Claim id="INV03.changedDevelopment" display="1.286" /> din <Claim id="INV03.comparableCount" display="2.861" /> de comune (<Claim id="INV03.development" display="44,95%" />), plățile pentru dezvoltare din 2025 au fost cel puțin duble sau cel mult jumătate din cele din 2024, după ce am ținut cont de inflație. În aceleași comune, la funcționare am găsit o singură înjumătățire și nicio dublare.
+> Metodă: bugete
+> [source](FXB)
+> [source](HICP)
+> [Aceleași comune în ambii ani](catalog/investigations/fiscal-capacity/same_communes.csv)
+
+Cât ar mai rămâne din această variație dacă am scoate din calcul plățile de la cele două titluri bugetare dedicate Planului Național de Redresare și Reziliență (PNRR)? Dintre comunele cu variații mari, <Claim id="INV03.stillPositive" display="1.284" /> mai aveau plăți pozitive în ambii ani. În <Claim id="INV03.stillExtreme" display="1.138" /> dintre ele plățile ating sau depășesc în continuare același prag, în același sens. Nu știm ce proiecte ar fi făcut primăriile fără această finanțare.
+> Metodă: bugete
+> [Recalcularea fără titlurile 60 și 61](catalog/investigations/fiscal-capacity/development.csv)
+
+**Cât plătesc comunele pentru personalul propriu?** Dacă ordonăm comunele cu mai puțin de <Claim id="INV03.lowerLimit" display="1.000" /> de persoane după plățile anuale pentru personalul autorităților executive, la mijlocul listei găsim <Claim id="INV03.smallCost" display="1.283" /> de lei pe persoană. În comunele cu <Claim id="INV03.mediumStart" display="3.000" /> până la <Claim id="INV03.mediumEnd" display="4.999" /> de persoane, valoarea de la mijloc este de <Claim id="INV03.mediumCost" display="499" /> de lei. Sunt medii anuale pentru 2023–2025, în lei din 2025. Diferența nu ne spune cât s-ar economisi dacă două primării ar funcționa împreună.
+> Metodă: bugete
+> [source](FXB.history)
+> [Distribuția pe grupe de populație](catalog/investigations/fiscal-capacity/distribution.csv)
+
+### Cine plătește și cine folosește investiția?
+
+Să ne uităm acum la sumele plătite efectiv în fiecare an, în lei de atunci, fără ajustarea pentru inflație.
+
+În 187 dintre cele <Claim id="RU.communes.units" display="2.862" /> de comune ale țării, plățile totale din 2025 au fost cel puțin duble față de cele din 2024. În 181 dintre acestea, peste patru cincimi din creștere provin din secțiunea de dezvoltare a bugetului. Pentru a înțelege costul serviciilor curente ajută să citim separat plățile de funcționare și să urmărim mai mulți ani.
+> Metodă: bugete
+> [source](FXB)
+> [Comparația celor 2.862 de comune](economy-budget/volatility.csv)
+> [Cum am verificat relația dintre distanțe și cheltuieli](?v=metoda#distanțele-dintre-sate-și-bugetul-comunei)
+
+O astfel de investiție poate fi extinderea rețelei de gaze. Între 2021 și 2025 comunele au plătit în total <Claim id="INV04.gasPaidTotal" display="3.375.240.991" /> de lei pentru alimentarea cu gaze. În 2025 suma anuală a fost de <Claim id="INV04.gasPaymentRatio" display="12,43" /> ori cea din 2021. Unde s-au înregistrat plățile și la cine a ajuns gazul?
+> Metodă: bugete
+> [source](FXB.history)
+> [Sumele anuale](catalog/investigations/utilities-access/gas_annual_spend_and_coverage.csv)
+
+În 2024, comuna Baia de Criș din Hunedoara a plătit în total <Claim id="W10.34.1" display="6,3 milioane" /> de lei. În 2025, plățile au urcat la <Claim id="W10.34.2" display="33,5 milioane" />. Din plățile celui de-al doilea an, <Claim id="W10.34.3" display="28,1 milioane" /> de lei apar la alimentarea cu gaze naturale.
+> Metodă: bugete
+> [Execuțiile bugetare și verificarea pe capitole](economy-budget/README.md)
+> [Ministerul Finanțelor, execuția bugetului comunei Baia de Criș, 2024 și 2025](https://mfinante.gov.ro/transparenta-bugetara)
+
+În documentele de finanțare, Baia de Criș figurează ca beneficiar al unui proiect de gaze pentru trei comune. Celelalte două sunt Ribița și Vața de Jos. Un calcul al costului acestui proiect pe locuitor ar trebui să țină seama și de oamenii din celelalte două comune. Poziția din buget nu identifică proiectul pentru fiecare plată. Nu putem atribui automat toate cele <Claim id="W10.35.1" display="28,1 milioane" /> acestui proiect și nici stabili din conturi câte gospodării folosesc deja gaz.
+> Metodă: bugete
+> [OUG nr. 9/2025, anexa, poz. 17, p. 15, SMIS 149404](https://www.senat.ro/legis/PDF/2025/25L054OG.pdf#page=15)
+> [Comuna Vața de Jos, descrierea proiectului](https://primariavatadejos.ro/prezentare-proiect-gaz/)
+
+În Baldovinești, județul Olt, erau <Claim id="INV04.baldovinestiResidents" display="922" /> de rezidenți la recensământul din 2021. Din 2021 până în 2025, în bugetul comunei apar plăți de <Claim id="INV04.baldovinestiGas" display="131.560.798" /> de lei pentru gaze. Dacă am împărți toată suma la cei <Claim id="INV04.baldovinestiResidents" display="922" /> de oameni, am presupune că doar ei sunt beneficiarii. Conturile singure nu ne spun ce localități deservește proiectul.
+> Metodă: bugete
+> [source](R21)
+> [source](FXB.history)
+> [Baldovinești, Olt, cod 125677](catalog/investigations/utilities-access/uat_utilities.csv)
+
+**Când ajunge gazul în case?** Am identificat <Claim id="INV04.gasCohort" display="54" /> de comune care au atins între 2021 și 2023 pragul de un milion de lei plătit într-un an pentru gaze. Am urmărit prima atingere a pragului din 2021 încoace și am păstrat doar comunele fără consum casnic raportat din 2019 până în acel an inclusiv. Pentru <Claim id="INV04.gasUnreported" display="37" /> dintre ele nu apare un volum livrat gospodăriilor nici până la sfârșitul lui 2025.
+<br />
+Am verificat și toate cele 272 de comune care au plătit în total cel puțin un milion de lei în cei cinci ani, indiferent când au început plățile. Pentru 153 dintre ele (<Claim id="INV04.gasNoNetworkOrVolume" display="56,25%" />), în 2025 lipsesc din datele INS atât lungimea rețelei de gaze, cât și volumul livrat gospodăriilor.
+<br />
+O posibilă explicație este timpul necesar pentru construcție, recepție și racordare. Pentru a afla ce s-a întâmplat în fiecare comună ar trebui să cunoaștem traseul lucrării, data punerii în funcțiune și numărul gospodăriilor racordate.
+> Metodă: bugete
+> [source](GOS118A)
+> [source](GOS116A)
+> [Anul primei plăți de cel puțin un milion de lei](catalog/investigations/utilities-access/gas_cohort_delivery_lag.csv)

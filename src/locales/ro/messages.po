@@ -191,6 +191,10 @@ msgstr "· Anii: analiza bilanțurilor, ediția {releaseId}, publicată pe {rele
 msgid "· contract {0}"
 msgstr "· contract {0}"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:96
+msgid "· Populația rezidentă la 1 ianuarie. Estimarea pentru 2026 este provizorie."
+msgstr ""
+
 #: src/features/statistics/components/filters/dataset-explorer-filter-controls.tsx:74
 #~ msgid "· seturi cu date"
 #~ msgstr "· seturi cu date"
@@ -747,6 +751,11 @@ msgstr "{0, plural, one {# lot} few {# loturi} other {# de loturi}}"
 #: src/features/national-budget/home/components/person-state.tsx:45
 msgid "{0, plural, one {# minister sau instituție mai mică} few {# ministere și instituții mai mici} other {# de ministere și instituții mai mici}}"
 msgstr "{0, plural, one {# minister sau instituție mai mică} few {# ministere și instituții mai mici} other {# de ministere și instituții mai mici}}"
+
+#. placeholder {0}: study.readingMinutes
+#: src/features/studies/components/study-article-cover.tsx:72
+msgid "{0, plural, one {# minut de lectură} few {# minute de lectură} other {# de minute de lectură}}"
+msgstr ""
 
 #. placeholder {0}: offers.nonconformed
 #: src/features/procurement/lib/contract-text.ts:60
@@ -1636,10 +1645,21 @@ msgstr "{0} de dosare în total, cu arhiva ÎCCJ"
 #~ msgstr "{0} de dosare publicate pe portalul instanțelor, la {1} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite."
 
 #. placeholder {0}: countText(residents)
+#. placeholder {0}: number(r.total)
 #: src/features/justice/components/analysis/analysis-table.tsx:181
 #: src/features/procurement/components/analytics/analytics-answer.tsx:291
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:46
 msgid "{0} de locuitori"
 msgstr "{0} de locuitori"
+
+#. placeholder {0}: formatStudyCount(claim.numerator, locale)
+#. placeholder {0}: r.part
+#. placeholder {1}: formatStudyCount(claim.denominator, locale)
+#. placeholder {1}: r.total
+#: src/features/studies/components/study-claim.tsx:39
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:67
+msgid "{0} din {1}"
+msgstr ""
 
 #. placeholder {0}: pctOf(s.withText, s.total)
 #. placeholder {1}: fmt(s.total)
@@ -1670,6 +1690,12 @@ msgstr "{0} din {1} în județ"
 #: src/features/parliament/components/parliament-group-detail-page.tsx:451
 msgid "{0} din {1} mandate"
 msgstr "{0} din {1} mandate"
+
+#. placeholder {0}: a.part
+#. placeholder {1}: a.total
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:41
+msgid "{0} din {1} persoane ocupate"
+msgstr ""
 
 #. placeholder {0}: percentText(weight.share, 0)
 #: src/features/procurement/components/supplier/supplier-clients.tsx:208
@@ -2065,6 +2091,11 @@ msgstr "{0} localități"
 msgid "{0} localizate"
 msgstr ""
 
+#. placeholder {0}: number(r.total)
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:46
+msgid "{0} locuitori"
+msgstr ""
+
 #. placeholder {0}: entry.speechCount
 #. placeholder {0}: facet.interventionCount
 #: src/features/parliament/components/parliament-stenogram-speaker-filter.tsx:54
@@ -2130,8 +2161,8 @@ msgstr "{0} mil. lei"
 
 #. placeholder {0}: study.readingMinutes
 #: src/features/studies/components/study-article-page.tsx:65
-msgid "{0} min"
-msgstr "{0} min"
+#~ msgid "{0} min"
+#~ msgstr "{0} min"
 
 #. placeholder {0}: study.readingMinutes
 #: src/features/studies/components/study-catalogue-page.tsx:50
@@ -3102,6 +3133,10 @@ msgstr "{amount} peste media națională"
 msgid "{amount} sub media națională"
 msgstr "{amount} sub media națională"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:25
+msgid "{arrivals} de sosiri și {departures} de plecări"
+msgstr ""
+
 #: src/features/private-companies/components/private-company-summary-highlights.tsx:89
 #~ msgid "{authorisedCount} authorised activities"
 #~ msgstr ""
@@ -3237,6 +3272,10 @@ msgstr "{base}, turul {round}"
 #: src/features/statistics/components/comparison/comparison-pickers.tsx:126
 msgid "{beyondPage, plural, one {Și încă unul — restrânge căutarea.} few {Și încă # — restrânge căutarea.} other {Și încă # — restrânge căutarea.}}"
 msgstr "{beyondPage, plural, one {Și încă unul — restrânge căutarea.} few {Și încă # — restrânge căutarea.} other {Și încă # — restrânge căutarea.}}"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:22
+msgid "{births} de nașteri și {deaths} decese"
+msgstr ""
 
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:79
 msgid "{both, plural, one {Anunțurile de selecție AMEPIP o numesc pentru una dintre ele} other {Anunțurile de selecție AMEPIP o numesc pentru # dintre ele}}"
@@ -3794,6 +3833,10 @@ msgstr "{delta} pp față de România"
 #: src/features/parliament/components/parliament-main-head.tsx:121
 msgid "{deputies} și {senators}."
 msgstr "{deputies} și {senators}."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:57
+msgid "{development} din {doubled} de comune"
+msgstr ""
 
 #: src/features/ngos/hub/ngo-county-layer.ts:31
 #~ msgid "{difference} față de România"
@@ -4385,7 +4428,7 @@ msgstr "{memberName} este {roleLabel} pentru circumscripția <0>{county}</0>, me
 msgid "{members, plural, one {O întreprindere publică: cine o controlează, ce face și cum îi merge.} few {{shown} întreprinderi publice: cine le controlează, ce fac și cum le merge.} other {{shown} de întreprinderi publice: cine le controlează, ce fac și cum le merge.}}"
 msgstr "{members, plural, one {O întreprindere publică: cine o controlează, ce face și cum îi merge.} few {{shown} întreprinderi publice: cine le controlează, ce fac și cum le merge.} other {{shown} de întreprinderi publice: cine le controlează, ce fac și cum le merge.}}"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:469
+#: src/features/map-viewer/map/map-viewer-layers.ts:480
 msgid "{membersWithValue} of {memberCount} members have data"
 msgstr "{membersWithValue} din {memberCount} membri au date"
 
@@ -5034,7 +5077,7 @@ msgstr "{share} din contracte au venit de la instituții din {where}, județul f
 #~ msgid "{share} din valoarea contractelor atribuite în {0} a mers la asocieri de firme."
 #~ msgstr "{share} din valoarea contractelor atribuite în {0} a mers la asocieri de firme."
 
-#: src/features/map-analysis/components/histogram.tsx:298
+#: src/features/map-analysis/components/histogram.tsx:299
 msgid "{share} of the total"
 msgstr "{share} din total"
 
@@ -5577,6 +5620,10 @@ msgstr "{value} din voturile raportate"
 msgid "{value} inhabitants"
 msgstr "{value} locuitori"
 
+#: src/features/studies/components/study-claim.tsx:147
+msgid "{value}: sursă, perioadă și limite"
+msgstr ""
+
 #: src/features/maps-hub/components/series-row.tsx:57
 msgid "{valueCount} of {uatCount} UATs have a value"
 msgstr "{valueCount} din {uatCount} de UAT-uri au o valoare"
@@ -5761,6 +5808,10 @@ msgstr "{year} nu este ajustat la inflație: indicele pentru {year} nu este publ
 #: src/features/procurement/lib/analytics-text.ts:355
 msgid "{year}, până în {month}"
 msgstr "{year}, până în {month}"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:103
+msgid "{year}, spre comune {toRural}, spre orașe {toUrban}, diferență de {difference}"
+msgstr ""
 
 #: src/features/legal/components/analytics/analysis-years-band.tsx:72
 msgid "{year}: {acts}"
@@ -6156,6 +6207,10 @@ msgstr "0 voturi"
 #~ msgid "05 / Analize"
 #~ msgstr "05 / Analize"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:43
+msgid "1 decembrie"
+msgstr ""
+
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:56
 msgid "1 group"
 msgstr "1 grup"
@@ -6259,6 +6314,14 @@ msgstr "100.000–1 mil."
 #: src/routes/justitie.cautare.tsx:224
 #~ msgid "1234/3/2024"
 #~ msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:43
+msgid "15 martie"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:79
+msgid "15–64 de ani"
+msgstr ""
 
 #: src/features/elections/place/components/place-page.tsx:236
 msgid "18 mai 2025, cum o dă sursa"
@@ -6381,6 +6444,10 @@ msgstr "50–249 de salariați raportați în bilanțul pe {year}"
 #: src/features/private-companies/lib/company-analytics-text.ts:129
 msgid "50–249 salariați"
 msgstr "50–249 salariați"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:80
+msgid "65 de ani și peste"
+msgstr ""
 
 #: src/features/elections/place/components/place-page.tsx:234
 msgid "9 iunie 2024"
@@ -6553,7 +6620,7 @@ msgstr "a doua zi"
 msgid "a expirat înainte să fie acceptată de ambele părți."
 msgstr "a expirat înainte să fie acceptată de ambele părți."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:439
+#: src/features/map-viewer/map/map-viewer-layers.ts:450
 msgid "A filter of this map could not be applied."
 msgstr "Un filtru al acestei hărți nu a putut fi aplicat."
 
@@ -6614,7 +6681,7 @@ msgstr "A primit o singură ofertă."
 #~ msgid "A profile is available only when the current published registry has an accepted CUI link. A historical registry record may still be available."
 #~ msgstr "Profilul este disponibil doar dacă registrul publicat în prezent conține o asociere acceptată cu acest CUI. O înregistrare istorică din registru poate fi în continuare disponibilă."
 
-#: src/features/map-viewer/page/map-viewer-public-head.ts:77
+#: src/features/map-viewer/page/map-viewer-public-head.ts:86
 msgid "A public map on Transparenta.eu."
 msgstr "O hartă publică pe Transparenta.eu."
 
@@ -8475,8 +8542,8 @@ msgstr "actualizare întârziată"
 #~ msgstr ""
 
 #: src/features/studies/components/study-article-page.tsx:48
-msgid "Actualizat"
-msgstr "Actualizat"
+#~ msgid "Actualizat"
+#~ msgstr "Actualizat"
 
 #: src/features/parliament/components/bill-details-tab.tsx:264
 #: src/features/parliament/components/parliament-shell.tsx:126
@@ -9277,6 +9344,10 @@ msgstr "Alege alt an din meniul de sus."
 msgid "Alege anul"
 msgstr "Alege anul"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:114
+msgid "Alege anul pe grafic sau cu săgețile de pe tastatură."
+msgstr ""
+
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:252
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:281
 msgid "Alege ce arată seria"
@@ -9318,6 +9389,10 @@ msgstr "Alege județul"
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:263
 msgid "Alege locurile pe care le compari — o localitate, un județ, țara — până la șase."
 msgstr "Alege locurile pe care le compari — o localitate, un județ, țara — până la șase."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/figures/metro-coverage-view.tsx:125
+msgid "Alege măsura"
+msgstr ""
 
 #: src/features/elections/catalog/election-edition-page.tsx:188
 msgid "Alege o întrebare pentru a vedea voturile și prezența."
@@ -10018,6 +10093,10 @@ msgstr "Am exportat {rowCount} rânduri."
 msgid "Am găsit {0} semnale de abrogare care se contrazic între ele. Statutul afișat este cea mai bună interpretare a noastră, nu o certitudine."
 msgstr "Am găsit {0} semnale de abrogare care se contrazic între ele. Statutul afișat este cea mai bună interpretare a noastră, nu o certitudine."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:55
+msgid "Am găsit <0>{total} de comune</0> cu cel mult {limit} de persoane după domiciliu la 1 ianuarie 2025. Cât ar dura drumul cu mașina până la un oraș pentru majoritatea locuitorilor fiecărei comune?"
+msgstr ""
+
 #: src/features/legal/components/legislation-act-finder.tsx:591
 msgid "Am găsit potriviri, dar nu le-am putut afișa"
 msgstr "Am găsit potriviri, dar nu le-am putut afișa"
@@ -10037,6 +10116,10 @@ msgstr "Am publicat o versiune nouă a site-ului cât timp citeai. Reîncarcă p
 #: src/features/legal/components/reader/legal-reader-page.tsx:890
 msgid "Am refuzat să afișăm o citire parțială. O regenerare este de regulă pe drum."
 msgstr "Am refuzat să afișăm o citire parțială. O regenerare este de regulă pe drum."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:26
+msgid "Am urmărit repartizările la liceu din <0>iulie 2026</0> de la școlile din comune către liceele din orașe. Am inclus doar comune și orașe din afara teritoriilor metropolitane. Dintre cele 120 de orașe în declin, 112 au oferit locuri la liceu."
+msgstr ""
 
 #: src/features/ngos/components/ngo-landing-page.tsx:422
 #: src/features/ngos/components/ngo-landing-page.tsx:431
@@ -10186,6 +10269,8 @@ msgstr "an"
 #: src/features/procurement/components/profile/profile-time-charts.tsx:295
 #: src/features/procurement/components/profile/profile-time-charts.tsx:385
 #: src/features/statistics/components/detail/detail-observations-table.tsx:271
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:140
 msgid "An"
 msgstr "An"
 
@@ -10432,6 +10517,10 @@ msgstr "Analiza bilanțurilor, ediția {0}: persoanele juridice din ediția ONRC
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:120
 msgid "Analiza completă"
 msgstr "Analiza completă"
+
+#: src/features/studies/lib/study-route-head.ts:43
+msgid "Analiză demografică"
+msgstr ""
 
 #: src/features/procurement/components/procurement-authority-slice.tsx:287
 #~ msgid "Analiză detaliată · {analysisLabel}"
@@ -10956,6 +11045,10 @@ msgstr "Anul obișnuit al firmei: partea fiecărei luni din banii unui an"
 msgid "Anul obișnuit al instituției: partea fiecărei luni din banii unui an"
 msgstr "Anul obișnuit al instituției: partea fiecărei luni din banii unui an"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:102
+msgid "Anul schimbărilor de domiciliu"
+msgstr ""
+
 #: src/features/parliament/components/agenda-list-toolbar.tsx:95
 msgid "Anul ședinței"
 msgstr "Anul ședinței"
@@ -11419,6 +11512,10 @@ msgstr "Aprilie"
 #~ msgid "aprilie"
 #~ msgstr "aprilie"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:22
+msgid "Aproape aceeași populație, altă împărțire între urban și rural"
+msgstr ""
+
 #: src/features/procurement/lib/buyer-text.ts:226
 #~ msgid "Aproape nimic din banii achizițiilor directe n-a mers la firme din {name}, județul instituției."
 #~ msgstr "Aproape nimic din banii achizițiilor directe n-a mers la firme din {name}, județul instituției."
@@ -11677,7 +11774,7 @@ msgstr "Arată stenograma integrală"
 
 #: src/features/budget-map/components/map-page-map.tsx:69
 #: src/features/landing/components/budget-map/budget-map.tsx:62
-#: src/features/map-viewer/map/map-viewer-map.tsx:390
+#: src/features/map-viewer/map/map-viewer-map.tsx:401
 msgid "Arată sursele hărții"
 msgstr "Arată sursele hărții"
 
@@ -12296,8 +12393,8 @@ msgid "Automatic (the map's series, when it has enough values)"
 msgstr "Automat (seria hărții, dacă are destule valori)"
 
 #: src/features/studies/components/study-article-page.tsx:42
-msgid "Autori"
-msgstr "Autori"
+#~ msgid "Autori"
+#~ msgstr "Autori"
 
 #: src/components/data-trust/source-provenance-drawer.tsx:89
 msgid "Autoritate"
@@ -12868,6 +12965,10 @@ msgstr "Bilanțul pe {year}"
 #: src/features/private-companies/components/profile/company-years-band.tsx:271
 #~ msgid "Bilanțul pe {year}, de verificat"
 #~ msgstr "Bilanțul pe {year}, de verificat"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:53
+msgid "Bilanțul populației în 2025"
+msgstr ""
 
 #. placeholder {0}: statement.year
 #: src/features/private-companies/components/profile/company-qualification-note.tsx:119
@@ -13745,7 +13846,8 @@ msgid "Căile de atac"
 msgstr "Căile de atac"
 
 #: src/components/charts/redesign/series-kind.ts:12
-#: src/features/studies/components/study-methodology-page.tsx:124
+#: src/features/studies/components/study-methodology-page.tsx:181
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:54
 msgid "Calcul"
 msgstr "Calcul"
 
@@ -14189,11 +14291,11 @@ msgstr "Candidații la fiecare alegere locală, cu ponderea voturilor valabile."
 msgid "Candidatul"
 msgstr "Candidatul"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:464
+#: src/features/map-viewer/map/map-viewer-layers.ts:475
 msgid "cannot be added up"
 msgstr "valorile nu se pot aduna"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:383
+#: src/features/map-viewer/map/map-viewer-layers.ts:394
 msgid "cannot be calculated per inhabitant"
 msgstr "nu se poate calcula pe locuitor"
 
@@ -14290,8 +14392,8 @@ msgid "Capitolul (domeniul)"
 msgstr "Capitolul (domeniul)"
 
 #. placeholder {0}: chapter.number
-#: src/features/studies/components/study-chapter-section.tsx:36
-#: src/features/studies/components/study-chapter-section.tsx:53
+#: src/features/studies/components/study-chapter-section.tsx:25
+#: src/features/studies/components/study-chapter-section.tsx:51
 msgid "Capitolul {0}"
 msgstr "Capitolul {0}"
 
@@ -14573,6 +14675,10 @@ msgstr "Cât cumpără județul tău"
 #: src/features/public-enterprises/components/hub/hub-bands.tsx:234
 msgid "Cât de <0/>mari sunt"
 msgstr "Cât de <0/>mari sunt"
+
+#: src/features/studies/lib/study-route-head.ts:55
+msgid "Cât de bine îți cunoști localitatea? Alege un loc și răspunde la întrebări pe baza datelor din studiu."
+msgstr ""
 
 #: src/features/public-enterprises/lib/hub-sections.ts:17
 msgid "Cât de mari"
@@ -14928,6 +15034,10 @@ msgstr "Categoriile, domeniile și cuvintele-cheie sunt atribuite automat de un 
 #: src/components/charts/components/chart-categories/ChartCategories.tsx:162
 msgid "Category name"
 msgstr "Nume categorie"
+
+#: src/features/studies/components/study-article-page.tsx:27
+msgid "Câteva date interesante"
+msgstr ""
 
 #: src/features/public-investments/components/HowToReadData.tsx:106
 msgid "Câteva rânduri au decontat > contractat în sursă (avertizare de precizie). Bara de absorbție se limitează vizual la 100%, textul păstrează valoarea reală."
@@ -15985,7 +16095,7 @@ msgstr "Ce localități din județul Cluj cheltuie cel mai mult?"
 msgid "Ce lucrări se fac prin achiziție directă?"
 msgstr "Ce lucrări se fac prin achiziție directă?"
 
-#: src/features/studies/components/study-methodology-page.tsx:121
+#: src/features/studies/components/study-methodology-page.tsx:178
 msgid "Ce măsoară"
 msgstr "Ce măsoară"
 
@@ -16000,6 +16110,10 @@ msgstr "Ce măsoară"
 #: src/features/legal/components/legislation-act-finder.tsx:398
 msgid "Ce nu găsești încă"
 msgstr "Ce nu găsești încă"
+
+#: src/features/studies/components/study-claim.tsx:56
+msgid "Ce nu spune cifra"
+msgstr ""
 
 #: src/features/legal/components/act-provenance-notes.tsx:152
 msgid "Ce nu vă putem spune despre acest act"
@@ -16407,6 +16521,10 @@ msgstr "Cel mai votat, după felul localității"
 msgid "cel mult {figure}, pe {across}"
 msgstr "cel mult {figure}, pe {across}"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:47
+msgid "Cel mult {minutes} de minute"
+msgstr ""
+
 #. placeholder {0}: formatLegalNumber(items.length, i18n.locale)
 #: src/features/legal/components/legislation-acts-directory.tsx:188
 #~ msgid "cel puțin {0} acte, ordonate după cât de citate sunt"
@@ -16807,6 +16925,10 @@ msgstr "celulă goală în sursă"
 #: src/features/elections/analytics/lib/mandate-notes.ts:11
 msgid "Centralizarea mandatelor de primar din 9 iunie include scrutinul anulat din Costinești."
 msgstr "Centralizarea mandatelor de primar din 9 iunie include scrutinul anulat din Costinești."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d02.communes.tsx:143
+msgid "Centru metropolitan"
+msgstr ""
 
 #: src/features/national-budget/home/lib/home-format.ts:56
 msgid "Cercetare fundamentală"
@@ -17698,8 +17820,8 @@ msgstr "Cifrele scrutinului nu s-au încărcat."
 msgid "Cifrele selecției nu au putut fi citite."
 msgstr "Cifrele selecției nu au putut fi citite."
 
-#: src/features/studies/components/study-methodology-page.tsx:76
-#: src/features/studies/components/study-methodology-page.tsx:109
+#: src/features/studies/components/study-methodology-page.tsx:90
+#: src/features/studies/components/study-methodology-page.tsx:166
 msgid "Cifrele studiului"
 msgstr "Cifrele studiului"
 
@@ -18366,8 +18488,8 @@ msgstr "Clonează setul de date"
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:417
 #: src/features/advanced-map-datasets/components/series-history-dialog.tsx:83
 #: src/features/map-viewer/components/map-viewer-about-dialog.tsx:65
-#: src/features/map-viewer/components/map-viewer-details.tsx:329
-#: src/features/map-viewer/components/map-viewer-details.tsx:340
+#: src/features/map-viewer/components/map-viewer-details.tsx:347
+#: src/features/map-viewer/components/map-viewer-details.tsx:358
 #: src/features/map-viewer/components/map-viewer-options-sheet.tsx:30
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:261
 #: src/features/maps-hub/components/in-use-dialog.tsx:74
@@ -18420,7 +18542,7 @@ msgstr "CNAIR (drumuri naționale)"
 
 #: src/features/entities/agent/entity-markdown.ts:355
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:80
-#: src/features/studies/components/study-methodology-page.tsx:117
+#: src/features/studies/components/study-methodology-page.tsx:174
 msgid "Cod"
 msgstr "Cod"
 
@@ -19352,6 +19474,10 @@ msgstr "Completitudinea la nivel național a exportului nu a fost verificată in
 msgid "completul {0}"
 msgstr "completul {0}"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:54
+msgid "Componentă"
+msgstr ""
+
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:747
 #: src/features/parliament/components/parliament-group-detail-page.tsx:364
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:98
@@ -19396,7 +19522,15 @@ msgstr "Comună"
 msgid "Comuna {name}"
 msgstr "Comuna {name}"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:92
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:43
+msgid "comune"
+msgstr ""
+
 #: src/features/elections/analytics/lib/races.ts:150
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:70
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:27
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d02.communes.tsx:138
 msgid "Comune"
 msgstr "Comune"
 
@@ -20860,6 +20994,10 @@ msgstr "Copiere indisponibilă"
 msgid "Copierea nu e disponibilă"
 msgstr "Copierea nu e disponibilă"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:78
+msgid "Copii sub 15 ani"
+msgstr ""
+
 #: src/components/charts/components/ChartDataError.tsx:302
 #: src/components/charts/components/views/AnnotationConfigView.tsx:220
 #: src/components/charts/components/views/SeriesConfigView.tsx:405
@@ -21458,6 +21596,11 @@ msgstr "Creditele"
 msgid "Creditor"
 msgstr "Creditor"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:27
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:35
+msgid "Criteriu"
+msgstr ""
+
 #: src/features/procurement/components/contract/contract-block.tsx:180
 #: src/features/procurement/components/procedure/procedure-block.tsx:151
 msgid "Criteriul de atribuire"
@@ -21959,15 +22102,22 @@ msgstr "Cum am calculat"
 msgid "Cum am citit cifrele"
 msgstr "Cum am citit cifrele"
 
+#: src/features/studies/components/study-article-contents.tsx:55
+#: src/features/studies/components/study-methodology-page.tsx:72
+#: src/features/studies/components/study-methodology-page.tsx:100
+msgid "Cum am folosit inteligența artificială"
+msgstr ""
+
 #: src/features/ngos/registry/components/registry-answer.tsx:669
 msgid "Cum am numărat"
 msgstr "Cum am numărat"
 
-#: src/features/studies/lib/study-route-head.ts:48
+#: src/features/studies/lib/study-route-head.ts:60
 msgid "Cum arată situația în localitatea ta: populație, vârstă, locuințe, muncă și servicii, comparate cu județul și cu țara."
 msgstr "Cum arată situația în localitatea ta: populație, vârstă, locuințe, muncă și servicii, comparate cu județul și cu țara."
 
-#: src/features/studies/components/study-article-page.tsx:104
+#: src/features/studies/components/study-article-end.tsx:43
+#: src/features/studies/components/study-article-end.tsx:82
 #: src/features/studies/components/study-explorer-page.tsx:40
 msgid "Cum arată situația în localitatea ta?"
 msgstr "Cum arată situația în localitatea ta?"
@@ -22013,6 +22163,15 @@ msgstr ""
 #: src/features/legal/components/legislation-guide.tsx:130
 #~ msgid "Cum citești statutul unui act"
 #~ msgstr "Cum citești statutul unui act"
+
+#: src/features/studies/components/study-how-to-read-mark.tsx:17
+msgid "Cum citim aceste cifre"
+msgstr ""
+
+#: src/features/studies/components/study-methodology-page.tsx:79
+#: src/features/studies/components/study-methodology-page.tsx:116
+msgid "Cum citim cifrele"
+msgstr ""
 
 #: src/features/legal/components/hub/legislation-hub.tsx:210
 #~ msgid "Cum citim felul actului"
@@ -22250,7 +22409,9 @@ msgstr "cunoscut și ca {0}"
 #: src/features/legal/components/reader/act-reading-bar.tsx:75
 #: src/features/legal/components/reader/act-reading-bar.tsx:81
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:515
-#: src/features/studies/components/study-chapter-rail.tsx:50
+#: src/features/studies/components/study-article-contents.tsx:27
+#: src/features/studies/components/study-reading-bar.tsx:124
+#: src/features/studies/components/study-reading-bar.tsx:139
 msgid "Cuprins"
 msgstr "Cuprins"
 
@@ -22847,6 +23008,10 @@ msgstr "date indisponibile pentru uz casnic"
 msgid "Date indisponibile."
 msgstr "Date indisponibile."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:49
+msgid "Date insuficiente"
+msgstr ""
+
 #: src/components/charts/components/series-config/ins-map-period-editor.tsx:74
 msgid "Date interval"
 msgstr "Interval de timp"
@@ -23160,7 +23325,7 @@ msgstr "Datele nu au putut fi citite acum. Asta nu spune nimic despre organizaț
 msgid "Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit."
 msgstr "Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit."
 
-#: src/features/studies/components/study-figure.tsx:57
+#: src/features/studies/components/study-figure.tsx:64
 msgid "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
 msgstr "Datele nu se pot descărca încă: verificăm condițiile de reutilizare ale surselor."
 
@@ -23621,6 +23786,14 @@ msgstr "de litigii de muncă"
 #: src/features/justice/lib/analysis-text.ts:103
 msgid "de minori și familie"
 msgstr "de minori și familie"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:14
+msgid "de orașe au pierdut locuitori între recensămintele din 2011 și 2021."
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:18
+msgid "de orașe în care peste jumătate dintre elevii repartizați la liceele din oraș proveneau de la școli din aceste comune."
+msgstr ""
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:242
 #~ msgid "de orice fel"
@@ -24265,6 +24438,10 @@ msgstr "Ștergi spațiul de lucru?"
 msgid "Delete workspace"
 msgstr "Șterge spațiul de lucru"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:80
+msgid "Delimitarea din lege"
+msgstr ""
+
 #: src/features/procurement/components/procurement-detail-sections.tsx:607
 #~ msgid "Delivery"
 #~ msgstr "Livrare"
@@ -24533,6 +24710,10 @@ msgstr ""
 msgid "Deschide ediția curentă"
 msgstr "Deschide ediția curentă"
 
+#: src/features/studies/components/study-article-end.tsx:50
+msgid "Deschide exploratorul"
+msgstr ""
+
 #: src/features/entity-groups/components/group-header.tsx:167
 msgid "Deschide filtrele de raportare"
 msgstr "Deschide filtrele de raportare"
@@ -24717,7 +24898,7 @@ msgstr "Descrierile actelor vin din rezumate făcute automat."
 msgid "Description"
 msgstr "Descriere"
 
-#: src/features/map-viewer/components/map-viewer-details.tsx:313
+#: src/features/map-viewer/components/map-viewer-details.tsx:331
 msgid "Deselect"
 msgstr "Deselectează"
 
@@ -24989,6 +25170,10 @@ msgstr "Dezvoltare durabilă — Orizont 2020"
 msgid "Dezvoltare durabilă — Ținte 2030"
 msgstr "Dezvoltare durabilă — Ținte 2030"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:31
+msgid "Dezvoltarea explică peste 80% din creștere"
+msgstr ""
+
 #: src/features/procurement/lib/home-model.ts:226
 msgid "Dialog competitiv"
 msgstr "Dialog competitiv"
@@ -25013,6 +25198,10 @@ msgstr "Diferă de la lot la lot"
 #: src/features/elections/analytics/components/locality-measure-map.tsx:44
 msgid "Diferența"
 msgstr "Diferența"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:51
+msgid "diferență de {difference}"
+msgstr ""
 
 #. placeholder {0}: month ?? '—'
 #. placeholder {1}: before ?? '—'
@@ -25116,6 +25305,10 @@ msgstr "Dimensiuni"
 #: src/features/statistics/components/detail-scope-sentence.tsx:700
 #~ msgid "din"
 #~ msgstr "din"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:27
+msgid "Din"
+msgstr ""
 
 #. placeholder {0}: filters.from
 #. placeholder {0}: formatCount(total, locale)
@@ -25508,6 +25701,11 @@ msgstr "din cifra de afaceri"
 #~ msgid "din cifra de afaceri raportată în România"
 #~ msgstr "din cifra de afaceri raportată în România"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:33
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:140
+msgid "Din comune în orașe"
+msgstr ""
+
 #: src/features/private-companies/components/profile/company-activities-band.tsx:41
 msgid "Din datele fiscale ANAF, CAEN {edition}. O observație din sursă, nu o activitate principală."
 msgstr "Din datele fiscale ANAF, CAEN {edition}. O observație din sursă, nu o activitate principală."
@@ -25634,6 +25832,11 @@ msgstr "din numărul de registru; cel mai vechi {oldest}"
 #: src/features/private-companies/lib/company-registry-text.ts:50
 msgid "din o parte a înscrierilor; restul nu au valoare"
 msgstr "din o parte a înscrierilor; restul nu au valoare"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:32
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:140
+msgid "Din orașe în comune"
+msgstr ""
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:237
 #~ msgid "din orice an"
@@ -25815,6 +26018,10 @@ msgstr "Dintre cele mai mari {0} din {year}, unul a fost câștigat împreună c
 #: src/features/justice/components/hub/justice-hub-bands.tsx:164
 msgid "Dintre dosarele cu data din {0}, {1} sunt la materia „{2}”, iar {3} la „{4}”."
 msgstr "Dintre dosarele cu data din {0}, {1} sunt la materia „{2}”, iar {3} la „{4}”."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:15
+msgid "dintre ele au primit repartizări de la școli din aceste comune."
+msgstr ""
 
 #: src/features/ngos/hub/ngo-hub-page.tsx:282
 msgid "Dintre organizațiile cu un domeniu precis, cele mai multe sunt în {mostDomain}: {mostCount}, iar cele mai mari venituri declarate le au cele din {richestDomain}: {richestRevenue}."
@@ -26006,6 +26213,10 @@ msgstr "Distribuie"
 #: src/features/entity-groups/components/group-breakdown.tsx:117
 msgid "Distribuția cheltuielilor"
 msgstr "Distribuția cheltuielilor"
+
+#: src/features/studies/lib/study-route-head.ts:57
+msgid "Distribuția populației, vârstele, domiciliul și generațiile din România. Date și metode de calcul."
+msgstr ""
 
 #: src/features/entity-groups/components/group-breakdown.tsx:117
 msgid "Distribuția veniturilor"
@@ -26487,7 +26698,7 @@ msgstr "documentul nr. {0}"
 msgid "documentul nr. {0} din {1}"
 msgstr "documentul nr. {0} din {1}"
 
-#: src/components/theme/currency-toggle.tsx:68
+#: src/components/theme/currency-toggle.tsx:71
 msgid "Dolari americani"
 msgstr "Dolari americani"
 
@@ -27126,6 +27337,10 @@ msgstr "Duplică seria"
 msgid "Durata"
 msgstr "Durata"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:70
+msgid "Durată"
+msgstr ""
+
 #: src/features/statistics/lib/landing-constants.ts:108
 #~ msgid "Durata medie a vieții"
 #~ msgstr "Durata medie a vieții"
@@ -27375,8 +27590,8 @@ msgid "Edit Value Filter Rule"
 msgstr "Editează regulă de filtrare a valorilor"
 
 #: src/features/studies/components/study-article-page.tsx:56
-msgid "Ediția"
-msgstr "Ediția"
+#~ msgid "Ediția"
+#~ msgstr "Ediția"
 
 #. placeholder {0}: release.release.releaseId
 #: src/features/private-companies/components/analytics/analytics-source.tsx:86
@@ -27396,7 +27611,7 @@ msgstr "Ediția {0}"
 
 #. placeholder {0}: study.edition
 #. placeholder {1}: formatStudyDate(study.revisedAt, readerLocale)
-#: src/features/studies/components/study-article-page.tsx:113
+#: src/features/studies/components/study-article-end.tsx:92
 msgid "Ediția {0}, actualizată la <0>{1}</0>."
 msgstr "Ediția {0}, actualizată la <0>{1}</0>."
 
@@ -27560,7 +27775,7 @@ msgstr "Ediție nouă"
 #~ msgid "Ediții de sursă"
 #~ msgstr "Ediții de sursă"
 
-#: src/features/studies/components/study-article-page.tsx:123
+#: src/features/studies/components/study-article-end.tsx:101
 #: src/features/studies/components/study-editions-page.tsx:53
 #: src/features/studies/lib/study-route-head.ts:40
 msgid "Ediții și corecturi"
@@ -27596,7 +27811,7 @@ msgstr "Ediții și corecturi"
 #~ msgid "Edițiile Monitorului Oficial: numărul, data, partea și PDF-ul oficial."
 #~ msgstr "Edițiile Monitorului Oficial: numărul, data, partea și PDF-ul oficial."
 
-#: src/features/studies/lib/study-route-head.ts:49
+#: src/features/studies/lib/study-route-head.ts:62
 msgid "Edițiile studiului „{studyTitle}” și fiecare corectură, cu data ei și cifrele pe care le-a schimbat."
 msgstr "Edițiile studiului „{studyTitle}” și fiecare corectură, cu data ei și cifrele pe care le-a schimbat."
 
@@ -28120,6 +28335,10 @@ msgstr "Estimare pentru {0}"
 msgid "Estimarea instituției"
 msgstr "Estimarea instituției"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:29
+msgid "Estimări pentru fiecare grad de urbanizare definit de Eurostat după densitate și populație. Nu putem atribui rata rurală unei anumite comune."
+msgstr ""
+
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:1117
 msgid "Estimările pentru anii următori sunt ale aceleiași legi; o lege nu se amestecă niciodată cu alta."
 msgstr "Estimările pentru anii următori sunt ale aceleiași legi; o lege nu se amestecă niciodată cu alta."
@@ -28256,7 +28475,7 @@ msgstr "Proiecte UE"
 msgid "EUR"
 msgstr "EUR"
 
-#: src/components/theme/currency-toggle.tsx:67
+#: src/components/theme/currency-toggle.tsx:70
 msgid "Euro"
 msgstr "Euro"
 
@@ -28301,6 +28520,10 @@ msgstr "Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date."
 msgid "Europarlamentare și consilii locale"
 msgstr "Europarlamentare și consilii locale"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:45
+msgid "Eurostat"
+msgstr ""
+
 #: src/features/national-budget/home/components/person-debt.tsx:63
 msgid "Eurostat: deficitul pe 2025, a doua notificare (21 octombrie 2026)"
 msgstr "Eurostat: deficitul pe 2025, a doua notificare (21 octombrie 2026)"
@@ -28342,16 +28565,16 @@ msgid "Every value of the series, the largest first."
 msgstr "Toate valorile seriei, de la cea mai mare."
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/figures/metro-coverage-parts.tsx:89
-msgid "Evidențiază o parte a teritoriului"
-msgstr "Evidențiază o parte a teritoriului"
+#~ msgid "Evidențiază o parte a teritoriului"
+#~ msgstr "Evidențiază o parte a teritoriului"
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:342
 msgid "Evoluția pe ani"
 msgstr "Evoluția pe ani"
 
-#: src/features/private-companies/components/analytics/company-analytics-page.tsx:55
-#~ msgid "Evoluție"
-#~ msgstr "Evoluție"
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:67
+msgid "Evoluție"
+msgstr "Evoluție"
 
 #: src/features/entities/agent/entity-markdown.ts:320
 msgid "Evoluție {first}–{last}"
@@ -28534,7 +28757,7 @@ msgstr "Exclude transferuri"
 msgid "Exclude transferurile"
 msgstr "Exclude transferurile"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:391
+#: src/features/map-viewer/map/map-viewer-layers.ts:402
 msgid "excluded by the map's filters"
 msgstr "în afara filtrelor hărții"
 
@@ -28707,6 +28930,11 @@ msgstr "Expirată"
 msgid "Exploration Progress"
 msgstr "Progresul explorării"
 
+#: src/features/studies/components/study-article-end.tsx:40
+msgid "Explorator"
+msgstr ""
+
+#: src/features/studies/components/study-article-end.tsx:46
 #: src/features/studies/components/study-explorer-page.tsx:50
 msgid "Exploratorul este în lucru."
 msgstr "Exploratorul este în lucru."
@@ -29333,6 +29561,10 @@ msgstr "Fără CIF legat"
 #: src/features/ngos/organization/components/ngo-years-chart.tsx:169
 msgid "Fără cifră pe platformă"
 msgstr "Fără cifră pe platformă"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/figures/metro-coverage-view.tsx:73
+msgid "fără cifră proprie în registru"
+msgstr ""
 
 #: src/features/elections/analytics/components/mayoralty-section.tsx:32
 msgid "Fără clasament, pentru că la votul decisiv sursa nu identifică toți candidații: {count}. Sunt numărate la „Lipsă”."
@@ -30417,7 +30649,7 @@ msgstr "feluri ({0})"
 #~ msgid "Feluri ({0})"
 #~ msgstr "Feluri ({0})"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:417
+#: src/features/map-viewer/map/map-viewer-layers.ts:428
 msgid "Few UATs have a value for this series."
 msgstr "Puține UAT-uri au o valoare pentru această serie."
 
@@ -30461,6 +30693,10 @@ msgstr "Fiecare an își numără firmele cu bilanț pe acel an."
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:511
 msgid "Fiecare an: buletinul din decembrie. Anii fără buletin comparabil rămân goi, cu motivul la indicator."
 msgstr "Fiecare an: buletinul din decembrie. Anii fără buletin comparabil rămân goi, cu motivul la indicator."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:30
+msgid "Fiecare bandă reprezintă întreaga populație recenzată în acel an. Încadrarea localităților și metodele de recenzare s-au schimbat. Din diferențe nu aflăm câți oameni s-au mutat."
+msgstr ""
 
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:147
 msgid "Fiecare buget, alături"
@@ -30595,6 +30831,11 @@ msgstr "Fiecare pătrat este o zi; intensitatea arată câte intervenții a avut
 #: src/features/parliament/components/parliament-speech-activity-panel.tsx:234
 #~ msgid "Fiecare pătrat este o zi; intensitatea arată câte intervenții au fost consemnate. Faceți clic pe o zi pentru a filtra lista."
 #~ msgstr ""
+
+#. placeholder {0}: doubled - development
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:65
+msgid "Fiecare pătrat reprezintă o comună. În cele {0} marcate cu gri, contribuția a fost de cel mult 80%."
+msgstr ""
 
 #: src/features/parliament/components/member-profile-skeleton.tsx:225
 #: src/features/parliament/components/member-voting-tab.tsx:167
@@ -31958,7 +32199,7 @@ msgstr "Urmărește banii"
 #: src/components/maps/map-gesture-hint.tsx:10
 #: src/features/budget-map/components/map-page-map.tsx:65
 #: src/features/landing/components/budget-map/budget-map.tsx:59
-#: src/features/map-viewer/map/map-viewer-map.tsx:387
+#: src/features/map-viewer/map/map-viewer-map.tsx:398
 msgid "Folosește ⌘ + scroll pentru zoom pe hartă"
 msgstr "Folosește ⌘ + scroll pentru zoom pe hartă"
 
@@ -31969,13 +32210,13 @@ msgstr "Folosește ⌘ + scroll pentru zoom pe hartă"
 #: src/components/maps/map-gesture-hint.tsx:10
 #: src/features/budget-map/components/map-page-map.tsx:64
 #: src/features/landing/components/budget-map/budget-map.tsx:58
-#: src/features/map-viewer/map/map-viewer-map.tsx:386
+#: src/features/map-viewer/map/map-viewer-map.tsx:397
 msgid "Folosește Ctrl + scroll pentru zoom pe hartă"
 msgstr "Folosește Ctrl + scroll pentru zoom pe hartă"
 
 #: src/features/budget-map/components/map-page-map.tsx:66
 #: src/features/landing/components/budget-map/budget-map.tsx:60
-#: src/features/map-viewer/map/map-viewer-map.tsx:388
+#: src/features/map-viewer/map/map-viewer-map.tsx:399
 msgid "Folosește două degete pentru a muta harta"
 msgstr "Folosește două degete pentru a muta harta"
 
@@ -32819,6 +33060,10 @@ msgstr "Grafic salvat ca {name}"
 msgid "Grafice"
 msgstr "Grafice"
 
+#: src/features/studies/lib/study-route-head.ts:54
+msgid "Graficele studiului „{studyTitle}”, cu datele și sursele fiecărei comparații."
+msgstr ""
+
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:122
 msgid "Graficele tale, salvate în acest browser."
 msgstr "Graficele tale, salvate în acest browser."
@@ -33056,6 +33301,10 @@ msgstr "Grup european de interes economic"
 msgid "Grup: {0}"
 msgstr "Grup: {0}"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:101
+msgid "Grupa"
+msgstr ""
+
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:114
 msgid "Grupare"
 msgstr "Grupare"
@@ -33225,7 +33474,7 @@ msgstr ""
 #: src/features/budget-map/components/map-page.tsx:63
 #: src/features/landing/components/budget-map/budget-map-section.tsx:72
 #: src/features/landing/components/budget-map/budget-map.tsx:93
-#: src/features/map-viewer/map/map-viewer-map.tsx:833
+#: src/features/map-viewer/map/map-viewer-map.tsx:848
 msgid "Harta nu poate fi afișată în acest browser."
 msgstr "Harta nu poate fi afișată în acest browser."
 
@@ -33233,7 +33482,7 @@ msgstr "Harta nu poate fi afișată în acest browser."
 #: src/features/budget-map/components/map-page.tsx:63
 #: src/features/landing/components/budget-map/budget-map-section.tsx:72
 #: src/features/landing/components/budget-map/budget-map.tsx:93
-#: src/features/map-viewer/map/map-viewer-map.tsx:834
+#: src/features/map-viewer/map/map-viewer-map.tsx:849
 msgid "Harta nu s-a putut încărca."
 msgstr "Harta nu s-a putut încărca."
 
@@ -33409,7 +33658,7 @@ msgstr "mai mare"
 #~ msgid "Highest value"
 #~ msgstr "Valoarea cea mai mare"
 
-#: src/features/map-analysis/components/histogram.tsx:180
+#: src/features/map-analysis/components/histogram.tsx:181
 msgid "Histogram: {nounInSentence} by range of values. The arrow keys change the range, Enter chooses it."
 msgstr "Histogramă: {nounInSentence} pe intervale de valori. Săgețile schimbă intervalul, Enter îl alege."
 
@@ -33992,6 +34241,10 @@ msgstr "Impozitul pe salarii și venit"
 msgid "Impozitul pe venit"
 msgstr "Impozitul pe venit"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:57
+msgid "Împrejurimi"
+msgstr ""
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:330
 msgctxt "national budget classification"
 msgid "Împrumuturi"
@@ -34336,6 +34589,10 @@ msgstr "În {yearText}: {count}, {money}."
 msgid "În {yearText}: {count}."
 msgstr "În {yearText}: {count}."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:18
+msgid "În <0>niciuna dintre cele {total} de comune</0>. În schimb, în {doubled} de comune, plățile totale din 2025 au fost cel puțin duble față de 2024."
+msgstr ""
+
 #: src/features/private-companies/lib/company-profile-text.ts:288
 msgid "În 2019, unde fișierul Ministerului avea celula goală, ANAF a publicat 0: trecerea de la gol la 0 nu e o scădere."
 msgstr "În 2019, unde fișierul Ministerului avea celula goală, ANAF a publicat 0: trecerea de la gol la 0 nu e o scădere."
@@ -34348,6 +34605,26 @@ msgstr "în 2020 nu apare în date"
 #: src/features/elections/analytics/components/partide-charts.tsx:259
 msgid "în 2020: {0}"
 msgstr "în 2020: {0}"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:18
+msgid "În 2021, munca în altă localitate era mai frecventă în rândul persoanelor ocupate din mediul rural."
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:24
+msgid "În 2021, România avea cu <0>{difference} de locuitori</0> mai puțini decât în 1966. Majoritatea trăia acum în mediul urban."
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:48
+msgid "În 2024, ce pondere aveau în totalul țării cele <0>{units} de comune și orașe</0> din teritoriile metropolitane, fără municipiile centrale?"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:133
+msgid "În 2025, din cele {total} de schimbări de domiciliu, graficul le arată doar pe cele între urban și rural. Sunt incluse și comunele departe de orașe. Nu știm câte mutări au fost dintr-un oraș în propriile împrejurimi."
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:23
+msgid "În 2025, în gospodăriile private din România, rata din zonele rurale o depășea pe cea din zonele urbane dense cu <0>{gap} puncte procentuale</0>."
+msgstr ""
 
 #: src/features/private-companies/lib/company-analytics-text.ts:233
 msgid "În această versiune (schema v2), codul CAEN larg se potrivește cu orice observație a codului, inclusiv cu revizie necunoscută, iar o excludere cere acoperire CAEN completă și nicio observație cu acel cod."
@@ -34386,6 +34663,10 @@ msgstr "În afara graficului: {0} cu un singur candidat."
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:227
 msgid "în afara intervalului istoric publicat de sursă"
 msgstr "în afara intervalului istoric publicat de sursă"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:23
+msgid "În altă localitate din țară"
+msgstr ""
 
 #. placeholder {0}: selection.code ? ` (${selection.code})` : ''
 #: src/features/private-companies/components/profile/company-activities-band.tsx:487
@@ -34477,6 +34758,10 @@ msgstr "În București, aceste rezultate privesc sectoarele. Primarul general ș
 #: src/features/legal/components/analytics/analysis-acts.tsx:32
 msgid "În câte decizii ale instanțelor e numit, după titlurile lor"
 msgstr "În câte decizii ale instanțelor e numit, după titlurile lor"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:125
+msgid "În ce direcție își schimbă oamenii domiciliul?"
+msgstr ""
 
 #: src/features/justice/lib/analysis-questions.ts:43
 msgid "În ce etapă sunt dosarele penale?"
@@ -34584,6 +34869,10 @@ msgstr ""
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:470
 #~ msgid "în exemplu"
 #~ msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:127
+msgid "În fiecare an din 2011 până în 2025, au fost mai multe schimbări de domiciliu din orașe spre comune decât invers."
+msgstr ""
 
 #: src/features/justice/lib/analysis-text.ts:124
 msgid "în fond"
@@ -34709,13 +34998,12 @@ msgid "în listă:"
 msgstr "în listă:"
 
 #: src/features/studies/components/study-chapter-rail.tsx:67
-msgid "în lucru"
-msgstr "în lucru"
+#~ msgid "în lucru"
+#~ msgstr "în lucru"
 
 #: src/features/parliament/lib/bills-list-labels.ts:11
 #: src/features/parliament/lib/bills-list-labels.ts:29
 #: src/features/public-investments/pages/PublicInvestmentsLandingPage.tsx:159
-#: src/features/studies/components/study-chapter-section.tsx:39
 #: src/features/studies/components/study-explorer-page.tsx:47
 msgid "În lucru"
 msgstr "În lucru"
@@ -34924,6 +35212,10 @@ msgstr "În vigoare din"
 #: src/features/procurement/lib/procedure-text.ts:100
 msgid "în ziua contractului"
 msgstr "în ziua contractului"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:21
+msgid "În zonele rurale, aproape patru din zece persoane erau în risc de sărăcie sau excluziune socială."
+msgstr ""
 
 #: src/features/entity-search/components/entity-result-row.tsx:88
 #~ msgid "Inactiv"
@@ -35397,6 +35689,10 @@ msgstr "Începutul contractului"
 msgid "începutul ședinței"
 msgstr "începutul ședinței"
 
+#: src/features/studies/components/study-reading-bar.tsx:160
+msgid "Începutul studiului"
+msgstr ""
+
 #: src/features/legal/lib/legal-vocabulary.ts:384
 msgid "încetarea suspendării"
 msgstr "încetarea suspendării"
@@ -35594,6 +35890,7 @@ msgstr "Indică când a fost publicat proiectul de buget al primăriei tale."
 #: src/features/public-enterprises/components/enterprise/enterprise-parts.tsx:392
 #: src/features/statistics/agent/ins-dataset-markdown.ts:150
 #: src/features/statistics/components/comparison/comparison-rail.tsx:163
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:57
 msgid "Indicator"
 msgstr "Indicator"
 
@@ -36163,7 +36460,7 @@ msgstr "Opțiuni set de date INS"
 msgid "INS frequency"
 msgstr "Frecvență INS"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:425
+#: src/features/map-viewer/map/map-viewer-layers.ts:436
 msgid "INS has no values for this selection."
 msgstr "INS nu are valori pentru această selecție."
 
@@ -37001,6 +37298,15 @@ msgstr "Între {since} și {until}, achizițiile directe au crescut de la {from}
 #: src/features/procurement/lib/buyer-text.ts:342
 msgid "Între {since} și {until}, achizițiile directe au scăzut de la {from} la {to} pe an, în lei ai fiecărui an."
 msgstr "Între {since} și {until}, achizițiile directe au scăzut de la {from} la {to} pe an, în lei ai fiecărui an."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:55
+msgid "Între 1 ianuarie 2021 și 1 ianuarie 2026, în <0>{share} din {total} de teritorii metropolitane</0> a crescut ponderea celor cu domiciliul în împrejurimi. În cele mai multe cazuri, numărul lor a scăzut."
+msgstr ""
+
+#. placeholder {0}: count(-total.delta)
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:106
+msgid "Între 1 ianuarie 2022 și 1 ianuarie 2026, populația României a scăzut cu <0>{0} de persoane</0>."
+msgstr ""
 
 #: src/features/legal/components/analytics/analysis-controls.tsx:76
 msgid "Între doi ani"
@@ -38411,8 +38717,8 @@ msgid "Lecții scurte despre bugetele publice din România: de unde vin banii, p
 msgstr "Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale."
 
 #: src/features/studies/components/study-article-page.tsx:62
-msgid "Lectură"
-msgstr "Lectură"
+#~ msgid "Lectură"
+#~ msgstr "Lectură"
 
 #: src/components/footer/AppFooter.tsx:67
 msgid "Legal"
@@ -38565,6 +38871,7 @@ msgstr "Legăturile sunt citite din titluri: trimiteri, nu efecte. Sunt numărat
 #: src/features/legal/lib/legal-vocabulary.ts:115
 #: src/features/legal/lib/search-filters.ts:173
 #: src/features/parliament/lib/bills-list-labels.ts:30
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:45
 msgid "Lege"
 msgstr "Lege"
 
@@ -38752,7 +39059,7 @@ msgstr "Legea tipărește și rândul „Deficit\" (9901): {0}, care închide ve
 #~ msgstr "Legea, pe fonduri și ani"
 
 #: src/components/charts/redesign/display-settings.tsx:108
-#: src/features/map-viewer/components/map-viewer-legend.tsx:92
+#: src/features/map-viewer/components/map-viewer-legend.tsx:118
 msgid "Legend"
 msgstr "Legendă"
 
@@ -38951,7 +39258,7 @@ msgstr "Legislatura curentă"
 msgid "lei"
 msgstr "lei"
 
-#: src/components/theme/currency-toggle.tsx:66
+#: src/components/theme/currency-toggle.tsx:69
 #: src/features/national-budget/analytics/components/analytics-budgets.tsx:147
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:313
 #: src/features/procurement/components/analytics/analytics-answer.tsx:214
@@ -39104,9 +39411,13 @@ msgstr "Limbă: română"
 #~ msgid "Limite cunoscute"
 #~ msgstr ""
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d02-rural-and-metropolitan.tsx:252
+msgid "Limite UAT"
+msgstr ""
+
 #: src/features/budget-map/components/map-page-map.tsx:70
 #: src/features/landing/components/budget-map/budget-map.tsx:63
-#: src/features/map-viewer/map/map-viewer-map.tsx:391
+#: src/features/map-viewer/map/map-viewer-map.tsx:402
 msgid "Limite UAT: ANCPI, prin"
 msgstr "Limite UAT: ANCPI, prin"
 
@@ -39812,7 +40123,7 @@ msgstr "Se încarcă comentariile..."
 #~ msgid "Loading data..."
 #~ msgstr "Se încarcă datele..."
 
-#: src/features/map-viewer/map/map-viewer-map.tsx:864
+#: src/features/map-viewer/map/map-viewer-map.tsx:879
 msgid "Loading data…"
 msgstr "Se încarcă datele…"
 
@@ -40306,6 +40617,7 @@ msgid "locuințe terminate"
 msgstr "locuințe terminate"
 
 #: src/features/statistics/lib/territory-derived.ts:199
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:41
 msgid "Locuințe terminate"
 msgstr "Locuințe terminate"
 
@@ -40394,6 +40706,10 @@ msgstr "locul {place} din {groups} grupuri din cameră"
 #: src/features/elections/analytics/components/locality-measure-map.tsx:41
 msgid "locul {rank} din {0}"
 msgstr "locul {rank} din {0}"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:22
+msgid "Locul de muncă în 2021"
+msgstr ""
 
 #: src/features/procurement/components/analytics/analytics-place-field.tsx:185
 msgid "Locul firmei"
@@ -41160,8 +41476,8 @@ msgstr "manual"
 #: src/features/advanced-map-analytics/components/map-panel-top.tsx:19
 #: src/features/advanced-map-datasets/components/series-values-bar.tsx:60
 #: src/features/map-viewer/components/map-viewer-controls.tsx:72
-#: src/features/map-viewer/map/map-viewer-map.tsx:268
-#: src/features/map-viewer/map/map-viewer-map.tsx:272
+#: src/features/map-viewer/map/map-viewer-map.tsx:277
+#: src/features/map-viewer/map/map-viewer-map.tsx:281
 msgid "Map"
 msgstr "Hartă"
 
@@ -41290,15 +41606,15 @@ msgstr "Starea hărții"
 #~ msgid "Map View"
 #~ msgstr "Vizualizare hartă"
 
-#: src/features/map-viewer/map/map-viewer-map.tsx:271
+#: src/features/map-viewer/map/map-viewer-map.tsx:280
 msgid "Map: {mapTitle}"
 msgstr "Hartă: {mapTitle}"
 
-#: src/features/map-viewer/map/map-viewer-map.tsx:271
+#: src/features/map-viewer/map/map-viewer-map.tsx:280
 msgid "Map: {mapTitle}. Series: {seriesLabel}"
 msgstr "Hartă: {mapTitle}. Serie: {seriesLabel}"
 
-#: src/features/map-viewer/map/map-viewer-map.tsx:272
+#: src/features/map-viewer/map/map-viewer-map.tsx:281
 msgid "Map. Series: {seriesLabel}"
 msgstr "Hartă. Serie: {seriesLabel}"
 
@@ -41665,6 +41981,14 @@ msgstr "Mediu și ape"
 msgid "mediu, poluare, ape"
 msgstr "mediu, poluare, ape"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:12
+msgid "Mediul rural"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:13
+msgid "Mediul urban"
+msgstr ""
+
 #: src/components/entities/views/entity-profile-view.presentation.tsx:231
 msgid "Medium"
 msgstr "Mediu"
@@ -41675,8 +41999,8 @@ msgstr "Oportunitate medie"
 
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:242
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3273
-#: src/features/map-viewer/components/map-viewer-details.tsx:146
-#: src/features/map-viewer/components/map-viewer-details.tsx:161
+#: src/features/map-viewer/components/map-viewer-details.tsx:149
+#: src/features/map-viewer/components/map-viewer-details.tsx:164
 msgid "Members"
 msgstr "Membri"
 
@@ -41847,7 +42171,7 @@ msgstr "Metodologie"
 msgid "Metodologie și surse"
 msgstr "Metodologie și surse"
 
-#: src/features/studies/components/study-article-page.tsx:92
+#: src/features/studies/components/study-article-end.tsx:76
 msgid "Metodologie, surse și date"
 msgstr "Metodologie, surse și date"
 
@@ -41883,6 +42207,10 @@ msgstr "MFin · 2025 · date operative"
 #: src/features/private-companies/lib/company-profile-text.ts:276
 #~ msgid "microîntreprindere, sub 10 salariați"
 #~ msgstr "microîntreprindere, sub 10 salariați"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:24
+msgid "Migrație internațională"
+msgstr ""
 
 #: src/routes/maps/editor/$mapId.lazy.tsx:86
 msgid "Migrating map editor link..."
@@ -42460,7 +42788,7 @@ msgid "Modules"
 msgstr "Module"
 
 #: src/components/sidebar/app-sidebar.tsx:59
-#: src/components/theme/currency-toggle.tsx:62
+#: src/components/theme/currency-toggle.tsx:65
 msgid "Monedă"
 msgstr "Monedă"
 
@@ -42468,7 +42796,7 @@ msgstr "Monedă"
 msgid "Moneda și TVA-ul acestei valori nu sunt confirmate."
 msgstr "Moneda și TVA-ul acestei valori nu sunt confirmate."
 
-#: src/components/theme/currency-toggle.tsx:80
+#: src/components/theme/currency-toggle.tsx:83
 msgid "Monedă: {selectedCurrency}"
 msgstr "Monedă: {selectedCurrency}"
 
@@ -44485,7 +44813,7 @@ msgstr "Nu"
 msgid "No active notifications"
 msgstr "Nicio notificare activă"
 
-#: src/features/map-viewer/components/map-viewer-legend.tsx:113
+#: src/features/map-viewer/components/map-viewer-legend.tsx:142
 msgid "No active series"
 msgstr "Nicio serie activă"
 
@@ -44642,16 +44970,16 @@ msgstr "Nu este asociat niciun cod de județ."
 
 #: src/features/map-analysis/components/groups-section.tsx:33
 #: src/features/map-analysis/components/groups-section.tsx:194
-#: src/features/map-viewer/components/map-viewer-details.tsx:191
-#: src/features/map-viewer/components/map-viewer-details.tsx:241
+#: src/features/map-viewer/components/map-viewer-details.tsx:194
+#: src/features/map-viewer/components/map-viewer-details.tsx:244
 msgid "no data"
 msgstr "fără date"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:527
 #: src/features/advanced-map-datasets/components/dataset-editor-map-preview.tsx:34
-#: src/features/map-viewer/components/map-viewer-details.tsx:191
-#: src/features/map-viewer/map/map-viewer-layers.ts:84
-#: src/lib/map-bins/bins.ts:461
+#: src/features/map-viewer/components/map-viewer-details.tsx:194
+#: src/features/map-viewer/map/map-viewer-layers.ts:87
+#: src/lib/map-bins/bins.ts:468
 msgid "No data"
 msgstr "Fără date"
 
@@ -44688,7 +45016,7 @@ msgstr "Nu sunt date disponibile pentru afișarea evoluției angajamentelor."
 msgid "No data available to display financial evolution."
 msgstr "Nu sunt date disponibile pentru afișarea evoluției financiare."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:381
+#: src/features/map-viewer/map/map-viewer-layers.ts:392
 msgid "no data for some members"
 msgstr "fără date pentru unii membri"
 
@@ -44989,7 +45317,7 @@ msgstr "Nu există rapoarte pe această pagină pentru lunile de încheiere sele
 #~ msgstr "Fără UAT rezolvat"
 
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:222
-#: src/features/map-viewer/components/map-viewer-details.tsx:170
+#: src/features/map-viewer/components/map-viewer-details.tsx:173
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:129
 #: src/features/map-viewer/components/map-viewer-table.tsx:614
 msgid "No results"
@@ -45348,7 +45676,7 @@ msgstr "Notele sursei:"
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1621
 #: src/features/map-viewer/components/map-viewer-about-dialog.tsx:76
-#: src/features/map-viewer/components/map-viewer-legend.tsx:28
+#: src/features/map-viewer/components/map-viewer-legend.tsx:29
 msgid "Notes"
 msgstr "Note"
 
@@ -47241,6 +47569,10 @@ msgstr "O procedură de achiziție publică din SEAP: ce s-a cerut, cui s-a atri
 msgid "o rată anuală pe trei ani: suma evenimentelor împărțită la suma populațiilor."
 msgstr "o rată anuală pe trei ani: suma evenimentelor împărțită la suma populațiilor."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:74
+msgid "O săgeată pentru fiecare teritoriu, după numărul de persoane din împrejurimi"
+msgstr ""
+
 #: src/features/elections/hooks/use-issue-descriptions.ts:31
 msgid "O secție de votare obișnuită a raportat zero la toate rubricile, inclusiv la numărul de alegători înscriși."
 msgstr "O secție de votare obișnuită a raportat zero la toate rubricile, inclusiv la numărul de alegători înscriși."
@@ -48112,9 +48444,26 @@ msgstr "oraș"
 msgid "Oraș"
 msgstr "Oraș"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:45
+msgid "Oraș central"
+msgstr ""
+
 #: src/features/elections/analytics/lib/races.ts:150
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:35
 msgid "Orașe"
 msgstr "Orașe"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:34
+msgid "Orașe cu populație în scădere, grupuri incluse succesiv"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:16
+msgid "Orașe mici și suburbii"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d02.communes.tsx:138
+msgid "Orașe și municipii"
+msgstr ""
 
 #: src/features/statistics/lib/comparison-presets.ts:79
 msgid "Orașe universitare"
@@ -49068,7 +49417,7 @@ msgstr "Parlamentul<0/>României"
 #~ msgid "Parser"
 #~ msgstr ""
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:408
+#: src/features/map-viewer/map/map-viewer-layers.ts:419
 msgid "Part of this series could not be calculated."
 msgstr "O parte din această serie nu a putut fi calculată."
 
@@ -50136,6 +50485,10 @@ msgstr "Pentru {year} folosim „primul la voturi — ales după regula turului 
 #~ msgid "Pentru {year}, legea bugetului de stat a aprobat cheltuieli de {0}."
 #~ msgstr "Pentru {year}, legea bugetului de stat a aprobat cheltuieli de {0}."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:50
+msgid "Pentru <0>{reversed} din cele {total} de orașe</0> comparate, numărul persoanelor cu domiciliul în împrejurimi a scăzut după delimitarea din lege și a crescut după cea a Eurostat. Am exclus orașul central din ambele calcule."
+msgstr ""
+
 #: src/features/elections/analytics/components/mayoralty-section.tsx:203
 msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
 msgstr "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
@@ -50616,6 +50969,10 @@ msgstr "peste {0} lei"
 msgid "peste {formatted}"
 msgstr "peste {formatted}"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:48
+msgid "Peste {minutes} de minute"
+msgstr ""
+
 #: src/features/parliament/lib/votes-register-format.ts:29
 msgid "peste {number}"
 msgstr "peste {number}"
@@ -50623,6 +50980,10 @@ msgstr "peste {number}"
 #: src/features/ngos/hub/ngo-hub-labels.ts:51
 msgid "peste 1 mil."
 msgstr "peste 1 mil."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:62
+msgid "Peste 80% din creșterea plăților totale a venit din secțiunea de dezvoltare."
+msgstr ""
 
 #: src/features/statistics/components/hub/hub-county-band.tsx:224
 msgid "peste medie"
@@ -50810,6 +51171,14 @@ msgstr "Platforma nu servește acum contractele atribuite. Revino mai târziu."
 msgid "Plăți"
 msgstr ""
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:26
+msgid "Plăți cel puțin duble în 2025 față de 2024"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:13
+msgid "Plăți de funcționare cel puțin duble"
+msgstr ""
+
 #: src/features/national-budget/analytics/lib/analytics-format.ts:95
 msgctxt "national budget classification"
 msgid "Plăți din anii trecuți, recuperate"
@@ -50830,6 +51199,10 @@ msgstr "plăți PNRR"
 #: src/features/private-companies/lib/company-profile-text.ts:441
 msgid "Plăți PNRR"
 msgstr "Plăți PNRR"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:13
+msgid "Plăți totale cel puțin duble"
+msgstr ""
 
 #. placeholder {0}: inPeriod(view.text)
 #. placeholder {1}: populationText(view.year) ?? ''
@@ -51026,6 +51399,9 @@ msgstr "poliție, protecție civilă și pompieri, instanțe, penitenciare"
 
 #: src/features/elections/front-door/lib/front-door-map.ts:114
 #: src/features/elections/front-door/lib/front-door-map.ts:127
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:57
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:32
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:23
 msgid "Pondere"
 msgstr "Pondere"
 
@@ -51036,6 +51412,18 @@ msgstr "Pondere din numărul contractelor fiecărui an. În dreapta: negocierea 
 #: src/features/ngos/components/ngo-services-page.tsx:479
 #~ msgid "Pondere judeteana"
 #~ msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:48
+msgid "Pondere mai mare și mai mulți oameni"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:47
+msgid "Pondere mai mare, dar mai puțini oameni"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:49
+msgid "Pondere mai mică și mai puțini oameni"
+msgstr ""
 
 #: src/features/elections/analytics/components/mayoralty-section.tsx:163
 msgid "Pondere păstrată"
@@ -51048,6 +51436,14 @@ msgstr "Pondere păstrată"
 msgid "Pondere publicată"
 msgstr "Pondere publicată"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
+msgid "Pondere rurală"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
+msgid "Pondere urbană"
+msgstr ""
+
 #: src/features/elections/catalog/election-contest-page.tsx:182
 msgid "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
 msgstr "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
@@ -51055,6 +51451,10 @@ msgstr "Ponderea fiecărui competitor se calculează din voturile valabile. Prez
 #: src/features/elections/front-door/components/front-door-lists.tsx:92
 msgid "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
 msgstr "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:56
+msgid "Ponderea împrejurimilor în 2024"
+msgstr ""
 
 #: src/features/national-budget/home/components/person-debt.tsx:293
 msgid "Ponderea în PIB e cea tipărită în buletinul anului; pentru {computed}, unde datele încărcate nu au ponderea tipărită, e deficitul împărțit la PIB-ul anual publicat de INS (Tempo CON111B; 2025, provizoriu), deci poate diferi de cea publicată de minister."
@@ -51182,9 +51582,17 @@ msgstr "Populația județelor pentru {year} nu e încă în datele paginii, iar 
 msgid "Populația nu s-a putut citi."
 msgstr "Populația nu s-a putut citi."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:32
+msgid "Populația recenzată în România"
+msgstr ""
+
 #: src/features/statistics/lib/landing-constants.ts:59
 msgid "Populația rezidentă"
 msgstr "Populația rezidentă"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:35
+msgid "Populația rezidentă a României a scăzut de la <0>{start}</0> de persoane la 1 ianuarie 2025 la <1>{end}</1> de persoane la 1 ianuarie 2026."
+msgstr ""
 
 #. placeholder {0}: population.period
 #: src/features/statistics/components/hub/hub-facts.tsx:110
@@ -51194,6 +51602,10 @@ msgstr "Populația rezidentă la 1 ianuarie {0}"
 #: src/features/ngos/hub/ngo-hub-page.tsx:148
 #~ msgid "Populația rezidentă la 1 ianuarie {year}"
 #~ msgstr "Populația rezidentă la 1 ianuarie {year}"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:100
+msgid "Populația rezidentă la 1 ianuarie și schimbarea între 2022 și 2026"
+msgstr ""
 
 #: src/features/entities/agent/entity-markdown.ts:390
 #: src/features/entities/agent/entity-markdown.ts:390
@@ -51293,7 +51705,7 @@ msgstr "Grilă populație: Oprit"
 msgid "Population grid: On"
 msgstr "Grilă populație: Pornit"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:419
+#: src/features/map-viewer/map/map-viewer-layers.ts:430
 msgid "Population is missing for some UATs."
 msgstr "Populația lipsește pentru unele UAT-uri."
 
@@ -53450,7 +53862,7 @@ msgstr "Instituțiile publice transferă adesea fonduri între ele (de exemplu, 
 #~ msgid "Public investments"
 #~ msgstr "Investiții publice"
 
-#: src/features/map-viewer/page/map-viewer-public-head.ts:55
+#: src/features/map-viewer/page/map-viewer-public-head.ts:59
 msgid "Public map"
 msgstr "Hartă publică"
 
@@ -55379,6 +55791,10 @@ msgstr "Necesită variație; regula este omisă dacă deviația standard este ze
 msgid "reședință"
 msgstr "reședință"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:23
+msgid "Reședință"
+msgstr ""
+
 #: src/features/elections/analytics/lib/races.ts:150
 msgid "Reședința de județ"
 msgstr "Reședința de județ"
@@ -56060,6 +56476,10 @@ msgstr "Rezumat generat de AI din textul actului. Este un strat explicativ, nu t
 #~ msgid "Rezumatul și structura de mai jos descriu actul așa cum a fost republicat la {0}. Referințele sunt numărate pentru întregul act, deci pot fi și anterioare republicării. Nu deținem textul consolidat la zi — pentru versiunea în vigoare, consultă textul oficial."
 #~ msgstr "Rezumatul și structura de mai jos descriu actul așa cum a fost republicat la {0}. Referințele sunt numărate pentru întregul act, deci pot fi și anterioare republicării. Nu deținem textul consolidat la zi — pentru versiunea în vigoare, consultă textul oficial."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:31
+msgid "Risc de sărăcie sau excluziune socială, România, 2025"
+msgstr ""
+
 #: src/features/legal/components/legislation-guide.tsx:158
 #~ msgid "Riscul principal de interpretare greșită din acest modul, spus pe față."
 #~ msgstr "Riscul principal de interpretare greșită din acest modul, spus pe față."
@@ -56112,6 +56532,7 @@ msgstr "Detectare robustă a anomaliilor bazată pe deviația absolută mediană
 #: src/features/statistics/lib/ins-share-view.ts:181
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:143
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:146
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:57
 msgid "România"
 msgstr "România"
 
@@ -56241,6 +56662,11 @@ msgstr "Nume regulă"
 #~ msgid "run"
 #~ msgstr "rulare"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:61
+msgid "Rural"
+msgstr ""
+
 #: src/features/private-companies/lib/company-registry-text.ts:171
 msgid "S-au schimbat înscrierile pentru: {fields}."
 msgstr "S-au schimbat înscrierile pentru: {fields}."
@@ -56328,6 +56754,10 @@ msgstr "Salariați pe firmă:"
 #: src/features/private-companies/components/profile/company-figures.tsx:63
 msgid "Salariați, {year}"
 msgstr "Salariați, {year}"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:42
+msgid "Salariați, media anuală"
+msgstr ""
 
 #: src/features/statistics/lib/territory-derived.ts:160
 msgid "salariați, medie anuală"
@@ -56547,12 +56977,21 @@ msgstr "Scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}: o dife
 #: src/features/statistics/components/comparison/comparison-standings.tsx:136
 #: src/features/statistics/components/hub/hub-then-now.tsx:53
 #: src/features/statistics/components/hub/hub-then-now.tsx:96
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:101
 msgid "Schimbare"
 msgstr "Schimbare"
 
 #: src/features/parliament/components/stenogram-sitting-head.tsx:173
 msgid "schimbare la conducere"
 msgstr "schimbare la conducere"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:66
+msgid "Schimbarea în împrejurimi, 2021–2026"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:72
+msgid "Schimbarea în persoane, de la 1 ianuarie 2021 la 1 ianuarie 2026"
+msgstr ""
 
 #: src/features/elections/analytics/lib/analytics-views.ts:42
 msgid "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ."
@@ -56564,9 +57003,17 @@ msgstr "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ.
 #~ msgid "Schimbarea populației ({0} → {1})"
 #~ msgstr "Schimbarea populației ({0} → {1})"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:66
+msgid "Schimbarea populației după domiciliu în împrejurimi, 1 ianuarie 2021 – 1 ianuarie 2026"
+msgstr ""
+
 #: src/features/statistics/pages/statistics-landing-page.tsx:102
 #~ msgid "Schimbarea populației pe județe"
 #~ msgstr "Schimbarea populației pe județe"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:30
+msgid "Schimbarea populației rezidente"
+msgstr ""
 
 #: src/features/legal/components/hub/legislation-hub-lib.ts:149
 #~ msgid "Schimbări"
@@ -56575,6 +57022,10 @@ msgstr "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ.
 #: src/features/legal/components/changes/legislation-changes-page.tsx:144
 msgid "Schimbări ale actelor"
 msgstr "Schimbări ale actelor"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:139
+msgid "Schimbări de domiciliu în România"
+msgstr ""
 
 #: src/features/legal/components/changes/legislation-changes-page.tsx:218
 msgid "Schimbări fără dată de intrare în vigoare"
@@ -57791,8 +58242,8 @@ msgstr "Caută localități"
 msgid "Search maps"
 msgstr "Caută în hărți"
 
-#: src/features/map-viewer/components/map-viewer-details.tsx:167
-#: src/features/map-viewer/components/map-viewer-details.tsx:167
+#: src/features/map-viewer/components/map-viewer-details.tsx:170
+#: src/features/map-viewer/components/map-viewer-details.tsx:170
 msgid "Search members"
 msgstr "Caută membri"
 
@@ -59362,6 +59813,7 @@ msgstr "Afișează doar fondurile transferate către alte unități ale administ
 #: src/features/private-companies/lib/company-profile-text.ts:481
 #: src/features/procurement/lib/direct-purchase-value-text.ts:111
 #: src/features/public-enterprises/lib/enterprise-text.ts:110
+#: src/features/studies/components/study-article-cover.tsx:34
 msgid "și"
 msgstr "și"
 
@@ -59604,6 +60056,10 @@ msgstr "Singurul contract atribuit în {year} a fost negociat fără anunț prea
 #: src/features/procurement/lib/supplier-text.ts:344
 msgid "Singurul contract din {year} a fost câștigat împreună cu alți câștigători, în asociere."
 msgstr "Singurul contract din {year} a fost câștigat împreună cu alți câștigători, în asociere."
+
+#: src/features/studies/lib/study-route-head.ts:47
+msgid "Sinteză vizuală"
+msgstr ""
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:256
@@ -59896,6 +60352,10 @@ msgstr "Sold bugetar (cash)"
 msgid "Sold, % din venituri"
 msgstr "Sold, % din venituri"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:54
+msgid "Sold, persoane"
+msgstr ""
+
 #: src/features/national-budget/home/components/home-head.tsx:174
 #~ msgid "Soldul de casă reflectă încasările și plățile bugetare. Soldul ESA 2010 urmează regulile conturilor naționale."
 #~ msgstr "Soldul de casă reflectă încasările și plățile bugetare. Soldul ESA 2010 urmează regulile conturilor naționale."
@@ -59971,7 +60431,7 @@ msgstr "Unele valori locale sunt invalide. Închiderea acum va elimina modifică
 msgid "Some periods are unavailable. Totals and calculations requiring them are not shown."
 msgstr "Unele perioade nu au date disponibile. Totalurile și calculele care depind de ele nu sunt afișate."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:427
+#: src/features/map-viewer/map/map-viewer-layers.ts:438
 msgid "Some rows of the uploaded data were skipped."
 msgstr "Unele rânduri din datele încărcate au fost omise."
 
@@ -59987,11 +60447,11 @@ msgstr "Unele sectoare bugetare nu au un raport financiar pentru decembrie."
 msgid "Some series are unavailable. Review the details before using this chart."
 msgstr "Unele serii nu sunt disponibile. Verifică detaliile înainte de a folosi acest grafic."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:410
+#: src/features/map-viewer/map/map-viewer-layers.ts:421
 msgid "Some values could not be calculated."
 msgstr "Unele valori nu au putut fi calculate."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:412
+#: src/features/map-viewer/map/map-viewer-layers.ts:423
 msgid "Some values divide by zero and are left out."
 msgstr "Unele valori nu se pot calcula (împărțire la zero) și au fost omise."
 
@@ -60239,6 +60699,7 @@ msgstr "Împarte UAT-urile relativ la valoarea mediană. Mai robust decât filtr
 #: src/features/statistics/components/uat-map/uat-map-series.ts:123
 #: src/features/statistics/lib/landing-constants.ts:170
 #: src/features/statistics/pages/statistics-hub-page.tsx:354
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:22
 msgid "Spor natural"
 msgstr "Spor natural"
 
@@ -61039,7 +61500,6 @@ msgstr "Structura nu a putut fi citită."
 msgid "studenți"
 msgstr "studenți"
 
-#: src/features/studies/components/study-article-page.tsx:33
 #: src/features/studies/components/study-catalogue-page.tsx:24
 #: src/features/studies/lib/study-route-head.ts:37
 #: src/routes/studii/index.tsx:39
@@ -61251,6 +61711,10 @@ msgstr ""
 #: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:28
 msgid "suma celor {all}, cum le raportează MIPE"
 msgstr "suma celor {all}, cum le raportează MIPE"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d05.tsx:55
+msgid "Suma celor două solduri"
+msgstr ""
 
 #: src/features/procurement/lib/caveat-text.ts:268
 msgid "Suma nerepartizată este numărată în regiunea membrului care reprezintă asocierea."
@@ -61830,8 +62294,9 @@ msgstr "Sursa: stenogramele publicate de <0>Camera Deputaților</0> și de <1>Se
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:640
 #: src/features/public-enterprises/components/authority/authority-portfolio-page.tsx:34
 #: src/features/public-enterprises/components/enterprise/enterprise-sections.ts:15
-#: src/features/studies/components/study-methodology-page.tsx:71
+#: src/features/studies/components/study-claim.tsx:63
 #: src/features/studies/components/study-methodology-page.tsx:85
+#: src/features/studies/components/study-methodology-page.tsx:127
 #: src/features/studies/components/study-source-list.tsx:17
 msgid "Surse"
 msgstr "Surse"
@@ -61963,7 +62428,7 @@ msgstr "Sursele indică mai multe proiecte de lege diferite pentru acest vot, a�
 msgid "Sursele nu sunt de acord despre ce s-a abrogat."
 msgstr "Sursele nu sunt de acord despre ce s-a abrogat."
 
-#: src/features/studies/lib/study-route-head.ts:47
+#: src/features/studies/lib/study-route-head.ts:58
 msgid "Sursele, definițiile și calculele din spatele fiecărei cifre din studiul „{studyTitle}”."
 msgstr "Sursele, definițiile și calculele din spatele fiecărei cifre din studiul „{studyTitle}”."
 
@@ -62279,6 +62744,7 @@ msgstr "proceduri de licitație"
 #~ msgstr "Tendință anuală"
 
 #: src/features/statistics/components/comparison/comparison-rail.tsx:194
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d09.tsx:67
 msgid "Teritorii"
 msgstr "Teritorii"
 
@@ -62293,6 +62759,10 @@ msgstr "Teritorii comparate"
 #: src/features/statistics/pages/statistics-hub-page.tsx:122
 #~ msgid "teritorii, de la țară la localitate"
 #~ msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d02.communes.tsx:104
+msgid "Teritoriile metropolitane din România. Comunele și orașele sunt marcate în două nuanțe de albastru. Punctele indică municipiile centrale."
+msgstr ""
 
 #: src/features/statistics/lib/dimension-labels.ts:14
 msgid "teritoriu"
@@ -62620,7 +63090,7 @@ msgstr "Răspunsul este:"
 msgid "The association email address is not valid."
 msgstr "Adresa de email a asociatiei nu este valida."
 
-#: src/features/map-analysis/components/histogram.tsx:311
+#: src/features/map-analysis/components/histogram.tsx:312
 msgid "The band under the axis: the map's colours"
 msgstr "Banda de sub axă: culorile hărții"
 
@@ -62805,7 +63275,7 @@ msgstr "Contestația generată necesită identitatea expeditorului."
 msgid "The government planned to spend <0>{0}</0> on Infrastructure in {selectedYear}."
 msgstr "Guvernul a planificat să cheltuie <0>{0}</0> pe Infrastructură în {selectedYear}."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:385
+#: src/features/map-viewer/map/map-viewer-layers.ts:396
 msgid "the group could not be calculated"
 msgstr "grupul nu a putut fi calculat"
 
@@ -62817,7 +63287,7 @@ msgstr "Intervalele histogramei"
 msgid "The INS aggregate cannot be represented as a finite value."
 msgstr "Valoarea agregată INS nu poate fi reprezentată ca număr finit."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:422
+#: src/features/map-viewer/map/map-viewer-layers.ts:433
 msgid "The INS dataset could not be found."
 msgstr "Setul de date INS nu a fost găsit."
 
@@ -62955,7 +63425,7 @@ msgstr "Previzualizarea hărții folosește doar starea persistentă a setului d
 msgid "The map shows the values of a series: budget execution, INS statistics or one of your own."
 msgstr "Harta arată valorile unei serii: execuție bugetară, statistică INS sau o serie a ta."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:444
+#: src/features/map-viewer/map/map-viewer-layers.ts:455
 msgid "The map's colour classes could not be applied."
 msgstr "Clasele de culoare ale hărții nu au putut fi aplicate."
 
@@ -62963,7 +63433,7 @@ msgstr "Clasele de culoare ale hărții nu au putut fi aplicate."
 msgid "The map's filters do not apply to the analysis."
 msgstr "Filtrele hărții nu se aplică analizei."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:431
+#: src/features/map-viewer/map/map-viewer-layers.ts:442
 msgid "The map's filters leave out every UAT."
 msgstr "Filtrele hărții exclud toate UAT-urile."
 
@@ -62992,7 +63462,7 @@ msgstr "Hărțile pe care le creezi rămân private până alegi să le publici.
 msgid "The mean is pulled up by the largest values."
 msgstr "Media e trasă în sus de valorile cele mai mari."
 
-#: src/features/map-analysis/components/histogram.tsx:156
+#: src/features/map-analysis/components/histogram.tsx:157
 msgid "the median"
 msgstr "mediana"
 
@@ -63210,7 +63680,7 @@ msgstr "UAT-ul {name} apare de mai multe ori"
 msgid "The unusual values, the farthest first"
 msgstr "Valorile neobișnuite, de la cea mai îndepărtată"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:429
+#: src/features/map-viewer/map/map-viewer-layers.ts:440
 msgid "The uploaded data has duplicate rows."
 msgstr "Datele încărcate au rânduri duplicate."
 
@@ -63488,7 +63958,7 @@ msgstr "Acest pas pe secțiuni nu are secțiuni de afișat."
 msgid "This series has no data in the selected years."
 msgstr "Seria nu are date în anii aleși."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:415
+#: src/features/map-viewer/map/map-viewer-layers.ts:426
 msgid "This series mixes different units."
 msgstr "Această serie amestecă unități diferite."
 
@@ -63496,7 +63966,8 @@ msgstr "Această serie amestecă unități diferite."
 #~ msgid "This snapshot will be visible on the public map URL."
 #~ msgstr "Acest instantaneu va fi vizibil la URL-ul public al hărții."
 
-#: src/features/studies/components/study-article-page.tsx:71
+#: src/features/studies/components/study-article-cover.tsx:100
+#: src/features/studies/components/study-view.tsx:16
 msgid "This study is available in Romanian only for now."
 msgstr "Deocamdată, acest studiu este disponibil doar în limba română."
 
@@ -63578,6 +64049,10 @@ msgstr "timp"
 #: src/features/legal/components/analytics/legislation-front-door-bands.tsx:104
 #~ msgid "Timp"
 #~ msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/access.tsx:69
+msgid "Timp estimat până la oraș pentru majoritatea populației"
+msgstr ""
 
 #: src/features/justice/lib/echr-text.ts:93
 msgid "Timpul de la cerere la hotărâre e calculat de Transparenta.eu din numărul cererii (anul depunerii) până la anul hotărârii; nu e o statistică a Curții."
@@ -64415,6 +64890,10 @@ msgstr "Toate stările"
 msgid "Toate stenogramele"
 msgstr "Toate stenogramele"
 
+#: src/features/studies/components/study-article-end.tsx:87
+msgid "Toate studiile"
+msgstr ""
+
 #: src/features/statistics/components/filters/dataset-explorer-theme-tree.tsx:83
 #~ msgid "Toate temele"
 #~ msgstr ""
@@ -64670,6 +65149,7 @@ msgstr "tot textul"
 #: src/features/public-institutions/components/public-institutions-figures.tsx:84
 #: src/features/public-institutions/components/public-institutions-head.tsx:240
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:279
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
 msgid "Total"
 msgstr "Total"
 
@@ -64716,6 +65196,10 @@ msgstr "Total Venituri"
 msgid "Total living area (LOC103B)"
 msgstr "Suprafață locuibilă totală (LOC103B)"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/work.tsx:23
+msgid "Total persoane ocupate"
+msgstr ""
+
 #. placeholder {0}: formatNgoMoneyText(reported)
 #. placeholder {1}: formatNgoMoneyText(adjusted)
 #: src/features/ngos/hub/ngo-hub-page.tsx:447
@@ -64731,6 +65215,10 @@ msgstr "Total raportat {0}; fără ele {1}."
 #: src/lib/commitments-metrics.ts:37
 msgid "Total receipts"
 msgstr "Recepții totale"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d07-age-structure.tsx:81
+msgid "Total România"
+msgstr ""
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:70
 msgid "Total Spending"
@@ -65716,7 +66204,7 @@ msgstr "Ultimul contract, încheiat"
 msgid "Ultimul număr din date: {0}"
 msgstr "Ultimul număr din date: {0}"
 
-#: src/features/challenges/components/analysis/challenge-entity-latest-report-line.tsx:25
+#: src/features/challenges/components/analysis/challenge-entity-latest-report-line.tsx:26
 msgid "Ultimul raport: {month}"
 msgstr "Ultimul raport: {month}"
 
@@ -65934,6 +66422,10 @@ msgstr "Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la
 #~ msgid "Un scrutin dintr-o ediție de date electorale: funcția, aria și turul raportate de sursă. Rezultatele nu sunt încă disponibile."
 #~ msgstr "Un scrutin dintr-o ediție de date electorale: funcția, aria și turul raportate de sursă. Rezultatele nu sunt încă disponibile."
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:59
+msgid "Un segment reprezintă cinci orașe. Fiecare rând este inclus în cel de deasupra."
+msgstr ""
+
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:220
 msgid "un semnal de calitate"
 msgstr "un semnal de calitate"
@@ -66031,6 +66523,7 @@ msgstr "Indisponibil"
 #: src/features/private-companies/components/analytics/analytics-head.tsx:218
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:392
 #: src/features/procurement/lib/analytics-questions.ts:54
+#: src/features/studies/components/study-claim.tsx:49
 msgid "Unde"
 msgstr "Unde"
 
@@ -66630,6 +67123,11 @@ msgstr "Serie de date"
 msgid "Upper fence"
 msgstr "Limita superioară"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:58
+msgid "Urban"
+msgstr ""
+
 #: src/features/parliament/lib/agenda-format.ts:409
 msgid "Urgență"
 msgstr "Urgență"
@@ -66967,7 +67465,7 @@ msgstr "Validitatea referendumului"
 #: src/features/statistics/agent/ins-dataset-markdown.ts:167
 #: src/features/statistics/agent/ins-dataset-markdown.ts:167
 #: src/features/statistics/components/detail/detail-observations-table.tsx:169
-#: src/features/studies/components/study-methodology-page.tsx:115
+#: src/features/studies/components/study-methodology-page.tsx:172
 msgid "Valoare"
 msgstr "Valoare"
 
@@ -68051,7 +68549,7 @@ msgstr "Veniturile, cheltuielile și soldul fiecărei primării și al fiecărui
 #~ msgid "Verifică CUI-ul sau revino la lista întreprinderilor publice."
 #~ msgstr ""
 
-#: src/features/studies/components/study-figure.tsx:52
+#: src/features/studies/components/study-figure.tsx:59
 msgid "Verifică datele"
 msgstr "Verifică datele"
 
@@ -68241,6 +68739,10 @@ msgstr "Vezi captura sursă ({host})"
 #~ msgid "Vezi cazul de revizuire"
 #~ msgstr ""
 
+#: src/features/studies/components/study-claim.tsx:82
+msgid "Vezi cifra în metodologie"
+msgstr ""
+
 #: src/features/procurement/components/procurement-category-bars.tsx:357
 #: src/features/procurement/components/procurement-party-ranking.tsx:231
 msgid "Vezi clasamentul complet"
@@ -68279,6 +68781,14 @@ msgstr ""
 #: src/features/procurement/components/analytics/analytics-answer.tsx:340
 #~ msgid "Vezi firmele"
 #~ msgstr "Vezi firmele"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d02-rural-and-metropolitan.tsx:200
+msgid "Vezi harta"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d02-rural-and-metropolitan.tsx:195
+msgid "Vezi ilustrația"
+msgstr ""
 
 #: src/features/legal/components/act-relevance-band.tsx:115
 msgid "Vezi impactul fiscal"
@@ -69723,6 +70233,14 @@ msgstr "Ziua ultimei etape publicate pentru fiecare proiect."
 msgid "Ziua: {day}"
 msgstr "Ziua: {day}"
 
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:32
+msgid "Zonă"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d10.tsx:86
+msgid "Zona funcțională Eurostat"
+msgstr ""
+
 #: src/features/elections/catalog/election-contest-page.tsx:198
 msgid "Zona selectată nu are rezultate pentru acest scrutin."
 msgstr "Zona selectată nu are rezultate pentru acest scrutin."
@@ -69730,6 +70248,14 @@ msgstr "Zona selectată nu are rezultate pentru acest scrutin."
 #: src/features/elections/catalog/region-results-picker.tsx:127
 msgid "Zone cu rezultate"
 msgstr "Zone cu rezultate"
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:17
+msgid "Zone rurale"
+msgstr ""
+
+#: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:15
+msgid "Zone urbane dense"
+msgstr ""
 
 #: src/features/elections/catalog/region-results-picker.tsx:122
 msgid "Zonele nu s-au încărcat."

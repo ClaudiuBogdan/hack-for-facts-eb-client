@@ -35,7 +35,7 @@ export function StudyCataloguePage({ studies, locale }: { readonly studies: read
             <li key={study.slug} className={`${STUDY_RULE.strong} pt-4 pb-12`}>
               <article lang={text} className={STUDY_LAYOUT.columns}>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground @5xl/study:flex-col @5xl/study:items-start @5xl/study:gap-y-1.5">
-                  {study.status === 'draft' ? (
+                  {study.status !== 'published' ? (
                     <p className={STUDY_BADGE.partial}>
                       <Trans>Ciornă</Trans>
                     </p>

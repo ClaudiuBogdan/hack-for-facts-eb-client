@@ -712,58 +712,69 @@ that needs a size, a rule or a colour role imports it from there.
 
 ### Page skeleton
 
-One wide container, two columns once the page itself is 64rem wide
-(`STUDY_LAYOUT`):
+**The article** (`/studii/<slug>`, `STUDY_ARTICLE_LAYOUT`; the owner's pick of
+8 December 2026, prototype `study-page?v=sinteza`) is one wide page, top to
+bottom:
 
 ```
-[ rail 12–13rem ] [ content column ........................................ ]
-  section link      title, standfirst, facts
-  chapter list      prose on the measure (40rem) | margin
-  (sticky)          figure: title + view + table | caption, sources, verify
+cover        title (very large), standfirst, byline   | the study's picture + key
+reading bar  sticky: „Cuprins · <chapter being read>"  | the chapter's picture; progress line
+contents     every chapter with its pixel picture, all drawn alike; the AI notice
+highlights   „Câteva date interesante": the territory, then each share as one sentence
+chapters     written: picture, „Capitolul N", title, dek, prose | margin (pull-quotes)
+             in progress: one row under a hairline
+explorer     the call to „Cum arată situația în localitatea ta?"
+end          onward rows (methodology, explorer, all studies) and the colophon
 ```
 
-- **The rail orients.** It holds the link back to `/studii` and the chapter
-  list, which stays beside the text and marks the chapter being read
-  (`aria-current="location"`, a navy number and a medium weight). That marker is
-  the surface's one piece of motion, and it is an indicator, which
-  [Motion](#motion) allows. Without script the list is a list.
-- **The content column is wider than the prose.** Paragraphs, lists and
-  headings each hold themselves to the measure; a figure does not, so it takes
-  the full column and its notes land in the margin *beside* the drawing.
-- **Every split is a container query, never a viewport breakpoint.** The page
-  root is `@container/study` and the content column `@container/content`; the
-  rail splits off at `@5xl/study:` and a figure's margin at `@4xl/content:`. The
+- **One navigation follows the reader**: the reading bar. Its control is a link
+  to the contents without script and opens the same list in a popover with it;
+  the line on its lower edge is the reading progress, measured on the article.
+  Both are indicators, which [Motion](#motion) allows.
+- **The prose holds the measure; the margin beside it** takes pull-quotes (a
+  sentence of the paragraph, repeated, `aria-hidden`) and a figure takes both
+  columns.
+- **What belongs to one study** (its cover picture, its chapter pictures, its
+  highlights and pull-quotes) is that study's `ARTICLE`, never the generic
+  components' (`docs/studies/README.md`). Pictures are decoration: no axis, no
+  count, `aria-hidden`.
+- **Every split is a container query, never a viewport breakpoint.** The
+  article root is `@container/article`, a figure's view `@container/figure`. The
   window is not the page: the app sidebar and the reserved scrollbar gutter sit
   inside it, so `lg:`/`xl:` would hand a narrow page a wide layout. For the same
-  reason never size anything with `100vw`. Type sizes may still step at `sm:`
-  and `lg:`.
-- The catalogue, the methodology page and the explorer use the same two
-  columns, so the four pages read as one publication: facts or in-page links in
-  the rail, the subject in the content column.
+  reason never size anything with `100vw`.
+
+**The sub-pages** (catalogue, methodology, explorer, editions) keep two columns
+once the page is 64rem wide (`STUDY_LAYOUT`): facts or in-page links in a
+12–13rem rail, the subject in the content column (`@5xl/study:`,
+`@4xl/content:`).
 
 ### Reading measure and type scale
 
-Inter only. Long-form gets its own scale (`STUDY_TYPE`); interface text on
-these pages stays at the app's sizes.
+Inter only. The article's scale is `STUDY_ARTICLE_TYPE`, the sub-pages'
+`STUDY_TYPE`; interface text stays at the app's sizes. Headings set large pin
+the optical-size axis at its largest (`STUDY_DISPLAY`, Inter Display) and
+tighten their tracking to match.
 
 | Role | Classes | Notes |
 | --- | --- | --- |
-| Study title (h1) | `text-4xl sm:text-6xl lg:text-7xl`, `leading-[1.04]`, `tracking-tight`, `text-balance` | capped at ~16ch so it breaks into two or three strong lines |
-| Sub-page title (h1) | `text-4xl sm:text-5xl lg:text-6xl` | catalogue, methodology, explorer |
-| Standfirst | `text-xl sm:text-2xl`, muted | the study's subtitle; one sentence |
-| Chapter title (h2) | `text-3xl sm:text-4xl lg:text-5xl`, `leading-[1.1]` | written chapters only |
-| Chapter in progress (h2) | `text-2xl` | see Chapter rhythm |
-| Prose | `text-lg leading-8 text-pretty` (18px / 32px) | on the measure |
-| Sub-heading in prose (h3) | `text-2xl leading-8` | |
-| Figure title (h3) | `text-xl leading-7` | states what the figure shows, as a sentence |
+| Study title (h1) | `text-[2.75rem]` → `text-7xl` → `text-[5.5rem]`, bold, `leading-[1.1]` | nothing over it: no badge, no kicker |
+| Standfirst | `text-xl` → `text-2xl` | the study's subtitle; one sentence |
+| Highlights title (h2) / statement | `text-3xl` → `text-5xl` / `text-2xl` → `text-4xl` | the title one step above the statements at every width |
+| Chapter title (h2) | `text-4xl` → `text-6xl` → `text-7xl`, bold, `leading-[1.1]` | written chapters only, `max-w-[18ch]` |
+| Chapter in progress (h2) | `text-xl leading-7` semibold | see Chapter rhythm |
+| Prose | `text-lg leading-8` → `text-xl leading-9`, `text-pretty` | on the measure |
+| Pull-quote | `text-2xl leading-8` semibold | in the margin, under a 2px rule |
+| Figure title (h3) | `text-2xl` → `text-3xl` | states what the figure shows, as a sentence |
 | Note (caption) | `text-sm leading-6` | foreground, not muted: it is read |
-| Sources, facts, labels | `text-xs` / `text-sm`, muted | the app's label tier |
+| Labels („Capitolul 2", contents numbers) | `text-sm` medium, muted, tabular | the app's label tier |
 
+- No multi-line heading is set tighter than `leading-[1.1]`: under it the comma
+  of ș and ț touches the line above.
 - **The measure is `max-w-[40rem]`**: about 68 characters of 18px Inter with
   the app's `0.02em` tracking. Do not widen it to fill a screen; put a figure or
   the margin there instead.
-- Large type always takes `tracking-tight` and `text-balance`; prose takes
-  `text-pretty`.
+- Large type always takes `text-balance`; prose takes `text-pretty`.
 - Numbers in prose are `tabular-nums` and `whitespace-nowrap`, so a percentage
   never breaks across lines and matches the same number in the figure.
 - No serif, no second display face. A serif for the running prose was
@@ -774,30 +785,33 @@ these pages stays at the app's sizes.
 Rules carry the rhythm, not boxes (`STUDY_RULE`):
 
 - A **written chapter** opens under a full-strength rule (`border-foreground`):
-  „Capitolul N", then the large title, then prose. It is the page's one visual
+  its pixel picture, „Capitolul N", the large title, the dek, then prose. It is the page's one visual
   transition, so nothing else uses that weight except a figure and the footer.
-- A **chapter in progress** is a short entry under a hairline: number, an
-  „În lucru" badge (the `status-partial` pair), a `text-2xl` title and the one
-  sentence that says what it will cover. Its `section`, `id` and `h2` are
+- A **chapter in progress** is a short entry under a hairline: „Capitolul N"
+  on the label line, the title and the one sentence that says what it will
+  cover (in the margin on a wide page); no picture. Its `section`, `id` and `h2` are
   always rendered, so an anchor shared early still lands. Seven unwritten
   chapters must never read as seven empty pages.
-- The chapter list says „în lucru" under an unwritten chapter, in words.
-- Sections take `scroll-mt-8`; anchors (`#<anchor>`) never change after
-  publication.
-- The article ends on the onward links (methodology, explorer) as two plain
-  rows under a full-strength rule, not as cards.
+- The contents draw every chapter alike, written or not: no „în lucru", no
+  greyed title or picture (owner, 8 December 2026, while the design and
+  layout are settled). Whether to mark unwritten chapters again is decided
+  before publication.
+- Sections take `scroll-mt-12`, the reading bar's height; a chapter's `id` is
+  its `anchor`, and anchors never change after publication.
+- The article ends on the onward links (methodology, explorer, all studies) as
+  plain rows under a full-strength rule, not as cards, then the colophon.
 
 ### Figure anatomy
 
-A figure is a `<figure aria-labelledby>` under a full-strength rule, in two
-columns where the content column is at least 56rem wide
-(`STUDY_LAYOUT.figureColumns`); narrower, the second column folds under the
-first, in the same order.
+A figure is a `<figure aria-labelledby>` under a full-strength rule that takes
+both columns of the chapter: the drawing and, from `@5xl/article:`, a 17rem
+margin beside it for its notes; narrower, the margin folds under the drawing,
+in the same order. The view answers to its own width (`@container/figure`).
 
 | Slot | Where | Rule |
 | --- | --- | --- |
-| Title (`h3`) | above the view, on the measure | a sentence that says what is shown; no „Figura 3" label doing the title's job |
-| View | under the title, on the measure | `StudyFigureView`: the static view is server-rendered; the interactive view takes its place in the same reserved box once near the viewport |
+| Title (`h3`) | above the view, on the measure (`STUDY_ARTICLE_TYPE.figureTitle`) | a sentence that says what is shown; no „Figura 3" label doing the title's job |
+| View | under the title, the drawing's full width | `StudyFigureView`: the static view is server-rendered; a figure with an interactive view swaps it in, in the same reserved box, once near the viewport. A view whose only interaction is a native control (the coverage figure's tabs) is one view, the same on the server and in the browser |
 | Table | directly under the view | `<details>` „Vezi datele ca tabel": the accessible alternative, works without script, scrolls inside itself |
 | Caption | top of the margin (`figcaption`) | one or two sentences: what to look at and what the figure does **not** show |
 | Sources | under the caption | one per line: publisher and title as the link, the edition after it |
@@ -822,8 +836,11 @@ from the text. It is set semibold with tabular figures and a **dotted
 underline**, and it is a link to its own row of the methodology page, where the
 count, the definition, the limits and the sources are. Dotted, in the text
 colour, so a paragraph with five numbers does not become a paragraph of navy
-links; hover turns it navy. The claim's measure, period and geography ride on
-it as `title`.
+links; hover turns it navy. Without script it is that link; with script a
+plain click or Enter opens its card instead (a popover: the value, its measure
+and period, the count behind a share, where, what the number does not say, its
+sources, and the link to its row), so a reader checks a number without losing
+their place. A modified click still opens the row.
 
 On the methodology page the row or source arrived at is tinted: `target:` covers
 a full page load, and `useLocationHash` covers the click from the article, which
@@ -861,8 +878,14 @@ a figure never picks a colour of its own.
   of the study, on the page's own columns: „Ciornă" in the rail, the sentence in
   the content column. In the catalogue the entry carries a „Ciornă" badge. A
   draft renders only under `yarn dev`; the band is for the reviewer.
-- **Chapter or page in progress.** The „În lucru" badge plus a sentence, as
-  above. The explorer placeholder uses the same pair.
+- **Chapter or page in progress.** In the article, for now, a chapter in
+  progress is told only by its shorter row (see Chapter rhythm). The explorer
+  placeholder says it in its sentence.
+- **No badges over or beside a title** (owner, 8 December 2026): not on the
+  study's cover, a chapter, the explorer block or a sub-page. A badge stacked on
+  a heading reads as noise; status is said in words, on the label line or in
+  the sentence under the title. The catalogue's „Ciornă" badge on a list entry
+  is the one exception.
 - **Untranslated study.** An English reader gets the Romanian text with
   `lang="ro"` on the article and one line under the header facts, marked
   `lang="en"`, behind a left rule: the study is in Romanian only for now.
@@ -871,11 +894,12 @@ a figure never picks a colour of its own.
 
 ### Mobile
 
-- One column. Order: draft band, header, chapter list (not sticky; two columns
-  where the page is 36rem or wider), chapters.
+- One column. Order: draft band, cover (the picture under the byline), reading
+  bar, contents (two columns from `@5xl/article:`), highlights, chapters. A
+  pull-quote marked for phones opens its paragraph instead of sitting beside it.
 - A figure is: title, view, table toggle, then caption, sources and „Verifică
   datele" under a hairline. The margin never becomes a side-scroll.
-- Page padding is `px-5`; the title drops to `text-4xl`. Prose stays 18px.
+- Page padding is `px-5`; the title drops to `text-[2.75rem]`. Prose stays 18px.
 - Nothing scrolls sideways at 390px. A table that needs more width scrolls
   inside its own box; the methodology ledger folds its third column under the
   second instead (`@2xl/content:`).
@@ -1097,6 +1121,17 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-08 — The study article takes the „Sinteză" design; the rail stays
+  on the sub-pages only.** The article is a cover (very large title beside the
+  study's own picture), one sticky reading bar (contents popover, reading
+  progress) in place of the rail, the contents with a pixel picture per
+  chapter, a highlights band that says each share as a full sentence, chapters
+  with pull-quotes in the margin, and numbers that open a card in place. Why:
+  the owner compared five directions in `/development/studies/study-page` and
+  combined the magazine's page with the book's navigation and end; one
+  navigation that follows the reader leaves nothing beside the text on a
+  phone. A study's own pictures and words live with its content (`ARTICLE`),
+  so the components stay generic.
 - **2026-12-07 — Studies read as a publication: a chapter rail, prose on one
   measure, figures with their notes in the margin.** `/studii` and its pages
   take the „Margine" skeleton: one wide container in two columns, the rail

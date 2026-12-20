@@ -33,7 +33,35 @@ export interface StudyFigureDefinition {
   readonly table: StudyFigureTable
 }
 
+/**
+ * A study's own pictures and words around the article's text, which belong to
+ * no chapter: the cover's picture, one pixel drawing per chapter, the band of
+ * highlights after the contents and the sentences set as pull-quotes. They
+ * live in the figures module because the route preloads it with the article,
+ * so none of them makes the first render wait (docs/studies/README.md).
+ */
+export interface StudyArticleArt {
+  /** Beside the title on the cover: decoration, with its own key. */
+  readonly Cover?: ComponentType<{ readonly locale: StudyLocale }>
+  /**
+   * One drawing per chapter id, rows of 32 characters, 16 rows, in the inks of
+   * `STUDY_PIXEL_INKS` (`components/study-pixel-picture.tsx`). A chapter without
+   * one is drawn without a picture.
+   */
+  readonly chapterPictures: Readonly<Record<string, readonly string[]>>
+  /** The band after the contents. It renders the band's title as an `h2` with `titleId`. */
+  readonly Highlights?: ComponentType<{ readonly locale: StudyLocale; readonly titleId: string }>
+  /**
+   * Sentences of the prose repeated large beside their paragraph. Each is drawn
+   * only where a paragraph contains it word for word, so a quote can never say
+   * what the chapter does not; `phone` also shows it on a narrow page, above
+   * its paragraph.
+   */
+  readonly pullQuotes: readonly { readonly text: LocalizedText; readonly phone: boolean }[]
+}
+
 /** What a study's figures module exports (`content/<slug>/figures/index.ts`). */
 export interface StudyFiguresModule {
   readonly FIGURES: readonly StudyFigureDefinition[]
+  readonly ARTICLE?: StudyArticleArt
 }

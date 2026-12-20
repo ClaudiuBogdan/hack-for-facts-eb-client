@@ -1,5 +1,8 @@
+import type { ComponentType } from 'react'
+import { createModuleLoaderCache } from '@/lib/module-loader-cache'
+import type { StudyPageKind } from './study-head'
 import type { StudySlug } from '../registry/study-index'
-import { loadStudyContent, loadVisibleStudies } from '../registry/study-catalog'
+import { loadStudyContent, loadVisibleStudies, studyBundle } from '../registry/study-catalog'
 import type { StudyClaim, StudyLocale, StudyMeta, StudySource } from '../registry/study-types'
 import { articleLocale, hasEnglishEdition, preloadStudyChapters } from './study-chapter-content'
 import { preloadStudyFigures } from './study-figures'
@@ -30,15 +33,64 @@ export function studyTextLocale(data: Pick<StudyPageData, 'translated'>, readerL
   return readerLocale === 'en' && data.translated ? 'en' : 'ro'
 }
 
-export async function loadStudyPage({ slug, locale, withChapters }: { readonly slug: StudySlug; readonly locale: string; readonly withChapters: boolean }): Promise<StudyPageData> {
-  const content = await loadStudyContent(slug)
-  const chapters = content.STUDY.chapters
-  if (withChapters) await Promise.all([preloadStudyChapters(slug, chapters, articleLocale(slug, chapters, toStudyLocale(locale))), preloadStudyFigures(slug)])
+type DefaultPage = ComponentType<{ readonly data: StudyPageData; readonly readerLocale: StudyLocale }>
+type StudyViewModule = { readonly custom: true; readonly Page: ComponentType } | { readonly custom: false; readonly Page: DefaultPage }
+
+const defaultPages: Partial<Record<StudyPageKind, () => Promise<DefaultPage>>> = {
+  article: () => import('../components/study-article-page').then((m) => m.StudyArticlePage),
+  methodology: () => import('../components/study-methodology-page').then((m) => m.StudyMethodologyPage),
+  editions: () => import('../components/study-editions-page').then((m) => m.StudyEditionsPage),
+}
+
+const views = createModuleLoaderCache<StudyViewModule>()
+
+// Select the layout before importing it. An edition with its own reader
+// should never download the generic reader and its figure components too.
+function viewLoader(slug: StudySlug, kind: StudyPageKind): (() => Promise<StudyViewModule>) | undefined {
+  const custom = studyBundle(slug).views?.[kind]
+  if (custom) return async () => ({ custom: true, Page: await custom() })
+  const fallback = defaultPages[kind]
+  if (fallback) return async () => ({ custom: false, Page: await fallback() })
+}
+
+export function readStudyView(slug: StudySlug, kind: StudyPageKind) {
+  const loader = viewLoader(slug, kind)
+  return loader ? views.read(`${slug}/${kind}`, loader) : null
+}
+
+// Use the same imports on the server, on client navigation and before hydration.
+async function prepareStudyPage(slug: StudySlug, kind: StudyPageKind, locale: string) {
+  const loader = viewLoader(slug, kind)
+  const content = loadStudyContent(slug)
+  const [study, view] = await Promise.all([
+    content,
+    loader && views.preload(`${slug}/${kind}`, loader),
+    kind === 'article' && !studyBundle(slug).views?.article &&
+      content.then(({ STUDY }) => {
+        const language = articleLocale(slug, STUDY.chapters, toStudyLocale(locale))
+        return preloadStudyChapters(slug, STUDY.chapters, language)
+      }),
+    kind === 'article' && !studyBundle(slug).views?.article && preloadStudyFigures(slug),
+  ])
+  return { content: study, custom: view?.custom }
+}
+
+export async function loadStudyPage({
+  slug,
+  locale,
+  kind,
+}: {
+  readonly slug: StudySlug
+  readonly locale: string
+  readonly kind: StudyPageKind
+}): Promise<StudyPageData> {
+  const { content, custom } = await prepareStudyPage(slug, kind, locale)
+  // Custom views import the ledger directly. Don't duplicate it in the serialized router state.
   return {
     study: content.STUDY,
-    claims: content.CLAIMS,
-    sources: content.SOURCES,
-    translated: hasEnglishEdition(slug, chapters),
+    claims: custom ? [] : content.CLAIMS,
+    sources: custom ? [] : content.SOURCES,
+    translated: hasEnglishEdition(slug, content.STUDY.chapters),
   }
 }
 
@@ -50,28 +102,14 @@ function safeDecode(pathname: string): string {
   }
 }
 
-/**
- * The browser's first render of an article: the router hydrates without
- * running loaders, so the article component's `preload` loads the chapters the
- * server rendered, in the language the server chose (`articleLocale`, from the
- * address and the document's language). The router matches paths without
- * regard to case, so this does too.
- */
-export async function preloadArticleForHydration(): Promise<void> {
+// The router hydrates without running loaders. Resolve only the visible study on the requested page.
+export async function preloadStudyPageForHydration(kind: StudyPageKind): Promise<void> {
   if (typeof window === 'undefined') return
-  // The router matches the decoded path (`/stud%69i/…` is `/studii/…`), so this reads the decoded one too.
-  const pathname = safeDecode(window.location.pathname)
-  const slug = /^\/studii\/([^/]+)\/?$/iu.exec(pathname)?.[1]
+  const slug = /^\/studii\/([^/]+)(?:\/|$)/iu.exec(safeDecode(window.location.pathname))?.[1]
   if (!slug) return
   const { findVisibleStudy } = await import('../registry/study-index')
   const entry = findVisibleStudy(slug)
-  if (!entry) return
-  const content = await loadStudyContent(entry.slug)
-  const chapters = content.STUDY.chapters
-  await Promise.all([
-    preloadStudyChapters(entry.slug, chapters, articleLocale(entry.slug, chapters, toStudyLocale(document.documentElement.lang))),
-    preloadStudyFigures(entry.slug),
-  ])
+  if (entry) await prepareStudyPage(entry.slug, kind, document.documentElement.lang)
 }
 
 export async function loadStudyCatalogue(): Promise<{ readonly studies: readonly StudyMeta[] }> {
