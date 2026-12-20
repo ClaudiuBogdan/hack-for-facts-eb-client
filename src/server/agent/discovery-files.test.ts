@@ -38,6 +38,14 @@ describe('discovery files', () => {
     expect(guide).toContain('`percent_gdp` links redirect to `total`')
     expect(guide).toContain('/national-budget?an=2024')
     expect(guide).toContain('accountCategory')
+    const explorer = JSON.parse(readFileSync(path.join(PUBLIC, 'ai/budget-explorer-parameters.json'), 'utf8'))
+    expect(explorer.properties.depth.enum).toEqual(['chapter', 'subchapter', 'paragraph'])
+    expect(explorer.properties.transferFilter.enum).toEqual(['all', 'no-transfers'])
+    for (const key of ['view', 'primary', 'depth', 'transferFilter', 'search', 'filter', 'treemapPrimary', 'treemapPath', 'year']) {
+      expect(explorer.properties).toHaveProperty(key)
+      expect(guide).toContain('`' + key + '`')
+    }
+    expect(guide).toContain('`depth` (`chapter` | `subchapter` | `paragraph`)')
   })
 
   it('indexes every generated parameter schema exactly once', () => {

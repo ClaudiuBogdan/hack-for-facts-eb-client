@@ -17,7 +17,7 @@ const searchEntities = vi.fn()
 const loadDirectory = vi.fn()
 const capture = vi.fn()
 vi.mock('@lingui/react', () => ({ useLingui: () => ({ i18n: { locale: 'ro' } }) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
+vi.mock('@tanstack/react-router', async (original) => ({ ...await original<typeof import('@tanstack/react-router')>(), useNavigate: () => navigate }))
 vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({
   searchEntitiesLive: (...args: readonly unknown[]) => searchEntities(...args),
 }))
@@ -583,7 +583,7 @@ describe('landing rows and announcements', () => {
 })
 
 describe('landing selection', () => {
-  it.each(['/companies/14399840', '/entities/4270740', '/ins/seturi/POP107D', '/legislation/acts/66150'])('uses the same English link for clicks and keyboard selection on %s', (href) => {
+  it.each(['/companies/14399840', '/entities/4270740', '/ins/seturi/POP107D', '/legislation/acts/66150', '/ngos/123', '/public-enterprises/123', '/ngos/registry/3117-A-2026', '/procurement/institutions/123', '/procurement/suppliers/123'])('uses the same English link for clicks and keyboard selection on %s', (href) => {
     const { result } = renderHook(() => useEntitySelection({ locale: 'en' }))
     const link = resultLink(href, 'en')
     expect(link).toEqual({ to: href, search: { lang: 'en' } })
@@ -591,7 +591,12 @@ describe('landing selection', () => {
     expect(navigate).toHaveBeenCalledWith(link)
   })
 
-  it.each(['/companies/14399840?lang=ro#detail', '/untranslated', '/entities/4270740?year=2024'])('leaves a custom result destination intact at %s', (href) => {
+  it('preserves filters, an explicit language and a destination fragment', () => {
+    expect(resultLink('/entities/4270740?year=2024#detail', 'en')).toEqual({ to: '/entities/4270740', search: { year: 2024, lang: 'en' }, hash: 'detail' })
+    expect(resultLink('/companies/14399840?lang=ro#detail', 'en')).toEqual({ to: '/companies/14399840', search: { lang: 'ro' }, hash: 'detail' })
+  })
+
+  it.each(['/untranslated', '/untranslated?year=2024#detail'])('leaves a custom result destination intact at %s', (href) => {
     expect(resultLink(href, 'en')).toEqual({ to: href })
   })
 

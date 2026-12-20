@@ -36,6 +36,7 @@ import {
   type SearchHandover,
 } from '@/features/landing/components/search/search-field'
 import { isInViewport } from '@/features/landing/components/search/in-view-focus'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { resultLink, useEntitySelection, useSearchResults } from '@/features/landing/hooks/use-landing-search'
 import { useClaimSearchShortcut } from '@/features/landing/hooks/use-search-shortcut'
 import type { SearchStatus } from '@/features/landing/hooks/use-landing-search'
@@ -307,7 +308,8 @@ export function LandingSearch({
   const {
     term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, results, isCurrent, isRankingUats,
   } = useSearchResults({ docTypes, entityTags, roles, isUat, suggestions: fixedScope === undefined, uatsFirst: uatsFirst ?? fixedScope === undefined, initialTerm: handover?.term })
-  const commit = useEntitySelection({ onSelect, locale: i18n.locale })
+  const locale = useLinkLanguage()?.lang ?? 'ro'
+  const commit = useEntitySelection({ onSelect, locale })
   const navigate = useNavigate()
 
   const [isOpen, setIsOpen] = useState(false)
@@ -882,7 +884,7 @@ export function LandingSearch({
                                   <div />
                                 ) : (
                                   <Link
-                                    {...resultLink(entity.href, i18n.locale)}
+                                    {...resultLink(entity.href, locale)}
                                     preload={false}
                                     onClick={(event) => { if (!isCurrent) event.preventDefault() }}
                                   />

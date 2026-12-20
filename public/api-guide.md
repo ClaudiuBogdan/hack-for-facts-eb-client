@@ -35,7 +35,7 @@ The institution link carries the year and measure where the budget page supports
 - Purpose: Explore budget composition across categories and years
 - Parameters:
   - `view` (`overview` | `treemap` | `sankey` | `list`)
-  - `primary` (`fn` | `ec`), `depth` (`main` | `detail`)
+  - `primary` (`fn` | `ec`), `depth` (`chapter` | `subchapter` | `paragraph`)
   - `filter` (object): includes `report_period`, `account_category`, `normalization`, `report_type`
 - Parameter schema: https://transparenta.eu/ai/budget-explorer-parameters.json
 - Example: `/budget-explorer?view=treemap&primary=fn`

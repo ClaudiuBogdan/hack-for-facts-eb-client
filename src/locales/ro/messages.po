@@ -7229,7 +7229,7 @@ msgstr "achiziții directe, până în {0}"
 #: src/components/errors/not-found-page.tsx:12
 #: src/components/sidebar/nav-main.tsx:59
 #: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx:27
-#: src/features/landing/components/landing-page.tsx:72
+#: src/features/landing/components/landing-page.tsx:73
 #: src/features/landing/lib/landing-groups.ts:69
 #: src/features/procurement/components/analytics/analytics-head.tsx:161
 #: src/features/procurement/components/buyer/buyer-head.tsx:41
@@ -9464,7 +9464,7 @@ msgstr "Alegerea nu s-a putut salva. Urmărirea opțională este oprită în ace
 #: src/features/elections/front-door/components/front-door-search.tsx:22
 #: src/features/elections/place/components/place-page.tsx:197
 #: src/features/elections/place/lib/place-head.ts:53
-#: src/features/landing/lib/landing-groups.ts:144
+#: src/features/landing/lib/landing-groups.ts:145
 #: src/features/parliament/seo/parliament-head.ts:238
 msgid "Alegeri"
 msgstr "Alegeri"
@@ -11557,7 +11557,7 @@ msgstr "Arată doar acest județ"
 #~ msgid "Arată doar entitatea"
 #~ msgstr "Arată doar entitatea"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:117
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:113
 msgid "Arată doar instituția"
 msgstr "Arată doar instituția"
 
@@ -11565,7 +11565,7 @@ msgstr "Arată doar instituția"
 msgid "Arată doar instituțiile din grup"
 msgstr "Arată doar instituțiile din grup"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:117
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:113
 msgid "Arată doar primăria"
 msgstr "Arată doar primăria"
 
@@ -12035,7 +12035,7 @@ msgstr "Asociații religioase"
 msgid "asociații și fundații"
 msgstr "asociații și fundații"
 
-#: src/features/landing/lib/landing-groups.ts:113
+#: src/features/landing/lib/landing-groups.ts:114
 msgid "Asociații și fundații, cu banii lor și serviciile sociale licențiate."
 msgstr "Asociații și fundații, cu banii lor și serviciile sociale licențiate."
 
@@ -14995,7 +14995,7 @@ msgstr "Cauciuc și mase plastice"
 
 #: src/features/elections/catalog/region-results-picker.tsx:115
 #: src/features/justice/components/analysis/analysis-filters.tsx:55
-#: src/features/landing/components/search/landing-search.tsx:753
+#: src/features/landing/components/search/landing-search.tsx:755
 #: src/features/legal/components/legislation-shell.tsx:42
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:553
 msgid "Caută"
@@ -15272,10 +15272,10 @@ msgstr ""
 #~ msgid "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 #~ msgstr "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 
-#: src/features/landing/components/landing-page.tsx:121
+#: src/features/landing/components/landing-page.tsx:122
 #: src/features/landing/components/search/deferred-landing-search.tsx:174
 #: src/features/landing/components/search/global-search-dialog.tsx:60
-#: src/features/landing/components/search/landing-search.tsx:306
+#: src/features/landing/components/search/landing-search.tsx:307
 msgid "Caută primării, firme, legi…"
 msgstr "Caută primării, firme, legi…"
 
@@ -15402,7 +15402,7 @@ msgstr "Caută…"
 
 #: src/features/landing/components/search/deferred-landing-search.tsx:276
 #: src/features/landing/components/search/global-search-dialog.tsx:55
-#: src/features/landing/components/search/landing-search.tsx:490
+#: src/features/landing/components/search/landing-search.tsx:492
 #: src/routes/investitii-publice/route.tsx:66
 msgid "Căutare"
 msgstr "Căutare"
@@ -15554,7 +15554,7 @@ msgstr "Căutarea nu a mers."
 
 #: src/components/entities/FloatingEntitySearch.tsx:133
 #: src/features/landing/components/search/deferred-landing-search.tsx:356
-#: src/features/landing/components/search/landing-search.tsx:209
+#: src/features/landing/components/search/landing-search.tsx:210
 #: src/features/landing/components/search/search-parts.tsx:370
 msgid "Căutarea nu a răspuns."
 msgstr "Căutarea nu a răspuns."
@@ -16105,7 +16105,7 @@ msgstr "Ce se cumpără cel mai des prin contracte?"
 msgid "Ce se judecă"
 msgstr "Ce se judecă"
 
-#: src/features/landing/lib/landing-groups.ts:133
+#: src/features/landing/lib/landing-groups.ts:134
 msgid "Ce se judecă în instanțe, pe materii și județe."
 msgstr "Ce se judecă în instanțe, pe materii și județe."
 
@@ -17202,7 +17202,7 @@ msgstr "Cheltuieli, {year}"
 #~ msgid "Cheltuielile de la 1 ianuarie, {0} față de {1}"
 #~ msgstr "Cheltuielile de la 1 ianuarie, {0} față de {1}"
 
-#: src/features/landing/lib/landing-groups.ts:158
+#: src/features/landing/lib/landing-groups.ts:159
 msgid "Cheltuielile fiecărei primării și ale fiecărui județ, pe hartă."
 msgstr "Cheltuielile fiecărei primării și ale fiecărui județ, pe hartă."
 
@@ -17214,13 +17214,13 @@ msgstr "Cheltuielile în avans"
 #~ msgid "Cheltuielile în timp"
 #~ msgstr "Cheltuielile în timp"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:89
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:85
 msgid "Cheltuielile includ {amount} transferuri către alte bugete ({share})."
 msgstr "Cheltuielile includ {amount} transferuri către alte bugete ({share})."
 
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:67
-msgid "Cheltuielile includ {amount} transferuri către alte bugete."
-msgstr "Cheltuielile includ {amount} transferuri către alte bugete."
+#~ msgid "Cheltuielile includ {amount} transferuri către alte bugete."
+#~ msgstr "Cheltuielile includ {amount} transferuri către alte bugete."
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:42
 msgid "Cheltuielile instituțiilor publice"
@@ -17262,8 +17262,7 @@ msgstr "cheltuielile publice"
 msgid "Cheltuielile statului, împărțite la populația țării, rând cu rând, ca pe un bon."
 msgstr "Cheltuielile statului, împărțite la populația țării, rând cu rând, ca pe un bon."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:63
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:82
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:78
 msgid "Cheltuielile sunt arătate fără cele {amount} transferuri către alte bugete. Soldul rămâne pe cifrele întregi."
 msgstr "Cheltuielile sunt arătate fără cele {amount} transferuri către alte bugete. Soldul rămâne pe cifrele întregi."
 
@@ -19852,7 +19851,7 @@ msgstr "Construcții de clădiri"
 msgid "Construcții metalice și produse din metal"
 msgstr "Construcții metalice și produse din metal"
 
-#: src/features/landing/lib/landing-groups.ts:164
+#: src/features/landing/lib/landing-groups.ts:165
 msgid "Construiește și salvează propriile grafice din datele platformei."
 msgstr "Construiește și salvează propriile grafice din datele platformei."
 
@@ -21670,7 +21669,7 @@ msgstr "cu încadrare nesigură"
 #~ msgid "Cu înscriere „în funcțiune”"
 #~ msgstr "Cu înscriere „în funcțiune”"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:109
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:105
 msgid "Cu instituțiile pe care le finanțează, cheltuielile sunt {amount}."
 msgstr "Cu instituțiile pe care le finanțează, cheltuielile sunt {amount}."
 
@@ -21740,7 +21739,7 @@ msgstr "Cu toate camerele, poziția unui grup se caută într-o perioadă: la al
 msgid "Cu toate camerele, poziția unui grup se caută într-o perioadă."
 msgstr "Cu toate camerele, poziția unui grup se caută într-o perioadă."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:152
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:148
 msgid "cu transferuri"
 msgstr "cu transferuri"
 
@@ -23009,7 +23008,7 @@ msgstr "Date publice din surse oficiale, pe înțeles."
 #~ msgid "Date publice,<0/>decizii informate"
 #~ msgstr "Date publice,<0/>decizii informate"
 
-#: src/features/landing/components/landing-page.tsx:277
+#: src/features/landing/components/landing-page.tsx:279
 msgid "Date publice,<0/>pe înțeles"
 msgstr "Date publice,<0/>pe înțeles"
 
@@ -23338,7 +23337,7 @@ msgstr "de {0} ori față de {year}"
 msgid "de {name}"
 msgstr "de {name}"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:139
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:135
 msgid "De aceea soldul rămâne pe cifrele întregi: scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}."
 msgstr "De aceea soldul rămâne pe cifrele întregi: scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}."
 
@@ -23387,7 +23386,7 @@ msgstr "De ce ai nevoie de acest set?"
 msgid "De ce nu e selectată niciuna"
 msgstr "De ce nu e selectată niciuna"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:168
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:164
 msgid "De ce soldul nu se schimbă"
 msgstr "De ce soldul nu se schimbă"
 
@@ -24501,7 +24500,7 @@ msgstr "Deschide achizițiile din județ"
 msgid "Deschide actul"
 msgstr "Deschide actul"
 
-#: src/features/landing/components/start-here-panel.tsx:231
+#: src/features/landing/components/start-here-panel.tsx:234
 msgid "Deschide analiza entităților"
 msgstr "Deschide analiza entităților"
 
@@ -26254,7 +26253,7 @@ msgstr "Doar în 2024: {0}."
 #~ msgid "Doar în format lung, fără valori aici"
 #~ msgstr "Doar în format lung, fără valori aici"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:120
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:116
 msgid "Doar instituția a cheltuit {amount}."
 msgstr "Doar instituția a cheltuit {amount}."
 
@@ -26303,7 +26302,7 @@ msgstr "Doar o parte a înscrierilor CAEN e atribuită firmei: lista poate fi in
 msgid "Doar o parte din decizii, din {0}; firmele și instituțiile din ele sunt legate de CUI-uri încă nevalidate."
 msgstr "Doar o parte din decizii, din {0}; firmele și instituțiile din ele sunt legate de CUI-uri încă nevalidate."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:120
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:116
 msgid "Doar primăria a cheltuit {amount}."
 msgstr "Doar primăria a cheltuit {amount}."
 
@@ -27913,7 +27912,7 @@ msgid "Enter the number under which the NGO is registered in the Register of Ass
 msgstr "Introdu numărul sub care ONG-ul este înregistrat în Registrul Asociațiilor și Fundațiilor."
 
 #. placeholder {0}: more.label
-#: src/features/landing/components/search/landing-search.tsx:699
+#: src/features/landing/components/search/landing-search.tsx:701
 msgid "Enter: {0}."
 msgstr "Enter: {0}."
 
@@ -28531,7 +28530,7 @@ msgstr "Filtre de excludere"
 msgid "Exclude transfers"
 msgstr "Exclude transferuri"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:88
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:84
 msgid "Exclude transferurile"
 msgstr "Exclude transferurile"
 
@@ -30860,7 +30859,7 @@ msgstr "Filtre intervenții"
 #~ msgid "Filtre servicii"
 #~ msgstr ""
 
-#: src/features/landing/components/search/landing-search.tsx:837
+#: src/features/landing/components/search/landing-search.tsx:839
 msgid "Filtre sugerate"
 msgstr "Filtre sugerate"
 
@@ -31282,8 +31281,8 @@ msgstr "firme"
 
 #: src/components/charts/redesign/series-kind.ts:22
 #: src/components/sidebar/nav-main.tsx:69
-#: src/features/landing/components/landing-page.tsx:73
-#: src/features/landing/lib/landing-groups.ts:100
+#: src/features/landing/components/landing-page.tsx:74
+#: src/features/landing/lib/landing-groups.ts:101
 #: src/features/landing/lib/search-filters.ts:79
 #: src/features/private-companies/components/analytics/analytics-add-filter.tsx:36
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:99
@@ -31675,7 +31674,7 @@ msgstr "Firmele pe mărime, după salariați"
 msgid "Firmele statului <0/>și ale primăriilor"
 msgstr "Firmele statului <0/>și ale primăriilor"
 
-#: src/features/landing/lib/landing-groups.ts:107
+#: src/features/landing/lib/landing-groups.ts:108
 msgid "Firmele statului și ale primăriilor: cine le controlează și cum le merge."
 msgstr "Firmele statului și ale primăriilor: cine le controlează și cum le merge."
 
@@ -32815,7 +32814,7 @@ msgstr "Grafic salvat ca {name}"
 
 #: src/components/charts/redesign/chart-view-redesign.tsx:99
 #: src/components/sidebar/nav-main.tsx:89
-#: src/features/landing/lib/landing-groups.ts:163
+#: src/features/landing/lib/landing-groups.ts:164
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:43
 msgid "Grafice"
 msgstr "Grafice"
@@ -33181,7 +33180,7 @@ msgstr "Harta"
 #: src/features/budget-map/components/map-page.tsx:148
 #: src/features/elections/analytics/lib/analytics-views.ts:66
 #: src/features/elections/analytics/lib/analytics-views.ts:75
-#: src/features/landing/lib/landing-groups.ts:157
+#: src/features/landing/lib/landing-groups.ts:158
 #: src/features/ngos/registry/components/registry-county-map.tsx:22
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:42
 #: src/features/public-investments/pages/PublicInvestmentsSearchPage.tsx:292
@@ -33643,7 +33642,7 @@ msgstr "ian."
 #~ msgid "Identification"
 #~ msgstr "Identificare"
 
-#: src/features/landing/components/search/landing-search.tsx:755
+#: src/features/landing/components/search/landing-search.tsx:757
 msgid "Identificator"
 msgstr "Identificator"
 
@@ -34159,7 +34158,7 @@ msgstr "În {period} nu are achiziții publicate în SEAP."
 msgid "în {periodLabel}"
 msgstr "în {periodLabel}"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:74
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:70
 msgid "În {periodLabel}, cheltuielile nu includ transferuri către alte bugete, așa că nu e nimic de exclus."
 msgstr "În {periodLabel}, cheltuielile nu includ transferuri către alte bugete, așa că nu e nimic de exclus."
 
@@ -35327,7 +35326,7 @@ msgstr "Încearcă din nou"
 msgid "Încearcă din nou fără să pierzi filtrele curente."
 msgstr "Încearcă din nou fără să pierzi filtrele curente."
 
-#: src/features/landing/components/search/landing-search.tsx:212
+#: src/features/landing/components/search/landing-search.tsx:213
 msgid "Încearcă din nou într-un moment."
 msgstr "Încearcă din nou într-un moment."
 
@@ -35436,7 +35435,7 @@ msgstr "Închide {0}"
 msgid "Închide bilanțul pe {year}"
 msgstr "Închide bilanțul pe {year}"
 
-#: src/features/landing/components/start-here-panel.tsx:211
+#: src/features/landing/components/start-here-panel.tsx:213
 msgid "Închide fereastra cu instituții"
 msgstr "Închide fereastra cu instituții"
 
@@ -35448,7 +35447,7 @@ msgstr "Închiriere și leasing"
 #~ msgid "include actele abrogate sau ieșite din vigoare"
 #~ msgstr "include actele abrogate sau ieșite din vigoare"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:107
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:103
 #: src/features/entity-groups/components/group-page.tsx:256
 msgid "Include instituțiile finanțate"
 msgstr "Include instituțiile finanțate"
@@ -36629,7 +36628,7 @@ msgid "Instituție, firmă, categorie, județ…"
 msgstr "Instituție, firmă, categorie, județ…"
 
 #: src/features/landing/agent/landing-markdown.ts:46
-#: src/features/landing/components/start-here-panel.tsx:244
+#: src/features/landing/components/start-here-panel.tsx:247
 #: src/features/landing/lib/search-filters.ts:70
 #: src/features/procurement/components/analytics/analytics-filters.tsx:169
 #: src/features/public-institutions/components/public-institutions-figures.tsx:78
@@ -36683,7 +36682,7 @@ msgstr "instituții publice"
 
 #: src/components/sidebar/nav-main.tsx:67
 #: src/features/challenges/components/analysis/challenge-entity-analysis-header.tsx:349
-#: src/features/landing/lib/landing-groups.ts:94
+#: src/features/landing/lib/landing-groups.ts:95
 #: src/features/public-institutions/components/public-institutions-head.tsx:195
 msgid "Instituții publice"
 msgstr "Instituții publice"
@@ -36701,7 +36700,7 @@ msgid "Instituții și firme"
 msgstr "Instituții și firme"
 
 #: src/components/sidebar/nav-main.tsx:65
-#: src/features/landing/lib/landing-groups.ts:91
+#: src/features/landing/lib/landing-groups.ts:92
 msgid "Instituții și organizații"
 msgstr "Instituții și organizații"
 
@@ -37181,7 +37180,7 @@ msgstr "Întreprinderi pe autorități, tipuri de autoritate, județe și domeni
 #: src/components/sidebar/nav-main.tsx:70
 #: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:18
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:93
-#: src/features/landing/lib/landing-groups.ts:106
+#: src/features/landing/lib/landing-groups.ts:107
 #: src/features/public-enterprises/components/enterprise/enterprise-links.tsx:54
 #: src/features/public-enterprises/components/hub/hub-hero.tsx:41
 #: src/features/public-enterprises/components/hub/hub-pending.tsx:84
@@ -37926,7 +37925,7 @@ msgstr "Justiție"
 #: src/features/justice/lib/analysis-text.ts:218
 #: src/features/justice/lib/echr-text.ts:109
 #: src/features/justice/lib/justice-page-titles.ts:14
-#: src/features/landing/lib/landing-groups.ts:132
+#: src/features/landing/lib/landing-groups.ts:133
 #: src/features/legal/lib/legal-domains.ts:39
 #: src/features/statistics/lib/landing-constants.ts:32
 #: src/features/statistics/lib/territory-groups.ts:32
@@ -38511,7 +38510,7 @@ msgid "Legături"
 msgstr "Legături"
 
 #: src/features/landing/agent/landing-markdown.ts:49
-#: src/features/landing/components/sections-menu.tsx:84
+#: src/features/landing/components/sections-menu.tsx:85
 msgid "Legături către fiecare secțiune a platformei."
 msgstr "Legături către fiecare secțiune a platformei."
 
@@ -38596,7 +38595,7 @@ msgstr "Lege organică"
 #~ msgstr "Lege și justiție"
 
 #: src/components/sidebar/nav-main.tsx:76
-#: src/features/landing/lib/landing-groups.ts:123
+#: src/features/landing/lib/landing-groups.ts:124
 msgid "Lege, justiție și alegeri"
 msgstr "Lege, justiție și alegeri"
 
@@ -38814,7 +38813,7 @@ msgstr "legi și ordonanțe"
 msgid "legi, hotărâri și ordonanțe"
 msgstr "legi, hotărâri și ordonanțe"
 
-#: src/features/landing/lib/landing-groups.ts:127
+#: src/features/landing/lib/landing-groups.ts:128
 msgid "Legi, ordonanțe și hotărâri din Monitorul Oficial, cu modificările lor."
 msgstr "Legi, ordonanțe și hotărâri din Monitorul Oficial, cu modificările lor."
 
@@ -38896,8 +38895,8 @@ msgstr "Legislația<0/>României"
 #: src/components/errors/not-found-page.tsx:14
 #: src/components/sidebar/nav-main.tsx:78
 #: src/features/entity-search/lib/doc-type-meta.ts:68
-#: src/features/landing/components/landing-page.tsx:74
-#: src/features/landing/lib/landing-groups.ts:126
+#: src/features/landing/components/landing-page.tsx:75
+#: src/features/landing/lib/landing-groups.ts:127
 #: src/features/landing/lib/search-filters.ts:115
 #: src/features/legal/components/analytics/analysis-head.tsx:94
 #: src/features/legal/components/hub/legislation-hub-head.tsx:41
@@ -41705,7 +41704,7 @@ msgstr "Membri, documente și proiecte în lucru."
 msgid "Membri, grupuri și voturi legislative."
 msgstr "Membri, grupuri și voturi legislative."
 
-#: src/features/landing/lib/landing-groups.ts:139
+#: src/features/landing/lib/landing-groups.ts:140
 msgid "Membri, grupuri, voturi și traseul legislativ al inițiativelor."
 msgstr "Membri, grupuri, voturi și traseul legislativ al inițiativelor."
 
@@ -41996,7 +41995,7 @@ msgstr "Minim"
 msgid "minim {0}"
 msgstr "minim {0}"
 
-#: src/features/landing/components/start-here-panel.tsx:223
+#: src/features/landing/components/start-here-panel.tsx:225
 msgid "Minimizează fereastra cu instituții"
 msgstr "Minimizează fereastra cu instituții"
 
@@ -44270,7 +44269,7 @@ msgstr "Niciun rezultat"
 #~ msgstr "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau CUI-ul.</1>"
 
 #. placeholder {0}: status.term
-#: src/features/landing/components/search/landing-search.tsx:194
+#: src/features/landing/components/search/landing-search.tsx:195
 msgid "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau identificatorul.</1>"
 msgstr "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau identificatorul.</1>"
 
@@ -46395,7 +46394,7 @@ msgstr "Nu putem spune că nu există rezultate cât timp citirea datelor a eșu
 #~ msgstr "Nu putem spune că nu există rezultate pentru \"{query}\"."
 
 #. placeholder {0}: status.term
-#: src/features/landing/components/search/landing-search.tsx:171
+#: src/features/landing/components/search/landing-search.tsx:172
 msgid "Nu putem spune că nu există rezultate pentru <0>{0}</0>: partea de firme a căutării nu este la zi acum. <1>Încearcă din nou într-un moment.</1>"
 msgstr "Nu putem spune că nu există rezultate pentru <0>{0}</0>: partea de firme a căutării nu este la zi acum. <1>Încearcă din nou într-un moment.</1>"
 
@@ -46845,12 +46844,12 @@ msgstr "Nume sau CUI"
 msgid "Nume sau CUI..."
 msgstr "Nume sau CUI..."
 
-#: src/features/landing/components/search/landing-search.tsx:149
+#: src/features/landing/components/search/landing-search.tsx:150
 msgid "Nume sau identificator."
 msgstr "Nume sau identificator."
 
 #: src/features/landing/components/search/deferred-landing-search.tsx:327
-#: src/features/landing/components/search/landing-search.tsx:658
+#: src/features/landing/components/search/landing-search.tsx:660
 msgid "Nume sau identificator..."
 msgstr "Nume sau identificator..."
 
@@ -47572,7 +47571,7 @@ msgstr ""
 #~ msgstr ""
 
 #: src/components/sidebar/nav-main.tsx:71
-#: src/features/landing/lib/landing-groups.ts:112
+#: src/features/landing/lib/landing-groups.ts:113
 #: src/features/landing/lib/search-filters.ts:102
 #: src/features/legal/lib/legal-vocabulary.ts:68
 #: src/features/ngos/hub/ngo-county-band.tsx:43
@@ -48415,7 +48414,7 @@ msgstr "Orice dată"
 msgid "orice entitate publică, inclusiv primăriile"
 msgstr "orice entitate publică, inclusiv primăriile"
 
-#: src/features/landing/lib/landing-groups.ts:101
+#: src/features/landing/lib/landing-groups.ts:102
 msgid "Orice firmă din România: bilanțuri, angajați și contracte cu statul."
 msgstr "Orice firmă din România: bilanțuri, angajați și contracte cu statul."
 
@@ -48948,7 +48947,7 @@ msgstr "Categorii părinte"
 #: src/components/sidebar/nav-main.tsx:80
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:51
 #: src/features/elections/place/components/place-page.tsx:47
-#: src/features/landing/lib/landing-groups.ts:138
+#: src/features/landing/lib/landing-groups.ts:139
 #: src/features/legal/lib/analytics-labels.ts:114
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:516
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:669
@@ -49105,7 +49104,7 @@ msgstr "Partea a VI-a"
 msgid "Partea a VII-a"
 msgstr "Partea a VII-a"
 
-#: src/features/landing/components/search/landing-search.tsx:163
+#: src/features/landing/components/search/landing-search.tsx:164
 msgid "Partea de firme a căutării nu este la zi acum: pot lipsi firme din listă."
 msgstr "Partea de firme a căutării nu este la zi acum: pot lipsi firme din listă."
 
@@ -50958,7 +50957,7 @@ msgstr ""
 #: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:17
 #: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:63
 #: src/features/entity-search/lib/doc-type-meta.ts:86
-#: src/features/landing/lib/landing-groups.ts:82
+#: src/features/landing/lib/landing-groups.ts:83
 #: src/features/landing/lib/search-filters.ts:129
 msgid "PNRR"
 msgstr "PNRR"
@@ -52259,7 +52258,7 @@ msgstr "Primării"
 msgid "Primării · {pair}"
 msgstr "Primării · {pair}"
 
-#: src/features/landing/lib/landing-groups.ts:95
+#: src/features/landing/lib/landing-groups.ts:96
 msgid "Primării, ministere, școli și spitale, comparate după venituri și cheltuieli."
 msgstr "Primării, ministere, școli și spitale, comparate după venituri și cheltuieli."
 
@@ -52447,7 +52446,7 @@ msgid "Primele puncte în dezbatere"
 msgstr "Primele puncte în dezbatere"
 
 #. placeholder {0}: status.term
-#: src/features/landing/components/search/landing-search.tsx:180
+#: src/features/landing/components/search/landing-search.tsx:181
 msgid "Primele rezultate pentru <0>{0}</0> nu pot fi afișate aici, dar căutarea are mai multe. <1>Încearcă numele complet sau identificatorul.</1>"
 msgstr "Primele rezultate pentru <0>{0}</0> nu pot fi afișate aici, dar căutarea are mai multe. <1>Încearcă numele complet sau identificatorul.</1>"
 
@@ -53178,7 +53177,7 @@ msgstr "Proiectele de lege din Camera Deputaților și Senat: stadiul, inițiato
 msgid "Proiectele după stare"
 msgstr "Proiectele după stare"
 
-#: src/features/landing/lib/landing-groups.ts:83
+#: src/features/landing/lib/landing-groups.ts:84
 msgid "Proiectele finanțate prin PNRR: cine primește banii și pentru ce."
 msgstr "Proiectele finanțate prin PNRR: cine primește banii și pentru ce."
 
@@ -54430,7 +54429,7 @@ msgstr "Recurs în interesul legii"
 #~ msgid "Redă din nou efectul digital al imaginii"
 #~ msgstr "Redă din nou efectul digital al imaginii"
 
-#: src/features/landing/components/start-here-panel.tsx:312
+#: src/features/landing/components/start-here-panel.tsx:317
 msgid "Redeschide fereastra cu instituții"
 msgstr "Redeschide fereastra cu instituții"
 
@@ -55884,8 +55883,8 @@ msgstr "Rezultat, {year}"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:65
 #: src/features/elections/catalog/election-contest-page.tsx:180
-#: src/features/landing/components/search/landing-search.tsx:753
-#: src/features/landing/components/search/landing-search.tsx:855
+#: src/features/landing/components/search/landing-search.tsx:755
+#: src/features/landing/components/search/landing-search.tsx:857
 #: src/features/legal/components/legislation-act-finder.tsx:659
 #: src/features/private-companies/components/profile/company-main-activity.tsx:379
 #: src/features/private-companies/components/profile/company-years-band.tsx:233
@@ -55937,7 +55936,7 @@ msgstr "Rezultate pe funcție și zonă"
 #~ msgid "Rezultate servicii"
 #~ msgstr ""
 
-#: src/features/landing/lib/landing-groups.ts:145
+#: src/features/landing/lib/landing-groups.ts:146
 msgid "Rezultatele alegerilor, pe partide: voturi și prezență la fiecare scrutin."
 msgstr "Rezultatele alegerilor, pe partide: voturi și prezență la fiecare scrutin."
 
@@ -56131,7 +56130,7 @@ msgstr "România {0}"
 #~ msgstr "România {national}"
 
 #: src/features/landing/agent/landing-markdown.ts:45
-#: src/features/landing/components/national-facts-band.tsx:31
+#: src/features/landing/components/national-facts-band.tsx:32
 msgid "România în cifre"
 msgstr "România în cifre"
 
@@ -56355,7 +56354,7 @@ msgstr "Salariații: un număr mediu peste {0} sau sub zero e o greșeală de in
 msgid "salarii, contribuții și alte cheltuieli de personal"
 msgstr "salarii, contribuții și alte cheltuieli de personal"
 
-#: src/features/landing/lib/landing-groups.ts:170
+#: src/features/landing/lib/landing-groups.ts:171
 msgid "Salarii, prețuri, șomaj și populație, pentru țară, județe și localități."
 msgstr "Salarii, prețuri, șomaj și populație, pentru țară, județe și localități."
 
@@ -56456,7 +56455,7 @@ msgstr "sau atinge-o încă o dată pe hartă"
 #: src/components/errors/not-found-page.tsx:61
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:191
 #: src/features/justice/components/hub/justice-hub-hero.tsx:50
-#: src/features/landing/components/landing-page.tsx:310
+#: src/features/landing/components/landing-page.tsx:312
 #: src/features/legal/components/hub/legislation-hub.tsx:147
 #: src/features/national-budget/home/components/person-head.tsx:159
 #: src/features/ngos/hub/ngo-hub-hero.tsx:60
@@ -56535,7 +56534,7 @@ msgstr "Scara valorilor"
 msgid "scara nu e spusă de sursă"
 msgstr "scara nu e spusă de sursă"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:160
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:156
 msgid "Scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}: o diferență care nu există în buget."
 msgstr "Scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}: o diferență care nu există în buget."
 
@@ -56772,7 +56771,7 @@ msgstr "Scrie un județ („Cluj”), o localitate, o formă („SRL”), o star
 msgid "Scrie un număr întreg de salariați."
 msgstr "Scrie un număr întreg de salariați."
 
-#: src/features/landing/components/search/landing-search.tsx:137
+#: src/features/landing/components/search/landing-search.tsx:138
 msgid "Scrie un nume pentru a căuta în <0>{scope}</0>."
 msgstr "Scrie un nume pentru a căuta în <0>{scope}</0>."
 
@@ -56860,7 +56859,7 @@ msgstr "Scrutinul pentru funcția {office} în {place}: voturile la nivel de par
 
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:190
 #: src/features/justice/components/hub/justice-hub-hero.tsx:48
-#: src/features/landing/components/landing-page.tsx:306
+#: src/features/landing/components/landing-page.tsx:308
 #: src/features/legal/components/hub/legislation-hub.tsx:145
 #: src/features/national-budget/home/components/person-head.tsx:158
 #: src/features/ngos/hub/ngo-hub-hero.tsx:58
@@ -56880,7 +56879,7 @@ msgstr "Scurtături"
 msgid "Scurtături tastatură"
 msgstr "Scurtături tastatură"
 
-#: src/features/landing/components/search/landing-search.tsx:203
+#: src/features/landing/components/search/landing-search.tsx:204
 #: src/features/landing/components/search/search-parts.tsx:368
 msgid "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
 msgstr "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
@@ -59909,7 +59908,7 @@ msgstr "Sold, % din venituri"
 msgid "Soldul fiecărui buget, cum îl tipărește buletinul; transferurile dintre bugete se compensează în consolidat."
 msgstr "Soldul fiecărui buget, cum îl tipărește buletinul; transferurile dintre bugete se compensează în consolidat."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:157
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:153
 msgid "Soldul rămâne pe cifrele întregi: transferurile scad doar din cheltuieli, nu și din venituri."
 msgstr "Soldul rămâne pe cifrele întregi: transferurile scad doar din cheltuieli, nu și din venituri."
 
@@ -60652,7 +60651,7 @@ msgstr "Statistici de utilizare"
 
 #: src/components/sidebar/nav-main.tsx:90
 #: src/features/entity-search/lib/doc-type-meta.ts:33
-#: src/features/landing/lib/landing-groups.ts:169
+#: src/features/landing/lib/landing-groups.ts:170
 #: src/features/landing/lib/search-filters.ts:138
 #: src/features/statistics/components/hub/hub-dataset-search.tsx:25
 #: src/features/statistics/pages/statistics-hub-page.tsx:162
@@ -60665,7 +60664,7 @@ msgid "Statistici INS"
 msgstr "Statistici INS"
 
 #: src/components/sidebar/nav-main.tsx:86
-#: src/features/landing/lib/landing-groups.ts:154
+#: src/features/landing/lib/landing-groups.ts:155
 msgid "Statistici și instrumente"
 msgstr "Statistici și instrumente"
 
@@ -60847,7 +60846,7 @@ msgid "Șterge anii din adresă"
 msgstr "Șterge anii din adresă"
 
 #: src/features/landing/components/search/deferred-landing-search.tsx:336
-#: src/features/landing/components/search/landing-search.tsx:676
+#: src/features/landing/components/search/landing-search.tsx:678
 #: src/features/parliament/components/agenda-list-toolbar.tsx:80
 #: src/features/parliament/components/bills-stages-controls.tsx:91
 #: src/features/parliament/components/committees-list-controls.tsx:85
@@ -64257,7 +64256,7 @@ msgid "Toate instanțele"
 msgstr "Toate instanțele"
 
 #: src/features/landing/agent/landing-markdown.ts:47
-#: src/features/landing/components/start-here-panel.tsx:280
+#: src/features/landing/components/start-here-panel.tsx:285
 msgid "Toate instituțiile"
 msgstr "Toate instituțiile"
 
@@ -64379,12 +64378,12 @@ msgstr "Toate proiectele de lege"
 #~ msgstr "Toate rezultatele din registru"
 
 #: src/features/landing/agent/landing-markdown.ts:48
-#: src/features/landing/components/sections-menu.tsx:83
-#: src/features/landing/components/sections-menu.tsx:110
+#: src/features/landing/components/sections-menu.tsx:84
 #: src/features/landing/components/sections-menu.tsx:111
-#: src/features/landing/components/sections-menu.tsx:137
+#: src/features/landing/components/sections-menu.tsx:112
 #: src/features/landing/components/sections-menu.tsx:139
-#: src/features/landing/components/surface-index.tsx:146
+#: src/features/landing/components/sections-menu.tsx:141
+#: src/features/landing/components/surface-index.tsx:149
 msgid "Toate secțiunile"
 msgstr "Toate secțiunile"
 
@@ -64799,11 +64798,11 @@ msgstr "Totalul raportat în SEAP"
 msgid "Totalul, pe ani"
 msgstr "Totalul, pe ani"
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:108
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:104
 msgid "Totalurile arată doar instituția."
 msgstr "Totalurile arată doar instituția."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:108
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:104
 msgid "Totalurile arată doar primăria."
 msgstr "Totalurile arată doar primăria."
 
@@ -64820,11 +64819,11 @@ msgstr "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. 
 msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt listate mai jos."
 msgstr "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt listate mai jos."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:119
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:115
 msgid "Totalurile includ instituția și instituțiile pe care le finanțează."
 msgstr "Totalurile includ instituția și instituțiile pe care le finanțează."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:119
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:115
 msgid "Totalurile includ primăria și instituțiile pe care le finanțează."
 msgstr "Totalurile includ primăria și instituțiile pe care le finanțează."
 
@@ -65039,7 +65038,7 @@ msgstr "Transferuri: titlurile economice 51.01 și 51.02."
 msgid "Transferurile nu sunt disponibile pentru aceste date."
 msgstr "Transferurile nu sunt disponibile pentru aceste date."
 
-#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:137
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:133
 msgid "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
 msgstr "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
 

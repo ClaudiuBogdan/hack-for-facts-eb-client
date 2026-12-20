@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
-import { linkLanguage } from '@/lib/router-search'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import type { LinkProps } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
@@ -137,6 +137,7 @@ const NO_ROOT: RefObject<HTMLDivElement | null> = { current: null }
  * wanted back.
  */
 export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell }) {
+  const language = useLinkLanguage()
   const { i18n } = useLingui()
   const groups = visibleGroups()
   // The hero is the field's host: the canvases are found inside it and a click
@@ -315,7 +316,7 @@ export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell
                     <Link
                       key={shortcut.to}
                       to={shortcut.to}
-                      search={linkLanguage}
+                      search={language}
                       preload="intent"
                       className="inline-flex min-h-11 items-center text-sm font-medium text-foreground transition-colors hover:text-primary sm:min-h-0"
                     >

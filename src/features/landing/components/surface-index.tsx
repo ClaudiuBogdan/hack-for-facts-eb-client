@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { linkLanguage } from '@/lib/router-search'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { ArrowRight } from 'lucide-react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import leu from '@/assets/images/landing-leu.webp'
@@ -106,6 +106,7 @@ const ROW_SPAN: Record<number, string | undefined> = {
 }
 
 function SurfaceCell({ entry }: { readonly entry: LandingEntry }) {
+  const language = useLinkLanguage()
   const { i18n } = useLingui()
   const Icon = entry.icon
   return (
@@ -115,7 +116,7 @@ function SurfaceCell({ entry }: { readonly entry: LandingEntry }) {
     <div data-reveal className="-ml-px -mt-px border-l border-t">
       <Link
         to={entry.to}
-        search={entry.to === '/investitii-publice' ? undefined : linkLanguage}
+        search={entry.to === '/investitii-publice' ? undefined : language}
         preload="intent"
         className="group flex h-full flex-col p-5 transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >

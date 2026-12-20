@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import { Link } from '@tanstack/react-router'
-import { linkLanguage } from '@/lib/router-search'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { LayoutGrid } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -130,6 +130,7 @@ type SectionsListProps = {
  * groups flow into two columns of single-file links.
  */
 function SectionsList({ groups, onNavigate }: SectionsListProps) {
+  const language = useLinkLanguage()
   const { i18n } = useLingui()
   const id = useId()
   return (
@@ -148,7 +149,7 @@ function SectionsList({ groups, onNavigate }: SectionsListProps) {
                 <li key={entry.to}>
                   <Link
                     to={entry.to}
-                    search={entry.to === '/investitii-publice' ? undefined : linkLanguage}
+                    search={entry.to === '/investitii-publice' ? undefined : language}
                     preload="intent"
                     onClick={onNavigate}
                     className="flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm font-medium leading-tight text-foreground transition-colors hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring sm:min-h-9"

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { linkLanguage } from '@/lib/router-search'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { ArrowUpRight } from 'lucide-react'
 import { useLingui } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
@@ -94,15 +94,16 @@ const FACT_LINK_CLASS =
   'after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring'
 
 function FactLink({ link, children }: { readonly link: NationalFactLink; readonly children: ReactNode }) {
+  const language = useLinkLanguage()
   if ('dataset' in link) {
     return (
-      <Link to="/ins/seturi/$cod" params={{ cod: link.dataset }} search={linkLanguage} preload="intent" className={FACT_LINK_CLASS}>
+      <Link to="/ins/seturi/$cod" params={{ cod: link.dataset }} search={language} preload="intent" className={FACT_LINK_CLASS}>
         {children}
       </Link>
     )
   }
   return (
-    <Link to="/national-budget/analytics" search={(previous) => ({ ...link.budget, ...linkLanguage(previous) })} preload="intent" className={FACT_LINK_CLASS}>
+    <Link to="/national-budget/analytics" search={{ ...link.budget, ...language }} preload="intent" className={FACT_LINK_CLASS}>
       {children}
     </Link>
   )

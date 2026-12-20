@@ -54,11 +54,13 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => vi.fn(),
+  useMatches: ({ select }: { select: (matches: readonly unknown[]) => boolean }) =>
+    select([{ context: { locale: address.locale }, search: address.search }]),
   useSearch: (options?: { readonly select?: (search: Record<string, unknown>) => unknown }) => (options?.select ? options.select(address.search) : address.search),
 }))
 
 /** The address the page reads, changed by a test as a navigation would. */
-const address = vi.hoisted(() => ({ search: {} as Record<string, unknown> }))
+const address = vi.hoisted(() => ({ locale: 'ro', search: {} as Record<string, unknown> }))
 
 vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({
   searchEntitiesLive: vi.fn(),
@@ -66,6 +68,7 @@ vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({
 
 describe('LandingPage', () => {
   it('keeps English on translated links and only the destination’s own filters in server HTML', () => {
+    address.locale = 'en'
     address.search = { lang: 'en', q: 'Cluj', harta: 'venituri' }
     try {
       const node = document.createElement('div')
@@ -81,6 +84,18 @@ describe('LandingPage', () => {
         expect(links).not.toContain(path)
       }
       expect(links).not.toContainEqual(expect.stringMatching(/^(https?:|mailto:).*lang=en/u))
+    } finally {
+      address.locale = 'ro'
+      address.search = {}
+    }
+  })
+
+  it('follows the resolved root locale even if the router parsed a quoted value into en', () => {
+    address.search = { lang: 'en' }
+    try {
+      const html = renderToStaticMarkup(<QueryClientProvider client={createTestQueryClient()}><LandingPage /></QueryClientProvider>)
+      expect(html).toContain('href="/companies"')
+      expect(html).not.toContain('href="/companies?lang=en"')
     } finally {
       address.search = {}
     }

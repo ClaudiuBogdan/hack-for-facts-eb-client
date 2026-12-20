@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { parseAppSearch } from '@/lib/router-search-codec'
 import { Analytics } from '@/lib/analytics'
 import { searchEntitiesLive } from '@/features/entity-search/api/entity-search-api.live'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
@@ -285,11 +286,20 @@ export function useSearchResults({
   return { term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, results, isCurrent, isRankingUats, retry }
 }
 
-/** Only plain profile URLs with translated interfaces. A result with its own view stays intact. */
+// Only routes with an English interface. Keep any view filters and fragment supplied by the result.
+const TRANSLATED_PROFILE = /^\/(?:(?:companies|entities|public-enterprises|ngos|legislation\/acts|procurement\/(?:institutions|suppliers))\/\d+|ngos\/registry\/[^/?#]+|ins\/seturi\/[A-Za-z0-9]+)$/u
+
 export function resultLink(href: string, locale: string) {
-  const to = href as '/'
-  const translated = /^\/(?:(?:companies|entities|legislation\/acts)\/\d+|ins\/seturi\/[A-Z0-9]+)$/u.test(href)
-  return locale === 'en' && translated ? { to, search: { lang: 'en' as const } } : { to }
+  const path = href.split(/[?#]/u, 1)[0]
+  if (!TRANSLATED_PROFILE.test(path)) return { to: href as '/' }
+  const url = new URL(href, 'https://transparenta.eu')
+  const search = parseAppSearch(url.search)
+  if (locale === 'en' && !url.searchParams.has('lang')) search.lang = 'en'
+  return {
+    to: url.pathname as '/',
+    ...(Object.keys(search).length ? { search } : {}),
+    ...(url.hash ? { hash: url.hash.slice(1) } : {}),
+  }
 }
 
 export function useEntitySelection({
