@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
+import { linkLanguage } from '@/lib/router-search'
 import type { LinkProps } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
@@ -68,11 +69,11 @@ import { BudgetMapSection } from './budget-map/budget-map-section'
  */
 
 /** Three of the heaviest surfaces, reachable without scrolling (companies in place of the national budget: owner, 6 Dec 2026). */
-const SHORTCUTS: readonly { readonly label: MessageDescriptor; readonly to: LinkProps['to'] }[] = [
+const SHORTCUTS = [
   { label: msg`Achiziții publice`, to: '/procurement' },
   { label: msg`Firme`, to: '/companies' },
   { label: msg`Legislație`, to: '/legislation' },
-]
+] as const satisfies readonly { readonly label: MessageDescriptor; readonly to: LinkProps['to'] }[]
 
 /**
  * Fades each pixel field out before it reaches the content column. Inline
@@ -314,6 +315,7 @@ export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell
                     <Link
                       key={shortcut.to}
                       to={shortcut.to}
+                      search={linkLanguage}
                       preload="intent"
                       className="inline-flex min-h-11 items-center text-sm font-medium text-foreground transition-colors hover:text-primary sm:min-h-0"
                     >

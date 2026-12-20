@@ -112,7 +112,7 @@ describe('LandingSearch', () => {
     const { user } = setup()
     await typeAndWait(user, 'company')
     expect(screen.getAllByRole('option').map((row) => row.getAttribute('href'))).toEqual([
-      '/companies/1', '/intreprinderi-publice/2', '/ngos/3',
+      '/companies/1?lang=en', '/intreprinderi-publice/2', '/ngos/3',
     ])
     expect(screen.getByText('ONG · Iași')).toBeInTheDocument()
   })
@@ -148,7 +148,7 @@ describe('LandingSearch', () => {
     expect(plain).toHaveAttribute('aria-disabled', 'true')
     expect(plain).toHaveTextContent('Organizație · Sibiu · fără profil pe platformă')
     expect(plain).toHaveTextContent('4408836')
-    expect(linked).toHaveAttribute('href', '/companies/44088366')
+    expect(linked).toHaveAttribute('href', '/companies/44088366?lang=en')
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigate).not.toHaveBeenCalled()
     // The answer stays in view.
@@ -635,7 +635,7 @@ describe('LandingSearch', () => {
 
       const options = screen.getAllByRole('option')
       expect(options[0].tagName).toBe('A')
-      expect(options[0]).toHaveAttribute('href', '/entities/4541580')
+      expect(options[0]).toHaveAttribute('href', '/entities/4541580?lang=en')
     })
   })
 
@@ -767,7 +767,7 @@ describe('LandingSearch', () => {
       expect(input.closest('[role="group"]')?.className).not.toContain('outline-ring')
       // The list stays open — the chip has just changed what it shows.
       await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
-      expect(screen.getAllByRole('option')[0]).toHaveAttribute('href', '/companies/2816464')
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute('href', '/companies/2816464?lang=en')
       // The header names the scope.
       expect(document.querySelector('[data-search-header]')).toHaveTextContent('Firme')
       // The scope reaches the API before pagination.
@@ -924,7 +924,7 @@ it('accepts an INS keyword chip and renders a matrix code linked to its detail p
   expect(input).toHaveValue('populație')
   expect(screen.getByLabelText('Elimină filtrul Statistici INS')).toBeInTheDocument()
   await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
-  expect(screen.getByRole('option')).toHaveAttribute('href', '/ins/seturi/POP107D')
+  expect(screen.getByRole('option')).toHaveAttribute('href', '/ins/seturi/POP107D?lang=en')
   expect(screen.getByRole('option')).toHaveTextContent('POP107D')
   expect(searchEntities).toHaveBeenLastCalledWith({ q: 'populație', docTypes: ['ins_dataset'], limit: 8 }, expect.any(AbortSignal))
 })

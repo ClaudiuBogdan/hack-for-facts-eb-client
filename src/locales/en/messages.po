@@ -65003,6 +65003,7 @@ msgctxt "national budget classification"
 msgid "Transferuri – total (subtotal, până în 2021)"
 msgstr "Transfers – total (subtotal, up to 2021)"
 
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:63
 #: src/features/national-budget/home/lib/home-format.ts:60
 msgid "Transferuri către alte bugete"
 msgstr "Transfers to other budgets"

@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { linkLanguage } from '@/lib/router-search'
 import { ArrowRight } from 'lucide-react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import leu from '@/assets/images/landing-leu.webp'
@@ -114,6 +115,7 @@ function SurfaceCell({ entry }: { readonly entry: LandingEntry }) {
     <div data-reveal className="-ml-px -mt-px border-l border-t">
       <Link
         to={entry.to}
+        search={entry.to === '/investitii-publice' ? undefined : linkLanguage}
         preload="intent"
         className="group flex h-full flex-col p-5 transition-colors hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >

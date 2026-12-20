@@ -29,6 +29,7 @@ const locale = getUserLocale() === 'en' ? 'en' : 'ro'
 function mockHref(to: unknown, params?: Record<string, string>, search?: unknown): string {
   if (typeof to !== 'string') return '#'
   const path = Object.entries(params ?? {}).reduce((built, [key, value]) => built.replace(`$${key}`, encodeURIComponent(value)), to)
+  if (typeof search === 'function') search = search(address.search)
   const query = search && typeof search === 'object' ? new URLSearchParams(Object.entries(search).map(([key, value]) => [key, String(value)])).toString() : ''
   return query ? `${path}?${query}` : path
 }
@@ -64,6 +65,27 @@ vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({
 }))
 
 describe('LandingPage', () => {
+  it('keeps English on translated links and only the destination’s own filters in server HTML', () => {
+    address.search = { lang: 'en', q: 'Cluj', harta: 'venituri' }
+    try {
+      const node = document.createElement('div')
+      node.innerHTML = renderToStaticMarkup(<QueryClientProvider client={createTestQueryClient()}><LandingPage /></QueryClientProvider>)
+      const links = Array.from(node.querySelectorAll('a'), (link) => link.getAttribute('href'))
+      expect(links).toContain('/entities/4305857?lang=en')
+      expect(links).toContain('/public-institutions?lang=en')
+      expect(links).toContain('/ins/seturi/CON111B?lang=en')
+      expect(links).toContain('/national-budget/analytics?perioada=2025&lang=en')
+      expect(links).toContain('/national-budget/analytics?tip=sold&lang=en')
+      for (const path of ['/companies', '/procurement', '/legislation']) {
+        expect(links.filter((href) => href === path + '?lang=en')).toHaveLength(2)
+        expect(links).not.toContain(path)
+      }
+      expect(links).not.toContainEqual(expect.stringMatching(/^(https?:|mailto:).*lang=en/u))
+    } finally {
+      address.search = {}
+    }
+  })
+
   it('server-renders every word and nothing that must not ship', () => {
     const html = renderToStaticMarkup(
       <QueryClientProvider client={createTestQueryClient()}>

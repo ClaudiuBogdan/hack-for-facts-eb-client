@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import { Link } from '@tanstack/react-router'
+import { linkLanguage } from '@/lib/router-search'
 import { LayoutGrid } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -147,6 +148,7 @@ function SectionsList({ groups, onNavigate }: SectionsListProps) {
                 <li key={entry.to}>
                   <Link
                     to={entry.to}
+                    search={entry.to === '/investitii-publice' ? undefined : linkLanguage}
                     preload="intent"
                     onClick={onNavigate}
                     className="flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm font-medium leading-tight text-foreground transition-colors hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring sm:min-h-9"

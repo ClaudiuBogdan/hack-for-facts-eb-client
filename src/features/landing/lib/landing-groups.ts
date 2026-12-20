@@ -15,7 +15,6 @@ import {
   Vote,
   Wrench,
 } from 'lucide-react'
-import type { LinkProps } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { isFeatureEnabled } from '@/config/feature-flags'
@@ -42,7 +41,7 @@ export type LandingEntry = {
   readonly title: MessageDescriptor
   /** What this surface answers — the thing the sidebar's bare label cannot say. */
   readonly blurb: MessageDescriptor
-  readonly to: LinkProps['to']
+  readonly to: (typeof SECTIONS)[number]['entries'][number]['to']
   readonly icon: typeof Landmark
   /** Omitted = always shown. */
   readonly gate?: () => boolean
@@ -54,7 +53,7 @@ export type LandingGroup = {
   readonly entries: readonly LandingEntry[]
 }
 
-export const LANDING_GROUPS: readonly LandingGroup[] = [
+const SECTIONS = [
   {
     key: 'bani',
     title: msg`Banii publici`,
@@ -173,7 +172,9 @@ export const LANDING_GROUPS: readonly LandingGroup[] = [
       },
     ],
   },
-]
+] as const
+
+export const LANDING_GROUPS: readonly LandingGroup[] = SECTIONS
 
 /** Applies each entry's gate and drops groups left empty. */
 export function visibleGroups(): readonly LandingGroup[] {

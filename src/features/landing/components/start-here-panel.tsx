@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Link } from '@tanstack/react-router'
+import { linkLanguage } from '@/lib/router-search'
 import { ArrowRight, ArrowUpRight, Minus, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { t } from '@lingui/core/macro'
@@ -227,6 +228,7 @@ export function StartHerePanel({
             </button>
             <Link
               to="/public-institutions"
+              search={linkLanguage}
               preload="intent"
               aria-label={t`Deschide analiza entităților`}
               className={LIGHT_TARGET_CLASS}
@@ -252,6 +254,7 @@ export function StartHerePanel({
             <li key={entity.cui}>
               <Link
                 to={buildEntityDetailsPath(entity.cui)}
+                search={linkLanguage}
                 preload="intent"
                 className="group flex items-baseline justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
@@ -273,6 +276,7 @@ export function StartHerePanel({
             that, and a phone has no lights. */}
         <Link
           to="/public-institutions"
+          search={linkLanguage}
           preload="intent"
           className="group flex items-center justify-between gap-3 border-t bg-muted/40 px-4 py-2.5 text-sm font-medium text-card-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >

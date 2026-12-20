@@ -101,6 +101,7 @@ function isActivePath(currentPath: string, url: string) {
 
 export function NavMain() {
   const matches = useMatches();
+  const language = matches[0]?.context?.locale === "en" ? { lang: "en" as const } : undefined;
   const currentPath = matches.length > 0 ? matches[matches.length - 1].pathname : "/";
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
@@ -118,7 +119,7 @@ export function NavMain() {
   const renderItem = (item: NavItem) => (
     <SidebarMenuItem key={item.url}>
       <SidebarMenuButton asChild isActive={isActivePath(currentPath, item.url)}>
-        <Link to={item.url} preload="intent" onClick={handleLinkClick}>
+        <Link to={item.url} search={language} preload="intent" onClick={handleLinkClick}>
           <item.icon aria-hidden="true" />
           {/* Collapsed to its icon, the link keeps its name for screen readers. */}
           <span className={collapsed ? "sr-only" : undefined}>{item.title}</span>

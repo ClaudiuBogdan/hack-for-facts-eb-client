@@ -285,15 +285,23 @@ export function useSearchResults({
   return { term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, results, isCurrent, isRankingUats, retry }
 }
 
+/** Only plain profile URLs with translated interfaces. A result with its own view stays intact. */
+export function resultLink(href: string, locale: string) {
+  const to = href as '/'
+  const translated = /^\/(?:(?:companies|entities|legislation\/acts)\/\d+|ins\/seturi\/[A-Z0-9]+)$/u.test(href)
+  return locale === 'en' && translated ? { to, search: { lang: 'en' as const } } : { to }
+}
+
 export function useEntitySelection({
   onSelect,
-}: { readonly onSelect?: (entity: EntitySearchHit) => void } = {}) {
+  locale = 'ro',
+}: { readonly onSelect?: (entity: EntitySearchHit) => void; readonly locale?: string } = {}) {
   const navigate = useNavigate()
   return useCallback((entity: EntitySearchHit | undefined, options?: { readonly skipNavigate?: boolean }) => {
     if (!entity?.href || entity.isExternal) return
     // TEL-001 (owner, 11 December 2026): a pick sends its kind of result only, no entity id.
     Analytics.capture(Analytics.EVENTS.EntitySearchSelected, { doc_type: entity.docType })
-    if (!options?.skipNavigate) navigate({ to: entity.href as '/' })
+    if (!options?.skipNavigate) navigate(resultLink(entity.href, locale))
     onSelect?.(entity)
-  }, [navigate, onSelect])
+  }, [navigate, onSelect, locale])
 }

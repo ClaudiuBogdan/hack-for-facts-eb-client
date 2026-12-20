@@ -68,3 +68,8 @@ export const normalizeHrefSearch = (href: string): string => {
 
   return `${path}${normalizedSearch}${hash}`;
 };
+
+/** For translated destinations only. Carry the homepage language without forwarding its search term or map state. */
+export function linkLanguage(previous: Readonly<Record<string, unknown>>): { readonly lang?: 'en' } {
+  return previous.lang === 'en' ? { lang: 'en' } : {}
+}

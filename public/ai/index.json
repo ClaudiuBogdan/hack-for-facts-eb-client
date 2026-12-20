@@ -11,6 +11,16 @@
       "parameters": "https://transparenta.eu/ai/entities-parameters.json"
     },
     {
+      "path": "/companies/{cui}",
+      "purpose": "Company profile and public procurement records for eligible firms.",
+      "parameters": "https://transparenta.eu/ai/companies-parameters.json"
+    },
+    {
+      "path": "/legislation/search",
+      "purpose": "Search Romanian legislation by citation, keywords, status or other filters.",
+      "parameters": "https://transparenta.eu/ai/legislation-search-parameters.json"
+    },
+    {
       "path": "/public-institutions",
       "purpose": "Public institutions ranked by expenses or income, with filters for period, category and territory.",
       "parameters": "https://transparenta.eu/ai/entities-analytics-parameters.json"

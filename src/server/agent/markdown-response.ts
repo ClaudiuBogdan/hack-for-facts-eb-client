@@ -56,7 +56,7 @@ type MarkdownRenderer = {
 }
 
 /** Route id → its markdown. Adding a domain's page is one entry here and its renderer beside its head. */
-const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
+export const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
   // Owner, 2 Dec 2026: the landing in markdown, from the modules the page renders (no loader).
   '/': { static: true, covers: () => true, render: (input) => renderLandingMarkdown(input) },
   '/entities/$cui': {
