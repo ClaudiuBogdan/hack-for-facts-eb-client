@@ -56,8 +56,10 @@ export function mayoraltyRanking({ editions }: { readonly editions: readonly May
       folded.push({ label, total: counts.reduce<number>((sum, value) => sum + (value ?? 0), 0) })
     }
   }
+  rows.sort(byLatest)
+  // The pooled rows close the table whatever their counts: „Alte liste", then „Fără rezultat".
   const others = folded.sort((a, b) => b.total - a.total || a.label.localeCompare(b.label, 'ro')).map(row => row.label)
   if (others.length) rows.push({ key: 'other', line: 'other', label: t`Alte liste (${others.length})`, counts: otherCounts.map(value => value || null) })
   rows.push({ key: 'missing', line: 'other', label: t`Fără rezultat`, counts: columns.map(column => column.missing) })
-  return { rows: rows.sort(byLatest), others, resolved: columns.map(column => column.resolved) }
+  return { rows, others, resolved: columns.map(column => column.resolved) }
 }

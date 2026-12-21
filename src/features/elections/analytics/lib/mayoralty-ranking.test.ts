@@ -25,7 +25,7 @@ describe('mayoraltyRanking', () => {
       edition({ pnl: 10, small: 2, psd: 1 }),
     ]
     const { rows, others } = mayoraltyRanking({ editions })
-    expect(rows.map(row => row.key)).toEqual(['pnl', 'other', 'psd', 'missing', 'usl', 'ind'])
+    expect(rows.map(row => row.key)).toEqual(['pnl', 'psd', 'usl', 'ind', 'other', 'missing'])
     expect(rows.find(row => row.key === 'psd')?.counts).toEqual([10, null, 9, 6, 1])
     expect(rows.find(row => row.key === 'ind')?.label).toBe('Independenți')
     expect(rows.find(row => row.key === 'other')?.counts).toEqual([null, 1, 4, 1, 2])
