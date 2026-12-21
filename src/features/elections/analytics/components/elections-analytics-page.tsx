@@ -422,6 +422,7 @@ export function ElectionsAnalyticsPage({
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
   const { ref: rankingRef, inView } = useInView({ rootMargin: '800px 0px', triggerOnce: true })
   const readRanking = view === 'partide' && (search.dupa === 'clasament' || inView)
+  // The Clasament reads the mandates only for the 2024 published-vs-counted note: they never gate its table.
   const mandates = useLocalMandates(initialMandates, view === 'mandate' || readRanking)
   const editions = useMayoraltyEditions(readRanking ? MAYORALTY_YEARS : [])
   const resolved = editions.flatMap(query => query.data ? [query.data] : [])
@@ -557,7 +558,7 @@ export function ElectionsAnalyticsPage({
                 </h2>
                 <div className="mt-8">
                   {isRanking
-                    ? stateOf([...editions, mandates], t`Nu am putut citi rezultatele pentru primării.`) ?? (ranking ? <MayoraltyRankingTable ranking={ranking} /> : <div className="h-64 animate-pulse bg-muted/30" aria-hidden="true" />)
+                    ? stateOf(editions, t`Nu am putut citi rezultatele pentru primării.`) ?? (ranking ? <MayoraltyRankingTable ranking={ranking} /> : <div className="h-64 animate-pulse bg-muted/30" aria-hidden="true" />)
                     : <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} local={{ ...local, issueDescriptions: descriptions }} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />}
                 </div>
               </RuledFrame>

@@ -507,6 +507,19 @@ describe('the Partide view', () => {
     expect(readEdition).toHaveBeenCalledTimes(6)
   })
 
+  it('shows the ranking when the mandates read fails, and only leaves the published comparison out', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    fetchLocalMandates.mockRejectedValue(new Error('down'))
+    renderPage({ tip: 'partide', dupa: 'clasament' }, null)
+    const ranking = within(section('clasament'))
+    expect(await ranking.findByRole('table')).toBeVisible()
+    expect(fetchLocalMandates).toHaveBeenCalled()
+    expect(ranking.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeInTheDocument()
+    expect(ranking.queryByText('Nu am putut citi rezultatele pentru primării.')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /atențion|Despre aceste cifre/u }))
+    expect(screen.queryByText(/clasamentul numără/u)).not.toBeInTheDocument()
+  })
+
   it('draws a party only at the elections it ran in, never from zero; USR PLUS on the USR line', async () => {
     fetchPartyResults.mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
