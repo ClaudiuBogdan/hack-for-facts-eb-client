@@ -1,10 +1,12 @@
 # TEL-001: Keep party codes out of telemetry
 
-**Status:** mitigated (2026-11-29): telemetry is off, by the owner's choice, until the approved rest is built (see
-*Reopened* and *Off for the launch*). **Priority:** P2, gate: before
-the public switch. **Related:** PRJ-HX7G (scrapper docs: personal codes in stored share links). First fixed on 2026-11-20 on `dev`. Found
-by the D6 leak reviews (12–14, gpt-6.2-sol xhigh); ruled by root on 19 November 2026. Separate from the direct-acquisitions release so it
-can be reviewed and reverted on its own.
+**Status:** closed (2026-12-11): PostHog is back on in production with consent, and every page address it sends is a route template,
+except a public institution's budget page, which keeps its code (see *PostHog back on*; 797a06363, live 11 December 2026 19:39Z, checked
+then by the image's digest proof and a live consented run). Sentry has sent no page address since 2 December. The residuals listed below
+stay open at P3. When this line was written (21 December 2026), only `main` and the `TELEMETRY_OFF` flag were checked again, with no new
+capture on production. **Priority:** was P2. **Related:** PRJ-HX7G (scrapper docs: personal codes in stored share links). First fixed on
+2026-11-20 on `dev`. Found by the D6 leak reviews (12–14, gpt-6.2-sol xhigh); ruled by root on 19 November 2026. Separate from the
+direct-acquisitions release so it can be reviewed and reverted on its own.
 
 ## Reopened (25 November 2026)
 
