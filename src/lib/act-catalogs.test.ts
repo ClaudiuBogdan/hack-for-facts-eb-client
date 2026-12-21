@@ -18,7 +18,7 @@ async function setup() {
   api.registerServerCatalogs({
     messages: { '../locales/en/messages.po': main },
     admin: { '../locales/en/admin.po': { messages: { title: 'Admin' } } },
-    pnrr: {},
+    pnrr: { '../locales/en/pnrr.po': { messages: { title: 'Plan' } } },
     parts: {
       '../locales/en/parts/catalog-core.js': { messages: { shell: 'Home' } },
       '../locales/en/parts/catalog-legislation.js': section,
@@ -64,6 +64,13 @@ describe('split catalogues', () => {
     }
     for (const path of ['/public-enterprises/1', '/companies-search', '/entities/1590082', '/']) {
       expect(getCatalogNamesForPathname(path)).toEqual(['messages'])
+    }
+  })
+
+  it('ignores letter case, as the router does', async () => {
+    const { getCatalogNamesForPathname } = await setup()
+    for (const pathname of [act.pathname, bill.pathname, company.pathname, '/pnrr', '/pnrr/proiecte', '/admin']) {
+      expect(getCatalogNamesForPathname(pathname.toUpperCase())).toBe(getCatalogNamesForPathname(pathname))
     }
   })
 
@@ -161,6 +168,59 @@ describe('split catalogues', () => {
     page.options.component = Object.assign(() => null, { preload })
     await warmRouteCode(router, [page])
     expect(preload).not.toHaveBeenCalled()
+  })
+
+  it('warms the code of a page in a section already active, but not of another section', async () => {
+    const { dynamicActivate, i18n } = await setup()
+    await dynamicActivate('en', company)
+    const { quietRoutePreloads, warmRouteCode } = await import('./route-code-warmup')
+    const { createRootRoute, createRoute, createRouter, createMemoryHistory } = await import('@tanstack/react-router')
+    const root = createRootRoute({ beforeLoad: ({ location }) => dynamicActivate('en', { pathname: location.pathname }) })
+    const pages = ['companies/analytics', 'companies/search', 'parlament/voturi'].map((path) => {
+      const preload = vi.fn(async () => {})
+      const route = createRoute({ getParentRoute: () => root, path })
+      route.options.component = Object.assign(() => null, { preload })
+      return { route, preload }
+    })
+    const [analytics, search, votes] = pages
+    const router = createRouter({ routeTree: root.addChildren(pages.map(({ route }) => route)), history: createMemoryHistory({ initialEntries: [company.pathname] }) })
+    quietRoutePreloads(router)
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
+
+    expect(await warmRouteCode(router, [analytics.route], '/companies/analytics')).toBe(true)
+    expect(analytics.preload).toHaveBeenCalled()
+    expect(await router.preloadRoute({ to: '/companies/search', search: { lang: 'en' } } as never)).toBeDefined()
+    expect(search.preload).toHaveBeenCalled()
+
+    // Another section's code would run before its translations are active.
+    expect(await warmRouteCode(router, [votes.route], '/parlament/voturi')).toBe(false)
+    expect(await router.preloadRoute({ to: '/parlament/voturi', search: { lang: 'en' } } as never)).toBeUndefined()
+    expect(votes.preload).not.toHaveBeenCalled()
+    expect(activate).not.toHaveBeenCalled()
+  })
+
+  it.each([company, { pathname: '/cookie-policy' }])('drops a hover from $pathname whose code arrives after the reader has gone to another page', async (start) => {
+    const { dynamicActivate, i18n, full } = await setup()
+    const { quietRoutePreloads } = await import('./route-code-warmup')
+    const { createRootRoute, createRoute, createRouter, createMemoryHistory } = await import('@tanstack/react-router')
+    const root = createRootRoute({ beforeLoad: ({ location }) => dynamicActivate('en', { pathname: location.pathname }) })
+    const [analytics, ...others] = ['companies/analytics', 'companies/$cui', 'cookie-policy', 'pnrr'].map((path) => createRoute({ getParentRoute: () => root, path }))
+    let arrive!: () => void
+    const chunk = new Promise<void>((resolve) => (arrive = resolve))
+    const preload = vi.fn(() => chunk)
+    analytics.options.component = Object.assign(() => null, { preload })
+    const router = createRouter({ routeTree: root.addChildren([analytics, ...others]), history: createMemoryHistory({ initialEntries: [`${start.pathname}?lang=en`] }) })
+    quietRoutePreloads(router)
+    await router.load()
+
+    const hover = router.preloadRoute({ to: '/companies/analytics', search: { lang: 'en' } } as never)
+    await vi.waitFor(() => expect(preload).toHaveBeenCalled())
+    const activate = vi.spyOn(i18n, 'loadAndActivate')
+    await router.navigate({ to: '/pnrr', search: { lang: 'en' } } as never)
+    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: { ...full, title: 'Plan' } })
+    arrive()
+    await hover
+    expect(activate).toHaveBeenCalledTimes(1)
   })
 
   it.each(visitsToBill)('does not let a hover cancel the next section loading during navigation from $pathname', async (start) => {

@@ -154,11 +154,11 @@ function serverMessagesFor(
 
 /** The catalogues a page at `pathname` activates, on the server and in the browser. */
 export function getCatalogNamesForPathname(pathname?: string): readonly CatalogName[] {
-  if (pathname) {
-    for (const { pattern, scope } of SPLIT_SCOPES) if (pattern.test(pathname)) return scope
-  }
-  if (pathname?.startsWith('/admin')) return ADMIN_SCOPE
-  if (pathname === '/pnrr' || pathname?.startsWith('/pnrr/')) return PNRR_SCOPE
+  // The router matches a path in any letter case.
+  const path = pathname?.toLowerCase() ?? ''
+  for (const { pattern, scope } of SPLIT_SCOPES) if (pattern.test(path)) return scope
+  if (path.startsWith('/admin')) return ADMIN_SCOPE
+  if (path === '/pnrr' || path.startsWith('/pnrr/')) return PNRR_SCOPE
   return DEFAULT_SCOPE
 }
 
@@ -172,6 +172,11 @@ function catalogsFor({ locale, pathname }: { readonly locale: string; readonly p
 
 export function onlySplitCatalogsActive(): boolean {
   return activeBrowserScopes[0]?.[0] === 'core'
+}
+
+/** The catalogues of the page at `pathname` are already active, so its code can run without losing translations. */
+export function catalogsActiveFor(pathname: string): boolean {
+  return activeBrowserScopes.includes(catalogsFor({ locale: i18n.locale, pathname }))
 }
 
 /** A browser activation is still downloading its catalogues. */

@@ -93,7 +93,7 @@ export function useWarmRouteCodeOnIntent(): void {
     let hoverTimer: number | undefined
     const warmLink = (anchor: Element) => {
       const path = internalPath(anchor)
-      if (path !== null) void warmRouteCode(router, routesToFetch(router, path))
+      if (path !== null) void warmRouteCode(router, routesToFetch(router, path), path)
     }
     const onPointerOver = (event: MouseEvent) => {
       const anchor = anchorOf(event.target)
