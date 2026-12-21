@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
+import { useInView } from 'react-intersection-observer'
 import { t } from '@lingui/core/macro'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { countyNameRo } from '@/lib/territory-counties'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useScopedMandates } from '../hooks/use-scoped-mandates'
 import { useAnalyticsFormat } from '../lib/analytics-format'
-import { total } from '../lib/lines'
+import { ordered, total, type Line, type LineCount } from '../lib/lines'
+import { isDerivedMayoraltyYear, type MayoraltyEdition } from '../lib/mayoralties'
+import { mayoraltyCounts } from '../lib/mayoralty-ranking'
+import { useMayoraltyEditions } from '../hooks/use-elections-analytics'
+import { stateOf } from './harta-shared'
 import type { LocalMandates } from '../lib/mandates'
 import { Absent, CountyTiles, PhasePair, Semicircle, Waffle } from './analytics-charts'
 
@@ -55,14 +60,56 @@ export function MandateFigures({ judet, initial, sectionLink }: { readonly judet
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow />
 }
 
+const EARLIER_YEARS = ['2016', '2020'] as const
+
+/** Use the published waffle's palette, pooling unrecognised lists in the same other bucket. */
+function waffleLines(edition: MayoraltyEdition) {
+  const values = new Map<Line, number>()
+  for (const { line, value } of mayoraltyCounts({ edition }).wins.values()) {
+    values.set(line, (values.get(line) ?? 0) + value)
+  }
+  return ordered([...values].map(([line, value]) => ({ line, value, suspect: false })))
+}
+
+function MayorsByElection({ county, chosen, published }: {
+  readonly county?: string
+  readonly chosen: boolean
+  readonly published: readonly LineCount[] | null
+}) {
+  const { ref, inView } = useInView({ rootMargin: '800px 0px', triggerOnce: true })
+  const editions = useMayoraltyEditions(chosen || inView ? EARLIER_YEARS : [], county)
+  const waffle = (year: string, rows: readonly LineCount[] | null) => {
+    const label = year !== '2024' && isDerivedMayoraltyYear(year) ? t`${year} (rezultat derivat din voturi)` : year
+    return rows?.length ? (
+      <div key={year} className="min-w-0">
+        <p className="mb-3 text-sm font-medium text-foreground">{label}</p>
+        <Waffle rows={rows} per={county ? 1 : 20} columns={25} />
+      </div>
+    ) : <Absent key={year} label={label} />
+  }
+  return (
+    <div ref={ref} className="grid gap-6 lg:grid-cols-3">
+      {EARLIER_YEARS.map((year, index) => {
+        const query = editions[index]
+        if (!query) return <div key={year} className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
+        if (!query.isSuccess) return <div key={year}>{stateOf([query], t`Nu am putut citi rezultatele pentru primării.`)}</div>
+        return waffle(year, waffleLines(query.data))
+      })}
+      {waffle('2024', published)}
+    </div>
+  )
+}
+
 /** One section of the view. */
 export function MandateSection({
   section,
+  chosen = false,
   judet,
   initial,
   onJudet,
 }: {
   readonly section: string
+  readonly chosen?: boolean
   readonly judet: string | undefined
   readonly initial?: LocalMandates
   readonly onJudet: (code: string | undefined) => void
@@ -97,21 +144,7 @@ export function MandateSection({
         </div>
       )
     case 'alegeri':
-      return (
-        <div className="grid gap-6 lg:grid-cols-3">
-          {['2016', '2020'].map((year) => (
-            <Absent key={year} label={year}>{t`Totalul național al primarilor pe partide nu este disponibil pentru ${year}.`}</Absent>
-          ))}
-          {scoped.mayors ? (
-            <div className="min-w-0">
-              <p className="mb-3 text-sm font-medium text-foreground">2024</p>
-              <Waffle rows={scoped.mayors} per={judet ? 1 : 20} columns={25} />
-            </div>
-          ) : (
-            <Absent label="2024" />
-          )}
-        </div>
-      )
+      return <MayorsByElection county={judet} chosen={chosen} published={scoped.mayors} />
     default:
       return null
   }

@@ -236,10 +236,33 @@ describe('the analysis page', () => {
     expect(chart.querySelector('path')).toBeNull()
   })
 
-  it('identifies the national mayor tallies missing in published elections', () => {
-    renderPage()
-    const panel = document.getElementById('mandate-alegeri')
-    for (const year of ['2016', '2020']) expect(panel).toHaveTextContent(`Totalul național al primarilor pe partide nu este disponibil pentru ${year}.`)
+  it('reads the two older waffles near Pe alegeri and preserves the published 2024 counts', async () => {
+    countyViewport.near = false
+    const { rerender } = renderPage()
+    expect(readEdition).not.toHaveBeenCalled()
+    countyViewport.near = true
+    rerender(<ElectionsAnalyticsPage search={BARE} onSearchChange={onSearchChange} />)
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(readEdition.mock.calls).toEqual([['2016', undefined], ['2020', undefined]])
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 10, PNL 1, Alte partide 1')
+    expect(panel.getAllByRole('img')[1]).toHaveAccessibleName('PSD 10, Alte partide 1')
+    expect(panel.getAllByRole('img')[2]).toHaveAccessibleName(/^PSD 1,674/u)
+    expect(panel.getByText('2020 (rezultat derivat din voturi)')).toBeVisible()
+    expect(panel.getByText('2024')).toBeVisible()
+    expect(panel.getAllByText('Un pătrat = 20 mandate')).toHaveLength(3)
+  })
+
+  it('opens Pe alegeri immediately for the chosen county and retries a failed waffle', async () => {
+    countyViewport.near = false
+    fetchCountyCouncil.mockResolvedValue(CJ_COUNCIL)
+    readEdition.mockRejectedValueOnce(new Error('down'))
+    renderPage({ judet: 'CJ', dupa: 'alegeri' })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    fireEvent.click(await panel.findByRole('button', { name: 'Încearcă din nou' }))
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(readEdition.mock.calls).toEqual([['2016', 'CJ'], ['2020', 'CJ'], ['2016', 'CJ']])
+    expect(panel.getAllByText('Un pătrat = un mandat')).toHaveLength(3)
   })
 
   it('retries the INS import after a load error in Tip', async () => {

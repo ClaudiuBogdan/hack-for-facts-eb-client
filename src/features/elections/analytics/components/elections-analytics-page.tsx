@@ -94,7 +94,7 @@ function sourcesOf(view: ElectionsAnalyticsView, curseYear: ElectionsCurseYear, 
   const parliament = (years: readonly string[]) => of('parliamentary', (year) => t`parlamentare ${year}`, years)
   const european = (years: readonly string[]) => of('european', (year) => t`europarlamentare ${year}`, years)
   const presidential = (years: readonly string[]) => of('presidential', (year) => t`prezidențiale ${year}`, years)
-  const local = of('local', (year) => t`locale ${year}`, view === 'partide' ? MAYORALTY_YEARS : ['2024'])
+  const local = of('local', (year) => t`locale ${year}`, view === 'partide' ? MAYORALTY_YEARS : view === 'mandate' ? ['2016', '2020', '2024'] : ['2024'])
   const europe = european(['2007', '2009', '2014', '2019', '2024'])
   if (view === 'partide') return [...parliament(['1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']), ...europe, ...local]
   if (view === 'prezenta')
@@ -388,7 +388,7 @@ function SectionBody({
   if (section.state !== 'drawn') return <SectionPending state={section.state}>{section.note}</SectionPending>
   const body: ReactNode =
     view === 'mandate' ? (
-      <MandateSection section={section.key} judet={judet} initial={initial} onJudet={onJudet} />
+      <MandateSection section={section.key} chosen={choice.dupa === section.key} judet={judet} initial={initial} onJudet={onJudet} />
     ) : view === 'curse' ? (
       <CurseSection section={section.key} judet={judet} year={curseYear} />
     ) : view === 'partide' ? (
