@@ -1865,7 +1865,7 @@ msgid "{0} fără date: {1}"
 msgstr "{0} without data: {1}"
 
 #. placeholder {0}: format.n(unknown)
-#: src/features/elections/analytics/components/curse-view.tsx:252
+#: src/features/elections/analytics/components/curse-view.tsx:272
 msgid "{0} fără diferență în date."
 msgstr "{0} without a gap in the data."
 
@@ -1886,7 +1886,7 @@ msgid "{0} fără stadiu în date, numărate doar la „Toate”."
 msgstr "{0} with no status in the data, counted only under “All”."
 
 #. placeholder {0}: format.n(unknown)
-#: src/features/elections/analytics/components/curse-view.tsx:327
+#: src/features/elections/analytics/components/curse-view.tsx:347
 #: src/features/elections/analytics/components/prezenta-charts.tsx:487
 msgid "{0} fără un fel în nomenclator"
 msgstr "{0} without a type in the nomenclature"
@@ -2059,12 +2059,12 @@ msgid "{0} la {1}, provizoriu"
 msgstr "{0} across {1}, provisional"
 
 #. placeholder {0}: format.n(ties)
-#: src/features/elections/analytics/components/curse-view.tsx:326
+#: src/features/elections/analytics/components/curse-view.tsx:346
 msgid "{0} la egalitate"
 msgstr "{0} tied"
 
 #. placeholder {0}: format.n(ties)
-#: src/features/elections/analytics/components/curse-view.tsx:252
+#: src/features/elections/analytics/components/curse-view.tsx:272
 msgid "{0} la egalitate."
 msgstr "{0} tied."
 
@@ -2357,7 +2357,7 @@ msgstr "{0} bills"
 #. placeholder {0}: format.n(value)
 #. placeholder {0}: formatCount(facts.items, locale)
 #. placeholder {0}: points.format(race.marginPoints ?? 0)
-#: src/features/elections/analytics/components/curse-view.tsx:292
+#: src/features/elections/analytics/components/curse-view.tsx:312
 #: src/features/elections/analytics/components/locality-measure-map.tsx:56
 #: src/features/parliament/seo/parliament-head.ts:193
 msgid "{0} puncte"
@@ -2455,7 +2455,7 @@ msgid "{0} sau mai mult"
 msgstr "{0} or more"
 
 #. placeholder {0}: format.n(unknown)
-#: src/features/elections/analytics/components/curse-view.tsx:327
+#: src/features/elections/analytics/components/curse-view.tsx:347
 #: src/features/elections/analytics/components/prezenta-charts.tsx:487
 msgid "{0} sectoare, fără un fel în nomenclator"
 msgstr "{0} sectors, without a type in the nomenclature"
@@ -2592,7 +2592,7 @@ msgstr "{0} unsupported series were skipped"
 #. placeholder {0}: format.n(contender.votes)
 #. placeholder {0}: format.n(race.marginVotes)
 #. placeholder {0}: millions(day.abroad ?? 0)
-#: src/features/elections/analytics/components/curse-view.tsx:293
+#: src/features/elections/analytics/components/curse-view.tsx:313
 #: src/features/elections/analytics/components/prezenta-charts.tsx:319
 #: src/features/elections/place/components/place-page.tsx:134
 msgid "{0} voturi"
@@ -6306,7 +6306,7 @@ msgstr "10–49 employees"
 msgid "10.000–100.000"
 msgstr "10,000–100,000"
 
-#: src/features/elections/analytics/components/curse-view.tsx:236
+#: src/features/elections/analytics/components/curse-view.tsx:256
 msgid "100 puncte"
 msgstr "100 points"
 
@@ -9949,7 +9949,7 @@ msgid "Alte instituții publice centrale"
 msgstr "Other central public institutions"
 
 #. placeholder {0}: others.length
-#: src/features/elections/analytics/lib/mayoralty-ranking.ts:60
+#: src/features/elections/analytics/lib/mayoralty-ranking.ts:62
 msgid "Alte liste ({0})"
 msgstr "Other lists ({0})"
 
@@ -10616,7 +10616,7 @@ msgstr "Advanced analysis"
 msgid "Analize pe date publice verificate. Fiecare cifră are sursa, perioada și definiția ei, ca să poată fi verificată."
 msgstr "Analyses of verified public data. Every figure carries its source, period and definition, so it can be checked."
 
-#: src/routes/studii/index.tsx:41
+#: src/routes/studii/index.tsx:44
 msgid "Analize Transparenta.eu pe date publice verificate: unde trăiesc, muncesc și se deplasează românii, cu sursele și metodele fiecărei cifre."
 msgstr "Transparenta.eu analyses of verified public data: where Romanians live, work and travel, with the sources and methods behind every figure."
 
@@ -14292,7 +14292,7 @@ msgstr "When it comes into force"
 msgid "Candidați"
 msgstr "Candidates"
 
-#: src/features/elections/analytics/components/curse-view.tsx:316
+#: src/features/elections/analytics/components/curse-view.tsx:336
 msgid "Candidați la primărie în fiecare localitate; bara închisă: un singur candidat."
 msgstr "Candidates for mayor in each locality; dark bar: a single candidate."
 
@@ -14894,7 +14894,7 @@ msgstr "How many NGOs your county has"
 msgid "Câte ordonanțe de urgență se dau pe an?"
 msgstr "How many emergency ordinances are issued a year?"
 
-#: src/features/elections/analytics/components/curse-view.tsx:356
+#: src/features/elections/analytics/components/curse-view.tsx:376
 msgid "Câte primării a avut fiecare partid pe primul loc, după felul localității."
 msgstr "How many mayoralties each party came first in, by type of locality."
 
@@ -17686,7 +17686,7 @@ msgstr "Figures published on the platform"
 msgid "Cifre schimbate:"
 msgstr "Figures changed:"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:526
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:527
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:310
 #: src/features/elections/place/components/place-page.tsx:407
 #: src/features/justice/components/analysis/analysis-figures.tsx:15
@@ -22151,7 +22151,7 @@ msgstr "How have direct purchases evolved since 2019?"
 msgid "Cum au evoluat contractele, pe trimestre?"
 msgstr "How have contracts evolved, by quarter?"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:496
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:497
 #: src/features/elections/analytics/lib/analytics-views.ts:91
 msgid "Cum au răspuns alegătorii la referendum"
 msgstr "How voters answered the referendum"
@@ -22495,11 +22495,11 @@ msgstr "Mayoral races are read county by county: choose one on the map or in the
 msgid "Cursele pentru primărie, alegerile locale {year} — Transparenta.eu"
 msgstr "Mayoral races, the {year} local elections — Transparenta.eu"
 
-#: src/features/elections/analytics/components/curse-view.tsx:205
-msgid "Cursele, după diferența dintre primii doi, în pași de {BIN_POINTS} puncte"
-msgstr "Races by the gap between the top two, in steps of {BIN_POINTS} points"
+#: src/features/elections/analytics/components/curse-view.tsx:225
+msgid "Cursele, după diferența dintre primii doi, în pași de {points} puncte"
+msgstr "Races by the gap between the top two, in steps of {points} points"
 
-#: src/features/elections/analytics/components/curse-view.tsx:306
+#: src/features/elections/analytics/components/curse-view.tsx:326
 msgid "Cursele, după numărul de candidați"
 msgstr "Races by number of candidates"
 
@@ -25226,7 +25226,7 @@ msgstr "the difference between the {0} and {1} bulletins, checked by the server"
 msgid "Diferența dintre două perioade"
 msgstr "Difference between two periods"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:495
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:496
 #: src/features/elections/analytics/lib/analytics-views.ts:49
 msgid "Diferența dintre primii doi la primărie"
 msgstr "The gap between the top two in the mayoral race"
@@ -27850,7 +27850,7 @@ msgstr "Effective Date"
 msgid "Effective Spending"
 msgstr "Effective Spending"
 
-#: src/features/elections/analytics/components/curse-view.tsx:292
+#: src/features/elections/analytics/components/curse-view.tsx:312
 #: src/features/elections/analytics/components/locality-measure-map.tsx:57
 #: src/features/elections/front-door/lib/front-door-map.ts:55
 msgid "egalitate"
@@ -30141,7 +30141,7 @@ msgstr "no CAEN revision"
 msgid "Fără revizie CAEN"
 msgstr "No CAEN revision"
 
-#: src/features/elections/analytics/lib/mayoralty-ranking.ts:61
+#: src/features/elections/analytics/lib/mayoralty-ranking.ts:63
 msgid "Fără rezultat"
 msgstr "No result"
 
@@ -30630,7 +30630,7 @@ msgstr "The kind of act is read from the title, by rules. An act with an uncerta
 msgid "Felul localității: din nomenclatorul INS de azi, nu din sursa electorală."
 msgstr "Type of locality: from today’s INS nomenclature, not from the electoral source."
 
-#: src/features/elections/analytics/components/curse-view.tsx:331
+#: src/features/elections/analytics/components/curse-view.tsx:351
 #: src/features/elections/analytics/components/prezenta-charts.tsx:479
 #: src/features/elections/analytics/components/prezenta-charts.tsx:488
 msgid "Felul localităților"
@@ -30751,9 +30751,9 @@ msgstr "Each figure belongs to its enterprise; we do not add them up."
 msgid "Fiecare coloană e o situație depusă. Un an fără situație pe platformă rămâne gol: nu e un zero. „—\" e o celulă goală în sursă; un rând pe care formularul anului nu îl are rămâne gol."
 msgstr "Each column is a filed statement. A year with no statement on the platform stays empty: it is not a zero. “—” is a blank cell in the source; a row that year's form does not have stays empty."
 
-#: src/features/elections/analytics/components/curse-view.tsx:251
-msgid "Fiecare coloană: {BIN_POINTS} puncte de diferență, în culoarea celui mai votat."
-msgstr "Each column: {BIN_POINTS} points of gap, in the colour of the most voted."
+#: src/features/elections/analytics/components/curse-view.tsx:271
+msgid "Fiecare coloană: {points} puncte de diferență, în culoarea celui mai votat."
+msgstr "Each column: {points} points of gap, in the colour of the most voted."
 
 #: src/features/procurement/components/home/procurement-home-page.tsx:167
 msgid "Fiecare contract și fiecare achiziție directă a instituțiilor publice, cu firma care a câștigat și suma atribuită."
@@ -34678,13 +34678,13 @@ msgstr "The same report gives different values for the same total."
 msgid "în acordul-cadru cu încă {count}"
 msgstr "in the framework agreement alongside {count}"
 
-#: src/features/elections/analytics/components/curse-view.tsx:356
+#: src/features/elections/analytics/components/curse-view.tsx:376
 #: src/features/elections/analytics/components/prezenta-charts.tsx:516
 msgid "În afara barelor: {apart}."
 msgstr "Outside the bars: {apart}."
 
 #. placeholder {0}: format.n(solo)
-#: src/features/elections/analytics/components/curse-view.tsx:251
+#: src/features/elections/analytics/components/curse-view.tsx:271
 msgid "În afara graficului: {0} cu un singur candidat."
 msgstr "Outside the chart: {0} with a single candidate."
 
@@ -37369,7 +37369,7 @@ msgstr "between the top two; {0} without a gap in the data"
 msgid "Între timp, o negociere fără anunț"
 msgstr "Meanwhile, a negotiation without a notice"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:547
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:548
 msgid "Întrebarea"
 msgstr "The question"
 
@@ -40389,7 +40389,7 @@ msgstr "Local elections · {date}"
 #. placeholder {0}: curseYearLabel(curseYear)
 #. placeholder {0}: curseYearLabel(search.an ?? 2024)
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:115
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:491
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:492
 msgid "locale {0}"
 msgstr "local {0}"
 
@@ -43904,7 +43904,7 @@ msgstr "No committee of this Chamber matches the chosen filters."
 msgid "Nicio comisie nu corespunde filtrelor"
 msgstr "No committee matches the filters"
 
-#: src/features/elections/analytics/components/curse-view.tsx:278
+#: src/features/elections/analytics/components/curse-view.tsx:298
 msgid "Nicio cursă cu o diferență în date"
 msgstr "No race with a gap in the data"
 
@@ -44037,12 +44037,12 @@ msgstr "No law prints this total."
 msgid "Nicio listă nu numește autoritatea care o controlează."
 msgstr "No list names the authority that controls it."
 
-#: src/features/elections/analytics/components/curse-view.tsx:331
+#: src/features/elections/analytics/components/curse-view.tsx:351
 #: src/features/elections/analytics/components/prezenta-charts.tsx:488
 msgid "Nicio localitate de împărțit după fel: {apart}."
 msgstr "No locality to split by type: {apart}."
 
-#: src/features/elections/analytics/components/curse-view.tsx:331
+#: src/features/elections/analytics/components/curse-view.tsx:351
 #: src/features/elections/analytics/components/prezenta-charts.tsx:488
 msgid "Nicio localitate de împărțit după fel."
 msgstr "No locality to split by type."
@@ -46097,7 +46097,7 @@ msgstr "We could not read the referendums."
 msgid "Nu am putut citi rezultatele partidelor."
 msgstr "We could not read the party results."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:560
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:561
 #: src/features/elections/analytics/components/mandate-view.tsx:95
 #: src/features/elections/analytics/components/mayoralty-section.tsx:193
 msgid "Nu am putut citi rezultatele pentru primării."
@@ -52493,8 +52493,8 @@ msgid "Prezența la vot"
 msgstr "Turnout"
 
 #: src/routes/alegeri/analize.tsx:29
-msgid "Prezența la vot în țară și în străinătate, pe zile de vot, județe și localități, la alegerile din 1990–2025."
-msgstr "Turnout at home and abroad, by voting day, county and locality, in the 1990–2025 elections."
+msgid "Prezența la vot în țară și în străinătate, pe scrutine, județe și localități, la alegerile din 1990–2025."
+msgstr "Turnout at home and abroad, by ballot, county and locality, in the 1990–2025 elections."
 
 #: src/routes/alegeri/analize.tsx:28
 msgid "Prezență la vot, 1990–2025 — Transparenta.eu"
@@ -52518,10 +52518,10 @@ msgid "Prezența pe județe, {0}"
 msgstr "Turnout by county, {0}"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:54
-msgid "Prezența pe județe, la zilele de vot care o dau"
-msgstr "Turnout by county, on the ballot days that give it"
+msgid "Prezența pe județe, la scrutinele care o dau"
+msgstr "Turnout by county, on the ballots that give it"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:494
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:495
 msgid "Prezența pe localități"
 msgstr "Turnout by locality"
 
@@ -54089,7 +54089,7 @@ msgstr "dashed: not in the data"
 msgid "punctat: rata nu e în date"
 msgstr "dashed: rate not in the data"
 
-#: src/features/elections/analytics/components/curse-view.tsx:201
+#: src/features/elections/analytics/components/curse-view.tsx:221
 msgid "puncte"
 msgstr "points"
 
@@ -61546,7 +61546,7 @@ msgstr "students"
 
 #: src/features/studies/components/study-catalogue-page.tsx:24
 #: src/features/studies/lib/study-route-head.ts:37
-#: src/routes/studii/index.tsx:39
+#: src/routes/studii/index.tsx:42
 msgid "Studii"
 msgstr "Studies"
 
@@ -66599,7 +66599,7 @@ msgstr "Where they buy"
 msgid "Unde e puternic fiecare partid"
 msgstr "Where each party is strong"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:497
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:498
 #: src/features/elections/analytics/lib/analytics-views.ts:92
 msgid "Unde e puternic un candidat"
 msgstr "Where a candidate is strong"
