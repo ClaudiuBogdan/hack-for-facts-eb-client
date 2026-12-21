@@ -253,6 +253,33 @@ describe('the analysis page', () => {
     expect(panel.getAllByText('Un pătrat = 20 mandate')).toHaveLength(3)
   })
 
+  it('leaves the counties the published 2024 total leaves out out of the earlier waffles, and counts the places without a winner', async () => {
+    const at = (county: string, key: string | null) => ({ winner: key && { key, label: key.toUpperCase() }, county, winnerIssues: [] })
+    readEdition.mockImplementation(async (year: string) => ({
+      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')], ['3', at('CJ', year === '2020' ? null : 'psd')], ['4', at('B', null)]]),
+      county: null, unmatched: new Set(), stood: new Set(['psd', 'pnl']),
+    }))
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: ['B'] })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 2')
+    expect(panel.getAllByRole('img')[1]).toHaveAccessibleName('PSD 1')
+    // București's place without a winner is out of scope too; only 2020 has one left.
+    expect(panel.getAllByText(/^Fără rezultat: /u).map(line => line.textContent)).toEqual(['Fără rezultat: 1'])
+  })
+
+  it('drops nothing from the earlier waffles when the published data names no missing county', async () => {
+    const at = (county: string, key: string) => ({ winner: { key, label: key.toUpperCase() }, county, winnerIssues: [] })
+    readEdition.mockImplementation(async () => ({
+      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')]]), county: null, unmatched: new Set(), stood: new Set(['psd', 'pnl']),
+    }))
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: [] })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 1, PNL 1')
+    expect(panel.queryByText(/^Fără rezultat: /u)).toBeNull()
+  })
+
   it('opens Pe alegeri immediately for the chosen county and retries a failed waffle', async () => {
     countyViewport.near = false
     fetchCountyCouncil.mockResolvedValue(CJ_COUNCIL)

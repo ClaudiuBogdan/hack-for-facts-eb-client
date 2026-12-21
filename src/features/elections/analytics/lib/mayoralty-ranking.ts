@@ -6,13 +6,16 @@ const MIN_WINS = 10
 
 type WinningLine = { readonly key: string; readonly line: Line; readonly label: string; value: number }
 
-/** Count each office once, even when the winner represents several political families. */
-export function mayoraltyCounts({ edition }: { readonly edition: MayoraltyEdition }) {
+/**
+ * Count each office once, even when the winner represents several political families. `without` leaves out the places
+ * of those counties, as a published total that does not cover them.
+ */
+export function mayoraltyCounts({ edition, without = [] }: { readonly edition: MayoraltyEdition; readonly without?: readonly string[] }) {
   const wins = new Map<string, WinningLine>()
   let missing = edition.unmatched.size
   let resolved = 0
-  for (const [siruta, { winner }] of edition.places) {
-    if (edition.unmatched.has(siruta)) continue
+  for (const [siruta, { winner, county }] of edition.places) {
+    if (edition.unmatched.has(siruta) || (county && without.includes(county))) continue
     if (!winner) {
       missing++
       continue
@@ -32,11 +35,7 @@ export function mayoraltyCounts({ edition }: { readonly edition: MayoraltyEditio
 
 /** The places with a winner outside `counties`: the scope of a published total that leaves those counties out. */
 export function countedOutside({ edition, counties }: { readonly edition: MayoraltyEdition; readonly counties: readonly string[] }) {
-  let counted = 0
-  for (const [siruta, { winner, county }] of edition.places) {
-    if (winner && !edition.unmatched.has(siruta) && !(county && counties.includes(county))) counted++
-  }
-  return counted
+  return mayoraltyCounts({ edition, without: counties }).resolved
 }
 
 type RankingRow = Omit<WinningLine, 'value'> & { readonly counts: readonly (number | null)[] }

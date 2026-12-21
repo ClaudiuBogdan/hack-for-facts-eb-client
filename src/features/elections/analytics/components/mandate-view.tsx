@@ -62,28 +62,36 @@ export function MandateFigures({ judet, initial, sectionLink }: { readonly judet
 
 const EARLIER_YEARS = ['2016', '2020'] as const
 
-/** Use the published waffle's palette, pooling unrecognised lists in the same other bucket. */
-function waffleLines(edition: MayoraltyEdition) {
+/**
+ * Use the published waffle's palette, pooling unrecognised lists in the same other bucket. `without` leaves out the
+ * counties the published 2024 total leaves out, so the three waffles cover the same places.
+ */
+function waffleLines(edition: MayoraltyEdition, without: readonly string[]) {
+  const { wins, missing } = mayoraltyCounts({ edition, without })
   const values = new Map<Line, number>()
-  for (const { line, value } of mayoraltyCounts({ edition }).wins.values()) {
+  for (const { line, value } of wins.values()) {
     values.set(line, (values.get(line) ?? 0) + value)
   }
-  return ordered([...values].map(([line, value]) => ({ line, value, suspect: false })))
+  return { rows: ordered([...values].map(([line, value]) => ({ line, value, suspect: false }))), missing }
 }
 
-function MayorsByElection({ county, chosen, published }: {
+function MayorsByElection({ county, chosen, published, without }: {
   readonly county?: string
   readonly chosen: boolean
   readonly published: readonly LineCount[] | null
+  /** The counties the national published total leaves out; empty for a county, or without the published data. */
+  readonly without: readonly string[]
 }) {
+  const format = useAnalyticsFormat()
   const { ref, inView } = useInView({ rootMargin: '800px 0px', triggerOnce: true })
   const editions = useMayoraltyEditions(chosen || inView ? EARLIER_YEARS : [], county)
-  const waffle = (year: string, rows: readonly LineCount[] | null) => {
+  const waffle = (year: string, rows: readonly LineCount[] | null, missing = 0) => {
     const label = year !== '2024' && isDerivedMayoraltyYear(year) ? t`${year} (rezultat derivat din voturi)` : year
     return rows?.length ? (
       <div key={year} className="min-w-0">
         <p className="mb-3 text-sm font-medium text-foreground">{label}</p>
         <Waffle rows={rows} per={county ? 1 : 20} columns={25} />
+        {missing > 0 ? <p className="mt-2 text-xs text-muted-foreground">{t`Fără rezultat: ${format.n(missing)}`}</p> : null}
       </div>
     ) : <Absent key={year} label={label} />
   }
@@ -93,7 +101,8 @@ function MayorsByElection({ county, chosen, published }: {
         const query = editions[index]
         if (!query) return <div key={year} className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
         if (!query.isSuccess) return <div key={year}>{stateOf([query], t`Nu am putut citi rezultatele pentru primării.`)}</div>
-        return waffle(year, waffleLines(query.data))
+        const { rows, missing } = waffleLines(query.data, without)
+        return waffle(year, rows, missing)
       })}
       {waffle('2024', published)}
     </div>
@@ -144,7 +153,7 @@ export function MandateSection({
         </div>
       )
     case 'alegeri':
-      return <MayorsByElection county={judet} chosen={chosen} published={scoped.mayors} />
+      return <MayorsByElection county={judet} chosen={chosen} published={scoped.mayors} without={judet ? [] : (scoped.data?.missing ?? [])} />
     default:
       return null
   }
