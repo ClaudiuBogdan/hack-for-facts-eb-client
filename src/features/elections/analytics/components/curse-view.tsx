@@ -248,15 +248,16 @@ function MarginBinsFigure({ races, points }: { readonly races: readonly Race[]; 
           )
         })}
       </div>
-      <div className="mt-1 flex justify-between text-xs tabular-nums text-muted-foreground" aria-hidden="true">
-        <span>0</span>
-        <span>25</span>
-        <span>50</span>
-        <span>75</span>
-        <span>{t`100 puncte`}</span>
+      {/* Each label on a column edge: quarters for 5-point columns, 0–20–50–80–100 for 10-point ones. */}
+      <div className="relative mt-1 h-4 text-xs tabular-nums text-muted-foreground" aria-hidden="true">
+        {(points === NARROW_BIN_POINTS ? [0, 20, 50, 80, 100] : [0, 25, 50, 75, 100]).map((tick) => (
+          <span key={tick} data-tick className={cn('absolute top-0', tick === 0 ? 'left-0' : tick === 100 ? 'right-0' : '-translate-x-1/2')} style={tick > 0 && tick < 100 ? { left: `${tick}%` } : undefined}>
+            {tick === 100 ? t`100 puncte` : tick}
+          </span>
+        ))}
       </div>
       {/* For the eye only: each bin's name already carries its reading, so a screen reader hears it once. */}
-      <p className="mt-2 min-h-5 text-sm tabular-nums" aria-hidden="true" data-testid="curse-diferente-reading">
+      <p className="mt-2 min-h-5 text-sm tabular-nums" aria-hidden="true" data-testid={points === NARROW_BIN_POINTS ? 'curse-diferente-reading-phone' : 'curse-diferente-reading'}>
         {active === null ? null : readings[active]}
       </p>
       <figcaption className="mt-4 space-y-2">

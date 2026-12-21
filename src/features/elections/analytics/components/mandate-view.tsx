@@ -61,6 +61,7 @@ export function MandateFigures({ judet, initial, sectionLink }: { readonly judet
 }
 
 const EARLIER_YEARS = ['2016', '2020'] as const
+const EDITION_SKELETON = <div className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
 
 /**
  * Use the published waffle's palette, pooling unrecognised lists in the same other bucket. `without` leaves out the
@@ -100,8 +101,9 @@ function MayorsByElection({ county, chosen, published, without }: {
     <div ref={ref} className="grid gap-6 lg:grid-cols-3">
       {EARLIER_YEARS.map((year, index) => {
         const query = editions[index]
-        if (!query) return <div key={year} className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
-        if (!query.isSuccess) return <div key={year}>{stateOf([query], t`Nu am putut citi rezultatele pentru primării.`)}</div>
+        // One skeleton before the read starts and while it is pending, so the section keeps its height.
+        if (!query) return <div key={year}>{EDITION_SKELETON}</div>
+        if (!query.isSuccess) return <div key={year}>{stateOf([query], t`Nu am putut citi rezultatele pentru primării.`, EDITION_SKELETON)}</div>
         const { rows, missing } = waffleLines(query.data, without)
         return waffle(year, rows, missing)
       })}

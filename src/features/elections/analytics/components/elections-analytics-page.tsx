@@ -564,7 +564,7 @@ export function ElectionsAnalyticsPage({
                 </h2>
                 <div className="mt-8">
                   {isRanking
-                    ? stateOf(editions, t`Nu am putut citi rezultatele pentru primării.`) ?? (ranking ? <MayoraltyRankingTable ranking={ranking} /> : <div className="h-64 animate-pulse bg-muted/30" aria-hidden="true" />)
+                    ? stateOf(editions, t`Nu am putut citi rezultatele pentru primării.`) ?? (ranking ? <MayoraltyRankingTable ranking={ranking} labelledBy={`${id}-titlu`} /> : <div className="h-64 animate-pulse bg-muted/30" aria-hidden="true" />)
                     : <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} local={{ ...local, issueDescriptions: descriptions }} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />}
                 </div>
               </RuledFrame>

@@ -295,6 +295,19 @@ describe('the analysis page', () => {
     expect(countyViewport.options.every(options => options?.rootMargin === '0px')).toBe(true)
   })
 
+  it('keeps Pe alegeri the same height before its read starts and while it is pending', async () => {
+    countyViewport.near = false
+    const { rerender } = renderPage()
+    const skeletons = () => [...document.getElementById('mandate-alegeri')!.querySelectorAll('.animate-pulse')].map(node => node.className)
+    const idle = skeletons()
+    expect(idle).toHaveLength(2)
+    readEdition.mockReturnValue(new Promise(() => undefined))
+    countyViewport.near = true
+    rerender(<ElectionsAnalyticsPage search={BARE} onSearchChange={onSearchChange} />)
+    await waitFor(() => expect(readEdition).toHaveBeenCalledTimes(2))
+    expect(skeletons()).toEqual(idle)
+  })
+
   it('opens Pe alegeri immediately for the chosen county and retries a failed waffle', async () => {
     countyViewport.near = false
     fetchCountyCouncil.mockResolvedValue(CJ_COUNCIL)
@@ -524,7 +537,16 @@ describe('the Partide view', () => {
     ])
     const usl = within(table).getByRole('row', { name: /^USL/u })
     expect(within(usl).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '10', '—', '—', '—'])
-    expect(within(table).getByRole('rowheader', { name: /Alte liste .2.*Exemplu.*PNL/u })).toBeVisible()
+    // The pooled row is named by its visible label; its lines are listed, with their totals, under the table.
+    expect(within(table).getByRole('rowheader', { name: 'Alte liste (2)' })).toBeVisible()
+    const pooled = within(section('clasament')).getByText('Ce cuprinde „Alte liste”').closest('details') as HTMLElement
+    expect(within(pooled).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Exemplu: 5', 'PNL: 4'])
+    // Named by the section's title, and its scroll box reachable by keyboard.
+    expect(table).toHaveAttribute('aria-labelledby', 'partide-clasament-titlu')
+    expect(table).toHaveAccessibleName('Primării câștigate de fiecare partid sau alianță')
+    const scroller = within(section('clasament')).getByRole('region', { name: 'Primării câștigate de fiecare partid sau alianță' })
+    expect(scroller).toHaveAttribute('tabindex', '0')
+    expect(scroller).toContainElement(table)
     expect(within(table).getByRole('row', { name: /^Fără rezultat/u })).toHaveTextContent('00010')
   })
 
@@ -1611,10 +1633,15 @@ it('draws the gaps twice, ten 10-point columns for phones and twenty 5-point col
   expect(phone?.getByText(/Fiecare coloană: 10 puncte de diferență/u)).toBeInTheDocument()
   expect(desktop?.getByText(/Fiecare coloană: 5 puncte de diferență/u)).toBeInTheDocument()
   // Each group has its own reading line and legend.
-  expect(phone?.getByTestId('curse-diferente-reading')).toBeInTheDocument()
+  expect(phone?.getByTestId('curse-diferente-reading-phone')).toBeInTheDocument()
   expect(desktop?.getByTestId('curse-diferente-reading')).toBeInTheDocument()
+  expect(document.querySelectorAll('[data-testid="curse-diferente-reading"]')).toHaveLength(1)
+  // The axis labels sit on column edges: 10-point columns are never labelled mid-column.
+  const ticks = (figure: HTMLElement | undefined) => [...(figure?.querySelectorAll('[data-tick]') ?? [])].map(tick => tick.textContent)
+  expect(ticks(figures[0])).toEqual(['0', '20', '50', '80', '100 puncte'])
+  expect(ticks(figures[1])).toEqual(['0', '25', '50', '75', '100 puncte'])
   fireEvent.focus(within(narrow).getAllByRole('button')[0] as HTMLElement)
-  expect(phone?.getByTestId('curse-diferente-reading')).toHaveTextContent(/^0–10 puncte: /u)
+  expect(phone?.getByTestId('curse-diferente-reading-phone')).toHaveTextContent(/^0–10 puncte: /u)
   expect(desktop?.getByTestId('curse-diferente-reading')).toBeEmptyDOMElement()
 })
 
