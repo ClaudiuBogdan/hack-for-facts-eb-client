@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MayorTable } from '@/schemas/election-uat-table'
 import { electionUatTableSchema, mayorTableSchema } from '@/schemas/election-uat-table'
-import { compareMayoralties, keptShare, mayoraltyEditions, mayorFlows } from './mayoralties'
+import { compareMayoralties, keptShare, mayoraltyEditions, mayorFlows, resolveMayoraltyEdition } from './mayoralties'
 
 const competitors: MayorTable['competitors'] = [
   { kind: 'list', actorKey: null, label: 'PARTIDUL SOCIAL DEMOCRAT' },
@@ -598,4 +598,15 @@ describe('the 2012 county alliances', () => {
     const result = place('1', ['2004-06-20', 'UNIUNEA PENTRU RECONSTRUCTIA ROMANIEI'], ['2012-06-10', 'UNIUNEA PENTRU RECONSTRUCȚIA ROMÂNIEI'])
     expect(result).toMatchObject({ status: 'kept', before: { key: 'party:uniunea-pentru-reconstructia-romaniei' } })
   })
+})
+
+it('resolves one edition for ordinary mayoralties including repeats and unmatched places', () => {
+  const general = day('2016-06-05', [1, 2], {
+    siruta: ['1', '179132'], requestedCountyCode: 'CJ',
+    unmatched: { count: 2, placeKeys: ['uat:3', 'uat:179132'] },
+  })
+  const edition = resolveMayoraltyEdition([day('2016-06-19', [2]), general])
+  expect([...edition.places.keys()]).toEqual(['1'])
+  expect(edition.places.get('1')?.winner?.key).toBe('pnl')
+  expect([...edition.unmatched]).toEqual(['3'])
 })

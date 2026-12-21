@@ -79,7 +79,7 @@ function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: str
   return { key, label, families: [key] }
 }
 
-function editionPlaces(tables: readonly MayorTable[]) {
+export function resolveMayoraltyEdition(tables: readonly MayorTable[]) {
   const places = new Map<string, EditionPlace>()
   const unmatched = new Set<string>()
   for (const table of [...tables].sort((a, b) => a.occurrenceKey.localeCompare(b.occurrenceKey))) {
@@ -107,7 +107,10 @@ function editionPlaces(tables: readonly MayorTable[]) {
       })
     })
   }
-  return { places, unmatched }
+  // The citywide office is general_mayor. Only the sectors have ordinary mayoralties.
+  places.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
+  unmatched.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
+  return { places, unmatched, county: tables[0]?.requestedCountyCode ?? null }
 }
 
 function statusOf(before: Winner | null, after: Winner | null): MayoraltyStatus {
@@ -126,13 +129,14 @@ function noteOf(status: MayoraltyStatus, before: EditionPlace | undefined, after
 const emptyCounts = (): MayoraltyCounts => ({ kept: 0, changed: 0, incomparable: 0, missing: 0 })
 
 export function compareMayoralties(beforeDays: readonly MayorTable[], afterDays: readonly MayorTable[]) {
-  const before = editionPlaces(beforeDays)
-  const after = editionPlaces(afterDays)
+  return compareResolvedMayoralties(resolveMayoraltyEdition(beforeDays), resolveMayoraltyEdition(afterDays))
+}
+
+export type MayoraltyEdition = ReturnType<typeof resolveMayoraltyEdition>
+
+export function compareResolvedMayoralties(before: MayoraltyEdition, after: MayoraltyEdition) {
   const unmatched = new Set([...before.unmatched, ...after.unmatched])
-  // The citywide office is general_mayor. Only the sectors have ordinary mayoralties.
-  unmatched.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
   const codes = new Set([...before.places.keys(), ...after.places.keys(), ...unmatched])
-  codes.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
   const places: MayoraltyPlace[] = []
   const counties = new Map<string, MayoraltyCounts>()
   const issues = new Set<string>()
@@ -146,7 +150,7 @@ export function compareMayoralties(beforeDays: readonly MayorTable[], afterDays:
     const last = later?.winner ?? null
     const historical = unmatched.has(siruta)
     const status = historical ? 'missing' : statusOf(first, last)
-    const county = later?.county ?? earlier?.county ?? afterDays[0]?.requestedCountyCode ?? beforeDays[0]?.requestedCountyCode ?? null
+    const county = later?.county ?? earlier?.county ?? after.county ?? before.county
     places.push({ siruta, unmatched: historical, name: placeName(later?.name ?? earlier?.name ?? siruta), county, before: first, after: last, status, annulled: !!(earlier?.annulled || later?.annulled), note: historical ? null : noteOf(status, earlier, later) })
     totals[status]++
     if (county) {
