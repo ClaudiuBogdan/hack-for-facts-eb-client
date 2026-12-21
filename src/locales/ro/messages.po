@@ -199,6 +199,10 @@ msgstr ""
 #~ msgid "· seturi cu date"
 #~ msgstr "· seturi cu date"
 
+#: src/features/elections/analytics/lib/partide-notes.ts:59
+msgid "„—” înseamnă că linia nu a câștigat nicio primărie în acel an. Tabelele nu spun dacă a candidat."
+msgstr "„—” înseamnă că linia nu a câștigat nicio primărie în acel an. Tabelele nu spun dacă a candidat."
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:46
 msgid "“{name}” colours the map"
 msgstr "„{name}” colorează harta"
@@ -543,7 +547,7 @@ msgstr "(real)"
 msgid "(restul, nelistat)"
 msgstr "(restul, nelistat)"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:25
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:26
 msgid "(rezultat derivat din voturi)"
 msgstr "(rezultat derivat din voturi)"
 
@@ -9572,7 +9576,7 @@ msgstr "Alegeri parlamentare"
 msgid "Alegeri prezidențiale"
 msgstr "Alegeri prezidențiale"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:57
+#: src/features/elections/analytics/lib/partide-notes.ts:63
 msgid "Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii."
 msgstr "Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii."
 
@@ -9656,7 +9660,7 @@ msgstr "Ales"
 msgid "Alianța Dreapta Unită USR - PMP - Forța Dreptei și Alianța PSD + PNL sunt linii proprii; celelalte alianțe (și listele Dreapta Unită cu mai puține partide) și partidele mici sunt „Alte partide\"."
 msgstr "Alianța Dreapta Unită USR - PMP - Forța Dreptei și Alianța PSD + PNL sunt linii proprii; celelalte alianțe (și listele Dreapta Unită cu mai puține partide) și partidele mici sunt „Alte partide\"."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:61
+#: src/features/elections/analytics/lib/partide-notes.ts:67
 msgid "Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide\"."
 msgstr "Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide\"."
 
@@ -9672,7 +9676,7 @@ msgstr "Alianțe locale care au câștigat câte o primărie, cu membri document
 msgid "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
 msgstr "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:58
+#: src/features/elections/analytics/lib/partide-notes.ts:64
 msgid "Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC."
 msgstr "Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC."
 
@@ -9945,7 +9949,7 @@ msgid "Alte instituții publice centrale"
 msgstr "Alte instituții publice centrale"
 
 #. placeholder {0}: others.length
-#: src/features/elections/analytics/lib/mayoralty-ranking.ts:75
+#: src/features/elections/analytics/lib/mayoralty-ranking.ts:76
 msgid "Alte liste ({0})"
 msgstr "Alte liste ({0})"
 
@@ -14130,7 +14134,7 @@ msgstr "Cameră proprie · Senat"
 msgid "Cameră proprie {0} · Ședințe comune {1}"
 msgstr "Cameră proprie {0} · Ședințe comune {1}"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:65
+#: src/features/elections/analytics/lib/partide-notes.ts:71
 msgid "Camera și Senatul nu se adună."
 msgstr "Camera și Senatul nu se adună."
 
@@ -15938,7 +15942,7 @@ msgstr "Ce cumpără statul<0/>și de la cine"
 msgid "Ce cumpără, pe categorii"
 msgstr "Ce cumpără, pe categorii"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:47
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:48
 msgid "Ce cuprinde „Alte liste”"
 msgstr "Ce cuprinde „Alte liste”"
 
@@ -22571,7 +22575,7 @@ msgstr "Da"
 msgid "Da {yes}"
 msgstr "Da {yes}"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:64
+#: src/features/elections/analytics/lib/partide-notes.ts:70
 msgid "Dacă lipsește o bază comună pentru ponderile publicate, toate ponderile din comparație se calculează din voturile raportate la fiecare alegere."
 msgstr "Dacă lipsește o bază comună pentru ponderile publicate, toate ponderile din comparație se calculează din voturile raportate la fiecare alegere."
 
@@ -27112,7 +27116,7 @@ msgstr "Drumuri, poduri și autostrăzi"
 msgid "dungi: aceeași familie politică, sub alt nume sau în alianță"
 msgstr "dungi: aceeași familie politică, sub alt nume sau în alianță"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:60
+#: src/features/elections/analytics/lib/partide-notes.ts:66
 msgid "Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea."
 msgstr "Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea."
 
@@ -28525,7 +28529,7 @@ msgstr "Europarlamentare 2019"
 msgid "Europarlamentare 2024"
 msgstr "Europarlamentare 2024"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:66
+#: src/features/elections/analytics/lib/partide-notes.ts:72
 msgid "Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date."
 msgstr "Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date."
 
@@ -29448,7 +29452,7 @@ msgstr "Departe de tendință"
 #. placeholder {0}: missing.map((code) => countyNameRo(code) ?? code).join(', ')
 #. placeholder {0}: missing.map(countyName).join(', ')
 #: src/features/elections/analytics/components/mandate-view.tsx:38
-#: src/features/elections/analytics/lib/partide-notes.ts:73
+#: src/features/elections/analytics/lib/partide-notes.ts:79
 #: src/features/private-companies/components/analytics/analytics-years.tsx:47
 msgid "fără {0}"
 msgstr "fără {0}"
@@ -30141,7 +30145,7 @@ msgstr "fără revizie CAEN"
 msgid "Fără revizie CAEN"
 msgstr "Fără revizie CAEN"
 
-#: src/features/elections/analytics/lib/mayoralty-ranking.ts:76
+#: src/features/elections/analytics/lib/mayoralty-ranking.ts:77
 msgid "Fără rezultat"
 msgstr "Fără rezultat"
 
@@ -34641,12 +34645,12 @@ msgid "În 2024, ce pondere aveau în totalul țării cele <0>{units} de comune 
 msgstr ""
 
 #: src/features/elections/analytics/lib/partide-notes.ts:50
-msgid "În 2024, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
-msgstr "În 2024, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
+msgid "În 2024, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
+msgstr "În 2024, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
 
 #: src/features/elections/analytics/lib/partide-notes.ts:49
-msgid "În 2024, fără {without}, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
-msgstr "În 2024, fără {without}, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
+msgid "În 2024, fără {without}, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
+msgstr "În 2024, fără {without}, clasamentul numără {counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă {centralised}. Între ele este o diferență de {gap}."
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:133
 msgid "În 2025, din cele {total} de schimbări de domiciliu, graficul le arată doar pe cele între urban și rural. Sunt incluse și comunele departe de orașe. Nu știm câte mutări au fost dintr-un oraș în propriile împrejurimi."
@@ -38467,7 +38471,7 @@ msgstr "La Camera Deputaților"
 msgid "La Cameră și la Senat, tabelul arată câți alegători au votat și câți figurează pe listele fiecărui județ."
 msgstr "La Cameră și la Senat, tabelul arată câți alegători au votat și câți figurează pe listele fiecărui județ."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:67
+#: src/features/elections/analytics/lib/partide-notes.ts:73
 msgid "La Cameră, „Alte partide\" cuprinde mandatele minorităților naționale."
 msgstr "La Cameră, „Alte partide\" cuprinde mandatele minorităților naționale."
 
@@ -39526,7 +39530,7 @@ msgstr "Liniile de antet ale actului nu sunt repetate în corpul textului de mai
 #~ msgid "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din sursa oficială."
 #~ msgstr "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din sursa oficială."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:56
+#: src/features/elections/analytics/lib/partide-notes.ts:62
 msgid "Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024)."
 msgstr "Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024)."
 
@@ -49635,7 +49639,7 @@ msgstr "Raport de participare"
 msgid "Partid cu partid"
 msgstr "Partid cu partid"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:22
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:23
 msgid "Partid sau alianță"
 msgstr "Partid sau alianță"
 
@@ -49647,7 +49651,7 @@ msgstr "Partide"
 msgid "Partide cu mandate la Cameră, 2024"
 msgstr "Partide cu mandate la Cameră, 2024"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:59
+#: src/features/elections/analytics/lib/partide-notes.ts:65
 msgid "Partide redenumite, fiecare cu linia lui: FDSN, apoi PDSR, apoi PSD; FSN, apoi PD, apoi PDL. O listă sub 3% la toate alegerile e în „Alte partide\"."
 msgstr "Partide redenumite, fiecare cu linia lui: FDSN, apoi PDSR, apoi PSD; FSN, apoi PD, apoi PDL. O listă sub 3% la toate alegerile e în „Alte partide\"."
 
@@ -50530,7 +50534,7 @@ msgid "Pentru <0>{reversed} din cele {total} de orașe</0> comparate, numărul p
 msgstr ""
 
 #: src/features/elections/analytics/components/mayoralty-section.tsx:203
-#: src/features/elections/analytics/lib/partide-notes.ts:55
+#: src/features/elections/analytics/lib/partide-notes.ts:58
 msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
 msgstr "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
 
@@ -60574,7 +60578,7 @@ msgstr ""
 #~ msgid "Sorted by reported call-off value for the current filters — execution under frameworks, never summed with contract awards."
 #~ msgstr "Sortat după valoarea raportată a contractelor subsecvente pentru filtrele curente — execuție în cadrul acordurilor-cadru, niciodată însumată cu atribuirile de contracte."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:62
+#: src/features/elections/analytics/lib/partide-notes.ts:68
 msgid "SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat."
 msgstr "SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat."
 
