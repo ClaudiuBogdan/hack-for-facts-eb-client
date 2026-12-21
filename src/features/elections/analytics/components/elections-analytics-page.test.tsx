@@ -266,7 +266,7 @@ describe('the analysis page', () => {
       places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')], ['3', at('CJ', year === '2020' ? null : 'psd')], ['4', at('B', null)]]),
       county: null, unmatched: new Set(),
     }))
-    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: ['B'] })
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: ['B'], mayorMissing: ['B'] })
     const panel = within(document.getElementById('mandate-alegeri')!)
     await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
     expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 2')
@@ -275,12 +275,23 @@ describe('the analysis page', () => {
     expect(panel.getAllByText(/^Fără rezultat: /u).map(line => line.textContent)).toEqual(['Fără rezultat: 1'])
   })
 
+  it('drops nothing from the earlier waffles when only the council tallies miss a county', async () => {
+    const at = (county: string, key: string) => ({ winner: { key, label: key.toUpperCase() }, county, winnerIssues: [] })
+    readEdition.mockImplementation(async () => ({
+      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')]]), county: null, unmatched: new Set(),
+    }))
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: ['B'], mayorMissing: [] })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 1, PNL 1')
+  })
+
   it('drops nothing from the earlier waffles when the published data names no missing county', async () => {
     const at = (county: string, key: string) => ({ winner: { key, label: key.toUpperCase() }, county, winnerIssues: [] })
     readEdition.mockImplementation(async () => ({
       places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')]]), county: null, unmatched: new Set(),
     }))
-    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: [] })
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: [], mayorMissing: [] })
     const panel = within(document.getElementById('mandate-alegeri')!)
     await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
     expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 1, PNL 1')

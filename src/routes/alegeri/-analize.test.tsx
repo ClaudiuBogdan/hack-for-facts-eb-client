@@ -45,7 +45,7 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
   }
 }
 
-const MANDATES = { mayors: null, councillors: null, countyCouncil: { first: null, second: null }, counties: [], missing: [], suspect: false }
+const MANDATES = { mayors: null, councillors: null, countyCouncil: { first: null, second: null }, counties: [], missing: [], mayorMissing: [], suspect: false }
 
 beforeEach(() => {
   readMandatesForSsr.mockReset()

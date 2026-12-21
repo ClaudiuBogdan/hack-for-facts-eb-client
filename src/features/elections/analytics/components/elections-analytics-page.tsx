@@ -475,8 +475,8 @@ export function ElectionsAnalyticsPage({
           ? partideNotes(parties.data, partyHistory.data, {
               note: spec.sections.find(section => section.key === 'clasament')?.note,
               // Compared on the published scope: the counties the centralisation leaves out are left out of the count too.
-              counted: ranking && latest ? countedOutside({ edition: latest, counties: mandates.data?.missing ?? [] }) : undefined,
-              published: mandates.data?.mayors, missing: mandates.data?.missing, locale,
+              counted: ranking && latest ? countedOutside({ edition: latest, counties: mandates.data?.mayorMissing ?? [] }) : undefined,
+              published: mandates.data?.mayors, missing: mandates.data?.mayorMissing, locale,
             })
           : view === 'prezenta'
             ? prezentaNotes(days.data, countyTurnout.data, placeTurnout.data)

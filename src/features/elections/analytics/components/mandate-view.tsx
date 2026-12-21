@@ -80,7 +80,7 @@ function MayorsByElection({ county, chosen, published, without }: {
   readonly county?: string
   readonly chosen: boolean
   readonly published: readonly LineCount[] | null
-  /** The counties the national published total leaves out; empty for a county, or without the published data. */
+  /** The counties the national published mayor total leaves out; empty for a county, or without the published data. */
   readonly without: readonly string[]
 }) {
   const format = useAnalyticsFormat()
@@ -156,7 +156,7 @@ export function MandateSection({
         </div>
       )
     case 'alegeri':
-      return <MayorsByElection county={judet} chosen={chosen} published={scoped.mayors} without={judet ? [] : (scoped.data?.missing ?? [])} />
+      return <MayorsByElection county={judet} chosen={chosen} published={scoped.mayors} without={judet ? [] : (scoped.data?.mayorMissing ?? [])} />
     default:
       return null
   }
