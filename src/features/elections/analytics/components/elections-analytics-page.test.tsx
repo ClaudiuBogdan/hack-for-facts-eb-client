@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useMayoralties } from '../hooks/use-elections-analytics'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
@@ -1050,6 +1050,19 @@ describe('the Hartă view', () => {
     fireEvent.change(flows.getByRole('combobox'), { target: { value: '2016-2024' } })
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ pereche: '2016-2024', judet: 'CJ' }))
     expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).not.toBeInTheDocument()
+  })
+
+  // A shared edition read can lose its own retry when the ranking's observers leave (review round 2): the pair keeps the app's.
+  it('retries a failed pair read with the app’s default retry', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: (failures: number) => failures < 1, retryDelay: 0 } } })
+    fetchMayoralties.mockRejectedValueOnce(new Error('503'))
+    function Probe() {
+      const query = useMayoralties('2020-2024', undefined)
+      return <p>{query.status}</p>
+    }
+    render(<Probe />, { queryClient: client })
+    expect(await screen.findByText('success')).toBeInTheDocument()
+    expect(fetchMayoralties).toHaveBeenCalledTimes(2)
   })
 
   it('uses the same enabled query on first render with and without a browser, without prefetching', () => {

@@ -215,9 +215,9 @@ export function useMayoralties(pair: MayoraltyPair, county: string | undefined, 
     queryKey: [...electionsAnalyticsKeys.all, 'mayoralties', pair, county ?? null],
     queryFn: ({ signal, client }) => fetchMayoralties(pair, county, signal, client),
     enabled: enabled && isAvailableMayoraltyPair(pair),
+    // The app's default retry: a shared edition read can lose its own retry when another reader's observers leave
+    // (review round 2), so the pair keeps one. A lasting failure is read up to four times.
     staleTime: STALE_TIME,
-    // Its edition reads retry on their own; retrying the pair as well would nest the retries.
-    retry: false,
   })
 }
 
