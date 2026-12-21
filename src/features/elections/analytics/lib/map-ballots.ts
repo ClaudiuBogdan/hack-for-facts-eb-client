@@ -1,7 +1,7 @@
 import { REFERENDUM_QUESTIONS } from './referendum-questions'
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
-import { DEFAULT_MAYORALTY_PAIR, ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
+import { DEFAULT_MAYORALTY_PAIR, ELECTIONS_LOCAL_POWER_BALLOTS, ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 
 /**
  * The elections the Putere map switches between (`ELECTIONS_MAP_BALLOTS`, the one list): every election the API
@@ -131,10 +131,10 @@ export function ballotOffice(ballot: MapBallot): string {
   return kind === 'r' ? `referendum:${REFERENDUM_QUESTIONS[ballot as ReferendumBallot].question}` : OFFICES[kind]
 }
 
-// Older local returns have no county vote breakdown or party keys for a locality map.
+// Older local returns have no county vote breakdown or party keys for a locality map (`ELECTIONS_LOCAL_POWER_BALLOTS`).
 export function hasPowerBreakdown(ballot: MapBallot) {
   const kind = mapKindOf(ballot)
-  return (kind !== 'lc' && kind !== 'm') || ballot === 'lc2024' || ballot === 'm2024'
+  return (kind !== 'lc' && kind !== 'm') || ELECTIONS_LOCAL_POWER_BALLOTS.includes(ballot)
 }
 
 export const hasLocalities = (ballot: MapBallot) => ballot !== 'c2012' && !isCountyCouncilBallot(ballot)
