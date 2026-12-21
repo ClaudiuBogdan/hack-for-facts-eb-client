@@ -29,3 +29,8 @@ it('counts ballots on the turnout timeline, as its tile does (review, 13 Decembe
   expect(timp?.title).toBe('Câți au votat la fiecare scrutin, 1990–2025, în toată țara')
   expect(timp?.note).toContain('pe aceeași scară pentru toate scrutinele')
 })
+
+it('counts ballots in the Județe title too, as its picker does (O-FIX §M4 decision)', () => {
+  const judete = viewSpec('prezenta').sections.find((section) => section.key === 'judete')
+  expect(judete?.title).toBe('Prezența pe județe, la scrutinele care o dau')
+})
