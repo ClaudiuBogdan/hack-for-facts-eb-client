@@ -555,9 +555,11 @@ describe('the Partide view', () => {
     // Named by the section's title, and its scroll box reachable by keyboard.
     expect(table).toHaveAttribute('aria-labelledby', 'partide-clasament-titlu')
     expect(table).toHaveAccessibleName('Primării câștigate de fiecare partid sau alianță')
-    const scroller = within(section('clasament')).getByRole('region', { name: 'Primării câștigate de fiecare partid sau alianță' })
+    // The scroll box is a named group, not a second landmark: only the section is a region by that name.
+    const scroller = within(section('clasament')).getByRole('group', { name: 'Primării câștigate de fiecare partid sau alianță' })
     expect(scroller).toHaveAttribute('tabindex', '0')
     expect(scroller).toContainElement(table)
+    expect(screen.getAllByRole('region', { name: 'Primării câștigate de fiecare partid sau alianță' })).toEqual([section('clasament')])
     expect(within(table).getByRole('row', { name: /^Fără rezultat/u })).toHaveTextContent('00010')
   })
 

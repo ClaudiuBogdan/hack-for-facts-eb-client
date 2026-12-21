@@ -8,14 +8,15 @@ import type { mayoraltyRanking } from '../lib/mayoralty-ranking'
 
 /**
  * `labelledBy` is the section title's id: it names the table and its scroll box, which takes keyboard focus so Safari
- * and Firefox users can scroll it. The pooled lines are listed, with their five-year totals, under the table.
+ * and Firefox users can scroll it. The box is a group, not a region: the section is already the landmark by that name.
+ * The pooled lines are listed, with their five-year totals, under the table.
  */
 export function MayoraltyRankingTable({ ranking, labelledBy }: { readonly ranking: ReturnType<typeof mayoraltyRanking>; readonly labelledBy: string }) {
   const { n } = useAnalyticsFormat()
   const sticky = 'sticky left-0 z-10 w-36 bg-background sm:w-64'
   return (
     <>
-      <div role="region" aria-labelledby={labelledBy} tabIndex={0} className="overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <div role="group" aria-labelledby={labelledBy} tabIndex={0} className="overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <Table containerClassName="overflow-visible" className="min-w-[36rem] table-fixed tabular-nums sm:min-w-[44rem]" aria-labelledby={labelledBy}>
           <TableHeader>
             <TableRow>
