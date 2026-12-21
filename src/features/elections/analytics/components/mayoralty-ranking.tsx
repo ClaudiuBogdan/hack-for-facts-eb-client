@@ -7,6 +7,12 @@ import { MAYORALTY_YEARS, isDerivedMayoraltyYear } from '../lib/mayoralties'
 import type { mayoraltyRanking } from '../lib/mayoralty-ranking'
 
 /**
+ * Newest year first on every screen (owner, 21 December 2026), so on a phone the year the ranking is sorted by is the
+ * first in view. Only the display order changes: `counts` stay oldest first, read here by each year's index.
+ */
+const COLUMNS = MAYORALTY_YEARS.map((year, index) => ({ year, index })).reverse()
+
+/**
  * `labelledBy` is the section title's id: it names the table and its scroll box, which takes keyboard focus so Safari
  * and Firefox users can scroll it. The box is a group, not a region: the section is already the landmark by that name.
  * The pooled lines are listed, with their five-year totals, under the table.
@@ -21,7 +27,7 @@ export function MayoraltyRankingTable({ ranking, labelledBy }: { readonly rankin
           <TableHeader>
             <TableRow>
               <TableHead scope="col" className={sticky}>{t`Partid sau alianță`}</TableHead>
-              {MAYORALTY_YEARS.map(year => (
+              {COLUMNS.map(({ year }) => (
                 <TableHead key={year} scope="col" className="py-2 text-right align-top">
                   {year}{isDerivedMayoraltyYear(year) && <span className="block text-xs"> {t`(rezultat derivat din voturi)`}</span>}
                 </TableHead>
@@ -37,7 +43,10 @@ export function MayoraltyRankingTable({ ranking, labelledBy }: { readonly rankin
                     <span className="min-w-0 wrap-anywhere">{row.label}</span>
                   </span>
                 </TableHead>
-                {row.counts.map((count, i) => <TableCell key={MAYORALTY_YEARS[i]} className={cn('text-right', count === null && 'text-muted-foreground')}>{count === null ? '—' : n(count)}</TableCell>)}
+                {COLUMNS.map(({ year, index }) => {
+                  const count = row.counts[index] ?? null
+                  return <TableCell key={year} className={cn('text-right', count === null && 'text-muted-foreground')}>{count === null ? '—' : n(count)}</TableCell>
+                })}
               </TableRow>
             ))}
           </TableBody>

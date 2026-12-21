@@ -543,11 +543,12 @@ describe('the Partide view', () => {
     const table = await within(section('clasament')).findByRole('table')
     expect(readEdition).toHaveBeenCalledTimes(5)
     expect(fetchLocalMandates).toHaveBeenCalledTimes(1)
+    // Newest first on every screen (owner, 21 December 2026): the year the ranking is sorted by is the first in view.
     expect(within(table).getAllByRole('columnheader').slice(1).map(cell => cell.textContent)).toEqual([
-      '2004', '2012', '2016', '2020 (rezultat derivat din voturi)', '2024 (rezultat derivat din voturi)',
+      '2024 (rezultat derivat din voturi)', '2020 (rezultat derivat din voturi)', '2016', '2012', '2004',
     ])
     const usl = within(table).getByRole('row', { name: /^USL/u })
-    expect(within(usl).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '10', '—', '—', '—'])
+    expect(within(usl).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '—', '—', '10', '—'])
     // The pooled row is named by its visible label; its lines are listed, with their totals, under the table.
     expect(within(table).getByRole('rowheader', { name: 'Alte liste (2)' })).toBeVisible()
     const pooled = within(section('clasament')).getByText('Ce cuprinde „Alte liste”').closest('details') as HTMLElement
@@ -560,7 +561,7 @@ describe('the Partide view', () => {
     expect(scroller).toHaveAttribute('tabindex', '0')
     expect(scroller).toContainElement(table)
     expect(screen.getAllByRole('region', { name: 'Primării câștigate de fiecare partid sau alianță' })).toEqual([section('clasament')])
-    expect(within(table).getByRole('row', { name: /^Fără rezultat/u })).toHaveTextContent('00010')
+    expect(within(within(table).getByRole('row', { name: /^Fără rezultat/u })).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['0', '1', '0', '0', '0'])
   })
 
   it('attaches the Clasament observer only once the Partide sections above it have their data', async () => {

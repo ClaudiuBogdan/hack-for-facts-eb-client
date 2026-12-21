@@ -230,7 +230,7 @@ test.describe('Elections analysis — the Partide view, the whole country', () =
     await ranking.scrollIntoViewIfNeeded()
     const table = ranking.getByRole('table')
     await expect(table.getByRole('columnheader')).toHaveText([
-      'Partid sau alianță', '2004', '2012', '2016', '2020 (rezultat derivat din voturi)', '2024 (rezultat derivat din voturi)',
+      'Partid sau alianță', '2024 (rezultat derivat din voturi)', '2020 (rezultat derivat din voturi)', '2016', '2012', '2004',
     ])
     await expect(table.getByRole('rowheader', { name: 'Fără rezultat' })).toBeVisible()
     expect(reads.filter(operation => operation === 'ElectionsMayoralties')).toHaveLength(5)
