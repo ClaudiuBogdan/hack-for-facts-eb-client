@@ -25,13 +25,13 @@ async function generate() {
       await page.addStyleTag({ content: `@font-face{font-family:Card;font-weight:${weight};src:url(data:font/ttf;base64,${font.toString('base64')})}` })
     }
     await page.addStyleTag({ content: `
-      body{background:#f5f8ff;color:#101522;font-family:Card,sans-serif}
+      body{background:#f5f8ff;color:#000;font-family:Card,sans-serif}
       header{display:flex;align-items:center;font-size:26px;font-weight:800;letter-spacing:-.7px;margin:46px 62px 0}
       header img{width:44px;margin-right:14px}
-      header span{margin-left:auto;color:#153b80;font-size:28px;font-weight:700}
+      header span{margin-left:auto;font-size:28px;font-weight:700}
       main{position:absolute;left:62px;top:122px;width:580px;height:451px;display:flex;flex-direction:column;justify-content:center}
       h1{font-weight:800;font-size:73px;letter-spacing:-.054em;line-height:1.04;text-wrap:balance}
-      p{font-size:30px;font-weight:500;line-height:1.27;margin-top:27px;color:#273345;text-wrap:pretty}
+      p{font-size:30px;font-weight:500;line-height:1.27;margin-top:27px;text-wrap:pretty}
       figure{position:absolute;right:43px;top:105px;width:503px;height:489px;display:grid;align-items:center}
       figure svg{width:100%;max-width:none;height:auto}
       .city figure{right:12px;width:575px}

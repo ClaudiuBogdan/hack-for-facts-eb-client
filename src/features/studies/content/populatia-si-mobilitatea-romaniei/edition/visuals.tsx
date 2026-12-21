@@ -126,9 +126,9 @@ function Extras({ id, table, details, setDetails, target }: {
 // Literal class names: Tailwind reads the source text, so they cannot be assembled from parts.
 const frame = [
   '[&_figure>div>h3]:max-w-[26em] [&_figure>div>h3]:text-[clamp(23px,2.9cqw,32px)] [&_figure>div>h3]:leading-[1.12]',
-  '[&_p.mb-7]:mb-5 [&_p.mb-7]:max-w-[64ch] [&_p.mb-7]:text-foreground/80 [&_p.mb-5.max-w-3xl]:text-foreground/80',
+  '[&_p.mb-7]:mb-5 [&_p.mb-7]:max-w-[64ch] [&_p.mb-7]:text-black dark:[&_p.mb-7]:text-foreground/80 [&_p.mb-5.max-w-3xl]:text-black dark:[&_p.mb-5.max-w-3xl]:text-foreground/80',
   '[&[data-details=closed]>*>*>figure>div>p]:hidden [&[data-details=closed]>*>*>figure>div>p+div:not(.actions)]:hidden [&[data-details=data]>*>*>figure>div>p]:hidden [&[data-details=data]>*>*>figure>div>p+div:not(.actions)]:hidden',
-  '[&[data-details=notes]>*>*>figure>div>p]:mt-4 [&[data-details=notes]>*>*>figure>div>p]:border-l-2 [&[data-details=notes]>*>*>figure>div>p]:border-(--light) [&[data-details=notes]>*>*>figure>div>p]:pl-4 [&[data-details=notes]>*>*>figure>div>p]:text-foreground/80',
+  '[&[data-details=notes]>*>*>figure>div>p]:mt-4 [&[data-details=notes]>*>*>figure>div>p]:border-l-2 [&[data-details=notes]>*>*>figure>div>p]:border-(--light) [&[data-details=notes]>*>*>figure>div>p]:pl-4 [&[data-details=notes]>*>*>figure>div>p]:text-black dark:[&[data-details=notes]>*>*>figure>div>p]:text-foreground/80',
   '[&[data-details=notes]>*>*>figure>div>p+div:not(.actions)]:mt-0 [&[data-details=notes]>*>*>figure>div>p+div:not(.actions)]:border-l-2 [&[data-details=notes]>*>*>figure>div>p+div:not(.actions)]:border-(--light) [&[data-details=notes]>*>*>figure>div>p+div:not(.actions)]:pt-3 [&[data-details=notes]>*>*>figure>div>p+div:not(.actions)]:pl-4',
   '[&>*>*>figure>div>p]:text-[13px] [&>*>*>figure>div>p]:leading-5 [&>*>*>figure>div>p_span]:text-[13px]',
 ].join(' ')

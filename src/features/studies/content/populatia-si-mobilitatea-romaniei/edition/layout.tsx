@@ -224,7 +224,7 @@ export function Shell({ page, cover, children }: { readonly page: Page; readonly
     }
   }, [page])
   return (
-    <div lang="ro" id="sus" className={layout.root + ' study-reader bg-background text-neutral-950 dark:text-foreground'}>
+    <div lang="ro" id="sus" className={layout.root + ' study-reader bg-background text-black dark:text-foreground'}>
       {cover}
       <Navigation page={page} />
       {children}

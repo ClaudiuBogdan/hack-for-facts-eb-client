@@ -432,8 +432,9 @@
 
 @layer base {
   /* Limit the stronger reading contrast to study text. Keep chart and illustration inks intact. */
-  :root:not(.dark) .study-reader .text-muted-foreground {
-    --muted-foreground: 0 0% 32%;
+  :root:not(.dark) .study-reader :is(.text-foreground, .text-muted-foreground) {
+    --foreground: 0 0% 0%;
+    --muted-foreground: 0 0% 0%;
   }
 
   * {
