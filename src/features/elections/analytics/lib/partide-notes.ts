@@ -46,8 +46,8 @@ export function partideNotes(data: PartyResults | undefined, history?: PartyHist
     // The published figure is the 9 June centralisation; the count follows each place's decisive ballot.
     if (difference)
       alerts.push(without
-        ? t`În 2024, fără ${without}, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`
-        : t`În 2024, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`)
+        ? t`În 2024, fără ${without}, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`
+        : t`În 2024, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`)
   }
   return {
     alerts,

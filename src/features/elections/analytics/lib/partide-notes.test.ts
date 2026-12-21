@@ -27,12 +27,12 @@ describe('the 2024 published-vs-counted note', () => {
 
   it('compares on the published scope, names the counties left out and says what each figure is', () => {
     const [alert] = note(countedOutside({ edition: places, counties: ['B'] }), 2, ['B'])
-    expect(alert).toBe('În 2024, fără București, clasamentul numără 3 primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă 2. Între ele este o diferență de 1.')
+    expect(alert).toBe('În 2024, fără București, clasamentul numără 3 primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă 2. Între ele este o diferență de 1.')
   })
 
   it('says the same without a county left out', () => {
     const [alert] = note(countedOutside({ edition: places, counties: [] }), 4, [])
-    expect(alert).toBe('În 2024, clasamentul numără 5 primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă 4. Între ele este o diferență de 1.')
+    expect(alert).toBe('În 2024, clasamentul numără 5 primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă 4. Între ele este o diferență de 1.')
   })
 
   it('says nothing when the two agree on the same scope', () => {
