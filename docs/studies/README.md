@@ -30,6 +30,12 @@ The preview stays out of the sitemap and has no indexable alternate or structure
 
 The article, methodology and demography appendix support `.md` and `Accept: text/markdown`. They use the same validated passages and source links as HTML. Published Romanian pages advertise those URLs. Publication also requires the source reuse checks, a publication date and edition history.
 
+## Sharing the population study
+
+The six pages, catalogue, eight chapters and five synthesis tabs each have a 1200 × 630 PNG. Edit [the card text](../../src/features/studies/content/populatia-si-mobilitatea-romaniei/share-art.ts) or the study artwork, run `yarn build` then `yarn studies:cards` with Playwright Chromium installed and review the PNG diff. Rebuild before release so the asset URLs include the new hashes.
+
+Use the copy button for a chapter or chart. It keeps the exact fragment and sets `capitol` or `tema` for preview crawlers, which never see fragments. The original pages remain the search targets. A chart shares its theme’s card. Run `node scripts/check-study-cards.mjs <site-origin>` to verify the initial HTML, images and tab navigation.
+
 ## Population study web edition
 
 The [December edition](../../src/features/studies/content/populatia-si-mobilitatea-romaniei/edition/README.md) uses the article route, `/sinteza`, `/play`, `/demografie`, `/metodologie` and `/editii`. The old `/exploreaza?siruta=57706` links redirect to `/play?loc=57706`. Play also accepts county and metropolitan selections. Only the bare pages are candidates for indexing after publication.

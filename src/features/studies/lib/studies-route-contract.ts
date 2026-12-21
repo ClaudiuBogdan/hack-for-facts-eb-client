@@ -65,3 +65,13 @@ export const parseStudyPlaySearch = lazySchema(
     }),
   { dropUnreadableKeys: true },
 )
+
+// A copied link retains its fragment for the reader and names the preview for social clients.
+export const parseChapterShare = lazySchema(
+  () => z.object({ capitol: z.number().int().positive().optional() }),
+  { dropUnreadableKeys: true },
+)
+export const parseThemeShare = lazySchema(
+  () => z.object({ tema: z.string().regex(/^[a-z-]{1,48}$/u).optional() }),
+  { dropUnreadableKeys: true },
+)

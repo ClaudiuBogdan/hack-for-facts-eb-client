@@ -1,3 +1,4 @@
+import { studyShareLink } from './share-link'
 import { editionDate } from './edition-date'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useHydrated } from '@tanstack/react-router'
@@ -20,7 +21,7 @@ export function Share({ href, label = 'Copiază linkul' }: { readonly href?: str
   }, [status])
   if (!useHydrated()) return null
   async function copy() {
-    const link = new URL(href ?? location.href, location.href).href
+    const link = studyShareLink(new URL(href ?? location.href, location.href))
     try {
       await navigator.clipboard.writeText(link)
       setStatus('Link copiat')
@@ -223,7 +224,7 @@ export function Shell({ page, cover, children }: { readonly page: Page; readonly
     }
   }, [page])
   return (
-    <div lang="ro" id="sus" className={layout.root + ' bg-background text-foreground'}>
+    <div lang="ro" id="sus" className={layout.root + ' study-reader bg-background text-neutral-950 dark:text-foreground'}>
       {cover}
       <Navigation page={page} />
       {children}

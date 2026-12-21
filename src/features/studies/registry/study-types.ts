@@ -157,6 +157,8 @@ export interface StudyMeta {
   readonly howToRead?: readonly LocalizedText[]
   readonly readingMinutes: number
   readonly chapters: readonly StudyChapter[]
+  /** Build-hashed PNGs. Only these editorial keys may select a social preview. */
+  readonly shareCards?: Readonly<Record<string, { src: string; title: string; detail: string; label: string }>>
   readonly cover?: { readonly src: string; readonly alt: LocalizedText; readonly width: number; readonly height: number }
   readonly relatedSlugs: readonly StudySlug[]
   /** Which sub-pages the study has. */

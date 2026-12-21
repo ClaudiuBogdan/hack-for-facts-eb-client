@@ -72,6 +72,7 @@ export function studyRouteHead({
     description,
     translated: loaderData.translated,
     bareAddress: isBareAddress(search),
+    search,
     crumbs: { catalogue, ...(page ? { page } : {}) },
   })
 }

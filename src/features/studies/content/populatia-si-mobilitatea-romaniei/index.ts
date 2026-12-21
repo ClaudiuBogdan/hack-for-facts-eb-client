@@ -1,8 +1,11 @@
+import { cards, studyTitle, studySubtitle } from './share-art'
 import { approvedChapters } from './edition/structure'
 import { notice } from './edition/credits'
 import { NATIONAL_CLAIMS, NATIONAL_SOURCES, tempoSource } from './national-findings'
 import { studyAuthors } from '../../registry/study-authors'
 import type { StudyClaim, StudyMeta, StudySource } from '../../registry/study-types'
+
+const images = import.meta.glob<string>('./share/*.png', { eager: true, import: 'default', query: '?url' })
 
 /**
  * „România dincolo de granițele administrative" — the flagship study.
@@ -16,9 +19,9 @@ import type { StudyClaim, StudyMeta, StudySource } from '../../registry/study-ty
 export const STUDY: StudyMeta = {
   slug: 'populatia-si-mobilitatea-romaniei',
   status: 'preview',
-  title: { ro: 'România dincolo de granițele administrative' },
+  title: { ro: studyTitle },
   subtitle: {
-    ro: 'Unde locuim, unde muncim și cum ne deplasăm, la sat și la oraș.',
+    ro: studySubtitle,
   },
   description: {
     ro: 'Cum s-a schimbat populația României din 1966? Locuințe, muncă și acces la servicii în toate comunele și orașele țării. Studiu realizat cu IA.',
@@ -116,6 +119,11 @@ export const STUDY: StudyMeta = {
   ],
   readingMinutes: 76,
   chapters: approvedChapters,
+  shareCards: Object.fromEntries(cards.map(({ key, title, detail, label }) => {
+    const src = images['./share/' + key + '.png']
+    if (!src) throw new Error('Missing study share image for ' + key)
+    return [key, { src, title, detail, label }]
+  })),
   relatedSlugs: [],
   pages: { demography: true, methodology: true, explorer: false, visuals: true, play: true },
 }

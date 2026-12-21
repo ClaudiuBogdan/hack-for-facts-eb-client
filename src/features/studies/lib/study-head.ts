@@ -19,6 +19,7 @@ export interface StudyHeadInput {
   readonly translated: boolean
   /** False for a view-state variant (D1, `docs/seo-agent-readiness.md`). */
   readonly bareAddress: boolean
+  readonly search?: { readonly capitol?: unknown; readonly tema?: unknown }
   /** The localized names of the catalogue and the sub-page, for the breadcrumb. */
   readonly crumbs: { readonly catalogue: string; readonly page?: string }
 }
@@ -35,6 +36,25 @@ export const STUDY_ROUTES = {
 
 export function studyPath(slug: string, kind: StudyPageKind): string {
   return STUDY_ROUTES[kind].replace('$slug', () => slug)
+}
+
+export function studyImage(study: StudyMeta | undefined, site: string, key: string) {
+  const card = study?.shareCards?.[key]
+  return card?.src
+    ? { url: new URL(card.src, site).href, alt: card.label + ' · ' + card.title, width: 1200, height: 630 }
+    : undefined
+}
+
+/** URL fragments never reach the crawler. Use only a registered chapter or theme from this page. */
+function shareSelection({ kind, study, search }: StudyHeadInput) {
+  if (kind === 'article') {
+    const chapter = study.chapters.find(c => c.number === search?.capitol)
+    if (chapter) return { key: chapter.id, param: 'capitol', value: String(chapter.number) }
+  }
+  if (kind === 'visuals' && typeof search?.tema === 'string') {
+    const key = 'theme-' + search.tema
+    if (study.shareCards?.[key]) return { key, param: 'tema', value: search.tema }
+  }
 }
 
 /**
@@ -55,6 +75,14 @@ export function buildStudyHead(input: StudyHeadInput) {
   const articleUrl = localizedPageUrl({ siteUrl, path: studyPath(study.slug, 'article'), locale })
   const studyTitle = localized(study.title, locale)
 
+  const selection = shareSelection(input)
+  const card = selection && study.shareCards?.[selection.key]
+  const image = studyImage(study, siteUrl, selection?.key ?? kind) ?? (study.cover && {
+    url: new URL(study.cover.src, siteUrl).href,
+    alt: localized(study.cover.alt, locale),
+    width: study.cover.width,
+    height: study.cover.height,
+  })
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -72,6 +100,7 @@ export function buildStudyHead(input: StudyHeadInput) {
           '@id': articleUrl + '#article',
           mainEntityOfPage: articleUrl,
           headline: studyTitle,
+          ...(image ? { image: image.url } : {}),
           isAccessibleForFree: true,
           timeRequired: `PT${study.readingMinutes}M`,
           hasPart: study.chapters.map(({ anchor, title }) => ({
@@ -97,20 +126,26 @@ export function buildStudyHead(input: StudyHeadInput) {
     siteUrl,
     path,
     locale,
-    title: input.title,
-    description: input.description,
+    title: card ? card.title + ' — TRANSPARENTA.EU' : input.title,
+    description: card?.detail ?? input.description,
     indexable,
     languageAlternates: input.translated,
     ...(indexable ? { jsonLd: [page, breadcrumb] } : {}),
-    ...(study.cover
-      ? { image: { url: `${siteUrl}${study.cover.src}`, alt: localized(study.cover.alt, locale), width: study.cover.width, height: study.cover.height } }
-      : {}),
+    image,
   })
-  if (indexable && kind === 'article') {
+  if (image) {
+    if (image.url.endsWith('.png')) head.meta.push({ property: 'og:image:type', content: 'image/png' })
+    if (!indexable) {
+      const target = new URL(url)
+      if (selection) target.searchParams.set(selection.param, selection.value)
+      head.meta.push({ property: 'og:url', content: target.href })
+    }
+  }
+  if (kind === 'article') {
     const type = head.meta.find(tag => tag.property === 'og:type')
     if (type) type.content = 'article'
-    if (study.publishedAt) head.meta.push({ property: 'article:published_time', content: study.publishedAt })
-    head.meta.push({ property: 'article:modified_time', content: study.revisedAt })
+    if (indexable && study.publishedAt) head.meta.push({ property: 'article:published_time', content: study.publishedAt })
+    if (indexable) head.meta.push({ property: 'article:modified_time', content: study.revisedAt })
   }
   return head
 }

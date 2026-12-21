@@ -1,3 +1,6 @@
+import { themes, more, findingsOf, type Key, type Theme } from './themes'
+import { keepStudyLanguage } from '@/features/studies/components/study-links'
+import { STUDY } from '..'
 import { panels } from './panels'
 import { captions } from './captions'
 import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
@@ -7,7 +10,7 @@ import { Shell, Share } from './layout'
 import { useStudyLinks } from './links'
 import { Pixel } from './chapter-art/picture'
 import { Horizon } from './synthesis/horizon'
-import { useHydrated } from '@tanstack/react-router'
+import { useHydrated, useLinkProps, useLocation } from '@tanstack/react-router'
 import { ErrorBoundary } from '@/components/errors/ErrorBoundary'
 import { STUDY_ARTICLE_LAYOUT as layout } from '@/features/studies/components/study-theme'
 import { FindingPlate } from '../findings/frame'
@@ -19,28 +22,6 @@ import { PALETTE } from './synthesis/theme'
 // Every finding sits on one page in reading order, grouped in five themes. Each shows its title,
 // intro and chart; its data, note and sources open on request. The theme tabs, and on wide screens
 // the theme's list of charts, follow the reader and jump on click. Charts load as they come near.
-type Key = keyof typeof panels
-const themes = [
-  { id: 'teritorii', label: 'Orașe și comune', question: 'Unde crește populația?', art: 3, items: ['metro', 'localitati', 'd01', 'rural'] },
-  { id: 'generatii', label: 'Generații', question: 'Cum s-a schimbat România?', art: 2, items: ['history', 'd07', 'copii', 'moves'] },
-  { id: 'munca', label: 'Locuire și muncă', question: 'Unde construim și unde muncim?', art: 5, items: ['economie', 'd12', 'work', 'judete'] },
-  { id: 'servicii', label: 'Servicii', question: 'Cât de aproape sunt școala și spitalul?', art: 6, items: ['sate', 'scoli', 'spitale'] },
-  { id: 'administratie', label: 'Administrație', question: 'Ce poate spune un prag de populație?', art: 8, items: ['vecini', 'finante'] },
-] as const satisfies readonly { readonly id: string; readonly label: string; readonly question: string; readonly art: number; readonly items: readonly Key[] }[]
-type Theme = (typeof themes)[number]
-// Follow-up charts come straight after their lead chart, a step smaller.
-const more: Partial<Record<Key, readonly Key[]>> = {
-  metro: ['d09', 'sold', 'd10'],
-  d01: ['distributie'],
-  rural: ['d02'],
-  moves: ['ilfov'],
-  d07: ['d05'],
-  scoli: ['d16'],
-  spitale: ['access'],
-  finante: ['budget'],
-}
-const findingsOf = (theme: Theme) =>
-  theme.items.flatMap((key) => [{ key, sub: false }, ...(more[key] ?? []).map((sub) => ({ key: sub, sub: true }))])
 const label = (key: Key) => panels[key][0]
 
 type Details = 'closed' | 'data' | 'notes'
@@ -257,6 +238,8 @@ function useInView() {
 // Lazy charts above a linked finding change height as they load. Follow the target until the
 // reader takes control.
 function useChartAnchor() {
+  // Router navigation uses pushState, which doesn't fire the native hashchange event.
+  const hash = useLocation({ select: location => location.hash })
   useEffect(() => {
     if (!window.ResizeObserver) return
     let stop: (() => void) | undefined
@@ -287,7 +270,27 @@ function useChartAnchor() {
       stop?.()
       window.removeEventListener('hashchange', follow)
     }
-  }, [])
+  }, [hash])
+}
+
+// The visible theme owns aria-current even after the reader scrolls away from a shared link.
+function ThemeLink({ theme, current }: { readonly theme: Theme; readonly current: boolean }) {
+  const props = useLinkProps({
+    to: '/studii/$slug/sinteza',
+    params: { slug: STUDY.slug },
+    search: prev => ({ ...keepStudyLanguage(prev), tema: theme.id }),
+    hash: theme.id,
+    resetScroll: false,
+  })
+  return (
+    <a
+      {...props}
+      aria-current={current ? 'true' : undefined}
+      className="-mb-px flex h-11 items-center border-b-2 border-transparent text-sm font-[560] whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=true]:border-(--blue) aria-[current=true]:text-foreground"
+    >
+      {theme.label}
+    </a>
+  )
 }
 
 // Wide screens: the theme's charts beside them, the one in view marked. Follow-up charts show under
@@ -365,13 +368,7 @@ export function Visuals() {
             <ul className="flex gap-[clamp(18px,3.4vw,36px)] overflow-x-auto [scrollbar-width:none]">
               {themes.map((t) => (
                 <li key={t.id} className="shrink-0">
-                  <a
-                    href={'#' + t.id}
-                    aria-current={hydrated && t.id === current.theme ? 'true' : undefined}
-                    className="-mb-px flex h-11 items-center border-b-2 border-transparent text-sm font-[560] whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=true]:border-(--blue) aria-[current=true]:text-foreground"
-                  >
-                    {t.label}
-                  </a>
+                  <ThemeLink theme={t} current={hydrated && t.id === current.theme} />
                 </li>
               ))}
             </ul>

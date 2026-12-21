@@ -16,7 +16,7 @@ import { STUDY_BADGE, STUDY_LAYOUT, STUDY_LINK, STUDY_RULE, STUDY_TYPE } from '.
 export function StudyCataloguePage({ studies, locale }: { readonly studies: readonly StudyMeta[]; readonly locale: StudyLocale }) {
   const ordered = [...studies].sort((a, b) => b.revisedAt.localeCompare(a.revisedAt))
   return (
-    <div className={`${STUDY_LAYOUT.root} pb-24`}>
+    <div className={`${STUDY_LAYOUT.root} study-reader text-neutral-950 dark:text-foreground pb-24`}>
       <header className={`${STUDY_LAYOUT.page} ${STUDY_LAYOUT.columns} pt-12 pb-12 sm:pt-20 @5xl/study:pb-16`}>
         <div className="hidden @5xl/study:block" />
         <div className="min-w-0">

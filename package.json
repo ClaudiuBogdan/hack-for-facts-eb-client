@@ -23,6 +23,7 @@
     "dev:lint": "concurrently \"vite\" \"tsgo -w\" \"eslint ./src\"",
     "build": "yarn build:app",
     "studies:validate": "NODE_ENV=test vitest run src/features/studies/content src/features/studies/registry/study-registry.test.ts src/server/study-pages.test.ts",
+    "studies:cards": "tsx --tsconfig tsconfig.app.json scripts/generate-study-cards.ts",
     "studies:generate": "tsx scripts/build-study-pages.ts",
     "build:app": "tsgo -b && yarn studies:validate && vite build && yarn i18n:compile && yarn studies:generate",
     "build:validate": "node scripts/validate-build-output.mjs && tsx scripts/check-built-studies.ts",
