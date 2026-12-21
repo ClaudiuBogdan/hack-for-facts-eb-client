@@ -9,7 +9,7 @@ function edition(places: readonly (readonly [string, string | null])[]): Mayoral
       winner: key ? { key, label: key.toUpperCase(), families: [key] } : null,
       name: 'Loc', county, winnerIssues: [], annulled: false, rankingWithheld: false,
     }])),
-    unmatched: new Set(), stood: new Set(), county: null,
+    unmatched: new Set(), county: null,
   }
 }
 
@@ -39,4 +39,10 @@ describe('the 2024 published-vs-counted note', () => {
     expect(note(countedOutside({ edition: places, counties: ['B'] }), 3, ['B'])).toEqual([])
     expect(note(countedOutside({ edition: places, counties: [] }), 5, [])).toEqual([])
   })
+})
+
+it('says behind the marker what „—" means in the Clasament', () => {
+  const { facts } = partideNotes(undefined, undefined, { note: 'Clasament.', locale: 'ro' })
+  expect(facts).toContain('„—” înseamnă că linia nu a câștigat nicio primărie în acel an. Tabelele nu spun dacă a candidat.')
+  expect(partideNotes(undefined, undefined).facts.some(fact => fact.startsWith('„—”'))).toBe(false)
 })

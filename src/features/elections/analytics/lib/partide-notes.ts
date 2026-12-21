@@ -52,7 +52,13 @@ export function partideNotes(data: PartyResults | undefined, history?: PartyHist
   return {
     alerts,
     facts: [
-      ...(ranking?.note ? [ranking.note, t`Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”.`] : []),
+      ...(ranking?.note
+        ? [
+            ranking.note,
+            t`Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”.`,
+            t`„—” înseamnă că linia nu a câștigat nicio primărie în acel an. Tabelele nu spun dacă a candidat.`,
+          ]
+        : []),
       t`Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024).`,
       t`Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii.`,
       t`Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC.`,

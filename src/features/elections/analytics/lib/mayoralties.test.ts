@@ -614,10 +614,3 @@ it('resolves one edition for ordinary mayoralties including repeats and unmatche
   expect(edition.places.get('1')?.winner?.key).toBe('pnl')
   expect([...edition.unmatched]).toEqual(['3'])
 })
-
-it('carries every line on the edition’s ballot, keyed as its winner would be, whether it won or not', () => {
-  const edition = resolveMayoraltyEdition([day('2016-06-05', [2])])
-  // Every competitor of the table stood; only PNL won here.
-  expect(edition.places.get('1')?.winner?.key).toBe('pnl')
-  expect(edition.stood).toEqual(new Set(['psd', 'pnl', 'ind', 'list:alianta-locala-exemplu', 'party:partidul-exemplu', 'party:partid-nou']))
-})

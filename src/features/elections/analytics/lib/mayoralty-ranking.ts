@@ -30,7 +30,7 @@ export function mayoraltyCounts({ edition, without = [] }: { readonly edition: M
     }
     row.value++
   }
-  return { wins, missing, resolved, stood: edition.stood }
+  return { wins, missing, resolved }
 }
 
 /** The places with a winner outside `counties`: the scope of a published total that leaves those counties out. */
@@ -49,18 +49,19 @@ function byLatest(a: RankingRow, b: RankingRow) {
 }
 
 /**
- * Oldest edition first. A line on an edition's ballot that won nothing counts 0; only a line not on that ballot has no
- * count („—"). A complete edition has zero unresolved places.
+ * Oldest edition first. A cell is the number of mayoralties a line won that year, „—" when it won none: the tables list
+ * only the lines the server indexes, not the ballot, so the ranking says nothing of who stood. „Fără rezultat" counts
+ * places, so a complete edition reads 0 there.
  */
 export function mayoraltyRanking({ editions }: { readonly editions: readonly MayoraltyEdition[] }) {
   const columns = editions.map(edition => mayoraltyCounts({ edition }))
   const lines = new Map(columns.flatMap(({ wins }) => [...wins]))
   const rows: RankingRow[] = []
   const folded: { key: string; label: string; total: number }[] = []
-  // „Alte liste" has a count in a year when any of its pooled lines stood that year.
+  // „Alte liste" follows the same rule: „—" in a year none of its pooled lines won a mayoralty.
   const otherCounts: (number | null)[] = columns.map(() => null)
   for (const { key, line, label } of lines.values()) {
-    const counts = columns.map(({ wins, stood }) => wins.get(key)?.value ?? (stood.has(key) ? 0 : null))
+    const counts = columns.map(({ wins }) => wins.get(key)?.value ?? null)
     if (key === 'ind' || counts.some(value => value !== null && value >= MIN_WINS)) {
       rows.push({ key, line, label, counts })
     } else {

@@ -214,7 +214,7 @@ beforeEach(() => {
       places: new Map(labels.map((label, index) => [String(index), {
         winner: label && { key: label.toLowerCase(), label }, winnerIssues: [],
       }])),
-      county: null, unmatched: new Set(), stood: new Set(labels.flatMap(label => label ? [label.toLowerCase()] : [])),
+      county: null, unmatched: new Set(),
     }
   })
   fetchLocalMandates.mockReset().mockResolvedValue(MANDATES)
@@ -264,7 +264,7 @@ describe('the analysis page', () => {
     const at = (county: string, key: string | null) => ({ winner: key && { key, label: key.toUpperCase() }, county, winnerIssues: [] })
     readEdition.mockImplementation(async (year: string) => ({
       places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')], ['3', at('CJ', year === '2020' ? null : 'psd')], ['4', at('B', null)]]),
-      county: null, unmatched: new Set(), stood: new Set(['psd', 'pnl']),
+      county: null, unmatched: new Set(),
     }))
     renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: ['B'] })
     const panel = within(document.getElementById('mandate-alegeri')!)
@@ -278,7 +278,7 @@ describe('the analysis page', () => {
   it('drops nothing from the earlier waffles when the published data names no missing county', async () => {
     const at = (county: string, key: string) => ({ winner: { key, label: key.toUpperCase() }, county, winnerIssues: [] })
     readEdition.mockImplementation(async () => ({
-      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')]]), county: null, unmatched: new Set(), stood: new Set(['psd', 'pnl']),
+      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')]]), county: null, unmatched: new Set(),
     }))
     renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: [] })
     const panel = within(document.getElementById('mandate-alegeri')!)
