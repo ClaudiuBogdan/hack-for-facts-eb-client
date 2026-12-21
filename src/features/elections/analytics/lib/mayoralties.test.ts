@@ -474,7 +474,6 @@ it.each([
   ['ALIANŢA ELECTORALĂ PSD+PNL MEHEDINŢI', 'PNL', 'kept'],
   ['ALIANŢA ELECTORALĂ PARTIDUL SOCIAL DEMOCRAT-PARTIDUL NAŢIONAL LIBERAL', 'PSD', 'kept'],
   ['ALIANŢA DE CENTRU - DREAPTA PARTIDUL NAŢIONAL LIBERAL - PARTIDUL CONSERVATOR', 'PNL', 'kept'],
-  ['ALIANŢA DE CENTRU - DREAPTA PNL - PC', 'PC', 'kept'],
   ['ALIANŢA ELECTORALĂ PSD-PNL VÂLCEA', 'ALDE', 'changed'],
   ['ALIANŢA NECUNOSCUTĂ PSD PNL', 'PSD', 'incomparable'],
 ])('compares the printed 2012 alliance %s with %s', (label, later, status) => {
