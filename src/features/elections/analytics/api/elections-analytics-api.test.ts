@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueriesObserver, QueryClient } from '@tanstack/react-query'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -284,6 +284,30 @@ describe('fetchMayoralties', () => {
     expect(graphqlQuery).toHaveBeenCalledTimes(5)
     await client.fetchQuery(mayoraltyEditionQueryOptions('2020', county ? undefined : 'CJ'))
     expect(graphqlQuery).toHaveBeenCalledTimes(6)
+  })
+
+  // Hartă's pair read joins an edition the ranking or the waffles started (review, O-FIX2 §5).
+  it('lets a shared edition read finish when its last useQueries observer unmounts mid-read', async () => {
+    const { mayoraltyEditionQueryOptions } = await import('./elections-analytics-api')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    let answer: () => void = () => undefined
+    graphqlQuery.mockImplementation((query: string, vars: Record<string, string>) => new Promise((resolve) => {
+      const aliases = [...query.matchAll(/(\w+): electionUatTable\(occurrenceKey: \$(day\d+)/gu)]
+      answer = () => resolve(Object.fromEntries(aliases.map((match) => [match[1], emptyTable(vars[match[2]], null)])))
+    }))
+    const options = mayoraltyEditionQueryOptions('2016', undefined)
+    // The ranking's observer starts the read, as `useQueries` does; the pair read then waits on the same query.
+    const observer = new QueriesObserver(client, [options])
+    const unsubscribe = observer.subscribe(() => undefined)
+    await vi.waitFor(() => expect(graphqlQuery).toHaveBeenCalledTimes(1))
+    const shared = client.fetchQuery(options)
+    unsubscribe()
+    answer()
+    await expect(shared).resolves.toMatchObject({ places: new Map() })
+    expect(client.getQueryState(options.queryKey)?.status).toBe('success')
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
+    // Kept at least as long as it stays fresh, for the next reader.
+    expect(options.gcTime).toBeGreaterThanOrEqual(options.staleTime as number)
   })
 
   it('rejects a partial operation and never queries an unavailable pair', async () => {

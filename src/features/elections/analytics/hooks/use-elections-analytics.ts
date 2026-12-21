@@ -216,6 +216,8 @@ export function useMayoralties(pair: MayoraltyPair, county: string | undefined, 
     queryFn: ({ signal, client }) => fetchMayoralties(pair, county, signal, client),
     enabled: enabled && isAvailableMayoraltyPair(pair),
     staleTime: STALE_TIME,
+    // Its edition reads retry on their own; retrying the pair as well would nest the retries.
+    retry: false,
   })
 }
 
