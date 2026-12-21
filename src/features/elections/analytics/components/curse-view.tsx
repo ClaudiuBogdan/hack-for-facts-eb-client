@@ -180,14 +180,34 @@ export function CurseSection({ section, judet, year }: { readonly section: strin
   }
 }
 
-/** Twenty columns of 5 points each, stacked by the most voted's line; single candidates and ties said under it. */
+/** Phones get ten 10-point columns, wide enough to tap; from `sm` up, twenty of 5 points (owner, 21 December 2026). */
+const NARROW_BIN_POINTS = 10
+
+/**
+ * Both groups render, so the server and the first render need no window: CSS shows one, and the other is
+ * display:none, which also keeps it from assistive technology.
+ */
 function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
+  return (
+    <>
+      <div className="sm:hidden">
+        <MarginBinsFigure races={races} points={NARROW_BIN_POINTS} />
+      </div>
+      <div className="hidden sm:block">
+        <MarginBinsFigure races={races} points={BIN_POINTS} />
+      </div>
+    </>
+  )
+}
+
+/** Columns of `points` each, stacked by the most voted's line; single candidates and ties said under it. */
+function MarginBinsFigure({ races, points }: { readonly races: readonly Race[]; readonly points: number }) {
   const format = useAnalyticsFormat()
   // The bin under the pointer, and the one focused or tapped: the pointer leaving falls back to the held bin.
   const [hovered, setHovered] = useState<number | null>(null)
   const [held, setHeld] = useState<number | null>(null)
   const active = hovered ?? held
-  const { bins, solo, ties, unknown } = marginBins(races)
+  const { bins, solo, ties, unknown } = marginBins(races, points)
   const tallest = Math.max(1, ...bins.map((bin) => bin.reduce((sum, row) => sum + row.value, 0)))
   const lines = new Map<string, LineCount>()
   for (const row of bins.flat()) {
@@ -196,13 +216,13 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
   }
   const readings = bins.map((bin, index) => {
     const count = bin.reduce((sum, row) => sum + row.value, 0)
-    const from = index * BIN_POINTS
+    const from = index * points
     const split = bin.map(row => `${lineLabel(row.line)} ${format.n(row.value)}`).join(', ')
-    return `${from}–${from + BIN_POINTS} ${t`puncte`}: ${format.n(count)}${split ? ` (${split})` : ''}`
+    return `${from}–${from + points} ${t`puncte`}: ${format.n(count)}${split ? ` (${split})` : ''}`
   })
   return (
     <figure className="min-w-0">
-      <div className="flex h-48 items-end gap-[3px] border-b" role="group" aria-label={t`Cursele, după diferența dintre primii doi, în pași de ${BIN_POINTS} puncte`}>
+      <div className="flex h-48 items-end gap-[3px] border-b" role="group" aria-label={t`Cursele, după diferența dintre primii doi, în pași de ${points} puncte`}>
         {bins.map((bin, index) => {
           return (
             <button
@@ -248,7 +268,7 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
             ))}
         </ul>
         <p className="text-xs text-muted-foreground">
-          {t`Fiecare coloană: ${BIN_POINTS} puncte de diferență, în culoarea celui mai votat.`} {solo ? t`În afara graficului: ${format.n(solo)} cu un singur candidat.` : null}{' '}
+          {t`Fiecare coloană: ${points} puncte de diferență, în culoarea celui mai votat.`} {solo ? t`În afara graficului: ${format.n(solo)} cu un singur candidat.` : null}{' '}
           {ties ? t`${format.n(ties)} la egalitate.` : null} {unknown ? t`${format.n(unknown)} fără diferență în date.` : null}
         </p>
       </figcaption>

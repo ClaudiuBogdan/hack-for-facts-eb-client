@@ -426,7 +426,8 @@ describe('the Curse view', () => {
     expect(closest).toHaveLength(10)
     expect(closest[0]).toHaveTextContent('1.63 puncte')
     expect(within(document.getElementById('curse-candidati') as HTMLElement).getByText('10+')).toBeInTheDocument()
-    expect(within(document.getElementById('curse-diferente') as HTMLElement).getByText(/3 cu un singur candidat/u)).toBeInTheDocument()
+    // Said once under each of the two gap charts; CSS shows one of them.
+    expect(within(document.getElementById('curse-diferente') as HTMLElement).getAllByText(/3 cu un singur candidat/u)).toHaveLength(2)
   })
 
   it('names an independent in the closest races', async () => {
@@ -1536,10 +1537,36 @@ it('keeps zero voters and zero abroad share and counts same-date ballots', async
   expect(figures.getByText('Voturi din străinătate, Prezidențiale 1990')).toBeVisible()
 })
 
-it('exposes the party split of each gap bin on focus, tap and hover, announced once by the bin’s name', async () => {
+it('draws the gaps twice, ten 10-point columns for phones and twenty 5-point columns from sm up, with one shown at a time', async () => {
   fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
   renderPage({ tip: 'curse', judet: 'CJ' })
   const panel = within(document.getElementById('curse-diferente') as HTMLElement)
+  const narrow = await panel.findByRole('group', { name: 'Cursele, după diferența dintre primii doi, în pași de 10 puncte' })
+  const wide = panel.getByRole('group', { name: 'Cursele, după diferența dintre primii doi, în pași de 5 puncte' })
+  const figures = [narrow, wide].map(group => group.closest('figure') as HTMLElement)
+  // Without a window read: CSS shows one, and the other is display:none, so assistive technology meets one group.
+  expect(figures[0]?.parentElement).toHaveClass('sm:hidden')
+  expect(figures[1]?.parentElement).toHaveClass('hidden', 'sm:block')
+  const [phone, desktop] = figures.map(figure => within(figure))
+  expect(within(narrow).getAllByRole('button')).toHaveLength(10)
+  expect(within(wide).getAllByRole('button')).toHaveLength(20)
+  expect(within(narrow).getAllByRole('button')[0]).toHaveAccessibleName(/^0–10 puncte: /u)
+  expect(within(wide).getAllByRole('button')[0]).toHaveAccessibleName(/^0–5 puncte: /u)
+  expect(phone?.getByText(/Fiecare coloană: 10 puncte de diferență/u)).toBeInTheDocument()
+  expect(desktop?.getByText(/Fiecare coloană: 5 puncte de diferență/u)).toBeInTheDocument()
+  // Each group has its own reading line and legend.
+  expect(phone?.getByTestId('curse-diferente-reading')).toBeInTheDocument()
+  expect(desktop?.getByTestId('curse-diferente-reading')).toBeInTheDocument()
+  fireEvent.focus(within(narrow).getAllByRole('button')[0] as HTMLElement)
+  expect(phone?.getByTestId('curse-diferente-reading')).toHaveTextContent(/^0–10 puncte: /u)
+  expect(desktop?.getByTestId('curse-diferente-reading')).toBeEmptyDOMElement()
+})
+
+it('exposes the party split of each gap bin on focus, tap and hover, announced once by the bin’s name', async () => {
+  fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+  renderPage({ tip: 'curse', judet: 'CJ' })
+  const section = within(document.getElementById('curse-diferente') as HTMLElement)
+  const panel = within((await section.findByRole('group', { name: /în pași de 5 puncte/u })).closest('figure') as HTMLElement)
   const bin = await panel.findByRole('button', { name: /^0–5 puncte: .*PSD/u })
   const other = panel.getByRole('button', { name: /^95–100 puncte: /u })
   expect(bin.closest('[role="img"]')).toBeNull()
