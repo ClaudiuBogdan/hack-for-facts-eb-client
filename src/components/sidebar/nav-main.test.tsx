@@ -19,9 +19,9 @@ vi.mock('lucide-react', () => {
 
 const mockMatches = vi.fn()
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, onClick }: { children: React.ReactNode; to: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) => (
+  Link: ({ children, to, search, onClick }: { children: React.ReactNode; to: string; search?: Record<string, string>; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) => (
     <a
-      href={to}
+      href={search && Object.keys(search).length ? `${to}?${new URLSearchParams(search)}` : to}
       onClick={(event) => {
         event.preventDefault()
         onClick?.(event)
@@ -63,6 +63,16 @@ describe('NavMain', () => {
     vi.clearAllMocks()
     mockMatches.mockReturnValue([{ pathname: '/' }])
     mockSidebarState.mockReturnValue({ state: 'expanded', isMobile: false, setOpenMobile: mockSetOpenMobile })
+  })
+
+  it.each(['/', '/companies'])('keeps English from %s without carrying filters to another section', async (pathname) => {
+    mockMatches.mockReturnValue([{ pathname, context: { locale: 'en' }, search: { q: 'Cluj', harta: 'venituri', lang: 'en' } }])
+    const { default: Logo } = await import('./logo')
+    render(<Logo />)
+    await renderNavMain()
+    expect(screen.getByRole('link', { name: /Transparenta\.eu/ })).toHaveAttribute('href', '/?lang=en')
+    expect(screen.getByRole('link', { name: 'Acasă' })).toHaveAttribute('href', '/?lang=en')
+    expect(screen.getByRole('link', { name: 'Firme' })).toHaveAttribute('href', '/companies?lang=en')
   })
 
   it('opens with home, then four groups of sections, in order', async () => {

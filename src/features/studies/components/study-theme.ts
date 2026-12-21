@@ -50,7 +50,8 @@ export const STUDY_MARK_ROLE = {
 } as const
 
 /**
- * The page: one wide container split into a narrow rail and the content. The
+ * The sub-pages (catalogue, methodology, explorer, editions): one wide
+ * container split into a narrow rail and the content. The
  * rail holds what orients (the section link, the chapter list); the content
  * holds prose on the reading measure and figures on the full content width, so
  * a figure's notes sit in the margin beside it. Where the page is narrower than
@@ -68,24 +69,62 @@ export const STUDY_LAYOUT = {
   content: 'min-w-0 @container/content',
   /** About 68 characters of 18px Inter: the width of every paragraph, list and heading in the prose. */
   measure: 'max-w-[40rem]',
-  /** A figure's drawing takes the measure; its notes take what is left of the content column. */
-  figureColumns: '@4xl/content:grid @4xl/content:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] @4xl/content:gap-x-10',
 } as const
 
-/** The long-form type scale. Large type is the study's own voice; interface text stays at the app's sizes. */
+/** The sub-pages' type scale (catalogue, methodology, explorer, editions). Interface text stays at the app's sizes. */
 export const STUDY_TYPE = {
   kicker: 'text-sm font-medium text-primary',
-  title: 'text-4xl leading-[1.04] font-semibold tracking-tight text-balance sm:text-6xl lg:text-7xl',
   pageTitle: 'text-4xl leading-[1.06] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl',
   standfirst: 'text-xl leading-8 text-pretty text-muted-foreground sm:text-2xl sm:leading-9',
-  chapterLabel: 'text-sm font-medium text-muted-foreground tabular-nums',
   chapterTitle: 'text-3xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl',
-  shellTitle: 'text-2xl leading-tight font-semibold tracking-tight text-balance',
   prose: 'text-lg leading-8 text-pretty',
   subheading: 'text-2xl leading-8 font-semibold tracking-tight text-balance',
-  figureTitle: 'text-xl leading-7 font-semibold tracking-tight text-balance',
   note: 'text-sm leading-6 text-pretty',
 } as const
+
+/**
+ * The article (`/studii/<slug>`): one wide page, the cover beside its picture,
+ * the prose on the reading measure with a margin beside it for pull-quotes and
+ * a figure's notes. Every split is a container query on the article
+ * (`@…/article:`), never a viewport breakpoint: the app sidebar opens beside it.
+ */
+export const STUDY_ARTICLE_LAYOUT = {
+  root: 'w-full @container/article',
+  page: 'mx-auto w-full max-w-[84rem] px-5 @2xl/article:px-8 @5xl/article:px-10',
+  /** The prose column and its margin. */
+  columns: 'grid grid-cols-1 @4xl/article:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] @4xl/article:gap-x-14',
+  measure: 'max-w-[40rem]',
+} as const
+
+/** Inter Display: the optical-size axis at its largest, for headings set large. */
+export const STUDY_DISPLAY = "[font-variation-settings:'opsz'_32]"
+
+/**
+ * The article's type scale, Inter throughout. No multi-line heading is set
+ * tighter than 1.1: under it the comma of ș and ț touches the line above.
+ */
+export const STUDY_ARTICLE_TYPE = {
+  title: `text-[2.75rem] leading-[1.1] font-bold tracking-[-0.045em] text-balance ${STUDY_DISPLAY} @2xl/article:text-7xl @6xl/article:text-[5.5rem]`,
+  standfirst: 'text-xl leading-8 tracking-normal text-pretty @2xl/article:text-2xl @2xl/article:leading-9',
+  label: 'text-sm leading-5 font-medium text-muted-foreground tabular-nums',
+  contentsTitle: 'text-lg leading-6 font-medium tracking-[-0.005em] text-pretty',
+  chapterTitle: `text-4xl leading-[1.1] font-bold tracking-[-0.04em] text-balance ${STUDY_DISPLAY} @2xl/article:text-6xl @5xl/article:text-7xl`,
+  dek: 'text-xl leading-8 tracking-normal text-pretty text-muted-foreground @4xl/article:text-2xl @4xl/article:leading-9',
+  shellTitle: `text-xl leading-7 font-semibold tracking-[-0.015em] text-balance ${STUDY_DISPLAY}`,
+  prose: 'text-lg leading-8 tracking-normal text-pretty @4xl/article:text-xl @4xl/article:leading-9',
+  subheading: `text-2xl leading-8 font-semibold tracking-[-0.02em] text-balance ${STUDY_DISPLAY}`,
+  pullQuote: `text-2xl leading-8 font-semibold tracking-[-0.025em] text-balance ${STUDY_DISPLAY}`,
+  figureTitle: `text-2xl leading-8 font-semibold tracking-[-0.02em] text-balance ${STUDY_DISPLAY} @4xl/article:text-3xl @4xl/article:leading-9`,
+  /** A band's label line, a step above a chapter row's. */
+  bandLabel: 'text-base leading-6 font-medium text-muted-foreground @4xl/article:text-lg @4xl/article:leading-7',
+  /** A band's title: one step above the statements under it, at every width. */
+  bandTitle: `text-3xl leading-[1.15] font-bold tracking-[-0.035em] text-balance first-letter:uppercase ${STUDY_DISPLAY} @2xl/article:text-4xl @2xl/article:leading-[1.12] @5xl/article:text-5xl @5xl/article:leading-[1.1]`,
+  statement: `text-2xl leading-[1.25] font-semibold tracking-[-0.025em] text-pretty ${STUDY_DISPLAY} @2xl/article:text-3xl @2xl/article:leading-[1.2] @5xl/article:text-4xl @5xl/article:leading-[1.2]`,
+  callTitle: `text-4xl leading-[1.1] font-bold tracking-[-0.04em] text-balance ${STUDY_DISPLAY} @3xl/article:text-6xl`,
+} as const
+
+/** The shadcn popover's entrance, switched off for a reader who asked for less motion. */
+export const STUDY_POPOVER_STILL = 'motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none'
 
 /** Rules carry the rhythm: a full-strength rule opens something written, a hairline separates what is not there yet. */
 export const STUDY_RULE = {
@@ -104,3 +143,20 @@ export const STUDY_LINK = {
   action: 'inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline',
   focus: 'rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden',
 } as const
+
+export type PixelPalette = Readonly<Record<string, string>>
+
+/**
+ * The inks every pixel picture of a study is drawn in (`StudyPixelPicture`),
+ * all theme tokens, so both themes come for free: `#` the text colour (the
+ * subject), `+` the muted text colour (a roof, a far thing, a limit), `-` the
+ * border colour (ground, smoke), `o` the neutral of „the rest of the
+ * country", `p` the app's accent.
+ */
+export const STUDY_PIXEL_INKS: PixelPalette = {
+  '#': 'fill-foreground',
+  '+': 'fill-muted-foreground',
+  '-': 'fill-border',
+  o: 'fill-chart-5',
+  p: 'fill-primary',
+}

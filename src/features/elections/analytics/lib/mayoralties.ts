@@ -6,7 +6,7 @@ import { ballotName, PARTY_ACRONYMS, placeName } from './display-name'
 import { NAMED_LINES, lineLabel, lineOfCompetitor, normaliseLabel } from './lines'
 import { hasOnePlaceMembers, localLineByName, localPartyByKey, localPartyFamilies } from './local-party-families'
 
-const OCCURRENCES = {
+export const MAYORALTY_DAYS = {
   '2004': ['ro:local:2004:2004-06-06', 'ro:local:2004:2004-06-13', 'ro:local:2004:2004-06-20', 'ro:local:2004:2004-06-27'],
   '2012': mayorBallotDays('2012'),
   '2016': mayorBallotDays('2016'),
@@ -14,9 +14,15 @@ const OCCURRENCES = {
   '2024': mayorBallotDays('2024'),
 } as const
 
+export type MayoraltyYear = keyof typeof MAYORALTY_DAYS
+export const MAYORALTY_YEARS = Object.keys(MAYORALTY_DAYS) as MayoraltyYear[]
+
+export function mayoraltyYears(pair: MayoraltyPair): readonly MayoraltyYear[] {
+  return isAvailableMayoraltyPair(pair) ? pair.split('-') as MayoraltyYear[] : []
+}
+
 export function mayoraltyEditions(pair: MayoraltyPair): readonly (readonly string[])[] {
-  if (!isAvailableMayoraltyPair(pair)) return []
-  return pair.split('-').map((year) => OCCURRENCES[year as keyof typeof OCCURRENCES])
+  return mayoraltyYears(pair).map(year => MAYORALTY_DAYS[year])
 }
 
 export function isDerivedMayoraltyYear(year: string): year is '2020' | '2024' {
@@ -50,10 +56,11 @@ export type MayoraltyComparison = ReturnType<typeof compareMayoralties>
 const PARTY_CODES = new Set([...PARTY_ACRONYMS, ...NAMED_LINES])
 
 /** A list with no reviewed membership needs an identifiable single organisation to be comparable. */
-function isSinglePartyList(label: string, normalized: string): boolean {
+function isSinglePartyList(label: string, normalized: string, ballotDate: string): boolean {
   if (/\b(?:ALIANTA|COALITIA|BLOCUL)\b/u.test(normalized) || /[+&/]/u.test(label)) return false
-  // Every „Mișcarea …" list among the 2012 winners was an electoral alliance (the BEC's 2012 sign list).
-  if (normalized.startsWith('MISCAREA ')) return false
+  // Every „Mișcarea …" list among the 2012 winners was an electoral alliance (the BEC's 2012 sign list), so in a 2012
+  // table an unreviewed one is not a single party. In any other edition „Mișcarea …" reads as the organisation it names.
+  if (ballotDate.startsWith('2012-') && normalized.startsWith('MISCAREA ')) return false
   const words = normalized.toLowerCase().split(' ')
   const members = words.filter((word) => PARTY_CODES.has(word))
   if (new Set(members).size > 1 || PARTY_CODES.has(words[words.length - 1])) return false
@@ -73,13 +80,13 @@ function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: str
   const families = localPartyFamilies(line, name, ballotDate, siruta)
   if (line !== 'other') return { key: line, label: lineLabel(line), families }
   const party = localPartyByKey(ballotKey)
-  if (families.length || (competitor.kind === 'list' && !party && !isSinglePartyList(competitor.label, name))) return { key: `list:${ballotKey}`, label, families }
+  if (families.length || (competitor.kind === 'list' && !party && !isSinglePartyList(competitor.label, name, ballotDate))) return { key: `list:${ballotKey}`, label, families }
   const identity = competitor.actorKey ?? ballotKey
   const key = `party:${localPartyByKey(identity) ?? party ?? identity}`
   return { key, label, families: [key] }
 }
 
-function editionPlaces(tables: readonly MayorTable[]) {
+export function resolveMayoraltyEdition(tables: readonly MayorTable[]) {
   const places = new Map<string, EditionPlace>()
   const unmatched = new Set<string>()
   for (const table of [...tables].sort((a, b) => a.occurrenceKey.localeCompare(b.occurrenceKey))) {
@@ -107,7 +114,10 @@ function editionPlaces(tables: readonly MayorTable[]) {
       })
     })
   }
-  return { places, unmatched }
+  // The citywide office is general_mayor. Only the sectors have ordinary mayoralties.
+  places.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
+  unmatched.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
+  return { places, unmatched, county: tables[0]?.requestedCountyCode ?? null }
 }
 
 function statusOf(before: Winner | null, after: Winner | null): MayoraltyStatus {
@@ -126,13 +136,14 @@ function noteOf(status: MayoraltyStatus, before: EditionPlace | undefined, after
 const emptyCounts = (): MayoraltyCounts => ({ kept: 0, changed: 0, incomparable: 0, missing: 0 })
 
 export function compareMayoralties(beforeDays: readonly MayorTable[], afterDays: readonly MayorTable[]) {
-  const before = editionPlaces(beforeDays)
-  const after = editionPlaces(afterDays)
+  return compareResolvedMayoralties(resolveMayoraltyEdition(beforeDays), resolveMayoraltyEdition(afterDays))
+}
+
+export type MayoraltyEdition = ReturnType<typeof resolveMayoraltyEdition>
+
+export function compareResolvedMayoralties(before: MayoraltyEdition, after: MayoraltyEdition) {
   const unmatched = new Set([...before.unmatched, ...after.unmatched])
-  // The citywide office is general_mayor. Only the sectors have ordinary mayoralties.
-  unmatched.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
   const codes = new Set([...before.places.keys(), ...after.places.keys(), ...unmatched])
-  codes.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
   const places: MayoraltyPlace[] = []
   const counties = new Map<string, MayoraltyCounts>()
   const issues = new Set<string>()
@@ -146,7 +157,7 @@ export function compareMayoralties(beforeDays: readonly MayorTable[], afterDays:
     const last = later?.winner ?? null
     const historical = unmatched.has(siruta)
     const status = historical ? 'missing' : statusOf(first, last)
-    const county = later?.county ?? earlier?.county ?? afterDays[0]?.requestedCountyCode ?? beforeDays[0]?.requestedCountyCode ?? null
+    const county = later?.county ?? earlier?.county ?? after.county ?? before.county
     places.push({ siruta, unmatched: historical, name: placeName(later?.name ?? earlier?.name ?? siruta), county, before: first, after: last, status, annulled: !!(earlier?.annulled || later?.annulled), note: historical ? null : noteOf(status, earlier, later) })
     totals[status]++
     if (county) {

@@ -103,6 +103,26 @@ describe('the sections’ figures', () => {
     expect(marginBins(cluj.races).bins.flat().reduce((sum, row) => sum + row.value, 0)).toBe(78)
   })
 
+  it('takes a wider step for narrow screens: ten 10-point steps, the same races counted', () => {
+    const { bins, solo, ties } = marginBins([
+      race({ marginPoints: 0.4 }),
+      race({ marginPoints: 9.99, leader: { line: 'pnl', label: null, votes: 1 } }),
+      race({ marginPoints: 10 }),
+      race({ marginPoints: 100 }),
+      race({ runnerUp: null, marginPoints: null, candidates: 1 }),
+      race({ tied: true, marginPoints: 0 }),
+    ], 10)
+    expect(bins).toHaveLength(10)
+    expect(bins[0]).toEqual([
+      { line: 'psd', value: 1, suspect: false },
+      { line: 'pnl', value: 1, suspect: false },
+    ])
+    expect(bins[1]).toEqual([{ line: 'psd', value: 1, suspect: false }])
+    expect(bins[9]).toEqual([{ line: 'psd', value: 1, suspect: false }])
+    expect({ solo, ties }).toEqual({ solo: 1, ties: 1 })
+    expect(marginBins(cluj.races, 10).bins.flat().reduce((sum, row) => sum + row.value, 0)).toBe(78)
+  })
+
   it('lists the closest races first, ties before any gap, and never a single candidate', () => {
     const rows = closestRaces([race({ place: 'B', marginPoints: 2 }), race({ place: 'T', tied: true, marginPoints: 0 }), race({ place: 'S', runnerUp: null, marginPoints: null }), race({ place: 'C', marginPoints: 0.5 })], 10)
     expect(rows.map((row) => row.place)).toEqual(['T', 'C', 'B'])

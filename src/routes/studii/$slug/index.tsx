@@ -1,3 +1,4 @@
+import { parseChapterShare } from '@/features/studies/lib/studies-route-contract'
 import { createFileRoute } from '@tanstack/react-router'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { readRequestOrigin } from '@/lib/ssr/page-response'
@@ -12,6 +13,7 @@ import type { StudySlug } from '@/features/studies/registry/study-index'
  */
 export const Route = createFileRoute('/studii/$slug/')({
   ssr: true,
+  validateSearch: parseChapterShare,
   loader: async ({ context }) => {
     const [{ loadStudyPage }, requestSiteUrl] = await Promise.all([
       import('@/features/studies/lib/study-page-loader'),
@@ -19,7 +21,7 @@ export const Route = createFileRoute('/studii/$slug/')({
         .then(() => readRequestOrigin())
         .catch(() => undefined),
     ])
-    const page = await loadStudyPage({ slug: context.studySlug as StudySlug, locale: context.locale, withChapters: true })
+    const page = await loadStudyPage({ slug: context.studySlug as StudySlug, locale: context.locale, kind: 'article' })
     return { ...page, requestSiteUrl }
   },
   headers: ({ loaderData }) =>

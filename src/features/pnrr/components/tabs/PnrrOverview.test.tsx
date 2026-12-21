@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { PnrrCurrencyProvider } from '../../lib/PnrrCurrencyProvider'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
+import { makeFixtureRelease } from '../../lib/pnrr-api-snapshot.fixture'
 import { computeAggregates } from '../../lib/data-transform'
 import { PnrrOverview, type PnrrOverviewMetricStats } from './PnrrOverview'
 import type { PnrrProject } from '@/schemas/pnrr'
@@ -100,15 +102,11 @@ function makeFilterState(): ReturnType<typeof usePnrrFilterState> {
 function makeCachedStats(): PnrrOverviewMetricStats {
   return {
     rawTotalValue: 1_200_000,
-    deduplicatedTotalValue: 1_100_000,
     projectCount: 42,
     projectRecordCount: 45,
-    completedCount: 12,
-    completedValue: 300_000,
+    markedCompleteCount: 12,
     loanTotal: 250_000,
-    loanPercent: 20.83,
     missingFinProgressCount: 8,
-    missingFinProgressPercent: 19.05,
   }
 }
 
@@ -212,10 +210,11 @@ describe('PnrrOverview', () => {
       />,
     )
 
-    expect(screen.getByText('Listed EU funding')).toBeInTheDocument()
-    expect(screen.getByText('Share of value of projects marked as completed')).toBeInTheDocument()
-    expect(screen.getByText('25%')).toBeInTheDocument()
-    expect(screen.getByText('12 projects marked as completed from 42')).toBeInTheDocument()
+    expect(screen.getAllByText('Unavailable for this release')).toHaveLength(3)
+    expect(screen.getByText(/12 marked complete by MIPE/)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /What changed|Project data details/ }),
+    ).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(
       /Se încarcă setul complet de date PNRR|Loading the full PNRR dataset/,
     )
@@ -236,8 +235,8 @@ describe('PnrrOverview', () => {
     )
 
     expect(screen.getByText('Total PNRR allocation')).toBeInTheDocument()
-    expect(document.body).toHaveTextContent(/€2M/)
-    expect(screen.getAllByText(/listed EU funding/).length).toBeGreaterThan(0)
+    expect(document.body).toHaveTextContent(/2 (M|mil\.) EUR/)
+    expect(screen.getByText('Listed projects')).toBeInTheDocument()
   })
 
   it('uses official allocated total for the unfiltered headline metric', () => {
@@ -252,12 +251,92 @@ describe('PnrrOverview', () => {
         aggregates={computeAggregates(projects)}
         filterState={makeFilterState()}
         officialAllocatedTotalEur={200}
+        officialReceivedTotalEur={0}
+        officialPaidTotalEur={110}
       />,
     )
 
     expect(screen.getByText('Total PNRR allocation')).toBeInTheDocument()
-    expect(screen.getAllByText(/listed EU funding/).length).toBeGreaterThan(0)
-    expect(screen.queryByText('Listed EU funding')).not.toBeInTheDocument()
+    expect(screen.getByText('Listed projects')).toBeInTheDocument()
+    expect(screen.getByText('Received from the EU')).toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.getByText('110')).toBeInTheDocument()
+    expect(screen.getByText('Includes active and withdrawn projects')).toBeInTheDocument()
+    expect(screen.queryByText('What changed')).not.toBeInTheDocument()
+  })
+
+  it('converts the three MIPE totals together and leaves the project count alone', () => {
+    const overview = (
+      <PnrrOverview
+        aggregates={computeAggregates([makeProject({})])}
+        filterState={makeFilterState()}
+        officialAllocatedTotalEur={20_106_860_700}
+        officialReceivedTotalEur={13_274_906_265}
+        officialPaidTotalEur={16_117_396_968.77}
+      />
+    )
+    const { container, rerender } = render(<PnrrCurrencyProvider>{overview}</PnrrCurrencyProvider>)
+    const figures = () => Array.from(container.querySelectorAll('dl dt + dd'))
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['20.11', '13.27', '16.12', '1'])
+    rerender(<PnrrCurrencyProvider currency="RON">{overview}</PnrrCurrencyProvider>)
+    expect(figures().map((el) => el.firstElementChild?.textContent)).toEqual(['100.53', '66.37', '80.59', '1'])
+    for (const el of figures().slice(0, 3)) {
+      expect(el).toHaveTextContent('RON')
+      expect(el.getAttribute('title')).toMatch(/EUR|€/)
+    }
+    rerender(<PnrrCurrencyProvider currency="USD">{overview}</PnrrCurrencyProvider>)
+    for (const el of figures().slice(0, 3)) expect(el).toHaveTextContent('USD')
+    expect(figures()[3]).toHaveTextContent(/^1$/)
+  })
+
+  it('hides national amounts when projects are filtered', () => {
+    const filters = makeFilterState()
+    render(
+      <PnrrOverview
+        aggregates={computeAggregates([makeProject({})])}
+        filterState={{ ...filters, search: { ...filters.search, components: ['C9'] } }}
+        officialAllocatedTotalEur={200}
+        officialPaidTotalEur={110}
+        officialReceivedTotalEur={90}
+      />,
+    )
+    expect(screen.getByText('Selected projects')).toBeInTheDocument()
+    expect(screen.queryByText('Total PNRR allocation')).not.toBeInTheDocument()
+    expect(screen.queryByText('Received from the EU')).not.toBeInTheDocument()
+    expect(screen.queryByText('Project payments')).not.toBeInTheDocument()
+  })
+
+  it('keeps the previous-list comparison collapsed and pinned to one release', () => {
+    const props = {
+      aggregates: {
+        ...computeAggregates([]),
+        projectCount: 19833,
+        missingFinProgressCount: 8,
+        noFinancialProgressCount: 5,
+      },
+      filterState: makeFilterState(),
+      release: makeFixtureRelease('pnrr-release-v1:pnrr-v2-20261213T140237Z-a1de37def5e9', {
+        completedAt: '2026-12-13 14:03:03.853132+00',
+        lanes: [{ ...makeFixtureRelease().lanes[0], asOf: '2026-12-07 00:00:00+00' }],
+      }),
+    }
+    const { rerender } = render(<PnrrOverview {...props} />)
+    const trigger = screen.getByRole('button', { name: /What changed/ })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveTextContent('16:03')
+    expect(trigger.querySelector('time')).toHaveAttribute('datetime', '2026-12-13T14:03:03.853Z')
+    expect(screen.getByText('All projects').compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(trigger)
+    expect(screen.getByText(/MIPE project list dated/)).toHaveTextContent(/7.*2026/)
+    expect(screen.getByText(/no longer appear/)).toBeInTheDocument()
+    expect(screen.getByText(/Grants .*Loans .*Mixed/)).toBeInTheDocument()
+    expect(screen.getByText(/5 projects without reported financial progress and 3 with partial data/)).toBeInTheDocument()
+    rerender(<PnrrOverview {...props} release={makeFixtureRelease('different-release', { completedAt: '2026-07-14T11:00:00Z' })} />)
+    expect(screen.queryByText(/no longer appear/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/What changed/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Bucharest time/)).toHaveTextContent('14:00')
+    rerender(<PnrrOverview {...props} release={null} />)
+    expect(screen.queryByText(/Bucharest time/)).not.toBeInTheDocument()
   })
 
   it('renders beneficiary values from the main project dataset without React key warnings', () => {

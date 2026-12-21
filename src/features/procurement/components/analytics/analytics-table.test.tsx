@@ -13,7 +13,8 @@ import { AnswerTable } from './analytics-answer'
  * applies the same, and a click on the label must not apply it twice.
  */
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
     <a href={to} {...props}>
       {children}

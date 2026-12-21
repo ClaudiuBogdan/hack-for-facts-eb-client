@@ -1,7 +1,7 @@
 /**
  * The info card's switch lines (owner, 5 Dec 2026, prototype „explicație"): one short sentence per choice the
  * figures depend on, each followed by a link-style switch, the way the real-values line offers „Arată valorile
- * nominale". A line keeps its words while a figure loads, with a pulse in the figure's place, so nothing reflows.
+ * nominale". Only complete statements go into the server HTML, even while a figure loads.
  */
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
@@ -57,14 +57,10 @@ export function TransfersLine({ totals, excluded, onExcludedChange, periodLabel,
     return excluded ? <SwitchLine testId="explainer-transfers-line" action={includeBack}>{t`Transferurile nu sunt disponibile pentru aceste date.`}</SwitchLine> : null
   }
   if (totals === 'loading') {
-    const amount = <Pulse />
-    return excluded ? (
-      <SwitchLine testId="explainer-transfers-line" busy action={<Pulse className="w-32" />}>
-        <Trans>Cheltuielile sunt arătate fără cele {amount} transferuri către alte bugete. Soldul rămâne pe cifrele întregi.</Trans>
-      </SwitchLine>
-    ) : (
-      <SwitchLine testId="explainer-transfers-line" busy action={<Pulse className="w-32" />}>
-        <Trans>Cheltuielile includ {amount} transferuri către alte bugete.</Trans>
+    // Until the rows arrive we do not even know whether there are transfers to exclude.
+    return (
+      <SwitchLine testId="explainer-transfers-line" busy action={<Pulse />}>
+        {t`Transferuri către alte bugete`}
       </SwitchLine>
     )
   }
@@ -100,13 +96,13 @@ export function ReportTypeLine({ cityHall, detailed, otherExpenses, onSelect, mo
   readonly onSelect: () => void
   readonly money: MoneyFormat
 }) {
-  const amount = otherExpenses.kind === 'ready' ? <Figure>{money(otherExpenses.value)}</Figure> : <Pulse />
-  const known = otherExpenses.kind !== 'unknown'
+  const amount = otherExpenses.kind === 'ready' ? <Figure>{money(otherExpenses.value)}</Figure> : null
+  const pending = otherExpenses.kind === 'loading' ? <> <Pulse /></> : null
   if (detailed) {
     return (
       <SwitchLine testId="explainer-report-line" busy={otherExpenses.kind === 'loading'} action={<SwitchButton onClick={onSelect}>{t`Include instituțiile finanțate`}</SwitchButton>}>
         {cityHall ? t`Totalurile arată doar primăria.` : t`Totalurile arată doar instituția.`}
-        {known ? <> <Trans>Cu instituțiile pe care le finanțează, cheltuielile sunt {amount}.</Trans></> : null}
+        {amount ? <> <Trans>Cu instituțiile pe care le finanțează, cheltuielile sunt {amount}.</Trans></> : pending}
       </SwitchLine>
     )
   }
@@ -117,7 +113,7 @@ export function ReportTypeLine({ cityHall, detailed, otherExpenses, onSelect, mo
       action={<SwitchButton onClick={onSelect}>{cityHall ? t`Arată doar primăria` : t`Arată doar instituția`}</SwitchButton>}
     >
       {cityHall ? t`Totalurile includ primăria și instituțiile pe care le finanțează.` : t`Totalurile includ instituția și instituțiile pe care le finanțează.`}
-      {known ? <> {cityHall ? <Trans>Doar primăria a cheltuit {amount}.</Trans> : <Trans>Doar instituția a cheltuit {amount}.</Trans>}</> : null}
+      {amount ? <> {cityHall ? <Trans>Doar primăria a cheltuit {amount}.</Trans> : <Trans>Doar instituția a cheltuit {amount}.</Trans>}</> : pending}
     </SwitchLine>
   )
 }

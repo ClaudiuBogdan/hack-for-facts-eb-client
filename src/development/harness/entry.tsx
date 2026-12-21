@@ -30,6 +30,8 @@ export type PrototypeDefinition = {
   readonly variants: Readonly<Record<string, PrototypeVariant>>
   /** Variants shown when no `?v=` is given. Defaults to every variant. */
   readonly compare?: readonly string[]
+  /** Full-page reading prototypes supply their own navigation in single view. */
+  readonly standalone?: boolean
 }
 
 type PrototypeModule = { readonly prototype: PrototypeDefinition }
@@ -247,6 +249,11 @@ export function CompareView({ id, v, layout }: CompareViewProps) {
         <code className="text-xs">null</code>.
       </Notice>
     )
+  }
+
+  if (prototype.standalone && keys.length === 1 && !unknown.length) {
+    const Page = prototype.variants[keys[0]].component
+    return <div data-dev-marker={HARNESS_MARKER}><Page /></div>
   }
 
   return (

@@ -36,7 +36,19 @@ describe('localMandatesOf', () => {
     expect(total(mandates.councillors)).toBe(39692)
     expect(mandates.mayors?.[0]).toMatchObject({ line: 'psd', value: 1674 })
     expect(mandates.missing).toEqual(['B'])
+    expect(mandates.mayorMissing).toEqual(['B'])
     expect(mandates.suspect).toBe(true)
+  })
+
+  it('keeps the mayor tallies’ own missing counties apart from the council’s', () => {
+    const raw = localMandatesResponseSchema.parse(fixture.mandates)
+    const clean = (tallies: NonNullable<typeof raw.mayor>['tallies']) => tallies.map((row) => ({ ...row, issues: row.issues.filter((issue) => !issue.startsWith('MISSING_SCOPE:county:')) }))
+    const mayor = { tallies: clean(raw.mayor?.tallies ?? []) }
+    const council = { tallies: clean(raw.council?.tallies ?? []).map((row, i) => (i === 0 ? { ...row, issues: [...row.issues, 'MISSING_SCOPE:county:CJ'] } : row)) }
+    const result = localMandatesOf({ ...raw, mayor, council })
+    // Only the council tallies miss a county: the alert still names it, the mayor comparison drops nothing.
+    expect(result.missing).toEqual(['CJ'])
+    expect(result.mayorMissing).toEqual([])
   })
 
   it('keeps the county council’s two allocation phases apart', () => {
@@ -58,7 +70,7 @@ describe('localMandatesOf', () => {
 
   it('reads a response without aggregates as missing everywhere', () => {
     const empty = localMandatesOf({ mayor: null, council: null, county: null, mayorCounties: { total: 0, hasMore: false, items: [] }, councilCounties: { total: 0, hasMore: false, items: [] } })
-    expect(empty).toEqual({ mayors: null, councillors: null, countyCouncil: { first: null, second: null }, counties: [], missing: [], suspect: false })
+    expect(empty).toEqual({ mayors: null, councillors: null, countyCouncil: { first: null, second: null }, counties: [], missing: [], mayorMissing: [], suspect: false })
   })
 })
 

@@ -14,9 +14,11 @@ import { GlobalSearchDialog } from './global-search-dialog'
 const navigate = vi.fn()
 const searchEntities = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
-    <a href={typeof to === 'string' ? to : '#'} {...props}>
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...await original<typeof import('@tanstack/react-router')>(),
+  useMatches: () => true,
+  Link: ({ children, to, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: Record<string, string> }) => (
+    <a href={search ? `${to}?${new URLSearchParams(search)}` : to} {...props}>
       {children}
     </a>
   ),
@@ -119,7 +121,7 @@ describe('GlobalSearchDialog', () => {
     await typeAndWait('iasi')
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getAllByRole('option').map((row) => row.getAttribute('href'))).toEqual([
-      '/entities/4541580', '/companies/1', '/ngos/3', '/legislation/acts/7', '/ins/seturi/POP107D',
+      '/entities/4541580?lang=en', '/companies/1?lang=en', '/ngos/3?lang=en', '/legislation/acts/7?lang=en', '/ins/seturi/POP107D?lang=en',
     ])
     // The landing's header over the rows.
     expect(dialog.querySelector('[data-search-header]')).not.toBeNull()
@@ -140,7 +142,7 @@ describe('GlobalSearchDialog', () => {
     render(<Harness />, { queryClient: createTestQueryClient() })
     const { user } = await typeAndWait('iasi')
     await user.keyboard('{Enter}')
-    expect(navigate).toHaveBeenCalledWith({ to: '/entities/4541580' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/entities/4541580', search: { lang: 'en' } })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 

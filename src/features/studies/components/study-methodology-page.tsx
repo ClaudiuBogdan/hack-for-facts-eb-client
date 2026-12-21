@@ -4,7 +4,7 @@ import { Trans } from '@lingui/react/macro'
 import { formatStudyClaim, formatStudyCount } from '../lib/study-format'
 import { studyTextLocale, type StudyPageData } from '../lib/study-page-loader'
 import type { StudyClaim, StudyLocale } from '../registry/study-types'
-import { localized } from '../registry/study-types'
+import { STUDY_AI_USE_ANCHOR, STUDY_HOW_TO_READ_ANCHOR, localized } from '../registry/study-types'
 import { StudyDraftNotice } from './study-draft-notice'
 import { STUDY_LAYOUT, STUDY_LINK, STUDY_RULE, STUDY_TYPE } from './study-theme'
 import { useLocationHash } from './use-location-hash'
@@ -66,6 +66,20 @@ export function StudyMethodologyPage({ data, readerLocale }: { readonly data: St
               <Trans>Pe această pagină</Trans>
             </h2>
             <ul className="mt-3 flex flex-col">
+              {study.aiUse ? (
+                <li>
+                  <a href={`#${STUDY_AI_USE_ANCHOR}`} className={`block py-1.5 text-sm leading-5 text-muted-foreground hover:text-foreground ${STUDY_LINK.focus}`}>
+                    <Trans>Cum am folosit inteligența artificială</Trans>
+                  </a>
+                </li>
+              ) : null}
+              {study.howToRead ? (
+                <li>
+                  <a href={`#${STUDY_HOW_TO_READ_ANCHOR}`} className={`block py-1.5 text-sm leading-5 text-muted-foreground hover:text-foreground ${STUDY_LINK.focus}`}>
+                    <Trans>Cum citim cifrele</Trans>
+                  </a>
+                </li>
+              ) : null}
               <li>
                 <a href="#surse" className={`block py-1.5 text-sm leading-5 text-muted-foreground hover:text-foreground ${STUDY_LINK.focus}`}>
                   <Trans>Surse</Trans>
@@ -80,6 +94,34 @@ export function StudyMethodologyPage({ data, readerLocale }: { readonly data: St
           </nav>
 
           <div className={STUDY_LAYOUT.content}>
+            {study.aiUse ? (
+              <section id={STUDY_AI_USE_ANCHOR} aria-labelledby={`${STUDY_AI_USE_ANCHOR}-titlu`} className={`scroll-mt-8 ${STUDY_RULE.strong} pt-4 pb-16`}>
+                <h2 id={`${STUDY_AI_USE_ANCHOR}-titlu`} className={STUDY_TYPE.subheading}>
+                  <Trans>Cum am folosit inteligența artificială</Trans>
+                </h2>
+                <p className={`${STUDY_LAYOUT.measure} mt-6 text-base leading-7 text-pretty`}>{localized(study.aiUse.notice, locale)}</p>
+                <dl className={`${STUDY_LAYOUT.measure} mt-6 border-t`}>
+                  {study.aiUse.steps.map((step) => (
+                    <div key={step.title.ro} className="border-b py-4">
+                      <dt className="text-base leading-6 font-medium">{localized(step.title, locale)}</dt>
+                      <dd className="mt-1 text-base leading-7 text-pretty text-muted-foreground">{localized(step.body, locale)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
+            {study.howToRead ? (
+              <section id={STUDY_HOW_TO_READ_ANCHOR} aria-labelledby={`${STUDY_HOW_TO_READ_ANCHOR}-titlu`} className={`scroll-mt-8 ${STUDY_RULE.strong} pt-4 pb-16`}>
+                <h2 id={`${STUDY_HOW_TO_READ_ANCHOR}-titlu`} className={STUDY_TYPE.subheading}>
+                  <Trans>Cum citim cifrele</Trans>
+                </h2>
+                {study.howToRead.map((paragraph) => (
+                  <p key={paragraph.ro} className={`${STUDY_LAYOUT.measure} mt-4 text-base leading-7 text-pretty first-of-type:mt-6`}>
+                    {localized(paragraph, locale)}
+                  </p>
+                ))}
+              </section>
+            ) : null}
             <section id="surse" aria-labelledby="surse-titlu" className={`scroll-mt-8 ${STUDY_RULE.strong} pt-4 pb-16`}>
               <h2 id="surse-titlu" className={STUDY_TYPE.subheading}>
                 <Trans>Surse</Trans>
@@ -97,7 +139,22 @@ export function StudyMethodologyPage({ data, readerLocale }: { readonly data: St
                       <a href={source.url} className={`w-fit text-base leading-6 font-medium underline decoration-border decoration-1 underline-offset-4 hover:text-primary hover:decoration-primary ${STUDY_LINK.focus}`} rel="noopener" target="_blank">
                         {source.publisher}, {localized(source.title, locale)}
                       </a>
-                      <span className="text-sm leading-6 text-muted-foreground">{source.edition}</span>
+                      <span className="text-sm leading-6 text-muted-foreground">
+                        {source.edition}
+                        {source.original && (
+                          <>
+                            {' · '}
+                            <a
+                              href={source.original.url}
+                              className={`underline decoration-border underline-offset-4 hover:text-primary ${STUDY_LINK.focus}`}
+                              rel="noreferrer"
+                              target="_blank"
+                            >
+                              {source.original.label}
+                            </a>
+                          </>
+                        )}
+                      </span>
                     </span>
                   </li>
                 ))}

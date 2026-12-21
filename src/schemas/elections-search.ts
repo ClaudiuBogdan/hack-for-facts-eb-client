@@ -136,6 +136,11 @@ export const ELECTIONS_MAP_BALLOTS = [
   'r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003',
 ] as const
 export type ElectionsMapBallotKey = (typeof ELECTIONS_MAP_BALLOTS)[number]
+/**
+ * The local-council and mayor ballots whose returns carry a county vote breakdown and party keys for a locality map:
+ * the Putere map offers only these of their kinds. A new local ballot added above stays hidden until it is listed here.
+ */
+export const ELECTIONS_LOCAL_POWER_BALLOTS: readonly ElectionsMapBallotKey[] = ['lc2024', 'm2024']
 /** The Hartă view's party (`partid`): a party line's key (`src/features/elections/analytics/lib/lines.ts`). */
 export const ELECTIONS_MAP_PARTIES = [
   'psd', 'pnl', 'pdl', 'usr', 'udmr', 'aur', 'pmp', 'alde', 'pro', 'prm', 'adu', 'psdpnl', 'sos', 'pot',

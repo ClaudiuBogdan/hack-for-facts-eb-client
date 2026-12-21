@@ -176,9 +176,12 @@ import { Route as ProcurementSuppliersCuiRouteImport } from './routes/procuremen
 import { Route as PublicEnterprisesAuthoritiesIndexRouteImport } from './routes/public-enterprises/authorities/index'
 import { Route as PublicEnterprisesAuthoritiesCuiRouteImport } from './routes/public-enterprises/authorities/$cui'
 import { Route as StudiiSlugIndexRouteImport } from './routes/studii/$slug/index'
+import { Route as StudiiSlugDemografieRouteImport } from './routes/studii/$slug/demografie'
 import { Route as StudiiSlugEditiiRouteImport } from './routes/studii/$slug/editii'
 import { Route as StudiiSlugExploreazaRouteImport } from './routes/studii/$slug/exploreaza'
 import { Route as StudiiSlugMetodologieRouteImport } from './routes/studii/$slug/metodologie'
+import { Route as StudiiSlugPlayRouteImport } from './routes/studii/$slug/play'
+import { Route as StudiiSlugSintezaRouteImport } from './routes/studii/$slug/sinteza'
 import { Route as LangLearningPathIdIndexRouteImport } from './routes/$lang/learning/$pathId/index'
 import { Route as LangLearningCertificatesIdRouteImport } from './routes/$lang/learning/certificates.$id'
 import { Route as AdminCampaignsCampaignKeyIndexRouteImport } from './routes/admin/campaigns/$campaignKey/index'
@@ -1288,6 +1291,13 @@ const StudiiSlugIndexRoute = StudiiSlugIndexRouteImport.update({
 } as any).lazy(() =>
   import('./routes/studii/$slug/index.lazy').then((d) => d.Route),
 )
+const StudiiSlugDemografieRoute = StudiiSlugDemografieRouteImport.update({
+  id: '/demografie',
+  path: '/demografie',
+  getParentRoute: () => StudiiSlugRouteRoute,
+} as any).lazy(() =>
+  import('./routes/studii/$slug/demografie.lazy').then((d) => d.Route),
+)
 const StudiiSlugEditiiRoute = StudiiSlugEditiiRouteImport.update({
   id: '/editii',
   path: '/editii',
@@ -1308,6 +1318,20 @@ const StudiiSlugMetodologieRoute = StudiiSlugMetodologieRouteImport.update({
   getParentRoute: () => StudiiSlugRouteRoute,
 } as any).lazy(() =>
   import('./routes/studii/$slug/metodologie.lazy').then((d) => d.Route),
+)
+const StudiiSlugPlayRoute = StudiiSlugPlayRouteImport.update({
+  id: '/play',
+  path: '/play',
+  getParentRoute: () => StudiiSlugRouteRoute,
+} as any).lazy(() =>
+  import('./routes/studii/$slug/play.lazy').then((d) => d.Route),
+)
+const StudiiSlugSintezaRoute = StudiiSlugSintezaRouteImport.update({
+  id: '/sinteza',
+  path: '/sinteza',
+  getParentRoute: () => StudiiSlugRouteRoute,
+} as any).lazy(() =>
+  import('./routes/studii/$slug/sinteza.lazy').then((d) => d.Route),
 )
 const LangLearningPathIdIndexRoute = LangLearningPathIdIndexRouteImport.update({
   id: '/$pathId/',
@@ -1900,9 +1924,12 @@ export interface FileRoutesByFullPath {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
   '/studii/$slug/metodologie': typeof StudiiSlugMetodologieRoute
+  '/studii/$slug/play': typeof StudiiSlugPlayRoute
+  '/studii/$slug/sinteza': typeof StudiiSlugSintezaRoute
   '/$lang/learning/': typeof LangLearningIndexRoute
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
@@ -2105,9 +2132,12 @@ export interface FileRoutesByTo {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
   '/studii/$slug/metodologie': typeof StudiiSlugMetodologieRoute
+  '/studii/$slug/play': typeof StudiiSlugPlayRoute
+  '/studii/$slug/sinteza': typeof StudiiSlugSintezaRoute
   '/$lang/learning': typeof LangLearningIndexRoute
   '/alegeri/loc': typeof AlegeriLocIndexRoute
   '/classifications/economic': typeof ClassificationsEconomicIndexRoute
@@ -2329,9 +2359,12 @@ export interface FileRoutesById {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/studii/$slug/demografie': typeof StudiiSlugDemografieRoute
   '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
   '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
   '/studii/$slug/metodologie': typeof StudiiSlugMetodologieRoute
+  '/studii/$slug/play': typeof StudiiSlugPlayRoute
+  '/studii/$slug/sinteza': typeof StudiiSlugSintezaRoute
   '/$lang/learning/': typeof LangLearningIndexRoute
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
@@ -2555,9 +2588,12 @@ export interface FileRouteTypes {
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
+    | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
     | '/studii/$slug/exploreaza'
     | '/studii/$slug/metodologie'
+    | '/studii/$slug/play'
+    | '/studii/$slug/sinteza'
     | '/$lang/learning/'
     | '/alegeri/loc/'
     | '/classifications/economic/'
@@ -2760,9 +2796,12 @@ export interface FileRouteTypes {
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
+    | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
     | '/studii/$slug/exploreaza'
     | '/studii/$slug/metodologie'
+    | '/studii/$slug/play'
+    | '/studii/$slug/sinteza'
     | '/$lang/learning'
     | '/alegeri/loc'
     | '/classifications/economic'
@@ -2983,9 +3022,12 @@ export interface FileRouteTypes {
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
+    | '/studii/$slug/demografie'
     | '/studii/$slug/editii'
     | '/studii/$slug/exploreaza'
     | '/studii/$slug/metodologie'
+    | '/studii/$slug/play'
+    | '/studii/$slug/sinteza'
     | '/$lang/learning/'
     | '/alegeri/loc/'
     | '/classifications/economic/'
@@ -4365,6 +4407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudiiSlugIndexRouteImport
       parentRoute: typeof StudiiSlugRouteRoute
     }
+    '/studii/$slug/demografie': {
+      id: '/studii/$slug/demografie'
+      path: '/demografie'
+      fullPath: '/studii/$slug/demografie'
+      preLoaderRoute: typeof StudiiSlugDemografieRouteImport
+      parentRoute: typeof StudiiSlugRouteRoute
+    }
     '/studii/$slug/editii': {
       id: '/studii/$slug/editii'
       path: '/editii'
@@ -4384,6 +4433,20 @@ declare module '@tanstack/react-router' {
       path: '/metodologie'
       fullPath: '/studii/$slug/metodologie'
       preLoaderRoute: typeof StudiiSlugMetodologieRouteImport
+      parentRoute: typeof StudiiSlugRouteRoute
+    }
+    '/studii/$slug/play': {
+      id: '/studii/$slug/play'
+      path: '/play'
+      fullPath: '/studii/$slug/play'
+      preLoaderRoute: typeof StudiiSlugPlayRouteImport
+      parentRoute: typeof StudiiSlugRouteRoute
+    }
+    '/studii/$slug/sinteza': {
+      id: '/studii/$slug/sinteza'
+      path: '/sinteza'
+      fullPath: '/studii/$slug/sinteza'
+      preLoaderRoute: typeof StudiiSlugSintezaRouteImport
       parentRoute: typeof StudiiSlugRouteRoute
     }
     '/$lang/learning/$pathId/': {
@@ -4890,16 +4953,22 @@ const ProcurementRouteRouteWithChildren =
   ProcurementRouteRoute._addFileChildren(ProcurementRouteRouteChildren)
 
 interface StudiiSlugRouteRouteChildren {
+  StudiiSlugDemografieRoute: typeof StudiiSlugDemografieRoute
   StudiiSlugEditiiRoute: typeof StudiiSlugEditiiRoute
   StudiiSlugExploreazaRoute: typeof StudiiSlugExploreazaRoute
   StudiiSlugMetodologieRoute: typeof StudiiSlugMetodologieRoute
+  StudiiSlugPlayRoute: typeof StudiiSlugPlayRoute
+  StudiiSlugSintezaRoute: typeof StudiiSlugSintezaRoute
   StudiiSlugIndexRoute: typeof StudiiSlugIndexRoute
 }
 
 const StudiiSlugRouteRouteChildren: StudiiSlugRouteRouteChildren = {
+  StudiiSlugDemografieRoute: StudiiSlugDemografieRoute,
   StudiiSlugEditiiRoute: StudiiSlugEditiiRoute,
   StudiiSlugExploreazaRoute: StudiiSlugExploreazaRoute,
   StudiiSlugMetodologieRoute: StudiiSlugMetodologieRoute,
+  StudiiSlugPlayRoute: StudiiSlugPlayRoute,
+  StudiiSlugSintezaRoute: StudiiSlugSintezaRoute,
   StudiiSlugIndexRoute: StudiiSlugIndexRoute,
 }
 

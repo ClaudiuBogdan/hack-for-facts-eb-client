@@ -6,8 +6,8 @@ import {
   type PnrrBeneficiaryType,
   type PnrrSearchState,
 } from '@/schemas/pnrr'
-import type { Currency } from '@/schemas/charts'
-import { useUserCurrency } from '@/lib/hooks/useUserCurrency'
+import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
+import { PnrrCurrencyNote } from '../pnrr-currency-note'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
 import { getActiveFilterCount } from '../../lib/active-filters'
 import { Input } from '@/components/ui/input'
@@ -157,8 +157,7 @@ export function PnrrFilterSheet({
   const setSearch = filterState.setSearch
   const setBeneficiarySearch = filterState.setBeneficiarySearch
   const setBeneficiaryCui = filterState.setBeneficiaryCui
-  const [userCurrency, setUserCurrency] = useUserCurrency()
-  const selectedCurrency = search.currency ?? userCurrency
+  const selectedCurrency = usePnrrCurrency()
 
   // Local debounced state for search inputs
   const globalSearch = search.search ?? ''
@@ -364,9 +363,7 @@ export function PnrrFilterSheet({
                   value={selectedCurrency}
                   onValueChange={(value) => {
                     if (value === 'RON' || value === 'EUR' || value === 'USD') {
-                      const nextCurrency = value as Currency
-                      setUserCurrency(nextCurrency)
-                      filterState.setCurrency(nextCurrency)
+                      filterState.setCurrency(value)
                     }
                   }}
                   aria-describedby="pnrr-currency-estimate-help"
@@ -382,9 +379,9 @@ export function PnrrFilterSheet({
                   <ToggleGroupItem
                     value="EUR"
                     className={FILTER_TOGGLE_ITEM_CLASS}
-                    aria-label={t`Display estimated values in EUR`}
+                    aria-label={t`Display values in EUR`}
                   >
-                    EURO
+                    EUR
                   </ToggleGroupItem>
                   <ToggleGroupItem
                     value="USD"
@@ -398,12 +395,7 @@ export function PnrrFilterSheet({
                   id="pnrr-currency-estimate-help"
                   className="text-xs leading-relaxed text-[var(--pnrr-muted)]"
                 >
-                  <Trans>
-                    Project values are published in RON. EUR and USD displays
-                    use fixed estimates of 5 RON/EUR and 4.44 RON/USD, not live
-                    exchange rates. Official EUR indicators remain labeled
-                    separately.
-                  </Trans>
+                  <PnrrCurrencyNote />
                 </p>
               </section>
 

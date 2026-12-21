@@ -1,9 +1,10 @@
 import type { ReferendumValidity } from '../lib/referendums'
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { fetchLocalityTable, type UatSelection, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { MayoraltyYear } from '../lib/mayoralties'
+import { mayoraltyEditionQueryOptions, fetchLocalityTable, type UatSelection, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
 import { isAvailableMayoraltyPair, type ElectionsCurseYear, type ElectionsReferendumKey, type MayoraltyPair } from '@/schemas/elections-search'
 import { CURSE_YEAR_OCCURRENCE, isRankedYear } from '../lib/races'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
@@ -212,8 +213,14 @@ export function useCountyCouncil(county: string | undefined) {
 export function useMayoralties(pair: MayoraltyPair, county: string | undefined, enabled = true) {
   return useQuery({
     queryKey: [...electionsAnalyticsKeys.all, 'mayoralties', pair, county ?? null],
-    queryFn: ({ signal }) => fetchMayoralties(pair, county, signal),
+    queryFn: ({ signal, client }) => fetchMayoralties(pair, county, signal, client),
     enabled: enabled && isAvailableMayoraltyPair(pair),
+    // The app's default retry: a shared edition read can lose its own retry when another reader's observers leave
+    // (review round 2), so the pair keeps one. A lasting failure is read up to four times.
     staleTime: STALE_TIME,
   })
+}
+
+export function useMayoraltyEditions(years: readonly MayoraltyYear[], county?: string) {
+  return useQueries({ queries: years.map(year => mayoraltyEditionQueryOptions(year, county)) })
 }

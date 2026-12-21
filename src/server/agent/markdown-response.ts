@@ -1,3 +1,5 @@
+import { findVisibleStudy } from '@/features/studies/registry/study-index'
+import type { StudyPageData } from '@/features/studies/lib/study-page-loader'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router'
 import { hasEntityMarkdown, loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownExtras, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
@@ -55,8 +57,25 @@ type MarkdownRenderer = {
   readonly render: (input: RendererInput) => string
 }
 
+function studyRenderer(kind: 'article' | 'methodology' | 'demography'): MarkdownRenderer {
+  return {
+    covers: (data) => {
+      const slug = (data as StudyPageData | undefined)?.study?.slug
+      return slug === 'populatia-si-mobilitatea-romaniei' && !!findVisibleStudy(slug)
+    },
+    prepare: async () => {
+      const { renderStudyMarkdown } = await import('@/features/studies/content/populatia-si-mobilitatea-romaniei/edition/agent')
+      return (origin: string) => renderStudyMarkdown(kind, origin)
+    },
+    render: ({ extras, siteUrl }) => typeof extras === 'function' ? extras(siteUrl) : '',
+  }
+}
+
 /** Route id → its markdown. Adding a domain's page is one entry here and its renderer beside its head. */
-const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
+export const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
+  '/studii/$slug/': studyRenderer('article'),
+  '/studii/$slug/metodologie': studyRenderer('methodology'),
+  '/studii/$slug/demografie': studyRenderer('demography'),
   // Owner, 2 Dec 2026: the landing in markdown, from the modules the page renders (no loader).
   '/': { static: true, covers: () => true, render: (input) => renderLandingMarkdown(input) },
   '/entities/$cui': {
@@ -271,7 +290,7 @@ export async function respondWithMarkdown({
       base: responseHeaders,
       body,
       html: head.canonical ? { url: head.canonical, canonical: true } : { url: htmlUrl, canonical: false },
-      keepable: kind === 'suffix' && status === 200,
+      keepable: kind === 'suffix' && status === 200 && !(url.pathname.startsWith('/studii/') && head.robots?.includes('noindex')),
       indexable: status === 200 && head.robots !== undefined && !head.robots.includes('noindex'),
     }),
   })

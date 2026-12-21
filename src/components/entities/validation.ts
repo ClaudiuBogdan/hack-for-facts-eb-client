@@ -75,15 +75,15 @@ export const entitySearchSchema = lazySchema(() => z.object({
         .describe('Challenge-style budget item analytics modal state.'),
     normalization: normalizationSchema.schema()
         .optional()
-        .describe('Value normalization. total, per_capita, percent_gdp. total_euro and per_capita_euro are legacy (prefer currency=EUR).'),
+        .describe('Use total or per_capita. Legacy percent_gdp redirects to total. For total_euro and per_capita_euro, prefer currency=EUR with the corresponding measure.'),
     currency: currencySchema.schema()
         .optional()
-        .describe('Output currency (RON, EUR, USD). Ignored for percent_gdp.'),
+        .describe('Output currency (RON, EUR, USD). The selected currency is preserved when percent_gdp redirects to total.'),
     inflation_adjusted: z
         .coerce
         .boolean()
         .optional()
-        .describe('Whether to adjust values for inflation (constant prices). Ignored for percent_gdp.'),
+        .describe('Adjust values for inflation (constant prices). This setting is preserved on redirect to total.'),
     show_period_growth: z
         .coerce
         .boolean()

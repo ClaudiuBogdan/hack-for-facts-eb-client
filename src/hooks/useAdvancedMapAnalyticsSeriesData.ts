@@ -33,6 +33,7 @@ const DRAFT_SIZE_WARNING_THRESHOLD = 1800;
 const isBrowser = typeof window !== 'undefined';
 
 interface UseAdvancedMapAnalyticsSeriesDataParams {
+  publicViewer?: boolean;
   granularity?: 'UAT' | 'County';
   series: MapSupportedSeries[];
   groupWorkspaces?: MapGroupWorkspace[];
@@ -141,6 +142,7 @@ export function useAdvancedMapAnalyticsSeriesData(
   const seriesDataQueryOptions = advancedMapAnalyticsSeriesDataQueryOptions({
     series: normalizedSeries,
     granularity: params.granularity ?? 'UAT',
+    publicViewer: params.publicViewer,
     authScope: user?.id ?? 'anonymous',
     groupWorkspaces: params.groupWorkspaces,
     activeGroupWorkspaceId: params.activeGroupWorkspaceId,
@@ -362,6 +364,7 @@ export function useAdvancedMapAnalyticsSeriesData(
 
 export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
   granularity?: 'UAT' | 'County';
+  publicViewer?: boolean;
   authScope?: string;
   series: MapSupportedSeries[];
   groupWorkspaces?: MapGroupWorkspace[];
@@ -372,6 +375,13 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
   );
   const remoteGroupedSeriesState = buildRemoteGroupedSeriesState(normalizedSeries);
   const normalizedRemoteBaseSeries = remoteGroupedSeriesState.remoteBaseSeries;
+  // Public reads can finish before Clerk restores a session. Changing their key then would
+  // put the viewer back into loading and clear a shared selection. As in fetchGroupedSeriesData,
+  // any owner dataset makes the entire request account-specific.
+  const publicRead = params.publicViewer && !normalizedRemoteBaseSeries.some(
+    (series) => series.type === 'uploaded-map-dataset' && series.datasetId
+  );
+  const authScope = publicRead ? 'anonymous' : params.authScope ?? 'anonymous';
   const baseSeriesHash = remoteGroupedSeriesState.remoteBaseSeriesHash;
   const granularity = params.granularity ?? 'UAT';
   const groups = buildFinancialMapGroupRequests({
@@ -381,7 +391,7 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
     granularity,
   });
   return queryOptions<GroupedSeriesDataResponse, Error>({
-    queryKey: ['advanced-map-analytics-series-data', granularity, params.authScope ?? 'anonymous', baseSeriesHash, JSON.stringify(groups)],
+    queryKey: ['advanced-map-analytics-series-data', granularity, authScope, baseSeriesHash, JSON.stringify(groups)],
     queryFn: async () => {
       if (normalizedRemoteBaseSeries.length === 0) {
         return {

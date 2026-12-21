@@ -79,18 +79,13 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-vi.mock("../lib/PnrrCurrencyProvider", () => ({
-  PnrrCurrencyProvider: ({ children }: { readonly children: ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-
 vi.mock("./PnrrHeader", () => ({
   PnrrHeader: ({
     actions,
     isLoading,
     projectsCount,
     totalValue,
+    totalValueCurrency,
     totalValueLabel,
     beneficiaryNamesByCui,
     uatLabelsBySiruta,
@@ -101,6 +96,7 @@ vi.mock("./PnrrHeader", () => ({
     readonly isLoading: boolean;
     readonly projectsCount: number;
     readonly totalValue: number;
+    readonly totalValueCurrency: string;
     readonly totalValueLabel?: ReactNode;
     readonly beneficiaryNamesByCui?: ReadonlyMap<string, string>;
     readonly uatLabelsBySiruta?: ReadonlyMap<string, string>;
@@ -120,7 +116,7 @@ vi.mock("./PnrrHeader", () => ({
         ])}
       </span>
       <span data-testid="pnrr-header-projects">{projectsCount}</span>
-      <span data-testid="pnrr-header-total">{totalValue}</span>
+      <span data-testid="pnrr-header-total" data-unit={totalValueCurrency}>{totalValue}</span>
       <span data-testid="pnrr-header-total-label">{totalValueLabel}</span>
       {actions}
     </header>
@@ -136,8 +132,21 @@ function ReleaseProbe({ testId }: { readonly testId: string }) {
 }
 
 vi.mock("./tabs/PnrrOverview", () => ({
-  PnrrOverview: ({ overview }: { readonly overview?: object | null }) => (
-    <div data-testid="pnrr-overview" data-has-overview={String(overview != null)}>
+  PnrrOverview: ({
+    overview, officialReceivedTotalEur, officialPaidTotalEur, release,
+  }: {
+    readonly overview?: object | null;
+    readonly officialReceivedTotalEur?: number | null;
+    readonly officialPaidTotalEur?: number | null;
+    readonly release?: PnrrLiveRelease | null;
+  }) => (
+    <div
+      data-testid="pnrr-overview"
+      data-has-overview={String(overview != null)}
+      data-receipts={officialReceivedTotalEur}
+      data-payments={officialPaidTotalEur}
+      data-release={release?.releaseId}
+    >
       <ReleaseProbe testId="pnrr-overview-release" />
     </div>
   ),
@@ -372,7 +381,7 @@ describe("PnrrDashboard", () => {
     render(<PnrrDashboard />);
 
     expect(screen.getByTestId("pnrr-header-projects")).toHaveTextContent("7");
-    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent("700");
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent("140");
     expect(screen.getByTestId("pnrr-overview")).toHaveAttribute(
       "data-has-overview",
       "true",
@@ -498,31 +507,57 @@ describe("PnrrDashboard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("discloses estimated conversion for non-RON currency", () => {
+  it.each([
+    [undefined, "EUR", 2000, /project amounts are converted|valorile proiectelor sunt convertite/i],
+    ["RON", "RON", 10000, /national totals are converted|totalurile naționale sunt convertite/i],
+    ["USD", "USD", 10000 / 4.44, /4[.,]44 RON/],
+  ] as const)("aligns the header and currency note for %s", (choice, unit, value, note) => {
     vi.mocked(usePnrrFilterState).mockReturnValue(
-      makeFilterState({
-        search: { ...makeFilterState().search, currency: "EUR" },
-      }),
+      makeFilterState({ search: { ...makeFilterState().search, currency: choice } }),
+    );
+    vi.mocked(usePnrrServerOverview).mockReturnValue(
+      queryResult({ data: makeServerOverview({}, { officialAllocatedTotalEur: 2000 }) }),
     );
 
     render(<PnrrDashboard />);
 
-    expect(
-      screen.getByText(
-        /estimated currency conversion|conversie valutară estimată/i,
-      ),
-    ).toBeInTheDocument();
+    const total = screen.getByTestId("pnrr-header-total");
+    expect(total).toHaveAttribute("data-unit", unit);
+    expect(Number(total.textContent)).toBeCloseTo(value);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("converts filtered RON funding without using the national allocation", () => {
+    vi.mocked(usePnrrFilterState).mockReturnValue(
+      makeFilterState({ search: { ...makeFilterState().search, components: ["C9"], currency: "EUR" } }),
+    );
+    vi.mocked(usePnrrServerOverview).mockReturnValue(
+      queryResult({ data: makeServerOverview({}, { officialAllocatedTotalEur: 2000 }) }),
+    );
+
+    render(<PnrrDashboard />);
+
+    expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent("140");
+    expect(screen.getByTestId("pnrr-header-total")).toHaveAttribute("data-unit", "EUR");
   });
 
   it("uses the publisher-reported allocation in the unfiltered header", () => {
     vi.mocked(usePnrrServerOverview).mockReturnValue(
       queryResult({
-        data: makeServerOverview({}, { officialAllocatedTotalEur: 2_000 }),
+        data: makeServerOverview({ fileSetId: FIXTURE_RELEASE_ID }, {
+          officialAllocatedTotalEur: 2_000,
+          officialReceivedTotalEur: 1_000,
+          officialPaidTotalEur: 1_500,
+        }),
       }),
     );
 
     render(<PnrrDashboard />);
 
+    const overview = screen.getByTestId("pnrr-overview");
+    expect(overview).toHaveAttribute("data-receipts", "1000");
+    expect(overview).toHaveAttribute("data-payments", "1500");
+    expect(overview).toHaveAttribute("data-release", FIXTURE_RELEASE_ID);
     expect(screen.getByTestId("pnrr-header-total")).toHaveTextContent("2000");
     expect(screen.getByTestId("pnrr-header-total-label")).toHaveTextContent(
       /alocat total|total allocated/,

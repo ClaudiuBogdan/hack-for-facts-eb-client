@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useMayoralties } from '../hooks/use-elections-analytics'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
@@ -24,7 +24,8 @@ import { countyRacesOf } from '../lib/races'
 import type { Line } from '../lib/lines'
 import type { MapCounties, PlaceLines, PresidentMap } from '../lib/party-map'
 
-const { fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchElectionEvents, fetchReferendums, fetchReferendumCounties } = vi.hoisted(() => ({
+const { readEdition, fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchElectionEvents, fetchReferendums, fetchReferendumCounties } = vi.hoisted(() => ({
+  readEdition: vi.fn(),
   fetchMayoralties: vi.fn(),
   fetchReferendums: vi.fn(),
   fetchReferendumCounties: vi.fn(),
@@ -42,8 +43,14 @@ const { fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMay
   fetchElectionEvents: vi.fn(),
 }))
 
-const countyViewport = vi.hoisted(() => ({ near: true, imports: vi.fn() }))
-vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => undefined, inView: countyViewport.near }) }))
+const countyViewport = vi.hoisted(() => ({ near: true, imports: vi.fn(), options: [] as ({ rootMargin?: string; skip?: boolean } | undefined)[] }))
+// As the real hook: a skipped observer is not attached, so it never reports the section in view.
+vi.mock('react-intersection-observer', () => ({
+  useInView: (options?: { rootMargin?: string; skip?: boolean }) => {
+    countyViewport.options.push(options)
+    return { ref: () => undefined, inView: !options?.skip && countyViewport.near }
+  },
+}))
 vi.mock('@/lib/graphql/graphql-client', async (original) => ({
   ...await original<typeof import('@/lib/graphql/graphql-client')>(),
   graphqlQuery: vi.fn().mockResolvedValue({ electionIssueDescriptions: [
@@ -97,7 +104,11 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchReferendums, fetchReferendumCounties }))
+vi.mock('../api/elections-analytics-api', () => ({
+  mayoraltyEditionQueryOptions: (year: string, county?: string) => ({
+    queryKey: ['mayoralty-edition', year, county], queryFn: () => readEdition(year, county), staleTime: Infinity,
+  }),
+  fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchReferendums, fetchReferendumCounties }))
 // The analysis page reads every event in one page; the same mock answers it.
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
 
@@ -195,7 +206,18 @@ beforeEach(() => {
     places: [{ siruta: '54975', name: 'Loc Exemplu', county: 'CJ', before: { key: 'psd', label: 'PSD' }, after: { key: 'psd', label: 'PSD' }, status: 'kept', annulled: false }],
     totals: { kept: 1, changed: 0, incomparable: 0, missing: 0 }, counties: new Map([['CJ', { kept: 1, changed: 0, incomparable: 0, missing: 0 }]]), unmatched: 0,
   })
-  fetchLocalMandates.mockReset()
+  countyViewport.near = true
+  countyViewport.options.length = 0
+  readEdition.mockReset().mockImplementation(async (year: string) => {
+    const labels = [...Array.from({ length: 10 }, () => year === '2012' ? 'USL' : 'PSD'), 'Exemplu', year === '2020' ? null : 'PNL']
+    return {
+      places: new Map(labels.map((label, index) => [String(index), {
+        winner: label && { key: label.toLowerCase(), label }, winnerIssues: [],
+      }])),
+      county: null, unmatched: new Set(),
+    }
+  })
+  fetchLocalMandates.mockReset().mockResolvedValue(MANDATES)
   fetchCountyCouncil.mockReset()
   fetchCountyMayorRaces.mockReset()
   fetchPartyResults.mockReset()
@@ -221,10 +243,92 @@ describe('the analysis page', () => {
     expect(chart.querySelector('path')).toBeNull()
   })
 
-  it('identifies the national mayor tallies missing in published elections', () => {
+  it('reads the two older waffles near Pe alegeri and preserves the published 2024 counts', async () => {
+    countyViewport.near = false
+    const { rerender } = renderPage()
+    expect(readEdition).not.toHaveBeenCalled()
+    countyViewport.near = true
+    rerender(<ElectionsAnalyticsPage search={BARE} onSearchChange={onSearchChange} />)
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(readEdition.mock.calls).toEqual([['2016', undefined], ['2020', undefined]])
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 10, PNL 1, Alte partide 1')
+    expect(panel.getAllByRole('img')[1]).toHaveAccessibleName('PSD 10, Alte partide 1')
+    expect(panel.getAllByRole('img')[2]).toHaveAccessibleName(/^PSD 1,674/u)
+    expect(panel.getByText('2020 (rezultat derivat din voturi)')).toBeVisible()
+    expect(panel.getByText('2024')).toBeVisible()
+    expect(panel.getAllByText('Un pătrat = 20 mandate')).toHaveLength(3)
+  })
+
+  it('leaves the counties the published 2024 total leaves out out of the earlier waffles, and counts the places without a winner', async () => {
+    const at = (county: string, key: string | null) => ({ winner: key && { key, label: key.toUpperCase() }, county, winnerIssues: [] })
+    readEdition.mockImplementation(async (year: string) => ({
+      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')], ['3', at('CJ', year === '2020' ? null : 'psd')], ['4', at('B', null)]]),
+      county: null, unmatched: new Set(),
+    }))
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: ['B'], mayorMissing: ['B'] })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 2')
+    expect(panel.getAllByRole('img')[1]).toHaveAccessibleName('PSD 1')
+    // București's place without a winner is out of scope too; only 2020 has one left.
+    expect(panel.getAllByText(/^Fără rezultat: /u).map(line => line.textContent)).toEqual(['Fără rezultat: 1'])
+  })
+
+  it('drops nothing from the earlier waffles when only the council tallies miss a county', async () => {
+    const at = (county: string, key: string) => ({ winner: { key, label: key.toUpperCase() }, county, winnerIssues: [] })
+    readEdition.mockImplementation(async () => ({
+      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')]]), county: null, unmatched: new Set(),
+    }))
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: ['B'], mayorMissing: [] })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 1, PNL 1')
+  })
+
+  it('drops nothing from the earlier waffles when the published data names no missing county', async () => {
+    const at = (county: string, key: string) => ({ winner: { key, label: key.toUpperCase() }, county, winnerIssues: [] })
+    readEdition.mockImplementation(async () => ({
+      places: new Map([['1', at('CJ', 'psd')], ['2', at('B', 'pnl')]]), county: null, unmatched: new Set(),
+    }))
+    renderPage({ dupa: 'alegeri' }, { ...MANDATES, missing: [], mayorMissing: [] })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 1, PNL 1')
+    expect(panel.queryByText(/^Fără rezultat: /u)).toBeNull()
+  })
+
+  it('reads Pe alegeri only once it is on screen, with no margin ahead of it', async () => {
     renderPage()
-    const panel = document.getElementById('mandate-alegeri')
-    for (const year of ['2016', '2020']) expect(panel).toHaveTextContent(`Totalul național al primarilor pe partide nu este disponibil pentru ${year}.`)
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(countyViewport.options.length).toBeGreaterThan(0)
+    expect(countyViewport.options.every(options => options?.rootMargin === '0px')).toBe(true)
+  })
+
+  it('keeps Pe alegeri the same height before its read starts and while it is pending', async () => {
+    countyViewport.near = false
+    const { rerender } = renderPage()
+    const skeletons = () => [...document.getElementById('mandate-alegeri')!.querySelectorAll('.animate-pulse')].map(node => node.className)
+    const idle = skeletons()
+    expect(idle).toHaveLength(2)
+    readEdition.mockReturnValue(new Promise(() => undefined))
+    countyViewport.near = true
+    rerender(<ElectionsAnalyticsPage search={BARE} onSearchChange={onSearchChange} />)
+    await waitFor(() => expect(readEdition).toHaveBeenCalledTimes(2))
+    expect(skeletons()).toEqual(idle)
+  })
+
+  it('opens Pe alegeri immediately for the chosen county and retries a failed waffle', async () => {
+    countyViewport.near = false
+    fetchCountyCouncil.mockResolvedValue(CJ_COUNCIL)
+    readEdition.mockRejectedValueOnce(new Error('down'))
+    renderPage({ judet: 'CJ', dupa: 'alegeri' })
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    fireEvent.click(await panel.findByRole('button', { name: 'Încearcă din nou' }))
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(readEdition.mock.calls).toEqual([['2016', 'CJ'], ['2020', 'CJ'], ['2016', 'CJ']])
+    expect(panel.getAllByText('Un pătrat = un mandat')).toHaveLength(3)
   })
 
   it('retries the INS import after a load error in Tip', async () => {
@@ -388,7 +492,8 @@ describe('the Curse view', () => {
     expect(closest).toHaveLength(10)
     expect(closest[0]).toHaveTextContent('1.63 puncte')
     expect(within(document.getElementById('curse-candidati') as HTMLElement).getByText('10+')).toBeInTheDocument()
-    expect(within(document.getElementById('curse-diferente') as HTMLElement).getByText(/3 cu un singur candidat/u)).toBeInTheDocument()
+    // Said once under each of the two gap charts; CSS shows one of them.
+    expect(within(document.getElementById('curse-diferente') as HTMLElement).getAllByText(/3 cu un singur candidat/u)).toHaveLength(2)
   })
 
   it('names an independent in the closest races', async () => {
@@ -419,17 +524,112 @@ describe('the Curse view', () => {
 describe('the Partide view', () => {
   const section = (key: string) => document.getElementById(`partide-${key}`) as HTMLElement
 
-  it('answers for the country, reads the party results once and no mandates, and draws four sections', async () => {
+  it('defers the ranking and the published comparison until Clasament approaches', async () => {
+    countyViewport.near = false
     fetchPartyResults.mockResolvedValue(PARTIES)
-    renderPage({ tip: 'partide' }, null)
+    const { rerender } = renderPage({ tip: 'partide' }, null)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cum au votat românii partidele, de la o alegere la alta')
     expect(screen.queryByRole('combobox', { name: 'Județul' })).not.toBeInTheDocument()
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(await within(figures).findByText('Cel mai votat la Cameră, 2024: PSD')).toBeInTheDocument()
     expect(within(figures).getByText('Cel mai mare câștig la Cameră: AUR')).toBeInTheDocument()
-    expect(sectionTitles()).toEqual(['Camera, Senatul și Parlamentul European, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Clasament'])
+    expect(sectionTitles()).toEqual(['Camera, Senatul și Parlamentul European, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Primării câștigate de fiecare partid sau alianță'])
     expect(fetchPartyResults).toHaveBeenCalledTimes(1)
     expect(fetchLocalMandates).not.toHaveBeenCalled()
+    expect(fetchPartyHistory).toHaveBeenCalledTimes(1)
+    expect(readEdition).not.toHaveBeenCalled()
+    countyViewport.near = true
+    rerender(<ElectionsAnalyticsPage search={{ ...BARE, tip: 'partide' }} onSearchChange={onSearchChange} />)
+    const table = await within(section('clasament')).findByRole('table')
+    expect(readEdition).toHaveBeenCalledTimes(5)
+    expect(fetchLocalMandates).toHaveBeenCalledTimes(1)
+    // Newest first on every screen (owner, 21 December 2026): the year the ranking is sorted by is the first in view.
+    expect(within(table).getAllByRole('columnheader').slice(1).map(cell => cell.textContent)).toEqual([
+      '2024 (rezultat derivat din voturi)', '2020 (rezultat derivat din voturi)', '2016', '2012', '2004',
+    ])
+    const usl = within(table).getByRole('row', { name: /^USL/u })
+    expect(within(usl).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '—', '—', '10', '—'])
+    // The pooled row is named by its visible label; its lines are listed, with their totals, under the table.
+    expect(within(table).getByRole('rowheader', { name: 'Alte liste (2)' })).toBeVisible()
+    const pooled = within(section('clasament')).getByText('Ce cuprinde „Alte liste”').closest('details') as HTMLElement
+    expect(within(pooled).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Exemplu: 5', 'PNL: 4'])
+    // Named by the section's title, and its scroll box reachable by keyboard.
+    expect(table).toHaveAttribute('aria-labelledby', 'partide-clasament-titlu')
+    expect(table).toHaveAccessibleName('Primării câștigate de fiecare partid sau alianță')
+    // The scroll box is a named group, not a second landmark: only the section is a region by that name.
+    const scroller = within(section('clasament')).getByRole('group', { name: 'Primării câștigate de fiecare partid sau alianță' })
+    expect(scroller).toHaveAttribute('tabindex', '0')
+    expect(scroller).toContainElement(table)
+    expect(screen.getAllByRole('region', { name: 'Primării câștigate de fiecare partid sau alianță' })).toEqual([section('clasament')])
+    expect(within(within(table).getByRole('row', { name: /^Fără rezultat/u })).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['0', '1', '0', '0', '0'])
+  })
+
+  it('cuts each name to two lines, keeps the full name for hover and screen readers, and a tap opens it', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide', dupa: 'clasament' }, null)
+    const table = await within(section('clasament')).findByRole('table')
+    const name = within(within(table).getByRole('rowheader', { name: 'Alte liste (2)' })).getByRole('button', { name: 'Alte liste (2)' })
+    expect(name).toHaveAttribute('type', 'button')
+    expect(name).toHaveAttribute('title', 'Alte liste (2)')
+    expect(name).toHaveAttribute('aria-expanded', 'false')
+    expect(name).toHaveClass('line-clamp-2')
+    fireEvent.click(name)
+    expect(name).toHaveAttribute('aria-expanded', 'true')
+    expect(name).not.toHaveClass('line-clamp-2')
+    // Only that row opens.
+    expect(within(within(table).getByRole('rowheader', { name: 'USL' })).getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(name)
+    expect(name).toHaveAttribute('aria-expanded', 'false')
+    expect(name).toHaveClass('line-clamp-2')
+  })
+
+  it('attaches the Clasament observer only once the Partide sections above it have their data', async () => {
+    let answer: (value: typeof PARTIES) => void = () => undefined
+    fetchPartyResults.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    renderPage({ tip: 'partide' }, null)
+    await waitFor(() => expect(fetchPartyResults).toHaveBeenCalledTimes(1))
+    // The sections above are still skeletons, so the section sits higher than it will: no observer yet, no read.
+    expect(countyViewport.options[countyViewport.options.length - 1]).toMatchObject({ rootMargin: '0px', skip: true })
+    expect(readEdition).not.toHaveBeenCalled()
+    await act(async () => answer(PARTIES))
+    await within(section('clasament')).findByRole('table')
+    expect(countyViewport.options[countyViewport.options.length - 1]).toMatchObject({ rootMargin: '0px', skip: false })
+    expect(readEdition).toHaveBeenCalledTimes(5)
+  })
+
+  it('opens Clasament immediately and keeps the served difference behind the notes marker', async () => {
+    countyViewport.near = false
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    fetchLocalMandates.mockResolvedValue({ ...MANDATES, mayors: [{ line: 'psd', value: 7, suspect: false }] })
+    renderPage({ tip: 'partide', dupa: 'clasament' }, null)
+    await within(section('clasament')).findByRole('table')
+    expect(section('clasament')).not.toHaveTextContent('diferență')
+    fireEvent.click(screen.getByRole('button', { name: /atențion|Despre aceste cifre/u }))
+    expect(await screen.findByText(/2024.*12.*7.*diferență.*5/u)).toBeVisible()
+    expect(screen.getByText(/Alte liste.*10.*Fără rezultat/u)).toBeVisible()
+  })
+
+  it('retries a failed ranking edition without reading successful years again', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    readEdition.mockRejectedValueOnce(new Error('down'))
+    renderPage({ tip: 'partide', dupa: 'clasament' })
+    const ranking = within(section('clasament'))
+    fireEvent.click(await ranking.findByRole('button', { name: 'Încearcă din nou' }))
+    await ranking.findByRole('table')
+    expect(readEdition).toHaveBeenCalledTimes(6)
+  })
+
+  it('shows the ranking when the mandates read fails, and only leaves the published comparison out', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    fetchLocalMandates.mockRejectedValue(new Error('down'))
+    renderPage({ tip: 'partide', dupa: 'clasament' }, null)
+    const ranking = within(section('clasament'))
+    expect(await ranking.findByRole('table')).toBeVisible()
+    expect(fetchLocalMandates).toHaveBeenCalled()
+    expect(ranking.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeInTheDocument()
+    expect(ranking.queryByText('Nu am putut citi rezultatele pentru primării.')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /atențion|Despre aceste cifre/u }))
+    expect(screen.queryByText(/clasamentul numără/u)).not.toBeInTheDocument()
   })
 
   it('draws a party only at the elections it ran in, never from zero; USR PLUS on the USR line', async () => {
@@ -560,7 +760,8 @@ describe('the Partide view', () => {
     expect(within(columns).queryByText('fără București')).not.toBeInTheDocument()
   })
 
-  it('puts its caveats behind the one marker, read from the figures', async () => {
+  it('puts its caveats behind the one marker before the ranking is in view', async () => {
+    countyViewport.near = false
     fetchPartyResults.mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
     // Three from the latest results, two from the history: the 1992 lists' incomplete roster, unverified older figures.
@@ -571,7 +772,7 @@ describe('the Partide view', () => {
     fetchPartyResults.mockRejectedValueOnce(new Error('down')).mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
     await waitFor(() => expect(screen.getAllByText('Nu am putut citi rezultatele partidelor.')).toHaveLength(4))
-    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    for (const key of ['timp', 'fise', 'castiguri', 'ponderi']) expect(within(section(key)).queryByText('0')).toBeNull()
     fireEvent.click(within(section('timp')).getByRole('button', { name: /Reîncearcă|Încearcă din nou/u }))
     expect(await within(section('timp')).findAllByRole('img')).toHaveLength(3)
   })
@@ -863,7 +1064,7 @@ describe('the Hartă view', () => {
     expect(pinned).toHaveTextContent('PSD')
     expect(within(pinned).getByRole('link')).toHaveAttribute('href', '/alegeri/loc/54975')
     expect(fetchMayoralties).toHaveBeenCalledTimes(1)
-    expect(fetchMayoralties).toHaveBeenCalledWith('2020-2024', 'CJ', expect.any(AbortSignal))
+    expect(fetchMayoralties).toHaveBeenCalledWith('2020-2024', 'CJ', expect.any(AbortSignal), expect.objectContaining({ fetchQuery: expect.any(Function) }))
     const flows = within(section('fluxuri'))
     expect(await flows.findByText('PSD → PSD')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))
@@ -871,6 +1072,19 @@ describe('the Hartă view', () => {
     fireEvent.change(flows.getByRole('combobox'), { target: { value: '2016-2024' } })
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ pereche: '2016-2024', judet: 'CJ' }))
     expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).not.toBeInTheDocument()
+  })
+
+  // A shared edition read can lose its own retry when the ranking's observers leave (review round 2): the pair keeps the app's.
+  it('retries a failed pair read with the app’s default retry', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: (failures: number) => failures < 1, retryDelay: 0 } } })
+    fetchMayoralties.mockRejectedValueOnce(new Error('503'))
+    function Probe() {
+      const query = useMayoralties('2020-2024', undefined)
+      return <p>{query.status}</p>
+    }
+    render(<Probe />, { queryClient: client })
+    expect(await screen.findByText('success')).toBeInTheDocument()
+    expect(fetchMayoralties).toHaveBeenCalledTimes(2)
   })
 
   it('uses the same enabled query on first render with and without a browser, without prefetching', () => {
@@ -1447,10 +1661,41 @@ it('keeps zero voters and zero abroad share and counts same-date ballots', async
   expect(figures.getByText('Voturi din străinătate, Prezidențiale 1990')).toBeVisible()
 })
 
-it('exposes the party split of each gap bin on focus, tap and hover, announced once by the bin’s name', async () => {
+it('draws the gaps twice, ten 10-point columns for phones and twenty 5-point columns from sm up, with one shown at a time', async () => {
   fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
   renderPage({ tip: 'curse', judet: 'CJ' })
   const panel = within(document.getElementById('curse-diferente') as HTMLElement)
+  const narrow = await panel.findByRole('group', { name: 'Cursele, după diferența dintre primii doi, în pași de 10 puncte' })
+  const wide = panel.getByRole('group', { name: 'Cursele, după diferența dintre primii doi, în pași de 5 puncte' })
+  const figures = [narrow, wide].map(group => group.closest('figure') as HTMLElement)
+  // Without a window read: CSS shows one, and the other is display:none, so assistive technology meets one group.
+  expect(figures[0]?.parentElement).toHaveClass('sm:hidden')
+  expect(figures[1]?.parentElement).toHaveClass('hidden', 'sm:block')
+  const [phone, desktop] = figures.map(figure => within(figure))
+  expect(within(narrow).getAllByRole('button')).toHaveLength(10)
+  expect(within(wide).getAllByRole('button')).toHaveLength(20)
+  expect(within(narrow).getAllByRole('button')[0]).toHaveAccessibleName(/^0–10 puncte: /u)
+  expect(within(wide).getAllByRole('button')[0]).toHaveAccessibleName(/^0–5 puncte: /u)
+  expect(phone?.getByText(/Fiecare coloană: 10 puncte de diferență/u)).toBeInTheDocument()
+  expect(desktop?.getByText(/Fiecare coloană: 5 puncte de diferență/u)).toBeInTheDocument()
+  // Each group has its own reading line and legend.
+  expect(phone?.getByTestId('curse-diferente-reading-phone')).toBeInTheDocument()
+  expect(desktop?.getByTestId('curse-diferente-reading')).toBeInTheDocument()
+  expect(document.querySelectorAll('[data-testid="curse-diferente-reading"]')).toHaveLength(1)
+  // The axis labels sit on column edges: 10-point columns are never labelled mid-column, and none crowds „100 puncte”.
+  const ticks = (figure: HTMLElement | undefined) => [...(figure?.querySelectorAll('[data-tick]') ?? [])].map(tick => tick.textContent)
+  expect(ticks(figures[0])).toEqual(['0', '30', '50', '70', '100 puncte'])
+  expect(ticks(figures[1])).toEqual(['0', '25', '50', '75', '100 puncte'])
+  fireEvent.focus(within(narrow).getAllByRole('button')[0] as HTMLElement)
+  expect(phone?.getByTestId('curse-diferente-reading-phone')).toHaveTextContent(/^0–10 puncte: /u)
+  expect(desktop?.getByTestId('curse-diferente-reading')).toBeEmptyDOMElement()
+})
+
+it('exposes the party split of each gap bin on focus, tap and hover, announced once by the bin’s name', async () => {
+  fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+  renderPage({ tip: 'curse', judet: 'CJ' })
+  const section = within(document.getElementById('curse-diferente') as HTMLElement)
+  const panel = within((await section.findByRole('group', { name: /în pași de 5 puncte/u })).closest('figure') as HTMLElement)
   const bin = await panel.findByRole('button', { name: /^0–5 puncte: .*PSD/u })
   const other = panel.getByRole('button', { name: /^95–100 puncte: /u })
   expect(bin.closest('[role="img"]')).toBeNull()

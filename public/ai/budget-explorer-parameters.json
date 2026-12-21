@@ -8,6 +8,9 @@
     "view": { "type": "string", "enum": ["overview","treemap","sankey","list"], "description": "View type." },
     "primary": { "type": "string", "enum": ["fn","ec"], "description": "Primary grouping: functional or economic." },
     "depth": { "type": "string", "enum": ["chapter","subchapter","paragraph"], "description": "Level of detail." },
+    "transferFilter": { "type": "string", "enum": ["all","no-transfers"], "description": "Include or exclude transfer flows." },
+    "treemapPath": { "type": "string", "description": "Legacy comma-separated treemap path." },
+    "year": { "type": "integer", "description": "Legacy year when filter.report_period is absent. Without an explorer option a valid year redirects to /national-budget as an." },
     "search": { "type": "string", "description": "Text search within categories." },
     "filter": {
       "type": "object",

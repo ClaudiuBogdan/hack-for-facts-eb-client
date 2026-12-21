@@ -26,7 +26,7 @@ function analyticsHeadCopy(selected: ElectionsAnalyticsSearch, translator: I18n)
     case 'prezenta':
       return {
         title: translator._(msg`Prezență la vot, 1990–2025 — Transparenta.eu`),
-        description: translator._(msg`Prezența la vot în țară și în străinătate, pe zile de vot, județe și localități, la alegerile din 1990–2025.`),
+        description: translator._(msg`Prezența la vot în țară și în străinătate, pe scrutine, județe și localități, la alegerile din 1990–2025.`),
       }
     case 'harta': {
       const heading = hartaHeading(selected)

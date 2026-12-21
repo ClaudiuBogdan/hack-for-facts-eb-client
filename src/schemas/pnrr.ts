@@ -191,6 +191,8 @@ export type PnrrProjectRecord = {
   readonly sourceUrl?: string
   readonly techProgress: PnrrReportedProgress
   readonly finProgress: PnrrReportedProgress
+  /** MIPE's explicit stage, independent of the technical progress category. */
+  readonly markedComplete?: boolean | null
   readonly status: PnrrProjectStatus
   readonly componentCode: string
   readonly measureCode: string
@@ -260,6 +262,8 @@ export type PnrrAggregates = {
   readonly deduplicatedProjectCount: number
   readonly completedCount: number
   readonly completedValue: number
+  readonly markedCompleteCount?: number | null
+  readonly noFinancialProgressCount?: number
   readonly inProgressCount: number
   readonly notStartedCount: number
   readonly missingFinProgressCount: number

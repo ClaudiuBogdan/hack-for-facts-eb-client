@@ -176,10 +176,10 @@ it.each([
           ? [tally('PARTIDUL NAȚIONAL LIBERAL', '2710'), tally('PARTIDUL VERDE', '1184')]
           : [tally('PARTIDUL NAȚIONAL LIBERAL', '1008'), tally('PARTIDUL SOCIAL DEMOCRAT', '1020')] }
     if (siruta === '63286' && query.includes('contest { status }')) {
-      data.mayor2024General = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
+      data.mayor2024FirstDay = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
     }
     if (siruta === '51056' && query.includes('contest { status }')) {
-      data.mayor2020General = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
+      data.mayor2020FirstDay = { ...turnout, contest: { status: 'annulled' }, race: { tied: false }, tallies: [] }
     }
     return data
   })

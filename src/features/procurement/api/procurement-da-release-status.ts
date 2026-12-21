@@ -33,14 +33,18 @@ let cached: { readonly at: number; readonly status: Promise<DaReleaseStatus> } |
  * and a legacy link stays on its legacy page.
  */
 export function readDaRelease(options?: { readonly fresh?: boolean }): Promise<DaReleaseStatus> {
+  return readStatus(options?.fresh === true, false)
+}
+
+function readStatus(fresh: boolean, disclosurePoll: boolean): Promise<DaReleaseStatus> {
   const now = Date.now()
   // Fresh: a check that authorises what an earlier read served asks the API now, never the minute-old answer (D6).
   // A kept answer is checked again on each hit: a later request's older answer can have been kept before an earlier one's newer answer arrived.
-  if (!options?.fresh && cached && now - cached.at < RELEASE_TTL_MS) {
+  if (!fresh && cached && now - cached.at < RELEASE_TTL_MS) {
     return cached.status.then((kept) => (isOlderThanNewest(kept.privacyAsOf) ? readDaRelease({ fresh: true }) : kept))
   }
   // An answer older than one already seen (a response the network reordered) is dropped and read again once; still older, the read fails.
-  const status = fetchStatus().then((first) => (isOlderThanNewest(first.privacyAsOf) ? fetchStatus() : first)).then((answer) => {
+  const status = fetchStatus(disclosurePoll).then((first) => (isOlderThanNewest(first.privacyAsOf) ? fetchStatus(disclosurePoll) : first)).then((answer) => {
     if (isOlderThanNewest(answer.privacyAsOf)) throw new StaleDisclosureError(answer.privacyAsOf)
     noteKey(answer.privacyAsOf)
     return answer
@@ -52,8 +56,8 @@ export function readDaRelease(options?: { readonly fresh?: boolean }): Promise<D
   return status
 }
 
-function fetchStatus(): Promise<DaReleaseStatus> {
-  return graphqlQuery<unknown>(PROCUREMENT_DA_RELEASE_QUERY, {}, { operationName: 'ProcurementDaRelease', signal: withDeadline(undefined, RELEASE_DEADLINE_MS) }).then((raw) => procurementDaReleaseSchema.parse(raw).procurementDaRelease)
+function fetchStatus(disclosurePoll: boolean): Promise<DaReleaseStatus> {
+  return graphqlQuery<unknown>(PROCUREMENT_DA_RELEASE_QUERY, {}, { operationName: 'ProcurementDaRelease', disclosurePoll, signal: withDeadline(undefined, RELEASE_DEADLINE_MS) }).then((raw) => procurementDaReleaseSchema.parse(raw).procurementDaRelease)
 }
 
 // The newest publication seen lives in `@/lib/disclosure-key`: the status, every response and the watch feed it.
@@ -119,7 +123,7 @@ export function daSupplierReads(): Promise<DaSupplierReads> {
  */
 export function readDisclosureNow(): Promise<string> {
   // Fresh: the watcher reads once a minute anyway, and must never take a status another read refreshed just before a publish.
-  return readDaRelease({ fresh: true }).then((status) =>
+  return readStatus(true, true).then((status) =>
     status.privacyEnforced && status.privacyAsOf === null
       ? 'd6-unavailable'
       : `${status.enabled ? 'on' : 'off'}:${status.dataAsOf ?? '-'}:${status.privacyEnforced ? 'd6' : 'nod6'}:${status.privacyAsOf ?? '-'}`,

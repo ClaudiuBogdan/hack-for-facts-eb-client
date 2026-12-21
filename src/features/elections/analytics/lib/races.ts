@@ -102,16 +102,16 @@ const gapUnknown = (races: readonly Race[]) => races.filter((race) => race.runne
 
 export const BIN_POINTS = 5
 
-/** Twenty 5-point steps of the gap, 0–100, each split by the most voted's line; single candidates, ties and unknown gaps are counted apart. */
-export function marginBins(races: readonly Race[]): {
+/** Steps of the gap, 0–100 (by default twenty of 5 points), each split by the most voted's line; single candidates, ties and unknown gaps are counted apart. */
+export function marginBins(races: readonly Race[], points = BIN_POINTS): {
   readonly bins: readonly (readonly LineCount[])[]
   readonly solo: number
   readonly ties: number
   readonly unknown: number
 } {
-  const bins = Array.from({ length: 100 / BIN_POINTS }, () => new Map<Line, number>())
+  const bins = Array.from({ length: 100 / points }, () => new Map<Line, number>())
   for (const race of contested(races)) {
-    const index = Math.min(bins.length - 1, Math.floor((race.marginPoints ?? 0) / BIN_POINTS))
+    const index = Math.min(bins.length - 1, Math.floor((race.marginPoints ?? 0) / points))
     const bin = bins[index] as Map<Line, number>
     bin.set(race.leader.line, (bin.get(race.leader.line) ?? 0) + 1)
   }

@@ -16,7 +16,7 @@ import { STUDY_BADGE, STUDY_LAYOUT, STUDY_LINK, STUDY_RULE, STUDY_TYPE } from '.
 export function StudyCataloguePage({ studies, locale }: { readonly studies: readonly StudyMeta[]; readonly locale: StudyLocale }) {
   const ordered = [...studies].sort((a, b) => b.revisedAt.localeCompare(a.revisedAt))
   return (
-    <div className={`${STUDY_LAYOUT.root} pb-24`}>
+    <div className={`${STUDY_LAYOUT.root} study-reader text-black dark:text-foreground pb-24`}>
       <header className={`${STUDY_LAYOUT.page} ${STUDY_LAYOUT.columns} pt-12 pb-12 sm:pt-20 @5xl/study:pb-16`}>
         <div className="hidden @5xl/study:block" />
         <div className="min-w-0">
@@ -35,7 +35,7 @@ export function StudyCataloguePage({ studies, locale }: { readonly studies: read
             <li key={study.slug} className={`${STUDY_RULE.strong} pt-4 pb-12`}>
               <article lang={text} className={STUDY_LAYOUT.columns}>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground @5xl/study:flex-col @5xl/study:items-start @5xl/study:gap-y-1.5">
-                  {study.status === 'draft' ? (
+                  {study.status !== 'published' ? (
                     <p className={STUDY_BADGE.partial}>
                       <Trans>Ciornă</Trans>
                     </p>

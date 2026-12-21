@@ -15,6 +15,9 @@ describe('/ai/entities-parameters.json', () => {
     expect(response.headers.get('content-type')).toBe('application/schema+json; charset=utf-8')
     expect(Object.keys(body.properties).sort()).toEqual(Object.keys(entitySearchSchema.schema().shape).sort())
     expect(body.properties.year).toMatchObject({ minimum: defaultYearRange.start, maximum: defaultYearRange.end })
+    expect(body.properties.normalization).toMatchObject({ description: expect.stringContaining('percent_gdp redirects to total') })
+    expect(body.properties.currency).toMatchObject({ description: expect.stringContaining('preserved') })
+    expect(body.properties.inflation_adjusted).toMatchObject({ description: expect.not.stringContaining('Ignored') })
     expect(body.title).toBe('Entity page parameters (/entities/{cui})')
   })
 

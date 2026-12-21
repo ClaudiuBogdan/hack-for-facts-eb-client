@@ -1,0 +1,90 @@
+{
+  "recorded": "2026-12-21",
+  "source": "dev-api.transparenta.eu /api/v1/graphql: query ElectionsIssueDescriptions { electionIssueDescriptions { code description } }",
+  "electionIssueDescriptions": [
+    {
+      "code": "MISSING_SCOPE",
+      "description": "Lipsesc date pentru locul indicat după cod. Un total cu acest marcaj are acoperire parțială."
+    },
+    {
+      "code": "MEASURE_NOT_IN_INPUT",
+      "description": "Indicatorul lipsește din una sau mai multe surse folosite pentru acest rezultat. Dacă există cifre în celelalte surse, totalul poate fi parțial."
+    },
+    {
+      "code": "INCOMPLETE_BALLOT_ROSTER",
+      "description": "Unele opțiuni de pe buletinul de vot lipsesc din date sau nu pot fi identificate cu certitudine. De aceea nu afișăm clasamentul."
+    },
+    {
+      "code": "EDITION_FINAL_ALLOCATION",
+      "description": "Repartizarea finală a mandatelor acoperă întreaga ediție a alegerilor, cu mai multe zile de vot."
+    },
+    {
+      "code": "UAT_UNMAPPED",
+      "description": "Corespondența dintre localitatea din sursă și registrul SIRUTA nu a fost stabilită. Păstrăm codul istoric dacă este disponibil."
+    },
+    {
+      "code": "OFFICIAL_TOTAL_DIFFERS",
+      "description": "Cifra diferă de totalul oficial folosit pentru comparație."
+    },
+    {
+      "code": "NATIONAL_REPORT_OMITS_COMPETITOR",
+      "description": "Raportul național omite un competitor care apare în rezultatele locale."
+    },
+    {
+      "code": "HISTORICAL_UAT_BOUNDARIES",
+      "description": "Rezultatul corespunde limitelor administrative ale localității la data votului. Acestea pot diferi de limitele actuale."
+    },
+    {
+      "code": "EUROPEAN_SEAT_EFFECTIVE_2020",
+      "description": "Unul dintre mandatele atribuite la alegerile europene din 2019 a intrat în vigoare la 1 februarie 2020."
+    },
+    {
+      "code": "REFERENCE_SECONDARY_SOURCE",
+      "description": "Cifra a fost preluată dintr-o sursă secundară sau confirmată prin comparație cu o astfel de sursă."
+    },
+    {
+      "code": "CONTAINS_ANNULLED_CONTEST",
+      "description": "Rezultatul privește un scrutin anulat sau include cifre dintr-un astfel de scrutin."
+    },
+    {
+      "code": "PROTOCOL_HEADER_INCONSISTENT",
+      "description": "În același proces-verbal apar valori diferite pentru aceeași rubrică de total."
+    },
+    {
+      "code": "POSTAL_REGISTRATIONS_NOT_IN_SOURCE",
+      "description": "Sursa nu include alegătorii înscriși pentru votul prin corespondență în numărul alegătorilor înscriși."
+    },
+    {
+      "code": "POSTAL_VOTED_ENVELOPES",
+      "description": "Cifra de prezență include plicurile exterioare primite prin corespondență. Procesul-verbal stabilește dacă sunt incluse și plicurile sosite cu întârziere sau cele declarate nule."
+    },
+    {
+      "code": "PROTOCOL_LIST_TOTAL",
+      "description": "În procesul-verbal, totalul alegătorilor înscriși poate include listele suplimentare, listele pentru urna mobilă și cele pentru votul prin corespondență. Procentul de participare nu se calculează pe baza acestui total."
+    },
+    {
+      "code": "TURNOUT_INCLUDES_SUPPLEMENTARY_VOTERS",
+      "description": "Prezența îi include și pe cei care au votat pe listele suplimentare. Numărul de alegători înscriși folosit pentru comparație provine din listele permanente."
+    },
+    {
+      "code": "ZERO_ORDINARY_STATION_RETURN",
+      "description": "O secție de votare obișnuită a raportat zero la toate rubricile, inclusiv la numărul de alegători înscriși."
+    },
+    {
+      "code": "SUPERSEDED_IN_EXPORT",
+      "description": "Votul s-a repetat, iar noul rezultat l-a înlocuit pe cel al scrutinului anulat."
+    },
+    {
+      "code": "CAPITAL_UNPUBLISHED",
+      "description": "Arhiva rapoartelor județene nu conține raportul pentru municipiul București."
+    },
+    {
+      "code": "NOT_IN_SOURCE",
+      "description": "Sursa nu publică această informație."
+    },
+    {
+      "code": "NO_ALLOCATION_EVIDENCE",
+      "description": "Documentele disponibile nu atestă repartizarea mandatelor pentru acest rezultat."
+    }
+  ]
+}

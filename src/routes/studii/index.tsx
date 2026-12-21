@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { studyImage } from '@/features/studies/lib/study-head'
 import { buildRouteHead } from '@/lib/page-head'
 import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { isBareAddress } from '@/features/studies/lib/study-route-head'
@@ -32,8 +33,10 @@ export const Route = createFileRoute('/studii/')({
     if (!loaderData) return {}
     const locale = match.context.locale === 'en' ? 'en' : 'ro'
     const translator = translatorFor(locale, match.pathname)
+    const siteUrl = loaderData.requestSiteUrl ?? getSiteUrl()
     return buildRouteHead({
-      siteUrl: loaderData.requestSiteUrl ?? getSiteUrl(),
+      siteUrl,
+      image: studyImage(loaderData.studies[0], siteUrl, 'catalogue'),
       path: '/studii',
       locale,
       title: `${translator._(msg`Studii`)} — Transparenta.eu`,

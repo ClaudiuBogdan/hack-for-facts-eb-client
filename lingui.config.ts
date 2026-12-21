@@ -1,3 +1,4 @@
+import { STUDY_INDEX } from "./src/features/studies/registry/study-index";
 import { defineConfig } from "@lingui/cli";
 
 // Tests may call i18n._() with throwaway ids; they never belong in a catalogue (and the parts generator
@@ -23,6 +24,9 @@ const config = defineConfig({
         // source message renders under `vite dev`. Strings enter the catalogs
         // on promotion, keeping messages.po out of every prototype commit.
         "<rootDir>/src/development/**",
+        ...STUDY_INDEX.filter(({ status }) => status === "draft").map(
+          ({ slug }) => `<rootDir>/src/features/studies/content/${slug}/**`,
+        ),
       ],
     },
     {

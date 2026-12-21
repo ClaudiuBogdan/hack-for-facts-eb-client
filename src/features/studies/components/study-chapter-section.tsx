@@ -2,62 +2,70 @@ import { Trans } from '@lingui/react/macro'
 import { readChapterContent, resolveChapterContent } from '../lib/study-chapter-content'
 import type { StudyChapter } from '../registry/study-types'
 import { localized } from '../registry/study-types'
+import { StudyChapterPicture } from './study-chapter-picture'
 import { STUDY_MDX_COMPONENTS } from './study-mdx-components'
-import { STUDY_BADGE, STUDY_LAYOUT, STUDY_LINK, STUDY_RULE, STUDY_TYPE } from './study-theme'
+import { STUDY_ARTICLE_LAYOUT, STUDY_ARTICLE_TYPE } from './study-theme'
 import { useStudy } from './use-study'
 
 /**
- * One chapter: its section, anchor and numbered heading are always rendered,
- * so a link to `#<anchor>` lands even before the prose is written. The prose is
- * the chapter's MDX in the study's language, preloaded by the route.
- *
- * A written chapter opens under a full-strength rule with a large title: the
- * page's one visual transition. A chapter in progress is a short labelled
- * entry under a hairline — its number, title, an „În lucru" badge and the one
- * sentence that says what it will cover — so seven unwritten chapters never
- * read as seven empty pages.
+ * A written chapter opens under the page's full-strength rule: its picture,
+ * „Capitolul N", the large title, the sentence that says what it covers. The
+ * prose follows in one column with a margin beside it: a pull-quote lands in
+ * the margin beside the paragraph it repeats, and a figure takes both.
  */
-export function StudyChapterSection({ chapter }: { readonly chapter: StudyChapter }) {
+function WrittenChapter({ chapter, headingId }: { readonly chapter: StudyChapter; readonly headingId: string }) {
   const { study, locale } = useStudy()
   const reference = resolveChapterContent(study.slug, chapter.id, locale)
-  const Content = reference ? readChapterContent(reference).default : null
-  const headingId = `${chapter.anchor}-titlu`
-  const heading = (
-    <a href={`#${chapter.anchor}`} className={`underline-offset-4 hover:underline ${STUDY_LINK.focus}`}>
-      {localized(chapter.title, locale)}
-    </a>
-  )
-
-  if (!Content) {
-    return (
-      <section id={chapter.anchor} aria-labelledby={headingId} className={`scroll-mt-8 ${STUDY_RULE.quiet} pt-4 pb-10`}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className={STUDY_TYPE.chapterLabel}>
-            <Trans>Capitolul {chapter.number}</Trans>
-          </p>
-          <p className={STUDY_BADGE.partial}>
-            <Trans>În lucru</Trans>
-          </p>
-        </div>
-        <h2 id={headingId} className={`${STUDY_LAYOUT.measure} mt-3 ${STUDY_TYPE.shellTitle}`}>
-          {heading}
-        </h2>
-        <p className={`${STUDY_LAYOUT.measure} mt-2 text-base leading-7 text-muted-foreground`}>{localized(chapter.summary, locale)}</p>
-      </section>
-    )
-  }
-
+  if (!reference) return null
+  const Content = readChapterContent(reference).default
   return (
-    <section id={chapter.anchor} aria-labelledby={headingId} className={`scroll-mt-8 ${STUDY_RULE.strong} pt-4 pb-16 lg:pb-20`}>
-      <p className={STUDY_TYPE.chapterLabel}>
+    <section id={chapter.anchor} aria-labelledby={headingId} className="scroll-mt-12 border-t border-foreground pt-8 pb-14 @4xl/article:pt-12 @4xl/article:pb-20">
+      <StudyChapterPicture chapterId={chapter.id} size="lg" />
+      <p className={`mt-8 ${STUDY_ARTICLE_TYPE.label}`}>
         <Trans>Capitolul {chapter.number}</Trans>
       </p>
-      <h2 id={headingId} className={`${STUDY_LAYOUT.measure} mt-6 ${STUDY_TYPE.chapterTitle}`}>
-        {heading}
+      <h2 id={headingId} className={`mt-3 max-w-[18ch] ${STUDY_ARTICLE_TYPE.chapterTitle}`}>
+        {localized(chapter.title, locale)}
       </h2>
-      <div className="mt-8">
+      <p className={`${STUDY_ARTICLE_LAYOUT.measure} mt-5 ${STUDY_ARTICLE_TYPE.dek}`}>{localized(chapter.summary, locale)}</p>
+      <div className={`mt-10 gap-y-6 @4xl/article:gap-y-7 ${STUDY_ARTICLE_LAYOUT.columns}`}>
         <Content components={STUDY_MDX_COMPONENTS} />
       </div>
     </section>
   )
+}
+
+/**
+ * A chapter that is not written: one quiet row under a hairline, with its
+ * number, its title and the sentence that says what it will cover (in the
+ * margin on a wide page). It carries no picture: the contents list already
+ * draws them all. No „în lucru" for now (owner, 8 December 2026: the design
+ * and layout are being settled), and never a badge over the title.
+ */
+function ChapterShell({ chapter, headingId }: { readonly chapter: StudyChapter; readonly headingId: string }) {
+  const { locale } = useStudy()
+  return (
+    <section id={chapter.anchor} aria-labelledby={headingId} className={`scroll-mt-12 border-t py-5 @4xl/article:items-end ${STUDY_ARTICLE_LAYOUT.columns}`}>
+      <div className="min-w-0">
+        <p className={STUDY_ARTICLE_TYPE.label}>
+          <Trans>Capitolul {chapter.number}</Trans>
+        </p>
+        <h2 id={headingId} className={`mt-1 ${STUDY_ARTICLE_TYPE.shellTitle}`}>
+          {localized(chapter.title, locale)}
+        </h2>
+      </div>
+      <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground @4xl/article:mt-0 @4xl/article:max-w-[26rem]">{localized(chapter.summary, locale)}</p>
+    </section>
+  )
+}
+
+/**
+ * One chapter. Its section, anchor (`chapter.anchor`, exactly) and heading
+ * always exist, so every contents link lands and an anchor shared before the
+ * chapter is written keeps working. The prose is the chapter's MDX in the
+ * article's language, preloaded by the route.
+ */
+export function StudyChapterSection({ chapter, written }: { readonly chapter: StudyChapter; readonly written: boolean }) {
+  const headingId = `${chapter.anchor}-titlu`
+  return written ? <WrittenChapter chapter={chapter} headingId={headingId} /> : <ChapterShell chapter={chapter} headingId={headingId} />
 }

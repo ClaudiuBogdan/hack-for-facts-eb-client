@@ -14,7 +14,7 @@ async function respond(): Promise<Response> {
     ...schema,
     title: 'Entity page parameters (/entities/{cui})',
     description:
-      'Query parameters accepted by https://transparenta.eu/entities/{cui}, generated from the route schema. All are optional; with none, the page shows its default year. Any parameter other than lang makes the page a view-state variant (noindex). Ask for markdown with Accept: text/markdown or the .md address (/entities/{cui}.md?…).',
+      'Query parameters accepted by https://transparenta.eu/entities/{cui}, generated from the route schema. All are optional; with none, the page shows its default year. Any parameter other than lang makes the page a view-state variant (noindex). For the budget view, request Markdown with Accept: text/markdown or /entities/{cui}.md. Other views return HTML on negotiation and 404 for explicit .md requests.',
   }
   return new Response(JSON.stringify(body, null, 2), {
     headers: {

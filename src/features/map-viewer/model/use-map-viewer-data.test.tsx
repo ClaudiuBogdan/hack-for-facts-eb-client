@@ -15,7 +15,10 @@ import { mapViewerSettingsSearch } from '../components/map-viewer-settings-searc
 import { parseMapViewerOptions } from './map-viewer-options';
 import type { MapViewerOverrides, MapViewerSource } from './map-viewer-model';
 import { canServerRenderTableRows, useMapViewerData } from './use-map-viewer-data';
+import { selectionScopeKey } from '../map/map-viewer-layers';
+import { settleMapViewerPageSelection } from '../page/map-viewer-page-search';
 
+const optionalUser = vi.hoisted(() => vi.fn<() => { id: string } | null>());
 const fetchPayload = vi.hoisted(() => vi.fn());
 const fetchGrouped = vi.hoisted(() => vi.fn());
 const fetchPopulation = vi.hoisted(() => vi.fn());
@@ -33,7 +36,7 @@ vi.mock('@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
   fetchPublicMapPayload: fetchPayload,
 }));
 vi.mock('@/features/advanced-map-analytics/analytics-map-warmup', () => ({ warmAdvancedAnalyticsMapResources: vi.fn() }));
-vi.mock('@/lib/auth', () => ({ useOptionalUser: () => null, hasAuthSession: () => false }));
+vi.mock('@/lib/auth', () => ({ useOptionalUser: optionalUser, hasAuthSession: () => false }));
 vi.mock('@/lib/api/map-series', () => ({ fetchGroupedSeriesData: fetchGrouped }));
 vi.mock('@/lib/api/map-population', () => ({ fetchMapPopulation: fetchPopulation }));
 vi.mock('@/features/advanced-map-datasets/api/advanced-map-datasets-api', async (importOriginal) => ({
@@ -85,6 +88,7 @@ function renderViewer(source: MapViewerSource, options = defaultOptions) {
 }
 
 beforeEach(() => {
+  optionalUser.mockReset().mockReturnValue(null);
   fetchPayload.mockReset();
   fetchGrouped.mockReset().mockResolvedValue(emptyGroupedResponse);
   fetchPopulation.mockReset().mockResolvedValue([]);
@@ -93,6 +97,48 @@ beforeEach(() => {
 });
 
 describe('useMapViewerData with a public map', () => {
+  it('keeps a shared UAT selected when a signed-in session resolves after public values arrive', async () => {
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      delete state.activeGroupWorkspaceId;
+      state.series = [{
+        id: 'uploaded', type: 'uploaded-map-dataset', enabled: true, label: 'Value', unit: 'RON',
+        datasetPublicId: '00000000-0000-4000-8000-0000000000aa', config: {},
+      }];
+      state.activeSeriesId = 'uploaded';
+    }));
+    fetchPublicDataset.mockResolvedValue({ rows: [] });
+    const { result, rerender } = renderViewer({ kind: 'public', publicId: 'nIotqdQU-XYZ' });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    const previous = { key: selectionScopeKey(result.current), ready: true, seenReady: true, selection: 'uat:41738' };
+
+    optionalUser.mockReturnValue({ id: 'reader' });
+    rerender();
+
+    const next = { key: selectionScopeKey(result.current), ready: result.current.status === 'ready', selection: previous.selection };
+    expect(settleMapViewerPageSelection(previous, next).drop).toBe(false);
+    expect(result.current.status).toBe('ready');
+    expect(fetchGrouped).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a request containing an owner dataset separate across accounts even on the public viewer', async () => {
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      state.series.push({
+        id: 'private', type: 'uploaded-map-dataset', enabled: true, label: 'Private', unit: 'RON',
+        datasetId: '00000000-0000-4000-8000-0000000000cc', config: {},
+      });
+    }));
+    optionalUser.mockReturnValue({ id: 'first' });
+    const { result, rerender } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(fetchGrouped).toHaveBeenCalledTimes(1);
+
+    optionalUser.mockReturnValue({ id: 'second' });
+    rerender();
+    expect(result.current.status).toBe('loading');
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(fetchGrouped).toHaveBeenCalledTimes(2);
+  });
+
   it('is loading until the map and its first values arrive', () => {
     fetchPayload.mockReturnValue(new Promise(() => {}));
     const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });

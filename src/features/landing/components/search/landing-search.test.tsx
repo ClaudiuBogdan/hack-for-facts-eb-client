@@ -24,7 +24,9 @@ import { legalStatusOfHit } from '@/features/landing/components/search/search-pa
 const navigate = vi.fn()
 const searchEntities = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...await original<typeof import('@tanstack/react-router')>(),
+  useMatches: () => true,
   // The search object goes into the href, so a link that drops it shows (Codex review, round 1).
   Link: ({ children, to, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: Record<string, string> }) => (
     <a href={typeof to === 'string' ? `${to}${search ? `?${new URLSearchParams(search).toString()}` : ''}` : '#'} {...props}>
@@ -106,13 +108,13 @@ describe('LandingSearch', () => {
   it('renders companies, public enterprises and NGOs with their own links', async () => {
     searchEntities.mockResolvedValue(response([
       { ...IASI, id: 'company:1', docType: 'company', title: 'Private company', href: '/companies/1' },
-      { ...IASI, id: 'public_enterprise:2', docType: 'public_enterprise', title: 'Public enterprise', href: '/intreprinderi-publice/2' },
+      { ...IASI, id: 'public_enterprise:2', docType: 'public_enterprise', title: 'Public enterprise', href: '/public-enterprises/2' },
       { ...IASI, id: 'ngo:3', docType: 'ngo', title: 'An NGO', href: '/ngos/3' },
     ]))
     const { user } = setup()
     await typeAndWait(user, 'company')
     expect(screen.getAllByRole('option').map((row) => row.getAttribute('href'))).toEqual([
-      '/companies/1', '/intreprinderi-publice/2', '/ngos/3',
+      '/companies/1?lang=en', '/public-enterprises/2?lang=en', '/ngos/3?lang=en',
     ])
     expect(screen.getByText('ONG · Iași')).toBeInTheDocument()
   })
@@ -132,7 +134,7 @@ describe('LandingSearch', () => {
     expect(closed).not.toHaveTextContent('NEDETERMINAT')
     expect(open).toHaveTextContent('București')
     expect(open).not.toHaveTextContent('Înregistrată')
-    expect(open).toHaveAttribute('href', '/ngos/registry/3117-A-2026')
+    expect(open).toHaveAttribute('href', '/ngos/registry/3117-A-2026?lang=en')
   })
 
   it('shows an organisation no page holds as a plain row, which Enter never passes over', async () => {
@@ -148,7 +150,7 @@ describe('LandingSearch', () => {
     expect(plain).toHaveAttribute('aria-disabled', 'true')
     expect(plain).toHaveTextContent('Organizație · Sibiu · fără profil pe platformă')
     expect(plain).toHaveTextContent('4408836')
-    expect(linked).toHaveAttribute('href', '/companies/44088366')
+    expect(linked).toHaveAttribute('href', '/companies/44088366?lang=en')
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(navigate).not.toHaveBeenCalled()
     // The answer stays in view.
@@ -176,9 +178,9 @@ describe('LandingSearch', () => {
     const hrefOf = (hit: EntitySearchHit) => (hit.href.startsWith('/entities/') ? hit.href.replace('/entities/', '/procurement/institutions/') : null)
     render(<LandingSearch hrefOf={hrefOf} fixedScope={{ label: 'Achiziții', Icon: Building2 }} />, { queryClient: createTestQueryClient() })
     const input = await typeAndWait(user, 'municipiul')
-    expect(screen.getAllByRole('option').map((row) => row.getAttribute('href'))).toEqual(['/procurement/institutions/4541580', '/procurement/institutions/4305857'])
+    expect(screen.getAllByRole('option').map((row) => row.getAttribute('href'))).toEqual(['/procurement/institutions/4541580?lang=en', '/procurement/institutions/4305857?lang=en'])
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect(navigate).toHaveBeenCalledWith({ to: '/procurement/institutions/4541580' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/procurement/institutions/4541580', search: { lang: 'en' } })
   })
 
   it('blocks highlighted stale results when the query changes', async () => {
@@ -635,7 +637,7 @@ describe('LandingSearch', () => {
 
       const options = screen.getAllByRole('option')
       expect(options[0].tagName).toBe('A')
-      expect(options[0]).toHaveAttribute('href', '/entities/4541580')
+      expect(options[0]).toHaveAttribute('href', '/entities/4541580?lang=en')
     })
   })
 
@@ -767,7 +769,7 @@ describe('LandingSearch', () => {
       expect(input.closest('[role="group"]')?.className).not.toContain('outline-ring')
       // The list stays open — the chip has just changed what it shows.
       await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
-      expect(screen.getAllByRole('option')[0]).toHaveAttribute('href', '/companies/2816464')
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute('href', '/companies/2816464?lang=en')
       // The header names the scope.
       expect(document.querySelector('[data-search-header]')).toHaveTextContent('Firme')
       // The scope reaches the API before pagination.
@@ -924,7 +926,7 @@ it('accepts an INS keyword chip and renders a matrix code linked to its detail p
   expect(input).toHaveValue('populație')
   expect(screen.getByLabelText('Elimină filtrul Statistici INS')).toBeInTheDocument()
   await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
-  expect(screen.getByRole('option')).toHaveAttribute('href', '/ins/seturi/POP107D')
+  expect(screen.getByRole('option')).toHaveAttribute('href', '/ins/seturi/POP107D?lang=en')
   expect(screen.getByRole('option')).toHaveTextContent('POP107D')
   expect(searchEntities).toHaveBeenLastCalledWith({ q: 'populație', docTypes: ['ins_dataset'], limit: 8 }, expect.any(AbortSignal))
 })

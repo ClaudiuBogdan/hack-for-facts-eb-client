@@ -3,7 +3,7 @@ import { Banknote, DollarSign, Euro } from "lucide-react";
 import { SegmentedChoice } from "@/components/sidebar/segmented-choice";
 import { RailIndicator } from "@/components/sidebar/rail-indicator";
 import { useUserCurrency } from "@/lib/hooks/useUserCurrency";
-import { useSearch } from "@tanstack/react-router";
+import { useLocation, useSearch } from "@tanstack/react-router";
 import { setPreferenceCookie, USER_CURRENCY_STORAGE_KEY } from "@/lib/user-preferences";
 import type { Currency } from "@/schemas/charts";
 import { parseCurrencyParam, resolveNormalizationSettings, type NormalizationInput } from "@/lib/globalSettings/params";
@@ -23,7 +23,10 @@ function useCurrencyChoice(initialCurrency?: Currency) {
         : { forcedOverrides: {} as ReturnType<typeof resolveNormalizationSettings>["forcedOverrides"] };
 
     const urlCurrency = parseCurrencyParam((search as Record<string, unknown>).currency as string | undefined);
-    const selectedCurrency = forcedOverrides.currency ?? urlCurrency ?? userCurrency;
+    // A clean PNRR link opens in the national indicators' source currency.
+    // Keep this display default out of the URL and the global preference.
+    const isPnrr = useLocation({ select: ({ pathname }) => pathname === "/pnrr" || pathname === "/pnrr/" });
+    const selectedCurrency = forcedOverrides.currency ?? urlCurrency ?? (isPnrr ? "EUR" : userCurrency);
 
     const applyCurrency = (next: Currency) => {
         if (typeof window !== "undefined") {

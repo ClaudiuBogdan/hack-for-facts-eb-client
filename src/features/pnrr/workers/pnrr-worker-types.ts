@@ -23,6 +23,7 @@ export type PnrrWorkerMeta = {
   readonly indicatorSource: 'worker'
   readonly beneficiaryPaymentCount: number
   readonly officialAllocatedTotalEur: number | null
+  readonly officialReceivedTotalEur?: number | null
   readonly officialPaidTotalEur: number | null
   readonly paidBeneficiaryCount: number | null
   readonly projectCapability: 'legacy_unversioned'
@@ -207,6 +208,7 @@ export type PnrrOverviewMeta = Pick<
   | 'beneficiaryPaymentCount'
   | 'officialAllocatedTotalEur'
   | 'officialPaidTotalEur'
+  | 'officialReceivedTotalEur'
   | 'paidBeneficiaryCount'
   | 'paymentCapability'
   | 'indicatorCapability'

@@ -174,5 +174,5 @@ it.each([
 
 it('retains the annulment and drops the race for the earlier count', () => {
   const count = { contest: { status: 'annulled' }, turnout: [], participation: null, race: { tied: false } }
-  expect(placeTurnoutsOf({ mayor2024General: count }).mayor2024General).toMatchObject({ annulled: true, race: null })
+  expect(placeTurnoutsOf({ mayor2024FirstDay: count }).mayor2024FirstDay).toMatchObject({ annulled: true, race: null })
 })

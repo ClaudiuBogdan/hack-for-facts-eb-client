@@ -15,7 +15,10 @@ import { EnterpriseSearch } from './hub-search'
 const navigate = vi.fn()
 const searchEntities = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useMatches: ({ select }: { select: (matches: readonly unknown[]) => boolean }) =>
+    select([{ context: { locale: 'ro' } }]),
   Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
     <a href={typeof to === 'string' ? to : '#'} {...props}>
       {children}

@@ -42,7 +42,7 @@ export type LandingEntry = {
   readonly title: MessageDescriptor
   /** What this surface answers — the thing the sidebar's bare label cannot say. */
   readonly blurb: MessageDescriptor
-  readonly to: LinkProps['to']
+  readonly to: Extract<(typeof SECTIONS)[number]['entries'][number]['to'], LinkProps['to']>
   readonly icon: typeof Landmark
   /** Omitted = always shown. */
   readonly gate?: () => boolean
@@ -54,7 +54,7 @@ export type LandingGroup = {
   readonly entries: readonly LandingEntry[]
 }
 
-export const LANDING_GROUPS: readonly LandingGroup[] = [
+const SECTIONS = [
   {
     key: 'bani',
     title: msg`Banii publici`,
@@ -74,6 +74,7 @@ export const LANDING_GROUPS: readonly LandingGroup[] = [
       {
         title: msg`Investiții publice`,
         blurb: msg`Obiective de investiții, etape și plăți, pe județ și localitate.`,
+        // Keep this gated route in Romanian until an English version is available.
         to: '/investitii-publice',
         icon: Wrench,
         gate: () => isFeatureEnabled('publicInvestments'),
@@ -173,7 +174,9 @@ export const LANDING_GROUPS: readonly LandingGroup[] = [
       },
     ],
   },
-]
+] as const
+
+export const LANDING_GROUPS: readonly LandingGroup[] = SECTIONS
 
 /** Applies each entry's gate and drops groups left empty. */
 export function visibleGroups(): readonly LandingGroup[] {

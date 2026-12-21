@@ -11,15 +11,14 @@ This guide documents how to access major resources and parameters programmatical
 - [Public discovery API schema](https://transparenta.eu/ai/openapi.json) documents the sitemap and readiness endpoints. Public GraphQL queries use `POST https://api.transparenta.eu/api/v1/graphql` with a JSON `query` and optional `variables`.
 
 ## Entities
-- Path: `/entities/{cui}`
-- Parameters:
-  - `year` (number, 2016-2025)
-  - `period` (`YEAR` | `QUARTER` | `MONTH`)
-  - `view` (`overview` | `map` | `income-trends` | `expense-trends`)
-  - `normalization` (`total` | `total_euro` | `per_capita` | `per_capita_euro`)
-  - `accountCategory` (`ch` | `vn`)
-- Parameter schema: https://transparenta.eu/ai/entities-parameters.json
-- Example: `/entities/4267117?year=2024&view=overview`
+
+Open `/entities/{cui}` for a public institution. The [entity parameter schema](https://transparenta.eu/ai/entities-parameters.json) gives the supported year range and all accepted filters.
+
+- Use `period=YEAR`, `period=QUARTER&quarter=Q1` or `period=MONTH&month=03` with the selected `year`.
+- The default budget view is `main-info`. Other views include `contracts`, `commitments`, `ins`, `public-enterprises`, `pnrr` and `profile`.
+- Use `normalization=total` or `normalization=per_capita` with `currency=RON`, `EUR` or `USD`. Legacy `percent_gdp` links redirect to `total` and keep the selected currency.
+- Markdown covers the budget view. For `?view=contracts`, a request with `Accept: text/markdown` returns HTML. The explicit `.md?view=contracts` address returns 404.
+- Compare the [2024 budget in HTML](https://transparenta.eu/entities/4267117?year=2024) with [its Markdown tables](https://transparenta.eu/entities/4267117.md?year=2024). Check the period and any partial-year label.
 
 ## Public institutions
 
@@ -31,11 +30,12 @@ This guide documents how to access major resources and parameters programmatical
 The institution link carries the year and measure where the budget page supports them. That page shows the institution's budget on its own reporting basis. Use `/public-institutions?view=line-items` to open the breakdown.
 
 ## Budget Explorer
-- Path: `/budget-explorer`
+- Without an explorer option, `/budget-explorer` redirects to `/national-budget`. A valid `year` becomes `an`, and the redirect drops `accountCategory`. For example, `/budget-explorer?year=2024` goes to `/national-budget?an=2024`.
+- To open the explorer, include at least one of `view`, `primary`, `depth`, `transferFilter`, `search`, `filter`, `treemapPrimary` or `treemapPath`.
 - Purpose: Explore budget composition across categories and years
 - Parameters:
   - `view` (`overview` | `treemap` | `sankey` | `list`)
-  - `primary` (`fn` | `ec`), `depth` (`main` | `detail`)
+  - `primary` (`fn` | `ec`), `depth` (`chapter` | `subchapter` | `paragraph`)
   - `filter` (object): includes `report_period`, `account_category`, `normalization`, `report_type`
 - Parameter schema: https://transparenta.eu/ai/budget-explorer-parameters.json
 - Example: `/budget-explorer?view=treemap&primary=fn`
@@ -87,4 +87,3 @@ Open `/procurement/analytics` with `dupa=inregistrari` for the records list. Use
 - Year range: see each `parameters.json` for current min/max
 - All parameters are optional unless stated; defaults are provided by the UI
 - For canonical patterns refer to the metadata in `<head>` and `llms.txt`
-

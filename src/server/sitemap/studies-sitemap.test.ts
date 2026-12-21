@@ -34,7 +34,8 @@ describe('the studies sitemap', () => {
     const child = await respondChildSitemap('studii-1.xml', { env: {}, fetchApi: noApi })
     expect(child.status).toBe(200)
     const xml = await child.text()
-    for (const path of ['/studii', '/studii/populatia-si-mobilitatea-romaniei', '/studii/populatia-si-mobilitatea-romaniei/metodologie', '/studii/populatia-si-mobilitatea-romaniei/exploreaza', '/studii/populatia-si-mobilitatea-romaniei/editii']) {
+    expect(xml).not.toContain('/exploreaza')
+    for (const path of ['/studii', '/studii/populatia-si-mobilitatea-romaniei', '/studii/populatia-si-mobilitatea-romaniei/metodologie', '/studii/populatia-si-mobilitatea-romaniei/sinteza', '/studii/populatia-si-mobilitatea-romaniei/demografie', '/studii/populatia-si-mobilitatea-romaniei/play', '/studii/populatia-si-mobilitatea-romaniei/editii']) {
       expect(xml).toContain(`<loc>https://transparenta.eu${path}</loc>`)
     }
   })

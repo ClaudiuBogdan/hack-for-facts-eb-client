@@ -168,7 +168,8 @@ export function BottomAxis({
   left,
   width,
   y,
-}: Readonly<{ axis: Axis; left: number; width: number; y: number }>) {
+  format = formatTick,
+}: Readonly<{ axis: Axis; left: number; width: number; y: number; format?: (value: number) => string }>) {
   return (
     <g>
       {axis.ticks.map((tick, index) => {
@@ -179,7 +180,7 @@ export function BottomAxis({
           <g key={tick}>
             <line x1={x} x2={x} y1={y} y2={y + 4} className="stroke-foreground/30" />
             <text x={x} y={y + 16} textAnchor={first ? 'start' : last ? 'end' : 'middle'} className="fill-muted-foreground text-[11px] tabular-nums">
-              {formatTick(tick)}
+              {format(tick)}
             </text>
           </g>
         )
