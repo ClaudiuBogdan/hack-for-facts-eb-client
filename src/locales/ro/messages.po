@@ -543,6 +543,10 @@ msgstr "(real)"
 msgid "(restul, nelistat)"
 msgstr "(restul, nelistat)"
 
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:25
+msgid "(rezultat derivat din voturi)"
+msgstr "(rezultat derivat din voturi)"
+
 #: src/components/shared/procurement-data/evidence-link.tsx:59
 #: src/features/justice/components/justice-source-line.tsx:20
 #: src/features/parliament/components/bills-stages-rows.tsx:439
@@ -2264,7 +2268,7 @@ msgid "{0} pe {1}"
 msgstr "{0} pe {1}"
 
 #. placeholder {0}: names.join(', ')
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:141
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:146
 msgid "{0} pe {day}"
 msgstr "{0} pe {day}"
 
@@ -3016,7 +3020,7 @@ msgid "{0}: mai puține situații decât în anul precedent — acoperire observ
 msgstr "{0}: mai puține situații decât în anul precedent — acoperire observată, posibil parțială, nu un an complet."
 
 #. placeholder {0}: countyName(judet ?? '')
-#: src/features/elections/analytics/components/mandate-view.tsx:54
+#: src/features/elections/analytics/components/mandate-view.tsx:59
 msgid "{0}: mandatele nu sunt încă în date."
 msgstr "{0}: mandatele nu sunt încă în date."
 
@@ -4703,6 +4707,10 @@ msgstr "{name}: nu e încă în date"
 msgid "{name}: rata nu e în date"
 msgstr "{name}: rata nu e în date"
 
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:12
+msgid "{names} și încă {rest}"
+msgstr "{names} și încă {rest}"
+
 #: src/features/procurement/lib/contract-award-text.ts:34
 msgid "{native}, fără echivalent în lei"
 msgstr "{native}, fără echivalent în lei"
@@ -5779,6 +5787,10 @@ msgstr "{year} (până în {month})"
 msgid "{year} (parțial)"
 msgstr "{year} (parțial)"
 
+#: src/features/elections/analytics/components/mandate-view.tsx:82
+msgid "{year} (rezultat derivat din voturi)"
+msgstr "{year} (rezultat derivat din voturi)"
+
 #: src/features/private-companies/components/profile/company-years-band.tsx:274
 msgid "{year} {publisher}: bilanțul pe {year}"
 msgstr "{year} {publisher}: bilanțul pe {year}"
@@ -6604,11 +6616,11 @@ msgid "A doua repartizare"
 msgstr "A doua repartizare"
 
 #. placeholder {0}: format.n(total(scoped.second))
-#: src/features/elections/analytics/components/mandate-view.tsx:45
+#: src/features/elections/analytics/components/mandate-view.tsx:50
 msgid "a doua repartizare: {0}; nu se adună"
 msgstr "a doua repartizare: {0}; nu se adună"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:45
+#: src/features/elections/analytics/components/mandate-view.tsx:50
 msgid "a doua repartizare: nu e încă în date"
 msgstr "a doua repartizare: nu e încă în date"
 
@@ -6872,7 +6884,7 @@ msgstr "Abțineri"
 #: src/components/charts/redesign/chart-view-redesign.tsx:95
 #: src/components/sidebar/nav-main.tsx:45
 #: src/features/budget-map/components/map-page.tsx:84
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:200
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:205
 #: src/features/elections/place/lib/place-head.ts:74
 #: src/features/entities/seo/entity-share-seo.ts:284
 #: src/features/legal/components/hub/legislation-hub.tsx:114
@@ -9460,13 +9472,13 @@ msgid "Alege un interval de cel mult 366 de zile sau un vorbitor."
 msgstr "Alege un interval de cel mult 366 de zile sau un vorbitor."
 
 #: src/features/elections/analytics/components/analytics-charts.tsx:165
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:165
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:170
 #: src/features/elections/analytics/components/harta-county-map.tsx:110
 #: src/features/elections/analytics/components/harta-county-map.tsx:122
 msgid "Alege un județ"
 msgstr "Alege un județ"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:51
+#: src/features/elections/analytics/lib/analytics-views.ts:54
 msgid "Alege un județ ca să-i vezi localitățile."
 msgstr "Alege un județ ca să-i vezi localitățile."
 
@@ -9532,7 +9544,7 @@ msgid "Alegerea nu s-a putut salva. Urmărirea opțională este oprită în acea
 msgstr "Alegerea nu s-a putut salva. Urmărirea opțională este oprită în această filă."
 
 #: src/components/sidebar/nav-main.tsx:81
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:204
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:209
 #: src/features/elections/catalog/elections-catalog-text.ts:24
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:175
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:309
@@ -9564,7 +9576,7 @@ msgstr "Alegeri parlamentare"
 msgid "Alegeri prezidențiale"
 msgstr "Alegeri prezidențiale"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:35
+#: src/features/elections/analytics/lib/partide-notes.ts:47
 msgid "Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii."
 msgstr "Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii."
 
@@ -9648,7 +9660,7 @@ msgstr "Ales"
 msgid "Alianța Dreapta Unită USR - PMP - Forța Dreptei și Alianța PSD + PNL sunt linii proprii; celelalte alianțe (și listele Dreapta Unită cu mai puține partide) și partidele mici sunt „Alte partide\"."
 msgstr "Alianța Dreapta Unită USR - PMP - Forța Dreptei și Alianța PSD + PNL sunt linii proprii; celelalte alianțe (și listele Dreapta Unită cu mai puține partide) și partidele mici sunt „Alte partide\"."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:39
+#: src/features/elections/analytics/lib/partide-notes.ts:51
 msgid "Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide\"."
 msgstr "Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide\"."
 
@@ -9664,7 +9676,7 @@ msgstr "Alianțe locale care au câștigat câte o primărie, cu membri document
 msgid "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
 msgstr "Alianțe locale cu membri documentați de Transparenta.eu (8 decembrie 2026): Coaliția pentru Maramureș (2020): PSD, PNȚCD și PPU-SL (Europa Liberă, 22 septembrie 2020); PRO Caraș-Severin (2020): PSD, PRO România și ALDE (reper24, 21 iulie 2020); Alianța Social Liberală (Ilfov, 2020): PSD și ALDE (Expresul de Buftea, 4 octombrie 2020); Alianța Maghiară din Transilvania (2020): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (MTI, 20 octombrie 2020), unite într-un singur partid din 1 noiembrie 2022 (Telex, 2 noiembrie 2022); Alianța Electorală MPP–EMNP (2016): Partidul Civic Maghiar și Partidul Popular Maghiar din Transilvania (ProTV, 6 iunie 2016). Primele trei se sprijină numai pe presă. Comunitatea Rușilor Lipoveni din România este o singură organizație, nu o alianță (BEC, Hotărârea nr. 10/2020; ProTV, 7 iunie 2016)."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:36
+#: src/features/elections/analytics/lib/partide-notes.ts:48
 msgid "Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC."
 msgstr "Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC."
 
@@ -9935,6 +9947,11 @@ msgstr "Alte instituții"
 #: src/features/public-enterprises/lib/hub-text.ts:43
 msgid "Alte instituții publice centrale"
 msgstr "Alte instituții publice centrale"
+
+#. placeholder {0}: others.length
+#: src/features/elections/analytics/lib/mayoralty-ranking.ts:60
+msgid "Alte liste ({0})"
+msgstr "Alte liste ({0})"
 
 #: src/features/procurement/lib/home-categories.ts:32
 msgid "Alte lucrări de construcții"
@@ -10571,7 +10588,7 @@ msgstr "Analiza se pregătește"
 msgid "Analiza: stratul {0}, generat pe {1}, pe corpusul din {2}"
 msgstr "Analiza: stratul {0}, generat pe {1}, pe corpusul din {2}"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:207
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:212
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:193
 #: src/features/justice/components/analysis/analysis-head.tsx:106
 #: src/features/justice/components/hub/justice-hub-hero.tsx:54
@@ -12811,7 +12828,7 @@ msgstr "Banii sectorului <0/>non-profit"
 #~ msgid "Bar Chart (Aggregated)"
 #~ msgstr "Grafic bare (agregat)"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:50
+#: src/features/elections/analytics/lib/analytics-views.ts:53
 msgid "Bara: câți au votat, pe aceeași scară pentru toate scrutinele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
 msgstr "Bara: câți au votat, pe aceeași scară pentru toate scrutinele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
 
@@ -14003,7 +14020,7 @@ msgstr "Camera"
 #~ msgstr "Cameră"
 
 #. placeholder {0}: key.slice(1)
-#: src/features/elections/analytics/lib/partide-notes.ts:25
+#: src/features/elections/analytics/lib/partide-notes.ts:30
 msgid "Camera {0}"
 msgstr "Camera {0}"
 
@@ -14117,7 +14134,7 @@ msgstr "Cameră proprie · Senat"
 msgid "Cameră proprie {0} · Ședințe comune {1}"
 msgstr "Cameră proprie {0} · Ședințe comune {1}"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:43
+#: src/features/elections/analytics/lib/partide-notes.ts:55
 msgid "Camera și Senatul nu se adună."
 msgstr "Camera și Senatul nu se adună."
 
@@ -14271,7 +14288,7 @@ msgstr "Când intră în vigoare"
 #~ msgid "Candidat neconfirmat dintr-un caz de revizuire; verifică încrederea."
 #~ msgstr ""
 
-#: src/features/elections/analytics/lib/analytics-views.ts:60
+#: src/features/elections/analytics/lib/analytics-views.ts:63
 msgid "Candidați"
 msgstr "Candidați"
 
@@ -14586,7 +14603,7 @@ msgstr "Câștiguri"
 msgid "Cât"
 msgstr "Cât"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:42
+#: src/features/elections/analytics/lib/analytics-views.ts:45
 msgid "Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024"
 msgstr "Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024"
 
@@ -14700,7 +14717,7 @@ msgstr "Cât de mult s-au schimbat estimările de la o lege la alta?"
 msgid "Cât de recente sunt datele"
 msgstr "Cât de recente sunt datele"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:77
+#: src/features/elections/analytics/lib/analytics-views.ts:80
 msgid "Cât de strânse au fost cursele pentru primărie"
 msgstr "Cât de strânse au fost cursele pentru primărie"
 
@@ -15069,11 +15086,11 @@ msgstr "Câți au votat în afara țării și ce pondere au avut."
 msgid "Câți au votat în fiecare județ, la fiecare alegere care o publică."
 msgstr "Câți au votat în fiecare județ, la fiecare alegere care o publică."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:67
+#: src/features/elections/analytics/lib/analytics-views.ts:70
 msgid "Câți au votat la fiecare referendum"
 msgstr "Câți au votat la fiecare referendum"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:50
+#: src/features/elections/analytics/lib/analytics-views.ts:53
 msgid "Câți au votat la fiecare scrutin, 1990–2025, în toată țara"
 msgstr "Câți au votat la fiecare scrutin, 1990–2025, în toată țara"
 
@@ -15087,11 +15104,11 @@ msgstr "Câți au votat nu e în date."
 msgid "Câți au votat, {0}–{1}"
 msgstr "Câți au votat, {0}–{1}"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:76
+#: src/features/elections/analytics/lib/analytics-views.ts:79
 msgid "Câți au votat, unde și când"
 msgstr "Câți au votat, unde și când"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:60
+#: src/features/elections/analytics/lib/analytics-views.ts:63
 msgid "Câți candidați a avut fiecare cursă"
 msgstr "Câți candidați a avut fiecare cursă"
 
@@ -15876,7 +15893,7 @@ msgstr "Ce arată harta"
 msgid "Ce au cheltuit primăriile și consiliul județean în {year}, în lei pe locuitor"
 msgstr "Ce au cheltuit primăriile și consiliul județean în {year}, în lei pe locuitor"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:78
+#: src/features/elections/analytics/lib/analytics-views.ts:81
 msgid "Ce au hotărât românii la referendumuri, 1991–2019"
 msgstr "Ce au hotărât românii la referendumuri, 1991–2019"
 
@@ -15888,7 +15905,7 @@ msgstr "Ce au încasat primăriile și consiliul județean în {year}, în lei p
 #~ msgid "Ce cheltuie statul peste încasări se acoperă din împrumuturi, care se dau înapoi cu dobândă din bugetele anilor următori."
 #~ msgstr "Ce cheltuie statul peste încasări se acoperă din împrumuturi, care se dau înapoi cu dobândă din bugetele anilor următori."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:249
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:254
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:633
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:542
 msgid "Ce citești"
@@ -16406,11 +16423,11 @@ msgstr "CEDO"
 msgid "Cei care au votat și înscrișii pe liste, în fiecare localitate."
 msgstr "Cei care au votat și înscrișii pe liste, în fiecare localitate."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:52
+#: src/features/elections/analytics/lib/analytics-views.ts:55
 msgid "Cei care au votat și înscrișii pe liste, la Cameră, 2020 și 2024; rata, doar unde o dă API-ul."
 msgstr "Cei care au votat și înscrișii pe liste, la Cameră, 2020 și 2024; rata, doar unde o dă API-ul."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:67
+#: src/features/elections/analytics/lib/analytics-views.ts:70
 msgid "Cei care au votat și înscrișii pe liste; rata, doar unde o dă API-ul."
 msgstr "Cei care au votat și înscrișii pe liste; rata, doar unde o dă API-ul."
 
@@ -16513,7 +16530,7 @@ msgstr "Cel mai votat la Cameră, 2024: {0}"
 msgid "Cel mai votat nu e numit „ales\": cursa e numărătoarea, nu rezultatul validat."
 msgstr "Cel mai votat nu e numit „ales\": cursa e numărătoarea, nu rezultatul validat."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:61
+#: src/features/elections/analytics/lib/analytics-views.ts:64
 msgid "Cel mai votat, după felul localității"
 msgstr "Cel mai votat, după felul localității"
 
@@ -16859,7 +16876,7 @@ msgstr "Cele mai recente"
 msgid "Cele mai recente valori, cu județul și țara ca reper. Fiecare deschide seria completă."
 msgstr "Cele mai recente valori, cu județul și țara ca reper. Fiecare deschide seria completă."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:59
+#: src/features/elections/analytics/lib/analytics-views.ts:62
 msgid "Cele mai strânse curse"
 msgstr "Cele mai strânse curse"
 
@@ -17669,7 +17686,7 @@ msgstr "Cifre publicate pe platformă"
 msgid "Cifre schimbate:"
 msgstr "Cifre schimbate:"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:514
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:526
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:310
 #: src/features/elections/place/components/place-page.tsx:407
 #: src/features/justice/components/analysis/analysis-figures.tsx:15
@@ -17903,7 +17920,7 @@ msgstr "Cine a câștigat și cine a pierdut"
 msgid "Cine a dat cui nu e tipărit, de aceea nu legăm bugetele între ele."
 msgstr "Cine a dat cui nu e tipărit, de aceea nu legăm bugetele între ele."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:74
+#: src/features/elections/analytics/lib/analytics-views.ts:77
 msgid "Cine a obținut mandatele la alegerile locale din 2024"
 msgstr "Cine a obținut mandatele la alegerile locale din 2024"
 
@@ -17915,7 +17932,7 @@ msgstr "Cine a obținut primăriile și mandatele de consilier la alegerile loca
 msgid "Cine a vorbit"
 msgstr "Cine a vorbit"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:36
+#: src/features/elections/analytics/lib/analytics-views.ts:39
 msgid "Cine are cele mai multe primării, pe județe"
 msgstr "Cine are cele mai multe primării, pe județe"
 
@@ -18211,7 +18228,7 @@ msgstr "clădire"
 msgid "clasă CAEN calificată {codes}"
 msgstr "clasă CAEN calificată {codes}"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:29
+#: src/features/elections/analytics/lib/analytics-views.ts:30
 #: src/features/public-institutions/components/public-institutions-figures.tsx:22
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:235
 msgid "Clasament"
@@ -18267,10 +18284,6 @@ msgstr "Clasamentul nu a putut fi citit."
 #: src/features/procurement/components/procurement-authority-slice.tsx:342
 #~ msgid "Clasamentul pe valoare nu este disponibil aici, așa că ordinea este dată de numărul de înregistrări."
 #~ msgstr ""
-
-#: src/features/elections/analytics/lib/analytics-views.ts:29
-msgid "Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."
-msgstr "Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."
 
 #: src/features/legal/components/hub/legislation-hub-head.tsx:164
 #~ msgid "Clasamentul se încarcă cu JavaScript. Toate actele, în director"
@@ -19763,7 +19776,7 @@ msgstr "consemnat în fișa Camerei Deputaților"
 msgid "consemnat în fișa Senatului"
 msgstr "consemnat în fișa Senatului"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:44
+#: src/features/elections/analytics/components/mandate-view.tsx:49
 msgid "Consilieri generali, prima repartizare"
 msgstr "Consilieri generali, prima repartizare"
 
@@ -19771,21 +19784,21 @@ msgstr "Consilieri generali, prima repartizare"
 msgid "Consilieri județeni"
 msgstr "Consilieri județeni"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:44
+#: src/features/elections/analytics/components/mandate-view.tsx:49
 msgid "Consilieri județeni, prima repartizare"
 msgstr "Consilieri județeni, prima repartizare"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:37
-#: src/features/elections/analytics/lib/analytics-views.ts:37
+#: src/features/elections/analytics/components/mandate-view.tsx:42
+#: src/features/elections/analytics/lib/analytics-views.ts:40
 #: src/features/elections/front-door/components/front-door-bands.tsx:137
 msgid "Consilieri locali"
 msgstr "Consilieri locali"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:77
+#: src/features/elections/analytics/components/mandate-view.tsx:124
 msgid "Consilierii locali"
 msgstr "Consilierii locali"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:37
+#: src/features/elections/analytics/lib/analytics-views.ts:40
 msgid "Consilierii locali, pe partide"
 msgstr "Consilierii locali, pe partide"
 
@@ -19810,11 +19823,11 @@ msgstr "Consilii locale {year}"
 msgid "Consilii locale 2024"
 msgstr "Consilii locale 2024"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:22
+#: src/features/elections/analytics/lib/partide-notes.ts:27
 msgid "Consilii locale 2024 · mandate: {seats}."
 msgstr "Consilii locale 2024 · mandate: {seats}."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:21
+#: src/features/elections/analytics/lib/partide-notes.ts:26
 msgid "Consilii locale 2024 · voturi: {votes}."
 msgstr "Consilii locale 2024 · voturi: {votes}."
 
@@ -19838,7 +19851,7 @@ msgstr "Consiliile județene (2004–2024): listele fără cheie de partid sunt 
 msgid "Consiliile județene au două repartizări de mandate, arătate separat: nu se adună."
 msgstr "Consiliile județene au două repartizări de mandate, arătate separat: nu se adună."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:35
+#: src/features/elections/analytics/lib/analytics-views.ts:38
 msgid "Consiliile județene, cele două repartizări"
 msgstr "Consiliile județene, cele două repartizări"
 
@@ -19867,7 +19880,7 @@ msgstr "Consiliu local"
 msgid "Consiliul Concurenței"
 msgstr "Consiliul Concurenței"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:100
+#: src/features/elections/analytics/lib/analytics-views.ts:103
 msgid "Consiliul General"
 msgstr "Consiliul General"
 
@@ -19875,7 +19888,7 @@ msgstr "Consiliul General"
 msgid "Consiliul General (voturile din sector)"
 msgstr "Consiliul General (voturile din sector)"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:79
+#: src/features/elections/analytics/components/mandate-view.tsx:126
 #: src/features/elections/catalog/elections-catalog-text.ts:118
 msgid "Consiliul General al Municipiului București"
 msgstr "Consiliul General al Municipiului București"
@@ -19884,7 +19897,7 @@ msgstr "Consiliul General al Municipiului București"
 msgid "Consiliul General, 2024"
 msgstr "Consiliul General, 2024"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:35
+#: src/features/elections/analytics/lib/analytics-views.ts:38
 msgid "Consiliul județean"
 msgstr "Consiliul județean"
 
@@ -22138,8 +22151,8 @@ msgstr "Cum au evoluat achizițiile directe din 2019?"
 msgid "Cum au evoluat contractele, pe trimestre?"
 msgstr "Cum au evoluat contractele, pe trimestre?"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:484
-#: src/features/elections/analytics/lib/analytics-views.ts:88
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:496
+#: src/features/elections/analytics/lib/analytics-views.ts:91
 msgid "Cum au răspuns alegătorii la referendum"
 msgstr "Cum au răspuns alegătorii la referendum"
 
@@ -22147,7 +22160,7 @@ msgstr "Cum au răspuns alegătorii la referendum"
 msgid "Cum au votat alegătorii din această localitate la alegeri și referendumuri."
 msgstr "Cum au votat alegătorii din această localitate la alegeri și referendumuri."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:73
+#: src/features/elections/analytics/lib/analytics-views.ts:76
 msgid "Cum au votat românii partidele, de la o alegere la alta"
 msgstr "Cum au votat românii partidele, de la o alegere la alta"
 
@@ -22466,7 +22479,7 @@ msgstr "Data curentă"
 msgid "Current period and source"
 msgstr "Perioada curentă și sursa"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:77
+#: src/features/elections/analytics/lib/analytics-views.ts:80
 msgid "Curse"
 msgstr "Curse"
 
@@ -22558,7 +22571,7 @@ msgstr "Da"
 msgid "Da {yes}"
 msgstr "Da {yes}"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:42
+#: src/features/elections/analytics/lib/partide-notes.ts:54
 msgid "Dacă lipsește o bază comună pentru ponderile publicate, toate ponderile din comparație se calculează din voturile raportate la fiecare alegere."
 msgstr "Dacă lipsește o bază comună pentru ponderile publicate, toate ponderile din comparație se calculează din voturile raportate la fiecare alegere."
 
@@ -25213,8 +25226,8 @@ msgstr "diferența dintre buletinele din {0} și {1}, verificată de server"
 msgid "Diferența dintre două perioade"
 msgstr "Diferența dintre două perioade"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:483
-#: src/features/elections/analytics/lib/analytics-views.ts:46
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:495
+#: src/features/elections/analytics/lib/analytics-views.ts:49
 msgid "Diferența dintre primii doi la primărie"
 msgstr "Diferența dintre primii doi la primărie"
 
@@ -25227,7 +25240,7 @@ msgstr "Diferența dintre primii doi la primărie · {0}"
 msgid "Diferența dintre primii doi nu e calculată: voturile locului nu numără aceiași votanți sau au un defect cunoscut."
 msgstr "Diferența dintre primii doi nu e calculată: voturile locului nu numără aceiași votanți sau au un defect cunoscut."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:58
+#: src/features/elections/analytics/lib/analytics-views.ts:61
 msgid "Diferența dintre primii doi, în fiecare localitate"
 msgstr "Diferența dintre primii doi, în fiecare localitate"
 
@@ -25255,8 +25268,8 @@ msgstr "Diferență sub {BIN_POINTS} puncte"
 msgid "Diferența: punctele dintre primii doi, din aceleași voturi valabile, cum le calculează API-ul."
 msgstr "Diferența: punctele dintre primii doi, din aceleași voturi valabile, cum le calculează API-ul."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:46
-#: src/features/elections/analytics/lib/analytics-views.ts:58
+#: src/features/elections/analytics/lib/analytics-views.ts:49
+#: src/features/elections/analytics/lib/analytics-views.ts:61
 msgid "Diferențe"
 msgstr "Diferențe"
 
@@ -25569,7 +25582,7 @@ msgstr "Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii d
 msgid "Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă. Se numără tot doar contractele de sine stătătoare."
 msgstr "Din 2026, rândurile vin mai ales din e-licitație: comparați cu anii dinainte cu grijă. Se numără tot doar contractele de sine stătătoare."
 
-#: src/features/elections/analytics/components/mandate-view.tsx:51
+#: src/features/elections/analytics/components/mandate-view.tsx:56
 msgid "din 41 și București"
 msgstr "din 41 și București"
 
@@ -25866,7 +25879,7 @@ msgstr "din rând"
 msgid "Din raportul trimestrial; SEAP nu spune pașii."
 msgstr "Din raportul trimestrial; SEAP nu spune pașii."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:45
+#: src/features/elections/analytics/lib/analytics-views.ts:48
 msgid "Din ratele date de API pe județe, pe aceeași bază în ambele tururi."
 msgstr "Din ratele date de API pe județe, pe aceeași bază în ambele tururi."
 
@@ -27099,7 +27112,7 @@ msgstr "Drumuri, poduri și autostrăzi"
 msgid "dungi: aceeași familie politică, sub alt nume sau în alianță"
 msgstr "dungi: aceeași familie politică, sub alt nume sau în alianță"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:38
+#: src/features/elections/analytics/lib/partide-notes.ts:50
 msgid "Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea."
 msgstr "Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea."
 
@@ -28295,7 +28308,7 @@ msgstr "Este o eroare temporară a serviciului de date, nu o listă goală."
 
 #: src/components/charts/redesign/chart-view-redesign.tsx:93
 #: src/features/budget-map/components/map-page.tsx:80
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:198
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:203
 #: src/features/elections/place/components/place-page.tsx:194
 #: src/features/legal/components/hub/legislation-hub.tsx:111
 #: src/features/national-budget/home/components/person-head.tsx:136
@@ -28490,11 +28503,11 @@ msgstr "Europarlamentare"
 #. placeholder {0}: item.year
 #. placeholder {0}: key.slice(2)
 #: src/features/elections/analytics/components/partide-view.tsx:132
-#: src/features/elections/analytics/lib/partide-notes.ts:25
+#: src/features/elections/analytics/lib/partide-notes.ts:30
 msgid "Europarlamentare {0}"
 msgstr "Europarlamentare {0}"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:90
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:95
 msgid "europarlamentare {year}"
 msgstr "europarlamentare {year}"
 
@@ -28512,7 +28525,7 @@ msgstr "Europarlamentare 2019"
 msgid "Europarlamentare 2024"
 msgstr "Europarlamentare 2024"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:44
+#: src/features/elections/analytics/lib/partide-notes.ts:56
 msgid "Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date."
 msgstr "Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date."
 
@@ -29434,8 +29447,8 @@ msgstr "Departe de tendință"
 #. placeholder {0}: metricLabel(question.metric).toLowerCase()
 #. placeholder {0}: missing.map((code) => countyNameRo(code) ?? code).join(', ')
 #. placeholder {0}: missing.map(countyName).join(', ')
-#: src/features/elections/analytics/components/mandate-view.tsx:33
-#: src/features/elections/analytics/lib/partide-notes.ts:51
+#: src/features/elections/analytics/components/mandate-view.tsx:38
+#: src/features/elections/analytics/lib/partide-notes.ts:63
 #: src/features/private-companies/components/analytics/analytics-years.tsx:47
 msgid "fără {0}"
 msgstr "fără {0}"
@@ -30128,6 +30141,10 @@ msgstr "fără revizie CAEN"
 msgid "Fără revizie CAEN"
 msgstr "Fără revizie CAEN"
 
+#: src/features/elections/analytics/lib/mayoralty-ranking.ts:61
+msgid "Fără rezultat"
+msgstr "Fără rezultat"
+
 #: src/features/procurement/lib/procedure-text.ts:82
 msgid "fără rezultat legat"
 msgstr "fără rezultat legat"
@@ -30796,7 +30813,7 @@ msgstr "Fiecare instituție, cu raportul ei"
 msgid "Fiecare întrebare deschide pagina de analize avansate, cu toate cifrele."
 msgstr "Fiecare întrebare deschide pagina de analize avansate, cu toate cifrele."
 
-#: src/features/elections/analytics/components/mandate-view.tsx:95
+#: src/features/elections/analytics/components/mandate-view.tsx:142
 msgid "Fiecare județ în culoarea partidului cu cele mai multe primării. Gri înseamnă lider nedeterminat. Conturul punctat indică lipsa datelor sau o egalitate. Un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui."
 msgstr "Fiecare județ în culoarea partidului cu cele mai multe primării. Gri înseamnă lider nedeterminat. Conturul punctat indică lipsa datelor sau o egalitate. Un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui."
 
@@ -32139,7 +32156,7 @@ msgstr "Fluxul banilor"
 msgid "Fluxul modificărilor legislative: ce act s-a schimbat, prin ce act, felul schimbării și data intrării în vigoare — inclusiv modificările anunțate pentru viitor și cele fără dată înregistrată."
 msgstr "Fluxul modificărilor legislative: ce act s-a schimbat, prin ce act, felul schimbării și data intrării în vigoare — inclusiv modificările anunțate pentru viitor și cele fără dată înregistrată."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:44
+#: src/features/elections/analytics/lib/analytics-views.ts:47
 msgid "Fluxuri"
 msgstr "Fluxuri"
 
@@ -33427,8 +33444,8 @@ msgstr "Harta"
 #: src/components/sidebar/nav-main.tsx:88
 #: src/features/budget-map/components/map-page.tsx:89
 #: src/features/budget-map/components/map-page.tsx:148
-#: src/features/elections/analytics/lib/analytics-views.ts:66
-#: src/features/elections/analytics/lib/analytics-views.ts:75
+#: src/features/elections/analytics/lib/analytics-views.ts:69
+#: src/features/elections/analytics/lib/analytics-views.ts:78
 #: src/features/landing/lib/landing-groups.ts:158
 #: src/features/ngos/registry/components/registry-county-map.tsx:22
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:42
@@ -34618,6 +34635,13 @@ msgstr ""
 msgid "În 2024, ce pondere aveau în totalul țării cele <0>{units} de comune și orașe</0> din teritoriile metropolitane, fără municipiile centrale?"
 msgstr ""
 
+#. placeholder {0}: n(ranking.counted)
+#. placeholder {1}: n(published)
+#. placeholder {2}: n(difference)
+#: src/features/elections/analytics/lib/partide-notes.ts:40
+msgid "În 2024, clasamentul numără {0} primării din voturi, iar totalul publicat la Mandate este {1}. Între ele este o diferență de {2}."
+msgstr "În 2024, clasamentul numără {0} primării din voturi, iar totalul publicat la Mandate este {1}. Între ele este o diferență de {2}."
+
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/moves.tsx:133
 msgid "În 2025, din cele {total} de schimbări de domiciliu, graficul le arată doar pe cele între urban și rural. Sunt incluse și comunele departe de orașe. Nu știm câte mutări au fost dintr-un oraș în propriile împrejurimi."
 msgstr ""
@@ -34737,8 +34761,8 @@ msgstr "În bilanț, la sfârșitul anului"
 msgid "în browserul tău"
 msgstr "în browserul tău"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:215
-#: src/features/elections/analytics/components/mandate-view.tsx:34
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:220
+#: src/features/elections/analytics/components/mandate-view.tsx:39
 #: src/features/private-companies/lib/company-analytics-text.ts:370
 msgid "în București"
 msgstr "în București"
@@ -34779,6 +34803,10 @@ msgstr "În ce stare <0/>sunt"
 #: src/features/justice/components/court/justice-court-head.tsx:179
 msgid "În circumscripția: {0}"
 msgstr "În circumscripția: {0}"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:31
+msgid "În clasament, fiecare primărie câștigată de o alianță se numără o singură dată, la alianță. „Alte liste” grupează listele cu mai puțin de 10 primării la fiecare alegere. „Fără rezultat” cuprinde localitățile unde nu putem stabili câștigătorul."
+msgstr "În clasament, fiecare primărie câștigată de o alianță se numără o singură dată, la alianță. „Alte liste” grupează listele cu mai puțin de 10 primării la fiecare alegere. „Fără rezultat” cuprinde localitățile unde nu putem stabili câștigătorul."
 
 #: src/features/statistics/components/county-map/county-map.tsx:73
 msgid "în comparație"
@@ -34936,8 +34964,8 @@ msgstr "În județul"
 #. placeholder {0}: countyName(judet)
 #. placeholder {0}: countyNameRo(judet) ?? judet
 #: src/features/elections/analytics/components/curse-view.tsx:106
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:215
-#: src/features/elections/analytics/components/mandate-view.tsx:34
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:220
+#: src/features/elections/analytics/components/mandate-view.tsx:39
 #: src/features/private-companies/lib/company-analytics-text.ts:370
 msgid "în județul {0}"
 msgstr "în județul {0}"
@@ -35135,7 +35163,7 @@ msgid "In this browser"
 msgstr "În acest browser"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:25
-#: src/features/elections/analytics/lib/analytics-views.ts:50
+#: src/features/elections/analytics/lib/analytics-views.ts:53
 #: src/features/justice/components/hub/justice-hub-page.tsx:81
 #: src/features/legal/components/analytics/analysis-mode-bar.tsx:13
 #: src/features/national-budget/analytics/components/analytics-budgets.tsx:108
@@ -35152,7 +35180,7 @@ msgstr "În timp"
 msgid "În toată ordinea de zi:"
 msgstr "În toată ordinea de zi:"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:215
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:220
 msgid "în toată țara"
 msgstr "în toată țara"
 
@@ -37240,7 +37268,7 @@ msgstr "Intimat"
 msgid "Într-o asociere, câțiva câștigători semnează împreună un singur contract. SEAP publică valoarea întregului contract, nu partea fiecăruia, așa că totalurile în lei ale firmei lasă aceste contracte deoparte."
 msgstr "Într-o asociere, câțiva câștigători semnează împreună un singur contract. SEAP publică valoarea întregului contract, nu partea fiecăruia, așa că totalurile în lei ale firmei lasă aceste contracte deoparte."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:215
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:220
 msgid "într-un județ"
 msgstr "într-un județ"
 
@@ -37337,7 +37365,7 @@ msgstr "între primii doi; {0} fără diferență în date"
 msgid "Între timp, o negociere fără anunț"
 msgstr "Între timp, o negociere fără anunț"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:534
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:547
 msgid "Întrebarea"
 msgstr "Întrebarea"
 
@@ -37400,7 +37428,7 @@ msgstr "Întrebările referendumurilor naționale din 1991–2019, răspunsurile
 msgid "Întrebările și interpelările adresate de {memberName} instituțiilor responsabile."
 msgstr "Întrebările și interpelările adresate de {memberName} instituțiilor responsabile."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:65
+#: src/features/elections/analytics/lib/analytics-views.ts:68
 msgid "Întrebările și răspunsurile, la fiecare referendum"
 msgstr "Întrebările și răspunsurile, la fiecare referendum"
 
@@ -37999,8 +38027,8 @@ msgstr "județe"
 
 #: src/features/budget-map/components/map-page.tsx:188
 #: src/features/elections/analytics/components/harta-view.tsx:124
-#: src/features/elections/analytics/lib/analytics-views.ts:36
-#: src/features/elections/analytics/lib/analytics-views.ts:51
+#: src/features/elections/analytics/lib/analytics-views.ts:39
+#: src/features/elections/analytics/lib/analytics-views.ts:54
 #: src/features/justice/components/analysis/analysis-controls.tsx:105
 #: src/features/justice/lib/analysis-text.ts:23
 #: src/features/ngos/registry/components/registry-filters.tsx:222
@@ -38022,7 +38050,7 @@ msgctxt "companies hub section"
 msgid "Județe"
 msgstr "Județe"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:51
+#: src/features/elections/analytics/components/mandate-view.tsx:56
 msgid "Județe cu date"
 msgstr "Județe cu date"
 
@@ -38080,7 +38108,7 @@ msgstr "Județele în {period}"
 msgid "județul"
 msgstr "județul"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:163
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:168
 #: src/features/ngos/registry/components/registry-answer.tsx:544
 #: src/features/ngos/registry/components/registry-filters.tsx:175
 msgid "Județul"
@@ -38433,7 +38461,7 @@ msgstr "La Camera Deputaților"
 msgid "La Cameră și la Senat, tabelul arată câți alegători au votat și câți figurează pe listele fiecărui județ."
 msgstr "La Cameră și la Senat, tabelul arată câți alegători au votat și câți figurează pe listele fiecărui județ."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:45
+#: src/features/elections/analytics/lib/partide-notes.ts:57
 msgid "La Cameră, „Alte partide\" cuprinde mandatele minorităților naționale."
 msgstr "La Cameră, „Alte partide\" cuprinde mandatele minorităților naționale."
 
@@ -39492,7 +39520,7 @@ msgstr "Liniile de antet ale actului nu sunt repetate în corpul textului de mai
 #~ msgid "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din sursa oficială."
 #~ msgstr "Liniile de antet ale actului nu sunt repetate în corpul textului de mai sus acolo unde capul paginii afișează deja aceleași informații. Restul textului este reprodus întocmai din sursa oficială."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:34
+#: src/features/elections/analytics/lib/partide-notes.ts:46
 msgid "Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024)."
 msgstr "Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024)."
 
@@ -40356,13 +40384,13 @@ msgstr "Locale · {date}"
 
 #. placeholder {0}: curseYearLabel(curseYear)
 #. placeholder {0}: curseYearLabel(search.an ?? 2024)
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:110
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:479
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:115
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:491
 msgid "locale {0}"
 msgstr "locale {0}"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:92
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:106
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:97
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:111
 msgid "locale {year}"
 msgstr "locale {year}"
 
@@ -40467,7 +40495,7 @@ msgstr "localități"
 
 #: src/features/elections/analytics/components/harta-view.tsx:124
 #: src/features/elections/analytics/components/mayoralty-section.tsx:178
-#: src/features/elections/analytics/lib/analytics-views.ts:52
+#: src/features/elections/analytics/lib/analytics-views.ts:55
 #: src/features/ngos/registry/counts.ts:397
 #: src/features/private-companies/components/analytics/analytics-add-filter.tsx:40
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:163
@@ -40515,7 +40543,7 @@ msgstr "Localitățile nu s-au încărcat."
 msgid "Localitățile se citesc județ cu județ, la Cameră: alege un județ pe hartă sau din întrebare."
 msgstr "Localitățile se citesc județ cu județ, la Cameră: alege un județ pe hartă sau din întrebare."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:52
+#: src/features/elections/analytics/lib/analytics-views.ts:55
 msgid "Localitățile unui județ, la Cameră"
 msgstr "Localitățile unui județ, la Cameră"
 
@@ -41382,7 +41410,7 @@ msgstr "Mandat neasociat unui profil"
 msgid "mandate"
 msgstr "mandate"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:74
+#: src/features/elections/analytics/lib/analytics-views.ts:77
 msgid "Mandate"
 msgstr ""
 
@@ -41403,7 +41431,7 @@ msgstr "Mandate ale minorităților alocate la nivel național"
 msgid "Mandate de primar, 9 iunie 2024"
 msgstr "Mandate de primar, 9 iunie 2024"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:83
+#: src/features/elections/analytics/components/mandate-view.tsx:130
 msgid "Mandate în repartizarea finală"
 msgstr "Mandate în repartizarea finală"
 
@@ -46026,7 +46054,7 @@ msgstr "Nu am putut citi localitatea. Reîncearcă peste câteva secunde."
 msgid "Nu am putut citi localitățile."
 msgstr "Nu am putut citi localitățile."
 
-#: src/features/elections/analytics/components/mandate-view.tsx:72
+#: src/features/elections/analytics/components/mandate-view.tsx:119
 msgid "Nu am putut citi mandatele."
 msgstr "Nu am putut citi mandatele."
 
@@ -46065,6 +46093,8 @@ msgstr "Nu am putut citi referendumurile."
 msgid "Nu am putut citi rezultatele partidelor."
 msgstr "Nu am putut citi rezultatele partidelor."
 
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:560
+#: src/features/elections/analytics/components/mandate-view.tsx:95
 #: src/features/elections/analytics/components/mayoralty-section.tsx:193
 msgid "Nu am putut citi rezultatele pentru primării."
 msgstr "Nu am putut citi rezultatele pentru primării."
@@ -46848,11 +46878,11 @@ msgstr "Nu sunt încărcate acum: {0}. Pagina nu spune nimic din ele."
 #~ msgid "Nu sunt pe hartă: firmele fără un județ comun în ediția ONRC a analizei"
 #~ msgstr "Nu sunt pe hartă: firmele fără un județ comun în ediția ONRC a analizei"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:29
+#: src/features/elections/analytics/lib/partide-notes.ts:34
 msgid "Nu toate cifrele alegerilor mai vechi sunt încă verificate de platformă."
 msgstr "Nu toate cifrele alegerilor mai vechi sunt încă verificate de platformă."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:14
+#: src/features/elections/analytics/lib/partide-notes.ts:19
 msgid "Nu toate cifrele sunt încă verificate de platformă."
 msgstr "Nu toate cifrele sunt încă verificate de platformă."
 
@@ -49331,7 +49361,7 @@ msgstr "Parlamentar negăsit"
 msgid "Parlamentare"
 msgstr "Parlamentare"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:89
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:94
 msgid "parlamentare {year}"
 msgstr "parlamentare {year}"
 
@@ -49344,7 +49374,7 @@ msgid "Parlamentare 2020"
 msgstr "Parlamentare 2020"
 
 #. placeholder {0}: differs.map(lineLabel).join(', ')
-#: src/features/elections/analytics/lib/partide-notes.ts:16
+#: src/features/elections/analytics/lib/partide-notes.ts:21
 msgid "Parlamentare 2020: voturile pentru {0} sunt marcate în sursă ca diferite de totalul oficial."
 msgstr "Parlamentare 2020: voturile pentru {0} sunt marcate în sursă ca diferite de totalul oficial."
 
@@ -49479,7 +49509,7 @@ msgstr "Partea din voturi"
 msgid "Partea fiecărui locuitor din cheltuielile publice ale anului"
 msgstr "Partea fiecărui locuitor din cheltuielile publice ale anului"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:65
+#: src/features/elections/analytics/lib/analytics-views.ts:68
 msgid "Partea fiecărui răspuns din voturile valabile, cum o dă API-ul; validitatea, cum a fost publicată."
 msgstr "Partea fiecărui răspuns din voturile valabile, cum o dă API-ul; validitatea, cum a fost publicată."
 
@@ -49504,11 +49534,11 @@ msgstr "Partea nu a sosit în 30 de secunde, așa că am oprit cererea."
 msgid "Partea răspunsului „{label}”, {0}, pe județe"
 msgstr "Partea răspunsului „{label}”, {0}, pe județe"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:66
+#: src/features/elections/analytics/lib/analytics-views.ts:69
 msgid "Partea răspunsului „Da” din voturile valabile ale fiecărui județ."
 msgstr "Partea răspunsului „Da” din voturile valabile ale fiecărui județ."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:53
+#: src/features/elections/analytics/lib/analytics-views.ts:56
 msgid "Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată."
 msgstr "Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată."
 
@@ -49599,7 +49629,11 @@ msgstr "Raport de participare"
 msgid "Partid cu partid"
 msgstr "Partid cu partid"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:73
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:22
+msgid "Partid sau alianță"
+msgstr "Partid sau alianță"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:76
 msgid "Partide"
 msgstr "Partide"
 
@@ -49607,7 +49641,7 @@ msgstr "Partide"
 msgid "Partide cu mandate la Cameră, 2024"
 msgstr "Partide cu mandate la Cameră, 2024"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:37
+#: src/features/elections/analytics/lib/partide-notes.ts:49
 msgid "Partide redenumite, fiecare cu linia lui: FDSN, apoi PDSR, apoi PSD; FSN, apoi PD, apoi PDL. O listă sub 3% la toate alegerile e în „Alte partide\"."
 msgstr "Partide redenumite, fiecare cu linia lui: FDSN, apoi PDSR, apoi PSD; FSN, apoi PD, apoi PDL. O listă sub 3% la toate alegerile e în „Alte partide\"."
 
@@ -49826,7 +49860,7 @@ msgstr "pe {on}"
 msgid "Pe această pagină"
 msgstr "Pe această pagină"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:34
+#: src/features/elections/analytics/lib/analytics-views.ts:37
 msgid "Pe alegeri"
 msgstr "Pe alegeri"
 
@@ -50490,6 +50524,7 @@ msgid "Pentru <0>{reversed} din cele {total} de orașe</0> comparate, numărul p
 msgstr ""
 
 #: src/features/elections/analytics/components/mayoralty-section.tsx:203
+#: src/features/elections/analytics/lib/partide-notes.ts:45
 msgid "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
 msgstr "Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
 
@@ -50574,7 +50609,7 @@ msgstr "Pentru contracte și achiziții directe, valoarea e cea atribuită, nu c
 msgid "Pentru fiecare dintre cele din listă, anunțurile numesc altă autoritate."
 msgstr "Pentru fiecare dintre cele din listă, anunțurile numesc altă autoritate."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:54
+#: src/features/elections/analytics/lib/analytics-views.ts:57
 msgid "Pentru fiecare fel: de la cea mai mică la cea mai mare rată dată de API localităților lui."
 msgstr "Pentru fiecare fel: de la cea mai mică la cea mai mare rată dată de API localităților lui."
 
@@ -51501,15 +51536,15 @@ msgstr "Ponderea șomerilor înregistrați"
 msgid "ponderea voturilor"
 msgstr "ponderea voturilor"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:89
+#: src/features/elections/analytics/lib/analytics-views.ts:92
 msgid "Ponderea voturilor pentru candidat în fiecare județ, la {shown}."
 msgstr "Ponderea voturilor pentru candidat în fiecare județ, la {shown}."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:91
+#: src/features/elections/analytics/lib/analytics-views.ts:94
 msgid "Ponderea voturilor pentru partid în fiecare județ, la {shown}."
 msgstr "Ponderea voturilor pentru partid în fiecare județ, la {shown}."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:90
+#: src/features/elections/analytics/lib/analytics-views.ts:93
 msgid "Ponderea voturilor pentru partid la Camera 2024, pe județe și pe localitățile județului ales."
 msgstr "Ponderea voturilor pentru partid la Camera 2024, pe județe și pe localitățile județului ales."
 
@@ -52392,9 +52427,9 @@ msgid "prezență"
 msgstr "prezență"
 
 #: src/features/elections/analytics/components/locality-measure-map.tsx:44
-#: src/features/elections/analytics/lib/analytics-views.ts:45
-#: src/features/elections/analytics/lib/analytics-views.ts:67
-#: src/features/elections/analytics/lib/analytics-views.ts:76
+#: src/features/elections/analytics/lib/analytics-views.ts:48
+#: src/features/elections/analytics/lib/analytics-views.ts:70
+#: src/features/elections/analytics/lib/analytics-views.ts:79
 #: src/features/elections/catalog/election-contest-page.tsx:382
 #: src/features/elections/front-door/lib/front-door-map.ts:140
 #: src/features/elections/place/components/place-page.tsx:337
@@ -52425,7 +52460,7 @@ msgstr "prezență · {place}"
 msgid "prezență {0}"
 msgstr "prezență {0}"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:54
+#: src/features/elections/analytics/lib/analytics-views.ts:57
 msgid "Prezența după felul localității, la Cameră"
 msgstr "Prezența după felul localității, la Cameră"
 
@@ -52469,7 +52504,7 @@ msgstr "Prezența pe hartă folosește numai ratele publicate. Tabelul păstreaz
 msgid "Prezența pe județe la prezidențialele din 2025 nu e încă toată verificată de platformă."
 msgstr "Prezența pe județe la prezidențialele din 2025 nu e încă toată verificată de platformă."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:45
+#: src/features/elections/analytics/lib/analytics-views.ts:48
 msgid "Prezența pe județe și localități"
 msgstr "Prezența pe județe și localități"
 
@@ -52478,11 +52513,11 @@ msgstr "Prezența pe județe și localități"
 msgid "Prezența pe județe, {0}"
 msgstr "Prezența pe județe, {0}"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:51
+#: src/features/elections/analytics/lib/analytics-views.ts:54
 msgid "Prezența pe județe, la zilele de vot care o dau"
 msgstr "Prezența pe județe, la zilele de vot care o dau"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:482
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:494
 msgid "Prezența pe localități"
 msgstr "Prezența pe localități"
 
@@ -52521,7 +52556,7 @@ msgstr "Prezentare Parlament"
 msgid "Prezidențiale"
 msgstr "Prezidențiale"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:91
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:96
 msgid "prezidențiale {year}"
 msgstr "prezidențiale {year}"
 
@@ -52611,7 +52646,7 @@ msgstr "Primar general"
 msgid "Primar, {year}"
 msgstr "Primar, {year}"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:36
+#: src/features/elections/analytics/components/mandate-view.tsx:41
 #: src/features/elections/analytics/lib/map-ballots.ts:43
 #: src/features/elections/front-door/components/front-door-bands.tsx:136
 #: src/features/elections/front-door/lib/front-door-map.ts:97
@@ -52653,14 +52688,14 @@ msgstr "Primărie"
 msgid "Primărie de sector"
 msgstr "Primărie de sector"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:75
+#: src/features/elections/analytics/components/mandate-view.tsx:122
 msgid "Primarii"
 msgstr "Primarii"
 
 #: src/features/budget-map/components/map-page.tsx:187
 #: src/features/elections/analytics/components/mayoralty-section.tsx:82
-#: src/features/elections/analytics/lib/analytics-views.ts:33
-#: src/features/elections/analytics/lib/analytics-views.ts:43
+#: src/features/elections/analytics/lib/analytics-views.ts:36
+#: src/features/elections/analytics/lib/analytics-views.ts:46
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:52
 #: src/features/landing/lib/search-filters.ts:54
 msgid "Primării"
@@ -52669,6 +52704,11 @@ msgstr "Primării"
 #: src/features/elections/analytics/lib/map-ballots.ts:161
 msgid "Primării · {pair}"
 msgstr "Primării · {pair}"
+
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:19
+#: src/features/elections/analytics/lib/analytics-views.ts:30
+msgid "Primării câștigate de fiecare partid sau alianță"
+msgstr "Primării câștigate de fiecare partid sau alianță"
 
 #: src/features/landing/lib/landing-groups.ts:96
 msgid "Primării, ministere, școli și spitale, comparate după venituri și cheltuieli."
@@ -52721,7 +52761,7 @@ msgstr "Primăriile, 2024"
 msgid "Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF."
 msgstr "Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:34
+#: src/features/elections/analytics/lib/analytics-views.ts:37
 msgid "Primăriile, la ultimele trei alegeri locale"
 msgstr "Primăriile, la ultimele trei alegeri locale"
 
@@ -52729,7 +52769,7 @@ msgstr "Primăriile, la ultimele trei alegeri locale"
 msgid "Primăriile, pe județe"
 msgstr "Primăriile, pe județe"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:33
+#: src/features/elections/analytics/lib/analytics-views.ts:36
 msgid "Primăriile, pe partide"
 msgstr "Primăriile, pe partide"
 
@@ -52904,7 +52944,7 @@ msgstr "Primul furnizor are {first} din valoarea achizițiilor directe cu furniz
 #~ msgid "Primul furnizor are {first} din valoarea achizițiilor directe din {period}."
 #~ msgstr "Primul furnizor are {first} din valoarea achizițiilor directe din {period}."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:46
+#: src/features/elections/analytics/lib/analytics-views.ts:49
 msgid "Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat."
 msgstr "Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat."
 
@@ -54075,7 +54115,7 @@ msgstr "Punctele și proiectele de lege propuse pentru ședințele Camerei Deput
 #~ msgid "Purchased items"
 #~ msgstr "Produse achiziționate"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:41
+#: src/features/elections/analytics/lib/analytics-views.ts:44
 msgid "Putere"
 msgstr "Putere"
 
@@ -54491,7 +54531,7 @@ msgstr ""
 msgid "raportul fiecărei instituții"
 msgstr "raportul fiecărei instituții"
 
-#: src/features/elections/analytics/lib/partide-notes.ts:18
+#: src/features/elections/analytics/lib/partide-notes.ts:23
 msgid "Raportul național omite trei mandate de consilier local. Cifrele naționale includ aceste mandate pe baza procesului-verbal al Sectorului 3."
 msgstr "Raportul național omite trei mandate de consilier local. Cifrele naționale includ aceste mandate pe baza procesului-verbal al Sectorului 3."
 
@@ -54903,8 +54943,8 @@ msgid "Referendum · {day} · întrebarea {number} — Transparenta.eu"
 msgstr "Referendum · {day} · întrebarea {number} — Transparenta.eu"
 
 #. placeholder {0}: formatIsoDate(locale, day)
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:108
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:111
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:113
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:116
 msgid "referendum din {0}"
 msgstr "referendum din {0}"
 
@@ -54924,7 +54964,7 @@ msgstr "Referendumul"
 msgid "Referendumul din 1991 e doar în cifrele din toată țara. Referendumurile locale (București 2024, Sânger 2026) nu sunt în această vedere."
 msgstr "Referendumul din 1991 e doar în cifrele din toată țara. Referendumurile locale (București 2024, Sânger 2026) nu sunt în această vedere."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:78
+#: src/features/elections/analytics/lib/analytics-views.ts:81
 #: src/features/elections/analytics/lib/map-ballots.ts:43
 #: src/features/elections/place/components/place-page.tsx:50
 #: src/features/elections/place/components/place-page.tsx:258
@@ -55619,7 +55659,7 @@ msgstr "repartizarea finală"
 msgid "Repartizarea finală a mandatelor acoperă întreaga ediție a alegerilor, cu mai multe zile de vot."
 msgstr "Repartizarea finală a mandatelor acoperă întreaga ediție a alegerilor, cu mai multe zile de vot."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:100
+#: src/features/elections/analytics/lib/analytics-views.ts:103
 msgid "Repartizarea mandatelor în Consiliul General"
 msgstr "Repartizarea mandatelor în Consiliul General"
 
@@ -56297,7 +56337,7 @@ msgstr "Rezultat, {year}"
 #~ msgid "rezultate"
 #~ msgstr ""
 
-#: src/features/elections/analytics/lib/analytics-views.ts:65
+#: src/features/elections/analytics/lib/analytics-views.ts:68
 #: src/features/elections/catalog/election-contest-page.tsx:180
 #: src/features/landing/components/search/landing-search.tsx:755
 #: src/features/landing/components/search/landing-search.tsx:857
@@ -56970,7 +57010,7 @@ msgstr "Scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}: o dife
 
 #: src/features/elections/analytics/components/harta-view.tsx:395
 #: src/features/elections/analytics/components/harta-view.tsx:453
-#: src/features/elections/analytics/lib/analytics-views.ts:42
+#: src/features/elections/analytics/lib/analytics-views.ts:45
 #: src/features/justice/components/analysis/analysis-table.tsx:165
 #: src/features/statistics/components/comparison/comparison-result-band.tsx:186
 #: src/features/statistics/components/comparison/comparison-standings.tsx:94
@@ -56993,7 +57033,7 @@ msgstr ""
 msgid "Schimbarea în persoane, de la 1 ianuarie 2021 la 1 ianuarie 2026"
 msgstr ""
 
-#: src/features/elections/analytics/lib/analytics-views.ts:42
+#: src/features/elections/analytics/lib/analytics-views.ts:45
 msgid "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ."
 msgstr "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ."
 
@@ -58397,7 +58437,7 @@ msgstr "Secțiunile Parlamentului"
 msgid "Secțiunile site-ului"
 msgstr "Secțiunile site-ului"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:296
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:301
 msgid "Secțiunile vederii"
 msgstr "Secțiunile vederii"
 
@@ -58951,7 +58991,7 @@ msgid "Senatul"
 msgstr "Senatul"
 
 #. placeholder {0}: key.slice(1)
-#: src/features/elections/analytics/lib/partide-notes.ts:25
+#: src/features/elections/analytics/lib/partide-notes.ts:30
 msgid "Senatul {0}"
 msgstr "Senatul {0}"
 
@@ -60529,7 +60569,7 @@ msgstr ""
 #~ msgid "Sorted by reported call-off value for the current filters — execution under frameworks, never summed with contract awards."
 #~ msgstr "Sortat după valoarea raportată a contractelor subsecvente pentru filtrele curente — execuție în cadrul acordurilor-cadru, niciodată însumată cu atribuirile de contracte."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:40
+#: src/features/elections/analytics/lib/partide-notes.ts:52
 msgid "SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat."
 msgstr "SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat."
 
@@ -61432,7 +61472,7 @@ msgstr "Stocuri"
 msgid "Stocurile"
 msgstr "Stocurile"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:53
+#: src/features/elections/analytics/lib/analytics-views.ts:56
 msgid "Străinătate"
 msgstr "Străinătate"
 
@@ -61440,7 +61480,7 @@ msgstr "Străinătate"
 msgid "Străinătatea: voturile și partea lor din toate voturile, niciodată o rată."
 msgstr "Străinătatea: voturile și partea lor din toate voturile, niciodată o rată."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:59
+#: src/features/elections/analytics/lib/analytics-views.ts:62
 msgid "Strânse"
 msgstr "Strânse"
 
@@ -62046,7 +62086,7 @@ msgid "Sursa nu răspunde pentru această selecție: cifrele lipsesc, nu sunt ze
 msgstr "Sursa nu răspunde pentru această selecție: cifrele lipsesc, nu sunt zero."
 
 #. placeholder {0}: roster.map(name).join(', ')
-#: src/features/elections/analytics/lib/partide-notes.ts:28
+#: src/features/elections/analytics/lib/partide-notes.ts:33
 msgid "Sursa nu stabilește lista completă a concurenților la: {0}. Voturile sunt cele raportate."
 msgstr "Sursa nu stabilește lista completă a concurenților la: {0}. Voturile sunt cele raportate."
 
@@ -62392,15 +62432,15 @@ msgstr "Surse: registrul ONRC, declarațiile fiscale ANAF, situațiile financiar
 
 #. placeholder {0}: only[1].join(', ')
 #. placeholder {1}: only[0]
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:139
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:144
 msgid "Surse: rezultatele oficiale ({0}), publicate în platformă pe {1}."
 msgstr "Surse: rezultatele oficiale ({0}), publicate în platformă pe {1}."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:142
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:147
 msgid "Surse: rezultatele oficiale, publicate în platformă: {list}."
 msgstr "Surse: rezultatele oficiale, publicate în platformă: {list}."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:140
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:145
 msgid "Surse: rezultatele oficiale."
 msgstr "Surse: rezultatele oficiale."
 
@@ -64101,8 +64141,8 @@ msgid "Ținut"
 msgstr "Ținut"
 
 #: src/components/charts/redesign/list/chart-list-items.tsx:42
-#: src/features/elections/analytics/lib/analytics-views.ts:54
-#: src/features/elections/analytics/lib/analytics-views.ts:61
+#: src/features/elections/analytics/lib/analytics-views.ts:57
+#: src/features/elections/analytics/lib/analytics-views.ts:64
 #: src/features/elections/catalog/election-edition-page.tsx:139
 #: src/features/legal/components/act-detail-header.tsx:130
 #: src/features/legal/components/analytics/analysis-answer.tsx:32
@@ -64332,12 +64372,12 @@ msgstr "De Plată"
 msgid "Toată ședința"
 msgstr "Toată ședința"
 
-#: src/features/elections/analytics/components/mandate-view.tsx:33
+#: src/features/elections/analytics/components/mandate-view.tsx:38
 msgid "toată țara"
 msgstr "toată țara"
 
 #: src/features/budget-map/components/map-page-map.tsx:146
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:165
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:170
 #: src/features/elections/analytics/components/harta-view.tsx:132
 #: src/features/elections/analytics/components/harta-view.tsx:490
 #: src/features/landing/components/budget-map/budget-map.tsx:117
@@ -65269,10 +65309,6 @@ msgstr "Totalul e cifra de afaceri pe {year} din analiza bilanțurilor, ediția 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:567
 msgid "Totalul e numărul mediu de salariați pe {year} din analiza bilanțurilor, ediția {releaseId}: firmele dintr-o ediție a registrului, cu valorile admise după verificare, cel mult {ceiling} pe firmă. De aceea diferă de numărul de salariați de sus, care adună toate bilanțurile pe {year} citite de la ANAF, cu aceeași limită."
 msgstr "Totalul e numărul mediu de salariați pe {year} din analiza bilanțurilor, ediția {releaseId}: firmele dintr-o ediție a registrului, cu valorile admise după verificare, cel mult {ceiling} pe firmă. De aceea diferă de numărul de salariați de sus, care adună toate bilanțurile pe {year} citite de la ANAF, cu aceeași limită."
-
-#: src/features/elections/analytics/components/mandate-view.tsx:103
-msgid "Totalul național al primarilor pe partide nu este disponibil pentru {year}."
-msgstr "Totalul național al primarilor pe partide nu este disponibil pentru {year}."
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:573
 msgid "Totalul numără persoanele juridice cu starea „în funcțiune\" din ediția registrului citită de analiza bilanțurilor, ediția {releaseId}. Firmele în funcțiune de sus sunt numărate altfel din registru, deci cele două numere diferă."
@@ -66555,17 +66591,17 @@ msgstr "Unde câștigă contracte firmele din județul Cluj?"
 msgid "Unde cumpără"
 msgstr "Unde cumpără"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:75
+#: src/features/elections/analytics/lib/analytics-views.ts:78
 msgid "Unde e puternic fiecare partid"
 msgstr "Unde e puternic fiecare partid"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:485
-#: src/features/elections/analytics/lib/analytics-views.ts:89
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:497
+#: src/features/elections/analytics/lib/analytics-views.ts:92
 msgid "Unde e puternic un candidat"
 msgstr "Unde e puternic un candidat"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:90
-#: src/features/elections/analytics/lib/analytics-views.ts:91
+#: src/features/elections/analytics/lib/analytics-views.ts:93
+#: src/features/elections/analytics/lib/analytics-views.ts:94
 msgid "Unde e puternic un partid"
 msgstr "Unde e puternic un partid"
 
@@ -66581,7 +66617,7 @@ msgstr "Unde își au <0/>sediul"
 msgid "Unde lucrează salariații din Cluj"
 msgstr "Unde lucrează salariații din Cluj"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:66
+#: src/features/elections/analytics/lib/analytics-views.ts:69
 msgid "Unde s-a votat „Da”, pe județe"
 msgstr "Unde s-a votat „Da”, pe județe"
 
@@ -66700,7 +66736,7 @@ msgstr "Anulează ultima modificare"
 msgid "Unele anexe ale actului nu sunt afișate aici."
 msgstr "Unele anexe ale actului nu sunt afișate aici."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:17
+#: src/features/elections/analytics/lib/partide-notes.ts:22
 #: src/features/elections/catalog/contest-figures.ts:75
 msgid "Unele cifre au un defect cunoscut; sunt marcate acolo unde apar."
 msgstr "Unele cifre au un defect cunoscut; sunt marcate acolo unde apar."
@@ -69220,7 +69256,7 @@ msgstr "votul decisiv e în date, dar sursa nu identifică toți candidații, de
 msgid "Votul din străinătate"
 msgstr "Votul din străinătate"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:53
+#: src/features/elections/analytics/lib/analytics-views.ts:56
 msgid "Votul din străinătate, din toate voturile, în toată țara"
 msgstr "Votul din străinătate, din toate voturile, în toată țara"
 
