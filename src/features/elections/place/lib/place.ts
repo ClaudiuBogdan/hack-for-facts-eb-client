@@ -116,7 +116,7 @@ export function placeElections(place: Pick<PlaceIdentity, 'siruta' | 'countyCode
           const ballot = own(key, deciding, 'mayor')
           return deciding === general ? [ballot] : [
             { ...ballot, mayorDay: 'deciding' },
-            { ...own(key + 'General', general, 'mayor'), mayorDay: 'general' },
+            { ...own(key + 'FirstDay', general, 'mayor'), mayorDay: 'general' },
           ]
         }),
         own('council2024', LOCAL_2024, 'local_council'),

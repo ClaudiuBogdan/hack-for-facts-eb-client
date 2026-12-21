@@ -177,7 +177,7 @@ function Ballot({
 }
 
 function juneTurnout(turnouts: Turnouts) {
-  return 'mayor2024General' in turnouts ? turnouts.mayor2024General : turnouts.mayor2024 ?? turnouts.generalMayor2024
+  return 'mayor2024FirstDay' in turnouts ? turnouts.mayor2024FirstDay : turnouts.mayor2024 ?? turnouts.generalMayor2024
 }
 
 function Head({ place, turnouts, notes }: { readonly place: PlaceIdentity; readonly turnouts: Turnouts | undefined; readonly notes: readonly string[] }) {
