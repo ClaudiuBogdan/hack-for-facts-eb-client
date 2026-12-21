@@ -420,7 +420,12 @@ export function ElectionsAnalyticsPage({
   const { locale } = useAnalyticsFormat()
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
-  const { ref: rankingRef, inView } = useInView({ rootMargin: '800px 0px', triggerOnce: true })
+  const parties = usePartyResults(view === 'partide')
+  const partyHistory = usePartyHistory(view === 'partide')
+  // While the Partide sections above are skeletons the Clasament sits higher than it will, and `triggerOnce` latches:
+  // its observer waits for their reads to settle, then fires when it is on screen.
+  const aboveSettled = view === 'partide' && !parties.isPending && !partyHistory.isPending
+  const { ref: rankingRef, inView } = useInView({ rootMargin: '0px', triggerOnce: true, skip: !aboveSettled })
   const readRanking = view === 'partide' && (search.dupa === 'clasament' || inView)
   // The Clasament reads the mandates only for the 2024 published-vs-counted note: they never gate its table.
   const mandates = useLocalMandates(initialMandates, view === 'mandate' || readRanking)
@@ -428,8 +433,6 @@ export function ElectionsAnalyticsPage({
   const resolved = editions.flatMap(query => query.data ? [query.data] : [])
   const ranking = resolved.length === MAYORALTY_YEARS.length ? mayoraltyRanking({ editions: resolved }) : undefined
   const latest = resolved[MAYORALTY_YEARS.indexOf('2024')]
-  const parties = usePartyResults(view === 'partide')
-  const partyHistory = usePartyHistory(view === 'partide')
   // The Prezență notes read the flags of every figure the view shows: the days, the counties and the chosen county's localities.
   const days = useTurnoutDays(view === 'prezenta')
   const countyTurnout = useCountyTurnout(view === 'prezenta' || view === 'harta')

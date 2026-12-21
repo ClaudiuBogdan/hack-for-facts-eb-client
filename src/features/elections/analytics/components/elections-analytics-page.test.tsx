@@ -43,8 +43,14 @@ const { readEdition, fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, f
   fetchElectionEvents: vi.fn(),
 }))
 
-const countyViewport = vi.hoisted(() => ({ near: true, imports: vi.fn() }))
-vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => undefined, inView: countyViewport.near }) }))
+const countyViewport = vi.hoisted(() => ({ near: true, imports: vi.fn(), options: [] as ({ rootMargin?: string; skip?: boolean } | undefined)[] }))
+// As the real hook: a skipped observer is not attached, so it never reports the section in view.
+vi.mock('react-intersection-observer', () => ({
+  useInView: (options?: { rootMargin?: string; skip?: boolean }) => {
+    countyViewport.options.push(options)
+    return { ref: () => undefined, inView: !options?.skip && countyViewport.near }
+  },
+}))
 vi.mock('@/lib/graphql/graphql-client', async (original) => ({
   ...await original<typeof import('@/lib/graphql/graphql-client')>(),
   graphqlQuery: vi.fn().mockResolvedValue({ electionIssueDescriptions: [
@@ -201,6 +207,7 @@ beforeEach(() => {
     totals: { kept: 1, changed: 0, incomparable: 0, missing: 0 }, counties: new Map([['CJ', { kept: 1, changed: 0, incomparable: 0, missing: 0 }]]), unmatched: 0,
   })
   countyViewport.near = true
+  countyViewport.options.length = 0
   readEdition.mockReset().mockImplementation(async (year: string) => {
     const labels = [...Array.from({ length: 10 }, () => year === '2012' ? 'USL' : 'PSD'), 'Exemplu', year === '2020' ? null : 'PNL']
     return {
@@ -278,6 +285,14 @@ describe('the analysis page', () => {
     await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
     expect(panel.getAllByRole('img')[0]).toHaveAccessibleName('PSD 1, PNL 1')
     expect(panel.queryByText(/^Fără rezultat: /u)).toBeNull()
+  })
+
+  it('reads Pe alegeri only once it is on screen, with no margin ahead of it', async () => {
+    renderPage()
+    const panel = within(document.getElementById('mandate-alegeri')!)
+    await waitFor(() => expect(panel.getAllByRole('img')).toHaveLength(3))
+    expect(countyViewport.options.length).toBeGreaterThan(0)
+    expect(countyViewport.options.every(options => options?.rootMargin === '0px')).toBe(true)
   })
 
   it('opens Pe alegeri immediately for the chosen county and retries a failed waffle', async () => {
@@ -511,6 +526,20 @@ describe('the Partide view', () => {
     expect(within(usl).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '10', '—', '—', '—'])
     expect(within(table).getByRole('rowheader', { name: /Alte liste .2.*Exemplu.*PNL/u })).toBeVisible()
     expect(within(table).getByRole('row', { name: /^Fără rezultat/u })).toHaveTextContent('00010')
+  })
+
+  it('attaches the Clasament observer only once the Partide sections above it have their data', async () => {
+    let answer: (value: typeof PARTIES) => void = () => undefined
+    fetchPartyResults.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    renderPage({ tip: 'partide' }, null)
+    await waitFor(() => expect(fetchPartyResults).toHaveBeenCalledTimes(1))
+    // The sections above are still skeletons, so the section sits higher than it will: no observer yet, no read.
+    expect(countyViewport.options[countyViewport.options.length - 1]).toMatchObject({ rootMargin: '0px', skip: true })
+    expect(readEdition).not.toHaveBeenCalled()
+    await act(async () => answer(PARTIES))
+    await within(section('clasament')).findByRole('table')
+    expect(countyViewport.options[countyViewport.options.length - 1]).toMatchObject({ rootMargin: '0px', skip: false })
+    expect(readEdition).toHaveBeenCalledTimes(5)
   })
 
   it('opens Clasament immediately and keeps the served difference behind the notes marker', async () => {

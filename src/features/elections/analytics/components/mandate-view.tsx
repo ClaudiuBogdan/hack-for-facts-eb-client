@@ -83,7 +83,8 @@ function MayorsByElection({ county, chosen, published, without }: {
   readonly without: readonly string[]
 }) {
   const format = useAnalyticsFormat()
-  const { ref, inView } = useInView({ rootMargin: '800px 0px', triggerOnce: true })
+  // Read when the section is on screen: a margin ahead of it reached it right after hydration on every landing.
+  const { ref, inView } = useInView({ rootMargin: '0px', triggerOnce: true })
   const editions = useMayoraltyEditions(chosen || inView ? EARLIER_YEARS : [], county)
   const waffle = (year: string, rows: readonly LineCount[] | null, missing = 0) => {
     const label = year !== '2024' && isDerivedMayoraltyYear(year) ? t`${year} (rezultat derivat din voturi)` : year
