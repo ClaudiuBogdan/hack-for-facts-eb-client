@@ -587,11 +587,16 @@ describe('the 2012 county alliances', () => {
     }
   })
 
-  it('keeps an unknown „Mișcarea pentru …" list incomparable, not a party of its own', () => {
-    for (const date of ['2012-06-10', '2016-06-05']) {
-      const result = place('1', [date, 'MIȘCAREA PENTRU EXEMPLU'], ['2020-09-27', 'PARTIDUL SOCIAL DEMOCRAT'])
-      expect(result).toMatchObject({ status: 'incomparable', before: { key: 'list:miscarea-pentru-exemplu', families: [] } })
-    }
+  it('keeps an unknown 2012 „Mișcarea pentru …" list incomparable, not a party of its own', () => {
+    const result = place('1', ['2012-06-10', 'MIȘCAREA PENTRU EXEMPLU'], ['2020-09-27', 'PARTIDUL SOCIAL DEMOCRAT'])
+    expect(result).toMatchObject({ status: 'incomparable', before: { key: 'list:miscarea-pentru-exemplu', families: [] } })
+  })
+
+  // The 2012 sign list is the only evidence that a „Mișcarea …" winner was an alliance (BR-A N2).
+  it('reads a „Mișcarea …" winner outside 2012 as its own single party', () => {
+    const party = { key: 'party:miscarea-pentru-exemplu', families: ['party:miscarea-pentru-exemplu'] }
+    expect(place('1', ['2020-09-27', 'PARTIDUL SOCIAL DEMOCRAT'], ['2024-06-09', 'MIȘCAREA PENTRU EXEMPLU'])).toMatchObject({ status: 'changed', after: party })
+    expect(place('1', ['2016-06-05', 'MIȘCAREA PENTRU EXEMPLU'], ['2024-06-09', 'MIȘCAREA PENTRU EXEMPLU'])).toMatchObject({ status: 'kept', before: party, after: party })
   })
 
   it('still reads a single organisation named „Uniunea pentru …" as itself', () => {

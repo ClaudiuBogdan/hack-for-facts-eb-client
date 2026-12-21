@@ -56,10 +56,11 @@ export type MayoraltyComparison = ReturnType<typeof compareMayoralties>
 const PARTY_CODES = new Set([...PARTY_ACRONYMS, ...NAMED_LINES])
 
 /** A list with no reviewed membership needs an identifiable single organisation to be comparable. */
-function isSinglePartyList(label: string, normalized: string): boolean {
+function isSinglePartyList(label: string, normalized: string, ballotDate: string): boolean {
   if (/\b(?:ALIANTA|COALITIA|BLOCUL)\b/u.test(normalized) || /[+&/]/u.test(label)) return false
-  // Every „Mișcarea …" list among the 2012 winners was an electoral alliance (the BEC's 2012 sign list).
-  if (normalized.startsWith('MISCAREA ')) return false
+  // Every „Mișcarea …" list among the 2012 winners was an electoral alliance (the BEC's 2012 sign list), so in a 2012
+  // table an unreviewed one is not a single party. In any other edition „Mișcarea …" reads as the organisation it names.
+  if (ballotDate.startsWith('2012-') && normalized.startsWith('MISCAREA ')) return false
   const words = normalized.toLowerCase().split(' ')
   const members = words.filter((word) => PARTY_CODES.has(word))
   if (new Set(members).size > 1 || PARTY_CODES.has(words[words.length - 1])) return false
@@ -79,7 +80,7 @@ function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: str
   const families = localPartyFamilies(line, name, ballotDate, siruta)
   if (line !== 'other') return { key: line, label: lineLabel(line), families }
   const party = localPartyByKey(ballotKey)
-  if (families.length || (competitor.kind === 'list' && !party && !isSinglePartyList(competitor.label, name))) return { key: `list:${ballotKey}`, label, families }
+  if (families.length || (competitor.kind === 'list' && !party && !isSinglePartyList(competitor.label, name, ballotDate))) return { key: `list:${ballotKey}`, label, families }
   const identity = competitor.actorKey ?? ballotKey
   const key = `party:${localPartyByKey(identity) ?? party ?? identity}`
   return { key, label, families: [key] }
