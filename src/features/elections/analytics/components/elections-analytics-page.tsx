@@ -14,7 +14,7 @@ import { useAllElectionEvents, useCountyTurnout, useLocalMandates, useMapCountie
 import { formatIsoDate } from '../../catalog/elections-catalog-text'
 import { useInView } from 'react-intersection-observer'
 import { MAYORALTY_YEARS } from '../lib/mayoralties'
-import { mayoraltyRanking } from '../lib/mayoralty-ranking'
+import { countedOutside, mayoraltyRanking } from '../lib/mayoralty-ranking'
 import { MayoraltyRankingTable } from './mayoralty-ranking'
 import { stateOf } from './harta-shared'
 import { partideNotes } from '../lib/partide-notes'
@@ -427,6 +427,7 @@ export function ElectionsAnalyticsPage({
   const editions = useMayoraltyEditions(readRanking ? MAYORALTY_YEARS : [])
   const resolved = editions.flatMap(query => query.data ? [query.data] : [])
   const ranking = resolved.length === MAYORALTY_YEARS.length ? mayoraltyRanking({ editions: resolved }) : undefined
+  const latest = resolved[MAYORALTY_YEARS.indexOf('2024')]
   const parties = usePartyResults(view === 'partide')
   const partyHistory = usePartyHistory(view === 'partide')
   // The Prezență notes read the flags of every figure the view shows: the days, the counties and the chosen county's localities.
@@ -470,7 +471,9 @@ export function ElectionsAnalyticsPage({
         : view === 'partide'
           ? partideNotes(parties.data, partyHistory.data, {
               note: spec.sections.find(section => section.key === 'clasament')?.note,
-              counted: ranking?.resolved[MAYORALTY_YEARS.indexOf('2024')], published: mandates.data?.mayors, locale,
+              // Compared on the published scope: the counties the centralisation leaves out are left out of the count too.
+              counted: ranking && latest ? countedOutside({ edition: latest, counties: mandates.data?.missing ?? [] }) : undefined,
+              published: mandates.data?.mayors, missing: mandates.data?.missing, locale,
             })
           : view === 'prezenta'
             ? prezentaNotes(days.data, countyTurnout.data, placeTurnout.data)

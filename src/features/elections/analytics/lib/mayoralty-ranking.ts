@@ -30,6 +30,15 @@ export function mayoraltyCounts({ edition }: { readonly edition: MayoraltyEditio
   return { wins, missing, resolved, stood: edition.stood }
 }
 
+/** The places with a winner outside `counties`: the scope of a published total that leaves those counties out. */
+export function countedOutside({ edition, counties }: { readonly edition: MayoraltyEdition; readonly counties: readonly string[] }) {
+  let counted = 0
+  for (const [siruta, { winner, county }] of edition.places) {
+    if (winner && !edition.unmatched.has(siruta) && !(county && counties.includes(county))) counted++
+  }
+  return counted
+}
+
 type RankingRow = Omit<WinningLine, 'value'> & { readonly counts: readonly (number | null)[] }
 
 function byLatest(a: RankingRow, b: RankingRow) {

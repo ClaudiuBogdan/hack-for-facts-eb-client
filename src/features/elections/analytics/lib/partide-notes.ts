@@ -11,6 +11,8 @@ export function partideNotes(data: PartyResults | undefined, history?: PartyHist
   readonly note?: string
   readonly counted?: number
   readonly published?: readonly LineCount[] | null
+  /** The counties the published centralisation leaves out; `counted` already leaves them out too. */
+  readonly missing?: readonly string[]
   readonly locale: string
 }): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const alerts: string[] = []
@@ -37,7 +39,15 @@ export function partideNotes(data: PartyResults | undefined, history?: PartyHist
     const published = total(ranking.published)
     const n = new Intl.NumberFormat(ranking.locale).format
     const difference = Math.abs(ranking.counted - published)
-    if (difference) alerts.push(t`În 2024, clasamentul numără ${n(ranking.counted)} primării din voturi, iar totalul publicat la Mandate este ${n(published)}. Între ele este o diferență de ${n(difference)}.`)
+    const counted = n(ranking.counted)
+    const centralised = n(published)
+    const gap = n(difference)
+    const without = (ranking.missing ?? []).map((code) => countyNameRo(code) ?? code).join(', ')
+    // The published figure is the 9 June centralisation; the count follows each place's decisive ballot.
+    if (difference)
+      alerts.push(without
+        ? t`În 2024, fără ${without}, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`
+        : t`În 2024, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea publicată pe 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`)
   }
   return {
     alerts,
