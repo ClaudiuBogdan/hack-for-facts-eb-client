@@ -131,7 +131,9 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 | T7 | A Parliament sitemap type (bills, votes, members, sittings) | server list + `child-sitemaps.ts` | Needs an API list and a privacy review (G6). |
 | T8 | A chart opened straight from a link is not added to Saved charts | `src/routes/charts/$chartId/route.tsx` | `onEnter` does not run on the first client load (pre-existing). |
 | T9 | Deferred review minors: a joint-sitting (`comun`) vote's description names the Camera Deputaților; an unknown Parliament group id answers 200 `noindex` like a group of another term; the cookie settings' way back drops a `#fragment` | Parliament heads, cookie link | Small. |
+| T10 | Public map datasets serve the generic shell: title "Transparenta.eu", no canonical, no robots | `src/routes/maps/datasets/public/$publicId.tsx` (`ssr: false`) | The owner decides: a server-read title and self-canonical, or `noindex,follow` as the other dataset pages. |
+| T11 | The six Parliament lists (`voturi`, `proiecte`, `grupuri`, `comisii`, `agenda`, `stenograme`) have no record links in their server HTML; the rows are read in the browser. On dev, 21 December 2026: 0 record links on each, 35 on `/parlament` | `src/routes/parlament/_lists` | Render page one of each list on the server, as `/parlament` does. Needs the owner's go. |
 
 ## Follow-ups
 
-- See "To do" above (T1–T9).
+- See "To do" above (T1–T11).
