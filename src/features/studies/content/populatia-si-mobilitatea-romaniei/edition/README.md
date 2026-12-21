@@ -1,6 +1,6 @@
 # România dincolo de granițele administrative
 
-Ediția web din 12 decembrie 2026 este în lucru. Pornește clientul cu `yarn dev` și deschide `/studii/populatia-si-mobilitatea-romaniei`. Adresele de mai jos pornesc de la această pagină.
+Prima ediție web este datată 21 decembrie 2026. Pornește clientul cu `yarn dev` și deschide `/studii/populatia-si-mobilitatea-romaniei`. Adresele de mai jos pornesc de la această pagină.
 
 ## Trasee de lectură
 
@@ -34,4 +34,4 @@ Pentru fiecare vecinătate folosim o porțiune comună de hotar, inclusiv între
 
 Urmează [procedura editorială](../AGENTS.md). Editează direct [capitolele](../chapters), [metodologia](../methodology) și [textele graficelor](../visuals). PDF-ul din 12 decembrie precedă [corecturile din etapa de redactare](../../../../../../docs/studies/population-draft-corrections.ro.md).
 
-Înainte de publicare, verifică drepturile de reutilizare și referințele de arhivă. Publicarea cere o decizie editorială separată.
+La schimbarea surselor, verifică din nou condițiile de utilizare. Păstrează în erată doar corecturile de după publicare.

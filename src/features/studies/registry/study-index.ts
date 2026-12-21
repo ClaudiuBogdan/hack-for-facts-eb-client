@@ -33,7 +33,7 @@ export interface StudyIndexEntry {
 }
 
 /** România dincolo de granițele administrative. */
-export const POPULATIA_SI_MOBILITATEA_STATUS: StudyStatus = 'preview'
+export const POPULATIA_SI_MOBILITATEA_STATUS: StudyStatus = 'published'
 
 export const STUDY_INDEX = [
   { slug: 'populatia-si-mobilitatea-romaniei', status: POPULATIA_SI_MOBILITATEA_STATUS as StudyStatus, edition: 'v1', demography: true, languages: ['ro'] },

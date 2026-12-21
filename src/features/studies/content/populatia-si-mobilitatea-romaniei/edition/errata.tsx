@@ -1,5 +1,6 @@
 import { STUDY } from '..'
 import { revisions } from './revisions'
+import { formatEditionDate } from './edition-date'
 import { STUDY_ARTICLE_LAYOUT as layout, STUDY_ARTICLE_TYPE as type } from '@/features/studies/components/study-theme'
 import { Shell, Heading } from './layout'
 import { useStudyLinks, inline } from './links'
@@ -18,6 +19,11 @@ export function Errata() {
       </Heading>
       <div className={layout.page + ' max-w-[84rem]'}>
         <div className="max-w-4xl border-t">
+          {STUDY.publishedAt && (
+            <p className="border-b py-6">
+              Prima ediție web a fost publicată pe <time dateTime={STUDY.publishedAt}>{formatEditionDate(STUDY.publishedAt)}</time>.
+            </p>
+          )}
           {corrections.map((item) => (
             <div key={item.date + item.title} className="grid gap-4 border-b py-8 @3xl/article:grid-cols-[13rem_1fr]">
               <span className={type.label}>{item.date}</span>

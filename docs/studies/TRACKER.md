@@ -1,7 +1,11 @@
 # Studies — implementation tracker
 
 Flagship: „România dincolo de granițele administrative” (`/studii/populatia-si-mobilitatea-romaniei`), status
-**dev preview**. Architecture and rules: [README.md](README.md). Newest entries first in each section.
+**web edition v1**. Architecture and rules: [README.md](README.md). Newest entries first in each section.
+
+## December 21 web edition
+
+The [Romanian web study](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei) has a dated first edition, share images and Markdown alternates. [Source review](source-review.md) records attribution and the limits on redistribution. No print edition or source archives are offered. The earlier preview and draft notes below are historical.
 
 ## December 20 web preview
 

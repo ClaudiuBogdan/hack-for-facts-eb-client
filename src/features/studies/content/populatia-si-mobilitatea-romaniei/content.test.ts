@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DESCRIPTION_MAX_LENGTH } from '@/lib/page-head'
 import { CLAIMS, SOURCES, STUDY } from './index'
+import { editorialReuse } from './source-reuse'
 import { STUDY_ARTICLE_ANCHOR } from '../../components/study-links'
 import { STUDY_PIXEL_INKS } from '../../components/study-theme'
 import { ARTICLE } from './article'
@@ -217,6 +218,18 @@ describe('populatia-si-mobilitatea-romaniei content', () => {
   it('fits its description where a search engine shows it', () => {
     expect(STUDY.description.ro.length).toBeLessThanOrEqual(DESCRIPTION_MAX_LENGTH)
     if (STUDY.description.en) expect(STUDY.description.en.length).toBeLessThanOrEqual(DESCRIPTION_MAX_LENGTH)
+  })
+
+  it('requires a new review for new sources and keeps the first release web-only', () => {
+    expect(editorialReuse('BUS.31')).toBe('unverified')
+    expect(editorialReuse('POP999X')).toBe('unverified')
+    if (STUDY.status === 'published' && STUDY.edition === 'v1') {
+      expect(STUDY.printEdition).toBeUndefined()
+      expect(STUDY.revisions.some(r => r.kind === 'edition' && r.date === STUDY.publishedAt)).toBe(true)
+      expect(SOURCES).toHaveLength(120)
+      expect(SOURCES.filter(s => s.reuse === 'restricted')).toHaveLength(91)
+      expect(SOURCES.filter(s => s.reuse === 'attribution')).toHaveLength(26)
+    }
   })
 
   it('is unpublished until every source has verified reuse terms and a publication date', () => {

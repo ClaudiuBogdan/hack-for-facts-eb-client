@@ -1,3 +1,6 @@
 import { STUDY } from '..'
 
-export const editionDate = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(STUDY.revisedAt))
+export const formatEditionDate = (date: string) =>
+  new Intl.DateTimeFormat('ro-RO', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))
+
+export const editionDate = formatEditionDate(STUDY.revisedAt)

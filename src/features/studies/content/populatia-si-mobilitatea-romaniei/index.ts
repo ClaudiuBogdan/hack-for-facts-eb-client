@@ -18,7 +18,8 @@ const images = import.meta.glob<string>('./share/*.png', { eager: true, import: 
  */
 export const STUDY: StudyMeta = {
   slug: 'populatia-si-mobilitatea-romaniei',
-  status: 'preview',
+  status: 'published',
+  publishedAt: '2026-12-21',
   title: { ro: studyTitle },
   subtitle: {
     ro: studySubtitle,
@@ -26,13 +27,13 @@ export const STUDY: StudyMeta = {
   description: {
     ro: 'Cum s-a schimbat populația României din 1966? Locuințe, muncă și acces la servicii în toate comunele și orașele țării. Studiu realizat cu IA.',
   },
-  revisedAt: '2026-12-20',
+  revisedAt: '2026-12-21',
   edition: 'v1',
   revisions: [
     {
-      date: '2026-12-20',
+      date: '2026-12-21',
       edition: 'v1',
-      kind: 'draft',
+      kind: 'edition',
       summary: { ro: 'Ediția web integrală, cu sinteză vizuală, joc, surse și corecturi.' },
     },
     {
@@ -136,7 +137,7 @@ export const SOURCES: readonly StudySource[] = [
     title: { ro: 'Legea nr. 246/2022 privind zonele metropolitane, Anexa 1' },
     url: 'https://legislatie.just.ro/Public/DetaliiDocument/305509',
     edition: 'Monitorul Oficial, Partea I, nr. 745/25.07.2022; forma consolidată la 24.12.2025',
-    reuse: 'unverified',
+    reuse: 'open',
   },
   {
     id: 'R21',
@@ -144,7 +145,7 @@ export const SOURCES: readonly StudySource[] = [
     title: { ro: 'Recensământul Populației și Locuințelor 2021, Tabelul 1.22' },
     url: 'https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx',
     edition: 'RPL 2021, populația rezidentă la 1 decembrie 2021',
-    reuse: 'unverified',
+    reuse: 'restricted',
   },
   tempoSource(
     'POP105A',

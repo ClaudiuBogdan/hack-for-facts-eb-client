@@ -1,12 +1,13 @@
 import { insTempoDatasetUrl } from '@/features/statistics/lib/ins-tempo'
 import type { StudyClaim, StudySource } from '../../registry/study-types'
+import { editorialReuse } from './source-reuse'
 import { investigationClaims } from './investigation-claims'
 
 // editorial/lectura-2026/{SELECTIE,METODA}.md, 12 December. Each group below
 // names the source extract and the population to which the counts refer.
 const ins = 'Institutul Național de Statistică'
 function source(id: string, publisher: string, title: string, edition: string, url: string): StudySource {
-  return { id, publisher, title: { ro: title }, edition, url, reuse: 'unverified' }
+  return { id, publisher, title: { ro: title }, edition, url, reuse: editorialReuse(id) }
 }
 
 // Open the study period in our explorer. Single-year citations mark the
@@ -220,7 +221,7 @@ export const NATIONAL_SOURCES = [
   source('H7.jobs', ins, 'Recensământ, tabelul 5.29', '2021', 'https://www.recensamantromania.ro/wp-content/uploads/2024/08/Tabel_5.29.xlsx'),
   source('H7.sectors', ins, 'Recensământ, tabelul 5.30', '2021', 'https://www.recensamantromania.ro/wp-content/uploads/2024/08/Tabel_5.30.xlsx'),
   source('H7.filings', 'ANAF', 'Bilanțuri anuale, I20, numărul mediu de salariați', '2024 și 2025', 'https://www.anaf.ro/anaf/internet/ANAF/servicii_online/servicii_web_anaf/'),
-  source('H7.office', 'ONRC', 'Profesioniști înregistrați în registrul comerțului, sediile sociale', '2 septembrie 2026', 'https://data.gov.ro/organization/onrc'),
+  source('H7.office', 'ONRC', 'Profesioniști înregistrați în registrul comerțului, sediile sociale', '2 septembrie 2026', 'https://data.gov.ro/dataset/firme-02-09-2026'),
   source(
     'FUA',
     'Eurostat',

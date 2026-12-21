@@ -22,6 +22,10 @@ rules: `DESIGN.md` §Editorial & long-form (Studies).
 | Maps (8 Dec) | Study maps reuse the site's public map component, as the entity page map does, rather than a studies-only map; the studies become layers that map can show. |
 | Prepared, inert until launch | Studies child sitemap (`/sitemap-studii-1.xml`, published studies only), CDN cache nomination of published pages, downloads with `Dataset` JSON-LD (after the reuse check), Markdown for agents from validated passages. |
 
+## First publication
+
+The population study is a web-only edition dated 21 December 2026. See the [editorial source review](source-review.md) for reuse constraints. When changing a source, verify the publisher, period, link and permitted use again. Keep the publication gate active and check the article, source credits, Markdown and sitemap on both hosts before promoting the exact dev image. Do not expose the historical PDF.
+
 ## Development preview
 
 Set the same status in the lightweight registry and the study metadata. A `draft` is local only. A `preview` is an explicit opt-in to bundling the study for manual review. It requires both `VITE_APP_ENVIRONMENT=development` with `VITE_SITE_URL` set to `https://dev.transparenta.eu` or the Chronos dev alias `https://dev-chronos.transparenta.eu`. Only these dev hosts get preview HTML. The production configuration returns 404. Preview assets travel in the image, so never use this stage for confidential material or promote this image to production.
