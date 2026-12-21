@@ -27,7 +27,7 @@ export function mayoraltyCounts({ edition }: { readonly edition: MayoraltyEditio
     }
     row.value++
   }
-  return { wins, missing, resolved }
+  return { wins, missing, resolved, stood: edition.stood }
 }
 
 type RankingRow = Omit<WinningLine, 'value'> & { readonly counts: readonly (number | null)[] }
@@ -40,26 +40,30 @@ function byLatest(a: RankingRow, b: RankingRow) {
   return a.label.localeCompare(b.label, 'ro')
 }
 
-/** Oldest edition first. A missing line has no count, while a complete edition has zero unresolved places. */
+/**
+ * Oldest edition first. A line on an edition's ballot that won nothing counts 0; only a line not on that ballot has no
+ * count („—"). A complete edition has zero unresolved places.
+ */
 export function mayoraltyRanking({ editions }: { readonly editions: readonly MayoraltyEdition[] }) {
   const columns = editions.map(edition => mayoraltyCounts({ edition }))
   const lines = new Map(columns.flatMap(({ wins }) => [...wins]))
   const rows: RankingRow[] = []
   const folded: { label: string; total: number }[] = []
-  const otherCounts = columns.map(() => 0)
+  // „Alte liste" has a count in a year when any of its pooled lines stood that year.
+  const otherCounts: (number | null)[] = columns.map(() => null)
   for (const { key, line, label } of lines.values()) {
-    const counts = columns.map(({ wins }) => wins.get(key)?.value ?? null)
+    const counts = columns.map(({ wins, stood }) => wins.get(key)?.value ?? (stood.has(key) ? 0 : null))
     if (key === 'ind' || counts.some(value => value !== null && value >= MIN_WINS)) {
       rows.push({ key, line, label, counts })
     } else {
-      counts.forEach((value, i) => { otherCounts[i] += value ?? 0 })
+      counts.forEach((value, i) => { if (value !== null) otherCounts[i] = (otherCounts[i] ?? 0) + value })
       folded.push({ label, total: counts.reduce<number>((sum, value) => sum + (value ?? 0), 0) })
     }
   }
   rows.sort(byLatest)
   // The pooled rows close the table whatever their counts: „Alte liste", then „Fără rezultat".
   const others = folded.sort((a, b) => b.total - a.total || a.label.localeCompare(b.label, 'ro')).map(row => row.label)
-  if (others.length) rows.push({ key: 'other', line: 'other', label: t`Alte liste (${others.length})`, counts: otherCounts.map(value => value || null) })
+  if (others.length) rows.push({ key: 'other', line: 'other', label: t`Alte liste (${others.length})`, counts: otherCounts })
   rows.push({ key: 'missing', line: 'other', label: t`Fără rezultat`, counts: columns.map(column => column.missing) })
   return { rows, others, resolved: columns.map(column => column.resolved) }
 }

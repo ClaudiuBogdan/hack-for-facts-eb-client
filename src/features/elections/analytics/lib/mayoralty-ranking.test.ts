@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { MayoraltyEdition } from './mayoralties'
 import { mayoraltyRanking } from './mayoralty-ranking'
 
-function edition(groups: Record<string, number>, unmatched = 0): MayoraltyEdition {
+/** `stood` defaults to the lines that won: a line on the ballot that won nothing is listed in it explicitly. */
+function edition(groups: Record<string, number>, unmatched = 0, stood: readonly string[] = []): MayoraltyEdition {
   const places: MayoraltyEdition['places'] = new Map()
   for (const [key, count] of Object.entries(groups)) {
     const winner = key === 'missing' ? null : {
@@ -12,7 +13,8 @@ function edition(groups: Record<string, number>, unmatched = 0): MayoraltyEditio
       places.set(String(places.size), { winner, name: 'Loc', county: 'CJ', winnerIssues: [], annulled: false, rankingWithheld: false })
     }
   }
-  return { places, unmatched: new Set(Array.from({ length: unmatched }, (_, i) => 'old' + i)), county: null }
+  const winners = Object.keys(groups).filter(key => key !== 'missing')
+  return { places, unmatched: new Set(Array.from({ length: unmatched }, (_, i) => 'old' + i)), stood: new Set([...winners, ...stood]), county: null }
 }
 
 describe('mayoraltyRanking', () => {
@@ -32,6 +34,20 @@ describe('mayoraltyRanking', () => {
     expect(others).toEqual(['SMALL', 'TINY'])
     expect(rows.find(row => row.key === 'missing')?.counts).toEqual([2, 0, 0, 1, 0])
     editions.forEach((_, i) => expect(rows.reduce((sum, row) => sum + (row.counts[i] ?? 0), 0)).toBe(13))
+  })
+
+  it('shows 0 for a line on the ballot that won nothing, and „—" only for a line not on that ballot', () => {
+    const { rows } = mayoraltyRanking({ editions: [
+      edition({ psd: 10, small: 1 }, 0, ['pmp']),
+      edition({ psd: 11 }, 0, ['pmp', 'small']),
+      edition({ pmp: 12 }),
+    ] })
+    expect(rows.find(row => row.key === 'psd')?.counts).toEqual([10, 11, null])
+    expect(rows.find(row => row.key === 'pmp')?.counts).toEqual([0, 0, 12])
+    // „Alte liste": 0 when a pooled line stood and won nothing, „—" when none stood.
+    expect(rows.find(row => row.key === 'other')?.counts).toEqual([1, 0, null])
+    expect(rows.find(row => row.key === 'missing')?.counts).toEqual([0, 0, 0])
+    expect(rows.map(row => row.key)).toEqual(['pmp', 'psd', 'other', 'missing'])
   })
 
   it('breaks ties by the most recent earlier count, then by name', () => {

@@ -207,7 +207,7 @@ beforeEach(() => {
       places: new Map(labels.map((label, index) => [String(index), {
         winner: label && { key: label.toLowerCase(), label }, winnerIssues: [],
       }])),
-      county: null, unmatched: new Set(),
+      county: null, unmatched: new Set(), stood: new Set(labels.flatMap(label => label ? [label.toLowerCase()] : [])),
     }
   })
   fetchLocalMandates.mockReset().mockResolvedValue(MANDATES)

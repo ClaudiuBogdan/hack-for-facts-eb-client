@@ -89,6 +89,8 @@ function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: str
 export function resolveMayoraltyEdition(tables: readonly MayorTable[]) {
   const places = new Map<string, EditionPlace>()
   const unmatched = new Set<string>()
+  // Every line on the edition's ballot, keyed as its winner is: a line that stood and won nothing counts 0, not „—".
+  const stood = new Set<string>()
   for (const table of [...tables].sort((a, b) => a.occurrenceKey.localeCompare(b.occurrenceKey))) {
     for (const key of table.unmatched.placeKeys) unmatched.add(key.slice(4))
     const [, , year, date] = table.occurrenceKey.split(':')
@@ -97,6 +99,7 @@ export function resolveMayoraltyEdition(tables: readonly MayorTable[]) {
     const defaultQuality = table.qualityDefaults.find((q) => q.column === column)
     const exceptions = new Map(table.qualityExceptions.filter(({ quality }) => quality.column === column).map(({ placeIndex, quality }) => [placeIndex, quality]))
     const winners = table.competitors.map((competitor) => winnerOf(competitor, date))
+    for (const { key } of winners) stood.add(key)
     table.siruta.forEach((siruta, i) => {
       const previous = places.get(siruta)
       const quality = exceptions.get(i) ?? defaultQuality
@@ -105,6 +108,7 @@ export function resolveMayoraltyEdition(tables: readonly MayorTable[]) {
       const applicable = !derived || table.occurrenceKey === mayorOccurrence(derived, siruta)
       const eligible = quality && !annulled && applicable && (!derived || (table.tied[i] === false && quality.finality === 'final'))
       const winner = eligible && index != null ? (hasOnePlaceMembers(siruta) ? winnerOf(table.competitors[index], date, siruta) : winners[index]) : null
+      if (winner) stood.add(winner.key)
       const withheld = derived !== undefined && applicable && index == null && quality?.issues.includes('INCOMPLETE_BALLOT_ROSTER') === true
       places.set(siruta, {
         name: table.name[i], county: table.countyCode[i] ?? null,
@@ -117,7 +121,7 @@ export function resolveMayoraltyEdition(tables: readonly MayorTable[]) {
   // The citywide office is general_mayor. Only the sectors have ordinary mayoralties.
   places.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
   unmatched.delete(BUCHAREST_MUNICIPALITY_SIRUTA)
-  return { places, unmatched, county: tables[0]?.requestedCountyCode ?? null }
+  return { places, unmatched, stood, county: tables[0]?.requestedCountyCode ?? null }
 }
 
 function statusOf(before: Winner | null, after: Winner | null): MayoraltyStatus {
