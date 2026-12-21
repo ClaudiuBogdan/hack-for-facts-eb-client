@@ -26,7 +26,10 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
         fise: { label: t`Fișe`, title: t`Partid cu partid`, state: 'drawn', note: t`Sub cifră: schimbarea față de 2020, în puncte procentuale și în mandate.` },
         castiguri: { label: t`Câștiguri`, title: t`Cine a câștigat și cine a pierdut`, state: 'drawn', note: '' },
         ponderi: { label: t`Ponderi`, title: t`Cum s-au împărțit voturile la fiecare alegere`, state: 'drawn', note: '' },
-        clasament: { label: t`Clasament`, state: 'waits', note: t`Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
+        clasament: {
+          label: t`Clasament`, title: t`Primării câștigate de fiecare partid sau alianță`, state: 'drawn',
+          note: t`În clasament, fiecare primărie câștigată de o alianță se numără o singură dată, la alianță. „Alte liste” grupează listele cu mai puțin de 10 primării la fiecare alegere. „Fără rezultat” cuprinde localitățile unde nu putem stabili câștigătorul.`,
+        },
       }
     case 'mandate':
       return {

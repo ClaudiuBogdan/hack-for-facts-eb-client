@@ -24,7 +24,8 @@ import { countyRacesOf } from '../lib/races'
 import type { Line } from '../lib/lines'
 import type { MapCounties, PlaceLines, PresidentMap } from '../lib/party-map'
 
-const { fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchElectionEvents, fetchReferendums, fetchReferendumCounties } = vi.hoisted(() => ({
+const { readEdition, fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchElectionEvents, fetchReferendums, fetchReferendumCounties } = vi.hoisted(() => ({
+  readEdition: vi.fn(),
   fetchMayoralties: vi.fn(),
   fetchReferendums: vi.fn(),
   fetchReferendumCounties: vi.fn(),
@@ -97,7 +98,11 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchReferendums, fetchReferendumCounties }))
+vi.mock('../api/elections-analytics-api', () => ({
+  mayoraltyEditionQueryOptions: (year: string, county?: string) => ({
+    queryKey: ['mayoralty-edition', year, county], queryFn: () => readEdition(year, county), staleTime: Infinity,
+  }),
+  fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchLocalityTable, fetchReferendums, fetchReferendumCounties }))
 // The analysis page reads every event in one page; the same mock answers it.
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
 
@@ -195,7 +200,17 @@ beforeEach(() => {
     places: [{ siruta: '54975', name: 'Loc Exemplu', county: 'CJ', before: { key: 'psd', label: 'PSD' }, after: { key: 'psd', label: 'PSD' }, status: 'kept', annulled: false }],
     totals: { kept: 1, changed: 0, incomparable: 0, missing: 0 }, counties: new Map([['CJ', { kept: 1, changed: 0, incomparable: 0, missing: 0 }]]), unmatched: 0,
   })
-  fetchLocalMandates.mockReset()
+  countyViewport.near = true
+  readEdition.mockReset().mockImplementation(async (year: string) => {
+    const labels = [...Array.from({ length: 10 }, () => year === '2012' ? 'USL' : 'PSD'), 'Exemplu', year === '2020' ? null : 'PNL']
+    return {
+      places: new Map(labels.map((label, index) => [String(index), {
+        winner: label && { key: label.toLowerCase(), label }, winnerIssues: [],
+      }])),
+      county: null, unmatched: new Set(),
+    }
+  })
+  fetchLocalMandates.mockReset().mockResolvedValue(MANDATES)
   fetchCountyCouncil.mockReset()
   fetchCountyMayorRaces.mockReset()
   fetchPartyResults.mockReset()
@@ -419,17 +434,54 @@ describe('the Curse view', () => {
 describe('the Partide view', () => {
   const section = (key: string) => document.getElementById(`partide-${key}`) as HTMLElement
 
-  it('answers for the country, reads the party results once and no mandates, and draws four sections', async () => {
+  it('defers the ranking and the published comparison until Clasament approaches', async () => {
+    countyViewport.near = false
     fetchPartyResults.mockResolvedValue(PARTIES)
-    renderPage({ tip: 'partide' }, null)
+    const { rerender } = renderPage({ tip: 'partide' }, null)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cum au votat românii partidele, de la o alegere la alta')
     expect(screen.queryByRole('combobox', { name: 'Județul' })).not.toBeInTheDocument()
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(await within(figures).findByText('Cel mai votat la Cameră, 2024: PSD')).toBeInTheDocument()
     expect(within(figures).getByText('Cel mai mare câștig la Cameră: AUR')).toBeInTheDocument()
-    expect(sectionTitles()).toEqual(['Camera, Senatul și Parlamentul European, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Clasament'])
+    expect(sectionTitles()).toEqual(['Camera, Senatul și Parlamentul European, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Primării câștigate de fiecare partid sau alianță'])
     expect(fetchPartyResults).toHaveBeenCalledTimes(1)
     expect(fetchLocalMandates).not.toHaveBeenCalled()
+    expect(fetchPartyHistory).toHaveBeenCalledTimes(1)
+    expect(readEdition).not.toHaveBeenCalled()
+    countyViewport.near = true
+    rerender(<ElectionsAnalyticsPage search={{ ...BARE, tip: 'partide' }} onSearchChange={onSearchChange} />)
+    const table = await within(section('clasament')).findByRole('table')
+    expect(readEdition).toHaveBeenCalledTimes(5)
+    expect(fetchLocalMandates).toHaveBeenCalledTimes(1)
+    expect(within(table).getAllByRole('columnheader').slice(1).map(cell => cell.textContent)).toEqual([
+      '2004', '2012', '2016', '2020 (rezultat derivat din voturi)', '2024 (rezultat derivat din voturi)',
+    ])
+    const usl = within(table).getByRole('row', { name: /^USL/u })
+    expect(within(usl).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['—', '10', '—', '—', '—'])
+    expect(within(table).getByRole('rowheader', { name: /Alte liste .2.*Exemplu.*PNL/u })).toBeVisible()
+    expect(within(table).getByRole('row', { name: /^Fără rezultat/u })).toHaveTextContent('00010')
+  })
+
+  it('opens Clasament immediately and keeps the served difference behind the notes marker', async () => {
+    countyViewport.near = false
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    fetchLocalMandates.mockResolvedValue({ ...MANDATES, mayors: [{ line: 'psd', value: 7, suspect: false }] })
+    renderPage({ tip: 'partide', dupa: 'clasament' }, null)
+    await within(section('clasament')).findByRole('table')
+    expect(section('clasament')).not.toHaveTextContent('diferență')
+    fireEvent.click(screen.getByRole('button', { name: /atențion|Despre aceste cifre/u }))
+    expect(await screen.findByText(/2024.*12.*7.*diferență.*5/u)).toBeVisible()
+    expect(screen.getByText(/Alte liste.*10.*Fără rezultat/u)).toBeVisible()
+  })
+
+  it('retries a failed ranking edition without reading successful years again', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    readEdition.mockRejectedValueOnce(new Error('down'))
+    renderPage({ tip: 'partide', dupa: 'clasament' })
+    const ranking = within(section('clasament'))
+    fireEvent.click(await ranking.findByRole('button', { name: 'Încearcă din nou' }))
+    await ranking.findByRole('table')
+    expect(readEdition).toHaveBeenCalledTimes(6)
   })
 
   it('draws a party only at the elections it ran in, never from zero; USR PLUS on the USR line', async () => {
@@ -560,7 +612,8 @@ describe('the Partide view', () => {
     expect(within(columns).queryByText('fără București')).not.toBeInTheDocument()
   })
 
-  it('puts its caveats behind the one marker, read from the figures', async () => {
+  it('puts its caveats behind the one marker before the ranking is in view', async () => {
+    countyViewport.near = false
     fetchPartyResults.mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
     // Three from the latest results, two from the history: the 1992 lists' incomplete roster, unverified older figures.
@@ -571,7 +624,7 @@ describe('the Partide view', () => {
     fetchPartyResults.mockRejectedValueOnce(new Error('down')).mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
     await waitFor(() => expect(screen.getAllByText('Nu am putut citi rezultatele partidelor.')).toHaveLength(4))
-    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    for (const key of ['timp', 'fise', 'castiguri', 'ponderi']) expect(within(section(key)).queryByText('0')).toBeNull()
     fireEvent.click(within(section('timp')).getByRole('button', { name: /Reîncearcă|Încearcă din nou/u }))
     expect(await within(section('timp')).findAllByRole('img')).toHaveLength(3)
   })

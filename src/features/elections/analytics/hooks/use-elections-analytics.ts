@@ -1,9 +1,10 @@
 import type { ReferendumValidity } from '../lib/referendums'
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { fetchLocalityTable, type UatSelection, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { MayoraltyYear } from '../lib/mayoralties'
+import { mayoraltyEditionQueryOptions, fetchLocalityTable, type UatSelection, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
 import { isAvailableMayoraltyPair, type ElectionsCurseYear, type ElectionsReferendumKey, type MayoraltyPair } from '@/schemas/elections-search'
 import { CURSE_YEAR_OCCURRENCE, isRankedYear } from '../lib/races'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
@@ -216,4 +217,8 @@ export function useMayoralties(pair: MayoraltyPair, county: string | undefined, 
     enabled: enabled && isAvailableMayoraltyPair(pair),
     staleTime: STALE_TIME,
   })
+}
+
+export function useMayoraltyEditions(years: readonly MayoraltyYear[], county?: string) {
+  return useQueries({ queries: years.map(year => mayoraltyEditionQueryOptions(year, county)) })
 }
