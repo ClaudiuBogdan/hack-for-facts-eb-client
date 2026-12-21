@@ -248,9 +248,9 @@ function MarginBinsFigure({ races, points }: { readonly races: readonly Race[]; 
           )
         })}
       </div>
-      {/* Each label on a column edge: quarters for 5-point columns, 0–20–50–80–100 for 10-point ones. */}
+      {/* Each label on a column edge: quarters for 5-point columns; for 10-point ones 0–30–50–70–100, which keeps clear of „100 puncte” on a phone. */}
       <div className="relative mt-1 h-4 text-xs tabular-nums text-muted-foreground" aria-hidden="true">
-        {(points === NARROW_BIN_POINTS ? [0, 20, 50, 80, 100] : [0, 25, 50, 75, 100]).map((tick) => (
+        {(points === NARROW_BIN_POINTS ? [0, 30, 50, 70, 100] : [0, 25, 50, 75, 100]).map((tick) => (
           <span key={tick} data-tick className={cn('absolute top-0', tick === 0 ? 'left-0' : tick === 100 ? 'right-0' : '-translate-x-1/2')} style={tick > 0 && tick < 100 ? { left: `${tick}%` } : undefined}>
             {tick === 100 ? t`100 puncte` : tick}
           </span>

@@ -1636,9 +1636,9 @@ it('draws the gaps twice, ten 10-point columns for phones and twenty 5-point col
   expect(phone?.getByTestId('curse-diferente-reading-phone')).toBeInTheDocument()
   expect(desktop?.getByTestId('curse-diferente-reading')).toBeInTheDocument()
   expect(document.querySelectorAll('[data-testid="curse-diferente-reading"]')).toHaveLength(1)
-  // The axis labels sit on column edges: 10-point columns are never labelled mid-column.
+  // The axis labels sit on column edges: 10-point columns are never labelled mid-column, and none crowds „100 puncte”.
   const ticks = (figure: HTMLElement | undefined) => [...(figure?.querySelectorAll('[data-tick]') ?? [])].map(tick => tick.textContent)
-  expect(ticks(figures[0])).toEqual(['0', '20', '50', '80', '100 puncte'])
+  expect(ticks(figures[0])).toEqual(['0', '30', '50', '70', '100 puncte'])
   expect(ticks(figures[1])).toEqual(['0', '25', '50', '75', '100 puncte'])
   fireEvent.focus(within(narrow).getAllByRole('button')[0] as HTMLElement)
   expect(phone?.getByTestId('curse-diferente-reading-phone')).toHaveTextContent(/^0–10 puncte: /u)

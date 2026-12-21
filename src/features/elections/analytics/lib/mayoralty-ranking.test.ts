@@ -31,7 +31,7 @@ describe('mayoraltyRanking', () => {
     expect(rows.find(row => row.key === 'psd')?.counts).toEqual([10, null, 9, 6, 1])
     expect(rows.find(row => row.key === 'ind')?.label).toBe('Independenți')
     expect(rows.find(row => row.key === 'other')?.counts).toEqual([null, 1, 4, 1, 2])
-    expect(others).toEqual([{ label: 'SMALL', total: 7 }, { label: 'TINY', total: 1 }])
+    expect(others).toEqual([{ key: 'small', label: 'SMALL', total: 7 }, { key: 'tiny', label: 'TINY', total: 1 }])
     expect(rows.find(row => row.key === 'missing')?.counts).toEqual([2, 0, 0, 1, 0])
     editions.forEach((_, i) => expect(rows.reduce((sum, row) => sum + (row.counts[i] ?? 0), 0)).toBe(13))
   })

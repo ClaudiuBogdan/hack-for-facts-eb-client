@@ -46,7 +46,7 @@ export function MayoraltyRankingTable({ ranking, labelledBy }: { readonly rankin
         <details className="mt-4 text-sm">
           <summary className="cursor-pointer font-medium text-foreground">{t`Ce cuprinde „Alte liste”`}</summary>
           <ul className="mt-2 space-y-1 tabular-nums text-muted-foreground">
-            {ranking.others.map(({ label, total }) => <li key={label}>{label}: {n(total)}</li>)}
+            {ranking.others.map(({ key, label, total }) => <li key={key}>{label}: {n(total)}</li>)}
           </ul>
         </details>
       ) : null}

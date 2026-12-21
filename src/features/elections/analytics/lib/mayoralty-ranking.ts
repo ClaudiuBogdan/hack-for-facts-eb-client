@@ -56,7 +56,7 @@ export function mayoraltyRanking({ editions }: { readonly editions: readonly May
   const columns = editions.map(edition => mayoraltyCounts({ edition }))
   const lines = new Map(columns.flatMap(({ wins }) => [...wins]))
   const rows: RankingRow[] = []
-  const folded: { label: string; total: number }[] = []
+  const folded: { key: string; label: string; total: number }[] = []
   // „Alte liste" has a count in a year when any of its pooled lines stood that year.
   const otherCounts: (number | null)[] = columns.map(() => null)
   for (const { key, line, label } of lines.values()) {
@@ -65,7 +65,7 @@ export function mayoraltyRanking({ editions }: { readonly editions: readonly May
       rows.push({ key, line, label, counts })
     } else {
       counts.forEach((value, i) => { if (value !== null) otherCounts[i] = (otherCounts[i] ?? 0) + value })
-      folded.push({ label, total: counts.reduce<number>((sum, value) => sum + (value ?? 0), 0) })
+      folded.push({ key, label, total: counts.reduce<number>((sum, value) => sum + (value ?? 0), 0) })
     }
   }
   rows.sort(byLatest)
