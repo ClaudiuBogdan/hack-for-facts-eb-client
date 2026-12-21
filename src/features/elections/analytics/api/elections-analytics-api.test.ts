@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -257,12 +258,13 @@ describe('fetchMayoralties', () => {
       active--
       return Object.fromEntries(aliases.map((match) => [match[1], emptyTable(vars[match[2]], vars.county)]))
     })
-    await fetchMayoralties('2004-2012', 'CJ')
+    await fetchMayoralties('2004-2012', 'CJ', undefined, new QueryClient())
     expect(operations.flat()).toEqual(['2004-06-06', '2004-06-13', '2004-06-20', '2004-06-27', '2012-06-10', '2012-06-24'].map((date) => `ro:local:${date.slice(0, 4)}:${date}`))
   })
 
-  it.each([undefined, 'CJ'])('replays the supported pairs for scope %s through their requested aliases', async (county) => {
-    const { fetchMayoralties } = await import('./elections-analytics-api')
+  it.each([undefined, 'CJ'])('shares five edition reads across all pairs and a single read for scope %s', async (county) => {
+    const { fetchMayoralties, mayoraltyEditionQueryOptions } = await import('./elections-analytics-api')
+    const client = new QueryClient()
     graphqlQuery.mockImplementation((_query: string, variables: Record<string, string | null>, { operationName }: { operationName: string }) => {
       const stable = JSON.stringify(variables, Object.keys(variables).sort())
       const hash = createHash('sha256').update(stable).digest('hex').slice(0, 12)
@@ -272,18 +274,24 @@ describe('fetchMayoralties', () => {
       return fixture.response.data
     })
     for (const [pair, status] of [['2004-2012', 'changed'], ['2012-2016', 'kept'], ['2016-2020', 'changed'], ['2020-2024', 'kept'], ['2016-2024', 'changed']] as const) {
-      const comparison = await fetchMayoralties(pair, county)
+      const comparison = await fetchMayoralties(pair, county, undefined, client)
       expect(comparison?.counties.get('CJ')?.[status]).toBe(1)
       expect(comparison?.places).toHaveLength(county ? 1 : 2)
     }
+    expect(graphqlQuery).toHaveBeenCalledTimes(5)
+    const single = await client.fetchQuery(mayoraltyEditionQueryOptions('2020', county))
+    expect(single.places.size).toBe(county ? 1 : 2)
+    expect(graphqlQuery).toHaveBeenCalledTimes(5)
+    await client.fetchQuery(mayoraltyEditionQueryOptions('2020', county ? undefined : 'CJ'))
+    expect(graphqlQuery).toHaveBeenCalledTimes(6)
   })
 
   it('rejects a partial operation and never queries an unavailable pair', async () => {
     const { fetchMayoralties } = await import('./elections-analytics-api')
-    expect(await fetchMayoralties('2012-2020', undefined)).toBeNull()
+    expect(await fetchMayoralties('2012-2020', undefined, undefined, new QueryClient())).toBeNull()
     expect(graphqlQuery).not.toHaveBeenCalled()
     graphqlQuery.mockResolvedValue({})
-    await expect(fetchMayoralties('2016-2024', undefined)).rejects.toThrow()
+    await expect(fetchMayoralties('2016-2024', undefined, undefined, new QueryClient())).rejects.toThrow()
     expect(graphqlQuery).toHaveBeenCalledTimes(1)
   })
 })

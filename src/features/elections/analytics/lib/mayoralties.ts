@@ -6,7 +6,7 @@ import { ballotName, PARTY_ACRONYMS, placeName } from './display-name'
 import { NAMED_LINES, lineLabel, lineOfCompetitor, normaliseLabel } from './lines'
 import { hasOnePlaceMembers, localLineByName, localPartyByKey, localPartyFamilies } from './local-party-families'
 
-const OCCURRENCES = {
+export const MAYORALTY_DAYS = {
   '2004': ['ro:local:2004:2004-06-06', 'ro:local:2004:2004-06-13', 'ro:local:2004:2004-06-20', 'ro:local:2004:2004-06-27'],
   '2012': mayorBallotDays('2012'),
   '2016': mayorBallotDays('2016'),
@@ -14,9 +14,15 @@ const OCCURRENCES = {
   '2024': mayorBallotDays('2024'),
 } as const
 
+export type MayoraltyYear = keyof typeof MAYORALTY_DAYS
+export const MAYORALTY_YEARS = Object.keys(MAYORALTY_DAYS) as MayoraltyYear[]
+
+export function mayoraltyYears(pair: MayoraltyPair): readonly MayoraltyYear[] {
+  return isAvailableMayoraltyPair(pair) ? pair.split('-') as MayoraltyYear[] : []
+}
+
 export function mayoraltyEditions(pair: MayoraltyPair): readonly (readonly string[])[] {
-  if (!isAvailableMayoraltyPair(pair)) return []
-  return pair.split('-').map((year) => OCCURRENCES[year as keyof typeof OCCURRENCES])
+  return mayoraltyYears(pair).map(year => MAYORALTY_DAYS[year])
 }
 
 export function isDerivedMayoraltyYear(year: string): year is '2020' | '2024' {

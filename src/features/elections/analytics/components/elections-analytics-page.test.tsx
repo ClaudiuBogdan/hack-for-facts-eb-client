@@ -863,7 +863,7 @@ describe('the Hartă view', () => {
     expect(pinned).toHaveTextContent('PSD')
     expect(within(pinned).getByRole('link')).toHaveAttribute('href', '/alegeri/loc/54975')
     expect(fetchMayoralties).toHaveBeenCalledTimes(1)
-    expect(fetchMayoralties).toHaveBeenCalledWith('2020-2024', 'CJ', expect.any(AbortSignal))
+    expect(fetchMayoralties).toHaveBeenCalledWith('2020-2024', 'CJ', expect.any(AbortSignal), expect.objectContaining({ fetchQuery: expect.any(Function) }))
     const flows = within(section('fluxuri'))
     expect(await flows.findByText('PSD → PSD')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))

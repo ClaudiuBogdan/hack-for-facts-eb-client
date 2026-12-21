@@ -212,7 +212,7 @@ export function useCountyCouncil(county: string | undefined) {
 export function useMayoralties(pair: MayoraltyPair, county: string | undefined, enabled = true) {
   return useQuery({
     queryKey: [...electionsAnalyticsKeys.all, 'mayoralties', pair, county ?? null],
-    queryFn: ({ signal }) => fetchMayoralties(pair, county, signal),
+    queryFn: ({ signal, client }) => fetchMayoralties(pair, county, signal, client),
     enabled: enabled && isAvailableMayoraltyPair(pair),
     staleTime: STALE_TIME,
   })
