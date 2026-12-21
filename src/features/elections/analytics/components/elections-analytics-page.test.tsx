@@ -564,6 +564,25 @@ describe('the Partide view', () => {
     expect(within(within(table).getByRole('row', { name: /^Fără rezultat/u })).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['0', '1', '0', '0', '0'])
   })
 
+  it('cuts each name to two lines, keeps the full name for hover and screen readers, and a tap opens it', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide', dupa: 'clasament' }, null)
+    const table = await within(section('clasament')).findByRole('table')
+    const name = within(within(table).getByRole('rowheader', { name: 'Alte liste (2)' })).getByRole('button', { name: 'Alte liste (2)' })
+    expect(name).toHaveAttribute('type', 'button')
+    expect(name).toHaveAttribute('title', 'Alte liste (2)')
+    expect(name).toHaveAttribute('aria-expanded', 'false')
+    expect(name).toHaveClass('line-clamp-2')
+    fireEvent.click(name)
+    expect(name).toHaveAttribute('aria-expanded', 'true')
+    expect(name).not.toHaveClass('line-clamp-2')
+    // Only that row opens.
+    expect(within(within(table).getByRole('rowheader', { name: 'USL' })).getByRole('button')).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(name)
+    expect(name).toHaveAttribute('aria-expanded', 'false')
+    expect(name).toHaveClass('line-clamp-2')
+  })
+
   it('attaches the Clasament observer only once the Partide sections above it have their data', async () => {
     let answer: (value: typeof PARTIES) => void = () => undefined
     fetchPartyResults.mockReturnValue(new Promise(resolve => { answer = resolve }))

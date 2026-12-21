@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -11,6 +12,19 @@ import type { mayoraltyRanking } from '../lib/mayoralty-ranking'
  * first in view. Only the display order changes: `counts` stay oldest first, read here by each year's index.
  */
 const COLUMNS = MAYORALTY_YEARS.map((year, index) => ({ year, index })).reverse()
+
+/**
+ * A name cut to two lines (owner, 21 December 2026). The full name stays in the text, so it is the accessible name;
+ * hover shows it through `title`, and a tap opens or cuts that row's name again.
+ */
+function RowName({ label }: { readonly label: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <button type="button" title={label} aria-expanded={open} onClick={() => setOpen(!open)} className={cn('min-w-0 text-left wrap-anywhere', !open && 'line-clamp-2')}>
+      {label}
+    </button>
+  )
+}
 
 /**
  * `labelledBy` is the section title's id: it names the table and its scroll box, which takes keyboard focus so Safari
@@ -40,7 +54,7 @@ export function MayoraltyRankingTable({ ranking, labelledBy }: { readonly rankin
                 <TableHead scope="row" className={cn(sticky, 'py-2 text-foreground')}>
                   <span className="flex items-start gap-1.5">
                     <span aria-hidden="true" className={cn('mt-1 size-2.5 shrink-0 rounded-[2px]', row.key === 'missing' ? 'border border-dashed border-muted-foreground' : lineStyle(row.line).swatch)} />
-                    <span className="min-w-0 wrap-anywhere">{row.label}</span>
+                    <RowName label={row.label} />
                   </span>
                 </TableHead>
                 {COLUMNS.map(({ year, index }) => {
