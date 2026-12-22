@@ -213,8 +213,10 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
               'sticky bottom-0 z-10 -mx-5 mt-6 rounded-b-[20px] border-t bg-background px-5 pb-[calc(env(safe-area-inset-bottom)_+_5.25rem)] pt-2.5 sm:-mx-6 sm:px-6 md:static md:mx-0 md:flex-row-reverse md:justify-end md:rounded-none md:border-0 md:bg-transparent md:p-0',
         )}
       >
-        <p className="min-w-0 text-xs leading-4 text-muted-foreground md:text-sm">
-          <span className={cn('block whitespace-nowrap text-sm font-semibold leading-5 text-foreground tabular-nums', !inSheet && 'md:hidden')}>{countLabel(rows.length)}</span>
+        {/* A phone's sheet keeps room for the reason's three lines (English at 360 px), so the foot stays as high when it goes. */}
+        <p className={cn('min-w-0 text-xs leading-4 text-muted-foreground md:text-sm', inSheet && 'max-sm:flex max-sm:min-h-12 max-sm:items-center')}>
+          {/* On a phone's sheet the two buttons leave it no room; the list's heading has it. */}
+          <span className={cn('block whitespace-nowrap text-sm font-semibold leading-5 text-foreground tabular-nums', inSheet ? 'max-sm:hidden' : 'md:hidden')}>{countLabel(rows.length)}</span>
           {reason}
         </p>
         <div className="flex shrink-0 items-center gap-2">{children}</div>

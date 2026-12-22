@@ -282,6 +282,15 @@ describe('GroupEditor: the foot and the name', () => {
     expect(screen.getByRole('textbox', { name: 'Numele grupului (opțional)' })).toHaveAttribute('placeholder', placeholder)
   })
 
+  it('leaves the count out of the sheet’s foot on a phone: „Cancel" has its place, and the list’s heading has the count', async () => {
+    await setup(createDraft({ cuis: ['4305857'] }), 'sheet')
+
+    const foot = screen.getByRole('button', { name: 'Vezi' }).parentElement?.parentElement as HTMLElement
+    expect(within(foot).getByText('1 instituție')).toHaveClass('max-sm:hidden')
+    expect(within(foot).getByText('Mai alege o instituție.')).not.toHaveClass('max-sm:hidden')
+    expect(within(list()).getByText('1 instituție')).not.toHaveClass('max-md:hidden')
+  })
+
   it('keeps the name as typed, at most 80 characters', async () => {
     const { user } = await setup()
     const name = screen.getByRole('textbox', { name: 'Numele grupului (opțional)' })

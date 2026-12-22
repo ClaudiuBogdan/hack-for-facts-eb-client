@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -22,16 +23,19 @@ const page = {
 } as unknown as PublicInstitutionsState
 
 /** The head at an address of its page, over the app's search codec, with a root that keeps every key, as the app's root does. */
-async function linkAt(address: string) {
+function headRouter(address: string, state: PublicInstitutionsState = page) {
   const rootRoute = createRootRoute({ validateSearch: (search: Record<string, unknown>) => search })
-  const route = createRoute({ getParentRoute: () => rootRoute, path: '/public-institutions', component: () => <PublicInstitutionsHead page={page} onFilters={vi.fn()} /> })
-  const router = createRouter({
+  const route = createRoute({ getParentRoute: () => rootRoute, path: '/public-institutions', component: () => <PublicInstitutionsHead page={state} onFilters={vi.fn()} /> })
+  return createRouter({
     routeTree: rootRoute.addChildren([route]),
     history: createMemoryHistory({ initialEntries: [address] }),
     parseSearch: parseAppSearch,
     stringifySearch: stringifyAppSearch,
   })
-  render(<RouterProvider router={router as never} />)
+}
+
+async function linkAt(address: string) {
+  render(<RouterProvider router={headRouter(address) as never} />)
   return screen.findByRole('link', { name: 'Creează un grup' })
 }
 
@@ -49,5 +53,24 @@ describe('the link to create a group', () => {
     expect(link).toHaveClass(...LINK.split(' '))
     expect(link.previousElementSibling).toBe(screen.getByRole('button', { name: 'Întrebări' }))
     expect(link.nextElementSibling).toBe(screen.getByRole('button', { name: 'Copiază linkul' }))
+  })
+})
+
+describe('the year on the server', () => {
+  const yearIn = async (state: PublicInstitutionsState) => {
+    const router = headRouter('/public-institutions', state)
+    await router.load()
+    const html = new DOMParser().parseFromString(renderToString(<RouterProvider router={router as never} />), 'text/html')
+    return html.querySelector('[role="combobox"]')?.textContent
+  }
+
+  it('stands in its dropdown from the first paint, so the row does not grow later', async () => {
+    expect(await yearIn(page)).toBe('Anul:2026')
+  })
+
+  it('is replaced by the words for a period that is no single year', async () => {
+    const selection = { ...page.selection, year: null }
+    expect(await yearIn({ ...page, selection, periodLabel: 'ian. – mar. 2026' })).toBe('Anul:ian. – mar. 2026')
+    expect(await yearIn({ ...page, selection, periodLabel: '' })).toBe('Anul:altă perioadă')
   })
 })

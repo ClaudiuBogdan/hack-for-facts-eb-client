@@ -6919,7 +6919,7 @@ msgstr "Abstentions"
 #: src/features/parliament/components/parliament-way-back-line.tsx:47
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:90
 #: src/features/private-companies/seo/private-company-seo.ts:133
-#: src/features/public-institutions/components/public-institutions-head.tsx:189
+#: src/features/public-institutions/components/public-institutions-head.tsx:190
 #: src/features/statistics/components/hub/hub-chrome.tsx:59
 msgid "Acasă"
 msgstr "Home"
@@ -9843,7 +9843,7 @@ msgstr "another copy"
 msgid "Altă formă juridică decât"
 msgstr "A legal form other than"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:63
+#: src/features/public-institutions/components/public-institutions-head.tsx:64
 msgid "altă perioadă"
 msgstr "another period"
 
@@ -10125,13 +10125,13 @@ msgstr "Other years"
 msgid "alți emitenți"
 msgstr "other issuers"
 
-#: src/features/entity-groups/components/group-editor.tsx:79
-msgid "Am adăugat {name}."
-msgstr "Added {name}."
-
 #: src/routes/cookies.lazy.tsx:170
 #~ msgid "Always enabled"
 #~ msgstr "Always enabled"
+
+#: src/features/entity-groups/components/group-editor.tsx:79
+msgid "Am adăugat {name}."
+msgstr "Added {name}."
 
 #: src/features/legal/components/legislation-act-finder.tsx:488
 #~ msgid "Am căutat cuvintele în numele, titlul și textul actelor, dar nu și după sens — o prevedere formulată cu alte cuvinte nu apare, așa că lipsa rezultatelor nu spune nimic despre existența ei."
@@ -10443,7 +10443,7 @@ msgstr "An unexpected error occurred"
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:139
 #: src/features/private-companies/components/profile/company-years-band.tsx:243
 #: src/features/private-companies/lib/company-profile-text.ts:673
-#: src/features/public-institutions/components/public-institutions-head.tsx:202
+#: src/features/public-institutions/components/public-institutions-head.tsx:203
 msgid "ANAF"
 msgstr "ANAF"
 
@@ -17321,7 +17321,7 @@ msgstr "spending"
 #: src/features/national-budget/analytics/lib/analytics-view.ts:470
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:189
 #: src/features/public-institutions/components/public-institutions-figures.tsx:80
-#: src/features/public-institutions/components/public-institutions-head.tsx:228
+#: src/features/public-institutions/components/public-institutions-head.tsx:229
 msgid "Cheltuieli"
 msgstr "Spending"
 
@@ -17385,7 +17385,7 @@ msgstr "Public spending"
 #~ msgid "Cheltuieli publice, {0}"
 #~ msgstr "Public spending, {0}"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:225
+#: src/features/public-institutions/components/public-institutions-head.tsx:226
 msgid "Cheltuieli sau venituri"
 msgstr "Spending or revenue"
 
@@ -21053,8 +21053,8 @@ msgid "Copiază link"
 msgstr "Copy link"
 
 #: src/components/charts/redesign/chart-toolbar.tsx:79
-#: src/features/public-institutions/components/public-institutions-head.tsx:83
 #: src/features/public-institutions/components/public-institutions-head.tsx:84
+#: src/features/public-institutions/components/public-institutions-head.tsx:85
 msgid "Copiază linkul"
 msgstr "Copy the link"
 
@@ -21707,7 +21707,7 @@ msgstr "Appropriations"
 msgid "Creditor"
 msgstr "Creditor"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:270
+#: src/features/public-institutions/components/public-institutions-head.tsx:271
 msgid "Creează un grup"
 msgstr "Create a group"
 
@@ -22399,7 +22399,7 @@ msgstr "how they link"
 #~ msgid "Cum se leagă actele"
 #~ msgstr "How the acts link"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:237
+#: src/features/public-institutions/components/public-institutions-head.tsx:238
 msgid "Cum se măsoară"
 msgstr "How it is measured"
 
@@ -25209,7 +25209,7 @@ msgstr "Details"
 msgid "Details about excluded items and amount filters used in this view."
 msgstr "Details about excluded items and amount filters used in this view."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:259
+#: src/features/public-institutions/components/public-institutions-head.tsx:260
 msgid "Detaliat"
 msgstr "Detailed"
 
@@ -28424,7 +28424,7 @@ msgstr "This is a temporary error of the data service, not an empty list."
 #: src/features/parliament/components/parliament-way-back-line.tsx:45
 #: src/features/parliament/components/vote-detail-breadcrumb.tsx:26
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:83
-#: src/features/public-institutions/components/public-institutions-head.tsx:187
+#: src/features/public-institutions/components/public-institutions-head.tsx:188
 #: src/features/statistics/components/hub/hub-chrome.tsx:57
 msgid "Ești aici"
 msgstr "You are here"
@@ -30912,7 +30912,7 @@ msgstr "Each group, with its lines beneath it, largest first; a group is the sum
 msgid "Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului."
 msgstr "Each institution with the spending it reported for the selected period and its share of the group's spending."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:259
+#: src/features/public-institutions/components/public-institutions-head.tsx:260
 msgid "Fiecare instituție, cu raportul ei"
 msgstr "Each institution, with its own report"
 
@@ -30941,7 +30941,7 @@ msgstr "Each month: the bulletin's figure from 1 January. Months from different 
 msgid "Fiecare ONG, după nume, județ, formă juridică și stare."
 msgstr "Every NGO, by name, county, legal form and status."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:257
+#: src/features/public-institutions/components/public-institutions-head.tsx:258
 msgid "Fiecare ordonator principal de credite, cu instituțiile din subordine la un loc"
 msgstr "Each main authorising officer, with its subordinate institutions together"
 
@@ -31162,7 +31162,7 @@ msgstr "Filtered"
 #: src/features/private-companies/components/analytics/analytics-head.tsx:168
 #: src/features/procurement/components/analytics/analytics-filters.tsx:497
 #: src/features/procurement/components/analytics/analytics-filters.tsx:548
-#: src/features/public-institutions/components/public-institutions-head.tsx:101
+#: src/features/public-institutions/components/public-institutions-head.tsx:102
 #: src/features/statistics/components/explorer/dataset-explorer-filter-sheet.tsx:56
 #: src/features/statistics/components/explorer/statistics-filter-trigger-button.tsx:23
 #: src/features/statistics/components/explorer/statistics-filter-trigger-button.tsx:27
@@ -31183,7 +31183,7 @@ msgstr "Filters (on)"
 
 #: src/features/legal/components/changes/legislation-changes-panel.tsx:51
 #: src/features/legal/components/legislation-search-filters.tsx:130
-#: src/features/public-institutions/components/public-institutions-head.tsx:276
+#: src/features/public-institutions/components/public-institutions-head.tsx:277
 #: src/features/statistics/components/explorer/statistics-active-filters.tsx:64
 msgid "Filtre active"
 msgstr "Active filters"
@@ -33099,6 +33099,10 @@ msgstr "blank in the bulletin"
 msgid "gol în sursă"
 msgstr "blank in the source"
 
+#: src/features/entity-groups/components/group-editor.tsx:149
+msgid "Golește"
+msgstr "Clear"
+
 #: src/features/legal/components/legislation-act-finder.tsx:371
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:390
 msgid "Golește căutarea"
@@ -33108,6 +33112,10 @@ msgstr "Clear the search"
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:195
 msgid "Golește filtrele"
 msgstr "Clear filters"
+
+#: src/features/entity-groups/components/group-editor.tsx:148
+msgid "Golește lista"
+msgstr "Clear the list"
 
 #: src/features/legal/components/legislation-guide.tsx:157
 #~ msgid "Golul cel mai important: deciziile Curții Constituționale"
@@ -33421,6 +33429,11 @@ msgstr "Economic interest grouping"
 #: src/features/private-companies/lib/company-legal-forms.ts:20
 msgid "Grup european de interes economic"
 msgstr "European economic interest grouping"
+
+#: src/features/entity-groups/components/new-group-page.tsx:83
+#: src/routes/entities.group.index.tsx:29
+msgid "Grup nou de instituții"
+msgstr "New group of institutions"
 
 #. placeholder {0}: labels.join(', ')
 #: src/features/parliament/components/parliament-members-list-controls.tsx:297
@@ -34400,7 +34413,7 @@ msgstr "in \"invisible\" consumption taxes."
 #: src/features/national-budget/home/components/person-year.tsx:173
 #: src/features/private-companies/lib/company-analytics-text.ts:367
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:222
-#: src/features/public-institutions/components/public-institutions-head.tsx:175
+#: src/features/public-institutions/components/public-institutions-head.tsx:176
 #: src/features/statistics/components/hub/hub-county-band.tsx:158
 #: src/features/statistics/components/uat-map/uat-map-series.ts:105
 msgid "în {0}"
@@ -35053,6 +35066,10 @@ msgstr "Active in {month}"
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:483
 msgid "În funcțiune, dar inactive la ANAF"
 msgstr "Active, but declared inactive by ANAF"
+
+#: src/features/entity-groups/components/group-editor.tsx:131
+msgid "În grup"
+msgstr "In the group"
 
 #: src/features/private-companies/lib/company-analytics-states.ts:21
 msgid "în insolvență"
@@ -37131,7 +37148,7 @@ msgstr "public institutions"
 #: src/components/sidebar/nav-main.tsx:67
 #: src/features/challenges/components/analysis/challenge-entity-analysis-header.tsx:349
 #: src/features/landing/lib/landing-groups.ts:95
-#: src/features/public-institutions/components/public-institutions-head.tsx:195
+#: src/features/public-institutions/components/public-institutions-head.tsx:196
 msgid "Instituții publice"
 msgstr "Public institutions"
 
@@ -37522,7 +37539,7 @@ msgstr "The question does not match the published data (an unknown filter). Remo
 #: src/features/parliament/seo/parliament-head.ts:243
 #: src/features/private-companies/components/analytics/analytics-head.tsx:234
 #: src/features/procurement/components/analytics/analytics-controls.tsx:199
-#: src/features/public-institutions/components/public-institutions-head.tsx:114
+#: src/features/public-institutions/components/public-institutions-head.tsx:115
 msgid "Întrebări"
 msgstr "Questions"
 
@@ -40034,6 +40051,10 @@ msgstr "Member list"
 #~ msgid "Lista națională a contractelor atribuite vine în curând."
 #~ msgstr "The national list of contract awards is coming soon."
 
+#: src/features/entity-groups/components/group-editor.tsx:93
+msgid "Lista nu a adus nimic nou în grup."
+msgstr "The list added nothing new to the group."
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:246
 msgid "lista nu e încă preluată"
 msgstr "list not imported yet"
@@ -41188,6 +41209,10 @@ msgstr "MAD robust z-score"
 #: src/features/national-budget/home/lib/home-format.ts:210
 msgid "mai"
 msgstr "May"
+
+#: src/features/entity-groups/components/group-editor.tsx:35
+msgid "Mai alege o instituție."
+msgstr "Choose one more institution."
 
 #: src/features/procurement/components/analytics/analytics-years.tsx:206
 msgid "Mai ales din e-licitație: comparați cu grijă."
@@ -42842,6 +42867,11 @@ msgstr "amends"
 msgid "Modifică filtrele sau caută alt nume."
 msgstr "Change the filters or search for another name."
 
+#: src/features/entity-groups/components/edit-group-sheet.tsx:50
+#: src/features/entity-groups/components/edit-group-sheet.tsx:133
+msgid "Modifică grupul"
+msgstr "Edit group"
+
 #: src/features/legal/lib/legal-vocabulary.ts:378
 msgid "modificare"
 msgstr "amendment"
@@ -44123,6 +44153,10 @@ msgstr "no entry has a value"
 #: src/features/justice/components/hub/justice-court-search.tsx:93
 msgid "Nicio instanță cu acest nume. Încearcă un oraș sau un județ."
 msgstr "No court by that name. Try a city or a county."
+
+#: src/features/entity-groups/components/group-editor.tsx:162
+msgid "Nicio instituție aleasă încă."
+msgstr "No institution chosen yet."
 
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:257
 msgid "Nicio instituție în această selecție."
@@ -47400,9 +47434,17 @@ msgstr "The companies’ names could not be read just now: the companies appear 
 msgid "Numele firmelor și anii lor nu s-au putut citi acum: firmele apar cu codul fiscal."
 msgstr "The firms' names and years could not be read just now: the firms show with their tax code."
 
+#: src/features/entity-groups/components/group-editor.tsx:193
+msgid "Numele grupului (opțional)"
+msgstr "Group name (optional)"
+
 #: src/features/ngos/organization/components/profile-parts.tsx:416
 msgid "Numele în registru"
 msgstr "Name in the registry"
+
+#: src/features/entity-groups/components/group-editor.tsx:155
+msgid "Numele nu s-au putut citi."
+msgstr "The names could not be loaded."
 
 #. placeholder {0}: directory?.editionId ?? '—'
 #. placeholder {1}: source?.editionId ?? '—'
@@ -48812,7 +48854,7 @@ msgstr "Ordered by the {year} headcount."
 msgid "Ordonate după rezultatul net din {year}, de la cel mai mic."
 msgstr "Ordered by the {year} net result, lowest first."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:254
+#: src/features/public-institutions/components/public-institutions-head.tsx:255
 msgid "Ordonator principal"
 msgstr "Main authorising officer"
 
@@ -50338,7 +50380,7 @@ msgstr "per resident"
 
 #: src/features/budget-map/components/map-page.tsx:179
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:151
-#: src/features/public-institutions/components/public-institutions-head.tsx:241
+#: src/features/public-institutions/components/public-institutions-head.tsx:242
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:274
 #: src/features/public-institutions/lib/public-institutions-text.ts:149
 msgid "Pe locuitor"
@@ -50540,7 +50582,7 @@ msgstr "pensioners"
 msgid "Pensions (CAS), Health (CASS)"
 msgstr "Pensions (CAS), Health (CASS)"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:213
+#: src/features/public-institutions/components/public-institutions-head.tsx:214
 #: src/features/public-institutions/lib/public-institutions-text.ts:70
 msgid "pentru"
 msgstr "on"
@@ -52123,6 +52165,10 @@ msgstr "Posts, roles and affiliations recorded for this mandate."
 msgid "Posturi, roluri, afiliere la grup parlamentar și alte informații relevante."
 msgstr "Posts, roles, parliamentary group and other relevant information."
 
+#: src/features/entity-groups/components/group-editor.tsx:134
+msgid "Poți lipi și o listă de CUI-uri."
+msgstr "You can also paste a list of CUIs."
+
 #: src/features/legal/components/legislation-guide.tsx:78
 #~ msgid "Poți răsfoi actele în <0>directorul de acte</0> și edițiile Monitorului Oficial în <1>directorul Monitorului</1>."
 #~ msgstr "You can browse the acts in the <0>acts directory</0> and the Official Gazette issues in the <1>Gazette directory</1>."
@@ -53117,7 +53163,7 @@ msgstr "through {0}"
 msgid "Prin ce bugete trec banii"
 msgstr "Which budgets the money goes through"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:253
+#: src/features/public-institutions/components/public-institutions-head.tsx:254
 msgid "Principal"
 msgstr "Main"
 
@@ -54606,7 +54652,7 @@ msgstr "Error reports"
 msgid "rapoarte și comunicări"
 msgstr "reports and notices"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:246
+#: src/features/public-institutions/components/public-institutions-head.tsx:247
 msgid "Rapoartele"
 msgstr "The reports"
 
@@ -55758,6 +55804,10 @@ msgstr "Rename"
 #: src/features/maps-hub/components/map-rename-dialog.tsx:40
 msgid "Rename the map"
 msgstr "Rename the map"
+
+#: src/features/entity-groups/components/edit-group-sheet.tsx:71
+msgid "Renunță"
+msgstr "Cancel"
 
 #: src/features/parliament/components/votes-register-page.tsx:95
 msgid "Renunță la ziua aleasă ({dayText})"
@@ -57244,8 +57294,8 @@ msgstr "Remove “{0}”"
 #: src/features/legal/components/analytics/analysis-head.tsx:116
 #: src/features/legal/components/analytics/analysis-head.tsx:118
 #: src/features/private-companies/components/analytics/analytics-head.tsx:73
-#: src/features/public-institutions/components/public-institutions-head.tsx:214
-#: src/features/public-institutions/components/public-institutions-head.tsx:282
+#: src/features/public-institutions/components/public-institutions-head.tsx:215
+#: src/features/public-institutions/components/public-institutions-head.tsx:283
 msgid "Scoate „{0}”"
 msgstr "Remove “{0}”"
 
@@ -61573,7 +61623,7 @@ msgstr "Clear the selection"
 msgid "Șterge teritoriul invalid"
 msgstr "Clear invalid territory"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:289
+#: src/features/public-institutions/components/public-institutions-head.tsx:290
 msgid "Șterge toate"
 msgstr "Clear all"
 
@@ -65341,7 +65391,7 @@ msgstr "full text"
 #: src/features/procurement/components/profile/party-years-matrix.tsx:100
 #: src/features/procurement/components/profile/profile-time-charts.tsx:394
 #: src/features/public-institutions/components/public-institutions-figures.tsx:84
-#: src/features/public-institutions/components/public-institutions-head.tsx:240
+#: src/features/public-institutions/components/public-institutions-head.tsx:241
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:279
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
 msgid "Total"
@@ -66563,6 +66613,10 @@ msgstr "A flow over the fiscal year, in nominal lei."
 #: src/features/entity-groups/components/group-messages.tsx:50
 msgid "Un grup are nevoie de cel puțin două instituții publice."
 msgstr "A group needs at least two public institutions."
+
+#: src/features/entity-groups/components/group-editor.tsx:40
+msgid "Un grup poate avea cel mult {max} de instituții."
+msgstr "A group can have at most {max} institutions."
 
 #: src/features/entity-groups/components/group-messages.tsx:44
 msgid "Un grup poate avea cel mult {max} de instituții. Adresa are {count}."
@@ -68481,7 +68535,7 @@ msgstr "revenue"
 #: src/features/ngos/hub/ngo-money.tsx:32
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:189
 #: src/features/public-institutions/components/public-institutions-figures.tsx:80
-#: src/features/public-institutions/components/public-institutions-head.tsx:229
+#: src/features/public-institutions/components/public-institutions-head.tsx:230
 msgid "Venituri"
 msgstr "Revenue"
 
@@ -68928,6 +68982,14 @@ msgstr "See the procurement"
 #: src/features/procurement/components/supplier/supplier-bands.tsx:152
 msgid "Vezi achizițiile directe"
 msgstr "See the direct purchases"
+
+#: src/features/entity-groups/components/new-group-page.tsx:72
+msgid "Vezi bugetul"
+msgstr "See the budget"
+
+#: src/features/entity-groups/components/new-group-page.tsx:73
+msgid "Vezi bugetul grupului"
+msgstr "See the group's budget"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:114
 msgid "Vezi captura sursă ({host})"
@@ -69766,68 +69828,6 @@ msgstr "We couldn't display this page due to a data validation issue."
 #: src/lib/errors-utils.ts:17
 msgid "error.invalidUrlIssue"
 msgstr "We couldn't display this page due to a data validation issue. The URL parameters are invalid. Open this page again with a valid link or use the homepage button."
-
-#: src/features/entity-groups/components/group-editor.tsx:149
-msgid "Golește"
-msgstr "Clear"
-
-#: src/features/entity-groups/components/group-editor.tsx:148
-msgid "Golește lista"
-msgstr "Clear the list"
-
-#: src/features/entity-groups/components/new-group-page.tsx:83
-#: src/routes/entities.group.index.tsx:29
-msgid "Grup nou de instituții"
-msgstr "New group of institutions"
-
-#: src/features/entity-groups/components/group-editor.tsx:131
-msgid "În grup"
-msgstr "In the group"
-
-#: src/features/entity-groups/components/group-editor.tsx:93
-msgid "Lista nu a adus nimic nou în grup."
-msgstr "The list added nothing new to the group."
-
-#: src/features/entity-groups/components/group-editor.tsx:35
-msgid "Mai alege o instituție."
-msgstr "Choose one more institution."
-
-#: src/features/entity-groups/components/edit-group-sheet.tsx:50
-#: src/features/entity-groups/components/edit-group-sheet.tsx:133
-msgid "Modifică grupul"
-msgstr "Edit group"
-
-#: src/features/entity-groups/components/group-editor.tsx:162
-msgid "Nicio instituție aleasă încă."
-msgstr "No institution chosen yet."
-
-#: src/features/entity-groups/components/group-editor.tsx:193
-msgid "Numele grupului (opțional)"
-msgstr "Group name (optional)"
-
-#: src/features/entity-groups/components/group-editor.tsx:155
-msgid "Numele nu s-au putut citi."
-msgstr "The names could not be loaded."
-
-#: src/features/entity-groups/components/group-editor.tsx:134
-msgid "Poți lipi și o listă de CUI-uri."
-msgstr "You can also paste a list of CUIs."
-
-#: src/features/entity-groups/components/edit-group-sheet.tsx:71
-msgid "Renunță"
-msgstr "Cancel"
-
-#: src/features/entity-groups/components/group-editor.tsx:40
-msgid "Un grup poate avea cel mult {max} de instituții."
-msgstr "A group can have at most {max} institutions."
-
-#: src/features/entity-groups/components/new-group-page.tsx:72
-msgid "Vezi bugetul"
-msgstr "See the budget"
-
-#: src/features/entity-groups/components/new-group-page.tsx:73
-msgid "Vezi bugetul grupului"
-msgstr "See the group's budget"
 
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:91
 #: src/features/advanced-map-datasets/components/series-page.tsx:286

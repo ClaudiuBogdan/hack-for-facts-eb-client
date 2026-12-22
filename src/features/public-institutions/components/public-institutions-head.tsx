@@ -16,7 +16,7 @@ import { coverageText, readyQuestions } from '../lib/public-institutions-text'
 import { FILTERS_BUTTON_ID } from '../lib/public-institutions-anchors'
 import { LabelGroup } from './public-institutions-parts'
 
-/** The way home keeps the site's language and drops the page's own keys. */
+/** The way home and the link to create a group keep the site's language and drop the page's own keys. */
 const keepLanguage = (previous: Record<string, unknown>) => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
 
 /**
@@ -60,7 +60,8 @@ function YearChoice({ page }: { readonly page: PublicInstitutionsState }) {
       <SelectTrigger aria-label={t`Anul`} className={CHOICE}>
         <span className="text-muted-foreground">{t`Anul`}:</span>
         <span className="max-w-[9rem] truncate font-semibold sm:max-w-[14rem]">
-          <SelectValue placeholder={page.periodLabel || t`altă perioadă`} />
+          {/* The year as children: Radix takes a chosen value's text from the list only in the browser, and the row would grow when it came. */}
+          <SelectValue placeholder={page.periodLabel || t`altă perioadă`}>{year ?? undefined}</SelectValue>
         </span>
       </SelectTrigger>
       <SelectContent>
@@ -262,7 +263,7 @@ export function PublicInstitutionsHead({ page, onFilters }: { readonly page: Pub
               />
             </span>
           </span>
-          {/* 12 px between them on a phone: at 360 px the four stay on one line in both languages. */}
+          {/* 12 px between them on a phone: at 360 px, with no filter on, the four stay on one line in both languages. */}
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-5">
             <FiltersButton page={page} onClick={onFilters} />
             <QuestionsMenu page={page} />
