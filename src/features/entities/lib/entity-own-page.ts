@@ -23,7 +23,47 @@ const ownPageResponseSchema = z.object({
   ngoOrganizationProfile: held,
 })
 
-type OwnPage = '/public-enterprises/$cui' | '/companies/$cui' | '/ngos/$cui'
+const ENTITY_PURCHASES_QUERY = /* GraphQL */ `
+  query EntityPurchases($direct: ProcurementAnalysisScopeInput!, $awards: ProcurementAnalysisScopeInput!) {
+    direct: procurementStats(scope: $direct) {
+      blocks {
+        recordCount
+        meta {
+          answerability
+        }
+      }
+    }
+    awards: procurementStats(scope: $awards) {
+      blocks {
+        recordCount
+        meta {
+          answerability
+        }
+      }
+    }
+  }
+`
+
+const purchasesSchema = z.object({
+  blocks: z.array(z.object({ recordCount: z.string().nullable(), meta: z.object({ answerability: z.string() }) })),
+})
+const purchasesResponseSchema = z.object({ direct: purchasesSchema, awards: purchasesSchema })
+
+type OwnPage = '/public-enterprises/$cui' | '/companies/$cui' | '/ngos/$cui' | '/procurement/institutions/$cui'
+
+/** Whether SEAP names the code as a buyer. The procurement page answers for any code, so it is asked first. */
+async function isBuyer(cui: string, signal: AbortSignal): Promise<boolean> {
+  const variables = {
+    direct: { grain: 'direct_acquisition', authorityCui: cui },
+    awards: { grain: 'contract', recordKind: 'contract_award', authorityCui: cui },
+  }
+  const raw = await graphqlQuery<unknown>(ENTITY_PURCHASES_QUERY, variables, { operationName: 'entity-purchases', auth: 'none', signal })
+  const { direct, awards } = purchasesResponseSchema.parse(raw)
+  if ([...direct.blocks, ...awards.blocks].some((block) => Number(block.recordCount) > 0)) return true
+  const isRead = [direct, awards].every(({ blocks }) => blocks.length > 0 && blocks.every((block) => block.recordCount !== null && block.meta.answerability !== 'abstained'))
+  if (!isRead) throw new Error('Purchases unread: the code may be a buyer')
+  return false
+}
 
 async function findOwnPage(cui: string, signal: AbortSignal): Promise<OwnPage | null> {
   // The API refuses one digit as no code at all, with an error rather than an empty answer.
@@ -34,7 +74,8 @@ async function findOwnPage(cui: string, signal: AbortSignal): Promise<OwnPage | 
   if (company) return '/companies/$cui'
   if (ngoOrganizationProfile) return '/ngos/$cui'
   // A former state enterprise keeps its page, with its history, where nothing else holds the code.
-  return publicEnterprise ? '/public-enterprises/$cui' : null
+  if (publicEnterprise) return '/public-enterprises/$cui'
+  return (await isBuyer(cui, signal)) ? '/procurement/institutions/$cui' : null
 }
 
 /**

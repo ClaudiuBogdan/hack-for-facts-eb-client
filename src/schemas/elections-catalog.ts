@@ -196,6 +196,8 @@ export type ElectionCoverageCell = z.infer<typeof coverageSchema>
 
 /** Every figure of one place in a contest: votes by value, then mandates by phase; turnout; coverage. */
 export const electionResultSchema = z.object({
+  /** The contest these figures belong to; `null` for an office's total. An annulled one can keep the figures counted before. */
+  contest: z.object({ status: z.enum(ELECTION_STATUSES) }).nullish(),
   place: placeSchema.optional(),
   tallies: z.array(tallySchema),
   turnout: z.array(turnoutSchema),

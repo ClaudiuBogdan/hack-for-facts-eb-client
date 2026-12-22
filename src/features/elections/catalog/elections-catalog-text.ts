@@ -90,14 +90,6 @@ export function contestPlaceLabel(i18n: I18n, contest: ElectionContest): string 
   return county && county !== place ? `${place} (${county})` : place
 }
 
-/** The contest page's heading: a referendum's question, else the place and the ballot day. */
-export function contestHeading(i18n: I18n, contest: ElectionContest): string {
-  if (contest.ballotQuestion) return contest.ballotQuestion
-  const date = contestBallotDate(i18n, contest.contestKey)
-  const place = contestPlaceLabel(i18n, contest)
-  return date ? `${place} · ${date}` : place
-}
-
 export function buildContestDocumentTitle(
   i18n: I18n,
   options: { readonly contestKey: string; readonly place?: string | null; readonly office?: string | null },

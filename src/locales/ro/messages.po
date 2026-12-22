@@ -9512,10 +9512,6 @@ msgstr "Alege un loc ca să vezi cine îl ocupă."
 #~ msgid "Alege un teritoriu"
 #~ msgstr "Alege un teritoriu"
 
-#: src/features/elections/catalog/region-results-picker.tsx:32
-msgid "Alege zona"
-msgstr "Alege zona"
-
 #: src/features/elections/catalog/election-edition-page.tsx:111
 msgid "Alegere"
 msgstr "Alegere"
@@ -11768,6 +11764,7 @@ msgstr "Arată mai multe localități"
 #: src/features/procurement/components/procurement-answerability-notice.tsx:90
 #: src/features/statistics/components/detail/detail-definition.tsx:95
 #: src/features/statistics/components/detail/detail-observations-table.tsx:237
+#: src/features/elections/results/components/result-marks.tsx:86
 msgid "Arată mai puțin"
 msgstr "Arată mai puțin"
 
@@ -11996,10 +11993,6 @@ msgstr "Arhiva rapoartelor județene nu conține raportul pentru municipiul Bucu
 #~ msgid "Aria din sursă poate fi un loc de raportare, de exemplu o secție de votare, nu un teritoriu electoral verificat."
 #~ msgstr "Aria din sursă poate fi un loc de raportare, de exemplu o secție de votare, nu un teritoriu electoral verificat."
 
-#: src/features/elections/catalog/region-results-picker.tsx:26
-msgid "Aria rezultatelor"
-msgstr "Aria rezultatelor"
-
 #: src/features/elections/catalog/national-office-results.tsx:99
 msgid "Aria totalurilor"
 msgstr "Aria totalurilor"
@@ -12008,10 +12001,6 @@ msgstr "Aria totalurilor"
 #: src/components/charts/redesign/list/list-format.ts:13
 msgid "Arie"
 msgstr "Arie"
-
-#: src/features/elections/catalog/region-results-picker.tsx:84
-msgid "Arie geografică"
-msgstr "Arie geografică"
 
 #: src/features/national-budget/home/lib/home-format.ts:89
 msgid "armata"
@@ -25031,6 +25020,7 @@ msgstr "Despre aceste cifre"
 #: src/features/budget-map/components/map-page-legend.tsx:60
 #: src/features/parliament/components/bills-stages-rows.tsx:454
 #: src/features/parliament/components/votes-register-source.tsx:24
+#: src/features/elections/catalog/election-contest-page.tsx:341
 msgid "Despre aceste date"
 msgstr "Despre aceste date"
 
@@ -25309,14 +25299,6 @@ msgstr "Diferența dintre primii doi, în fiecare localitate"
 #: src/features/elections/front-door/components/front-door-lists.tsx:91
 msgid "Diferența dintre primii doi, în fiecare localitate."
 msgstr "Diferența dintre primii doi, în fiecare localitate."
-
-#: src/features/elections/catalog/election-contest-page.tsx:243
-msgid "Diferența dintre primii doi: {votes} voturi, {points} puncte procentuale."
-msgstr "Diferența dintre primii doi: {votes} voturi, {points} puncte procentuale."
-
-#: src/features/elections/catalog/election-contest-page.tsx:241
-msgid "Diferența dintre primii doi: {votes} voturi."
-msgstr "Diferența dintre primii doi: {votes} voturi."
 
 #: src/features/elections/analytics/components/locality-measure-map.tsx:45
 msgid "Diferența în voturi"
@@ -38216,6 +38198,7 @@ msgstr "județul {0}"
 #: src/features/public-investments/pages/PublicInvestmentsTerritoryPage.tsx:88
 #: src/features/statistics/components/territory/territory-derived-trend.tsx:215
 #: src/features/statistics/components/uat-map/uat-map-series.ts:42
+#: src/features/elections/catalog/election-contest-page.tsx:107
 msgid "Județul {0}"
 msgstr "Județul {0}"
 
@@ -40637,6 +40620,7 @@ msgid "Localitățile istorice fără județ sunt numărate numai în totalul na
 msgstr "Localitățile istorice fără județ sunt numărate numai în totalul național."
 
 #: src/features/procurement/components/analytics/analytics-place-field.tsx:219
+#: src/features/elections/results/components/place-result-search.tsx:149
 msgid "Localitățile nu s-au încărcat."
 msgstr "Localitățile nu s-au încărcat."
 
@@ -41508,6 +41492,7 @@ msgid "Mandat neasociat unui profil"
 msgstr "Mandat neasociat unui profil"
 
 #: src/features/parliament/components/parliament-group-detail-page.tsx:312
+#: src/features/elections/catalog/election-contest-page.tsx:147
 msgid "mandate"
 msgstr "mandate"
 
@@ -43217,6 +43202,7 @@ msgstr "Municipiul {name}"
 #: src/features/budget-map/components/map-page-map.tsx:118
 #: src/features/landing/components/budget-map/uat-info.tsx:47
 #: src/features/statistics/components/uat-map/uat-map-series.ts:42
+#: src/features/elections/catalog/election-contest-page.tsx:107
 msgid "Municipiul București"
 msgstr "Municipiul București"
 
@@ -46800,10 +46786,6 @@ msgstr "Nu există un text servit pentru acest document"
 msgid "Nu există voturi asociate acestui proiect în datele curente."
 msgstr "Nu există voturi asociate acestui proiect în datele curente."
 
-#: src/features/elections/catalog/region-results-picker.tsx:155
-msgid "Nu există zone cu rezultate pentru selecția curentă."
-msgstr "Nu există zone cu rezultate pentru selecția curentă."
-
 #: src/features/private-companies/components/profile/company-registry-band.tsx:108
 msgid "Nu figurează pe listă"
 msgstr "Nu figurează pe listă"
@@ -47292,10 +47274,6 @@ msgstr ""
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:321
 msgid "Nume reținut - verificare în curs"
 msgstr ""
-
-#: src/features/elections/catalog/region-results-picker.tsx:105
-msgid "Nume sau cod"
-msgstr "Nume sau cod"
 
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:298
 #: src/features/procurement/components/analytics/analytics-filters.tsx:162
@@ -50284,6 +50262,7 @@ msgstr "pe localități"
 
 #: src/features/ngos/registry/model.ts:455
 #: src/features/statistics/pages/statistics-hub-page.tsx:36
+#: src/features/elections/results/components/contest-sections.tsx:93
 msgid "Pe localități"
 msgstr "Pe localități"
 
@@ -51590,10 +51569,6 @@ msgstr ""
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
 msgid "Pondere urbană"
 msgstr ""
-
-#: src/features/elections/catalog/election-contest-page.tsx:182
-msgid "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
-msgstr "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
 
 #: src/features/elections/front-door/components/front-door-lists.tsx:92
 msgid "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
@@ -57402,10 +57377,6 @@ msgstr "Zoom la scroll: Dezactivat"
 #: src/components/maps/ScrollWheelZoomControl.tsx:36
 msgid "Scroll zoom: On"
 msgstr "Zoom la scroll: Activat"
-
-#: src/features/elections/catalog/election-contest-page.tsx:100
-msgid "Scrutin"
-msgstr "Scrutin"
 
 #: src/features/elections/analytics/components/harta-view.tsx:223
 #: src/features/elections/analytics/components/locality-measure-map.tsx:57
@@ -70421,10 +70392,6 @@ msgstr ""
 msgid "Zona selectată nu are rezultate pentru acest scrutin."
 msgstr "Zona selectată nu are rezultate pentru acest scrutin."
 
-#: src/features/elections/catalog/region-results-picker.tsx:127
-msgid "Zone cu rezultate"
-msgstr "Zone cu rezultate"
-
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:17
 msgid "Zone rurale"
 msgstr ""
@@ -70432,10 +70399,6 @@ msgstr ""
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/poverty.tsx:15
 msgid "Zone urbane dense"
 msgstr ""
-
-#: src/features/elections/catalog/region-results-picker.tsx:122
-msgid "Zonele nu s-au încărcat."
-msgstr "Zonele nu s-au încărcat."
 
 #: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:69
 msgid "Zoom in"
@@ -70452,3 +70415,279 @@ msgstr "Σ POP201D / Σ POP108D × 1.000"
 #: src/features/statistics/lib/territory-derived.ts:134
 msgid "Σ POP206D / Σ POP108D × 1.000"
 msgstr "Σ POP206D / Σ POP108D × 1.000"
+
+#. placeholder {0}: row.name
+#: src/features/elections/catalog/election-contest-page.tsx:112
+msgid "{0} (independent)"
+msgstr "{0} (independent)"
+
+#: src/features/elections/results/components/result-marks.tsx:14
+msgid "{count, plural, one {# mandat} few {# mandate} other {# de mandate}}"
+msgstr "{count, plural, one {# mandat} few {# mandate} other {# de mandate}}"
+
+#: src/features/elections/results/components/result-marks.tsx:13
+msgid "{count, plural, one {# vot} few {# voturi} other {# de voturi}}"
+msgstr "{count, plural, one {# vot} few {# voturi} other {# de voturi}}"
+
+#. placeholder {0}: format.n(first.gapVotes)
+#. placeholder {1}: first.second.name
+#: src/features/elections/catalog/election-contest-page.tsx:128
+msgid "{who} a primit cele mai multe voturi, cu {0} peste {1}."
+msgstr "{who} a primit cele mai multe voturi, cu {0} peste {1}."
+
+#: src/features/elections/catalog/election-contest-page.tsx:130
+msgid "{who} a primit cele mai multe voturi: {much}."
+msgstr "{who} a primit cele mai multe voturi: {much}."
+
+#: src/features/elections/results/components/result-marks.tsx:65
+#: src/features/elections/results/components/result-marks.tsx:105
+msgid "a primit mandatul"
+msgstr "a primit mandatul"
+
+#: src/features/elections/results/components/contest-sections.tsx:142
+msgid "Aici, la celelalte alegeri"
+msgstr "Aici, la celelalte alegeri"
+
+#. placeholder {0}: format.n(rest)
+#: src/features/elections/results/components/result-marks.tsx:197
+msgid "alte liste: {0}"
+msgstr "alte liste: {0}"
+
+#: src/features/elections/catalog/election-contest-page.tsx:391
+msgid "Autoritatea Electorală Permanentă, Biroul Electoral Central"
+msgstr "Autoritatea Electorală Permanentă, Biroul Electoral Central"
+
+#: src/features/elections/catalog/election-contest-page.tsx:145
+msgid "candidați"
+msgstr "candidați"
+
+#: src/features/elections/results/components/result-marks.tsx:132
+msgid "ceilalți"
+msgstr "ceilalți"
+
+#: src/features/elections/results/components/contest-sections.tsx:91
+msgid "Cine a avut cele mai multe voturi în localitățile din {name}"
+msgstr "Cine a avut cele mai multe voturi în localitățile din {name}"
+
+#: src/features/elections/results/components/contest-sections.tsx:93
+msgid "Culoarea arată cine a avut cele mai multe voturi în fiecare localitate."
+msgstr "Culoarea arată cine a avut cele mai multe voturi în fiecare localitate."
+
+#: src/features/elections/results/components/ballot-counts.tsx:78
+msgid "De ce lipsește rata prezenței"
+msgstr "De ce lipsește rata prezenței"
+
+#: src/features/elections/results/components/ballot-counts.tsx:52
+msgid "De la liste la voturi"
+msgstr "De la liste la voturi"
+
+#: src/features/elections/results/components/ballot-counts.tsx:77
+msgid "Fără o rată a prezenței"
+msgstr "Fără o rată a prezenței"
+
+#: src/features/elections/results/components/contest-sections.tsx:97
+msgid "Harta localităților nu s-a încărcat."
+msgstr "Harta localităților nu s-a încărcat."
+
+#: src/features/elections/results/components/contest-sections.tsx:186
+msgid "În aceeași zi"
+msgstr "În aceeași zi"
+
+#: src/features/elections/results/components/contest-sections.tsx:194
+msgid "în același loc"
+msgstr "în același loc"
+
+#: src/features/elections/results/components/contest-sections.tsx:194
+msgid "în tot județul"
+msgstr "în tot județul"
+
+#: src/features/elections/catalog/election-contest-page.tsx:145
+msgid "liste și candidați"
+msgstr "liste și candidați"
+
+#: src/features/elections/results/components/place-result-search.tsx:159
+msgid "Localități cu rezultate"
+msgstr "Localități cu rezultate"
+
+#: src/features/elections/results/components/result-marks.tsx:164
+msgid "Mandate, a doua repartizare: {total}"
+msgstr "Mandate, a doua repartizare: {total}"
+
+#: src/features/elections/results/components/result-marks.tsx:163
+msgid "Mandate, prima repartizare: {total}"
+msgstr "Mandate, prima repartizare: {total}"
+
+#: src/features/elections/results/components/result-marks.tsx:165
+msgid "Mandate: {total}"
+msgstr "Mandate: {total}"
+
+#: src/features/elections/results/components/place-result-search.tsx:155
+msgid "Nicio localitate cu rezultate nu se potrivește."
+msgstr "Nicio localitate cu rezultate nu se potrivește."
+
+#: src/features/elections/results/components/ballot-counts.tsx:25
+msgid "Nu se calculează din aceste cifre."
+msgstr "Nu se calculează din aceste cifre."
+
+#. placeholder {0}: missing.join(', ')
+#: src/features/elections/results/components/ballot-counts.tsx:82
+msgid "Nu sunt în date: {0}."
+msgstr "Nu sunt în date: {0}."
+
+#. placeholder {0}: format.n(unexplained)
+#: src/features/elections/results/components/ballot-counts.tsx:81
+msgid "Participanți peste totalul voturilor valabile și nule: {0}"
+msgstr "Participanți peste totalul voturilor valabile și nule: {0}"
+
+#. placeholder {0}: format.pct(Number(rate.percent) / 100, 2)
+#: src/features/elections/results/components/ballot-counts.tsx:73
+msgid "Prezență: {0}"
+msgstr "Prezență: {0}"
+
+#: src/features/elections/catalog/election-contest-page.tsx:149
+msgid "puncte între primii doi"
+msgstr "puncte între primii doi"
+
+#: src/features/elections/catalog/election-contest-page.tsx:286
+msgid "Rezultatul"
+msgstr "Rezultatul"
+
+#: src/features/elections/catalog/election-contest-page.tsx:336
+msgid "Rezultatul din toată țara"
+msgstr "Rezultatul din toată țara"
+
+#: src/features/elections/results/components/place-result-search.tsx:49
+msgid "Rezultatul în alt loc"
+msgstr "Rezultatul în alt loc"
+
+#: src/features/elections/catalog/election-contest-page.tsx:120
+msgid "Scrutinul a fost anulat."
+msgstr "Scrutinul a fost anulat."
+
+#: src/features/elections/catalog/election-contest-page.tsx:120
+msgid "Scrutinul a fost anulat. Cifrele sunt cele numărate înainte de anulare."
+msgstr "Scrutinul a fost anulat. Cifrele sunt cele numărate înainte de anulare."
+
+#: src/features/elections/results/components/contest-sections.tsx:73
+msgid "Scrutinul care l-a înlocuit"
+msgstr "Scrutinul care l-a înlocuit"
+
+#: src/features/elections/catalog/election-contest-page.tsx:332
+msgid "Toate alegerile din {place}"
+msgstr "Toate alegerile din {place}"
+
+#: src/features/elections/catalog/election-contest-page.tsx:251
+msgid "Toate listele"
+msgstr "Toate listele"
+
+#: src/features/elections/catalog/election-contest-page.tsx:251
+msgid "Toți candidații"
+msgstr "Toți candidații"
+
+#: src/features/elections/results/components/place-result-search.tsx:52
+msgid "Vezi rezultatul în altă localitate"
+msgstr "Vezi rezultatul în altă localitate"
+
+#: src/features/elections/results/components/place-result-search.tsx:52
+msgid "Vezi rezultatul în altă localitate sau județ"
+msgstr "Vezi rezultatul în altă localitate sau județ"
+
+#. placeholder {0}: table.unmatched.count
+#: src/features/elections/results/lib/locality-leaders.ts:80
+msgid "{0, plural, one {# localitate din date nu are loc pe harta de azi.} few {# localități din date nu au loc pe harta de azi.} other {# de localități din date nu au loc pe harta de azi.}}"
+msgstr "{0, plural, one {# localitate din date nu are loc pe harta de azi.} few {# localități din date nu au loc pe harta de azi.} other {# de localități din date nu au loc pe harta de azi.}}"
+
+#. placeholder {0}: query.data.total
+#: src/features/elections/results/components/place-result-search.tsx:167
+msgid "{0, plural, one {# localitate găsită} few {# localități găsite} other {# de localități găsite}}"
+msgstr "{0, plural, one {# localitate găsită} few {# localități găsite} other {# de localități găsite}}"
+
+#. placeholder {0}: format.points(first.gapPoints).replace('+', '')
+#. placeholder {1}: first.second.name
+#: src/features/elections/catalog/election-contest-page.tsx:122
+msgid "{who} a primit cele mai multe voturi: {much}, cu {gap} ({0}) peste {1}."
+msgstr "{who} a primit cele mai multe voturi: {much}, cu {gap} ({0}) peste {1}."
+
+#. placeholder {0}: first.second.name
+#: src/features/elections/catalog/election-contest-page.tsx:123
+msgid "{who} a primit cele mai multe voturi: {much}, cu {gap} peste {0}."
+msgstr "{who} a primit cele mai multe voturi: {much}, cu {gap} peste {0}."
+
+#. placeholder {0}: loneAwards.join(', ')
+#: src/features/elections/catalog/election-contest-page.tsx:257
+msgid "A primit mandatul, după sursă: {0}."
+msgstr "A primit mandatul, după sursă: {0}."
+
+#: src/features/elections/results/components/contest-sections.tsx:44
+msgid "cifre parțiale"
+msgstr "cifre parțiale"
+
+#: src/features/elections/catalog/election-contest-page.tsx:247
+msgid "Cifrele raportate"
+msgstr "Cifrele raportate"
+
+#: src/features/elections/results/lib/locality-leaders.ts:59
+msgid "date parțiale"
+msgstr "date parțiale"
+
+#: src/features/elections/catalog/election-contest-page.tsx:283
+msgid "Din 100 de voturi valabile"
+msgstr "Din 100 de voturi valabile"
+
+#: src/features/elections/results/components/result-marks.tsx:144
+msgid "Din 100 de voturi valabile: {words}"
+msgstr "Din 100 de voturi valabile: {words}"
+
+#: src/features/elections/results/components/contest-sections.tsx:43
+msgid "egalitate la voturi"
+msgstr "egalitate la voturi"
+
+#: src/features/elections/results/components/contest-sections.tsx:153
+msgid "egalitate, anulat sau fără date"
+msgstr "egalitate, anulat sau fără date"
+
+#: src/features/elections/catalog/election-contest-page.tsx:109
+msgid "În toată țara: {validity}"
+msgstr "În toată țara: {validity}"
+
+#: src/features/elections/results/components/contest-sections.tsx:248
+msgid "în tot Bucureștiul"
+msgstr "în tot Bucureștiul"
+
+#: src/features/elections/results/components/contest-sections.tsx:42
+msgid "listă de candidați incompletă, fără clasament"
+msgstr "listă de candidați incompletă, fără clasament"
+
+#: src/features/elections/results/lib/locality-leaders.ts:58
+msgid "listă incompletă"
+msgstr "listă incompletă"
+
+#: src/features/elections/catalog/election-contest-page.tsx:140
+msgctxt "seats won in an election"
+msgid "mandate"
+msgstr "mandate"
+
+#: src/features/elections/catalog/election-contest-page.tsx:288
+msgid "Mandatele"
+msgstr "Mandatele"
+
+#: src/features/elections/results/components/result-marks.tsx:140
+msgid "nelistate în sursă"
+msgstr "nelistate în sursă"
+
+#: src/features/elections/results/components/contest-sections.tsx:66
+msgid "Unele rezultate nu s-au încărcat."
+msgstr "Unele rezultate nu s-au încărcat."
+
+#: src/features/elections/results/lib/locality-leaders.ts:83
+msgid "alte liste"
+msgstr "alte liste"
+
+#. placeholder {0}: rows.length
+#: src/features/elections/results/components/result-marks.tsx:91
+msgid "Arată toate rândurile ({0})"
+msgstr "Arată toate rândurile ({0})"
+
+#: src/features/elections/results/components/place-result-search.tsx:66
+msgid "Nu am putut afla dacă sunt voturi din străinătate."
+msgstr "Nu am putut afla dacă sunt voturi din străinătate."
