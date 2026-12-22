@@ -279,7 +279,7 @@ export type ParliamentDataFreshness = z.infer<
 
 /**
  * AI-derived metadata for a bill. Rendered as clearly-labelled generated content
- * (never as authoritative fact); `disclaimer` is shown verbatim. `valueClass`
+ * (never as authoritative fact), with the page's own warning. `valueClass`
  * gates whether the summary card is shown ('standard' vs 'low_value').
  */
 export const ParliamentAiBillMetadataSchema = z.object({
@@ -289,8 +289,8 @@ export const ParliamentAiBillMetadataSchema = z.object({
   keywords: z.array(z.string()),
   valueClass: z.string(),
   model: z.string(),
-  loadedAt: z.string().optional(),
-  disclaimer: z.string(),
+  /** When the model wrote it, ISO. Not the day our data was loaded. */
+  generatedAt: z.string().optional(),
   trustClass: z.string(),
   privacyClass: z.string(),
 });
@@ -306,8 +306,8 @@ export const ParliamentAiControlItemMetadataSchema = z.object({
   urgency: z.string().optional(),
   keywords: z.array(z.string()),
   model: z.string(),
-  loadedAt: z.string().optional(),
-  disclaimer: z.string(),
+  /** When the model wrote it, ISO. Not the day our data was loaded. */
+  generatedAt: z.string().optional(),
   trustClass: z.string(),
   privacyClass: z.string(),
 });

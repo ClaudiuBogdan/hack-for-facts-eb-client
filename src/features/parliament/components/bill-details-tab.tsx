@@ -180,10 +180,9 @@ export function BillDetailsTab({ bill }: Props) {
     <div className="space-y-10">
       {showAiSummary ? (
         <AiSummaryCard
-          disclaimer={ai.disclaimer}
           model={ai.model}
           summary={ai.summary}
-          loadedAt={ai.loadedAt}
+          generatedAt={ai.generatedAt}
           topic={ai.topic}
           domains={ai.domains}
           keywords={ai.keywords}

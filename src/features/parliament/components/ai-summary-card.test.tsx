@@ -5,39 +5,32 @@ import { AiSummaryCard } from './ai-summary-card'
 // The suite's `useLingui` reports `en`; these assertions read the Romanian page, dates included.
 vi.mock('../hooks/use-parliament-locale', () => ({ useParliamentLocale: () => 'ro' }))
 
-const DISCLAIMER =
-  'Acest rezumat a fost generat automat de un model AI și poate conține erori.'
+const WARNING = 'Rezumat generat automat de un model AI. Nu este un document oficial și poate conține erori — verificați sursa oficială.'
 
 describe('AiSummaryCard', () => {
-  it('renders the disclaimer verbatim + a provenance line with model and date', () => {
+  it('renders the warning, the summary, its chips, and the model with the day it wrote the summary', () => {
     render(
       <AiSummaryCard
-        disclaimer={DISCLAIMER}
         model="glm-5.2"
         summary="Proiectul aprobă bugetul de stat pe 2026."
-        loadedAt="2026-05-22T09:00:00+03:00"
+        // 22:53 in UTC is already the 21st in Romania.
+        generatedAt="2026-06-20T22:53:03Z"
         topic="Buget"
         domains={['Finanțe publice']}
         keywords={['buget']}
       />,
     )
-    // Disclaimer must appear exactly as provided (never reworded).
-    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument()
+    expect(screen.getByText(WARNING)).toBeInTheDocument()
     expect(screen.getByText('Rezumat generat de AI')).toBeInTheDocument()
-    expect(
-      screen.getByText('Proiectul aprobă bugetul de stat pe 2026.'),
-    ).toBeInTheDocument()
-    // Provenance: model + formatted loadedAt date.
-    expect(screen.getByText(/model glm-5\.2/)).toBeInTheDocument()
-    expect(screen.getByText(/22 mai 2026/)).toBeInTheDocument()
-    // Chips.
+    expect(screen.getByText('Proiectul aprobă bugetul de stat pe 2026.')).toBeInTheDocument()
+    expect(screen.getByText(/^model glm-5\.2/).textContent).toBe('model glm-5.2 · rezumat generat la 21 iunie 2026')
     expect(screen.getByText('Finanțe publice')).toBeInTheDocument()
     expect(screen.getByText('buget')).toBeInTheDocument()
   })
 
-  it('omits the date from the provenance line when loadedAt is absent', () => {
-    render(<AiSummaryCard disclaimer={DISCLAIMER} model="glm-5.2" />)
-    const provenance = screen.getByText(/model glm-5\.2/)
-    expect(provenance.textContent).toBe('model glm-5.2')
+  it('names no day when the summary has none, and still warns', () => {
+    render(<AiSummaryCard model="glm-5.2" />)
+    expect(screen.getByText(/^model glm-5\.2/).textContent).toBe('model glm-5.2')
+    expect(screen.getByText(WARNING)).toBeInTheDocument()
   })
 })

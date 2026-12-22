@@ -631,14 +631,22 @@ const aiBillMetaBase = {
   model: "glm-5.2",
   validationStatus: "valid",
   confidence: "high",
-  sourceUpdatedAt: null,
-  loadedAt: "2026-05-22T09:00:00+03:00",
+  sourceUpdatedAt: "2026-06-20 22:53:03.478+00",
   privacyClass: "public",
   trustClass: "ai_generated",
-  disclaimer: "Rezumat generat automat; poate conține erori.",
 };
 
 describe("mapBillDetail aiMetadata (C1)", () => {
+  it("dates a summary by when the model wrote it, in a form every browser reads, and by nothing else", () => {
+    const meta = { ...aiBillMetaBase, summary: "X.", topic: null, domains: [], keywords: [], valueClass: "standard" };
+    const dateOf = (sourceUpdatedAt: string | null) =>
+      mapBillDetail({ ...goldenBill, aiMetadata: { ...meta, sourceUpdatedAt } }).aiMetadata?.generatedAt;
+    // Safari reads no "2026-06-20 22:53:03+00": a T, and an offset with its minutes.
+    expect(dateOf("2026-06-20 22:53:03.478+00")).toMatch(/^2026-06-20T22:53:03(\.\d+)?(Z|\+00:00)$/);
+    expect(dateOf(null)).toBeUndefined();
+    expect(dateOf("x")).toBeUndefined();
+  });
+
   it("maps a standard bill aiMetadata and lifts valueClass to the model", () => {
     const detail = mapBillDetail({
       ...goldenBill,
@@ -658,7 +666,6 @@ describe("mapBillDetail aiMetadata (C1)", () => {
       domains: ["Finanțe publice"],
       keywords: ["oug", "aprobare"],
       valueClass: "standard",
-      disclaimer: "Rezumat generat automat; poate conține erori.",
       model: "glm-5.2",
     });
   });
@@ -832,11 +839,9 @@ describe("mapMemberProfile", () => {
               model: "glm-5.2",
               validationStatus: "valid",
               confidence: "medium",
-              sourceUpdatedAt: null,
-              loadedAt: "2026-04-23T09:00:00+03:00",
+              sourceUpdatedAt: "2026-06-19 05:42:00.1+00",
               privacyClass: "public",
               trustClass: "ai_generated",
-              disclaimer: "Rezumat generat automat.",
             },
           },
         ],
@@ -849,7 +854,6 @@ describe("mapMemberProfile", () => {
       issueTypes: ["solicitare"],
       urgency: "medie",
       keywords: ["spital"],
-      disclaimer: "Rezumat generat automat.",
     });
   });
 });
