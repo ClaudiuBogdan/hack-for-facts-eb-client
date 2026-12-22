@@ -94,8 +94,8 @@ msgstr "— mandate"
 msgid ", actualizată {0}"
 msgstr ", actualizată {0}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:113
-#: src/features/parliament/components/parliament-stenograme-page.tsx:241
+#: src/features/parliament/components/parliament-stenograme-page.tsx:145
+#: src/features/parliament/components/parliament-stenograme-page.tsx:345
 msgid ", cele mai recente primele"
 msgstr ", cele mai recente primele"
 
@@ -118,7 +118,7 @@ msgstr ", date încărcate la {loadedText}"
 msgid ", date până în {0}"
 msgstr ", date până în {0}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:240
+#: src/features/parliament/components/parliament-stenograme-page.tsx:344
 msgid ", din toți anii"
 msgstr ", din toți anii"
 
@@ -368,7 +368,7 @@ msgstr "„Din achizițiile ei directe”: valoarea achizițiilor directe ale in
 #~ msgid "„Din achizițiile ei directe”: valoarea achizițiilor directe ale instituției de la firmă, împărțită la valoarea tuturor achizițiilor directe ale instituției în același an, calculat de Transparenta.eu."
 #~ msgstr "„Din achizițiile ei directe”: valoarea achizițiilor directe ale instituției de la firmă, împărțită la valoarea tuturor achizițiilor directe ale instituției în același an, calculat de Transparenta.eu."
 
-#: src/features/parliament/components/stenograme-filter-sheet.tsx:201
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:205
 msgid "„Doar linkul oficial”: păstrăm ședința și adresa ei la sursă, dar textul dezbaterii nu este servit aici. Nu înseamnă că ședința nu a avut loc."
 msgstr "„Doar linkul oficial”: păstrăm ședința și adresa ei la sursă, dar textul dezbaterii nu este servit aici. Nu înseamnă că ședința nu a avut loc."
 
@@ -921,7 +921,7 @@ msgid "{0, plural, one {Încă un grup} few {Alte # grupuri} other {Alte # de gr
 msgstr "{0, plural, one {Încă un grup} few {Alte # grupuri} other {Alte # de grupuri}}"
 
 #. placeholder {0}: first.total
-#: src/features/parliament/components/parliament-stenograme-page.tsx:239
+#: src/features/parliament/components/parliament-stenograme-page.tsx:343
 msgid "{0, plural, one {intervenție} few {intervenții} other {de intervenții}}"
 msgstr "{0, plural, one {intervenție} few {intervenții} other {de intervenții}}"
 
@@ -1133,7 +1133,7 @@ msgid "{0, plural, one {Raportat de {reported} dintr-o firmă cu bilanț} few {R
 msgstr "{0, plural, one {Raportat de {reported} dintr-o firmă cu bilanț} few {Raportat de {reported} din # firme cu bilanț} other {Raportat de {reported} din # de firme cu bilanț}}"
 
 #. placeholder {0}: first.total
-#: src/features/parliament/components/parliament-stenograme-page.tsx:112
+#: src/features/parliament/components/parliament-stenograme-page.tsx:144
 msgid "{0, plural, one {ședință} few {ședințe} other {de ședințe}}"
 msgstr "{0, plural, one {ședință} few {ședințe} other {de ședințe}}"
 
@@ -5149,15 +5149,15 @@ msgstr "{statementColumns, plural, one {Un bilanț cu valori.} few {# bilanțuri
 msgid "{stepCount, plural, one {etapă} few {etape} other {de etape}}"
 msgstr "{stepCount, plural, one {etapă} few {etape} other {de etape}}"
 
-#: src/features/entities/seo/entity-share-seo.ts:241
+#: src/features/entities/seo/entity-share-seo.ts:243
 msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
 msgstr "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
 
-#: src/features/entities/seo/entity-share-seo.ts:227
+#: src/features/entities/seo/entity-share-seo.ts:229
 msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
 msgstr "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
 
-#: src/features/entities/seo/entity-share-seo.ts:235
+#: src/features/entities/seo/entity-share-seo.ts:237
 msgid "{subject}: fără date de execuție bugetară pentru {year}."
 msgstr "{subject}: fără date de execuție bugetară pentru {year}."
 
@@ -6899,7 +6899,7 @@ msgstr "Abțineri"
 #: src/features/budget-map/components/map-page.tsx:84
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:205
 #: src/features/elections/place/lib/place-head.ts:74
-#: src/features/entities/seo/entity-share-seo.ts:278
+#: src/features/entities/seo/entity-share-seo.ts:280
 #: src/features/legal/components/hub/legislation-hub.tsx:114
 #: src/features/legal/seo/legal-act-seo.ts:207
 #: src/features/national-budget/home/components/person-head.tsx:138
@@ -9485,7 +9485,7 @@ msgstr "Alege un indicator"
 #~ msgid "Alege un interval de cel mult 366 de zile sau selectează un vorbitor."
 #~ msgstr "Alege un interval de cel mult 366 de zile sau selectează un vorbitor."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:214
+#: src/features/parliament/components/parliament-stenograme-page.tsx:318
 msgid "Alege un interval de cel mult 366 de zile sau un vorbitor."
 msgstr "Alege un interval de cel mult 366 de zile sau un vorbitor."
 
@@ -11067,7 +11067,7 @@ msgstr "Anul în curs merge până la ultima lună completă din SEAP. Sumele su
 msgid "Anul în curs, lună de lună"
 msgstr "Anul în curs, lună de lună"
 
-#: src/features/parliament/components/stenograme-controls.tsx:161
+#: src/features/parliament/components/stenograme-controls.tsx:163
 msgid "Anul intervențiilor"
 msgstr "Anul intervențiilor"
 
@@ -11096,7 +11096,7 @@ msgstr ""
 msgid "Anul ședinței"
 msgstr "Anul ședinței"
 
-#: src/features/parliament/components/stenograme-controls.tsx:161
+#: src/features/parliament/components/stenograme-controls.tsx:163
 msgid "Anul ședințelor"
 msgstr "Anul ședințelor"
 
@@ -11738,7 +11738,7 @@ msgstr "Arată încă {0}"
 msgid "Arată județele ca"
 msgstr "Arată județele ca"
 
-#: src/features/parliament/components/stenograme-filter-sheet.tsx:216
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:220
 msgid "Arată lista"
 msgstr "Arată lista"
 
@@ -13355,7 +13355,7 @@ msgstr "Academia Bugetară"
 msgid "Buget"
 msgstr "Buget"
 
-#: src/features/entities/seo/entity-share-seo.ts:223
+#: src/features/entities/seo/entity-share-seo.ts:225
 msgid "Buget {year}"
 msgstr "Buget {year}"
 
@@ -13447,7 +13447,7 @@ msgstr "Bugetele nu se adună la consolidat: transferurile dintre ele se scad o 
 msgid "Bugetul"
 msgstr "Bugetul"
 
-#: src/features/entities/seo/entity-share-seo.ts:313
+#: src/features/entities/seo/entity-share-seo.ts:315
 msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
 msgstr "Bugetul {name} în {year}: venituri, cheltuieli și sold"
 
@@ -14011,7 +14011,7 @@ msgstr "contracte subsecvente"
 #~ msgstr "Contractele subsecvente sunt raportate doar pentru o parte dintre acordurile-cadru, astfel că totalurile reprezintă o limită inferioară. Ele formează o populație separată și nu sunt adăugate niciodată la contractele atribuite — asta ar număra de două ori aceiași bani."
 
 #: src/features/parliament/components/parliament-members-list-controls.tsx:143
-#: src/features/parliament/components/stenograme-controls.tsx:174
+#: src/features/parliament/components/stenograme-controls.tsx:176
 #: src/features/parliament/components/stenograme-filter-sheet.tsx:150
 #: src/features/parliament/components/votes-register-filters.tsx:136
 #: src/features/parliament/lib/stenogram-presentation.ts:32
@@ -15158,7 +15158,7 @@ msgstr "Caută"
 msgid "Caută „{term}” în <0>căutarea avansată</0>"
 msgstr "Caută „{term}” în <0>căutarea avansată</0>"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:132
+#: src/features/parliament/components/parliament-stenograme-page.tsx:165
 msgid "Caută „{words}” în intervenții"
 msgstr "Caută „{words}” în intervenții"
 
@@ -15325,7 +15325,7 @@ msgstr "Caută în titlu, rezumat și transcriere…"
 msgid "Caută în tot: firme, ONG-uri, parlamentari, legislație…"
 msgstr ""
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:173
+#: src/features/parliament/components/parliament-stenograme-page.tsx:277
 msgid "caută în ultimele 3 luni din {year}"
 msgstr "caută în ultimele 3 luni din {year}"
 
@@ -15560,6 +15560,14 @@ msgstr "Caută…"
 msgid "Căutare"
 msgstr "Căutare"
 
+#: src/features/parliament/components/parliament-stenograme-page.tsx:107
+msgid "căutare actualizată la {day}"
+msgstr "căutare actualizată la {day}"
+
+#: src/features/parliament/components/parliament-stenograme-page.tsx:107
+msgid "căutare actualizată la {day}; poate să nu cuprindă ședințele recente"
+msgstr "căutare actualizată la {day}; poate să nu cuprindă ședințele recente"
+
 #: src/features/legal/components/hub/legislation-hub-search-more.tsx:9
 msgid "Căutare avansată"
 msgstr "Căutare avansată"
@@ -15600,11 +15608,11 @@ msgstr "Căutarea acoperă cele <0>{loadedCount}</0> {loadedBillsNoun} pentru ac
 #~ msgid "Căutarea acoperă cele <0>{loadedCount}</0> proiecte încărcate pentru această comisie."
 #~ msgstr "Căutarea acoperă cele <0>{loadedCount}</0> proiecte încărcate pentru această comisie."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:195
+#: src/features/parliament/components/parliament-stenograme-page.tsx:299
 msgid "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pe cel mult 3 luni: {link}."
 msgstr "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pe cel mult 3 luni: {link}."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:187
+#: src/features/parliament/components/parliament-stenograme-page.tsx:291
 msgid "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pentru un vorbitor sau pe cel mult 3 luni: {link}."
 msgstr "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pentru un vorbitor sau pe cel mult 3 luni: {link}."
 
@@ -15676,11 +15684,11 @@ msgstr "Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări, așa
 msgid "Căutarea în stenograme nu este disponibilă"
 msgstr "Căutarea în stenograme nu este disponibilă"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:125
+#: src/features/parliament/components/parliament-stenograme-page.tsx:158
 msgid "Căutarea în textul ședințelor nu este disponibilă acum."
 msgstr "Căutarea în textul ședințelor nu este disponibilă acum."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:181
+#: src/features/parliament/components/parliament-stenograme-page.tsx:285
 msgid "Căutarea include <0>textul integral</0> al intervențiilor, acolo unde stenograma a fost încărcată."
 msgstr "Căutarea include <0>textul integral</0> al intervențiilor, acolo unde stenograma a fost încărcată."
 
@@ -16274,7 +16282,7 @@ msgstr "Ce se judecă în instanțe, pe materii și județe."
 msgid "Ce se judecă în România?"
 msgstr "Ce se judecă în România?"
 
-#: src/features/parliament/components/stenograme-filter-sheet.tsx:192
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:196
 msgid "Ce se poate citi"
 msgstr "Ce se poate citi"
 
@@ -16890,6 +16898,14 @@ msgstr "cele mai numite în decizii"
 #: src/features/legal/components/analytics/analysis-links.tsx:92
 msgid "Cele mai numite în decizii ale instanțelor"
 msgstr "Cele mai numite în decizii ale instanțelor"
+
+#: src/features/parliament/components/parliament-stenograme-page.tsx:235
+msgid "Cele mai potrivite intervenții primele"
+msgstr "Cele mai potrivite intervenții primele"
+
+#: src/features/parliament/components/parliament-stenograme-page.tsx:140
+msgid "Cele mai potrivite ședințe primele"
+msgstr "Cele mai potrivite ședințe primele"
 
 #: src/features/parliament/components/votes-register-filters.tsx:42
 #: src/features/parliament/lib/bills-list-labels.ts:49
@@ -18169,6 +18185,11 @@ msgstr "Citește această versiune"
 #: src/features/statistics/components/detail/detail-definition.tsx:97
 msgid "Citește definiția completă"
 msgstr "Citește definiția completă"
+
+#: src/features/parliament/components/stenograme-search-list.tsx:82
+#: src/features/parliament/components/stenograme-search-list.tsx:132
+msgid "Citește intervenția în stenogramă"
+msgstr "Citește intervenția în stenogramă"
 
 #: src/features/parliament/components/stenograme-journal.tsx:139
 msgid "Citește stenograma"
@@ -22689,7 +22710,8 @@ msgstr "Data cererii"
 msgid "Data contractului"
 msgstr "Data contractului"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:212
+#: src/features/parliament/components/parliament-stenograme-page.tsx:241
+#: src/features/parliament/components/parliament-stenograme-page.tsx:316
 msgid "Data de început nu poate fi după data de sfârșit."
 msgstr "Data de început nu poate fi după data de sfârșit."
 
@@ -22833,6 +22855,7 @@ msgstr "dată necunoscută"
 msgid "dată nepublicată"
 msgstr "dată nepublicată"
 
+#: src/features/parliament/components/stenograme-search-list.tsx:121
 #: src/features/parliament/components/stenograme-speech-groups.tsx:113
 msgid "Dată nepublicată"
 msgstr "Dată nepublicată"
@@ -27974,7 +27997,7 @@ msgstr "Elimină filtrul {label}"
 #~ msgid "Elimină filtrul de an"
 #~ msgstr ""
 
-#: src/features/parliament/components/stenograme-controls.tsx:282
+#: src/features/parliament/components/stenograme-controls.tsx:284
 msgid "Elimină filtrul de cameră"
 msgstr "Elimină filtrul de cameră"
 
@@ -27986,7 +28009,7 @@ msgstr "Elimină filtrul de cameră"
 #~ msgid "Elimină filtrul de căutare"
 #~ msgstr ""
 
-#: src/features/parliament/components/stenograme-controls.tsx:287
+#: src/features/parliament/components/stenograme-controls.tsx:289
 msgid "Elimină filtrul de disponibilitate"
 msgstr "Elimină filtrul de disponibilitate"
 
@@ -27994,15 +28017,15 @@ msgstr "Elimină filtrul de disponibilitate"
 #~ msgid "Elimină filtrul de lună"
 #~ msgstr ""
 
-#: src/features/parliament/components/stenograme-controls.tsx:292
+#: src/features/parliament/components/stenograme-controls.tsx:294
 msgid "Elimină filtrul de perioadă"
 msgstr "Elimină filtrul de perioadă"
 
-#: src/features/parliament/components/stenograme-controls.tsx:275
+#: src/features/parliament/components/stenograme-controls.tsx:277
 msgid "Elimină filtrul de vorbitor"
 msgstr "Elimină filtrul de vorbitor"
 
-#: src/features/parliament/components/stenograme-controls.tsx:292
+#: src/features/parliament/components/stenograme-controls.tsx:294
 msgid "Elimină filtrul de zi"
 msgstr "Elimină filtrul de zi"
 
@@ -28878,7 +28901,7 @@ msgstr "Execuția (buletinele MF)"
 msgid "Execuția bugetară {periodLabel}"
 msgstr "Execuția bugetară {periodLabel}"
 
-#: src/features/entities/seo/entity-share-seo.ts:216
+#: src/features/entities/seo/entity-share-seo.ts:218
 msgid "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
 msgstr "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
 
@@ -29760,6 +29783,7 @@ msgid "fără dată publicată"
 msgstr "fără dată publicată"
 
 #: src/features/parliament/components/stenograme-journal.tsx:188
+#: src/features/parliament/components/stenograme-search-list.tsx:45
 #: src/features/parliament/components/votes-register-rows.tsx:216
 #: src/features/parliament/lib/formatting.ts:331
 msgid "Fără dată publicată"
@@ -29933,7 +29957,15 @@ msgstr "Fără grupuri: citim doar membrii legislaturii curente."
 msgid "fără înregistrare fiscală publică"
 msgstr "fără înregistrare fiscală publică"
 
-#: src/features/parliament/components/stenograme-filter-sheet.tsx:186
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:187
+msgid "Fără interval, căutarea acoperă toate ședințele. Un interval are întâietate față de an."
+msgstr "Fără interval, căutarea acoperă toate ședințele. Un interval are întâietate față de an."
+
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:190
+msgid "Fără interval, căutarea acoperă toți anii. Un interval are întâietate față de an."
+msgstr "Fără interval, căutarea acoperă toți anii. Un interval are întâietate față de an."
+
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:188
 msgid "Fără interval, lista arată toate ședințele, cele mai recente primele. Un interval are întâietate față de an."
 msgstr "Fără interval, lista arată toate ședințele, cele mai recente primele. Un interval are întâietate față de an."
 
@@ -30520,7 +30552,7 @@ msgstr "fără versiuni listate"
 #~ msgid "Fără vorbitor sau interval, lista arată anul ales. Dacă alegi o singură dată, completăm intervalul până la începutul sau sfârșitul aceluiași an. Căutarea în textul integral cere un singur mandat sau cel mult 92 de zile."
 #~ msgstr "Fără vorbitor sau interval, lista arată anul ales. Dacă alegi o singură dată, completăm intervalul până la începutul sau sfârșitul aceluiași an. Căutarea în textul integral cere un singur mandat sau cel mult 92 de zile."
 
-#: src/features/parliament/components/stenograme-filter-sheet.tsx:187
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:191
 msgid "Fără vorbitor sau interval, lista arată anul ales. Dacă alegi o singură dată, completăm intervalul până la începutul sau sfârșitul aceluiași an. Căutarea în textul integral cere un vorbitor dintr-o singură legislatură sau un interval de cel mult 92 de zile."
 msgstr "Fără vorbitor sau interval, lista arată anul ales. Dacă alegi o singură dată, completăm intervalul până la începutul sau sfârșitul aceluiași an. Căutarea în textul integral cere un vorbitor dintr-o singură legislatură sau un interval de cel mult 92 de zile."
 
@@ -31116,7 +31148,7 @@ msgstr "Filtrat"
 #: src/features/parliament/components/bills-stages-controls.tsx:243
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:234
 #: src/features/parliament/components/parliament-filter-trigger-button.tsx:38
-#: src/features/parliament/components/stenograme-controls.tsx:204
+#: src/features/parliament/components/stenograme-controls.tsx:206
 #: src/features/parliament/components/stenograme-filter-sheet.tsx:139
 #: src/features/parliament/components/votes-register-filters.tsx:368
 #: src/features/parliament/components/votes-register-filters.tsx:370
@@ -37333,6 +37365,10 @@ msgstr "Intervenții"
 msgid "Intervenții în plen"
 msgstr "Intervenții în plen"
 
+#: src/features/parliament/components/stenograme-search-list.tsx:140
+msgid "Intervențiile găsite, cele mai potrivite primele"
+msgstr "Intervențiile găsite, cele mai potrivite primele"
+
 #: src/features/parliament/components/member-interventii-tab.tsx:178
 msgid "Intervențiile înregistrate ale {memberName} în dezbaterile plenului, grupate pe ședințe."
 msgstr "Intervențiile înregistrate ale {memberName} în dezbaterile plenului, grupate pe ședințe."
@@ -39905,7 +39941,8 @@ msgstr "Lista cuprinde plenul Camerei Deputaților și ședințele comune cu Sen
 msgid "Lista de inițiatori conține doar parlamentari."
 msgstr "Lista de inițiatori conține doar parlamentari."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:253
+#: src/features/parliament/components/parliament-stenograme-page.tsx:243
+#: src/features/parliament/components/parliament-stenograme-page.tsx:357
 msgid "Lista de intervenții nu s-a încărcat."
 msgstr "Lista de intervenții nu s-a încărcat."
 
@@ -39913,11 +39950,11 @@ msgstr "Lista de intervenții nu s-a încărcat."
 msgid "Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura {legislature}. Încearcă din nou în câteva momente."
 msgstr "Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura {legislature}. Încearcă din nou în câteva momente."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:126
+#: src/features/parliament/components/parliament-stenograme-page.tsx:159
 msgid "Lista de ședințe nu a putut fi căutată după text. Ședințele există; căutarea în intervenții merge separat."
 msgstr "Lista de ședințe nu a putut fi căutată după text. Ședințele există; căutarea în intervenții merge separat."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:138
+#: src/features/parliament/components/parliament-stenograme-page.tsx:171
 msgid "Lista de ședințe nu s-a încărcat."
 msgstr "Lista de ședințe nu s-a încărcat."
 
@@ -40061,6 +40098,10 @@ msgstr "Lista proiectelor de lege nu a putut fi încărcată"
 #: src/features/elections/catalog/election-edition-page.tsx:216
 msgid "Lista scrutinelor nu s-a încărcat."
 msgstr "Lista scrutinelor nu s-a încărcat."
+
+#: src/features/parliament/components/parliament-stenograme-page.tsx:200
+msgid "Lista se oprește la primele 100 de ședințe. Alege o perioadă sau un vorbitor pentru altele."
+msgstr "Lista se oprește la primele 100 de ședințe. Alege o perioadă sau un vorbitor pentru altele."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:42
 msgid "Lista selectată nu are o cheie publică de partid pentru această alegere. Ponderea este disponibilă numai pe județe."
@@ -41251,6 +41292,10 @@ msgstr "Mai multe frecvențe corespund acestei perioade. Inspectează observați
 msgid "Mai multe în funcțiune decât înregistrate"
 msgstr "Mai multe în funcțiune decât înregistrate"
 
+#: src/features/parliament/components/parliament-stenograme-page.tsx:254
+msgid "Mai multe intervenții"
+msgstr "Mai multe intervenții"
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:135
 msgid "mai multe legi pentru același an"
 msgstr "mai multe legi pentru același an"
@@ -41258,6 +41303,10 @@ msgstr "mai multe legi pentru același an"
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:105
 msgid "Mai multe organizații cu numărul {registryNumber}"
 msgstr "Mai multe organizații cu numărul {registryNumber}"
+
+#: src/features/parliament/components/parliament-stenograme-page.tsx:195
+msgid "Mai multe ședințe"
+msgstr "Mai multe ședințe"
 
 #: src/features/statistics/components/detail/detail-tier0-hero.tsx:43
 #: src/features/statistics/lib/territory-tiles.ts:62
@@ -43491,7 +43540,7 @@ msgstr "Neconcordanțe"
 #~ msgstr ""
 
 #: src/features/elections/catalog/elections-catalog-text.ts:172
-#: src/features/parliament/components/stenograme-controls.tsx:227
+#: src/features/parliament/components/stenograme-controls.tsx:229
 msgid "necunoscut"
 msgstr "necunoscut"
 
@@ -44098,7 +44147,8 @@ msgstr "Nicio intervenție în plen în {anchor}."
 msgid "Nicio intervenție în plen în ultimele 12 luni."
 msgstr "Nicio intervenție în plen în ultimele 12 luni."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:259
+#: src/features/parliament/components/parliament-stenograme-page.tsx:247
+#: src/features/parliament/components/parliament-stenograme-page.tsx:363
 msgid "Nicio intervenție nu corespunde criteriilor selectate."
 msgstr "Nicio intervenție nu corespunde criteriilor selectate."
 
@@ -44223,7 +44273,7 @@ msgstr "Nicio rată de prezență în toată țara: înscrișii pe liste sunt ce
 msgid "Nicio schimbare nu corespunde filtrelor."
 msgstr "Nicio schimbare nu corespunde filtrelor."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:145
+#: src/features/parliament/components/parliament-stenograme-page.tsx:178
 msgid "Nicio ședință nu corespunde criteriilor selectate."
 msgstr "Nicio ședință nu corespunde criteriilor selectate."
 
@@ -46687,7 +46737,7 @@ msgstr "Nu există inițiative legislative publicate pentru acest parlamentar."
 msgid "Nu există înregistrări de vot publicate pentru acest parlamentar."
 msgstr "Nu există înregistrări de vot publicate pentru acest parlamentar."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:259
+#: src/features/parliament/components/parliament-stenograme-page.tsx:363
 msgid "Nu există intervenții consemnate pentru anul {year}."
 msgstr "Nu există intervenții consemnate pentru anul {year}."
 
@@ -46768,7 +46818,7 @@ msgstr ""
 #~ msgid "Nu există serii numerice selectate"
 #~ msgstr ""
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:145
+#: src/features/parliament/components/parliament-stenograme-page.tsx:178
 msgid "Nu există stenograme publicate."
 msgstr "Nu există stenograme publicate."
 
@@ -46873,7 +46923,7 @@ msgstr "Nu putem verifica identitatea și proveniența observațiilor."
 #~ msgid "Nu s-a efectuat nicio căutare pentru aceste filtre."
 #~ msgstr "Nu s-a efectuat nicio căutare pentru aceste filtre."
 
-#: src/features/parliament/components/stenograme-controls.tsx:226
+#: src/features/parliament/components/stenograme-controls.tsx:228
 msgid "nu s-a încărcat"
 msgstr "nu s-a încărcat"
 
@@ -47494,6 +47544,10 @@ msgstr "O autoritate „controlează” o întreprindere așa cum o scrie sursa:
 #: src/features/public-enterprises/lib/enterprise-text.ts:88
 msgid "O autoritate fără nume în sursă"
 msgstr "O autoritate fără nume în sursă"
+
+#: src/features/parliament/components/parliament-stenograme-page.tsx:258
+msgid "O căutare arată cel mult 200 de intervenții. Alege un an, o cameră sau un vorbitor pentru altele."
+msgstr "O căutare arată cel mult 200 de intervenții. Alege un an, o cameră sau un vorbitor pentru altele."
 
 #: src/features/ngos/registry/components/registry-answer.tsx:673
 msgid "O căutare după nume sau după număr e numărată din propriile rânduri, citite până la {cap}; peste acest prag spunem doar că sunt mai multe."
@@ -57759,10 +57813,11 @@ msgid "Se încarcă lista de comisii"
 msgstr "Se încarcă lista de comisii"
 
 #: src/features/parliament/components/parliament-stenograme-page.tsx:230
+#: src/features/parliament/components/parliament-stenograme-page.tsx:334
 msgid "Se încarcă lista de intervenții"
 msgstr "Se încarcă lista de intervenții"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:103
+#: src/features/parliament/components/parliament-stenograme-page.tsx:132
 msgid "Se încarcă lista de ședințe"
 msgstr "Se încarcă lista de ședințe"
 
@@ -57884,7 +57939,7 @@ msgstr "Se încarcă voturile"
 msgid "Se încarcă voturile zilei"
 msgstr "Se încarcă voturile zilei"
 
-#: src/features/parliament/components/stenograme-controls.tsx:224
+#: src/features/parliament/components/stenograme-controls.tsx:226
 msgid "se încarcă…"
 msgstr "se încarcă…"
 
@@ -58731,6 +58786,10 @@ msgstr "Ședințe"
 #: src/features/justice/components/case/justice-case-page.tsx:127
 msgid "Ședințele"
 msgstr "Ședințele"
+
+#: src/features/parliament/components/stenograme-search-list.tsx:92
+msgid "Ședințele găsite, cele mai potrivite primele"
+msgstr "Ședințele găsite, cele mai potrivite primele"
 
 #: src/features/parliament/components/stenograme-journal.tsx:158
 msgid "Ședințele în plen, pe zile, cele mai recente primele"
@@ -61510,7 +61569,7 @@ msgstr "Șterge clasificările invalide înainte de a alege alte valori."
 #: src/features/parliament/components/committees-chambers-list.tsx:215
 #: src/features/parliament/components/parliament-group-detail-page.tsx:460
 #: src/features/parliament/components/parliament-members-list-rows.tsx:279
-#: src/features/parliament/components/stenograme-controls.tsx:297
+#: src/features/parliament/components/stenograme-controls.tsx:299
 #: src/features/parliament/components/stenograme-list-parts.tsx:146
 #: src/features/parliament/components/votes-register-filters.tsx:486
 #: src/features/parliament/components/votes-register-rows.tsx:279
@@ -61553,7 +61612,7 @@ msgstr "Șterge toate filtrele"
 #: src/features/parliament/components/bills-stages-controls.tsx:259
 #: src/features/parliament/components/member-speeches-filter-sheet.tsx:293
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:345
-#: src/features/parliament/components/stenograme-filter-sheet.tsx:213
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:217
 #: src/features/parliament/components/votes-register-filters.tsx:408
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:149
 #: src/features/procurement/components/analytics/analytics-filters.tsx:556
@@ -62442,7 +62501,7 @@ msgstr "Sursa: SEAP, date disponibile până în {0}"
 msgid "Sursa: SEAP."
 msgstr "Sursa: SEAP."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:53
+#: src/features/parliament/components/parliament-stenograme-page.tsx:54
 msgid "Sursa: stenogramele publicate de <0>Camera Deputaților</0> și de <1>Senat</1>. Fiecare rând duce și la pagina oficială."
 msgstr "Sursa: stenogramele publicate de <0>Camera Deputaților</0> și de <1>Senat</1>. Fiecare rând duce și la pagina oficială."
 
@@ -63014,7 +63073,7 @@ msgstr "Eroare de test"
 
 #: src/features/advanced-map-datasets/components/series-note-dialog.tsx:79
 #: src/features/advanced-map-datasets/components/series-note-dialog.tsx:126
-#: src/features/parliament/components/stenograme-filter-sheet.tsx:193
+#: src/features/parliament/components/stenograme-filter-sheet.tsx:197
 #: src/features/public-investments/pages/PublicInvestmentsSearchPage.tsx:99
 msgid "Text"
 msgstr "Text"
@@ -64663,7 +64722,7 @@ msgstr "Toate au valoarea publicată."
 msgid "Toate bugetele, înainte de transferuri"
 msgstr "Toate bugetele, înainte de transferuri"
 
-#: src/features/parliament/components/stenograme-controls.tsx:177
+#: src/features/parliament/components/stenograme-controls.tsx:179
 #: src/features/parliament/components/votes-register-filters.tsx:125
 msgid "Toate camerele"
 msgstr "Toate camerele"
@@ -65493,7 +65552,7 @@ msgstr "toți anii"
 
 #: src/features/legal/lib/analytics-years-band.ts:95
 #: src/features/parliament/components/agenda-list-toolbar.tsx:92
-#: src/features/parliament/components/stenograme-controls.tsx:164
+#: src/features/parliament/components/stenograme-controls.tsx:166
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:243
 msgid "Toți anii"
 msgstr "Toți anii"
@@ -67317,11 +67376,11 @@ msgstr "Următoarea"
 msgid "Următoarea etapă: <0>{nextStageLabel}</0>"
 msgstr "Următoarea etapă: <0>{nextStageLabel}</0>"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:267
+#: src/features/parliament/components/parliament-stenograme-page.tsx:371
 msgid "Următoarele 20 de intervenții"
 msgstr "Următoarele 20 de intervenții"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:153
+#: src/features/parliament/components/parliament-stenograme-page.tsx:195
 msgid "Următoarele 30 de ședințe"
 msgstr "Următoarele 30 de ședințe"
 
@@ -69262,6 +69321,8 @@ msgstr "Vizualizare"
 msgid "Vorbitor"
 msgstr "Vorbitor"
 
+#: src/features/parliament/components/stenograme-search-list.tsx:80
+#: src/features/parliament/components/stenograme-search-list.tsx:102
 #: src/features/parliament/components/stenograme-speech-groups.tsx:62
 msgid "Vorbitor nepublicat"
 msgstr "Vorbitor nepublicat"
@@ -69278,7 +69339,7 @@ msgstr "Vorbitor:"
 #~ msgid "Vorbitor: {name}"
 #~ msgstr ""
 
-#: src/features/parliament/components/stenograme-controls.tsx:276
+#: src/features/parliament/components/stenograme-controls.tsx:278
 msgid "Vorbitor: <0/>"
 msgstr "Vorbitor: <0/>"
 
@@ -69290,11 +69351,11 @@ msgstr "Vorbitori"
 msgid "vorbitorul"
 msgstr "vorbitorul"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:82
+#: src/features/parliament/components/parliament-stenograme-page.tsx:84
 msgid "Vorbitorul ales nu s-a încărcat."
 msgstr "Vorbitorul ales nu s-a încărcat."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:83
+#: src/features/parliament/components/parliament-stenograme-page.tsx:85
 msgid "Vorbitorul din adresă nu a fost găsit în datele Parlamentului."
 msgstr "Vorbitorul din adresă nu a fost găsit în datele Parlamentului."
 
@@ -70401,7 +70462,7 @@ msgstr "Ziua ultimei etape publicate pentru fiecare proiect."
 
 #: src/features/parliament/components/member-speeches-filter-sheet.tsx:236
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:277
-#: src/features/parliament/components/stenograme-controls.tsx:270
+#: src/features/parliament/components/stenograme-controls.tsx:272
 msgid "Ziua: {day}"
 msgstr "Ziua: {day}"
 

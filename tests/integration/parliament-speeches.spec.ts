@@ -5,7 +5,8 @@
  *
  * Route: /parlament/stenograme (list), /parlament/stenograme/$speechKey (detail)
  * GraphQL is mocked (fixtures under tests/fixtures/parliament-speeches-flow/).
- * The sittings fire `ParliamentStenogramSessions`; the interventions `ParliamentSpeeches`; the calendar, once opened,
+ * The sittings fire `ParliamentStenogramSessions` (`ParliamentStenogramSessionSearch` under a text search); the interventions `ParliamentSpeeches`, under a text
+ * search `ParliamentSpeechSearch` first; the calendar, once opened,
  * `ParliamentSpeechActivity`. The speaker search fires `StenogrameSpeakerSearch` then `StenogrameSpeakerMandates`; a
  * `persoana` in the address is read by `StenogramePerson`; a `vorbitor` chip by `ParliamentMember`. The detail route
  * first asks `ParliamentSpeechContext`, then falls back to `ParliamentSpeech` when the context is null. Filtered
@@ -30,12 +31,17 @@ async function setupMocks(mockApi: MockApiFixture): Promise<void> {
   })
   await mockApi.mockGraphQL('ParliamentSpeechActivity', 'activity')
 
-  // The sittings: a text search the server cannot run, a person's sittings, then every sitting.
-  await mockApi.mockGraphQL('ParliamentStenogramSessions', 'sessions-q-unavailable', { variables: { q: 'buget' } })
+  // The sittings: a text search the server cannot run, one it answers, a person's sittings, then every sitting.
+  await mockApi.mockGraphQL('ParliamentStenogramSessionSearch', 'sessions-q-unavailable', { variables: { q: 'buget' } })
+  await mockApi.mockGraphQL('ParliamentStenogramSessionSearch', 'sessions-search', { variables: { q: 'bani descentralizare' } })
   await mockApi.mockGraphQL('ParliamentStenogramSessions', 'sessions-person', {
     variables: { filter: { mandateKey: { in: PERSON_MANDATES } } },
   })
   await mockApi.mockGraphQL('ParliamentStenogramSessions', 'sessions')
+
+  // The ranked search answers one text; for the others the API does not have it, and the list by year keeps its own.
+  await mockApi.mockGraphQL('ParliamentSpeechSearch', 'speech-search', { variables: { q: 'bani descentralizare' } })
+  await mockApi.mockGraphQL('ParliamentSpeechSearch', 'speech-search-missing')
 
   // The interventions — most-specific variants first, year-window default last.
   await mockApi.mockGraphQL('ParliamentSpeeches', 'speeches-speaker-q', {
@@ -111,6 +117,31 @@ test.describe('Stenograme — journal by day, interventions, honest search', () 
     await expect.poll(() => new URL(page.url()).searchParams.get('view')).toBe('interventii')
     expect(new URL(page.url()).searchParams.get('q')).toBe('buget')
     await expect(page.locator('[data-steno-count]')).toContainText('7 intervenții', { timeout: 15000 })
+  })
+
+  test('a text search lists the sittings best match first, each with the speech that matches', async ({ page }) => {
+    await page.goto(`${SITTINGS}?q=bani+descentralizare`)
+    await waitForPageReady(page)
+
+    const list = page.getByRole('list', { name: 'Ședințele găsite, cele mai potrivite primele' })
+    await expect(list.getByRole('heading')).toHaveText(['marți, 18 martie 2008', 'miercuri, 25 noiembrie 2026'], { timeout: 15000 })
+    await expect(page.locator('[data-steno-count]')).toHaveText('Cele mai potrivite ședințe primele · căutare actualizată la 22 decembrie 2026')
+    await expect(page.locator('[data-steno-journal]')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Calendar' })).toHaveCount(0)
+    const best = list.locator('a:has([data-steno-excerpt])').first()
+    await expect(best.locator('mark')).toHaveText(['Descentralizare', 'bani'])
+    expect(new URL((await best.getAttribute('href')) ?? '', page.url()).searchParams.get('interventie')).toBe('canon:cdep:sitting:6463#00054')
+
+    // The same words in the interventions: the best speeches of every year.
+    await page.getByRole('link', { name: 'Intervenții', exact: true }).click()
+    const speeches = page.getByRole('list', { name: 'Intervențiile găsite, cele mai potrivite primele' })
+    await expect(speeches.getByRole('listitem')).toHaveCount(2, { timeout: 15000 })
+    await expect(speeches.getByRole('listitem').first()).toContainText('18 martie 2008')
+    await expect(page.locator('[data-steno-depth]')).toHaveCount(0)
+
+    // Without the words, the journal by day is back.
+    await page.goto(SITTINGS)
+    await expect(page.locator('[data-steno-journal]')).toBeVisible({ timeout: 15000 })
   })
 
   test('lists the interventions under their sitting, with the speaker and the text as links', async ({ page }) => {

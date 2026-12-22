@@ -154,15 +154,17 @@ function ViewSwitch({ model, className }: { readonly model: StenogrameModel; rea
 export function StenogrameYearSelect({ model, className }: { readonly model: StenogrameModel; readonly className?: string }) {
   if (!model.yearApplies) return null
   const sittings = model.view === 'sedinte'
-  const value = sittings ? (model.search.an === undefined ? ALL : String(model.search.an)) : String(model.year)
+  // The list by year is always bound to one; the sittings and the ranked search read them all until one is chosen.
+  const optional = sittings || model.ranked
+  const value = optional ? (model.search.an === undefined ? ALL : String(model.search.an)) : String(model.year)
   const years = [...new Set([...model.years, ...(value === ALL ? [] : [Number(value)])])].sort((left, right) => right - left)
   return (
     <ChoiceSelect
       label={sittings ? t`Anul ședințelor` : t`Anul intervențiilor`}
       value={value}
       onChange={(next) => model.commit({ an: next === ALL ? undefined : Number(next) })}
-      groups={[{ options: [...(sittings ? [{ value: ALL, label: t`Toți anii` }] : []), ...years.map((year) => ({ value: String(year), label: String(year) }))] }]}
-      triggerClassName={cn(SELECT_CLASS, 'tabular-nums', sittings && model.search.an !== undefined && STENOGRAME_SET_CLASS, className)}
+      groups={[{ options: [...(optional ? [{ value: ALL, label: t`Toți anii` }] : []), ...years.map((year) => ({ value: String(year), label: String(year) }))] }]}
+      triggerClassName={cn(SELECT_CLASS, 'tabular-nums', optional && model.search.an !== undefined && STENOGRAME_SET_CLASS, className)}
     />
   )
 }
