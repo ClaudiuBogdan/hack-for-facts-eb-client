@@ -21,7 +21,13 @@ export const EXPLORER_MAX_COMPARED = 4
 // An integer or a string of digits, nothing else: the codec reads `?siruta=true` as a boolean, which `z.coerce` would turn into 1.
 const sirutaCode = () =>
   z
-    .union([z.number(), z.string().regex(/^\d{1,6}$/u).transform(Number)])
+    .union([
+      z.number(),
+      z
+        .string()
+        .regex(/^\d{1,6}$/u)
+        .transform(Number),
+    ])
     .pipe(z.number().int().min(1).max(999_999))
 
 export const parseStudyExplorerSearch = lazySchema(
@@ -42,3 +48,30 @@ export const parseStudyExplorerSearch = lazySchema(
 export type StudyExplorerSearch = LazyOutput<typeof parseStudyExplorerSearch>
 
 export const STUDY_EXPLORER_SEARCH_KEYS = ['siruta', 'compara'] as const
+
+/** One selection per game. Numeric codes use the app search codec's number representation. */
+export const parseStudyPlaySearch = lazySchema(
+  () =>
+    z.object({
+      loc: z
+        .union([
+          sirutaCode(),
+          z
+            .string()
+            .max(64)
+            .regex(/^(?:judet-[a-z-]+|zona-[1-9]\d{0,5})$/u),
+        ])
+        .optional(),
+    }),
+  { dropUnreadableKeys: true },
+)
+
+// A copied link retains its fragment for the reader and names the preview for social clients.
+export const parseChapterShare = lazySchema(
+  () => z.object({ capitol: z.number().int().positive().optional() }),
+  { dropUnreadableKeys: true },
+)
+export const parseThemeShare = lazySchema(
+  () => z.object({ tema: z.string().regex(/^[a-z-]{1,48}$/u).optional() }),
+  { dropUnreadableKeys: true },
+)

@@ -10,8 +10,13 @@ import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/com
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { DEFAULT_MAYORALTY_PAIR, ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView, type ElectionsCurseYear, type ElectionsReferendumKey } from '@/schemas/elections-search'
-import { useAllElectionEvents, useCountyTurnout, useLocalMandates, useMapCounties, useMayoralties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { useAllElectionEvents, useCountyTurnout, useLocalMandates, useMapCounties, useMayoralties, useMayoraltyEditions, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { formatIsoDate } from '../../catalog/elections-catalog-text'
+import { useInView } from 'react-intersection-observer'
+import { MAYORALTY_YEARS } from '../lib/mayoralties'
+import { countedOutside, mayoraltyRanking } from '../lib/mayoralty-ranking'
+import { MayoraltyRankingTable } from './mayoralty-ranking'
+import { stateOf } from './harta-shared'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
@@ -89,7 +94,7 @@ function sourcesOf(view: ElectionsAnalyticsView, curseYear: ElectionsCurseYear, 
   const parliament = (years: readonly string[]) => of('parliamentary', (year) => t`parlamentare ${year}`, years)
   const european = (years: readonly string[]) => of('european', (year) => t`europarlamentare ${year}`, years)
   const presidential = (years: readonly string[]) => of('presidential', (year) => t`prezidențiale ${year}`, years)
-  const local = of('local', (year) => t`locale ${year}`, ['2024'])
+  const local = of('local', (year) => t`locale ${year}`, view === 'partide' ? MAYORALTY_YEARS : view === 'mandate' ? ['2016', '2020', '2024'] : ['2024'])
   const europe = european(['2007', '2009', '2014', '2019', '2024'])
   if (view === 'partide') return [...parliament(['1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']), ...europe, ...local]
   if (view === 'prezenta')
@@ -383,7 +388,7 @@ function SectionBody({
   if (section.state !== 'drawn') return <SectionPending state={section.state}>{section.note}</SectionPending>
   const body: ReactNode =
     view === 'mandate' ? (
-      <MandateSection section={section.key} judet={judet} initial={initial} onJudet={onJudet} />
+      <MandateSection section={section.key} chosen={choice.dupa === section.key} judet={judet} initial={initial} onJudet={onJudet} />
     ) : view === 'curse' ? (
       <CurseSection section={section.key} judet={judet} year={curseYear} />
     ) : view === 'partide' ? (
@@ -415,10 +420,19 @@ export function ElectionsAnalyticsPage({
   const { locale } = useAnalyticsFormat()
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
-  // Each view reads only its own figures: the mandates for Mandate, the party results for Partide.
-  const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const parties = usePartyResults(view === 'partide')
   const partyHistory = usePartyHistory(view === 'partide')
+  // While the Partide sections above are skeletons the Clasament sits higher than it will, and `triggerOnce` latches:
+  // its observer waits for their reads to settle, then fires when it is on screen.
+  const aboveSettled = view === 'partide' && !parties.isPending && !partyHistory.isPending
+  const { ref: rankingRef, inView } = useInView({ rootMargin: '0px', triggerOnce: true, skip: !aboveSettled })
+  const readRanking = view === 'partide' && (search.dupa === 'clasament' || inView)
+  // The Clasament reads the mandates only for the 2024 published-vs-counted note: they never gate its table.
+  const mandates = useLocalMandates(initialMandates, view === 'mandate' || readRanking)
+  const editions = useMayoraltyEditions(readRanking ? MAYORALTY_YEARS : [])
+  const resolved = editions.flatMap(query => query.data ? [query.data] : [])
+  const ranking = resolved.length === MAYORALTY_YEARS.length ? mayoraltyRanking({ editions: resolved }) : undefined
+  const latest = resolved[MAYORALTY_YEARS.indexOf('2024')]
   // The Prezență notes read the flags of every figure the view shows: the days, the counties and the chosen county's localities.
   const days = useTurnoutDays(view === 'prezenta')
   const countyTurnout = useCountyTurnout(view === 'prezenta' || view === 'harta')
@@ -458,7 +472,12 @@ export function ElectionsAnalyticsPage({
       : view === 'curse'
         ? curseNotes(search.an ?? 2024)
         : view === 'partide'
-          ? partideNotes(parties.data, partyHistory.data)
+          ? partideNotes(parties.data, partyHistory.data, {
+              note: spec.sections.find(section => section.key === 'clasament')?.note,
+              // Compared on the published scope: the counties the centralisation leaves out are left out of the count too.
+              counted: ranking && latest ? countedOutside({ edition: latest, counties: mandates.data?.mayorMissing ?? [] }) : undefined,
+              published: mandates.data?.mayors, missing: mandates.data?.mayorMissing, locale,
+            })
           : view === 'prezenta'
             ? prezentaNotes(days.data, countyTurnout.data, placeTurnout.data)
             : view === 'harta'
@@ -527,6 +546,7 @@ export function ElectionsAnalyticsPage({
       ) : null}
       {spec.sections.map((section) => {
         const id = sectionId(view, section.key)
+        const isRanking = view === 'partide' && section.key === 'clasament'
         return (
           <Fragment key={id}>
             {/* Referendumuri: one question picker, above the map and the turnout it switches. */}
@@ -537,13 +557,15 @@ export function ElectionsAnalyticsPage({
                 </RuledFrame>
               </section>
             ) : null}
-            <section id={id} className="scroll-mt-28 border-b" aria-labelledby={`${id}-titlu`}>
+            <section ref={isRanking ? rankingRef : undefined} id={id} className="scroll-mt-28 border-b" aria-labelledby={`${id}-titlu`}>
               <RuledFrame className="py-12 sm:py-16">
                 <h2 id={`${id}-titlu`} tabIndex={harta && (section.key === 'putere' || section.key === 'primarii') ? -1 : undefined} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                   {section.title}
                 </h2>
                 <div className="mt-8">
-                  <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} local={{ ...local, issueDescriptions: descriptions }} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />
+                  {isRanking
+                    ? stateOf(editions, t`Nu am putut citi rezultatele pentru primării.`) ?? (ranking ? <MayoraltyRankingTable ranking={ranking} labelledBy={`${id}-titlu`} /> : <div className="h-64 animate-pulse bg-muted/30" aria-hidden="true" />)
+                    : <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} local={{ ...local, issueDescriptions: descriptions }} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />}
                 </div>
               </RuledFrame>
             </section>

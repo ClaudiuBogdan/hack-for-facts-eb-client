@@ -1,14 +1,15 @@
 # Transparenta.eu
 
-> Romania's public money in one place: the budget execution of every public institution, the national budget, public procurement, the companies, NGOs and public enterprises that public money reaches, and parliament, legislation, courts, elections and official statistics. Every figure comes from an official source; each page names the source and the period.
+> Transparenta.eu is an independent project that presents Romanian public data from official sources. Cite the original data publisher and link to the page you used.
 
-How to use the site:
-
-- Pages are in Romanian. Add `?lang=en` for the English version of a page.
-- A page's state (year, period, unit, filters, view) lives in its URL query, so a link reproduces exactly what it shows. A URL with view parameters is a variant of the page and is not indexed; the bare URL is.
-- The landing page and entity pages answer in markdown: send `Accept: text/markdown`, or use the `.md` address (`/index.md` for the landing; `/entities/4267117.md`, `/entities/4267117.md?year=2023&lang=en`). An entity's markdown has the page's figures as tables, its sources and its links; the landing's lists the national figures and every section. Other pages answer in HTML.
-- Some figures are partial or provisional. A year whose twelve months are not all loaded yet covers only the months reported so far, and pages mark it partial.
-- Usage policy: search yes, AI answers yes, training no (`Content-Signal` in robots.txt and in every response).
+- Check the period, units and coverage before comparing figures. An incomplete year covers only the months loaded so far. Never treat missing or restricted amounts as zero.
+- Pages default to Romanian. Use `?lang=en` for the English interface where available. Original records can remain in Romanian.
+- For Markdown, send `Accept: text/markdown` or use `/index.md`, `/entities/{cui}.md` for the budget view, `/companies/{cui}.md` for eligible legal persons, or `/ins/seturi/{cod}.md` for INS datasets. Keep the query after the suffix, as in `/entities/4267117.md?year=2023&lang=en`. Check the response type. For example, an institution’s contracts view returns HTML for `Accept: text/markdown` and 404 for an explicit `.md` request.
+- [Romania beyond administrative boundaries](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei.md) is the Romanian study on population, work and access to services. Consult the [methods and sources](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei/metodologie.md) and [demography](https://transparenta.eu/studii/populatia-si-mobilitatea-romaniei/demografie.md) for definitions and caveats.
+- For published studies, use `/studii/{slug}.md`, `/studii/{slug}/metodologie.md` and, where available, `/studii/{slug}/demografie.md`. Cite the chapter, period and underlying publisher. Keep estimates separate from observations.
+- Share the URL with its filters to reproduce a view. Some views are excluded from indexing. Public detail pages can be read directly. Further list pages may require sign-in.
+- Search indexing and AI answers with source links are allowed. Obtain written permission before using the service for text and data mining or AI training. See the [terms of use](https://transparenta.eu/terms), the Content-Signal in [robots.txt](https://transparenta.eu/robots.txt) and the [text and data mining policy](https://transparenta.eu/.well-known/tdmrep.json).
+- [Connect to Transparenta MCP](https://transparenta.eu/connect/mcp) for read-only queries at `https://transparenta.eu/mcp`. Browser WebMCP tools are available on selected pages after they load in a supporting browser.
 
 ## Public budgets
 
@@ -26,7 +27,7 @@ How to use the site:
 
 ## Companies, NGOs and public enterprises
 
-- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements. A company page is `/companies/{cui}`; it answers in markdown (`/companies/{cui}.md`, with who pays the company in SEAP) and has read-only WebMCP tools, and its parameters are in `/ai/companies-parameters.json`. A person trading under their own name (PFA, II, IF) has no markdown and is not indexed.
+- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements. A company page is `/companies/{cui}`; it answers in markdown (`/companies/{cui}.md`, including SEAP buyers and awards, which do not prove payment) and offers WebMCP readers and a control to switch the records view. See the [company parameters](https://transparenta.eu/ai/companies-parameters.json). Sole trader profiles (PFA, II, IF) have no Markdown and are excluded from indexing.
 - [NGOs](https://transparenta.eu/ngos): non-governmental organisations and their published financial statements; the national NGO registry at `/ngos/registry`.
 - [Public enterprises](https://transparenta.eu/public-enterprises): enterprises controlled by the state or local authorities, by controlling authority (ANAF S1001 and AMEPIP lists).
 
@@ -39,13 +40,12 @@ How to use the site:
 ## Elections and statistics
 
 - [Elections](https://transparenta.eu/alegeri): election results by contest, party and territory.
-- [Official statistics (INS)](https://transparenta.eu/ins): INS datasets and territorial indicators.
+- [Official statistics (INS)](https://transparenta.eu/ins): INS datasets and territorial indicators. [Example dataset in Markdown](https://transparenta.eu/ins/seturi/POP107D.md).
 - [PNRR](https://transparenta.eu/pnrr): projects of the National Recovery and Resilience Plan: funding, progress, beneficiaries and geography.
 
 ## Optional
 
-- Use the [Connect to Transparenta MCP guide](https://transparenta.eu/connect/mcp) to query public data at `https://transparenta.eu/mcp`.
 - The [MCP server card](https://transparenta.eu/.well-known/mcp/server-card.json) lists the public endpoint, transport and capabilities.
-- [URL and API guide](https://transparenta.eu/api-guide.md): URL patterns and parameters for the budget pages.
-- [Parameter index](https://transparenta.eu/ai/index.json): parameter files for the budget pages (`/ai/*-parameters.json`).
+- [URL and API guide](https://transparenta.eu/api-guide.md): URL patterns, examples and browser tools.
+- [Parameter index](https://transparenta.eu/ai/index.json): parameter schemas for supported routes.
 - [Sitemap](https://transparenta.eu/sitemap.xml): a sitemap index. It lists the section pages (`/sitemap-sections.xml`) and, as each kind of detail page is released, generated lists of those pages (`/sitemap-<type>-<part>.xml`).

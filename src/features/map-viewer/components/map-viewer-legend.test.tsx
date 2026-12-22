@@ -30,15 +30,15 @@ function ofType(type: MapSupportedSeries['type'], id: string): MapSupportedSerie
 
 const NO_PRESET: MapViewerBins = { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined }
 
-function discreteBins(values: Map<string, string | number | undefined>): MapViewerBins {
+function discreteBins(values: Map<string, string | number | undefined>, labels = ['Puțin', 'Mult']): MapViewerBins {
   const preset = AdvancedMapAnalyticsBinsPresetSchema.parse({
     id: 'bins',
     label: 'Bins',
     config: {
       intervalMode: 'discrete',
       bins: [
-        { id: 'low', min: 0, max: 100, label: 'Puțin', color: '#ff0000' },
-        { id: 'high', min: 100, max: null, label: 'Mult', color: '#00ff00' },
+        { id: 'low', min: 0, max: 100, label: labels[0], color: '#ff0000' },
+        { id: 'high', min: 100, max: null, label: labels[1], color: '#00ff00' },
       ],
       noData: { color: '#abcdef', label: '', showInTooltip: true },
     },
@@ -100,9 +100,28 @@ describe('MapViewerLegend', () => {
     expect(screen.queryByText('No data')).not.toBeInTheDocument()
   })
 
+  it('labels the observed extremes even when the colour scale clips both tails', () => {
+    const valuesBySiruta = new Map(Array.from({ length: 21 }, (_, i) => [String(i), String(i + 1)]))
+    valuesBySiruta.set('20', '999')
+    const shown = model({ valuesBySiruta })
+    render(<MapViewerLegend model={{ ...shown, series: shown.series.map(series => ({ ...series, unit: '%' })) }} />)
+    expect(screen.getByText('1%')).toBeInTheDocument()
+    expect(screen.getByText('999%')).toBeInTheDocument()
+    expect(screen.getByTitle('≤ 2%')).toBeInTheDocument()
+    expect(screen.getByTitle('≥ 20%')).toBeInTheDocument()
+  })
+
   it('has a no-data item', () => {
     render(<MapViewerLegend model={model()} />)
     expect(screen.getByText('No data')).toBeInTheDocument()
+  })
+
+  it('shows percentage intervals once with the exclusive upper boundary', () => {
+    const values = new Map([['1001', '10']])
+    const data = model({ valuesBySiruta: values, bins: discreteBins(values, ['0 – < 100', '≥ 100']) })
+    render(<MapViewerLegend model={{ ...data, series: data.series.map((series) => ({ ...series, unit: '%' })) }} />)
+    expect(screen.getByText('0% – <100%')).toBeInTheDocument()
+    expect(screen.getByText('≥100%')).toBeInTheDocument()
   })
 
   it('lists the classes of discrete bins, and the no-data item once', () => {

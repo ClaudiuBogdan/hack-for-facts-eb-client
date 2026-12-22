@@ -17,6 +17,8 @@ import { withDaNameScope } from '@/lib/ssr/da-name-scope'
 import { withVisitorScope } from '@/server/visitor-scope'
 import { uncachedWhenLocationHoldsCnp } from '@/lib/ssr/personal-code-redirect'
 import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, htmlVariesOnAccept, markdownAlternateLink, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { env, getRuntimeConfigBootstrapScript } from '@/config/env'
+import { createStudyReader } from '@/server/study-pages'
 import { finalizePublicHtml, getPublicHtmlCacheMode } from '@/server/public-html-cache'
 import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
 
@@ -81,6 +83,17 @@ const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   return defaultStreamHandler(ctx)
 })
 
+const readStudy = createStudyReader()
+function studySettings() {
+  return {
+    site: env.VITE_SITE_URL,
+    environment: env.VITE_APP_ENVIRONMENT,
+    bootstrap: getRuntimeConfigBootstrapScript(),
+    trial: env.VITE_WEBMCP_ORIGIN_TRIAL_TOKEN,
+    widget: env.VITE_APP_ENVIRONMENT === 'production' ? env.VITE_BETTER_STACK_STATUS_WIDGET_ID : undefined,
+  }
+}
+
 const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
 ) => {
@@ -92,6 +105,11 @@ const fetch: RequestHandler<Register> = async (
       status: 301,
       headers: { location: `/ngos${url.search}` },
     }))
+  }
+
+  if (import.meta.env.PROD && url.pathname.startsWith('/studii/')) {
+    const response = await readStudy(request, studySettings)
+    if (response) return response
   }
 
   const cacheMode = getPublicHtmlCacheMode(request, process.env.CLOUDFLARE_PUBLIC_HTML)

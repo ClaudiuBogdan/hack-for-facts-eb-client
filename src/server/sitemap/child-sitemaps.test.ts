@@ -103,14 +103,16 @@ describe('sharedTtl', () => {
 })
 
 describe('respondSitemapIndex', () => {
-  it('lists only the sections when no type is released, without asking the API', async () => {
+  const localSitemaps = ['https://transparenta.eu/sitemap-sections.xml', 'https://transparenta.eu/sitemap-studii-1.xml']
+
+  it('lists sections and published studies when no API type is released, without asking the API', async () => {
     const fetchApi = api(200, { types: [] })
     const response = await respondSitemapIndex({ env: {}, fetchApi })
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toBe('application/xml; charset=utf-8')
     const xml = await response.text()
     expect(xml).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
-    expect(locsOf(xml)).toEqual(['https://transparenta.eu/sitemap-sections.xml'])
+    expect(locsOf(xml)).toEqual(localSitemaps)
     expect(fetchApi).not.toHaveBeenCalled()
   })
 
@@ -133,17 +135,17 @@ describe('respondSitemapIndex', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('public, max-age=1800, must-revalidate')
     expect(locsOf(await response.text())).toEqual([
-      'https://transparenta.eu/sitemap-sections.xml',
+      ...localSitemaps,
       'https://transparenta.eu/sitemap-courts-1.xml',
       'https://transparenta.eu/sitemap-entities-1.xml',
       'https://transparenta.eu/sitemap-entities-2.xml',
     ])
   })
 
-  it('lists only the sections while the API has no sitemap endpoint (404)', async () => {
+  it('lists sections and published studies while the API has no sitemap endpoint (404)', async () => {
     const response = await respondSitemapIndex({ env: ON, fetchApi: api(404, { error: 'not found' }) })
     expect(response.status).toBe(200)
-    expect(locsOf(await response.text())).toEqual(['https://transparenta.eu/sitemap-sections.xml'])
+    expect(locsOf(await response.text())).toEqual(localSitemaps)
   })
 
   it.each([

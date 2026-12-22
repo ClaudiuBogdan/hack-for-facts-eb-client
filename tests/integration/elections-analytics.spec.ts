@@ -51,6 +51,15 @@ test.describe('Elections analysis — the server render', () => {
     await expect(page.locator('#mandate-consiliu')).toContainText('A doua repartizare')
   })
 
+  test('Pe alegeri shows two earlier counts and the published 2024 waffle', async ({ page }) => {
+    await page.goto(`${ROUTE}?dupa=alegeri`)
+    await waitForPageReady(page)
+    const elections = page.locator('#mandate-alegeri')
+    await expect(elections.getByRole('img')).toHaveCount(3)
+    await expect(elections).toContainText('2020 (rezultat derivat din voturi)')
+    await expect(elections.getByRole('img').last()).toHaveAttribute('aria-label', /^PSD /u)
+  })
+
   test('the server sends the figures in the document, and the browser does not read them again', async ({ page }) => {
     // The document itself, before any script runs: the mandates are in it, folded into party lines.
     const document = await (await page.request.get(ROUTE)).text()
@@ -178,7 +187,9 @@ test.describe('Elections analysis — the Curse view, one county at a time', () 
     await waitForPageReady(page)
 
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Curse pentru primărie')
-    await expect(page.locator('#curse-diferente [role="group"]')).toBeVisible()
+    // Two gap charts render (10-point columns on phones, 5-point from sm up); CSS shows one, and strict mode
+    // fails if both are visible.
+    await expect(page.locator('#curse-diferente [role="group"]').filter({ visible: true })).toBeVisible()
     await expect(page.locator('#curse-stranse li')).toHaveCount(10)
     await expect(page.locator('#curse-candidati li').filter({ hasText: '10+' })).toHaveCount(1)
     await expect(page.locator('#curse-tip')).toContainText('Comune')
@@ -187,7 +198,7 @@ test.describe('Elections analysis — the Curse view, one county at a time', () 
 })
 
 test.describe('Elections analysis — the Partide view, the whole country', () => {
-  test('reads the six national results once, never the mandates, and draws four sections', async ({ page }) => {
+  test('reads party results and history once and defers the five mayoral editions until Clasament', async ({ page }) => {
     const reads: string[] = []
     page.on('request', (request) => {
       const operation = /query\s+(Elections\w+)/u.exec(request.postData() ?? '')?.[1]
@@ -209,10 +220,21 @@ test.describe('Elections analysis — the Partide view, the whole country', () =
     await expect(page.locator('#partide-fise ul > li')).toHaveCount(9)
     await expect(page.locator('#partide-castiguri').getByText('Doar în 2024: SOS România, POT.', { exact: false }).first()).toBeVisible()
     await expect(page.locator('#partide-ponderi')).not.toContainText('fără București')
-    await expect(page.locator('#partide-clasament')).toContainText('Încă nu e în date')
+    const ranking = page.locator('#partide-clasament')
+    await expect(ranking).not.toContainText('Încă nu e în date')
     expect(reads.filter((operation) => operation === 'ElectionsPartyResults')).toHaveLength(1)
     expect(reads.filter((operation) => operation === 'ElectionsPartyHistory')).toHaveLength(1)
     expect(reads).not.toContain('ElectionsLocalMandates')
+    expect(reads).not.toContain('ElectionsMayoralties')
+
+    await ranking.scrollIntoViewIfNeeded()
+    const table = ranking.getByRole('table')
+    await expect(table.getByRole('columnheader')).toHaveText([
+      'Partid sau alianță', '2024 (rezultat derivat din voturi)', '2020 (rezultat derivat din voturi)', '2016', '2012', '2004',
+    ])
+    await expect(table.getByRole('rowheader', { name: 'Fără rezultat' })).toBeVisible()
+    expect(reads.filter(operation => operation === 'ElectionsMayoralties')).toHaveLength(5)
+    expect(reads.filter(operation => operation === 'ElectionsLocalMandates')).toHaveLength(1)
   })
 })
 

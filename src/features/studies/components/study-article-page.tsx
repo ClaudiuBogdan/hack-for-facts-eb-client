@@ -1,132 +1,94 @@
-import { Link } from '@tanstack/react-router'
-import { keepStudyLanguage } from './study-links'
 import { Trans } from '@lingui/react/macro'
-import { formatStudyDate } from '../lib/study-format'
 import { studyTextLocale, type StudyPageData } from '../lib/study-page-loader'
-import type { StudyLocale } from '../registry/study-types'
-import { localized } from '../registry/study-types'
-import { StudyChapterRail } from './study-chapter-rail'
+import type { StudyChapter, StudyLocale } from '../registry/study-types'
+import { StudyArticleContents } from './study-article-contents'
+import { StudyArticleCover } from './study-article-cover'
+import { StudyArticleFooter, StudyExplorerCall } from './study-article-end'
 import { StudyChapterSection } from './study-chapter-section'
 import { StudyProvider } from './study-context'
 import { StudyDraftNotice } from './study-draft-notice'
-import { STUDY_LAYOUT, STUDY_LINK, STUDY_RULE, STUDY_TYPE } from './study-theme'
+import { STUDY_ARTICLE_ANCHOR } from './study-links'
+import { StudyReadingBar } from './study-reading-bar'
+import { STUDY_ARTICLE_LAYOUT, STUDY_ARTICLE_TYPE } from './study-theme'
+import { useStudy } from './use-study'
+import { useStudyArticleArt, useWrittenChapterIds } from './use-study-article'
+
+const HIGHLIGHTS_TITLE_ID = 'date-interesante-titlu'
+
+/** The study's band of highlights (`ARTICLE.Highlights`), after the contents and before the first chapter, headed like a chapter row. */
+function HighlightsBand() {
+  const { locale } = useStudy()
+  const { Highlights } = useStudyArticleArt()
+  if (!Highlights) return null
+  return (
+    <section aria-labelledby={HIGHLIGHTS_TITLE_ID} className="border-t">
+      <div className={`${STUDY_ARTICLE_LAYOUT.page} pt-5 pb-10 @4xl/article:pb-14`}>
+        <p className={STUDY_ARTICLE_TYPE.bandLabel}>
+          <Trans>Câteva date interesante</Trans>
+        </p>
+        <Highlights locale={locale} titleId={HIGHLIGHTS_TITLE_ID} />
+      </div>
+    </section>
+  )
+}
+
+/** The chapters in order, with the call to the explorer after the last written one (after all of them while none is written). */
+function Chapters({ written }: { readonly written: ReadonlySet<string> }) {
+  const { study } = useStudy()
+  const writtenAt = study.chapters.flatMap((chapter, index) => (written.has(chapter.id) ? [index] : []))
+  const callAfter = writtenAt[writtenAt.length - 1] ?? study.chapters.length - 1
+  const section = (chapter: StudyChapter) => <StudyChapterSection key={chapter.id} chapter={chapter} written={written.has(chapter.id)} />
+  return (
+    <>
+      {study.chapters.slice(0, callAfter + 1).map(section)}
+      <StudyExplorerCall />
+      {study.chapters.slice(callAfter + 1).map(section)}
+    </>
+  )
+}
+
+function Article({ readerLocale, untranslated }: { readonly readerLocale: StudyLocale; readonly untranslated: boolean }) {
+  const { locale } = useStudy()
+  const written = useWrittenChapterIds()
+  return (
+    <article id={STUDY_ARTICLE_ANCHOR.article} lang={locale} className={`${STUDY_ARTICLE_LAYOUT.root} scroll-mt-4 pb-24`}>
+      <StudyArticleCover readerLocale={readerLocale} untranslated={untranslated} />
+      <StudyReadingBar />
+      <StudyArticleContents />
+      <HighlightsBand />
+      <div className={STUDY_ARTICLE_LAYOUT.page}>
+        <Chapters written={written} />
+        <StudyArticleFooter readerLocale={readerLocale} />
+      </div>
+    </article>
+  )
+}
 
 /**
- * A study's article: the header, the chapter rail and every chapter in order
- * (DESIGN.md §Editorial & long-form). One wide page in two columns: the rail
- * orients, the content column carries prose on the reading measure and figures
- * on its full width.
+ * A study's article (DESIGN.md §Editorial & long-form; the owner's pick of
+ * 8 December 2026, prototype `study-page?v=sinteza`):
  *
- * Untranslated text is shown in Romanian and marked `lang="ro"`, so a screen
- * reader pronounces it correctly inside an English page.
+ * - the cover: the title in very large type beside the study's own picture,
+ *   the standfirst and the byline;
+ * - one slim reading bar that follows the reader from the contents down (the
+ *   contents in a popover, the reading progress on its edge);
+ * - the contents, with one pixel picture per chapter and the AI notice;
+ * - the study's highlights, each share a full sentence;
+ * - every chapter in order (the written ones in full, the others as one row
+ *   each), the call to the explorer, and the end: onward rows and the colophon.
+ *
+ * Every number is printed from the claim ledger and opens its own card. The
+ * pictures are decoration (`aria-hidden`); the one drawing that encodes data
+ * is a figure. One language per article (`articleLocale`): untranslated text
+ * is shown in Romanian and marked `lang="ro"`.
  */
 export function StudyArticlePage({ data, readerLocale }: { readonly data: StudyPageData; readonly readerLocale: StudyLocale }) {
   const { study } = data
-  const locale: StudyLocale = studyTextLocale(data, readerLocale)
+  const locale = studyTextLocale(data, readerLocale)
   return (
     <StudyProvider value={{ study, claims: data.claims, sources: data.sources, locale }}>
       <StudyDraftNotice status={study.status} />
-      <article lang={locale} className={`${STUDY_LAYOUT.root} pb-24`}>
-        <header className={`${STUDY_LAYOUT.page} ${STUDY_LAYOUT.columns} pt-12 pb-12 sm:pt-20 @5xl/study:pb-16`}>
-          <p className={`${STUDY_TYPE.kicker} @5xl/study:pt-3`}>
-            <Link search={keepStudyLanguage} to="/studii" className={`hover:underline ${STUDY_LINK.focus}`}>
-              <Trans>Studii</Trans>
-            </Link>
-          </p>
-          <div className="min-w-0">
-            <h1 className={`mt-4 max-w-[16ch] @5xl/study:mt-0 ${STUDY_TYPE.title}`}>{localized(study.title, locale)}</h1>
-            <p className={`${STUDY_LAYOUT.measure} mt-6 ${STUDY_TYPE.standfirst}`}>{localized(study.subtitle, locale)}</p>
-            <dl className="mt-8 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-              <div>
-                <dt className="sr-only">
-                  <Trans>Autori</Trans>
-                </dt>
-                <dd className="font-medium">{study.authors.map((author) => author.name).join(', ')}</dd>
-              </div>
-              <div className="flex gap-1.5">
-                <dt className="text-muted-foreground">
-                  <Trans>Actualizat</Trans>
-                </dt>
-                <dd>
-                  <time dateTime={study.revisedAt}>{formatStudyDate(study.revisedAt, readerLocale)}</time>
-                </dd>
-              </div>
-              <div className="flex gap-1.5">
-                <dt className="text-muted-foreground">
-                  <Trans>Ediția</Trans>
-                </dt>
-                <dd className="tabular-nums">{study.edition}</dd>
-              </div>
-              <div className="flex gap-1.5">
-                <dt className="text-muted-foreground">
-                  <Trans>Lectură</Trans>
-                </dt>
-                <dd className="tabular-nums">
-                  <Trans>{study.readingMinutes} min</Trans>
-                </dd>
-              </div>
-            </dl>
-            {readerLocale === 'en' && !data.translated ? (
-              <p lang="en" className={`${STUDY_LAYOUT.measure} mt-8 border-l-2 border-foreground pl-4 text-sm leading-6`}>
-                <Trans>This study is available in Romanian only for now.</Trans>
-              </p>
-            ) : null}
-          </div>
-        </header>
-
-        <div className={`${STUDY_LAYOUT.page} ${STUDY_LAYOUT.columns}`}>
-          <StudyChapterRail />
-          <div className={STUDY_LAYOUT.content}>
-            {study.chapters.map((chapter) => (
-              <StudyChapterSection key={chapter.id} chapter={chapter} />
-            ))}
-
-            <footer className={STUDY_RULE.strong}>
-              <div className="grid gap-x-10 sm:grid-cols-2">
-                {study.pages.methodology ? (
-                  <Link search={keepStudyLanguage}
-                    to="/studii/$slug/metodologie"
-                    params={{ slug: study.slug }}
-                    className={`group flex items-baseline justify-between gap-4 border-b py-5 text-lg leading-7 font-semibold tracking-tight hover:text-primary ${STUDY_LINK.focus}`}
-                  >
-                    <Trans>Metodologie, surse și date</Trans>
-                    <span aria-hidden="true" className="text-muted-foreground group-hover:text-primary">
-                      →
-                    </span>
-                  </Link>
-                ) : null}
-                {study.pages.explorer ? (
-                  <Link search={keepStudyLanguage}
-                    to="/studii/$slug/exploreaza"
-                    params={{ slug: study.slug }}
-                    className={`group flex items-baseline justify-between gap-4 border-b py-5 text-lg leading-7 font-semibold tracking-tight hover:text-primary ${STUDY_LINK.focus}`}
-                  >
-                    <Trans>Cum arată situația în localitatea ta?</Trans>
-                    <span aria-hidden="true" className="text-muted-foreground group-hover:text-primary">
-                      →
-                    </span>
-                  </Link>
-                ) : null}
-              </div>
-              {/* The colophon: which edition this is, and where every edition and correction is recorded. */}
-              <p className={`mt-6 ${STUDY_TYPE.note} text-muted-foreground`}>
-                <Trans>
-                  Ediția {study.edition}, actualizată la{' '}
-                  <time dateTime={study.revisedAt}>{formatStudyDate(study.revisedAt, readerLocale)}</time>.
-                </Trans>{' '}
-                <Link
-                  search={keepStudyLanguage}
-                  to="/studii/$slug/editii"
-                  params={{ slug: study.slug }}
-                  className={`${STUDY_LINK.inline} ${STUDY_LINK.focus}`}
-                >
-                  <Trans>Ediții și corecturi</Trans>
-                </Link>
-              </p>
-            </footer>
-          </div>
-        </div>
-      </article>
+      <Article readerLocale={readerLocale} untranslated={readerLocale === 'en' && !data.translated} />
     </StudyProvider>
   )
 }

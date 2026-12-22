@@ -4,7 +4,7 @@ import { useStudy } from './use-study'
 
 /**
  * The sources behind a figure or a passage, one per line: publisher and title
- * linking to the original, then the edition used. It sits beside what it
+ * linking to the dataset or publication, then the edition used. It sits beside what it
  * supports, never at the end of the page.
  */
 export function StudySourceList({ sourceIds, className = '' }: { readonly sourceIds: readonly string[]; readonly className?: string }) {

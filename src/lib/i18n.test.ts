@@ -58,15 +58,18 @@ describe('dynamicActivate on the server', () => {
     await dynamicActivate('ro', { pathname: '/pnrr' })
     await dynamicActivate('en', { pathname: '/companies' })
     await dynamicActivate('ro', { pathname: '/companies' })
+    await dynamicActivate('ro', { pathname: '/cookie-policy' })
     await dynamicActivate('ro', { pathname: '/pnrr' })
 
     expect(i18n.load).not.toHaveBeenCalled()
     expect(i18n.activate).not.toHaveBeenCalled()
-    expect(loadAndActivate.mock.calls.map(([options]) => options.locale)).toEqual(['ro', 'en', 'ro', 'ro'])
-    const [firstPnrr, , companies, secondPnrr] = loadAndActivate.mock.calls.map(([options]) => options.messages)
+    expect(loadAndActivate.mock.calls.map(([options]) => options.locale)).toEqual(['ro', 'en', 'ro', 'ro', 'ro'])
+    const [firstPnrr, , companies, unsplit, secondPnrr] = loadAndActivate.mock.calls.map(([options]) => options.messages)
     // Built once per language and catalog set, and shared by every request, so frozen.
     expect(secondPnrr).toBe(firstPnrr)
     expect(Object.isFrozen(secondPnrr)).toBe(true)
+    expect(Object.isFrozen(companies)).toBe(true)
+    expect(Object.keys(companies).length).toBeLessThan(Object.keys(unsplit).length)
 
     // The ids both catalogs translate, differently: a PNRR page gets the PNRR wording, every other page the main one,
     // whatever ran in between.
@@ -76,7 +79,8 @@ describe('dynamicActivate on the server', () => {
     expect(conflicting.length).toBeGreaterThan(0)
     for (const id of conflicting) {
       expect(secondPnrr[id], id).toEqual(pnrr[id])
-      expect(companies[id], id).toEqual(main[id])
+      expect(unsplit[id], id).toEqual(main[id])
+      if (id in companies) expect(companies[id], id).toEqual(main[id])
     }
   })
 })
@@ -139,9 +143,7 @@ describe('registerServerCatalogs', () => {
     expect(loadAndActivate).toHaveBeenLastCalledWith({ locale: 'en', messages: { greeting: 'Hello', plan: 'Recovery plan' } })
 
     // A dev server that reloads its entry registers again, over the frozen catalog: replaced, so no error.
-    expect(() =>
-      registerServerCatalogs({ messages: { '../locales/ro/messages.po': { messages: { greeting: 'Salut' } } }, admin: {}, pnrr: {} }),
-    ).not.toThrow()
+    expect(() => registerServerCatalogs({ messages: { '../locales/ro/messages.po': { messages: { greeting: 'Salut' } } }, admin: {}, pnrr: {} })).not.toThrow()
     vi.stubEnv('SSR', false)
   })
 
@@ -152,10 +154,14 @@ describe('registerServerCatalogs', () => {
     registerServerCatalogs({
       messages: {
         '../locales/ro/messages.po': { messages: { form: 'Societate pe acțiuni' } },
-        '../locales/en/messages.po': { messages: { form: 'Joint-stock company' } },
+        '../locales/en/messages.po': { messages: { form: 'Full catalogue' } },
       },
       admin: {},
       pnrr: {},
+      parts: {
+        '../locales/en/parts/catalog-core.js': { messages: { shell: 'Home' } },
+        '../locales/en/parts/catalog-companies.js': { messages: { form: 'Joint-stock company' } },
+      },
     })
     const descriptor = { id: 'form', message: 'Societate pe acțiuni' }
 

@@ -118,6 +118,7 @@ function hasCachedValues(params: {
   readonly mapState: AdvancedMapAnalyticsUrlState;
   readonly granularity: MapViewType;
   readonly authScope: string;
+  readonly publicViewer: boolean;
   readonly activeSeriesId: string | undefined;
   readonly bundle: GroupedSeriesDataResponse | undefined;
   readonly bundledRemoteBaseSeriesHash: string | undefined;
@@ -127,6 +128,7 @@ function hasCachedValues(params: {
     series: mapState.series,
     granularity,
     authScope: params.authScope,
+    publicViewer: params.publicViewer,
     groupWorkspaces: mapState.groupWorkspaces,
     activeGroupWorkspaceId: mapState.activeGroupWorkspaceId,
   }).queryKey;
@@ -248,6 +250,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
 
   const seriesData = useAdvancedMapAnalyticsSeriesData({
     series: mapState.series,
+    publicViewer: isPublic,
     granularity: mapViewType,
     groupWorkspaces: mapState.groupWorkspaces,
     activeGroupWorkspaceId: mapState.activeGroupWorkspaceId,
@@ -369,6 +372,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       mapState,
       granularity: mapViewType,
       authScope: user?.id ?? 'anonymous',
+      publicViewer: isPublic,
       activeSeriesId,
       bundle: publicMap?.groupedSeriesData,
       bundledRemoteBaseSeriesHash,

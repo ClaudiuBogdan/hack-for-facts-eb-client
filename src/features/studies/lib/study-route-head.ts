@@ -14,7 +14,7 @@ export function isBareAddress(search: object): boolean {
 }
 
 /**
- * The `head` of the three study pages. Read in the request's own language
+ * The `head` of the study pages. Read in the request's own language
  * (`translatorFor`): the shared Lingui instance may hold another request's.
  */
 export function studyRouteHead({
@@ -38,14 +38,27 @@ export function studyRouteHead({
   const methodology = translator._(msg`Metodologie și surse`)
   const explorer = translator._(msg`Explorează localitățile`)
   const editions = translator._(msg`Ediții și corecturi`)
-  const pages: Record<StudyPageKind, string | undefined> = { article: undefined, methodology, explorer, editions }
+  const pages: Record<StudyPageKind, string | undefined> = {
+    article: undefined,
+    demography: translator._(msg`Analiză demografică`),
+    methodology,
+    explorer,
+    editions,
+    visuals: translator._(msg`Sinteză vizuală`),
+    play: 'Play',
+  }
   const page = pages[kind]
 
-  const title = page ? `${page} — ${studyTitle} — Transparenta.eu` : `${studyTitle} — ${catalogue} — Transparenta.eu`
+  const title = page ? `${page} — ${studyTitle} — Transparenta.eu` : `${studyTitle} — TRANSPARENTA.EU`
   const descriptions: Record<StudyPageKind, string> = {
+    visuals: translator._(msg`Graficele studiului „${studyTitle}”, cu datele și sursele fiecărei comparații.`),
+    play: translator._(msg`Cât de bine îți cunoști localitatea? Alege un loc și răspunde la întrebări pe baza datelor din studiu.`),
     article: localized(study.description, locale),
+    demography: translator._(msg`Distribuția populației, vârstele, domiciliul și generațiile din România. Date și metode de calcul.`),
     methodology: translator._(msg`Sursele, definițiile și calculele din spatele fiecărei cifre din studiul „${studyTitle}”.`),
-    explorer: translator._(msg`Cum arată situația în localitatea ta: populație, vârstă, locuințe, muncă și servicii, comparate cu județul și cu țara.`),
+    explorer: translator._(
+      msg`Cum arată situația în localitatea ta: populație, vârstă, locuințe, muncă și servicii, comparate cu județul și cu țara.`,
+    ),
     editions: translator._(msg`Edițiile studiului „${studyTitle}” și fiecare corectură, cu data ei și cifrele pe care le-a schimbat.`),
   }
   const description = descriptions[kind]
@@ -59,6 +72,7 @@ export function studyRouteHead({
     description,
     translated: loaderData.translated,
     bareAddress: isBareAddress(search),
+    search,
     crumbs: { catalogue, ...(page ? { page } : {}) },
   })
 }

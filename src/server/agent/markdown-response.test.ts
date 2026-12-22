@@ -63,6 +63,19 @@ describe('respondWithMarkdown', () => {
     }))
   })
 
+  it.each([
+    [{ routeId: '/' }, '# Transparenta.eu'],
+    [ENTITY_LEAF, '# Municipiul Bucuresti'],
+    [{ routeId: '/companies/$cui', loaderData: { seo: { open: true } } }, '# Company'],
+    [{ routeId: '/ins/seturi/$cod', params: { cod: 'POP107D' }, loaderData: { failed: true } }, 'POP107D'],
+  ] as const)('serves the advertised Markdown through $routeId', async (leaf, expected) => {
+    for (const kind of ['accept', 'suffix'] as const) {
+      const response = await respond(leaf, 200, kind)
+      expect(response?.headers.get('content-type')).toMatch(/^text\/markdown/u)
+      expect(await response?.text()).toContain(expected)
+    }
+  })
+
   it('never lets a cache keep a negotiated answer, which shares the HTML URL; the .md address keeps the route headers', async () => {
     const route = new Headers({ 'cache-control': 'public, s-maxage=300' })
     const negotiated = await respondWithMarkdown({ router: routerWith(ENTITY_LEAF), request: new Request('https://transparenta.eu/entities/4267117'), responseHeaders: route, status: 200, kind: 'accept' })

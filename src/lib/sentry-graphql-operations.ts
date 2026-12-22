@@ -99,6 +99,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'GetBudgetCpiBaseYear',
   'GetDatasets',
   'GetEntityBudget',
+  'GetEntityLatestExecutionMonth',
   'GetEntityLineItems',
   'GetEntityMetadata',
   'GetEntityRelationships',

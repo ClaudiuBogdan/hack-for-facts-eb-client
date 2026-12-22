@@ -85,8 +85,6 @@ const liveOverview = {
 const serverOverview = (fileSetId: string) =>
   ({ fileSetId, overview: {}, meta: {}, labels: { uats: [], beneficiaries: [] } }) as unknown as PnrrServerOverview;
 
-const readCurrency = async () => "EUR" as const;
-
 beforeEach(() => {
   vi.mocked(graphqlQuery).mockReset();
   vi.mocked(graphqlQuery).mockImplementation((async (
@@ -129,7 +127,6 @@ describe("loadPnrrDashboardRoute", () => {
       includeOverview: true,
       blockForSsr: true,
       readOverview,
-      readCurrency,
     });
 
     expect(readOverview).toHaveBeenCalledWith({
@@ -138,7 +135,6 @@ describe("loadPnrrDashboardRoute", () => {
     });
     expect(data).toMatchObject({
       seeded: true,
-      initialCurrency: "EUR",
       head: { releaseId: FIXTURE_RELEASE_ID, reportedProjectCount: 21710 },
     });
     expect(
@@ -162,7 +158,6 @@ describe("loadPnrrDashboardRoute", () => {
       includeOverview: true,
       blockForSsr: true,
       readOverview: async () => null,
-      readCurrency,
     });
 
     expect(data.seeded).toBe(false);
@@ -180,7 +175,6 @@ describe("loadPnrrDashboardRoute", () => {
       includeOverview: true,
       blockForSsr: true,
       readOverview: async () => serverOverview("another-release"),
-      readCurrency,
     });
 
     expect(data.seeded).toBe(false);
@@ -196,7 +190,6 @@ describe("loadPnrrDashboardRoute", () => {
       includeOverview: false,
       blockForSsr: true,
       readOverview,
-      readCurrency,
     });
     await loadPnrrDashboardRoute({
       queryClient: new QueryClient(),
@@ -204,7 +197,6 @@ describe("loadPnrrDashboardRoute", () => {
       includeOverview: true,
       blockForSsr: false,
       readOverview,
-      readCurrency,
     });
 
     expect(readOverview).not.toHaveBeenCalled();

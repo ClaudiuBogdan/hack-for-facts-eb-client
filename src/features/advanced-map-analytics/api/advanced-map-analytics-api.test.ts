@@ -448,6 +448,7 @@ describe('advanced-map-analytics api client', () => {
 
     const result = await getPublicAdvancedMapAnalyticsMap('map_public');
 
+    expect(result.lastSnapshot.snapshotId).toBe('snap_public');
     expect(result.lastSnapshot.config.mapName).toBe('Public map');
     expect(result.groupedSeriesData).toEqual(groupedSeriesData);
 

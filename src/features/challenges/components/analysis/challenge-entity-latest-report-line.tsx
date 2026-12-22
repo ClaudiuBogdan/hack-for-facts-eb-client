@@ -5,8 +5,9 @@ import type { ChallengeLocale } from '../../types'
 import { reportMonthLabel, useLatestEntityReport, type LatestReportParams, type LatestReportStatus } from './challenge-entity-latest-report'
 
 /**
- * „Ultimul raport: octombrie 2026”: how current the entity's figures are, from the newest report the API holds. Its
- * room is kept while it loads and when there is nothing to say, so the header never moves.
+ * „Ultimul raport: octombrie 2026”: how current the entity's figures are, the newest month with published figures
+ * (commitments: the newest report). Its room is kept while it loads and when there is nothing to say, so the header
+ * never moves.
  */
 export function ChallengeEntityLatestReportLine({
   entityCui,

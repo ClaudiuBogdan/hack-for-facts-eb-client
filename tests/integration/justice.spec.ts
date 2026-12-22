@@ -29,6 +29,9 @@ test.describe('Justice pages', () => {
 
   test('an English reader’s front door, court and case are titled in English, a court as it is called', async ({ request }) => {
     const titleOf = async (path: string) => /<title>([^<]*)<\/title>/u.exec(await (await request.get(path)).text())?.[1]
+    expect(await titleOf('/justice/courts/JudecatoriaCRAIOVA')).toBe('Judecătoria Craiova — dosare și statistici — Transparenta.eu')
+    expect(await titleOf('/justice/courts/JudecatoriaCRAIOVA?lang=en')).toBe('Judecătoria Craiova — Justice — Transparenta.eu')
+    expect(await titleOf('/justice/courts/JudecatoriaIASI')).toBe('Judecătoria Iași — Justiție — Transparenta.eu')
     expect(await titleOf('/justice?lang=en')).toBe('Romania&#x27;s courts — Justice — Transparenta.eu')
     expect(await titleOf('/justice/courts/TribunalulSALAJ?lang=en')).toBe('Tribunalul Sălaj — Justice — Transparenta.eu')
     expect(await titleOf('/justice/cases/CurteadeApelCONSTANTA/5180/118/2021/a3?lang=en')).toBe('Case 5180/118/2021/a3 — Curtea de Apel Constanța — Justice — Transparenta.eu')

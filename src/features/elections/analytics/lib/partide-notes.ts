@@ -1,13 +1,20 @@
 import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
-import { lineLabel, voteShareNote } from './lines'
+import { lineLabel, total, voteShareNote, type LineCount } from './lines'
 import { PARTY_BALLOTS, type PartyHistory, type PartyResults } from './parties'
 
 /**
  * What a reader should know before the Partide view's numbers: alerts in amber, read from the figures; then the
  * platform's choices, the line groupings first (owner, 28 November 2026: the notes say each grouping).
  */
-export function partideNotes(data: PartyResults | undefined, history?: PartyHistory): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
+export function partideNotes(data: PartyResults | undefined, history?: PartyHistory, ranking?: {
+  readonly note?: string
+  readonly counted?: number
+  readonly published?: readonly LineCount[] | null
+  /** The counties the published centralisation leaves out; `counted` already leaves them out too. */
+  readonly missing?: readonly string[]
+  readonly locale: string
+}): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const alerts: string[] = []
   if (data) {
     const ballots = PARTY_BALLOTS.map((key) => data[key])
@@ -28,9 +35,30 @@ export function partideNotes(data: PartyResults | undefined, history?: PartyHist
     if (roster.length) alerts.push(t`Sursa nu stabilește lista completă a concurenților la: ${roster.map(name).join(', ')}. Voturile sunt cele raportate.`)
     if (keys.some((key) => history[key] && !history[key]?.verified)) alerts.push(t`Nu toate cifrele alegerilor mai vechi sunt încă verificate de platformă.`)
   }
+  if (ranking?.counted !== undefined && ranking.published) {
+    const published = total(ranking.published)
+    const n = new Intl.NumberFormat(ranking.locale).format
+    const difference = Math.abs(ranking.counted - published)
+    const counted = n(ranking.counted)
+    const centralised = n(published)
+    const gap = n(difference)
+    const without = (ranking.missing ?? []).map((code) => countyNameRo(code) ?? code).join(', ')
+    // The published figure is the 9 June centralisation; the count follows each place's decisive ballot.
+    if (difference)
+      alerts.push(without
+        ? t`În 2024, fără ${without}, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`
+        : t`În 2024, clasamentul numără ${counted} primării după scrutinul decisiv, cu tot cu alegerile repetate. Centralizarea scrutinului din 9 iunie, la Mandate, dă ${centralised}. Între ele este o diferență de ${gap}.`)
+  }
   return {
     alerts,
     facts: [
+      ...(ranking?.note
+        ? [
+            ranking.note,
+            t`Pentru 2020 și 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”.`,
+            t`„—” înseamnă că linia nu a câștigat nicio primărie în acel an. Tabelele nu spun dacă a candidat.`,
+          ]
+        : []),
       t`Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024).`,
       t`Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii.`,
       t`Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC.`,

@@ -6,9 +6,9 @@ import { DEFAULT_FEATURE_STYLE } from '@/components/maps/constants'
 import { MAP_LABEL_FONTSTACK } from '@/components/maps/map-glyphs'
 import { populationGridLayer, populationGridSource, roadsLayer, roadsSource } from '@/components/maps/map-overlay-layers'
 import { getHeatmapColor } from '@/components/maps/utils'
-import { ROMANIA_BOUNDS, type MapTheme } from '@/features/landing/lib/budget-map-style'
-import { getContinuousGradientColor } from '@/lib/map-bins/bins'
-import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
+import { ROMANIA_BOUNDS, SOURCE, UAT_LABEL_TEXT, uatLabelLayer, type MapTheme } from '@/features/landing/lib/budget-map-style'
+import { createContinuousGradient } from '@/lib/map-bins/bins'
+import { MapDecimal, getMapDecimalRanges, createMapDecimalNormalizer, readMapDecimal } from '@/lib/map-series/decimal'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
 import type { AdvancedMapAnalyticsMapLayers, MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
 import type { Operand } from '@/schemas/charts'
@@ -27,6 +27,7 @@ export const MAP_VIEWER_SOURCE = {
   countyLabels: 'county-labels',
   groups: 'group-outlines',
   groupLabels: 'group-labels',
+  uatLabels: SOURCE.uatLabels,
   focusLabels: 'focus-labels',
 } as const
 
@@ -40,6 +41,7 @@ export const MAP_VIEWER_LAYER = {
   unitFocus: 'unit-focus',
   countyLabels: 'county-labels',
   groupLabels: 'group-labels',
+  uatLabels: SOURCE.uatLabels,
   focusLabels: 'focus-labels',
 } as const
 
@@ -60,6 +62,7 @@ export function layerVisibility(display: MapViewerDisplay): ReadonlyArray<readon
   return [
     [MAP_VIEWER_LAYER.groupHalo, shown(display.outlines)],
     [MAP_VIEWER_LAYER.groupOutline, shown(display.outlines)],
+    [MAP_VIEWER_LAYER.uatLabels, shown(display.labels)],
     [MAP_VIEWER_LAYER.countyLabels, shown(display.labels)],
     [MAP_VIEWER_LAYER.groupLabels, shown(display.labels)],
   ]
@@ -116,43 +119,50 @@ function colourValues(inputs: FillInputs): ReadonlyMap<string, MapValue> {
 }
 
 /** The range the gradient and the heatmap scale stretch over: the preset's percentiles, else 5 to 95. */
-function colourRange(bins: MapViewerBins, values: ReadonlyMap<string, MapValue>): { min: string; max: string } {
+function gradientRanges(bins: MapViewerBins, values: ReadonlyMap<string, MapValue>) {
   const config = bins.activeBinsPreset?.config
   const continuous = config?.intervalMode === 'continuous'
-  return getMapDecimalRange(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
+  return getMapDecimalRanges(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
+}
+
+function createHeatmapScale(range: { min: string; max: string }, noData: string) {
+  const constant = new MapDecimal(range.min).eq(range.max)
+  const normalize = createMapDecimalNormalizer(range.min, range.max)
+  return (value: MapValue) => {
+    const ratio = normalize(value)
+    if (ratio === undefined) return undefined
+    if (constant && ratio === 0) return DEFAULT_FEATURE_STYLE.fillColor ?? noData
+    return getHeatmapColor(ratio)
+  }
 }
 
 /**
  * A colour for each key with a value, on the public view's three paths: the discrete classes, the continuous
  * gradient, or the heatmap scale when there is no usable preset. A key without a value gets none (the no-data arm).
  */
-function colourByKey(inputs: FillInputs): Map<string, string> {
+export function colourByKey(inputs: FillInputs): Map<string, string> {
   const { bins } = inputs
   const values = colourValues(inputs)
   const colours = new Map<string, string>()
   const config = bins.activeBinsPreset?.config
   const continuous = config?.intervalMode === 'continuous'
   const noData = noDataColorOf(bins)
-  const range = bins.binsCanApply ? undefined : colourRange(bins, values)
-
-  for (const [key, raw] of values) {
-    const value = readMapDecimal(raw)
-    if (value === undefined) continue
-    if (bins.binsCanApply) {
+  if (bins.binsCanApply) {
+    for (const [key, raw] of values) {
       const classified = bins.binsClassification.groupsBySiruta.get(key)
-      if (classified && !classified.isNoData) colours.set(key, classified.color)
-      continue
+      if (classified && !classified.isNoData && readMapDecimal(raw) !== undefined) colours.set(key, classified.color)
     }
-    if (!range) continue
-    if (continuous) {
-      colours.set(key, getContinuousGradientColor(value, range, config?.gradient ?? FALLBACK_GRADIENT, noData))
-      continue
-    }
-    if (new MapDecimal(range.min).eq(range.max)) {
-      colours.set(key, new MapDecimal(value).isZero() ? (DEFAULT_FEATURE_STYLE.fillColor ?? noData) : getHeatmapColor(0.5))
-      continue
-    }
-    colours.set(key, getHeatmapColor(normalizeMapDecimal(value, range.min, range.max)))
+    return colours
+  }
+
+  const range = gradientRanges(bins, values)?.colourRange
+  if (!range) return colours
+  const colourOf = continuous
+    ? createContinuousGradient(range, config.gradient ?? FALLBACK_GRADIENT, noData)
+    : createHeatmapScale(range, noData)
+  for (const [key, raw] of values) {
+    const colour = colourOf(raw)
+    if (colour !== undefined) colours.set(key, colour)
   }
   return colours
 }
@@ -185,7 +195,7 @@ export function buildFillColor(inputs: FillInputs): ExpressionSpecification | st
 /** The legend's scale, as the fill colours are made: the classes, or a gradient over the values' range. */
 export type MapViewerLegendScale =
   | { readonly kind: 'classes'; readonly classes: readonly { readonly id: string; readonly label: string; readonly color: string }[] }
-  | { readonly kind: 'gradient'; readonly min: string; readonly max: string; readonly colors: readonly string[] }
+  | { readonly kind: 'gradient'; readonly min: string; readonly max: string; readonly dataRange: { readonly min: string; readonly max: string }; readonly colors: readonly string[] }
   | { readonly kind: 'none' }
 
 const HEATMAP_STOPS = 11
@@ -198,14 +208,15 @@ export function buildLegendScale(inputs: FillInputs): MapViewerLegendScale {
     return classes.length > 0 ? { kind: 'classes', classes } : { kind: 'none' }
   }
   const values = colourValues(inputs)
-  if (![...values.values()].some((value) => readMapDecimal(value) !== undefined)) return { kind: 'none' }
-  const { min, max } = colourRange(bins, values)
+  const ranges = gradientRanges(bins, values)
+  if (!ranges) return { kind: 'none' }
+  const { colourRange: { min, max }, dataRange } = ranges
   const config = bins.activeBinsPreset?.config
   if (config?.intervalMode === 'continuous') {
     const gradient = config.gradient ?? FALLBACK_GRADIENT
-    return { kind: 'gradient', min, max, colors: [gradient.startColor, gradient.endColor] }
+    return { kind: 'gradient', min, max, dataRange, colors: [gradient.startColor, gradient.endColor] }
   }
-  return { kind: 'gradient', min, max, colors: Array.from({ length: HEATMAP_STOPS }, (_, index) => getHeatmapColor(index / (HEATMAP_STOPS - 1))) }
+  return { kind: 'gradient', min, max, dataRange, colors: Array.from({ length: HEATMAP_STOPS }, (_, index) => getHeatmapColor(index / (HEATMAP_STOPS - 1))) }
 }
 
 /** The loading wash: the theme's muted colour, faint enough never to read as the no-data colour or a class. */
@@ -776,6 +787,7 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
       source: MAP_VIEWER_SOURCE.units,
       paint: { 'line-color': theme.foreground, 'line-width': ['case', focused, 2, 0] },
     },
+    uatLabelLayer(theme),
     {
       id: MAP_VIEWER_LAYER.countyLabels,
       type: 'symbol',
@@ -810,12 +822,12 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
       type: 'symbol',
       source: MAP_VIEWER_SOURCE.focusLabels,
       layout: {
-        'text-field': ['get', 'name'],
+        'text-field': UAT_LABEL_TEXT,
         'text-font': [MAP_LABEL_FONTSTACK],
         'text-size': 12,
         'text-max-width': 12,
         'text-allow-overlap': true,
-        'text-ignore-placement': true,
+        'text-ignore-placement': false,
       },
       paint: { 'text-color': theme.foreground, 'text-halo-color': theme.background, 'text-halo-width': HALO },
     },
@@ -835,6 +847,8 @@ export function themePaint(theme: MapTheme): ReadonlyArray<readonly [string, 'li
     [MAP_VIEWER_LAYER.countyLabels, 'text-halo-color', theme.background],
     [MAP_VIEWER_LAYER.groupLabels, 'text-color', theme.foreground],
     [MAP_VIEWER_LAYER.groupLabels, 'text-halo-color', theme.background],
+    [MAP_VIEWER_LAYER.uatLabels, 'text-color', theme.foreground],
+    [MAP_VIEWER_LAYER.uatLabels, 'text-halo-color', theme.background],
     [MAP_VIEWER_LAYER.focusLabels, 'text-color', theme.foreground],
     [MAP_VIEWER_LAYER.focusLabels, 'text-halo-color', theme.background],
   ]

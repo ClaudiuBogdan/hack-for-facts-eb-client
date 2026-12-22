@@ -1,6 +1,8 @@
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
+import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import { electionUatTableSchema, mayorTableSchema, type MayorTable } from '@/schemas/election-uat-table'
 import type { MayoraltyPair } from '@/schemas/elections-search'
-import { compareMayoralties, mayoraltyEditions } from '../lib/mayoralties'
+import { compareResolvedMayoralties, MAYORALTY_DAYS, mayoraltyYears, resolveMayoraltyEdition, type MayoraltyYear } from '../lib/mayoralties'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   chamberCountiesResponseSchema,
@@ -470,10 +472,25 @@ async function fetchUatTables<T extends MayorTable>({ dates, office, county, act
   })
 }
 
-async function fetchMayoraltyEdition(dates: readonly string[], county: string | undefined, signal?: AbortSignal) {
-  const edition = await fetchUatTables({ dates, office: 'mayor', county, signal, operation: 'ElectionsMayoralties', schema: mayorTableSchema })
+async function fetchMayoraltyEdition(dates: readonly string[], county: string | undefined) {
+  const edition = await fetchUatTables({ dates, office: 'mayor', county, operation: 'ElectionsMayoralties', schema: mayorTableSchema })
   if (new Set(edition.map((table) => table.publicationId)).size !== 1) throw new Error('Mayoralty publication changed during the read')
-  return edition
+  return resolveMayoraltyEdition(edition)
+}
+
+/**
+ * The map, the ranking and the waffles share winners for the same year and scope. The read takes no query signal:
+ * several observers share it (Hartă through `fetchQuery`, the ranking and the waffles through `useQueries`), and a
+ * consumed signal lets the last `useQueries` observer's unmount cancel a read another reader is waiting on. It finishes
+ * and stays cached for the next reader.
+ */
+export function mayoraltyEditionQueryOptions(year: MayoraltyYear, county: string | undefined) {
+  return queryOptions({
+    queryKey: [...electionsAnalyticsKeys.all, 'mayoralty-edition', year, county ?? null],
+    queryFn: () => fetchMayoraltyEdition(MAYORALTY_DAYS[year], county),
+    staleTime: 10 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+  })
 }
 
 export type UatSelection = { readonly occurrence: string; readonly office: string; readonly county?: string; readonly actorKeys: readonly string[] }
@@ -487,10 +504,11 @@ export async function fetchLocalityTable({ occurrence, office, county, actorKeys
 }
 
 /** One edition per operation (two to four ballot dates). Both sections share the completed comparison. */
-export async function fetchMayoralties(pair: MayoraltyPair, county: string | undefined, signal?: AbortSignal) {
-  const [before, after] = mayoraltyEditions(pair)
+export async function fetchMayoralties(pair: MayoraltyPair, county: string | undefined, signal: AbortSignal | undefined, client: QueryClient) {
+  const [before, after] = mayoraltyYears(pair)
   if (!before || !after) return null
-  const earlier = await fetchMayoraltyEdition(before, county, signal)
-  const later = await fetchMayoraltyEdition(after, county, signal)
-  return compareMayoralties(earlier, later)
+  const earlier = await client.fetchQuery(mayoraltyEditionQueryOptions(before, county))
+  signal?.throwIfAborted()
+  const later = await client.fetchQuery(mayoraltyEditionQueryOptions(after, county))
+  return compareResolvedMayoralties(earlier, later)
 }

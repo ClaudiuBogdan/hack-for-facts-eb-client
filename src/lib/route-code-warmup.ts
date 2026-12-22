@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { AnyRoute, AnyRouter, ParsedLocation } from '@tanstack/react-router'
 import { quietChunkLoad, reloadForFreshCode } from '@/lib/chunk-recovery'
-import { browserLocaleFor, catalogOverride, dynamicActivate, normalizeLocale, onlyActCatalogsActive } from '@/lib/i18n'
+import { browserLocaleFor, catalogActivationPending, catalogOverride, catalogsActiveFor, dynamicActivate, normalizeLocale, onlySplitCatalogsActive } from '@/lib/i18n'
 
 /**
  * Having a route's code before the click. A client-side navigation changes
@@ -110,10 +110,11 @@ function fetchCode(router: AnyRouter, route: AnyRoute): Promise<boolean> {
 /**
  * Fetch the code of the routes a page would render, once per route per
  * document, reading no data. Resolves to whether all of it arrived.
+ * `pathname` is the page they are for, when the caller knows it.
  */
-export function warmRouteCode(router: AnyRouter, routes: readonly AnyRoute[]): Promise<boolean> {
+export function warmRouteCode(router: AnyRouter, routes: readonly AnyRoute[], pathname?: string): Promise<boolean> {
   // A code-only warm-up can freeze module-level translations before the destination's catalogue is active.
-  if (onlyActCatalogsActive()) return Promise.resolve(false)
+  if (onlySplitCatalogsActive() && !(pathname && catalogsActiveFor(pathname))) return Promise.resolve(false)
   return Promise.all(routes.map((route) => fetchCode(router, route))).then((arrived) =>
     arrived.every(Boolean),
   )
@@ -161,18 +162,23 @@ export function quietRoutePreloads(router: AnyRouter): void {
       (options as { readonly _builtLocation?: ParsedLocation })._builtLocation ??
       router.buildLocation(options as Parameters<typeof router.buildLocation>[0])
     if (switchesLanguage(next) || catalogOverride(next.pathname) !== catalogOverride(router.state.location.pathname)) return undefined
+    // On a split page, any activation a hover starts (the full catalogue, or the root's beforeLoad for
+    // the target) would supersede a navigation still loading its own section, which then renders without it.
+    if (onlySplitCatalogsActive() && catalogActivationPending()) return undefined
+    const from = router.latestLocation
     const routes = routesToFetch(router, next.pathname)
-    if (onlyActCatalogsActive() && routes.length) {
-      // The full catalogue is a superset. Install it once before evaluating unsplit code.
+    if (onlySplitCatalogsActive() && routes.length) {
+      // The target's code needs its translations first. They only add to the texts on screen.
       const ready = await quietChunkLoad(() => dynamicActivate(browserLocaleFor(next), { pathname: next.pathname }))
       if (!ready) {
         recordFailure(router, routes)
         return undefined
       }
     }
-    if (routes.length && !(await warmRouteCode(router, routes))) return undefined
-    // The fetch may have outlasted a change of language.
-    if (switchesLanguage(next)) return undefined
+    if (routes.length && !(await warmRouteCode(router, routes, next.pathname))) return undefined
+    // The fetch may have outlasted a change of language, or the page: the root's beforeLoad for this
+    // target would then replace the catalogues of the page the reader went to.
+    if (router.latestLocation !== from || switchesLanguage(next)) return undefined
     let matches: Awaited<ReturnType<typeof preloadRoute>> | undefined
     const clean = await quietChunkLoad(async () => {
       matches = await preloadRoute(options)

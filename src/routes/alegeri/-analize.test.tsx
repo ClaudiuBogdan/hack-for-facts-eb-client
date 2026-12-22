@@ -45,7 +45,7 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
   }
 }
 
-const MANDATES = { mayors: null, councillors: null, countyCouncil: { first: null, second: null }, counties: [], missing: [], suspect: false }
+const MANDATES = { mayors: null, councillors: null, countyCouncil: { first: null, second: null }, counties: [], missing: [], mayorMissing: [], suspect: false }
 
 beforeEach(() => {
   readMandatesForSsr.mockReset()
@@ -132,6 +132,11 @@ describe('/alegeri/analize', () => {
     const description = meta.find((item) => item.name === 'description')?.content
     expect(description?.length).toBeLessThanOrEqual(160)
     expect(description).not.toContain('Cine a obținut primăriile')
+  })
+
+  it('describes the Prezență view by ballot, not by voting day (O-FIX §M4 decision)', () => {
+    const { meta } = route.head({ match: { context: { locale: 'ro' }, search: { tip: 'prezenta' } } })
+    expect(meta.find((item) => item.name === 'description')?.content).toBe('Prezența la vot în țară și în străinătate, pe scrutine, județe și localități, la alegerile din 1990–2025.')
   })
 
   it('names the referendums view in its own title, not the local elections’, and keeps it out of the index', () => {

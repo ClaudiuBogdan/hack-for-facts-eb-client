@@ -24,8 +24,10 @@ export type LocalMandates = {
   readonly countyCouncil: PhasePair
   /** Counties with an item; a county without one is absent, and so is a county whose item has no mandates. */
   readonly counties: readonly CountyMandates[]
-  /** Counties the national figures leave out (`MISSING_SCOPE:county:XX`). */
+  /** Counties the national figures leave out (`MISSING_SCOPE:county:XX`), mayor and council tallies together. */
   readonly missing: readonly string[]
+  /** Counties the national mayor total leaves out: the scope of any comparison against that total. */
+  readonly mayorMissing: readonly string[]
   /** Whether any national mandate line has a SUSPECT member. */
   readonly includesAnnulledMayorContest?: boolean
   readonly nationalCouncilReportOmission?: boolean
@@ -91,6 +93,7 @@ export function localMandatesOf(raw: LocalMandatesResponse): LocalMandates {
     ...(hasFinalMandateIssue(raw.council?.tallies, 'NATIONAL_REPORT_OMITS_COMPETITOR') ? { nationalCouncilReportOmission: true } : {}),
     counties,
     missing: missingCounties([raw.mayor?.tallies ?? [], raw.council?.tallies ?? []]),
+    mayorMissing: missingCounties([raw.mayor?.tallies ?? []]),
     suspect: [...(mayors ?? []), ...(councillors ?? [])].some((row) => row.suspect),
   }
 }

@@ -36,6 +36,10 @@ import type { ParliamentAgendaFilterInput } from '../api/parliament-agenda-api.l
 
 export const PARLIAMENT_QUERY_KEY = ['parliament'] as const
 
+export function votesBrowseKey(search: ParliamentVotesSearch) {
+  return [...PARLIAMENT_QUERY_KEY, 'votes-browse', search] as const
+}
+
 /** A query's key and fetch, plus the options its hook and its prefetch share. */
 export interface ParliamentQuery<T> {
   readonly queryKey: readonly unknown[]

@@ -8,11 +8,18 @@ import { MapViewerDetails } from './map-viewer-details'
 const NAMES: Record<string, string> = { '1001': 'Alba', '1002': 'Bârsa', '1003': 'Cetate' }
 for (let i = 4; i <= 12; i += 1) NAMES[String(1000 + i)] = `Sat ${i}`
 
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@tanstack/react-router')>(),
+  Link: ({ to, params, children, target }: Readonly<{ to: string; params: { cui: string }; children: React.ReactNode; target: string }>) => (
+    <a href={to.replace('$cui', params.cui)} target={target}>{children}</a>
+  ),
+}))
+
 vi.mock('@/hooks/useGeoJson', () => ({
   useGeoJsonData: () => ({
     data: {
       type: 'FeatureCollection',
-      features: Object.entries(NAMES).map(([natcode, name]) => ({ type: 'Feature', geometry: null, properties: { natcode, name, county: 'Brașov', natLevName: 'Comuna' } })),
+      features: Object.entries(NAMES).map(([natcode, name]) => ({ type: 'Feature', geometry: null, properties: { natcode, name, cui: natcode === '1001' ? 4505588 : undefined, county: 'Brașov', natLevName: 'Comuna' } })),
     },
     error: null,
   }),
@@ -62,6 +69,20 @@ function setWide(wide: boolean) {
 }
 
 afterEach(() => setWide(false))
+
+it.each([true, false])('links the UAT title by CUI on wide screens and phones (wide=%s)', (wide) => {
+  setWide(wide)
+  render(<MapViewerDetails model={model()} selected={{ kind: 'uat', siruta: '1001' }} onClose={vi.fn()} />)
+  const link = screen.getByRole('link', { name: 'Comuna Alba' })
+  expect(link.getAttribute('href')).toContain('/entities/4505588')
+  expect(link).toHaveAttribute('target', '_blank')
+})
+
+it('leaves a UAT without a CUI as plain text', () => {
+  setWide(true)
+  render(<MapViewerDetails model={model()} selected={{ kind: 'uat', siruta: '1002' }} onClose={vi.fn()} />)
+  expect(screen.getByRole('heading', { name: 'Comuna Bârsa' }).querySelector('a')).toBeNull()
+})
 
 describe('MapViewerDetails of a group', () => {
   it('lists a member without a value as no data and says how many members have data', () => {

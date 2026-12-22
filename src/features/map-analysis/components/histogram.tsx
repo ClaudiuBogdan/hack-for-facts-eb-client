@@ -65,6 +65,7 @@ export interface HistogramChartProps {
   readonly histogram: Histogram
   readonly axis: Axis
   readonly summary: Summary
+  readonly formatAxis?: (value: number) => string
   readonly unit: string | undefined
   readonly kind: EntityKind
   readonly band: ClassBand
@@ -74,7 +75,7 @@ export interface HistogramChartProps {
   readonly onSelect: (column: number | null) => void
 }
 
-export function HistogramChart({ histogram, axis, summary, unit, kind, band, width, selected, onSelect }: Readonly<HistogramChartProps>) {
+export function HistogramChart({ histogram, axis, summary, formatAxis = formatTick, unit, kind, band, width, selected, onSelect }: Readonly<HistogramChartProps>) {
   // The column pointed at, with the bins it is one of: new bins (a resize, another scale) let it go.
   const [pointed, setActive] = useState<{ histogram: Histogram; column: number; x: number; y: number } | null>(null)
   const active = pointed !== null && pointed.histogram === histogram ? pointed : null
@@ -154,7 +155,7 @@ export function HistogramChart({ histogram, axis, summary, unit, kind, band, wid
 
   // The marks above the plot: the median always; a quartile's letters only where they do not run into the median's.
   const medianWord = t`the median`
-  const median = `${medianWord} ${formatTick(summary.median)}`
+  const median = `${medianWord} ${formatAxis(summary.median)}`
   const medianX = xOf(summary.median)
   const medianWidth = median.length * 6.1
   const medianAnchor = medianX - medianWidth / 2 < plotLeft ? 'start' : medianX + medianWidth / 2 > plotLeft + plotWidth ? 'end' : 'middle'
@@ -271,7 +272,7 @@ export function HistogramChart({ histogram, axis, summary, unit, kind, band, wid
             </g>
           ) : null}
 
-          {histogram.bins.length > 0 ? <BottomAxis axis={axis} left={plotLeft} width={plotWidth} y={baseline} /> : null}
+          {histogram.bins.length > 0 ? <BottomAxis axis={axis} format={formatAxis} left={plotLeft} width={plotWidth} y={baseline} /> : null}
           <ClassBandMarks band={band} axis={axis} left={plotLeft} width={plotWidth} y={bandTop} />
 
           <rect

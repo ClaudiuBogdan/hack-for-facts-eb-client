@@ -5,8 +5,7 @@
  * itself, with the list's filters and the language kept and what the list cannot read dropped. The new addresses name
  * themselves in their server HTML: one h1, a self-canonical, and an English canonical with `?lang=en`.
  *
- * Only raw HTTP: the lists read nothing on the server, and the main page's own reads may fail here without changing
- * its status.
+ * Raw HTTP, including the anonymous vote and bill fixtures supplied by the SSR test server.
  */
 import { test, expect } from '../utils/integration-base'
 
@@ -61,8 +60,22 @@ test.describe('Parliament lists - their own addresses', () => {
       const english = await (await request.get(`${path}?lang=en`, { headers: { accept: 'text/html' } })).text()
       expect(canonicalsOf(english).map((href) => href && new URL(href).pathname + new URL(href).search)).toEqual([`${path}?lang=en`])
       expect(h1sOf(english)).toHaveLength(1)
+      // The records must be real anchors before JavaScript, with the encoded identifier and language intact.
+      const record = path === '/parlament/voturi' ? '/camera/cdep%3A1' : path === '/parlament/proiecte' ? '/plx%3A127%2F2026' : null
+      if (record) {
+        expect(html).toContain(`href="${path}${record}"`)
+        expect(english).toContain(`href="${path}${record}?lang=en"`)
+      }
     })
   }
+
+  test('keeps the public seed out of later pages and filters', async ({ request }) => {
+    for (const path of ['/parlament/proiecte?page=2', '/parlament/proiecte?q=buget', '/parlament/voturi?chamber=senat']) {
+      const html = await (await request.get(path)).text()
+      expect(html).not.toMatch(/href="\/parlament\/(?:proiecte|voturi)\//u)
+      expect(robotsOf(html)).toBe('noindex,follow')
+    }
+  })
 
   test('a filtered list is crawled, not indexed', async ({ request }) => {
     const html = await (await request.get('/parlament/voturi?chamber=senat', { headers: { accept: 'text/html' } })).text()

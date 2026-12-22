@@ -13,8 +13,8 @@ import {
   type NormalizationOptions,
 } from "@/lib/normalization";
 import type { AnalyticsSeries } from "@/schemas/charts";
-import type { GqlReportType, ReportPeriodInput } from "@/schemas/reporting";
-import { toReportTypeValue } from "@/schemas/reporting";
+import type { ExecutionGqlReportType, GqlReportType, ReportPeriodInput } from "@/schemas/reporting";
+import { toReportTypeValue, YEAR_MONTH_PERIOD } from "@/schemas/reporting";
 
 import type {
   EntityDetailsData,
@@ -234,6 +234,59 @@ const ENTITY_BUDGET_QUERY = /* GraphQL */ `
     }
   }
 `;
+
+const LATEST_EXECUTION_MONTH_QUERY = /* GraphQL */ `
+  query GetEntityLatestExecutionMonth(
+    $cui: CUI!
+    $reportType: BudgetReportType!
+    $mainCreditorCui: CUI
+  ) {
+    budgetTimeseries(
+      cui: $cui
+      reportType: $reportType
+      mainCreditorCui: $mainCreditorCui
+      frequency: MONTH
+      metric: INCOME
+      normalization: TOTAL
+    ) {
+      periodLabel
+    }
+  }
+`;
+
+const ExecutionMonthResponseSchema = z.object({
+  budgetTimeseries: z.array(
+    z.object({ periodLabel: z.string().regex(YEAR_MONTH_PERIOD) }).nullable().catch(null),
+  ),
+});
+
+/** Published months include declared zeros. The report registry can advance before the figures do. */
+export async function fetchLatestExecutionMonth(
+  params: {
+    readonly cui: string;
+    readonly reportType: ExecutionGqlReportType;
+    readonly mainCreditorCui?: string;
+  },
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const raw = await graphqlQuery<unknown>(
+    LATEST_EXECUTION_MONTH_QUERY,
+    {
+      cui: params.cui,
+      reportType: toBudgetReportType(params.reportType),
+      ...(params.mainCreditorCui ? { mainCreditorCui: params.mainCreditorCui } : {}),
+    },
+    { operationName: "entity-latest-execution-month", auth: "none", signal },
+  );
+  const response = ExecutionMonthResponseSchema.safeParse(raw);
+  if (!response.success) return null;
+
+  let latest: string | null = null;
+  for (const point of response.data.budgetTimeseries) {
+    if (point && (latest === null || point.periodLabel > latest)) latest = point.periodLabel;
+  }
+  return latest;
+}
 
 /**
  * The CPI base year of the API's real values: the latest CPI year, the same for

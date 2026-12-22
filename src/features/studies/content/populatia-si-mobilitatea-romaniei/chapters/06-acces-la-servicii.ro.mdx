@@ -1,0 +1,243 @@
+# Cât de aproape sunt serviciile de care avem nevoie?
+
+Dacă în comună există o școală, în orașul vecin un spital și între ele circulă un tren, cât de ușor le putem folosi?
+
+- Peste trei din zece locuitori ai comunelor din 2021 trăiau în comune pentru care INS raporta în 2025 o rețea de apă, fără să raporteze și o rețea de canalizare.
+- Pentru peste două milioane de oameni, drumul cu mașina până la primul spital ar dura cel mult o jumătate de oră. Până la al doilea ar dura peste 45 de minute.
+- În <Claim id="INV05.missingReturn" display="80" /> de comune am găsit un tren direct care ajungea la oraș până la ora 8, fără un tren direct de întoarcere în intervalul testat după serviciu.
+> Metodă: școală-sănătate-și-transport
+> [source](R21)
+> [source](GOS106B)
+> [source](GOS110A)
+> [source](OSRM)
+> [Accesul la spitale](?v=metoda#ce-am-verificat-despre-spitale)
+> [Testul orarelor](?v=metoda#transportul-public-local)
+
+### Ce găsim în localitatea în care trăim?
+
+Cât de des găsim conducte de apă într-o comună fără să găsim și canalizare în datele INS? În <Claim id="INV04.waterOnlyCommunes" display="1.063" /> de comune, INS a înregistrat în 2025 o rețea de apă, dar nu și una de canalizare. La recensământul din 2021 aici locuiau <Claim id="INV04.waterWithoutSewer" display="30,89%" /> dintre toți locuitorii comunelor din România.
+> Metodă: apa-și-canalizarea
+> [source](R21)
+> [source](GOS106B)
+> [source](GOS110A)
+
+Cât de des găsim în aceeași localitate rețele de apă, canalizare și gaze? Am luat pe rând fiecare grup de localități și am calculat ce parte din populația lui din 2021 trăia acolo unde INS a înregistrat toate cele trei rețele în 2025.
+
+| Unde locuiau oamenii | Ponderea locuitorilor în UAT-uri cu toate cele trei rețele raportate |
+| --- | --- |
+| Orașe și municipii | <Claim id="INV04.urbanNetworks" display="95,10%" /> |
+| Comune din teritoriile metropolitane | <Claim id="INV04.metroNetworks" display="43,37%" /> |
+| Comune din afara acestor teritorii | <Claim id="INV04.outsideNetworks" display="12,75%" /> |
+> Metodă: apa-și-canalizarea
+> [source](R21)
+> [source](LAW)
+> [source](GOS106B)
+> [source](GOS110A)
+> [source](GOS116A)
+
+La celălalt capăt, pentru <Claim id="INV04.noneCommunes" display="371" /> de comune, cu <Claim id="INV04.noneResidents" display="10,41%" /> din populația comunelor, nu apare niciuna dintre cele trei rețele în datele INS. Din aceste statistici nu aflăm ce case sunt racordate. În <Claim id="INV04.waterNoVolume" display="86" /> de comune apar în total aproximativ <Claim id="INV04.waterLength" display="1.217" /> kilometri de conducte de apă, dar lipsește volumul de apă livrat gospodăriilor. Nu știm câtă apă au primit oamenii de acolo.
+> Metodă: apa-și-canalizarea
+> [source](GOS108A)
+> [Rețele și volume raportate](catalog/investigations/utilities-access/uat_utilities.csv)
+
+În 1990, rețelele de distribuție a apei potabile din România însumau aproximativ <Claim id="W05.40.1" display="28.200" /> de kilometri. În 2025 ajunseseră la aproximativ <Claim id="W05.40.2" display="98.700" />. Cât de des s-au extins și acolo unde locuiesc tot mai puțini oameni?
+> Metodă: apa-și-canalizarea
+> [INS, lungimea rețelelor de apă, GOS106B](http://statistici.insse.ro/tempoins/index.jsp?ind=GOS106B&lang=ro&page=tempo3)
+> [Totalurile anuale](istorie/serii.csv)
+
+Între recensămintele din 2011 și 2021, populația a scăzut în <Claim id="W05.41.1" display="2.163" /> de comune. Pentru <Claim id="W05.41.2" display="1.424" /> dintre ele avem date despre lungimea rețelei de apă în ambii ani. În 934 dintre acestea, aproape două din trei, rețeaua s-a extins. În 739 de comune cu populație în scădere ne lipsește cel puțin una dintre măsurători.
+> Metodă: apa-și-canalizarea
+> [INS, TEMPO GOS106B](http://statistici.insse.ro/tempoins/index.jsp?ind=GOS106B&lang=ro&page=tempo3)
+> [RPL 2011](https://www.recensamantromania.ro/wp-content/uploads/2021/11/vol1_t50.xls)
+> [RPL 2021](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+
+În cele <Claim id="W05.42.1" display="1.424" /> de comune pe care le putem compara, numărul locuitorilor a scăzut în total cu aproximativ <Claim id="W05.42.2" display="405.000" />. În același timp, lungimea rețelelor de apă a crescut cu peste <Claim id="W05.42.3" display="8.400" /> km. Raportat la populația acestor comune, lungimea a crescut de la 6 la <Claim id="W05.42.4" display="8,7" /> metri de conductă pe locuitor.
+> Metodă: apa-și-canalizarea
+> [Lungimea rețelelor și populația comunelor](istorie/revizie/retele.csv)
+> [INS, TEMPO GOS106B](http://statistici.insse.ro/tempoins/index.jsp?ind=GOS106B&lang=ro&page=tempo3)
+> [RPL 2011](https://www.recensamantromania.ro/wp-content/uploads/2021/11/vol1_t50.xls)
+> [RPL 2021](https://www.recensamantromania.ro/wp-content/uploads/2023/05/Tabel-1.22.xlsx)
+
+O rețea mai lungă poate aduce apă pe străzi unde înainte nu ajungea. Ea lasă și mai multe conducte de întreținut. De aceea, când evaluăm ce are de administrat o comunitate, contează și cât de răspândite sunt gospodăriile. Pentru a estima costul pe familie trebuie să știm câte gospodării sunt racordate, câtă apă se pierde și cât costă exploatarea rețelei.
+> Metodă: apa-și-canalizarea
+> [Ce arată datele despre canalizare, locuințe, consum și bugete](?v=metoda#apa-și-canalizarea)
+> [INS, utilități publice. Ministerul Finanțelor, execuții locale.](https://mfinante.gov.ro/transparenta-bugetara)
+
+În localitățile care au pierdut populație între recensăminte s-a înregistrat cea mai mare parte a extinderii nete a rețelelor din țară între 2011 și 2025. Aici se regăsesc <Claim id="INV04.waterExpansion" display="70,55%" /> din creșterea lungimii conductelor de apă, <Claim id="INV04.sewerExpansion" display="67,00%" /> la canalizare și <Claim id="INV04.gasExpansion" display="57,26%" /> la gaze.
+<br />
+Toate cele trei ponderi sunt mai mici decât ponderea acestor localități în populația țării în 2021 (<Claim id="INV04.decliningPopulation" display="78,09%" />). O explicație posibilă este că unele comunități recuperează întârzieri de zeci de ani. Din lungimea conductelor nu putem afla de ce s-a investit într-un loc sau câte familii au beneficiat.
+> Metodă: apa-și-canalizarea
+> [source](R11)
+> [source](R21)
+> [Calculul în kilometri](catalog/investigations/utilities-access/network_expansion_by_pop.csv)
+
+**Ce înseamnă pentru o familie să aibă o creșă sau o școală în comună?** În anul școlar 2025–2026, INS a raportat înscrieri la creșă în <Claim id="CARE.communes" display="88" /> de comune și în <Claim id="CARE.towns" display="157" /> de orașe și municipii. Din fiecare sută de copii sub trei ani cu domiciliul în mediul rural, aproximativ opt aveau adresa într-o astfel de comună. În mediul urban, proporția era de aproximativ 82 dintr-o sută.
+<br />
+O creșă din orașul vecin poate fi mai aproape decât una din alt sat al aceleiași comune. Iar faptul că există o creșă în apropiere nu înseamnă că mai are locuri libere.
+> Metodă: copii-și-școli
+> [source](SCL103D)
+> [source](POP108D)
+> [Ce știm despre înscrieri și ce ne lipsește despre acces](?v=metoda#copii-și-școli)
+
+La Tureni, în județul Cluj, școala a numărat 141 de copii navetiști în anul școlar 2021–2022. Dintre ei, 127 veneau din alte patru sate ale aceleiași comune. Dacă am număra doar drumurile care trec granița comunei, am vedea numai 14 dintre cei 141 de copii.
+> Metodă: școală-sănătate-și-transport
+> [Școala Gimnazială Tureni, anexa la hotărârea locală, pagina 10](https://comunatureni.ro/wp-content/uploads/2015/04/HCL-nr.-86-din-02.12.2021.pdf#page=10)
+> [Numărătoarea pe sate](journeys-official/inputs/tureni.csv)
+
+Chiar și școlile din aceeași comună pot avea programe foarte diferite. În învățământul primar și gimnazial din anul școlar 2025–2026 am găsit 163 de comune în care, într-un sat, o școală funcționa în două schimburi, iar în altul, o școală cu un singur schimb raporta predare simultană. Asta înseamnă că același profesor lucrează în același timp cu copii din ani de studiu diferiți. În 143 de comune regăsim această combinație în doi ani școlari la rând.
+> Metodă: școală-sănătate-și-transport
+> [Rețeaua școlară și verificările pe doi ani](services-delivered/two-years.csv)
+> [Ce pot spune datele despre școli](services-delivered/METODE.md)
+> [2024–2025](https://data.gov.ro/dataset/3cedeed4-ead1-46f7-bc9f-fbe45f4430d7/resource/3d8dcd57-f589-49a0-a6f1-9e7d27ea2f37/download/elevi-inmatriculati-2024-2025.xlsx)
+> [2025–2026](https://data.gov.ro/dataset/5c5a2c88-57fb-42c8-8d3a-a2d8666d6a55/resource/81cbf141-9c6a-45a3-86d6-22803ee65fb7/download/2026.02.11_18.00_siiir_date-deschise_plan-de-colarizare.xlsx)
+> [Ministerul Educației, rețeaua școlară 2024–2025](https://data.gov.ro/dataset/69abefd6-8d94-458c-bc5a-a40c52e73402/resource/d474f5be-9f11-440b-a309-df7f34960e33/download/retea-scolara-2024-2025.xlsx)
+> [Ministerul Educației și Cercetării, rețeaua școlară 2025–2026](https://data.gov.ro/dataset/69392a50-5750-4a54-90c1-d461de44da6d/resource/280d52b6-4c5e-489d-9b48-3dd8961f56e0/download/101_claudia.teodorescu_2025-10-08-14_26_03.055.xlsx)
+> [Ordinul 3.036/2024](https://isj.vs.edu.ro/download/4.-OME-3036_2024-pentru-aprobarea-Metodologiei-privind-organizarea-claselor-in-regim-simultan.pdf)
+
+### Cât de departe trebuie să mergem și când trecem granița județului?
+
+Apropierea unui oraș nu garantează accesul rapid la spital. Pentru 219 sate din țară, două modele rutiere indică cel mult un sfert de oră cu mașina până la un oraș și mai mult de o jumătate de oră până la un spital din lista testată. Am reverificat doar satele semnalate de primul model, așa că acestea sunt exemple confirmate de ambele calcule, fără pretenția de a le fi identificat pe toate. Specialitățile și serviciile de urgență disponibile diferă de la un spital la altul.
+> [Comparația rutelor și limitele inventarului medical](rural-access/villages/README.md)
+> [Ministerul Sănătății, unități sanitare](https://www.ms.ro/ro/unitati-sanitare/)
+> [GISCO, România, 2023](https://gisco-services.ec.europa.eu/pub/healthcare/2023/csv/RO.csv)
+
+**Dacă primul spital nu ne poate ajuta, cât de departe e următorul?** Din cei <Claim id="INV06.firstWithin30" display="14.949.015" /> de oameni pentru care estimăm cel mult 30 de minute cu mașina până la primul spital, pentru <Claim id="INV06.secondBeyond45" display="2.126.326" /> (<Claim id="INV06.secondHospital" display="14,22%" />) drumul până la al doilea ar depăși 45 de minute. Pentru <Claim id="INV06.secondBeyond60" display="615.701" /> dintre ei ar depăși o oră. Calculul compară drumurile până la două puncte de pe hartă. Nu știm dacă la al doilea spital găsim specialitatea de care avem nevoie.
+> Metodă: ce-am-verificat-despre-spitale
+> [source](GRID)
+> [source](OSRM)
+> [source](VALHALLA)
+> [source](ADM.sites)
+
+Ce se întâmplă dacă avem nevoie de un spital **în altă localitate**? Am grupat oamenii după orașul în care se află primul spital din model. Cele mai multe persoane care ar ajunge la primul spital în cel mult 30 de minute, dar ar face peste o oră până la unul din altă localitate, se grupează în jurul a șase orașe. În ordine, acestea sunt Tulcea, Giurgiu, Miercurea Ciuc, Oltenița, Negrești-Oaș și Huși. În fiecare, INS înregistra în 2025 câte un singur spital public. În Tulcea și Giurgiu apărea și câte un spital privat. O instituție poate avea mai multe clădiri, iar din numărul lor nu aflăm unde se pot trata urgențele.
+> Metodă: ce-am-verificat-despre-spitale
+> [source](SAN101B)
+> [Comparația cu inventarul INS](catalog/investigations/cross-border-access/hospital_resilience_anchors.csv)
+
+**Cât de des e mai rapid să mergem în alt județ?** Pentru fiecare sat cu date suficiente am comparat drumurile cu mașina către mai multe destinații de același fel. Apoi am numărat oamenii din satele unde traseul cel mai rapid dintre cele testate ducea în alt județ.
+
+| Destinație | Ponderea locuitorilor din satele analizate pentru acea destinație |
+| --- | --- |
+| Școală primară | <Claim id="INV06.primaryCross" display="0,92%" /> |
+| Gimnaziu | <Claim id="INV06.lowerSecondaryCross" display="0,96%" /> |
+| Liceu cu locuri la repartizare | <Claim id="INV06.admissionCross" display="8,32%" /> |
+| Orice oraș | <Claim id="INV06.townCross" display="10,37%" /> |
+| Spital | <Claim id="INV06.hospitalCross" display="14,02%" /> |
+| Unul dintre primele 50 de orașe după numărul de salariați | <Claim id="INV06.jobs50Cross" display="17,78%" /> |
+| Oraș cu cel puțin <Claim id="W05.22.3" display="50.000" /> de locuitori | <Claim id="INV06.city50kCross" display="22,52%" /> |
+> Metodă: școală-sănătate-și-transport
+> [source](OSRM)
+> [source](R21)
+> [source](ADM26)
+> [source](FOM104D)
+> [Satele și populația acoperită](catalog/investigations/cross-border-access/village_cross_county_ladder.csv)
+
+Pentru școala primară vorbim de mai puțin de un locuitor dintr-o sută. Pentru un oraș de cel puțin <Claim id="W05.22.3" display="50.000" /> de locuitori, de peste unul din cinci. Numărăm toți locuitorii satelor cu trasee complete pentru fiecare destinație. Calculul arată ce opțiuni au în apropiere, indiferent unde învață sau lucrează.
+> Metodă: școală-sănătate-și-transport
+> [source](GISCO.edu)
+> [source](R21)
+
+Ce diferență ar face pentru drumul la spital? Am repetat calculul pentru întreaga țară, inclusiv orașele, pornind din pătrate de un kilometru pe latură. Din cei <Claim id="INV06.gridTotal" display="18.736.861" /> de oameni acoperiți de model, pentru <Claim id="INV06.acrossCount" display="1.170.593" /> (<Claim id="INV06.withoutCapitalPair" display="6,25%" />) cel mai scurt timp de drum dintre cele calculate era până la un spital din alt județ. Am lăsat deoparte drumurile dintre București și Ilfov.
+<br />
+Pentru <Claim id="INV06.comparable" display="965.816" /> dintre ei am putut compara și cu un spital din județul propriu. În cazul a <Claim id="INV06.fifteenCount" display="393.340" /> de oameni, diferența era de cel puțin 15 minute, iar pentru <Claim id="INV06.twentyCount" display="268.473" /> ajungea la cel puțin 20 de minute. Pentru ceilalți <Claim id="INV06.unknownSaving" display="204.777" /> nu am putut calcula diferența. Printre cele șase opțiuni testate lipsea o rută validă către un spital din județul lor.
+> Metodă: ce-am-verificat-despre-spitale
+> [source](GRID)
+> [source](OSRM)
+> [source](VALHALLA)
+> [Rezultatele celor două modele](catalog/investigations/cross-border-access/hospital_cross_county_and_resilience.csv)
+
+Uneori putem alege și unde ne rezolvăm actele. Din 1 august 2025, cererea pentru cartea electronică de identitate poate fi depusă și în afara localității de domiciliu. Din cele <Claim id="INV06.noCounterUnits" display="2.530" /> de comune, orașe și municipii fără ghișeu propriu în inventarul din 2026, în <Claim id="INV06.acrossUnits" display="132" /> (<Claim id="INV06.counterAcross" display="5,22%" />) toate localitățile vecine cu ghișeu erau în alt județ. În aceste 132 de localități fără ghișeu locuiau <Claim id="INV06.counterResidents" display="357.083" /> dintre cei <Claim id="INV06.noCounterResidents" display="7.409.071" /> de rezidenți fără ghișeu în localitatea lor (<Claim id="INV06.counterResidentsShare" display="4,82%" />, după populația din 2021).
+> Metodă: școală-sănătate-și-transport
+> [source](MAI.rule)
+> [source](MAI)
+> [source](ADM.border)
+> [source](R21)
+
+Dacă vrem să înțelegem legăturile dintre localități prin școală, putem urmări unde au fost repartizați absolvenții de gimnaziu.
+<br />
+În iulie 2026, în peste <Claim id="W09.09.1" display="48.000" /> dintre cele aproape <Claim id="W09.09.2" display="119.500" /> de repartizări computerizate la liceu din țară, școala de proveniență și liceul se aflau în comune, orașe sau municipii diferite.
+> Metodă: orașe-și-licee
+> [source](ADM26)
+> [Datele naționale](outside/placements.csv)
+> [Cine intră în această etapă a admiterii](releases/v2/METHOD.md)
+
+În <Claim id="W09.10.1" display="39.729" /> dintre aceste repartizări între unități administrative diferite, elevii nu aveau în acea etapă nicio opțiune de liceu în localitatea administrativă a școlii de proveniență. Pot exista acolo și alte căi de admitere.
+> Metodă: orașe-și-licee
+> [Verificarea ofertei locale](outside/METHOD.md)
+> [Ministerul Educației, repartizarea din iulie 2026](https://static.admitere.edu.ro/2026/repartizare/index.html)
+
+În <Claim id="INV06.placementCount" display="5.091" /> de cazuri (<Claim id="INV06.allPlacements" display="4,26%" /> din toate repartizările), liceul era chiar în alt județ decât școala de proveniență. Pentru absolvenții școlilor din comunele din afara teritoriilor metropolitane, proporția era de <Claim id="INV06.outsidePlacements" display="8,66%" />. Dacă păstrăm dintre aceste comune doar vecinele unui oraș, proporția ajunge la <Claim id="INV06.borderPlacements" display="10,27%" />. Știm la ce liceu au fost repartizați elevii, fără să știm de unde porneau în fiecare dimineață.
+> Metodă: școală-sănătate-și-transport
+> [source](ADM26)
+> [source](LAW)
+> [source](ADM.border)
+
+### Putem ajunge și reveni acasă fără mașină?
+
+În 2025, în România, peste opt din zece persoane între 16 și 64 de ani care lucrau sau studiau spuneau că puteau ajunge la serviciu, la școală sau la facultate în cel mult o oră pe jos, cu bicicleta ori cu transportul public. Și în zonele rurale proporția depășea opt din zece. Un elev care poate merge pe jos la școala din sat intră în această categorie chiar dacă în sat nu oprește niciun autobuz.
+> Metodă: transportul-public-local
+> [source](EU.access)
+
+Când au fost întrebați **cum se deplasează de obicei**, indiferent de scopul drumului, puțin peste o treime dintre oamenii de cel puțin 16 ani din România au indicat transportul public. În Uniunea Europeană, proporția era de aproape o cincime. În România, diferența dintre zone era mare. În cele dens populate, transportul public era mijlocul principal de deplasare pentru aproximativ jumătate dintre oameni, iar în cele rurale pentru puțin peste un sfert.
+> Metodă: transportul-public-local
+> [source](EU.mode)
+> [Eurostat, principalele mijloace de transport în 2025](https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20261123-1)
+
+**Cum s-a schimbat traficul?** În România, numărul autoturismelor înregistrate a crescut de la <Claim id="TR.cars15" display="261" /> la mia de locuitori în 2015 la aproximativ <Claim id="TR.cars25" display="461" /> în 2025. Și pe șosele am găsit mai mult trafic. Pe 127 dintre cele 144 de drumuri naționale pe care le-am putut compara treceau zilnic mai multe vehicule în 2022 decât în 2015.
+> Metodă: școală-sănătate-și-transport
+> [source](EU.cars)
+> [CESTRIN, 2015](https://www.cestrin.ro/assets/pdf/recensamant%202015.pdf)
+> [CESTRIN, 2022](https://cestrin.ro/assets/pdf/recensamant%202022.pdf)
+> [Numărătorile rutiere](releases/v6/road-comparisons.csv)
+
+Pe un drum pot trece mai multe mașini fără ca timpul petrecut în trafic să crească. În orașe am urmărit și cât de ușor se circulă. În 20 dintre cele 29 de orașe cu date comparabile, scorul de trafic Storia s-a înrăutățit între martie–noiembrie 2025 și aceleași luni din 2026.
+<br />
+Au avut de suferit mai ales orașele în jurul cărora s-a construit mult? În această comparație nu am găsit un asemenea tipar. Ca să aflăm ce efect are un cartier nou, ar trebui să urmărim aceleași drumuri, la aceleași ore, înainte și după ce se mută oamenii acolo.
+> Metodă: școală-sănătate-și-transport
+> [Storia și Google Traffic](https://index.storia.ro/index-storia.php)
+> [Scorurile pe orașe](releases/v6/traffic.csv)
+> [source](H7.build)
+> [source](H7.stock)
+> [Construcții și trafic](editorial/lectura-2026/DRUMURI.md)
+
+**Cu ce ne întoarcem după serviciu?** Pentru miercuri, 9 decembrie 2026, am căutat în orarele a șapte operatori feroviari trenuri directe din comune care plecau de la ora 5 și ajungeau la oraș până la ora 8. Am găsit <Claim id="INV05.railMorning" display="596" /> de comune. În <Claim id="INV05.missingReturn" display="80" /> dintre ele (<Claim id="INV05.railNoReturn" display="13,42%" />) lipsea întoarcerea directă între aceleași stații, cu plecare între orele 16 și 19 și sosire până la ora 22.
+<br />
+Rămâneau <Claim id="INV05.railReturn" display="516" /> comune cu tren în ambele sensuri. Dacă lăsăm câte 15 minute pentru drumul între gară și serviciu, rămân <Claim id="INV05.railMargin" display="489" />. Pot exista curse la alte ore sau legături cu schimbări.
+> Metodă: transportul-public-local
+> [Orare și operatori](catalog/investigations/transport-access/sources.tsv)
+> [Testul de întoarcere](catalog/investigations/transport-access/schedule.csv)
+
+Am verificat separat și 30 de arhive cu orare de autobuz. Cu trenul sau cu autobuzul, am găsit <Claim id="INV05.eitherReturn" display="732" /> de comune cu legături directe în ambele sensuri, dintre care <Claim id="INV05.busOnlyCount" display="216" /> doar cu autobuzul. Cu cele 15 minute în plus la fiecare capăt al programului de lucru rămân <Claim id="INV05.eitherMargin" display="699" /> de comune. Orarele de autobuz disponibile acoperă doar o parte din țară.
+> Metodă: transportul-public-local
+> [Acoperirea orarelor de autobuz](catalog/investigations/transport-access/bus_summary.csv)
+
+**Dacă orele se termină seara, mai avem cu ce să ne întoarcem?** Am testat două variante de program pentru aceiași elevi. Am pornit de la cele <Claim id="W08.07.1" display="42.829" /> de repartizări din iulie 2026 de la școli din comune către licee din alte comune, orașe sau municipii. Pentru <Claim id="W08.07.2" display="6.157" /> dintre ele (<Claim id="W08.07.3" display="14,4%" />) am găsit în orarele disponibile un autobuz direct în fiecare sens între localitățile celor două școli, în aceeași zi de cursuri.
+> Metodă: școală-sănătate-și-transport
+> [source](ADM26)
+> [Orarele de transport](https://sites.gtfs.zone/countries/ro/)
+
+Pentru câte dintre cele <Claim id="W08.07.5" display="6.157" /> de repartizări se potriveau atât cursa de dus, cât și cea de întoarcere?
+> Metodă: școală-sănătate-și-transport
+> [Rezultatele celor două simulări](services-delivered/school-times.csv)
+> [Cum am ales orele și stațiile](services-delivered/METODE.md)
+
+| Programul testat | Repartizări | Pondere |
+| --- | --- | --- |
+| Dimineața | <Claim id="W08.07.4" display="5.740" /> | <Claim id="W08.07.6" display="93%" /> |
+| După-amiaza | <Claim id="W08.07.7" display="4.431" /> | <Claim id="W08.07.8" display="72%" /> |
+
+**În aproape un caz din patru în care autobuzul se potrivea dimineața, orarul nu mai permitea dusul și întorsul pentru schimbul de după-amiază.** Am schimbat numai programul cursurilor.
+<br />
+Ambele programe sunt ipotetice. Știm de la ce școală venea elevul, dar nu unde locuia sau cu ce mergea la liceu. Pot exista microbuze școlare ori legături cu schimbarea autobuzului. Rezultatul privește doar legăturile pe care le-am putut verifica.
+> Metodă: școală-sănătate-și-transport
+> [Repartizările și orarele](?v=metoda#școală-sănătate-și-transport)
+> [Rezultatele pe scenarii](services-delivered/school-times.csv)
+
+**În Delta Dunării, întoarcerea poate fi abia a doua zi.** Am identificat în Deltă 14 sate pe traseele Navrom Delta. Pentru cinci avem un traseu auto până la Tulcea, dar rezultatele pentru alte orașe sunt incomplete. Pentru celelalte nouă nu avem o estimare auto suficient de sigură. Toate cele 14 lipsesc din comparația rutieră. Ce aflăm dacă ne uităm la orarul navelor?
+> Metodă: transportul-pe-apă
+> [Cele 14 sate](rural-access/evolutie-sate/README.md#delta-dunării)
+> [Navrom Delta, orarul de extrasezon, octombrie 2026](https://www.navromdelta.ro/program-si-preturi/)
+
+Potrivit orarului de extrasezon în vigoare din octombrie 2026, cine pleacă marți din Sfântu Gheorghe la ora 7 dimineața spre Tulcea găsește următoarea cursă de întoarcere pe aceeași linie abia miercuri la <Claim id="W05.33.1" display="13.30" />. Și la Periprava, zilele de plecare spre Tulcea sunt diferite de cele de întoarcere. Pentru cine are o programare la oraș, întrebarea este și dacă se poate întoarce acasă în aceeași zi. Am verificat cursele regulate ale acestui operator. Pot exista și alte variante de transport.
+> Metodă: transportul-pe-apă
+> [Navrom Delta, orarul de extrasezon](https://www.navromdelta.ro/program-si-preturi/)
+> [Zilele și orele verificate](?v=metoda#transportul-pe-apă)

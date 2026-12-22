@@ -3,7 +3,7 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 import type { StudyMeta } from '../registry/study-types'
 import { buildStudyHead, studyPath } from './study-head'
 import { isBareAddress } from './study-route-head'
-import { parseStudyExplorerSearch } from './studies-route-contract'
+import { parseStudyExplorerSearch, parseStudyPlaySearch } from './studies-route-contract'
 
 const SITE = 'https://transparenta.eu'
 
@@ -17,7 +17,10 @@ const study = (status: StudyMeta['status']): StudyMeta => ({
   revisedAt: '2027-01-15',
   edition: '2027-01',
   revisions: [{ date: '2027-01-15', edition: '2027-01', kind: 'edition', summary: { ro: 'Prima ediție.' } }],
-  authors: [{ name: 'Transparenta.eu' }],
+  authors: [
+    { id: 'autor', name: 'Autor Uman', kind: 'person', url: 'https://example.org/autor' },
+    { id: 'claude', name: 'Claude', kind: 'ai' },
+  ],
   readingMinutes: 20,
   chapters: [],
   relatedSlugs: [],
@@ -51,6 +54,21 @@ describe('study heads', () => {
     expect(types).toEqual(['Article', 'BreadcrumbList'])
   })
 
+  it('links the published article to its Markdown while keeping previews out of discovery', () => {
+    const result = head()
+    expect(result.links).toContainEqual({ rel: 'alternate', type: 'text/markdown', href: canonical(result) + '.md' })
+    expect(result.meta).toContainEqual({ property: 'og:type', content: 'article' })
+    const preview = head({ study: study('preview') })
+    expect(robots(preview)).toBe('noindex,follow')
+    expect(preview.links).toEqual([])
+    expect(preview.scripts).toEqual([])
+  })
+
+  it('credits people as Article authors and leaves AI co-authors to the byline', () => {
+    const article = JSON.parse(head().scripts[0]?.children ?? '{}') as { author: unknown }
+    expect(article.author).toEqual([{ '@type': 'Person', name: 'Autor Uman', url: 'https://example.org/autor' }])
+  })
+
   it('never indexes a draft', () => {
     const result = head({ study: study('draft') })
     expect(robots(result)).toBe('noindex,follow')
@@ -80,7 +98,11 @@ describe('study heads', () => {
 
   it('builds each page’s address', () => {
     expect(studyPath('x', 'article')).toBe('/studii/x')
+    expect(studyPath('x', 'demography')).toBe('/studii/x/demografie')
     expect(studyPath('x', 'methodology')).toBe('/studii/x/metodologie')
+    expect(studyPath('x', 'editions')).toBe('/studii/x/editii')
+    expect(studyPath('x', 'visuals')).toBe('/studii/x/sinteza')
+    expect(studyPath('x', 'play')).toBe('/studii/x/play')
     expect(studyPath('x', 'explorer')).toBe('/studii/x/exploreaza')
   })
 })
@@ -102,6 +124,15 @@ describe('study addresses', () => {
 
   // Through the app's own search codec, as the router reads and writes the address.
   const roundTrip = (searchStr: string) => stringifyAppSearch(parseStudyExplorerSearch.parse(parseAppSearch(searchStr)))
+
+  it('round-trips Play links for a commune, county or metropolitan area and rejects other input', () => {
+    for (const address of ['?loc=57706', '?loc=judet-cluj', '?loc=zona-54975']) {
+      expect(stringifyAppSearch(parseStudyPlaySearch.parse(parseAppSearch(address)))).toBe(address)
+    }
+    for (const loc of [false, 0, 'zona-0', 'judet-', 'other', ['judet-cluj']]) {
+      expect(parseStudyPlaySearch['~standard'].validate({ loc })).toEqual({ value: { loc: undefined } })
+    }
+  })
 
   it('keeps a SIRUTA code unquoted when the router writes the address back', () => {
     expect(roundTrip('?siruta=179132')).toBe('?siruta=179132')

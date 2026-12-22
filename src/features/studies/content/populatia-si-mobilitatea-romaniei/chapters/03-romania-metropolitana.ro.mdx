@@ -1,0 +1,244 @@
+# România metropolitană
+
+Crește populația din jurul orașelor peste tot în România? Cât de mult depinde răspunsul de locul unde trasăm granița?
+
+- Între ianuarie 2021 și ianuarie 2026, numărul persoanelor cu domiciliul în împrejurimi a crescut la **16 dintre cele mai mari 20 de orașe**. Același lucru s-a întâmplat în jurul a **doar 17 dintre celelalte 80 de centre**.
+- În 44 dintre cele 67 de teritorii unde împrejurimile au pierdut populație după domiciliu, cel puțin o localitate a crescut. În 12 dintre cele 35 de cazuri comparabile, rezultatul pentru întreaga zonă din jur se inversează dacă folosim delimitarea Eurostat.
+- Din 1997 până în 2025, în fiecare an s-au înregistrat mai multe schimbări de domiciliu din orașe spre comune decât invers. Totuși, în perioada 2021–2025, doar 14 teritorii metropolitane au câștigat oameni prin mutări interne când includem și orașul central.
+> [source](FUA)
+> [source](POP311A)
+> Metodă: teritorii-și-mutări
+> [source](R21)
+> [source](POP107D)
+> [source](LAW)
+> [Cele 100 de teritorii](expansion/100/areas.csv)
+> [Clasamentul orașelor](population-shares/rank-size.csv)
+> [Localități în creștere și în scădere](istorie/metro-uat/zone.csv)
+
+<Comparison id="metro" />
+
+Prin „împrejurimi” înțelegem comunele și orașele pe care Legea nr. 246/2022 le grupează în jurul fiecăruia dintre cele 100 de centre. În cazul Bucureștiului, împrejurimile cuprind întregul județ Ilfov. Domiciliul este adresa din acte. Oamenii pot locui în altă parte.
+> Metodă: teritorii-și-mutări
+> [Legea și anexa](https://legislatie.just.ro/Public/DetaliiDocument/305509)
+> [Verificarea în Monitorul Oficial](law-audit/README.md)
+> [Cum am delimitat împrejurimile și ce arată datele despre domiciliu](?v=metoda#teritorii-și-mutări)
+
+Între ianuarie 2021 și ianuarie 2026, numărul persoanelor cu domiciliul în jurul celor 100 de centre a crescut, în total, cu aproape <Claim id="W04.11.1" display="194.000" />. Ilfovul, împrejurimile Timișoarei și cele ale Iașiului au adus împreună peste trei sferturi din creșterea netă (<Claim id="MET.threeShare" display="77,32%" />). În acest bilanț intră și scăderile din alte zone.
+> [source](POP107D)
+> [source](LAW)
+> [Totalurile fără dublă numărare](expansion/100/totals.csv)
+> [Verificarea concentrării](?v=metoda#teritorii-și-mutări)
+
+### Câți oameni locuiesc în aceste teritorii?
+
+La recensământul din 2021, puțin peste un sfert din populația României locuia în cele mai mari 20 de orașe. Dacă îi includem și pe locuitorii celor 440 de comune și orașe din jurul lor, ajungem la <Claim id="W04.03.1" display="41,33%" /> din populația țării.
+<br />
+Dacă luăm în calcul toate cele 100 de centre împreună cu localitățile din jur, proporția ajunge la <Claim id="M01.residents" display="68,40%" />. Asta înseamnă mai mult de doi din trei locuitori ai României.
+> [source](R21)
+> [source](LAW)
+> [Aceiași rezidenți, trei delimitări](metro100/shares.csv)
+
+Poți locui la sat și, în același timp, într-un teritoriu metropolitan. În 2021, **aproape jumătate dintre locuitorii comunelor** din România trăiau în aceste teritorii (<Claim id="RU.inside.residents" display="46,49%" />). Harta nu ne spune însă cât de des merg oamenii în oraș la serviciu, la școală sau la medic.
+> [source](R21)
+> [source](LAW)
+> [Componența teritoriilor](metro100/membership.csv)
+> [Populația fiecărei comune](releases/v1/uat.csv)
+
+### Mai mulți oameni sau o parte mai mare dintr-un total mai mic?
+
+Între 2021 și 2026, numărul persoanelor cu domiciliul în împrejurimi a crescut în <Claim id="D09.both" display="33" /> de teritorii. Procentul pe care îl reprezintă aceste persoane din totalul zonei a crescut însă în <Claim id="D09.share" display="95" />. Cum se explică diferența?
+> [source](POP107D)
+> [source](LAW)
+> [Cele 100 de comparații](expansion/100/areas.csv)
+
+Să luăm exemplul Slatinei. Între ianuarie 2021 și ianuarie 2026, numărul persoanelor cu domiciliul în municipiu a scăzut cu peste <Claim id="W04.09.2" display="5.000" />. În cele 22 de comune și orașe din jur a scăzut cu <Claim id="W04.09.1" display="1.747" />.
+<br />
+Procentual, orașul a pierdut mai mult decât împrejurimile. Așa a crescut ponderea împrejurimilor în populația întregii zone, de la <Claim id="W04.09.3" display="44,8%" /> la <Claim id="W04.09.4" display="45,7%" />.
+> [INS, TEMPO POP107D](http://statistici.insse.ro/tempoins/index.jsp?ind=POP107D&lang=ro&page=tempo3)
+> [Legea nr. 246/2022, anexa 1](https://legislatie.just.ro/Public/DetaliiDocument/305509)
+> [Slatina și celelalte centre](expansion/100/areas.csv)
+
+**În <Claim id="D09.relative" display="62" /> de teritorii s-a întâmplat la fel ca la Slatina.** Procentul a crescut fiindcă împrejurimile au pierdut populație mai lent decât orașul central.
+> [source](POP107D)
+> [source](LAW)
+> [Schimbările de pondere](expansion/100/areas.csv)
+
+Ce se întâmplă dacă adunăm populația orașului cu cea din jur? În acești cinci ani, numărul persoanelor cu domiciliul în întreaga zonă a crescut în **doar zece dintre cele 100 de teritorii**.
+> [source](POP107D)
+> [source](LAW)
+> [Cele 100 de teritorii](expansion/100/areas.csv)
+> [Cum am calculat schimbarea pentru întreaga zonă](?v=metoda#teritorii-și-mutări)
+
+### Ce ascunde o scădere de 91 de persoane?
+
+Între ianuarie 2021 și ianuarie 2026, în cele 22 de localități din jurul Ploieștiului, numărul celor cu domiciliul acolo a scăzut, în total, cu <Claim id="Local.lossPH" display="91" />. La prima vedere, puține lucruri par să se fi schimbat.
+<br />
+În cinci comune, numărul persoanelor cu domiciliul acolo a crescut cu <Claim id="Local.upPH" display="3.456" /> în total. Aproape jumătate din creștere s-a înregistrat în Păulești. În celelalte 17 localități a scăzut cu <Claim id="Local.downPH" display="3.547" />. Când le adunăm, cele două schimbări aproape că se anulează.
+> Metodă: teritorii-și-mutări
+> [source](POP107D)
+> [source](LAW)
+> [Datele fiecărei localități](istorie/metro-uat/apartenente.csv)
+
+Cât de des se întâmplă asta? În <Claim id="Local.mixedLoss" display="44" /> dintre cele 67 de teritorii în care împrejurimile au pierdut populație după domiciliu, cel puțin o localitate a crescut. Și invers, în <Claim id="Local.mixedGain" display="32" /> dintre cele 33 în care împrejurimile au crescut, cel puțin o localitate a pierdut populație.
+> Metodă: teritorii-și-mutări
+> [source](POP107D)
+> [source](LAW)
+> [Rezultatele celor 100 de teritorii](istorie/metro-uat/zone.csv)
+> [Compară localitățile pe hartă](?v=vizual#localitati)
+
+### Ce includem în împrejurimile unui oraș?
+
+Legea românească pornește de la vecinătatea dintre comune și orașe. Eurostat folosește o altă delimitare, numită „zonă urbană funcțională”, care ține cont de locul unde lucrează oamenii. De exemplu, o comună poate avea graniță comună cu orașul, dar puțini dintre locuitorii ei să lucreze acolo.
+> Metodă: teritorii-și-mutări
+> [Definiția Eurostat](https://ec.europa.eu/eurostat/web/cities/methodology)
+> [Corespondența între localități](expansion/METHOD.md)
+> [source](LAW)
+
+Am comparat cele două hărți pentru aceleași <Claim id="D10.total" display="35" /> de orașe, folosind populația după domiciliu la 1 ianuarie 2021 și la 1 ianuarie 2026. Am exclus de fiecare dată orașul central. Am schimbat doar lista localităților din jur.
+<br />
+În <Claim id="D10.rise" display="18" /> cazuri, împrejurimile au crescut pe ambele hărți. În <Claim id="D10.fall" display="5" /> au scăzut pe ambele. **Pentru celelalte <Claim id="D10.reverse" display="12" /> orașe, concluzia se schimbă odată cu harta.** Pe lista din lege, împrejurimile au pierdut populație după domiciliu. Pe lista Eurostat, au câștigat.
+> Metodă: teritorii-și-mutări
+> [source](FUA)
+> [source](LAW)
+> [source](POP107D)
+> [Comparația pentru toate cele 35 de centre](expansion/35/contrasts.csv)
+
+La Slatina, lista din lege cuprinde 22 de localități din jurul municipiului. În cinci ani, numărul persoanelor cu domiciliul aici a scăzut, în total, cu <Claim id="W09.04.1" display="1.747" />.
+> Metodă: teritorii-și-mutări
+> [INS, TEMPO POP107D](http://statistici.insse.ro/tempoins/index.jsp?ind=POP107D&lang=ro&page=tempo3)
+> [Legea nr. 246/2022, anexa 1](https://legislatie.just.ro/Public/DetaliiDocument/305509)
+> [Listele din lege și calculele pe localități](verification/perimeters.csv)
+
+Dacă desfacem totalul, vedem două evoluții diferite. În cele șapte localități care se învecinează direct cu Slatina, numărul a crescut, în ansamblu, cu 93. În celelalte 15 a scăzut cu <Claim id="W09.05.1" display="1.840" />.
+> Metodă: teritorii-și-mutări
+> [source](POP107D)
+> [source](LAW)
+> [Anexa legii, pagina 17](law-audit/rows.csv)
+> [Calculul pe delimitări](verification/perimeters.csv)
+
+Pe harta Eurostat din 2021, o singură comună apare alături de Slatina, **Slătioara**. Acolo, numărul persoanelor cu domiciliul în comună a crescut cu <Claim id="D10.125347.functional" display="196" />. În celelalte șase localități învecinate cu Slatina, luate împreună, numărul a scăzut cu 103. Chiar și creșterea pe care o vedem lângă oraș ascunde diferențe între vecini.
+> Metodă: teritorii-și-mutări
+> [source](FUA)
+> [source](POP107D)
+> [Comparația pe cele trei liste](verification/perimeters.csv)
+> [Localitățile din fiecare delimitare](expansion/35/members.csv)
+
+În câte cazuri ar mai diferi concluzia dacă am păstra din lista legală doar vecinii direcți, iar pentru București am păstra Ilfovul? Din cele 35 de comparații cu Eurostat, doar la Târgu Jiu și Tulcea mai găsim evoluții în sensuri opuse.
+> Metodă: teritorii-și-mutări
+> [Comparația pe trei delimitări](verification/perimeters.csv)
+> [source](FUA)
+> [source](LAW)
+> [source](POP107D)
+
+### Ce localități rămân în afara hărții Eurostat?
+
+Să revenim la Ploiești. Din cele 22 de localități din jurul orașului prevăzute de lege, Eurostat include șapte. Între ianuarie 2021 și ianuarie 2026, în aceste șapte localități populația după domiciliu a crescut în total cu <Claim id="Local.fuaPH" display="3.023" /> de persoane. Celelalte 15 au pierdut împreună <Claim id="Local.restPH" display="3.114" />. Așa ajungem la scăderea de 91 de persoane de mai sus.
+> Metodă: teritorii-și-mutări
+> [source](FUA)
+> [source](LAW)
+> [source](POP107D)
+> [Localitățile din fiecare zonă](istorie/metro-uat/apartenente.csv)
+
+În jurul Timișoarei, chiar comuna cu cea mai mare creștere în număr de persoane lipsește din delimitarea Eurostat din 2021. La **Moșnița Nouă**, numărul persoanelor cu domiciliul în comună a crescut cu <Claim id="Local.mosnita" display="9.473" /> în aceiași cinci ani. Dacă am urmări doar localitățile din zona funcțională, am pierde din vedere tocmai această creștere. Din această creștere nu aflăm câți dintre locuitori lucrează în Timișoara.
+> Metodă: teritorii-și-mutări
+> [source](FUA)
+> [source](LAW)
+> [source](POP107D)
+> [Vezi cum se schimbă rezultatul pentru cele 35 de orașe](?v=vizual#d10)
+
+### Când s-a schimbat direcția mutărilor?
+
+În fiecare an din 1968 până în 1996, s-au înregistrat mai multe schimbări de domiciliu de la sat la oraș decât în sens invers. **Din 1997 până în 2025, în fiecare an s-au înregistrat mai multe schimbări de domiciliu dinspre orașe spre comune decât invers.**
+> [Institutul de Economie Națională, tabelul 33](https://www.cide.ro/Caiet%20de%20lucru%201%20-%20Dezvoltarea%20generala.pdf#page=134)
+> [INS, POP311A](http://statistici.insse.ro/tempoins/index.jsp?ind=POP311A&lang=ro&page=tempo3)
+> [Cifrele celor 58 de ani](istorie/directii.csv)
+
+Anul 1990 iese în evidență. Atunci s-au înregistrat <Claim id="W04.14.2" display="549.132" /> de schimbări de domiciliu de la sat la oraș, de peste cinci ori mai multe decât în 1989.
+<br />
+La sfârșitul lui decembrie 1989 a fost abrogat decretul care limita stabilirea domiciliului în marile orașe. O persoană care locuia deja în oraș își putea schimba adresa din acte abia în 1990. Nu știm câți oameni s-au mutat efectiv în acel an.
+> Metodă: domiciliul-în-1990
+> [Institutul de Economie Națională, tabelul 33](https://www.cide.ro/Caiet%20de%20lucru%201%20-%20Dezvoltarea%20generala.pdf#page=134)
+> [source](POP311A)
+> [Monitorul Oficial nr. 4 din 27 decembrie 1989, pagina 1, punctul 9](https://ro.wikisource.org/wiki/Pagin%C4%83%3AMonitorul_Oficial_al_Rom%C3%A2niei._Partea_I_1989-12-27%2C_nr._4.pdf/1)
+
+Schimbarea de direcție din 1997 a venit într-o perioadă în care numărul salariaților din România scădea. Un studiu despre piața muncii sugerează că disponibilizările din industrie și restituirea terenurilor agricole ar fi putut încuraja întoarcerea la sat. Nu știm câți dintre cei care și-au pierdut slujba au făcut acest drum.
+> Metodă: domiciliul-în-1990
+> [Studiu despre piața muncii, pagina 37](https://www.anofm.ro/upload/346/01.Piata_fortei_de_munca.pdf#page=37)
+> [Numărul salariaților](istorie/serii.csv)
+> [Schimbările de domiciliu pe ani](istorie/directii.csv)
+
+### În ce comune au venit mai mulți oameni decât au plecat?
+
+Potrivit datelor INS disponibile pentru 2025, au fost <Claim id="POP311A.2025.toRural" display="124.161" /> de schimbări de domiciliu dinspre orașe spre comune și <Claim id="POP311A.2025.toUrban" display="84.316" /> în sens invers. Diferența a fost de <Claim id="W04.18.3" display="39.845" /> în favoarea comunelor.
+> [source](POP311A)
+> [INS, cele două direcții](round1/directions.csv)
+
+O familie care își mută domiciliul din oraș în comuna vecină și una care îl mută din oraș în satul natal, la sute de kilometri, apar în aceeași categorie. Ce aflăm dacă separăm comunele din teritoriile metropolitane de cele din afara lor?
+> [source](POP311A)
+> [Bilanțul pe categorii de localități](national/distribution.csv)
+
+Pentru fiecare grup de comune am numărat toate sosirile și plecările din interiorul țării, inclusiv mutările dintr-o comună în alta.
+<br />
+În 2025, comunele din teritoriile metropolitane au avut, împreună, cu <Claim id="W04.19.1" display="43.045" /> mai multe sosiri decât plecări. **În comunele din afara acestor teritorii a fost invers.** În total, au fost cu <Claim id="W04.19.2" display="3.200" /> mai multe plecări decât sosiri.
+> [INS, TEMPO POP307A](http://statistici.insse.ro/tempoins/index.jsp?ind=POP307A&lang=ro&page=tempo3)
+> [INS, TEMPO POP310E](http://statistici.insse.ro/tempoins/index.jsp?ind=POP310E&lang=ro&page=tempo3)
+> [INS, TEMPO POP308A](http://statistici.insse.ro/tempoins/index.jsp?ind=POP308A&lang=ro&page=tempo3)
+> [INS, TEMPO POP309E](http://statistici.insse.ro/tempoins/index.jsp?ind=POP309E&lang=ro&page=tempo3)
+> [Cum se leagă cele două calcule](?v=metoda#teritorii-și-mutări)
+
+### Unde locuiau înainte cei din Ilfov?
+
+La recensământul din 2021, INS a înregistrat și ultima reședință anterioară a locuitorilor Ilfovului. **Mai mulți veniseră din București decât din celelalte 40 de județe la un loc.**
+> Metodă: bucurești-și-ilfov
+> [source](R41)
+
+Dintre cei <Claim id="W04.23.1" display="542.704" /> de locuitori ai Ilfovului, <Claim id="ILFOV.capital" display="144.390" /> locuiseră în București imediat înainte de a se muta în localitatea în care trăiau la recensământ. Asta înseamnă puțin peste un sfert din populația Ilfovului. Din celelalte 40 de județe veniseră, în total, <Claim id="ILFOV.counties" display="100.745" /> de persoane.
+> Metodă: bucurești-și-ilfov
+> [source](R41)
+> [source](R101)
+
+<References />
+> [Vezi comparația dintre București și celelalte județe](?v=vizual#ilfov)
+
+Între recensămintele din 2011 și 2021, Bucureștiul a pierdut <Claim id="W04.22.1" display="166.464" /> de rezidenți, iar Ilfovul a câștigat <Claim id="W04.22.2" display="153.966" />. Cât din creșterea Ilfovului se explică prin mutări din Capitală?
+<br />
+Tabelul nu ne spune când s-au mutat oamenii. Unii puteau să fi venit înainte de 2011. De aceea, din aceste cifre nu putem calcula contribuția mutărilor din Capitală la creșterea Ilfovului în acei zece ani.
+> Metodă: bucurești-și-ilfov
+> [source](R101)
+> [source](R41)
+> [Cum am citit cele două tabele](?v=metoda#bucurești-și-ilfov)
+
+### În câte zone metropolitane vin mai mulți oameni decât pleacă?
+
+Dacă o familie își schimbă domiciliul din București în Ilfov, Capitala înregistrează o plecare pentru fiecare membru al familiei, iar Ilfovul, o sosire. În total, zona București–Ilfov nu câștigă și nu pierde niciun locuitor prin această mutare.
+
+Ce se întâmplă dacă facem același calcul pentru fiecare dintre cele 100 de teritorii metropolitane? Am comparat sosirile și plecările înregistrate prin schimbări de domiciliu în interiorul României, din 2021 până în 2025.
+<br />
+Dacă privim doar localitățile din jurul orașelor, în <Claim id="MET.rings" display="76" /> de teritorii au fost mai multe sosiri decât plecări. **Când includem și orașul central, rămân doar <Claim id="MET.positive" display="14" />.** În celelalte <Claim id="MET.negative" display="86" /> au fost mai multe plecări.
+> Metodă: teritorii-și-mutări
+> [Bilanțul fiecărui teritoriu](expansion/100/areas.csv)
+> [Cum am calculat bilanțul](?v=metoda#teritorii-și-mutări)
+
+<References />
+> [Vezi harta și cele 14 teritorii cu mai multe sosiri](?v=vizual#sold)
+
+În <Claim id="MET.offset" display="62" /> dintre cele 76 de teritorii, orașul a pierdut prin mutări interne mai mulți oameni decât au câștigat împrejurimile. Cifra 62 a mai apărut când am comparat ritmul scăderii populației. **Doar <Claim id="MET.overlap" display="40" /> de teritorii apar pe ambele liste.** Să revenim la Slatina. În localitățile din jur au fost cu <Claim id="MET.slatinaRing" display="1.558" /> mai multe sosiri decât plecări. În municipiu, plecările au depășit sosirile cu <Claim id="MET.slatinaCore" display="4.276" />. Împreună, orașul și împrejurimile au înregistrat cu <Claim id="MET.slatinaLoss" display="2.718" /> mai multe plecări decât sosiri.
+> Metodă: teritorii-și-mutări
+> [Bilanțul celor 100 de teritorii](expansion/100/areas.csv)
+> [Ce putem afla despre direcția mutărilor](?v=metoda#teritorii-și-mutări)
+
+**Fără București și Ilfov, bilanțul ar fi negativ.** Împreună au avut cu <Claim id="MET.capital" display="61.678" /> mai multe sosiri decât plecări. În celelalte 99 de teritorii luate împreună, au fost cu <Claim id="MET.rest" display="36.400" /> mai multe plecări decât sosiri. Astfel, pentru toate cele 100 de teritorii, sosirile au depășit plecările cu <Claim id="MET.all" display="25.278" />. Știm cu cât au fost mai multe sosiri decât plecări, dar nu câți oameni au venit din afara acestor teritorii.
+> Metodă: teritorii-și-mutări
+> [Totalurile fără dublă numărare](expansion/100/totals.csv)
+> [Verificarea pe județe](national/counties.csv)
+> [Metodă și surse](?v=metoda#teritorii-și-mutări)
+
+### Dacă vin mai mulți oameni decât pleacă, de ce poate scădea populația?
+
+În <Claim id="MET.falling" display="6" /> dintre cele 14 teritorii cu mai multe sosiri decât plecări, populația după domiciliu a scăzut totuși între începutul lui 2021 și începutul lui 2026.
+<br />
+Din soldul mutărilor interne nu putem stabili de ce a scăzut populația în fiecare dintre cele șase teritorii. Dacă într-o comunitate mor mai mulți oameni decât se nasc, diferența poate depăși câștigul din mutări. Contează și schimbările de domiciliu dinspre și spre străinătate. Iar din actele de domiciliu nu aflăm întotdeauna unde locuiesc oamenii în fiecare zi.
+> Metodă: teritorii-și-mutări
+> [source](POP107D)
+> [Schimbările de domiciliu și evoluția populației](expansion/100/areas.csv)
+> [Cum am comparat cele două serii](?v=metoda#teritorii-și-mutări)

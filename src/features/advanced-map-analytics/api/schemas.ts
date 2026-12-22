@@ -244,7 +244,7 @@ export function normalizeMapDetail(raw: unknown): AdvancedMapAnalyticsMapDetail 
       ? normalizeSnapshotRecord(lastSnapshotCandidate, {
           fallbackVisibility: summary.state,
           fallbackSnapshotId:
-            readStringAliases(mapRecord, ['lastSnapshotId', 'last_snapshot_id']) || undefined,
+            readStringAliases(mapRecord, ['lastSnapshotId', 'last_snapshot_id', 'snapshotId', 'snapshot_id']) || undefined,
           fallbackCreatedAt: summary.updatedAt,
           fallbackTitle: summary.title,
           fallbackDescription: summary.description,

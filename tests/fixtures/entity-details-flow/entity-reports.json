@@ -3,13 +3,13 @@
     "budgetReports": {
       "items": [
         {
-          "reportId": "report-2025-10",
+          "reportId": "report-2026-11",
           "entityCui": "4305857",
           "entityName": "MUNICIPIUL CLUJ-NAPOCA",
           "reportType": "Executie bugetara agregata la nivel de ordonator principal",
           "mainCreditorCui": "4305857",
-          "reportDate": "2025-10-31",
-          "reportingYear": 2025,
+          "reportDate": "2026-11-30",
+          "reportingYear": 2026,
           "budgetSectorId": 2,
           "downloadLinks": []
         }

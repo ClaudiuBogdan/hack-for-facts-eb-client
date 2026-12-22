@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from '@lingui/core/macro'
 import type { I18n } from '@lingui/core'
 import { buildRouteHead, clampDescription, type SeoLocale } from '@/lib/page-head'
@@ -15,6 +16,7 @@ import { flattenMarkdownLine } from '../components/map-viewer-markdown-line'
  */
 
 export interface PublicMapHead {
+  readonly snapshotId?: string
   readonly title: string
   readonly description: string
 }
@@ -25,10 +27,11 @@ export const PUBLIC_MAP_DESCRIPTION_MAX_LENGTH = 155
 const SITE_NAME = 'Transparenta.eu'
 
 type Shape = {
+  readonly snapshotId?: unknown
   readonly title?: unknown
   readonly description?: unknown
   /** The decoded map's saved state. */
-  readonly lastSnapshot?: { readonly config?: { readonly mapName?: unknown } }
+  readonly lastSnapshot?: { readonly snapshotId?: unknown; readonly config?: { readonly mapName?: unknown } }
   /** The API's answer before decoding (the browser's loader reads it so, its decoder arriving with the page). */
   readonly snapshot?: { readonly state?: { readonly mapName?: unknown } }
 }
@@ -41,9 +44,10 @@ const titleOf = (value: unknown) => (text(value) === 'Untitled map' ? '' : text(
 export function publicMapHeadOf(map: unknown): PublicMapHead | undefined {
   if (typeof map !== 'object' || map === null) return undefined
   const shape = map as Shape
-  const title = titleOf(shape.title) || text(shape.lastSnapshot?.config?.mapName) || text(shape.snapshot?.state?.mapName)
+  const title = titleOf(shape.title) || titleOf(shape.lastSnapshot?.config?.mapName) || titleOf(shape.snapshot?.state?.mapName)
   const description = clampDescription(flattenMarkdownLine(text(shape.description)).text, PUBLIC_MAP_DESCRIPTION_MAX_LENGTH)
-  return { title, description }
+  const snapshotId = text(shape.lastSnapshot?.snapshotId) || text(shape.snapshotId)
+  return { title, description, ...(snapshotId ? { snapshotId } : {}) }
 }
 
 export function publicMapPath(publicId: string): string {
@@ -68,7 +72,12 @@ export function buildPublicMapHead({
   readonly locale: SeoLocale
   readonly translator: I18n
 }) {
+  const image = new URL(`${publicMapPath(publicId)}/share-image`, siteUrl)
+  if (locale === 'en') image.searchParams.set('lang', 'en')
+  if (head.snapshotId) image.searchParams.set('v', head.snapshotId)
+  image.searchParams.set('iv', String(SHARE_IMAGE_VERSIONS.map))
   return buildRouteHead({
+    image: { url: image.href, alt: publicMapDocumentTitle(head.title, translator), width: 1200, height: 630 },
     siteUrl,
     path: publicMapPath(publicId),
     locale,

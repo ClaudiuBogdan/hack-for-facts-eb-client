@@ -121,6 +121,36 @@ describe('useWarmRouteCodeOnIntent', () => {
     expect(splitRoute.options.component?.preload).toHaveBeenCalledTimes(1)
   })
 
+  it('still warms a page of the section on screen when only that section’s translations are loaded', async () => {
+    vi.resetModules()
+    const { dynamicActivate, registerServerCatalogs } = await import('@/lib/i18n')
+    const { useWarmRouteCodeOnIntent: useIntent } = await import('./use-warm-route-code')
+    registerServerCatalogs({
+      messages: {},
+      admin: {},
+      pnrr: {},
+      parts: {
+        '../locales/ro/parts/catalog-core.js': { messages: { shell: 'Acasă' } },
+        '../locales/ro/parts/catalog-legislation.js': { messages: { title: 'Lege' } },
+      },
+    })
+    await dynamicActivate('ro', { pathname: '/legislation/acts/105735' })
+    function ActLinks() {
+      useIntent()
+      return (
+        <>
+          <a href="/legislation/acts/1?tab=text">alt act</a>
+          <a href="/ins/seturi/POP107D">serie</a>
+        </>
+      )
+    }
+    render(<ActLinks />)
+    touch('alt act')
+    touch('serie')
+    expect(splitRoute.options.component?.preload).toHaveBeenCalledTimes(1)
+    expect(detailRoute.lazyFn).not.toHaveBeenCalled()
+  })
+
   it('asks for a route once, however often the reader shows intent', () => {
     render(<IntentProbe />)
     touch('serie')

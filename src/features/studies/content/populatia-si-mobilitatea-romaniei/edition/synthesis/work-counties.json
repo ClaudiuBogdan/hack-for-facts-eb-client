@@ -1,0 +1,502 @@
+{
+  "AB": {
+    "urban": {
+      "total": 82635,
+      "within": 9458,
+      "outside": 4014
+    },
+    "rural": {
+      "total": 54500,
+      "within": 20962,
+      "outside": 3833
+    }
+  },
+  "AG": {
+    "urban": {
+      "total": 124061,
+      "within": 20437,
+      "outside": 6391
+    },
+    "rural": {
+      "total": 118339,
+      "within": 50616,
+      "outside": 8091
+    }
+  },
+  "AR": {
+    "urban": {
+      "total": 100196,
+      "within": 9004,
+      "outside": 2953
+    },
+    "rural": {
+      "total": 73725,
+      "within": 29080,
+      "outside": 2754
+    }
+  },
+  "B": {
+    "urban": {
+      "total": 879379,
+      "within": 844,
+      "outside": 36690
+    },
+    "rural": null
+  },
+  "BC": {
+    "urban": {
+      "total": 97044,
+      "within": 6261,
+      "outside": 3472
+    },
+    "rural": {
+      "total": 111698,
+      "within": 28322,
+      "outside": 7061
+    }
+  },
+  "BH": {
+    "urban": {
+      "total": 123077,
+      "within": 10234,
+      "outside": 2602
+    },
+    "rural": {
+      "total": 108694,
+      "within": 50558,
+      "outside": 2374
+    }
+  },
+  "BN": {
+    "urban": {
+      "total": 50313,
+      "within": 2412,
+      "outside": 1671
+    },
+    "rural": {
+      "total": 71015,
+      "within": 17862,
+      "outside": 4209
+    }
+  },
+  "BR": {
+    "urban": {
+      "total": 70546,
+      "within": 1992,
+      "outside": 4212
+    },
+    "rural": {
+      "total": 33829,
+      "within": 7439,
+      "outside": 3222
+    }
+  },
+  "BT": {
+    "urban": {
+      "total": 60270,
+      "within": 2696,
+      "outside": 2566
+    },
+    "rural": {
+      "total": 73733,
+      "within": 10314,
+      "outside": 5673
+    }
+  },
+  "BV": {
+    "urban": {
+      "total": 172820,
+      "within": 23681,
+      "outside": 5792
+    },
+    "rural": {
+      "total": 64771,
+      "within": 22793,
+      "outside": 2187
+    }
+  },
+  "BZ": {
+    "urban": {
+      "total": 63109,
+      "within": 3423,
+      "outside": 4455
+    },
+    "rural": {
+      "total": 80250,
+      "within": 24092,
+      "outside": 8345
+    }
+  },
+  "CJ": {
+    "urban": {
+      "total": 201523,
+      "within": 16182,
+      "outside": 3759
+    },
+    "rural": {
+      "total": 117236,
+      "within": 50237,
+      "outside": 2132
+    }
+  },
+  "CL": {
+    "urban": {
+      "total": 40432,
+      "within": 1305,
+      "outside": 5356
+    },
+    "rural": {
+      "total": 64138,
+      "within": 7815,
+      "outside": 20458
+    }
+  },
+  "CS": {
+    "urban": {
+      "total": 49831,
+      "within": 2547,
+      "outside": 2620
+    },
+    "rural": {
+      "total": 38016,
+      "within": 9470,
+      "outside": 3576
+    }
+  },
+  "CT": {
+    "urban": {
+      "total": 190047,
+      "within": 20322,
+      "outside": 4731
+    },
+    "rural": {
+      "total": 86012,
+      "within": 27895,
+      "outside": 1465
+    }
+  },
+  "CV": {
+    "urban": {
+      "total": 40308,
+      "within": 2485,
+      "outside": 3533
+    },
+    "rural": {
+      "total": 36574,
+      "within": 10177,
+      "outside": 4036
+    }
+  },
+  "DB": {
+    "urban": {
+      "total": 55019,
+      "within": 6052,
+      "outside": 7477
+    },
+    "rural": {
+      "total": 136201,
+      "within": 39585,
+      "outside": 32185
+    }
+  },
+  "DJ": {
+    "urban": {
+      "total": 130934,
+      "within": 6196,
+      "outside": 4596
+    },
+    "rural": {
+      "total": 85153,
+      "within": 27262,
+      "outside": 3603
+    }
+  },
+  "GJ": {
+    "urban": {
+      "total": 59486,
+      "within": 5796,
+      "outside": 3420
+    },
+    "rural": {
+      "total": 60200,
+      "within": 20762,
+      "outside": 6773
+    }
+  },
+  "GL": {
+    "urban": {
+      "total": 106748,
+      "within": 2031,
+      "outside": 4002
+    },
+    "rural": {
+      "total": 75335,
+      "within": 15719,
+      "outside": 3624
+    }
+  },
+  "GR": {
+    "urban": {
+      "total": 31951,
+      "within": 936,
+      "outside": 5389
+    },
+    "rural": {
+      "total": 72562,
+      "within": 5108,
+      "outside": 29385
+    }
+  },
+  "HD": {
+    "urban": {
+      "total": 105110,
+      "within": 13880,
+      "outside": 5615
+    },
+    "rural": {
+      "total": 34763,
+      "within": 14574,
+      "outside": 1932
+    }
+  },
+  "HR": {
+    "urban": {
+      "total": 50620,
+      "within": 3759,
+      "outside": 1915
+    },
+    "rural": {
+      "total": 65081,
+      "within": 18847,
+      "outside": 2070
+    }
+  },
+  "IF": {
+    "urban": {
+      "total": 133809,
+      "within": 6441,
+      "outside": 57029
+    },
+    "rural": {
+      "total": 150544,
+      "within": 13991,
+      "outside": 62577
+    }
+  },
+  "IL": {
+    "urban": {
+      "total": 43043,
+      "within": 3051,
+      "outside": 6559
+    },
+    "rural": {
+      "total": 47873,
+      "within": 8592,
+      "outside": 14621
+    }
+  },
+  "IS": {
+    "urban": {
+      "total": 140584,
+      "within": 4897,
+      "outside": 3196
+    },
+    "rural": {
+      "total": 148299,
+      "within": 41237,
+      "outside": 4682
+    }
+  },
+  "MH": {
+    "urban": {
+      "total": 43823,
+      "within": 1940,
+      "outside": 2215
+    },
+    "rural": {
+      "total": 34159,
+      "within": 7095,
+      "outside": 3390
+    }
+  },
+  "MM": {
+    "urban": {
+      "total": 106698,
+      "within": 10722,
+      "outside": 2961
+    },
+    "rural": {
+      "total": 67391,
+      "within": 23197,
+      "outside": 2438
+    }
+  },
+  "MS": {
+    "urban": {
+      "total": 106676,
+      "within": 9203,
+      "outside": 3916
+    },
+    "rural": {
+      "total": 94459,
+      "within": 34942,
+      "outside": 4669
+    }
+  },
+  "NT": {
+    "urban": {
+      "total": 62357,
+      "within": 4738,
+      "outside": 2558
+    },
+    "rural": {
+      "total": 92965,
+      "within": 22932,
+      "outside": 5914
+    }
+  },
+  "OT": {
+    "urban": {
+      "total": 64825,
+      "within": 5018,
+      "outside": 4606
+    },
+    "rural": {
+      "total": 70634,
+      "within": 18888,
+      "outside": 9369
+    }
+  },
+  "PH": {
+    "urban": {
+      "total": 143572,
+      "within": 22229,
+      "outside": 15604
+    },
+    "rural": {
+      "total": 146664,
+      "within": 60973,
+      "outside": 18908
+    }
+  },
+  "SB": {
+    "urban": {
+      "total": 112057,
+      "within": 12269,
+      "outside": 2457
+    },
+    "rural": {
+      "total": 55533,
+      "within": 21360,
+      "outside": 1873
+    }
+  },
+  "SJ": {
+    "urban": {
+      "total": 37339,
+      "within": 2559,
+      "outside": 1620
+    },
+    "rural": {
+      "total": 43963,
+      "within": 12750,
+      "outside": 4178
+    }
+  },
+  "SM": {
+    "urban": {
+      "total": 65978,
+      "within": 3949,
+      "outside": 1532
+    },
+    "rural": {
+      "total": 67957,
+      "within": 16749,
+      "outside": 2492
+    }
+  },
+  "SV": {
+    "urban": {
+      "total": 93877,
+      "within": 8840,
+      "outside": 2793
+    },
+    "rural": {
+      "total": 118255,
+      "within": 27005,
+      "outside": 3716
+    }
+  },
+  "TL": {
+    "urban": {
+      "total": 39893,
+      "within": 1076,
+      "outside": 1488
+    },
+    "rural": {
+      "total": 37065,
+      "within": 6410,
+      "outside": 3068
+    }
+  },
+  "TM": {
+    "urban": {
+      "total": 167204,
+      "within": 9996,
+      "outside": 2331
+    },
+    "rural": {
+      "total": 133381,
+      "within": 57412,
+      "outside": 1978
+    }
+  },
+  "TR": {
+    "urban": {
+      "total": 41405,
+      "within": 1763,
+      "outside": 4388
+    },
+    "rural": {
+      "total": 69546,
+      "within": 10742,
+      "outside": 20627
+    }
+  },
+  "VL": {
+    "urban": {
+      "total": 64735,
+      "within": 5460,
+      "outside": 3770
+    },
+    "rural": {
+      "total": 62163,
+      "within": 18760,
+      "outside": 6698
+    }
+  },
+  "VN": {
+    "urban": {
+      "total": 43637,
+      "within": 3521,
+      "outside": 1917
+    },
+    "rural": {
+      "total": 63904,
+      "within": 17232,
+      "outside": 3420
+    }
+  },
+  "VS": {
+    "urban": {
+      "total": 56944,
+      "within": 2036,
+      "outside": 2444
+    },
+    "rural": {
+      "total": 68676,
+      "within": 9381,
+      "outside": 6292
+    }
+  }
+}

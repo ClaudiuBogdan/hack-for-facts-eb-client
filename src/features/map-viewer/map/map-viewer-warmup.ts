@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { geoJsonQueryOptions, type MapViewType } from '@/hooks/useGeoJson'
 import { quietImport } from '@/lib/chunk-recovery'
+import { onceUntilRejected } from './map-viewer-once'
 
 /**
  * What the public map page's route warms before the page draws (Astra 12), for the view the address asks for: the
@@ -27,6 +28,39 @@ export function mapViewerWarmViewOf(value: unknown): MapViewerWarmView {
 /** The map's own chunk, as `MapViewerMapLazy` loads it: a failure is quiet (the page's own load reports it). */
 export function loadMapViewerMapModule(): Promise<unknown> {
   return quietImport(() => import('./map-viewer-map'))
+}
+
+/** WebGL 2, which MapLibre draws with; checked in the browser before anything is built. */
+let webGl2Available = false
+export function supportsWebGl2(): boolean {
+  if (webGl2Available) return true
+  try {
+    webGl2Available = Boolean(document.createElement('canvas').getContext('webgl2'))
+    return webGl2Available
+  } catch {
+    return false
+  }
+}
+
+// A warm-up and the mounted viewer share a single load. Drop settled failures so the next mount can retry.
+export const loadViewerMapLibre = onceUntilRejected(async () => {
+  const [maplibre, prewarm] = await Promise.all([
+    import('maplibre-gl'),
+    import('@/components/maps/interactive-map-prewarm'),
+    import('maplibre-gl/dist/maplibre-gl.css'),
+  ])
+  prewarm.prewarmInteractiveMap()
+  return maplibre
+})
+
+/** Direct visits already have the map type in the server HTML. Start after language setup, before React mounts. */
+export function warmServerRenderedMap(queryClient: QueryClient): void {
+  if (typeof document === 'undefined') return
+  const type = document.querySelector<HTMLElement>('[data-map-viewer-type]')?.dataset.mapViewerType
+  if (type !== 'UAT' && type !== 'County') return
+  void warmMapViewerCode('map')
+  warmMapViewerGeometry(queryClient, 'map', type)
+  if (supportsWebGl2()) void quietImport(loadViewerMapLibre).catch(() => undefined)
 }
 
 /** The shapes a view reads for a map of the given type; none until the type is known. */

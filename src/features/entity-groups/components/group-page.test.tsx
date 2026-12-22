@@ -359,14 +359,25 @@ describe('GroupPage', () => {
       expect(await screen.findByText('66,7%')).toBeInTheDocument()
     })
 
-    it('keeps the line’s words with a pulse while the transfers load', async () => {
+    it('labels the pending transfers without claiming they are included', async () => {
       twoMembers()
       getChartAnalyticsMock.mockImplementation((inputs: readonly SeriesInput[]) => (isTransfersRead(inputs) ? new Promise(() => undefined) : Promise.resolve(seriesAnswer(inputs))))
       renderPage(['4267117', '4505359'])
 
       const line = await screen.findByTestId('explainer-transfers-line')
       expect(line).toHaveAttribute('aria-busy', 'true')
-      expect(line).toHaveTextContent(/^Cheltuielile includ transferuri către alte bugete\.$/u)
+      expect(line).toHaveTextContent(/^Transferuri către alte bugete$/u)
+    })
+
+    it('shows the reported absence of transfers once a zero is available', async () => {
+      search = { year: 2024 }
+      twoMembers()
+      renderPage(['4267117', '4505359'])
+
+      const line = await screen.findByTestId('explainer-transfers-line')
+      await waitFor(() => expect(line).toHaveTextContent('cheltuielile nu includ transferuri către alte bugete'))
+      expect(line).not.toHaveAttribute('aria-busy', 'true')
+      expect(within(line).queryByRole('button')).not.toBeInTheDocument()
     })
 
     it('keeps the breakdown whole, as the cards, when transfers are left out but their read failed', async () => {

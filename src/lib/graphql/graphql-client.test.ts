@@ -97,6 +97,36 @@ describe('graphqlQuery', () => {
     expect(getSentryErrorContext(error)).toEqual({ error_code: 'graphql_network_error', operation: undefined })
   })
 
+  it('marks a browser-reported offline failure without changing the rejected request', async () => {
+    const offline = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      fetchMock.mockRejectedValue(new Error('private'))
+      const error = await graphqlQuery('query GetEntityMetadata { ping }').catch((e: unknown) => e)
+      expect(error).toBeInstanceOf(GraphQLRequestError)
+      expect(getSentryErrorContext(error)).toEqual({ error_code: 'graphql_offline', operation: 'GetEntityMetadata' })
+    } finally {
+      offline.mockRestore()
+    }
+  })
+
+  it('separates a disclosure poll deadline from an interactive timeout and still fails closed', async () => {
+    fetchMock.mockImplementation(abortableFetch)
+    const error = await graphqlQuery('query ProcurementDaRelease { ping }', {}, {
+      disclosurePoll: true, signal: AbortSignal.abort(new DOMException('deadline', 'TimeoutError')),
+    }).catch((e: unknown) => e)
+    expect(isGraphQLTimeout(error)).toBe(true)
+    expect(getSentryErrorContext(error)).toMatchObject({ error_code: 'graphql_disclosure_poll_timeout', operation: 'ProcurementDaRelease' })
+  })
+
+  it('keeps network failures of the watcher distinct from foreground reads', async () => {
+    fetchMock.mockRejectedValue(new Error('private'))
+    for (const disclosurePoll of [true, false]) {
+      const error = await graphqlQuery('query ProcurementDaRelease { ping }', {}, { disclosurePoll })
+        .catch((e: unknown) => e)
+      expect(getSentryErrorContext(error)?.error_code).toBe(disclosurePoll ? 'graphql_disclosure_poll_network' : 'graphql_network_error')
+    }
+  })
+
   it('starts public reads without invoking the token provider or waiting for Clerk', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
 

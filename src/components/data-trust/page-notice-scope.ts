@@ -21,7 +21,9 @@ const LANGUAGE = new Set(['ro', 'en'])
 
 export function pageNoticeScope(pathname: string): string | null {
   const segments = pathname.toLowerCase().split('/').filter(Boolean)
-  const section = (LANGUAGE.has(segments[0] ?? '') ? segments[1] : segments[0]) ?? ''
+  const offset = LANGUAGE.has(segments[0] ?? '') ? 1 : 0
+  const section = segments[offset] ?? ''
+  if (section === 'maps' && segments[offset + 1] === 'public') return null
   if (NO_NOTICE.has(section)) return null
   const id = section.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   return id || null

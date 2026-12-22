@@ -86,6 +86,25 @@ describe("API observations in the dashboard's query model", () => {
     expect(computeAggregates(loanOnly).projectCount).toBe(1);
   });
 
+  it("separates reported completion from technical progress and missing from partial reporting", () => {
+    const rows = [
+      makeObservation({ projectKey: "a", physicalProgressRatio: 1, status: "ÎN IMPLEMENTARE", financialProgressRatio: null }),
+      makeObservation({ projectKey: "b", physicalProgressRatio: 0.6, status: "FINALIZAT", financialProgressRatio: null }),
+      makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "FINALIZAT", financialProgressRatio: 0 }),
+      makeObservation({ projectKey: "c", physicalProgressRatio: 1, status: "ÎN IMPLEMENTARE", financialProgressRatio: null }),
+    ].map((row, i) => ({ ...row, sourceObservationId: String(i) }));
+    const { projects } = processPnrrApiObservations(rows);
+    expect(computeAggregates(projects)).toMatchObject({
+      projectCount: 3,
+      completedCount: 2,
+      markedCompleteCount: 1,
+      noFinancialProgressCount: 2,
+      missingFinProgressCount: 3,
+    });
+    expect(computeAggregates(processPnrrApiObservations([rows[1]]).projects).markedCompleteCount).toBe(1);
+    expect(computeAggregates(processPnrrApiObservations([rows[0]]).projects).markedCompleteCount).toBe(0);
+  });
+
   it("derives no identity from masked beneficiary fields", () => {
     const masked = makeObservation({
       projectKey: "masked-a",

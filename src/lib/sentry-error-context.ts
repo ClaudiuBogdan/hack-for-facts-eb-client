@@ -2,6 +2,9 @@ import { SENTRY_GRAPHQL_OPERATIONS } from "./sentry-graphql-operations";
 
 const errorDescriptions = {
   browser_error: "Browser error",
+  graphql_offline: "GraphQL request failed while browser reported offline",
+  graphql_disclosure_poll_timeout: "Supplier disclosure poll timed out",
+  graphql_disclosure_poll_network: "Supplier disclosure poll network failure",
   graphql_timeout: "GraphQL request timed out",
   graphql_network_error: "GraphQL network failure",
   graphql_http_error: "GraphQL HTTP error",

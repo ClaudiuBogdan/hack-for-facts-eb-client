@@ -217,6 +217,9 @@ export async function publishedStudyPaths(): Promise<readonly string[]> {
     ...studies.flatMap((study) => [
       `/studii/${study.slug}`,
       ...(study.pages.methodology ? [`/studii/${study.slug}/metodologie`] : []),
+      ...(study.pages.demography ? [`/studii/${study.slug}/demografie`] : []),
+      ...(study.pages.visuals ? [`/studii/${study.slug}/sinteza`] : []),
+      ...(study.pages.play ? [`/studii/${study.slug}/play`] : []),
       ...(study.pages.explorer ? [`/studii/${study.slug}/exploreaza`] : []),
       `/studii/${study.slug}/editii`,
     ]),

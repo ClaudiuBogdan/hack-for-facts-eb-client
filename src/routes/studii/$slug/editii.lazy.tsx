@@ -1,13 +1,13 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
-import { StudyEditionsPage } from '@/features/studies/components/study-editions-page'
-import { toStudyLocale } from '@/features/studies/lib/study-page-loader'
+import { StudyView } from '@/features/studies/components/study-view'
+import { preloadStudyPageForHydration } from '@/features/studies/lib/study-page-loader'
 
-export const Route = createLazyFileRoute('/studii/$slug/editii')({
-  component: StudyEditionsRoutePage,
-})
-
-function StudyEditionsRoutePage() {
+function Page() {
   const data = Route.useLoaderData()
   const { locale } = Route.useRouteContext()
-  return <StudyEditionsPage data={data} readerLocale={toStudyLocale(locale)} />
+  return <StudyView data={data} locale={locale} kind="editions" />
 }
+
+export const Route = createLazyFileRoute('/studii/$slug/editii')({
+  component: Object.assign(Page, { preload: () => preloadStudyPageForHydration('editions') }),
+})

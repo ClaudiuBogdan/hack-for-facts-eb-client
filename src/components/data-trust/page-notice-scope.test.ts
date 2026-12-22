@@ -18,6 +18,8 @@ describe('pageNoticeScope', () => {
   it('skips the map page, whose map fills the window (owner, 25 November 2026), but not the map editor', () => {
     expect(pageNoticeScope('/map')).toBeNull()
     expect(pageNoticeScope('/ro/map')).toBeNull()
+    expect(pageNoticeScope('/maps/public/rCbRBdRss_1c')).toBeNull()
+    expect(pageNoticeScope('/en/maps/public/example')).toBeNull()
     expect(pageNoticeScope('/maps/editor')).toBe('maps')
   })
 

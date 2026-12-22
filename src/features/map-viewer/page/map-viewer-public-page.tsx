@@ -333,7 +333,7 @@ export function MapViewerPageShell({
   )
 
   return (
-    <div data-map-viewer-page="" className="flex flex-1 flex-col">
+    <div data-map-viewer-page="" data-map-viewer-type={viewer && onMap ? mapModel.mapViewType : undefined} className="flex flex-1 flex-col">
       <MapViewerOverlayFrame
         className={frameClassName}
         column={inColumn}

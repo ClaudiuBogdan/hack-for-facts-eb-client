@@ -128,3 +128,11 @@ describe('daSupplierReads', () => {
     await expect(daSupplierReads()).resolves.toEqual({ figures: false, places: false, known: true })
   })
 })
+
+it('labels only the disclosure watcher, even when both reads need fresh status', async () => {
+  graphqlQuery.mockResolvedValue(status(true, 't1'))
+  await readDaRelease({ fresh: true })
+  await readDisclosureNow()
+  expect(graphqlQuery.mock.calls[0]?.[2].disclosurePoll).toBeFalsy()
+  expect(graphqlQuery.mock.calls[1]?.[2].disclosurePoll).toBe(true)
+})

@@ -13,7 +13,8 @@ import { keyLabel } from './analytics-text'
 import type { Ranking } from './home-model'
 import { daSupplierBucketName, daSupplierShown, isLinkedDaSupplier, isLinkedDaSupplierBucket, isNaturalPersonKey, isShownDaSupplierBucket, NATURAL_PERSON_KEY, nameableKeys, scrubDaSupplierBucket } from './withheld-party'
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: ({ children, to, params }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string> }) => {
     let href = to
     for (const [key, value] of Object.entries(params ?? {})) href = href.replace(`$${key}`, value)

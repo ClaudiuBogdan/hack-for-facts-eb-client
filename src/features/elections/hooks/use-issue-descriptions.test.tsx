@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { ZodError } from 'zod'
 import { createTestQueryClient, render, screen, waitFor } from '@/test/test-utils'
 import { useIssueDescriptions } from './use-issue-descriptions'
+import recorded from './issue-descriptions.recorded.json'
 
 const locale = vi.hoisted(() => ({ current: 'ro' }))
 vi.mock('@lingui/react', async original => ({
@@ -110,4 +111,14 @@ it('keeps the void envelopes in the English postal-envelopes text (review, 13 De
   const catalog = readFileSync(resolve(process.cwd(), 'src/locales/en/messages.po'), 'utf8')
   const entry = catalog.split('\n\n').find((block) => /^msgid "Cifra de prezență include plicurile exterioare/m.test(block))
   expect(entry).toMatch(/^msgstr ".*late or void envelopes/m)
+})
+
+// The English texts translate a client copy of the server's Romanian dictionary. Re-record the fixture from the API
+// (`electionIssueDescriptions`) when the server's wording changes: this test then names every code to update (BR-B M3).
+it('keeps the client issue texts identical to the recorded server dictionary', () => {
+  const hook = readFileSync(resolve(process.cwd(), 'src/features/elections/hooks/use-issue-descriptions.ts'), 'utf8')
+  const client = Object.fromEntries([...hook.matchAll(/\['([A-Z0-9_]+)', msg`([^`]*)`\]/gu)].map(([, code, text]) => [code, text]))
+  const server = Object.fromEntries(recorded.electionIssueDescriptions.map(({ code, description }) => [code, description]))
+  expect(Object.keys(client)).toHaveLength(21)
+  expect(client).toEqual(server)
 })

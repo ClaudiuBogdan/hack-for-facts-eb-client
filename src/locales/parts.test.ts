@@ -42,6 +42,30 @@ describe('catalogue coverage', () => {
     expect(() => checkCoverage({ ...page, parts: { ...parts, legislation: {}, messages: parts.legislation } })).toThrow(/missing title/)
   })
 
+  it('covers bill ids with the selected parliament pair alone', () => {
+    const route = '/parlament/proiecte/23698'
+    const bill = { locale: 'ro', route, required: ['shell', 'bill'], names: getCatalogNamesForPathname(route) }
+    const parts = { core: { shell: 'Acasă' }, parliament: { bill: 'Proiect' }, messages: { bill: 'Proiect' } }
+    checkCoverage({ ...bill, parts })
+    expect(() => checkCoverage({ ...bill, parts: { ...parts, parliament: {} } })).toThrow(/missing bill in core, parliament/)
+  })
+
+  it('covers entity ids with the selected entity pair alone', () => {
+    const route = '/entities/4305857'
+    const entity = { locale: 'ro', route, required: ['shell', 'place'], names: getCatalogNamesForPathname(route) }
+    const parts = { core: { shell: 'Acasă' }, entities: { place: 'Primărie' }, messages: { shell: 'Acasă', place: 'Primărie' } }
+    checkCoverage({ ...entity, parts })
+    expect(() => checkCoverage({ ...entity, parts: { ...parts, entities: {} } })).toThrow(/missing place in core, entities/)
+  })
+
+  it('covers company ids with the selected company pair alone', () => {
+    const route = '/companies/1590082'
+    const company = { locale: 'ro', route, required: ['shell', 'company'], names: getCatalogNamesForPathname(route) }
+    const parts = { core: { shell: 'Acasă' }, companies: { company: 'Firmă' }, messages: { shell: 'Acasă', company: 'Firmă' } }
+    checkCoverage({ ...company, parts })
+    expect(() => checkCoverage({ ...company, parts: { ...parts, companies: {} } })).toThrow(/missing company in core, companies/)
+  })
+
   it('rejects a conflicting copy', () => {
     expect(() => checkCoverage({ ...page, parts: { ...parts, core: { ...parts.core, title: 'Act' } } })).toThrow(/conflict.*title/)
   })

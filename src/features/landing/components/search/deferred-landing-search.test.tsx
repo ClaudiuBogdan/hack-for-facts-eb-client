@@ -49,7 +49,9 @@ vi.mock('@/lib/chunk-recovery', async (importOriginal) => ({
 const navigate = vi.fn()
 const searchEntities = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...await original<typeof import('@tanstack/react-router')>(),
+  useMatches: () => false,
   // The router's own props (`preload`) are no attributes of the anchor.
   Link: ({ children, to, preload: _preload, ...props }: { readonly children: ReactNode; readonly to: string; readonly preload?: unknown }) => (
     <a href={typeof to === 'string' ? to : '#'} {...props}>

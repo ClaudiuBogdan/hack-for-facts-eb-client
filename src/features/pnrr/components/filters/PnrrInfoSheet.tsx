@@ -113,10 +113,9 @@ export function PnrrInfoSheet({
                   title={<Trans>Total PNRR allocation</Trans>}
                 >
                   <Trans>
-                    It is the official aggregated value from the
-                    indicatori_total file, the alocat_eur field. We display it
-                    as the main value for parity with the official table. Its
-                    source unit is EUR and it is shown only in EUR.
+                    MIPE publishes the national allocation in EUR in the
+                    alocat_eur field. It is the plan budget, not the sum of
+                    the listed projects.
                   </Trans>
                 </InfoAccordionItem>
 
@@ -152,27 +151,16 @@ export function PnrrInfoSheet({
                   title={<Trans>Amounts received and payments</Trans>}
                 >
                   <Trans>
-                    Topul beneficiarilor după sume primite folosește fișierul
-                    oficial dedicat persoanelor/beneficiarilor cu plăți. Nu îl
-                    calculăm din progresul financiar al proiectelor, deoarece
-                    progresul financiar nu conține toate evenimentele de plată,
-                    prefinanțările, corecțiile sau tratamentul TVA/neeligibil.
+                    Receipts are funds Romania received from the EU. MIPE reports payments for both active and withdrawn projects. These totals cover Romania and do not change with project filters. Beneficiary payments require separate payment records and cannot be inferred from financial progress.
                   </Trans>
                 </InfoAccordionItem>
 
                 <InfoAccordionItem
                   value="completed-share"
-                  title={
-                    <Trans>
-                      Share of value of projects marked as completed
-                    </Trans>
-                  }
+                  title={<Trans>Projects marked complete by MIPE</Trans>}
                 >
                   <Trans>
-                    Shows how much of the listed EU funding belongs to projects
-                    marked as completed. It is not the official "absorption
-                    rate": it does not measure money received by Romania or
-                    payments to beneficiaries.
+                    We count a project once when all its records are marked FINALIZAT. Physical progress can reach 100% while the project is still in implementation.
                   </Trans>
                 </InfoAccordionItem>
 
@@ -209,10 +197,9 @@ export function PnrrInfoSheet({
                   title={<Trans>Source currency units</Trans>}
                 >
                   <Trans>
-                    Official data is published in EUR for national indicators
-                    and in RON for current MIPE project values. The client keeps
-                    those source units separate and does not estimate one from
-                    the other.
+                    MIPE reports national totals in EUR and project amounts
+                    in RON. Selecting another currency converts the displayed
+                    amounts at fixed rates. Exports keep the source units.
                   </Trans>
                 </InfoAccordionItem>
 
