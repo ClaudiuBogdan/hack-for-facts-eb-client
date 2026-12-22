@@ -547,7 +547,7 @@ msgstr "(real)"
 msgid "(restul, nelistat)"
 msgstr "(the rest, not listed)"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:26
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:46
 msgid "(rezultat derivat din voturi)"
 msgstr "(result derived from votes)"
 
@@ -799,6 +799,11 @@ msgstr "{0, plural, one {# withdrawn} other {# withdrawn}}"
 #: src/features/landing/components/search/search-parts.tsx:351
 msgid "{0, plural, one {# rezultat.} few {# rezultate.} other {# de rezultate.}}"
 msgstr "{0, plural, one {# result.} few {# results.} other {# results.}}"
+
+#. placeholder {0}: links.length
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:90
+msgid "{0, plural, one {# sediu secundar} few {# sedii secundare} other {# de sedii secundare}}"
+msgstr "{0, plural, one {# secondary establishment} other {# secondary establishments}}"
 
 #. placeholder {0}: group.totalCount
 #: src/features/legal/components/act-references-band.tsx:69
@@ -5131,6 +5136,10 @@ msgstr "{shownText} of {totalText} {noun}"
 #: src/features/ngos/components/ngo-landing-page.tsx:264
 #~ msgid "{staleCount} surse incarcate dar vechi"
 #~ msgstr "{staleCount} surse incarcate dar vechi"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:183
+msgid "{start}–{end} din {total}"
+msgstr "{start}–{end} of {total}"
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:121
 msgid "{statementColumns, plural, one {Un bilanț cu valori.} few {# bilanțuri cu valori, cel mai nou primul.} other {# de bilanțuri cu valori, cel mai nou primul.}}"
@@ -10423,6 +10432,14 @@ msgstr "ANAF declared it fiscally inactive (it did not file its returns or could
 #: src/features/ngos/profile/profile-page.tsx:123
 #~ msgid "ANAF fiscal observation"
 #~ msgstr "ANAF fiscal observation"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:63
+msgid "ANAF listează codul fiscal {branchCui} ca sediu secundar al contribuabilului cu CUI <0>{parentCui}</0>."
+msgstr "ANAF lists tax code {branchCui} as a secondary establishment of the taxpayer with CUI <0>{parentCui}</0>."
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:98
+msgid "ANAF listează un singur sediu secundar, cu codul fiscal <0>{branchCui}</0>."
+msgstr "ANAF lists one secondary establishment, with tax code <0>{branchCui}</0>."
 
 #: src/features/private-companies/components/profile/company-activities-band.tsx:27
 #: src/features/private-companies/lib/company-activity-text.ts:140
@@ -15942,7 +15959,7 @@ msgstr "What the state buys<0/>and from whom"
 msgid "Ce cumpără, pe categorii"
 msgstr "What it buys, by category"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:48
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:71
 msgid "Ce cuprinde „Alte liste”"
 msgstr "What “Other lists” includes"
 
@@ -16872,6 +16889,10 @@ msgstr "Most named in court decisions"
 msgid "Cele mai recente"
 msgstr "Most recent"
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:210
+msgid "Cele mai recente liste ANAF nu indică sedii secundare pentru acest cod."
+msgstr "The latest ANAF lists show no secondary establishments for this code."
+
 #: src/features/statistics/pages/statistics-hub-page.tsx:280
 #~ msgid "Cele mai recente valori publicate pentru întreaga țară. Fiecare cifră își arată perioada, pentru că INS nu publică totul în același an; tendința de lângă ea vine din captura INS Tempo din {captureMonth}. Fiecare rând deschide seria completă."
 #~ msgstr "Cele mai recente valori publicate pentru întreaga țară. Fiecare cifră își arată perioada, pentru că INS nu publică totul în același an; tendința de lângă ea vine din captura INS Tempo din {captureMonth}. Fiecare rând deschide seria completă."
@@ -17707,7 +17728,7 @@ msgstr "Figures changed:"
 #: src/features/parliament/components/parliament-main-figures.tsx:17
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:106
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:254
-#: src/features/private-companies/components/profile/company-profile-page.tsx:184
+#: src/features/private-companies/components/profile/company-profile-page.tsx:193
 #: src/features/procurement/components/analytics/analytics-head.tsx:357
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:301
 #: src/features/procurement/components/home/procurement-home-page.tsx:200
@@ -18722,6 +18743,10 @@ msgstr "code without a name in the CAEN catalog"
 #: src/features/private-companies/components/profile/company-registry-band.tsx:92
 msgid "Cod fiscal (CUI)"
 msgstr "Tax ID (CUI)"
+
+#: src/features/private-companies/lib/anaf-title.ts:4
+msgid "Cod fiscal {cui} în listele ANAF"
+msgstr "Tax code {cui} in the ANAF lists"
 
 #: src/features/private-companies/lib/company-activity-text.ts:242
 msgid "cod fiscal ANAF necatalogat"
@@ -20819,6 +20844,14 @@ msgstr "the contract: {part} under the estimate"
 #: src/routes/justitie.cautare.tsx:58
 #~ msgid "Contravenții"
 #~ msgstr "Contravenții"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:34
+msgid "Contribuabili mari"
+msgstr "Large taxpayers"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:34
+msgid "Contribuabili mijlocii"
+msgstr "Medium taxpayers"
 
 #: src/features/landing/components/people-parts.tsx:281
 #: src/features/landing/components/people-parts.tsx:282
@@ -27690,6 +27723,10 @@ msgstr "the current PNRR data release does not publish payments"
 msgid "Ediția din {declared}"
 msgstr "Edition of {declared}"
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:199
+msgid "Ediția listei ANAF"
+msgstr "ANAF list edition"
+
 #: src/features/ngos/organization/components/service-lists.tsx:142
 msgid "Ediția listei nu e cunoscută"
 msgstr "The list's edition is unknown"
@@ -31528,6 +31565,7 @@ msgstr "The firm also sold to it directly: {purchases}."
 #~ msgid "firmă mijlocie, 50–249 de salariați"
 #~ msgstr "medium-sized company, 50–249 employees"
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:225
 #: src/features/private-companies/components/profile/company-route-not-found.tsx:18
 msgid "Firmă negăsită"
 msgstr "Company not found"
@@ -36409,6 +36447,14 @@ msgstr "Entries by county"
 #~ msgid "Înregistrări recente · {0}"
 #~ msgstr "Înregistrări recente · {0}"
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:179
+#~ msgid "Înregistrările {start}–{end} din {total}"
+#~ msgstr "Records {start}–{end} of {total}"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:183
+msgid "Înregistrările {start}–{end} din {total}, din listele:"
+msgstr "Records {start}–{end} of {total}, from the lists:"
+
 #: src/features/procurement/lib/caveat-text.ts:333
 msgid "Înregistrările fără furnizor identificat nu intră în calculul concentrării și cumulează {amount} ({basis}) în această selecție."
 msgstr "Înregistrările fără furnizor identificat nu intră în calculul concentrării și cumulează {amount} ({basis}) în această selecție."
@@ -38831,6 +38877,10 @@ msgstr "Legal representative role"
 msgid "legătura"
 msgstr "link"
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:59
+msgid "Legătura apare într-o listă anterioară și lipsește din cele mai recente liste ANAF."
+msgstr "The link appears in an earlier list and is absent from the latest ANAF lists."
+
 #: src/features/statistics/lib/territory-links.ts:26
 msgid "Legătura are nevoie de un cod de județ din sursa teritorială."
 msgstr "This link needs a county code from the territorial source."
@@ -39748,6 +39798,10 @@ msgstr "List"
 msgid "Lista ajunge până la al 10.000-lea contract: alege un an ca s-o restrângi."
 msgstr "The list reaches the 10,000th contract: pick a year to narrow it."
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:150
+msgid "Lista aleasă nu indică sedii secundare pentru acest cod."
+msgstr "The selected list shows no secondary establishments for this code."
+
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:274
 #: src/features/public-enterprises/lib/enterprise-text.ts:117
 #: src/features/public-enterprises/lib/hub-text.ts:201
@@ -39780,6 +39834,10 @@ msgstr "ANAF’s list of public enterprises of {listDate}"
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:68
 msgid "lista ANAF a întreprinderilor publice nu era încărcată la citire."
 msgstr "ANAF’s list of public enterprises was not loaded when this was read."
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:32
+msgid "Lista ANAF aplicabilă de la {date}"
+msgstr "ANAF list effective from {date}"
 
 #: src/features/public-enterprises/components/enterprise/enterprise-parts.tsx:97
 msgid "Lista ANAF nu e încărcată acum"
@@ -40010,6 +40068,10 @@ msgstr "The list of votes could not be loaded."
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:463
 #~ msgid "Listate cu ticker"
 #~ msgstr "Listate cu ticker"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:51
+msgid "Listele acoperă doar contribuabilii mari și mijlocii. Lipsa unui cod nu înseamnă că sediul s-a închis."
+msgstr "The lists cover only large and medium taxpayers. A missing code does not mean the establishment has closed."
 
 #: src/features/public-enterprises/lib/enterprise-text.ts:138
 msgid "Listele care îi numesc autoritatea nu sunt încărcate acum."
@@ -46347,6 +46409,10 @@ msgstr "We could not send the request. Try again later."
 msgid "Nu am putut verifica ce instituții sunt în grup."
 msgstr "We could not check which institutions are in the group."
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:121
+msgid "Nu am putut verifica listele ANAF."
+msgstr "We could not check the ANAF lists."
+
 #: src/features/procurement/lib/buyer-text.ts:113
 msgid "Nu apare ca cumpărător în SEAP din {DIRECT_COMPARABLE_FROM} încoace."
 msgstr "It does not appear as a buyer in SEAP since {DIRECT_COMPARABLE_FROM}."
@@ -49082,6 +49148,7 @@ msgstr "The election's page"
 #: src/features/parliament/components/parliament-members-list-rows.tsx:138
 #: src/features/parliament/components/votes-list-pagination.tsx:99
 #: src/features/private-companies/components/analytics/analytics-records.tsx:256
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:161
 #: src/features/procurement/components/analytics/analytics-answer.tsx:469
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:142
 msgid "Pagina anterioară"
@@ -49154,6 +49221,7 @@ msgstr "An NGO's page exists when the National NGO Registry has a current entry 
 #: src/features/parliament/components/parliament-members-list-rows.tsx:171
 #: src/features/parliament/components/votes-list-pagination.tsx:139
 #: src/features/private-companies/components/analytics/analytics-records.tsx:267
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:164
 #: src/features/procurement/components/analytics/analytics-answer.tsx:472
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:153
 msgid "Pagina următoare"
@@ -49659,7 +49727,7 @@ msgstr "Participation report"
 msgid "Partid cu partid"
 msgstr "Party by party"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:23
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:43
 msgid "Partid sau alianță"
 msgstr "Party or alliance"
 
@@ -49865,6 +49933,10 @@ msgstr "Official PDF"
 #: src/features/legal/components/legislation-gazette-directory.tsx:341
 #~ msgid "PDF oficial disponibil"
 #~ msgstr "Official PDF available"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:43
+msgid "PDF, pagina {page}"
+msgstr "PDF, page {page}"
 
 #: src/features/procurement/components/analytics/analytics-controls.tsx:334
 #~ msgid "pe"
@@ -55161,7 +55233,7 @@ msgid "Registration number"
 msgstr "Registration number"
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:109
-#: src/features/private-companies/components/profile/company-profile-sections.ts:16
+#: src/features/private-companies/components/profile/company-profile-sections.ts:17
 msgid "Registru"
 msgstr "Register"
 
@@ -57858,6 +57930,10 @@ msgstr "Checking the company directory's edition…"
 #~ msgid "Se verifică ediția registrului comerțului…"
 #~ msgstr "Checking the trade register edition…"
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:149
+msgid "Se verifică lista ANAF…"
+msgstr "Checking the ANAF list…"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:457
 #: src/features/public-enterprises/lib/enterprise-text.ts:255
 msgid "SEAP"
@@ -58519,6 +58595,11 @@ msgstr "a sector of the Capital"
 #: src/features/procurement/lib/analytics-places.ts:131
 msgid "Sectorul {number}"
 msgstr "Sector {number}"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:197
+#: src/features/private-companies/components/profile/company-profile-sections.ts:16
+msgid "Sedii secundare (ANAF)"
+msgstr "Secondary establishments (ANAF)"
 
 #: src/routes/justitie.dosare.$caseId.tsx:233
 #~ msgid "ședința"
@@ -66116,6 +66197,10 @@ msgstr "Last stage:"
 msgid "Ultima etapă: {period}"
 msgstr "Last stage: {period}"
 
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:205
+msgid "Ultima listă din fiecare categorie"
+msgstr "Latest list for each category"
+
 #: src/features/procurement/lib/caveat-text.ts:366
 msgid "Ultima listare finalizată din e-licitatie pentru {what} se încheie la {date}, iar {unfinished} ferestre de listare anterioare nu sunt finalizate. Aceasta arată cât de recent este catalogul sursei, nu ce acoperă aceste date."
 msgstr "The latest completed e-licitatie listing of {what} ends on {date}, with {unfinished} earlier listing windows unfinished. This is how recent the source catalogue is, not what this data covers."
@@ -68629,6 +68714,10 @@ msgstr "The revenue, spending and balance of every city hall and every county, o
 #: src/features/studies/components/study-figure.tsx:59
 msgid "Verifică datele"
 msgstr "Check the data"
+
+#: src/features/private-companies/components/profile/anaf-secondary.tsx:122
+msgid "Verifică din nou listele ANAF"
+msgstr "Check the ANAF lists again"
 
 #: src/routes/justitie.cautare.tsx:109
 #~ msgid "Verifică filtrele sau încearcă din nou mai târziu."

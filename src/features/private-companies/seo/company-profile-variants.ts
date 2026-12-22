@@ -2,9 +2,9 @@ import type { PrivateCompanySearchState } from '@/schemas/private-company-profil
 
 /**
  * Whether the address is a view of the profile rather than the profile itself (owner's D1): any of the page's own
- * keys — today only `plati`, contracts or direct purchases — makes it `noindex,follow` with no canonical. `lang` and
+ * keys — the payments view or ANAF list date — makes it `noindex,follow` with no canonical. `lang` and
  * campaign keys are not the page's and never count.
  */
 export function isCompanyProfileStateVariant(search: PrivateCompanySearchState): boolean {
-  return search.plati !== undefined
+  return search.plati !== undefined || search.listaAnaf !== undefined
 }

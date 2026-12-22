@@ -1,4 +1,6 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
+import { isAnafSecondaryLinksEnabled } from '@/config/env'
+import { AnafEvidencePage } from '@/features/private-companies/components/profile/anaf-secondary'
 import { isSeedCurrent } from '@/features/procurement/lib/disclosure-seed'
 import { CompanyProfilePage } from '@/features/private-companies/components/profile/company-profile-page'
 import {
@@ -36,7 +38,13 @@ function PrivateCompanyRoutePage() {
   const profile = isSuccess ? data : isError ? undefined : seed
   // While the page is mounted it names the tab; in the route's own states — loading, failed, not found, including
   // after the page unmounts — the tab says the CUI alone, never a company no longer shown.
-  useClientDocumentTitle(profile ? null : buildPrivateCompanyNeutralTitle(companyCui))
+  // The server's evidence already says there is no profile, so a failed read here does not take it away.
+  const anaf = isAnafSecondaryLinksEnabled() && !profile && (isSuccess || loaderData?.anaf !== undefined)
+  useClientDocumentTitle(profile || anaf ? null : buildPrivateCompanyNeutralTitle(companyCui))
+
+  if (anaf) {
+    return <AnafEvidencePage key={companyCui} cui={companyCui} seed={loaderData?.anaf?.evidence} date={search.listaAnaf} />
+  }
 
   if (isLoading && !profile) {
     return <CompanyProfileSkeleton />
