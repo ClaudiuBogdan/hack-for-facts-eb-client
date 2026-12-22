@@ -28768,8 +28768,8 @@ msgstr "Eurostat: the 2025 deficit, second notification (21 October 2026)"
 #~ msgstr "Undated events cannot be filtered by period — choose another view for a date range."
 
 #: src/features/legal/components/act-timeline-band.tsx:80
-msgid "Evenimentele marcate „Monitorul Oficial” sunt susținute de o publicare în Monitor; cele marcate „Portal” provin din evidența Portal Legislativ. Unele trimiteri ale instanțelor la modificări sau completări sunt omise; trimiterile la abrogări și evenimentele de statut înregistrate sunt păstrate."
-msgstr "Events marked “Official Gazette” are backed by a publication in the Gazette; those marked “Portal” come from Portal Legislativ’s records. Some court references to amendments or additions are omitted; references to repeals and recorded status events are kept."
+msgid "Evenimentele marcate „Monitorul Oficial” sunt susținute de o publicare în Monitor; cele marcate „Portal” provin din evidența Portal Legislativ. Unele trimiteri ale instanțelor la modificări sau completări sunt omise. Trimiterile la abrogări sunt păstrate; abrogările totale susținute doar de o trimitere, fără marcajul Portalului, sunt omise."
+msgstr "Events marked “Official Gazette” are backed by a publication in the Gazette; those marked “Portal” come from Portal Legislativ’s records. Some court references to amendments or additions are omitted. References to repeals are kept; full repeals backed only by a reference, without the Portal’s own mark, are left out."
 
 #: src/features/learning/components/interactive/SalaryTaxCalculator.tsx:240
 msgid "Ever wondered where your money actually goes?"
