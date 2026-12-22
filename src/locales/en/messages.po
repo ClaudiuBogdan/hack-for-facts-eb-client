@@ -13547,6 +13547,10 @@ msgstr "Budget of the parliamentary institutions"
 msgid "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 msgstr "The combined budget of {count, plural, one {a group of # public institution} other {a group of # public institutions}}: revenue, spending and the institutions in the group."
 
+#: src/routes/entities.group.$cuis.tsx:151
+msgid "Bugetul însumat al unui grup de instituții publice: venituri, cheltuieli și instituțiile din grup."
+msgstr "The combined budget of a group of public institutions: revenue, spending and the institutions in the group."
+
 #: src/components/errors/not-found-page.tsx:11
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:365
 #: src/features/national-budget/home/components/person-head.tsx:230
