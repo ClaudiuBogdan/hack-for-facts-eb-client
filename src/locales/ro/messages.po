@@ -3689,7 +3689,7 @@ msgid "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni}
 msgstr "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
 
 #: src/features/entity-groups/components/group-page.tsx:44
-#: src/routes/entities.group.$cuis.tsx:139
+#: src/routes/entities.group.$cuis.tsx:140
 msgid "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 msgstr "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 
@@ -9095,7 +9095,7 @@ msgstr "Avansat: fixează sursa"
 msgid "Afacerea"
 msgstr "Afacerea"
 
-#: src/features/parliament/components/member-overview-tab.tsx:107
+#: src/features/parliament/components/member-overview-tab.tsx:109
 #: src/features/parliament/components/member-profile-skeleton.tsx:186
 msgid "Afiliere la grup parlamentar"
 msgstr "Afiliere la grup parlamentar"
@@ -9179,7 +9179,7 @@ msgstr "Afișează-le pe grafic"
 msgid "Afișezi o versiune anume a textului."
 msgstr "Afișezi o versiune anume a textului."
 
-#: src/features/parliament/components/member-overview-tab.tsx:62
+#: src/features/parliament/components/member-overview-tab.tsx:64
 msgid "Aflați detalii despre cariera parlamentară a {memberName}, inclusiv funcții și roluri deținute."
 msgstr "Aflați detalii despre cariera parlamentară a {memberName}, inclusiv funcții și roluri deținute."
 
@@ -9735,6 +9735,14 @@ msgstr "Alegerile comparate"
 msgid "Alegerile din {0} au fost anulate și reluate în 2025. Rezultatele publicate păstrează mențiunea."
 msgstr "Alegerile din {0} au fost anulate și reluate în 2025. Rezultatele publicate păstrează mențiunea."
 
+#: src/features/parliament/components/member-election-link.tsx:33
+msgid "Alegerile parlamentare din {year}"
+msgstr "Alegerile parlamentare din {year}"
+
+#: src/features/parliament/components/member-election-link.tsx:33
+msgid "Alegerile parlamentare parțiale din {year}"
+msgstr "Alegerile parlamentare parțiale din {year}"
+
 #: src/features/privacy/components/cookie-settings-page.tsx:159
 msgid "Alegerile tale"
 msgstr "Alegerile tale"
@@ -9799,8 +9807,8 @@ msgid "Alerts when important changes occur"
 msgstr "Alerte când apar modificări importante"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:74
-msgid "Ales"
-msgstr "Ales"
+#~ msgid "Ales"
+#~ msgstr "Ales"
 
 #: src/features/elections/analytics/lib/mandate-notes.ts:23
 msgid "Alianța Dreapta Unită USR - PMP - Forța Dreptei și Alianța PSD + PNL sunt linii proprii; celelalte alianțe (și listele Dreapta Unită cu mai puține partide) și partidele mici sunt „Alte partide\"."
@@ -11849,7 +11857,7 @@ msgstr "Arată doar acest județ"
 msgid "Arată doar instituția"
 msgstr "Arată doar instituția"
 
-#: src/features/entity-groups/components/group-page.tsx:256
+#: src/features/entity-groups/components/group-page.tsx:257
 msgid "Arată doar instituțiile din grup"
 msgstr "Arată doar instituțiile din grup"
 
@@ -11951,7 +11959,7 @@ msgid "Arată pe ce s-au cheltuit banii"
 msgstr "Arată pe ce s-au cheltuit banii"
 
 #: src/features/entity-groups/components/group-header.tsx:107
-#: src/features/entity-groups/components/group-page.tsx:260
+#: src/features/entity-groups/components/group-page.tsx:261
 msgid "Arată per capita"
 msgstr "Arată per capita"
 
@@ -12030,7 +12038,7 @@ msgid "Arată tot intervalul"
 msgstr "Arată tot intervalul"
 
 #: src/features/entity-groups/components/group-header.tsx:107
-#: src/features/entity-groups/components/group-page.tsx:260
+#: src/features/entity-groups/components/group-page.tsx:261
 msgid "Arată total"
 msgstr "Arată total"
 
@@ -13419,6 +13427,7 @@ msgstr "Răsfoiți seturile dvs. de date sau pe cele partajate, apoi previzualiz
 #: src/features/elections/results/components/place-result-search.tsx:83
 #: src/features/elections/results/lib/contest-words.ts:17
 #: src/features/justice/lib/analysis-text.ts:54
+#: src/features/parliament/components/member-election-link.tsx:15
 #: src/features/private-companies/components/analytics/analytics-maps.tsx:238
 #: src/features/private-companies/lib/company-analytics-sentence.ts:73
 #: src/features/procurement/lib/buyer-text.ts:30
@@ -13743,7 +13752,7 @@ msgstr "Bugetul instituției"
 msgid "Bugetul instituțiilor parlamentare"
 msgstr "Bugetul instituțiilor parlamentare"
 
-#: src/routes/entities.group.$cuis.tsx:149
+#: src/routes/entities.group.$cuis.tsx:153
 msgid "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 msgstr "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 
@@ -14748,7 +14757,7 @@ msgstr "care stabilesc reguli"
 msgid "Care sunt cele mai încărcate instanțe din județul Cluj?"
 msgstr "Care sunt cele mai încărcate instanțe din județul Cluj?"
 
-#: src/features/parliament/components/member-overview-tab.tsx:59
+#: src/features/parliament/components/member-overview-tab.tsx:61
 #: src/features/parliament/lib/member-detail-nav.ts:41
 #: src/features/parliament/lib/member-detail-nav.ts:83
 msgid "Carieră parlamentară"
@@ -18379,8 +18388,8 @@ msgid "Circulația pe drumurile publice"
 msgstr "Circulația pe drumurile publice"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:56
-msgid "Circumscripția {constituency}"
-msgstr "Circumscripția {constituency}"
+#~ msgid "Circumscripția {constituency}"
+#~ msgstr "Circumscripția {constituency}"
 
 #: src/features/parliament/components/parliament-group-detail-page.tsx:319
 msgid "circumscripție"
@@ -18402,7 +18411,7 @@ msgstr "Circumscripție nespecificată"
 msgid "circumscripții reprezentate"
 msgstr "circumscripții reprezentate"
 
-#: src/features/parliament/components/member-overview-tab.tsx:68
+#: src/features/parliament/components/member-overview-tab.tsx:70
 msgid "Circumscripțiile electorale și componența grupurilor parlamentare se pot modifica între legislaturi. Pentru context legislativ, consultă <0>lista membrilor din {county}</0>."
 msgstr "Circumscripțiile electorale și componența grupurilor parlamentare se pot modifica între legislaturi. Pentru context legislativ, consultă <0>lista membrilor din {county}</0>."
 
@@ -22822,7 +22831,7 @@ msgstr "Curățenie și întreținerea clădirilor"
 #~ msgid "curent"
 #~ msgstr ""
 
-#: src/features/parliament/components/member-overview-tab.tsx:86
+#: src/features/parliament/components/member-overview-tab.tsx:88
 msgid "Curent"
 msgstr "Curent"
 
@@ -23632,8 +23641,8 @@ msgstr "Datele au fost preluate de noi la {captured}."
 #~ msgstr "Datele de identificare sunt cele raportate de sursă și nu au fost încă verificate."
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:94
-msgid "Datele despre alegeri (voturi obținute, procent, poziția pe listă) provin din setul de date electorale, care nu este încă publicat în platformă. Nu înseamnă că acest parlamentar nu are un rezultat electoral."
-msgstr "Datele despre alegeri (voturi obținute, procent, poziția pe listă) provin din setul de date electorale, care nu este încă publicat în platformă. Nu înseamnă că acest parlamentar nu are un rezultat electoral."
+#~ msgid "Datele despre alegeri (voturi obținute, procent, poziția pe listă) provin din setul de date electorale, care nu este încă publicat în platformă. Nu înseamnă că acest parlamentar nu are un rezultat electoral."
+#~ msgstr "Datele despre alegeri (voturi obținute, procent, poziția pe listă) provin din setul de date electorale, care nu este încă publicat în platformă. Nu înseamnă că acest parlamentar nu are un rezultat electoral."
 
 #: src/features/landing/lib/people.ts:88
 #~ msgid "Datele despre banii publici există deja — dar în zeci de portaluri care nu vorbesc între ele. Transparenta le pune la un loc și spune, de fiecare dată, de unde vine cifra."
@@ -24986,7 +24995,7 @@ msgstr "depuse la ANAF"
 msgid "deputat"
 msgstr "deputat"
 
-#: src/features/parliament/components/member-overview-tab.tsx:50
+#: src/features/parliament/components/member-overview-tab.tsx:52
 msgid "deputat ales pentru circumscripția {county}"
 msgstr "deputat ales pentru circumscripția {county}"
 
@@ -24997,6 +25006,10 @@ msgstr "deputați"
 #: src/features/parliament/components/parliament-members-list-page.tsx:50
 msgid "Deputați și senatori"
 msgstr "Deputați și senatori"
+
+#: src/features/parliament/components/member-alegeri-tab.tsx:27
+msgid "Deputații minorităților naționale primesc mandatul la nivel național, nu într-un județ."
+msgstr "Deputații minorităților naționale primesc mandatul la nivel național, nu într-un județ."
 
 #: src/features/parliament/lib/parliament-sections.ts:65
 msgid "Deputații și senatorii, cu grupul din care fac parte și județul pe care îl reprezintă."
@@ -25587,6 +25600,10 @@ msgstr ""
 #: src/features/procurement/lib/home-model.ts:226
 msgid "Dialog competitiv"
 msgstr "Dialog competitiv"
+
+#: src/features/parliament/components/member-election-link.tsx:16
+msgid "diaspora"
+msgstr "diaspora"
 
 #: src/features/elections/catalog/elections-catalog-text.ts:130
 #: src/features/elections/catalog/elections-catalog-text.ts:147
@@ -30620,7 +30637,7 @@ msgid "fără salariați"
 msgstr "fără salariați"
 
 #: src/features/challenges/components/analysis/use-entity-transfers-view.tsx:129
-#: src/features/entity-groups/hooks/use-group-transfers.tsx:101
+#: src/features/entity-groups/hooks/use-group-transfers.tsx:105
 msgid "fără schimbare"
 msgstr "fără schimbare"
 
@@ -30769,7 +30786,7 @@ msgid "Fără titlu publicat"
 msgstr "Fără titlu publicat"
 
 #: src/features/challenges/components/analysis/use-entity-transfers-view.tsx:130
-#: src/features/entity-groups/hooks/use-group-transfers.tsx:102
+#: src/features/entity-groups/hooks/use-group-transfers.tsx:106
 msgid "fără transferuri"
 msgstr "fără transferuri"
 
@@ -32941,15 +32958,15 @@ msgstr "Forum"
 msgid "Forum discussion"
 msgstr "Discuție pe forum"
 
-#: src/features/parliament/components/member-overview-tab.tsx:49
+#: src/features/parliament/components/member-overview-tab.tsx:51
 msgid "Fost deputat ales pentru circumscripția {county}"
 msgstr "Fost deputat ales pentru circumscripția {county}"
 
-#: src/features/parliament/components/member-overview-tab.tsx:112
+#: src/features/parliament/components/member-overview-tab.tsx:114
 msgid "Fost membru al grupului parlamentar"
 msgstr "Fost membru al grupului parlamentar"
 
-#: src/features/parliament/components/member-overview-tab.tsx:52
+#: src/features/parliament/components/member-overview-tab.tsx:54
 msgid "Fost senator ales pentru circumscripția {county}"
 msgstr "Fost senator ales pentru circumscripția {county}"
 
@@ -33780,7 +33797,7 @@ msgid "Grup / membru"
 msgstr "Grup / membru"
 
 #: src/features/entity-groups/components/group-page.tsx:44
-#: src/routes/entities.group.$cuis.tsx:138
+#: src/routes/entities.group.$cuis.tsx:139
 msgid "Grup de instituții publice"
 msgstr "Grup de instituții publice"
 
@@ -36294,7 +36311,7 @@ msgstr "Închiriere și leasing"
 #~ msgstr "include actele abrogate sau ieșite din vigoare"
 
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:103
-#: src/features/entity-groups/components/group-page.tsx:256
+#: src/features/entity-groups/components/group-page.tsx:257
 msgid "Include instituțiile finanțate"
 msgstr "Include instituțiile finanțate"
 
@@ -38719,6 +38736,10 @@ msgstr "județul {0}"
 #: src/features/statistics/components/uat-map/uat-map-series.ts:42
 msgid "Județul {0}"
 msgstr "Județul {0}"
+
+#: src/features/parliament/components/member-election-link.tsx:18
+msgid "județul {county}"
+msgstr "județul {county}"
 
 #: src/features/landing/components/budget-map/uat-info.tsx:47
 #: src/features/procurement/hooks/use-procurement-analytics.ts:323
@@ -42046,7 +42067,7 @@ msgstr "mandat încheiat"
 
 #: src/features/parliament/components/member-detail-hero.tsx:93
 #: src/features/parliament/components/member-list-row.tsx:33
-#: src/features/parliament/components/member-overview-tab.tsx:86
+#: src/features/parliament/components/member-overview-tab.tsx:88
 #: src/features/parliament/components/parliament-group-detail-page.tsx:110
 #: src/features/parliament/components/parliament-members-list-rows.tsx:31
 msgid "Mandat încheiat"
@@ -42157,6 +42178,10 @@ msgstr "Mandatele deținute în prezent de acest grup, în legislatura {legislat
 #: src/features/elections/analytics/lib/mandate-notes.ts:21
 msgid "Mandatele independenților sunt grupate pe o singură linie."
 msgstr "Mandatele independenților sunt grupate pe o singură linie."
+
+#: src/features/parliament/components/member-election-link.tsx:42
+msgid "Mandatele minorităților naționale la alegerile din {day}"
+msgstr "Mandatele minorităților naționale la alegerile din {day}"
 
 #: src/features/elections/catalog/contest-figures.ts:97
 msgid "Mandatele nu sunt în date."
@@ -42757,7 +42782,7 @@ msgctxt "committee role"
 msgid "Membru"
 msgstr "Membru"
 
-#: src/features/parliament/components/member-overview-tab.tsx:113
+#: src/features/parliament/components/member-overview-tab.tsx:115
 msgid "Membru al grupului parlamentar"
 msgstr "Membru al grupului parlamentar"
 
@@ -44103,8 +44128,8 @@ msgid "Neafiliat"
 msgstr "Neafiliat"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:74
-msgid "Neales"
-msgstr "Neales"
+#~ msgid "Neales"
+#~ msgstr "Neales"
 
 #: src/features/parliament/components/vote-member-result-card.tsx:122
 msgid "Neasociat unui profil"
@@ -46917,7 +46942,7 @@ msgstr "Nu am putut citi starea registrului comerțului; datele de registru nu s
 msgid "Nu am putut citi sumele instituțiilor din grup."
 msgstr "Nu am putut citi sumele instituțiilor din grup."
 
-#: src/features/entity-groups/components/group-page.tsx:207
+#: src/features/entity-groups/components/group-page.tsx:208
 msgid "Nu am putut citi veniturile și cheltuielile grupului."
 msgstr "Nu am putut citi veniturile și cheltuielile grupului."
 
@@ -47114,7 +47139,7 @@ msgstr "Nu am putut localiza intervenția din link în această stenogramă."
 msgid "Nu am putut trimite cererea. Încearcă din nou mai târziu."
 msgstr "Nu am putut trimite cererea. Încearcă din nou mai târziu."
 
-#: src/features/entity-groups/components/group-page.tsx:104
+#: src/features/entity-groups/components/group-page.tsx:105
 msgid "Nu am putut verifica ce instituții sunt în grup."
 msgstr "Nu am putut verifica ce instituții sunt în grup."
 
@@ -52835,11 +52860,11 @@ msgstr "PostHog"
 msgid "Posturi ocupate (S)"
 msgstr "Posturi ocupate (S)"
 
-#: src/features/parliament/components/member-overview-tab.tsx:90
+#: src/features/parliament/components/member-overview-tab.tsx:92
 msgid "Posturi, roluri și afilieri înregistrate pentru acest mandat."
 msgstr "Posturi, roluri și afilieri înregistrate pentru acest mandat."
 
-#: src/features/parliament/components/member-overview-tab.tsx:91
+#: src/features/parliament/components/member-overview-tab.tsx:93
 msgid "Posturi, roluri, afiliere la grup parlamentar și alte informații relevante."
 msgstr "Posturi, roluri, afiliere la grup parlamentar și alte informații relevante."
 
@@ -54047,7 +54072,6 @@ msgid "Procedurile sunt numărate de analiza SEAP, pe contractele de sine stăt�
 msgstr "Procedurile sunt numărate de analiza SEAP, pe contractele de sine stătătoare din perioadă; acordurile-cadru sunt numărate separat, așa că numărul lor poate fi sub cel al contractelor din lista firmei."
 
 #: src/features/elections/catalog/election-result-figures.tsx:60
-#: src/features/parliament/components/member-alegeri-tab.tsx:66
 msgid "Procent"
 msgstr "Procent"
 
@@ -54086,8 +54110,8 @@ msgid "Procentele din venituri: calculat de Transparenta.eu."
 msgstr "Procentele din venituri: calculat de Transparenta.eu."
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:46
-msgid "Procentele și numărul de voturi reflectă rezultatul din circumscripția în care candidatul a concurat."
-msgstr "Procentele și numărul de voturi reflectă rezultatul din circumscripția în care candidatul a concurat."
+#~ msgid "Procentele și numărul de voturi reflectă rezultatul din circumscripția în care candidatul a concurat."
+#~ msgstr "Procentele și numărul de voturi reflectă rezultatul din circumscripția în care candidatul a concurat."
 
 #: src/features/legal/lib/analytics-notes-text.ts:67
 msgid "Procentele sunt calculate pe pagină din numărători."
@@ -56687,7 +56711,7 @@ msgstr "Raportare:"
 #~ msgid "Reprezentanți"
 #~ msgstr "Reprezentanți"
 
-#: src/features/parliament/components/member-overview-tab.tsx:97
+#: src/features/parliament/components/member-overview-tab.tsx:99
 #: src/features/parliament/components/member-profile-skeleton.tsx:185
 msgid "Reprezentare"
 msgstr "Reprezentare"
@@ -57210,7 +57234,6 @@ msgid "rezultat"
 msgstr "rezultat"
 
 #: src/features/ngos/organization/year-reading.ts:11
-#: src/features/parliament/components/member-alegeri-tab.tsx:72
 #: src/features/parliament/components/votes-register-filters.tsx:320
 #: src/features/statistics/components/comparison/comparison-result-band.tsx:140
 msgid "Rezultat"
@@ -57318,6 +57341,10 @@ msgstr "Rezultate pe funcție și zonă"
 #~ msgid "Rezultate servicii"
 #~ msgstr ""
 
+#: src/features/parliament/components/member-election-link.tsx:42
+msgid "Rezultatele alegerilor din {day}: {chamber}, {place}"
+msgstr "Rezultatele alegerilor din {day}: {chamber}, {place}"
+
 #: src/features/landing/lib/landing-groups.ts:146
 msgid "Rezultatele alegerilor, pe partide: voturi și prezență la fiecare scrutin."
 msgstr "Rezultatele alegerilor, pe partide: voturi și prezență la fiecare scrutin."
@@ -57326,9 +57353,13 @@ msgstr "Rezultatele alegerilor, pe partide: voturi și prezență la fiecare scr
 msgid "Rezultatele căutării"
 msgstr "Rezultatele căutării"
 
+#: src/features/parliament/components/member-alegeri-tab.tsx:19
+msgid "Rezultatele de pe site arată voturile pe partide, alianțe și candidați independenți. Nu avem voturile fiecărui parlamentar în parte."
+msgstr "Rezultatele de pe site arată voturile pe partide, alianțe și candidați independenți. Nu avem voturile fiecărui parlamentar în parte."
+
 #: src/features/parliament/components/member-alegeri-tab.tsx:91
-msgid "Rezultatele electorale nu sunt încă integrate"
-msgstr "Rezultatele electorale nu sunt încă integrate"
+#~ msgid "Rezultatele electorale nu sunt încă integrate"
+#~ msgstr "Rezultatele electorale nu sunt încă integrate"
 
 #: src/features/elections/catalog/election-contest-page.tsx:329
 #: src/features/elections/results/components/contest-sections.tsx:198
@@ -57359,7 +57390,7 @@ msgstr "Rezultatele și prezența pe județe pentru întrebarea {number} a refer
 msgid "Rezultatul"
 msgstr "Rezultatul"
 
-#: src/features/parliament/components/member-alegeri-tab.tsx:42
+#: src/features/parliament/components/member-alegeri-tab.tsx:18
 #: src/features/parliament/lib/member-detail-nav.ts:71
 #: src/features/parliament/lib/member-detail-nav.ts:89
 msgid "Rezultatul alegerilor"
@@ -57378,8 +57409,8 @@ msgid "Rezultatul din toată țara"
 msgstr "Rezultatul din toată țara"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:43
-msgid "Rezultatul electoral care a dus la mandatul actual al {memberName}."
-msgstr "Rezultatul electoral care a dus la mandatul actual al {memberName}."
+#~ msgid "Rezultatul electoral care a dus la mandatul actual al {memberName}."
+#~ msgstr "Rezultatul electoral care a dus la mandatul actual al {memberName}."
 
 #: src/features/elections/results/components/place-result-search.tsx:53
 msgid "Rezultatul în alt loc"
@@ -58769,7 +58800,7 @@ msgstr "Se încarcă voturile zilei"
 msgid "se încarcă…"
 msgstr "se încarcă…"
 
-#: src/features/entity-groups/components/group-page.tsx:114
+#: src/features/entity-groups/components/group-page.tsx:115
 #: src/features/legal/components/changes/legislation-changes-page.tsx:261
 #: src/features/legal/components/legislation-act-finder.tsx:745
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:443
@@ -59979,7 +60010,7 @@ msgstr "Senat {year}"
 msgid "senator"
 msgstr "senator"
 
-#: src/features/parliament/components/member-overview-tab.tsx:53
+#: src/features/parliament/components/member-overview-tab.tsx:55
 msgid "senator ales pentru circumscripția {county}"
 msgstr "senator ales pentru circumscripția {county}"
 
@@ -70506,8 +70537,8 @@ msgid "Voturi nule"
 msgstr "Voturi nule"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:60
-msgid "Voturi obținute"
-msgstr "Voturi obținute"
+#~ msgid "Voturi obținute"
+#~ msgstr "Voturi obținute"
 
 #: src/features/parliament/components/vote-detail-skeleton.tsx:130
 #: src/features/parliament/components/vote-party-chart.tsx:242
@@ -70632,6 +70663,10 @@ msgstr "Voturile primului clasat"
 #: src/features/parliament/components/member-voting-tab.tsx:146
 msgid "Voturile publicate pentru {memberName} sunt afișate mai jos. Puteți consulta și lista completă de voturi din <0>{chamberLabel}</0>."
 msgstr "Voturile publicate pentru {memberName} sunt afișate mai jos. Puteți consulta și lista completă de voturi din <0>{chamberLabel}</0>."
+
+#: src/features/parliament/components/member-alegeri-tab.tsx:20
+#~ msgid "Voturile se numără pe liste și pe candidați independenți. Nu avem câte voturi a primit fiecare parlamentar de pe o listă."
+#~ msgstr "Voturile se numără pe liste și pe candidați independenți. Nu avem câte voturi a primit fiecare parlamentar de pe o listă."
 
 #: src/routes/alegeri/analize.tsx:24
 msgid "Voturile și mandatele partidelor la alegerile parlamentare, europene și locale, cu evoluția ponderilor de la o alegere la alta."

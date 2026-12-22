@@ -349,24 +349,13 @@ describe('the member profile in English', () => {
   })
 
   it('translates the election and portrait tabs', () => {
-    profileMock.mockReturnValue(
-      settled({ electionResult: { electionName: 'Elections 2024', constituency: 'Cluj', votesReceived: 12345, votesSharePercent: 31.25, elected: true, electionDate: '2024-12-01' } }),
-    )
     const { unmount } = render(<MemberAlegeriTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Election result' })).toBeInTheDocument()
-    expect(screen.getByText('Cluj constituency')).toBeInTheDocument()
-    expect(screen.getByText('12,345')).toBeInTheDocument()
-    expect(screen.getByText('Elected')).toBeInTheDocument()
-    expect(screen.getByText('1 December 2024')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Results of the election of 1 December 2024: Chamber of Deputies, Cluj county' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
     unmount()
 
     profileMock.mockReturnValue(settled({}))
-    const empty = render(<MemberAlegeriTab member={formerDeputy} />)
-    expect(screen.getByText('Election results are not yet included')).toBeInTheDocument()
-    expect(pageText()).not.toMatch(ROMANIAN)
-    empty.unmount()
-
     const portrait = render(<MemberPortretTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Official portrait' })).toBeInTheDocument()
     expect(screen.getByText('The official portrait is not available')).toBeInTheDocument()

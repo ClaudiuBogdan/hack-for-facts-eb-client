@@ -9,6 +9,7 @@ import {
   formatMemberMandatePeriod,
   formatMemberName,
 } from "../lib/formatting";
+import { memberElection } from "../lib/member-election";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import {
   memberDetailNoticeClassName,
@@ -23,6 +24,7 @@ import {
   MemberProfilePartyBadge,
 } from "./member-profile-card";
 import { MemberCommitteesSection } from "./member-committees-section";
+import { MemberElectionLink } from "./member-election-link";
 
 type Props = {
   readonly member: ParliamentMember;
@@ -124,6 +126,12 @@ export function MemberOverviewTab({ member }: Props) {
             params={{ groupId: member.groupId }}
           />
         </div>
+
+        {memberElection(member) ? (
+          <p className="text-base leading-7">
+            <MemberElectionLink member={member} />
+          </p>
+        ) : null}
       </section>
 
       <MemberCommitteesSection member={member} />

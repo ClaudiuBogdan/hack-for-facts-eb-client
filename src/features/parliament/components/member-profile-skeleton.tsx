@@ -251,8 +251,8 @@ function MemberTabBodySkeleton({
     )
   }
 
-  // `alegeri` and `portret` have no live backing: both render a short notice
-  // saying the dataset is not integrated yet, and nothing else.
+  // `alegeri` leads to the election results and `portret` says that there is
+  // no portrait: a short notice each, and nothing else.
   if (activeTab === 'alegeri' || activeTab === 'portret') {
     return <NoticeSkeleton lines={2} />
   }
