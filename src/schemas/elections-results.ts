@@ -239,16 +239,6 @@ export type PlaceTalliesResponse = z.infer<typeof placeTalliesResponseSchema>
 export const presidentResponseSchema = scopeCountiesResponseSchema.extend({ r1: talliesSchema.nullable(), r2: talliesSchema.nullable() })
 export type PresidentResponse = z.infer<typeof presidentResponseSchema>
 
-/** One page of a county's localities at the Chamber 2024, from the county's own contest. */
-export const chamberPlacesResponseSchema = z.object({
-  places: z.object({
-    total: z.number().int(),
-    hasMore: z.boolean(),
-    items: z.array(z.object({ place: z.object({ sirutaCode: z.string().nullable(), name: z.string() }), tallies: z.array(mapTallySchema) })),
-  }),
-})
-export type ChamberPlacesResponse = z.infer<typeof chamberPlacesResponseSchema>
-
 /** One county's council, read from its own contest. */
 export const countyCouncilResponseSchema = z.object({ electionResult: talliesSchema.nullable() })
 export type CountyCouncilResponse = z.infer<typeof countyCouncilResponseSchema>

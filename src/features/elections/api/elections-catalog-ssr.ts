@@ -6,16 +6,14 @@ import type {
   ElectionContestPage,
   ElectionContestsSearch,
   ElectionEvent,
-  ElectionEventPage,
   ElectionResult,
-  ElectionsCatalogSearch,
 } from '@/schemas/elections-catalog'
 import { readMayoraltyEdition } from '../analytics/api/elections-analytics-api'
 import { ballotDaysOf } from '../lib/election-days'
 import { electionResultTarget } from '../lib/elections-catalog-keys'
 import { mayorCountsOf, mayorYearOf, questionSource, seedKeyOfSource, type ElectionSeed, type ResultSource } from '../results/lib/election-views'
 import { contestsAskedFor, firstScreenOf } from '../results/lib/first-screen'
-import { fetchElectionContest, fetchElectionContests, fetchElectionEvent, fetchElectionEvents, fetchElectionResult } from './elections-catalog-api'
+import { fetchElectionContest, fetchElectionContests, fetchElectionEvent, fetchElectionResult } from './elections-catalog-api'
 
 /**
  * The elections pages' server reads, for the route loaders only.
@@ -51,10 +49,6 @@ export async function settle<T>(what: string, read: () => Promise<T>): Promise<T
 
 /** The request's signal, aborted at the elections pages' deadline too. */
 export const deadline = (signal: AbortSignal) => withDeadline(signal, SSR_DEADLINE_MS) ?? signal
-
-export async function readElectionEventsForSsr(search: ElectionsCatalogSearch, signal: AbortSignal): Promise<ElectionEventPage | undefined> {
-  return settle('events', () => fetchElectionEvents(search, deadline(signal)))
-}
 
 export interface ElectionEventServerRead {
   /** `null`: the API has no such event. Absent: the read failed. */

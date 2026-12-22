@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ElectionUatTable } from '@/schemas/election-uat-table'
-import { chamberPlacesResponseSchema } from '@/schemas/elections-results'
-import { chamberPlacesOf, placeVoteShare } from './party-map'
+import { scopeCountiesResponseSchema } from '@/schemas/elections-results'
+import { placeVoteShare, scopeCountiesOf } from './party-map'
 import { localityRanks, localityRows } from './locality-map'
 
 const table: ElectionUatTable = {
@@ -22,17 +22,17 @@ describe('Hartă locality measures', () => {
     { valid: '51', percent: '58.82', reported: '50', value: 0.5882, basis: 'published' },
     { valid: null, percent: null, reported: '50', value: 0.6, basis: 'reported' },
     { valid: '100', percent: null, reported: '50', value: 0.6, basis: 'reported' },
-  ])('matches the previous Chamber drill-down for %o', ({ valid, percent, reported, value, basis }) => {
+  ])('reads a locality’s share as the county map reads a county’s, for %o', ({ valid, percent, reported, value, basis }) => {
     const actorKey = 'partidul-social-democrat'
     const tally = (key: string, votes: string) => ({
       measure: 'votes', allocationPhase: 'none', status: 'VERIFIED', value: votes, competitor: { kind: 'party', actorKey: key, label: key },
     })
     const tallies = [{ ...tally(actorKey, '30'), share: percent === null ? null : { percent, denominator: valid } }, tally('partidul-national-liberal', '20')]
-    const [oldPlace] = chamberPlacesOf([chamberPlacesResponseSchema.parse({ places: { total: 1, hasMore: false, items: [{ place: { sirutaCode: '1', name: 'A' }, tallies }] } })])
-    const oldShare = placeVoteShare(oldPlace, 'psd')
-    expect(oldShare).toMatchObject({ value: expect.closeTo(value, 10), basis })
+    const [county] = scopeCountiesOf('eu2024', scopeCountiesResponseSchema.parse({ counties: { total: 1, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies }] } })).counties
+    const countyShare = placeVoteShare(county, 'psd')
+    expect(countyShare).toMatchObject({ value: expect.closeTo(value, 10), basis })
     const columns = { ...table, valid: [valid, null, null], reportedVotes: [reported, null, null], actorVotes: [{ actorKey, votes: ['30', null, null], share: [percent, null, null] }] }
-    expect(localityRows(columns, { kind: 'power', actors: [actorKey] })[0]).toMatchObject(oldShare!)
+    expect(localityRows(columns, { kind: 'power', actors: [actorKey] })[0]).toMatchObject(countyShare!)
   })
   it('withholds an unqualified party share despite a valid count', () => {
     const rows = localityRows({ ...table, valid: ['0', '10', '100'] }, { kind: 'power', actors: ['partid-exemplu'] })

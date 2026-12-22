@@ -21,10 +21,6 @@ export function mayoraltyYears(pair: MayoraltyPair): readonly MayoraltyYear[] {
   return isAvailableMayoraltyPair(pair) ? pair.split('-') as MayoraltyYear[] : []
 }
 
-export function mayoraltyEditions(pair: MayoraltyPair): readonly (readonly string[])[] {
-  return mayoraltyYears(pair).map(year => MAYORALTY_DAYS[year])
-}
-
 export function isDerivedMayoraltyYear(year: string): year is '2020' | '2024' {
   return year === '2020' || year === '2024'
 }
