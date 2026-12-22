@@ -48,7 +48,7 @@ type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' 
 /**
  * The next search: every key the address had (children merge over the root's search, so a dropped key comes back),
  * the patch over it, and a default as no value. Of `quarter` and `month`, only the key the period reads takes the
- * patch's value (the controls send both); the other stays as the address had it, so going back finds it.
+ * patch's value (the controls send both); the other stays as the address had it.
  */
 function patchGroupSearch<S extends GroupSearch>(previous: S, patch: GroupViewPatch): S {
   const period = patch.periodType === undefined ? previous.period : patch.periodType === 'YEAR' ? undefined : patch.periodType

@@ -304,8 +304,11 @@ describe('GroupPage', () => {
       await waitFor(() => expect(navigateMock).toHaveBeenCalled())
     }
 
-    it('keeps the quarter in the address when the month view changes something else', async () => {
-      search = { year: 2025, period: 'MONTH', month: '05', quarter: 'Q3' }
+    it.each([
+      ['the quarter in the address when the month view', 'MONTH' as const],
+      ['the month in the address when the quarter view', 'QUARTER' as const],
+    ])('keeps %s changes something else', async (_case, period) => {
+      search = { year: 2025, period, month: '05', quarter: 'Q3' }
       graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
       fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
       renderPage(['4267117', '4505359'])
@@ -314,7 +317,7 @@ describe('GroupPage', () => {
       if (pill === undefined) throw new Error('No per-inhabitant pill.')
       await userEvent.click(pill)
 
-      expect(nextSearch()(search)).toEqual({ year: 2025, period: 'MONTH', month: '05', quarter: 'Q3', normalization: 'per_capita' })
+      expect(nextSearch()(search)).toEqual({ year: 2025, period, month: '05', quarter: 'Q3', normalization: 'per_capita' })
     })
 
     it('keeps the quarter when the reader goes from the quarter view to the month view', async () => {
