@@ -262,9 +262,13 @@ export function PublicInstitutionsHead({ page, onFilters }: { readonly page: Pub
               />
             </span>
           </span>
-          <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          {/* 12 px between them on a phone: at 360 px the four stay on one line in both languages. */}
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-5">
             <FiltersButton page={page} onClick={onFilters} />
             <QuestionsMenu page={page} />
+            <Link to="/entities/group" search={keepLanguage as never} className={LINK}>
+              {t`Creează un grup`}
+            </Link>
             <CopyLink />
           </span>
         </div>
