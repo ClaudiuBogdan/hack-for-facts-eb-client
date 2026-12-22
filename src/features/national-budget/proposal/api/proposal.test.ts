@@ -4,10 +4,24 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { asCsv } from './download'
-import { edition, domains, institutions, allLines, breakdown, change, flips, publicBudget, state, total, findLine, BASES } from './proposal'
+import {
+  edition,
+  domains,
+  institutions,
+  allLines,
+  breakdown,
+  change,
+  flips,
+  publicBudget,
+  state,
+  total,
+  findLine,
+  BASES,
+} from './proposal'
 import source from './budget.json'
 import { inBillions } from '../numbers'
-import { HEIGHT, left, right, ribbons } from '../flow-layout'
+import { buildFlow, hitBand } from '../flow-layout'
+import { ends } from '../weave/labels'
 
 describe('21 December 2026 filing · nominal state budget appropriations, source A', () => {
   it('keeps small amounts distinct from zero at a common scale', () => {
@@ -111,20 +125,73 @@ describe('21 December 2026 filing · nominal state budget appropriations, source
     expect(findLine('i18')!.valuesRon.draft27).toBe(40_531_549_000)
   })
 
-  it('conserves amounts and label spacing after grouping small lines into other', () => {
-    for (const axis of [left, right]) {
-      const connected = axis === left ? 'source' : 'target'
-      expect(axis.reduce((sum, row) => sum + row.amount, 0)).toBe(total.draft27)
-      let last = 0
-      for (const row of axis) {
-        expect(ribbons.filter((band) => band[connected] === row).reduce((sum, band) => sum + band.amount, 0)).toBe(row.amount)
-        const center = row.y + row.height / 2
-        expect(center - 21).toBeGreaterThanOrEqual(last)
-        last = center + 21
-        expect(last).toBeLessThanOrEqual(HEIGHT)
+  it('draws the filed cells with matching endpoints in both directions at every viewport', () => {
+    for (const [w, h] of [
+      [320, 544],
+      [760, 544],
+      [780, 580],
+      [1440, 758],
+      [1920, 980],
+    ]) {
+      for (const axis of ['institution', 'domain'] as const) {
+        const chart = buildFlow(w, h, axis)
+        expect(chart.scaleTotal).toBe(507_666_977_000)
+        expect(chart.unit).toBe(1e9)
+        expect(chart.bands).toHaveLength(131)
+        expect(chart.left.axis).toBe(axis)
+        expect(chart.x0).toBeLessThan(chart.x1)
+        for (const side of [chart.left, chart.right]) {
+          expect(side.group).toHaveLength(side.axis === 'institution' ? 10 : 21)
+          expect(side.group.reduce((sum, row) => sum + row.amount, 0)).toBe(total.draft27)
+          for (const row of side.group) {
+            const expected =
+              row.line?.valuesRon.draft27 ?? institutions.slice(9).reduce((sum, line) => sum + line.valuesRon.draft27, 0)
+            expect(row.amount).toBe(expected)
+            expect(row.dy).toBeCloseTo(
+              row.parts.reduce((sum, p) => sum + p.dy, 0),
+              7,
+            )
+            let y = row.mid - row.dy / 2
+            for (const band of row.parts) {
+              expect(band.ink).toMatch(/^#[a-f0-9]{6}$/)
+              expect(side === chart.left ? band.y0 : band.y1).toBeCloseTo(y, 7)
+              expect(band.dy / chart.pitch).toBeCloseTo(band.size / chart.unit, 9)
+              y += band.dy
+            }
+            expect(y).toBeLessThanOrEqual(chart.h + 0.001)
+          }
+          let last = 0
+          for (const entry of ends(chart, side === chart.left)) {
+            expect(entry.y - entry.height / 2).toBeGreaterThanOrEqual(last)
+            last = entry.y + entry.height / 2
+            expect(last).toBeLessThanOrEqual(chart.h)
+          }
+        }
+        const education = chart.bands.find((b) => b.pair.function === '65' && b.pair.authority === '25')!
+        expect(education.size).toBe(49_193_626_000)
+        expect(hitBand(chart, 0, education.y0 + education.dy / 2)).toBe(education)
+        expect(hitBand(chart, w, education.y1 + education.dy / 2)).toBe(education)
       }
     }
-    expect(ribbons.every((path) => !path.path.includes('NaN'))).toBe(true)
+  })
+
+  it('rescales the weave for all 76 detail views without turning an unpublished cell into zero', () => {
+    for (const line of allLines) {
+      for (const [w, h] of [
+        [390, 405],
+        [1300, 620],
+      ]) {
+        const chart = buildFlow(w, h, 'domain', line)
+        expect(chart.scaleTotal).toBe(line.valuesRon.draft27)
+        expect(chart.left.group).toHaveLength(1)
+        expect(chart.bands.every((p) => p.size > 0)).toBe(true)
+        expect(chart.left.group[0].line).toBe(line)
+        expect(chart.right.group.map((row) => row.amount)).toEqual(
+          breakdown(line).flatMap(({ valuesRon: v }) => (v.draft27 === null ? [] : [v.draft27])),
+        )
+        expect(chart.bands.every((p) => Number.isFinite(p.dy) && p.y0 >= 0 && p.y1 >= 0)).toBe(true)
+      }
+    }
   })
 
   it('keeps the all-government scope separate and reconciles the gap', () => {

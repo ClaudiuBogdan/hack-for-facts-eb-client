@@ -17,13 +17,18 @@ export function lineLink(id?: string) {
   return { to: PATH, search: (old: ProposalSearch) => ({ ...old, linie: id }), preload: false } as const
 }
 
-export function listLink(institution: boolean) {
+// A table link can select a different grouping without changing the saved diagram.
+export function listByInstitution(search: ProposalSearch) {
+  return search.lista ? search.lista !== 'domenii' : search.vedere === 'cine'
+}
+
+export function listLink(institution: boolean, restOnly = false) {
   return {
     to: PATH,
     search: (old: ProposalSearch) => ({
       ...old,
       linie: undefined,
-      lista: institution ? ('institutii' as const) : undefined,
+      lista: restOnly ? ('rest' as const) : institution ? ('institutii' as const) : ('domenii' as const),
       q: undefined,
       sens: undefined,
       ordine: undefined,

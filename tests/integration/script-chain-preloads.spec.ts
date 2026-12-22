@@ -93,7 +93,7 @@ test.describe('Script chain preloads', () => {
   })
 
   for (const { section, path, selector, labels } of [
-    { section: 'proposal', path: '/national-budget/2027/proiect', selector: 'article[data-budget] h1', labels: ['Bugetul de stat pe 2027', 'The 2027 state budget'] },
+    { section: 'proposal', path: '/national-budget/2027/proiect', selector: 'article[data-budget] h1', labels: ['Bugetul României pe 2027', 'Romania’s budget for 2027'] },
     { section: 'landing', path: '/', selector: 'main h1', labels: ['Date publice', 'Public data'] },
     { section: 'legislation', path: '/legislation/acts/72159', selector: 'header dl dt', labels: ['Tip', 'Type'] },
     { section: 'companies', path: '/companies', selector: 'h1', labels: ['Firmele din', 'Companies in'] },

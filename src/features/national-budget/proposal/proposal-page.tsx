@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { t } from '@lingui/core/macro'
 import { findLine } from './api/proposal'
-import { Header, ChapterNav } from './header'
+import { ChapterNav } from './header'
 import { Flow } from './flow'
+import { Stories } from './stories'
 import { PublicTotal } from './public-total'
 import { Detail } from './detail'
 import { Changes } from './changes'
@@ -32,7 +33,7 @@ export function ProposalPage() {
 
   return (
     <article data-budget="" ref={start} tabIndex={-1} className="relative w-full bg-background outline-none">
-      <Header line={line} />
+      <Flow line={line} />
       {linie && !line && (
         <p
           className="mx-auto max-w-6xl px-4 pb-4 text-sm"
@@ -44,9 +45,9 @@ export function ProposalPage() {
         <Detail line={line} />
       ) : (
         <>
-          <Flow />
-          <PublicTotal />
+          <Stories />
           <Changes />
+          <PublicTotal />
           <LineTable />
         </>
       )}

@@ -1,10 +1,14 @@
-# Bugetul de stat pe 2027
+# Bugetul României pe 2027
 
 This page lets someone who has never read a budget find a topic like „școli”, compare it with a named reference and follow its allocations to the original pages. It also distinguishes a ministry's budget from a spending purpose, and the state budget from consolidated public spending.
 
 ## Reading and testing
 
-- Open `/national-budget/2027/proiect`. The two sides of the diagram describe the same money. On small screens switch between the two rankings. Follow a row to see its complete breakdown.
+- Open `/national-budget/2027/proiect?vedere=cine` to follow the threads from institutions to purposes. Switch to `?vedere=ce` to read them in reverse. The two sides describe the same money. The large 508 is rounded to whole billions. The headline, detail views and CSV keep their own precision.
+- On a phone, use the two rankings below the diagram. On a keyboard, focus a label and use the arrow keys to explore both sides. Enter opens the breakdown. The server renders the amounts, table and links even if the canvas is unavailable.
+- The table follows an explicit `vedere` unless `lista` overrides it. The bare URL preserves the original purpose table. `?lista=rest#tabel` lists the 46 institutions grouped in the diagram.
+- Check a wide screen and a laptop. The header, chart and data sections share a centered 80rem column. On shorter screens, the header tightens to leave room for the bottom labels. Only the backgrounds extend beyond the column.
+- The four route-local fonts reproduce the original prototype. Keep their [Besley](fonts/Besley-license.txt) and [Sofia Sans](fonts/SofiaSans-license.txt) licenses with the files.
 - Try `?linie=d65` and `?linie=i25`. The common amount is 49,193,626,000 lei. The two totals differ. Every row links to the corresponding annex.
 - Try `?linie=i35`. Changing the 2026 reference reverses the sign. The forecast published in 2026 is for **2027**. The proposal stays the same.
 - Check that the home page and the existing national budget routes fetch no proposal module, catalogue or stylesheet. The proposal has its own lazy route and Tailwind utility sheet. Keep imports, including the snapshot below, inside that boundary. Give any new links to this route both `preload={false}` and `data-no-warmup=""`. The router and the app have separate ways of preloading a link.

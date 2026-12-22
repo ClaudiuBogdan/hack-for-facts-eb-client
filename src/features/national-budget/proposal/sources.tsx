@@ -28,21 +28,28 @@ export function Sources() {
         <div className="space-y-4">
           <p>
             <Trans>
-              Am folosit proiectul depus la Parlament pe 21 decembrie 2026. Cifrele arată ce a propus Guvernul la acea dată. Amendamentele,
-              bugetul aprobat și plățile efective se urmăresc separat.
+              Am folosit proiectul depus la Parlament pe 21 decembrie 2026. Cifrele arată ce a propus Guvernul la acea dată.
+              Amendamentele, bugetul aprobat și plățile efective se urmăresc separat.
             </Trans>
           </p>
           <p>
             <Trans>
-              În bugetul de stat urmărim creditele bugetare, adică sumele propuse pentru plăți în cursul anului. Folosim sursa A din anexe.
-              Același leu poate fi urmărit după destinație și după instituția care îl gestionează. Cele două totaluri sunt egale. În grafic,
-              la selecție, trasăm un contur mai vizibil pentru legăturile foarte subțiri.
+              În bugetul de stat urmărim creditele bugetare, adică sumele propuse pentru plăți în cursul anului. Folosim sursa A din
+              anexe. Același leu poate fi urmărit după destinație și după instituția care îl gestionează. Cele două totaluri sunt
+              egale.
             </Trans>
           </p>
           <p>
             <Trans>
-              Comparăm sume în lei, fără ajustare pentru inflație. Calculăm diferențele din sumele exacte, apoi le rotunjim. Procentele se
-              raportează la suma cu care comparăm. O celulă goală în document rămâne fără valoare și în tabel.
+              În graficul de ansamblu, un fir întreg reprezintă un miliard de lei. Firele mai subțiri reprezintă fracțiuni de miliard.
+              Cifra din desen este totalul rotunjit. Când alegi un domeniu sau o instituție, valoarea unui fir se schimbă și apare sub
+              sumă.
+            </Trans>
+          </p>
+          <p>
+            <Trans>
+              Comparăm sume în lei, fără ajustare pentru inflație. Calculăm diferențele din sumele exacte, apoi le rotunjim. Procentele
+              se raportează la suma cu care comparăm. O celulă goală în document rămâne fără valoare și în tabel.
             </Trans>
           </p>
         </div>
@@ -57,7 +64,10 @@ export function Sources() {
               <Outbound url={state.sources[0].url}>{t`Anexa 1 · Cheltuieli pe domenii, p. 5`}</Outbound>
             </li>
             <li>
-              <Outbound url={state.sources[1].url}>{t`Anexa 2 · Cheltuieli pe instituții, p. 2`}</Outbound>
+              <Outbound url={state.sources[1].url}>{t`Anexa 2 · Cheltuieli pe surse de finanțare, p. 2`}</Outbound>
+            </li>
+            <li>
+              <Outbound url="https://www.cdep.ro/ords/pls/dic/site2015.page?id=1176">{t`Anexa 3 · Bugetele celor 55 de instituții`}</Outbound>
             </li>
             <li>
               <Outbound url={archive.url}>{t`Toate anexele din proiectul pe 2027 (ZIP)`}</Outbound>

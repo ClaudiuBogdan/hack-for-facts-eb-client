@@ -51,7 +51,7 @@ export function BudgetSearch() {
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
-      className="relative w-full sm:max-w-[24rem]"
+      className="paper-finder"
       role="search"
       aria-label={t`Caută în proiect`}
     >
@@ -75,7 +75,7 @@ export function BudgetSearch() {
         aria-label={t`Caută un domeniu sau o instituție`}
         autoComplete="off"
         maxLength={80}
-        placeholder={t`Caută școli, spitale…`}
+        placeholder={t`Caută școli, armată, Senat…`}
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
         onChange={(event) => {
@@ -127,7 +127,7 @@ export function BudgetSearch() {
         </kbd>
       )}
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-1.5 w-full overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl sm:w-[min(438px,85vw)]">
+        <div className="paper-results absolute right-0 top-full z-40 mt-1.5 w-full overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl sm:w-[min(438px,85vw)]">
           <div role="status" className="border-b bg-muted/50 px-3 py-2.5 text-xs font-medium">
             {items.length ? (
               <>

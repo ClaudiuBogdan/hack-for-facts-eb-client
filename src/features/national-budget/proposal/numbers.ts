@@ -48,9 +48,9 @@ export function axisName(axis: Kind) {
 }
 
 export function referenceNote(base: Base) {
-  if (base === 'old27') return t`Compari două propuneri de sume pentru același an. Prima era o prognoză publicată în martie 2026.`
-  if (base === 'initial26') return t`Compari proiectul cu sumele aprobate în martie 2026, înainte de rectificări.`
-  return t`Compari proiectul cu cât se estima că se va cheltui în tot anul 2026, la depunerea proiectului.`
+  if (base === 'old27') return t`Suma pe care Guvernul o anticipa pentru 2027 în martie 2026.`
+  if (base === 'initial26') return t`Suma aprobată pentru 2026 în martie, înainte de rectificările bugetare.`
+  return t`Suma pe care Guvernul estimează că o va cheltui în tot anul 2026.`
 }
 
 export function tone(n: number) {

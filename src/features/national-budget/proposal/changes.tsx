@@ -4,9 +4,10 @@ import { Trans } from '@lingui/react/macro'
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { domains, institutions, change, flips, ordered, total, type BudgetLine, type Base } from './api/proposal'
+import { ChangeWeave } from './weave/change-weave'
 import { label } from './names'
-import { lineLink, PATH, route, useBase } from './navigation'
-import { amount, percent, referenceNote, sign, tone } from './numbers'
+import { lineLink, listByInstitution, PATH, route, useBase } from './navigation'
+import { amount, percent, sign, tone } from './numbers'
 import { AxisChooser, Delta, ReferenceSelect, Section, sectionTitle } from './shared'
 
 function ChangeColumn({
@@ -67,14 +68,23 @@ function ChangeColumn({
   )
 }
 
+function comparisonSummary(base: Base) {
+  const baseline = amount(total[base])
+  if (base === 'old27') return t`În martie 2026, Guvernul estima că va cheltui ${baseline} în 2027.`
+  if (base === 'initial26') return t`În martie 2026, Parlamentul a aprobat cheltuieli de ${baseline} pentru anul 2026, înainte de rectificări.`
+  return t`Pentru 2026, Guvernul estimează cheltuieli de ${baseline} din bugetul de stat.`
+}
+
 export function Changes() {
   const base = useBase()
-  const byInstitution = route.useSearch().lista === 'institutii'
+  const byInstitution = listByInstitution(route.useSearch())
   const lines = ordered(byInstitution ? institutions : domains, base)
   const rising = lines.filter((line) => change(line.valuesRon, base).delta > 0)
   const falling = lines.filter((line) => change(line.valuesRon, base).delta < 0).reverse()
   const scale = Math.max(...lines.map((line) => Math.abs(change(line.valuesRon, base).delta)))
   const { delta } = change(total, base)
+  const proposal = amount(total.draft27)
+  const difference = amount(Math.abs(delta))
   const count = lines.filter(flips).length
   // Keep the example on the same axis as its link to the filtered table.
   const example = lines.find((line) => line.id === (byInstitution ? 'i35' : 'd83'))!
@@ -89,16 +99,19 @@ export function Changes() {
         <ReferenceSelect hash="schimbari" />
       </div>
       <p className="mt-4 max-w-[52rem] text-pretty leading-relaxed text-foreground/80">
-        {referenceNote(base)}{' '}
+        {comparisonSummary(base)}{' '}
         <strong className="font-semibold text-foreground">
-          {delta > 0 ? <Trans>În total, cu {amount(delta)} mai mult.</Trans> : <Trans>În total, cu {amount(-delta)} mai puțin.</Trans>}
+          {delta > 0
+            ? t`Pentru 2027, Guvernul propune ${proposal}, cu ${difference} mai mult.`
+            : t`Pentru 2027, Guvernul propune ${proposal}, cu ${difference} mai puțin.`}
         </strong>
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b">
         <AxisChooser kind={byInstitution ? 'institution' : 'domain'} hash="schimbari" />
-        <span className="pb-2 text-[13px] text-foreground/70 sm:pb-0">{t`Cele mai mari patru diferențe în lei din fiecare grup`}</span>
+        <span className="change-phone-note pb-2 text-[13px] text-foreground/70 sm:pb-0">{t`Cele mai mari patru diferențe în lei din fiecare grup`}</span>
       </div>
-      <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-10 lg:gap-16">
+      <ChangeWeave rising={rising} falling={falling} base={base} />
+      <div className="change-phone mt-6 grid gap-8 md:grid-cols-2 md:gap-10 lg:gap-16">
         <ChangeColumn lines={rising} base={base} scale={scale} up />
         <ChangeColumn lines={falling} base={base} scale={scale} up={false} />
       </div>
@@ -107,7 +120,13 @@ export function Changes() {
           to={PATH}
           hash="tabel"
           preload={false}
-          search={(old) => ({ ...old, ordine: 'diferenta', sens: undefined, q: undefined })}
+          search={(old) => ({
+            ...old,
+            lista: byInstitution ? 'institutii' : 'domenii',
+            ordine: 'diferenta',
+            sens: undefined,
+            q: undefined,
+          })}
           className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
         >
           {t`Vezi toate diferențele`}
@@ -130,10 +149,12 @@ export function Changes() {
           to={PATH}
           hash="tabel"
           preload={false}
-          search={(old) => ({ ...old, sens: 'schimbat', q: undefined })}
+          search={(old) => ({ ...old, lista: byInstitution ? 'institutii' : 'domenii', sens: 'schimbat', q: undefined })}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
         >
-          {byInstitution ? t`Vezi cele ${count} instituții unde se schimbă sensul` : t`Vezi cele ${count} domenii unde se schimbă sensul`}
+          {byInstitution
+            ? t`Vezi cele ${count} instituții unde se schimbă sensul`
+            : t`Vezi cele ${count} domenii unde se schimbă sensul`}
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </aside>

@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
-import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { Link, useHydrated } from '@tanstack/react-router'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type { BudgetSource } from '@/schemas/budget-proposal'
 import { BASES, change, type Base, type BudgetLine, type Kind } from './api/proposal'
 import { axisName, percent, reference, tone } from './numbers'
 import { baseParam, PATH, route, useBase } from './navigation'
 
-export const frame = 'mx-auto w-full max-w-[1332px] px-4 sm:px-7 md:pr-16 lg:pl-10 lg:pr-[4.5rem]'
+export const frame = 'w-full px-4 sm:px-7 md:pl-[var(--edge)] md:pr-[var(--edge-end)]'
 export const eyebrow = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-foreground/70'
-export const sectionTitle = 'text-balance text-[1.6rem] font-[650] leading-[1.15] tracking-[-0.03em] sm:text-[2rem] lg:text-[2.25rem]'
+export const sectionTitle = 'text-balance text-[clamp(1.9rem,3.8cqw,3.8rem)] font-[620] leading-[1.14] tracking-[-0.045em]'
 export const linkStyle =
   'underline decoration-current/35 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2'
 
@@ -63,28 +64,35 @@ export function ReferenceSelect({ hash }: { readonly hash: string }) {
     )
   }
   return (
-    <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-medium">
+    <label className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium">
       <span className="opacity-80">{t`Compară cu`}</span>
-      <span className="relative min-w-0">
-        <select
+      <Select
+        value={current}
+        onValueChange={(value) => {
+          const base = BASES.find((item) => item === value)
+          if (base)
+            void navigate({
+              search: (old) => ({ ...old, baza: baseParam(base) }),
+              hash,
+              hashScrollIntoView: false,
+              resetScroll: false,
+            })
+        }}
+      >
+        <SelectTrigger
           aria-label={t`Compară cu`}
-          value={current}
-          onChange={(event) => {
-            const value = event.currentTarget.value
-            const base = BASES.find((item) => item === value)
-            if (base)
-              void navigate({ search: (old) => ({ ...old, baza: baseParam(base) }), hash, hashScrollIntoView: false, resetScroll: false })
-          }}
-          className="h-10 w-full max-w-[13.9rem] cursor-pointer appearance-none rounded-lg border border-border bg-background pl-3 pr-7 text-sm font-semibold text-foreground hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-11 w-52 max-w-full cursor-pointer border-current/20 bg-white/40 font-semibold shadow-none transition-colors hover:border-current/40 hover:bg-white/70 sm:h-9"
         >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="start">
           {BASES.map((base) => (
-            <option key={base} value={base}>
+            <SelectItem key={base} value={base} className="cursor-pointer py-2">
               {base === 'old27' ? t`Prognoza veche pe 2027` : reference(base)}
-            </option>
+            </SelectItem>
           ))}
-        </select>
-        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-foreground" />
-      </span>
+        </SelectContent>
+      </Select>
     </label>
   )
 }
@@ -98,7 +106,7 @@ export function AxisChooser({ kind, hash }: { readonly kind: Kind; readonly hash
           key={item}
           preload={false}
           hash={hash}
-          search={(old) => ({ ...old, lista: item === 'institution' ? 'institutii' : undefined })}
+          search={(old) => ({ ...old, lista: item === 'institution' ? 'institutii' : 'domenii' })}
           aria-current={item === kind ? 'true' : undefined}
           className={cn(
             'relative inline-flex min-h-11 items-center gap-2 border-b-2 text-sm font-semibold hover:text-primary',
@@ -113,7 +121,15 @@ export function AxisChooser({ kind, hash }: { readonly kind: Kind; readonly hash
   )
 }
 
-export function Section({ id, children, className }: { readonly id: string; readonly children: ReactNode; readonly className?: string }) {
+export function Section({
+  id,
+  children,
+  className,
+}: {
+  readonly id: string
+  readonly children: ReactNode
+  readonly className?: string
+}) {
   return (
     <section id={id} className={cn('scroll-mt-14 border-t py-11 sm:py-16', className)}>
       <div className={frame}>{children}</div>

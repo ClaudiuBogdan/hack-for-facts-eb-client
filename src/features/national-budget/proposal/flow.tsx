@@ -1,206 +1,203 @@
-import { useId, useState } from 'react'
+import { useMemo, useRef, type PointerEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { ArrowDown, ArrowRight, ChevronRight } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { domains, institutions, type Base, type BudgetLine } from './api/proposal'
-import { left, right, COLOR, OTHER, ribbons, HEIGHT, viewBox, share, type Row } from './flow-layout'
+import { ChevronRight, ArrowRight } from 'lucide-react'
+import { type BudgetLine, type Base, type Kind, total, change, domains, institutions } from './api/proposal'
+import { Header } from './header'
+import { type Band, BILLION, MILLION, covers, hitBand } from './flow-layout'
 import { label } from './names'
-import { amount, billion, inBillions, percent, comparisonLabel } from './numbers'
-import { lineLink, listLink, route, useBase } from './navigation'
-import { AxisChooser, Delta, frame } from './shared'
+import { lineLink, PATH, listLink, route, useBase } from './navigation'
+import { amount, billion, comparisonLabel, number, percent, sign, tone } from './numbers'
+import { Delta } from './shared'
+import { Edge } from './weave/edge'
+import { ends, unitName } from './weave/labels'
+import { CROSSING, useWeave } from './weave/use-weave'
 
-type Band = (typeof ribbons)[number]
-type Focus = Row | Band | undefined
-
-function rowName(row: Row) {
-  const count = row.lines.length
-  if (count === 1) return label(row.lines[0])
-  return row.lines[0].kind === 'domain' ? t`Alte ${count} domenii` : t`Alte ${count} de instituții`
+function place(e: PointerEvent<HTMLDivElement>) {
+  const box = e.currentTarget.getBoundingClientRect()
+  return [e.clientX - box.left, e.clientY - box.top] as const
 }
 
-function isOn(band: Band, focus: Focus) {
-  return !focus || band === focus || band.source === focus || band.target === focus
-}
-
-// A highlighted link is the intersection, not the institution's whole budget.
-// A direct band selection has one intersection for each of its two endpoints.
-function allocation(row: Row, focus: Focus) {
-  if (!focus || focus === row) return undefined
-  return ribbons.find((band) => isOn(band, focus) && (row === band.source || row === band.target))
-}
-
-function color(row: Row) {
-  return row.lines.length === 1 ? COLOR[row.lines[0].code] : OTHER
-}
-
-function Labels({
-  rows,
-  base,
-  focus,
-  onFocus,
-}: {
-  readonly rows: readonly Row[]
-  readonly base: Base
-  readonly focus: Focus
-  readonly onFocus: (value: Focus) => void
-}) {
-  const isLeft = rows === left
+function OverviewLink({ value, active }: { readonly value: 'ce' | 'cine'; readonly active: boolean }) {
   return (
-    <div className="relative">
-      {rows.map((row) => {
-        const grouped = row.lines.length > 1
-        const emphasis = focus === row || (focus && 'source' in focus && (focus.source === row || focus.target === row))
-        const marker = (
-          <span
-            className="absolute inset-y-0 w-1 rounded-full"
-            aria-hidden="true"
-            style={{
-              height: row.height,
-              top: (44 - row.height) / 2,
-              ...(isLeft ? { right: 0, background: color(row) } : { left: 0, background: 'currentColor' }),
-            }}
-          />
-        )
-        const band = allocation(row, focus)
-        const dimmed = focus && !emphasis && !band
-        const number = (
-          <span className="flex min-w-[4rem] shrink-0 flex-col items-end text-[1rem] font-semibold leading-5 tabular-nums tracking-[-0.015em]">
-            {band ? (
-              <>
-                <span>{inBillions(band.amount)}</span>
-                <span className="whitespace-nowrap text-xs font-medium leading-4 text-foreground/75">
-                  <Trans context="part of an allocation">din {billion(row.amount)}</Trans>
-                </span>
-              </>
-            ) : (
-              <>
-                {billion(row.amount)}
-                {!grouped && !dimmed && (
-                  <span className="text-xs leading-4">
-                    <Delta line={row.lines[0]} base={base} />
-                  </span>
-                )}
-              </>
-            )}
-          </span>
-        )
-        return (
-          <Link
-            key={row.key}
-            {...(grouped ? listLink(!isLeft) : lineLink(row.key))}
-            onMouseEnter={() => onFocus(row)}
-            onFocus={() => onFocus(row)}
-            onBlur={() => onFocus(undefined)}
-            className={cn(
-              'absolute flex h-11 w-full -translate-y-1/2 items-center justify-between gap-2 rounded-md text-[13px] leading-[1.13] font-medium tracking-[-0.005em] focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-colors xl:text-[14px]',
-              isLeft ? 'pl-2 pr-4' : 'pl-4 pr-2',
-              grouped && 'text-primary',
-              emphasis ? 'bg-primary/[0.075]' : dimmed && 'text-foreground/55',
-            )}
-            style={{ top: row.y + row.height / 2 }}
-          >
-            {marker}
-            <span className={cn('text-pretty', emphasis && 'underline decoration-current/40 underline-offset-2')}>
-              {rowName(row)}
-              {grouped && <ArrowDown className="ml-1 inline size-3" aria-hidden="true" />}
-            </span>
-            {number}
+    <Link
+      to={PATH}
+      preload={false}
+      aria-current={active ? 'true' : undefined}
+      resetScroll={false}
+      search={(prev) => ({ ...prev, lista: undefined, vedere: value })}
+    >
+      {value === 'ce' ? t`Pentru ce` : t`Cine`}
+    </Link>
+  )
+}
+
+function Under({ line }: { readonly line?: BudgetLine }) {
+  const base = useBase()
+  const { delta, percent: rate } = change(line?.valuesRon ?? total, base)
+  return (
+    <div className="paper-under">
+      <a href={line ? '#comparatii' : '#schimbari'}>
+        {t`Față de`} {comparisonLabel(base)}{' '}
+        <strong className={tone(delta)}>
+          {sign(delta)}
+          {amount(Math.abs(delta))} ({percent(rate)})
+        </strong>
+      </a>
+      {line ? (
+        <a href="#alocari">{t`Sume exacte`} ↓</a>
+      ) : (
+        <div className="paper-desktop">
+          <Link {...listLink(true)}>
+            <Trans>Toate cele {institutions.length} de instituții</Trans>
           </Link>
-        )
-      })}
-    </div>
-  )
-}
-
-function Loom({ base }: { readonly base: Base }) {
-  const id = useId().replace(/:/g, '')
-  const [focus, setFocus] = useState<Focus>()
-  const navigate = route.useNavigate()
-  const guide =
-    focus &&
-    ('source' in focus ? (
-      <>
-        {rowName(focus.source)} <ArrowRight className="size-4 shrink-0" aria-hidden="true" /> {rowName(focus.target)}{' '}
-        <strong>· {amount(focus.amount)}</strong>
-      </>
-    ) : (
-      <>
-        {rowName(focus)} <strong>{amount(focus.amount)}</strong> · {percent(share(focus.amount), false)} {t`din bugetul de stat`}
-      </>
-    ))
-  return (
-    <div className="hidden @min-[1000px]:block">
-      <div className="grid grid-cols-[26%_1fr_26%] items-center gap-y-1 pb-3 pt-1">
-        <h2 className="pl-2 text-[18px] font-semibold tracking-tight">{t`Pentru ce sunt banii`}</h2>
-        <div className="flex min-h-11 items-center justify-center gap-2 text-balance px-2 text-center text-sm text-foreground/80">
-          {guide ?? (
-            <>
-              <span>{t`Aceeași sumă, împărțită în două feluri`}</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </>
-          )}
+          <Link {...listLink(false)}>
+            <Trans>Toate cele {domains.length} de domenii</Trans>
+          </Link>
         </div>
-        <h2 className="pl-4 text-[18px] font-semibold tracking-tight">{t`Cine îi administrează`}</h2>
-      </div>
-      <div className="grid grid-cols-[26%_1fr_26%]" onMouseLeave={() => setFocus(undefined)}>
-        <Labels rows={left} focus={focus} onFocus={setFocus} base={base} />
-        <svg className="w-full overflow-visible" style={{ height: HEIGHT }} viewBox={viewBox} preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            {left.map((row) => (
-              <linearGradient key={row.key} id={id + row.key}>
-                <stop stopColor={color(row)} stopOpacity=".93" />
-                <stop offset=".54" stopColor={color(row)} stopOpacity=".66" />
-                <stop offset="1" stopColor={color(row)} stopOpacity=".86" />
-              </linearGradient>
-            ))}
-          </defs>
-          {ribbons.map((band) => (
-            <path
-              key={band.source.key + band.target.key}
-              d={band.path}
-              fill={`url(#${id}${band.source.key})`}
-              fillOpacity={focus ? (isOn(band, focus) ? 1 : 0.065) : 0.94}
-              onMouseEnter={() => setFocus(band)}
-              onMouseLeave={() => setFocus(undefined)}
-              onClick={() => void navigate(band.source.lines.length > 1 ? listLink(false) : lineLink(band.source.key))}
-              className="cursor-pointer motion-safe:transition-[fill-opacity] motion-safe:duration-150"
-            >
-              <title>{`${rowName(band.source)} → ${rowName(band.target)} · ${amount(band.amount)}`}</title>
-            </path>
-          ))}
-          {focus &&
-            ribbons.map((band) =>
-              band.trace && isOn(band, focus) ? (
-                <path
-                  key={band.source.key + band.target.key}
-                  d={band.trace}
-                  pointerEvents="none"
-                  stroke={color(band.source)}
-                  strokeWidth={1.5}
-                  vectorEffect="non-scaling-stroke"
-                  fill="none"
-                />
-              ) : null,
-            )}
-        </svg>
-        <Labels rows={right} focus={focus} onFocus={setFocus} base={base} />
-      </div>
-      <div className="mt-4 flex justify-between gap-4 px-2 text-sm font-medium text-primary">
-        <Link {...listLink(false)} className="inline-flex items-center gap-1.5 hover:underline">
-          <Trans>Toate cele {domains.length} de domenii</Trans>
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
-        <Link {...listLink(true)} className="inline-flex items-center gap-1.5 hover:underline">
-          <Trans>Toate cele {institutions.length} de instituții</Trans>
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
-      </div>
+      )}
     </div>
   )
 }
 
+export function Flow({ line }: { readonly line?: BudgetLine }) {
+  const { vedere } = route.useSearch()
+  const axis = line?.kind ?? (vedere === 'ce' ? 'domain' : 'institution')
+  const byInstitution = axis === 'institution'
+  const jump = line ? '#alocari' : '#tabel'
+  return (
+    <section id="flux" className="budget-paper" data-detail={line ? '' : undefined} aria-label={t`Cum se împart banii`}>
+      <a href={jump} className="paper-skip">{t`Sari la lista cu sumele exacte`}</a>
+      <ThreadDiagram axis={axis} line={line} />
+      {!line && (
+        <nav className="paper-phone-links" aria-label={t`Explorează bugetul`}>
+          <OverviewLink value="ce" active={!byInstitution} />
+          <OverviewLink value="cine" active={byInstitution} />
+          <a href="#schimbari">{t`Compară`}</a>
+          <a href="#tabel">{t`Lista`}</a>
+        </nav>
+      )}
+      <Under line={line} />
+      {!line && <Ranking byInstitution={byInstitution} />}
+    </section>
+  )
+}
+
+// Keep high-frequency hover updates out of the rankings and navigation links.
+function ThreadDiagram({ axis, line }: { readonly axis: Kind; readonly line?: BudgetLine }) {
+  const byInstitution = axis === 'institution'
+  const jump = line ? '#alocari' : '#tabel'
+  const { chart, stage, art, first, second, transition, focus, trace, aim, unit } = useWeave(axis, line)
+  const entries = useMemo(() => (chart ? [...ends(chart, true), ...ends(chart, false)] : []), [chart])
+  const held = focus && !('parts' in focus) ? focus : undefined
+  const press = useRef<{ x: number; y: number; band?: Band } | undefined>(undefined)
+  const navigate = route.useNavigate()
+  const value = line?.valuesRon.draft27 ?? total.draft27
+  const scale = value >= BILLION ? BILLION : MILLION
+  const mark = number(value / scale, line ? 2 : 0)
+  const unitText = scale === BILLION ? t`miliarde de lei` : t`milioane de lei`
+  const fallback = t`${mark} ${unitText}`
+
+  return (
+    <>
+      <Header line={line} axis={axis} focus={focus} />
+      <div
+        className="thread-stage"
+        ref={stage}
+        role="group"
+        aria-label={t`Urmărește un fir între instituții și domenii`}
+        data-tracing={focus ? '' : undefined}
+        data-ready={chart ? '' : undefined}
+        data-single={line && chart?.right.group.length === 1 ? '' : undefined}
+        onPointerMove={(e) => {
+          if (e.target !== e.currentTarget || !chart || chart.phone || e.pointerType === 'touch') return
+          const [x, y] = place(e)
+          const hit = hitBand(chart, x, y, held)
+          // Where strands cross, leave time to follow the current one underneath.
+          aim(hit, hit && held && covers(chart, held, x, y) ? CROSSING : undefined)
+        }}
+        onPointerLeave={() => trace()}
+        onPointerDown={(e) => {
+          press.current = undefined
+          if (e.button !== 0 || e.target !== e.currentTarget) return
+          // A mouse press opens the strand that it highlights, even if the hand moves slightly.
+          const band = chart && !chart.phone && e.pointerType !== 'touch' ? hitBand(chart, ...place(e)) : undefined
+          if (band) trace(band)
+          press.current = { x: e.clientX, y: e.clientY, band }
+        }}
+        onPointerCancel={() => {
+          press.current = undefined
+        }}
+        onPointerUp={(e) => {
+          const from = press.current
+          press.current = undefined
+          if (!from || !chart || e.target !== e.currentTarget || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) return
+          const band = from.band ?? hitBand(chart, ...place(e))
+          if (!band) return
+          const target = line
+            ? line.kind === 'domain'
+              ? band.pair.right
+              : band.pair.left
+            : byInstitution
+              ? band.pair.right
+              : band.pair.left
+          void navigate(lineLink(target.id))
+        }}
+      >
+        <canvas aria-hidden="true" ref={art} className="thread-art" />
+        <canvas aria-hidden="true" ref={first} className="thread-contrast" />
+        <canvas aria-hidden="true" ref={second} className="thread-contrast" />
+        <canvas aria-hidden="true" ref={transition} className="thread-change" />
+        {chart && unit ? (
+          <>
+            <div className="thread-unit" aria-hidden="true" style={{ left: chart.phone && !line ? undefined : unit.x, top: unit.y }}>
+              {unitText}
+              <small>
+                <i />
+                <Trans>1 fir = {unitName(chart.unit)}</Trans>
+              </small>
+            </div>
+            <div className="thread-ends">
+              {entries.map((entry) => {
+                const linked =
+                  focus &&
+                  ('parts' in focus ? entry.row.parts.some((band) => focus.parts.includes(band)) : entry.row.parts.includes(focus))
+                return (
+                  <Edge
+                    key={entry.row.id}
+                    entry={entry}
+                    chart={chart}
+                    focus={linked ? focus : undefined}
+                    onTrace={trace}
+                    onAim={aim}
+                  />
+                )
+              })}
+            </div>
+            {line && (
+              <div className="thread-share" aria-hidden="true">
+                <span>
+                  <b>{percent((value / total.draft27) * 100, false)}</b>
+                  {t`din bugetul de stat`}
+                </span>
+                <i style={{ height: `${(value / total.draft27) * 100}%` }} />
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="thread-fallback">
+            <span aria-label={fallback}>
+              <b>{mark}</b>
+              {unitText}
+            </span>
+            <a href={jump}>{t`Vezi sumele exacte`} ↓</a>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
 function MobileRow({ line, base, max }: { readonly line: BudgetLine; readonly base: Base; readonly max: number }) {
   return (
     <Link {...lineLink(line.id)} className="block border-b py-3 leading-5 last:border-0 hover:bg-muted/40">
@@ -226,15 +223,12 @@ function MobileRow({ line, base, max }: { readonly line: BudgetLine; readonly ba
   )
 }
 
-function Ranking({ base }: { readonly base: Base }) {
-  const byInstitution = route.useSearch().lista === 'institutii'
+function Ranking({ byInstitution }: { readonly byInstitution: boolean }) {
+  const base = useBase()
   const lines = byInstitution ? institutions : domains
   return (
-    <div className="@min-[1000px]:hidden">
+    <div className="paper-ranking">
       <h2 className="sr-only">{byInstitution ? t`Cine administrează banii?` : t`Pentru ce sunt banii?`}</h2>
-      <div className="flex items-center justify-between gap-2 border-b">
-        <AxisChooser kind={byInstitution ? 'institution' : 'domain'} hash="flux" />
-      </div>
       <p className="pt-3 text-[13px] leading-5 text-foreground/75">
         <Trans>Același buget în ambele liste. Primele 10 sume în mld. lei și schimbarea față de {comparisonLabel(base)}.</Trans>
       </p>
@@ -250,27 +244,5 @@ function Ranking({ base }: { readonly base: Base }) {
         <ArrowRight aria-hidden="true" className="size-4" />
       </Link>
     </div>
-  )
-}
-
-export function Flow() {
-  const base = useBase()
-  return (
-    <section id="flux" className={cn(frame, '@container scroll-mt-14 pb-10 pt-1')}>
-      <p className="hidden text-pretty pl-2 pt-3 text-[13px] leading-5 text-foreground/75 @min-[1000px]:block">
-        <Trans>Sume în miliarde de lei. Procentele arată schimbarea față de {comparisonLabel(base)}. Alege un nume pentru detalii.</Trans>
-      </p>
-      <Loom base={base} />
-      <Ranking base={base} />
-      <p className="mt-5 max-w-[55rem] text-pretty text-sm leading-6 text-foreground/75 @min-[1000px]:ml-2">
-        <Link
-          {...lineLink('d51')}
-          className="font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary"
-        >
-          {t`Ce intră la „Autorități și acțiuni externe”?`}
-        </Link>{' '}
-        {t`Acest capitol include contribuția la bugetul UE și cofinanțarea fondurilor europene.`}
-      </p>
-    </section>
   )
 }

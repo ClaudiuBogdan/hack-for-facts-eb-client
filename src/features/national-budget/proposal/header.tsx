@@ -2,119 +2,135 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { ArrowDownRight, ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { type BudgetLine, total, change } from './api/proposal'
-import { lineLink, useBase } from './navigation'
-import { amount, billion, percent, comparisonLabel, sign, tone } from './numbers'
+import { type BudgetLine, type Kind, total, breakdown } from './api/proposal'
+import { lineLink, PATH } from './navigation'
+import { amount, billion, percent } from './numbers'
 import { label } from './names'
 import { BudgetSearch } from './search'
-import { frame, linkStyle } from './shared'
+import { frame } from './shared'
+import { endName } from './weave/labels'
+import type { Focus } from './weave/use-weave'
 
-export function Header({ line }: { readonly line?: BudgetLine }) {
-  const base = useBase()
-  const values = line?.valuesRon ?? total
-  const { delta, percent: rate } = change(values, base)
-
+function Lead({ line }: { readonly line?: BudgetLine }) {
+  if (!line)
+    return (
+      <>
+        <Trans>
+          Guvernul propune cheltuieli de <strong>{billion(total.draft27)} miliarde de lei</strong> din bugetul de stat.
+        </Trans>{' '}
+        <span className="paper-desktop">
+          <Trans>
+            Alege un fir, de exemplu <Link {...lineLink('d60')}>Apărare</Link>, ca să vezi unde ajunge.
+          </Trans>
+        </span>
+        <span className="paper-phone">{t`Atinge un fir.`}</span>
+      </>
+    )
+  const main = breakdown(line)[0]
+  if (line.id === 'd60')
+    return (
+      <Trans>
+        Din cele <strong>{billion(main.right.valuesRon.draft27)} miliarde</strong> ale Ministerului Apărării,{' '}
+        {billion(line.valuesRon.draft27)} sunt pentru apărare. <Link {...lineLink('i18')}>Vezi ce mai finanțează ministerul.</Link>
+      </Trans>
+    )
+  const value = line.valuesRon.draft27
   return (
-    <header className={cn(frame, 'pb-4 pt-4 sm:pb-6 sm:pt-6')}>
-      <div className="flex items-center gap-2 text-[13px] font-medium">
-        {line ? (
-          <Link {...lineLink()} className="inline-flex items-center gap-1.5 text-primary hover:underline">
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            {t`Bugetul de stat`}
-          </Link>
-        ) : (
-          <Link
-            to="/national-budget"
-            preload={false}
-            search={(previous) => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})}
-            className="text-foreground/70 hover:text-primary"
-          >
-            {t`Buget național`}
-          </Link>
-        )}
-        <ChevronRight className="size-3.5 text-foreground/45" aria-hidden="true" />
-        <a href="#surse" className="flex items-center gap-1.5 hover:underline">
-          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-amber-500" />
-          <span className="sm:hidden">{t`Proiect · 21 dec. 2026`}</span>
-          <span className="hidden sm:inline">{t`Proiect depus la Parlament pe 21 decembrie 2026`}</span>
-        </a>
-      </div>
-      <div className="mt-4 grid items-center gap-4 sm:mt-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(18rem,1fr)] lg:gap-8">
-        <div>
-          {line && (
-            <div className="mb-1.5 text-sm font-medium text-foreground/70">
-              {line.kind === 'domain' ? t`Domeniu de cheltuieli` : t`Instituție`} · {t`Proiect 2027`}
-            </div>
-          )}
-          <h1 className="text-balance text-[clamp(1.62rem,7.5vw,2.7rem)] font-[650] leading-[1.12] tracking-[-0.025em] lg:text-[clamp(2.4rem,3.35vw,2.8rem)]">
-            {line ? label(line) : t`Bugetul de stat pe 2027`}
-          </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 sm:mt-4">
-            <p className="flex flex-wrap items-baseline gap-x-2 text-xl font-[550] leading-[1.1] tracking-[-0.02em] sm:text-[1.45rem]">
-              {values.draft27 >= 1e9 ? (
-                <Trans>
-                  <span className="text-[clamp(2.15rem,9vw,2.65rem)] font-[660] sm:text-[clamp(2.75rem,4vw,3.5rem)]">
-                    {billion(values.draft27)}
-                  </span>{' '}
-                  <span>miliarde de lei</span>
-                </Trans>
-              ) : (
-                <span className="text-[2rem] font-semibold sm:text-[2.4rem]">{amount(values.draft27)}</span>
-              )}
-            </p>
-            <a className="group flex items-center gap-2 text-pretty sm:mt-1" href={line ? '#comparatii' : '#schimbari'}>
-              <span
-                className={cn('shrink-0 rounded-md bg-current/5 px-2 py-1 text-[15px] font-semibold leading-5 tabular-nums', tone(delta))}
-              >
-                {percent(rate)}
-              </span>
-              <span className="text-[13px] font-medium text-foreground/70 underline-offset-4 group-hover:underline">
-                {t({ message: 'față de', context: 'budget comparison' })} {comparisonLabel(base)}
-              </span>
-            </a>
-          </div>
-          {line ? (
-            <p className="mt-2 text-[15px] text-foreground/80">
-              {sign(delta)}
-              {amount(Math.abs(delta))} · {percent((values.draft27 / total.draft27) * 100, false)}{' '}
-              {t`din cheltuielile propuse în bugetul de stat`}
-            </p>
-          ) : (
-            <p className="mt-3 text-pretty text-[15px] leading-6 text-foreground/75">
-              <Trans>Cheltuieli propuse de Guvern.</Trans>{' '}
-              <a className={cn(linkStyle, 'inline-flex items-center gap-1 font-medium text-primary')} href="#total">
-                {t`Ce includ toate bugetele publice?`}
-                <ArrowDownRight className="size-4 shrink-0" aria-hidden="true" />
-              </a>
-            </p>
-          )}
-        </div>
-        <div className="flex flex-col items-start lg:items-end lg:self-center">
-          <BudgetSearch key={line?.id ?? 'home'} />
-          <div className="mt-2 hidden w-full max-w-[24rem] flex-wrap gap-x-4 gap-y-1 text-[13px] sm:flex xl:gap-x-5">
-            {[
-              ['d65', t`Învățământ`],
-              ['d66', t`Sănătate`],
-              ['d60', t`Apărare`],
-              ['d84', t`Transporturi`],
-            ].map(([id, name]) => (
-              <Link
-                key={id}
-                {...lineLink(id)}
-                className="py-1 font-medium text-foreground/75 underline decoration-foreground/25 underline-offset-4 hover:text-primary hover:decoration-primary"
-              >
-                {name}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-    </header>
+    <>
+      <strong>{value >= 1e9 ? t`${billion(value)} miliarde de lei` : amount(value)}</strong>
+      {' · '}
+      {percent((value / total.draft27) * 100, false)} {t`din cheltuielile propuse în bugetul de stat`}.{' '}
+      <a href="#alocari">{line.kind === 'domain' ? t`Cine administrează banii?` : t`Cum se împart banii?`}</a>
+    </>
   )
 }
 
+export function Trace({ focus }: { readonly focus: Focus }) {
+  if ('pair' in focus)
+    return (
+      <>
+        {label(focus.pair.left)} · {label(focus.pair.right)} · <strong>{amount(focus.size)}</strong>
+      </>
+    )
+  return (
+    <>
+      {endName(focus, 1200)} · <strong>{amount(focus.amount)}</strong> · {percent((focus.amount / total.draft27) * 100, false)}{' '}
+      {t`din bugetul de stat`}
+    </>
+  )
+}
+
+function Guide({ axis, line }: { readonly axis: Kind; readonly line?: BudgetLine }) {
+  const who = t`Cine îi administrează`
+  const what = t`Pentru ce sunt banii`
+  const institution = axis === 'institution'
+  if (line)
+    return (
+      <div className="paper-guide paper-detail-guide">
+        <span>
+          {institution ? t`Instituție` : t({ message: 'Domeniu', context: 'spending purpose' })} · {t`Bugetul de stat`}
+        </span>
+        <span>{institution ? what : who}</span>
+      </div>
+    )
+  return (
+    <nav className="paper-guide" aria-label={t`Cum citești firele`}>
+      <span aria-current="true">{institution ? who : what}</span>
+      <Link
+        to={PATH}
+        preload={false}
+        resetScroll={false}
+        search={(prev) => ({ ...prev, lista: undefined, vedere: institution ? 'ce' : 'cine' })}
+      >
+        <span aria-hidden="true">⇄</span>
+        {institution ? what : who}
+      </Link>
+    </nav>
+  )
+}
+
+export function Header({ line, axis, focus }: { readonly line?: BudgetLine; readonly axis: Kind; readonly focus?: Focus }) {
+  return (
+    <header className="paper-header">
+      <div className="paper-mast">
+        <Link
+          to="/national-budget"
+          preload={false}
+          search={(prev) => (typeof prev.lang === 'string' ? { lang: prev.lang } : {})}
+          className="paper-brand"
+          aria-label={t`TRANSPARENTA.EU · Buget național`}
+        >
+          TRANSPARENTA.EU
+        </Link>
+        <a href="#surse" className="paper-edition">{t`Proiect de lege depus la Parlament · 21 decembrie 2026`}</a>
+        <BudgetSearch key={line?.id ?? 'home'} />
+      </div>
+      {line && (
+        <Link {...lineLink()} className="paper-back">
+          <ArrowLeft aria-hidden="true" size={16} />
+          {t`Toate firele`}
+        </Link>
+      )}
+      <div className="paper-heading">
+        <h1>{line ? label(line) : t`Bugetul României pe 2027`}</h1>
+      </div>
+      <div className="paper-lead">
+        <p>
+          <Lead line={line} />
+        </p>
+        {focus && (
+          <p className="paper-trace" key={'pair' in focus ? focus.pair.left.id + focus.pair.right.id : focus.id}>
+            <Trace focus={focus} />
+          </p>
+        )}
+      </div>
+      <a href="#surse" className="paper-date paper-phone">{t`Proiect de lege depus pe 21 decembrie 2026`}</a>
+      <Guide axis={axis} line={line} />
+    </header>
+  )
+}
 export function ChapterNav({ detail }: { readonly detail: boolean }) {
   const sections = detail
     ? [
@@ -124,8 +140,8 @@ export function ChapterNav({ detail }: { readonly detail: boolean }) {
       ]
     : [
         ['flux', t`Cum se împart banii`, t`Buget`],
-        ['total', t`Toate bugetele`],
         ['schimbari', t`Ce se schimbă`, t`Schimbări`],
+        ['total', t`Toate bugetele`],
         ['tabel', t`Tabel`],
         ['surse', t`Surse`],
       ]

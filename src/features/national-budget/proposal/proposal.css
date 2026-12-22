@@ -1,5 +1,7 @@
 /* Compile these utilities only for the lazy route. Scope them so that they
    cannot change other screens after client-side navigation. */
+@import './weave/paper.css';
+@import './weave/sections.css';
 @reference 'tailwindcss';
 @config './proposal-theme.js';
 @source './**/*.{tsx,ts}';
@@ -43,10 +45,10 @@
     }
 
     [data-feedback-corner] {
-      @apply right-3 h-auto w-10 flex-col;
+      @apply right-1 h-auto w-9 flex-col;
 
       > button {
-        @apply inline-flex size-10 items-center justify-center gap-0 p-0;
+        @apply inline-flex h-10 w-9 items-center justify-center gap-0 p-0;
       }
 
       > button > span {

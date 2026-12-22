@@ -7,9 +7,10 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { domains, institutions, change, flips, ordered, type Base, type BudgetLine } from './api/proposal'
+import { COLOR, remaining } from './flow-layout'
 import { download } from './api/download'
 import { label, title, matches } from './names'
-import { lineLink, PATH, route, useBase } from './navigation'
+import { lineLink, listLink, listByInstitution, PATH, route, useBase } from './navigation'
 import { exact, inBillions, reference, sign } from './numbers'
 import { Annex, AxisChooser, Delta, ReferenceSelect, Section, linkStyle, sectionTitle } from './shared'
 
@@ -22,7 +23,8 @@ function PhoneRates({ line, base, filtered }: { readonly line: BudgetLine; reado
     initial26: t`Buget inițial 2026`,
     old27: t`Prognoză 2027`,
   }
-  const references: Base[] = base === 'old27' ? ['old27', 'prelim26', 'initial26'] : [base, base === 'initial26' ? 'prelim26' : 'initial26']
+  const references: Base[] =
+    base === 'old27' ? ['old27', 'prelim26', 'initial26'] : [base, base === 'initial26' ? 'prelim26' : 'initial26']
   return references.map((item) => (
     <span key={item} className="mt-1 flex items-baseline justify-between gap-1">
       <span className="text-[11px] text-foreground/75">{labels[item]}</span>
@@ -36,11 +38,12 @@ export function LineTable() {
   const toolsId = useId()
   const [toolsOpen, setToolsOpen] = useState(false)
   const compact = hydrated && !toolsOpen
-  const { lista, q = '', sens, ordine } = route.useSearch()
-  const byInstitution = lista === 'institutii'
+  const search = route.useSearch()
+  const { lista, q = '', sens, ordine } = search
+  const byInstitution = listByInstitution(search)
   const axis = byInstitution ? 'institution' : 'domain'
   const base = useBase()
-  const lines = byInstitution ? institutions : domains
+  const lines = lista === 'rest' ? remaining : byInstitution ? institutions : domains
   const filterFlips = sens === 'schimbat'
   const byDelta = ordine === 'diferenta'
   const candidates = byDelta ? ordered(lines, base) : lines
@@ -53,7 +56,7 @@ export function LineTable() {
     <Section id="tabel" className="pt-6 sm:pt-14">
       <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-5">
         <div>
-          <h2 className={sectionTitle}>{t`Bugetul de stat, rând cu rând`}</h2>
+          <h2 className={sectionTitle}>{t`Toate firele`}</h2>
           <p className="mt-3 hidden sm:block max-w-[42rem] text-pretty leading-relaxed text-foreground/75">
             {t`Alege un nume pentru a vedea cum se împarte suma. Fiecare rând trimite la pagina din proiect.`}
           </p>
@@ -141,7 +144,10 @@ export function LineTable() {
             hash="tabel"
             hashScrollIntoView={false}
             search={(old) => ({ ...old, ordine: byDelta ? undefined : 'diferenta' })}
-            className={cn('inline-flex items-center gap-1.5 font-medium text-primary hover:underline', compact && 'hidden sm:inline-flex')}
+            className={cn(
+              'inline-flex items-center gap-1.5 font-medium text-primary hover:underline',
+              compact && 'hidden sm:inline-flex',
+            )}
           >
             <ArrowDownWideNarrow aria-hidden="true" className="size-4" />
             {byDelta ? t`Ordonează după sumă` : t`Ordonează după diferență`}
@@ -166,6 +172,14 @@ export function LineTable() {
           </div>
         )}
       </div>
+      {lista === 'rest' && (
+        <p className="pt-3 text-sm">
+          <Trans>Aici sunt cele {remaining.length} de instituții grupate la capătul graficului.</Trans>{' '}
+          <Link {...listLink(true)} className={linkStyle}>
+            <Trans>Toate cele {institutions.length} de instituții</Trans>
+          </Link>
+        </p>
+      )}
       <p className="pt-3 sm:pt-4 text-[13px] sm:text-sm font-medium" aria-live="polite">
         {unrounded ? t`Sume exacte în lei` : t`Sume în miliarde de lei`}
       </p>
@@ -180,7 +194,11 @@ export function LineTable() {
               <th scope="col" className="pl-2">
                 {t`Proiect 2027`}
                 <span className="block text-xs sm:hidden">
-                  {filterFlips ? t`Schimbare față de` : <Trans context="budget comparison">Față de {reference(base).toLowerCase()}</Trans>}
+                  {filterFlips ? (
+                    t`Schimbare față de`
+                  ) : (
+                    <Trans context="budget comparison">Față de {reference(base).toLowerCase()}</Trans>
+                  )}
                 </span>
               </th>
               <th scope="col" className="hidden pl-3 lg:table-cell">
@@ -190,7 +208,9 @@ export function LineTable() {
               <th scope="col" className="hidden pl-3 sm:table-cell">
                 <Trans context="budget comparison">Față de {reference(base).toLowerCase()}</Trans>
               </th>
-              {filterFlips && base === 'old27' && <th className="hidden pl-3 sm:table-cell" scope="col">{t`Față de estimarea pe 2026`}</th>}
+              {filterFlips && base === 'old27' && (
+                <th className="hidden pl-3 sm:table-cell" scope="col">{t`Față de estimarea pe 2026`}</th>
+              )}
               {filterFlips && (
                 <th className="hidden pl-3 sm:table-cell" scope="col">
                   {base === 'initial26' ? t`Față de estimarea pe 2026` : t`Față de bugetul inițial pe 2026`}
@@ -208,6 +228,14 @@ export function LineTable() {
                     <Link {...lineLink(line.id)} className="group flex items-center justify-between gap-1 py-3.5 hover:text-primary">
                       <span className="text-pretty [overflow-wrap:anywhere] group-hover:underline">
                         {unrounded ? title(line) : label(line)}
+                      </span>
+                      <span className="ledger-strip" aria-hidden="true">
+                        <i
+                          style={{
+                            width: `${(100 * line.valuesRon.draft27) / lines[0].valuesRon.draft27}%`,
+                            backgroundColor: byInstitution ? 'var(--budget-ink)' : COLOR[line.code],
+                          }}
+                        />
                       </span>
                       <ChevronRight className="size-4 shrink-0 text-foreground/55" aria-hidden="true" />
                     </Link>
@@ -261,7 +289,8 @@ export function LineTable() {
       )}
       <p className="mt-4 text-[13px] text-foreground/75">
         <Trans>
-          Calculăm diferențele din sumele exacte, apoi rotunjim. Fișierul CSV conține rândurile selectate, cu valorile exacte și sursele.
+          Calculăm diferențele din sumele exacte, apoi rotunjim. Fișierul CSV conține rândurile selectate, cu valorile exacte și
+          sursele.
         </Trans>
       </p>
     </Section>
