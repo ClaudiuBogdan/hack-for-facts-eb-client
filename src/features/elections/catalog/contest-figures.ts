@@ -1,4 +1,5 @@
 import { useIssueDescriptions } from '../hooks/use-issue-descriptions'
+import { listsEveryVote } from '../results/lib/contenders'
 import { isReferendumBallot } from './elections-catalog-text'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
@@ -70,7 +71,11 @@ export function useContestNotes(i18n: I18n, contest: Pick<ElectionContest, 'stat
   if (contest.status === 'annulled') notes.push(i18n._(msg`Scrutinul a fost anulat; cifrele lui, unde există, sunt cele numărate înainte de anulare.`))
   if (!result) return notes
   const figures = [...result.tallies, ...result.turnout]
-  if (figures.some(figure => figure.issues.includes('INCOMPLETE_BALLOT_ROSTER'))) notes.push(i18n._(msg`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.`))
+  if (figures.some(figure => figure.issues.includes('INCOMPLETE_BALLOT_ROSTER'))) notes.push(
+      context === 'office' && listsEveryVote(result)
+        ? i18n._(msg`Sursa nu stabilește lista completă a concurenților, dar voturile listate însumează toate voturile valabile.`)
+        : i18n._(msg`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.`),
+    )
   if (figures.some(figure => figure.issues.includes('EDITION_FINAL_ALLOCATION'))) notes.push(i18n._(msg`Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot.`))
   if (figures.some((figure) => figure.status === 'SUSPECT')) notes.push(i18n._(msg`Unele cifre au un defect cunoscut; sunt marcate acolo unde apar.`))
   if (figures.some((figure) => figure.status === 'UNCHECKED')) notes.push(i18n._(msg`Verificarea unora dintre cifre este incompletă.`))
@@ -92,7 +97,9 @@ export function useContestNotes(i18n: I18n, contest: Pick<ElectionContest, 'stat
   // The API computes the race only where every vote tally counts the same voters and none is suspect.
   if (context === 'contest' && !figures.some(figure => figure.issues.includes('INCOMPLETE_BALLOT_ROSTER')) && !isReferendumBallot(contest.office) && result.race === null && votesOf(result).some((tally) => tally.value !== '0'))
     notes.push(i18n._(msg`Diferența dintre primii doi nu e calculată: voturile locului nu numără aceiași votanți sau au un defect cunoscut.`))
-  if (!isReferendumBallot(contest.office) && !result.tallies.some((tally) => tally.measure === 'mandates')) {
+  // The mayoralties are counted in the page's head: beside the votes for the mayors they are left out, not missing.
+  const isMayorsTotal = context === 'office' && contest.office === 'mayor'
+  if (!isReferendumBallot(contest.office) && !isMayorsTotal && !result.tallies.some((tally) => tally.measure === 'mandates')) {
     const localEuropeanResult = contest.office === 'european_parliament' && result.place !== undefined && result.place.placeType !== 'national'
     notes.push(localEuropeanResult ? i18n._(msg`Mandatele pentru Parlamentul European se repartizează la nivel național.`) : i18n._(msg`Mandatele nu sunt în date.`))
   }

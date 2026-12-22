@@ -67,6 +67,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'ElectionsCountyCouncilCounties',
   'ElectionsCountyMayorRaces',
   'ElectionsCountyTurnout',
+  'ElectionsEditionResults',
   'ElectionsHistoricalPlace',
   'ElectionsIssueDescriptions',
   'ElectionsLocalMandates',
