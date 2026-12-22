@@ -78,6 +78,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'ElectionsPlaceTurnout',
   'ElectionsPresident',
   'ElectionsPresidentCounties',
+  'ElectionsPrototypePresidents',
   'ElectionsReferendumCounties',
   'ElectionsReferendums',
   'ElectionsScopeCounties',
