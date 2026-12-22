@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isAnafSecondaryLinksEnabled } from '@/config/env'
 import { lazySchema, type LazyOutput } from '@/lib/route-contract'
 
 /**
@@ -30,11 +31,14 @@ export type CompanyPaymentGrain = (typeof COMPANY_PAYMENT_GRAINS)[number]
  *   contracts first). Any value makes a view-state variant (D1, noindex).
  */
 export const privateCompanySearchSchema = lazySchema(
-  () =>
-    z.object({
+  () => {
+    const choices = z.object({
       listaAnaf: z.string().date().optional().catch(undefined),
       plati: z.enum(COMPANY_PAYMENT_GRAINS).optional().catch(undefined),
-    }),
+    })
+    // Without the feature its key is an unknown one, as before: no redirect, no noindex, not in the published contract.
+    return isAnafSecondaryLinksEnabled() ? choices : (choices.omit({ listaAnaf: true }) as unknown as typeof choices)
+  },
   { dropUnreadableKeys: true },
 )
 

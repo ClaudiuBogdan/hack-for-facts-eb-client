@@ -762,6 +762,16 @@ describe('ANAF evidence when the profile is missing', () => {
     expect(document.head.querySelector('meta[name=robots]')).toHaveAttribute('content', 'noindex,follow')
   })
 
+  it('keeps the evidence of the document when the browser cannot read the profile again', async () => {
+    const { mapAnafPage } = await import('@/features/private-companies/api/anaf-secondary')
+    route.loaderData.anaf = { evidence: { page: mapAnafPage(response, { cui }), historical: false } }
+    api.profile.mockRejectedValue(new Error('offline'))
+    const client = appQueryClient()
+    render(app(client, await routePage()))
+    await waitFor(() => expect(client.getQueryState(companyPageProfileQueryKey(cui))?.status).toBe('error'))
+    expect(screen.getByText(link.parentCui)).toBeInTheDocument()
+  })
+
   it('waits for the browser profile and keeps the normal missing state when ANAF has no evidence', async () => {
     const profile = deferred<null>()
     api.profile.mockReturnValueOnce(profile.promise)

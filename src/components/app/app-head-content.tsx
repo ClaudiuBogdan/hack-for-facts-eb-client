@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Asset, HeadContent, useLocation, useMatches, useRouter, useTags } from '@tanstack/react-router'
+import { Asset, HeadContent, useLocation, useRouter, useTags } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
 import appCssHref from '@/index.css?url'
 import appCssText from '@/index.css?inline'
@@ -30,7 +30,7 @@ const inlinedStylesheet = createIsomorphicFn()
  * the cacheable file.
  * See docs/performance/2026-11-17-landing/inline-landing-css.md.
  */
-function BuildHeadContent({ omitShareImage }: { readonly omitShareImage: boolean }) {
+function BuildHeadContent() {
   const router = useRouter()
   const tags = useTags()
   const nonce = router.options.ssr?.nonce
@@ -42,8 +42,6 @@ function BuildHeadContent({ omitShareImage }: { readonly omitShareImage: boolean
   return (
     <>
       {withoutDeferredPreloads({ tags, deferred }).map((tag) => {
-        // The root supplies a fallback preview even when the matched page has no social tags.
-        if (omitShareImage && tag.tag === 'meta' && /^(og:image|twitter:image|twitter:card)(:|$)/u.test(String(tag.attrs?.property ?? tag.attrs?.name))) return null
         if (inlineCss != null && isStylesheetLink(tag, appCssHref)) {
           return <InlineStylesheet key="inline-stylesheet" href={appCssHref} css={inlineCss} />
         }
@@ -58,12 +56,4 @@ function BuildHeadContent({ omitShareImage }: { readonly omitShareImage: boolean
  * entry, and TanStack's development `HeadContent` also removes its SSR dev
  * styles once hydrated, so dev keeps it as is.
  */
-export function AppHeadContent() {
-  const omitShareImage = useMatches({
-    select: (matches) => matches.some(({ loaderData }) =>
-      loaderData && typeof loaderData === 'object' && 'omitShareImage' in loaderData && loaderData.omitShareImage === true,
-    ),
-  })
-  if (import.meta.env.DEV && !omitShareImage) return <HeadContent />
-  return <BuildHeadContent omitShareImage={omitShareImage} />
-}
+export const AppHeadContent = import.meta.env.DEV ? HeadContent : BuildHeadContent

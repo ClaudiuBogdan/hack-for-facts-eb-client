@@ -19,6 +19,8 @@ import { CompanyProfileNotFound, CompanyProfileSkeleton, StateFrame } from './co
 
 const LINK = 'font-medium text-primary underline underline-offset-4 tabular-nums focus-visible:ring-2 focus-visible:ring-ring'
 
+const PAGER = 'min-h-11 sm:min-h-8'
+
 function listDate(iso: string) {
   return new Intl.DateTimeFormat(hubNumberLocale(), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso))
 }
@@ -142,7 +144,8 @@ function BranchList({ cui, date, evidence }: ListProps) {
     gcTime: 0,
   })
   const page = first ? evidence.page : read.data?.page
-  if (!first && read.isError) return <Retry retry={() => void read.refetch()} busy={read.isFetching} />
+  // A page's cursor dies with a new edition: after a failure past the first page, start the list again.
+  if (!first && read.isError) return <Retry retry={() => (after ? setCursors([]) : void read.refetch())} busy={read.isFetching} />
   if (!page) return <p className="mt-5" role="status"><Trans>Se verifică lista ANAF…</Trans></p>
   if (!page.branches.length) return <p className="mt-5" role="status"><Trans>Lista aleasă nu indică sedii secundare pentru acest cod.</Trans></p>
 
@@ -153,10 +156,11 @@ function BranchList({ cui, date, evidence }: ListProps) {
       {paged && (
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <PageRange page={page} offset={read.data?.offset ?? 0} />
-          <Button size="sm" variant="outline" disabled={!offset || read.isFetching} onClick={() => setCursors(cursors.slice(0, -1))}>
+          {/* Busy buttons stay enabled: disabling the pressed one would drop the keyboard's place. */}
+          <Button size="sm" variant="outline" className={PAGER} disabled={!offset} onClick={() => !read.isFetching && setCursors(cursors.slice(0, -1))}>
             <Trans>Pagina anterioară</Trans>
           </Button>
-          <Button size="sm" variant="outline" disabled={!next || read.isFetching} onClick={() => next && setCursors([...cursors, next])}>
+          <Button size="sm" variant="outline" className={PAGER} disabled={!next} onClick={() => next && !read.isFetching && setCursors([...cursors, next])}>
             <Trans>Pagina următoare</Trans>
           </Button>
         </div>
@@ -172,13 +176,15 @@ function PageRange({ page, offset }: { readonly page: AnafPage; readonly offset:
   const start = count(offset + 1)
   const end = count(offset + page.branches.length)
   const total = count(page.total)
-  // The connection counts observations. One code can occur in two editions.
+  // The connection counts observations. One code can occur in two editions, so a count over two dates names its lists.
+  const mixed = new Set(page.selectedEditions.map((edition) => edition.effectiveDate)).size > 1
   return (
-    <span className="mr-auto w-full text-sm font-semibold tabular-nums sm:w-auto" role="status">
-      {new Set(page.selectedEditions.map((edition) => edition.effectiveDate)).size > 1
-        ? t`Înregistrările ${start}–${end} din ${total}`
-        : t`${start}–${end} din ${total}`}
-    </span>
+    <div className="mr-auto w-full text-sm tabular-nums sm:w-auto" role="status">
+      <span className="font-semibold">{mixed ? t`Înregistrările ${start}–${end} din ${total}, din listele:` : t`${start}–${end} din ${total}`}</span>
+      {mixed && page.selectedEditions.map((edition) => (
+        <span key={`${edition.effectiveDate}-${edition.taxpayerClass}`} className="block text-muted-foreground"><Edition edition={edition} /></span>
+      ))}
+    </div>
   )
 }
 

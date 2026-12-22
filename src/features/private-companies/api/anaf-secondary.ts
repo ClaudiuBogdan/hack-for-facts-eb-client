@@ -83,12 +83,9 @@ export async function findAnafEvidence(cui: string, signal?: AbortSignal, lookBa
   }
   if (latest.parents.length || latest.branches.length) return { page: latest, historical: false }
   if (!lookBack) return null
-  for (const effectiveDate of latest.earlierDates) {
-    signal?.throwIfAborted()
-    const page = await fetchAnafPage({ cui, effectiveDate, signal })
-    if (page.parents.length || page.branches.length) return { page, historical: true }
-  }
-  return null
+  const earlier = await Promise.all(latest.earlierDates.map((effectiveDate) => fetchAnafPage({ cui, effectiveDate, signal })))
+  const page = earlier.find(({ parents, branches }) => parents.length || branches.length)
+  return page ? { page, historical: true } : null
 }
 
 export function groupAnafBranches(branches: readonly AnafLink[]) {

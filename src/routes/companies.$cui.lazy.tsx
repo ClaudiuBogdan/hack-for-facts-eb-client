@@ -38,7 +38,8 @@ function PrivateCompanyRoutePage() {
   const profile = isSuccess ? data : isError ? undefined : seed
   // While the page is mounted it names the tab; in the route's own states — loading, failed, not found, including
   // after the page unmounts — the tab says the CUI alone, never a company no longer shown.
-  const anaf = isAnafSecondaryLinksEnabled() && !profile && !isError && (isSuccess || loaderData?.anaf !== undefined)
+  // The server's evidence already says there is no profile, so a failed read here does not take it away.
+  const anaf = isAnafSecondaryLinksEnabled() && !profile && (isSuccess || loaderData?.anaf !== undefined)
   useClientDocumentTitle(profile || anaf ? null : buildPrivateCompanyNeutralTitle(companyCui))
 
   if (anaf) {

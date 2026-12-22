@@ -43,8 +43,16 @@ describe('ANAF lists', () => {
     const earlier = response([{ ...link, edition: medium }])
     earlier.companyAnafSecondaryLinks.selectedEditions = [medium]
     vi.mocked(graphqlQuery).mockResolvedValueOnce(empty).mockResolvedValueOnce(earlier)
+    // The newest earlier list that holds the code wins; a failed one is never an absence.
     await expect(findAnafEvidence(cui)).resolves.toMatchObject({ historical: true, page: { effectiveDate: medium.effectiveDate } })
     expect(vi.mocked(graphqlQuery).mock.calls.map((call) => call[1])).toEqual([{ cui, first: 20 }, { cui, first: 20, effectiveDate: medium.effectiveDate }])
+  })
+
+  it('fails rather than answer from only some of the earlier lists', async () => {
+    const empty = response([])
+    empty.companyAnafSecondaryLinks.selectedEditions = [large]
+    vi.mocked(graphqlQuery).mockResolvedValueOnce(empty).mockRejectedValueOnce(new Error('offline'))
+    await expect(findAnafEvidence(cui)).rejects.toThrow('offline')
   })
 
   it('asks once for a company page, found or not', async () => {

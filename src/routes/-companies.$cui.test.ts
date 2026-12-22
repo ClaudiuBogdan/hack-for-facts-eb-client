@@ -354,7 +354,7 @@ describe('/companies/$cui ANAF document', () => {
     const evidence = { historical: false, page: { parents: [{ parentCui: '900000018' }] } }
     findEvidence.mockResolvedValue(evidence)
     const loaderData = await load()
-    expect(loaderData).toEqual({ cui: params.cui, omitShareImage: true, anaf: { evidence, title: 'Cod fiscal 900000026 în listele ANAF' } })
+    expect(loaderData).toEqual({ cui: params.cui, anaf: { evidence, title: 'Cod fiscal 900000026 în listele ANAF' } })
     expect((await importRoute()).head({ params, loaderData })).toEqual({
       meta: [{ title: 'Cod fiscal 900000026 în listele ANAF' }, { name: 'robots', content: 'noindex,follow' }],
     })

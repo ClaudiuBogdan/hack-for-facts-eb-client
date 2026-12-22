@@ -27,7 +27,6 @@ export type PrivateCompanyRouteLoaderData = {
   readonly siteUrl?: string
   /** `timed-out`: the server rendered the shell past the SSR deadline, as a 503. */
   readonly ssrStatus?: 'timed-out' | 'unavailable'
-  readonly omitShareImage?: boolean
   readonly anaf?: { readonly title: string; readonly evidence: AnafEvidence | 'failed' }
 }
 
@@ -90,8 +89,6 @@ export const Route = createFileRoute('/companies/$cui')({
           ),
         )
         .catch(() => undefined)
-      // A browser navigation has no profile head. Do not attach the site's fallback image to a possible evidence page.
-      if (isAnafSecondaryLinksEnabled()) return { cui, omitShareImage: true } satisfies PrivateCompanyRouteLoaderData
       return { cui } satisfies PrivateCompanyRouteLoaderData
     }
 
@@ -135,9 +132,9 @@ export const Route = createFileRoute('/companies/$cui')({
         controller.abort()
         await markResponseDegraded()
         const ssrStatus = result.status === 'timed-out' ? 'timed-out' : 'unavailable'
-        return { cui, anaf, omitShareImage: true, ssrStatus } satisfies PrivateCompanyRouteLoaderData
+        return { cui, anaf, ssrStatus } satisfies PrivateCompanyRouteLoaderData
       }
-      return { cui, anaf, omitShareImage: true } satisfies PrivateCompanyRouteLoaderData
+      return { cui, anaf } satisfies PrivateCompanyRouteLoaderData
     }
     const [{ buildCompanySeoSnapshot }, siteUrl] = await Promise.all([
       import('@/features/private-companies/seo/company-seo-snapshot'),
