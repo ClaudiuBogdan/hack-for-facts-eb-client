@@ -5,6 +5,11 @@ import { defineConfig } from "@lingui/cli";
 // rejects origins it cannot place in a section).
 const TESTS = "<rootDir>/src/**/*.test.{ts,tsx}";
 
+const PROPOSAL = [
+  "<rootDir>/src/routes/national-budget.2027.proiect*.tsx",
+  "<rootDir>/src/features/national-budget/proposal/**",
+];
+
 const config = defineConfig({
   sourceLocale: "en",
   locales: ["en", "ro"],
@@ -14,6 +19,7 @@ const config = defineConfig({
       include: ["<rootDir>/src"],
       exclude: [
         TESTS,
+        ...PROPOSAL,
         "<rootDir>/src/routes/admin/**",
         "<rootDir>/src/routes/pnrr.tsx",
         "<rootDir>/src/routes/pnrr.lazy.tsx",
@@ -45,6 +51,11 @@ const config = defineConfig({
         "<rootDir>/src/routes/pnrr_*.tsx",
         "<rootDir>/src/features/pnrr/**",
       ],
+      exclude: [TESTS],
+    },
+    {
+      path: "<rootDir>/src/locales/{locale}/proposal",
+      include: PROPOSAL,
       exclude: [TESTS],
     },
   ],

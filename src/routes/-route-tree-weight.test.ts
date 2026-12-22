@@ -42,6 +42,9 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
     family: 'private-company profile',
     modules: [/^src\/schemas\/private-company(-registry|-main-activity)?\.ts$/, /^src\/features\/private-companies\/lib\/company-profile-model\.ts$/],
   },
+  // The proposal, its aggregation and its charts must never enter the landing's static graph.
+  { family: 'budget analytics', modules: [/^src\/features\/national-budget\/analytics\/lib\/(analytics-state|series|exact)\.ts$/] },
+  { family: 'budget proposal', modules: [/^src\/features\/national-budget\/proposal\//, /^src\/schemas\/budget-proposal\.ts$/] },
   { family: 'justice', modules: [/^src\/schemas\/judicial\.ts$/, /^src\/features\/justice\/(api|fixtures)\//] },
   { family: 'elections', modules: [/^src\/schemas\/elections-catalog\.ts$/, /^src\/features\/elections\/(api|mocks)\//] },
   { family: 'public investments', modules: [/^src\/features\/public-investments\/(api|mocks)\//] },

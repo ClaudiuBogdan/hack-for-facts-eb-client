@@ -1,0 +1,65 @@
+/* Compile these utilities only for the lazy route. Scope them so that they
+   cannot change other screens after client-side navigation. */
+@reference 'tailwindcss';
+@config './proposal-theme.js';
+@source './**/*.{tsx,ts}';
+
+@layer utilities {
+  :where([data-budget]) {
+    @tailwind utilities source(none);
+  }
+}
+
+/* Keep the shell actions available without covering the rightmost figures.
+   Limit the utilities to the proposal, including after client-side navigation. */
+@layer utilities {
+  body:has(article[data-budget]) {
+    [data-page-notice] section {
+      @apply py-3;
+    }
+
+    [data-notice-content] {
+      @apply flex max-w-none flex-wrap items-center justify-between gap-x-4 gap-y-2;
+
+      > p {
+        @apply sr-only;
+      }
+
+      > div:first-of-type {
+        @apply mt-0 text-sm;
+      }
+
+      > div:first-of-type p + p {
+        @apply hidden;
+      }
+
+      > div:last-of-type {
+        @apply mt-0 gap-2;
+      }
+
+      button {
+        @apply h-9 px-3 text-[13px];
+      }
+    }
+
+    [data-feedback-corner] {
+      @apply right-3 h-auto w-10 flex-col;
+
+      > button {
+        @apply inline-flex size-10 items-center justify-center gap-0 p-0;
+      }
+
+      > button > span {
+        @apply sr-only;
+      }
+
+      > span {
+        @apply mx-2 my-0 h-px w-auto;
+      }
+    }
+
+    [data-dock-surface] {
+      @apply bg-zinc-900 dark:bg-white;
+    }
+  }
+}
