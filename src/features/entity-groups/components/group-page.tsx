@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -22,8 +22,11 @@ import type { AnalyticsSeries } from '@/schemas/charts'
 import type { TMonth, TQuarter } from '@/schemas/reporting'
 import { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
 import { useGroupTransfers } from '../hooks/use-group-transfers'
+import { cleanGroupName } from '../lib/group-address'
+import { memberCuis as draftCuis, type GroupDraft } from '../lib/group-draft'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
 import { automaticTitle } from '../lib/group-title'
+import { EditGroupButton, EditGroupSheet } from './edit-group-sheet'
 import { GroupBreakdown } from './group-breakdown'
 import { GroupHeader } from './group-header'
 import { GroupMapSection } from './group-map'
@@ -39,6 +42,19 @@ type GroupPageProps = {
 }
 
 type Locale = 'ro' | 'en'
+
+/** What the members' heading ends with, for the members the identity read confirmed. */
+type MembersAction = (members: readonly GroupIdentity[]) => ReactNode
+
+/** One opening of the editor. */
+type Editing = {
+  readonly open: boolean
+  /** The address's codes and the confirmed members when it was opened. */
+  readonly codes: string
+  readonly members: readonly GroupIdentity[]
+  /** The codes „Arată grupul" is on its way to; null until it is pressed. */
+  readonly nextCodes: string | null
+}
 
 type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure' | 'excludeTransfers' | 'mapKey'>>
 
@@ -80,6 +96,27 @@ export function GroupPage({ cuis, tooMany }: GroupPageProps) {
   const search = useSearch({ from: '/entities/group/$cuis' })
   const view = readGroupView(search)
   const locale: Locale = search.lang === 'en' ? 'en' : 'ro'
+  const navigate = useNavigate({ from: '/entities/group/$cuis' })
+  const codes = cuis.join('-')
+  const [editing, setEditing] = useState<Editing | null>(null)
+  // Back or Forward with the sheet open: its draft is another group's, so it closes, and stays closed if that group returns.
+  if (editing?.open && editing.codes !== codes) setEditing({ ...editing, open: false })
+  const editButtonRef = useRef<HTMLButtonElement>(null)
+  const editWantsFocus = useRef(false)
+
+  const applyEdit = (draft: GroupDraft) => {
+    const nextCodes = draftCuis(draft).join('-')
+    setEditing((previous) => previous && { ...previous, open: false, nextCodes })
+    // A step in the history: Back returns to the group before the change. No name is written as `undefined`, or the root's search
+    // brings the old one back.
+    void navigate({ to: '/entities/group/$cuis', params: { cuis: nextCodes }, search: (previous) => ({ ...previous, name: cleanGroupName(draft.name) ?? undefined }), resetScroll: false })
+  }
+  const focusEditButton = () => {
+    editButtonRef.current?.focus()
+    // Another group's button is a new one: when the group is not on the screen yet, the focus goes on to it from here.
+    editWantsFocus.current = editButtonRef.current === null || (editing?.nextCodes ?? codes) !== codes
+  }
+
   return (
     <ChallengesContentFrame>
       <div className={CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME}>
@@ -87,15 +124,32 @@ export function GroupPage({ cuis, tooMany }: GroupPageProps) {
         {tooMany ? (
           <GroupTooManyMessage title={view.name ?? automaticTitle(cuis.length)} count={cuis.length} />
         ) : (
-          <GroupMembersGate key={cuis.join('-')} cuis={cuis} view={view} locale={locale} />
+          <GroupMembersGate
+            key={codes}
+            cuis={cuis}
+            view={view}
+            locale={locale}
+            membersAction={(members) => (
+              <EditGroupButton buttonRef={editButtonRef} wantsFocus={editWantsFocus} onClick={() => setEditing({ open: true, codes, members, nextCodes: null })} />
+            )}
+          />
         )}
       </div>
+      {/* Outside the part keyed by the group, so a change of members does not take it away while it closes. */}
+      <EditGroupSheet
+        open={editing?.open ?? false}
+        onOpenChange={(open) => setEditing((previous) => previous && { ...previous, open })}
+        members={editing?.members ?? []}
+        name={view.name ?? ''}
+        onApply={applyEdit}
+        onClosed={focusEditButton}
+      />
     </ChallengesContentFrame>
   )
 }
 
 /** The identity read decides: fewer than two institutions is a message page, and no money read is mounted. */
-function GroupMembersGate({ cuis, view, locale }: { readonly cuis: readonly string[]; readonly view: GroupView; readonly locale: Locale }) {
+function GroupMembersGate({ cuis, view, locale, membersAction }: { readonly cuis: readonly string[]; readonly view: GroupView; readonly locale: Locale; readonly membersAction: MembersAction }) {
   const identity = useQuery(groupIdentityQueryOptions(cuis))
   // One list per identity answer: the shared sections take it in their effects' dependencies.
   const memberCuis = useMemo(() => (identity.data === undefined ? null : groupMemberCuis(identity.data, cuis)), [identity.data, cuis])
@@ -104,7 +158,7 @@ function GroupMembersGate({ cuis, view, locale }: { readonly cuis: readonly stri
   const { members, unknownCuis } = splitMembers(identity.data, cuis)
   // The title counts the confirmed members, as the head does once it knows them.
   if (members.length < 2) return <GroupTooFewMessage title={view.name ?? automaticTitle(members.length)} unknownCuis={unknownCuis} />
-  return <GroupBudget memberCuis={memberCuis} members={members} unknownCuis={unknownCuis} view={view} locale={locale} />
+  return <GroupBudget memberCuis={memberCuis} members={members} unknownCuis={unknownCuis} view={view} locale={locale} membersAction={membersAction} />
 }
 
 function GroupPageSkeleton() {
@@ -127,9 +181,10 @@ type GroupBudgetProps = {
   readonly unknownCuis: readonly string[]
   readonly view: GroupView
   readonly locale: Locale
+  readonly membersAction: MembersAction
 }
 
-function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBudgetProps) {
+function GroupBudget({ memberCuis, members, unknownCuis, view, locale, membersAction }: GroupBudgetProps) {
   const navigate = useNavigate({ from: '/entities/group/$cuis' })
   const { year, periodType, quarter, month, reportType, measure } = view
   const base: GroupFilterBase = { cuis: memberCuis, reportType, measure }
@@ -225,7 +280,7 @@ function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBu
 
       <GroupLeftOutNotice unknownCuis={unknownCuis} />
 
-      <GroupMembers members={members} base={base} reportPeriod={reportPeriod} view={view} locale={locale} />
+      <GroupMembers members={members} base={base} reportPeriod={reportPeriod} view={view} locale={locale} headerAction={membersAction(members)} />
 
       {/* The card renders its own data table at its foot (dev 6ab751f2f): none is added here. */}
       {series.isError ? null : (

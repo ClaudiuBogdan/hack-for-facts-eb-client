@@ -38,9 +38,9 @@ const BUCHAREST: readonly (readonly [string, string, number])[] = [
   ['4505359', 'SECTORUL 1', 2_500_000_000],
 ]
 
-function renderMembers(identities: readonly GroupIdentity[]) {
+function renderMembers(identities: readonly GroupIdentity[], headerAction?: ReactNode) {
   const base: GroupFilterBase = { cuis: identities.map((entry) => entry.cui), reportType: 'PRINCIPAL_AGGREGATED', measure: 'total' }
-  return render(<GroupMembers members={identities} base={base} reportPeriod={PERIOD} view={VIEW} locale="ro" />, { queryClient: createTestQueryClient() })
+  return render(<GroupMembers members={identities} base={base} reportPeriod={PERIOD} view={VIEW} locale="ro" headerAction={headerAction} />, { queryClient: createTestQueryClient() })
 }
 
 const rowsOf = () => within(screen.getByTestId('entity-group-members')).getAllByRole('listitem')
@@ -176,5 +176,15 @@ describe('GroupMembers', () => {
 
     expect(await screen.findByRole('button', { name: 'Încearcă din nou' })).toBeInTheDocument()
     expect(rowsOf()).toHaveLength(7)
+  })
+
+  it('puts the action it is given at the end of the heading’s row', () => {
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+
+    renderMembers([identity('4267117', 'MUNICIPIUL BUCURESTI'), identity('4316422', 'SECTORUL 3')], <button type="button">Acțiune</button>)
+
+    const row = screen.getByText('Instituțiile din grup').parentElement as HTMLElement
+    expect(row).toHaveTextContent('2 instituții')
+    expect(row.lastElementChild).toBe(screen.getByRole('button', { name: 'Acțiune' }))
   })
 })
