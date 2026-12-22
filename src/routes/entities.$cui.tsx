@@ -2,7 +2,7 @@ import { isRedesignOnlyApiDeployment } from '@/lib/api/api-mode'
 import { entityDetailsQueryOptions } from '@/lib/hooks/useEntityDetails'
 import { entityIdentityQueryOptions } from '@/lib/queries/entity-identity'
 import { isCancelledError } from '@tanstack/react-query'
-import { createFileRoute, isNotFound, notFound, redirect } from '@tanstack/react-router'
+import { createFileRoute, isNotFound, isRedirect, notFound, redirect } from '@tanstack/react-router'
 import { entitySearchSchema, type EntitySearchSchema } from '@/components/entities/validation'
 import {
   abandonServerQuery,
@@ -211,7 +211,7 @@ export const Route = createFileRoute('/entities/$cui')({
       })
     }
   },
-  loader: async ({ context, params, location }): Promise<EntityRouteLoaderData> => {
+  loader: async ({ context, params, location, abortController }): Promise<EntityRouteLoaderData> => {
     const queryClient = context.queryClient
     const requestSiteUrl = await readEntityPageRequestOrigin()
     const search = entitySearchSchema.parse(location.search)
@@ -251,6 +251,16 @@ export const Route = createFileRoute('/entities/$cui')({
       await markEntityPageResponseDegraded()
       return withoutEntityDetails(payloadAdapter, 'timed-out')
     }
+    // Not an institution: its own page or a 404 (both thrown). Past the deadline the shell goes out as a 503, and the
+    // browser runs this loader again.
+    const leaveEntityPage = async (): Promise<EntityRouteLoaderData> => {
+      const { leaveForOwnPage } = await import('@/features/entities/lib/entity-own-page')
+      const late = new AbortController()
+      const signal = AbortSignal.any([abortController.signal, late.signal])
+      await settleWithinDeadline(leaveForOwnPage({ cui: params.cui, lang: search.lang, signal }), deadline)
+      late.abort()
+      return timedOut(adapter)
+    }
 
     try {
       if (isRedesignOnlyApiDeployment() && adapter.normalizedSearch.view === 'ins') {
@@ -266,13 +276,9 @@ export const Route = createFileRoute('/entities/$cui')({
           await abandonServerQuery(queryClient, identityOptions.queryKey)
           return timedOut(adapter)
         }
-        // The API answered that there is no such entity: a 404, as on the
-        // default view. A failed read throws instead (the error page). The
-        // identity read echoes any CUI back, its name falling back to the CUI:
-        // one with neither an organisation nor a territory is no entity here
-        // either (`fetchRedesignEntityDetails` applies the same rule).
-        if (identity.value === null || (identity.value.name === params.cui && identity.value.uat === null)) {
-          throw notFound()
+        // `null` is a code that is no institution, as on the default view. A failed read throws instead (the error page).
+        if (identity.value === null) {
+          return await leaveEntityPage()
         }
 
         // The head names the entity from its identity (the budget is not read on this view).
@@ -311,9 +317,8 @@ export const Route = createFileRoute('/entities/$cui')({
       }
 
       let bootstrapResult = bootstrapOutcome.result
-      // Same rule on the default path: `null` is the API's "no such entity".
       if (bootstrapResult.entityDetails === null) {
-        throw notFound()
+        return await leaveEntityPage()
       }
       const defaultExecutionReportType = toExecutionReportType(
         bootstrapResult.entityDetails?.default_report_type,
@@ -377,8 +382,8 @@ export const Route = createFileRoute('/entities/$cui')({
         ssrBootstrapStatus: 'complete',
       }
     } catch (error) {
-      // A missing entity is the answer, not a failed prefetch: never swallowed below.
-      if (isNotFound(error)) {
+      // A missing entity or another page is the answer, not a failed prefetch: never swallowed below.
+      if (isNotFound(error) || isRedirect(error)) {
         throw error
       }
       // Now that the entity query consumes its abort signal, the cache cancels

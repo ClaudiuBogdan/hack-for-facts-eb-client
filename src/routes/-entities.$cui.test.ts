@@ -48,7 +48,13 @@ vi.mock('@tanstack/react-router', () => ({
   redirect: (options: unknown) => Object.assign(new Error('Redirect'), { options }),
   notFound: () => Object.assign(new Error('NotFound'), { isNotFound: true }),
   isNotFound: (error: unknown) => (error as { isNotFound?: boolean } | null)?.isNotFound === true,
+  isRedirect: (error: unknown) => (error as { options?: unknown } | null)?.options !== undefined,
 }))
+
+// The pages a code that is no institution may have of its own; none, unless a test says so.
+const ownPagesMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({ ...(await importOriginal<object>()), graphqlQuery: ownPagesMock }))
+const NO_OWN_PAGE = { publicEnterprise: null, company: null, ngoOrganizationProfile: null }
 
 vi.mock('@tanstack/react-start', () => ({
   createIsomorphicFn: createIsomorphicFnMock,
@@ -204,6 +210,7 @@ describe('entities route', () => {
     createPublicPageCacheHeadersMock.mockClear()
     createNoStoreHeadersMock.mockClear()
     setResponseStatusMock.mockClear()
+    ownPagesMock.mockReset().mockResolvedValue(NO_OWN_PAGE)
 
     delete (globalThis as { window?: unknown }).window
 
@@ -773,6 +780,7 @@ describe('entities route', () => {
         context: { queryClient },
         params: { cui: '4305857' },
         location: { search: { year: 2023, report_type: 'DETAILED' } },
+        abortController: new AbortController(),
       }
     }
 
@@ -811,6 +819,43 @@ describe('entities route', () => {
       expect(setResponseStatusMock).not.toHaveBeenCalled()
     })
 
+    it.each([
+      ['the budget view', false, { year: 2023, lang: 'en' }],
+      ['the native INS view', true, { view: 'ins', lang: 'en' }],
+    ])('moves a code that is no institution to its own page, from %s', async (_view, native, search) => {
+      deployment.native = native
+      ownPagesMock.mockResolvedValue({ ...NO_OWN_PAGE, company: { cui: '123' } })
+      const route = await importRoute()
+      const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), getQueryData: vi.fn().mockReturnValue(null), getQueryState: () => undefined }
+
+      await expect(route.loader({ context: { queryClient }, params: { cui: '123' }, location: { search }, abortController: new AbortController() })).rejects.toMatchObject({
+        options: { to: '/companies/$cui', params: { cui: '123' }, search: { lang: 'en' }, statusCode: 301 },
+      })
+    })
+
+    it('serves the 503 shell, never a 404, when the own page is not known in time', async () => {
+      vi.stubEnv('ENTITY_PAGE_SSR_DEADLINE_MS', '50')
+      ownPagesMock.mockImplementation(() => new Promise(() => {}))
+      const route = await importRoute()
+
+      const loaderData = await route.loader(
+        createRequest({ ensureQueryData: vi.fn().mockResolvedValue(null), getQueryData: vi.fn().mockReturnValue(null), getQueryState: () => undefined }),
+      )
+
+      expect(loaderData.ssrBootstrapStatus).toBe('timed-out')
+      expect(setResponseStatusMock).toHaveBeenCalledWith(503)
+      expect(ownPagesMock.mock.calls[0]?.[2]?.signal.aborted).toBe(true)
+    })
+
+    it('never turns a failed read of the own page into a 404', async () => {
+      vi.stubEnv('DEV', false)
+      ownPagesMock.mockRejectedValue(new Error('API down'))
+      const route = await importRoute()
+      const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), getQueryData: vi.fn().mockReturnValue(null), getQueryState: () => undefined }
+
+      await expect(route.loader(createRequest(queryClient))).rejects.toThrow('API down')
+    })
+
     it('never turns a failed read into a 404: it stays an error', async () => {
       vi.stubEnv('DEV', false)
       const route = await importRoute()
@@ -833,7 +878,7 @@ describe('entities route', () => {
       const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), getQueryData: vi.fn(), getQueryState: () => undefined }
 
       await expect(
-        route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: { view: 'ins' } } }),
+        route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: { view: 'ins' } }, abortController: new AbortController() }),
       ).rejects.toMatchObject({ isNotFound: true })
     })
 
@@ -849,7 +894,7 @@ describe('entities route', () => {
       expect(() => route.beforeLoad({ params: { cui: '4267117' }, search, location: { search, hash: '' } })).not.toThrow()
     })
 
-    it('names the native INS view from the entity identity, and answers 404 for an echoed CUI', async () => {
+    it('names the native INS view from the entity identity', async () => {
       deployment.native = true
       const route = await importRoute()
       const loaderFor = (identity: Record<string, unknown>, cui: string) =>
@@ -862,7 +907,6 @@ describe('entities route', () => {
       const named = await loaderFor({ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', uat: { county_name: 'CLUJ' } }, '4305857')
       expect(named.entityPageBootstrap.loaderPayload.entitySeoSnapshot).toMatchObject({ name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ' })
 
-      await expect(loaderFor({ cui: '999999991', name: '999999991', uat: null }, '999999991')).rejects.toMatchObject({ isNotFound: true })
     })
 
     it('opts an errored match (no loader data) out of caching', async () => {

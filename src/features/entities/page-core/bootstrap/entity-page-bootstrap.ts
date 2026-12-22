@@ -21,6 +21,7 @@ type EntityPageSeoEntity = Pick<
   EntityDetailsData,
   | 'name'
   | 'entity_type'
+  | 'unlisted'
   | 'is_uat'
   | 'is_territorial_executive'
   | 'default_report_type'
@@ -121,6 +122,7 @@ export function buildEntityPageSeoSnapshot(params: {
     ...baseSnapshot,
     name: params.entity.name,
     entityType: params.entity.entity_type,
+    ...(params.entity.unlisted ? { unlisted: true as const } : {}),
     defaultReportType: params.entity.default_report_type,
     countyName: params.entity.uat?.county_name,
     population: supportsEntityPopulation(params.entity)

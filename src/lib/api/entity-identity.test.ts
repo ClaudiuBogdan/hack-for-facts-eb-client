@@ -19,7 +19,7 @@ beforeEach(() => vi.resetAllMocks());
 describe("canonical entity identity independent of fiscal reads", () => {
   it("reads only kernel identity fields anonymously and preserves nullable population", async () => {
     vi.mocked(graphqlQuery).mockResolvedValue({
-      entity: { cui: "123", organization: { name: "Entity" }, territory },
+      entity: { cui: "123", organization: { name: "Entity" }, reference: { cui: "123" }, budget: null, territory },
     });
     const signal = new AbortController().signal;
     await expect(fetchEntityIdentity("123", signal)).resolves.toMatchObject({
@@ -33,17 +33,17 @@ describe("canonical entity identity independent of fiscal reads", () => {
       },
     });
     const [query, variables, options] = vi.mocked(graphqlQuery).mock.calls[0];
-    expect(query).not.toMatch(
-      /\b(budget|reference|reportType|normalization)\b/,
-    );
+    // Of the budget, only whether there is one.
+    expect(query).toContain("budget { presence reportType }");
+    expect(query).not.toMatch(/\b(normalization|latestCompleteYear)\b/);
     expect(variables).toEqual({ cui: "123" });
     expect(options).toEqual({ auth: "none", signal });
   });
   it("uses the selected year's annual value on independent tabs and clears stale population", async () => {
     const annualPopulation = { territoryId: 1, year: 2021, population: "259084", metadata: null };
     vi.mocked(graphqlQuery)
-      .mockResolvedValueOnce({ entity: { cui: "123", organization: null, territory: { ...territory, population: 999999 }, annualPopulation } })
-      .mockResolvedValueOnce({ entity: { cui: "123", organization: null, territory: { ...territory, population: 999999 }, annualPopulation: null } });
+      .mockResolvedValueOnce({ entity: { cui: "123", organization: null, reference: { cui: "123" }, budget: null, territory: { ...territory, population: 999999 }, annualPopulation } })
+      .mockResolvedValueOnce({ entity: { cui: "123", organization: null, reference: { cui: "123" }, budget: null, territory: { ...territory, population: 999999 }, annualPopulation: null } });
     await expect(fetchEntityIdentity("123", undefined, 2021)).resolves.toMatchObject({
       uat: { population: 259084 }, annualPopulation: { year: 2021, population: 259084 }, is_territorial_executive: true,
     });
@@ -56,7 +56,7 @@ describe("canonical entity identity independent of fiscal reads", () => {
     vi.mocked(graphqlQuery)
       .mockResolvedValueOnce({ entity: null })
       .mockResolvedValueOnce({
-        entity: { cui: "123", organization: null, territory: null },
+        entity: { cui: "123", organization: null, reference: { cui: "123" }, budget: null, territory: null },
       });
     await expect(fetchEntityIdentity("123")).resolves.toBeNull();
     await expect(fetchEntityIdentity("123")).resolves.toEqual({
@@ -65,13 +65,21 @@ describe("canonical entity identity independent of fiscal reads", () => {
       uat: null,
     });
   });
+  it("knows only institutions: on the public list, or reporting a budget", async () => {
+    const code = { cui: "123", organization: { name: "Named" }, reference: null, territory: null };
+    vi.mocked(graphqlQuery)
+      .mockResolvedValueOnce({ entity: { ...code, budget: { presence: false, reportType: null } } })
+      .mockResolvedValueOnce({ entity: { ...code, budget: { presence: true, reportType: "EXECUTION_DETAILED" } } });
+    await expect(fetchEntityIdentity("123")).resolves.toBeNull();
+    await expect(fetchEntityIdentity("123")).resolves.toMatchObject({ cui: "123", name: "Named" });
+  });
   it("rejects response identity drift and incomplete geography", async () => {
     vi.mocked(graphqlQuery)
       .mockResolvedValueOnce({
-        entity: { cui: "456", organization: null, territory: null },
+        entity: { cui: "456", organization: null, reference: { cui: "456" }, budget: null, territory: null },
       })
       .mockResolvedValueOnce({
-        entity: { cui: "123", organization: null, territory: {} },
+        entity: { cui: "123", organization: null, reference: { cui: "123" }, budget: null, territory: {} },
       });
     await expect(fetchEntityIdentity("123")).rejects.toThrow(
       "identity mismatch",

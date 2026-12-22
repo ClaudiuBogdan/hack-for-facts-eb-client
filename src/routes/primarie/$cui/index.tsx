@@ -158,7 +158,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
       showsBudget: isEntityBudgetView((match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.view),
     })
   },
-  loader: async ({ context, params, location }: { context: { queryClient: import('@tanstack/react-query').QueryClient }; params: { cui: string }; location: { search: unknown } }) => {
+  loader: async ({ context, params, location, abortController }: { context: { queryClient: import('@tanstack/react-query').QueryClient }; params: { cui: string }; location: { search: unknown }; abortController: AbortController }) => {
     const queryClient = context.queryClient
     // Started now, alongside the reads; awaited where they are needed. The
     // INS view returns before that, so a failed download there is not reported.
@@ -198,12 +198,16 @@ export const Route = createFileRoute('/primarie/$cui/')({
       primarieRoute,
       baseLoaderPayload,
     )
+    // Not an institution (`null`): its own page or a 404, as on /entities. A failed read throws instead (the error page).
+    const leaveEntityPage = async (): Promise<never> => {
+      const { leaveForOwnPage } = await import('@/features/entities/lib/entity-own-page')
+      return leaveForOwnPage({ cui: params.cui, lang: validated.data?.lang, signal: abortController.signal })
+    }
     if (isRedesignOnlyApiDeployment() && normalizedSearch.view === 'ins') {
       const { entityIdentityQueryOptions } = await import('@/lib/queries/entity-identity')
       const identity = await queryClient.ensureQueryData(entityIdentityQueryOptions(params.cui, normalizedSearch.year))
-      // The API answered that there is no such entity (or echoed a CUI with no identity): a 404, as on /entities.
-      if (identity === null || (identity.name === params.cui && identity.uat === null)) {
-        throw notFound()
+      if (identity === null) {
+        return await leaveEntityPage()
       }
       return { entityPageBootstrap: initialEntityPageBootstrap, initialSettings } satisfies PrimarieLoaderData
     }
@@ -218,9 +222,8 @@ export const Route = createFileRoute('/primarie/$cui/')({
         view: normalizedSearch.view,
       }),
     })
-    // `null` is the API's "no such entity"; a failed read throws instead (the error page).
     if (bootstrapResult.entityDetails === null) {
-      throw notFound()
+      return await leaveEntityPage()
     }
     const entityPageBootstrap = createEntityPageBootstrapPayload(
       primarieRoute,

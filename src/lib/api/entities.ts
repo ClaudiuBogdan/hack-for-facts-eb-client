@@ -73,6 +73,8 @@ export interface EntityDetailsData {
   /** The entity's own report type, whatever the page asked for (`default_report_type` follows the request). */
   entity_report_type?: GqlReportType;
   entity_type?: string | null;
+  /** Reports a budget but is not on the public institutions list: its page is not indexed. */
+  unlisted?: true;
   is_uat?: boolean | null;
   is_territorial_executive?: boolean | null;
   uat?: {

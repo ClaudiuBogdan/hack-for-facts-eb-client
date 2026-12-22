@@ -133,7 +133,7 @@ export function CompanyProfileSkeleton() {
   )
 }
 
-function StateFrame({ title, children, alert = false }: { readonly title: ReactNode; readonly children: ReactNode; readonly alert?: boolean }) {
+export function StateFrame({ title, children, alert = false }: { readonly title: ReactNode; readonly children: ReactNode; readonly alert?: boolean }) {
   return (
     <div className="w-full border-b bg-background">
       <RuledFrame className="py-16 sm:py-20">

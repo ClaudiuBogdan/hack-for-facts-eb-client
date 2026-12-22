@@ -193,26 +193,31 @@ test.describe('Entity Exploration - Error Handling', () => {
     expect(bodyContent?.length).toBeGreaterThan(100)
   })
 
-  test('handles non-existent entity gracefully', async ({ page, mockApi }) => {
-    if (mockApi.mode !== 'mock') {
-      test.skip()
-      return
-    }
+  test('answers 404 for a code nobody holds', async ({ page, mockApi }) => {
+    test.skip(mockApi.mode !== 'mock')
 
-    // Mock empty response
-    await mockApi.mockGraphQL('GetEntityMetadata', 'entity-not-found', {
-      status: 200,
-    })
+    const response = await page.goto('/entities/999999991')
 
-    await page.goto('/entities/9999999999')
+    expect(response?.status()).toBe(404)
+    // The page still works. The app footer, not `contentinfo`: it sits inside the shell's `main`, which strips the
+    // landmark role.
+    await expect(page.locator('footer').first()).toBeVisible({ timeout: 10000 })
+  })
 
-    // Page should still be functional (navigation present)
-    await expect(
-      // The app footer: the old footer's "Produs" navigation went with it, and
-      // the new one has a single nav whose name follows the locale. Not
-      // `contentinfo` — the footer sits inside the shell's `main`, which strips
-      // the landmark role.
-      page.locator('footer').first()
-    ).toBeVisible({ timeout: 10000 })
+  test('moves a code that is no institution to its own page, in one step', async ({ request, mockApi }) => {
+    test.skip(mockApi.mode !== 'mock')
+
+    // The procurement view: the others also read budget lines, before the page knows the code is no institution.
+    const [page, english, markdown, municipality] = await Promise.all(
+      ['/entities/9999999999?year=2025', '/entities/9999999999?lang=en', '/entities/9999999999.md', '/primarie/9999999999?view=contracts'].map((path) => request.get(path, { maxRedirects: 0 })),
+    )
+
+    expect([page, english, markdown, municipality].map((response) => [response.status(), response.headers()['location']])).toEqual([
+      [301, '/companies/9999999999'],
+      [301, '/companies/9999999999?lang=en'],
+      [301, '/companies/9999999999.md'],
+      [301, '/companies/9999999999'],
+    ])
+    expect(await page.text()).toBe('')
   })
 })

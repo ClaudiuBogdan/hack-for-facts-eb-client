@@ -9,6 +9,7 @@ const PUBLIC_RUNTIME_CONFIG_KEYS = [
   "VITE_API_URL",
   "VITE_API_USE_PROXY",
   "VITE_API_MODE",
+  "VITE_ANAF_SECONDARY_LINKS_ENABLED",
   "VITE_NGO_REGISTRY_ENABLED",
   "VITE_SITE_URL",
   "VITE_POSTHOG_ENABLED",
@@ -43,6 +44,7 @@ const envSchema = z
       .optional()
       .transform((val) => val === "true"),
     VITE_API_MODE: z.enum(["legacy", "redesign"]).optional().default("legacy"),
+    VITE_ANAF_SECONDARY_LINKS_ENABLED: z.string().optional().transform((value) => value === "true"),
     VITE_NGO_REGISTRY_ENABLED: z
       .string()
       .optional()
@@ -273,4 +275,8 @@ export function getApiBaseUrl(): string {
 /** Release gate for the RNONG entry link; the API independently enforces publication. */
 export function isNgoRegistryEnabled(): boolean {
   return env.VITE_NGO_REGISTRY_ENABLED;
+}
+
+export function isAnafSecondaryLinksEnabled(): boolean {
+  return env.VITE_APP_ENVIRONMENT === "development" && env.VITE_ANAF_SECONDARY_LINKS_ENABLED;
 }

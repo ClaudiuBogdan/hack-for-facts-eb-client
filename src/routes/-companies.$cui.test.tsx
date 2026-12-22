@@ -30,7 +30,7 @@ const CUI = companyProfile().cui ?? ''
 /** The tab's title for a shown company (an eligible legal person: its name, in the heading's casing). */
 const titled = (legalName: string) => `${displayCompanyName(legalName)} — CUI ${CUI} — Transparenta.eu`
 
-const route = vi.hoisted(() => ({ loaderData: { cui: '' } as { cui: string; profile?: unknown; disclosure?: string | null; disclosureReadAt?: number } }))
+const route = vi.hoisted(() => ({ loaderData: { cui: '' } as { cui: string; profile?: unknown; anaf?: unknown; disclosure?: string | null; disclosureReadAt?: number } }))
 
 vi.mock('@tanstack/react-router', () => ({
   createLazyFileRoute: () => (options: Record<string, unknown>) => ({
@@ -50,6 +50,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 /** The scripted API: each registry read and comparison read takes the next scripted answer. */
 const api = vi.hoisted(() => ({
+  anaf: vi.fn(),
   registry: [] as (() => Promise<unknown>)[],
   diff: [] as (() => Promise<unknown>)[],
   calls: [] as string[],
@@ -61,6 +62,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
   return {
     ...actual,
     graphqlQuery: vi.fn(async (query: string) => {
+      if (query.includes('query CompanyAnafSecondaryLinks')) return api.anaf()
       if (query.includes('companyRegistry {')) {
         api.calls.push('registry')
         const next = api.registry.shift()
@@ -727,5 +729,86 @@ describe('/companies/$cui — the server\'s profile under D6 (root, scope B: its
     route.loaderData = seed('2026-11-19T03:10:00.123456Z')
     expect(renderToString(app(appQueryClient(), Page))).toContain('Prezent SRL</h1>')
     resetNewestKeyForTests()
+  })
+})
+
+describe('ANAF evidence when the profile is missing', () => {
+  const cui = '900000026'
+  const edition = { effectiveDate: '2024-07-01', taxpayerClass: 'LARGE' }
+  const link = { branchCui: cui, parentCui: '900000018', edition, pdf: { sourceUrl: 'https://static.anaf.ro/list.pdf', page: 7 } }
+  const response = {
+    companyAnafSecondaryLinks: {
+      selectedEditions: [edition], availableEditions: [edition], asSecondary: [link],
+      asCentral: { edges: [], visibleObservationCount: 0, pageInfo: { hasNextPage: false, endCursor: null } },
+    },
+  }
+
+  beforeEach(async () => {
+    const { isAnafSecondaryLinksEnabled } = await import('@/config/env')
+    vi.mocked(isAnafSecondaryLinksEnabled).mockReturnValue(true)
+    route.loaderData = { cui }
+    api.profile.mockResolvedValue(null)
+    api.anaf.mockReset().mockResolvedValue(response)
+    return () => vi.mocked(isAnafSecondaryLinksEnabled).mockReturnValue(false)
+  })
+
+  it('checks after an in-app null, retries a failure and names the code in the tab', async () => {
+    api.anaf.mockRejectedValueOnce(new Error('offline'))
+    render(app(appQueryClient(), await routePage()))
+    fireEvent.click(await screen.findByRole('button', { name: 'Verifică din nou listele ANAF' }))
+    expect(await screen.findByText(link.parentCui)).toBeInTheDocument()
+    expect(screen.getByText('PDF, pagina 7')).toHaveAttribute('href', 'https://static.anaf.ro/list.pdf#page=7')
+    expect(document.title).toBe('Cod fiscal 900000026 în listele ANAF')
+    expect(document.head.querySelector('meta[name=robots]')).toHaveAttribute('content', 'noindex,follow')
+  })
+
+  it('keeps the evidence of the document when the browser cannot read the profile again', async () => {
+    const { mapAnafPage } = await import('@/features/private-companies/api/anaf-secondary')
+    route.loaderData.anaf = { evidence: { page: mapAnafPage(response, { cui }), historical: false } }
+    api.profile.mockRejectedValue(new Error('offline'))
+    const client = appQueryClient()
+    render(app(client, await routePage()))
+    await waitFor(() => expect(client.getQueryState(companyPageProfileQueryKey(cui))?.status).toBe('error'))
+    expect(screen.getByText(link.parentCui)).toBeInTheDocument()
+  })
+
+  it('waits for the browser profile and keeps the normal missing state when ANAF has no evidence', async () => {
+    const profile = deferred<null>()
+    api.profile.mockReturnValueOnce(profile.promise)
+    api.anaf.mockResolvedValue({ companyAnafSecondaryLinks: { ...response.companyAnafSecondaryLinks, asSecondary: [] } })
+    render(app(appQueryClient(), await routePage()))
+    expect(api.anaf).not.toHaveBeenCalled()
+    await act(async () => profile.resolve(null))
+    expect(await screen.findByRole('heading', { name: 'Firma nu a fost găsită' })).toBeInTheDocument()
+    expect(api.anaf).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not request evidence on a disabled browser navigation', async () => {
+    const { isAnafSecondaryLinksEnabled } = await import('@/config/env')
+    vi.mocked(isAnafSecondaryLinksEnabled).mockReturnValue(false)
+    render(app(appQueryClient(), await routePage()))
+    expect(await screen.findByRole('heading', { name: 'Firma nu a fost găsită' })).toBeInTheDocument()
+    expect(api.anaf).not.toHaveBeenCalled()
+  })
+
+  it('hydrates the document and keeps its evidence after the browser confirms a null profile', async () => {
+    const { mapAnafPage } = await import('@/features/private-companies/api/anaf-secondary')
+    route.loaderData.anaf = { evidence: { page: mapAnafPage(response, { cui }), historical: false } }
+    const Page = await routePage()
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(app(appQueryClient(), Page))
+    expect(container.textContent).toContain(link.parentCui)
+    document.body.appendChild(container)
+    const errors: unknown[] = []
+    const client = appQueryClient()
+    let root!: Root
+    await act(async () => {
+      root = hydrateRoot(container, app(client, Page), { onRecoverableError: (error) => errors.push(error) })
+    })
+    await waitFor(() => expect(client.getQueryData(companyPageProfileQueryKey(cui))).toBeNull())
+    expect(container.textContent).toContain(link.parentCui)
+    expect(errors).toEqual([])
+    expect(api.anaf).not.toHaveBeenCalled()
+    await act(async () => root.unmount())
   })
 })

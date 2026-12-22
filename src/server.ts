@@ -20,7 +20,7 @@ import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, htmlVariesOnAcce
 import { env, getRuntimeConfigBootstrapScript } from '@/config/env'
 import { createStudyReader } from '@/server/study-pages'
 import { finalizePublicHtml, getPublicHtmlCacheMode } from '@/server/public-html-cache'
-import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
+import { readMarkdownRequest, routeAgentRequest, stripMarkdownSuffix } from '@/server/agent/representation'
 
 installRequestScopedI18n()
 installServerCatalogs()
@@ -127,7 +127,8 @@ const fetch: RequestHandler<Register> = async (
 /**
  * A `.md` address the router redirects (`/entities/RO4267117.md` → the digits)
  * keeps asking for markdown: the router saw the address without its suffix, so
- * its `Location` gets the `.md` back.
+ * its `Location` gets the `.md` back, unless the page it moved to has no
+ * markdown (`/entities/10874881.md` → a state enterprise's page).
  */
 function keepMarkdownSuffix(response: Response): Response {
   const location = response.headers.get('location')
@@ -135,6 +136,7 @@ function keepMarkdownSuffix(response: Response): Response {
   const url = new URL(location, 'http://placeholder.invalid')
   if (url.pathname.endsWith('.md')) return response
   url.pathname = `${url.pathname}.md`
+  if (stripMarkdownSuffix(url.pathname) === null) return response
   const headers = new Headers(response.headers)
   headers.set('location', location.startsWith('/') ? `${url.pathname}${url.search}${url.hash}` : url.toString())
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })

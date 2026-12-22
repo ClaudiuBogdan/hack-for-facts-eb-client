@@ -53,8 +53,9 @@ agents.
   `/companies/$cui`, generic organizations/public enterprises/NGOs to
   `/entities/$cui`, parliament members to `/parlament/membri/$id`, and bills to
   `/parlament/proiecte/$id`.
-- Decision: Keep `/entities/$cui` as the shared CUI spine for cross-domain
-  institution context.
+- Decision (22 December 2026): `/entities/$cui` is the public institutions' page: a code
+  on the public institutions list or one that reports a budget. Any other code moves to
+  its own page (`/public-enterprises/$cui`, `/companies/$cui`, `/ngos/$cui`) or is a 404.
 - Decision: Keep `/companies/$cui` as the private-company profile route.
 - Decision: Add domain routes only where a domain needs a distinct task surface:
   `/achizitii`, `/legislatie`, `/justitie`, `/intreprinderi-publice`, `/alegeri`,
