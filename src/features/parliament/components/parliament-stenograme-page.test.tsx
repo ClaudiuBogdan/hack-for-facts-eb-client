@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -57,12 +57,14 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 
 const useStenogrameSittings = vi.fn()
 const useStenogrameSpeeches = vi.fn()
+const useStenogrameSpeechSearch = vi.fn()
 const useStenogramePerson = vi.fn()
 const useParliamentSpeechActivity = vi.fn()
 
 vi.mock('../hooks/use-stenograme-lists', () => ({
   useStenogrameSittings: (...args: unknown[]) => useStenogrameSittings(...args) as unknown,
   useStenogrameSpeeches: (...args: unknown[]) => useStenogrameSpeeches(...args) as unknown,
+  useStenogrameSpeechSearch: (...args: unknown[]) => useStenogrameSpeechSearch(...args) as unknown,
   useStenogramePerson: (...args: unknown[]) => useStenogramePerson(...args) as unknown,
   useStenogrameSpeakerSearch: () => ({ data: undefined, isLoading: false, isError: false, isPlaceholderData: false, refetch: vi.fn() }),
 }))
@@ -83,6 +85,8 @@ const idle = {
   isFetchingNextPage: false,
   fetchNextPage: vi.fn(),
 }
+
+const searchOff = { ...idle, isError: true, error: new GraphQLRequestError('off', { graphQLErrors: [{ message: 'off', extensions: { code: 'SEARCH_UNAVAILABLE' } }] }) }
 
 function session(overrides: Record<string, unknown> = {}) {
   return ParliamentStenogramSessionSchema.parse({
@@ -135,6 +139,8 @@ beforeEach(() => {
   navigate.mockClear()
   useStenogrameSittings.mockReset().mockReturnValue(sittingsAnswer())
   useStenogrameSpeeches.mockReset().mockReturnValue(speechesAnswer())
+  // The ranked search is off unless a test turns it on: the interventions then keep the search by year.
+  useStenogrameSpeechSearch.mockReset().mockReturnValue(searchOff)
   useStenogramePerson.mockReset().mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
   useParliamentSpeechActivity.mockReset().mockReturnValue({ data: { year: 2026, days: [], availableYears: [2026, 2025], searchDepth: null }, isLoading: false, isError: false })
 })
@@ -368,6 +374,83 @@ describe('honest states on the sittings', () => {
   })
 })
 
+// The suite has no locale set, so dates print in English here; the integration spec reads them in Romanian.
+describe('the sittings under a text search (owner, 22 Dec 2026)', () => {
+  const text = 'Banii pentru primării vin târziu.'
+  const bestSpeech = {
+    speechKey: 'canon:cdep:7#00054',
+    speakerName: 'Ana Exemplu',
+    excerpt: { text, matches: ['Banii', 'pentru', 'primării'].map((word) => ({ start: text.indexOf(word), end: text.indexOf(word) + word.length })) },
+  }
+  const found = [
+    session({ sessionKey: 'cdep:7', sessionDate: '2008-03-18', bestSpeech }),
+    session({ sessionKey: 'senat:9', chamber: 'senat', sessionDate: '2026-11-25' }),
+    session({ sessionKey: 'cdep:8', sessionDate: '2008-03-04' }),
+  ]
+  const answer = (extra: Record<string, unknown> = {}) =>
+    sittingsAnswer(found, { total: 100, totalEstimated: true, search: { asOf: '2026-12-22T22:30:00Z', stale: false }, ...extra })
+
+  it('is a flat list in the order served, each row with its full date, and no month headings or table', () => {
+    useStenogrameSittings.mockReturnValue(answer())
+    renderPage({ q: 'banii pentru primării' })
+    const list = screen.getByRole('list', { name: 'Ședințele găsite, cele mai potrivite primele' })
+    expect(
+      within(list)
+        .getAllByRole('heading')
+        .map((heading) => heading.textContent),
+    ).toEqual(['Tuesday, 18 March 2008', 'Wednesday, 25 November 2026', 'Tuesday, 4 March 2008'])
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('opens the reader at the best speech, and marks the words that say something', () => {
+    useStenogrameSittings.mockReturnValue(answer())
+    const { container } = renderPage({ q: 'banii pentru primării' })
+    const excerpts = container.querySelectorAll('[data-steno-excerpt]')
+    expect(excerpts).toHaveLength(1)
+    expect(excerpts[0]?.closest('a')).toHaveTextContent('Ana Exemplu · Banii pentru primării vin târziu.')
+    expect(decodeURIComponent(excerpts[0]?.closest('a')?.getAttribute('href') ?? '')).toBe('/parlament/stenograme/sedinte/cdep:7?interventie=canon:cdep:7#00054')
+    expect([...container.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Banii', 'primării'])
+  })
+
+  it('still names and opens a best speech that has no excerpt', () => {
+    useStenogrameSittings.mockReturnValue(sittingsAnswer([session({ bestSpeech: { speechKey: 's1', speakerName: 'Ana Exemplu' } })]))
+    renderPage({ q: 'bani' })
+    expect(screen.getByRole('link', { name: /^Ana Exemplu.*Citește intervenția în stenogramă$/u })).toHaveAttribute('href', expect.stringContaining('interventie=s1'))
+  })
+
+  it("says the order and the index's day in Romanian time, never a number, and offers no calendar", () => {
+    useStenogrameSittings.mockReturnValue(answer())
+    const { container } = renderPage({ q: 'bani' })
+    expect(container.querySelector('[data-steno-count]')).toHaveTextContent(/^Cele mai potrivite ședințe primele · căutare actualizată la 23 December 2026$/u)
+    expect(screen.queryByRole('button', { name: 'Calendar' })).toBeNull()
+  })
+
+  it('keeps the results of an index that is too old, and says what may be missing', () => {
+    useStenogrameSittings.mockReturnValue(answer({ search: { asOf: '2026-12-01T10:00:00Z', stale: true } }))
+    const { container } = renderPage({ q: 'bani' })
+    expect(container.querySelector('[data-steno-count]')).toHaveTextContent('1 December 2026; poate să nu cuprindă ședințele recente')
+    expect(container.querySelectorAll('[data-steno-row]')).toHaveLength(3)
+  })
+
+  it('says where a full list ends, only on its last page', () => {
+    useStenogrameSittings.mockReturnValue(answer())
+    const { container, unmount } = renderPage({ q: 'bani' })
+    expect(container.querySelector('[data-steno-search-end]')).toHaveTextContent('Lista se oprește la primele 100 de ședințe.')
+    unmount()
+    useStenogrameSittings.mockReturnValue({ ...answer({ hasNextPage: true, endCursor: 'c1' }), hasNextPage: true })
+    const again = renderPage({ q: 'bani' })
+    expect(again.container.querySelector('[data-steno-search-end]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mai multe ședințe' })).toBeInTheDocument()
+  })
+
+  it('prints a sitting once when two pages both hold it, in its better place', () => {
+    const page = (sessions: typeof found) => ({ sessions, total: 100, totalEstimated: true, hasNextPage: false, endCursor: null })
+    useStenogrameSittings.mockReturnValue({ ...idle, data: { pages: [page(found.slice(0, 2)), page([...found.slice(0, 1), ...found.slice(2)])] } })
+    const { container } = renderPage({ q: 'bani' })
+    expect([...container.querySelectorAll('[data-steno-row]')].map((row) => row.getAttribute('data-session-key'))).toEqual(['cdep:7', 'senat:9', 'cdep:8'])
+  })
+})
+
 describe('fix pass 2 (review B4–B9)', () => {
   it('B5: a later page that failed keeps the rows read, and says so at the foot with a retry for that page', async () => {
     const fetchNextPage = vi.fn()
@@ -567,4 +650,156 @@ it('moves keyboard focus into filters and restores it on Escape', async () => {
   expect(dialog).toContainElement(document.activeElement as HTMLElement)
   await userEvent.keyboard('{Escape}')
   await vi.waitFor(() => expect(opener).toHaveFocus())
+})
+
+describe('the interventions under a text search (owner, 22 Dec 2026)', () => {
+  const text = 'Descentralizare fără bani nu există.'
+  const found = (overrides: Record<string, unknown> = {}) => ({
+    speechKey: 'canon:cdep:7#00054',
+    sessionKey: 'cdep:7',
+    chamber: 'camera_deputatilor',
+    sessionDate: '2008-03-18',
+    speakerName: 'Ana Exemplu',
+    mandateKey: '2:2004:1',
+    sourceUrl: 'https://www.cdep.ro/steno',
+    sourceUrlKind: 'exact',
+    excerpt: { text, matches: [{ start: 0, end: 15 }] },
+    ...overrides,
+  })
+  const page = (speeches = [found()], extra: Record<string, unknown> = {}) => ({
+    speeches,
+    hasNextPage: false,
+    endCursor: null,
+    search: { asOf: '2026-12-22T11:00:00Z', stale: false },
+    ...extra,
+  })
+  const answer = (pages = [page()], extra: Record<string, unknown> = {}) => ({ ...idle, data: { pages }, ...extra })
+  const words = { view: 'interventii', q: 'descentralizare' } as const
+
+  it('lists the best matches of every year: the speaker, the day, and the excerpt opening the turn', () => {
+    useStenogrameSpeechSearch.mockReturnValue(
+      answer([page([found(), found({ speechKey: 'canon:senat:9#00001', sessionKey: 'senat:9', sessionDate: '2026-11-25', mandateKey: undefined, excerpt: undefined })])]),
+    )
+    const { container } = renderPage(words)
+    const [first, second] = within(screen.getByRole('list', { name: 'Intervențiile găsite, cele mai potrivite primele' })).getAllByRole('listitem')
+    expect(first).toHaveTextContent('Ana Exemplu18 March 2008')
+    expect(within(first!).getByRole('link', { name: 'Ana Exemplu' })).toHaveAttribute('href', '/parlament/membri/2:2004:1/interventii')
+    expect(
+      decodeURIComponent(
+        within(first!)
+          .getByRole('link', { name: /Descentralizare fără bani/u })
+          .getAttribute('href') ?? '',
+      ),
+    ).toBe('/parlament/stenograme/sedinte/cdep:7?interventie=canon:cdep:7#00054')
+    // No place found for an excerpt: the turn still opens.
+    expect(within(second!).getByRole('link', { name: 'Citește intervenția în stenogramă' })).toBeInTheDocument()
+    expect(container.querySelector('[data-steno-count]')).toHaveTextContent(/^Cele mai potrivite intervenții primele · căutare actualizată la 22 December 2026$/u)
+    expect(container.querySelector('[data-steno-depth]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Calendar' })).toBeNull()
+  })
+
+  it('reads every year until one is chosen, and offers all the years with turns', () => {
+    useStenogrameSpeechSearch.mockReturnValue(answer())
+    const { unmount } = renderPage(words)
+    expect(useStenogrameSpeechSearch).toHaveBeenLastCalledWith(undefined, 'descentralizare', true)
+    expect(useParliamentSpeechActivity.mock.lastCall?.[2]).toBeUndefined()
+    expect(screen.getAllByLabelText('Anul intervențiilor')[0]).toHaveTextContent('Toți anii')
+    unmount()
+    renderPage({ ...words, an: 2019, camera: 'senat' })
+    expect(useStenogrameSpeechSearch).toHaveBeenLastCalledWith({ chamber: { eq: 'senat' }, year: { eq: 2019 } }, 'descentralizare', true)
+  })
+
+  it('takes a period longer than a year, and says a period that ends before it starts', () => {
+    useStenogrameSpeechSearch.mockReturnValue(answer())
+    const { unmount } = renderPage({ ...words, from: '2015-01-01', to: '2024-12-31' })
+    expect(useStenogrameSpeechSearch).toHaveBeenLastCalledWith({ sessionDate: { gte: '2015-01-01', lte: '2024-12-31' } }, 'descentralizare', true)
+    expect(screen.queryByRole('alert')).toBeNull()
+    unmount()
+    useStenogrameSpeechSearch.mockReturnValue(idle)
+    renderPage({ ...words, from: '2024-12-31', to: '2015-01-01' })
+    expect(useStenogrameSpeechSearch.mock.lastCall?.[2]).toBe(false)
+    expect(screen.getByRole('alert')).toHaveTextContent('Data de început nu poate fi după data de sfârșit.')
+  })
+
+  it('keeps the search by year, with its depth, where the ranked search is off', () => {
+    const { container } = renderPage({ ...words, an: 2026 })
+    expect(container.querySelector('[data-steno-depth]')).toHaveTextContent('titlurile și rezumatele')
+    expect(useStenogrameSpeeches).toHaveBeenLastCalledWith({ spokenAt: { gte: '2026-01-01', lte: '2026-12-31' } }, 'descentralizare', true)
+    expect(useParliamentSpeechActivity.mock.lastCall?.[2]).toBe('descentralizare')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says a search that failed as a failure, never as the older list', () => {
+    useStenogrameSpeechSearch.mockReturnValue({ ...idle, isError: true, error: new Error('network') })
+    const { container } = renderPage(words)
+    expect(screen.getByRole('alert')).toHaveTextContent('Lista de intervenții nu s-a încărcat.')
+    expect(container.querySelector('[data-steno-speeches]')).toBeNull()
+  })
+
+  it('prints a speech once when two pages both hold it, and says no cap on a short list', () => {
+    useStenogrameSpeechSearch.mockReturnValue(answer([page(), page([found({ speechKey: 'canon:cdep:7#00055' }), found()])]))
+    const { container } = renderPage(words)
+    expect(container.querySelectorAll('[data-steno-row]')).toHaveLength(2)
+    expect(container.querySelector('[data-steno-search-end]')).toBeNull()
+  })
+
+  it('says how many a search shows at most to a reader who has read them all', () => {
+    useStenogrameSpeechSearch.mockReturnValue(answer(Array.from({ length: 10 }, (_, index) => page([found({ speechKey: `canon:cdep:7#${String(index)}` })]))))
+    const { container } = renderPage(words)
+    expect(container.querySelector('[data-steno-search-end]')).toHaveTextContent('O căutare arată cel mult 200 de intervenții.')
+  })
+
+  it('keeps the rows read when a later page finds the search off, with a retry for that page', () => {
+    useStenogrameSpeechSearch.mockReturnValue({ ...answer([page([found()], { hasNextPage: true })]), hasNextPage: true, isError: true, isFetchNextPageError: true, error: searchOff.error })
+    const { container } = renderPage(words)
+    expect(container.querySelectorAll('[data-steno-search-list] [data-steno-row]')).toHaveLength(1)
+    expect(container.querySelector('[data-steno-speeches]')).toBeNull()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+
+  it('stays on the list by year while new words are asked of a search that is off', () => {
+    const { container, rerender } = renderPage({ ...words, an: 2026 })
+    useStenogrameSpeechSearch.mockReturnValue(idle)
+    rerender(<ParliamentStenogramePage search={{ ...words, q: 'buget', an: 2026 }} />)
+    expect(container.querySelector('[data-steno-speeches]')).not.toBeNull()
+    // The search answers again: its list is back.
+    useStenogrameSpeechSearch.mockReturnValue(answer())
+    rerender(<ParliamentStenogramePage search={{ ...words, q: 'bani', an: 2026 }} />)
+    expect(container.querySelector('[data-steno-search-list]')).not.toBeNull()
+  })
+
+  it('counts a chosen year as a filter, as the sittings do', () => {
+    useStenogrameSpeechSearch.mockReturnValue(answer())
+    renderPage({ ...words, an: 2019 })
+    expect(screen.getByRole('button', { name: /Filtre/u })).toHaveTextContent('1')
+  })
+
+  it('asks for no ranked search on the sittings or without words', () => {
+    renderPage({ q: 'bani' })
+    expect(useStenogrameSpeechSearch.mock.lastCall?.[2]).toBe(false)
+    expect(useParliamentSpeechActivity.mock.lastCall?.[2]).toBeUndefined()
+  })
+})
+
+describe('the search box', () => {
+  it.each([
+    ['sedinte', 600],
+    ['interventii', 300],
+  ] as const)('on %s sends the words once, %i ms after the last key', (view, pause) => {
+    vi.useFakeTimers()
+    try {
+      renderPage({ view })
+      const box = screen.getByRole('searchbox')
+      fireEvent.change(box, { target: { value: 'ban' } })
+      vi.advanceTimersByTime(pause - 1)
+      fireEvent.change(box, { target: { value: 'bani' } })
+      vi.advanceTimersByTime(pause - 1)
+      expect(navigate).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(lastWrittenSearch()).toMatchObject({ q: 'bani' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
