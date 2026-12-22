@@ -1,5 +1,5 @@
 import { i18n, setupI18n, type I18n, type Messages } from "@lingui/core";
-import { SPLIT_SCOPES } from './catalog-scopes'
+import { FULL_CATALOGUE_STORED, SPLIT_SCOPES } from './catalog-scopes'
 import { readCookieValue } from "@/lib/user-preferences";
 
 export const DEFAULT_LOCALE = "ro" as const;
@@ -162,12 +162,15 @@ export function getCatalogNamesForPathname(pathname?: string): readonly CatalogN
   return DEFAULT_SCOPE
 }
 
-// An existing full catalogue includes every section message, including the ones read by route heads.
+// The full catalogue includes every section message, including the ones read by route heads. A page whose section
+// is not on screen yet takes the full one when it is loaded, or stored in the browser: that needs no download.
 // The server always uses the request's exact set, even when another request loaded the full file.
 function catalogsFor({ locale, pathname }: { readonly locale: string; readonly pathname?: string }) {
   const names = getCatalogNamesForPathname(pathname)
-  if (!import.meta.env.SSR && names[0] === 'core' && loadedCatalogs.has(getCatalogCacheKey(locale, DEFAULT_CATALOG))) return DEFAULT_SCOPE
-  return names
+  if (import.meta.env.SSR || names[0] !== 'core' || activeBrowserScopes.includes(names)) return names
+  const loaded = (name: CatalogName) => loadedCatalogs.has(getCatalogCacheKey(locale, name))
+  const stored = Reflect.get(globalThis, FULL_CATALOGUE_STORED) === locale
+  return loaded(DEFAULT_CATALOG) || (stored && !names.every(loaded)) ? DEFAULT_SCOPE : names
 }
 
 export function onlySplitCatalogsActive(): boolean {

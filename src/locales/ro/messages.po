@@ -10620,7 +10620,7 @@ msgstr "Analize"
 msgid "Analize ale achizițiilor publice"
 msgstr "Analize ale achizițiilor publice"
 
-#: src/features/justice/lib/justice-page-titles.ts:27
+#: src/features/justice/lib/justice-page-titles.ts:50
 msgid "Analize ale dosarelor"
 msgstr "Analize ale dosarelor"
 
@@ -14874,7 +14874,7 @@ msgstr "Câte acte se publică pe an?"
 msgid "Câte alte acte din corpus îl citează."
 msgstr "Câte alte acte din corpus îl citează."
 
-#: src/features/justice/lib/justice-page-titles.ts:31
+#: src/features/justice/lib/justice-page-titles.ts:54
 msgid "Câte dosare au instanțele din România, pe instanțe, județe, materii, etape și ani: întreabă și compară, de pe portalul instanțelor. Persoanele nu sunt numite."
 msgstr "Câte dosare au instanțele din România, pe instanțe, județe, materii, etape și ani: întreabă și compară, de pe portalul instanțelor. Persoanele nu sunt numite."
 
@@ -26885,6 +26885,10 @@ msgstr "Dosare în apel, {year}"
 msgid "Dosare la judecătorii la 1.000 de locuitori, {year}"
 msgstr "Dosare la judecătorii la 1.000 de locuitori, {year}"
 
+#: src/features/justice/lib/justice-page-titles.ts:43
+msgid "dosare și statistici"
+msgstr "dosare și statistici"
+
 #: src/features/justice/components/court/justice-court-page.tsx:103
 #: src/features/justice/components/court/justice-court-page.tsx:138
 #: src/features/justice/lib/analysis-text.ts:179
@@ -26973,7 +26977,7 @@ msgid "Dosarul {0}"
 msgstr "Dosarul {0}"
 
 #: src/features/justice/components/case/justice-case-head.tsx:106
-#: src/features/justice/lib/justice-page-titles.ts:46
+#: src/features/justice/lib/justice-page-titles.ts:69
 msgid "Dosarul {number}"
 msgstr "Dosarul {number}"
 
@@ -33803,7 +33807,7 @@ msgstr "Hotărârile anului"
 msgid "Hotărârile CEDO"
 msgstr "Hotărârile CEDO"
 
-#: src/features/justice/lib/justice-page-titles.ts:36
+#: src/features/justice/lib/justice-page-titles.ts:59
 msgid "Hotărârile CEDO în cauze cu România"
 msgstr "Hotărârile CEDO în cauze cu România"
 
@@ -33815,7 +33819,7 @@ msgstr "Hotărârile CEDO în cauze cu România, în {year}"
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
 msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
 
-#: src/features/justice/lib/justice-page-titles.ts:41
+#: src/features/justice/lib/justice-page-titles.ts:64
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 

@@ -10620,7 +10620,7 @@ msgstr "Analyses"
 msgid "Analize ale achizițiilor publice"
 msgstr "Public procurement analytics"
 
-#: src/features/justice/lib/justice-page-titles.ts:27
+#: src/features/justice/lib/justice-page-titles.ts:50
 msgid "Analize ale dosarelor"
 msgstr "Court case analysis"
 
@@ -14874,7 +14874,7 @@ msgstr "How many acts are published a year?"
 msgid "Câte alte acte din corpus îl citează."
 msgstr "How many other acts of the corpus cite it."
 
-#: src/features/justice/lib/justice-page-titles.ts:31
+#: src/features/justice/lib/justice-page-titles.ts:54
 msgid "Câte dosare au instanțele din România, pe instanțe, județe, materii, etape și ani: întreabă și compară, de pe portalul instanțelor. Persoanele nu sunt numite."
 msgstr "How many cases Romania's courts hold, by court, county, matter, stage and year: ask and compare, from the courts' portal. No person is named."
 
@@ -26885,6 +26885,10 @@ msgstr "Cases on appeal, {year}"
 msgid "Dosare la judecătorii la 1.000 de locuitori, {year}"
 msgstr "Local court cases per 1,000 residents, {year}"
 
+#: src/features/justice/lib/justice-page-titles.ts:43
+msgid "dosare și statistici"
+msgstr "cases and statistics"
+
 #: src/features/justice/components/court/justice-court-page.tsx:103
 #: src/features/justice/components/court/justice-court-page.tsx:138
 #: src/features/justice/lib/analysis-text.ts:179
@@ -26973,7 +26977,7 @@ msgid "Dosarul {0}"
 msgstr "Case {0}"
 
 #: src/features/justice/components/case/justice-case-head.tsx:106
-#: src/features/justice/lib/justice-page-titles.ts:46
+#: src/features/justice/lib/justice-page-titles.ts:69
 msgid "Dosarul {number}"
 msgstr "Case {number}"
 
@@ -33807,7 +33811,7 @@ msgstr "The year’s judgments"
 msgid "Hotărârile CEDO"
 msgstr "ECHR judgments"
 
-#: src/features/justice/lib/justice-page-titles.ts:36
+#: src/features/justice/lib/justice-page-titles.ts:59
 msgid "Hotărârile CEDO în cauze cu România"
 msgstr "ECHR judgments in cases against Romania"
 
@@ -33819,7 +33823,7 @@ msgstr "ECHR judgments in cases against Romania, in {year}"
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
 msgstr "The European Court of Human Rights' judgments in cases with Romania, and the decisions of the Constitutional Court and of the National Council for Solving Complaints in procurement."
 
-#: src/features/justice/lib/justice-page-titles.ts:41
+#: src/features/justice/lib/justice-page-titles.ts:64
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 msgstr "The European Court of Human Rights’ judgments in cases against Romania since 2009: how many a year, how many applications they decide, how long they waited, with a link to the text on HUDOC. Applicants are not named."
 

@@ -28,7 +28,7 @@ export type VotesRegisterList = {
 
 /**
  * Today's read (`useParliamentVotesBrowse`, one page, then a page per ask for a signed-in reader), in the shape the
- * register needs. Browser-only, as before: the page's head and frame are the server's.
+ * register needs. The server seeds only the unfiltered first page.
  */
 export function useVotesRegisterList(search: ParliamentVotesSearch): VotesRegisterList {
   const query = useParliamentVotesBrowse(search)

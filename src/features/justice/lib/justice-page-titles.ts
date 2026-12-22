@@ -18,7 +18,30 @@ export function buildJusticeHubTitle(i18n: I18n): string {
   return `${i18n._(msg`Instanțele din România`)} — ${justiceSuffix(i18n)}`
 }
 
+// Fixed Romanian title pilot, paired by prior impressions and rank. Every visitor sees the same title for a URL.
+const COURT_TITLE_PILOT = new Set([
+  'JudecatoriaSECTORUL4BUCURESTI',
+  'JudecatoriaSECTORUL2BUCURESTI',
+  'JudecatoriaSECTORUL3BUCURESTI',
+  'JudecatoriaCRAIOVA',
+  'JudecatoriaMEDGIDIA',
+  'JudecatoriaSECTORUL6BUCURESTI',
+  'JudecatoriaFAGARAS',
+  'JudecatoriaRADAUTI',
+  'JudecatoriaCAMPINA',
+  'JudecatoriaTARGUSECUIESC',
+  'JudecatoriaGHERLA',
+  'JudecatoriaDEJ',
+  'JudecatoriaVATRADORNEI',
+  'JudecatoriaFILIASI',
+  'JudecatoriaGURAHUMORULUI',
+  'JudecatoriaLUGOJ',
+])
+
 export function buildCourtDocumentTitle(i18n: I18n, code: string): string {
+  if (i18n.locale === 'ro' && COURT_TITLE_PILOT.has(code)) {
+    return `${courtName(code)} — ${i18n._(msg`dosare și statistici`)} — Transparenta.eu`
+  }
   return `${courtName(code)} — ${justiceSuffix(i18n)}`
 }
 

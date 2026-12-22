@@ -1,7 +1,7 @@
 import { ScriptOnce, useRouter } from '@tanstack/react-router'
 import scriptChain from 'virtual:script-chain'
 import { browserLocaleFor, getCatalogNamesForPathname } from '@/lib/i18n'
-import { scriptChainPreloads, scriptChainPreloadScript } from './script-chain'
+import { idleDownloads, scriptChainPreloads, scriptChainPreloadScript } from './script-chain'
 
 /**
  * The script chain's preloads (`script-chain.ts`), for the end of the body: one inline script that the server
@@ -12,13 +12,11 @@ export function ScriptChainPreloads() {
   const router = useRouter()
   if (!router.isServer) return null
   const { location, matches } = router.state
+  const page = { chain: scriptChain, locale: browserLocaleFor(location), catalogNames: getCatalogNamesForPathname(location.pathname) }
   const script = scriptChainPreloadScript({
-    hrefs: scriptChainPreloads({
-      chain: scriptChain,
-      locale: browserLocaleFor(location),
-      catalogNames: getCatalogNamesForPathname(location.pathname),
-      routeIds: matches.map((match) => match.routeId),
-    }),
+    hrefs: scriptChainPreloads({ ...page, routeIds: matches.map((match) => match.routeId) }),
+    idle: idleDownloads(page),
+    locale: page.locale,
   })
   return script ? <ScriptOnce>{script}</ScriptOnce> : null
 }
