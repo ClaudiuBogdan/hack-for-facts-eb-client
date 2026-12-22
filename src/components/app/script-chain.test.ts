@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CATALOG_PARTS, FULL_CATALOGUE_STORED } from '../../lib/catalog-scopes'
-import { collectScriptChain, scriptChainPreloads, scriptChainPreloadScript, scriptChainProblem, type BuiltChunk, type ScriptChain } from './script-chain'
+import { collectScriptChain, idleDownloads, scriptChainPreloads, scriptChainPreloadScript, scriptChainProblem, type BuiltChunk, type ScriptChain } from './script-chain'
 
 const chunk = (fileName: string, imports: readonly string[] = [], extra: Partial<BuiltChunk> = {}): BuiltChunk => ({
   fileName,
@@ -77,8 +77,8 @@ describe('collectScriptChain', () => {
 describe('scriptChainProblem', () => {
   it('requires every catalogue in each language, including all generated pieces', () => {
     const all = ['ro', 'en'].flatMap((locale) =>
-      ['messages', 'admin', 'pnrr', ...CATALOG_PARTS].map((name) => {
-        const file = ['messages', 'admin', 'pnrr'].includes(name) ? `${name}.po` : `parts/catalog-${name}.js`
+      ['messages', 'admin', 'pnrr', 'proposal', ...CATALOG_PARTS].map((name) => {
+        const file = ['messages', 'admin', 'pnrr', 'proposal'].includes(name) ? `${name}.po` : `parts/catalog-${name}.js`
         return chunk(`assets/${name}-${locale}.js`, [], { facadeModuleId: `/repo/src/locales/${locale}/${file}` })
       }),
     )
@@ -136,6 +136,14 @@ function run({ idle, saveData = false, answer }: { readonly idle: readonly strin
   return { fetched, load: () => loads.forEach((listener) => listener()), becomeIdle: () => idles.forEach((callback) => callback()) }
 }
 
+it('does not download the full catalogue in the background on a budget page', () => {
+  const chain = collectScriptChain({ chunks, base: '/' })
+  const downloads = (name: string) => idleDownloads({ chain, locale: 'ro', catalogNames: ['core', name] })
+  expect(downloads('budget')).toEqual([])
+  expect(downloads('proposal')).toEqual([])
+  expect(downloads('landing')).toEqual(['/assets/messages-ro.js'])
+})
+
 describe('scriptChainPreloadScript', () => {
   it('is nothing when there is nothing to preload (yarn dev, tests)', () => {
     expect(scriptChainPreloadScript({ hrefs: [], locale: 'ro' })).toBeNull()
@@ -169,6 +177,7 @@ describe('scriptChainPreloadScript', () => {
     for (const { answer, stored } of [
       { answer: new Response('file'), stored: 'ro' },
       { answer: new Response('gone', { status: 404 }), stored: undefined },
+      { answer: new Response(null, { status: 404 }), stored: undefined },
       // The dev site forbids storing: the next page would download it all, not just its section.
       { answer: new Response('file', { headers: { 'cache-control': 'private, no-store' } }), stored: undefined },
       { answer: undefined, stored: undefined },
@@ -179,6 +188,17 @@ describe('scriptChainPreloadScript', () => {
       becomeIdle()
       await new Promise((resolve) => setTimeout(resolve, 10))
       expect(Reflect.get(globalThis, FULL_CATALOGUE_STORED)).toBe(stored)
+    }
+  })
+
+  // An answer left unread keeps its request open: on the dev site the network never went idle.
+  it('closes the download it will not keep', async () => {
+    for (const init of [{ headers: { 'cache-control': 'private, no-store' } }, { status: 404 }]) {
+      const cancel = vi.fn()
+      const { load, becomeIdle } = run({ idle: ['/assets/messages.js'], answer: new Response(new ReadableStream({ cancel }), init) })
+      load()
+      becomeIdle()
+      await vi.waitFor(() => expect(cancel).toHaveBeenCalled())
     }
   })
 

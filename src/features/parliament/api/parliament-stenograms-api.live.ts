@@ -8,23 +8,30 @@
  */
 import type {
   ParliamentSpeechContext,
+  ParliamentSpeechSearchPage,
   ParliamentStenogramSessionsList,
   ParliamentStenogramTranscript,
 } from '@/schemas/parliament'
-import { graphqlQuery } from '@/lib/graphql/graphql-client'
-import { ParliamentStenogramNotFoundError } from '../lib/parliament-stenogram-error'
+import { GraphQLRequestError, graphqlQuery } from '@/lib/graphql/graphql-client'
+import { ParliamentStenogramNotFoundError, searchUnavailable } from '../lib/parliament-stenogram-error'
 import type { ParliamentStenogramSessionsFilterInput } from '../lib/parliament-stenogram-filter'
 import {
   PARLIAMENT_SPEECH_CONTEXT_QUERY,
+  PARLIAMENT_SPEECH_SEARCH_QUERY,
   PARLIAMENT_STENOGRAM_SESSION_QUERY,
+  PARLIAMENT_STENOGRAM_SESSION_SEARCH_QUERY,
   PARLIAMENT_STENOGRAM_SESSIONS_QUERY,
+  parliamentSpeechSearchResponseSchema,
+  parliamentStenogramSessionSearchResponseSchema,
   parliamentSpeechContextResponseSchema,
   parliamentStenogramSessionResponseSchema,
   parliamentStenogramSessionsResponseSchema,
 } from './graphql/parliament-stenograms-queries'
 import {
   mapSpeechContext,
+  mapSpeechSearch,
   mapStenogramSessions,
+  mapStenogramSessionSearch,
   mapStenogramTranscript,
 } from './graphql/parliament-stenograms-mappers'
 
@@ -45,21 +52,58 @@ export const SESSIONS_PAGE_SIZE = 30
  */
 export const TRANSCRIPT_SLICE_SIZE = 500
 
+const SPEECH_SEARCH_PAGE_SIZE = 20
+
+/** The search documents this API refused by name. It is asked once per page load: each refusal is also an error report. */
+const refusedByName = new Set<string>()
+
+/**
+ * A read of the ranked search. The site can be newer than its API: one that does not know the search refuses the
+ * document by name, which to the reader is the search being off (`SEARCH_UNAVAILABLE`), not a list that failed.
+ */
+async function askSearch(query: string, variables: Record<string, unknown>, options: Parameters<typeof graphqlQuery>[2]): Promise<unknown> {
+  if (refusedByName.has(query)) throw searchUnavailable('This API has no ranked search')
+  try {
+    return await graphqlQuery<unknown>(query, variables, options)
+  } catch (error) {
+    const byName = error instanceof GraphQLRequestError && error.graphQLErrors.some(({ message }) => /^(Cannot query field|Unknown (type|argument)) "/.test(message))
+    if (!byName) throw error
+    refusedByName.add(query)
+    throw searchUnavailable(error.message)
+  }
+}
+
+export async function fetchParliamentSpeechSearchLive(q: string, after?: string, filter?: ParliamentStenogramSessionsFilterInput): Promise<ParliamentSpeechSearchPage> {
+  const data = parliamentSpeechSearchResponseSchema.parse(
+    await askSearch(
+      PARLIAMENT_SPEECH_SEARCH_QUERY,
+      { first: SPEECH_SEARCH_PAGE_SIZE, q, ...(after !== undefined && { after }), ...(filter ? { filter } : {}) },
+      { operationName: 'parliamentSpeechSearch', auth: after ? 'gated' : 'none' },
+    ),
+  )
+  if (!data.parliamentSpeechSearch) throw new Error('parliamentSpeechSearch resolved null')
+  return mapSpeechSearch(data.parliamentSpeechSearch)
+}
+
 export async function fetchParliamentStenogramSessionsLive(
   after?: string,
   filter?: ParliamentStenogramSessionsFilterInput,
   q?: string,
 ): Promise<ParliamentStenogramSessionsList> {
-  const data = await graphqlQuery<unknown>(
-    PARLIAMENT_STENOGRAM_SESSIONS_QUERY,
-    {
-      first: SESSIONS_PAGE_SIZE,
-      ...(after !== undefined && { after }),
-      ...(filter ? { filter } : {}),
-      ...(q ? { q } : {}),
-    },
-    { operationName: 'parliamentStenogramSessions', auth: after ? 'gated' : 'none' },
-  )
+  const variables = {
+    first: SESSIONS_PAGE_SIZE,
+    ...(after !== undefined && { after }),
+    ...(filter ? { filter } : {}),
+  }
+  const options = { operationName: 'parliamentStenogramSessions', auth: after ? 'gated' : 'none' } as const
+  if (q) {
+    const found = parliamentStenogramSessionSearchResponseSchema.parse(
+      await askSearch(PARLIAMENT_STENOGRAM_SESSION_SEARCH_QUERY, { ...variables, q }, options),
+    )
+    if (!found.parliamentStenogramSessions) throw new Error('parliamentStenogramSessions resolved null')
+    return mapStenogramSessionSearch(found.parliamentStenogramSessions)
+  }
+  const data = await graphqlQuery<unknown>(PARLIAMENT_STENOGRAM_SESSIONS_QUERY, variables, options)
   const parsed = parliamentStenogramSessionsResponseSchema.parse(data)
   if (!parsed.parliamentStenogramSessions) {
     // A null root with NO errors[] would have thrown in the transport already,

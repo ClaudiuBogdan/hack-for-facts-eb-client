@@ -94,6 +94,14 @@ function createStateWithExistingPreset() {
 }
 
 describe('useAdvancedMapAnalyticsBins', () => {
+  it('explains a missing preset or an active preset without a series', () => {
+    const { mapState, existingPreset } = createStateWithExistingPreset();
+    const missing = renderStatefulBinsHook({ ...mapState, activeBinPresetId: 'missing' });
+    expect(missing.result.current.bins.combinedWarnings[0]?.message).toBe('The active bins preset no longer exists.');
+    const inactive = renderStatefulBinsHook({ ...mapState, series: [], activeBinPresetId: existingPreset.id });
+    expect(inactive.result.current.bins.combinedWarnings[0]?.message).toBe('An active bins preset exists but no active data series is selected.');
+  });
+
   it('drops a newly added preset that is closed while it still has no classes', () => {
     const { mapState, existingPreset } = createStateWithExistingPreset();
     const { result } = renderStatefulBinsHook(mapState);
@@ -164,6 +172,8 @@ describe('useAdvancedMapAnalyticsBins', () => {
 
     const addedPreset = result.current.mapState.binsPresets[1];
     expect(addedPreset?.config.bins).toHaveLength(5);
+    expect(addedPreset?.config.bins[0]?.label).toBe('Label 1');
+    expect(addedPreset?.config.noData.label).toBe('No data');
     expect(addedPreset?.config.bins[0]?.min).toBeLessThanOrEqual(12);
     expect(addedPreset?.config.bins[4]?.max).toBeNull();
     expect(addedPreset && validateBinsConfig(addedPreset.config).isValid).toBe(true);

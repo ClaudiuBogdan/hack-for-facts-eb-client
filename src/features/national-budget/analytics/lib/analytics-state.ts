@@ -6,6 +6,9 @@
  * are read back here.
  */
 import { isPeriodLabel, type PeriodLabel } from './series'
+import { DEFAULTS, SEARCH_KEYS } from './analytics-route-contract'
+
+export { DEFAULTS, SEARCH_KEYS }
 
 /** What the page reads: the bulletins' spending, revenue and balance; the law; the ministries. */
 export type Tip = 'cheltuieli' | 'venituri' | 'sold' | 'lege' | 'ministere'
@@ -64,24 +67,6 @@ export type AdvancedState = {
   /** The law's spending by chapter (what for) or by title (what kind). */
   readonly clasificare: 'capitole' | 'titluri'
 }
-
-export const DEFAULTS: AdvancedState = {
-  tip: 'cheltuieli',
-  dupa: 'categorii',
-  perioada: null,
-  cumulat: true,
-  pas: 'an',
-  rand: null,
-  buget: null,
-  an: null,
-  fond: 'stat',
-  linie: 'cheltuieli',
-  credite: 'bugetare',
-  clasificare: 'capitole',
-}
-
-/** The address's keys the page reads; any other (`lang`) is the site's. */
-export const SEARCH_KEYS = Object.keys(DEFAULTS) as readonly (keyof AdvancedState)[]
 
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => (typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback)
 

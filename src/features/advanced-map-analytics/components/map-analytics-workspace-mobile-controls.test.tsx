@@ -936,6 +936,33 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     );
   });
 
+  it('on a phone, folds an owner’s controls above the map and opens them in place, never over it', async () => {
+    mockIsMobile.mockReturnValue(true);
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={createMapState()}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+        bar={<div data-testid="editor-bar" />}
+        mobileControlsDefaultCollapsed={true}
+      />
+    );
+
+    expect(screen.queryByText('Series Panel')).not.toBeInTheDocument();
+    expect(screen.getByTestId('editor-bar')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show Map Controls' }));
+    expect(screen.getByText('Series Panel')).toBeInTheDocument();
+    // The public page's overlay is `absolute` with a scrim; the editor's panel stays in the page's flow.
+    expect(screen.getByRole('complementary')).not.toHaveClass('absolute');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Map Controls' }));
+    expect(screen.queryByText('Series Panel')).not.toBeInTheDocument();
+  });
+
   it('does not show top-level toggle on desktop and renders controls directly', async () => {
     mockIsMobile.mockReturnValue(false);
     const setMapState = vi.fn();
@@ -1136,6 +1163,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       expect(latestState.groupWorkspaces[0]?.groups[0]?.memberSirutaCodes).toEqual(['1001', '2002']);
       expect(latestState.groupWorkspaces[0]?.groups[0]?.memberOrder).toEqual(['1001', '2002']);
     });
+    expect(latestState.groupWorkspaces[0]?.groups[0]?.label).toBe('Group 2');
     expect(toastSuccessMock).toHaveBeenLastCalledWith('Added 2 UATs to group.');
   });
 
@@ -5114,6 +5142,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     await waitFor(() => {
       expect(getState().groupWorkspaces).toHaveLength(2);
     });
+    expect(getState().groupWorkspaces.map((workspace) => workspace.label)).toEqual(['Manual groups', 'Manual groups (copy)']);
 
     fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open group menu' })[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Add UATs to this group' }));
@@ -5510,6 +5539,37 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
       expect(latestInteractiveMapProps?.center).toEqual([44.5, 25.5]);
       expect(latestInteractiveMapProps?.zoom).toBe(9);
     });
+  });
+
+  it('keeps the live camera across a reload and lets Show on map and explicit resets take over', async () => {
+    const { updateFromOutside, rerender } = await renderEditableWorkspace({
+      ...analysisState(), activeView: 'map', mapCenter: [45, 24], mapZoom: 7,
+    }, { parseLikeStore: true });
+    const firstMap = await screen.findByTestId('interactive-map');
+    const move = latestInteractiveMapProps?.onViewChange as (center: [number, number], zoom: number) => void;
+    act(() => move([46, 26], 11));
+    rerender();
+    // A pan is not sent back as a command to the map that emitted it.
+    expect(latestInteractiveMapProps?.center).toEqual([45, 24]);
+
+    mockSeriesDataResult = { ...mockSeriesDataResult, isLoading: true };
+    rerender();
+    expect(firstMap).not.toBeInTheDocument();
+    mockSeriesDataResult = { ...mockSeriesDataResult, isLoading: false };
+    rerender();
+    await screen.findByTestId('interactive-map');
+    expect(latestInteractiveMapProps).toMatchObject({ center: [46, 26], zoom: 11 });
+
+    updateFromOutside((state) => ({ ...state, activeView: 'analytics' }));
+    await screen.findByTestId('map-analysis-report');
+    act(() => latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_bound', key: '2002' }));
+    await screen.findByTestId('interactive-map');
+    expect(latestInteractiveMapProps).toMatchObject({ center: [44.5, 25.5], zoom: 11 });
+    updateFromOutside((state) => ({ ...state, mapCenter: [47, 25], mapZoom: 8 }));
+    expect(latestInteractiveMapProps).toMatchObject({ center: [47, 25], zoom: 8 });
+    updateFromOutside((state) => ({ ...state, mapCenter: undefined, mapZoom: undefined }));
+    expect(latestInteractiveMapProps?.center).toBeUndefined();
+    expect(latestInteractiveMapProps?.zoom).not.toBe(8);
   });
 
   it('shows a place on a series of no set: the set goes and that series is made active, in the same edit (Astra r1 6)', async () => {

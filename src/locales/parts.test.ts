@@ -30,6 +30,16 @@ function checkCoverage({
   for (const id of required) if (!loaded.has(id)) throw new Error(`${locale} ${route}: missing ${id} in ${names.join(', ')}`)
 }
 
+it('activates the 2027 proposal catalogue only on the dedicated budget route', () => {
+  for (const pathname of ['/', '/cookie-policy', '/national-budget', '/national-budget/analytics', '/national-budget/2027/proiecte']) {
+    expect(getCatalogNamesForPathname(pathname)).not.toContain('proposal')
+  }
+  expect(getCatalogNamesForPathname('/national-budget')).toEqual(['core', 'budget'])
+  expect(getCatalogNamesForPathname('/national-budget/analytics/')).toEqual(['core', 'budget'])
+  expect(getCatalogNamesForPathname('/national-budget/2027/proiect')).toEqual(['core', 'proposal'])
+  expect(getCatalogNamesForPathname('/National-budget/2027/proiect/')).toContain('proposal')
+})
+
 describe('catalogue coverage', () => {
   const page = { locale: 'ro', route: '/legislation/acts/$actId', required: ['shell', 'title'], names: ['core', 'legislation'] }
   const parts = { core: { shell: 'Acasă' }, legislation: { title: 'Lege' } }
@@ -120,8 +130,11 @@ it('covers every route from the actual Lingui descriptors, including lazy and se
       ...parts,
       messages,
       admin: (await catalogs[`./${locale}/admin.po`]()).messages,
+      proposal: (await catalogs[`./${locale}/proposal.po`]()).messages,
       pnrr: (await catalogs[`./${locale}/pnrr.po`]()).messages,
     }
+    // The full catalogue and the proposal can be active together during client-side navigation.
+    checkCoverage({ locale, route: 'proposal', names: ['messages', 'proposal'], required: [], parts: available })
     const paths = [...fs.readFileSync('src/routeTree.gen.ts', 'utf8').matchAll(/fullPath: '([^']+)'/gu)]
     expect(paths.length).toBeGreaterThan(200)
     for (const [, route] of paths) {
