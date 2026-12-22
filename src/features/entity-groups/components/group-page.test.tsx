@@ -291,6 +291,61 @@ describe('GroupPage', () => {
     expect(next({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED' })).toEqual({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED', normalization: 'per_capita' })
   })
 
+  describe('the period’s keys in the address', () => {
+    type Next = (previous: GroupSearch) => GroupSearch
+    const nextSearch = (): Next => (navigateMock.mock.calls[0]?.[0] as { readonly search: Next }).search
+    /** Renders the page at an address and clicks a period kind in the header's menu. */
+    const pickPeriod = async (label: 'Anual' | 'Lunar') => {
+      graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+      fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+      renderPage(['4267117', '4505359'])
+      await userEvent.click(await screen.findByRole('button', { name: /Deschide filtrele de raportare/u }))
+      await userEvent.click(await screen.findByText(label))
+      await waitFor(() => expect(navigateMock).toHaveBeenCalled())
+    }
+
+    it.each([
+      ['the quarter in the address when the month view', 'MONTH' as const],
+      ['the month in the address when the quarter view', 'QUARTER' as const],
+    ])('keeps %s changes something else', async (_case, period) => {
+      search = { year: 2025, period, month: '05', quarter: 'Q3' }
+      graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+      fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+      renderPage(['4267117', '4505359'])
+
+      const [pill] = await screen.findAllByRole('button', { name: 'Arată per capita' })
+      if (pill === undefined) throw new Error('No per-inhabitant pill.')
+      await userEvent.click(pill)
+
+      expect(nextSearch()(search)).toEqual({ year: 2025, period, month: '05', quarter: 'Q3', normalization: 'per_capita' })
+    })
+
+    it('keeps the quarter when the reader goes from the quarter view to the month view', async () => {
+      search = { year: 2025, period: 'QUARTER', quarter: 'Q3' }
+      await pickPeriod('Lunar')
+
+      expect(nextSearch()(search)).toEqual({ year: 2025, period: 'MONTH', month: '09', quarter: 'Q3' })
+    })
+
+    it('writes no quarter for the month view when the address has none', async () => {
+      search = { year: 2025 }
+      await pickPeriod('Lunar')
+
+      const next = nextSearch()(search)
+      expect(next).toMatchObject({ period: 'MONTH', month: '01' })
+      expect(next).not.toHaveProperty('quarter')
+    })
+
+    it('keeps the quarter when the reader goes back to the year view', async () => {
+      search = { year: 2025, period: 'QUARTER', quarter: 'Q3' }
+      await pickPeriod('Anual')
+
+      const next = nextSearch()(search)
+      expect(next).toEqual({ year: 2025, quarter: 'Q3' })
+      expect(next).not.toHaveProperty('month')
+    })
+  })
+
   describe('transfers', () => {
     const twoMembers = () => {
       graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
@@ -378,6 +433,41 @@ describe('GroupPage', () => {
       await waitFor(() => expect(line).toHaveTextContent('cheltuielile nu includ transferuri către alte bugete'))
       expect(line).not.toHaveAttribute('aria-busy', 'true')
       expect(within(line).queryByRole('button')).not.toBeInTheDocument()
+    })
+
+    describe('with transfer rows that add up to zero (+100 and −100)', () => {
+      beforeEach(() => {
+        twoMembers()
+        const netZero: Readonly<Record<string, number>> = { ...TRANSFERS_2025, currentTransfers: 100, capitalTransfers: -100 }
+        getChartAnalyticsMock.mockImplementation(async (inputs: readonly SeriesInput[]) =>
+          isTransfersRead(inputs) ? transfersAnswer(inputs).map((series) => ({ ...series, data: series.data.map((point) => ({ ...point, y: netZero[series.seriesId] ?? 0 })) })) : seriesAnswer(inputs),
+        )
+        fetchCompleteAggregatedLineItemsMock.mockResolvedValue({
+          nodes: [
+            { fn_c: '65.02', fn_n: 'Învățământ', ec_c: '51.01.01', ec_n: 'Transferuri curente', amount: 100, count: 1 },
+            { fn_c: '84.02', fn_n: 'Transporturi', ec_c: '51.02.12', ec_n: 'Transferuri de capital', amount: -100, count: 1 },
+            { fn_c: '65.02', fn_n: 'Învățământ', ec_c: '10.01.01', ec_n: 'Salarii de bază', amount: 23_610_000_000, count: 7 },
+          ],
+        })
+      })
+
+      it.each([
+        ['leaves both out of the breakdown when transfers are left out', { year: 2025, transferFilter: 'no-transfers' as const }, /^10\.01\.01$/u],
+        ['keeps both in the breakdown without the key', { year: 2025 }, /^51\.01\.01 51\.02\.12 10\.01\.01$/u],
+      ])('%s, and the cards do not change', async (_case, view, codes) => {
+        search = view
+        renderPage(['4267117', '4505359'])
+
+        // The transfers read has answered: a zero sum.
+        await waitFor(() => expect(screen.getByTestId('explainer-transfers-line')).toHaveTextContent('nu e nimic de exclus'))
+        await waitFor(() => expect(screen.getByTestId('grouped-line-items')).toHaveTextContent(codes))
+        const [income, expenses, balance] = cardsOf(await screen.findByText(compactFigure(23_620_000_000)))
+        expect(income).not.toHaveTextContent('fără schimbare')
+        expect(expenses).toHaveTextContent(compactFigure(23_610_000_000))
+        expect(expenses).not.toHaveTextContent('fără transferuri')
+        expect(balance).toHaveTextContent(compactFigure(10_000_000))
+        expect(balance).not.toHaveTextContent('cu transferuri')
+      })
     })
 
     it('keeps the breakdown whole, as the cards, when transfers are left out but their read failed', async () => {

@@ -26,6 +26,7 @@ import { Route as EntityAnalyticsRouteImport } from './routes/entity-analytics'
 import { Route as InvestitiiPubliceRouteRouteImport } from './routes/investitii-publice/route'
 import { Route as JusticeRouteRouteImport } from './routes/justice/route'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as MosCraciunRouteImport } from './routes/mos-craciun'
 import { Route as NgosRouteImport } from './routes/ngos'
 import { Route as OngRouteImport } from './routes/ong'
 import { Route as PnrrRouteImport } from './routes/pnrr'
@@ -320,6 +321,11 @@ const MapRoute = MapRouteImport.update({
   path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/map.lazy').then((d) => d.Route))
+const MosCraciunRoute = MosCraciunRouteImport.update({
+  id: '/mos-craciun',
+  path: '/mos-craciun',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/mos-craciun.lazy').then((d) => d.Route))
 const NgosRoute = NgosRouteImport.update({
   id: '/ngos',
   path: '/ngos',
@@ -1798,6 +1804,7 @@ export interface FileRoutesByFullPath {
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
@@ -2018,6 +2025,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
   '/privacy': typeof PrivacyRoute
@@ -2235,6 +2243,7 @@ export interface FileRoutesById {
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
@@ -2465,6 +2474,7 @@ export interface FileRouteTypes {
     | '/development'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ngos'
     | '/ong'
     | '/pnrr'
@@ -2685,6 +2695,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ong'
     | '/pnrr'
     | '/privacy'
@@ -2901,6 +2912,7 @@ export interface FileRouteTypes {
     | '/development'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ngos'
     | '/ong'
     | '/pnrr'
@@ -3130,6 +3142,7 @@ export interface RootRouteChildren {
   DevelopmentRoute: typeof DevelopmentRouteWithChildren
   EntityAnalyticsRoute: typeof EntityAnalyticsRoute
   MapRoute: typeof MapRoute
+  MosCraciunRoute: typeof MosCraciunRoute
   NgosRoute: typeof NgosRouteWithChildren
   OngRoute: typeof OngRoute
   PnrrRoute: typeof PnrrRouteWithChildren
@@ -3343,6 +3356,13 @@ declare module '@tanstack/react-router' {
       path: '/map'
       fullPath: '/map'
       preLoaderRoute: typeof MapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mos-craciun': {
+      id: '/mos-craciun'
+      path: '/mos-craciun'
+      fullPath: '/mos-craciun'
+      preLoaderRoute: typeof MosCraciunRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ngos': {
@@ -5363,6 +5383,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevelopmentRoute: DevelopmentRouteWithChildren,
   EntityAnalyticsRoute: EntityAnalyticsRoute,
   MapRoute: MapRoute,
+  MosCraciunRoute: MosCraciunRoute,
   NgosRoute: NgosRouteWithChildren,
   OngRoute: OngRoute,
   PnrrRoute: PnrrRouteWithChildren,
