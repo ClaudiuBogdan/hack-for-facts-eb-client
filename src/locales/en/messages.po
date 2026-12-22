@@ -54099,6 +54099,10 @@ msgstr "The canonical transcript projection is not responding in this environmen
 #~ msgid "Proiecție fonduri"
 #~ msgstr "Proiecție fonduri"
 
+#: src/features/national-budget/home/components/person-head.tsx:169
+msgid "Proiectul bugetului pe 2027"
+msgstr "2027 budget proposal"
+
 #: src/features/parliament/components/bill-route-layout.tsx:54
 msgid "Proiectul de lege nu a fost găsit"
 msgstr "Bill not found"

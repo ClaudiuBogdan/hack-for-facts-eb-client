@@ -54095,6 +54095,10 @@ msgstr "Proiecția canonică a stenogramelor nu răspunde pe acest mediu. Este o
 #~ msgid "Proiecție fonduri"
 #~ msgstr ""
 
+#: src/features/national-budget/home/components/person-head.tsx:169
+msgid "Proiectul bugetului pe 2027"
+msgstr "Proiectul bugetului pe 2027"
+
 #: src/features/parliament/components/bill-route-layout.tsx:54
 msgid "Proiectul de lege nu a fost găsit"
 msgstr "Proiectul de lege nu a fost găsit"

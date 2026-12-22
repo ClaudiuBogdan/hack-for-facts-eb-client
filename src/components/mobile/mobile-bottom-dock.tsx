@@ -171,6 +171,7 @@ function MobileBottomDockContent() {
           className="pointer-events-auto w-full overflow-hidden rounded-t-[24px] shadow-[0_-24px_50px_-16px_rgba(0,0,0,0.55)] backdrop-blur-xl dark:shadow-[0_-24px_50px_-16px_rgba(0,0,0,0.7)]"
         >
           <section
+            data-dock-surface=""
             className="rounded-t-[24px] border-x border-t border-white/25 bg-zinc-900/90 px-2.5 pt-2 text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] supports-[backdrop-filter]:bg-zinc-900/90 dark:border-white/20 dark:bg-white/90 dark:text-zinc-900/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] dark:supports-[backdrop-filter]:bg-white/90"
             style={{ paddingBottom: MOBILE_DOCK_SAFE_AREA_PADDING }}
           >
