@@ -25,11 +25,28 @@ describe('ActDetailHeader — the legal_v2 bridge line', () => {
     expect(screen.getByText('În vigoare')).toHaveClass('text-base', 'font-semibold', 'text-foreground')
   })
 
-  it('shows no status badge for an act the previous corpus does not hold, and says why', () => {
+  it('says a status the server calls unknown in words, with the reason in sight, and one reason only', () => {
+    render(<ActDetailHeader act={{ ...legalActDetailV2Fixture, status: 'necunoscut' }} />)
+    const reason = screen.getByText('Nu avem o dovadă sigură că actul este în vigoare sau abrogat.')
+    expect(reason.parentElement).toContainElement(screen.getByText('Stare necunoscută'))
+    expect(screen.queryByText(/^Starea, legăturile/)).not.toBeInTheDocument()
+    expect(screen.getByText('Legăturile și rezumatul provin din corpusul anterior.')).toBeInTheDocument()
+  })
+
+  it('shows no mark and no reason for an act whose status is not loaded yet, and says why as before (owner, 22 December 2026)', () => {
     render(<ActDetailHeader act={legalActDetailV2UnbridgedFixture} />)
-    expect(screen.queryByText('Necunoscut')).not.toBeInTheDocument()
-    expect(screen.queryByText('În vigoare')).not.toBeInTheDocument()
-    expect(screen.getByText(/corpusul anterior nu îl conține/)).toBeInTheDocument()
+    expect(legalActDetailV2UnbridgedFixture.status).toBeNull()
+    expect(screen.queryByText('Stare necunoscută')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Nu avem o dovadă sigură/)).not.toBeInTheDocument()
+    expect(screen.getByText('Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține.')).toBeInTheDocument()
+  })
+
+  it('gives no such reason for a known status, a repeal reviewed by hand included', () => {
+    for (const act of [legalActDetailV2Fixture, { ...legalActDetailV2Fixture, actId: '50717', status: 'abrogat' as const }, { ...legalActDetailV2Fixture, actId: '158578', status: 'abrogat' as const }]) {
+      const { unmount } = render(<ActDetailHeader act={act} />)
+      expect(screen.queryByText(/Nu avem o dovadă sigură/)).not.toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('says nothing about a bridge on the legacy source', () => {

@@ -5,7 +5,7 @@ import { Plural, Trans } from '@lingui/react/macro'
 import type { LegalReference, LegalReferenceGroup } from '@/schemas/legal'
 import { formatLegalNumber } from '../lib/legal-format'
 import { legalRelationLabel } from '../lib/legal-vocabulary'
-import { LegalStatusBadge } from './legal-status-badge'
+import { ListStatusBadge } from './list-status-badge'
 import { ActAccordionItem } from './act-accordion'
 import { ACT_LINK, ACT_RECORD_LINE } from './reader/act-page-grid'
 
@@ -143,7 +143,7 @@ function ReferenceRow({ reference }: { readonly reference: LegalReference }) {
           >
             {reference.act.displayCitation}
           </Link>
-          <LegalStatusBadge status={reference.act.status} />
+          <ListStatusBadge status={reference.act.status} />
         </span>
       ) : (
         <span className="flex min-w-0 flex-col gap-0.5">

@@ -6862,6 +6862,10 @@ msgstr "repeals"
 msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină."
 msgstr "Repeals and amendments published after {changesLimit} may be missing from this page."
 
+#: src/features/legal/components/list-data-limit.tsx:18
+msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche."
+msgstr "Repeals and amendments published after {changesLimit} may be missing, so the status of some acts may be out of date."
+
 #: src/features/legal/components/reader/tldf-blocks.tsx:933
 #: src/features/legal/components/reader/tldf-blocks.tsx:934
 msgid "abrogat"
@@ -33014,8 +33018,8 @@ msgstr "Gas volume per inhabitant indicates reliance on gas infrastructure and e
 #~ msgstr "Find a legal act by number (Legea 53/2003) or by name (Codul muncii, the Labour Code), with its current status. Searching for phrases in the text of laws is not available yet."
 
 #: src/features/legal/seo/legislation-section-seo.ts:19
-msgid "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui actual."
-msgstr "Find a legal act by number (Legea 98/2016), by name (Codul civil, the Civil Code) or by words in its text, with its current status."
+msgid "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui."
+msgstr "Find a legal act by number (Legea 98/2016), by name (Codul civil, the Civil Code) or by words in its text, with its status."
 
 #: src/features/legal/components/legislation-search-filters.tsx:382
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:294
@@ -46807,6 +46811,10 @@ msgstr "we have no coverage metadata; the day is not confirmed"
 #: src/features/legal/components/reader/legal-reader-page.tsx:781
 msgid "Nu avem nicio formă a textului acestui act."
 msgstr "We hold no form of this act's text."
+
+#: src/features/legal/lib/legal-vocabulary.ts:114
+msgid "Nu avem o dovadă sigură că actul este în vigoare sau abrogat."
+msgstr "We have no reliable evidence of whether this act is in force or repealed."
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:522
 #~ msgid "Nu avem situații financiare disponibile pentru acest ONG."
@@ -61361,6 +61369,11 @@ msgstr "status unknown"
 msgid "Stare necunoscută"
 msgstr "Unknown status"
 
+#: src/features/legal/lib/legal-vocabulary.ts:111
+msgctxt "legal act"
+msgid "Stare necunoscută"
+msgstr "Status unknown"
+
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:74
 #~ msgid "Stare ONRC"
 #~ msgstr "ONRC status"
@@ -61711,10 +61724,6 @@ msgstr "The status shows whether an official answer is recorded in the parliamen
 #: src/features/legal/components/legislation-acts-directory.tsx:282
 #~ msgid "Statut"
 #~ msgstr "Status"
-
-#: src/features/legal/lib/legal-vocabulary.ts:100
-msgid "Statut necunoscut"
-msgstr "Unknown status"
 
 #: src/routes/legislation/acts/$actId.tsx:44
 #~ msgid "Statut, date cheie și dovada publicării în Monitorul Oficial."
@@ -66790,8 +66799,8 @@ msgstr "A framework agreement sets a ceiling, not an expense."
 #~ msgstr "An act by number or by name, with its current status."
 
 #: src/features/legal/components/legislation-shell.tsx:44
-msgid "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui actual."
-msgstr "An act by number, by name or by words in its text, with its current status."
+msgid "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui."
+msgstr "An act by number, by name or by words in its text, with its status."
 
 #: src/features/legal/components/legislation-act-finder.tsx:208
 #~ msgid "Un act după numărul lui"

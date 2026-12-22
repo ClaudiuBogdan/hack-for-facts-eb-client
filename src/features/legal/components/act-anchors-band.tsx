@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import type { LegalIncomingAnchor, LegalIncomingAnchorGroup } from '@/schemas/legal'
 import { formatLegalNumber } from '../lib/legal-format'
-import { LegalStatusBadge } from './legal-status-badge'
+import { ListStatusBadge } from './list-status-badge'
 import { ActAccordionItem } from './act-accordion'
 import { ACT_LINK, ACT_RECORD_LINE } from './reader/act-page-grid'
 
@@ -115,7 +115,7 @@ function AnchorRow({ anchor }: { readonly anchor: LegalIncomingAnchor }) {
             >
               {anchor.sourceAct.displayCitation}
             </Link>
-            <LegalStatusBadge status={anchor.sourceAct.status} />
+            <ListStatusBadge status={anchor.sourceAct.status} />
           </span>
         ) : (
           <span>

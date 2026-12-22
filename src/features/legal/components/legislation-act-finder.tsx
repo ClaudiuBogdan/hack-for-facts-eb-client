@@ -13,7 +13,7 @@ import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
 import { useWebMcpTools } from '@/lib/webmcp/use-webmcp-tools'
 import { legalFinderSearchSchema } from '@/schemas/legal-search'
-import type { LegalActStatus, LegalFinderSearch, LegalResolveHit, LegalSearchActHit, LegalSearchResultData } from '@/schemas/legal'
+import type { LegalFinderSearch, LegalResolveHit, LegalSearchActHit, LegalSearchResultData } from '@/schemas/legal'
 import { LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT, legalActStatusSchema } from '@/schemas/legal'
 import { buildLegislationFinderTools, readFinderBrowse } from '../agent/legislation-webmcp-tools'
 import { fetchLegalActsPage } from '../api/legal-acts-api'
@@ -26,6 +26,8 @@ import { browseFilter, finderBrowseQueryKey, isSearchFiltered, readSearchFilters
 import { groupProvisions, markWords, questionWords, type ProvisionGroup } from '../lib/search-marks'
 import { LegalInfoNote } from './hub/legislation-hub-chrome'
 import { LegalStatusBadge } from './legal-status-badge'
+import { ListDataLimit } from './list-data-limit'
+import { ListStatusBadge } from './list-status-badge'
 import { LegislationActiveFilters, LegislationFilterButton, LegislationFilterPanel } from './legislation-search-filters'
 import { LegislationSearchProvision } from './legislation-search-provision'
 
@@ -577,6 +579,8 @@ function Answer({
 
   return (
     <div className={cn('space-y-8 transition-opacity', stale && 'opacity-80')} aria-busy={stale}>
+      {/* Only over acts drawn with a status: provisions alone, or no answer, show none. */}
+      {lead !== null || choose || maybe !== null || rest.length > 0 ? <ListDataLimit /> : null}
       {lead !== null ? <LeadAct lead={lead} hit={leadHit} provisions={provisionsOf(lead.value)} /> : null}
       {choose ? <ChooseAct hits={named} /> : null}
       {maybe !== null ? <ChooseAct hits={[maybe]} title={t`Poate cauți acest act`} /> : null}
@@ -724,6 +728,7 @@ function Browse({ filters }: { readonly filters: SearchFilters }) {
             : plural(total, { one: `${shown} act, cele mai citate întâi`, few: `${shown} acte, cele mai citate întâi`, other: `${shown} de acte, cele mai citate întâi` })}
         </h2>
       </div>
+      <ListDataLimit className="mt-3" />
       <ol aria-label={t`Acte`} className="divide-y border-b">
         {acts.map((act) => (
           <ActRow key={act.actId} hit={{ score: 0, act, description: null, name: act.name }} words={[]} provisions={[]} />
@@ -772,7 +777,7 @@ function ActRow({ hit, words, provisions }: { readonly hit: LegalSearchActHit; r
           <Link to="/legislation/acts/$actId" params={{ actId: hit.act.actId }} className="line-clamp-2 text-lg font-medium leading-snug text-foreground underline-offset-4 hover:underline">
             <Marked text={searchHitName(hit)} words={words} />
           </Link>
-          <LegalStatusBadge status={hit.act.status} />
+          <ListStatusBadge status={hit.act.status} />
         </div>
         {hit.description !== null ? (
           <p className="mt-1.5 line-clamp-2 max-w-[75ch] text-sm leading-relaxed text-muted-foreground">
@@ -827,7 +832,6 @@ function ProvisionsRow({ actId, citation, provisions }: { readonly actId: string
 function LeadAct({ lead, hit, provisions }: { readonly lead: LegalResolveHit; readonly hit: LegalSearchActHit | null; readonly provisions: readonly ProvisionGroup[] }) {
   const { i18n } = useLingui()
   const hinted = legalActStatusSchema.safeParse(lead.hint)
-  const status: LegalActStatus | null = hit !== null ? hit.act.status : hinted.success ? hinted.data : null
   const inDegree = hit?.act.inDegree ?? 0
   return (
     <section aria-labelledby="search-lead-title" className={CARD}>
@@ -836,7 +840,9 @@ function LeadAct({ lead, hit, provisions }: { readonly lead: LegalResolveHit; re
         <h2 id="search-lead-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {hit !== null ? searchHitName(hit) : lead.label}
         </h2>
-        <LegalStatusBadge status={status} className="text-base" />
+        {/* The resolver says „necunoscut" for an act with no status loaded too: from it alone, the plain mark, with no
+            reason given. */}
+        {hit !== null ? <ListStatusBadge status={hit.act.status} className="text-base" /> : <LegalStatusBadge status={hinted.success ? hinted.data : null} className="text-base" />}
       </div>
       {hit !== null && hit.description !== null ? <p className="mt-3 max-w-[70ch] text-base leading-relaxed text-muted-foreground">{hit.description}</p> : null}
       {hit !== null ? <ActFacts hit={hit} cited="never" /> : null}
