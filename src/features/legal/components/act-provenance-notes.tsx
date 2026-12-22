@@ -70,10 +70,11 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
       tone: 'warning',
       body: (
         <Trans>
-          Statutul afișat vine din Portal Legislativ și nu ține cont de deciziile
-          Curții Constituționale. Un articol declarat neconstituțional poate
-          apărea în continuare ca fiind în vigoare. Verifică separat deciziile
-          Curții.
+          Statutul afișat este dedus din legăturile dintre acte și din mențiunile
+          Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o
+          abrogare, nu că am verificat acest lucru. Statutul nu ține cont de
+          deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în
+          continuare ca fiind în vigoare. Verifică separat deciziile Curții.
         </Trans>
       ),
     },

@@ -6847,6 +6847,10 @@ msgstr "full repeal"
 msgid "abrogări"
 msgstr "repeals"
 
+#: src/features/legal/components/act-detail-header.tsx:164
+msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină."
+msgstr "Repeals and amendments published after {changesLimit} may be missing from this page."
+
 #: src/features/legal/components/reader/tldf-blocks.tsx:933
 #: src/features/legal/components/reader/tldf-blocks.tsx:934
 msgid "abrogat"
@@ -52086,6 +52090,10 @@ msgstr "Posts, roles, parliamentary group and other relevant information."
 msgid "potrivire posibilă — nu am identificat actul exact"
 msgstr "possible match — we have not identified the exact act"
 
+#: src/features/legal/components/reader/act-text-about.tsx:71
+msgid "Pot exista modificări sau abrogări publicate după {changesLimit} care nu apar aici."
+msgstr "There may be amendments or repeals published after {changesLimit} that do not appear here."
+
 #: src/features/legal/components/act-publication-band.tsx:130
 msgid "potrivire probabilă cu acest număr"
 msgstr "probable match with this issue"
@@ -61017,6 +61025,10 @@ msgstr "System status"
 msgid "stare:"
 msgstr "status:"
 
+#: src/features/legal/seo/legal-act-seo.ts:120
+msgid "Stare: {statusWord} (schimbările de după {changesLimit} pot lipsi)."
+msgstr "Status: {statusWord} (changes after {changesLimit} may be missing)."
+
 #: src/features/legal/seo/legal-act-seo.ts:112
 msgid "Stare: {statusWord}."
 msgstr "Status: {statusWord}."
@@ -61348,8 +61360,8 @@ msgstr "Unknown status"
 #~ msgstr "Status, key dates and proof of publication in the Official Gazette."
 
 #: src/features/legal/components/act-provenance-notes.tsx:72
-msgid "Statutul afișat vine din Portal Legislativ și nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
-msgstr "The status shown comes from Portal Legislativ and does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
+msgid "Statutul afișat este dedus din legăturile dintre acte și din mențiunile Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o abrogare, nu că am verificat acest lucru. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
+msgstr "The status shown is derived from the links between acts and from Portal Legislativ’s own marks: “In force” only means that we know of no repeal, not that we have checked. The status does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
 
 #: src/features/legal/components/legislation-guide.tsx:131
 #~ msgid "Statutul din Portal spune mai puțin decât pare — iată cum îl interpretezi corect."

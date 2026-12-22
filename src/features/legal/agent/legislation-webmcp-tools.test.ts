@@ -4,6 +4,7 @@ import { parseAppSearch } from '@/lib/router-search-codec'
 import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
 import type { LegalActsPage, LegalOutlineEntry, LegalSearchActHit, LegalSearchResultData, LegalSearchSectionHit } from '@/schemas/legal'
 import { LEGAL_ACT_NEWER_VERSION_NOTICE, legalActDetailV2Fixture, legalActDetailV2LatestNotAvailableFixture } from '../mocks/fixtures/legal-act-detail'
+import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { defaultReadingOf, findVersion } from '../lib/legal-versions'
 import { browseFilter, finderBrowseQueryKey, NO_SEARCH_FILTERS, readSearchFilters, searchOfFilters } from '../lib/search-filters'
 import {
@@ -309,6 +310,7 @@ describe('get_legal_act', () => {
       url: `${SITE}/legislation/acts/900001`,
       act: { actId: '900001', citation: 'Hotărârea nr. 206/1996', dataSource: 'legal_v2' },
       reportedStatus: { value: 'in-vigoare', origin: 'bridged-from-previous-corpus', contradictedAbrogations: 0 },
+      changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       entryIntoForce: null,
       // No sure gazette match: the Portal's own masthead line, for the day the original came out.
       publication: { gazette: 'Monitorul Oficial', issueNumber: 67, issueDate: '1996-04-03', basis: 'portal-masthead', portalUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/900011' },
@@ -416,6 +418,7 @@ describe('get_act_provision', () => {
       edition: { shown: { documentId: 'f900012', unofficialConsolidation: true, date: '2024-03-12' } },
       text: 'Articolul 8^1 (1) Autoritatea contractantă publică anunțul.',
       textState: 'whole',
+      changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       amendmentNotesOmitted: 1,
     })
     expect(searchOf(out['url'])).toEqual({ doc: 'f900012', nod: '1.2' })

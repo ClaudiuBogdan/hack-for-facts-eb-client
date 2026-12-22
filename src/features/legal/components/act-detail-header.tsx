@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { DataStatusBadge } from '@/components/data-trust'
 import { cn } from '@/lib/utils'
 import type { LegalActDetail } from '@/schemas/legal'
+import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { headPublication, originalPortalUrl, webAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import { isLegalMockEnabled } from '../lib/mock-mode'
@@ -122,6 +123,8 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
     gazetteUrl !== null ? { href: gazetteUrl, label: t`Monitorul Oficial` } : null,
   ].filter((source): source is Source => source !== null)
 
+  const changesLimit = LEGAL_CHANGES_KNOWN_UNTIL === null ? null : formatLegalDate(LEGAL_CHANGES_KNOWN_UNTIL, i18n.locale)
+
   const actType = act.actType.trim()
   // Each fact under its name. The long one comes last: in the band it is the
   // cell that takes what is left of the row, and wraps.
@@ -154,6 +157,13 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <LegalStatusBadge status={act.status} strong />
           {isMock ? <DataStatusBadge status="mock" /> : null}
+          {/* Beside the status, never behind a click, and on an act with no status too: the act's changes may be
+              missing all the same (owner, 22 December 2026). */}
+          {changesLimit !== null ? (
+            <p className="text-sm leading-6 text-muted-foreground">
+              <Trans>Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină.</Trans>
+            </p>
+          ) : null}
         </div>
 
         {/* Takes the focus when the reader comes back to the act's start. */}
