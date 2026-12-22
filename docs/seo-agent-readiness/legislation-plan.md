@@ -83,7 +83,8 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
   - `name` (the citation), `legislationType` (the page's type label), `legislationJurisdiction` România,
     `legislationPassedBy` (the issuer, when the page names one), `datePublished` (the gazette issue's day), the
     `legislationLegalForce` mapped from the status (in force / partly in force / not in force; nothing when the
-    status is unknown or „suspendat"), `inLanguage` ro, `sameAs` the Portal's page when the head links it.
+    status is unknown or „suspendat"; while `LEGAL_CHANGES_KNOWN_UNTIL` holds a date, only not in force is stated,
+    22 December 2026), `inLanguage` ro, `sameAs` the Portal's page when the head links it.
   - `legislationPassedBy` only for one named issuer: never „Mai mulți emitenți" or „Act internațional".
   - No `legislationDateVersion`: the page dates its default text by the Portal's label, which can differ from the
     form's date.
@@ -97,8 +98,9 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
   approved split v2 look.
 - The id is checked before anything else; anything else gets the static image with no read.
 - Data: the page's own act read. Cached a day at the edge and in memory, like the entity image.
-- **What it shows today:** status (the page's mark and word), the type and issuer, the citation (or type and year,
-  as in the head), and the head's facts (Monitorul Oficial issue and day, „în vigoare din"). The citations received,
+- **What it shows today:** status (the page's mark and word; while `LEGAL_CHANGES_KNOWN_UNTIL` holds a date, only an
+  end: repealed or out of force, 22 December 2026), the type and issuer, the citation (or type and year,
+  as in the head), and the head's facts (Monitorul Oficial issue and day, the entry into force). The citations received,
   as the page validates them, become the card's figure when there are some.
 - **With the text switch on:** the subject and/or the AI description, in the layout the owner picks (below).
 
