@@ -5,6 +5,7 @@ import {
   type LegalActStatus,
 } from '@/schemas/legal'
 import { noticePortal } from '../lib/act-notices'
+import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 
 /**
  * Live act-detail adapter — one `legalAct` round-trip for the whole page.
@@ -266,6 +267,10 @@ function mapStatus(value: unknown): LegalActStatus | null {
   return STATUS_BY_ENUM[value] ?? 'necunoscut'
 }
 
+/** An act's status as served, unless its whole repeal was reviewed by hand (`act-reviewed-repeals.ts`). */
+const statusOf = (raw: { readonly actId?: unknown; readonly status?: unknown }): LegalActStatus | null =>
+  reviewedRepealOf(String(raw.actId)) === null ? mapStatus(raw.status) : 'abrogat'
+
 /** The legal_v2 form fields of a document expression (null on legacy). */
 function mapFormFields(item: Record<string, unknown>) {
   return {
@@ -340,7 +345,7 @@ function mapListItem(value: unknown) {
     actNumber: asString(raw.actNumber),
     actYear: typeof raw.actYear === 'number' ? raw.actYear : null,
     issuerSlug: asString(raw.issuerSlug),
-    status: mapStatus(raw.status),
+    status: statusOf(raw),
     inDegree: asNullableInt(raw.inDegree),
   }
 }
@@ -471,7 +476,7 @@ function mapAct(raw: RawAct): LegalActDetail {
     actNumber: asString(raw.actNumber),
     actYear: typeof raw.actYear === 'number' ? raw.actYear : null,
     issuerSlug: asString(raw.issuerSlug),
-    status: mapStatus(raw.status),
+    status: statusOf(raw),
     statusEvidence: mapStatusEvidence(raw.statusEvidence),
     entryIntoForce: asString(raw.entryIntoForce),
     inDegree: asNullableInt(raw.inDegree),

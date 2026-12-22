@@ -150,6 +150,7 @@ import { Route as MapsEditorIndexRouteImport } from './routes/maps/editor/index'
 import { Route as MapsEditorMapIdRouteImport } from './routes/maps/editor/$mapId'
 import { Route as MapsEditorNewRouteImport } from './routes/maps/editor/new'
 import { Route as MapsPublicMapIdRouteImport } from './routes/maps/public/$mapId'
+import { Route as NationalBudget2027ProiectRouteImport } from './routes/national-budget.2027.proiect'
 import { Route as NgosRegistryIndexRouteImport } from './routes/ngos.registry.index'
 import { Route as NgosRegistryNumberRouteImport } from './routes/ngos.registry.$number'
 import { Route as ParlamentAgendaAgendaKeyRouteImport } from './routes/parlament/agenda/$agendaKey'
@@ -1091,6 +1092,14 @@ const MapsPublicMapIdRoute = MapsPublicMapIdRouteImport.update({
 } as any).lazy(() =>
   import('./routes/maps/public/$mapId.lazy').then((d) => d.Route),
 )
+const NationalBudget2027ProiectRoute =
+  NationalBudget2027ProiectRouteImport.update({
+    id: '/national-budget/2027/proiect',
+    path: '/national-budget/2027/proiect',
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import('./routes/national-budget.2027.proiect.lazy').then((d) => d.Route),
+  )
 const NgosRegistryIndexRoute = NgosRegistryIndexRouteImport.update({
   id: '/registry/',
   path: '/registry/',
@@ -1907,6 +1916,7 @@ export interface FileRoutesByFullPath {
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
   '/maps/editor/new': typeof MapsEditorNewRoute
   '/maps/public/$mapId': typeof MapsPublicMapIdRoute
+  '/national-budget/2027/proiect': typeof NationalBudget2027ProiectRoute
   '/ngos/registry/$number': typeof NgosRegistryNumberRoute
   '/parlament/agenda/$agendaKey': typeof ParlamentAgendaAgendaKeyRoute
   '/parlament/comisii/$committeeKey': typeof ParlamentComisiiCommitteeKeyRoute
@@ -2115,6 +2125,7 @@ export interface FileRoutesByTo {
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
   '/maps/editor/new': typeof MapsEditorNewRoute
   '/maps/public/$mapId': typeof MapsPublicMapIdRoute
+  '/national-budget/2027/proiect': typeof NationalBudget2027ProiectRoute
   '/ngos/registry/$number': typeof NgosRegistryNumberRoute
   '/parlament/agenda/$agendaKey': typeof ParlamentAgendaAgendaKeyRoute
   '/parlament/comisii/$committeeKey': typeof ParlamentComisiiCommitteeKeyRoute
@@ -2342,6 +2353,7 @@ export interface FileRoutesById {
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
   '/maps/editor/new': typeof MapsEditorNewRoute
   '/maps/public/$mapId': typeof MapsPublicMapIdRoute
+  '/national-budget/2027/proiect': typeof NationalBudget2027ProiectRoute
   '/ngos/registry/$number': typeof NgosRegistryNumberRoute
   '/parlament/agenda/$agendaKey': typeof ParlamentAgendaAgendaKeyRoute
   '/parlament/comisii/$committeeKey': typeof ParlamentComisiiCommitteeKeyRoute
@@ -2571,6 +2583,7 @@ export interface FileRouteTypes {
     | '/maps/editor/$mapId'
     | '/maps/editor/new'
     | '/maps/public/$mapId'
+    | '/national-budget/2027/proiect'
     | '/ngos/registry/$number'
     | '/parlament/agenda/$agendaKey'
     | '/parlament/comisii/$committeeKey'
@@ -2779,6 +2792,7 @@ export interface FileRouteTypes {
     | '/maps/editor/$mapId'
     | '/maps/editor/new'
     | '/maps/public/$mapId'
+    | '/national-budget/2027/proiect'
     | '/ngos/registry/$number'
     | '/parlament/agenda/$agendaKey'
     | '/parlament/comisii/$committeeKey'
@@ -3005,6 +3019,7 @@ export interface FileRouteTypes {
     | '/maps/editor/$mapId'
     | '/maps/editor/new'
     | '/maps/public/$mapId'
+    | '/national-budget/2027/proiect'
     | '/ngos/registry/$number'
     | '/parlament/agenda/$agendaKey'
     | '/parlament/comisii/$committeeKey'
@@ -3192,6 +3207,7 @@ export interface RootRouteChildren {
   MapsEditorMapIdRoute: typeof MapsEditorMapIdRoute
   MapsEditorNewRoute: typeof MapsEditorNewRoute
   MapsPublicMapIdRoute: typeof MapsPublicMapIdRoute
+  NationalBudget2027ProiectRoute: typeof NationalBudget2027ProiectRoute
   ParlamentAgendaAgendaKeyRoute: typeof ParlamentAgendaAgendaKeyRoute
   ParlamentComisiiCommitteeKeyRoute: typeof ParlamentComisiiCommitteeKeyRoute
   ParlamentGrupuriGroupIdRoute: typeof ParlamentGrupuriGroupIdRoute
@@ -4223,6 +4239,13 @@ declare module '@tanstack/react-router' {
       path: '/maps/public/$mapId'
       fullPath: '/maps/public/$mapId'
       preLoaderRoute: typeof MapsPublicMapIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/national-budget/2027/proiect': {
+      id: '/national-budget/2027/proiect'
+      path: '/national-budget/2027/proiect'
+      fullPath: '/national-budget/2027/proiect'
+      preLoaderRoute: typeof NationalBudget2027ProiectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ngos/registry/': {
@@ -5421,6 +5444,7 @@ const rootRouteChildren: RootRouteChildren = {
   MapsEditorMapIdRoute: MapsEditorMapIdRoute,
   MapsEditorNewRoute: MapsEditorNewRoute,
   MapsPublicMapIdRoute: MapsPublicMapIdRoute,
+  NationalBudget2027ProiectRoute: NationalBudget2027ProiectRoute,
   ParlamentAgendaAgendaKeyRoute: ParlamentAgendaAgendaKeyRoute,
   ParlamentComisiiCommitteeKeyRoute: ParlamentComisiiCommitteeKeyRoute,
   ParlamentGrupuriGroupIdRoute: ParlamentGrupuriGroupIdRoute,

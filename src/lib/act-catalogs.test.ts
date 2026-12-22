@@ -28,9 +28,11 @@ async function setup() {
     messages: { '../locales/en/messages.po': main },
     admin: { '../locales/en/admin.po': { messages: { title: 'Admin' } } },
     pnrr: { '../locales/en/pnrr.po': { messages: { title: 'Plan' } } },
+    proposal: { '../locales/en/proposal.po': { messages: { draft: 'Filed' } } },
     parts: {
       '../locales/en/parts/catalog-core.js': { messages: { shell: 'Home' } },
       '../locales/en/parts/catalog-legislation.js': section,
+      '../locales/en/parts/catalog-budget.js': { messages: { budget: 'Budget' } },
       '../locales/en/parts/catalog-parliament.js': { messages: { bill: 'Bill' } },
       '../locales/en/parts/catalog-companies.js': { messages: { other: 'Company' } },
       '../locales/en/parts/catalog-entities.js': { messages: { place: 'Town hall' } },
@@ -43,6 +45,29 @@ describe('split catalogues', () => {
   afterEach(() => {
     vi.stubEnv('SSR', false)
     vi.restoreAllMocks()
+  })
+
+  it('keeps both budget views translated during navigation, including after a full-catalogue visit', async () => {
+    const { dynamicActivate, preloadCatalogs, translatorFor, main, i18n } = await setup()
+    const budget = { pathname: '/national-budget' }
+    const proposal = { pathname: '/national-budget/2027/proiect' }
+    await dynamicActivate('en', budget)
+    const changed = vi.fn()
+    i18n.on('change', changed)
+    await preloadCatalogs({ locale: 'en', ...proposal })
+    expect(i18n.messages).not.toHaveProperty('draft')
+    await dynamicActivate('en', proposal)
+    expect(i18n.messages).toMatchObject({ budget: 'Budget', draft: 'Filed' })
+    await dynamicActivate('en', budget)
+    expect(i18n._('budget')).toBe('Budget')
+    expect(main).not.toHaveBeenCalled()
+    await dynamicActivate('en', { pathname: '/cookie-policy' })
+    expect(i18n._('title')).toBe('Law')
+    await dynamicActivate('en', proposal)
+    expect(translatorFor('en', proposal.pathname)._('draft')).toBe('Filed')
+    await dynamicActivate('en', act)
+    expect(i18n._('title')).toBe('Law')
+    expect(changed).not.toHaveBeenCalled()
   })
 
   it('splits only act pages within legislation', async () => {

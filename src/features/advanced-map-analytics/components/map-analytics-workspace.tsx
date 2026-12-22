@@ -19,6 +19,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { stringifyAppSearch } from '@/lib/router-search-codec';
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title';
 import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { produce } from 'immer';
@@ -395,7 +396,7 @@ function createManualGroupLabel(memberSirutaCodes: string[], fallbackUatName: st
   if (memberSirutaCodes.length === 1 && fallbackUatName.trim().length > 0) {
     return fallbackUatName.trim();
   }
-  return `Group ${memberSirutaCodes.length}`;
+  return t`Group ${memberSirutaCodes.length}`;
 }
 
 function getManualGroupColor(groupIndex: number): string {
@@ -1209,7 +1210,7 @@ export function MapAnalyticsWorkspace({
           ...sourceWorkspace,
           id: duplicatedWorkspaceId,
           key: `${sourceWorkspace.key}-copy-${duplicatedWorkspaceId}`,
-          label: `${sourceWorkspace.label || sourceWorkspace.id} (copy)`,
+          label: getAdvancedMapDatasetCopyTitle(sourceWorkspace.label || sourceWorkspace.id),
           groups: sourceWorkspace.groups.map((group) => ({
             ...group,
             memberSirutaCodes: [...group.memberSirutaCodes],
@@ -3429,6 +3430,12 @@ export function MapAnalyticsWorkspace({
     ? resolveSeriesDisplayLabel(activeSeries)
     : activeSeriesId || t`None`;
   const isMapViewActive = isPreviewLayout || mapState.activeView === 'map';
+  const mapVisible = isMapViewActive && !isMapLoading && !mapError && Boolean(geoJsonData);
+  // Seed the next mount once, without feeding every pan back to the running map as a camera command.
+  useEffect(() => {
+    if (!mapVisible) setCameraCommandViewport(lastRuntimeViewportRef.current);
+  }, [mapVisible]);
+
   const isTableViewActive = isTableComputationEnabled;
   const isAnalyticsViewActive = !isPreviewLayout && mapState.activeView === 'analytics';
   const isEntityDetailsPanelOpen =

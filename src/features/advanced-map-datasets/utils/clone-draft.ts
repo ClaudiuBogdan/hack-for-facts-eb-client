@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title';
 import type { AdvancedMapDatasetDetail } from '@/features/advanced-map-datasets/api/schemas';
 import {
   createAdvancedMapDatasetPayloadDraft,
@@ -8,11 +8,6 @@ import {
   type AdvancedMapDatasetDraftRow,
 } from '@/features/advanced-map-datasets/types';
 import { apiNumberToDisplay, readNumber } from '@/features/advanced-map-datasets/utils/read-number';
-
-/** A copy's title: „Șomaj (copie)” for a Romanian reader. */
-export function getAdvancedMapDatasetCopyTitle(title: string): string {
-  return t`${title} (copy)`;
-}
 
 function createCloneDraftRow(
   row: AdvancedMapDatasetDetail['rows'][number]

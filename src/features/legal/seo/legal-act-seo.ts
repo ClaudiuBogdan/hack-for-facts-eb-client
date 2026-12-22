@@ -4,6 +4,7 @@ import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, clampDescription, DESCRIPTION_MAX_LENGTH, localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import type { LegalActStatus } from '@/schemas/legal'
+import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { formatLegalDate } from '../lib/legal-format'
 import { legalActTypeLabel, legalIssuerLabel, legalStatusLabel } from '../lib/legal-vocabulary'
 import type { LegalActSeoSnapshot } from './legal-act-seo-snapshot'
@@ -109,7 +110,14 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
     const named = withSubject && seo.subject !== null ? `${name} ${seo.subject}` : name
     return kind === '' ? `${named}.` : `${named} — ${kind}.`
   }
-  const statusPart = statusWord === null ? null : translate(msg`Stare: ${statusWord}.`)
+  // The status and the date after which it may be out of date are one part: never one without the other.
+  const changesLimit = LEGAL_CHANGES_KNOWN_UNTIL === null ? null : formatLegalDate(LEGAL_CHANGES_KNOWN_UNTIL, locale)
+  const statusPart =
+    statusWord === null
+      ? null
+      : changesLimit === null
+        ? translate(msg`Stare: ${statusWord}.`)
+        : translate(msg`Stare: ${statusWord} (schimbările de după ${changesLimit} pot lipsi).`)
   const inForcePart = inForce === null ? null : translate(msg`Intrare în vigoare: ${inForce}.`)
   const issuePart =
     issueNumber === null ? null : issueDay === null ? translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber}.`) : translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber} din ${issueDay}.`)
@@ -127,14 +135,18 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
   return candidates.find((text) => text.length <= DESCRIPTION_MAX_LENGTH) ?? clampDescription(candidates[candidates.length - 1]!)
 }
 
-/** schema.org's legal force, from the page's status; nothing for an unknown or suspended act. */
+/**
+ * schema.org's legal force, from the page's status; nothing for an unknown or suspended act. The value stands alone,
+ * with no room for a limit: while later repeals may be missing, an act's force is not claimed, only its end.
+ */
 function legalForceOf(status: LegalActStatus | null): string | null {
+  const repealsMayBeMissing = LEGAL_CHANGES_KNOWN_UNTIL !== null
   switch (status) {
     case 'in-vigoare':
     case 'modificat':
-      return 'https://schema.org/InForce'
+      return repealsMayBeMissing ? null : 'https://schema.org/InForce'
     case 'abrogat-partial':
-      return 'https://schema.org/PartiallyInForce'
+      return repealsMayBeMissing ? null : 'https://schema.org/PartiallyInForce'
     case 'abrogat':
     case 'iesit-din-vigoare':
       return 'https://schema.org/NotInForce'

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces';
 import {
@@ -100,7 +101,7 @@ export function useAdvancedMapAnalyticsBins({
     if (mapState.activeBinPresetId && !activeBinsPreset) {
       warnings.push({
         type: 'bins_active_preset_missing',
-        message: 'The active bins preset no longer exists.',
+        message: t`The active bins preset no longer exists.`,
         details: {
           activeBinPresetId: mapState.activeBinPresetId,
         },
@@ -114,7 +115,7 @@ export function useAdvancedMapAnalyticsBins({
     if (!activeSeries) {
       warnings.push({
         type: 'bins_no_active_series',
-        message: 'An active bins preset exists but no active data series is selected.',
+        message: t`An active bins preset exists but no active data series is selected.`,
       });
     }
 

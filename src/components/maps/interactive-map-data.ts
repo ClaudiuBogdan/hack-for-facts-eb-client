@@ -235,3 +235,20 @@ export function setGeoJsonSourceData(
   sourceDataCache.set(sourceId, data);
   return true;
 }
+
+const VIEWPORT_PROP_ECHO_CENTER_EPSILON = 1e-4;
+const VIEWPORT_PROP_ECHO_ZOOM_EPSILON = 0.06;
+
+/** The page passing back the view it was just told of, perhaps rounded: nothing to follow. */
+export function shouldIgnoreViewportPropEcho(
+  currentCenter: { lat: number; lng: number },
+  currentZoom: number,
+  nextCenter: { lat: number; lng: number },
+  nextZoom: number,
+): boolean {
+  return (
+    Math.abs(currentCenter.lat - nextCenter.lat) <= VIEWPORT_PROP_ECHO_CENTER_EPSILON &&
+    Math.abs(currentCenter.lng - nextCenter.lng) <= VIEWPORT_PROP_ECHO_CENTER_EPSILON &&
+    Math.abs(currentZoom - nextZoom) <= VIEWPORT_PROP_ECHO_ZOOM_EPSILON
+  );
+}

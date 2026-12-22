@@ -1,0 +1,1357 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-22 13:18+0200\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Plural-Forms: \n"
+
+#. placeholder {0}: amount(common)
+#: src/features/national-budget/proposal/search.tsx:134
+msgid "{0} apar în ambele rezultate."
+msgstr "{0} is counted in both results."
+
+#. placeholder {0}: percent(share, false)
+#: src/features/national-budget/proposal/detail.tsx:226
+msgid "{0} din total"
+msgstr "{0} of the total"
+
+#. placeholder {0}: lines.length
+#: src/features/national-budget/proposal/weave/change-weave.tsx:46
+msgid "{0} domenii"
+msgstr "{0} purposes"
+
+#. placeholder {0}: billion(ministry.valuesRon.draft27)
+#. placeholder {1}: billion(defence.valuesRon.draft27)
+#: src/features/national-budget/proposal/stories.tsx:81
+msgid "{0} față de {1} miliarde de lei."
+msgstr "{0} billion lei compared with {1} billion."
+
+#. placeholder {0}: percent(change(economy.valuesRon, 'prelim26').percent)
+#. placeholder {1}: percent(change(economy.valuesRon, 'initial26').percent)
+#: src/features/national-budget/proposal/stories.tsx:105
+msgid "{0} față de estimarea pe 2026 și {1} față de bugetul inițial."
+msgstr "{0} against the 2026 estimate and {1} against the initial budget."
+
+#. placeholder {0}: lines.length
+#: src/features/national-budget/proposal/weave/change-weave.tsx:46
+msgid "{0} instituții"
+msgstr "{0} institutions"
+
+#. placeholder {0}: number(step, 0)
+#: src/features/national-budget/proposal/weave/labels.ts:11
+msgid "{0} lei"
+msgstr "{0} lei"
+
+#. placeholder {0}: billion(value)
+#: src/features/national-budget/proposal/header.tsx:42
+msgid "{0} miliarde de lei"
+msgstr "{0} billion lei"
+
+#: src/features/national-budget/proposal/flow.tsx:100
+msgid "{mark} {unitText}"
+msgstr "{mark} {unitText}"
+
+#: src/features/national-budget/proposal/weave/edge.tsx:82
+msgctxt "part of an allocation"
+msgid "{part} din {total}"
+msgstr "{part} of {total}"
+
+#. placeholder {0}: billion(proposal.expenditure)
+#: src/features/national-budget/proposal/public-total.tsx:44
+msgid "<0>{0} miliarde de lei</0> cheltuieli propuse"
+msgstr "<0>{0} billion lei</0> in proposed spending"
+
+#. placeholder {0}: unitName(chart.unit)
+#: src/features/national-budget/proposal/flow.tsx:158
+msgid "1 fir = {0}"
+msgstr "1 thread = {0}"
+
+#: src/features/national-budget/proposal/weave/labels.ts:7
+msgid "1 miliard de lei"
+msgstr "1 billion lei"
+
+#: src/features/national-budget/proposal/weave/labels.ts:8
+msgid "1 milion de lei"
+msgstr "1 million lei"
+
+#: src/features/national-budget/proposal/weave/labels.ts:9
+msgid "10 milioane de lei"
+msgstr "10 million lei"
+
+#: src/features/national-budget/proposal/weave/labels.ts:10
+msgid "100 de milioane de lei"
+msgstr "100 million lei"
+
+#: src/features/national-budget/proposal/public-total.tsx:80
+msgid "2026 estimat"
+msgstr "2026 estimate"
+
+#: src/features/national-budget/proposal/public-total.tsx:80
+msgid "2027 propus"
+msgstr "2027 proposal"
+
+#: src/features/national-budget/proposal/names.ts:82
+msgid "Academia Oamenilor de Știință"
+msgstr "Academy of Romanian Scientists"
+
+#: src/features/national-budget/proposal/names.ts:63
+msgid "Academia Română"
+msgstr "Romanian Academy"
+
+#. placeholder {0}: comparisonLabel(base)
+#: src/features/national-budget/proposal/flow.tsx:233
+msgid "Același buget în ambele liste. Primele 10 sume în mld. lei și schimbarea față de {0}."
+msgstr "Both lists show the same budget. Top 10 amounts in RON billions, with the change from {0}."
+
+#: src/features/national-budget/proposal/proposal-page.tsx:41
+msgid "Acest cod nu apare în proiect. Mai jos vezi bugetul de stat în ansamblu."
+msgstr "This code is absent from the proposal. Here is the full state budget."
+
+#: src/features/national-budget/proposal/detail.tsx:32
+msgid "Acestea sunt cheltuieli propuse pentru un singur an. Valoarea datoriei totale și cât se împrumută statul sunt două cifre diferite."
+msgstr "This is proposed expenditure for one year. Total debt outstanding and annual borrowing are different measures."
+
+#: src/features/national-budget/proposal/names.ts:20
+msgid "Acțiuni economice generale"
+msgstr "General economic affairs"
+
+#: src/features/national-budget/proposal/names.ts:100
+msgid "Acțiuni generale economice, comerciale și de muncă"
+msgstr "General economic, commercial and labour affairs"
+
+#: src/features/national-budget/proposal/public-total.tsx:114
+msgid "Acum privim toate bugetele publice împreună. Aici intră și bugetele locale, pensiile publice și fondul de sănătate. Când un buget transferă bani altuia, îi numărăm o singură dată."
+msgstr "Here we look at all public budgets together. These include local budgets, public pensions and health insurance. Transfers between budgets count just once."
+
+#: src/features/national-budget/proposal/names.ts:79
+msgid "Administrarea activelor statului"
+msgstr "State asset management"
+
+#: src/features/national-budget/proposal/names.ts:30
+msgid "Administrația Prezidențială"
+msgstr "Presidential Administration"
+
+#: src/features/national-budget/proposal/names.ts:56
+msgid "Agenția Națională de Integritate"
+msgstr "National Integrity Agency"
+
+#: src/features/national-budget/proposal/names.ts:69
+msgid "AGERPRES"
+msgstr "AGERPRES"
+
+#: src/features/national-budget/proposal/weave/labels.ts:37
+msgid "Agricultură"
+msgstr "Agriculture"
+
+#: src/features/national-budget/proposal/names.ts:23
+msgid "Agricultură, păduri și pescuit"
+msgstr "Agriculture, forestry and fishing"
+
+#: src/features/national-budget/proposal/names.ts:103
+msgid "Agricultură, silvicultură, piscicultură și vânătoare"
+msgstr "Agriculture, forestry, fishing and hunting"
+
+#. placeholder {0}: remaining.length
+#: src/features/national-budget/proposal/line-table.tsx:177
+msgid "Aici sunt cele {0} de instituții grupate la capătul graficului."
+msgstr "These are the {0} institutions grouped together in the chart."
+
+#: src/features/national-budget/proposal/detail.tsx:18
+msgid "Aici sunt doar fondurile din bugetul de stat. Fondul național unic de asigurări sociale de sănătate are buget separat."
+msgstr "This only covers the state budget. The national health insurance fund has its own budget."
+
+#: src/features/national-budget/proposal/header.tsx:24
+msgid "Alege un fir, de exemplu <0>Apărare</0>, ca să vezi unde ajunge."
+msgstr "Choose a thread, such as <0>Defence</0>, to see where it leads."
+
+#: src/features/national-budget/proposal/line-table.tsx:61
+msgid "Alege un nume pentru a vedea cum se împarte suma. Fiecare rând trimite la pagina din proiect."
+msgstr "Select a name to see a breakdown. Each row links to the relevant page in the proposal."
+
+#: src/features/national-budget/proposal/detail.tsx:261
+msgid "Alege un reper pentru a-l folosi în toată pagina. Ultimul compară două estimări pentru același an."
+msgstr "Choose a reference for the whole page. The last option compares two estimates for the same year."
+
+#: src/features/national-budget/proposal/weave/change-weave.tsx:55
+msgid "Alte {count} domenii"
+msgstr "{count} other purposes"
+
+#: src/features/national-budget/proposal/weave/change-weave.tsx:55
+msgid "Alte {count} instituții"
+msgstr "{count} other institutions"
+
+#: src/features/national-budget/proposal/names.ts:27
+#: src/features/national-budget/proposal/names.ts:107
+msgid "Alte acțiuni economice"
+msgstr "Other economic affairs"
+
+#: src/features/national-budget/proposal/public-total.tsx:75
+#: src/features/national-budget/proposal/public-total.tsx:92
+msgid "Alte cheltuieli"
+msgstr "Other spending"
+
+#: src/features/national-budget/proposal/names.ts:9
+#: src/features/national-budget/proposal/names.ts:89
+msgid "Alte servicii publice generale"
+msgstr "Other general public services"
+
+#: src/features/national-budget/proposal/sources.tsx:30
+msgid "Am folosit proiectul depus la Parlament pe 21 decembrie 2026. Cifrele arată ce a propus Guvernul la acea dată. Amendamentele, bugetul aprobat și plățile efective se urmăresc separat."
+msgstr "We used the proposal submitted to Parliament on 21 December 2026. These figures reflect what the government proposed that day. Amendments, the enacted budget and actual payments are tracked separately."
+
+#: src/features/national-budget/proposal/shared.tsx:37
+msgid "Anexa {annex}, p. {page}"
+msgstr "Annex {annex}, p. {page}"
+
+#: src/features/national-budget/proposal/sources.tsx:64
+msgid "Anexa 1 · Cheltuieli pe domenii, p. 5"
+msgstr "Annex 1 · Spending by purpose, p. 5"
+
+#: src/features/national-budget/proposal/detail.tsx:51
+msgid "Anexa 1, p. 7"
+msgstr "Annex 1, p. 7"
+
+#: src/features/national-budget/proposal/sources.tsx:67
+msgid "Anexa 2 · Cheltuieli pe surse de finanțare, p. 2"
+msgstr "Annex 2 · Spending by funding source, p. 2"
+
+#: src/features/national-budget/proposal/sources.tsx:70
+msgid "Anexa 3 · Bugetele celor 55 de instituții"
+msgstr "Annex 3 · Budgets for all 55 institutions"
+
+#: src/features/national-budget/proposal/names.ts:12
+#: src/features/national-budget/proposal/names.ts:92
+msgid "Apărare"
+msgstr "Defence"
+
+#. placeholder {0}: billion(investmentDrop)
+#: src/features/national-budget/proposal/public-total.tsx:60
+msgid "Aproape aceeași sumă în total.<0/>Cu <1>{0} miliarde mai puțin</1> la investiții."
+msgstr "Almost the same total.<0/>But <1>{0} billion lei less</1> for investment."
+
+#: src/features/national-budget/proposal/detail.tsx:309
+msgid "Arhiva Ministerului Finanțelor"
+msgstr "Ministry of Finance archive"
+
+#: src/features/national-budget/proposal/names.ts:39
+msgid "Arhivele Securității · CNSAS"
+msgstr "Securitate Archives · CNSAS"
+
+#: src/features/national-budget/proposal/detail.tsx:63
+msgid "art. V"
+msgstr "Art. V"
+
+#: src/features/national-budget/proposal/names.ts:97
+#: src/features/national-budget/proposal/weave/labels.ts:44
+msgid "Asigurări și asistență socială"
+msgstr "Social insurance and assistance"
+
+#: src/features/national-budget/proposal/names.ts:17
+msgid "Asistență și asigurări sociale"
+msgstr "Social assistance and insurance"
+
+#: src/features/national-budget/proposal/weave/labels.ts:33
+msgctxt "budget chapter"
+msgid "Asistență socială"
+msgstr "Social assistance"
+
+#: src/features/national-budget/proposal/header.tsx:28
+msgid "Atinge un fir."
+msgstr "Tap a thread."
+
+#: src/features/national-budget/proposal/names.ts:74
+msgid "Autoritatea Electorală Permanentă"
+msgstr "Permanent Electoral Authority"
+
+#: src/features/national-budget/proposal/names.ts:87
+#: src/features/national-budget/proposal/weave/labels.ts:23
+msgid "Autorități publice și acțiuni externe"
+msgstr "Public authorities and external affairs"
+
+#: src/features/national-budget/proposal/names.ts:7
+msgid "Autorități și acțiuni externe"
+msgstr "Authorities and external affairs"
+
+#: src/features/national-budget/proposal/names.ts:38
+msgid "Avocatul Poporului"
+msgstr "Ombudsman"
+
+#: src/features/national-budget/proposal/header.tsx:142
+msgid "Buget"
+msgstr "Budget"
+
+#: src/features/national-budget/proposal/sources.tsx:15
+msgid "Buget de stat · buget inițial 2026"
+msgstr "State budget · original 2026"
+
+#: src/features/national-budget/proposal/sources.tsx:14
+msgid "Buget de stat · estimare 2026"
+msgstr "State budget · 2026 estimate"
+
+#: src/features/national-budget/proposal/sources.tsx:16
+msgid "Buget de stat · prognoza pe 2027 din 2026"
+msgstr "State budget · 2027 forecast in 2026"
+
+#: src/features/national-budget/proposal/sources.tsx:13
+msgid "Buget de stat · proiect 2027"
+msgstr "State budget · 2027 proposal"
+
+#: src/features/national-budget/proposal/line-table.tsx:23
+msgid "Buget inițial 2026"
+msgstr "2026 original"
+
+#: src/features/national-budget/proposal/detail.tsx:25
+msgid "Bugetul asigurărilor sociale de stat, din care sunt plătite pensiile publice, este separat. Aici intră și unele transferuri din bugetul de stat."
+msgstr "The state social insurance budget, which funds public pensions, is separate. This line includes some transfers from the state budget."
+
+#: src/features/national-budget/proposal/header.tsx:73
+msgid "Bugetul de stat"
+msgstr "State budget"
+
+#: src/routes/national-budget.2027.proiect.tsx:17
+msgid "Bugetul de stat propus pentru 2027, aproximativ 508 miliarde de lei, ilustrat prin fire colorate."
+msgstr "Proposed 2027 state budget of approximately 508 billion lei, illustrated with coloured threads."
+
+#: src/features/national-budget/proposal/line-table.tsx:188
+msgid "Bugetul de stat. Sumele propuse și diferențele față de reperul ales."
+msgstr "State budget. Proposed amounts and differences against the selected reference."
+
+#: src/features/national-budget/proposal/public-total.tsx:109
+msgid "Bugetul general consolidat · Proiect 2027"
+msgstr "Consolidated general budget · 2027 proposal"
+
+#: src/features/national-budget/proposal/numbers.ts:38
+msgid "Bugetul inițial pe 2026"
+msgstr "Original 2026 budget"
+
+#: src/features/national-budget/proposal/detail.tsx:308
+msgid "Bugetul inițial și prognoza anterioară"
+msgstr "Original budget and earlier forecast"
+
+#: src/features/national-budget/proposal/header.tsx:117
+msgid "Bugetul României pe 2027"
+msgstr "Romania’s budget for 2027"
+
+#: src/routes/national-budget.2027.proiect.tsx:15
+msgid "Bugetul României pe 2027 – Proiect de lege | Transparenta.eu"
+msgstr "Romania’s 2027 budget – Draft law | Transparenta.eu"
+
+#: src/features/national-budget/proposal/line-table.tsx:291
+msgid "Calculăm diferențele din sumele exacte, apoi rotunjim. Fișierul CSV conține rândurile selectate, cu valorile exacte și sursele."
+msgstr "We calculate changes using exact amounts, then round the results. The CSV includes the selected rows, exact figures and sources."
+
+#: src/features/national-budget/proposal/names.ts:32
+msgid "Camera Deputaților"
+msgstr "Chamber of Deputies"
+
+#: src/features/national-budget/proposal/sources.tsx:60
+msgid "Camera Deputaților · PL-x 825/2026"
+msgstr "Chamber of Deputies · PL-x 825/2026"
+
+#: src/features/national-budget/proposal/detail.tsx:47
+msgid "Capitolul include contribuția la bugetul UE și cofinanțarea fondurilor europene. Aceste două rânduri explică suma de la „Finanțe · Acțiuni generale”."
+msgstr "This heading includes the EU budget contribution and co-financing for EU funds. Those two lines account for the amount shown under “Finance · General actions”."
+
+#: src/features/national-budget/proposal/public-total.tsx:112
+msgid "Cât acoperă veniturile?"
+msgstr "How much would revenue cover?"
+
+#: src/features/national-budget/proposal/detail.tsx:111
+msgid "Cât din bugetul ministerului merge la apărare?"
+msgstr "How much of the ministry’s budget goes to defence?"
+
+#: src/features/national-budget/proposal/detail.tsx:97
+msgid "Cât din suma pentru învățământ trece prin minister?"
+msgstr "How much of the education budget goes through the ministry?"
+
+#: src/features/national-budget/proposal/search.tsx:56
+msgid "Caută în proiect"
+msgstr "Search this proposal"
+
+#: src/features/national-budget/proposal/line-table.tsx:75
+msgid "Caută o instituție"
+msgstr "Find an institution"
+
+#: src/features/national-budget/proposal/search.tsx:78
+msgid "Caută școli, armată, Senat…"
+msgstr "Search schools, army, Senate…"
+
+#: src/features/national-budget/proposal/line-table.tsx:75
+msgid "Caută un domeniu"
+msgstr "Find a spending purpose"
+
+#: src/features/national-budget/proposal/search.tsx:75
+msgid "Caută un domeniu sau o instituție"
+msgstr "Search purposes or institutions"
+
+#: src/features/national-budget/proposal/changes.tsx:97
+msgid "Ce crește și ce scade în bugetul de stat?"
+msgstr "What rises and what falls in the state budget?"
+
+#: src/features/national-budget/proposal/header.tsx:143
+msgid "Ce se schimbă"
+msgstr "What changes"
+
+#: src/features/national-budget/proposal/changes.tsx:111
+msgid "Cele mai mari patru diferențe în lei din fiecare grup"
+msgstr "The four largest absolute changes in each group"
+
+#: src/features/national-budget/proposal/names.ts:26
+msgid "Cercetare economică"
+msgstr "Economic research"
+
+#: src/features/national-budget/proposal/names.ts:88
+msgid "Cercetare fundamentală și cercetare-dezvoltare"
+msgstr "Basic research and R&D"
+
+#: src/features/national-budget/proposal/names.ts:8
+msgid "Cercetare fundamentală și dezvoltare"
+msgstr "Basic research and development"
+
+#: src/features/national-budget/proposal/names.ts:106
+msgid "Cercetare și dezvoltare în domeniul economic"
+msgstr "Research and development in economic affairs"
+
+#: src/features/national-budget/proposal/sources.tsx:21
+msgid "Cheltuieli consolidate · estimare 2026"
+msgstr "Consolidated spending · 2026 estimate"
+
+#: src/features/national-budget/proposal/sources.tsx:17
+msgid "Cheltuieli consolidate · proiect 2027"
+msgstr "Consolidated spending · 2027 proposal"
+
+#: src/features/national-budget/proposal/public-total.tsx:73
+msgid "Cheltuieli totale"
+msgstr "Total expenses"
+
+#: src/features/national-budget/proposal/numbers.ts:43
+msgid "cheltuielile estimate pentru 2026"
+msgstr "estimated spending for 2026"
+
+#: src/features/national-budget/proposal/flow.tsx:31
+msgid "Cine"
+msgstr "Who"
+
+#: src/features/national-budget/proposal/detail.tsx:193
+msgid "Cine administrează banii pentru acest domeniu?"
+msgstr "Who manages the funds for this purpose?"
+
+#: src/features/national-budget/proposal/flow.tsx:231
+#: src/features/national-budget/proposal/header.tsx:45
+msgid "Cine administrează banii?"
+msgstr "Who manages the money?"
+
+#: src/features/national-budget/proposal/detail.tsx:124
+msgid "Cine administrează suma cea mai mare?"
+msgstr "Who manages the largest share?"
+
+#: src/features/national-budget/proposal/header.tsx:66
+msgid "Cine îi administrează"
+msgstr "Who manages it"
+
+#: src/features/national-budget/proposal/shared.tsx:117
+msgid "Cine îi administrează?"
+msgstr "Who manages it?"
+
+#: src/features/national-budget/proposal/stories.tsx:90
+msgid "Cine primește restul?"
+msgstr "Who gets the rest?"
+
+#: src/features/national-budget/proposal/names.ts:68
+msgid "Combaterea discriminării · CNCD"
+msgstr "Anti-discrimination · CNCD"
+
+#: src/features/national-budget/proposal/names.ts:21
+#: src/features/national-budget/proposal/names.ts:101
+msgid "Combustibili și energie"
+msgstr "Fuel and energy"
+
+#: src/features/national-budget/proposal/flow.tsx:77
+msgid "Compară"
+msgstr "Compare"
+
+#: src/features/national-budget/proposal/shared.tsx:68
+#: src/features/national-budget/proposal/shared.tsx:83
+msgid "Compară cu"
+msgstr "Compare with"
+
+#: src/features/national-budget/proposal/sources.tsx:50
+msgid "Comparăm sume în lei, fără ajustare pentru inflație. Calculăm diferențele din sumele exacte, apoi le rotunjim. Procentele se raportează la suma cu care comparăm. O celulă goală în document rămâne fără valoare și în tabel."
+msgstr "We compare amounts in lei without adjusting for inflation. We calculate changes using the exact amounts before rounding. Percentages use the selected comparison amount as the base. An empty cell in the document stays empty in the table."
+
+#: src/features/national-budget/proposal/header.tsx:138
+msgid "Comparații"
+msgstr "Comparisons"
+
+#: src/features/national-budget/proposal/names.ts:25
+#: src/features/national-budget/proposal/names.ts:105
+msgid "Comunicații"
+msgstr "Communications"
+
+#: src/features/national-budget/proposal/names.ts:40
+msgid "Consiliul Audiovizualului · CNA"
+msgstr "Audiovisual Council · CNA"
+
+#: src/features/national-budget/proposal/names.ts:37
+msgid "Consiliul Concurenței"
+msgstr "Competition Council"
+
+#: src/features/national-budget/proposal/names.ts:83
+msgid "Consiliul de monitorizare"
+msgstr "Monitoring Council"
+
+#: src/features/national-budget/proposal/names.ts:77
+msgid "Consiliul Economic și Social"
+msgstr "Economic and Social Council"
+
+#: src/features/national-budget/proposal/names.ts:35
+msgid "Consiliul Legislativ"
+msgstr "Legislative Council"
+
+#: src/features/national-budget/proposal/names.ts:73
+msgid "Consiliul Superior al Magistraturii"
+msgstr "Superior Council of Magistracy"
+
+#: src/features/national-budget/proposal/changes.tsx:31
+#: src/features/national-budget/proposal/weave/change-weave.tsx:46
+msgid "Creșteri"
+msgstr "Increases"
+
+#: src/features/national-budget/proposal/detail.tsx:257
+msgid "Cu ce comparăm propunerea?"
+msgstr "What are we comparing the proposal with?"
+
+#: src/features/national-budget/proposal/stories.tsx:103
+msgid "Cu ce comparăm?"
+msgstr "Which comparison?"
+
+#: src/features/national-budget/proposal/weave/labels.ts:39
+msgid "Cultură"
+msgstr "Culture"
+
+#: src/features/national-budget/proposal/names.ts:16
+#: src/features/national-budget/proposal/names.ts:96
+msgid "Cultură, recreere și religie"
+msgstr "Culture, recreation and religion"
+
+#: src/features/national-budget/proposal/header.tsx:79
+msgid "Cum citești firele"
+msgstr "Choose how to follow the threads"
+
+#: src/features/national-budget/proposal/changes.tsx:137
+msgid "Cum poate aceeași sumă să arate și o creștere, și o scădere?"
+msgstr "How can the same amount look like both an increase and a cut?"
+
+#: src/features/national-budget/proposal/flow.tsx:70
+#: src/features/national-budget/proposal/header.tsx:137
+#: src/features/national-budget/proposal/header.tsx:142
+msgid "Cum se împart banii"
+msgstr "Where the money goes"
+
+#: src/features/national-budget/proposal/header.tsx:45
+msgid "Cum se împart banii?"
+msgstr "How is it allocated?"
+
+#: src/features/national-budget/proposal/names.ts:34
+msgid "Curtea Constituțională"
+msgstr "Constitutional Court"
+
+#: src/features/national-budget/proposal/names.ts:36
+msgid "Curtea de Conturi"
+msgstr "Court of Accounts"
+
+#: src/features/national-budget/proposal/weave/labels.ts:29
+msgid "Datorie publică"
+msgstr "Public debt"
+
+#: src/features/national-budget/proposal/names.ts:10
+msgid "Datorie publică și împrumuturi"
+msgstr "Public debt and loans"
+
+#: src/features/national-budget/proposal/public-total.tsx:29
+msgid "Deficit"
+msgstr "Deficit"
+
+#: src/features/national-budget/proposal/sources.tsx:19
+msgid "Deficit consolidat · proiect 2027"
+msgstr "Consolidated deficit · 2027 proposal"
+
+#: src/features/national-budget/proposal/line-table.tsx:170
+msgid "Descarcă CSV"
+msgstr "Download CSV"
+
+#: src/features/national-budget/proposal/weave/change-weave.tsx:93
+msgid "Diferența"
+msgstr "Gap"
+
+#: src/features/national-budget/proposal/line-table.tsx:207
+msgid "Diferență"
+msgstr "Difference"
+
+#: src/features/national-budget/proposal/flow.tsx:182
+#: src/features/national-budget/proposal/header.tsx:60
+msgid "din bugetul de stat"
+msgstr "of the state budget"
+
+#. placeholder {0}: billion(education.valuesRon.draft27)
+#. placeholder {1}: billion(managed)
+#: src/features/national-budget/proposal/stories.tsx:92
+msgid "Din cele {0} miliarde de lei, {1} ar fi gestionate de Ministerul Educației."
+msgstr "Of the {0} billion lei, the Education Ministry would manage {1} billion."
+
+#. placeholder {0}: amount(domain.valuesRon.draft27)
+#. placeholder {1}: amount(institution.valuesRon.draft27)
+#: src/features/national-budget/proposal/detail.tsx:99
+msgid "Din cele {0} pentru învățământ, <0>{money}</0> ar trece prin Ministerul Educației. Această sumă intră și în bugetul ministerului, de {1}."
+msgstr "Of the {0} for education, <0>{money}</0> would go through the Education Ministry. This amount is also part of the ministry’s {1} budget."
+
+#. placeholder {0}: amount(institution.valuesRon.draft27)
+#: src/features/national-budget/proposal/detail.tsx:113
+msgid "Din cele {0} propuse pentru Ministerul Apărării, <0>{money}</0> ar merge la apărare. Restul ar acoperi și alte domenii, printre care asistența socială și învățământul."
+msgstr "Of the {0} proposed for the Ministry of Defence, <0>{money}</0> would go towards defence. The rest would cover other areas, including social assistance and education."
+
+#. placeholder {0}: billion(main.right.valuesRon.draft27)
+#. placeholder {1}: billion(line.valuesRon.draft27)
+#: src/features/national-budget/proposal/header.tsx:34
+msgid "Din cele <0>{0} miliarde</0> ale Ministerului Apărării, {1} sunt pentru apărare. <1>Vezi ce mai finanțează ministerul.</1>"
+msgstr "Of the Defence Ministry’s <0>{0} billion lei</0>, {1} billion would go to defence. <1>See what else the ministry funds.</1>"
+
+#: src/features/national-budget/proposal/header.tsx:44
+msgid "din cheltuielile propuse în bugetul de stat"
+msgstr "of proposed state spending"
+
+#: src/features/national-budget/proposal/public-total.tsx:37
+msgid "Din fiecare 100 de lei de cheltuieli propuse, veniturile ar acoperi <0>{revenue} de lei</0>. Restul de <1>{gap} lei</1> reprezintă deficitul."
+msgstr "For every 100 lei in proposed spending, revenue would cover <0>{revenue} lei</0>. The remaining <1>{gap} lei</1> are the deficit."
+
+#: src/features/national-budget/proposal/line-table.tsx:136
+msgid "Doar sumele care cresc într-o comparație și scad în cealaltă"
+msgstr "Only amounts that rise in one comparison and fall in the other"
+
+#: src/features/national-budget/proposal/numbers.ts:47
+msgctxt "spending purposes"
+msgid "Domenii"
+msgstr "Purposes"
+
+#: src/features/national-budget/proposal/header.tsx:73
+#: src/features/national-budget/proposal/line-table.tsx:54
+#: src/features/national-budget/proposal/search.tsx:169
+msgctxt "spending purpose"
+msgid "Domeniu"
+msgstr "Purpose"
+
+#: src/features/national-budget/proposal/weave/labels.ts:41
+msgid "Economie"
+msgstr "Economy"
+
+#: src/features/national-budget/proposal/line-table.tsx:130
+msgid "Elimină filtrul"
+msgstr "Remove filter"
+
+#: src/features/national-budget/proposal/line-table.tsx:22
+msgid "Estimare 2026"
+msgstr "2026 estimate"
+
+#: src/features/national-budget/proposal/numbers.ts:38
+msgid "Estimarea pe 2026"
+msgstr "2026 estimate"
+
+#: src/features/national-budget/proposal/search.tsx:135
+msgid "Exemple"
+msgstr "Examples"
+
+#: src/features/national-budget/proposal/flow.tsx:74
+msgid "Explorează bugetul"
+msgstr "Explore the budget"
+
+#: src/routes/national-budget.2027.proiect.tsx:16
+msgid "Explorează cheltuielile propuse pentru 2027 în bugetul de stat, pe instituții și domenii. Compară cu 2026 și consultă anexele proiectului de lege."
+msgstr "Explore proposed 2027 state spending by institution and policy area. Compare with 2026 and check the annexes to the draft budget."
+
+#: src/features/national-budget/proposal/detail.tsx:226
+msgid "Fără sumă publicată"
+msgstr "No published amount"
+
+#: src/features/national-budget/proposal/flow.tsx:42
+msgid "Față de"
+msgstr "Compared with"
+
+#. placeholder {0}: reference(base).toLowerCase()
+#: src/features/national-budget/proposal/line-table.tsx:200
+#: src/features/national-budget/proposal/line-table.tsx:209
+msgctxt "budget comparison"
+msgid "Față de {0}"
+msgstr "Change vs. {0}"
+
+#: src/features/national-budget/proposal/line-table.tsx:216
+msgid "Față de bugetul inițial pe 2026"
+msgstr "Change vs. initial 2026 budget"
+
+#: src/features/national-budget/proposal/line-table.tsx:212
+#: src/features/national-budget/proposal/line-table.tsx:216
+msgid "Față de estimarea pe 2026"
+msgstr "Change vs. 2026 estimate"
+
+#. placeholder {0}: amount(otherRise)
+#. placeholder {1}: amount(spendingDrop)
+#: src/features/national-budget/proposal/public-total.tsx:67
+msgid "Față de estimarea pe 2026, celelalte cheltuieli ar crește cu {0}. Așa se explică de ce totalul ar scădea cu doar {1}."
+msgstr "Other spending would rise by {0} compared with the 2026 estimate. This explains why total spending would fall by just {1}."
+
+#: src/features/national-budget/proposal/line-table.tsx:74
+msgid "Filtrează tabelul"
+msgstr "Filter this table"
+
+#. placeholder {0}: visible.length
+#: src/features/national-budget/proposal/line-table.tsx:128
+msgid "Filtru activ ({0}) · Crește față de un reper din 2026 și scade față de celălalt"
+msgstr "Filtered ({0}) · Higher than one 2026 reference and lower than the other"
+
+#: src/features/national-budget/proposal/names.ts:84
+msgid "Finanțe · Acțiuni generale"
+msgstr "Finance · General appropriations"
+
+#. placeholder {0}: billion(total.draft27)
+#: src/features/national-budget/proposal/header.tsx:20
+msgid "Guvernul propune cheltuieli de <0>{0} miliarde de lei</0> din bugetul de stat."
+msgstr "The government proposes spending <0>{0} billion lei</0> from the state budget."
+
+#: src/features/national-budget/proposal/header.tsx:172
+msgid "În această pagină"
+msgstr "On this page"
+
+#: src/features/national-budget/proposal/detail.tsx:126
+msgid "În bugetul „{name}”, <0>{money}</0> sunt pentru „{purpose}”. Acești bani apar atât la instituție, cât și la domeniu. Îi numărăm o singură dată."
+msgstr "The budget for “{name}” includes <0>{money}</0> for “{purpose}”. We count this sum once, even though it appears under both the institution and the spending purpose."
+
+#: src/features/national-budget/proposal/sources.tsx:36
+msgid "În bugetul de stat urmărim creditele bugetare, adică sumele propuse pentru plăți în cursul anului. Folosim sursa A din anexe. Același leu poate fi urmărit după destinație și după instituția care îl gestionează. Cele două totaluri sunt egale."
+msgstr "We track state budget appropriations, the amounts proposed for payments during the year. We use source A in the annexes. You can trace the same leu by purpose or institution. The two totals are equal."
+
+#: src/features/national-budget/proposal/sources.tsx:43
+msgid "În graficul de ansamblu, un fir întreg reprezintă un miliard de lei. Firele mai subțiri reprezintă fracțiuni de miliard. Cifra din desen este totalul rotunjit. Când alegi un domeniu sau o instituție, valoarea unui fir se schimbă și apare sub sumă."
+msgstr "In the overview, a full thread represents one billion lei. Thinner threads show fractions of a billion. The number in the weave is the rounded total. When you select a purpose or institution, the key below the amount shows the new scale."
+
+#: src/features/national-budget/proposal/changes.tsx:73
+msgid "În martie 2026, Guvernul estima că va cheltui {baseline} în 2027."
+msgstr "In March 2026, the government forecast spending of {baseline} for 2027."
+
+#: src/features/national-budget/proposal/changes.tsx:74
+msgid "În martie 2026, Parlamentul a aprobat cheltuieli de {baseline} pentru anul 2026, înainte de rectificări."
+msgstr "In March 2026, Parliament approved {baseline} in spending for 2026, before subsequent revisions."
+
+#: src/features/national-budget/proposal/names.ts:33
+msgid "Înalta Curte de Casație și Justiție"
+msgstr "High Court of Cassation and Justice"
+
+#. placeholder {0}: remaining.length
+#: src/features/national-budget/proposal/weave/labels.ts:21
+msgid "Încă {0} de instituții"
+msgstr "{0} other institutions"
+
+#: src/features/national-budget/proposal/names.ts:102
+msgid "Industria extractivă, prelucrătoare și construcții"
+msgstr "Mining, manufacturing and construction"
+
+#: src/features/national-budget/proposal/names.ts:22
+msgid "Industrie și construcții"
+msgstr "Industry and construction"
+
+#: src/features/national-budget/proposal/names.ts:67
+msgid "Informații secrete de stat · ORNISS"
+msgstr "Classified information · ORNISS"
+
+#: src/features/national-budget/proposal/header.tsx:73
+#: src/features/national-budget/proposal/line-table.tsx:54
+#: src/features/national-budget/proposal/search.tsx:169
+msgid "Instituție"
+msgstr "Institution"
+
+#: src/features/national-budget/proposal/numbers.ts:47
+msgid "Instituții"
+msgstr "Institutions"
+
+#: src/features/national-budget/proposal/names.ts:70
+msgid "Institutul Cultural Român"
+msgstr "Romanian Cultural Institute"
+
+#: src/features/national-budget/proposal/names.ts:14
+#: src/features/national-budget/proposal/names.ts:94
+msgid "Învățământ"
+msgstr "Education"
+
+#: src/features/national-budget/proposal/public-total.tsx:74
+#: src/features/national-budget/proposal/public-total.tsx:86
+msgid "Investiții"
+msgstr "Investment"
+
+#: src/features/national-budget/proposal/sources.tsx:22
+msgid "Investiții · estimare 2026"
+msgstr "Investment · 2026 estimate"
+
+#: src/features/national-budget/proposal/sources.tsx:20
+msgid "Investiții · proiect 2027"
+msgstr "Investment · 2027 proposal"
+
+#: src/features/national-budget/proposal/public-total.tsx:56
+msgid "Investiții publice"
+msgstr "Public investments"
+
+#: src/features/national-budget/proposal/names.ts:80
+msgid "Investiții și proiecte europene"
+msgstr "Investment and EU projects"
+
+#: src/features/national-budget/proposal/public-total.tsx:57
+#: src/features/national-budget/proposal/sources.tsx:77
+msgid "Investiții, p. 25"
+msgstr "Investment, p. 25"
+
+#. placeholder {0}: label(example)
+#. placeholder {1}: percent(aboveEstimate, false)
+#. placeholder {2}: percent(belowInitial, false)
+#: src/features/national-budget/proposal/changes.tsx:139
+msgid "La <0>{0}</0>, propunerea pe 2027 e cu <1>{1}</1> peste cheltuielile estimate pentru 2026, dar cu <2>{2}</2> sub suma aprobată inițial pentru 2026."
+msgstr "For <0>{0}</0>, the 2027 proposal is <1>{1}</1> above estimated spending for 2026 and <2>{2}</2> below the original 2026 budget."
+
+#: src/features/national-budget/proposal/stories.tsx:102
+msgid "La Ministerul Economiei, aceeași sumă poate însemna o creștere sau o scădere."
+msgstr "The same proposal for the Economy Ministry can look like a rise or a cut."
+
+#: src/features/national-budget/proposal/weave/change-weave.tsx:115
+msgid "Lățimea arată schimbarea în miliarde de lei. Sumele sunt rotunjite, fără ajustare pentru inflație."
+msgstr "Width shows the change in billions of lei. Figures are rounded and not adjusted for inflation."
+
+#: src/features/national-budget/proposal/sources.tsx:80
+msgid "Legea bugetului de stat pe 2026"
+msgstr "2026 state budget law"
+
+#: src/features/national-budget/proposal/weave/edge.tsx:47
+msgid "lei"
+msgstr "lei"
+
+#: src/features/national-budget/proposal/flow.tsx:78
+msgid "Lista"
+msgstr "List"
+
+#: src/features/national-budget/proposal/weave/labels.ts:25
+msgid "Locuințe"
+msgstr "Housing"
+
+#: src/features/national-budget/proposal/names.ts:18
+msgid "Locuințe și dezvoltare publică"
+msgstr "Housing and public development"
+
+#: src/features/national-budget/proposal/names.ts:98
+msgid "Locuințe, servicii și dezvoltare publică"
+msgstr "Housing, services and community development"
+
+#: src/features/national-budget/proposal/flow.tsx:99
+#: src/features/national-budget/proposal/weave/edge.tsx:47
+msgid "miliarde de lei"
+msgstr "billion lei"
+
+#: src/features/national-budget/proposal/public-total.tsx:99
+msgid "Miliarde de lei, în prețurile fiecărui an. Sumele sunt rotunjite separat."
+msgstr "Billions of lei at each year’s prices. Amounts are rounded separately."
+
+#: src/features/national-budget/proposal/flow.tsx:99
+#: src/features/national-budget/proposal/weave/edge.tsx:47
+msgid "milioane de lei"
+msgstr "million lei"
+
+#: src/features/national-budget/proposal/names.ts:42
+msgid "Ministerul Afacerilor Externe"
+msgstr "Ministry of Foreign Affairs"
+
+#: src/features/national-budget/proposal/names.ts:47
+msgid "Ministerul Afacerilor Interne"
+msgstr "Ministry of Internal Affairs"
+
+#: src/features/national-budget/proposal/names.ts:49
+msgid "Ministerul Agriculturii"
+msgstr "Ministry of Agriculture"
+
+#: src/features/national-budget/proposal/names.ts:46
+msgid "Ministerul Apărării"
+msgstr "Ministry of Defence"
+
+#: src/features/national-budget/proposal/stories.tsx:78
+msgid "Ministerul Apărării ar primi mai mult decât prevede capitolul „Apărare”."
+msgstr "The Defence Ministry would receive more than the amount under “Defence”."
+
+#: src/features/national-budget/proposal/names.ts:54
+msgid "Ministerul Culturii"
+msgstr "Ministry of Culture"
+
+#: src/features/national-budget/proposal/names.ts:43
+msgid "Ministerul Dezvoltării"
+msgstr "Ministry of Development"
+
+#: src/features/national-budget/proposal/names.ts:61
+msgid "Ministerul Economiei"
+msgstr "Ministry of Economy"
+
+#: src/features/national-budget/proposal/names.ts:52
+msgid "Ministerul Educației"
+msgstr "Ministry of Education"
+
+#: src/features/national-budget/proposal/names.ts:62
+msgid "Ministerul Energiei"
+msgstr "Ministry of Energy"
+
+#: src/features/national-budget/proposal/names.ts:44
+msgid "Ministerul Finanțelor"
+msgstr "Ministry of Finance"
+
+#: src/features/national-budget/proposal/detail.tsx:39
+msgid "Ministerul Finanțelor apare separat în două anexe. Una privește bugetul propriu, cealaltă acțiunile generale, inclusiv cheltuieli pentru datoria publică."
+msgstr "The Ministry of Finance appears in two separate annexes. One covers its own budget and the other general appropriations, including public debt expenditure."
+
+#: src/features/national-budget/proposal/weave/labels.ts:22
+msgid "Ministerul Finanțelor, Acțiuni generale"
+msgstr "Ministry of Finance, General Actions"
+
+#: src/features/national-budget/proposal/names.ts:45
+msgid "Ministerul Justiției"
+msgstr "Ministry of Justice"
+
+#: src/features/national-budget/proposal/names.ts:50
+msgid "Ministerul Mediului"
+msgstr "Ministry of the Environment"
+
+#: src/features/national-budget/proposal/names.ts:48
+msgid "Ministerul Muncii"
+msgstr "Ministry of Labour"
+
+#: src/features/national-budget/proposal/names.ts:55
+msgid "Ministerul Public"
+msgstr "Public Ministry"
+
+#: src/features/national-budget/proposal/names.ts:53
+msgid "Ministerul Sănătății"
+msgstr "Ministry of Health"
+
+#: src/features/national-budget/proposal/names.ts:51
+msgid "Ministerul Transporturilor"
+msgstr "Ministry of Transport"
+
+#: src/features/national-budget/proposal/public-total.tsx:26
+#: src/features/national-budget/proposal/public-total.tsx:29
+#: src/features/national-budget/proposal/weave/change-weave.tsx:98
+msgid "mld. lei"
+msgstr "bn lei"
+
+#: src/features/national-budget/proposal/line-table.tsx:278
+msgid "Niciun rând nu corespunde căutării."
+msgstr "No rows match your search."
+
+#: src/features/national-budget/proposal/search.tsx:138
+msgid "Niciun rezultat. Încearcă „școli” sau „MAI”."
+msgstr "No results. Try “schools” or “MAI”."
+
+#. placeholder {0}: amount(total.draft27)
+#: src/features/national-budget/proposal/public-total.tsx:119
+msgid "Nu adunăm aceste cheltuieli cu cele {0} din bugetul de stat."
+msgstr "Adding the {0} from the state budget would double-count spending."
+
+#: src/features/national-budget/proposal/detail.tsx:58
+msgid "O parte a diferenței vine din mutarea bugetului pentru personalul mai multor instanțe de la Înalta Curte la Consiliul Superior al Magistraturii."
+msgstr "Part of the difference comes from moving staff budgets for several courts from the High Court to the Superior Council of Magistracy."
+
+#: src/features/national-budget/proposal/stories.tsx:89
+msgid "Opt instituții împart banii pentru învățământ."
+msgstr "Eight institutions share the education budget."
+
+#: src/features/national-budget/proposal/line-table.tsx:100
+msgid "Opțiuni"
+msgstr "Options"
+
+#: src/features/national-budget/proposal/weave/labels.ts:35
+msgid "Ordine publică"
+msgstr "Public order"
+
+#: src/features/national-budget/proposal/names.ts:13
+msgid "Ordine publică și siguranță"
+msgstr "Public order and safety"
+
+#: src/features/national-budget/proposal/names.ts:93
+msgid "Ordine publică și siguranță națională"
+msgstr "Public order and national security"
+
+#: src/features/national-budget/proposal/line-table.tsx:153
+msgid "Ordonează după diferență"
+msgstr "Sort by difference"
+
+#: src/features/national-budget/proposal/line-table.tsx:153
+msgid "Ordonează după sumă"
+msgstr "Sort by amount"
+
+#: src/features/national-budget/proposal/detail.tsx:62
+msgid "OUG 58/2026, art. III"
+msgstr "Emergency Ordinance 58/2026, Art. III"
+
+#: src/features/national-budget/proposal/changes.tsx:75
+msgid "Pentru 2026, Guvernul estimează cheltuieli de {baseline} din bugetul de stat."
+msgstr "The government estimates state budget spending of {baseline} for 2026."
+
+#: src/features/national-budget/proposal/changes.tsx:105
+msgid "Pentru 2027, Guvernul propune {proposal}, cu {difference} mai mult."
+msgstr "For 2027, the government proposes {proposal}, up by {difference}."
+
+#: src/features/national-budget/proposal/changes.tsx:106
+msgid "Pentru 2027, Guvernul propune {proposal}, cu {difference} mai puțin."
+msgstr "For 2027, the government proposes {proposal}, down by {difference}."
+
+#: src/features/national-budget/proposal/flow.tsx:31
+msgid "Pentru ce"
+msgstr "What for"
+
+#: src/features/national-budget/proposal/detail.tsx:124
+msgid "Pentru ce este prevăzută suma cea mai mare?"
+msgstr "What is the largest share for?"
+
+#: src/features/national-budget/proposal/header.tsx:67
+msgid "Pentru ce sunt banii"
+msgstr "What the money is for"
+
+#: src/features/national-budget/proposal/flow.tsx:231
+#: src/features/national-budget/proposal/shared.tsx:117
+msgid "Pentru ce sunt banii?"
+msgstr "What is the money for?"
+
+#: src/features/national-budget/proposal/detail.tsx:193
+msgid "Pentru ce sunt prevăzuți banii instituției?"
+msgstr "What is the institution’s funding for?"
+
+#: src/features/national-budget/proposal/sources.tsx:101
+msgid "Previzualizare cu date din documente. Versiune fixă, verificată pe 22 decembrie 2026, ora 09:35. Nu se actualizează automat."
+msgstr "Preview based on official documents. Fixed edition checked on 22 December 2026 at 09:35 Romanian time. No automatic updates."
+
+#: src/features/national-budget/proposal/search.tsx:182
+msgid "Primele zece rezultate. Scrie mai mult pentru a restrânge lista."
+msgstr "First ten results. Keep typing to narrow them down."
+
+#: src/features/national-budget/proposal/line-table.tsx:24
+msgid "Prognoză 2027"
+msgstr "2027 forecast"
+
+#: src/features/national-budget/proposal/numbers.ts:37
+msgid "Prognoza pentru 2027 din legea pe 2026"
+msgstr "2027 forecast in the 2026 law"
+
+#: src/features/national-budget/proposal/shared.tsx:91
+msgid "Prognoza veche pe 2027"
+msgstr "Earlier 2027 forecast"
+
+#: src/features/national-budget/proposal/line-table.tsx:195
+msgid "Proiect 2027"
+msgstr "2027 proposal"
+
+#: src/features/national-budget/proposal/header.tsx:107
+msgid "Proiect de lege depus la Parlament · 21 decembrie 2026"
+msgstr "Bill submitted to Parliament · 21 December 2026"
+
+#: src/features/national-budget/proposal/header.tsx:129
+msgid "Proiect de lege depus pe 21 decembrie 2026"
+msgstr "Bill submitted on 21 December 2026"
+
+#: src/features/national-budget/proposal/detail.tsx:298
+msgid "Proiectul pe 2027"
+msgstr "2027 proposal"
+
+#: src/features/national-budget/proposal/names.ts:76
+msgid "Protecția datelor · ANSPDCP"
+msgstr "Data protection · ANSPDCP"
+
+#: src/features/national-budget/proposal/names.ts:19
+#: src/features/national-budget/proposal/names.ts:99
+msgid "Protecția mediului"
+msgstr "Environmental protection"
+
+#: src/features/national-budget/proposal/names.ts:71
+msgid "Radio România"
+msgstr "Radio Romania"
+
+#: src/features/national-budget/proposal/detail.tsx:309
+msgid "rândul"
+msgstr "row"
+
+#: src/features/national-budget/proposal/sources.tsx:76
+msgid "Raport · Bugetul general consolidat, p. 16"
+msgstr "Report · Consolidated general budget, p. 16"
+
+#: src/features/national-budget/proposal/public-total.tsx:110
+msgid "Raport, p. 16"
+msgstr "Report, p. 16"
+
+#: src/features/national-budget/proposal/detail.tsx:280
+msgid "Reper activ"
+msgstr "Active reference"
+
+#: src/features/national-budget/proposal/names.ts:81
+msgid "Restituirea proprietăților · ANRP"
+msgstr "Property restitution · ANRP"
+
+#: src/features/national-budget/proposal/names.ts:66
+msgid "Rezervele de stat · ANRSPS"
+msgstr "State reserves · ANRSPS"
+
+#: src/features/national-budget/proposal/search.tsx:135
+msgid "Rezultate"
+msgstr "Results"
+
+#: src/features/national-budget/proposal/search.tsx:144
+msgid "Rezultate în buget"
+msgstr "Budget search results"
+
+#: src/features/national-budget/proposal/names.ts:15
+#: src/features/national-budget/proposal/names.ts:95
+msgid "Sănătate"
+msgstr "Health"
+
+#: src/features/national-budget/proposal/flow.tsx:71
+msgid "Sari la lista cu sumele exacte"
+msgstr "Skip to the list of exact amounts"
+
+#: src/features/national-budget/proposal/changes.tsx:31
+#: src/features/national-budget/proposal/weave/change-weave.tsx:46
+msgid "Scăderi"
+msgstr "Decreases"
+
+#: src/features/national-budget/proposal/line-table.tsx:198
+msgid "Schimbare față de"
+msgstr "Change from"
+
+#: src/features/national-budget/proposal/header.tsx:143
+msgid "Schimbări"
+msgstr "Changes"
+
+#: src/features/national-budget/proposal/names.ts:75
+msgid "Secretariatul de Stat pentru Culte"
+msgstr "State Secretariat for Religious Affairs"
+
+#: src/features/national-budget/proposal/names.ts:41
+msgid "Secretariatul General al Guvernului"
+msgstr "General Secretariat of the Government"
+
+#: src/features/national-budget/proposal/names.ts:65
+msgid "Secretariatul pentru revoluționari"
+msgstr "Secretariat for Revolutionaries"
+
+#: src/features/national-budget/proposal/sources.tsx:61
+msgid "Senat · L726/2026"
+msgstr "Senate · L726/2026"
+
+#: src/features/national-budget/proposal/names.ts:31
+msgid "Senatul"
+msgstr "Senate"
+
+#: src/features/national-budget/proposal/names.ts:58
+msgid "Serviciul de Informații Externe"
+msgstr "Foreign Intelligence Service"
+
+#: src/features/national-budget/proposal/names.ts:59
+msgid "Serviciul de Protecție și Pază"
+msgstr "Protection and Guard Service"
+
+#: src/features/national-budget/proposal/names.ts:57
+msgid "Serviciul Român de Informații"
+msgstr "Romanian Intelligence Service"
+
+#: src/features/national-budget/proposal/detail.tsx:69
+msgid "Și alte instituții au bani pentru învățământ. Ministerul finanțează și cercetarea. Cheltuielile din bugetele locale se văd separat."
+msgstr "Other institutions also fund education. The ministry funds research too. Local budgets account for their spending separately."
+
+#: src/features/national-budget/proposal/names.ts:64
+msgid "Siguranța alimentelor · ANSVSA"
+msgstr "Food safety · ANSVSA"
+
+#: src/features/national-budget/proposal/names.ts:78
+msgid "Soluționarea contestațiilor · CNSC"
+msgstr "Appeals Council · CNSC"
+
+#: src/features/national-budget/proposal/search.tsx:109
+msgid "Șterge căutarea"
+msgstr "Clear search"
+
+#: src/features/national-budget/proposal/line-table.tsx:287
+msgid "Șterge filtrele"
+msgstr "Clear filters"
+
+#: src/features/national-budget/proposal/numbers.ts:52
+msgid "Suma aprobată pentru 2026 în martie, înainte de rectificările bugetare."
+msgstr "The amount approved for 2026 in March, before budget revisions."
+
+#: src/features/national-budget/proposal/detail.tsx:177
+msgid "Suma comună"
+msgstr "Shared amount"
+
+#: src/features/national-budget/proposal/numbers.ts:53
+msgid "Suma pe care Guvernul estimează că o va cheltui în tot anul 2026."
+msgstr "The amount the government expects to spend over the full year 2026."
+
+#: src/features/national-budget/proposal/numbers.ts:51
+msgid "Suma pe care Guvernul o anticipa pentru 2027 în martie 2026."
+msgstr "The amount the government forecast for 2027 in March 2026."
+
+#: src/features/national-budget/proposal/detail.tsx:260
+msgid "Suma pentru 2027 rămâne aceeași. Dacă schimbăm reperul din 2026, o creștere devine o scădere sau invers."
+msgstr "The 2027 proposal is unchanged. Switching the 2026 reference turns an increase into a cut or vice versa."
+
+#: src/features/national-budget/proposal/flow.tsx:49
+msgid "Sume exacte"
+msgstr "Exact amounts"
+
+#: src/features/national-budget/proposal/line-table.tsx:159
+#: src/features/national-budget/proposal/line-table.tsx:184
+msgid "Sume exacte în lei"
+msgstr "Exact amounts in lei"
+
+#: src/features/national-budget/proposal/line-table.tsx:184
+msgid "Sume în miliarde de lei"
+msgstr "Amounts in billions of lei"
+
+#: src/features/national-budget/proposal/line-table.tsx:159
+msgid "Sume rotunjite"
+msgstr "Rounded amounts"
+
+#: src/features/national-budget/proposal/detail.tsx:237
+msgid "Sumele exacte din anexe"
+msgstr "Exact amounts in the annexes"
+
+#: src/features/national-budget/proposal/line-table.tsx:219
+msgid "Sursă"
+msgstr "Source"
+
+#: src/features/national-budget/proposal/header.tsx:139
+#: src/features/national-budget/proposal/header.tsx:146
+msgid "Surse"
+msgstr "Sources"
+
+#: src/features/national-budget/proposal/sources.tsx:26
+msgid "Surse și explicații"
+msgstr "Sources and notes"
+
+#: src/features/national-budget/proposal/header.tsx:145
+msgid "Tabel"
+msgstr "Table"
+
+#: src/features/national-budget/proposal/sources.tsx:81
+msgid "Tabele XML (ZIP)"
+msgstr "XML tables (ZIP)"
+
+#: src/features/national-budget/proposal/names.ts:60
+msgid "Telecomunicații speciale · STS"
+msgstr "Special Telecommunications · STS"
+
+#: src/features/national-budget/proposal/names.ts:72
+msgid "Televiziunea Română"
+msgstr "Romanian Television"
+
+#: src/features/national-budget/proposal/sources.tsx:73
+msgid "Toate anexele din proiectul pe 2027 (ZIP)"
+msgstr "All annexes of the 2027 proposal (ZIP)"
+
+#: src/features/national-budget/proposal/header.tsx:144
+msgid "Toate bugetele"
+msgstr "All budgets"
+
+#. placeholder {0}: domains.length
+#: src/features/national-budget/proposal/flow.tsx:56
+#: src/features/national-budget/proposal/flow.tsx:242
+msgid "Toate cele {0} de domenii"
+msgstr "All {0} purposes"
+
+#. placeholder {0}: institutions.length
+#: src/features/national-budget/proposal/flow.tsx:53
+#: src/features/national-budget/proposal/flow.tsx:240
+#: src/features/national-budget/proposal/line-table.tsx:179
+msgid "Toate cele {0} de instituții"
+msgstr "All {0} institutions"
+
+#: src/features/national-budget/proposal/header.tsx:113
+#: src/features/national-budget/proposal/line-table.tsx:59
+msgid "Toate firele"
+msgstr "All threads"
+
+#: src/features/national-budget/proposal/sources.tsx:88
+msgid "Totalurile exacte în lei"
+msgstr "Exact totals in lei"
+
+#: src/features/national-budget/proposal/stories.tsx:73
+msgid "Trage de un fir"
+msgstr "Follow a thread"
+
+#: src/features/national-budget/proposal/weave/labels.ts:31
+msgid "Transferuri"
+msgstr "Transfers"
+
+#: src/features/national-budget/proposal/names.ts:91
+msgid "Transferuri generale între niveluri ale administrației"
+msgstr "General transfers between levels of government"
+
+#: src/features/national-budget/proposal/names.ts:11
+msgid "Transferuri între administrații"
+msgstr "Intergovernmental transfers"
+
+#: src/features/national-budget/proposal/header.tsx:103
+msgid "TRANSPARENTA.EU · Buget național"
+msgstr "TRANSPARENTA.EU · National budget"
+
+#: src/features/national-budget/proposal/names.ts:24
+#: src/features/national-budget/proposal/names.ts:104
+msgid "Transporturi"
+msgstr "Transport"
+
+#: src/features/national-budget/proposal/names.ts:90
+msgid "Tranzacții privind datoria publică și împrumuturi"
+msgstr "Public debt transactions and loans"
+
+#: src/features/national-budget/proposal/stories.tsx:79
+msgid "Unde ar merge diferența?"
+msgstr "Where would the difference go?"
+
+#: src/features/national-budget/proposal/flow.tsx:109
+msgid "Urmărește un fir între instituții și domenii"
+msgstr "Follow a thread between institutions and spending purposes"
+
+#: src/features/national-budget/proposal/detail.tsx:200
+#: src/features/national-budget/proposal/search.tsx:135
+msgid "Variație față de"
+msgstr "Change from"
+
+#: src/features/national-budget/proposal/public-total.tsx:26
+msgid "Venituri"
+msgstr "Revenue"
+
+#: src/features/national-budget/proposal/sources.tsx:18
+msgid "Venituri consolidate · proiect 2027"
+msgstr "Consolidated revenue · 2027 proposal"
+
+#: src/features/national-budget/proposal/sources.tsx:57
+msgid "Verifică în documentele oficiale"
+msgstr "Check the official documents"
+
+#: src/features/national-budget/proposal/changes.tsx:157
+msgid "Vezi cele {count} domenii unde se schimbă sensul"
+msgstr "See the {count} purposes that change direction"
+
+#: src/features/national-budget/proposal/changes.tsx:156
+msgid "Vezi cele {count} instituții unde se schimbă sensul"
+msgstr "See the {count} institutions that change direction"
+
+#: src/features/national-budget/proposal/flow.tsx:194
+msgid "Vezi sumele exacte"
+msgstr "See exact amounts"
+
+#: src/features/national-budget/proposal/changes.tsx:132
+msgid "Vezi toate diferențele"
+msgstr "See every change"

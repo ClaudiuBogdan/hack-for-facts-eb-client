@@ -66,6 +66,7 @@ function IntentProbe() {
       <a href="/ins/seturi/IPC102E" download>
         descarcă
       </a>
+      <a href="/ins/seturi/SOM103B" data-no-warmup="">doar la deschidere</a>
       <a href="https://example.org/ins/seturi/X">extern</a>
       <a href="/nicaieri">necunoscut</a>
       <a href="http://[">stricat</a>
@@ -193,6 +194,18 @@ describe('useWarmRouteCodeOnIntent', () => {
     render(<IntentProbe />)
     for (const name of ['filă nouă', 'descarcă', 'extern', 'necunoscut', 'stricat']) touch(name)
     expect(detailRoute.lazyFn).not.toHaveBeenCalled()
+  })
+
+  it('leaves opted-out links cold on focus, hover and touch', () => {
+    render(<IntentProbe />)
+    const name = 'doar la deschidere'
+    act(() => {
+      link(name).focus()
+      link(name).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      vi.advanceTimersByTime(200)
+    })
+    touch(name)
+    expect(router.getMatchedRoutes).not.toHaveBeenCalled()
   })
 
   it('warms a link that a press or Enter focuses after the browser paints the input', async () => {

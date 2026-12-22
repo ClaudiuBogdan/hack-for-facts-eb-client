@@ -5,6 +5,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { decodePublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api'
 import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
 import { MapSeriesRequestError } from '@/lib/api/map-series'
+import * as copyTitles from '@/features/maps-hub/utils/copy-title'
+import * as mapsSearch from '@/features/maps-hub/navigation/maps-search'
 import publicRead from '../model/__fixtures__/public-read-test-map.json'
 import { COLUMN_BOX, COLUMN_INSET } from '../components/map-viewer-overlay-frame'
 import { mapViewerUatNamesQueryOptions, type MapViewerUatNameEntry } from '../model/map-viewer-uat-names'
@@ -57,7 +59,8 @@ const geometry = vi.hoisted(() => ({
   } as unknown,
   isLoading: false,
   isFetching: false,
-  error: null,
+  error: null as Error | null,
+  refetch: vi.fn(),
 }))
 
 vi.mock('@/features/advanced-map-analytics/api/advanced-map-analytics-transport', async (importOriginal) => ({
@@ -218,6 +221,7 @@ beforeEach(() => {
   fetchPopulation.mockReset().mockResolvedValue([])
   navigate.mockReset()
   handoff.mockClear()
+  geometry.refetch.mockClear()
   auth.isSignedIn = false
   wide(true)
 })
@@ -587,12 +591,29 @@ describe('MapViewerPublicPage', () => {
     expect(lastSearch()).toEqual({ series: 'expenses', view: 'table', mapCenter: [45.7489, 21.2272], mapZoom: 8.46 })
   })
 
-  it('hands the map to a new editable map, as today’s quick action, for a signed-in reader', () => {
+  it('copies the displayed title after a rename and keeps the English editor address', () => {
     auth.isSignedIn = true
-    renderPage()
+    renderPage({ read: recordedRead((state) => { state.mapName = 'Old snapshot title' }) })
     fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
     fireEvent.click(screen.getByRole('button', { name: 'Make an editable copy' }))
-    expect(handoff).toHaveBeenCalledWith(expect.objectContaining({ mapDescription: publicRead.data.description }))
+    expect(handoff).toHaveBeenCalledWith({ mapDescription: publicRead.data.description, mapState: expect.objectContaining({ mapName: `${TITLE} (copy)` }) })
+    expect(navigate).toHaveBeenCalledWith({ to: '/maps/editor/new', search: { lang: 'en', cloneRef: 'clone-ref' } })
+  })
+
+  it.each([
+    ['Buget', 'Buget (copie)'],
+    ['Untitled map', ''],
+  ])('uses the editor copy formatter for a Romanian reader copying “%s”', (title, mapName) => {
+    auth.isSignedIn = true
+    vi.spyOn(mapsSearch, 'useMapsLangSearch').mockReturnValue(mapsSearch.mapsLangSearch('ro'))
+    vi.spyOn(copyTitles, 'getAdvancedMapDatasetCopyTitle').mockImplementation((name) => `${name} (copie)`)
+    const read = structuredClone(publicRead.data)
+    read.title = title
+    read.snapshot.state.mapName = 'Untitled map'
+    renderPage({ read })
+    fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Make an editable copy' }))
+    expect(handoff).toHaveBeenCalledWith(expect.objectContaining({ mapState: expect.objectContaining({ mapName }) }))
     expect(navigate).toHaveBeenCalledWith({ to: '/maps/editor/new', search: { cloneRef: 'clone-ref' } })
   })
 
@@ -621,6 +642,45 @@ describe('MapViewerPublicPage', () => {
     }
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(options).toHaveFocus()
+  })
+
+  // The population series needs shapes for its values too. Isolate a failure of the analysis names alone.
+  const withoutPopulation = () => recordedRead((state) => {
+    state.series = state.series.filter((series) => series.id !== 'population-2021')
+  })
+
+  // The browser never reads the names itself (only the server's page carries them): the shapes are its one source.
+  it.each(['fail to load', 'carry no names'])('withholds analysis when the shapes %s, retries and resumes with usable names', async (failure) => {
+    const shapes = geometry.data
+    geometry.data = failure === 'fail to load' ? undefined : { type: 'FeatureCollection', features: [] }
+    geometry.error = failure === 'fail to load' ? new Error('offline') : null
+    try {
+      const { client } = renderPage({ read: withoutPopulation(), search: { view: 'analysis', series: 'expenses' } })
+      expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't load the map boundaries for this analysis.")
+      expect(document.querySelector('[data-analysis-report]')).toBeNull()
+      expect(document.querySelector('[data-viewer-frame]')).toHaveClass('flex-1', 'min-h-90')
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(geometry.refetch).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, ALL_PLACES)
+      })
+      await waitFor(() => expect(document.querySelector('[data-analysis-report]')).not.toBeNull())
+      expect(screen.queryByRole('alert')).toBeNull()
+    } finally {
+      geometry.data = shapes
+      geometry.error = null
+    }
+  })
+
+  it('keeps the analysis when a background read fails with cached shapes', async () => {
+    geometry.error = new Error('offline')
+    try {
+      renderPage({ read: withoutPopulation(), search: { view: 'analysis', series: 'expenses' } })
+      await waitFor(() => expect(document.querySelector('[data-analysis-report]')).not.toBeNull())
+      expect(screen.queryByRole('alert')).toBeNull()
+    } finally {
+      geometry.error = null
+    }
   })
 
   it('on a phone, gives the map, the table and the analysis the whole height down to the dock', () => {

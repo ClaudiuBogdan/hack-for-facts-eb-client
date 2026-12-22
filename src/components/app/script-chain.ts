@@ -95,7 +95,7 @@ export function collectScriptChain({ chunks, base }: { readonly chunks: readonly
 export function scriptChainProblem(chain: ScriptChain): string | null {
   if (chain.entryGraph.length === 0) return 'no entry graph recorded; the client environment must build before the server'
   for (const locale of ['ro', 'en']) {
-    for (const name of ['messages', 'admin', 'pnrr', ...CATALOG_PARTS]) {
+    for (const name of ['messages', 'admin', 'pnrr', 'proposal', ...CATALOG_PARTS]) {
       const key = `${locale}/${name}`
       if (!chain.catalogues[key]?.length) return `no ${key} catalogue chunk found in the client build`
     }
@@ -130,6 +130,9 @@ export function idleDownloads({
   readonly locale: string
   readonly catalogNames: readonly string[]
 }): readonly string[] {
+  // Budget readers can move between years, comparisons and the proposal with just the shared shell
+  // and these two page catalogues. Let navigation elsewhere request the rest of the site on demand.
+  if (catalogNames.includes('budget') || catalogNames.includes('proposal')) return []
   return catalogNames.includes('messages') ? [] : (chain.catalogues[`${locale}/messages`] ?? [])
 }
 
@@ -151,6 +154,6 @@ export function scriptChainPreloadScript({
   if (hrefs.length === 0) return null
   const preloads = `for(const h of ${serializeForInlineScript(hrefs)}){const l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)}`
   if (idle.length === 0) return preloads
-  const download = `()=>Promise.all(${serializeForInlineScript(idle)}.map(h=>fetch(h,{priority:'low'}).then(r=>r.ok&&!/no-store/.test(r.headers.get('cache-control'))?r.arrayBuffer():Promise.reject()))).then(()=>{globalThis.${FULL_CATALOGUE_STORED}='${locale}'},()=>{})`
+  const download = `()=>Promise.all(${serializeForInlineScript(idle)}.map(h=>fetch(h,{priority:'low'}).then(r=>r.ok&&!/no-store/.test(r.headers.get('cache-control'))?r.arrayBuffer():(r.body?.cancel(),Promise.reject())))).then(()=>{globalThis.${FULL_CATALOGUE_STORED}='${locale}'},()=>{})`
   return `${preloads};navigator.connection?.saveData||addEventListener('load',()=>{const d=${download};typeof requestIdleCallback=='function'?requestIdleCallback(d):setTimeout(d,4000)})`
 }

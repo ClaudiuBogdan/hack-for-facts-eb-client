@@ -3,7 +3,8 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
-import { SEARCH_KEYS, type AdvancedState } from '@/features/national-budget/analytics/lib/analytics-state'
+import { SEARCH_KEYS } from '@/features/national-budget/analytics/lib/analytics-route-contract'
+import type { AdvancedState } from '@/features/national-budget/analytics/lib/analytics-state'
 
 export type NationalBudgetAnalyticsSearch = Partial<Record<keyof AdvancedState, string | number | boolean>>
 
