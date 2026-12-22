@@ -6850,9 +6850,17 @@ msgstr "partial repeal"
 msgid "abrogare totală"
 msgstr "full repeal"
 
+#: src/features/legal/components/act-provenance-notes.tsx:76
+msgid "Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din legăturile dintre acte."
+msgstr "The repeal was read directly in {repealingLaw}, {clause}, not derived from the links between acts."
+
 #: src/features/legal/lib/analytics-labels.ts:65
 msgid "abrogări"
 msgstr "repeals"
+
+#: src/features/legal/components/act-detail-header.tsx:164
+msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină."
+msgstr "Repeals and amendments published after {changesLimit} may be missing from this page."
 
 #: src/features/legal/components/reader/tldf-blocks.tsx:933
 #: src/features/legal/components/reader/tldf-blocks.tsx:934
@@ -6868,6 +6876,10 @@ msgstr "Repealed"
 #: src/features/legal/lib/legal-vocabulary.ts:94
 msgid "Abrogat parțial"
 msgstr "Partially repealed"
+
+#: src/features/legal/components/act-reviewed-repeal.tsx:23
+msgid "Abrogată prin <0>{citation}</0>, în vigoare la 15 zile de la publicarea din {publishedOn}."
+msgstr "Repealed by <0>{citation}</0>, in force 15 days after its publication on {publishedOn}."
 
 #: src/features/legal/components/legislation-shell.tsx:136
 #~ msgid "abrogate"
@@ -11628,6 +11640,7 @@ msgstr "Approved on {0}"
 msgid "aprobată la {approved}"
 msgstr "approved on {approved}"
 
+#: src/components/maps/canvas-map.tsx:331
 #: src/components/maps/uat/uat-choropleth.tsx:134
 #: src/features/budget-map/components/map-page-map.tsx:140
 #: src/features/landing/components/budget-map/budget-map.tsx:111
@@ -17170,6 +17183,10 @@ msgstr "Certificate not found"
 msgid "Certificate verified (PoC)"
 msgstr "Certificate verified (PoC)"
 
+#: src/features/legal/lib/act-reviewed-repeals.ts:36
+msgid "Certificatele de urbanism emise înainte își păstrează valabilitatea, cu reguli tranzitorii (art. 582)."
+msgstr "Urban planning certificates issued before then stay valid, under transitional rules (art. 582)."
+
 #: src/features/ngos/organization/components/service-lists.tsx:111
 msgid "Certificatul {number}"
 msgstr "Certificate {number}"
@@ -21532,11 +21549,11 @@ msgstr "County Filters"
 #~ msgid "County inspect panel. Apply below to set the buyer location filter."
 #~ msgstr "County inspect panel. Apply below to set the buyer location filter."
 
-#: src/components/maps/InteractiveMap.tsx:2508
+#: src/components/maps/InteractiveMap.tsx:2488
 msgid "County outlines: Off"
 msgstr "County outlines: Off"
 
-#: src/components/maps/InteractiveMap.tsx:2508
+#: src/components/maps/InteractiveMap.tsx:2488
 msgid "County outlines: On"
 msgstr "County outlines: On"
 
@@ -24707,6 +24724,7 @@ msgstr "The names come from the platform's current CAEN classification, in each 
 msgid "Deocamdată căutarea găsește un act după numărul lui (de exemplu „Legea 98/2016\") și după denumire (de exemplu „Codul civil\"). Căutarea după expresii din textul legilor, cum ar fi „concediu de odihnă\", nu este încă disponibilă."
 msgstr "For now the search finds an act by its number (for example “Legea 98/2016”) and by its name (for example “Codul civil”). Searching for phrases in the text of laws, such as “concediu de odihnă”, is not available yet."
 
+#: src/components/maps/canvas-map.tsx:334
 #: src/components/maps/uat/uat-choropleth.tsx:135
 #: src/features/budget-map/components/map-page-map.tsx:143
 #: src/features/landing/components/budget-map/budget-map.tsx:114
@@ -26802,6 +26820,10 @@ msgstr "Document type"
 #: src/features/campaigns/buget/components/interactive/ParticipationReport.tsx:180
 msgid "Document your participation in the local budget debate."
 msgstr "Document your participation in the local budget debate."
+
+#: src/features/legal/lib/act-reviewed-repeals.ts:43
+msgid "Documentațiile de urbanism și de amenajare a teritoriului începute înainte rămân, ca regulă, sub regulile de la data inițierii lor (art. 582)."
+msgstr "Urban and spatial planning documents started before then stay, as a rule, under the rules in force when they were started (art. 582)."
 
 #: src/features/parliament/components/bill-documents-tab.tsx:27
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:358
@@ -33628,6 +33650,7 @@ msgstr "Hang tight while we resolve and redirect you to the destination."
 msgid "Harta"
 msgstr "Map"
 
+#: src/components/maps/canvas-map.tsx:320
 #: src/components/sidebar/nav-main.tsx:88
 #: src/features/budget-map/components/map-page.tsx:89
 #: src/features/budget-map/components/map-page.tsx:148
@@ -33803,7 +33826,7 @@ msgstr "Hide"
 msgid "Hide advanced settings"
 msgstr "Hide advanced settings"
 
-#: src/components/maps/InteractiveMap.tsx:2507
+#: src/components/maps/InteractiveMap.tsx:2487
 msgid "Hide county outlines"
 msgstr "Hide county outlines"
 
@@ -33816,11 +33839,11 @@ msgstr "Hide details"
 msgid "Hide Map Controls"
 msgstr "Hide Map Controls"
 
-#: src/components/maps/InteractiveMap.tsx:2496
+#: src/components/maps/InteractiveMap.tsx:2476
 msgid "Hide population grid"
 msgstr "Hide population grid"
 
-#: src/components/maps/InteractiveMap.tsx:2487
+#: src/components/maps/InteractiveMap.tsx:2467
 msgid "Hide roads"
 msgstr "Hide roads"
 
@@ -39153,6 +39176,10 @@ msgstr "Links to the law's documents are pending; each document has its SHA-256 
 msgid "Legăturile nu sunt disponibile pentru acest act."
 msgstr "Links are not available for this act."
 
+#: src/features/legal/components/act-detail-header.tsx:252
+msgid "Legăturile și rezumatul provin din corpusul anterior."
+msgstr "The links and summary come from the earlier corpus."
+
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:470
 msgid "Legăturile sunt citite din titluri: trimiteri, nu efecte. Sunt numărate doar cele a căror țintă e un act din corpus."
 msgstr "Links are read from titles: references, not effects. Only those whose target is an act of the corpus are counted."
@@ -41870,7 +41897,7 @@ msgstr "Map description markdown editor"
 msgid "Map geometry is unavailable."
 msgstr "Map geometry is unavailable."
 
-#: src/components/maps/InteractiveMap.tsx:2463
+#: src/components/maps/InteractiveMap.tsx:2443
 msgid "Map geometry not available."
 msgstr "Map geometry not available."
 
@@ -41878,12 +41905,12 @@ msgstr "Map geometry not available."
 #~ msgid "Map geometry unavailable."
 #~ msgstr "Map geometry unavailable."
 
-#: src/components/maps/InteractiveMap.tsx:1431
+#: src/components/maps/InteractiveMap.tsx:1411
 #: src/components/maps/ScrollWheelZoomControl.tsx:38
 msgid "Map interaction: Off"
 msgstr "Map interaction: Off"
 
-#: src/components/maps/InteractiveMap.tsx:1428
+#: src/components/maps/InteractiveMap.tsx:1408
 #: src/components/maps/ScrollWheelZoomControl.tsx:35
 msgid "Map interaction: On"
 msgstr "Map interaction: On"
@@ -52124,11 +52151,11 @@ msgstr "Population field"
 msgid "Population from {sourceYear} · up to {0, plural, one {# year old} other {# years old}}"
 msgstr "Population from {sourceYear} · up to {0, plural, one {# year old} other {# years old}}"
 
-#: src/components/maps/InteractiveMap.tsx:2497
+#: src/components/maps/InteractiveMap.tsx:2477
 msgid "Population grid: Off"
 msgstr "Population grid: Off"
 
-#: src/components/maps/InteractiveMap.tsx:2497
+#: src/components/maps/InteractiveMap.tsx:2477
 msgid "Population grid: On"
 msgstr "Population grid: On"
 
@@ -52390,6 +52417,10 @@ msgstr "Posts, roles, parliamentary group and other relevant information."
 #: src/features/legal/components/act-references-band.tsx:157
 msgid "potrivire posibilă — nu am identificat actul exact"
 msgstr "possible match — we have not identified the exact act"
+
+#: src/features/legal/components/reader/act-text-about.tsx:71
+msgid "Pot exista modificări sau abrogări publicate după {changesLimit} care nu apar aici."
+msgstr "There may be amendments or repeals published after {changesLimit} that do not appear here."
 
 #: src/features/legal/components/act-publication-band.tsx:130
 msgid "potrivire probabilă cu acest număr"
@@ -56931,11 +56962,11 @@ msgstr "Risc de sărăcie sau excluziune socială, România, 2025"
 msgid "RO {countryReference}<0/>"
 msgstr "RO {countryReference}<0/>"
 
-#: src/components/maps/InteractiveMap.tsx:2488
+#: src/components/maps/InteractiveMap.tsx:2468
 msgid "Roads: Off"
 msgstr "Roads: Off"
 
-#: src/components/maps/InteractiveMap.tsx:2488
+#: src/components/maps/InteractiveMap.tsx:2468
 msgid "Roads: On"
 msgstr "Roads: On"
 
@@ -57693,12 +57724,12 @@ msgstr "Enter a name or identifier to search."
 msgid "Scrie un nume, un CUI, o categorie („medicamente\", „drumuri\") sau un județ."
 msgstr "Type a name, a tax ID, a category (“medicines”, “roads”) or a county."
 
-#: src/components/maps/InteractiveMap.tsx:1432
+#: src/components/maps/InteractiveMap.tsx:1412
 #: src/components/maps/ScrollWheelZoomControl.tsx:39
 msgid "Scroll zoom: Off"
 msgstr "Scroll zoom: Off"
 
-#: src/components/maps/InteractiveMap.tsx:1429
+#: src/components/maps/InteractiveMap.tsx:1409
 #: src/components/maps/ScrollWheelZoomControl.tsx:36
 msgid "Scroll zoom: On"
 msgstr "Scroll zoom: On"
@@ -60082,7 +60113,7 @@ msgstr "Show Annotations"
 msgid "Show Chapters"
 msgstr "Show Chapters"
 
-#: src/components/maps/InteractiveMap.tsx:2507
+#: src/components/maps/InteractiveMap.tsx:2487
 msgid "Show county outlines"
 msgstr "Show county outlines"
 
@@ -60204,7 +60235,7 @@ msgstr "Show on the map: {name}"
 msgid "Show period-over-period growth"
 msgstr "Show period-over-period growth"
 
-#: src/components/maps/InteractiveMap.tsx:2496
+#: src/components/maps/InteractiveMap.tsx:2476
 msgid "Show population grid"
 msgstr "Show population grid"
 
@@ -60220,7 +60251,7 @@ msgstr "Show Relative Values (%)"
 msgid "Show revenue"
 msgstr "Show revenue"
 
-#: src/components/maps/InteractiveMap.tsx:2487
+#: src/components/maps/InteractiveMap.tsx:2467
 msgid "Show roads"
 msgstr "Show roads"
 
@@ -61351,6 +61382,10 @@ msgstr "System status"
 msgid "stare:"
 msgstr "status:"
 
+#: src/features/legal/seo/legal-act-seo.ts:120
+msgid "Stare: {statusWord} (schimbările de după {changesLimit} pot lipsi)."
+msgstr "Status: {statusWord} (changes after {changesLimit} may be missing)."
+
 #: src/features/legal/seo/legal-act-seo.ts:112
 msgid "Stare: {statusWord}."
 msgstr "Status: {statusWord}."
@@ -61682,8 +61717,8 @@ msgstr "Unknown status"
 #~ msgstr "Status, key dates and proof of publication in the Official Gazette."
 
 #: src/features/legal/components/act-provenance-notes.tsx:72
-msgid "Statutul afișat vine din Portal Legislativ și nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
-msgstr "The status shown comes from Portal Legislativ and does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
+msgid "Statutul afișat este dedus din legăturile dintre acte și din mențiunile Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o abrogare, nu că am verificat acest lucru. Statutul nu ține cont de deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în continuare ca fiind în vigoare. Verifică separat deciziile Curții."
+msgstr "The status shown is derived from the links between acts and from Portal Legislativ’s own marks: “In force” only means that we know of no repeal, not that we have checked. The status does not take Constitutional Court decisions into account. An article declared unconstitutional may still appear as in force. Check the Court’s decisions separately."
 
 #: src/features/legal/components/legislation-guide.tsx:131
 #~ msgid "Statutul din Portal spune mai puțin decât pare — iată cum îl interpretezi corect."
@@ -65458,7 +65493,7 @@ msgstr "Toggle campaign notifications"
 #~ msgid "Toggle enhanced error reporting"
 #~ msgstr "Toggle enhanced error reporting"
 
-#: src/components/maps/InteractiveMap.tsx:1424
+#: src/components/maps/InteractiveMap.tsx:1404
 #: src/components/maps/ScrollWheelZoomControl.tsx:31
 msgid "Toggle map interaction"
 msgstr "Toggle map interaction"
@@ -65467,7 +65502,7 @@ msgstr "Toggle map interaction"
 msgid "Toggle notifications for {name}"
 msgstr "Toggle notifications for {name}"
 
-#: src/components/maps/InteractiveMap.tsx:1425
+#: src/components/maps/InteractiveMap.tsx:1405
 #: src/components/maps/ScrollWheelZoomControl.tsx:32
 msgid "Toggle scroll zoom"
 msgstr "Toggle scroll zoom"
