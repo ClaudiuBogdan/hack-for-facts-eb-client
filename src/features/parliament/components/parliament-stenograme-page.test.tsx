@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -778,5 +778,28 @@ describe('the interventions under a text search (owner, 22 Dec 2026)', () => {
     renderPage({ q: 'bani' })
     expect(useStenogrameSpeechSearch.mock.lastCall?.[2]).toBe(false)
     expect(useParliamentSpeechActivity.mock.lastCall?.[2]).toBeUndefined()
+  })
+})
+
+describe('the search box', () => {
+  it.each([
+    ['sedinte', 600],
+    ['interventii', 300],
+  ] as const)('on %s sends the words once, %i ms after the last key', (view, pause) => {
+    vi.useFakeTimers()
+    try {
+      renderPage({ view })
+      const box = screen.getByRole('searchbox')
+      fireEvent.change(box, { target: { value: 'ban' } })
+      vi.advanceTimersByTime(pause - 1)
+      fireEvent.change(box, { target: { value: 'bani' } })
+      vi.advanceTimersByTime(pause - 1)
+      expect(navigate).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect(lastWrittenSearch()).toMatchObject({ q: 'bani' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
