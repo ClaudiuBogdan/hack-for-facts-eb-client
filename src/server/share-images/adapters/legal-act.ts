@@ -4,6 +4,7 @@
 import { fetchLegalActDetail } from '@/features/legal/api/legal-act-api'
 import { fetchLegalActAccess } from '@/features/legal/api/legal-act-access-api'
 import { legalActAccess } from '@/features/legal/seo/legal-act-access'
+import { LEGAL_CHANGES_KNOWN_UNTIL } from '@/features/legal/lib/act-data-limit'
 import { cleanSummaryText, headPublication } from '@/features/legal/lib/act-facts'
 import { formatLegalDate } from '@/features/legal/lib/legal-format'
 import { legalActTypeLabel, legalIssuerLabel, legalStatusLabel } from '@/features/legal/lib/legal-vocabulary'
@@ -20,7 +21,8 @@ const TEXT = {
     source: 'Portalul legislativ',
     published: (issue: number) => `Publicat în Monitorul Oficial nr. ${issue}`,
     publishedUndated: 'Publicat în Monitorul Oficial',
-    inForce: 'În vigoare din',
+    // The day it entered into force, never „în vigoare din": on a card alone that reads as in force today.
+    inForce: 'Intrare în vigoare',
     cited: 'citări primite',
     ai: 'Rezumat generat de AI din textul actului, nu textul legii',
     typeYear: (type: string, year: number) => `${type} din ${year}`,
@@ -31,7 +33,7 @@ const TEXT = {
     source: 'Legislative Portal',
     published: (issue: number) => `Published in Monitorul Oficial no. ${issue}`,
     publishedUndated: 'Published in Monitorul Oficial',
-    inForce: 'In force since',
+    inForce: 'Entry into force',
     cited: 'citations received',
     ai: 'AI-generated summary of the act (in Romanian), not the law',
     typeYear: (type: string, year: number) => `${type} of ${year}`,
@@ -47,6 +49,16 @@ const MARKS: Readonly<Record<Exclude<LegalActStatus, 'necunoscut'>, Pick<LegalAc
   suspendat: { shape: 'ring', tone: 'partial' },
   abrogat: { shape: 'ring', tone: 'blocked' },
   'iesit-din-vigoare': { shape: 'ring', tone: 'quiet' },
+}
+
+/**
+ * The status the card may draw. While later repeals and amendments may be missing it draws only an end: the card has no
+ * line for that limit, and is often seen without the page (owner, 22 December 2026).
+ */
+function drawnStatus(status: LegalActStatus | null): LegalActStatusMark | null {
+  if (status === null || status === 'necunoscut') return null
+  if (LEGAL_CHANGES_KNOWN_UNTIL !== null && status !== 'abrogat' && status !== 'iesit-din-vigoare') return null
+  return { word: legalStatusLabel(status), ...MARKS[status] }
 }
 
 /**
@@ -70,7 +82,6 @@ export function legalActShareModel({ act, locale, textOpen, subject }: {
   const citation = publicCitation({ citation: act.displayCitation }, textOpen) ?? (act.actYear === null ? typeLabel : text.typeYear(typeLabel, act.actYear))
   // The incoming total the page states (`inLinks.totalCount`, null where the stored column lags the rows), never the raw column.
   const cited = act.inLinks?.totalCount ?? null
-  const status = act.status === null || act.status === 'necunoscut' ? null : { word: legalStatusLabel(act.status), ...MARKS[act.status] }
   const publication = headPublication(act)
   const facts: Figure[] = []
   if (publication !== null) {
@@ -87,7 +98,7 @@ export function legalActShareModel({ act, locale, textOpen, subject }: {
     period: act.actYear === null ? '' : String(act.actYear),
     source: text.source,
     kind,
-    status,
+    status: drawnStatus(act.status),
     citation,
     subject: ownSubject,
     summary: description === null ? null : { text: description, label: text.ai },
