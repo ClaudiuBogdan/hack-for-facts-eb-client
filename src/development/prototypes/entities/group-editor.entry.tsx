@@ -23,7 +23,7 @@ const WORDS = {
     detailed: 'Detaliat',
     filters: 'Filtre',
     questions: 'Întrebări',
-    group: 'Grup de instituții',
+    group: 'Creează un grup',
   },
   en: {
     spending: 'Spending',
@@ -36,15 +36,24 @@ const WORDS = {
     detailed: 'Detailed',
     filters: 'Filters',
     questions: 'Questions',
-    group: 'Institution group',
+    group: 'Create a group',
   },
 } as const
 
 const YEAR = String(DEFAULT_SELECTED_YEAR)
 const nothing = () => undefined
 
+type ControlRowProps = {
+  readonly language: 'ro' | 'en'
+  readonly withGroup: boolean
+  /** 12 px between the links on a phone, in place of 20. */
+  readonly tight?: boolean
+  /** With one filter on: its count stands beside „Filtre". */
+  readonly filtered?: boolean
+}
+
 /** A copy of the control row of `/public-institutions`, with its own classes; only the new link works. */
-function ControlRow({ language, withGroup, tight = false }: { readonly language: 'ro' | 'en'; readonly withGroup: boolean; readonly tight?: boolean }) {
+function ControlRow({ language, withGroup, tight = false, filtered = false }: ControlRowProps) {
   const words = WORDS[language]
   return (
     <div lang={language} className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-5 sm:gap-y-3">
@@ -104,6 +113,7 @@ function ControlRow({ language, withGroup, tight = false }: { readonly language:
         <button type="button" className={LINK}>
           <SlidersHorizontal className="size-3.5" aria-hidden="true" />
           {words.filters}
+          {filtered ? <span className="ml-0.5 bg-foreground px-1.5 py-px text-xs tabular-nums text-background">1</span> : null}
         </button>
         <button type="button" className={LINK}>
           {words.questions}
@@ -130,12 +140,20 @@ function ControlRow({ language, withGroup, tight = false }: { readonly language:
 
 /** Where a reader finds the editor: one more quiet link in the row of `/public-institutions`, beside the row as it is now. */
 export function GroupEditorEntry() {
-  const rows = [
-    { key: 'now', title: t`Rândul de azi`, row: <ControlRow language="ro" withGroup={false} /> },
-    { key: 'ro', title: t`Cu linkul nou`, row: <ControlRow language="ro" withGroup /> },
-    { key: 'ro-tight', title: t`Cu linkul nou, spații mai mici pe telefon`, row: <ControlRow language="ro" withGroup tight /> },
-    { key: 'en-tight', title: t`Același, în engleză`, row: <ControlRow language="en" withGroup tight /> },
+  const forms = [
+    { key: 'now', title: t`azi`, withGroup: false, tight: false },
+    { key: 'new', title: t`cu linkul nou`, withGroup: true, tight: false },
+    { key: 'tight', title: t`cu linkul nou, spații mai mici pe telefon`, withGroup: true, tight: true },
   ]
+  const rows = (['ro', 'en'] as const).flatMap((language) =>
+    forms.flatMap(({ key, title, withGroup, tight }) =>
+      [false, true].map((filtered) => ({
+        key: `${language}-${key}${filtered ? '-filter' : ''}`,
+        title: `${language === 'ro' ? t`Română` : t`Engleză`}, ${title}${filtered ? `, ${t`cu un filtru activ`}` : ''}`,
+        row: <ControlRow language={language} withGroup={withGroup} tight={tight} filtered={filtered} />,
+      })),
+    ),
+  )
   return (
     <div data-dev-marker={PROTOTYPE_MARKER} className="w-full bg-background [font-feature-settings:'ss03']">
       <RuledFrame className="divide-y py-6">

@@ -53,7 +53,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
   const inSheet = layout === 'sheet'
   const ListTitle = inSheet ? 'h3' : 'h2'
   const reason = missingReason(rows.length)
-  const placeholder = t`Caută o instituție după nume sau CUI`
+  const placeholder = t`Caută după nume sau CUI`
 
   const pick = (entity: EntitySearchNode) => {
     const name = formatEntityDisplayName(entity.name, 'ro')
@@ -130,10 +130,11 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
             <ListTitle id={listTitleId} className="text-base font-bold tracking-tight">
               {t`Instituțiile din grup`}
             </ListTitle>
-            {rows.length > 0 ? <span className="text-sm text-muted-foreground tabular-nums">{countLabel(rows.length)}</span> : null}
+            {/* On a phone's page the bar at the bottom says it; here it would push „Golește" to a second line. */}
+            {rows.length > 0 ? <span className={cn('text-sm text-muted-foreground tabular-nums', !inSheet && 'max-md:hidden')}>{countLabel(rows.length)}</span> : null}
             {rows.length > 1 ? (
-              <button type="button" onClick={clear} className={cn(QUIET_BUTTON, 'ml-auto')}>
-                {t`Golește lista`}
+              <button type="button" onClick={clear} aria-label={t`Golește lista`} className={cn(QUIET_BUTTON, 'ml-auto')}>
+                {t`Golește`}
               </button>
             ) : null}
           </div>
@@ -177,7 +178,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
         </section>
 
         <div className="space-y-2">
-          <Label htmlFor={nameId}>{t`Numele grupului (opțional)`}</Label>
+          <Label htmlFor={nameId} className="block">{t`Numele grupului (opțional)`}</Label>
           <Input
             id={nameId}
             value={draft.name}
@@ -195,12 +196,13 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
           'flex items-center justify-between gap-3',
           inSheet
             ? 'border-t px-4 pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] pt-3'
-            : // In the flow and sticky, so it never covers the last row; on a phone above the site's own bar (`MobileBottomDock`).
-              'sticky bottom-[calc(env(safe-area-inset-bottom)_+_4.75rem)] z-10 -mx-2 mt-6 rounded-2xl border bg-background px-3 py-2.5 md:static md:mx-0 md:flex-row-reverse md:justify-end md:rounded-none md:border-0 md:bg-transparent md:p-0',
+            : // In the flow and sticky, so it never covers the last row. On a phone it reaches the bottom of the screen: the empty strip at its
+              // foot is where the site's own bar comes and goes (`MobileBottomDock`), so no row shows there in either state.
+              'sticky bottom-0 z-10 -mx-5 mt-6 rounded-b-[20px] border-t bg-background px-5 pb-[calc(env(safe-area-inset-bottom)_+_5.25rem)] pt-2.5 sm:-mx-6 sm:px-6 md:static md:mx-0 md:flex-row-reverse md:justify-end md:rounded-none md:border-0 md:bg-transparent md:p-0',
         )}
       >
         <p className="min-w-0 text-xs leading-4 text-muted-foreground md:text-sm">
-          <span className={cn('block text-sm font-semibold leading-5 text-foreground tabular-nums', !inSheet && 'md:hidden')}>{countLabel(rows.length)}</span>
+          <span className={cn('block whitespace-nowrap text-sm font-semibold leading-5 text-foreground tabular-nums', !inSheet && 'md:hidden')}>{countLabel(rows.length)}</span>
           {reason}
         </p>
         <div className="flex shrink-0 items-center gap-2">{children}</div>

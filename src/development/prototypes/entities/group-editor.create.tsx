@@ -47,7 +47,13 @@ export function GroupEditorCreate() {
 
   const cuis = memberCuis(withoutCodes(draft, members.unknownCuis))
   const name = cleanGroupName(draft.name)
-  const label = t`Vezi bugetul grupului`
+  // One line beside the count on a phone's bar; both say what opens.
+  const label = (
+    <>
+      <span className="md:hidden">{t`Vezi bugetul`}</span>
+      <span className="hidden md:inline">{t`Vezi bugetul grupului`}</span>
+    </>
+  )
   const buttonClassName = 'h-11 rounded-full px-5 font-semibold md:h-10'
 
   return (

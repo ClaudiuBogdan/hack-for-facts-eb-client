@@ -16,17 +16,17 @@
 
 **Order.** Newest first while the page is open. The address is sorted, so after a reload the list is in the address's order.
 
-**Phone.** The page's count and action are a sticky bar in the flow, above the site's own bottom bar, so they never cover the last row. When the site's bar hides on scroll, the page shows in the gap under ours; the real route could hide the site's bar instead.
+**Phone.** The page's count and action are a sticky bar in the flow, down to the bottom of the screen. Its empty foot is where the site's own bar comes and goes, so no row shows there, and at the end of the page the bar stands under the last row. The button says „Vezi bugetul" there, so the count fits beside it.
 
-**The entry link costs a line at 360 px.** From the font's own widths (Inter 14 px, not yet measured in a browser), for 320 px of room:
+**The entry link, „Creează un grup" / „Create a group", costs a line at 360 px at today's spacing.** Measured in Chromium. The room is 320 px; „Filtre", „Întrebări", the new link and the copy icon have a line of their own there. The width each form needs, and what happens:
 
-| Row | Today's spacing (20 px) | 12 px on a phone |
-|---|---|---|
-| Romanian, today | 182 px | 166 px |
-| Romanian, with „Grup de instituții" | 331 px: wraps | 307 px: fits |
-| English, with „Institution group" | 349 px: wraps | 325 px: wraps |
+| Form | Romanian | Romanian, one filter on | English | English, one filter on |
+|---|---|---|---|---|
+| Today, no link | 188 px, one line | 216 px, one line | 205 px, one line | 233 px, one line |
+| With the link, 20 px between controls | 343 px, wraps | 371 px, wraps | 349 px, wraps | 377 px, wraps |
+| With the link, 12 px on a phone | 319 px, one line | 347 px, wraps | 325 px, wraps | 353 px, wraps |
 
-What wraps is the copy icon, alone on a new line of 44 px. With an active filter the count beside „Filtre" adds about 25 px, so Romanian wraps then at 12 px too.
+What wraps is the copy icon, and with a filter on often the new link too; the row grows from 132 to 180 px. So 12 px saves the line only in Romanian with no filter on, by 1 px. At 1280 px, where today's row is one line, the link sends the four controls to a second line in English, and in Romanian when a filter is on.
 
 **Not in this version.**
 
@@ -35,4 +35,4 @@ What wraps is the copy icon, alone on a new line of 44 px. With an active filter
 - Turning a filtered `/public-institutions` ranking into a group.
 - The editor in place of the „prea puține instituții" page.
 
-**At implementation.** Add `territory { countyName }` to the identity read (the prototype reads the counties apart). The shared search field has two English texts of its own („Searching…", „No entities found"), seen in Romanian too.
+**At implementation.** Use the group page's identity read (`groupIdentityQueryOptions`) with `territory { countyName }` added; the prototype has a read of its own. The search matches the words of the official name: „primaria apahida" finds nothing, „comuna Apahida" does, and „cluj-napoca" lists a culture house first. The shared field also has two English texts of its own („Searching…", „No entities found"), seen in Romanian too.
