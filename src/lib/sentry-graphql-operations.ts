@@ -114,6 +114,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'GetHeatmapUATData',
   'GetOrganizationLabels',
   'GetStaticChartAnalytics',
+  'GroupEditorMembers',
   'InsComparisonDefaults',
   'InsContexts',
   'InsCountyAnchors',
