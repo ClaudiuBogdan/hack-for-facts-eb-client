@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { calculateMapSeriesValues } from '@/lib/map-series/calculation'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
-import { describeMapWarnings } from './map-warning-lines'
+import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics'
+import { describeMapWarnings, placeNamesByCode } from './map-warning-lines'
 
 const LABELS: Record<string, string> = { spend: 'Cheltuieli', ratio: 'Raport' }
 const PLACES: Record<string, string> = { '1': 'Abrud', '2': 'Turda', '3': 'Cluj-Napoca', '4': 'Dej' }
@@ -32,9 +34,60 @@ describe('describeMapWarnings', () => {
     expect(describeAll(zero('1'), zero('1', 'spend'), { type: 'mixed_unit', seriesId: 'ratio', message: 'x' }).problems).toHaveLength(3)
   })
 
-  it('counts how many places have a value', () => {
+  it('says few places have a value, without figures: the library counts only the places it knows, not the map’s', () => {
     const { problems } = describeAll({ type: 'sparse_coverage', seriesId: 'spend', message: 'Series spend covers 42% of UAT values', details: { coverage: 0.42, definedCount: 1336, totalCount: 3181 } })
-    expect(plain(problems)).toEqual(['Cheltuieli: Few UATs have a value for this series: 1,336 of 3,181.'])
+    expect(plain(problems)).toEqual(['Cheltuieli: Few places have a value for this series.'])
+  })
+
+  it('keeps two series with the same name apart', () => {
+    const lines = describeMapWarnings({ warnings: [zero('1', 'a'), zero('1', 'b')], seriesLabel: () => 'Raport', placeName: () => undefined })
+    expect(lines.problems).toHaveLength(2)
+    expect(new Set(lines.problems.map((line) => line.key)).size).toBe(2)
+  })
+
+  it('puts the API’s own coverage codes in words', () => {
+    const ins = (statuses: Record<string, number>): MapSeriesWarning => ({
+      type: 'INS_MAP_COVERAGE',
+      seriesId: 'spend',
+      message: 'INS values use one source selection and shared reference periods; missing observations remain unavailable.',
+      details: { datasetCode: 'POP107D', operation: 'latest', statuses },
+    })
+    expect(describeAll(ins({ OBSERVATION: 3186 }))).toEqual({ problems: [], notes: [] })
+    expect(describeAll(ins({ VALUE: 3186 }))).toEqual({ problems: [], notes: [] })
+    const some = describeAll(ins({ OBSERVATION: 3000, UNRESOLVED_TERRITORY: 186 }))
+    expect(some.problems).toEqual([])
+    expect(plain(some.notes)).toEqual(['Cheltuieli: INS has no value for some places.'])
+
+    const uploaded = describeAll({ type: 'UPLOADED_MAP_COVERAGE', seriesId: 'spend', message: 'Uploaded rows outside the selected map boundaries are unavailable in this view.', details: { excludedRows: 2, granularity: 'County' } })
+    expect(plain(uploaded.problems)).toEqual(['Cheltuieli: 2 rows of the uploaded data have no place in this view of the map.'])
+  })
+
+  it('never shows the English of a code it does not know', () => {
+    const { problems } = describeAll({ type: 'SOMETHING_NEW', seriesId: 'spend', message: 'A new server sentence.', details: { internalId: 7 } })
+    expect(plain(problems)).toEqual(['Cheltuieli: The data came with a warning that this page can’t explain yet.'])
+  })
+
+  it('tells why a group has no value', () => {
+    const group = (reason?: string): MapSeriesWarning => ({ type: 'missing_population', seriesId: 'ratio', message: 'x', details: { groupId: 'g1', reason } })
+    expect(plain(describeAll(group('normalization_unavailable')).problems)).toEqual(['Raport: Population is missing for some UATs.'])
+    expect(plain(describeAll(group('source_unavailable_member'), group('source_filtered_member')).problems)).toEqual(['Raport: Some groups have no value because data is missing for some of their members.'])
+  })
+
+  it('reads the library’s own warnings: a per-inhabitant calculation cannot be summed by group', () => {
+    const spend = { ...createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly'), id: 'spend' }
+    if (spend.type !== 'line-items-aggregated-yearly') throw new Error('unexpected default')
+    spend.filter = { ...spend.filter, normalization: 'per_capita' }
+    const ratio = { ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), id: 'ratio' }
+    if (ratio.type !== 'aggregated-series-calculation') throw new Error('unexpected default')
+    ratio.calculation = { op: 'sum', args: ['spend', 'spend'] }
+    const byGroup = { ...createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series'), id: 'group', sourceSeriesId: 'ratio', groupWorkspaceId: 'w', aggregation: 'sum' as const }
+    const { warnings } = calculateMapSeriesValues({
+      series: [spend, ratio, byGroup],
+      baseValuesBySeriesId: new Map([['spend', new Map([['1', '10']])]]),
+      groupWorkspaces: [{ id: 'w', label: 'Zone', groups: [{ id: 'g1', label: 'Unu', memberSirutaCodes: ['1'] }] }],
+    } as unknown as Parameters<typeof calculateMapSeriesValues>[0])
+    const { problems } = describeMapWarnings({ warnings, seriesLabel: (id) => ({ group: 'Pe grupuri' })[id], placeName: () => undefined })
+    expect(plain(problems)).toEqual(['Pe grupuri: A series calculated per inhabitant can’t be added up by group. Group the series it is calculated from.'])
   })
 
   it('reads budgets of a larger territory as a note, and unmatched ones as a problem', () => {
@@ -63,6 +116,24 @@ describe('describeMapWarnings', () => {
   })
 
   it('puts colour problems under Colours, with their own words', () => {
-    expect(plain(describeAll({ type: 'bins_invalid_config', message: 'Invalid bins configuration.', details: { errors: ['x'] } }).problems)).toEqual(['Colours: Invalid bins configuration.'])
+    expect(plain(describeAll({ type: 'bins_invalid_config', message: 'Invalid bins configuration.', details: { errors: ['Bin 2 overlaps with bin 1.', 'x'] } }).problems)).toEqual([
+      'Colours: Invalid bins configuration. Bin 2 overlaps with bin 1.',
+    ])
+  })
+})
+
+describe('placeNamesByCode', () => {
+  it('adds the county only to a name that more than one place has', () => {
+    const names = placeNamesByCode([
+      ['1', { uatName: 'Fântânele', countyName: 'Arad' }],
+      ['2', { uatName: 'Fântânele', countyName: 'Cluj' }],
+      ['3', { uatName: 'Turda', countyName: 'Cluj' }],
+      ['4', { uatName: '', countyName: 'Cluj' }],
+    ])
+    expect([...names]).toEqual([
+      ['1', 'Fântânele (Arad)'],
+      ['2', 'Fântânele (Cluj)'],
+      ['3', 'Turda'],
+    ])
   })
 })

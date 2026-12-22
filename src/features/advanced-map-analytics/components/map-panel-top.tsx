@@ -81,7 +81,11 @@ export function MapPanelTop({
       {warningCount + noteCount > 0 ? (
         <button
           type="button"
-          onClick={onOpenWarnings}
+          onClick={(event) => {
+            // Safari does not focus a clicked button, and the window gives the focus back to what had it.
+            event.currentTarget.focus()
+            onOpenWarnings()
+          }}
           className={cn(
             '-mx-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8',
             warningCount > 0 ? 'text-status-partial-fg' : 'text-muted-foreground'

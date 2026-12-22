@@ -50,10 +50,10 @@ export function AdvancedMapAnalyticsWarningsModal({
         {problems.length + notes.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{t`No warnings.`}</p> : null}
         <ul className="divide-y">
           {problems.map((line) => (
-            <WarningRow key={`${line.title}::${line.text}`} line={line} isNote={false} />
+            <WarningRow key={line.key} line={line} isNote={false} />
           ))}
           {notes.map((line) => (
-            <WarningRow key={`${line.title}::${line.text}`} line={line} isNote />
+            <WarningRow key={line.key} line={line} isNote />
           ))}
         </ul>
       </DialogContent>

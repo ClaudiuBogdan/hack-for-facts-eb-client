@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it, vi } from 'vitest';
 import { AdvancedMapAnalyticsWarningsModal } from './advanced-map-analytics-warnings-modal';
 
-const problem = { title: 'Cheltuieli', text: 'Some values could not be calculated.' };
-const note = { title: 'Populație', text: '12 places use an older population, the oldest from 2023.' };
+const problem = { key: 'a', title: 'Cheltuieli', text: 'Some values could not be calculated.' };
+const note = { key: 'b', title: 'Populație', text: '12 places use an older population, the oldest from 2023.' };
 
 describe('AdvancedMapAnalyticsWarningsModal', () => {
   it('lists the problems first, then the notes, each with what it is about', () => {

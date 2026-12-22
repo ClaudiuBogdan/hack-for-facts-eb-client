@@ -3904,6 +3904,10 @@ msgstr "{enabled} shown"
 msgid "{exact} lei"
 msgstr "{exact} lei"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:71
+msgid "{excluded, plural, one {# row of the uploaded data has no place in this view of the map.} other {# rows of the uploaded data have no place in this view of the map.}}"
+msgstr "{excluded, plural, one {# row of the uploaded data has no place in this view of the map.} other {# rows of the uploaded data have no place in this view of the map.}}"
+
 #: src/features/public-institutions/lib/public-institutions-text.ts:140
 msgid "{excluded, plural, one {o excludere} few {# excluderi} other {# de excluderi}}"
 msgstr "{excluded, plural, one {one exclusion} other {# exclusions}}"
@@ -6770,6 +6774,10 @@ msgstr "refused the offer"
 #: src/features/private-companies/lib/company-profile-text.ts:224
 msgid "a scăzut cu {0}"
 msgstr "fell by {0}"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:37
+msgid "A series calculated per inhabitant can’t be added up by group. Group the series it is calculated from."
+msgstr "A series calculated per inhabitant can’t be added up by group. Group the series it is calculated from."
 
 #: src/features/maps-hub/components/series-tab.tsx:229
 msgid "A series has one value for each UAT. You paste or import the values, then use it in any map."
@@ -30866,9 +30874,9 @@ msgstr "kinds"
 msgid "feluri ({0})"
 msgstr "kinds ({0})"
 
-#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:47
-msgid "Few UATs have a value for this series: {count} of {total}."
-msgstr "Few UATs have a value for this series: {count} of {total}."
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:78
+msgid "Few places have a value for this series."
+msgstr "Few places have a value for this series."
 
 #. placeholder {0}: String(kindCount)
 #: src/features/legal/components/analytics/legislation-analysis.tsx:348
@@ -36720,6 +36728,10 @@ msgstr "INS dataset options"
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:286
 msgid "INS frequency"
 msgstr "INS frequency"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:67
+msgid "INS has no value for some places."
+msgstr "INS has no value for some places."
 
 #: src/features/map-viewer/model/map-viewer-warnings.ts:58
 msgid "INS has no values for this selection."
@@ -52073,7 +52085,8 @@ msgstr "Population grid: Off"
 msgid "Population grid: On"
 msgstr "Population grid: On"
 
-#: src/features/map-viewer/model/map-viewer-warnings.ts:52
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:39
+#: src/features/map-viewer/model/map-viewer-warnings.ts:49
 msgid "Population is missing for some UATs."
 msgstr "Population is missing for some UATs."
 
@@ -60841,6 +60854,10 @@ msgstr "Some data issues were automatically resolved"
 msgid "Some display settings are not available on this page yet."
 msgstr "Some display settings are not available on this page yet."
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:38
+msgid "Some groups have no value because data is missing for some of their members."
+msgstr "Some groups have no value because data is missing for some of their members."
+
 #: src/components/entities/views/ins-stats-view.presentation.tsx:550
 msgid "Some indicators use the latest available period because the selected period had missing values."
 msgstr "Some indicators use the latest available period because the selected period had missing values."
@@ -63626,6 +63643,10 @@ msgstr "The copy link has expired or is not valid: you started an empty series."
 #: src/features/maps-hub/components/map-versions-dialog.tsx:107
 msgid "the current one"
 msgstr "the current one"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:47
+msgid "The data came with a warning that this page can’t explain yet."
+msgstr "The data came with a warning that this page can’t explain yet."
 
 #: src/features/procurement/components/procurement-error-state.tsx:69
 msgid "The data could not be loaded"
@@ -67493,9 +67514,10 @@ msgstr "Untitled map"
 msgid "Untitled record"
 msgstr "Untitled record"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2864
 #: src/features/advanced-map-datasets/components/series-bar.tsx:113
-#: src/features/advanced-map-datasets/components/series-page.tsx:401
-#: src/features/advanced-map-datasets/components/series-page.tsx:661
+#: src/features/advanced-map-datasets/components/series-page.tsx:402
+#: src/features/advanced-map-datasets/components/series-page.tsx:678
 #: src/features/maps-hub/components/drafts-strip.tsx:33
 msgid "Untitled series"
 msgstr "Untitled series"

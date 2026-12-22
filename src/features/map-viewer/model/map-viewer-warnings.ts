@@ -25,12 +25,9 @@ export function budgetCoverageTexts(details: MapSeriesWarning['details']): { rea
   return { problems, notes }
 }
 
-/**
- * A warning in the site's words, by its code. A code without such words (a newer server code, or one whose meaning
- * is not settled here) keeps the message it came with; what only the editor needs is dropped (null).
- */
-export function warningText(warning: Pick<MapSeriesWarning, 'type' | 'message' | 'details'>): string | null {
-  switch (warning.type) {
+/** A warning in the site's words, by its code; null for what only the editor needs, undefined for a code without words yet. */
+export function knownWarningText({ type, details }: Pick<MapSeriesWarning, 'type' | 'details'>): string | null | undefined {
+  switch (type) {
     case 'bins_auto_regenerated':
     case 'bins_large_count':
       return null
@@ -76,10 +73,16 @@ export function warningText(warning: Pick<MapSeriesWarning, 'type' | 'message' |
     case 'bins_empty_defined_values':
       return t`The map's colour classes could not be applied.`
     case 'BUDGET_MAP_COVERAGE': {
-      const { problems, notes } = budgetCoverageTexts(warning.details)
+      const { problems, notes } = budgetCoverageTexts(details)
       return [...problems, ...notes].join(' ') || null
     }
     default:
-      return warning.message
+      return undefined
   }
+}
+
+/** The same, for a reader: a code without words (a newer server code) keeps the message it came with. */
+export function warningText(warning: Pick<MapSeriesWarning, 'type' | 'message' | 'details'>): string | null {
+  const known = knownWarningText(warning)
+  return known === undefined ? warning.message : known
 }

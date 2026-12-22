@@ -3904,6 +3904,10 @@ msgstr "{enabled} afișate"
 msgid "{exact} lei"
 msgstr "{exact} lei"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:71
+msgid "{excluded, plural, one {# row of the uploaded data has no place in this view of the map.} other {# rows of the uploaded data have no place in this view of the map.}}"
+msgstr "{excluded, plural, one {# rând din datele încărcate nu are loc în această vizualizare a hărții.} few {# rânduri din datele încărcate nu au loc în această vizualizare a hărții.} other {# de rânduri din datele încărcate nu au loc în această vizualizare a hărții.}}"
+
 #: src/features/public-institutions/lib/public-institutions-text.ts:140
 msgid "{excluded, plural, one {o excludere} few {# excluderi} other {# de excluderi}}"
 msgstr "{excluded, plural, one {o excludere} few {# excluderi} other {# de excluderi}}"
@@ -6770,6 +6774,10 @@ msgstr "a refuzat oferta"
 #: src/features/private-companies/lib/company-profile-text.ts:224
 msgid "a scăzut cu {0}"
 msgstr "a scăzut cu {0}"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:37
+msgid "A series calculated per inhabitant can’t be added up by group. Group the series it is calculated from."
+msgstr "O serie calculată pe locuitor nu se poate aduna pe grupuri. Grupează seria din care e calculată."
 
 #: src/features/maps-hub/components/series-tab.tsx:229
 msgid "A series has one value for each UAT. You paste or import the values, then use it in any map."
@@ -30866,9 +30874,9 @@ msgstr "feluri"
 msgid "feluri ({0})"
 msgstr "feluri ({0})"
 
-#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:47
-msgid "Few UATs have a value for this series: {count} of {total}."
-msgstr "Puține UAT-uri au o valoare pentru această serie: {count} din {total}."
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:78
+msgid "Few places have a value for this series."
+msgstr "Puține locuri au o valoare pentru această serie."
 
 #. placeholder {0}: String(kindCount)
 #: src/features/legal/components/analytics/legislation-analysis.tsx:348
@@ -36716,6 +36724,10 @@ msgstr "Opțiuni set de date INS"
 #: src/features/statistics/components/entity/entity-ins-source-controls.tsx:286
 msgid "INS frequency"
 msgstr "Frecvență INS"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:67
+msgid "INS has no value for some places."
+msgstr "INS nu are valoare pentru unele locuri."
 
 #: src/features/map-viewer/model/map-viewer-warnings.ts:58
 msgid "INS has no values for this selection."
@@ -52069,7 +52081,8 @@ msgstr "Grilă populație: Oprit"
 msgid "Population grid: On"
 msgstr "Grilă populație: Pornit"
 
-#: src/features/map-viewer/model/map-viewer-warnings.ts:52
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:39
+#: src/features/map-viewer/model/map-viewer-warnings.ts:49
 msgid "Population is missing for some UATs."
 msgstr "Populația lipsește pentru unele UAT-uri."
 
@@ -60837,6 +60850,10 @@ msgstr "Unele probleme cu datele au fost rezolvate automat"
 msgid "Some display settings are not available on this page yet."
 msgstr "Unele setări de afișare nu sunt încă disponibile pe această pagină."
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:38
+msgid "Some groups have no value because data is missing for some of their members."
+msgstr "Unele grupuri nu au valoare, fiindcă lipsesc date pentru unii dintre membrii lor."
+
 #: src/components/entities/views/ins-stats-view.presentation.tsx:550
 msgid "Some indicators use the latest available period because the selected period had missing values."
 msgstr "Unii indicatori folosesc cea mai recentă perioadă disponibilă deoarece perioada selectată avea valori lipsă."
@@ -63622,6 +63639,10 @@ msgstr "Linkul copiei a expirat sau nu e valid: ai început o serie goală."
 #: src/features/maps-hub/components/map-versions-dialog.tsx:107
 msgid "the current one"
 msgstr "cea de acum"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:47
+msgid "The data came with a warning that this page can’t explain yet."
+msgstr "Datele au venit cu un avertisment pe care pagina încă nu-l poate explica."
 
 #: src/features/procurement/components/procurement-error-state.tsx:69
 msgid "The data could not be loaded"
@@ -67489,9 +67510,10 @@ msgstr "Hartă fără titlu"
 msgid "Untitled record"
 msgstr "Înregistrare fără titlu"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2864
 #: src/features/advanced-map-datasets/components/series-bar.tsx:113
-#: src/features/advanced-map-datasets/components/series-page.tsx:401
-#: src/features/advanced-map-datasets/components/series-page.tsx:661
+#: src/features/advanced-map-datasets/components/series-page.tsx:402
+#: src/features/advanced-map-datasets/components/series-page.tsx:678
 #: src/features/maps-hub/components/drafts-strip.tsx:33
 msgid "Untitled series"
 msgstr "Serie fără titlu"

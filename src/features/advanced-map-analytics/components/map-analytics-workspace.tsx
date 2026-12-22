@@ -127,7 +127,7 @@ import { EmptyLine, PanelSection } from '@/components/maps/advanced-map-analytic
 import { Dot, IconAction, MENU_TOUCH } from '@/features/maps-hub/components/maps-parts';
 import type { MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report';
 import { selectChoosableSeries } from '@/features/map-viewer/model/map-viewer-model';
-import { describeMapWarnings } from '../utils/map-warning-lines';
+import { describeMapWarnings, placeNamesByCode } from '../utils/map-warning-lines';
 import type { MapAnalysisEditorSources } from './map-analysis-editor-input';
 import { MapAnalysisEditorViewLoader } from './map-analysis-editor-view-loader';
 import {
@@ -2852,14 +2852,20 @@ export function MapAnalyticsWorkspace({
 
     return metadataBySirutaCode;
   }, [geoJsonFeatures]);
+  const placeNames = useMemo(() => placeNamesByCode(uatMetadataBySirutaCode), [uatMetadataBySirutaCode]);
   const warningLines = useMemo(
     () =>
       describeMapWarnings({
         warnings: combinedWarnings,
-        seriesLabel: (seriesId) => mapState.series.find((series) => series.id === seriesId)?.label.trim(),
-        placeName: (sirutaCode) => uatMetadataBySirutaCode.get(sirutaCode)?.uatName,
+        seriesLabel: (seriesId) => {
+          const series = mapState.series.find(({ id }) => id === seriesId);
+          const label = series && resolveSeriesDisplayLabel(series);
+          // The helper's last resort is the id, which means nothing to the author.
+          return label === seriesId ? t`Untitled series` : label;
+        },
+        placeName: (sirutaCode) => placeNames.get(sirutaCode),
       }),
-    [combinedWarnings, mapState.series, uatMetadataBySirutaCode]
+    [combinedWarnings, mapState.series, placeNames]
   );
   // Analiză names the places as the public page does, with their type („Municipiu Timișoara”); the editor's own lists
   // and the group import keep the bare names.
