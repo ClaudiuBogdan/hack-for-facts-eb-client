@@ -1,0 +1,80 @@
+{
+  "data": {
+    "parliamentSpeechSearch": {
+      "asOf": "2026-12-22T11:23:31.775Z",
+      "stale": null,
+      "edges": [
+        {
+          "node": {
+            "excerpt": {
+              "text": "Descentralizare fără bani nu există.",
+              "matches": [
+                {
+                  "start": 0,
+                  "end": 15
+                },
+                {
+                  "start": 21,
+                  "end": 25
+                }
+              ]
+            },
+            "session": {
+              "sessionKey": "cdep:sitting:6463",
+              "sessionDate": "2008-03-18",
+              "chamber": "camera_deputatilor"
+            },
+            "segment": {
+              "speechKey": "canon:cdep:sitting:6463#00054",
+              "speakerName": "Ion Exemplu",
+              "mandateKey": "2:2004:1",
+              "sourceUrl": "https://www.cdep.ro/pls/steno/steno2015.stenograma?ids=6463",
+              "sourceUrlKind": "exact"
+            }
+          }
+        },
+        {
+          "node": {
+            "excerpt": {
+              "text": "Banii pentru primării vin târziu, iar descentralizarea rămâne pe hârtie.",
+              "matches": [
+                {
+                  "start": 0,
+                  "end": 5
+                },
+                {
+                  "start": 6,
+                  "end": 12
+                },
+                {
+                  "start": 13,
+                  "end": 21
+                },
+                {
+                  "start": 38,
+                  "end": 54
+                }
+              ]
+            },
+            "session": {
+              "sessionKey": "senat:sitting:77",
+              "sessionDate": "2026-11-25",
+              "chamber": "comun"
+            },
+            "segment": {
+              "speechKey": "canon:senat:sitting:77#00012",
+              "speakerName": "Ana Exemplu",
+              "mandateKey": null,
+              "sourceUrl": "https://www.senat.ro/StenoPDF.aspx?id=77",
+              "sourceUrlKind": "exact"
+            }
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": null
+      }
+    }
+  }
+}

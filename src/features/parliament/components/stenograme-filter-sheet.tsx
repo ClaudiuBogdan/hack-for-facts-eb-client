@@ -183,8 +183,12 @@ export function StenogrameFilterSheet({ model }: { readonly model: StenogrameMod
           </Row>
           <p className="text-xs leading-relaxed text-muted-foreground">
             {view === 'sedinte'
-              ? t`Fără interval, lista arată toate ședințele, cele mai recente primele. Un interval are întâietate față de an.`
-              : t`Fără vorbitor sau interval, lista arată anul ales. Dacă alegi o singură dată, completăm intervalul până la începutul sau sfârșitul aceluiași an. Căutarea în textul integral cere un vorbitor dintr-o singură legislatură sau un interval de cel mult 92 de zile.`}
+              ? model.q
+                ? t`Fără interval, căutarea acoperă toate ședințele. Un interval are întâietate față de an.`
+                : t`Fără interval, lista arată toate ședințele, cele mai recente primele. Un interval are întâietate față de an.`
+              : model.ranked
+                ? t`Fără interval, căutarea acoperă toți anii. Un interval are întâietate față de an.`
+                : t`Fără vorbitor sau interval, lista arată anul ales. Dacă alegi o singură dată, completăm intervalul până la începutul sau sfârșitul aceluiași an. Căutarea în textul integral cere un vorbitor dintr-o singură legislatură sau un interval de cel mult 92 de zile.`}
           </p>
         </Group>
         {/* The availability describes a sitting's capture, so it exists on the sittings view only. */}

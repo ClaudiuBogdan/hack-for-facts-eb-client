@@ -1,0 +1,14 @@
+{
+  "data": null,
+  "errors": [
+    {
+      "message": "Cannot query field \"parliamentSpeechSearch\" on type \"Query\".",
+      "locations": [
+        {
+          "line": 1,
+          "column": 30
+        }
+      ]
+    }
+  ]
+}
