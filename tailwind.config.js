@@ -23,6 +23,7 @@ export default {
     // an escaped url(), fails the inlined-stylesheet check in scripts/validate-build-output.mjs. (`@source not` in
     // src/index.css does not narrow these explicit globs.)
     "!./src/styles/raw-palette-guard.test.ts",
+    "!./src/features/national-budget/proposal/**",
   ],
   theme: {
     extend: {

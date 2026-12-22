@@ -453,6 +453,20 @@ describe('applyAdvancedMapAnalyticsValueFilters', () => {
     ).toBe(true);
   });
 
+  it('explains why a z-score cannot be computed from just one observation', () => {
+    const values = createVectorCache({ active: { s1: 10 } });
+    const result = applyAdvancedMapAnalyticsValueFilters({
+      allValuesBySeriesId: values,
+      displayValuesBySeriesId: values,
+      activeSeriesId: 'active',
+      rules: [createDefaultAdvancedMapAnalyticsStatsValueFilterRule('zscore')],
+    });
+    expect(result.warnings.map((warning) => warning.message)).toEqual([
+      'Value filter rule 1: Z-score filter requires at least 2 defined values.',
+      'Value filter rule 1 is invalid: Z-score filter requires at least 2 defined values.',
+    ]);
+  });
+
   it('emits stats warnings for invalid params and zero variance', () => {
     const valuesBySeriesId = createVectorCache({
       active: {

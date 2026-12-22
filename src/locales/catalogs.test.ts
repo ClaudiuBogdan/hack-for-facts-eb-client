@@ -19,7 +19,7 @@ function entries(path: string): ReadonlyMap<string, string> {
   return found
 }
 
-describe.each(['messages', 'admin', 'pnrr'])('the %s catalogs', (catalog) => {
+describe.each(['messages', 'admin', 'pnrr', 'proposal'])('the %s catalogs', (catalog) => {
   it('leave no Romanian entry empty where the English one is translated', () => {
     const ro = entries(`./ro/${catalog}.po`)
     const en = entries(`./en/${catalog}.po`)

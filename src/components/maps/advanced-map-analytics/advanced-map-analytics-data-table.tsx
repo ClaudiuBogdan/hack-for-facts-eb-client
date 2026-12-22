@@ -28,7 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useTablePreferences } from '@/hooks/useTablePreferences';
 import { cn, slugify } from '@/lib/utils';
 import { formatAdvancedMapAnalyticsSeriesValue } from './advanced-map-analytics-formatting';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type {
   AdvancedMapAnalyticsBinsFilterSection,
   AdvancedMapAnalyticsTableGroupingColumn,
@@ -725,7 +725,7 @@ export function AdvancedMapAnalyticsDataTable({
                           ? extraMemberCount > 0
                             ? t`${row.original.primaryUatName} +${extraMemberCount}`
                             : row.original.primaryUatName
-                          : t`${row.original.memberCount ?? 0} UATs`}
+                          : plural(row.original.memberCount ?? 0, { one: '# UAT', other: '# UATs' })}
                       </span>
                     ) : (
                       <span className="block truncate text-xs text-muted-foreground">
@@ -1182,7 +1182,7 @@ export function AdvancedMapAnalyticsDataTable({
 
       {isGroupedRowMode && hiddenUngroupedUatCount > 0 ? (
         <div className="shrink-0 pb-2 text-xs text-muted-foreground">
-          {t`${hiddenUngroupedUatCount} ungrouped UATs hidden.`}
+          {plural(hiddenUngroupedUatCount, { one: '# ungrouped UAT hidden.', other: '# ungrouped UATs hidden.' })}
         </div>
       ) : null}
 

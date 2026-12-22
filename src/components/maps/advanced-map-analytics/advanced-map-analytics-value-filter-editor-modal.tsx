@@ -688,10 +688,7 @@ function StatsFilterExplanationCard({ statsType }: Readonly<{ statsType: Advance
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         {explanation.explanation}
       </p>
-      <p className="mt-2 text-xs leading-relaxed">
-        <span className="font-semibold">{t`Example:`}</span>{' '}
-        <span className="text-muted-foreground">{explanation.example}</span>
-      </p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{explanation.example}</p>
       <div className="mt-2">
         <p className="text-xs font-semibold">{t`Tips and tricks`}</p>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-muted-foreground">

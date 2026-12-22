@@ -1,0 +1,106 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import { ChevronDown } from 'lucide-react'
+import { edition, publicBudget, state, total } from './api/proposal'
+import { exact } from './numbers'
+import { Outbound, Section, sectionTitle } from './shared'
+
+export function Sources() {
+  const { docket, law2026, archive, release } = edition
+  const proposed = publicBudget.proposalRon
+  const before = publicBudget.preliminary2026Ron
+  const amounts = [
+    [t`Buget de stat · proiect 2027`, exact(total.draft27)],
+    [t`Buget de stat · estimare 2026`, exact(total.prelim26)],
+    [t`Buget de stat · buget inițial 2026`, exact(total.initial26)],
+    [t`Buget de stat · prognoza pe 2027 din 2026`, exact(total.old27)],
+    [t`Cheltuieli consolidate · proiect 2027`, exact(proposed.expenditure)],
+    [t`Venituri consolidate · proiect 2027`, exact(proposed.revenue)],
+    [t`Deficit consolidat · proiect 2027`, exact(proposed.deficit)],
+    [t`Investiții · proiect 2027`, exact(proposed.investment)],
+    [t`Cheltuieli consolidate · estimare 2026`, exact(before.expenditure)],
+    [t`Investiții · estimare 2026`, exact(before.investment)],
+  ]
+  return (
+    <Section id="surse" className="bg-muted/40">
+      <h2 className={sectionTitle}>{t`Surse și explicații`}</h2>
+      <div className="mt-6 grid gap-8 text-pretty leading-relaxed lg:grid-cols-2 lg:gap-16">
+        <div className="space-y-4">
+          <p>
+            <Trans>
+              Am folosit proiectul depus la Parlament pe 21 decembrie 2026. Cifrele arată ce a propus Guvernul la acea dată.
+              Amendamentele, bugetul aprobat și plățile efective se urmăresc separat.
+            </Trans>
+          </p>
+          <p>
+            <Trans>
+              În bugetul de stat urmărim creditele bugetare, adică sumele propuse pentru plăți în cursul anului. Folosim sursa A din
+              anexe. Același leu poate fi urmărit după destinație și după instituția care îl gestionează. Cele două totaluri sunt
+              egale.
+            </Trans>
+          </p>
+          <p>
+            <Trans>
+              În graficul de ansamblu, un fir întreg reprezintă un miliard de lei. Firele mai subțiri reprezintă fracțiuni de miliard.
+              Cifra din desen este totalul rotunjit. Când alegi un domeniu sau o instituție, valoarea unui fir se schimbă și apare sub
+              sumă.
+            </Trans>
+          </p>
+          <p>
+            <Trans>
+              Comparăm sume în lei, fără ajustare pentru inflație. Calculăm diferențele din sumele exacte, apoi le rotunjim. Procentele
+              se raportează la suma cu care comparăm. O celulă goală în document rămâne fără valoare și în tabel.
+            </Trans>
+          </p>
+        </div>
+        <div className="space-y-4">
+          <h3 className="font-semibold">{t`Verifică în documentele oficiale`}</h3>
+          <ul className="space-y-3 text-[15px] leading-relaxed">
+            <li>
+              <Outbound url={docket.chamber_url}>{t`Camera Deputaților · PL-x 825/2026`}</Outbound> ·{' '}
+              <Outbound url={docket.senate_url}>{t`Senat · L726/2026`}</Outbound>
+            </li>
+            <li>
+              <Outbound url={state.sources[0].url}>{t`Anexa 1 · Cheltuieli pe domenii, p. 5`}</Outbound>
+            </li>
+            <li>
+              <Outbound url={state.sources[1].url}>{t`Anexa 2 · Cheltuieli pe surse de finanțare, p. 2`}</Outbound>
+            </li>
+            <li>
+              <Outbound url="https://www.cdep.ro/ords/pls/dic/site2015.page?id=1176">{t`Anexa 3 · Bugetele celor 55 de instituții`}</Outbound>
+            </li>
+            <li>
+              <Outbound url={archive.url}>{t`Toate anexele din proiectul pe 2027 (ZIP)`}</Outbound>
+            </li>
+            <li>
+              <Outbound url={publicBudget.sources[0].url}>{t`Raport · Bugetul general consolidat, p. 16`}</Outbound> ·{' '}
+              <Outbound url={publicBudget.sources[1].url}>{t`Investiții, p. 25`}</Outbound>
+            </li>
+            <li>
+              <Outbound url={law2026.law}>{t`Legea bugetului de stat pe 2026`}</Outbound> ·{' '}
+              <Outbound url={law2026.url}>{t`Tabele XML (ZIP)`}</Outbound>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <details className="group mt-7 border-y">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-4 font-medium [&::-webkit-details-marker]:hidden">
+          {t`Totalurile exacte în lei`}
+          <ChevronDown aria-hidden="true" className="size-4 group-open:rotate-180" />
+        </summary>
+        <dl className="max-w-3xl pb-4 text-sm">
+          {amounts.map(([name, value]) => (
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t py-2" key={name}>
+              <dt>{name}</dt>
+              <dd className="font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      <p className="mt-5 text-pretty text-[13px] text-foreground/75">
+        {t`Previzualizare cu date din documente. Versiune fixă, verificată pe 22 decembrie 2026, ora 09:35. Nu se actualizează automat.`}
+        <span className="ml-1 break-words">{release}</span>
+      </p>
+    </Section>
+  )
+}
