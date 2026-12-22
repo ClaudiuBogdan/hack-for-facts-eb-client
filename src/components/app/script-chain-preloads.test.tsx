@@ -48,9 +48,14 @@ describe('ScriptChainPreloads', () => {
     expect(html).not.toContain('messages-en')
   })
 
-  it('writes only core and companies for a Romanian profile', async () => {
+  it('writes only core and companies for a Romanian profile, and the full catalogue for later', async () => {
     const html = await render('/companies/1590082')
     expect(html).toContain('"/assets/react-b.js","/assets/catalog-core-ro.js","/assets/catalog-companies-ro.js"]')
+    expect(html).toContain('["/assets/messages-ro.js"]')
+  })
+
+  it('leaves nothing for later on a page that loads the full catalogue itself', async () => {
+    for (const path of ['/cookie-policy', '/pnrr']) expect(await render(path)).not.toContain('fetch(')
   })
 
   it("follows the address's language and the path's catalogue set, as the browser will", async () => {

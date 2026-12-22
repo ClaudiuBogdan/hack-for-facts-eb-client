@@ -1,5 +1,5 @@
 // Relative, not `@/`: `config/script-chain-plugin.ts` loads this module into the Vite config, where aliases don't resolve.
-import { CATALOG_PARTS } from '../../lib/catalog-scopes'
+import { CATALOG_PARTS, FULL_CATALOGUE_STORED } from '../../lib/catalog-scopes'
 import { serializeForInlineScript } from '../../lib/inline-script-json'
 
 /**
@@ -120,9 +120,36 @@ export function scriptChainPreloads({
   return [...new Set([...chain.entryGraph, ...catalogueAddresses, ...routeAddresses])]
 }
 
-/** The inline script that adds the preloads, or nothing when there are none (`yarn dev`, tests). */
-export function scriptChainPreloadScript({ hrefs }: { readonly hrefs: readonly string[] }): string | null {
+/** For a page that loads only its section's catalogue: the full one, so the next page waits for no texts of its own. */
+export function idleDownloads({
+  chain,
+  locale,
+  catalogNames,
+}: {
+  readonly chain: ScriptChain
+  readonly locale: string
+  readonly catalogNames: readonly string[]
+}): readonly string[] {
+  return catalogNames.includes('messages') ? [] : (chain.catalogues[`${locale}/messages`] ?? [])
+}
+
+/**
+ * The inline script that adds the preloads, or nothing when there are none (`yarn dev`, tests). The `idle` files
+ * only go into the browser's cache, after the load and once it is idle (Safari has no idle callback). Not imported:
+ * a failed import stays failed for the document, and the next page would need a reload.
+ */
+export function scriptChainPreloadScript({
+  hrefs,
+  idle = [],
+  locale,
+}: {
+  readonly hrefs: readonly string[]
+  readonly idle?: readonly string[]
+  readonly locale: 'ro' | 'en'
+}): string | null {
   if (hrefs.length === 0) return null
-  const list = serializeForInlineScript(hrefs)
-  return `for(const h of ${list}){const l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)}`
+  const preloads = `for(const h of ${serializeForInlineScript(hrefs)}){const l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)}`
+  if (idle.length === 0) return preloads
+  const download = `()=>Promise.all(${serializeForInlineScript(idle)}.map(h=>fetch(h,{priority:'low'}).then(r=>r.ok?r.arrayBuffer():Promise.reject()))).then(()=>{globalThis.${FULL_CATALOGUE_STORED}='${locale}'},()=>{})`
+  return `${preloads};navigator.connection?.saveData||addEventListener('load',()=>{const d=${download};typeof requestIdleCallback=='function'?requestIdleCallback(d):setTimeout(d,4000)})`
 }
