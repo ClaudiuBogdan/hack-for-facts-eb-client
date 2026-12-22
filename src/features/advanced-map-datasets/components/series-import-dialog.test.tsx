@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
+import { act, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import type { AdvancedMapDatasetReferenceRow } from '../types'
 import type { ImportLine } from '../utils/import-rows'
 import { SeriesImportDialog } from './series-import-dialog'
@@ -31,6 +31,40 @@ describe('SeriesImportDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '1 line not recognised' }))
     expect(screen.getByText(/“1\.234” can mean 1234 or 1,234\. Write it without the dot or with a comma\./)).toBeInTheDocument()
     expect(screen.getByText('line 1:')).toBeInTheDocument()
+  })
+
+  it('shows conflicts by resolved code before importing only the distinct place', () => {
+    const { props } = renderDialog()
+    paste('100004;2\nVictoria, Iași;9\nZau;3')
+    fireEvent.click(screen.getByRole('button', { name: '2 lines not recognised' }))
+    expect(screen.getAllByText(/SIRUTA 100004 has different values/)).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Import 1 value' }))
+    expect(props.onImport).toHaveBeenCalledWith({ lines: [expect.objectContaining({ sirutaCode: '100006', display: '3' })], overwrite: true })
+  })
+
+  it.each(['resolve', 'reject'])('clears the previous file immediately and ignores a late %s', async (outcome) => {
+    const { props } = renderDialog()
+    fireEvent.click(screen.getByRole('button', { name: 'From file' }))
+    const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    const choose = (file: File) => fireEvent.change(picker, { target: { files: [file] } })
+    choose(new File(['100004;1'], 'first.csv'))
+    await screen.findByText('first.csv')
+    const slow = new File([], 'slow.csv')
+    let finish!: () => void
+    const pending = new Promise<string>((resolve, reject) => {
+      finish = () => outcome === 'resolve' ? resolve('100004;2') : reject(new Error('unreadable'))
+    })
+    vi.spyOn(slow, 'text').mockReturnValue(pending)
+    choose(slow)
+    expect(screen.queryByText('first.csv')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled()
+    choose(new File(['100006;3'], 'last.csv'))
+    await screen.findByText('last.csv')
+    await act(async () => finish())
+    expect(screen.getByText('last.csv')).toBeInTheDocument()
+    expect(screen.queryByText(/couldn’t read this file/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Import 1 value' }))
+    expect(props.onImport).toHaveBeenCalledWith({ lines: [expect.objectContaining({ sirutaCode: '100006', display: '3' })], overwrite: true })
   })
 
   it('words every reason a line was not understood', () => {

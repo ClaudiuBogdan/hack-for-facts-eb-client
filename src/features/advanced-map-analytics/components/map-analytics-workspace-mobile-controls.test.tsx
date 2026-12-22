@@ -1136,6 +1136,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       expect(latestState.groupWorkspaces[0]?.groups[0]?.memberSirutaCodes).toEqual(['1001', '2002']);
       expect(latestState.groupWorkspaces[0]?.groups[0]?.memberOrder).toEqual(['1001', '2002']);
     });
+    expect(latestState.groupWorkspaces[0]?.groups[0]?.label).toBe('Group 2');
     expect(toastSuccessMock).toHaveBeenLastCalledWith('Added 2 UATs to group.');
   });
 
@@ -5114,6 +5115,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     await waitFor(() => {
       expect(getState().groupWorkspaces).toHaveLength(2);
     });
+    expect(getState().groupWorkspaces.map((workspace) => workspace.label)).toEqual(['Manual groups', 'Manual groups (copy)']);
 
     fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open group menu' })[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Add UATs to this group' }));
@@ -5510,6 +5512,37 @@ describe('MapAnalyticsWorkspace Analiză report', () => {
       expect(latestInteractiveMapProps?.center).toEqual([44.5, 25.5]);
       expect(latestInteractiveMapProps?.zoom).toBe(9);
     });
+  });
+
+  it('keeps the live camera across a reload and lets Show on map and explicit resets take over', async () => {
+    const { updateFromOutside, rerender } = await renderEditableWorkspace({
+      ...analysisState(), activeView: 'map', mapCenter: [45, 24], mapZoom: 7,
+    }, { parseLikeStore: true });
+    const firstMap = await screen.findByTestId('interactive-map');
+    const move = latestInteractiveMapProps?.onViewChange as (center: [number, number], zoom: number) => void;
+    act(() => move([46, 26], 11));
+    rerender();
+    // A pan is not sent back as a command to the map that emitted it.
+    expect(latestInteractiveMapProps?.center).toEqual([45, 24]);
+
+    mockSeriesDataResult = { ...mockSeriesDataResult, isLoading: true };
+    rerender();
+    expect(firstMap).not.toBeInTheDocument();
+    mockSeriesDataResult = { ...mockSeriesDataResult, isLoading: false };
+    rerender();
+    await screen.findByTestId('interactive-map');
+    expect(latestInteractiveMapProps).toMatchObject({ center: [46, 26], zoom: 11 });
+
+    updateFromOutside((state) => ({ ...state, activeView: 'analytics' }));
+    await screen.findByTestId('map-analysis-report');
+    act(() => latestReportProps?.onShowOnMap({ kind: 'place', seriesId: 'series_bound', key: '2002' }));
+    await screen.findByTestId('interactive-map');
+    expect(latestInteractiveMapProps).toMatchObject({ center: [44.5, 25.5], zoom: 11 });
+    updateFromOutside((state) => ({ ...state, mapCenter: [47, 25], mapZoom: 8 }));
+    expect(latestInteractiveMapProps).toMatchObject({ center: [47, 25], zoom: 8 });
+    updateFromOutside((state) => ({ ...state, mapCenter: undefined, mapZoom: undefined }));
+    expect(latestInteractiveMapProps?.center).toBeUndefined();
+    expect(latestInteractiveMapProps?.zoom).not.toBe(8);
   });
 
   it('shows a place on a series of no set: the set goes and that series is made active, in the same edit (Astra r1 6)', async () => {

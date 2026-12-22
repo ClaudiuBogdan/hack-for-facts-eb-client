@@ -14,6 +14,7 @@ type RouteOptions = {
   readonly head: (input: { readonly match: { readonly context: { readonly locale: string } } }) => { readonly meta: readonly Meta[] }
   readonly validateSearch: (raw: Record<string, unknown>) => Record<string, unknown>
   readonly ssr?: boolean
+  readonly pendingMinMs?: number
 }
 
 const optionsOf = (route: unknown) => (route as { readonly options: RouteOptions }).options
@@ -62,6 +63,12 @@ describe('the maps routes', () => {
       valuesView: 'map',
       mapZoom: 7,
     })
+  })
+
+  it('skips the minimum pending timer only for the new series page', () => {
+    for (const [path, route] of MAPS_ROUTES) {
+      expect(optionsOf(route).pendingMinMs, path).toBe(route === DatasetsNew ? 0 : undefined)
+    }
   })
 
   it('keeps how each route renders', () => {

@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MapAnalysisReport, type MapAnalysisReader, type MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report'
 import { useMapViewerUatNames } from '../components/map-viewer-table'
@@ -34,6 +35,17 @@ export function MapViewerAnalysis({ model, reader, onReaderChange, onShowOnMap }
   const input = useMapAnalysisInput(model, names.metadata)
   // The skeleton only while something is on its way: a failed request is the page's to say (with a retry).
   if (model.status === 'error' || model.status === 'unavailable') return null
-  if (model.status !== 'ready' || !names.ready) return <AnalysisSkeleton />
+  if (model.status !== 'ready') return <AnalysisSkeleton />
+  if (names.failed) {
+    return (
+      <div className="grid place-items-center gap-3 py-12 text-center md:max-w-5xl">
+        <p role="alert" className="text-sm">{t`We couldn't load the map boundaries for this analysis.`}</p>
+        <Button type="button" variant="outline" size="sm" onClick={names.retry}>
+          {t`Try again`}
+        </Button>
+      </div>
+    )
+  }
+  if (!names.ready) return <AnalysisSkeleton />
   return <MapAnalysisReport input={input} settings={model.mapState.analysisReport} reader={reader} onReaderChange={onReaderChange} onShowOnMap={onShowOnMap} className="py-2 md:py-4" />
 }

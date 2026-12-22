@@ -17,6 +17,20 @@ describe('AdvancedMapAnalyticsWarningsModal', () => {
     expect(screen.getByText('No warnings.')).toBeInTheDocument();
   });
 
+  it('names statistics and bin warnings and handles future codes without displaying raw keys', () => {
+    const warnings: MapSeriesWarning[] = [
+      { type: 'value_filter_invalid_rule', message: 'Details', details: { reason: 'value_filter_stats_insufficient_sample' } },
+      { type: 'bins_invalid_config', message: 'Details' },
+      { type: 'future_code', message: 'Details' },
+    ];
+    render(<AdvancedMapAnalyticsWarningsModal open warnings={warnings} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Invalid filter rule')).toBeInTheDocument();
+    expect(screen.getByText(/Too few values/)).toBeInTheDocument();
+    expect(screen.getByText('Invalid bins configuration')).toBeInTheDocument();
+    expect(screen.getByText('Warning')).toBeInTheDocument();
+    expect(screen.queryByText(/value_filter_stats|bins_invalid_config|future_code/)).not.toBeInTheDocument();
+  });
+
   it('renders full warning entries with context and details', () => {
     const warnings: MapSeriesWarning[] = [
       {
@@ -37,7 +51,8 @@ describe('AdvancedMapAnalyticsWarningsModal', () => {
       />
     );
 
-    expect(screen.getByText('Divide By Zero')).toBeInTheDocument();
+    expect(screen.getByText('Division by zero')).toBeInTheDocument();
+    expect(screen.queryByText(/divide_by_zero/)).not.toBeInTheDocument();
     expect(screen.getByText('Division by zero in calc-series')).toBeInTheDocument();
     expect(screen.getByText('Series: calc-series')).toBeInTheDocument();
     expect(screen.getByText('Dependency: base-series')).toBeInTheDocument();

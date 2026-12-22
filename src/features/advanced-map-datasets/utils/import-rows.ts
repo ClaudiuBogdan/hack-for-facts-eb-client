@@ -12,6 +12,7 @@ import { normalizeNumberText, numberCellToDisplay, readNumber } from './read-num
 
 export type ImportProblem =
   | { kind: 'no-value' }
+  | { kind: 'conflicting-values'; code: string }
   | { kind: 'not-number'; value: string }
   | { kind: 'unknown-siruta'; code: string }
   | { kind: 'ambiguous'; name: string; count: number }
@@ -212,12 +213,32 @@ export function matchImportRows({
     lines.push({ line, raw, sirutaCode: problem === null && 'sirutaCode' in place ? place.sirutaCode : null, display: value.display, problem });
   });
 
-  return lines;
+  // Compare resolved places, including a name and a code for the same UAT. Keep decimal precision
+  // while treating 2 and 2,00 alike. A note-only line can displace a numbered line in the merge,
+  // but a wholly empty row never participates.
+  const values = new Map<string, string>();
+  const conflicts = new Set<string>();
+  for (const { sirutaCode, display, note } of lines) {
+    if (sirutaCode === null || (display === '' && !note)) continue;
+    const value = display.includes(',') ? display.replace(/0+$/, '').replace(/,$/, '') : display;
+    if (values.has(sirutaCode) && values.get(sirutaCode) !== value) conflicts.add(sirutaCode);
+    values.set(sirutaCode, value);
+  }
+
+  return lines.map((line): ImportLine => {
+    const code = line.sirutaCode;
+    if (code === null || !conflicts.has(code) || (line.display === '' && !line.note)) return line;
+    return { ...line, sirutaCode: null, problem: { kind: 'conflicting-values', code } };
+  });
 }
 
 /** Why a line was not imported, in words. */
 export function describeImportProblem(problem: ImportProblem): string {
   switch (problem.kind) {
+    case 'conflicting-values': {
+      const { code } = problem;
+      return t`SIRUTA ${code} has different values on multiple lines. Keep just one value.`;
+    }
     case 'no-value':
       return t`the value is missing (put a Tab or “;” before it)`;
     case 'not-number': {
