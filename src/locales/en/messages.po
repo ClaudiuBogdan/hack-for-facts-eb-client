@@ -408,6 +408,10 @@ msgstr "“onrc:rev2:6201” or “anaf:6201”"
 msgid "„Pentru” = pentru respingerea proiectului"
 msgstr "“For” = for rejecting the bill"
 
+#: src/features/legal/components/act-parliament-band.tsx:103
+msgid "„Pentru” a însemnat aici pentru respingerea proiectului."
+msgstr "Here, “for” meant rejecting the bill."
+
 #: src/features/parliament/components/votes-register-filters.tsx:198
 msgid "„Proiecte de lege\" urmează legătura votului către un proiect. Celelalte categorii sunt deduse din titlul votului, care nu este standardizat. Numerele țin cont de celelalte filtre alese. Voturile noi ale Senatului ajung deocamdată neclasificate."
 msgstr "“Bills” follows the vote's link to a bill. The other categories are inferred from the vote's title, which is not standardised. The numbers take the other chosen filters into account. New Senate votes arrive unclassified for now."
@@ -780,6 +784,11 @@ msgstr "{0, plural, one {# non-compliant} other {# non-compliant}}"
 msgid "{0, plural, one {# primar} few {# primari} other {# de primari}}"
 msgstr "{0, plural, one {# mayor} other {# mayors}}"
 
+#. placeholder {0}: bills.length
+#: src/features/legal/components/act-parliament-band.tsx:26
+msgid "{0, plural, one {# proiect} few {# proiecte} other {# de proiecte}}"
+msgstr "{0, plural, one {# bill} other {# bills}}"
+
 #. placeholder {0}: day.total
 #: src/features/parliament/components/parliament-main-bands.tsx:232
 #~ msgid "{0, plural, one {# proiect} few {# proiecte} other {# de proiecte}}"
@@ -844,6 +853,11 @@ msgstr "{0, plural, one {# published value} other {# published values}}"
 #: src/features/parliament/components/stenograme-journal.tsx:67
 msgid "{0, plural, one {# vorbitor} few {# vorbitori} other {# de vorbitori}}"
 msgstr "{0, plural, one {# speaker} other {# speakers}}"
+
+#. placeholder {0}: votes.length
+#: src/features/legal/components/act-parliament-band.tsx:32
+msgid "{0, plural, one {# vot final} few {# voturi finale} other {# de voturi finale}}"
+msgstr "{0, plural, one {# final vote} other {# final votes}}"
 
 #. placeholder {0}: day.total
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:273
@@ -1168,6 +1182,11 @@ msgstr "{0, plural, one {The one company with 250 or more employees makes {large
 #: src/features/public-enterprises/components/hub/hub-bands.tsx:196
 msgid "{0, plural, one {Singura grupă} few {Toate cele {1} grupe} other {Toate cele {2} de grupe}}"
 msgstr "{0, plural, one {The only group} other {All {2} groups}}"
+
+#. placeholder {0}: bills.length
+#: src/features/legal/components/act-parliament-band.tsx:39
+msgid "{0, plural, one {Site-urile Camerelor leagă # proiect de această lege.} few {Site-urile Camerelor leagă # proiecte de această lege.} other {Site-urile Camerelor leagă # de proiecte de această lege.}}"
+msgstr "{0, plural, one {The chambers’ websites link # bill to this law.} other {The chambers’ websites link # bills to this law.}}"
 
 #. placeholder {0}: rows.length
 #. placeholder {1}: formatCount(rows.length, i18n.locale)
@@ -2301,6 +2320,12 @@ msgstr "{0} per resident"
 msgid "{0} pe lună"
 msgstr "{0} a month"
 
+#. placeholder {0}: formatLegalNumber(inFavour, locale)
+#. placeholder {1}: formatLegalNumber(against, locale)
+#: src/features/legal/components/act-parliament-band.tsx:87
+msgid "{0} pentru, {1} împotrivă"
+msgstr "{0} for, {1} against"
+
 #. placeholder {0}: hearingsCount(sheet.hearings.length)
 #. placeholder {1}: countText(decisions)
 #: src/features/justice/components/case/justice-case-page.tsx:129
@@ -3084,6 +3109,7 @@ msgstr "{0}% of the national total"
 msgid "{abstentions, plural, one {# abținere} few {# abțineri} other {# de abțineri}}"
 msgstr "{abstentions, plural, one {# abstention} other {# abstentions}}"
 
+#: src/features/legal/components/act-parliament-band.tsx:89
 #: src/features/parliament/components/votes-register-rows.tsx:66
 msgid "{abtinere, plural, one {# abținere} few {# abțineri} other {# de abțineri}}"
 msgstr "{abtinere, plural, one {# abstention} other {# abstentions}}"
@@ -4770,6 +4796,7 @@ msgstr "{noS1001, plural, one {One enterprise is not on ANAF’s list: counted, 
 msgid "{noun} with values far above or far below the others."
 msgstr "{noun} with values far above or far below the others."
 
+#: src/features/legal/components/act-parliament-band.tsx:90
 #: src/features/parliament/components/votes-register-rows.tsx:67
 msgid "{nuAVotat, plural, one {# nu a votat} few {# nu au votat} other {# nu au votat}}"
 msgstr "{nuAVotat, plural, one {# did not vote} other {# did not vote}}"
@@ -17989,6 +18016,10 @@ msgstr "The figures come from analysis layer {0}, computed on the legislative co
 #: src/features/legal/lib/analytics-notes-text.ts:71
 msgid "Cifrele vin din stratul de analiză publicat, calculat pe corpusul legislativ servit."
 msgstr "The figures come from the published analysis layer, computed on the served legislative corpus."
+
+#: src/features/legal/components/act-parliament-band.tsx:79
+msgid "Cifrele votului nu sunt publicate."
+msgstr "The vote’s figures are not published."
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:371
 msgid "Cifrele-cheie de sus adună bilanțurile pe {YEAR} citite până acum de la ANAF, ale tuturor firmelor, deci diferă de anul {YEAR} de aici."
@@ -46836,6 +46867,10 @@ msgstr "We do not have a generated summary for this act — the explanatory laye
 msgid "Nu avem un text servibil pentru acest act"
 msgstr "We do not have a servable text for this act"
 
+#: src/features/legal/components/act-parliament-band.tsx:69
+msgid "Nu avem un vot final legat de această lege."
+msgstr "We have no final vote linked to this law."
+
 #: src/features/parliament/components/stenogram-sitting-day-card.tsx:151
 msgid "Nu avem voturi pentru această zi. Registrul voturilor nu acoperă toți anii, așa că lipsa lor nu înseamnă că nu s-a votat."
 msgstr "We have no votes for this day. The vote register does not cover every year, so their absence does not mean no vote was held."
@@ -49724,6 +49759,10 @@ msgstr "Defendant"
 #: src/features/parliament/components/bill-stages-tab.tsx:47
 msgid "Parcurs legislativ"
 msgstr "Legislative passage"
+
+#: src/features/legal/components/act-parliament-band.tsx:31
+msgid "Parcursul în Parlament"
+msgstr "Its way through Parliament"
 
 #: src/components/classification-explorer/ClassificationInfo.tsx:40
 msgid "Parent"
@@ -53899,6 +53938,11 @@ msgstr "Government bill"
 msgid "Proiect de lege"
 msgstr "Proiect de lege"
 
+#: src/features/legal/components/act-parliament-band.tsx:45
+msgctxt "legal act"
+msgid "Proiect de lege"
+msgstr "Bill"
+
 #: src/features/parliament/components/votes-register-rows.tsx:31
 #: src/features/parliament/lib/votes-filter-state.ts:114
 msgctxt "vote kind"
@@ -54118,6 +54162,14 @@ msgstr "Bill not found"
 #: src/features/parliament/components/bill-route-layout.tsx:30
 msgid "Proiectul de lege nu a putut fi încărcat"
 msgstr "We could not load the bill"
+
+#: src/features/legal/components/act-parliament-band.tsx:33
+msgid "Proiectele legate de această lege și voturile finale găsite pentru ele."
+msgstr "The bills linked to this law and the final votes found for them."
+
+#: src/features/legal/components/act-parliament-band.tsx:33
+msgid "Proiectul din care a venit legea și voturile finale găsite pentru el."
+msgstr "The bill the law came from and the final votes found for it."
 
 #: src/features/parliament/components/agenda-item-row.tsx:174
 msgid "Proiectul e numit de sursă, dar nu avem încă fișa lui"
@@ -69738,6 +69790,7 @@ msgstr "Open vote"
 msgid "Vot din {day}"
 msgstr "Vote of {day}"
 
+#: src/features/legal/components/act-parliament-band.tsx:68
 #: src/features/parliament/components/bill-vote-role-badge.tsx:26
 #: src/features/parliament/components/bill-vote-role-badge.tsx:27
 msgid "Vot final"
@@ -69755,6 +69808,16 @@ msgstr "Final vote in the Chamber of Deputies"
 #: src/features/parliament/components/bill-outcome-summary.tsx:44
 msgid "Vot final în Senat"
 msgstr "Final vote in the Senate"
+
+#. placeholder {0}: getVoteChamberLabel(vote.chamber)
+#: src/features/legal/components/act-parliament-band.tsx:60
+msgid "Vot final, {0}"
+msgstr "Final vote, {0}"
+
+#. placeholder {0}: getVoteChamberLabel(vote.chamber)
+#: src/features/legal/components/act-parliament-band.tsx:60
+msgid "Vot final pentru respingere, {0}"
+msgstr "Final vote on rejection, {0}"
 
 #: src/features/elections/catalog/elections-catalog-text.ts:160
 msgid "vot general"
@@ -70004,6 +70067,10 @@ msgstr "The votes for the Chamber of Deputies and the Senate. The thin line mark
 #: src/features/parliament/components/votes-register-filters.tsx:506
 msgid "Voturile la care grupul {group} a participat."
 msgstr "The votes the group {group} took part in."
+
+#: src/features/legal/components/act-parliament-band.tsx:34
+msgid "Voturile nu sunt complete: lipsesc înainte de 2006 și pentru o parte din legile mai noi. Un vot care nu apare aici poate totuși să fi avut loc."
+msgstr "The votes are not complete: none before 2006, and some newer laws lack them. A vote that is not listed here may still have taken place."
 
 #: src/features/elections/catalog/election-contest-page.tsx:273
 msgid "Voturile nu sunt în date."
