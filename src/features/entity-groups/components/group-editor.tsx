@@ -34,6 +34,14 @@ const rowName = (row: DraftRow) => (row.name === null ? `CUI ${row.cui}` : forma
 /** Why the group cannot be shown yet, or null when it can. */
 const missingReason = (count: number) => (count === 0 ? t`Alege cel puțin două instituții.` : count === 1 ? t`Mai alege o instituție.` : null)
 
+/** The most a group may have and, after a longer list, how many of its codes stayed out. */
+const limitText = (overflow: number) => {
+  const max = MAX_GROUP_MEMBERS
+  const limit = t`Un grup poate avea cel mult ${max} de instituții.`
+  if (overflow === 0) return limit
+  return `${limit} ${plural(overflow, { one: '# cod nu a mai încăput.', few: '# coduri nu au mai încăput.', other: '# de coduri nu au mai încăput.' })}`
+}
+
 type GroupEditorProps = {
   readonly draft: GroupDraft
   /** The draft's names, as `useDraftMembers` reads them: the owner of the draft needs them for its buttons too. */
@@ -53,11 +61,10 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
   const listRef = useRef<HTMLUListElement>(null)
   const nameId = useId()
   const listTitleId = useId()
-  const max = MAX_GROUP_MEMBERS
   // Every change starts without the codes already named as no institution: they take no place in the group.
   const base = withoutCodes(draft, unknownCuis)
   const inGroup = new Set(rows.map((row) => row.cui))
-  const full = rows.length >= max
+  const full = rows.length >= MAX_GROUP_MEMBERS
   const inSheet = layout === 'sheet'
   const ListTitle = inSheet ? 'h3' : 'h2'
   const reason = missingReason(rows.length)
@@ -69,7 +76,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
     const name = formatEntityDisplayName(entity.name, 'ro')
     const next = addPick(base, { cui: entity.cui, name: entity.name, county: entity.uat?.county_name ?? null })
     if (next !== base) onChange(next)
-    say(next !== base ? t`Am adăugat ${name}.` : inGroup.has(entity.cui) ? t`${name} este deja în grup.` : t`Un grup poate avea cel mult ${max} de instituții.`)
+    say(next !== base ? t`Am adăugat ${name}.` : inGroup.has(entity.cui) ? t`${name} este deja în grup.` : limitText(0))
     fieldRef.current?.focus()
   }
 
@@ -81,11 +88,12 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
     const next = addCodes(base, list)
     const added = next.members.length - base.members.length
     onChange(next)
-    say(
+    const news =
       added === 0
         ? t`Lista nu a adus nimic nou în grup.`
-        : plural(added, { one: 'Am adăugat # cod din listă.', few: 'Am adăugat # coduri din listă.', other: 'Am adăugat # de coduri din listă.' }),
-    )
+        : plural(added, { one: 'Am adăugat # cod din listă.', few: 'Am adăugat # coduri din listă.', other: 'Am adăugat # de coduri din listă.' })
+    // Into a full group nothing went in for lack of room: the limit alone says why.
+    say(next.overflow === 0 ? news : added === 0 ? limitText(next.overflow) : `${news} ${limitText(next.overflow)}`)
   }
 
   // A press on a result would take the focus to its link, and giving it back opens the old results again for a moment.
@@ -127,14 +135,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
         </div>
 
         <GroupLeftOutNotice unknownCuis={[...unknownCuis, ...draft.refused].map(withoutPersonalCodes)} />
-        {full || draft.overflow > 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t`Un grup poate avea cel mult ${max} de instituții.`}
-            {draft.overflow > 0
-              ? ` ${plural(draft.overflow, { one: '# cod nu a mai încăput.', few: '# coduri nu au mai încăput.', other: '# de coduri nu au mai încăput.' })}`
-              : null}
-          </p>
-        ) : null}
+        {full || draft.overflow > 0 ? <p className="text-sm text-muted-foreground">{limitText(draft.overflow)}</p> : null}
 
         <section aria-labelledby={listTitleId}>
           <div className="flex min-h-11 flex-wrap items-center gap-x-3 sm:min-h-8">

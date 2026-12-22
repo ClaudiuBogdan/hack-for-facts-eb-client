@@ -19,6 +19,7 @@ const UNKNOWN = '999999991'
 
 /** The page on its own address, over the app's search codec, with a root that keeps every key, as the app's root does. */
 async function setup(address: string) {
+  let answerSlowPage: () => void = () => undefined
   const rootRoute = createRootRoute({ validateSearch: (search: Record<string, unknown>) => search })
   const history = createMemoryHistory({ initialEntries: ['/public-institutions', address] })
   const router = createRouter({
@@ -26,6 +27,12 @@ async function setup(address: string) {
       createRoute({ getParentRoute: () => rootRoute, path: '/entities/group/', validateSearch: newGroupSearchSchema, component: NewGroupPage }),
       createRoute({ getParentRoute: () => rootRoute, path: '/entities/group/$cuis', component: () => <p>Pagina grupului</p> }),
       createRoute({ getParentRoute: () => rootRoute, path: '/public-institutions', component: () => <p>Clasament</p> }),
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/slow',
+        loader: () => new Promise<void>((resolve) => (answerSlowPage = resolve)),
+        component: () => <p>Pagina lentă</p>,
+      }),
     ]),
     history,
     parseSearch: parseAppSearch,
@@ -35,7 +42,18 @@ async function setup(address: string) {
   const replace = vi.spyOn(history, 'replace')
   render(<RouterProvider router={router as never} />, { queryClient: createTestQueryClient() })
   await screen.findByRole('heading', { level: 1, name: 'Grup nou de instituții' })
-  return { router, push, replace, address: () => router.state.location.href }
+  return {
+    router,
+    push,
+    replace,
+    address: () => router.state.location.href,
+    /** As the app's links go; not awaited, since a slow page answers later. */
+    go: (to: string) =>
+      act(async () => {
+        void router.navigate({ to } as never)
+      }),
+    answerSlowPage: () => act(async () => answerSlowPage()),
+  }
 }
 
 const field = () => screen.getByRole('combobox', { name: 'Caută după nume sau CUI' })
@@ -108,7 +126,7 @@ describe('NewGroupPage: the draft in the address', () => {
     expect(address()).toBe('/entities/group?lang=en&cuis=4305857-4485391')
     await user.click(removeButtons()[0] as HTMLElement)
     await settle()
-    expect(address()).toBe('/entities/group?lang=en&cuis=%224485391%22')
+    expect(address()).toBe('/entities/group?lang=en&cuis=4485391')
     await user.click(removeButtons()[0] as HTMLElement)
     await settle()
     // The key leaves: the root's copy does not bring it back.
@@ -197,16 +215,86 @@ describe('NewGroupPage: the name', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
-  it('drops the waiting name while the next page still loads', async () => {
-    const { router, replace } = await setup('/entities/group?cuis=4305857-4485391')
+  it('keeps the draft on the screen, and drops the waiting name, while the next page still loads', async () => {
+    const { go, address, replace, answerSlowPage } = await setup('/entities/group?cuis=4305857-4485391&name=Unu')
+    // The picking order, not the address's.
+    paste('4485243, 1000001')
+    await settle()
+    const order = removeButtons().map((button) => button.getAttribute('aria-label'))
+    replace.mockClear()
     vi.useFakeTimers()
 
     fireEvent.change(nameField(), { target: { value: 'Zona' } })
-    // The router is on its way: the page is still on the screen, and its timer still runs.
-    router.latestLocation = { ...router.latestLocation, pathname: '/public-institutions' }
+    await go('/slow')
+    await act(async () => vi.advanceTimersByTime(500))
+
+    expect(address()).toBe('/slow')
+    expect(replace).not.toHaveBeenCalled()
+    expect(nameField()).toHaveValue('Zona')
+    expect(removeButtons().map((button) => button.getAttribute('aria-label'))).toEqual(order)
+    // Nor does a change of the list reach the next page's address.
+    fireEvent.click(removeButtons()[0] as HTMLElement)
+    await settle()
+    expect(address()).toBe('/slow')
+    vi.useRealTimers()
+    await answerSlowPage()
+    expect(await screen.findByText('Pagina lentă')).toBeInTheDocument()
+  })
+})
+
+describe('NewGroupPage: another history entry', () => {
+  /** Two drafts in the history: the first one, the ranking, then the second, on the screen. */
+  async function twoDrafts() {
+    const page = await setup('/entities/group?cuis=4305857-4485391&name=Unu')
+    await page.go('/public-institutions')
+    await page.go('/entities/group')
+    expect(removeButtons()).toHaveLength(0)
+    return page
+  }
+
+  it('shows the draft of the entry it returns to, and an edit keeps it', async () => {
+    const { router, address } = await twoDrafts()
+
+    await act(async () => router.history.go(-2))
+    expect(removeButtons()).toHaveLength(2)
+    expect(nameField()).toHaveValue('Unu')
+
+    fireEvent.change(nameField(), { target: { value: 'Doi' } })
+    fireEvent.blur(nameField())
+    await settle()
+    expect(address()).toBe('/entities/group?cuis=4305857-4485391&name=Doi')
+  })
+
+  it('never writes the name typed in one entry into another', async () => {
+    const { router, address, replace } = await twoDrafts()
+    vi.useFakeTimers()
+
+    fireEvent.change(nameField(), { target: { value: 'Doi' } })
+    await act(async () => router.history.go(-2))
     await act(async () => vi.advanceTimersByTime(1_000))
 
+    expect(address()).toBe('/entities/group?cuis=4305857-4485391&name=Unu')
     expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('opens empty from a link to the bare page while a draft is open', async () => {
+    const { go } = await setup('/entities/group?cuis=4305857-4485391&name=Unu')
+
+    await go('/entities/group')
+
+    expect(removeButtons()).toHaveLength(0)
+    expect(nameField()).toHaveValue('')
+  })
+
+  it('keeps the picking order and the newest draft through its own writes', async () => {
+    const { address } = await setup('/entities/group?cuis=4485391')
+
+    paste('4305857, 4485243')
+    paste('1000001, 1000002')
+    await settle()
+
+    expect(removeButtons().map((button) => button.getAttribute('aria-label')?.replace(/\D/gu, ''))).toEqual(['1000001', '1000002', '4305857', '4485243', '4485391'])
+    expect(address()).toBe('/entities/group?cuis=1000001-1000002-4305857-4485243-4485391')
   })
 })
 
@@ -223,7 +311,7 @@ describe('NewGroupPage: the action', () => {
     expect(push).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves out a code that is no institution, and is off when fewer than two are left', async () => {
+  it('leaves out a code that is no institution', async () => {
     await setup(`/entities/group?cuis=4305857-4485391-${UNKNOWN}`)
     await screen.findByRole('status')
     expect(action()).toHaveAttribute('href', '/entities/group/4305857-4485391')

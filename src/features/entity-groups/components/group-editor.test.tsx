@@ -197,8 +197,18 @@ describe('GroupEditor: a pasted list', () => {
 
     paste(field, numbered(103).join('\n'))
 
-    expect(await screen.findByText('Un grup poate avea cel mult 100 de instituții. 3 coduri nu au mai încăput.')).toBeInTheDocument()
+    const limit = 'Un grup poate avea cel mult 100 de instituții. 3 coduri nu au mai încăput.'
+    expect(await screen.findByText(limit)).toBeInTheDocument()
     expect(latest.members).toHaveLength(100)
+    expect(live()).toHaveTextContent(`Am adăugat 100 de coduri din listă. ${limit}`)
+  })
+
+  it('says the limit, not „nimic nou", for a list pasted into a full group', async () => {
+    const { field } = await setup(createDraft({ cuis: numbered(100) }))
+
+    paste(field, '4305857, 4485391')
+
+    expect(live()).toHaveTextContent(/^Un grup poate avea cel mult 100 de instituții\. 2 coduri nu au mai încăput\.$/u)
   })
 })
 

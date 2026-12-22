@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { ChallengesContentFrame } from '@/features/challenges/components/layout/
 import { useDraftMembers } from '../hooks/use-draft-members'
 import { cleanGroupName } from '../lib/group-address'
 import { createDraft, memberCuis, withoutCodes, type GroupDraft } from '../lib/group-draft'
-import { draftSearch, keepLanguage, readDraftAddress } from '../lib/new-group-search'
+import { draftSearch, keepLanguage, readDraftAddress } from '../lib/new-group-address'
 import { GroupEditor } from './group-editor'
 
 /** While the name is typed the address waits for a pause: Safari refuses many address writes in a row. */
@@ -19,9 +19,21 @@ const OWN_PATH = /^\/entities\/group\/?$/iu
 /**
  * `/entities/group`: a new group, put together in the editor. The draft is in the address (`?cuis=`, `&name=`), so a reload or a
  * shared link keeps it; the figures are read once, on the group's own page.
+ *
+ * Each step of the history is a draft of its own: Back, Forward or a link to this page starts the form again from that step's
+ * address, or an edit would write one draft over another. The page's own writes stay on their step, so they keep the form.
  */
 export function NewGroupPage() {
-  const search = useSearch({ strict: false }) as Record<string, unknown>
+  const location = useLocation()
+  const { __TSR_index: step } = location.state
+  // On the way to another page the location is already that page's, with this one still on the screen: its step stays.
+  const [ownStep, setOwnStep] = useState(step)
+  if (step !== ownStep && OWN_PATH.test(location.pathname)) setOwnStep(step)
+  return <NewGroupForm key={ownStep} step={ownStep} search={location.search as Record<string, unknown>} />
+}
+
+/** The form of one step of the history; `search` is read once, when the step opens. */
+function NewGroupForm({ step, search }: { readonly step: number; readonly search: Readonly<Record<string, unknown>> }) {
   const navigate = useNavigate()
   const router = useRouter()
   // The order of picking lives here; the address is sorted, so after a reload the list is in the address's order.
@@ -33,8 +45,9 @@ export function NewGroupPage() {
   const write = (next: GroupDraft) => {
     window.clearTimeout(waiting.current)
     waiting.current = undefined
-    // The router may already be on its way to another page, with this one still on the screen: a write would land there.
-    if (!OWN_PATH.test(router.latestLocation.pathname)) return
+    // The router may already be on another page or another step, with this form still on the screen: a write would land there.
+    const { pathname, state } = router.latestLocation
+    if (!OWN_PATH.test(pathname) || state.__TSR_index !== step) return
     void navigate({ to: '.', search: (previous: Record<string, unknown>) => draftSearch(previous, next), replace: true, resetScroll: false })
   }
   const change = (next: GroupDraft) => {
