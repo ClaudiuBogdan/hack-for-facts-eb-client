@@ -127,6 +127,7 @@ import { EmptyLine, PanelSection } from '@/components/maps/advanced-map-analytic
 import { Dot, IconAction, MENU_TOUCH } from '@/features/maps-hub/components/maps-parts';
 import type { MapAnalysisShowTarget } from '@/features/map-analysis/components/map-analysis-report';
 import { selectChoosableSeries } from '@/features/map-viewer/model/map-viewer-model';
+import { describeMapWarnings } from '../utils/map-warning-lines';
 import type { MapAnalysisEditorSources } from './map-analysis-editor-input';
 import { MapAnalysisEditorViewLoader } from './map-analysis-editor-view-loader';
 import {
@@ -142,7 +143,6 @@ import {
   useGroupWorkspaceBoundaryGeoJsonData,
   useMapGroupBoundaryGeoJsonData,
 } from './map-analytics-group-boundary-hooks';
-import { getAdvancedMapAnalyticsDraftSizeWarningLength } from './map-analytics-draft-size';
 import {
   buildActiveMapRenderUnitContext,
   buildManualGroupDisplayValuesBySeriesId,
@@ -2106,78 +2106,6 @@ export function MapAnalyticsWorkspace({
 
   const mapZoom = cameraCommandViewport?.mapZoom ?? mapZoomOverride ?? mapState.mapZoom ?? (isMobile ? 6 : 7.7);
   const mapCenter = cameraCommandViewport?.mapCenter ?? mapCenterOverride ?? mapState.mapCenter;
-  const {
-    activeBinPresetId: draftSizeActiveBinPresetId,
-    activeGroupWorkspaceId: draftSizeActiveGroupWorkspaceId,
-    activeSeriesId: draftSizeActiveSeriesId,
-    activeView: draftSizeActiveView,
-    analyticsWidgets: draftSizeAnalyticsWidgets,
-    analysisReport: draftSizeAnalysisReport,
-    binsPanelCollapsed: draftSizeBinsPanelCollapsed,
-    binsPresets: draftSizeBinsPresets,
-    configPanelCollapsed: draftSizeConfigPanelCollapsed,
-    groupWorkspaces: draftSizeGroupWorkspaces,
-    mapLayers: draftSizeMapLayers,
-    mapName: draftSizeMapName,
-    mapViewType: draftSizeMapViewType,
-    series: draftSizeSeries,
-    seriesPanelCollapsed: draftSizeSeriesPanelCollapsed,
-    tableBinFiltersByPresetId: draftSizeTableBinFiltersByPresetId,
-    valueFilters: draftSizeValueFilters,
-    valueFiltersPanelCollapsed: draftSizeValueFiltersPanelCollapsed,
-    version: draftSizeVersion,
-  } = mapState;
-
-  const serializedDraftLength = useMemo(
-    () =>
-      getAdvancedMapAnalyticsDraftSizeWarningLength({
-        mapDescription,
-        mapState: {
-          activeBinPresetId: draftSizeActiveBinPresetId,
-          activeGroupWorkspaceId: draftSizeActiveGroupWorkspaceId,
-          activeSeriesId: draftSizeActiveSeriesId,
-          activeView: draftSizeActiveView,
-          analyticsWidgets: draftSizeAnalyticsWidgets,
-          analysisReport: draftSizeAnalysisReport,
-          binsPanelCollapsed: draftSizeBinsPanelCollapsed,
-          binsPresets: draftSizeBinsPresets,
-          configPanelCollapsed: draftSizeConfigPanelCollapsed,
-          groupWorkspaces: draftSizeGroupWorkspaces,
-          mapLayers: draftSizeMapLayers,
-          mapName: draftSizeMapName,
-          mapViewType: draftSizeMapViewType,
-          series: draftSizeSeries,
-          seriesPanelCollapsed: draftSizeSeriesPanelCollapsed,
-          tableBinFiltersByPresetId: draftSizeTableBinFiltersByPresetId,
-          valueFilters: draftSizeValueFilters,
-          valueFiltersPanelCollapsed: draftSizeValueFiltersPanelCollapsed,
-          version: draftSizeVersion,
-        },
-      }),
-    [
-      draftSizeActiveBinPresetId,
-      draftSizeActiveGroupWorkspaceId,
-      draftSizeActiveSeriesId,
-      draftSizeActiveView,
-      draftSizeAnalyticsWidgets,
-      draftSizeAnalysisReport,
-      draftSizeBinsPanelCollapsed,
-      draftSizeBinsPresets,
-      draftSizeConfigPanelCollapsed,
-      draftSizeGroupWorkspaces,
-      draftSizeMapLayers,
-      draftSizeMapName,
-      draftSizeMapViewType,
-      draftSizeSeries,
-      draftSizeSeriesPanelCollapsed,
-      draftSizeTableBinFiltersByPresetId,
-      draftSizeValueFilters,
-      draftSizeValueFiltersPanelCollapsed,
-      draftSizeVersion,
-      mapDescription,
-    ]
-  );
-
   // Pending, not `isLoading`: on the server, and in the browser before the
   // query has mounted, the boundaries are not loaded yet rather than missing,
   // and the map says so (a spinner, not "Map geometry is unavailable").
@@ -2290,7 +2218,6 @@ export function MapAnalyticsWorkspace({
     valueFilterRules: mapState.valueFilters.rules,
     defaultCurrency: userCurrency,
     defaultInflationAdjusted: userInflationAdjusted,
-    serializedDraftLength,
     enabled: editorState == null,
     localValuesBySeriesId,
     localUnitsBySeriesId,
@@ -2925,6 +2852,15 @@ export function MapAnalyticsWorkspace({
 
     return metadataBySirutaCode;
   }, [geoJsonFeatures]);
+  const warningLines = useMemo(
+    () =>
+      describeMapWarnings({
+        warnings: combinedWarnings,
+        seriesLabel: (seriesId) => mapState.series.find((series) => series.id === seriesId)?.label.trim(),
+        placeName: (sirutaCode) => uatMetadataBySirutaCode.get(sirutaCode)?.uatName,
+      }),
+    [combinedWarnings, mapState.series, uatMetadataBySirutaCode]
+  );
   // Analiză names the places as the public page does, with their type („Municipiu Timișoara”); the editor's own lists
   // and the group import keep the bare names.
   const analysisPlaceNamesBySirutaCode = useMemo(() => {
@@ -4054,7 +3990,8 @@ export function MapAnalyticsWorkspace({
               <MapPanelTop
                 view={mapState.activeView}
                 onView={setActiveView}
-                warningCount={combinedWarnings.length}
+                warningCount={warningLines.problems.length}
+                noteCount={warningLines.notes.length}
                 onOpenWarnings={() => setIsWarningsModalOpen(true)}
                 panelId={MAP_PANEL_ID}
                 onFold={canFoldPanel ? () => setIsPanelFolded(true) : undefined}
@@ -4398,7 +4335,7 @@ export function MapAnalyticsWorkspace({
 
       <AdvancedMapAnalyticsWarningsModal
         open={isWarningsModalOpen}
-        warnings={combinedWarnings}
+        lines={warningLines}
         onOpenChange={setIsWarningsModalOpen}
       />
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type Ref } from 'react'
-import { BarChart3, Map as MapIcon, PanelLeftClose, PanelLeftOpen, Table as TableIcon, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { BarChart3, Info, Map as MapIcon, PanelLeftClose, PanelLeftOpen, Table as TableIcon, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { plural, t } from '@lingui/core/macro'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -42,12 +42,14 @@ function MapViewSwitch({
 
 /**
  * The top of the map editor's panel (R13, Task 12): the view switch and, from 1024 px, the button that folds the panel;
- * under them, only when there are warnings, one amber line that opens them. The title is in the editor's bar.
+ * under them, one line that opens the data's warnings: amber when something is wrong, grey when there are only notes.
+ * The title is in the editor's bar.
  */
 export function MapPanelTop({
   view,
   onView,
   warningCount,
+  noteCount,
   onOpenWarnings,
   panelId,
   onFold,
@@ -56,6 +58,8 @@ export function MapPanelTop({
   view: AdvancedMapAnalyticsActiveView
   onView: (view: AdvancedMapAnalyticsActiveView) => void
   warningCount: number
+  /** Shown only when there are no warnings. */
+  noteCount: number
   onOpenWarnings: () => void
   /** The panel's `aside`, which the fold button controls. */
   panelId: string
@@ -74,14 +78,19 @@ export function MapPanelTop({
           </IconAction>
         ) : null}
       </div>
-      {warningCount > 0 ? (
+      {warningCount + noteCount > 0 ? (
         <button
           type="button"
           onClick={onOpenWarnings}
-          className="-mx-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-left text-sm text-status-partial-fg hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8"
+          className={cn(
+            '-mx-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-8',
+            warningCount > 0 ? 'text-status-partial-fg' : 'text-muted-foreground'
+          )}
         >
-          <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-          {plural(warningCount, { one: '# warning about the data', other: '# warnings about the data' })}
+          {warningCount > 0 ? <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> : <Info className="size-4 shrink-0" aria-hidden="true" />}
+          {warningCount > 0
+            ? plural(warningCount, { one: '# warning about the data', other: '# warnings about the data' })
+            : plural(noteCount, { one: '# note about the data', other: '# notes about the data' })}
         </button>
       ) : null}
     </div>

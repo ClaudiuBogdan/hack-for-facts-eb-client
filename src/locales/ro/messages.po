@@ -3329,6 +3329,10 @@ msgstr "{boxLabel}, fără TVA"
 msgid "{camera, plural, one {# deputat} few {# deputați} other {# de deputați}}"
 msgstr "{camera, plural, one {# deputat} few {# deputați} other {# de deputați}}"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:42
+msgid "{carried, plural, one {# place uses an older population, from {year}.} other {# places use an older population, the oldest from {year}.}}"
+msgstr "{carried, plural, one {# loc folosește o populație mai veche, din {year}.} few {# locuri folosesc o populație mai veche, cea mai veche din {year}.} other {# de locuri folosesc o populație mai veche, cea mai veche din {year}.}}"
+
 #: src/features/procurement/lib/analytics-head.ts:53
 msgid "{category} (CPV {code}): {kind}"
 msgstr "{category} (CPV {code}): {kind}"
@@ -4478,6 +4482,10 @@ msgstr "{missing, plural, one {Din bilanțuri intră doar valorile admise de ver
 msgid "{missing, plural, one {O situație nu are valoarea completată.} few {# situații nu au valoarea completată.} other {# de situații nu au valoarea completată.}}"
 msgstr "{missing, plural, one {O situație nu are valoarea completată.} few {# situații nu au valoarea completată.} other {# de situații nu au valoarea completată.}}"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:41
+msgid "{missing, plural, one {Population is missing for # place.} other {Population is missing for # places.}}"
+msgstr "{missing, plural, one {Populația lipsește pentru # loc.} few {Populația lipsește pentru # locuri.} other {Populația lipsește pentru # de locuri.}}"
+
 #: src/features/elections/analytics/lib/referendum-notes.ts:14
 msgid "{missing} județe nu sunt în datele referendumului ales; pe hartă sunt punctate."
 msgstr "{missing} județe nu sunt în datele referendumului ales; pe hartă sunt punctate."
@@ -4723,6 +4731,10 @@ msgstr "{name}: nu e încă în date"
 msgid "{name}: rata nu e în date"
 msgstr "{name}: rata nu e în date"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:25
+msgid "{named} and others"
+msgstr "{named} și altele"
+
 #: src/features/procurement/lib/contract-award-text.ts:34
 msgid "{native}, fără echivalent în lei"
 msgstr "{native}, fără echivalent în lei"
@@ -4765,6 +4777,10 @@ msgstr "{newerNotAvailable, plural, one {O versiune fără text disponibil.} few
 #: src/features/public-enterprises/lib/hub-text.ts:175
 msgid "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 msgstr "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:93
+msgid "{noteCount, plural, one {# note about the data} other {# notes about the data}}"
+msgstr "{noteCount, plural, one {# notă despre date} few {# note despre date} other {# de note despre date}}"
 
 #: src/features/map-analysis/components/unusual-section.tsx:142
 msgid "{noun} with values far above or far below the others."
@@ -5407,6 +5423,10 @@ msgstr "{type} din {year}"
 #: src/features/parliament/components/vote-group-votes-table.tsx:388
 msgid "{unattributedCount} fără alegere înregistrată"
 msgstr "{unattributedCount} fără alegere înregistrată"
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:16
+msgid "{unavailable, plural, one {# place has no value because data is missing for some years.} other {# places have no value because data is missing for some years.}}"
+msgstr "{unavailable, plural, one {# loc nu are valoare, fiindcă lipsesc date pentru unii ani.} few {# locuri nu au valoare, fiindcă lipsesc date pentru unii ani.} other {# de locuri nu au valoare, fiindcă lipsesc date pentru unii ani.}}"
 
 #: src/features/private-companies/lib/company-profile-text.ts:394
 msgid "{uncounted, plural, one {Rezultatul net al încă unui bilanț nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} few {Rezultatul net al altor # bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} other {Rezultatul net al altor # de bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.}}"
@@ -6652,7 +6672,7 @@ msgstr "a doua zi"
 msgid "a expirat înainte să fie acceptată de ambele părți."
 msgstr "a expirat înainte să fie acceptată de ambele părți."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:450
+#: src/features/map-viewer/model/map-viewer-warnings.ts:72
 msgid "A filter of this map could not be applied."
 msgstr "Un filtru al acestei hărți nu a putut fi aplicat."
 
@@ -10906,7 +10926,6 @@ msgid "Annual budget unavailable"
 msgstr "Buget anual indisponibil"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:755
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:76
 msgid "Annual INS population"
 msgstr "Populație anuală INS"
 
@@ -13171,10 +13190,6 @@ msgstr "Intervale"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-presets-utils.ts:5
 msgid "Bins preset"
 msgstr "Preset intervale"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:99
-msgid "Bins regenerated automatically"
-msgstr "Intervale regenerate automat"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:336
 msgid "Bins title"
@@ -19162,6 +19177,7 @@ msgid "Colour the map with “{name}”"
 msgstr "Colorează harta cu „{name}”"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:37
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:56
 msgid "Colours"
 msgstr "Culori"
 
@@ -22968,6 +22984,7 @@ msgstr "Data publicării"
 #~ msgstr "Data raportată"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:54
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:88
 #: src/features/advanced-map-datasets/hooks/use-series-back-target.ts:22
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:100
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:154
@@ -24737,10 +24754,6 @@ msgstr "Depărtează"
 msgid "depășesc 1 mld. lei"
 msgstr "depășesc 1 mld. lei"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:47
-msgid "Dependency"
-msgstr "Dependență"
-
 #: src/features/statistics/components/uat-map/uat-map-series.ts:131
 msgid "Depinde de mărimea localității și de vârsta locuitorilor: o localitate mare sau îmbătrânită are mai multe decese."
 msgstr "Depinde de mărimea localității și de vârsta locuitorilor: o localitate mare sau îmbătrânită are mai multe decese."
@@ -25257,10 +25270,6 @@ msgstr "Categorii detaliate"
 #: src/components/budget-explorer/BudgetLineItemsPreview.tsx:68
 msgid "Detailed Line Items Breakdown"
 msgstr "Detalierea liniilor bugetare"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:26
-msgid "Detailed warnings generated for map-series fetch and calculations."
-msgstr "Avertismente detaliate generate pentru obținerea și calculele seriilor de hărți."
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:892
 #: src/components/entities/views/ins-stats-view.presentation.tsx:906
@@ -26424,10 +26433,6 @@ msgstr "Diverse venituri"
 msgid "dividende de la companiile statului, redevențe, amenzi"
 msgstr "dividende de la companiile statului, redevențe, amenzi"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:72
-msgid "Division by zero"
-msgstr "Împărțire la zero"
-
 #: src/features/procurement/components/procurement-rankings-view.tsx:268
 #~ msgid "Division"
 #~ msgstr "Diviziune"
@@ -27505,10 +27510,6 @@ msgstr "Duplică"
 #: src/components/charts/redesign/annotation-section.tsx:85
 msgid "Duplicate Annotation"
 msgstr "Duplică adnotarea"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:85
-msgid "Duplicate row"
-msgstr "Rând duplicat"
 
 #: src/components/ui/shortcuts.tsx:40
 msgid "Duplicate selected chart series"
@@ -30861,12 +30862,16 @@ msgstr "feluri"
 msgid "feluri ({0})"
 msgstr "feluri ({0})"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:47
+msgid "Few UATs have a value for this series: {count} of {total}."
+msgstr "Puține UAT-uri au o valoare pentru această serie: {count} din {total}."
+
 #. placeholder {0}: String(kindCount)
 #: src/features/legal/components/analytics/legislation-analysis.tsx:348
 #~ msgid "Feluri ({0})"
 #~ msgstr "Feluri ({0})"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:428
+#: src/features/map-viewer/model/map-viewer-warnings.ts:50
 msgid "Few UATs have a value for this series."
 msgstr "Puține UAT-uri au o valoare pentru această serie."
 
@@ -31194,6 +31199,7 @@ msgstr "Exclus de filtru"
 #: src/components/filters/EntityAnalyticsFilter.tsx:427
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:146
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:96
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:55
 msgid "Filters"
 msgstr "Filtre"
 
@@ -36037,10 +36043,6 @@ msgstr "Impozit pe venit"
 msgid "Income vs Expenses"
 msgstr "Venituri vs. Cheltuieli"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:94
-msgid "Incompatible series domains"
-msgstr "Domenii incompatibile ale seriilor"
-
 #: src/components/filters/MapFilter.tsx:247
 #~ msgid "Income/Expenses"
 #~ msgstr "Venituri/Cheltuieli"
@@ -36711,7 +36713,7 @@ msgstr "Opțiuni set de date INS"
 msgid "INS frequency"
 msgstr "Frecvență INS"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:436
+#: src/features/map-viewer/model/map-viewer-warnings.ts:58
 msgid "INS has no values for this selection."
 msgstr "INS nu are valori pentru această selecție."
 
@@ -37835,10 +37837,6 @@ msgstr "Întunecată"
 msgid "Invalid aggregated value"
 msgstr "Valoare agregată invalidă"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:98
-msgid "Invalid bins configuration"
-msgstr "Configurare nevalidă a intervalelor"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:69
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:163
 #: src/lib/map-bins/bins.ts:257
@@ -37853,18 +37851,6 @@ msgstr "Schemă grafic invalidă"
 #: src/components/charts/components/ChartDataError.tsx:243
 msgid "Invalid data detected in chart series"
 msgstr "Date invalide detectate în seriile graficului"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:90
-msgid "Invalid filter parameters"
-msgstr "Parametri de filtrare nevalizi"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:86
-msgid "Invalid filter rule"
-msgstr "Regulă de filtrare nevalidă"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:96
-msgid "Invalid grouped series"
-msgstr "Serie grupată nevalidă"
 
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:94
 #~ msgid "Invalid data series link"
@@ -37881,10 +37867,6 @@ msgstr "Configurație de hartă invalidă"
 #: src/routes/share.$code.tsx:81
 msgid "Invalid or expired link"
 msgstr "Link invalid sau expirat"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:84
-msgid "Invalid row"
-msgstr "Rând nevalid"
 
 #: src/components/charts/components/ChartDataError.tsx:68
 msgid "Invalid X value"
@@ -39830,10 +39812,6 @@ msgstr ""
 msgid "Link istoric indisponibil"
 msgstr ""
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:97
-msgid "Link length limit"
-msgstr "Limita de lungime a linkului"
-
 #: src/features/advanced-map-datasets/components/series-note-dialog.tsx:121
 msgid "Link text"
 msgstr "Textul linkului"
@@ -41180,10 +41158,6 @@ msgstr "loturile {lotList}"
 #: src/components/entities/views/entity-profile-view.presentation.tsx:232
 msgid "Low"
 msgstr "Scazut"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:74
-msgid "Low coverage"
-msgstr "Acoperire redusă"
 
 #: src/features/learning/components/interactive/opportunity-level.tsx:17
 msgid "Low opportunity"
@@ -42863,14 +42837,6 @@ msgstr "Minori și familie"
 msgid "Missing"
 msgstr "Lipsă"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:101
-msgid "Missing active bins preset"
-msgstr "Lipsește presetul activ de intervale"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:88
-msgid "Missing active series"
-msgstr "Lipsește seria activă"
-
 #: src/features/learning/hooks/use-learning-progress.tsx:1267
 msgid "Missing content id"
 msgstr "Lipsește ID-ul conținutului"
@@ -42879,38 +42845,14 @@ msgstr "Lipsește ID-ul conținutului"
 msgid "Missing data"
 msgstr "Date lipsă"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:78
-msgid "Missing dataset code"
-msgstr "Lipsește codul setului de date"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:70
-msgid "Missing dependency"
-msgstr "Lipsește o serie necesară"
-
 #: src/components/classification-explorer/ClassificationDescription.tsx:30
 #: src/components/classification-explorer/ClassificationDescription.tsx:39
 msgid "Missing description"
 msgstr "Descriere lipsă"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:87
-msgid "Missing filter source series"
-msgstr "Lipsește seria sursă a filtrului"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:95
-msgid "Missing grouping"
-msgstr "Lipsește gruparea"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:79
-msgid "Missing INS dataset"
-msgstr "Lipsește setul de date INS"
-
 #: src/features/learning/hooks/use-learning-progress.tsx:1909
 msgid "Missing path id"
 msgstr "Lipsește ID-ul parcursului"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:77
-msgid "Missing population data"
-msgstr "Lipsesc datele despre populație"
 
 #: src/features/advanced-map-analytics/group-workspace-import.ts:338
 msgid "Missing required cluster_id, anchor_uat_id, or merged_uat_ids CSV headers."
@@ -42930,14 +42872,6 @@ msgstr "Titlu lipsă"
 #: src/components/entities/views/ins-stats-view.tsx:1244
 msgid "Mixed"
 msgstr "Mixt"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:82
-msgid "Mixed INS units"
-msgstr "Unități de măsură diferite în datele INS"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:73
-msgid "Mixed units"
-msgstr "Unități de măsură diferite"
 
 #: src/features/ngos/components/ngo-landing-page.tsx:277
 #~ msgid "MJ si SGG sunt afisate separat, nu ca identitate CUI"
@@ -43534,17 +43468,14 @@ msgstr "N-au depus"
 #: src/components/entities/views/ins-stats-view.formatters.ts:161
 #: src/components/entities/views/ins-stats-view.presentation.tsx:257
 #: src/components/entities/views/ins-stats-view.presentation.tsx:286
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:46
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:47
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
 #: src/components/maps/MapLegend.tsx:23
 #: src/components/maps/utils.ts:141
 #: src/components/maps/utils.ts:165
 #: src/components/maps/utils.ts:194
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:250
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:338
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3281
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3367
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3218
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3304
 msgid "N/A"
 msgstr "N/A"
 
@@ -45206,7 +45137,6 @@ msgstr "Nu"
 msgid "No active notifications"
 msgstr "Nicio notificare activă"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:100
 #: src/features/map-viewer/components/map-viewer-legend.tsx:142
 msgid "No active series"
 msgstr "Nicio serie activă"
@@ -45457,10 +45387,6 @@ msgstr "Niciun set de date selectat încă."
 msgid "No datasets match your current filters."
 msgstr "Niciun set de date nu corespunde filtrelor curente."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:93
-msgid "No defined values"
-msgstr "Nicio valoare definită"
-
 #: src/lib/map-series/value-filters.ts:798
 msgid "No defined values are available in the selected UAT scope."
 msgstr "Niciunul dintre UAT-urile selectate nu are o valoare definită."
@@ -45519,10 +45445,6 @@ msgstr "Niciun favorit încă"
 msgid "No filled UAT matches."
 msgstr "Niciun UAT completat nu se potrivește."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:89
-msgid "No filter matches"
-msgstr "Niciun rezultat după filtrare"
-
 #: src/components/charts/components/filters-details/ChartFiltersOverview.tsx:45
 #~ msgid "No Filters Applied"
 #~ msgstr "Niciun filtru aplicat"
@@ -45551,17 +45473,9 @@ msgstr "Niciun indicator din această grupă nu are o observație pentru aceeaș
 msgid "No INS filters configured."
 msgstr "Nu sunt configurate filtre INS."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:80
-msgid "No INS observations"
-msgstr "Lipsesc observațiile INS"
-
 #: src/lib/ins-chart-series-utils.ts:216
 msgid "No INS observations match this selection."
 msgstr "Nicio observație INS nu corespunde selecției."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:81
-msgid "No INS values by SIRUTA code"
-msgstr "Lipsesc valorile INS pe coduri SIRUTA"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:142
 msgid "No issues found"
@@ -45806,10 +45720,6 @@ msgstr "Nicio valoare neobișnuită: toate stau între praguri."
 #: src/features/map-analysis/components/unusual-section.tsx:87
 msgid "No unusual value: all the values above zero lie between the fences."
 msgstr "Nicio valoare neobișnuită: toate valorile peste zero stau între praguri."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:103
-msgid "No values to classify"
-msgstr "Nicio valoare de clasificat"
 
 #: src/components/charts/components/chart-config/FilterBulkEdit.tsx:98
 msgid "No values to replace"
@@ -46099,6 +46009,10 @@ msgstr "Notele sursei:"
 #: src/features/map-viewer/components/map-viewer-legend.tsx:29
 msgid "Notes"
 msgstr "Note"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:35
+msgid "Notes about the data"
+msgstr "Note despre date"
 
 #: src/components/charts/components/chart-config/SeriesToolbar.tsx:18
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1681
@@ -49845,7 +49759,7 @@ msgstr "Parlamentul<0/>României"
 #~ msgid "Parser"
 #~ msgstr ""
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:419
+#: src/features/map-viewer/model/map-viewer-warnings.ts:41
 msgid "Part of this series could not be calculated."
 msgstr "O parte din această serie nu a putut fi calculată."
 
@@ -49979,10 +49893,6 @@ msgstr ""
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:322
 msgid "parțial"
 msgstr "parțial"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:83
-msgid "Partial coverage with sample INS data"
-msgstr "Acoperire parțială cu date INS simulate"
 
 #: src/components/provenance/source-provenance.tsx:63
 #~ msgid "Parțial"
@@ -51261,10 +51171,6 @@ msgstr "Perioadă"
 msgid "Period Growth"
 msgstr "Creștere pe perioadă"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:75
-msgid "Period growth ignored"
-msgstr "Variația pe perioadă a fost ignorată"
-
 #: src/components/filters/period-filter/PeriodFilter.tsx:403
 msgid "Period Type"
 msgstr "Tip perioadă"
@@ -52155,7 +52061,7 @@ msgstr "Grilă populație: Oprit"
 msgid "Population grid: On"
 msgstr "Grilă populație: Pornit"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:430
+#: src/features/map-viewer/model/map-viewer-warnings.ts:52
 msgid "Population is missing for some UATs."
 msgstr "Populația lipsește pentru unele UAT-uri."
 
@@ -59596,7 +59502,6 @@ msgstr "serie întreruptă"
 msgid "serie recalculată după Recensământul 2021"
 msgstr "serie recalculată după Recensământul 2021"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:46
 #: src/features/map-viewer/components/map-viewer-controls.tsx:88
 msgid "Series"
 msgstr "Serii"
@@ -60553,10 +60458,9 @@ msgstr "Singurul contract din {year} a fost câștigat împreună cu alți câș
 msgid "Sinteză vizuală"
 msgstr ""
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:256
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:516
-#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:173
+#: src/features/advanced-map-datasets/components/dataset-public-page.tsx:168
 #: src/features/advanced-map-datasets/components/series-values-grid.tsx:124
 #: src/features/public-investments/pages/PublicInvestmentsObjectivePage.tsx:142
 #: src/features/statistics/components/request-dataset-action.tsx:90
@@ -60905,6 +60809,14 @@ msgstr "șomaj, instituții finanțate din venituri proprii, drumuri naționale,
 msgid "Șomajul, lună de lună"
 msgstr "Șomajul, lună de lună"
 
+#: src/features/map-viewer/model/map-viewer-warnings.ts:23
+msgid "Some budgets aren't on the map because they belong to a larger territory: a county, a region or Bucharest, which is drawn by sector."
+msgstr "Unele bugete nu apar pe hartă, fiindcă țin de un teritoriu mai mare: un județ, o regiune sau București, desenat pe sectoare."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:13
+msgid "Some budgets couldn't be matched to a place on the map."
+msgstr "Unele bugete nu au putut fi legate de un loc de pe hartă."
+
 #: src/components/charts/components/ChartDataError.tsx:248
 msgid "Some data issues were automatically resolved"
 msgstr "Unele probleme cu datele au fost rezolvate automat"
@@ -60927,7 +60839,7 @@ msgstr "Unele valori locale sunt invalide. Închiderea acum va elimina modifică
 msgid "Some periods are unavailable. Totals and calculations requiring them are not shown."
 msgstr "Unele perioade nu au date disponibile. Totalurile și calculele care depind de ele nu sunt afișate."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:438
+#: src/features/map-viewer/model/map-viewer-warnings.ts:60
 msgid "Some rows of the uploaded data were skipped."
 msgstr "Unele rânduri din datele încărcate au fost omise."
 
@@ -60943,11 +60855,19 @@ msgstr "Unele sectoare bugetare nu au un raport financiar pentru decembrie."
 msgid "Some series are unavailable. Review the details before using this chart."
 msgstr "Unele serii nu sunt disponibile. Verifică detaliile înainte de a folosi acest grafic."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:421
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:30
+msgid "Some values could not be calculated: {places}."
+msgstr "Unele valori nu au putut fi calculate: {places}."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:43
 msgid "Some values could not be calculated."
 msgstr "Unele valori nu au putut fi calculate."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:423
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:29
+msgid "Some values divide by zero and are left out: {places}."
+msgstr "Unele valori nu se pot calcula (împărțire la zero) și au fost omise: {places}."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:45
 msgid "Some values divide by zero and are left out."
 msgstr "Unele valori nu se pot calcula (împărțire la zero) și au fost omise."
 
@@ -63799,7 +63719,7 @@ msgstr "Intervalele histogramei"
 msgid "The INS aggregate cannot be represented as a finite value."
 msgstr "Valoarea agregată INS nu poate fi reprezentată ca număr finit."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:433
+#: src/features/map-viewer/model/map-viewer-warnings.ts:55
 msgid "The INS dataset could not be found."
 msgstr "Setul de date INS nu a fost găsit."
 
@@ -63941,7 +63861,7 @@ msgstr "Previzualizarea hărții folosește doar starea persistentă a setului d
 msgid "The map shows the values of a series: budget execution, INS statistics or one of your own."
 msgstr "Harta arată valorile unei serii: execuție bugetară, statistică INS sau o serie a ta."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:455
+#: src/features/map-viewer/model/map-viewer-warnings.ts:77
 msgid "The map's colour classes could not be applied."
 msgstr "Clasele de culoare ale hărții nu au putut fi aplicate."
 
@@ -63949,7 +63869,7 @@ msgstr "Clasele de culoare ale hărții nu au putut fi aplicate."
 msgid "The map's filters do not apply to the analysis."
 msgstr "Filtrele hărții nu se aplică analizei."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:442
+#: src/features/map-viewer/model/map-viewer-warnings.ts:64
 #: src/lib/map-series/value-filters.ts:228
 msgid "The map's filters leave out every UAT."
 msgstr "Filtrele hărții exclud toate UAT-urile."
@@ -64201,7 +64121,7 @@ msgstr "UAT-ul {name} apare de mai multe ori"
 msgid "The unusual values, the farthest first"
 msgstr "Valorile neobișnuite, de la cea mai îndepărtată"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:440
+#: src/features/map-viewer/model/map-viewer-warnings.ts:62
 msgid "The uploaded data has duplicate rows."
 msgstr "Datele încărcate au rânduri duplicate."
 
@@ -64487,7 +64407,7 @@ msgstr "Acest pas pe secțiuni nu are secțiuni de afișat."
 msgid "This series has no data in the selected years."
 msgstr "Seria nu are date în anii aleși."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:426
+#: src/features/map-viewer/model/map-viewer-warnings.ts:48
 msgid "This series mixes different units."
 msgstr "Această serie amestecă unități diferite."
 
@@ -65522,14 +65442,6 @@ msgstr "Prea puține locuri au valori în ambele serii ca să măsurăm legătur
 #: src/features/map-analysis/components/relations-section.tsx:151
 msgid "Too few points for a trend."
 msgstr "Prea puține puncte pentru o tendință."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:91
-msgid "Too few values"
-msgstr "Prea puține valori"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:102
-msgid "Too many bins"
-msgstr "Prea multe intervale"
 
 #: src/features/agent/components/message-parts.tsx:45
 msgid "tool error"
@@ -67191,10 +67103,6 @@ msgstr "Unde sunt clienții"
 #: src/features/public-enterprises/components/authority/authority-bands.tsx:91
 msgid "Unde sursele nu se potrivesc"
 msgstr "Unde sursele nu se potrivesc"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:71
-msgid "Undefined result"
-msgstr "Rezultat nedefinit"
 
 #: src/features/map-analysis/stats/format.ts:83
 msgid "under {least}"
@@ -70036,7 +69944,6 @@ msgstr "Voturile, mandatele și prezența la alegerile publicate, pe județe și
 msgid "Want to add a comment?"
 msgstr "Vrei să adaugi un comentariu?"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:104
 #: src/features/learning/components/interactive/RectificationHistory.tsx:79
 #: src/features/learning/components/interactive/RedFlagCards.tsx:65
 msgid "Warning"
@@ -70047,9 +69954,12 @@ msgid "Warning Signs"
 msgstr "Semne de avertizare"
 
 #: src/components/charts/components/ChartDataError.tsx:328
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:24
 msgid "Warnings"
 msgstr "Avertismente"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:35
+msgid "Warnings about the data"
+msgstr "Avertismente despre date"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:106
 msgid "Warnings detected"
@@ -70752,10 +70662,6 @@ msgstr "Filtrul bazat pe scorul z necesită cel puțin 2 valori definite."
 #: src/lib/map-series/value-filters.ts:925
 msgid "Z-score threshold must be a finite number."
 msgstr "Pragul scorului z trebuie să fie un număr finit."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:92
-msgid "Zero variance"
-msgstr "Varianță nulă"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:1077
 #~ msgid "Zero variance"
