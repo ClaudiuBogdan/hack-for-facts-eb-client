@@ -6,7 +6,7 @@
  * reaches the catalogue, so it would still render Romanian here, and a wrapped string whose English entry is missing or
  * still holds the Romanian source would too. The suite's `useLingui` reports `en`, so dates are English as well.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { romanianGuard } from '../test-utils/english-lingui'
@@ -239,6 +239,9 @@ describe('the bill dossier in English', () => {
     render(<BillDetailsTab bill={fullBill({ lawMilestone: { lawNumber: '78', lawYear: 2026 }, summary: 'Devenit Legea nr. 78/2026.' })} />)
 
     expect(screen.getByText('Became Law no. 78/2026.')).toBeInTheDocument()
+    cleanup()
+    render(<BillDetailsTab bill={fullBill({ lawMilestone: { lawNumber: '78', lawYear: 2020, actId: '107163' } })} />)
+    expect(screen.getByRole('link', { name: 'Law no. 78/2020' }).closest('p')).toHaveTextContent('Became Law no. 78/2020.')
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 

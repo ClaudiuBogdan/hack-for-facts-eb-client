@@ -116,6 +116,15 @@ describe('BillDetailsTab — no long-title restatement', () => {
       <BillDetailsTab bill={buildBill({ lawMilestone: { lawNumber: '12', lawYear: 2023 } })} />,
     )
     expect(screen.getByText('Devenit Legea nr. 12/2023.')).toBeInTheDocument()
+    // No page of this law on the site: plain text.
+    expect(screen.queryByRole('link', { name: 'Legea nr. 12/2023' })).toBeNull()
+  })
+
+  it('links the law a bill became to its page, inside the sentence', () => {
+    render(<BillDetailsTab bill={buildBill({ lawMilestone: { lawNumber: '12', lawYear: 2023, actId: '145905' } })} />)
+    const link = screen.getByRole('link', { name: 'Legea nr. 12/2023' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/legislation/acts/145905'))
+    expect(link.closest('p')).toHaveTextContent('Devenit Legea nr. 12/2023.')
   })
 })
 
