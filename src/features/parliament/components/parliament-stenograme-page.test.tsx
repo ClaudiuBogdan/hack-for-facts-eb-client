@@ -494,26 +494,66 @@ describe('fix pass 2 (review B4–B9)', () => {
     expect(screen.getByLabelText('Anul ședințelor')).toBeInTheDocument()
   })
 
-  it('B6: without a year in the address, the interventions wait for the years with turns, then read the newest', () => {
-    useParliamentSpeechActivity.mockReturnValue({ data: undefined, isLoading: true, isError: false })
-    // A disabled read holds no data.
-    useStenogrameSpeeches.mockReturnValue({ ...idle })
-    const { unmount } = renderPage({ view: 'interventii' })
-    expect(useStenogrameSpeeches).toHaveBeenLastCalledWith(expect.anything(), undefined, false)
-    expect(screen.getByLabelText('Se încarcă lista de intervenții')).toBeInTheDocument()
-    expect(screen.queryByText(/Nu există intervenții consemnate/u)).toBeNull()
-    unmount()
-    // January: nothing yet in the new year; the activity read names last year as the newest.
-    useParliamentSpeechActivity.mockReturnValue({ data: { year: 2027, days: [], availableYears: [2025, 2026], searchDepth: null }, isLoading: false, isError: false })
-    renderPage({ view: 'interventii' })
-    expect(useStenogrameSpeeches).toHaveBeenLastCalledWith({ spokenAt: { gte: '2026-01-01', lte: '2026-12-31' } }, undefined, true)
-  })
-
-  it('B6: a failed activity read does not hold the list: it reads the current year', () => {
-    useParliamentSpeechActivity.mockReturnValue({ data: undefined, isLoading: false, isError: true })
+  it('PERF-001: without a year in the address, the interventions read the current year at once and ask for no years', () => {
     renderPage({ view: 'interventii' })
     const year = String(new Date().getFullYear())
     expect(useStenogrameSpeeches).toHaveBeenLastCalledWith({ spokenAt: { gte: `${year}-01-01`, lte: `${year}-12-31` } }, undefined, true)
+    expect(useParliamentSpeechActivity.mock.calls.every(([asked]) => asked === 0)).toBe(true)
+  })
+
+  describe('in January, before the new year has a speech', () => {
+    /** 2027 has none; every other year answers with a row. */
+    const byYear = (filter: { spokenAt?: { gte?: string } } | undefined, _q: unknown, enabled: boolean) =>
+      !enabled ? { ...idle } : filter?.spokenAt?.gte?.startsWith('2027') ? speechesAnswer([]) : speechesAnswer()
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-10T10:00:00Z') })
+      useStenogrameSpeeches.mockImplementation(byYear)
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('asks for the years only then, and pulses instead of saying that nothing was recorded', () => {
+      useParliamentSpeechActivity.mockReturnValue({ data: undefined, isLoading: true, isError: false })
+      renderPage({ view: 'interventii' })
+      expect(useParliamentSpeechActivity.mock.lastCall?.[0]).toBe(2027)
+      expect(screen.getByLabelText('Se încarcă lista de intervenții')).toBeInTheDocument()
+      expect(screen.queryByText(/Nu există intervenții consemnate/u)).toBeNull()
+    })
+
+    it('shows the newest year that has speeches', () => {
+      useParliamentSpeechActivity.mockReturnValue({ data: { year: 2027, days: [], availableYears: [2025, 2026], searchDepth: null }, isLoading: false, isError: false })
+      const { container } = renderPage({ view: 'interventii' })
+      expect(screen.getAllByLabelText('Anul intervențiilor')[0]).toHaveTextContent('2026')
+      expect(container.querySelectorAll('[data-steno-speeches] [data-steno-row]')).toHaveLength(1)
+    })
+
+    it('says that the year has nothing when the years cannot be read', () => {
+      useParliamentSpeechActivity.mockReturnValue({ data: undefined, isLoading: false, isError: true })
+      renderPage({ view: 'interventii' })
+      expect(screen.getByText('Nu există intervenții consemnate pentru anul 2027.')).toBeInTheDocument()
+    })
+
+    it('stays on a year the reader chose, empty or not', () => {
+      renderPage({ view: 'interventii', an: 2027 })
+      expect(screen.getByText('Nu există intervenții consemnate pentru anul 2027.')).toBeInTheDocument()
+      expect(useParliamentSpeechActivity.mock.calls.every(([asked]) => asked === 0)).toBe(true)
+    })
+  })
+
+  it.each([
+    [undefined, 1996],
+    ['camera', 1996],
+    ['senat', 2002],
+  ] as const)('offers every year the transcripts cover (chamber: %s, from %i), newest first, without asking for them', async (camera, first) => {
+    renderPage({ view: 'interventii', camera })
+    const control = screen.getAllByLabelText('Anul intervențiilor')[0]!
+    await userEvent.click(control)
+    // The device's own picker on a touch screen, a list elsewhere: the chamber's options are neither.
+    const years = within(control.tagName === 'SELECT' ? control : screen.getByRole('listbox')).getAllByRole('option').map((option) => Number(option.textContent))
+    expect(years[0]).toBe(new Date().getFullYear())
+    expect(years[years.length - 1]).toBe(first)
+    expect(years).toHaveLength(new Date().getFullYear() - first + 1)
   })
 
   it('B7: a read paused offline (no data, not loading, no error) pulses, never "nothing published"', () => {
@@ -702,7 +742,6 @@ describe('the interventions under a text search (owner, 22 Dec 2026)', () => {
     useStenogrameSpeechSearch.mockReturnValue(answer())
     const { unmount } = renderPage(words)
     expect(useStenogrameSpeechSearch).toHaveBeenLastCalledWith(undefined, 'descentralizare', true)
-    expect(useParliamentSpeechActivity.mock.lastCall?.[2]).toBeUndefined()
     expect(screen.getAllByLabelText('Anul intervențiilor')[0]).toHaveTextContent('Toți anii')
     unmount()
     renderPage({ ...words, an: 2019, camera: 'senat' })
@@ -725,7 +764,6 @@ describe('the interventions under a text search (owner, 22 Dec 2026)', () => {
     const { container } = renderPage({ ...words, an: 2026 })
     expect(container.querySelector('[data-steno-depth]')).toHaveTextContent('titlurile și rezumatele')
     expect(useStenogrameSpeeches).toHaveBeenLastCalledWith({ spokenAt: { gte: '2026-01-01', lte: '2026-12-31' } }, 'descentralizare', true)
-    expect(useParliamentSpeechActivity.mock.lastCall?.[2]).toBe('descentralizare')
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -777,7 +815,7 @@ describe('the interventions under a text search (owner, 22 Dec 2026)', () => {
   it('asks for no ranked search on the sittings or without words', () => {
     renderPage({ q: 'bani' })
     expect(useStenogrameSpeechSearch.mock.lastCall?.[2]).toBe(false)
-    expect(useParliamentSpeechActivity.mock.lastCall?.[2]).toBeUndefined()
+    expect(useParliamentSpeechActivity.mock.calls.every(([asked]) => asked === 0)).toBe(true)
   })
 })
 

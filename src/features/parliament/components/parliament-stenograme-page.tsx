@@ -317,10 +317,11 @@ function Speeches({ model }: { readonly model: StenogrameModel }) {
     : days !== undefined && days > 366 && !filter?.mandateKey
       ? t`Alege un interval de cel mult 366 de zile sau un vorbitor.`
       : undefined
-  // The list waits for the year it is bound to (the address's, or the newest with turns), as for the speaker.
+  // Without a year in the address this is the current year's read, which the model has already asked (one key, one
+  // request). When that year is empty the list waits for the newest with turns, as it waits for the speaker.
   const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && model.yearReady && !dateError)
   const calendar = useCalendar(model)
-  const pages = dateError ? [] : data?.pages ?? []
+  const pages = dateError || !model.yearReady ? [] : data?.pages ?? []
   const speeches = pages.flatMap((page) => page.speeches)
   const first = pages[0]
   const gate = usePagingGate({ hasMore: hasNextPage, error })
