@@ -1,11 +1,12 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import type { ParliamentSpeechesSearch, ParliamentStenogrameView } from '@/schemas/parliament'
 import type { StenogramePerson } from '../api/stenograme-speaker-api'
 import { buildParliamentSpeechesFilter, countActiveParliamentSpeechFilters, getParliamentSpeechQ, type ParliamentSpeechesFilterInput } from '../lib/parliament-speeches-filter'
-import { countActiveStenogramSessionFilters, getStenogrameView } from '../lib/parliament-stenogram-filter'
+import { isSearchUnavailable } from '../lib/parliament-stenogram-error'
+import { buildStenogramSessionsFilter, countActiveStenogramSessionFilters, getStenogrameView } from '../lib/parliament-stenogram-filter'
 import { useListSearchUpdate } from './use-list-search-update'
 import { useParliamentSpeechActivity } from './use-parliament-data'
-import { useStenogramePerson } from './use-stenograme-lists'
+import { useStenogramePerson, useStenogrameSpeechSearch } from './use-stenograme-lists'
 
 export type StenogramePatch = { readonly [K in keyof ParliamentSpeechesSearch]?: ParliamentSpeechesSearch[K] | undefined }
 
@@ -23,6 +24,13 @@ export type StenogrameModel = {
   readonly search: ParliamentSpeechesSearch
   readonly view: ParliamentStenogrameView
   readonly q: string | undefined
+  /** The ranked search over every speech, read on the interventions while there are words. */
+  readonly speechSearch: ReturnType<typeof useStenogrameSpeechSearch>
+  /**
+   * The interventions are the ranked search's: every year, best match first. False without words, and when the API has
+   * no such search; the list by year then keeps its own.
+   */
+  readonly ranked: boolean
   readonly speaker: StenogrameSpeaker
   /** The person's mandates, for the filters; `undefined` without a person. */
   readonly mandateKeys: readonly string[] | undefined
@@ -75,24 +83,37 @@ export function useStenogrameModel(search: ParliamentSpeechesSearch): Stenograme
   const mandateKeys = useMemo(() => person?.mandates.map((mandate) => mandate.mandateKey), [person])
   const speakerReady = speaker.kind !== 'person' || speaker.state === 'ready'
 
+  // The same filters as the sittings'; the availability is theirs alone. A period that ends before it starts is not read.
+  const searchFilter = useMemo(() => buildStenogramSessionsFilter({ ...search, disponibilitate: undefined }, { mandateKeys }), [search, mandateKeys])
+  const reversed = Boolean(search.from && search.to && search.from > search.to)
+  const speechSearch = useStenogrameSpeechSearch(searchFilter, q, view === 'interventii' && speakerReady && !reversed)
+  // Off until an answer says otherwise: new words over a search that is off do not flash its screen while they are
+  // asked. Rows already read stay, so a later page refused is the list's own failure, not the search being off.
+  const searchOff = useRef(false)
+  if (speechSearch.data !== undefined) searchOff.current = false
+  else if (isSearchUnavailable(speechSearch.error)) searchOff.current = true
+  const ranked = view === 'interventii' && q !== undefined && !searchOff.current
+
   // One aggregate names every year with turns (today's bootstrap). It waits for the person's mandates, as the lists do.
   const bootstrapYear = search.an ?? currentYear
   const activityFilter = useMemo(() => buildParliamentSpeechesFilter(search, { stripDate: true, year: bootstrapYear, mandateKeys }), [search, bootstrapYear, mandateKeys])
-  // Year 0 leaves the read idle (the hook's own `enabled`).
-  const bootstrap = useParliamentSpeechActivity(speakerReady ? bootstrapYear : 0, activityFilter, q)
+  // Year 0 leaves the read idle (the hook's own `enabled`). Its words match titles, so a ranked search offers every year.
+  const bootstrap = useParliamentSpeechActivity(speakerReady ? bootstrapYear : 0, activityFilter, view === 'sedinte' || ranked ? undefined : q)
   const serverYears = bootstrap.data?.availableYears ?? []
   const years = serverYears.length > 0 ? serverYears : Array.from({ length: 12 }, (_, index) => currentYear - index)
   const year = search.an ?? (serverYears.length > 0 ? Math.max(...serverYears) : currentYear)
   const period = Boolean(search.from || search.to)
-  const yearApplies = view === 'sedinte' || (speaker.kind === 'none' && !period)
+  const yearApplies = view === 'sedinte' || (!period && (ranked || speaker.kind === 'none'))
   // The interventions list sends the year's window unless a date or a speaker bounds it.
-  const yearBoundsList = view === 'interventii' && yearApplies
+  const yearBoundsList = view === 'interventii' && yearApplies && !ranked
   const yearReady = search.an !== undefined || !yearBoundsList || bootstrap.data !== undefined || bootstrap.isError
 
   return {
     search,
     view,
     q,
+    speechSearch,
+    ranked,
     speaker,
     mandateKeys,
     speakerReady,
@@ -101,7 +122,8 @@ export function useStenogrameModel(search: ParliamentSpeechesSearch): Stenograme
     yearApplies,
     yearReady,
     activityFilter,
-    activeCount: view === 'sedinte' ? countActiveStenogramSessionFilters(search) : countActiveParliamentSpeechFilters(search),
+    // The ranked search counts as the sittings do: its year is a choice, not the list's bound.
+    activeCount: view === 'sedinte' ? countActiveStenogramSessionFilters(search) : ranked ? countActiveStenogramSessionFilters({ ...search, disponibilitate: undefined }) : countActiveParliamentSpeechFilters(search),
     selectedDay: search.from && search.from === search.to ? search.from : undefined,
     commit,
     // Today's rule: on interventions the year is the list's bound, so a clear keeps it.

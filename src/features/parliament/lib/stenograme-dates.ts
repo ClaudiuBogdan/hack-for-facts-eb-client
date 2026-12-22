@@ -27,9 +27,19 @@ export function longDay(iso: string, locale: SupportedLocale): string {
   return formatDay(iso, locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+/** „miercuri, 25 noiembrie 2026": a day with no heading over it. */
+export function fullDay(iso: string, locale: SupportedLocale): string {
+  return formatDay(iso, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 /** „25 nov. 2026". */
 export function shortDay(iso: string, locale: SupportedLocale): string {
   return formatDay(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** The day of a moment, in Romanian time: „22 decembrie 2026". */
+export function bucharestDay(moment: string, locale: SupportedLocale): string {
+  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' }).format(new Date(moment))
 }
 
 /** A day as the address keeps it. */
