@@ -5,7 +5,8 @@ import { canonicalCompanyCui, normalizeCompanyCui } from '@/features/private-com
 import { CLOSED_COMPANY_CONTENT_SIGNAL } from '@/features/private-companies/seo/company-profile-access'
 import type { CompanySeoSnapshot } from '@/features/private-companies/seo/company-seo-snapshot'
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
-import { getSiteUrl } from '@/config/env'
+import type { AnafEvidence } from '@/features/private-companies/api/anaf-secondary'
+import { getSiteUrl, isAnafSecondaryLinksEnabled } from '@/config/env'
 import { createDegradedHeaders, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { droppedSearchKeys } from '@/lib/route-contract'
@@ -25,7 +26,9 @@ export type PrivateCompanyRouteLoaderData = {
   /** The request's origin, so the head's canonical is the same on the server and in the browser. */
   readonly siteUrl?: string
   /** `timed-out`: the server rendered the shell past the SSR deadline, as a 503. */
-  readonly ssrStatus?: 'timed-out'
+  readonly ssrStatus?: 'timed-out' | 'unavailable'
+  readonly omitShareImage?: boolean
+  readonly anaf?: { readonly title: string; readonly evidence: AnafEvidence | 'failed' }
 }
 
 /** Search keys the profile no longer reads: an old link carrying one is moved to the same address without it. */
@@ -87,6 +90,8 @@ export const Route = createFileRoute('/companies/$cui')({
           ),
         )
         .catch(() => undefined)
+      // A browser navigation has no profile head. Do not attach the site's fallback image to a possible evidence page.
+      if (isAnafSecondaryLinksEnabled()) return { cui, omitShareImage: true } satisfies PrivateCompanyRouteLoaderData
       return { cui } satisfies PrivateCompanyRouteLoaderData
     }
 
@@ -103,9 +108,10 @@ export const Route = createFileRoute('/companies/$cui')({
     // API's null is a missing company. Without the public money: the browser reads it after the page (owner,
     // 11 December 2026), as it took seconds for a company paid hundreds of thousands of times and sent those pages
     // out past the deadline.
+    const deadline = createEntityPageSsrDeadline()
     const outcome = await settleWithinDeadline(
       seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui, undefined, { publicMoney: false }) })),
-      createEntityPageSsrDeadline(),
+      deadline,
     )
     if (outcome.status === 'timed-out') {
       await markResponseDegraded()
@@ -113,7 +119,25 @@ export const Route = createFileRoute('/companies/$cui')({
     }
     const { profile, disclosure, disclosureReadAt } = outcome.value
     if (!profile) {
-      throw notFound()
+      if (!isAnafSecondaryLinksEnabled()) throw notFound()
+
+      // Only a missing profile spends the remaining document budget on ANAF.
+      const controller = new AbortController()
+      const read = import('@/features/private-companies/api/anaf-secondary')
+        .then(({ findAnafEvidence }) => findAnafEvidence(cui, controller.signal))
+        .catch(() => 'failed' as const)
+      const result = await settleWithinDeadline(read, deadline)
+      const evidence = result.status === 'resolved' ? result.value : 'failed'
+      if (!evidence) throw notFound()
+      const { anafTitle } = await import('@/features/private-companies/lib/anaf-title')
+      const anaf = { title: anafTitle(cui), evidence } as const
+      if (evidence === 'failed') {
+        controller.abort()
+        await markResponseDegraded()
+        const ssrStatus = result.status === 'timed-out' ? 'timed-out' : 'unavailable'
+        return { cui, anaf, omitShareImage: true, ssrStatus } satisfies PrivateCompanyRouteLoaderData
+      }
+      return { cui, anaf, omitShareImage: true } satisfies PrivateCompanyRouteLoaderData
     }
     const [{ buildCompanySeoSnapshot }, siteUrl] = await Promise.all([
       import('@/features/private-companies/seo/company-seo-snapshot'),
@@ -130,20 +154,19 @@ export const Route = createFileRoute('/companies/$cui')({
       ...(siteUrl ? { siteUrl } : {}),
     } satisfies PrivateCompanyRouteLoaderData
   },
-  // A shell served past the SSR deadline is temporary: no-store and Retry-After (the layout's no-store stands otherwise).
+  // A timeout or failed ANAF check is temporary: no-store and Retry-After.
   // Only an open company keeps the site's AI policy; any other render says no search and no AI input (owner, 1 Dec 2026).
   headers: ({ loaderData }) => {
     const data = loaderData as PrivateCompanyRouteLoaderData | undefined
     return {
-      ...(data?.ssrStatus === 'timed-out' ? createDegradedHeaders() : {}),
+      ...(data?.ssrStatus ? createDegradedHeaders() : {}),
       ...(data?.seo?.open === true ? {} : { 'Content-Signal': CLOSED_COMPANY_CONTENT_SIGNAL }),
     }
   },
-  // The server's render names the company (or, closed, does not: PRIV-GC4D). Without the server's profile — a client
-  // navigation, a 404, a shell past the deadline — the route adds no head: the page names the tab itself, and a
-  // not-found never repeats the address it was given.
+  // An ANAF document names only the code. A 404 never repeats the address it was given.
   head: ({ loaderData, match }) => {
     const data = loaderData as PrivateCompanyRouteLoaderData | undefined
+    if (data?.anaf) return { meta: [{ title: data.anaf.title }, { name: 'robots', content: 'noindex,follow' }] }
     if (!data?.seo) return {}
     return buildPrivateCompanyRouteHead({
       seo: data.seo,

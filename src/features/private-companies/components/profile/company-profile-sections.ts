@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro'
-import { BookText, BriefcaseBusiness, ChartColumn, Landmark, Scale, Table2, type LucideIcon } from 'lucide-react'
+import { BookText, BriefcaseBusiness, Building2, ChartColumn, Landmark, Scale, Table2, type LucideIcon } from 'lucide-react'
 
-export type ProfileSectionId = 'afacerea' | 'bani-publici' | 'activitati' | 'litigii' | 'an-cu-an' | 'registru'
+export type ProfileSectionId = 'afacerea' | 'bani-publici' | 'activitati' | 'litigii' | 'an-cu-an' | 'sedii-secundare' | 'registru'
 
 export type ProfileSection = { readonly id: ProfileSectionId; readonly label: () => string; readonly icon: LucideIcon }
 
@@ -13,5 +13,6 @@ export const PROFILE_SECTIONS: readonly ProfileSection[] = [
   { id: 'an-cu-an', label: () => t`An cu an`, icon: Table2 },
   { id: 'bani-publici', label: () => t`Bani publici`, icon: Landmark },
   { id: 'litigii', label: () => t`Litigii`, icon: Scale },
+  { id: 'sedii-secundare', label: () => t`Sedii secundare (ANAF)`, icon: Building2 },
   { id: 'registru', label: () => t`Registru`, icon: BookText },
 ]

@@ -96,6 +96,8 @@ test.describe('Company profile', () => {
     expect(operations).toEqual(expect.arrayContaining(['CompanyPublicMoney', 'ProcurementAggregates', 'ProcurementDaSupplierNewest', 'ProcurementWinnerContractAwards']))
     // No legacy read (PROC-001).
     expect(operations).not.toContain('ProcurementSupplierRecords')
+    expect(operations).not.toContain('CompanyAnafSecondaryLinks')
+    await expect(page.locator('#sedii-secundare')).toHaveCount(0)
   })
 
   test('shows direct purchases when asked, in the URL, and reads them back', async ({ page }) => {

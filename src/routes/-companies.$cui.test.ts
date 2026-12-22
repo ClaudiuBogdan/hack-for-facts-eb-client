@@ -38,6 +38,9 @@ vi.mock('@/features/private-companies/api/private-company-api', () => ({
   fetchCompanyPublicMoney: vi.fn(async () => null),
 }))
 
+const findEvidence = vi.fn()
+vi.mock('@/features/private-companies/api/anaf-secondary', () => ({ findAnafEvidence: findEvidence }))
+
 const PROFILE = {
   cui: '2816464',
   legalName: 'DEDEMAN SRL',
@@ -314,5 +317,61 @@ describe('/companies/$cui loader', () => {
     expect(notFoundMock).not.toHaveBeenCalled()
     expect(route.headers({ loaderData: data })).toMatchObject({ 'Cache-Control': 'no-store', 'Retry-After': '5' })
     vi.doUnmock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')
+  })
+})
+
+describe('/companies/$cui ANAF document', () => {
+  const params = { cui: '900000026' }
+  const load = async () => {
+    const route = await importRoute()
+    return asServerRender(() => route.loader({ params, context: { queryClient: createQueryClient() } }))
+  }
+
+  beforeEach(async () => {
+    const { isAnafSecondaryLinksEnabled } = await import('@/config/env')
+    vi.mocked(isAnafSecondaryLinksEnabled).mockReturnValue(true)
+    fetchPrivateCompanyProfileMock.mockResolvedValue(null)
+    findEvidence.mockReset()
+    return () => vi.mocked(isAnafSecondaryLinksEnabled).mockReturnValue(false)
+  })
+
+  it('does not ask on a profile or when disabled', async () => {
+    fetchPrivateCompanyProfileMock.mockResolvedValueOnce(PROFILE)
+    await load()
+    const { isAnafSecondaryLinksEnabled } = await import('@/config/env')
+    vi.mocked(isAnafSecondaryLinksEnabled).mockReturnValue(false)
+    await expect(load()).rejects.toBe(notFoundError)
+    expect(findEvidence).not.toHaveBeenCalled()
+  })
+
+  it('keeps the existing 404 for a code with neither profile nor evidence', async () => {
+    findEvidence.mockResolvedValue(null)
+    await expect(load()).rejects.toBe(notFoundError)
+    expect(findEvidence).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns just the evidence and a noindex head with its own title', async () => {
+    const evidence = { historical: false, page: { parents: [{ parentCui: '900000018' }] } }
+    findEvidence.mockResolvedValue(evidence)
+    const loaderData = await load()
+    expect(loaderData).toEqual({ cui: params.cui, omitShareImage: true, anaf: { evidence, title: 'Cod fiscal 900000026 în listele ANAF' } })
+    expect((await importRoute()).head({ params, loaderData })).toEqual({
+      meta: [{ title: 'Cod fiscal 900000026 în listele ANAF' }, { name: 'robots', content: 'noindex,follow' }],
+    })
+  })
+
+  it('keeps failures and timeouts distinct from missing evidence within the profile deadline', async () => {
+    findEvidence.mockRejectedValueOnce(new Error('unavailable'))
+    await expect(load()).resolves.toMatchObject({ anaf: { evidence: 'failed' }, ssrStatus: 'unavailable' })
+    const deadline = await import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')
+    const clock = vi.spyOn(deadline, 'createEntityPageSsrDeadline').mockReturnValue({ deadlineMs: 20, startedAt: 0, now: () => 0 })
+    try {
+      findEvidence.mockImplementation(() => new Promise(() => undefined))
+      await expect(load()).resolves.toMatchObject({ anaf: { evidence: 'failed' }, ssrStatus: 'timed-out' })
+      expect(clock).toHaveBeenCalledTimes(1)
+      expect(findEvidence.mock.calls[1][1].aborted).toBe(true)
+    } finally {
+      clock.mockRestore()
+    }
   })
 })

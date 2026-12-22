@@ -32,6 +32,7 @@ export type CompanyPaymentGrain = (typeof COMPANY_PAYMENT_GRAINS)[number]
 export const privateCompanySearchSchema = lazySchema(
   () =>
     z.object({
+      listaAnaf: z.string().date().optional().catch(undefined),
       plati: z.enum(COMPANY_PAYMENT_GRAINS).optional().catch(undefined),
     }),
   { dropUnreadableKeys: true },
