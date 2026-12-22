@@ -47,6 +47,14 @@ describe('ANAF lists', () => {
     expect(vi.mocked(graphqlQuery).mock.calls.map((call) => call[1])).toEqual([{ cui, first: 20 }, { cui, first: 20, effectiveDate: medium.effectiveDate }])
   })
 
+  it('asks once for a company page, found or not', async () => {
+    const empty = response([])
+    empty.companyAnafSecondaryLinks.selectedEditions = [large]
+    vi.mocked(graphqlQuery).mockResolvedValueOnce(empty)
+    await expect(findAnafEvidence(cui, undefined, false)).resolves.toBeNull()
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
+  })
+
   it('treats INVALID_INPUT alone as absent and lets failures through', async () => {
     const invalid = { message: 'invalid', extensions: { code: 'INVALID_INPUT' } }
     vi.mocked(graphqlQuery).mockRejectedValueOnce(new GraphQLRequestError('invalid', { graphQLErrors: [invalid] }))

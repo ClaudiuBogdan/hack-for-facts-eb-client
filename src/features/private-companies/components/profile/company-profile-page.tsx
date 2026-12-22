@@ -132,7 +132,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   // The count-up driver is module state: an unmount mid-flight would leave it ticking.
   useEffect(() => () => stopCounting(), [])
   const litigation = useCompanyLitigationShown(cui)
-  const anaf = useAnafEvidence(cui, shown !== null)
+  const anaf = useAnafEvidence(cui, { enabled: shown !== null, lookBack: false })
   const evidence = anaf.isSuccess && anaf.data && anaf.data !== 'failed' ? anaf.data : null
   // ANAF's source reported withdrawn by the activities band's history: the head drops the presumed activity at once too.
   const [anafWithdrawnUnder, setAnafWithdrawnUnder] = useState<string | null>(null)

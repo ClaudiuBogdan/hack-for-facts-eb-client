@@ -213,7 +213,7 @@ export function AnafEvidencePage({ cui, seed, date }: {
   readonly seed?: AnafEvidence | 'failed'
   readonly date?: string
 }) {
-  const read = useAnafEvidence(cui, true, seed)
+  const read = useAnafEvidence(cui, { enabled: true, lookBack: true, seed })
   const missing = read.isSuccess && read.data === null
   const title = anafTitle(cui)
   useClientDocumentTitle(missing ? t`Firmă negăsită` : title)

@@ -69,8 +69,11 @@ export async function fetchAnafPage({ signal, ...request }: Request) {
   return mapAnafPage(data, request)
 }
 
-/** The undated read selects the latest edition independently for each class. Only look back if it found nothing. */
-export async function findAnafEvidence(cui: string, signal?: AbortSignal): Promise<AnafEvidence | null> {
+/**
+ * The undated read selects the latest edition independently for each class. Only a code without a profile looks back
+ * through the earlier ones: most companies are in no list, and their pages ask once.
+ */
+export async function findAnafEvidence(cui: string, signal?: AbortSignal, lookBack = true): Promise<AnafEvidence | null> {
   let latest: AnafPage
   try {
     latest = await fetchAnafPage({ cui, signal })
@@ -79,6 +82,7 @@ export async function findAnafEvidence(cui: string, signal?: AbortSignal): Promi
     throw error
   }
   if (latest.parents.length || latest.branches.length) return { page: latest, historical: false }
+  if (!lookBack) return null
   for (const effectiveDate of latest.earlierDates) {
     signal?.throwIfAborted()
     const page = await fetchAnafPage({ cui, effectiveDate, signal })
