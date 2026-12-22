@@ -283,7 +283,8 @@ describe('/entities/group/$cuis loader', () => {
 })
 
 describe('/entities/group/$cuis head', () => {
-  const loaderData: LoaderData = { cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'complete', memberCount: undefined }
+  const loaderData: LoaderData = { cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'complete', memberCount: 2 }
+  const titleOf = (head: ReturnType<GroupRoute['head']>) => head.meta?.find((entry) => 'title' in entry)?.title
   const contentOf = (head: ReturnType<GroupRoute['head']>, name: string) => head.meta?.find((entry) => entry.name === name)?.content
 
   it('keeps the page out of the index, with the normalised address as its canonical', async () => {
@@ -302,15 +303,16 @@ describe('/entities/group/$cuis head', () => {
     const route = await importRoute()
     const cuis = Array.from({ length: 25 }, (_, index) => String(4_000_001 + index))
 
-    const head = route.head({ match: { loaderData: { ...loaderData, cuis }, search: {}, context: { locale: 'ro' } } })
+    const head = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: 25 }, search: {}, context: { locale: 'ro' } } })
 
     expect(contentOf(head, 'description')).toBe('Bugetul însumat al unui grup de 25 de instituții publice: venituri, cheltuieli și instituțiile din grup.')
   })
 
-  it('counts the confirmed members when the identity was read, else the address’s codes', async () => {
+  const WITHOUT_COUNT = 'Bugetul însumat al unui grup de instituții publice: venituri, cheltuieli și instituțiile din grup.'
+
+  it('counts the confirmed members when the identity was read, and no code before that', async () => {
     const route = await importRoute()
     const cuis = ['4267117', '4505359', '999999991']
-    const titleOf = (head: ReturnType<GroupRoute['head']>) => head.meta?.find((entry) => 'title' in entry)?.title
 
     const known = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: 2 }, search: {}, context: { locale: 'ro' } } })
     expect(titleOf(known)).toBe('Grup de 2 instituții publice — Transparenta.eu')
@@ -318,12 +320,29 @@ describe('/entities/group/$cuis head', () => {
     // The canonical stays the address's own.
     expect(known.links?.find((link) => link.rel === 'canonical')?.href).toBe('https://transparenta.eu/entities/group/4267117-4505359-999999991')
 
+    // A late identity: one of the three codes may be no institution, so nothing is counted.
     const unknown = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: undefined }, search: {}, context: { locale: 'ro' } } })
-    expect(titleOf(unknown)).toBe('Grup de 3 instituții publice — Transparenta.eu')
+    expect(titleOf(unknown)).toBe('Grup de instituții publice — Transparenta.eu')
+    expect(contentOf(unknown, 'description')).toBe(WITHOUT_COUNT)
+  })
 
-    // No confirmed member: no count at all.
-    const none = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: 0 }, search: {}, context: { locale: 'ro' } } })
+  it('gives no count when no code is a known institution', async () => {
+    const route = await importRoute()
+
+    const none = route.head({ match: { loaderData: { ...loaderData, memberCount: 0 }, search: {}, context: { locale: 'ro' } } })
+
     expect(titleOf(none)).toBe('Grup de instituții publice — Transparenta.eu')
+    expect(contentOf(none, 'description')).toBe(WITHOUT_COUNT)
+  })
+
+  it('counts the address’s codes over the cap, as the page’s own title does', async () => {
+    const route = await importRoute()
+    const cuis = Array.from({ length: 101 }, (_, index) => String(1_000_001 + index))
+
+    const head = route.head({ match: { loaderData: { ...loaderData, cuis, tooMany: true, memberCount: undefined }, search: {}, context: { locale: 'ro' } } })
+
+    expect(titleOf(head)).toBe('Grup de 101 instituții publice — Transparenta.eu')
+    expect(contentOf(head, 'description')).toBe('Bugetul însumat al unui grup de 101 instituții publice: venituri, cheltuieli și instituțiile din grup.')
   })
 
   it('names the page from ?name= as plain text', async () => {
