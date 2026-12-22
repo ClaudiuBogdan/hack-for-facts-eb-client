@@ -38,13 +38,13 @@ export type StenogrameModel = {
   readonly speakerReady: boolean
   /** Every year the chosen chamber's transcripts cover, newest first. */
   readonly years: readonly number[]
-  /** The year the interventions list is bound to: the address's, else the current one, else the newest with turns. */
+  /** The year the interventions list is bound to: the address's, else the newest with turns. */
   readonly year: number
   /** The year changes the list: unless a speaker or explicit dates already bound the interventions. */
   readonly yearApplies: boolean
   /**
-   * The year the list reads is known. False only while the current year turned out empty and the newest year with turns
-   * is being asked for: the list then pulses, and never says that nothing was recorded.
+   * The year the list reads is known. False only while the words matched nothing in the current year and the newest year
+   * with a match is being asked for: the list then pulses, and never says that nothing was recorded.
    */
   readonly yearReady: boolean
   /** The speech filter without dates: what the activity aggregate takes. */
@@ -101,17 +101,19 @@ export function useStenogrameModel(search: ParliamentSpeechesSearch): Stenograme
   const period = Boolean(search.from || search.to)
   const yearApplies = view === 'sedinte' || (!period && (ranked || speaker.kind === 'none'))
   // The interventions list sends the year's window unless a date or a speaker bounds it. With no year in the address it
-  // is the current one, read at once (the list's own read); only when that year has nothing yet, as in January, does
-  // the activity aggregate say which year is the newest with turns. It takes seconds, so nothing else waits for it.
+  // is the current one, read at once (the list's own read). When that year has nothing, as in January, it is the year
+  // before: every year has turns. Under words that says nothing about a match, so there the activity aggregate names
+  // the newest year with one. That read takes seconds; nothing else waits for it.
   const openYear = view === 'interventii' && yearApplies && !ranked && search.an === undefined
-  const currentYearFilter = useMemo(() => buildParliamentSpeechesFilter(search, { year: currentYear, mandateKeys }), [search, currentYear, mandateKeys])
-  const thisYear = useStenogrameSpeeches(currentYearFilter, q, openYear && speakerReady)
+  const currentYearFilter = useMemo(() => buildParliamentSpeechesFilter(search, { year: currentYear }), [search, currentYear])
+  const thisYear = useStenogrameSpeeches(currentYearFilter, q, openYear)
   const nothingYet = openYear && thisYear.data?.pages[0]?.total === 0
   // Year 0 leaves the read idle (the hook's own `enabled`).
-  const activity = useParliamentSpeechActivity(nothingYet ? currentYear : 0, activityFilter, q)
-  const yearsWithTurns = (nothingYet && activity.data?.availableYears) || []
-  const year = search.an ?? (yearsWithTurns.length > 0 ? Math.max(...yearsWithTurns) : currentYear)
-  const yearReady = !nothingYet || activity.data !== undefined || activity.isError
+  const matches = useParliamentSpeechActivity(nothingYet && q ? currentYear : 0, activityFilter, q)
+  const yearsWithMatches = matches.data?.availableYears ?? []
+  const newestYear = !nothingYet ? currentYear : !q ? currentYear - 1 : yearsWithMatches.length > 0 ? Math.max(...yearsWithMatches) : currentYear
+  const year = search.an ?? newestYear
+  const yearReady = !nothingYet || !q || matches.data !== undefined || matches.isError
   const firstYear = search.camera === 'senat' ? FIRST_YEAR.senat : FIRST_YEAR.any
   const years = Array.from({ length: currentYear - firstYear + 1 }, (_, index) => currentYear - index)
 
