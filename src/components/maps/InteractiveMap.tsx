@@ -88,6 +88,7 @@ import {
   prepareGeoJsonData,
   prepareStyledGeoJsonData,
   resolveCssColorValue,
+  shouldIgnoreViewportPropEcho,
   setGeoJsonSourceData,
   styleToMapFeatureProperties,
   toNumber,
@@ -102,8 +103,6 @@ import {
 } from './map-glyphs';
 
 const MAP_VIEW_EPSILON = 1e-6;
-const VIEWPORT_PROP_ECHO_CENTER_EPSILON = 1e-4;
-const VIEWPORT_PROP_ECHO_ZOOM_EPSILON = 0.06;
 const VIEWPORT_CHANGE_COMMIT_DELAY_MS = 300;
 const PROGRAMMATIC_VIEW_CHANGE_TTL_MS = VIEWPORT_CHANGE_COMMIT_DELAY_MS + 500;
 
@@ -1079,19 +1078,6 @@ function shouldIgnoreProgrammaticViewChange(
   return shouldIgnore;
 }
 
-function shouldIgnoreViewportPropEcho(
-  currentCenter: { lat: number; lng: number },
-  currentZoom: number,
-  nextCenter: { lat: number; lng: number },
-  nextZoom: number,
-): boolean {
-  return (
-    Math.abs(currentCenter.lat - nextCenter.lat) <= VIEWPORT_PROP_ECHO_CENTER_EPSILON &&
-    Math.abs(currentCenter.lng - nextCenter.lng) <= VIEWPORT_PROP_ECHO_CENTER_EPSILON &&
-    Math.abs(currentZoom - nextZoom) <= VIEWPORT_PROP_ECHO_ZOOM_EPSILON
-  );
-}
-
 function getContainerPoint(
   map: MapLibreMap,
   event: MouseEvent,
@@ -1752,7 +1738,11 @@ const MapLibreInteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
       popup.remove();
       popupRef.current = null;
       container.removeEventListener('wheel', handlePreMapWheelCapture, { capture: true });
-      map.remove();
+      try {
+        map.remove();
+      } catch {
+        // MapLibre can still fail to start after the check: its half-built map throws here, which would break the next page.
+      }
       mapRef.current = null;
     };
     // The map instance is intentionally created once for this mounted component.
@@ -2502,8 +2492,9 @@ MapLibreInteractiveMap.displayName = 'MapLibreInteractiveMap';
 /** MapLibre's map, or a plain canvas one in a browser without the WebGL 2 that MapLibre needs. */
 export function InteractiveMap(props: InteractiveMapProps) {
   const [webGl] = useState(supportsWebGl2);
+  const center = useMemo(() => normalizeLatLng(props.center ?? DEFAULT_MAP_CENTER), [props.center]);
   if (webGl || !props.geoJsonData) return <MapLibreInteractiveMap {...props} />;
-  return <CanvasMap {...props} center={normalizeLatLng(props.center ?? DEFAULT_MAP_CENTER)} zoom={props.zoom ?? DEFAULT_MAP_ZOOM} maxBounds={normalizeBounds(props.maxBounds ?? DEFAULT_MAX_BOUNDS)} />;
+  return <CanvasMap {...props} center={center} zoom={props.zoom ?? DEFAULT_MAP_ZOOM} maxBounds={normalizeBounds(props.maxBounds ?? DEFAULT_MAX_BOUNDS)} />;
 }
 
 function setMapReadyTestIds(map: MapLibreMap): void {

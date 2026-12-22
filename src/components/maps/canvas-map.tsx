@@ -4,8 +4,17 @@ import type { Feature, FeatureCollection, GeoJsonObject, Geometry, Position } fr
 import { Minus, Plus } from 'lucide-react'
 import { Analytics } from '@/lib/analytics'
 import type { InteractiveMapProps } from './InteractiveMap'
-import { COUNTY_BOUNDARY_STYLE, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, GROUP_BOUNDARY_STYLE, HIGHLIGHT_FEATURE_STYLE, SELECTED_GROUP_BOUNDARY_STYLE } from './constants'
+import {
+  COUNTY_BOUNDARY_STYLE,
+  DEFAULT_FEATURE_STYLE,
+  DEFAULT_MAX_ZOOM,
+  DEFAULT_MIN_ZOOM,
+  GROUP_BOUNDARY_STYLE,
+  HIGHLIGHT_FEATURE_STYLE,
+  SELECTED_GROUP_BOUNDARY_STYLE,
+} from './constants'
 import type { UatFeature } from './interfaces'
+import { resolveCssColorValue, shouldIgnoreViewportPropEcho } from './interactive-map-data'
 import type { InteractiveMapFeatureStyle } from './map-types'
 import { buildHeatmapDataMap, createTooltipContent, getStyleForFeature } from './utils'
 
@@ -32,6 +41,8 @@ interface Shape {
 interface Drawn {
   readonly shape: Shape
   readonly style: InteractiveMapFeatureStyle
+  /** Thinner over the whole country, as the WebGL map draws the ~3,200 places. */
+  readonly thinned?: boolean
 }
 
 const DRAG_FROM_PX = 4
@@ -110,7 +121,7 @@ function draw({
   const [left, top] = pathPoint(view, -size.width / 2, -size.height / 2)
   const [right, bottom] = pathPoint(view, size.width / 2, size.height / 2)
   context.setTransform(scale, 0, 0, scale, -left * scale, -top * scale)
-  for (const { shape, style } of items) {
+  for (const { shape, style, thinned } of items) {
     if (shape.box[0] > right || shape.box[2] < left || shape.box[1] > bottom || shape.box[3] < top) continue
     if (style.fillColor && style.fillOpacity !== 0) {
       context.globalAlpha = style.fillOpacity ?? 1
@@ -121,7 +132,7 @@ function draw({
       const dash = typeof style.dashArray === 'string' ? style.dashArray.split(/[\s,]+/u).map(Number) : (style.dashArray ?? [])
       context.globalAlpha = style.opacity ?? 1
       context.strokeStyle = style.color
-      context.lineWidth = (style.weight * thin * density) / scale
+      context.lineWidth = (style.weight * (thinned ? thin : 1) * density) / scale
       context.setLineDash(dash.map((length) => (length * density) / scale))
       context.stroke(shape.path)
     }
@@ -177,12 +188,17 @@ export function CanvasMap({
   const places = useRef<HTMLCanvasElement>(null)
   const pointed = useRef<HTMLCanvasElement>(null)
   const details = useRef<HTMLDivElement>(null)
-  const press = useRef<{ readonly x: number; readonly y: number; moved: boolean } | null>(null)
+  const press = useRef<{ readonly pointer: number; readonly x: number; readonly y: number; moved: boolean } | null>(null)
   const [size, setSize] = useState<Size>({ width: 0, height: 0 })
   const [view, setView] = useState<View>({ lat: center.lat, lng: center.lng, zoom })
   const [hover, setHover] = useState<{ readonly shape: Shape; readonly x: number; readonly y: number } | null>(null)
 
-  useEffect(() => setView({ lat: center.lat, lng: center.lng, zoom }), [center.lat, center.lng, zoom])
+  const [openedAt] = useState(zoom)
+  // A new `center` with the same numbers still counts: the page asks for that place again.
+  useEffect(
+    () => setView((previous) => (shouldIgnoreViewportPropEcho(previous, previous.zoom, center, zoom) ? previous : { lat: center.lat, lng: center.lng, zoom })),
+    [center, zoom],
+  )
   useLayoutEffect(() => {
     const element = frame.current
     if (!element) return undefined
@@ -199,7 +215,11 @@ export function CanvasMap({
   const shapes = useMemo(() => shapesOf(geoJsonData), [geoJsonData])
   const drawn = useMemo(() => {
     const heatmapDataMap = buildHeatmapDataMap(heatmapData)
-    return shapes.map((shape) => ({ shape, style: getStyleForFeature(shape.feature, { heatmapDataMap, getFeatureStyle, highlightedFeatureId, alwaysResolveFeatureStyle }) }))
+    return shapes.map((shape) => {
+      const style = { ...DEFAULT_FEATURE_STYLE, ...getStyleForFeature(shape.feature, { heatmapDataMap, getFeatureStyle, highlightedFeatureId, alwaysResolveFeatureStyle }) }
+      // A canvas takes no CSS variables.
+      return { shape, style: { ...style, fillColor: resolveCssColorValue(style.fillColor, '#f0f0f0'), color: resolveCssColorValue(style.color, '#cccccc') }, thinned: true }
+    })
   }, [shapes, heatmapData, getFeatureStyle, highlightedFeatureId, alwaysResolveFeatureStyle])
   const lines = useMemo(
     () => [
@@ -211,7 +231,6 @@ export function CanvasMap({
   )
 
   useLayoutEffect(() => {
-    // The whole country shows ~3,200 places: thin their borders there, as the WebGL map does.
     const thin = mapViewType === 'UAT' ? Math.min(1, Math.max(0.25, (view.zoom - 5) / 4)) : 1
     draw({ canvas: places.current, size, view, items: [...drawn, ...lines], thin })
     if (layers.current) layers.current.style.transform = ''
@@ -255,9 +274,9 @@ export function CanvasMap({
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || press.current) return
     event.currentTarget.setPointerCapture?.(event.pointerId)
-    press.current = { ...at(event), moved: false }
+    press.current = { pointer: event.pointerId, ...at(event), moved: false }
   }
   const onPointerMove = (event: PointerEvent) => {
     const point = at(event)
@@ -268,6 +287,7 @@ export function CanvasMap({
       setHover(shape ? { shape, ...point } : null)
       return
     }
+    if (event.pointerId !== pressed.pointer) return
     const [dx, dy] = [point.x - pressed.x, point.y - pressed.y]
     if (!pressed.moved && Math.hypot(dx, dy) < DRAG_FROM_PX) return
     pressed.moved = true
@@ -277,8 +297,8 @@ export function CanvasMap({
   }
   const onPointerUp = (event: PointerEvent) => {
     const pressed = press.current
+    if (!pressed || event.pointerId !== pressed.pointer) return
     press.current = null
-    if (!pressed) return
     const point = at(event)
     if (pressed.moved) {
       moveTo({ ...unproject(...pathPoint(view, pressed.x - point.x, pressed.y - point.y)), zoom: view.zoom })
@@ -320,7 +340,7 @@ export function CanvasMap({
         aria-label={t`Hartă`}
         className="absolute inset-0 cursor-grab active:cursor-grabbing"
         // Zoomed in, one finger moves the map; before that, it scrolls the page.
-        style={{ touchAction: view.zoom > zoom ? 'none' : 'pan-y' }}
+        style={{ touchAction: view.zoom > openedAt ? 'none' : 'pan-y' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
