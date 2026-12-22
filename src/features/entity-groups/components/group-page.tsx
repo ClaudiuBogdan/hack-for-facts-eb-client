@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { plural, t } from '@lingui/core/macro'
+import { t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Users } from 'lucide-react'
@@ -23,6 +23,7 @@ import type { TMonth, TQuarter } from '@/schemas/reporting'
 import { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
 import { useGroupTransfers } from '../hooks/use-group-transfers'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
+import { automaticTitle } from '../lib/group-title'
 import { GroupBreakdown } from './group-breakdown'
 import { GroupHeader } from './group-header'
 import { GroupMapSection } from './group-map'
@@ -38,10 +39,6 @@ type GroupPageProps = {
 }
 
 type Locale = 'ro' | 'en'
-
-/** „Grup de 7 instituții publice", „Grup de 25 de instituții publice"; no count for none: the route head's words. */
-const automaticTitle = (count: number): string =>
-  count === 0 ? t`Grup de instituții publice` : plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
 
 type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure' | 'excludeTransfers' | 'mapKey'>>
 

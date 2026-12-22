@@ -81,7 +81,7 @@ describe('split catalogues', () => {
     const { getCatalogNamesForPathname } = await setup()
     const pair = getCatalogNamesForPathname(entity.pathname)
     expect(pair).toEqual(['core', 'entities'])
-    for (const path of ['/entities', '/entities/group/4305857,4221306', '/entity-analytics', '/provocare', '/provocare/notificari', '/primarie/4305857/buget/provocari']) {
+    for (const path of ['/entities', '/entities/group', '/entities/group/4305857,4221306', '/entity-analytics', '/provocare', '/provocare/notificari', '/primarie/4305857/buget/provocari']) {
       expect(getCatalogNamesForPathname(path)).toBe(pair)
     }
     for (const path of ['/entities-map', '/entity-analytics-old', '/primarii', '/public-institutions']) {
