@@ -54,6 +54,11 @@ vi.mock('@tanstack/react-router', () => ({
   notFound: () => Object.assign(new Error('NotFound'), { isNotFound: true }),
 }))
 
+// The pages a code that is no institution may have of its own; none, unless a test says so.
+const ownPagesMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({ ...(await importOriginal<object>()), graphqlQuery: ownPagesMock }))
+const NO_OWN_PAGE = { publicEnterprise: null, company: null, ngoOrganizationProfile: null }
+
 vi.mock('@tanstack/react-start', () => ({
   createIsomorphicFn: createIsomorphicFnMock,
 }))
@@ -350,10 +355,26 @@ describe('primarie index route', () => {
   it('answers 404 for no CUI at all and for an entity the API does not know', async () => {
     const route = await importRoute()
     const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), prefetchQuery: vi.fn(), getQueryData: vi.fn().mockReturnValue(null) }
+    ownPagesMock.mockResolvedValue(NO_OWN_PAGE)
 
     await expect(route.loader({ context: { queryClient }, params: { cui: 'abc' }, location: { search: {} } })).rejects.toMatchObject({ isNotFound: true })
     expect(queryClient.ensureQueryData).not.toHaveBeenCalled()
-    await expect(route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: {} } })).rejects.toMatchObject({ isNotFound: true })
+    await expect(route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: {} }, abortController: new AbortController() })).rejects.toMatchObject({ isNotFound: true })
+  })
+
+  it('moves a code that is no institution to its own page, on both views', async () => {
+    const route = await importRoute()
+    const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), prefetchQuery: vi.fn(), getQueryData: vi.fn().mockReturnValue(null) }
+    ownPagesMock.mockResolvedValue({ ...NO_OWN_PAGE, company: { cui: '123' } })
+
+    for (const [native, search] of [[false, {}], [true, { view: 'ins' }]] as const) {
+      deployment.native = native
+      await expect(route.loader({ context: { queryClient }, params: { cui: '123' }, location: { search }, abortController: new AbortController() })).rejects.toMatchObject({
+        to: '/companies/$cui',
+        params: { cui: '123' },
+        statusCode: 301,
+      })
+    }
   })
 
   it('warms blocking queries without starting cancellable background work on the server', async () => {

@@ -1,6 +1,6 @@
 ---
-title: "Niculae Pavel Af — Buget 2025 — Transparenta.eu"
-description: "Niculae Pavel Af: fără date de execuție bugetară pentru 2025."
+title: "Exemplu Familial Af — Buget 2025 — Transparenta.eu"
+description: "Exemplu Familial Af: fără date de execuție bugetară pentru 2025."
 url: http://127.0.0.1:3015/entities/1
 language: ro
 cui: "1"
@@ -9,7 +9,7 @@ currency: RON
 retrieved: 2026-11-28T16:55:40.791Z
 ---
 
-# Niculae Pavel Af
+# Exemplu Familial Af
 
 CUI: 1
 

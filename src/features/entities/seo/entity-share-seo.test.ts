@@ -181,12 +181,12 @@ describe('buildEntityRouteHead', () => {
   it('says the year has no budget data when the page shows none, never implying figures', () => {
     const description = metaContent(
       headFor({
-        snapshot: { ...BUCHAREST, cui: '1', name: 'NICULAE PAVEL AF', entityType: null, countyName: null, totalIncome: null, totalExpenses: null, budgetBalance: null },
+        snapshot: { ...BUCHAREST, cui: '1', name: 'EXEMPLU FAMILIAL AF', entityType: null, countyName: null, totalIncome: null, totalExpenses: null, budgetBalance: null },
       }).meta,
       { name: 'description' },
     )
 
-    expect(description).toBe('Niculae Pavel Af: fără date de execuție bugetară pentru 2025.')
+    expect(description).toBe('Exemplu Familial Af: fără date de execuție bugetară pentru 2025.')
   })
 
   it('makes no claim about the budget when it was not read (the INS view names the entity from its identity)', () => {
@@ -241,6 +241,14 @@ describe('buildEntityRouteHead', () => {
     expect(head.links).toEqual([])
     expect(metaContent(head.meta, { property: 'og:url' })).toBeUndefined()
     expect(head.scripts).toEqual([])
+  })
+
+  it('keeps a budget reporter that is not on the institutions list out of the index', () => {
+    const { meta, links, scripts } = headFor({ snapshot: { ...BUCHAREST, unlisted: true } })
+
+    expect(metaContent(meta, { name: 'robots' })).toBe('noindex,follow')
+    expect(links).toEqual([])
+    expect(scripts).toEqual([])
   })
 
   it('never indexes /primarie, which shares the builder', () => {
