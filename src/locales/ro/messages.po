@@ -24502,7 +24502,7 @@ msgstr "Decizii ale instanțelor"
 msgid "Decizii care numesc în titlu actul asupra căruia se pronunță."
 msgstr "Decizii care numesc în titlu actul asupra căruia se pronunță."
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:501
+#: src/features/justice/components/hub/justice-hub-bands.tsx:506
 msgid "Decizii CCR preluate, pe ani"
 msgstr "Decizii CCR preluate, pe ani"
 
@@ -25906,9 +25906,14 @@ msgstr ""
 msgid "din {counties}, după înregistrate"
 msgstr "din {counties}, după înregistrate"
 
+#. placeholder {0}: dayText(snapshot.decisions.readAt)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:93
-msgid "din {echrFrom}, una pentru fiecare hotărâre"
-msgstr "din {echrFrom}, una pentru fiecare hotărâre"
+msgid "din {echrFrom}, citite pe {0}"
+msgstr "din {echrFrom}, citite pe {0}"
+
+#: src/features/justice/components/hub/justice-hub-bands.tsx:93
+#~ msgid "din {echrFrom}, una pentru fiecare hotărâre"
+#~ msgstr "din {echrFrom}, una pentru fiecare hotărâre"
 
 #: src/features/legal/lib/analytics-years-band.ts:98
 msgid "Din {first}"
@@ -26897,7 +26902,7 @@ msgstr "doar dacă raportul e depus: {0}"
 #~ msgstr "Doar deciziile preluate până acum, nu toate deciziile Curții; fără dată, doar anul."
 
 #. placeholder {0}: dayText(snapshot.decisions.readAt)
-#: src/features/justice/components/hub/justice-hub-bands.tsx:504
+#: src/features/justice/components/hub/justice-hub-bands.tsx:509
 msgid "Doar deciziile preluate până la {0}, nu toate deciziile Curții; fără dată, doar anul."
 msgstr "Doar deciziile preluate până la {0}, nu toate deciziile Curții; fără dată, doar anul."
 
@@ -26932,8 +26937,8 @@ msgid "Doar grupul: toate voturile la care grupul a participat. Dacă alegi o va
 msgstr "Doar grupul: toate voturile la care grupul a participat. Dacă alegi o variantă, vezi doar voturile în care aceasta a fost cea mai frecventă în grup. La egalitate pe primul loc, votul nu apare."
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:491
-msgid "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
-msgstr "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
+#~ msgid "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
+#~ msgstr "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
 
 #. placeholder {0}: changes.before.map(lineLabel).join(', ')
 #: src/features/elections/analytics/components/partide-charts.tsx:320
@@ -34342,6 +34347,12 @@ msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România
 #: src/features/justice/lib/justice-page-titles.ts:64
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
+
+#. placeholder {0}: echr[0]?.key ?? ''
+#. placeholder {1}: dayText(snapshot.decisions.readAt)
+#: src/features/justice/components/hub/justice-hub-bands.tsx:492
+msgid "Hotărârile din {0} încoace, citite pe {1}, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
+msgstr "Hotărârile din {0} încoace, citite pe {1}, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
 
 #: src/features/justice/lib/echr-text.ts:96
 msgid "Hotărârile din {ECHR_FIRST_WHOLE_YEAR} încoace sunt toate cele de pe HUDOC (verificat pe 7 octombrie 2026); {partial} e preluat parțial ({held} din {ECHR_HUDOC_JUDGMENTS_BEFORE_WHOLE})."
@@ -65933,7 +65944,7 @@ msgstr "Toate formele"
 msgid "Toate grupurile"
 msgstr "Toate grupurile"
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:495
+#: src/features/justice/components/hub/justice-hub-bands.tsx:500
 msgid "Toate hotărârile, an de an"
 msgstr "Toate hotărârile, an de an"
 

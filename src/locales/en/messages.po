@@ -24502,7 +24502,7 @@ msgstr "Court decisions"
 msgid "Decizii care numesc în titlu actul asupra căruia se pronunță."
 msgstr "Decisions that name in their title the act they rule on."
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:501
+#: src/features/justice/components/hub/justice-hub-bands.tsx:506
 msgid "Decizii CCR preluate, pe ani"
 msgstr "CCR decisions captured, by year"
 
@@ -25906,9 +25906,14 @@ msgstr "Din {awarded} atribuiți în această selecție, {withheld} revin unor c
 msgid "din {counties}, după înregistrate"
 msgstr "of {counties}, by registered"
 
+#. placeholder {0}: dayText(snapshot.decisions.readAt)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:93
-msgid "din {echrFrom}, una pentru fiecare hotărâre"
-msgstr "since {echrFrom}, one per judgment"
+msgid "din {echrFrom}, citite pe {0}"
+msgstr "since {echrFrom}, read on {0}"
+
+#: src/features/justice/components/hub/justice-hub-bands.tsx:93
+#~ msgid "din {echrFrom}, una pentru fiecare hotărâre"
+#~ msgstr "since {echrFrom}, one per judgment"
 
 #: src/features/legal/lib/analytics-years-band.ts:98
 msgid "Din {first}"
@@ -26897,7 +26902,7 @@ msgstr "only if the report is filed: {0}"
 #~ msgstr "Only the decisions captured so far, not all of the Court's; no date, only the year."
 
 #. placeholder {0}: dayText(snapshot.decisions.readAt)
-#: src/features/justice/components/hub/justice-hub-bands.tsx:504
+#: src/features/justice/components/hub/justice-hub-bands.tsx:509
 msgid "Doar deciziile preluate până la {0}, nu toate deciziile Curții; fără dată, doar anul."
 msgstr "Only the decisions captured by {0}, not all of the Court's decisions; no date, only the year."
 
@@ -26932,8 +26937,8 @@ msgid "Doar grupul: toate voturile la care grupul a participat. Dacă alegi o va
 msgstr "Select a group to see every vote it took part in. Select a choice to see only votes where that choice was the most frequent in the group. Ties for first place are excluded."
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:491
-msgid "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
-msgstr "Judgments only, each once (not its translation), without admissibility decisions or communications."
+#~ msgid "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
+#~ msgstr "Judgments only, each once (not its translation), without admissibility decisions or communications."
 
 #. placeholder {0}: changes.before.map(lineLabel).join(', ')
 #: src/features/elections/analytics/components/partide-charts.tsx:320
@@ -34346,6 +34351,12 @@ msgstr "The European Court of Human Rights' judgments in cases with Romania and 
 #: src/features/justice/lib/justice-page-titles.ts:64
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 msgstr "The European Court of Human Rights’ judgments in cases against Romania since 2009: how many a year, how many applications they decide, how long they waited, with a link to the text on HUDOC. Applicants are not named."
+
+#. placeholder {0}: echr[0]?.key ?? ''
+#. placeholder {1}: dayText(snapshot.decisions.readAt)
+#: src/features/justice/components/hub/justice-hub-bands.tsx:492
+msgid "Hotărârile din {0} încoace, citite pe {1}, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
+msgstr "Judgments since {0}, read on {1}, each once (not its translation), without admissibility decisions or communications."
 
 #: src/features/justice/lib/echr-text.ts:96
 msgid "Hotărârile din {ECHR_FIRST_WHOLE_YEAR} încoace sunt toate cele de pe HUDOC (verificat pe 7 octombrie 2026); {partial} e preluat parțial ({held} din {ECHR_HUDOC_JUDGMENTS_BEFORE_WHOLE})."
@@ -65937,7 +65948,7 @@ msgstr "All forms"
 msgid "Toate grupurile"
 msgstr "All groups"
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:495
+#: src/features/justice/components/hub/justice-hub-bands.tsx:500
 msgid "Toate hotărârile, an de an"
 msgstr "All the judgments, year by year"
 
