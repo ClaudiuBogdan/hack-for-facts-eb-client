@@ -26,7 +26,7 @@ export const Route = createFileRoute('/justice/analytics')({
   // The page's keys; the server read takes the question they ask (`questionOf`), and shares each of its reads with every question that makes it.
   loaderDeps: ({ search }) => ({ search }),
   loader: async ({ deps }): Promise<JusticeAnalysisServerRead> => {
-    if (!shouldBlockLoaderForSsr()) return { seed: [], complete: true }
+    if (!shouldBlockLoaderForSsr()) return { seed: [], dates: null, complete: true }
     const { readAnalysisForSsr } = await import('@/features/justice/api/justice-analysis-ssr')
     return readAnalysisForSsr(deps.search)
   },

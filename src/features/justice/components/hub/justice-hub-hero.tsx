@@ -87,10 +87,11 @@ function HubSourceLine({ snapshot, className }: { readonly snapshot: JusticeHubS
       Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {firstWhole} sunt doar dosarele modificate mai târziu, o parte
       necunoscută din ce au judecat instanțele.
     </Trans>,
-    <Trans key="frozen">
-      Preluarea s-a oprit: ultima modificare de pe portal e din {dayText(snapshot.asOf.portalModifiedAt)}, ultima dată din arhiva Înaltei Curți din{' '}
-      {dayText(snapshot.asOf.iccjArchiveDate)}.
+    <Trans key="read">
+      Cifrele au fost citite pe {dayText(snapshot.capturedAt)}; cea mai nouă modificare de pe portal era atunci din {dayText(snapshot.asOf.portalModifiedAt)}.
     </Trans>,
+    // The archive's capture alone stopped; the portal's runs every day.
+    <Trans key="frozen">Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din {dayText(snapshot.asOf.iccjArchiveDate)}.</Trans>,
     <Trans key="privacy">Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică. Persoanele sunt doar numărate.</Trans>,
   ]
   // Its counts hold the ÎCCJ archive's cases too, which run past the Portal's last modification: both dates are said.

@@ -138,6 +138,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'JudicialCourtPage',
   'JudicialRelatedCases',
   'JusticeAnalysisCaseload',
+  'JusticeSourceDates',
   'LegalActAccess',
   'LegalActDetail',
   'LegalActsDirectory',
