@@ -159,6 +159,32 @@ export async function fetchElectionResult(contest: ElectionResultTarget, signal?
   return resultResponseSchema.parse(data).electionResult
 }
 
+/** What a past edition's result needs to say who came first: the names, the votes and everything that can qualify them. */
+const EDITION_FIELDS = `tallies(measures: ["votes", "mandates"]) { candidate { label } measure allocationPhase countedPopulation ${SHARE} ${COMPETITOR} ${QUALITY} } turnout { measure ${QUALITY} } race { tied marginVotes marginPoints issues }`
+const editionResultSchema = electionResultSchema.pick({ tallies: true, turnout: true, race: true })
+/** The API takes 50 aliases and 500 fields a request; an edition is 31 fields. */
+const MOST_EDITIONS = 15
+
+/** Several elections' results for the whole country in one request, in the order asked; `null` where the API has none. */
+export async function fetchEditionResults(targets: readonly ElectionResultTarget[], signal?: AbortSignal): Promise<readonly (ElectionResult | null)[]> {
+  if (targets.length === 0) return []
+  if (targets.length > MOST_EDITIONS) throw new Error('Too many editions in one read')
+  const variables: Record<string, string | null> = {}
+  const parameters: string[] = []
+  const fields = targets.map((target, index) => {
+    variables[`o${index}`] = target.occurrenceKey
+    variables[`f${index}`] = target.office
+    variables[`c${index}`] = target.contestKey
+    parameters.push(`$o${index}: ID!`, `$f${index}: String!`, `$c${index}: ID`)
+    return `e${index}: electionResult(occurrenceKey: $o${index}, office: $f${index}, scopeKey: "national", contestKey: $c${index}) { ${EDITION_FIELDS} }`
+  })
+  const data = await graphqlQuery<Record<string, unknown>>(`query ElectionsEditionResults(${parameters.join(', ')}) { ${fields.join(' ')} }`, variables, { operationName: 'ElectionsEditionResults', signal, auth: 'none' })
+  return targets.map((_, index) => {
+    const result = editionResultSchema.nullable().parse(data[`e${index}`])
+    return result && { ...result, contest: null, participation: null, coverage: [] }
+  })
+}
+
 export const electionScopePlacesQuery = (search: string) => /* GraphQL */ `
   query ElectionScopePlaces($occurrenceKey: ID!, $office: String!, $contestKey: ID, $scopeType: ElectionPlaceType!, ${search ? '$placeSearch: String,' : ''} $page: Int!, $pageSize: Int!) {
     electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, contestKey: $contestKey, scopeType: $scopeType, ${search ? 'placeSearch: $placeSearch,' : ''} page: $page, pageSize: $pageSize) {

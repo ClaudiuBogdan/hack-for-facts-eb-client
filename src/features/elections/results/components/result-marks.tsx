@@ -17,7 +17,7 @@ export function Swatch({ row, className }: { readonly row: Contender; readonly c
   return <span className={cn('inline-block size-2.5 shrink-0 rounded-[2px]', row.paint.swatch, className)} aria-hidden="true" />
 }
 
-function LegendItem({ row, strength, count }: { readonly row: Contender; readonly strength?: string; readonly count: ReactNode }) {
+export function LegendItem({ row, strength, count }: { readonly row: Contender; readonly strength?: string; readonly count: ReactNode }) {
   return (
     <li className="inline-flex min-w-0 items-center gap-1.5" title={row.full}>
       <Swatch row={row} className={strength} />
