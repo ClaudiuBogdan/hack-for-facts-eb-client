@@ -10599,7 +10599,7 @@ msgstr "Analize"
 msgid "Analize ale achizițiilor publice"
 msgstr "Analize ale achizițiilor publice"
 
-#: src/features/justice/lib/justice-page-titles.ts:27
+#: src/features/justice/lib/justice-page-titles.ts:50
 msgid "Analize ale dosarelor"
 msgstr "Analize ale dosarelor"
 
@@ -14846,7 +14846,7 @@ msgstr "Câte acte se publică pe an?"
 msgid "Câte alte acte din corpus îl citează."
 msgstr "Câte alte acte din corpus îl citează."
 
-#: src/features/justice/lib/justice-page-titles.ts:31
+#: src/features/justice/lib/justice-page-titles.ts:54
 msgid "Câte dosare au instanțele din România, pe instanțe, județe, materii, etape și ani: întreabă și compară, de pe portalul instanțelor. Persoanele nu sunt numite."
 msgstr "Câte dosare au instanțele din România, pe instanțe, județe, materii, etape și ani: întreabă și compară, de pe portalul instanțelor. Persoanele nu sunt numite."
 
@@ -19406,9 +19406,13 @@ msgstr "Comparații gata făcute"
 #~ msgid "Comparații predefinite"
 #~ msgstr "Comparații predefinite"
 
+#: src/routes/connect/mcp.tsx:62
+msgid "Compare Bucharest city hall’s own spending in 2023 and 2024, excluding funded institutions. Cite each year’s exact result link, reporting scope, currency and publisher."
+msgstr "Compară cheltuielile proprii ale Primăriei Municipiului București din 2023 și 2024, fără instituțiile finanțate. Pentru fiecare an, indică linkul exact al rezultatului, ce include totalul, moneda și instituția care publică datele."
+
 #: src/routes/connect/mcp.tsx:48
-msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
-msgstr "Compară cheltuielile Bucureștiului din 2023 și 2024. Indică perioada de raportare, moneda și linkul către sursă pentru fiecare cifră."
+#~ msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+#~ msgstr "Compară cheltuielile Bucureștiului din 2023 și 2024. Indică perioada de raportare, moneda și linkul către sursă pentru fiecare cifră."
 
 #: src/components/entities/views/ins-stats-view.derived.ts:98
 msgid "Compare with death rate and migration to understand if growth is structural or temporary."
@@ -19618,6 +19622,14 @@ msgstr "Conectare"
 #: src/features/ngos/components/ngo-profile-page.tsx:877
 #~ msgid "conectat"
 #~ msgstr ""
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Conectează un asistent AI la serverul MCP public, cu acces doar în citire, pentru a consulta bugete, achiziții publice și alte date din România."
+msgstr "Conectează un asistent AI la serverul MCP public, cu acces doar în citire, pentru a consulta bugete, achiziții publice și alte date din România."
+
+#: src/routes/connect/mcp.tsx:26
+msgid "Conectează-te la Transparenta MCP"
+msgstr "Conectează-te la Transparenta MCP"
 
 #: src/features/justice/components/data-trust.tsx:245
 #~ msgid "Conexiune API în pregătire"
@@ -26834,6 +26846,10 @@ msgstr "Dosare în apel, {year}"
 msgid "Dosare la judecătorii la 1.000 de locuitori, {year}"
 msgstr "Dosare la judecătorii la 1.000 de locuitori, {year}"
 
+#: src/features/justice/lib/justice-page-titles.ts:43
+msgid "dosare și statistici"
+msgstr "dosare și statistici"
+
 #: src/features/justice/components/court/justice-court-page.tsx:103
 #: src/features/justice/components/court/justice-court-page.tsx:138
 #: src/features/justice/lib/analysis-text.ts:179
@@ -26922,7 +26938,7 @@ msgid "Dosarul {0}"
 msgstr "Dosarul {0}"
 
 #: src/features/justice/components/case/justice-case-head.tsx:106
-#: src/features/justice/lib/justice-page-titles.ts:46
+#: src/features/justice/lib/justice-page-titles.ts:69
 msgid "Dosarul {number}"
 msgstr "Dosarul {number}"
 
@@ -33747,7 +33763,7 @@ msgstr "Hotărârile anului"
 msgid "Hotărârile CEDO"
 msgstr "Hotărârile CEDO"
 
-#: src/features/justice/lib/justice-page-titles.ts:36
+#: src/features/justice/lib/justice-page-titles.ts:59
 msgid "Hotărârile CEDO în cauze cu România"
 msgstr "Hotărârile CEDO în cauze cu România"
 
@@ -33759,7 +33775,7 @@ msgstr "Hotărârile CEDO în cauze cu România, în {year}"
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
 msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
 
-#: src/features/justice/lib/justice-page-titles.ts:41
+#: src/features/justice/lib/justice-page-titles.ts:64
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 
@@ -51810,6 +51826,10 @@ msgstr "Portalul a fost preluat după data ultimei modificări a dosarelor. Îna
 #~ msgid "Portalul a fost preluat întreg din {0}. Anii dinainte au doar dosarele încă active mai târziu, iar ultimul an se oprește în {1}."
 #~ msgstr "Portalul a fost preluat întreg din {0}. Anii dinainte au doar dosarele încă active mai târziu, iar ultimul an se oprește în {1}."
 
+#: src/features/entities/agent/entity-markdown.ts:391
+msgid "Portalul de rapoarte Forexebug"
+msgstr "Portalul de rapoarte Forexebug"
+
 #: src/features/justice/components/court/justice-court-page.tsx:86
 #~ msgid "Portalul instanțelor nu are o instanță cu codul {code}."
 #~ msgstr "Portalul instanțelor nu are o instanță cu codul {code}."
@@ -65558,6 +65578,10 @@ msgstr "Agentul Transparenta"
 #~ msgid "Transparenta există datorită oamenilor care o susțin: cu timp, idei, date sau o ușă deschisă atunci când conta."
 #~ msgstr "Transparenta există datorită oamenilor care o susțin: cu timp, idei, date sau o ușă deschisă atunci când conta."
 
+#: src/components/footer/AppFooter.tsx:61
+msgid "Transparenta MCP"
+msgstr "Transparenta MCP"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:363
 msgid "Transparenta nu adună achizițiile acestui furnizor, așa că achiziția nu are cu ce să fie comparată."
 msgstr "Transparenta nu adună achizițiile acestui furnizor, așa că achiziția nu are cu ce să fie comparată."
@@ -67268,6 +67292,10 @@ msgstr "Folosește un client MCP pentru a consulta bugete publice, achiziții ș
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:148
 msgid "Use both sides when you want high and low extremes."
 msgstr "Folosiți ambele părți când doriți extreme maxime și minime."
+
+#: src/routes/connect/mcp.tsx:65
+msgid "Use EXECUTION_DETAILED for the municipality alone or EXECUTION_AGG_PRINCIPAL to include funded institutions. Keep every parameter in the returned link."
+msgstr "Folosește EXECUTION_DETAILED pentru primărie sau EXECUTION_AGG_PRINCIPAL pentru a include instituțiile finanțate. Păstrează toți parametrii din linkul primit."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:575
 msgid "Use first group member"

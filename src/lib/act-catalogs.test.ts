@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { FULL_CATALOGUE_STORED } from './catalog-scopes'
 
 // The real Lingui: the shared test stand-in neither keeps messages nor fires change.
 vi.mock('@lingui/core', async () => {
@@ -71,7 +72,7 @@ describe('split catalogues', () => {
     for (const path of ['/companies', '/companies/', company.pathname + '/', '/companies/analytics', '/companies/search', company.pathname + '/share-image.png']) {
       expect(getCatalogNamesForPathname(path)).toBe(pair)
     }
-    for (const path of ['/public-enterprises/1', '/companies-search', '/procurement/suppliers/1590082', '/']) {
+    for (const path of ['/public-enterprises/1', '/companies-search', '/procurement/suppliers/1590082']) {
       expect(getCatalogNamesForPathname(path)).toEqual(['messages'])
     }
   })
@@ -86,6 +87,38 @@ describe('split catalogues', () => {
     for (const path of ['/entities-map', '/entity-analytics-old', '/primarii', '/public-institutions']) {
       expect(getCatalogNamesForPathname(path)).toEqual(['messages'])
     }
+  })
+
+  it('uses the landing pair for the landing page alone', async () => {
+    const { getCatalogNamesForPathname } = await setup()
+    expect(getCatalogNamesForPathname('/')).toEqual(['core', 'landing'])
+    for (const path of ['/landing', '/privacy', undefined]) expect(getCatalogNamesForPathname(path)).toEqual(['messages'])
+  })
+
+  it('takes the full catalogue the browser has stored over downloading another section, but not over the one on screen', async () => {
+    const { dynamicActivate, main, i18n, full } = await setup()
+    await dynamicActivate('en', company)
+    vi.stubGlobal(FULL_CATALOGUE_STORED, 'en')
+    await dynamicActivate('en', { pathname: '/companies/analytics' })
+    expect(main).not.toHaveBeenCalled()
+    await dynamicActivate('en', bill)
+    expect(main).toHaveBeenCalledTimes(1)
+    expect(i18n.messages).toEqual(full)
+  })
+
+  it('downloads just the section when the stored catalogue is in the other language', async () => {
+    const { dynamicActivate, main } = await setup()
+    vi.stubGlobal(FULL_CATALOGUE_STORED, 'ro')
+    await dynamicActivate('en', bill)
+    expect(main).not.toHaveBeenCalled()
+  })
+
+  it('keeps reading a section already downloaded when the full catalogue is stored after it', async () => {
+    const { dynamicActivate, preloadCatalogs, translatorFor } = await setup()
+    await dynamicActivate('en', company)
+    await preloadCatalogs({ locale: 'en', ...bill })
+    vi.stubGlobal(FULL_CATALOGUE_STORED, 'en')
+    expect(translatorFor('en', bill.pathname)._('bill')).toBe('Bill')
   })
 
   it('ignores letter case, as the router does', async () => {

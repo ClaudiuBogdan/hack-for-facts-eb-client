@@ -2,6 +2,8 @@ import { DA_DISCLOSURE_CACHE, DA_ROUTE_CACHE } from '@/features/procurement/lib/
 import { z } from 'zod'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
+import { buildRouteHead } from '@/lib/page-head'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -44,7 +46,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   },
   validateSearch: parseProcurementSupplierSearch,
   loaderDeps: ({ search }) => ({ year: search.year }),
-  loader: async ({ context, params, deps }): Promise<ProcurementSupplierInitialData> => {
+  loader: async ({ context, params, deps }): Promise<ProcurementSupplierInitialData & { readonly siteUrl?: string }> => {
     const { homeYear } = await import('@/features/procurement/lib/home-model')
     const { periodChoice } = await import('@/features/procurement/lib/profile-period')
     const choice = periodChoice(deps.year, homeYear())
@@ -54,6 +56,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
       void context.queryClient.prefetchQuery(hooks.procurementSupplierDirectQueryOptions(params.cui, choice)).catch(() => undefined)
       return { choice }
     }
+    const siteUrl = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
     // Read directly, not through the query client: a query created on the
     // server is dehydrated with the server's clock, so a copy served from a
     // shared cache would look stale on mount and read again.
@@ -62,7 +65,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
     const read = await seededUnder(() => readProcurementSupplierForSsr(params.cui, choice))
     // An identifier the API refuses as an organisation's (a foreign or malformed key in a ranking) has no page.
     if (read.notFound) throw notFound()
-    return read
+    return { ...read, siteUrl }
   },
   // A render with a failed or partial read is served once and read again, never
   // cached for everyone. The document follows the locale and theme cookies.
@@ -82,7 +85,6 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   // request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
     const translator = translatorFor(match.context.locale, match.pathname)
-    const canonical = `${getSiteUrl()}/procurement/suppliers/${params.cui}`
     const profile = loaderData?.profile
     // After a period is picked in the browser the loader returns only the choice: any period's profile of the firm names it.
     const cached = profile
@@ -103,18 +105,15 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
     const description = name
       ? translator._(msg`${name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP.`)
       : translator._(msg`O firmă ca furnizor al statului: ce instituții cumpără de la ea, ce vinde, unde, cum câștigă și cu cine, din SEAP.`)
-    return {
-      meta: [
-        { title },
-        ...(noRecords ? [{ name: 'robots', content: 'noindex' }] : []),
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    // Period changes keep the profile URL. Only public, indexable profiles advertise translations.
+    if (noRecords) return { meta: [{ title }, { name: 'robots', content: 'noindex' }, { name: 'description', content: description }], links: [] }
+    return buildRouteHead({
+      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      path: `/procurement/suppliers/${params.cui}`,
+      locale: match.context.locale,
+      title,
+      description,
+      indexable: true,
+    })
   },
 })

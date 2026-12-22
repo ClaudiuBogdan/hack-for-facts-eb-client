@@ -42,7 +42,8 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
     const pathOf = (href: string) => new URL(href, location.href).pathname
     const chain = new Set(hrefs.map(pathOf))
     const preloads = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')].map((link) => pathOf(link.href)).filter((path) => chain.has(path))
-    const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+    // What the page itself loads; `fetch` is the full catalogue it stores for the next page once idle.
+    const resources = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((entry) => entry.initiatorType !== 'fetch')
     const requests = resources.filter((entry) => /\/assets\/(messages|catalog-[\w-]+|admin|pnrr)-[\w-]{8}\.js$/.test(pathOf(entry.name)))
     const catalogues = requests.map((entry) => pathOf(entry.name))
     const stylesheet = resources.find((entry) => /\/assets\/index-[^/]+\.css$/.test(pathOf(entry.name)))
@@ -55,9 +56,13 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
       inlineScriptLeft: [...document.querySelectorAll('script:not([src])')].some((script) => script.textContent?.includes("l.rel='modulepreload'")),
     }
   }, hrefs)
-  expect(loaded.stylesheetEnd).not.toBeNull()
   expect(loaded.firstChainStart).toBeLessThan(Infinity)
-  expect(loaded.firstChainStart).toBeGreaterThanOrEqual(loaded.stylesheetEnd ?? Infinity)
+  // The landing page carries its styles in the HTML: there is no stylesheet for the preloads to wait for.
+  if (/^\/(?:\?|$)/u.test(path)) expect(loaded.stylesheetEnd).toBeNull()
+  else {
+    expect(loaded.stylesheetEnd).not.toBeNull()
+    expect(loaded.firstChainStart).toBeGreaterThanOrEqual(loaded.stylesheetEnd ?? Infinity)
+  }
   return loaded
 }
 
@@ -88,6 +93,7 @@ test.describe('Script chain preloads', () => {
   })
 
   for (const { section, path, selector, labels } of [
+    { section: 'landing', path: '/', selector: 'main h1', labels: ['Date publice', 'Public data'] },
     { section: 'legislation', path: '/legislation/acts/72159', selector: 'header dl dt', labels: ['Tip', 'Type'] },
     { section: 'companies', path: '/companies', selector: 'h1', labels: ['Firmele din', 'Companies in'] },
     { section: 'entities', path: '/entity-analytics', selector: 'h1', labels: ['Analiza entităților', 'Entity Analytics'] },
@@ -119,7 +125,9 @@ test.describe('Script chain preloads', () => {
     await page.route('**/api/v1/legal/documents/**', (route) => route.abort())
     await loadAndRead(page, '/legislation/acts/72159')
     const requests: string[] = []
-    page.on('request', (request) => requests.push(new URL(request.url()).pathname))
+    page.on('request', (request) => {
+      if (request.resourceType() !== 'fetch') requests.push(new URL(request.url()).pathname)
+    })
     // On a direct load Chromium's pointer starts inside the rail. Cross its boundary after hydration.
     await page.locator('header dl dt').first().hover()
     await page.getByRole('img', { name: 'Limbă: română' }).hover()
@@ -158,12 +166,28 @@ test.describe('Script chain preloads', () => {
   })
 })
 
+test('a page that loads only its section downloads the full catalogue once idle, and the next page has its texts', async ({ page }) => {
+  const stored = page.waitForResponse((response) => /\/assets\/messages-[\w-]{8}\.js$/u.test(response.url()) && response.request().resourceType() === 'fetch')
+  await page.goto('/companies')
+  await waitForHydration(page)
+  await (await stored).finished()
+  const documentStart = await page.evaluate(() => performance.timeOrigin)
+  await page.locator('footer a[href="/cookie-policy"]').evaluate((link: HTMLAnchorElement) => link.click())
+  await expect(page.locator('h1').first()).toHaveText(/cookie/i)
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart)
+})
+
 test('a hover on a link to another section fetches its translations, then its code', async ({ page }) => {
+  // The preload also reads the page's data. This test is about its code, and the mock API has none of it.
+  await page.route('**/graphql', (route) => route.abort())
+  // Save-Data: no full catalogue stored before the hover, which would serve it instead.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } }))
   await page.goto('/companies')
   await waitForHydration(page)
   const heading = await page.locator('h1').first().textContent()
   const scripts: string[] = []
   page.on('request', (request) => {
+    if (request.resourceType() === 'fetch') return
     const file = /\/assets\/([^/]+)-[\w-]{8}\.js$/u.exec(request.url())?.[1]
     if (file) scripts.push(file)
   })

@@ -1,3 +1,4 @@
+import { contractAwardPath } from '../lib/record-path'
 import { z } from 'zod'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
 import { caPartyLabel, caWinnerLinkOf, type CaPartyShown, type ContractAward } from '../lib/contract-award-model'
@@ -45,10 +46,7 @@ export function siteLink(siteUrl: string, path: string, addressLang: Locale | nu
   return `${siteUrl}${path}${lang ? `${path.includes('?') ? '&' : '?'}lang=${lang}` : ''}`
 }
 
-/** A contract award's page as the router writes it: the id's colons stay as they are. */
-export function contractAwardPath(id: string): string {
-  return `/procurement/contract-awards/${encodeURIComponent(id).replace(/%3A/giu, ':')}`
-}
+export { contractAwardPath }
 
 // ── a record's page ─────────────────────────────────────────────────────────────
 

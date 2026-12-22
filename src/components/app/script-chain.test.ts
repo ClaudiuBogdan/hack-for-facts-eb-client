@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { CATALOG_PARTS } from '../../lib/catalog-scopes'
+import { describe, expect, it, vi } from 'vitest'
+import { CATALOG_PARTS, FULL_CATALOGUE_STORED } from '../../lib/catalog-scopes'
 import { collectScriptChain, scriptChainPreloads, scriptChainPreloadScript, scriptChainProblem, type BuiltChunk, type ScriptChain } from './script-chain'
 
 const chunk = (fileName: string, imports: readonly string[] = [], extra: Partial<BuiltChunk> = {}): BuiltChunk => ({
@@ -120,13 +120,29 @@ describe('scriptChainPreloads', () => {
   })
 })
 
+/** Runs the inline script against a stand-in page, whose load and idle moment the test decides. */
+function run({ idle, saveData = false, answer }: { readonly idle: readonly string[]; readonly saveData?: boolean; readonly answer?: Response }) {
+  const loads: Array<() => void> = []
+  const idles: Array<() => void> = []
+  const fetched = vi.fn(async () => answer ?? Promise.reject(new Error('offline')))
+  const script = scriptChainPreloadScript({ hrefs: ['/assets/a.js'], idle, locale: 'ro' }) ?? ''
+  new Function('document', 'navigator', 'addEventListener', 'requestIdleCallback', 'fetch', script)(
+    { createElement: (tag: string) => document.createElement(tag), head: document.createElement('head') },
+    { connection: { saveData } },
+    (_: string, listener: () => void) => loads.push(listener),
+    (callback: () => void) => idles.push(callback),
+    fetched,
+  )
+  return { fetched, load: () => loads.forEach((listener) => listener()), becomeIdle: () => idles.forEach((callback) => callback()) }
+}
+
 describe('scriptChainPreloadScript', () => {
   it('is nothing when there is nothing to preload (yarn dev, tests)', () => {
-    expect(scriptChainPreloadScript({ hrefs: [] })).toBeNull()
+    expect(scriptChainPreloadScript({ hrefs: [], locale: 'ro' })).toBeNull()
   })
 
   it('adds one modulepreload link per address to the head', () => {
-    const script = scriptChainPreloadScript({ hrefs: ['/assets/a.js', '/assets/b.js'] })
+    const script = scriptChainPreloadScript({ hrefs: ['/assets/a.js', '/assets/b.js'], locale: 'ro' })
     const head = document.createElement('head')
     new Function('document', script ?? '')({ createElement: (tag: string) => document.createElement(tag), head })
     expect([...head.querySelectorAll('link')].map((link) => [link.rel, link.getAttribute('href')])).toEqual([
@@ -136,6 +152,43 @@ describe('scriptChainPreloadScript', () => {
   })
 
   it('cannot close its own script element', () => {
-    expect(scriptChainPreloadScript({ hrefs: ['/assets/</script><x>.js'] })).not.toContain('</script>')
+    expect(scriptChainPreloadScript({ hrefs: ['/assets/</script><x>.js'], idle: ['/assets/</script><y>.js'], locale: 'ro' })).not.toContain('</script>')
+  })
+
+  // Only into the browser's cache: a failed `import()` stays failed for the document, a failed download leaves nothing.
+  it('downloads the files for later once the page has loaded and the browser is idle', () => {
+    const { fetched, load, becomeIdle } = run({ idle: ['/assets/messages.js'] })
+    expect(fetched).not.toHaveBeenCalled()
+    load()
+    expect(fetched).not.toHaveBeenCalled()
+    becomeIdle()
+    expect(fetched.mock.calls).toEqual([['/assets/messages.js', { priority: 'low' }]])
+  })
+
+  it('says in which language the files are stored, only once they are', async () => {
+    for (const { answer, stored } of [
+      { answer: new Response('file'), stored: 'ro' },
+      { answer: new Response('gone', { status: 404 }), stored: undefined },
+      { answer: undefined, stored: undefined },
+    ]) {
+      vi.stubGlobal(FULL_CATALOGUE_STORED, undefined)
+      const { load, becomeIdle } = run({ idle: ['/assets/messages.js'], answer })
+      load()
+      becomeIdle()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect(Reflect.get(globalThis, FULL_CATALOGUE_STORED)).toBe(stored)
+    }
+  })
+
+  it('downloads nothing for later when the reader saves data, or when the page has it all', () => {
+    for (const { idle, saveData } of [
+      { idle: ['/assets/messages.js'], saveData: true },
+      { idle: [], saveData: false },
+    ]) {
+      const { fetched, load, becomeIdle } = run({ idle, saveData })
+      load()
+      becomeIdle()
+      expect(fetched).not.toHaveBeenCalled()
+    }
   })
 })

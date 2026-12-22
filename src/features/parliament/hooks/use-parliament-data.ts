@@ -40,6 +40,7 @@ import {
   parliamentHubQuery,
   parliamentVoteActivityQuery,
   parliamentVotesQuery,
+  votesBrowseKey,
 } from './parliament-hub-queries'
 import {
   parliamentAgendaQuery,
@@ -176,7 +177,7 @@ export function useParliamentVotes(search: ParliamentVotesSearch) {
  */
 export function useParliamentVotesBrowse(search: ParliamentVotesSearch) {
   return useInfiniteQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'votes-browse', search],
+    queryKey: votesBrowseKey(search),
     queryFn: ({ pageParam }) => fetchParliamentVotes(search, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>

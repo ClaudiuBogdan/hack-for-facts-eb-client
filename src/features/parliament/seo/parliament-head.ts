@@ -327,7 +327,7 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
  * Keys that leave a list on its page one: the language and page 1 written out. A page size is a view of its own
  * (seo-ssr, 9 Dec 2026): `noindex,follow`, as a filter or a later page is.
  */
-function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
+export function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
   return Object.entries(search).every(([key, value]) => value === undefined || key === 'lang' || (key === 'page' && Number(value) === 1))
 }
 

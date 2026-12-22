@@ -47,7 +47,7 @@ interface RouteUnderTest {
     readonly params: { readonly cui: string }
     readonly loaderData?: Record<string, unknown>
     readonly match: { readonly context: { readonly locale: string; readonly queryClient: { readonly getQueriesData: (filters: unknown) => unknown[] } } }
-  }) => { readonly meta: ReadonlyArray<Record<string, unknown>> }
+  }) => { readonly meta: ReadonlyArray<Record<string, unknown>>; readonly links: ReadonlyArray<Record<string, string>> }
 }
 
 async function importRoute(): Promise<RouteUnderTest> {
@@ -186,6 +186,19 @@ describe('/procurement/institutions/$cui', () => {
     const route = await importRoute()
     const context = (cached: unknown[] = []) => ({ locale: 'ro', queryClient: { getQueriesData: vi.fn(() => cached) } })
     const named = route.head({ params: { cui: '4291620' }, loaderData: { choice: 2025, profile: PROFILE }, match: { context: context() } })
+    const path = '/procurement/institutions/4291620'
+    const english = route.head({
+      params: { cui: '4291620' },
+      loaderData: { choice: 2025, profile: PROFILE, siteUrl: 'https://transparenta.eu', awarded: true },
+      match: { context: { ...context(), locale: 'en' } },
+    })
+    expect(english.links).toEqual([
+      { rel: 'canonical', href: `https://transparenta.eu${path}?lang=en` },
+      { rel: 'alternate', hrefLang: 'ro', href: `https://transparenta.eu${path}` },
+      { rel: 'alternate', hrefLang: 'en', href: `https://transparenta.eu${path}?lang=en` },
+      { rel: 'alternate', hrefLang: 'x-default', href: `https://transparenta.eu${path}` },
+    ])
+    expect(named.links).toContainEqual({ rel: 'canonical', href: `https://transparenta.eu${path}` })
     expect(named.meta).toContainEqual({ title: 'Comuna Surduc — Achiziții publice — Transparenta.eu' })
     const picked = route.head({
       params: { cui: '4291620' },

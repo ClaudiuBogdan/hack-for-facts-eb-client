@@ -16,6 +16,15 @@ There are three kinds of agent, and a page serves all three:
   controls and URL state.
 - **Tool agents** call the page's WebMCP tools.
 
+## Search and citation checks · 22 December 2026
+
+Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-server/blob/dev/docs/reviews/agent-search-evals.md) for offline fixtures and the 50 anonymous dev and production cases. Each run compares live responses. Keep results and private analytics outside Git.
+
+- The [municipal skill](../public/.well-known/agent-skills/compare-municipal-spending/SKILL.md) keeps the returned link. A year alone can switch from own spending to the principal creditor's total. The execution scope precedes the Markdown figures. The Forexebug link identifies the publisher's reports portal.
+- Company Markdown links published rows to the same award and direct-acquisition records as WebMCP. The list supplies no official per-row URL. The public detail page provides the SEAP evidence when available. Keep all withheld and closed-profile guards.
+- The procurement and MCP guides use the response language as canonical. The footer links the MCP guide. The public guides show a real parliamentary bill and associated vote. Existing HTML already includes those links.
+- The fixed INS pilot covers POP107D, POP105A, FOM106G, SOM103B and LOC101B. Only complete, unfiltered, translated views get reciprocal links and Dataset markup. INS created the source data. Transparenta.eu independently presents it. Keep the existing source update date when available and omit unsupported licenses. Compare search impressions and indexed share with unmodified matrices 28 days after recrawl. Keep the court pilot, Parliament list controls, filtered pages and historical budget indexing policy unchanged.
+
 ## Decisions every domain inherits (owner, 2026-11-28)
 
 | Decision | Rule |
@@ -183,7 +192,7 @@ buildRouteHead({
   - It leaves out the team band and the browser-only budget map.
   - The landing has no loader, so its registry entry is `static`. The HTML names its twin (`<link rel="alternate" type="text/markdown" href="/index.md">` and the `Link` header). Headers are the page's: `private, no-store`.
 - **`/sitemap.xml`** is a sitemap index, served by a server route (`src/routes/sitemap[.]xml.ts`). It lists `/sitemap-sections.xml` and, on production only, the generated child sitemaps (below). Every sitemap file sits at the root: a sitemap covers only addresses under its own folder.
-- **`public/sitemap-sections.xml`** lists the 35 section front doors and nothing else.
+- **`public/sitemap-sections.xml`** lists 36 public section pages, including the static MCP connection guide added on 22 December. It contains no query parameters or record identifiers.
   - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.
   - **Added 10 Dec 2026:** `/parlament/voturi`, `/parlament/proiecte` and `/parlament/grupuri`, the Parliament lists that moved from `/parlament?tab=…` to their own addresses (owner, by the question tool: "Yes, add the three"). personal-data cleared exactly these three on 9 Dec. Filtered and later pages stay `noindex`, and a record- or member-level address needs a new review.
   - **Inclusion rule:** a page goes in when it is a section's front door or a distinct sub-page and its bare address:

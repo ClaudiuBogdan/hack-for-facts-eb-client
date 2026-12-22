@@ -1,3 +1,4 @@
+import { FOREXEBUG_REPORTS_URL } from "../lib/execution-source";
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
@@ -14,13 +15,6 @@ import { buildRouteHead, DESCRIPTION_MAX_LENGTH, formatCompactAmount, localizedP
 import { siteOrganizationId } from "@/lib/site-organization";
 
 export type ShareLocale = "ro" | "en";
-
-/**
- * ANAF's Forexebug reports, where public institutions' budget execution is published: the source the entity page's
- * figures come from, cited in its JSON-LD. (ANAF's „Alte rapoarte" page supplies the list of institutions, not the
- * budgets.)
- */
-const FOREXEBUG_REPORTS_URL = "https://extranet.anaf.mfinante.gov.ro/anaf/extranet/EXECUTIEBUGETARA/Rapoarte_Forexe/";
 
 export type EntityShareFilterContext = {
   readonly year: number;

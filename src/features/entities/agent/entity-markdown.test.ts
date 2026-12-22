@@ -73,6 +73,8 @@ describe('renderEntityMarkdown', () => {
 
     expect(markdown.startsWith('---\ntitle: "Municipiul Bucuresti — Buget 2025 — Transparenta.eu"\n')).toBe(true)
     expect(markdown).toContain('url: "https://transparenta.eu/entities/4267117"\ncanonical: "https://transparenta.eu/entities/4267117"\n')
+    expect(markdown).toContain('report_type: PRINCIPAL_AGGREGATED')
+    expect(markdown).toContain('](https://extranet.anaf.mfinante.gov.ro/anaf/extranet/EXECUTIEBUGETARA/Rapoarte_Forexe/)')
     expect(markdown).toContain('retrieved: 2026-11-28T12:00:00.000Z')
     expect(markdown).toContain('\n# Municipiul Bucuresti\n')
     expect(markdown).toContain('Județ: Municipiul București · Populație: 2.124.150 (2025) · CUI: 4267117')

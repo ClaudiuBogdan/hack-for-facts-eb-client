@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
  * - personal-data reviewed it the same day: GO for exactly these 32, provided the digit and query bans below stay.
  * - Owner, 10 Dec 2026, by the question tool: add /parlament/voturi, /parlament/proiecte and /parlament/grupuri (35).
  *   personal-data cleared exactly these three the day before; a record- or member-level address needs a new review.
+ * - 22 Dec 2026: include /connect/mcp, a public integration guide with no record identifiers.
  * - Detail pages are in the generated child sitemaps (`src/server/sitemap/child-sitemaps.ts`), each type released after
  *   its own privacy GO.
  * The inclusion rule, and the pages checked and left out, are in docs/seo-agent-readiness.md (Sitemap).
@@ -51,6 +52,7 @@ const SECTION_PATHS = [
   '/ins/seturi',
   '/ins/comparatii',
   '/provocare',
+  '/connect/mcp',
   '/privacy',
   '/terms',
   '/cookie-policy',
@@ -84,7 +86,7 @@ describe('public/sitemap-sections.xml', () => {
     expect(rest.trim()).toBe('')
   })
 
-  it('lists exactly the 35 reviewed section pages', () => {
+  it('lists exactly the 36 reviewed section pages', () => {
     expect(listedPaths(SITEMAP)).toEqual(SECTION_PATHS)
   })
 
