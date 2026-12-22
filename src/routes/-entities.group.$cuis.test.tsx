@@ -8,7 +8,9 @@ const redirectMock = vi.fn((options: Record<string, unknown>) => ({ redirect: op
 const getChartAnalyticsMock = vi.fn()
 const graphqlQueryMock = vi.fn()
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  // The search codec's own functions stay real.
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   createFileRoute: () => routeStub,
   notFound: notFoundMock,
   redirect: redirectMock,
@@ -351,6 +353,20 @@ describe('/entities/group/$cuis head', () => {
     const head = route.head({ match: { loaderData, search: { name: '<b>Zona</b>' }, context: { locale: 'ro' } } })
 
     expect(head.meta?.find((entry) => 'title' in entry)?.title).toBe('<b>Zona</b> — Transparenta.eu')
+  })
+
+  it.each([
+    ['?name=2e3', '2e3 — Transparenta.eu'],
+    // A list is no name: the automatic title.
+    ['?name=[1]', 'Grup de 2 instituții publice — Transparenta.eu'],
+  ])('titles a page opened at %s „%s"', async (address, title) => {
+    const route = await importRoute()
+    const { parseAppSearch } = await import('@/lib/router-search-codec')
+    const { groupSearchSchema } = await import('@/features/entity-groups/lib/group-search')
+
+    const head = route.head({ match: { loaderData, search: groupSearchSchema.parse(parseAppSearch(address)), context: { locale: 'ro' } } })
+
+    expect(titleOf(head)).toBe(title)
   })
 
   it('adds no head to a not-found match', async () => {
