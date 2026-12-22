@@ -26,6 +26,7 @@ import { browseFilter, finderBrowseQueryKey, isSearchFiltered, readSearchFilters
 import { groupProvisions, markWords, questionWords, type ProvisionGroup } from '../lib/search-marks'
 import { LegalInfoNote } from './hub/legislation-hub-chrome'
 import { LegalStatusBadge } from './legal-status-badge'
+import { ListDataLimit } from './list-data-limit'
 import { LegislationActiveFilters, LegislationFilterButton, LegislationFilterPanel } from './legislation-search-filters'
 import { LegislationSearchProvision } from './legislation-search-provision'
 
@@ -577,6 +578,8 @@ function Answer({
 
   return (
     <div className={cn('space-y-8 transition-opacity', stale && 'opacity-80')} aria-busy={stale}>
+      {/* Only over acts drawn with a status: provisions alone, or no answer, show none. */}
+      {lead !== null || choose || maybe !== null || rest.length > 0 ? <ListDataLimit /> : null}
       {lead !== null ? <LeadAct lead={lead} hit={leadHit} provisions={provisionsOf(lead.value)} /> : null}
       {choose ? <ChooseAct hits={named} /> : null}
       {maybe !== null ? <ChooseAct hits={[maybe]} title={t`Poate cauți acest act`} /> : null}
@@ -724,6 +727,7 @@ function Browse({ filters }: { readonly filters: SearchFilters }) {
             : plural(total, { one: `${shown} act, cele mai citate întâi`, few: `${shown} acte, cele mai citate întâi`, other: `${shown} de acte, cele mai citate întâi` })}
         </h2>
       </div>
+      <ListDataLimit className="mt-3" />
       <ol aria-label={t`Acte`} className="divide-y border-b">
         {acts.map((act) => (
           <ActRow key={act.actId} hit={{ score: 0, act, description: null, name: act.name }} words={[]} provisions={[]} />

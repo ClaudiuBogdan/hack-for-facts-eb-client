@@ -6855,6 +6855,10 @@ msgstr "repeals"
 msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină."
 msgstr "Repeals and amendments published after {changesLimit} may be missing from this page."
 
+#: src/features/legal/components/list-data-limit.tsx:18
+msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche."
+msgstr "Repeals and amendments published after {changesLimit} may be missing, so the status of some acts may be out of date."
+
 #: src/features/legal/components/reader/tldf-blocks.tsx:933
 #: src/features/legal/components/reader/tldf-blocks.tsx:934
 msgid "abrogat"
@@ -32887,8 +32891,8 @@ msgstr "Gas volume per inhabitant indicates reliance on gas infrastructure and e
 #~ msgstr "Find a legal act by number (Legea 53/2003) or by name (Codul muncii, the Labour Code), with its current status. Searching for phrases in the text of laws is not available yet."
 
 #: src/features/legal/seo/legislation-section-seo.ts:19
-msgid "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui actual."
-msgstr "Find a legal act by number (Legea 98/2016), by name (Codul civil, the Civil Code) or by words in its text, with its current status."
+msgid "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui."
+msgstr "Find a legal act by number (Legea 98/2016), by name (Codul civil, the Civil Code) or by words in its text, with its status."
 
 #: src/features/legal/components/legislation-search-filters.tsx:382
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:294
@@ -66412,8 +66416,8 @@ msgstr "A framework agreement sets a ceiling, not an expense."
 #~ msgstr "An act by number or by name, with its current status."
 
 #: src/features/legal/components/legislation-shell.tsx:44
-msgid "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui actual."
-msgstr "An act by number, by name or by words in its text, with its current status."
+msgid "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui."
+msgstr "An act by number, by name or by words in its text, with its status."
 
 #: src/features/legal/components/legislation-act-finder.tsx:208
 #~ msgid "Un act după numărul lui"

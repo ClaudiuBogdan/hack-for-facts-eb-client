@@ -6855,6 +6855,10 @@ msgstr "abrogări"
 msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină."
 msgstr "Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină."
 
+#: src/features/legal/components/list-data-limit.tsx:18
+msgid "Abrogările și modificările publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche."
+msgstr "Abrogările și modificările publicate după {changesLimit} pot lipsi, deci starea unor acte poate fi veche."
+
 #: src/features/legal/components/reader/tldf-blocks.tsx:933
 #: src/features/legal/components/reader/tldf-blocks.tsx:934
 msgid "abrogat"
@@ -32887,8 +32891,8 @@ msgstr "Volumul de gaze pe locuitor indică dependența de infrastructura de gaz
 #~ msgstr "Găsește un act normativ după număr (Legea 53/2003) sau după denumire (Codul muncii), cu statutul lui actual. Căutarea după expresii din textul legilor nu este încă disponibilă."
 
 #: src/features/legal/seo/legislation-section-seo.ts:19
-msgid "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui actual."
-msgstr "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui actual."
+msgid "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui."
+msgstr "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui."
 
 #: src/features/legal/components/legislation-search-filters.tsx:382
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:294
@@ -66408,8 +66412,8 @@ msgstr "Un acord-cadru fixează un plafon, nu o cheltuială."
 #~ msgstr "Un act după număr sau după denumire, cu statutul lui actual."
 
 #: src/features/legal/components/legislation-shell.tsx:44
-msgid "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui actual."
-msgstr "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui actual."
+msgid "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui."
+msgstr "Un act după număr, după nume sau după cuvinte din textul lui, cu statutul lui."
 
 #: src/features/legal/components/legislation-act-finder.tsx:208
 #~ msgid "Un act după numărul lui"

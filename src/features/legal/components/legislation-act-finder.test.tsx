@@ -101,6 +101,9 @@ const actHit = (actId: string, displayCitation: string, actType: string, issuerS
   name: null,
 })
 
+/** The one sentence above a list that shows statuses (`list-data-limit.tsx`). */
+const LIST_LIMIT = /^Abrogările și modificările publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche\.$/
+
 describe('LegislationActFinder', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -119,8 +122,9 @@ describe('LegislationActFinder', () => {
     const note = await screen.findByRole('dialog', { name: 'Ce nu găsești încă' })
     expect(note).toHaveTextContent(/nu este încă disponibilă/)
     expect(note).toHaveTextContent(/nu înseamnă că prevederea nu există/)
-    // No query, no request.
+    // No query, no request, and no status to qualify.
     expect(vi.mocked(fetchLegalSearch)).not.toHaveBeenCalled()
+    expect(screen.queryByText(LIST_LIMIT)).not.toBeInTheDocument()
   })
 
   it('answers an exact citation with one act and an exhaustive count', async () => {
@@ -128,6 +132,8 @@ describe('LegislationActFinder', () => {
 
     expect(await screen.findByRole('link', { name: 'Legea nr. 53/2003' })).toHaveAttribute('href', '/legislation/acts/30412')
     expect(screen.getByText('Modificat')).toBeInTheDocument()
+    // Once, before the results.
+    expect(screen.getByText(LIST_LIMIT).compareDocumentPosition(screen.getByRole('list', { name: 'Rezultate' }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     // The citation shortcut is exact: actsTotal 1, totalsExhaustive true.
     expect(screen.getByRole('heading', { name: 'O potrivire' })).toBeInTheDocument()
     // What was searched is said beside the count.
@@ -148,6 +154,7 @@ describe('LegislationActFinder', () => {
       const card = (await screen.findByRole('heading', { name: 'Legea nr. 53/2003' })).closest('section') as HTMLElement
       expect(card).toHaveTextContent('Actul cu acest număr')
       expect(within(card).getByText('Modificat')).toBeInTheDocument()
+      expect(screen.getAllByText(LIST_LIMIT)).toHaveLength(1)
       expect(within(card).getByRole('link', { name: 'Deschide actul' })).toHaveAttribute('href', '/legislation/acts/30412')
       // the act is the whole answer: no list repeats it, and how it was searched stays one press away
       expect(screen.queryByRole('list', { name: 'Rezultate' })).not.toBeInTheDocument()
@@ -335,6 +342,8 @@ describe('LegislationActFinder', () => {
 
     // THE honesty message: the law's absence from the results is not evidence about the law.
     const heading = await screen.findByRole('heading', { name: /Niciun act pentru „concediu de odihna", dar asta nu înseamnă că prevederea nu există/ })
+    // No act listed, no status to qualify.
+    expect(screen.queryByText(LIST_LIMIT)).not.toBeInTheDocument()
     const section = heading.closest('section') as HTMLElement
     expect(section).toHaveTextContent(/Căutarea după expresii din textul legilor, cum ar fi „concediu de odihnă", nu este încă disponibilă/)
     // It teaches the shapes that DO work…
@@ -1011,6 +1020,7 @@ describe('LegislationActFinder — filters with no term list the acts (owner, 27
     vi.mocked(fetchLegalActsPage).mockResolvedValue(page([listed('305', 'Legea nr. 305/2022'), listed('163', 'Legea nr. 163/2021')], null, 2))
     render(<LegislationActFinder search={{ tip: 'lege', stare: 'in-vigoare' }} />)
     expect(await screen.findByText('2 acte, cele mai citate întâi')).toBeInTheDocument()
+    expect(screen.getAllByText(LIST_LIMIT)).toHaveLength(1)
     expect(actLinks()).toEqual(['/legislation/acts/305', '/legislation/acts/163'])
     expect(vi.mocked(fetchLegalActsPage).mock.calls[0]?.[0]).toEqual({ actType: ['lege'], status: ['in-vigoare'] })
   })
