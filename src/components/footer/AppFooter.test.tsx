@@ -7,6 +7,7 @@ import { createTestQueryClient, render, screen, within } from '@/test/test-utils
 import { copyrightYears } from './footer-copyright'
 
 const state = vi.hoisted(() => ({
+  english: false,
   pathname: '/',
   searchStr: '',
   sentryConsent: false,
@@ -15,6 +16,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   // The real search codec: the cookie settings link checks its way back with it.
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useMatches: () => state.english,
   Link: ({
     children,
     to,
@@ -62,9 +64,17 @@ describe('AppFooter', () => {
   beforeEach(() => {
     state.pathname = '/'
     state.searchStr = ''
+    state.english = false
     state.sentryConsent = false
     openSentryFeedback.mockClear()
     vi.stubGlobal('fetch', statusFeed('operational'))
+  })
+
+  it('links English readers to the translated MCP guide', async () => {
+    state.english = true
+    const { AppFooter } = await import('./AppFooter')
+    render(<AppFooter />)
+    expect(screen.getByRole('link', { name: 'Transparenta MCP' })).toHaveAttribute('href', '/connect/mcp?lang=en')
   })
 
   it('waits for visible artwork on a public map and restores the normal margin on navigation', async () => {
@@ -93,7 +103,8 @@ describe('AppFooter', () => {
     expect(navs).toHaveLength(1)
     const nav = within(navs[0])
 
-    expect(nav.getAllByRole('link')).toHaveLength(8)
+    expect(nav.getAllByRole('link')).toHaveLength(9)
+    expect(nav.getByRole('link', { name: 'Transparenta MCP' })).toHaveAttribute('href', '/connect/mcp')
     expect(nav.getByRole('link', { name: 'Politica de confidențialitate' })).toHaveAttribute('href', '/privacy')
     expect(nav.getByRole('link', { name: 'Termeni și condiții' })).toHaveAttribute('href', '/terms')
     expect(nav.getByRole('link', { name: 'Politica de cookie-uri' })).toHaveAttribute('href', '/cookie-policy')

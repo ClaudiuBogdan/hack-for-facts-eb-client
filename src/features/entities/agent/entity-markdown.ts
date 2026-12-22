@@ -1,3 +1,4 @@
+import { FOREXEBUG_REPORTS_URL } from '../lib/execution-source'
 import { msg } from '@lingui/core/macro'
 import type { QueryClient } from '@tanstack/react-query'
 import { resolveEntityExplainerParagraph } from '@/features/challenges/components/analysis/challenge-entity-analysis-explainer-copy'
@@ -270,8 +271,11 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     balance: t._(msg`Venituri − cheltuieli`),
   }
 
+  const execution = loaderData.entityPageBootstrap.executionContext
+  const requestedType = execution.effectiveReportType ?? execution.reportType
+  const reportType = requestedType === 'DETAILED' || requestedType === 'SECONDARY_AGGREGATED' ? requestedType : 'PRINCIPAL_AGGREGATED'
   const lines = [
-    ...frontMatter([`period: ${JSON.stringify(periodLabel)}`, `currency: ${currency}`, `normalization: ${normalization}`]),
+    ...frontMatter([`period: ${JSON.stringify(periodLabel)}`, `currency: ${currency}`, `normalization: ${normalization}`, `report_type: ${reportType}`]),
     `# ${name}`,
     '',
     header.join(' · '),
@@ -279,6 +283,19 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     `## ${t._(msg`Execuția bugetară ${periodLabel}`)}`,
     '',
   ]
+
+  if (hasFigures || income.size > 0 || expenses.size > 0 || balance.size > 0) {
+    lines.push(
+      resolveEntityExplainerParagraph({
+        locale,
+        reportType,
+        // No blanket adjustment claim when the year's figures are nominal (the lines above say which are real).
+        inflationAdjusted: inflationAdjusted && notAdjustedYear === null,
+        copyVariant: details?.is_uat ? 'city-hall' : 'entity',
+      }),
+      '',
+    )
+  }
 
   if (!hasFigures) {
     lines.push(t._(msg`Nu există date de execuție bugetară pentru această perioadă.`), '')
@@ -328,20 +345,6 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     else if (!hasFigures || notAdjustedYear !== null) lines.push(unitLine(inflationAdjusted), '')
   }
 
-  const reportType = loaderData.entityPageBootstrap.executionContext.effectiveReportType ?? loaderData.entityPageBootstrap.executionContext.reportType
-  if (hasFigures || periods.length > 0) {
-    lines.push(
-      resolveEntityExplainerParagraph({
-        locale,
-        reportType: reportType === 'DETAILED' || reportType === 'SECONDARY_AGGREGATED' ? reportType : 'PRINCIPAL_AGGREGATED',
-        // No blanket adjustment claim when the year's figures are nominal (the lines above say which are real).
-        inflationAdjusted: inflationAdjusted && notAdjustedYear === null,
-        copyVariant: details?.is_uat ? 'city-hall' : 'entity',
-      }),
-      '',
-    )
-  }
-
   const extras = input.extras
   if (extras?.chapters && (extras.chapters.status === 'unavailable' || extras.chapters.items.length > 0)) {
     lines.push(`## ${t._(msg`Cheltuieli pe capitole funcționale`)}`, '')
@@ -385,7 +388,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const populationLink = populationSourceUrl ? populationSourceLink(populationSourceUrl, populationTerritory(details?.uat), locale) : null
   const populationSource = populationLink ? mdUrl(populationLink.external ? populationLink.href : `${siteUrl}${populationLink.href}`) : null
   const sources = [
-    ...(hasFigures || periods.length > 0 ? [`- ${t._(msg`Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor.`)}`] : []),
+    ...(hasFigures || periods.length > 0 ? [`- ${t._(msg`Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor.`)} [${t._(msg`Portalul de rapoarte Forexebug`)}](${FOREXEBUG_REPORTS_URL})`] : []),
     ...(typeof snapshot.population === 'number'
       ? [populationSource ? `- [${t._(msg`Populația, INS`)}](${populationSource})` : `- ${t._(msg`Populația, INS`)}`]
       : []),

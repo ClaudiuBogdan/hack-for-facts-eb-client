@@ -1,6 +1,6 @@
 import { useRef, type ReactElement } from 'react'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { Link } from '@tanstack/react-router'
-import type { LinkProps } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { msg } from '@lingui/core/macro'
@@ -34,7 +34,7 @@ import { SystemStatusLink } from './system-status-link'
  */
 
 type FooterLink =
-  | { readonly label: MessageDescriptor; readonly to: LinkProps['to'] }
+  | { readonly label: MessageDescriptor; readonly to: '/connect/mcp' | '/privacy' | '/terms' | '/cookie-policy' }
   | { readonly label: MessageDescriptor; readonly href: string }
 
 type FooterColumn = {
@@ -57,6 +57,7 @@ const COLUMNS: readonly FooterColumn[] = [
     key: 'project',
     title: msg`Proiect`,
     links: [
+      { label: msg`Transparenta MCP`, to: '/connect/mcp' },
       { label: msg`Contact`, href: `mailto:${SUPPORT_EMAIL}` },
       { label: msg`LinkedIn`, href: LINKEDIN_URL },
       { label: msg`Cod sursă pe GitHub`, href: REPO_URL },
@@ -79,6 +80,7 @@ const LINK_CLASS =
 
 export function AppFooter(): ReactElement {
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   const showSentryFeedback = useSentryConsent() && isSentryFeedbackEnabled
   const footerRef = useRef<HTMLElement>(null)
   useFooterScene(footerRef)
@@ -145,7 +147,7 @@ export function AppFooter(): ReactElement {
                     {column.links.map((link) => (
                       <li key={'to' in link ? link.to : link.href}>
                         {'to' in link ? (
-                          <Link to={link.to} className={LINK_CLASS}>
+                          <Link to={link.to} search={link.to === '/connect/mcp' ? language : undefined} className={LINK_CLASS}>
                             {i18n._(link.label)}
                           </Link>
                         ) : (

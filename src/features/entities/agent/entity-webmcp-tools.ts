@@ -1,3 +1,6 @@
+import type { QueryClient } from '@tanstack/react-query'
+import { resolveEntitiesEntityRouteAdapter } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
+import { FOREXEBUG_REPORTS_URL } from '../lib/execution-source'
 import { z } from 'zod'
 import { canonicalEntityCui, isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
@@ -88,9 +91,24 @@ function entityUrl({ siteUrl, cui, search, locale, markdown = false }: { siteUrl
     const value = search?.[key]
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
   }
+  // Keep the scope of the figure being cited. Never copy arbitrary location parameters.
+  const scope = search?.report_type
+  if (scope === 'DETAILED' || scope === 'PRINCIPAL_AGGREGATED' || scope === 'SECONDARY_AGGREGATED') params.set('report_type', scope)
+  const creditor = search?.main_creditor_cui
+  if (typeof creditor === 'string' && /^\d{1,10}$/u.test(creditor)) params.set('main_creditor_cui', creditor)
+  for (const key of ['inflation_adjusted', 'show_period_growth']) {
+    if (typeof search?.[key] === 'boolean') params.set(key, String(search[key]))
+  }
   if (locale === 'en') params.set('lang', 'en')
   const query = params.toString()
   return `${siteUrl}/entities/${encodeURIComponent(cui)}${markdown ? '.md' : ''}${query ? `?${query}` : ''}`
+}
+
+export function readObservedEntityDetails({ queryClient, cui }: { queryClient: QueryClient; cui: string }): EntityDetailsData | undefined {
+  const shown = queryClient.getQueryCache()
+    .findAll({ queryKey: ['entityDetails'], type: 'active' })
+    .filter((query) => (query.state.data as EntityDetailsData | null | undefined)?.cui === cui)
+  return shown.length === 1 ? shown[0].state.data as EntityDetailsData : undefined
 }
 
 export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly WebMcpTool[] {
@@ -104,24 +122,19 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
 
   const summary = () => {
     const snapshot = context.snapshot
-    // What the page shows now: its observed details (they follow a currency or year change), the loader's snapshot as fallback.
     const details = context.readDetails()
-    const base = snapshot?.filterContext
-    const pick = <T,>(key: string, fallback: T): T => (context.search[key] === undefined ? fallback : (context.search[key] as T))
-    const view = base
-      ? {
-          // The tab the page shows (main-info is the budget view).
-          tab: typeof context.search.view === 'string' ? context.search.view : 'main-info',
-          year: pick('year', base.year),
-          period: pick('period', base.period),
-          quarter: pick('quarter', base.quarter ?? null),
-          month: pick('month', base.month ?? null),
-          normalization: pick('normalization', base.normalization),
-          currency: pick('currency', base.currency),
-          // A year with no price index yet shows its nominal figures (`notInflationAdjustedYear`).
-          inflationAdjusted: pick('inflation_adjusted', base.inflationAdjusted) && details?.notInflationAdjustedYear == null,
-        }
-      : null
+    // Reapply route defaults when a filter is removed. Loader metadata can describe the previous URL.
+    const { normalizedSearch, urlPublicSettings } = resolveEntitiesEntityRouteAdapter({ cui, search: context.search })
+    const view = {
+      tab: typeof context.search.view === 'string' ? context.search.view : 'main-info',
+      year: normalizedSearch.year,
+      period: normalizedSearch.period,
+      quarter: normalizedSearch.quarter ?? null,
+      month: normalizedSearch.month ?? null,
+      normalization: urlPublicSettings.normalization,
+      currency: urlPublicSettings.currency,
+      inflationAdjusted: urlPublicSettings.inflationAdjusted && details?.notInflationAdjustedYear == null,
+    }
     // Figures only from the details the page holds for the view now shown; while that read loads, none (never the previous view's).
     const figures =
       showsBudget && details && typeof details.totalIncome === 'number'
@@ -134,7 +147,7 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
     const identity = showsBudget ? undefined : context.readIdentity?.()
     const population =
       typeof details?.uat?.population === 'number'
-        ? { value: details.uat.population, year: details.annualPopulation?.year ?? view?.year ?? null }
+        ? { value: details.uat.population, year: details.annualPopulation?.year ?? view.year }
         : typeof identity?.uat?.population === 'number'
           ? { value: identity.uat.population, year: identity.annualPopulation?.year ?? null }
           : typeof snapshot?.population === 'number'
@@ -150,7 +163,8 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       view,
       figures,
       status: showsBudget && !details ? 'loading' : 'ready',
-      partialYear: view ? view.period === 'YEAR' && isPartialYear(String(view.year), details) : false,
+      partialYear: view.period === 'YEAR' && isPartialYear(String(view.year), details),
+      executionSource: figures ? { publisher: 'Ministerul Finanțelor', reportsPortal: FOREXEBUG_REPORTS_URL } : null,
       sources: ['Budget execution reports of public entities, published by the Ministry of Finance', 'Population: INS'],
       url: entityUrl({ siteUrl, cui, search: context.search, locale }),
       markdownUrl: showsBudget ? entityUrl({ siteUrl, cui, search: context.search, locale, markdown: true }) : null,

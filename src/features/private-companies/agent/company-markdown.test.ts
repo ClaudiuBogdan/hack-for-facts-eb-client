@@ -207,11 +207,12 @@ describe('the payers (markdown only, Q1)', () => {
   })
 
   it('escapes a pipe in a table cell once, so the row keeps its columns (GFM reads `\\\\|` as a break)', () => {
-    const row = { date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
+    const row = { id: '12345', grain: 'direct_acquisition', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
     const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
     const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
     const markdown = render({ payers: { status: 'ok', read, directWithheld: false } })
     const line = markdown.split('\n').find((text) => text.includes('etapa 2')) ?? ''
+    expect(line).toContain('](' + SITE + '/procurement/direct-acquisitions/12345)')
     expect(line).toContain('Reparații \\| etapa 2')
     expect(line).toContain('PRIMARIA A \\| B')
     expect(markdown).not.toContain('\\\\|')

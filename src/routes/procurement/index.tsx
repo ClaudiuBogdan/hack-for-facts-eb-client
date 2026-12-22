@@ -1,6 +1,8 @@
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
+import { buildRouteHead } from '@/lib/page-head'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -41,7 +43,8 @@ export const Route = createFileRoute('/procurement/')({
       throw redirect({ to: '/procurement/analytics', search: analyticsRedirectSearch(raw, PROCUREMENT_HOME_KEYS), replace: true })
     }
   },
-  loader: async ({ context }): Promise<ProcurementHomeInitialData> => {
+  loader: async ({ context }): Promise<ProcurementHomeInitialData & { readonly siteUrl?: string }> => {
+    const siteUrl = await readRequestOrigin()
     const { homeYear } = await import('@/features/procurement/lib/home-model')
     const hooks = await import('@/features/procurement/hooks/use-procurement-home')
     const year = homeYear()
@@ -49,7 +52,7 @@ export const Route = createFileRoute('/procurement/')({
       void context.queryClient.prefetchQuery(hooks.procurementHomeNationalQueryOptions(year)).catch(() => undefined)
       void context.queryClient.prefetchQuery(hooks.procurementHomeCategoriesQueryOptions(year)).catch(() => undefined)
       void context.queryClient.prefetchQuery(hooks.procurementHomeAwardsQueryOptions(year)).catch(() => undefined)
-      return { year }
+      return { year, siteUrl }
     }
     // Read directly, not through the query client: a query created on the
     // server is dehydrated with the server's clock, so a copy served from a
@@ -57,7 +60,7 @@ export const Route = createFileRoute('/procurement/')({
     // data seeds the page's queries with the browser's clock.
     const { readProcurementHomeForSsr } = await import('@/features/procurement/api/procurement-home-ssr')
     const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
-    return seededUnder(() => readProcurementHomeForSsr(year))
+    return { ...(await seededUnder(() => readProcurementHomeForSsr(year))), siteUrl }
   },
   // Never kept by a shared cache, whatever the loader read (CACHE-002, root 25 November 2026): the page renders from the
   // reader's cookies, and the owner left edge caching for later (28 November). The layout's cache headers merge key by key,
@@ -65,24 +68,19 @@ export const Route = createFileRoute('/procurement/')({
   headers: () => ({ ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }),
   // In the request's own language: the shared Lingui instance may hold another
   // request's by the time a head that waited on its loader runs.
-  head: ({ match }) => {
+  head: ({ loaderData, match }) => {
     const translator = translatorFor(match.context.locale, match.pathname)
-    const canonical = `${getSiteUrl()}/procurement`
     const title = `${translator._(msg`Achiziții publice`)} — Transparenta.eu`
     const description = translator._(
       msg`Ce cumpără statul și de la cine: contractele și achizițiile directe ale instituțiilor publice, pe categorii, firme, județe și ani, din SEAP.`,
     )
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    return buildRouteHead({
+      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      path: '/procurement',
+      locale: match.context.locale,
+      title,
+      description,
+      indexable: true,
+    })
   },
 })

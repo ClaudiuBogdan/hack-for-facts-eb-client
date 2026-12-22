@@ -62,6 +62,7 @@ async function importRoute() {
     loader: (input: LoaderInput) => Promise<LoaderData>
     headers: (input: { readonly loaderData?: LoaderData }) => Record<string, string>
     head: (input: { readonly loaderData?: LoaderData; readonly match: HeadMatch }) => {
+      readonly scripts?: ReadonlyArray<{ type: string; children: string }>
       readonly links?: ReadonlyArray<Record<string, unknown>>
       readonly meta: ReadonlyArray<Record<string, unknown>>
     }
@@ -147,6 +148,29 @@ describe('/ins/seturi/$cod loader', () => {
     expect(head('en').find((tag) => tag.property === 'og:description')?.content).toBe('Persons with Romanian citizenship.')
     // No English name published: the Romanian one, not the code.
     expect(head('en', detailDataset())[0]).toEqual({ title: 'Populația după domiciliu (POP107D) — Transparenta.eu' })
+  })
+
+  it('describes only translated pilot matrices, escaping source text and skipping filtered views', async () => {
+    const route = await importRoute()
+    const dataset = detailDataset({ name_en: 'Population </script>', definition_en: 'From INS.' })
+    const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const match = { context: { locale: 'en' }, search: { lang: 'en' } }
+    const head = route.head({ match, loaderData })
+    expect(head.links?.map((link) => link.hrefLang)).toEqual([undefined, 'ro', 'en', 'x-default'])
+    const script = head.scripts?.[0]
+    expect(script?.type).toBe('application/ld+json')
+    expect(script?.children).not.toContain('</script>')
+    const schema = JSON.parse(script?.children ?? '{}')
+    expect(schema).toMatchObject({
+      '@type': 'Dataset', identifier: 'POP107D', inLanguage: 'en', description: 'From INS.',
+      creator: { '@type': 'Organization', name: 'Institutul Național de Statistică' },
+      isBasedOn: 'http://statistici.insse.ro/tempoins/index.jsp?ind=POP107D&lang=en&page=tempo3',
+    })
+    expect(schema).not.toHaveProperty('license')
+    expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).scripts).toBeUndefined()
+    expect(route.head({ match: { ...match, search: { din: 2020 } }, loaderData }).scripts).toBeUndefined()
+    const control = detailTier0({ dataset: { ...dataset, code: 'POP201D' } })
+    expect(route.head({ match, loaderData: { ...loaderData, tier0: control } }).scripts).toBeUndefined()
   })
 
   it('only gives the default dataset view a canonical in the request language', async () => {

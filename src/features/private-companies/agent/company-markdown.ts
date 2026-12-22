@@ -1,6 +1,7 @@
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
-import { cell, mdText } from '@/lib/markdown-text'
+import { procurementRecordPath } from '@/features/procurement/lib/record-path'
+import { cell, mdText, mdUrl } from '@/lib/markdown-text'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
@@ -172,7 +173,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
     if (payers.status === 'unreadable') {
       lines.push(t._(msg`Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată.`), '')
     } else {
-      lines.push(...payerLines(payers.read, payers.directWithheld, { t, lei, whole }))
+      lines.push(...payerLines(payers.read, payers.directWithheld, { t, lei, whole }, siteUrl, locale))
     }
   }
 
@@ -196,7 +197,7 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
         ? `- ${t._(msg`Situațiile financiare ${source.first}–${source.last}, publicate de ${PUBLISHERS[source.publisher] ?? source.publisher}.`)}`
         : `- ${t._(msg`Situațiile financiare ${source.first}–${source.last}.`)}`,
     ),
-    ...(money.flows.length > 0 ? [`- ${t._(msg`Banii publici: SEAP (e-licitatie.ro), PNRR și execuția bugetară.`)}`] : []),
+    ...(money.flows.length > 0 ? [`- ${t._(msg`Banii publici: SEAP (e-licitatie.ro), PNRR și execuția bugetară.`)} [SEAP](https://www.e-licitatie.ro/)`] : []),
   ]
   lines.push(`## ${t._(msg`Surse`)}`, '', ...sources, '')
   lines.push(
@@ -218,12 +219,19 @@ type Formatters = {
 }
 
 /** The payers the page's SEAP part lists: contracts and, unless the API withholds them, direct purchases. */
-function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, lei, whole }: Formatters): string[] {
+function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, lei, whole }: Formatters, siteUrl: string, locale: SeoLocale): string[] {
   const lines: string[] = []
+  const subject = (row: ProcurementRecordRow) => {
+    const label = mdText(row.title) || mdText(row.id)
+    if (!row.id || row.id === '.' || row.id === '..') return label
+    const path = procurementRecordPath(row.grain, row.id)
+    const url = mdUrl(localizedPageUrl({ siteUrl, path, locale }))
+    return url ? `[${label}](${url})` : label
+  }
   const records = (rows: readonly ProcurementRecordRow[]) => [
     `| ${t._(msg`Data`)} | ${t._(msg`Cumpărător`)} | ${t._(msg`Obiect`)} | ${t._(msg`Valoare`)} |`,
     '|---|---|---|---:|',
-    ...rows.map((row) => `| ${cell(row.date ?? '—')} | ${mdText(row.authority.name ?? '—')} | ${mdText(row.title)} | ${cell(row.framework ? '—' : lei(row.valueRon))} |`),
+    ...rows.map((row) => `| ${cell(row.date ?? '—')} | ${mdText(row.authority.name ?? '—')} | ${subject(row)} | ${cell(row.framework ? '—' : lei(row.valueRon))} |`),
     '',
   ]
 
