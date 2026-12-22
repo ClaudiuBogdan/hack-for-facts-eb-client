@@ -14,6 +14,8 @@ const answer = (pages: { readonly enterprise?: boolean; readonly company?: boole
   ngoOrganizationProfile: pages.ngo ? { cui: '123' } : null,
 })
 
+const counted = (recordCount: string | null, answerability = 'served') => ({ blocks: [{ recordCount, meta: { answerability } }] })
+
 const leave = (lang?: string) => leaveForOwnPage({ cui: '123', lang, signal: new AbortController().signal })
 
 describe('leaveForOwnPage', () => {
@@ -41,10 +43,37 @@ describe('leaveForOwnPage', () => {
     await expect(leave('en')).rejects.toMatchObject({ redirect: { search: { lang: 'en' } } })
   })
 
-  it('is a 404 for a code no page holds', async () => {
-    vi.mocked(graphqlQuery).mockResolvedValue(answer({}))
+  it.each([
+    ['direct purchases', counted('3'), counted('0')],
+    ['contract awards', counted('0'), counted('1')],
+    ['awards, its direct purchases unread', counted(null, 'abstained'), counted('1')],
+  ])('moves a buyer no other page holds to its procurement page, by its %s', async (_case, direct, awards) => {
+    vi.mocked(graphqlQuery).mockResolvedValueOnce(answer({})).mockResolvedValueOnce({ direct, awards })
+
+    await expect(leave()).rejects.toMatchObject({ redirect: { to: '/procurement/institutions/$cui', params: { cui: '123' }, statusCode: 301 } })
+  })
+
+  it('looks for purchases only when no other page holds the code', async () => {
+    vi.mocked(graphqlQuery).mockResolvedValue(answer({ company: true }))
+
+    await expect(leave()).rejects.toMatchObject({ redirect: { to: '/companies/$cui' } })
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
+  })
+
+  it('is a 404 for a code no page holds and no purchase names', async () => {
+    vi.mocked(graphqlQuery)
+      .mockResolvedValueOnce(answer({}))
+      .mockResolvedValueOnce({ direct: counted('0'), awards: counted('0') })
 
     await expect(leave()).rejects.toEqual({ isNotFound: true })
+  })
+
+  it('is no 404 while the purchases are unread', async () => {
+    vi.mocked(graphqlQuery)
+      .mockResolvedValueOnce(answer({}))
+      .mockResolvedValueOnce({ direct: counted('0'), awards: counted(null, 'abstained') })
+
+    await expect(leave()).rejects.toThrow('unread')
   })
 
   it('is a 404, with no read, for one digit: the API refuses it as no code at all', async () => {
