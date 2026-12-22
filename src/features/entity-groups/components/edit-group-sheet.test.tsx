@@ -1,6 +1,6 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useLoaderData } from '@tanstack/react-router'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 import type { EntitySearchNode } from '@/schemas/entities'
@@ -11,6 +11,8 @@ import { GroupPage } from './group-page'
 
 const graphqlQueryMock = vi.hoisted(() => vi.fn())
 const searchMock = vi.hoisted(() => vi.fn())
+/** Called at each render of a section of the page behind the sheet. */
+const sectionRendered = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()), graphqlQuery: graphqlQueryMock }))
 vi.mock('../api/group-institution-search', () => ({ searchGroupInstitutions: searchMock }))
 vi.mock('@/lib/hooks/useDebouncedValue', () => ({ useDebouncedValue: <T,>(value: T) => value }))
@@ -18,7 +20,12 @@ vi.mock('@/lib/hooks/useDebouncedValue', () => ({ useDebouncedValue: <T,>(value:
 vi.mock('@/lib/api/charts', () => ({ getChartAnalytics: () => new Promise(() => undefined) }))
 vi.mock('@/lib/api/entity-analytics', () => ({ fetchEntityAnalytics: () => new Promise(() => undefined), fetchCompleteAggregatedLineItems: () => new Promise(() => undefined) }))
 vi.mock('@/components/entities/EntityFinancialTrends', () => ({ EntityFinancialTrends: () => null }))
-vi.mock('./group-breakdown', () => ({ GroupBreakdown: () => null }))
+vi.mock('./group-breakdown', () => ({
+  GroupBreakdown: () => {
+    sectionRendered()
+    return null
+  },
+}))
 vi.mock('./group-map', () => ({ GroupMapSection: () => null }))
 
 const APAHIDA: EntitySearchNode = { cui: '4485243', name: 'COMUNA APAHIDA', uat: { name: 'COMUNA APAHIDA', county_name: 'CLUJ' } }
@@ -99,6 +106,7 @@ beforeEach(() => {
   graphqlQueryMock.mockImplementation(async (_query: string, { filter }: { readonly filter: { readonly cui: { readonly in: readonly string[] } } }) =>
     identityAnswer(filter.cui.in),
   )
+  sectionRendered.mockReset()
   searchMock.mockReset()
   searchMock.mockResolvedValue([APAHIDA])
 })
@@ -202,6 +210,30 @@ describe('„Modifică grupul": the draft', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(sheet()).not.toBeInTheDocument())
   })
+
+  it.each([
+    ['the search is on its way', () => new Promise(() => undefined), 'Searching...', false],
+    ['the search found nothing', async () => [], /No entities found/u, false],
+    // The shared field ignores the first blur after a press in it.
+    ['the search is on its way, after a press in the field', () => new Promise(() => undefined), 'Searching...', true],
+    ['the search found nothing, after a press in the field', async () => [], /No entities found/u, true],
+  ])('stays when Escape leaves the field while %s; the next Escape closes the sheet', async (_case, answer, text, press) => {
+    searchMock.mockImplementation(answer)
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    paste('4485243, 4305857')
+    if (press) await user.click(field())
+    await user.keyboard('apahida')
+    await inSheet().findByText(text)
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(inSheet().queryByText(text)).not.toBeInTheDocument())
+    expect(removeButtons()).toHaveLength(3)
+    expect(sheet()).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+  })
 })
 
 describe('„Modifică grupul": the address', () => {
@@ -258,6 +290,28 @@ describe('„Modifică grupul": the address', () => {
     await waitFor(() => expect(address()).toBe(THREE))
   })
 
+  it('closes when Back shows the same group under another name, and writes nothing', async () => {
+    const { user, address, push, replace, go } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(nameField(), 'Zona')
+    await user.click(showButton())
+    await screen.findByRole('heading', { level: 1, name: 'Zona' })
+    await user.click(await editButton())
+    expect(nameField()).toHaveValue('Zona')
+
+    await go(-1)
+
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(async () => expect(await editButton()).toHaveFocus())
+    expect(address()).toBe(TWO)
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(replace).not.toHaveBeenCalled()
+
+    await user.click(await editButton())
+    expect(nameField()).toHaveValue('')
+    expect(showButton()).toBeDisabled()
+  })
+
   it('closes when Back shows another group under it, and stays closed on the way forward', async () => {
     const { user, address, go } = await setup(THREE, { before: TWO })
     await user.click(await editButton())
@@ -273,6 +327,83 @@ describe('„Modifică grupul": the address', () => {
     expect(address()).toBe(THREE)
     expect(sheet()).not.toBeInTheDocument()
   })
+})
+
+describe('„Modifică grupul": a sheet that is closing', () => {
+  // As in the browser: the sheet stays on the screen for its exit animation, with its buttons. jsdom knows no animations, so the
+  // closed sheet is given the name of one, which Radix waits for.
+  beforeEach(() => {
+    const read = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const style = read(element, pseudo)
+      if (element.getAttribute('role') !== 'dialog') return style
+      return new Proxy(style, {
+        get: (target, key) => {
+          if (key === 'animationName') return element.getAttribute('data-state') === 'closed' ? 'exit' : 'none'
+          const value: unknown = Reflect.get(target, key)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+    })
+  })
+  afterEach(() => {
+    vi.mocked(window.getComputedStyle).mockRestore()
+  })
+  const isClosing = () => waitFor(() => expect(sheet()).toHaveAttribute('data-state', 'closed'))
+
+  it('applies nothing after „Renunță"', async () => {
+    const { user, address, push } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(nameField(), 'Zona')
+    await user.click(inSheet().getByRole('button', { name: 'Renunță' }))
+    await isClosing()
+
+    await user.click(showButton())
+
+    expect(push).not.toHaveBeenCalled()
+    expect(address()).toBe(TWO)
+  })
+
+  it('applies nothing to the group Back went to', async () => {
+    const { user, address, push, go } = await setup(THREE, { before: TWO })
+    await user.click(await editButton())
+    await user.type(nameField(), 'Zona')
+    await go(-1)
+    await isClosing()
+
+    await user.click(showButton())
+
+    expect(push).not.toHaveBeenCalled()
+    expect(address()).toBe(TWO)
+  })
+
+  it('applies a double click once', async () => {
+    const { user, address, push, replace } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(nameField(), 'Zona')
+
+    await user.dblClick(showButton())
+
+    await waitFor(() => expect(address()).toBe(`${TWO}?name=Zona`))
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(replace).not.toHaveBeenCalled()
+  })
+})
+
+it('renders nothing of the page behind while the sheet opens, changes and closes', async () => {
+  const { user } = await setup(TWO)
+  const button = await editButton()
+  await waitFor(() => expect(sectionRendered).toHaveBeenCalled())
+  sectionRendered.mockClear()
+
+  await user.click(button)
+  await user.type(nameField(), 'Zona')
+  paste('4485243, 4305857')
+  await inSheet().findByText('Comuna Apahida')
+  await user.click(inSheet().getByRole('button', { name: 'Renunță' }))
+  await waitFor(() => expect(button).toHaveFocus())
+
+  expect(sectionRendered).not.toHaveBeenCalled()
 })
 
 describe('„Modifică grupul": the focus after „Arată grupul"', () => {
@@ -313,7 +444,7 @@ describe('„Modifică grupul": the focus after „Arată grupul"', () => {
     expect(address()).toBe(THREE)
   })
 
-  it('waits for the button while the new group’s names load', async () => {
+  it('reaches the new group’s button when its names load late', async () => {
     const answerNames = holdNames()
     const { user } = await setup(TWO)
     await addApahida(user)
