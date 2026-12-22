@@ -18,7 +18,7 @@ const SECTIONS: Record<string, readonly string[]> = {
   statistics: ['statistics', 'ins'],
   maps: ['maps', 'map', 'advanced-map-analytics', 'advanced-map-datasets', 'budget-map', 'map-analysis', 'map-viewer', 'maps-hub'],
   charts: ['charts'],
-  campaigns: ['campaigns', 'bugete-locale-2026', 'budget-2026', 'buget-national-2026'],
+  campaigns: ['campaigns', 'bugete-locale-2026', 'budget-2026', 'buget-national-2026', 'mos-craciun'],
   learning: ['learning', '$lang'],
   ngos: ['ngos', 'ong'],
   enterprises: ['public-enterprises', 'intreprinderi-publice'],
