@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
-import { buildEntityWebMcpTools, type EntityWebMcpContext } from './entity-webmcp-tools'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { buildEntityWebMcpTools, readObservedEntityDetails, type EntityWebMcpContext } from './entity-webmcp-tools'
 
 const SNAPSHOT: EntitySeoSnapshot = {
   cui: '4267117',
@@ -80,6 +81,46 @@ describe('buildEntityWebMcpTools', () => {
       markdownUrl: 'https://transparenta.eu/entities/4267117.md?year=2025',
     })
     expect(JSON.stringify(result)).not.toContain('Not on the page')
+  })
+
+  it('keeps the explicit scope on both citations and drops unrelated keys', async () => {
+    const { byName, signal } = tools({ search: { year: 2024, report_type: 'DETAILED', main_creditor_cui: '4267117', inflation_adjusted: false, other: 'ignored' } })
+    const suffix = '?year=2024&report_type=DETAILED&main_creditor_cui=4267117&inflation_adjusted=false'
+    expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({
+      url: 'https://transparenta.eu/entities/4267117' + suffix,
+      markdownUrl: 'https://transparenta.eu/entities/4267117.md' + suffix,
+      executionSource: { publisher: 'Ministerul Finanțelor' },
+    })
+  })
+
+  it('stops reading a cached scope when the page releases its observer', () => {
+    const queryClient = new QueryClient()
+    const cui = SNAPSHOT.cui
+    const queryKey = ['entityDetails', 'detailed']
+    queryClient.setQueryData(queryKey, { cui, totalExpenses: 42 })
+    const observer = new QueryObserver(queryClient, { queryKey, staleTime: Infinity })
+    const unsubscribe = observer.subscribe(() => undefined)
+    expect(readObservedEntityDetails({ queryClient, cui })?.totalExpenses).toBe(42)
+    unsubscribe()
+    expect(queryClient.getQueryData(queryKey)).toBeDefined()
+    expect(readObservedEntityDetails({ queryClient, cui })).toBeUndefined()
+    queryClient.clear()
+  })
+
+  it('clears stale loader settings and withholds figures until the new query is observed', async () => {
+    const { byName, signal } = tools({
+      snapshot: { ...SNAPSHOT, filterContext: {
+        year: 2024, period: 'MONTH', month: '03', normalization: 'total', currency: 'EUR',
+        reportType: 'DETAILED', mainCreditorCui: '4267117', inflationAdjusted: true, showPeriodGrowth: true,
+      } },
+      search: { year: 2025 },
+      readDetails: () => undefined,
+    })
+    expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({
+      view: { year: 2025, period: 'YEAR', month: null, currency: 'RON', inflationAdjusted: false },
+      figures: null, executionSource: null, status: 'loading',
+      url: 'https://transparenta.eu/entities/4267117?year=2025',
+    })
   })
 
   it('gives the evolution series with the current year marked partial', async () => {

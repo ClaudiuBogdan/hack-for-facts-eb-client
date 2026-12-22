@@ -1,3 +1,8 @@
+import { msg } from '@lingui/core/macro'
+import { getSiteUrl } from '@/config/env'
+import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { Trans } from '@lingui/react/macro'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -9,10 +14,19 @@ const vscodeConfig = JSON.stringify(
 )
 
 export const Route = createFileRoute('/connect/mcp')({
-  head: () => ({
-    meta: [{ title: 'MCP · Transparenta.eu' }],
-    links: [{ rel: 'canonical', href: 'https://transparenta.eu/connect/mcp' }],
-  }),
+  loader: async () => ({ siteUrl: await readRequestOrigin() }),
+  head: ({ loaderData, match }) => {
+    const locale = match.context.locale
+    const t = translatorFor(locale, match.pathname)
+    return buildRouteHead({
+      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      path: '/connect/mcp',
+      locale,
+      indexable: true,
+      title: t._(msg`Conectează-te la Transparenta MCP`) + ' — Transparenta.eu',
+      description: t._(msg`Conectează un asistent AI la serverul MCP public, cu acces doar în citire, pentru a consulta bugete, achiziții publice și alte date din România.`),
+    })
+  },
   component: ConnectMcpPage,
 })
 
@@ -45,8 +59,11 @@ function ConnectMcpPage() {
       <section className="space-y-3">
         <h2 className="text-xl font-semibold"><Trans>Try a public-data question</Trans></h2>
         <blockquote className="border-s-2 ps-4 text-muted-foreground">
-          <Trans>Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure.</Trans>
+          <Trans>Compare Bucharest city hall’s own spending in 2023 and 2024, excluding funded institutions. Cite each year’s exact result link, reporting scope, currency and publisher.</Trans>
         </blockquote>
+        <p>
+          <Trans>Use EXECUTION_DETAILED for the municipality alone or EXECUTION_AGG_PRINCIPAL to include funded institutions. Keep every parameter in the returned link.</Trans>
+        </p>
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <li><a className="text-primary underline" href="/.well-known/mcp/server-card.json"><Trans>MCP server card</Trans></a></li>
           <li><a className="text-primary underline" href="/api-guide.md"><Trans>API guide</Trans></a></li>

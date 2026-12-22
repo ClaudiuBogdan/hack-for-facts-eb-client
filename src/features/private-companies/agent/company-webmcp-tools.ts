@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
-import { contractAwardPath } from '@/features/procurement/agent/procurement-webmcp-tools'
+import { procurementRecordPath } from '@/features/procurement/lib/record-path'
 import { COMPANY_PAYMENT_GRAINS, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { effectiveGrain, paymentGrainsOf, type CompanyProcurementRead, type ProcurementRecordRow } from '../lib/company-procurement-read'
@@ -73,7 +73,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
   }
   // The record page a listed record links to, as the money band's rows do.
   const recordUrl = (row: ProcurementRecordRow) =>
-    `${siteUrl}${row.grain === 'contract' ? contractAwardPath(row.id) : `/procurement/direct-acquisitions/${row.id}`}${locale === 'en' ? '?lang=en' : ''}`
+    `${siteUrl}${procurementRecordPath(row.grain, row.id)}${locale === 'en' ? '?lang=en' : ''}`
   const readModel = () => {
     const profile = readShown()
     return profile && isCompanyProfileOpen(profile) ? buildCompanyProfileModel(profile, context.money ? { money: context.money } : {}) : null

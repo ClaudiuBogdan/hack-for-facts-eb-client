@@ -9,13 +9,18 @@ import { publishedTextExcerpt } from '@/features/statistics/lib/published-text'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
-import { localizedPageUrl } from '@/lib/page-head'
+import { insTempoDatasetUrl } from '@/features/statistics/lib/ins-tempo'
+import { siteOrganizationId } from '@/lib/site-organization'
+import { buildRouteHead, localizedPageUrl } from '@/lib/page-head'
 import { shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { readRequestOrigin } from '@/lib/ssr/page-response'
 import type { InsDatasetDetails } from '@/schemas/ins'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import type { StatisticsDatasetTier0 } from '@/schemas/statistics'
+
+// Fixed pilot. Other matrices remain controls until the search review.
+const DATASET_PILOT = new Set(['POP107D', 'POP105A', 'FOM106G', 'SOM103B', 'LOC101B'])
 
 const logger = createLogger('ins-dataset-route')
 
@@ -219,6 +224,32 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
     if (!data.siteUrl) return { meta: indexed }
     const path = `/ins/seturi/${encodeURIComponent(dataset.code.toUpperCase())}`
     const href = localizedPageUrl({ siteUrl: data.siteUrl, path, locale })
-    return { meta: indexed, links: [{ rel: 'canonical', href }] }
+    const code = dataset.code.toUpperCase()
+    if (!DATASET_PILOT.has(code) || !dataset.name_ro?.trim() || !dataset.name_en?.trim()) {
+      return { meta: indexed, links: [{ rel: 'canonical', href }] }
+    }
+    const updated = insSourceUpdate(dataset.metadata?.source_last_update)
+    const { links, scripts } = buildRouteHead({
+      siteUrl: data.siteUrl,
+      path,
+      locale,
+      title,
+      description,
+      indexable: true,
+      jsonLd: [{
+        '@context': 'https://schema.org',
+        '@type': 'Dataset',
+        identifier: code,
+        name,
+        description,
+        url: href,
+        inLanguage: locale,
+        creator: { '@type': 'Organization', name: 'Institutul Național de Statistică', url: 'https://insse.ro/' },
+        publisher: { '@id': siteOrganizationId() },
+        isBasedOn: insTempoDatasetUrl(code, locale),
+        ...(updated ? { dateModified: updated } : {}),
+      }],
+    })
+    return { meta: indexed, links, scripts }
   },
 })

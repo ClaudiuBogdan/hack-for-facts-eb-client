@@ -12,6 +12,8 @@ This guide documents how to access major resources and parameters programmatical
 
 ## Entities
 
+For [municipal comparisons](https://transparenta.eu/.well-known/agent-skills/compare-municipal-spending/SKILL.md), keep the complete `get_budget_entity_snapshot` link. The [city hall alone](https://transparenta.eu/entities/4267117?year=2024&report_type=DETAILED) and [the principal creditor including funded institutions](https://transparenta.eu/entities/4267117?year=2024&report_type=PRINCIPAL_AGGREGATED) can have very different spending figures. Cite the reporting period, scope and unit together. The publisher link leads to the Ministry of Finance reports portal.
+
 Open `/entities/{cui}` for a public institution. The [entity parameter schema](https://transparenta.eu/ai/entities-parameters.json) gives the supported year range and all accepted filters.
 
 - Use `period=YEAR`, `period=QUARTER&quarter=Q1` or `period=MONTH&month=03` with the selected `year`.
@@ -19,6 +21,10 @@ Open `/entities/{cui}` for a public institution. The [entity parameter schema](h
 - Use `normalization=total` or `normalization=per_capita` with `currency=RON`, `EUR` or `USD`. Legacy `percent_gdp` links redirect to `total` and keep the selected currency.
 - Markdown covers the budget view. For `?view=contracts`, a request with `Accept: text/markdown` returns HTML. The explicit `.md?view=contracts` address returns 404.
 - Compare the [2024 budget in HTML](https://transparenta.eu/entities/4267117?year=2024) with [its Markdown tables](https://transparenta.eu/entities/4267117.md?year=2024). Check the period and any partial-year label.
+
+## Parliamentary records
+
+Follow a [bill](https://transparenta.eu/parlament/proiecte/21971) to its [votes](https://transparenta.eu/parlament/proiecte/21971/voturi), then follow the chamber and vote ID in the [record link](https://transparenta.eu/parlament/voturi/camera/cdep%3A37078). These are HTML pages. Read the subject before treating a vote as the final decision.
 
 ## Public institutions
 

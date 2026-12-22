@@ -19417,9 +19417,13 @@ msgstr "Ready-made comparisons"
 #~ msgid "Comparații predefinite"
 #~ msgstr "Comparison presets"
 
+#: src/routes/connect/mcp.tsx:62
+msgid "Compare Bucharest city hall’s own spending in 2023 and 2024, excluding funded institutions. Cite each year’s exact result link, reporting scope, currency and publisher."
+msgstr "Compare Bucharest city hall’s own spending in 2023 and 2024, excluding funded institutions. Cite each year’s exact result link, reporting scope, currency and publisher."
+
 #: src/routes/connect/mcp.tsx:48
-msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
-msgstr "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+#~ msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+#~ msgstr "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
 
 #: src/components/entities/views/ins-stats-view.derived.ts:98
 msgid "Compare with death rate and migration to understand if growth is structural or temporary."
@@ -19629,6 +19633,14 @@ msgstr "Sign in"
 #: src/features/ngos/components/ngo-profile-page.tsx:877
 #~ msgid "conectat"
 #~ msgstr "conectat"
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Conectează un asistent AI la serverul MCP public, cu acces doar în citire, pentru a consulta bugete, achiziții publice și alte date din România."
+msgstr "Connect an AI assistant to the public, read-only MCP server to explore Romanian budgets, public procurement and other public data."
+
+#: src/routes/connect/mcp.tsx:26
+msgid "Conectează-te la Transparenta MCP"
+msgstr "Connect to Transparenta MCP"
 
 #: src/features/justice/components/data-trust.tsx:245
 #~ msgid "Conexiune API în pregătire"
@@ -51843,6 +51855,10 @@ msgstr "The portal was read by the cases' last modification date. Before {firstW
 #~ msgid "Portalul a fost preluat întreg din {0}. Anii dinainte au doar dosarele încă active mai târziu, iar ultimul an se oprește în {1}."
 #~ msgstr "The portal was read whole from {0}. The years before hold only the cases still active later, and the last year stops in {1}."
 
+#: src/features/entities/agent/entity-markdown.ts:391
+msgid "Portalul de rapoarte Forexebug"
+msgstr "Forexebug reports portal"
+
 #: src/features/justice/components/court/justice-court-page.tsx:86
 #~ msgid "Portalul instanțelor nu are o instanță cu codul {code}."
 #~ msgstr "The courts' portal has no court with the code {code}."
@@ -65595,6 +65611,10 @@ msgstr "Transparenta Agent"
 #~ msgid "Transparenta există datorită oamenilor care o susțin: cu timp, idei, date sau o ușă deschisă atunci când conta."
 #~ msgstr "Transparenta exists thanks to the people who support it: with time, ideas, data or an open door when it mattered."
 
+#: src/components/footer/AppFooter.tsx:61
+msgid "Transparenta MCP"
+msgstr "Transparenta MCP"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:363
 msgid "Transparenta nu adună achizițiile acestui furnizor, așa că achiziția nu are cu ce să fie comparată."
 msgstr "Transparenta does not gather this supplier's purchases, so there is nothing to compare this one with."
@@ -67305,6 +67325,10 @@ msgstr "Use an MCP client to look up Romanian public budgets, procurement and ot
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:148
 msgid "Use both sides when you want high and low extremes."
 msgstr "Use both sides when you want high and low extremes."
+
+#: src/routes/connect/mcp.tsx:65
+msgid "Use EXECUTION_DETAILED for the municipality alone or EXECUTION_AGG_PRINCIPAL to include funded institutions. Keep every parameter in the returned link."
+msgstr "Use EXECUTION_DETAILED for the municipality alone or EXECUTION_AGG_PRINCIPAL to include funded institutions. Keep every parameter in the returned link."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:575
 msgid "Use first group member"

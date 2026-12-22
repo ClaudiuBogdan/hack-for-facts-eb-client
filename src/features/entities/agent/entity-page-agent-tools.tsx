@@ -4,13 +4,12 @@ import { useRouter } from '@tanstack/react-router'
 import type { EntityPageLoaderPayload } from '@/features/entities/page-core'
 import { searchEntitiesLive } from '@/features/entity-search/api/entity-search-api.live'
 import type { EntityDetailsData } from '@/lib/api/entities'
-import { entityDetailsQueryOptions } from '@/lib/hooks/useEntityDetails'
 import { useWebMcpTools } from '@/lib/webmcp/use-webmcp-tools'
-import { buildEntityWebMcpTools } from './entity-webmcp-tools'
+import { buildEntityWebMcpTools, readObservedEntityDetails } from './entity-webmcp-tools'
 
 type EntityPageAgentToolsProps = {
   readonly cui: string
-  readonly loaderPayload: Pick<EntityPageLoaderPayload, 'entitySeoSnapshot' | 'ssrEntityDetailsParams' | 'requestSiteUrl'> | undefined
+  readonly loaderPayload: Pick<EntityPageLoaderPayload, 'entitySeoSnapshot' | 'requestSiteUrl'> | undefined
   /** The page's search state, as the route validated it. */
   readonly search: Readonly<Record<string, unknown>>
 }
@@ -32,24 +31,9 @@ export function EntityPageAgentTools({ cui, loaderPayload, search }: EntityPageA
       locale: i18n.locale === 'en' ? 'en' : 'ro',
       siteUrl,
       snapshot: loaderPayload?.entitySeoSnapshot ?? null,
-      // The details the page shows: the most recent observed entity-details query for this CUI (it follows a
-      // currency or year change the loader did not re-run for), the loader's own read as fallback.
-      readDetails: () => {
-        const shown = queryClient
-          .getQueryCache()
-          .findAll({ queryKey: ['entityDetails'], type: 'active' })
-          .filter((query) => (query.state.data as EntityDetailsData | null | undefined)?.cui === cui)
-          .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]
-        if (shown) return shown.state.data as EntityDetailsData
-        // The loader's own read, only while the view is still the one it read for (no loader re-run on a search-only
-        // change): after a year or currency change, undefined ("loading"), never the previous view's figures.
-        const view = loaderPayload?.entitySeoSnapshot?.filterContext
-        const same = (key: string, value: unknown) => search[key] === undefined || String(search[key]) === String(value)
-        const loaderView = view && same('year', view.year) && same('period', view.period) && same('normalization', view.normalization) && same('currency', view.currency)
-        return loaderView && loaderPayload?.ssrEntityDetailsParams
-          ? queryClient.getQueryData<EntityDetailsData | null>(entityDetailsQueryOptions(loaderPayload.ssrEntityDetailsParams).queryKey)
-          : undefined
-      },
+      // ClientOnly registers after hydration. The mounted page observes its current query,
+      // including server-seeded data. Never fall back to an inactive query after filters clear.
+      readDetails: () => readObservedEntityDetails({ queryClient, cui }),
       // The identity the header shows on other tabs (the INS view's population): the newest active read for this CUI.
       readIdentity: () =>
         queryClient
