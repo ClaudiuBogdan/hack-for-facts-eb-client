@@ -19,5 +19,5 @@ export function ProfileSectionBar({ name, sections }: { readonly name: string; r
  * an" when it arrives, a change along the bar, never in its height.
  */
 export function ProfileSectionBarPending({ name }: { readonly name: ReactNode }) {
-  return <CompanySectionBarPending name={name} sections={resolved(PROFILE_SECTIONS.filter((section) => section.id !== 'litigii'))} />
+  return <CompanySectionBarPending name={name} sections={resolved(PROFILE_SECTIONS.filter((section) => section.id !== 'litigii' && section.id !== 'sedii-secundare'))} />
 }

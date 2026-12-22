@@ -22,6 +22,8 @@ import { buildCompanyWebMcpTools, type CompanyToolsProcurement } from '../../age
 import { useWebMcpTools } from '@/lib/webmcp/use-webmcp-tools'
 import { buildPrivateCompanyDocumentTitle, buildPrivateCompanyNeutralTitle } from '../../seo/private-company-seo'
 import { CompanyRegistryScopeProvider } from '../registry/company-registry-scope-provider'
+import { useAnafEvidence } from '../../hooks/use-anaf-evidence'
+import { AnafBranchNote, AnafSecondaryBand } from './anaf-secondary'
 import { CompanyActivitiesBand } from './company-activities-band'
 import { CompanyBusinessBand } from './company-business-band'
 import { companyFigures } from './company-figures'
@@ -130,6 +132,8 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   // The count-up driver is module state: an unmount mid-flight would leave it ticking.
   useEffect(() => () => stopCounting(), [])
   const litigation = useCompanyLitigationShown(cui)
+  const anaf = useAnafEvidence(cui, { enabled: shown !== null, lookBack: false })
+  const evidence = anaf.isSuccess && anaf.data && anaf.data !== 'failed' ? anaf.data : null
   // ANAF's source reported withdrawn by the activities band's history: the head drops the presumed activity at once too.
   const [anafWithdrawnUnder, setAnafWithdrawnUnder] = useState<string | null>(null)
 
@@ -168,7 +172,11 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   }
 
   const years = model.qualification.statements.length > 0
-  const sections = PROFILE_SECTIONS.filter((section) => (section.id !== 'litigii' || litigation) && (section.id !== 'an-cu-an' || years))
+  const sections = PROFILE_SECTIONS.filter((section) =>
+    (section.id !== 'litigii' || litigation) &&
+    (section.id !== 'an-cu-an' || years) &&
+    (section.id !== 'sedii-secundare' || evidence?.page.branches.length),
+  )
   const figures = companyFigures(model, { business: 'afacerea', money: MONEY_SECTION })
 
   return (
@@ -177,6 +185,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
       <SmearFilters />
 
       <CompanyProfileHead model={model} />
+      {evidence?.page.parents.length ? <AnafBranchNote evidence={evidence} /> : null}
 
       <ProfileSectionBar name={model.displayName} sections={sections} />
 
@@ -194,6 +203,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
       {/* The money band numbers its head by `index`, which the page no longer sets: an empty caption draws none. */}
       <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} onRetryMoney={() => void moneyRead.refetch()} />
       {litigation ? <CompanyLitigationBand cui={cui} litigation={litigation} /> : null}
+      {evidence?.page.branches.length ? <AnafSecondaryBand cui={cui} evidence={evidence} date={search.listaAnaf} /> : null}
       <CompanyRegistryBand model={model} procurement={read} diffText={diffText} courts={litigation !== null} last />
     </div>
   )
