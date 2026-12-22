@@ -16,10 +16,10 @@ export function FeedbackFab() {
   const sendFeedback = useSendFeedback()
 
   return (
-    <div className="fixed right-6 bottom-6 z-40 hidden h-10 items-stretch overflow-hidden rounded-full bg-primary text-primary-foreground shadow-md md:inline-flex print:hidden">
+    <div data-feedback-corner="" className="fixed right-6 bottom-6 z-40 hidden h-10 items-stretch overflow-hidden rounded-full bg-primary text-primary-foreground shadow-md md:inline-flex print:hidden">
       <button type="button" onClick={sendFeedback} className={cn("inline-flex items-center gap-2 pr-3 pl-4 text-sm font-semibold", PART)}>
         <MessageSquarePlus className="size-4" aria-hidden />
-        <Trans>Feedback</Trans>
+        <span><Trans>Feedback</Trans></span>
       </button>
       <span aria-hidden className="my-2.5 w-px bg-primary-foreground/30" />
       <SupportMenu

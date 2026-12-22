@@ -44,7 +44,7 @@ async function loadAndRead(page: import('@playwright/test').Page, path: string):
     const preloads = [...document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]')].map((link) => pathOf(link.href)).filter((path) => chain.has(path))
     // What the page itself loads; `fetch` is the full catalogue it stores for the next page once idle.
     const resources = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((entry) => entry.initiatorType !== 'fetch')
-    const requests = resources.filter((entry) => /\/assets\/(messages|catalog-[\w-]+|admin|pnrr)-[\w-]{8}\.js$/.test(pathOf(entry.name)))
+    const requests = resources.filter((entry) => /\/assets\/(messages|catalog-[\w-]+|admin|pnrr|proposal)-[\w-]{8}\.js$/.test(pathOf(entry.name)))
     const catalogues = requests.map((entry) => pathOf(entry.name))
     const stylesheet = resources.find((entry) => /\/assets\/index-[^/]+\.css$/.test(pathOf(entry.name)))
     const starts = resources.filter((entry) => chain.has(pathOf(entry.name))).map((entry) => entry.startTime)
@@ -93,6 +93,7 @@ test.describe('Script chain preloads', () => {
   })
 
   for (const { section, path, selector, labels } of [
+    { section: 'proposal', path: '/national-budget/2027/proiect', selector: 'article[data-budget] h1', labels: ['Bugetul României pe 2027', 'Romania’s budget for 2027'] },
     { section: 'landing', path: '/', selector: 'main h1', labels: ['Date publice', 'Public data'] },
     { section: 'legislation', path: '/legislation/acts/72159', selector: 'header dl dt', labels: ['Tip', 'Type'] },
     { section: 'companies', path: '/companies', selector: 'h1', labels: ['Firmele din', 'Companies in'] },
@@ -110,7 +111,8 @@ test.describe('Script chain preloads', () => {
           .map((entry) => entry.url)
         await expect(page.locator(selector).first()).toContainText(labels[index])
         expect(loaded.catalogues).toHaveLength(2)
-        expect(loaded.catalogues).toEqual(expect.arrayContaining([expect.stringContaining('/catalog-core-'), expect.stringContaining(`/catalog-${section}-`)]))
+        const sectionPath = section === 'proposal' ? '/proposal-' : `/catalog-${section}-`
+        expect(loaded.catalogues).toEqual(expect.arrayContaining([expect.stringContaining('/catalog-core-'), expect.stringContaining(sectionPath)]))
         for (const file of loaded.catalogues) {
           expect(loaded.preloads.filter((href) => href === file)).toHaveLength(1)
           expect(executed).toContain(new URL(file, page.url()).href)

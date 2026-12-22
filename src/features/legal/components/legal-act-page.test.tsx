@@ -411,6 +411,8 @@ describe('LegalActPage', () => {
     expect(
       screen.getByText(/rulează pe date demonstrative/),
     ).toBeInTheDocument()
+    // The status is derived, not read from the Portal (LEG-6J6F).
+    expect(screen.getByText(/^Statutul afișat este dedus din legăturile dintre acte.*nu cunoaștem o abrogare/)).toBeInTheDocument()
   })
 
   it('renders a skeleton while loading', () => {

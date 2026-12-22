@@ -11,6 +11,7 @@ export function installServerCatalogs(): void {
     parts: import.meta.glob('../locales/*/parts/catalog-*.js', { eager: true }),
     messages: import.meta.glob("../locales/*/messages.po", { eager: true }),
     admin: import.meta.glob("../locales/*/admin.po", { eager: true }),
+    proposal: import.meta.glob("../locales/*/proposal.po", { eager: true }),
     pnrr: import.meta.glob("../locales/*/pnrr.po", { eager: true }),
   });
 }

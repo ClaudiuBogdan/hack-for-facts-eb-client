@@ -349,6 +349,8 @@ describe('MapAnalyticsEditorPage', () => {
         mapDescription: '## Saved map description',
         bundledGroupedSeriesData: groupedSeriesData,
         bundledRemoteBaseSeriesHash: expect.any(String),
+        // On a phone the map comes first; its controls open with a tap.
+        mobileControlsDefaultCollapsed: true,
       })
     );
     // „Setări hartă” is gone: the panel's gear has nothing to open.
@@ -1182,7 +1184,7 @@ describe('MapAnalyticsEditorPage', () => {
       },
     });
 
-    render(
+    const { unmount } = render(
       <MapAnalyticsEditorPage
         mapId="map1"
         mapState={AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' })}
@@ -1191,7 +1193,7 @@ describe('MapAnalyticsEditorPage', () => {
     );
 
     const save = await screen.findByRole('button', { name: 'Save' });
-    return { mutateAsync, createManualSnapshot, save };
+    return { mutateAsync, createManualSnapshot, save, unmount };
   }
 
   it.each(['private', 'public'] as const)(
@@ -1387,6 +1389,23 @@ describe('MapAnalyticsEditorPage', () => {
     await waitFor(() => expect(toastErrorSpy).toHaveBeenCalledWith('Not saved. Your changes are still here; try again.', expect.anything()));
     expect(toastErrorSpy).not.toHaveBeenCalledWith('duplicate key value violates unique constraint');
     toastErrorSpy.mockRestore();
+  });
+
+  it.each(['before retry', 'during field commit'])('ignores a failed save action when the editor leaves %s', async (when) => {
+    const error = vi.spyOn(toast, 'error').mockImplementation(() => 'toast');
+    const { save, mutateAsync, unmount } = await renderDirty({ visibility: 'private' });
+    mutateAsync.mockRejectedValue(new Error('offline'));
+    fireEvent.click(save);
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    const retry = error.mock.lastCall?.[1]?.action as { label: string; onClick: () => void };
+    error.mockRestore();
+    expect(retry.label).toBe('Try again');
+    mutateAsync.mockClear();
+    if (when === 'before retry') unmount();
+    retry.onClick();
+    if (when === 'during field commit') unmount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
   it('says the map is saved without a full stop (M7)', async () => {

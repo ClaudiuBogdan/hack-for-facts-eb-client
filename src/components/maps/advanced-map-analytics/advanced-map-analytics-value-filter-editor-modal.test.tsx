@@ -57,6 +57,7 @@ describe('AdvancedMapAnalyticsValueFilterEditorModal', () => {
     expect(screen.getByLabelText('Min percentile')).toBeInTheDocument();
     expect(screen.getByLabelText('Max percentile')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Percentile band' })).toBeInTheDocument();
+    expect(screen.getAllByText(/^Example:/)).toHaveLength(1);
     expect(screen.getByText('Tips and tricks')).toBeInTheDocument();
     expect(
       screen.getByText(
