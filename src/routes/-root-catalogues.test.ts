@@ -22,7 +22,7 @@ vi.mock('@/lib/user-preferences', async (original) => ({
 }))
 vi.mock('@/components/data-trust/page-notice-cookie', () => ({ readDismissedNotices: async () => [] }))
 
-it('the mounted root upgrades once on intent and keeps the full language on subsequent acts', async () => {
+it('the mounted root adds the full language on intent, without rendering again, and keeps it on subsequent acts', async () => {
   const { i18n } = await import('@lingui/core')
   const { registerServerCatalogs, translatorFor } = await import('@/lib/i18n')
   const { Route: root } = await import('./__root')
@@ -55,9 +55,8 @@ it('the mounted root upgrades once on intent and keeps the full language on subs
   await router.preloadRoute(next)
   expect(i18n._('other')).toBe('Companie')
   expect(i18n._('title')).toBe('Lege')
-  expect(changed).toHaveBeenCalledTimes(1)
   await router.navigate(next)
-  expect(changed).toHaveBeenCalledTimes(1)
+  expect(changed).not.toHaveBeenCalled()
   expect(main).toHaveBeenCalledTimes(1)
   expect(section).toHaveBeenCalledTimes(1)
   expect(translatorFor('ro', '/legislation/acts/2')._('title')).toBe('Lege')

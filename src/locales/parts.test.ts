@@ -50,6 +50,14 @@ describe('catalogue coverage', () => {
     expect(() => checkCoverage({ ...bill, parts: { ...parts, parliament: {} } })).toThrow(/missing bill in core, parliament/)
   })
 
+  it('covers entity ids with the selected entity pair alone', () => {
+    const route = '/entities/4305857'
+    const entity = { locale: 'ro', route, required: ['shell', 'place'], names: getCatalogNamesForPathname(route) }
+    const parts = { core: { shell: 'Acasă' }, entities: { place: 'Primărie' }, messages: { shell: 'Acasă', place: 'Primărie' } }
+    checkCoverage({ ...entity, parts })
+    expect(() => checkCoverage({ ...entity, parts: { ...parts, entities: {} } })).toThrow(/missing place in core, entities/)
+  })
+
   it('covers company ids with the selected company pair alone', () => {
     const route = '/companies/1590082'
     const company = { locale: 'ro', route, required: ['shell', 'company'], names: getCatalogNamesForPathname(route) }

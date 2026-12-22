@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { AnyRoute, AnyRouter, ParsedLocation } from '@tanstack/react-router'
 import { quietChunkLoad, reloadForFreshCode } from '@/lib/chunk-recovery'
-import { browserLocaleFor, catalogActivationPending, catalogOverride, catalogsActiveFor, dynamicActivate, getCatalogNamesForPathname, normalizeLocale, onlySplitCatalogsActive, preloadCatalogs } from '@/lib/i18n'
+import { browserLocaleFor, catalogActivationPending, catalogOverride, catalogsActiveFor, dynamicActivate, normalizeLocale, onlySplitCatalogsActive } from '@/lib/i18n'
 
 /**
  * Having a route's code before the click. A client-side navigation changes
@@ -167,14 +167,9 @@ export function quietRoutePreloads(router: AnyRouter): void {
     if (onlySplitCatalogsActive() && catalogActivationPending()) return undefined
     const from = router.latestLocation
     const routes = routesToFetch(router, next.pathname)
-    if (onlySplitCatalogsActive() && routes.length && !catalogsActiveFor(next.pathname)) {
-      // A second section cannot replace the current one on hover. Only the full
-      // catalogue is a superset that can be installed before evaluating unsplit code.
-      const locale = browserLocaleFor(next)
-      const pathname = next.pathname
-      const ready = await quietChunkLoad(() =>
-        getCatalogNamesForPathname(pathname)[0] === 'core' ? preloadCatalogs({ locale, pathname }) : dynamicActivate(locale, { pathname }),
-      )
+    if (onlySplitCatalogsActive() && routes.length) {
+      // The target's code needs its translations first. They only add to the texts on screen.
+      const ready = await quietChunkLoad(() => dynamicActivate(browserLocaleFor(next), { pathname: next.pathname }))
       if (!ready) {
         recordFailure(router, routes)
         return undefined

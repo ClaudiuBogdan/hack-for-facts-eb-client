@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// The real Lingui: the shared test stand-in neither keeps messages nor fires change.
+vi.mock('@lingui/core', async () => {
+  const file = process.cwd() + '/node_modules/@lingui/core/dist/index.mjs'
+  const core: typeof import('@lingui/core') = await import(/* @vite-ignore */ file)
+  return { ...core, i18n: core.setupI18n() }
+})
+
 const act = { pathname: '/legislation/acts/105735' }
 const company = { pathname: '/companies/1590082' }
 const bill = { pathname: '/parlament/proiecte/23698' }
+const entity = { pathname: '/entities/4305857' }
 const visitsToBill = [
   { ...act, messages: { shell: 'Home', title: 'Law', bill: 'Bill' } },
   { ...company, messages: { shell: 'Home', other: 'Company', bill: 'Bill' } },
@@ -12,7 +20,7 @@ async function setup() {
   vi.resetModules()
   const api = await import('./i18n')
   const { i18n } = await import('@lingui/core')
-  const full = { shell: 'Home', title: 'Law', bill: 'Bill', other: 'Company' }
+  const full = { shell: 'Home', title: 'Law', bill: 'Bill', other: 'Company', place: 'Town hall' }
   const main = vi.fn(async () => ({ messages: full }))
   const section = vi.fn(async (): Promise<{ messages: Record<string, string> }> => ({ messages: { title: 'Law' } }))
   api.registerServerCatalogs({
@@ -24,6 +32,7 @@ async function setup() {
       '../locales/en/parts/catalog-legislation.js': section,
       '../locales/en/parts/catalog-parliament.js': { messages: { bill: 'Bill' } },
       '../locales/en/parts/catalog-companies.js': { messages: { other: 'Company' } },
+      '../locales/en/parts/catalog-entities.js': { messages: { place: 'Town hall' } },
     },
   })
   return { ...api, main, section, i18n, full }
@@ -62,28 +71,38 @@ describe('split catalogues', () => {
     for (const path of ['/companies', '/companies/', company.pathname + '/', '/companies/analytics', '/companies/search', company.pathname + '/share-image.png']) {
       expect(getCatalogNamesForPathname(path)).toBe(pair)
     }
-    for (const path of ['/public-enterprises/1', '/companies-search', '/entities/1590082', '/']) {
+    for (const path of ['/public-enterprises/1', '/companies-search', '/procurement/suppliers/1590082', '/']) {
+      expect(getCatalogNamesForPathname(path)).toEqual(['messages'])
+    }
+  })
+
+  it('uses the entity pair for profiles, groups, analytics and the local-budget challenge', async () => {
+    const { getCatalogNamesForPathname } = await setup()
+    const pair = getCatalogNamesForPathname(entity.pathname)
+    expect(pair).toEqual(['core', 'entities'])
+    for (const path of ['/entities', '/entities/group/4305857,4221306', '/entity-analytics', '/provocare', '/provocare/notificari', '/primarie/4305857/buget/provocari']) {
+      expect(getCatalogNamesForPathname(path)).toBe(pair)
+    }
+    for (const path of ['/entities-map', '/entity-analytics-old', '/primarii', '/public-institutions']) {
       expect(getCatalogNamesForPathname(path)).toEqual(['messages'])
     }
   })
 
   it('ignores letter case, as the router does', async () => {
     const { getCatalogNamesForPathname } = await setup()
-    for (const pathname of [act.pathname, bill.pathname, company.pathname, '/pnrr', '/pnrr/proiecte', '/admin']) {
+    for (const pathname of [act.pathname, bill.pathname, company.pathname, entity.pathname, '/pnrr', '/pnrr/proiecte', '/admin']) {
       expect(getCatalogNamesForPathname(pathname.toUpperCase())).toBe(getCatalogNamesForPathname(pathname))
     }
   })
 
   it.each(visitsToBill)('keeps both sections on a visit from $pathname to a bill and back', async (start) => {
     const { dynamicActivate, preloadCatalogs, main, i18n } = await setup()
-    const activate = vi.spyOn(i18n, 'loadAndActivate')
     await dynamicActivate('en', start)
     await preloadCatalogs({ locale: 'en', ...bill })
-    expect(activate).toHaveBeenCalledTimes(1)
+    expect(i18n.messages).not.toHaveProperty('bill')
     await dynamicActivate('en', bill)
     await dynamicActivate('en', start)
-    expect(activate).toHaveBeenCalledTimes(2)
-    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: start.messages })
+    expect(i18n.messages).toEqual(start.messages)
     expect(main).not.toHaveBeenCalled()
   })
 
@@ -147,13 +166,32 @@ describe('split catalogues', () => {
           finish = () => resolve({ messages: full })
         }),
     )
-    const activate = vi.spyOn(i18n, 'loadAndActivate')
     const navigation = dynamicActivate('en', { pathname: '/cookie-policy' })
     // The root's beforeLoad of an intent preload for the same section, while the full catalogue downloads.
     await dynamicActivate('en', page)
     finish()
     await navigation
-    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: full })
+    expect(i18n.messages).toEqual(full)
+  })
+
+  // A change event renders the whole page again, and React drops the server's HTML wherever code is still loading.
+  it('adds the texts of another section, or of the full catalogue, without rendering the page on screen again', async () => {
+    const { dynamicActivate, i18n, full } = await setup()
+    await dynamicActivate('en', company)
+    const changed = vi.fn()
+    i18n.on('change', changed)
+    await dynamicActivate('en', entity)
+    expect(i18n.messages).toEqual({ shell: 'Home', other: 'Company', place: 'Town hall' })
+    await dynamicActivate('en', { pathname: '/cookie-policy' })
+    expect(i18n.messages).toEqual(full)
+    expect(changed).not.toHaveBeenCalled()
+
+    // PNRR rewords texts already on screen, so going there and back renders again.
+    await dynamicActivate('en', { pathname: '/pnrr' })
+    expect(i18n._('title')).toBe('Plan')
+    await dynamicActivate('en', entity)
+    expect(i18n._('title')).toBe('Law')
+    expect(changed).toHaveBeenCalledTimes(2)
   })
 
   it('does not evaluate unsplit code with just the act pair active', async () => {
@@ -170,7 +208,7 @@ describe('split catalogues', () => {
     expect(preload).not.toHaveBeenCalled()
   })
 
-  it('warms the code of a page in a section already active, but not of another section', async () => {
+  it('warms a page of another section once its translations have joined those on screen', async () => {
     const { dynamicActivate, i18n } = await setup()
     await dynamicActivate('en', company)
     const { quietRoutePreloads, warmRouteCode } = await import('./route-code-warmup')
@@ -185,18 +223,21 @@ describe('split catalogues', () => {
     const [analytics, search, votes] = pages
     const router = createRouter({ routeTree: root.addChildren(pages.map(({ route }) => route)), history: createMemoryHistory({ initialEntries: [company.pathname] }) })
     quietRoutePreloads(router)
-    const activate = vi.spyOn(i18n, 'loadAndActivate')
 
     expect(await warmRouteCode(router, [analytics.route], '/companies/analytics')).toBe(true)
     expect(analytics.preload).toHaveBeenCalled()
     expect(await router.preloadRoute({ to: '/companies/search', search: { lang: 'en' } } as never)).toBeDefined()
     expect(search.preload).toHaveBeenCalled()
 
-    // Another section's code would run before its translations are active.
+    // Code alone would run before its translations are active.
     expect(await warmRouteCode(router, [votes.route], '/parlament/voturi')).toBe(false)
-    expect(await router.preloadRoute({ to: '/parlament/voturi', search: { lang: 'en' } } as never)).toBeUndefined()
     expect(votes.preload).not.toHaveBeenCalled()
-    expect(activate).not.toHaveBeenCalled()
+    expect(i18n.messages).not.toHaveProperty('bill')
+
+    votes.preload.mockImplementationOnce(async () => expect(i18n._('bill')).toBe('Bill'))
+    expect(await router.preloadRoute({ to: '/parlament/voturi', search: { lang: 'en' } } as never)).toBeDefined()
+    expect(votes.preload).toHaveBeenCalled()
+    expect(i18n.messages).toEqual({ shell: 'Home', other: 'Company', bill: 'Bill' })
   })
 
   it.each([company, { pathname: '/cookie-policy' }])('drops a hover from $pathname whose code arrives after the reader has gone to another page', async (start) => {
@@ -245,7 +286,6 @@ describe('split catalogues', () => {
     page.options.component = Object.assign(() => null, { preload: vi.fn() })
     const router = createRouter({ routeTree: root.addChildren([page]), history: createMemoryHistory({ initialEntries: [start.pathname] }) })
     quietRoutePreloads(router)
-    const activate = vi.spyOn(i18n, 'loadAndActivate')
     const navigation = dynamicActivate('en', bill)
     void router.preloadRoute({ to: '/cookie-policy', search: { lang: 'en' } } as never)
     // Let the hover's preload run its course (in the router, the root's beforeLoad) before the bill arrives.
@@ -253,7 +293,7 @@ describe('split catalogues', () => {
     finish()
     await navigation
     expect(fullLoad).not.toHaveBeenCalled()
-    expect(activate).toHaveBeenLastCalledWith({ locale: 'en', messages: start.messages })
+    expect(i18n.messages).toEqual(start.messages)
   })
 
   it('activates only the frozen pair on the server and pins the same translator for the head', async () => {

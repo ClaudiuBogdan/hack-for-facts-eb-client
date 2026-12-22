@@ -184,7 +184,7 @@ export function catalogActivationPending(): boolean {
   return pendingActivations > 0
 }
 
-export function catalogOverride(pathname: string) {
+export function catalogOverride(pathname?: string) {
   const names = getCatalogNamesForPathname(pathname)
   return names === PNRR_SCOPE || names === ADMIN_SCOPE ? names[1] : undefined
 }
@@ -314,12 +314,16 @@ export async function dynamicActivate(locale: string, options?: ActivationOption
     pendingActivations--
   }
   if (current !== activation) return
-  // Keep the previous section readable while its replacement renders. The full
-  // catalogue supersedes every section, and overrides apply only on their own pages.
-  if (i18n.locale !== locale || catalogNames[0] !== 'core') activeBrowserScopes = []
-  if (!activeBrowserScopes.includes(catalogNames)) activeBrowserScopes.push(catalogNames)
-  const names = [...new Set(activeBrowserScopes.flat())]
-  i18n.loadAndActivate({ locale, messages: buildMergedMessages(locale, names) })
+  const messages = buildMergedMessages(locale, catalogNames)
+  if (i18n.locale === locale && onlySplitCatalogsActive() && !catalogOverride(options?.pathname)) {
+    // Another section, or the full catalogue, only adds to the texts on screen. Add them without Lingui's change
+    // event: it renders the whole page again, and React drops the server's HTML wherever code is still loading.
+    Object.assign(i18n.messages, messages)
+    activeBrowserScopes = catalogNames === DEFAULT_SCOPE ? [DEFAULT_SCOPE] : [...activeBrowserScopes, catalogNames]
+    return
+  }
+  activeBrowserScopes = [catalogNames]
+  i18n.loadAndActivate({ locale, messages })
 }
 
 /**

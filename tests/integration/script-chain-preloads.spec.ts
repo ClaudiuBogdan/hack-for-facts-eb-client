@@ -90,6 +90,7 @@ test.describe('Script chain preloads', () => {
   for (const { section, path, selector, labels } of [
     { section: 'legislation', path: '/legislation/acts/72159', selector: 'header dl dt', labels: ['Tip', 'Type'] },
     { section: 'companies', path: '/companies', selector: 'h1', labels: ['Firmele din', 'Companies in'] },
+    { section: 'entities', path: '/entity-analytics', selector: 'h1', labels: ['Analiza entităților', 'Entity Analytics'] },
     { section: 'parliament', path: '/parlament/proiecte/23604', selector: 'main a[href*="/23604/documente"]', labels: ['Documente', 'Documents'] },
   ] as const) {
     test(`${section} imports exactly its two preloaded catalogues after CSS, in the language of the address`, async ({ page }) => {
@@ -155,6 +156,22 @@ test.describe('Script chain preloads', () => {
     await expect(page.locator('header dl dt').first()).toHaveText('Tip')
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart)
   })
+})
+
+test('a hover on a link to another section fetches its translations, then its code', async ({ page }) => {
+  await page.goto('/companies')
+  await waitForHydration(page)
+  const heading = await page.locator('h1').first().textContent()
+  const scripts: string[] = []
+  page.on('request', (request) => {
+    const file = /\/assets\/([^/]+)-[\w-]{8}\.js$/u.exec(request.url())?.[1]
+    if (file) scripts.push(file)
+  })
+  await page.locator('a[href="/parlament"]').first().hover()
+  await expect.poll(() => scripts.filter((file) => file !== 'catalog-parliament').length).toBeGreaterThan(0)
+  expect(scripts[0]).toBe('catalog-parliament')
+  expect(scripts).not.toContain('messages')
+  await expect(page.locator('h1').first()).toHaveText(heading ?? '')
 })
 
 test('a code-only warm-up fetches the loader before the click', async ({ page }) => {
