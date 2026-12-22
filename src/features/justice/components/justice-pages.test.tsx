@@ -7,6 +7,7 @@ import { createTestQueryClient } from '@/test/test-utils'
 import { FIXTURE_CASE, FIXTURE_COURT, FIXTURE_YEAR, caseDetailFixture, caseSheetFixture, courtSheetFixture } from '../fixtures/judicial-fixtures'
 import { JUSTICE_HUB_DEFAULTS } from '@/schemas/judicial'
 import { JUSTICE_HUB_SNAPSHOT } from '../lib/hub-snapshot'
+import type { JusticeHubSnapshot } from '../lib/hub-snapshot-types'
 import { JusticeCasePage } from './case/justice-case-page'
 import { JusticeCourtPage } from './court/justice-court-page'
 import { JusticeHub, JusticeHubPage } from './hub/justice-hub-page'
@@ -60,26 +61,48 @@ const inOrder = (page: string, parts: readonly string[]) => {
   }
 }
 
+/** The snapshot with its day and its total pinned: a new read of the figures does not move these tests. */
+const PINNED: JusticeHubSnapshot = {
+  ...JUSTICE_HUB_SNAPSHOT,
+  capturedAt: '2026-12-22',
+  year: 2025,
+  asOf: { portalModifiedAt: '2026-12-21T21:36:47.997Z', iccjArchiveDate: '2026-07-24' },
+  cases: { ...JUSTICE_HUB_SNAPSHOT.cases, total: 7_330_336 },
+  decisions: { ...JUSTICE_HUB_SNAPSHOT.decisions, readAt: '2026-10-07' },
+}
+
 describe('the front door', () => {
-  const html = wrap(<JusticeHub snapshot={JUSTICE_HUB_SNAPSHOT} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
+  const html = wrap(<JusticeHub snapshot={PINNED} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
   const page = text(html)
 
   it('asks its question, names the busiest courts and dates its source, then the bands in order', () => {
     inOrder(page, [
       'Ce judecă instanțele',
+      // The number of cases with the day it runs to beside it.
+      '7,33 mil. de dosare de pe portalul instanțelor, până la 21 decembrie 2026, și din arhiva Înaltei Curți',
       'Cele mai încărcate instanțe, 2025',
       'Judecătoria Sectorului 1 București',
       'Sursa:',
       'portal.just.ro',
-      'date până la 22 iunie 2026',
+      'date până la 21 decembrie 2026 (arhiva ÎCCJ: 24 iulie 2026)',
       'Dosare cu data din 2025',
+      '7,33 mil. în total la 21 decembrie 2026, cu arhiva ÎCCJ',
       'Cât se judecă în județul tău',
       'Ce se judecă',
       'Pe ce treaptă sunt dosarele',
       'Instanțele',
       'Dosarele, an de an',
-      'Alte instanțe și autorități',
+      'Alte instanțe',
+      'Hotărâri CEDO, pe ani',
+      'Decizii CCR preluate, pe ani',
+      // Not of the day the courts' figures were read.
+      'Doar deciziile preluate până la 7 octombrie 2026',
     ])
+  })
+
+  it('draws no series of the source the API withholds', () => {
+    expect(page).not.toMatch(/CNSC|Soluționare a Contestațiilor/u)
+    expect(JUSTICE_HUB_SNAPSHOT.decisions).not.toHaveProperty('cnscByMonth')
   })
 
   it('links each court it names to its page, and leads to the analysis and the ECHR’s judgments', () => {
@@ -105,8 +128,8 @@ describe('the capture notes', () => {
   }
 
   it('says on the front door that only the ÎCCJ archive’s capture stopped, and when the page’s figures were read', async () => {
-    const notes = await open(<JusticeHub snapshot={JUSTICE_HUB_SNAPSHOT} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
-    expect(notes).toContain('Cifrele au fost citite pe 7 octombrie 2026; cea mai nouă modificare de pe portal era atunci din 22 iunie 2026.')
+    const notes = await open(<JusticeHub snapshot={PINNED} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
+    expect(notes).toContain('Cifrele instanțelor au fost citite pe 22 decembrie 2026; cea mai nouă modificare de pe portal era atunci din 21 decembrie 2026. Hotărârile CEDO și deciziile CCR au fost citite pe 7 octombrie 2026.')
     expect(notes).toContain('Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din 24 iulie 2026.')
     expect(notes).not.toMatch(/Preluarea s-a oprit/u)
   })

@@ -1653,8 +1653,15 @@ msgstr "{0} de achiziții directe"
 #. placeholder {0}: millionsText(snapshot.cases.total)
 #. placeholder {1}: countText(courtsWithCases)
 #: src/features/justice/components/hub/justice-hub-page.tsx:101
-msgid "{0} de dosare de pe portalul instanțelor și din arhiva Înaltei Curți, la {1} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite."
-msgstr "{0} de dosare de pe portalul instanțelor și din arhiva Înaltei Curți, la {1} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite."
+#~ msgid "{0} de dosare de pe portalul instanțelor și din arhiva Înaltei Curți, la {1} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite."
+#~ msgstr "{0} de dosare de pe portalul instanțelor și din arhiva Înaltei Curți, la {1} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite."
+
+#. placeholder {0}: millionsText(snapshot.cases.total)
+#. placeholder {1}: dayText(snapshot.asOf.portalModifiedAt)
+#. placeholder {2}: countText(courtsWithCases)
+#: src/features/justice/components/hub/justice-hub-page.tsx:101
+msgid "{0} de dosare de pe portalul instanțelor, până la {1}, și din arhiva Înaltei Curți, la {2} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite."
+msgstr "{0} de dosare de pe portalul instanțelor, până la {1}, și din arhiva Înaltei Curți, la {2} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite."
 
 #. placeholder {0}: countText(first)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:77
@@ -1663,8 +1670,8 @@ msgstr "{0} de dosare în {year}"
 
 #. placeholder {0}: millionsText(snapshot.cases.total)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:68
-msgid "{0} de dosare în total, cu arhiva ÎCCJ"
-msgstr "{0} de dosare în total, cu arhiva ÎCCJ"
+#~ msgid "{0} de dosare în total, cu arhiva ÎCCJ"
+#~ msgstr "{0} de dosare în total, cu arhiva ÎCCJ"
 
 #. placeholder {0}: millionsText(snapshot.cases.total)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:63
@@ -1816,8 +1823,14 @@ msgstr "{0} dintre contractele firmei nu au dată de atribuire și nu apar în n
 #. placeholder {0}: percentText(fondAtFirst)
 #. placeholder {1}: snapshot.year
 #: src/features/justice/components/hub/justice-hub-bands.tsx:210
-msgid "{0} dintre dosarele din {1} sunt judecate în fond la judecătorii. Apelurile ajung mai ales la tribunale, recursurile la curțile de apel și la Înalta Curte."
-msgstr "{0} dintre dosarele din {1} sunt judecate în fond la judecătorii. Apelurile ajung mai ales la tribunale, recursurile la curțile de apel și la Înalta Curte."
+#~ msgid "{0} dintre dosarele din {1} sunt judecate în fond la judecătorii. Apelurile ajung mai ales la tribunale, recursurile la curțile de apel și la Înalta Curte."
+#~ msgstr "{0} dintre dosarele din {1} sunt judecate în fond la judecătorii. Apelurile ajung mai ales la tribunale, recursurile la curțile de apel și la Înalta Curte."
+
+#. placeholder {0}: percentText(fondAtFirst)
+#. placeholder {1}: snapshot.year
+#: src/features/justice/components/hub/justice-hub-bands.tsx:210
+msgid "{0} dintre dosarele din {1} sunt judecate în fond la judecătorii. Apelurile ajung mai ales la tribunale, recursurile, la curțile de apel."
+msgstr "{0} dintre dosarele din {1} sunt judecate în fond la judecătorii. Apelurile ajung mai ales la tribunale, recursurile, la curțile de apel."
 
 #. placeholder {0}: steady.length
 #: src/features/procurement/lib/buyer-text.ts:298
@@ -2047,6 +2060,12 @@ msgstr "{0} în toate bugetele, {1}"
 #: src/features/procurement/components/analytics/analytics-view.ts:213
 msgid "{0} în total"
 msgstr "{0} în total"
+
+#. placeholder {0}: millionsText(snapshot.cases.total)
+#. placeholder {1}: dayText(snapshot.asOf.portalModifiedAt)
+#: src/features/justice/components/hub/justice-hub-bands.tsx:68
+msgid "{0} în total la {1}, cu arhiva ÎCCJ"
+msgstr "{0} în total la {1}, cu arhiva ÎCCJ"
 
 #. placeholder {0}: casesCount(sheet.total)
 #: src/features/justice/components/court/justice-court-page.tsx:210
@@ -10045,13 +10064,14 @@ msgctxt "national budget classification"
 msgid "Alte impozite și taxe pe bunuri și servicii"
 msgstr "Alte impozite și taxe pe bunuri și servicii"
 
+#: src/features/justice/components/hub/justice-hub-bands.tsx:481
 #: src/features/justice/components/hub/justice-hub-page.tsx:82
 msgid "Alte instanțe"
 msgstr "Alte instanțe"
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:483
-msgid "Alte instanțe și autorități"
-msgstr "Alte instanțe și autorități"
+#~ msgid "Alte instanțe și autorități"
+#~ msgstr "Alte instanțe și autorități"
 
 #: src/features/national-budget/home/components/person-state.tsx:44
 msgid "Alte instituții"
@@ -10454,7 +10474,7 @@ msgid "An de sfârșit"
 msgstr "An de sfârșit"
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:421
-#: src/features/justice/components/justice-years-chart.tsx:51
+#: src/features/justice/components/justice-years-chart.tsx:53
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:364
 #: src/features/procurement/components/profile/profile-years-chart.tsx:145
 msgid "an în curs"
@@ -10462,14 +10482,14 @@ msgstr "an în curs"
 
 #. placeholder {0}: monthText(cutoff.direct)
 #. placeholder {0}: monthText(lastMonth, 'long')
-#: src/features/justice/components/justice-years-chart.tsx:81
+#: src/features/justice/components/justice-years-chart.tsx:83
 #: src/features/procurement/components/profile/profile-years-chart.tsx:145
 msgid "an în curs, până în {0}"
 msgstr "an în curs, până în {0}"
 
 #. placeholder {0}: monthText(lastMonth, 'long')
 #. placeholder {1}: monthText(archiveMonth, 'long')
-#: src/features/justice/components/justice-years-chart.tsx:77
+#: src/features/justice/components/justice-years-chart.tsx:79
 msgid "an în curs, până în {0} (arhiva ÎCCJ: {1})"
 msgstr "an în curs, până în {0} (arhiva ÎCCJ: {1})"
 
@@ -10725,7 +10745,7 @@ msgstr "Analiza: stratul {0}, generat pe {1}, pe corpusul din {2}"
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:212
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:193
 #: src/features/justice/components/analysis/analysis-head.tsx:108
-#: src/features/justice/components/hub/justice-hub-hero.tsx:54
+#: src/features/justice/components/hub/justice-hub-hero.tsx:55
 #: src/features/legal/components/analytics/analysis-head.tsx:98
 #: src/features/private-companies/components/analytics/analytics-head.tsx:60
 #: src/features/procurement/components/analytics/analytics-head.tsx:165
@@ -11857,7 +11877,7 @@ msgstr "Arată lista"
 msgid "Arată localitățile județului"
 msgstr "Arată localitățile județului"
 
-#: src/features/justice/components/hub/justice-hub-hero.tsx:131
+#: src/features/justice/components/hub/justice-hub-hero.tsx:132
 #: src/features/ngos/hub/ngo-hub-page.tsx:164
 #: src/features/ngos/organization/components/purpose-section.tsx:130
 #: src/features/ngos/registry/components/registry-filters.tsx:103
@@ -11890,7 +11910,7 @@ msgstr "Arată mai puțin din notă"
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:182
 #: src/features/entity-groups/components/group-members.tsx:155
 #: src/features/justice/components/hub/justice-hub-bands.tsx:323
-#: src/features/justice/components/hub/justice-hub-hero.tsx:131
+#: src/features/justice/components/hub/justice-hub-hero.tsx:132
 #: src/features/legal/components/act-timeline-band.tsx:136
 #: src/features/legal/components/act-versions-band.tsx:167
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:122
@@ -16439,7 +16459,7 @@ msgstr "Ce se cumpără cel mai des prin contracte?"
 #: src/features/justice/components/court/justice-court-page.tsx:100
 #: src/features/justice/components/court/justice-court-page.tsx:264
 #: src/features/justice/components/hub/justice-hub-bands.tsx:161
-#: src/features/justice/components/hub/justice-hub-hero.tsx:60
+#: src/features/justice/components/hub/justice-hub-hero.tsx:61
 #: src/features/justice/components/hub/justice-hub-page.tsx:78
 #: src/features/justice/lib/analysis-questions.ts:23
 msgid "Ce se judecă"
@@ -16848,7 +16868,7 @@ msgid "Cele mai citate acte"
 msgstr "Cele mai citate acte"
 
 #. placeholder {0}: snapshot.year
-#: src/features/justice/components/hub/justice-hub-hero.tsx:120
+#: src/features/justice/components/hub/justice-hub-hero.tsx:121
 msgid "Cele mai încărcate instanțe, {0}"
 msgstr "Cele mai încărcate instanțe, {0}"
 
@@ -17969,8 +17989,8 @@ msgstr "Cifrele analizei nu sunt încă publicate pe acest server."
 #. placeholder {0}: dayText(snapshot.capturedAt)
 #. placeholder {1}: dayText(snapshot.asOf.portalModifiedAt)
 #: src/features/justice/components/hub/justice-hub-hero.tsx:90
-msgid "Cifrele au fost citite pe {0}; cea mai nouă modificare de pe portal era atunci din {1}."
-msgstr "Cifrele au fost citite pe {0}; cea mai nouă modificare de pe portal era atunci din {1}."
+#~ msgid "Cifrele au fost citite pe {0}; cea mai nouă modificare de pe portal era atunci din {1}."
+#~ msgstr "Cifrele au fost citite pe {0}; cea mai nouă modificare de pe portal era atunci din {1}."
 
 #: src/features/procurement/components/buyer/buyer-bands.tsx:72
 msgid "Cifrele contractelor nu sunt calculate încă; contractele atribuite sunt listate mai jos."
@@ -18028,6 +18048,13 @@ msgstr "Cifrele din toată țara nu sunt în date."
 #: src/features/statistics/pages/statistics-hub-page.tsx:281
 #~ msgid "Cifrele INS ale oricărei localități, lângă cele ale județului și ale țării."
 #~ msgstr "Cifrele INS ale oricărei localități, lângă cele ale județului și ale țării."
+
+#. placeholder {0}: dayText(snapshot.capturedAt)
+#. placeholder {1}: dayText(snapshot.asOf.portalModifiedAt)
+#. placeholder {2}: dayText(snapshot.decisions.readAt)
+#: src/features/justice/components/hub/justice-hub-hero.tsx:90
+msgid "Cifrele instanțelor au fost citite pe {0}; cea mai nouă modificare de pe portal era atunci din {1}. Hotărârile CEDO și deciziile CCR au fost citite pe {2}."
+msgstr "Cifrele instanțelor au fost citite pe {0}; cea mai nouă modificare de pe portal era atunci din {1}. Hotărârile CEDO și deciziile CCR au fost citite pe {2}."
 
 #: src/features/elections/analytics/lib/prezenta-notes.ts:23
 msgid "Cifrele localităților de la Cameră nu sunt încă toate verificate de platformă."
@@ -24367,13 +24394,13 @@ msgstr "Decizii ale instanțelor"
 msgid "Decizii care numesc în titlu actul asupra căruia se pronunță."
 msgstr "Decizii care numesc în titlu actul asupra căruia se pronunță."
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:506
+#: src/features/justice/components/hub/justice-hub-bands.tsx:501
 msgid "Decizii CCR preluate, pe ani"
 msgstr "Decizii CCR preluate, pe ani"
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:512
-msgid "Decizii CNSC preluate, pe luni"
-msgstr "Decizii CNSC preluate, pe luni"
+#~ msgid "Decizii CNSC preluate, pe luni"
+#~ msgstr "Decizii CNSC preluate, pe luni"
 
 #: src/features/legal/lib/analytics-sentence.ts:25
 msgid "Deciziile"
@@ -26749,9 +26776,14 @@ msgstr "doar coordonate de publicare"
 msgid "doar dacă raportul e depus: {0}"
 msgstr "doar dacă raportul e depus: {0}"
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:509
-msgid "Doar deciziile preluate până acum, nu toate deciziile Curții; fără dată, doar anul."
-msgstr "Doar deciziile preluate până acum, nu toate deciziile Curții; fără dată, doar anul."
+#: src/features/justice/components/hub/justice-hub-bands.tsx:504
+#~ msgid "Doar deciziile preluate până acum, nu toate deciziile Curții; fără dată, doar anul."
+#~ msgstr "Doar deciziile preluate până acum, nu toate deciziile Curții; fără dată, doar anul."
+
+#. placeholder {0}: dayText(snapshot.decisions.readAt)
+#: src/features/justice/components/hub/justice-hub-bands.tsx:504
+msgid "Doar deciziile preluate până la {0}, nu toate deciziile Curții; fără dată, doar anul."
+msgstr "Doar deciziile preluate până la {0}, nu toate deciziile Curții; fără dată, doar anul."
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:145
 msgid "doar ele"
@@ -26783,7 +26815,7 @@ msgstr "Doar evenimente definite de noi — fără autocaptură, fără înregis
 msgid "Doar grupul: toate voturile la care grupul a participat. Dacă alegi o variantă, vezi doar voturile în care aceasta a fost cea mai frecventă în grup. La egalitate pe primul loc, votul nu apare."
 msgstr "Doar grupul: toate voturile la care grupul a participat. Dacă alegi o variantă, vezi doar voturile în care aceasta a fost cea mai frecventă în grup. La egalitate pe primul loc, votul nu apare."
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:496
+#: src/features/justice/components/hub/justice-hub-bands.tsx:491
 msgid "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
 msgstr "Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări."
 
@@ -26847,8 +26879,8 @@ msgstr "Doar o parte a înscrierilor CAEN e atribuită firmei: lista poate fi in
 
 #. placeholder {0}: monthText(cnscFrom.key, 'long')
 #: src/features/justice/components/hub/justice-hub-bands.tsx:517
-msgid "Doar o parte din decizii, din {0}; firmele și instituțiile din ele sunt legate de CUI-uri încă nevalidate."
-msgstr "Doar o parte din decizii, din {0}; firmele și instituțiile din ele sunt legate de CUI-uri încă nevalidate."
+#~ msgid "Doar o parte din decizii, din {0}; firmele și instituțiile din ele sunt legate de CUI-uri încă nevalidate."
+#~ msgstr "Doar o parte din decizii, din {0}; firmele și instituțiile din ele sunt legate de CUI-uri încă nevalidate."
 
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:116
 msgid "Doar primăria a cheltuit {amount}."
@@ -27209,8 +27241,12 @@ msgid "dosarele de pe portalul instanțelor (portal.just.ro)"
 msgstr "dosarele de pe portalul instanțelor (portal.just.ro)"
 
 #: src/routes/justice/index.tsx:30
-msgid "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR și CNSC. Persoanele nu sunt numite."
-msgstr "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR și CNSC. Persoanele nu sunt numite."
+#~ msgid "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR și CNSC. Persoanele nu sunt numite."
+#~ msgstr "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR și CNSC. Persoanele nu sunt numite."
+
+#: src/routes/justice/index.tsx:30
+msgid "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
+msgstr "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
 
 #: src/features/justice/components/case/justice-case-page.tsx:106
 #~ msgid "Dosarele Înaltei Curți vin din arhiva ei de ședințe, fără părți și fără ședințe detaliate."
@@ -27597,7 +27633,7 @@ msgstr "După număr"
 #~ msgstr "După numărul de contracte atribuite."
 
 #. placeholder {0}: snapshot.year
-#: src/features/justice/components/hub/justice-hub-hero.tsx:134
+#: src/features/justice/components/hub/justice-hub-hero.tsx:135
 msgid "După numărul de dosare cu data din {0}."
 msgstr "După numărul de dosare cu data din {0}."
 
@@ -34129,7 +34165,7 @@ msgstr "Hotărâri ale camerei"
 msgid "Hotărâri CEDO în cauze cu România"
 msgstr "Hotărâri CEDO în cauze cu România"
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:493
+#: src/features/justice/components/hub/justice-hub-bands.tsx:488
 msgid "Hotărâri CEDO, pe ani"
 msgstr "Hotărâri CEDO, pe ani"
 
@@ -34141,7 +34177,7 @@ msgstr "Hotărârile"
 msgid "Hotărârile anului"
 msgstr "Hotărârile anului"
 
-#: src/features/justice/components/hub/justice-hub-hero.tsx:63
+#: src/features/justice/components/hub/justice-hub-hero.tsx:64
 msgid "Hotărârile CEDO"
 msgstr "Hotărârile CEDO"
 
@@ -34153,9 +34189,13 @@ msgstr "Hotărârile CEDO în cauze cu România"
 msgid "Hotărârile CEDO în cauze cu România, în {year}"
 msgstr "Hotărârile CEDO în cauze cu România, în {year}"
 
+#: src/features/justice/components/hub/justice-hub-bands.tsx:483
+msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România și deciziile Curții Constituționale."
+msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România și deciziile Curții Constituționale."
+
 #: src/features/justice/components/hub/justice-hub-bands.tsx:485
-msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
-msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
+#~ msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
+#~ msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
 
 #: src/features/justice/lib/justice-page-titles.ts:64
 msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
@@ -38729,7 +38769,7 @@ msgstr "Justiție"
 #: src/features/justice/components/analysis/analysis-head.tsx:104
 #: src/features/justice/components/court/justice-court-head.tsx:40
 #: src/features/justice/components/echr/echr-head.tsx:69
-#: src/features/justice/components/hub/justice-hub-hero.tsx:42
+#: src/features/justice/components/hub/justice-hub-hero.tsx:43
 #: src/features/justice/components/hub/justice-hub-page.tsx:108
 #: src/features/justice/lib/analysis-text.ts:218
 #: src/features/justice/lib/echr-text.ts:109
@@ -45422,7 +45462,7 @@ msgid "Nivelul"
 msgstr "Nivelul"
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:312
-#: src/features/justice/components/hub/justice-hub-hero.tsx:123
+#: src/features/justice/components/hub/justice-hub-hero.tsx:124
 msgid "Nivelul instanțelor"
 msgstr "Nivelul instanțelor"
 
@@ -47956,7 +47996,7 @@ msgid "Numele părților și soluțiile din ședințe nu sunt afișate aici, de�
 msgstr "Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică."
 
 #: src/features/justice/components/case/justice-case-page.tsx:109
-#: src/features/justice/components/hub/justice-hub-hero.tsx:95
+#: src/features/justice/components/hub/justice-hub-hero.tsx:96
 msgid "Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică. Persoanele sunt doar numărate."
 msgstr "Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică. Persoanele sunt doar numărate."
 
@@ -52513,8 +52553,12 @@ msgstr "Portalul a fost preluat după data ultimei modificări a dosarelor. Îna
 #~ msgstr "Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {firstWhole} sunt doar dosarele încă active după aceea, nu tot ce au judecat instanțele."
 
 #: src/features/justice/components/hub/justice-hub-hero.tsx:86
-msgid "Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {firstWhole} sunt doar dosarele modificate mai târziu, o parte necunoscută din ce au judecat instanțele."
-msgstr "Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {firstWhole} sunt doar dosarele modificate mai târziu, o parte necunoscută din ce au judecat instanțele."
+#~ msgid "Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {firstWhole} sunt doar dosarele modificate mai târziu, o parte necunoscută din ce au judecat instanțele."
+#~ msgstr "Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {firstWhole} sunt doar dosarele modificate mai târziu, o parte necunoscută din ce au judecat instanțele."
+
+#: src/features/justice/components/hub/justice-hub-hero.tsx:86
+msgid "Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {JUSTICE_FIRST_WHOLE_YEAR} sunt doar dosarele modificate mai târziu, o parte necunoscută din ce au judecat instanțele."
+msgstr "Portalul a fost preluat după data ultimei modificări a dosarelor. Înainte de {JUSTICE_FIRST_WHOLE_YEAR} sunt doar dosarele modificate mai târziu, o parte necunoscută din ce au judecat instanțele."
 
 #. placeholder {0}: firstWholeYear(snapshot)
 #. placeholder {1}: monthText(lastMonth, 'long')
@@ -52838,13 +52882,13 @@ msgstr "preliminar"
 #: src/features/justice/components/analysis/analysis-years.tsx:73
 #: src/features/justice/components/echr/echr-view.tsx:33
 #: src/features/justice/components/hub/justice-hub-bands.tsx:421
-#: src/features/justice/components/justice-years-chart.tsx:51
-#: src/features/justice/components/justice-years-chart.tsx:70
+#: src/features/justice/components/justice-years-chart.tsx:53
+#: src/features/justice/components/justice-years-chart.tsx:72
 msgid "preluare parțială"
 msgstr "preluare parțială"
 
 #. placeholder {0}: dayText(snapshot.asOf.iccjArchiveDate)
-#: src/features/justice/components/hub/justice-hub-hero.tsx:94
+#: src/features/justice/components/hub/justice-hub-hero.tsx:95
 msgid "Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din {0}."
 msgstr "Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din {0}."
 
@@ -52871,14 +52915,20 @@ msgstr "Preluarea nu are niciun dosar al acestei instanțe. Asta nu înseamnă c
 #. placeholder {1}: monthText(lastMonth, 'long')
 #. placeholder {2}: monthText(archiveMonth, 'long')
 #: src/features/justice/components/hub/justice-hub-bands.tsx:344
-msgid "Preluarea portalului e densă din {0}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {1} (arhiva Înaltei Curți, în {2}). Arhiva, numărată și ea, e parțială în fiecare an și mai plină în anii recenți."
-msgstr "Preluarea portalului e densă din {0}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {1} (arhiva Înaltei Curți, în {2}). Arhiva, numărată și ea, e parțială în fiecare an și mai plină în anii recenți."
+#~ msgid "Preluarea portalului e densă din {0}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {1} (arhiva Înaltei Curți, în {2}). Arhiva, numărată și ea, e parțială în fiecare an și mai plină în anii recenți."
+#~ msgstr "Preluarea portalului e densă din {0}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {1} (arhiva Înaltei Curți, în {2}). Arhiva, numărată și ea, e parțială în fiecare an și mai plină în anii recenți."
 
 #. placeholder {0}: firstWholeYear(snapshot)
 #. placeholder {1}: monthText(lastMonth, 'long')
 #: src/features/justice/components/hub/justice-hub-bands.tsx:349
 #~ msgid "Preluarea portalului e densă din {0}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {1}."
 #~ msgstr "Preluarea portalului e densă din {0}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {1}."
+
+#. placeholder {0}: monthText(lastMonth, 'long')
+#. placeholder {1}: monthText(archiveMonth, 'long')
+#: src/features/justice/components/hub/justice-hub-bands.tsx:344
+msgid "Preluarea portalului e densă din {JUSTICE_FIRST_WHOLE_YEAR}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {0} (arhiva Înaltei Curți, în {1}). Arhiva, numărată și ea, e parțială în fiecare an și mai plină în anii recenți."
+msgstr "Preluarea portalului e densă din {JUSTICE_FIRST_WHOLE_YEAR}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în {0} (arhiva Înaltei Curți, în {1}). Arhiva, numărată și ea, e parțială în fiecare an și mai plină în anii recenți."
 
 #. placeholder {0}: dayText(sheet.newestAt)
 #: src/features/justice/components/court/justice-court-page.tsx:189
@@ -57689,7 +57739,7 @@ msgstr "sau atinge-o încă o dată pe hartă"
 
 #: src/components/errors/not-found-page.tsx:61
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:191
-#: src/features/justice/components/hub/justice-hub-hero.tsx:50
+#: src/features/justice/components/hub/justice-hub-hero.tsx:51
 #: src/features/landing/components/landing-page.tsx:312
 #: src/features/legal/components/hub/legislation-hub.tsx:147
 #: src/features/national-budget/home/components/person-head.tsx:159
@@ -58124,7 +58174,7 @@ msgid "Scrutinul pentru funcția {office} în {place}: voturile la nivel de part
 msgstr "Scrutinul pentru funcția {office} în {place}: voturile la nivel de partid și prezența la vot."
 
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:190
-#: src/features/justice/components/hub/justice-hub-hero.tsx:48
+#: src/features/justice/components/hub/justice-hub-hero.tsx:49
 #: src/features/landing/components/landing-page.tsx:308
 #: src/features/legal/components/hub/legislation-hub.tsx:145
 #: src/features/national-budget/home/components/person-head.tsx:158
@@ -65589,7 +65639,7 @@ msgstr "Toate formele"
 msgid "Toate grupurile"
 msgstr "Toate grupurile"
 
-#: src/features/justice/components/hub/justice-hub-bands.tsx:500
+#: src/features/justice/components/hub/justice-hub-bands.tsx:495
 msgid "Toate hotărârile, an de an"
 msgstr "Toate hotărârile, an de an"
 
@@ -65601,7 +65651,7 @@ msgstr "Toate înregistrările din județ, din toți anii"
 #~ msgid "Toate înregistrările, pe pagina firmei"
 #~ msgstr "Toate înregistrările, pe pagina firmei"
 
-#: src/features/justice/components/hub/justice-hub-hero.tsx:57
+#: src/features/justice/components/hub/justice-hub-hero.tsx:58
 msgid "Toate instanțele"
 msgstr "Toate instanțele"
 

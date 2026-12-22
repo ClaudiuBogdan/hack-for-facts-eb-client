@@ -58,11 +58,11 @@ export interface JusticeHubSnapshot {
   readonly stages: readonly HubStage[]
   readonly courts: readonly HubCourt[]
   readonly decisions: {
+    /** The day the two series were read: past a list's first page the API asks for a sign-in, so the generator keeps them. */
+    readonly readAt: string
     /** ECHR judgments (English and French one), one per ECLI, by the year of their date. */
     readonly echrJudgments: readonly HubCount[]
     /** CCR decisions captured so far, by their stored year. */
     readonly ccrByYear: readonly HubCount[]
-    /** CNSC decisions captured so far, by month. */
-    readonly cnscByMonth: readonly HubCount[]
   }
 }
