@@ -1,6 +1,6 @@
 # The election page and the contest page: design
 
-Status: written 22 December 2026, waiting for the owner's approval. Nothing is built before it.
+Status: approved by the owner on 22 December 2026 (question tool), with the full year strip on local pages.
 
 ## Why
 
@@ -24,6 +24,8 @@ election the site holds, on a phone too.
 | Who designs | Opus (this session) |
 | Election page | **A, results first.** Prototype `/development/elections/alegere?v=rezultat` |
 | Contest page | **The new design.** Prototype `/development/elections/cursa?v=cursa` |
+| Local pages' year strip | **The full strip anyway**, its cost known (470 KB for the five mayoralty tables) |
+| Who builds | Opus, from the prototype; separate Opus high reviewers |
 | The contest list and „Alege zona" | **Keep both, tidied up.** The list at the end of the election page, closed until opened; „Alege zona" as a place search on the contest page. No link on the site breaks |
 
 Rejected: B, the map beside the ranking on one board. It is compact and keeps its shape without counties, but shows one round
@@ -105,8 +107,8 @@ Canonical addresses, titles, sitemaps and the no-store headers stay as they are.
 
 ## My calls, to check
 
-1. **Local pages read their own year only** (about 94 KB). Their strip shows the years without who came first, until the
-   server can serve those totals in one small read.
+1. **A local page reads its own year first**; the other four years' tables follow once its result stands, so the strip fills
+   in without holding up the answer.
 2. **Mayoralties are counted from the votes**, as you chose for Clasament on 21 December: 3,186 in 2024, PSD 1,677. The hub and
    Mandate show the published 3,184 and 1,674. The note on the page says why they differ.
 3. **A national contest keeps its own page** (one presidential round, one referendum question) and links to the election
