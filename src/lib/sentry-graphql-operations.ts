@@ -90,6 +90,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'EntityCommitmentDashboard',
   'EntityGroupIdentity',
   'EntityIdentity',
+  'EntityOwnPage',
   'EntityInsMetricDefaults',
   'EntitySearch',
   'EntitySubordinateRanking',

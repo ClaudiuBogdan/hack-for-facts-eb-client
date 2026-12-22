@@ -34,6 +34,8 @@ export type EntitySeoSnapshot = {
   readonly cui: string;
   readonly name?: string | null;
   readonly entityType?: string | null;
+  /** A budget reporter that is not on the public institutions list (`EntityDetailsData.unlisted`): never indexed. */
+  readonly unlisted?: true;
   readonly defaultReportType?: string | null;
   readonly countyName?: string | null;
   readonly population?: number | null;
@@ -194,8 +196,8 @@ export type EntityRouteHeadInput = {
  * as the page's KPI cards show them, the bare page's canonical with its
  * `?lang=en` twin, and JSON-LD for the page and the entity.
  *
- * Only the bare page of an entity that exists, on the canonical route, is
- * indexed. Variants, `/primarie/$cui` (not indexed by its route policy) and the
+ * Only the bare page of an institution on the public list, on the canonical
+ * route, is indexed. Variants, budget reporters off the list, `/primarie/$cui` (not indexed by its route policy) and the
  * placeholder served past the SSR deadline (a 503) get `noindex,follow`.
  */
 export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget, now = new Date() }: EntityRouteHeadInput) {
@@ -247,7 +249,7 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     description = genericSentence(subjectWithPlace);
   }
 
-  const indexable = contract.routePolicy.isIndexable && !isStateVariant;
+  const indexable = contract.routePolicy.isIndexable && !isStateVariant && !snapshot.unlisted;
   const canonical = localizedPageUrl({ siteUrl, path, locale });
   const entityId = `${localizedPageUrl({ siteUrl, path, locale: "ro" })}#entity`;
   const county = snapshot.countyName?.trim() ? formatEntityDisplayName(snapshot.countyName, locale) : null;

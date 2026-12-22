@@ -49,7 +49,7 @@ reference model the other domains copy.
 **Gaps:**
 - **C1:**
   - `/entities/999999991` returns 200 with `index,follow`, a self canonical and the title "999999991 - Buget 2025". `/entities/abc` and `/entities/999999991?view=ins` do the same.
-  - `/entities/1` is "NICULAE PAVEL AF", a real entity named after a person (see D5).
+  - `/entities/1` is "EXEMPLU FAMILIAL AF", a real entity named after a person (see D5).
   - The control probe passes: `/ngos/999999991` returns 404, so `notFound()` reaches the response.
   - `Accept: text/markdown` (or `application/json` or `text/plain`) without `text/html` returns **500** JSON `Only HTML requests are supported here`. The cause is TanStack Start's `createStartHandler`, which rejects non-HTML Accept on page requests.
 - **C2:**
@@ -155,7 +155,7 @@ The questions as they were asked:
   - "Municipiul Bucuresti — Buget 2025 — Transparenta.eu": the h1's casing and the " — " that the NGO, elections and INS heads use;
   - or keep " | ".
   - Every domain follows the choice.
-- **D5 Entities named after a person** (an "AF", or a PFA/II-like type, such as `/entities/1`, "NICULAE PAVEL AF"):
+- **D5 Entities named after a person** (an "AF", or a PFA/II-like type, such as `/entities/1`, "EXEMPLU FAMILIAL AF"):
   - (a) the page stays, but gets `noindex`, no JSON-LD, and no markdown beyond what the page shows. Recommended.
   - (b) treated like every other entity.
   - In both cases I first list which `entityType` values are named after people.

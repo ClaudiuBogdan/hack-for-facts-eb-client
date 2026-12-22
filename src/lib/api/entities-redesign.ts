@@ -2,6 +2,7 @@ import { getPeriodLabels } from "@/lib/period-utils";
 import { AnnualPopulationSchema } from './annual-population';
 import {
   EntityTerritorySchema as TerritorySchema,
+  isInstitution,
   mapEntityTerritory,
 } from "./entity-identity";
 import { z } from "zod";
@@ -616,6 +617,11 @@ function toAnalyticsSeries(params: {
   };
 }
 
+/** Any other code is `null`, the same as one the API rejects, so nothing of it is kept with the page. */
+function institutionOnly(answer: z.infer<typeof EntityMetadataResponseSchema>): z.infer<typeof EntityMetadataResponseSchema> {
+  return answer.entity !== null && isInstitution(answer.entity) ? answer : { entity: null };
+}
+
 export interface EntityDetailsRequestOptions {
   readonly signal?: AbortSignal;
   readonly readSource?: <T>(
@@ -639,7 +645,7 @@ export async function fetchRedesignEntityDetails(
   const populationYear = periodYearBounds(params.reportPeriod).yearTo;
   const { entity: metadata } = await readSource(
     ["entityBudgetMetadata", params.cui, populationYear],
-    async (signal) => EntityMetadataResponseSchema.parse(await graphqlQuery<unknown>(
+    async (signal) => institutionOnly(EntityMetadataResponseSchema.parse(await graphqlQuery<unknown>(
       ENTITY_METADATA_QUERY,
       { cui: params.cui, populationYear },
       {
@@ -647,24 +653,9 @@ export async function fetchRedesignEntityDetails(
         auth: "none",
         signal,
       },
-    )),
+    ))),
   );
   if (metadata === null) return null;
-  // The API echoes any well-formed CUI back: one with no registry record, no
-  // organisation, no territory and no budget is an entity nobody knows
-  // (`/entities/999999991`), not a nameless page titled with its number. The
-  // page and its route treat it as `null`, the same as a CUI the API rejects
-  // (a 404).
-  if (
-    metadata.reference === null &&
-    metadata.organization === null &&
-    metadata.territory === null &&
-    metadata.budget?.presence !== true &&
-    // `presence` counts completed annual rows only: a report type still says the entity reports (e.g. this year only).
-    (metadata.budget?.reportType ?? null) === null
-  ) {
-    return null;
-  }
 
   const reportType =
     params.reportType !== undefined
@@ -687,6 +678,7 @@ export async function fetchRedesignEntityDetails(
       inferBudgetReportType(metadata.budget?.reportType ?? metadata.reference?.defaultReportType),
     ),
     entity_type: metadata.reference?.entityType ?? null,
+    ...(metadata.reference === null ? { unlisted: true as const } : {}),
     is_uat: metadata.reference?.isUat ?? false,
     is_territorial_executive: metadata.reference?.isTerritorialExecutive,
     annualPopulation,
