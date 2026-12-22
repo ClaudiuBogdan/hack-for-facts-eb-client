@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { BookOpen } from 'lucide-react'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
@@ -135,6 +135,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
     [speeches],
   )
   const total = pages[0]?.total ?? speeches.length
+  const speechesNoun = plural(total, { one: 'intervenție', few: 'intervenții', other: 'de intervenții' })
   // An anonymous visitor reads the first page only (owner, 1 December 2026):
   // past it, and when the API refuses the next page, the interventions stay
   // and the sign-in control takes the place of "load more".
@@ -290,7 +291,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
           >
             <Trans>
               Afișate <span className="font-bold">{speeches.length}</span> din{' '}
-              <span className="font-bold">{total}</span> intervenții
+              <span className="font-bold">{total}</span> {speechesNoun}
             </Trans>
           </p>
 

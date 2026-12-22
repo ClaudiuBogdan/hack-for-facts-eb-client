@@ -65,7 +65,7 @@ test.describe('Member interventii — heatmap + filters + search', () => {
     const cells = page.locator('button[aria-label*="intervenți"]:visible')
     await expect(cells.first()).toBeVisible({ timeout: 15000 })
     expect(await cells.count()).toBe(3)
-    await expect(page.getByText(/din 83 intervenții/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 83 de intervenții/)).toBeVisible({ timeout: 15000 })
   })
 
   test('clicking a day writes from/to (+ keeps an) and narrows the list', async ({
@@ -99,7 +99,7 @@ test.describe('Member interventii — heatmap + filters + search', () => {
   test('expanding a card reveals the verbatim transcript', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 83 intervenții/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 83 de intervenții/)).toBeVisible({ timeout: 15000 })
 
     // The first card (a Senate lossy_root turn) carries a transcript. "Doamna
     // senator:" only appears in the verbatim fullText, not the summary snippet.
@@ -114,7 +114,7 @@ test.describe('Member interventii — heatmap + filters + search', () => {
   }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 83 intervenții/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 83 de intervenții/)).toBeVisible({ timeout: 15000 })
 
     await expect(
       page.getByRole('link', { name: /Stenogramele Senatului \(senat\.ro\)/ }),

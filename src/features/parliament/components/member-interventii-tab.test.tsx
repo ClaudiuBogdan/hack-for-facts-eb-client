@@ -315,3 +315,21 @@ describe('member interventions — an anonymous visitor reads the first page onl
     expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
   })
 })
+
+describe('member interventions — count line', () => {
+  it.each([
+    [1, 'Afișate 1 din 1 intervenție'],
+    [12, 'Afișate 1 din 12 intervenții'],
+    [61, 'Afișate 1 din 61 de intervenții'],
+    [110, 'Afișate 1 din 110 intervenții'],
+  ])('agrees with a total of %i', (total, line) => {
+    useParliamentMemberSpeeches.mockReturnValue({
+      ...idle,
+      data: { pages: [{ speeches: [speech({ speechKey: 'a' })], total }] },
+    })
+
+    render(<MemberInterventiiTab member={member} search={{}} />)
+
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === line)).toBeInTheDocument()
+  })
+})
