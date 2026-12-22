@@ -5149,15 +5149,15 @@ msgstr "{statementColumns, plural, one {Un bilanț cu valori.} few {# bilanțuri
 msgid "{stepCount, plural, one {etapă} few {etape} other {de etape}}"
 msgstr "{stepCount, plural, one {etapă} few {etape} other {de etape}}"
 
-#: src/features/entities/seo/entity-share-seo.ts:241
+#: src/features/entities/seo/entity-share-seo.ts:243
 msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
 msgstr "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
 
-#: src/features/entities/seo/entity-share-seo.ts:227
+#: src/features/entities/seo/entity-share-seo.ts:229
 msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
 msgstr "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
 
-#: src/features/entities/seo/entity-share-seo.ts:235
+#: src/features/entities/seo/entity-share-seo.ts:237
 msgid "{subject}: fără date de execuție bugetară pentru {year}."
 msgstr "{subject}: fără date de execuție bugetară pentru {year}."
 
@@ -6899,7 +6899,7 @@ msgstr "Abțineri"
 #: src/features/budget-map/components/map-page.tsx:84
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:205
 #: src/features/elections/place/lib/place-head.ts:74
-#: src/features/entities/seo/entity-share-seo.ts:278
+#: src/features/entities/seo/entity-share-seo.ts:280
 #: src/features/legal/components/hub/legislation-hub.tsx:114
 #: src/features/legal/seo/legal-act-seo.ts:207
 #: src/features/national-budget/home/components/person-head.tsx:138
@@ -11616,6 +11616,7 @@ msgstr "Aprobată la {0}"
 msgid "aprobată la {approved}"
 msgstr "aprobată la {approved}"
 
+#: src/components/maps/canvas-map.tsx:331
 #: src/components/maps/uat/uat-choropleth.tsx:134
 #: src/features/budget-map/components/map-page-map.tsx:140
 #: src/features/landing/components/budget-map/budget-map.tsx:111
@@ -13355,7 +13356,7 @@ msgstr "Academia Bugetară"
 msgid "Buget"
 msgstr "Buget"
 
-#: src/features/entities/seo/entity-share-seo.ts:223
+#: src/features/entities/seo/entity-share-seo.ts:225
 msgid "Buget {year}"
 msgstr "Buget {year}"
 
@@ -13447,7 +13448,7 @@ msgstr "Bugetele nu se adună la consolidat: transferurile dintre ele se scad o 
 msgid "Bugetul"
 msgstr "Bugetul"
 
-#: src/features/entities/seo/entity-share-seo.ts:313
+#: src/features/entities/seo/entity-share-seo.ts:315
 msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
 msgstr "Bugetul {name} în {year}: venituri, cheltuieli și sold"
 
@@ -21441,11 +21442,11 @@ msgstr "Filtre județe"
 #~ msgid "County inspect panel. Apply below to set the buyer location filter."
 #~ msgstr "Panoul de inspectare a județului. Aplică mai jos pentru a seta filtrul locației cumpărătorului."
 
-#: src/components/maps/InteractiveMap.tsx:2508
+#: src/components/maps/InteractiveMap.tsx:2488
 msgid "County outlines: Off"
 msgstr "Contururile județelor: Oprit"
 
-#: src/components/maps/InteractiveMap.tsx:2508
+#: src/components/maps/InteractiveMap.tsx:2488
 msgid "County outlines: On"
 msgstr "Contururile județelor: Pornit"
 
@@ -24613,6 +24614,7 @@ msgstr "Denumirile sunt din nomenclatorul CAEN curent al platformei, pe revizia 
 msgid "Deocamdată căutarea găsește un act după numărul lui (de exemplu „Legea 98/2016\") și după denumire (de exemplu „Codul civil\"). Căutarea după expresii din textul legilor, cum ar fi „concediu de odihnă\", nu este încă disponibilă."
 msgstr "Deocamdată căutarea găsește un act după numărul lui (de exemplu „Legea 98/2016\") și după denumire (de exemplu „Codul civil\"). Căutarea după expresii din textul legilor, cum ar fi „concediu de odihnă\", nu este încă disponibilă."
 
+#: src/components/maps/canvas-map.tsx:334
 #: src/components/maps/uat/uat-choropleth.tsx:135
 #: src/features/budget-map/components/map-page-map.tsx:143
 #: src/features/landing/components/budget-map/budget-map.tsx:114
@@ -28878,7 +28880,7 @@ msgstr "Execuția (buletinele MF)"
 msgid "Execuția bugetară {periodLabel}"
 msgstr "Execuția bugetară {periodLabel}"
 
-#: src/features/entities/seo/entity-share-seo.ts:216
+#: src/features/entities/seo/entity-share-seo.ts:218
 msgid "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
 msgstr "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
 
@@ -33513,6 +33515,7 @@ msgstr "Te rugăm să aștepți cât timp te redirecționăm către destinație.
 msgid "Harta"
 msgstr "Harta"
 
+#: src/components/maps/canvas-map.tsx:320
 #: src/components/sidebar/nav-main.tsx:88
 #: src/features/budget-map/components/map-page.tsx:89
 #: src/features/budget-map/components/map-page.tsx:148
@@ -33684,7 +33687,7 @@ msgstr "Ascunde"
 msgid "Hide advanced settings"
 msgstr "Ascunde setările avansate"
 
-#: src/components/maps/InteractiveMap.tsx:2507
+#: src/components/maps/InteractiveMap.tsx:2487
 msgid "Hide county outlines"
 msgstr "Ascunde contururile județelor"
 
@@ -33697,11 +33700,11 @@ msgstr "Ascunde detaliile"
 msgid "Hide Map Controls"
 msgstr "Ascunde controalele hărții"
 
-#: src/components/maps/InteractiveMap.tsx:2496
+#: src/components/maps/InteractiveMap.tsx:2476
 msgid "Hide population grid"
 msgstr "Ascunde grila populației"
 
-#: src/components/maps/InteractiveMap.tsx:2487
+#: src/components/maps/InteractiveMap.tsx:2467
 msgid "Hide roads"
 msgstr "Ascunde drumurile"
 
@@ -41671,7 +41674,7 @@ msgstr "Editor markdown pentru descrierea hărții"
 msgid "Map geometry is unavailable."
 msgstr "Geometria hărții nu este disponibilă."
 
-#: src/components/maps/InteractiveMap.tsx:2463
+#: src/components/maps/InteractiveMap.tsx:2443
 msgid "Map geometry not available."
 msgstr "Geometria hărții nu este disponibilă."
 
@@ -41679,12 +41682,12 @@ msgstr "Geometria hărții nu este disponibilă."
 #~ msgid "Map geometry unavailable."
 #~ msgstr "Geometria hărții indisponibilă."
 
-#: src/components/maps/InteractiveMap.tsx:1431
+#: src/components/maps/InteractiveMap.tsx:1411
 #: src/components/maps/ScrollWheelZoomControl.tsx:38
 msgid "Map interaction: Off"
 msgstr "Interacțiune hartă: Dezactivată"
 
-#: src/components/maps/InteractiveMap.tsx:1428
+#: src/components/maps/InteractiveMap.tsx:1408
 #: src/components/maps/ScrollWheelZoomControl.tsx:35
 msgid "Map interaction: On"
 msgstr "Interacțiune hartă: Activată"
@@ -51840,11 +51843,11 @@ msgstr "Câmp populație"
 msgid "Population from {sourceYear} · up to {0, plural, one {# year old} other {# years old}}"
 msgstr "Populație din {sourceYear} · vechime de până la {0, plural, one {# an} few {# ani} other {# de ani}}"
 
-#: src/components/maps/InteractiveMap.tsx:2497
+#: src/components/maps/InteractiveMap.tsx:2477
 msgid "Population grid: Off"
 msgstr "Grilă populație: Oprit"
 
-#: src/components/maps/InteractiveMap.tsx:2497
+#: src/components/maps/InteractiveMap.tsx:2477
 msgid "Population grid: On"
 msgstr "Grilă populație: Pornit"
 
@@ -56643,11 +56646,11 @@ msgstr ""
 msgid "RO {countryReference}<0/>"
 msgstr "RO {countryReference}<0/>"
 
-#: src/components/maps/InteractiveMap.tsx:2488
+#: src/components/maps/InteractiveMap.tsx:2468
 msgid "Roads: Off"
 msgstr "Drumuri: Oprit"
 
-#: src/components/maps/InteractiveMap.tsx:2488
+#: src/components/maps/InteractiveMap.tsx:2468
 msgid "Roads: On"
 msgstr "Drumuri: Pornit"
 
@@ -57389,12 +57392,12 @@ msgstr "Scrie un nume sau un identificator pentru a căuta."
 msgid "Scrie un nume, un CUI, o categorie („medicamente\", „drumuri\") sau un județ."
 msgstr "Scrie un nume, un CUI, o categorie („medicamente\", „drumuri\") sau un județ."
 
-#: src/components/maps/InteractiveMap.tsx:1432
+#: src/components/maps/InteractiveMap.tsx:1412
 #: src/components/maps/ScrollWheelZoomControl.tsx:39
 msgid "Scroll zoom: Off"
 msgstr "Zoom la scroll: Dezactivat"
 
-#: src/components/maps/InteractiveMap.tsx:1429
+#: src/components/maps/InteractiveMap.tsx:1409
 #: src/components/maps/ScrollWheelZoomControl.tsx:36
 msgid "Scroll zoom: On"
 msgstr "Zoom la scroll: Activat"
@@ -59777,7 +59780,7 @@ msgstr "Afișează adnotări"
 msgid "Show Chapters"
 msgstr "Afișează capitole"
 
-#: src/components/maps/InteractiveMap.tsx:2507
+#: src/components/maps/InteractiveMap.tsx:2487
 msgid "Show county outlines"
 msgstr "Arată contururile județelor"
 
@@ -59899,7 +59902,7 @@ msgstr "Arată pe hartă: {name}"
 msgid "Show period-over-period growth"
 msgstr "Afișează creșterea de la o perioadă la alta"
 
-#: src/components/maps/InteractiveMap.tsx:2496
+#: src/components/maps/InteractiveMap.tsx:2476
 msgid "Show population grid"
 msgstr "Afișează grila populației"
 
@@ -59915,7 +59918,7 @@ msgstr "Afișează valori relative (%)"
 msgid "Show revenue"
 msgstr "Arată venituri"
 
-#: src/components/maps/InteractiveMap.tsx:2487
+#: src/components/maps/InteractiveMap.tsx:2467
 msgid "Show roads"
 msgstr "Afișează drumurile"
 
@@ -65120,7 +65123,7 @@ msgstr "Comută notificările campaniei"
 #~ msgid "Toggle enhanced error reporting"
 #~ msgstr "Comutare raportare avansată a erorilor"
 
-#: src/components/maps/InteractiveMap.tsx:1424
+#: src/components/maps/InteractiveMap.tsx:1404
 #: src/components/maps/ScrollWheelZoomControl.tsx:31
 msgid "Toggle map interaction"
 msgstr "Comută interacțiunea cu harta"
@@ -65129,7 +65132,7 @@ msgstr "Comută interacțiunea cu harta"
 msgid "Toggle notifications for {name}"
 msgstr "Comută notificările pentru {name}"
 
-#: src/components/maps/InteractiveMap.tsx:1425
+#: src/components/maps/InteractiveMap.tsx:1405
 #: src/components/maps/ScrollWheelZoomControl.tsx:32
 msgid "Toggle scroll zoom"
 msgstr "Comută zoomul la scroll"

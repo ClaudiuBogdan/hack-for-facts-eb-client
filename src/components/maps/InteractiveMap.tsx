@@ -40,16 +40,21 @@ import { useGeoJsonData } from '@/hooks/useGeoJson';
 import type { AnalyticsFilterType, Currency, Normalization } from '@/schemas/charts';
 import type { HeatmapCountyDataPoint, HeatmapUATDataPoint } from '@/schemas/heatmap';
 
+import { CanvasMap } from './canvas-map';
 import {
+  COUNTY_BOUNDARY_STYLE,
   DEFAULT_FEATURE_STYLE,
   DEFAULT_MAP_CENTER,
   DEFAULT_MAP_ZOOM,
   DEFAULT_MAX_BOUNDS,
   DEFAULT_MAX_ZOOM,
   DEFAULT_MIN_ZOOM,
+  GROUP_BOUNDARY_STYLE,
   HIGHLIGHT_FEATURE_STYLE,
   PERMANENT_HIGHLIGHT_STYLE,
+  SELECTED_GROUP_BOUNDARY_STYLE,
 } from './constants';
+import { supportsWebGl2 } from './webgl-support';
 import { UatFeature, UatProperties } from './interfaces';
 import type {
   ActiveMapRenderUnit,
@@ -172,31 +177,6 @@ const LABEL_TRANSITION_BAND_ZOOM = 0.35;
 const MIN_UAT_LOW_ZOOM_STROKE_OPACITY_MULTIPLIER = 0.2;
 const MIN_UAT_LOW_ZOOM_STROKE_WEIGHT_MULTIPLIER = 0.25;
 
-const COUNTY_BOUNDARY_STYLE: InteractiveMapFeatureStyle = {
-  color: '#6b7280',
-  weight: 1.9,
-  fillOpacity: 0,
-  interactive: false,
-};
-
-const GROUP_BOUNDARY_STYLE: InteractiveMapFeatureStyle = {
-  color: '#111827',
-  weight: 2.5,
-  opacity: 0.9,
-  fillOpacity: 0,
-  interactive: false,
-};
-
-const SELECTED_GROUP_BOUNDARY_STYLE: InteractiveMapFeatureStyle = {
-  color: '#020617',
-  weight: 4.5,
-  opacity: 1,
-  fillOpacity: 0,
-  lineJoin: 'round',
-  lineCap: 'round',
-  interactive: false,
-};
-
 const COMMAND_DRAG_SELECTION_STYLE: InteractiveMapFeatureStyle = {
   color: '#0f172a',
   weight: 1.5,
@@ -223,7 +203,7 @@ type TooltipContentBuilder = (context: {
   filters: AnalyticsFilterType;
 }) => string;
 
-interface InteractiveMapProps {
+export interface InteractiveMapProps {
   onFeatureClick: (properties: UatProperties, event: InteractiveMapFeatureEvent) => void;
   /** A click on the map with no UAT under it (the map editor closes its place details). */
   onBackgroundClick?: () => void;
@@ -1309,7 +1289,7 @@ function finishCommandDragSelection(options: {
   }
 }
 
-export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
+const MapLibreInteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
   onFeatureClick,
   onBackgroundClick,
   onFeatureBoxSelect,
@@ -2517,7 +2497,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = React.memo(({
   );
 });
 
-InteractiveMap.displayName = 'InteractiveMap';
+MapLibreInteractiveMap.displayName = 'MapLibreInteractiveMap';
+
+/** MapLibre's map, or a plain canvas one in a browser without the WebGL 2 that MapLibre needs. */
+export function InteractiveMap(props: InteractiveMapProps) {
+  const [webGl] = useState(supportsWebGl2);
+  if (webGl || !props.geoJsonData) return <MapLibreInteractiveMap {...props} />;
+  return <CanvasMap {...props} center={normalizeLatLng(props.center ?? DEFAULT_MAP_CENTER)} zoom={props.zoom ?? DEFAULT_MAP_ZOOM} maxBounds={normalizeBounds(props.maxBounds ?? DEFAULT_MAX_BOUNDS)} />;
+}
 
 function setMapReadyTestIds(map: MapLibreMap): void {
   const mapContainer = map.getContainer();
