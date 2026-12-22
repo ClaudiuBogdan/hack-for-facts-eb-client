@@ -3097,6 +3097,10 @@ msgstr "{activeCount, plural, one {# filtru activ} few {# filtre active} other {
 msgid "{acts} · {until}"
 msgstr "{acts} · {until}"
 
+#: src/features/entity-groups/components/group-editor.tsx:94
+msgid "{added, plural, one {Am adăugat # cod din listă.} few {Am adăugat # coduri din listă.} other {Am adăugat # de coduri din listă.}}"
+msgstr "{added, plural, one {Am adăugat # cod din listă.} few {Am adăugat # coduri din listă.} other {Am adăugat # de coduri din listă.}}"
+
 #: src/features/ngos/registry/counts.ts:362
 msgid "{addedBefore} în {previousYear}; după anul din numărul de registru"
 msgstr "{addedBefore} în {previousYear}; după anul din numărul de registru"
@@ -3530,8 +3534,9 @@ msgstr "{count, plural, one {# instanță} few {# instanțe} other {# de instan�
 msgid "{count, plural, one {# instituție publică} few {# instituții publice} other {# de instituții publice}}"
 msgstr "{count, plural, one {# instituție publică} few {# instituții publice} other {# de instituții publice}}"
 
+#: src/features/entity-groups/components/group-editor.tsx:29
 #: src/features/entity-groups/components/group-map.tsx:70
-#: src/features/entity-groups/components/group-members.tsx:104
+#: src/features/entity-groups/components/group-members.tsx:106
 msgid "{count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 msgstr "{count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 
@@ -3659,8 +3664,8 @@ msgstr "{count, plural, one {+# cerere} few {+# cereri} other {+# de cereri}}"
 msgid "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
 msgstr "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
 
-#: src/features/entity-groups/components/group-page.tsx:44
-#: src/routes/entities.group.$cuis.tsx:139
+#: src/features/entity-groups/lib/group-title.ts:5
+#: src/routes/entities.group.$cuis.tsx:140
 msgid "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 msgstr "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 
@@ -4612,6 +4617,10 @@ msgstr "{name} a fost întreprindere publică; nu mai apare în listele întrepr
 msgid "{name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 msgstr "{name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 
+#: src/features/entity-groups/components/group-editor.tsx:79
+msgid "{name} este deja în grup."
+msgstr "{name} este deja în grup."
+
 #: src/features/private-companies/seo/private-company-seo.ts:48
 msgid "{name}, {form} din {place}."
 msgstr "{name}, {form} din {place}."
@@ -4818,6 +4827,10 @@ msgstr "{others, plural, one {o firmă} few {# firme} other {# de firme}}"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4749
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# altă serie nu va mai fi legată de un spațiu de lucru.} few {# alte serii nu vor mai fi legate de un spațiu de lucru.} other {# de alte serii nu vor mai fi legate de un spațiu de lucru.}}"
+
+#: src/features/entity-groups/components/group-editor.tsx:42
+msgid "{overflow, plural, one {# cod nu a mai încăput.} few {# coduri nu au mai încăput.} other {# de coduri nu au mai încăput.}}"
+msgstr "{overflow, plural, one {# cod nu a mai încăput.} few {# coduri nu au mai încăput.} other {# de coduri nu au mai încăput.}}"
 
 #: src/features/map-analysis/components/relations-section.tsx:161
 msgid "{pairCount} with values in both series"
@@ -8649,6 +8662,10 @@ msgstr "Adaugă o instanță"
 msgid "Adaugă o localitate"
 msgstr "Adaugă o localitate"
 
+#: src/features/entity-groups/components/edit-group-sheet.tsx:134
+msgid "Adaugă sau scoate instituții și schimbă numele grupului."
+msgstr "Adaugă sau scoate instituții și schimbă numele grupului."
+
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:284
 #: src/features/private-companies/components/analytics/analytics-evolution.tsx:125
 msgid "Adaugă seria într-un grafic"
@@ -9391,6 +9408,15 @@ msgstr "Alege ce pornești"
 msgid "Alege ce vrei să vezi"
 msgstr "Alege ce vrei să vezi"
 
+#: src/features/entity-groups/components/new-group-page.tsx:84
+#: src/routes/entities.group.index.tsx:31
+msgid "Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc."
+msgstr "Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc."
+
+#: src/features/entity-groups/components/group-editor.tsx:35
+msgid "Alege cel puțin două instituții."
+msgstr "Alege cel puțin două instituții."
+
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:157
 #~ msgid "Alege coordonatele seriei"
 #~ msgstr "Alege coordonatele seriei"
@@ -10099,6 +10125,10 @@ msgstr "Alți ani"
 msgid "alți emitenți"
 msgstr "alți emitenți"
 
+#: src/features/entity-groups/components/group-editor.tsx:79
+msgid "Am adăugat {name}."
+msgstr "Am adăugat {name}."
+
 #: src/routes/cookies.lazy.tsx:170
 #~ msgid "Always enabled"
 #~ msgstr "Activat permanent"
@@ -10132,6 +10162,10 @@ msgstr ""
 msgid "Am găsit potriviri, dar nu le-am putut afișa"
 msgstr "Am găsit potriviri, dar nu le-am putut afișa"
 
+#: src/features/entity-groups/components/group-editor.tsx:116
+msgid "Am golit lista."
+msgstr "Am golit lista."
+
 #: src/components/data-trust/page-notice.tsx:64
 msgid "Am înțeles"
 msgstr "Am înțeles"
@@ -10147,6 +10181,11 @@ msgstr "Am publicat o versiune nouă a site-ului cât timp citeai. Reîncarcă p
 #: src/features/legal/components/reader/legal-reader-page.tsx:890
 msgid "Am refuzat să afișăm o citire parțială. O regenerare este de regulă pe drum."
 msgstr "Am refuzat să afișăm o citire parțială. O regenerare este de regulă pe drum."
+
+#. placeholder {0}: rowName(row)
+#: src/features/entity-groups/components/group-editor.tsx:110
+msgid "Am scos {0}."
+msgstr "Am scos {0}."
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:26
 msgid "Am urmărit repartizările la liceu din <0>iulie 2026</0> de la școlile din comune către liceele din orașe. Am inclus doar comune și orașe din afara teritoriilor metropolitane. Dintre cele 120 de orașe în declin, 112 au oferit locuri la liceu."
@@ -11697,7 +11736,7 @@ msgstr "Arată doar acest județ"
 msgid "Arată doar instituția"
 msgstr "Arată doar instituția"
 
-#: src/features/entity-groups/components/group-page.tsx:256
+#: src/features/entity-groups/components/group-page.tsx:257
 msgid "Arată doar instituțiile din grup"
 msgstr "Arată doar instituțiile din grup"
 
@@ -11724,6 +11763,10 @@ msgstr "Arată filtrele"
 #: src/features/statistics/components/detail/detail-empty-state.tsx:57
 msgid "Arată frecvența publicată"
 msgstr "Arată frecvența publicată"
+
+#: src/features/entity-groups/components/edit-group-sheet.tsx:75
+msgid "Arată grupul"
+msgstr "Arată grupul"
 
 #. placeholder {0}: nextStep - data.pageSize
 #: src/features/parliament/components/bills-stages-rows.tsx:404
@@ -11773,7 +11816,7 @@ msgid "Arată mai puțin din notă"
 msgstr "Arată mai puțin din notă"
 
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:182
-#: src/features/entity-groups/components/group-members.tsx:155
+#: src/features/entity-groups/components/group-members.tsx:158
 #: src/features/justice/components/hub/justice-hub-bands.tsx:323
 #: src/features/justice/components/hub/justice-hub-hero.tsx:130
 #: src/features/legal/components/act-timeline-band.tsx:136
@@ -11799,7 +11842,7 @@ msgid "Arată pe ce s-au cheltuit banii"
 msgstr "Arată pe ce s-au cheltuit banii"
 
 #: src/features/entity-groups/components/group-header.tsx:107
-#: src/features/entity-groups/components/group-page.tsx:260
+#: src/features/entity-groups/components/group-page.tsx:261
 msgid "Arată per capita"
 msgstr "Arată per capita"
 
@@ -11835,7 +11878,7 @@ msgstr "Arată toate ({rowCount})"
 msgid "Arată toate cele {0} evenimente"
 msgstr "Arată toate cele {0} evenimente"
 
-#: src/features/entity-groups/components/group-members.tsx:155
+#: src/features/entity-groups/components/group-members.tsx:158
 msgid "Arată toate cele {count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 msgstr "Arată toate cele {count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 
@@ -11873,7 +11916,7 @@ msgid "Arată tot intervalul"
 msgstr "Arată tot intervalul"
 
 #: src/features/entity-groups/components/group-header.tsx:107
-#: src/features/entity-groups/components/group-page.tsx:260
+#: src/features/entity-groups/components/group-page.tsx:261
 msgid "Arată total"
 msgstr "Arată total"
 
@@ -13532,7 +13575,7 @@ msgstr "Bugetul instituției"
 msgid "Bugetul instituțiilor parlamentare"
 msgstr "Bugetul instituțiilor parlamentare"
 
-#: src/routes/entities.group.$cuis.tsx:149
+#: src/routes/entities.group.$cuis.tsx:153
 msgid "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 msgstr "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 
@@ -15201,6 +15244,10 @@ msgstr "Caută după denumire sau cod de matrice"
 #: src/features/parliament/components/parliament-members-list-controls.tsx:107
 msgid "Caută după nume"
 msgstr "Caută după nume"
+
+#: src/features/entity-groups/components/group-editor.tsx:71
+msgid "Caută după nume sau CUI"
+msgstr "Caută după nume sau CUI"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:432
 #~ msgid "Caută după nume, CUI sau ticker"
@@ -21659,6 +21706,10 @@ msgstr "Creditele"
 #: src/features/justice/lib/judicial-labels.ts:114
 msgid "Creditor"
 msgstr "Creditor"
+
+#: src/features/public-institutions/components/public-institutions-head.tsx:270
+msgid "Creează un grup"
+msgstr "Creează un grup"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:27
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:35
@@ -30073,7 +30124,7 @@ msgstr "Fără oră publicată"
 #~ msgid "fără plăți în anul dinainte"
 #~ msgstr "fără plăți în anul dinainte"
 
-#: src/features/entity-groups/components/group-members.tsx:133
+#: src/features/entity-groups/components/group-members.tsx:136
 msgid "fără populație proprie"
 msgstr "fără populație proprie"
 
@@ -30143,7 +30194,7 @@ msgstr "Fără rând în registru pe {year}"
 msgid "Fără rând la AMEPIP"
 msgstr "Fără rând la AMEPIP"
 
-#: src/features/entity-groups/components/group-members.tsx:166
+#: src/features/entity-groups/components/group-members.tsx:169
 msgid "fără raport de acest tip"
 msgstr "fără raport de acest tip"
 
@@ -30223,7 +30274,7 @@ msgid "fără salariați"
 msgstr "fără salariați"
 
 #: src/features/challenges/components/analysis/use-entity-transfers-view.tsx:129
-#: src/features/entity-groups/hooks/use-group-transfers.tsx:101
+#: src/features/entity-groups/hooks/use-group-transfers.tsx:105
 msgid "fără schimbare"
 msgstr "fără schimbare"
 
@@ -30331,7 +30382,7 @@ msgstr "Fără statistici și fără rapoarte detaliate de erori. Te poți răzg
 #~ msgid "Fără statistici, fără rapoarte detaliate de erori. Te răzgândești oricând din Setări cookie-uri."
 #~ msgstr "Fără statistici, fără rapoarte detaliate de erori. Te răzgândești oricând din Setări cookie-uri."
 
-#: src/features/entity-groups/components/group-members.tsx:171
+#: src/features/entity-groups/components/group-members.tsx:174
 msgid "fără sumă pe locuitor"
 msgstr "fără sumă pe locuitor"
 
@@ -30372,7 +30423,7 @@ msgid "Fără titlu publicat"
 msgstr "Fără titlu publicat"
 
 #: src/features/challenges/components/analysis/use-entity-transfers-view.tsx:130
-#: src/features/entity-groups/hooks/use-group-transfers.tsx:102
+#: src/features/entity-groups/hooks/use-group-transfers.tsx:106
 msgid "fără transferuri"
 msgstr "fără transferuri"
 
@@ -30857,7 +30908,7 @@ msgstr "Fiecare grupă, cu rândurile ei dedesubt, de la cel mai mare; o grupă 
 #~ msgid "Fiecare indicator păstrează perioada, unitatea și starea disponibilității la nivel de set."
 #~ msgstr ""
 
-#: src/features/entity-groups/components/group-members.tsx:108
+#: src/features/entity-groups/components/group-members.tsx:111
 msgid "Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului."
 msgstr "Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului."
 
@@ -31132,7 +31183,7 @@ msgstr "Filtre (active)"
 
 #: src/features/legal/components/changes/legislation-changes-panel.tsx:51
 #: src/features/legal/components/legislation-search-filters.tsx:130
-#: src/features/public-institutions/components/public-institutions-head.tsx:272
+#: src/features/public-institutions/components/public-institutions-head.tsx:276
 #: src/features/statistics/components/explorer/statistics-active-filters.tsx:64
 msgid "Filtre active"
 msgstr "Filtre active"
@@ -33358,8 +33409,8 @@ msgstr "Grup"
 msgid "Grup / membru"
 msgstr "Grup / membru"
 
-#: src/features/entity-groups/components/group-page.tsx:44
-#: src/routes/entities.group.$cuis.tsx:138
+#: src/features/entity-groups/lib/group-title.ts:5
+#: src/routes/entities.group.$cuis.tsx:139
 msgid "Grup de instituții publice"
 msgstr "Grup de instituții publice"
 
@@ -35662,6 +35713,7 @@ msgstr "Încearcă altă legislatură, altă cameră sau alt tip de comisie."
 #: src/features/challenges/components/analysis/connected/entity-connected-parts.tsx:104
 #: src/features/elections/catalog/catalog-parts.tsx:148
 #: src/features/elections/catalog/catalog-parts.tsx:166
+#: src/features/entity-groups/components/group-editor.tsx:157
 #: src/features/entity-groups/components/group-header.tsx:129
 #: src/features/entity-groups/components/group-messages.tsx:63
 #: src/features/justice/components/company-litigation.tsx:88
@@ -35831,7 +35883,7 @@ msgstr "Închiriere și leasing"
 #~ msgstr "include actele abrogate sau ieșite din vigoare"
 
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:103
-#: src/features/entity-groups/components/group-page.tsx:256
+#: src/features/entity-groups/components/group-page.tsx:257
 msgid "Include instituțiile finanțate"
 msgstr "Include instituțiile finanțate"
 
@@ -37153,7 +37205,8 @@ msgstr "Instituțiile cu cele mai mari venituri"
 msgid "Instituțiile din {where}, județul firmei, au cumpărat {share} din valoarea vânzărilor ei directe; restul, cele din {others}."
 msgstr "Instituțiile din {where}, județul firmei, au cumpărat {share} din valoarea vânzărilor ei directe; restul, cele din {others}."
 
-#: src/features/entity-groups/components/group-members.tsx:102
+#: src/features/entity-groups/components/group-editor.tsx:143
+#: src/features/entity-groups/components/group-members.tsx:104
 msgid "Instituțiile din grup"
 msgstr "Instituțiile din grup"
 
@@ -40754,7 +40807,7 @@ msgid "Locuire"
 msgstr "Locuire"
 
 #: src/features/entity-groups/components/group-header.tsx:147
-#: src/features/entity-groups/components/group-members.tsx:133
+#: src/features/entity-groups/components/group-members.tsx:136
 #: src/features/statistics/components/uat-map/uat-map-series.ts:112
 msgid "locuitori"
 msgstr "locuitori"
@@ -46199,11 +46252,11 @@ msgstr "Nu am putut citi și verifica observațiile INS. Reîncearcă încărcar
 msgid "Nu am putut citi starea registrului comerțului; datele de registru nu sunt afișate."
 msgstr "Nu am putut citi starea registrului comerțului; datele de registru nu sunt afișate."
 
-#: src/features/entity-groups/components/group-members.tsx:143
+#: src/features/entity-groups/components/group-members.tsx:146
 msgid "Nu am putut citi sumele instituțiilor din grup."
 msgstr "Nu am putut citi sumele instituțiilor din grup."
 
-#: src/features/entity-groups/components/group-page.tsx:207
+#: src/features/entity-groups/components/group-page.tsx:208
 msgid "Nu am putut citi veniturile și cheltuielile grupului."
 msgstr "Nu am putut citi veniturile și cheltuielile grupului."
 
@@ -46400,7 +46453,7 @@ msgstr "Nu am putut localiza intervenția din link în această stenogramă."
 msgid "Nu am putut trimite cererea. Încearcă din nou mai târziu."
 msgstr "Nu am putut trimite cererea. Încearcă din nou mai târziu."
 
-#: src/features/entity-groups/components/group-page.tsx:104
+#: src/features/entity-groups/components/group-page.tsx:105
 msgid "Nu am putut verifica ce instituții sunt în grup."
 msgstr "Nu am putut verifica ce instituții sunt în grup."
 
@@ -57188,7 +57241,7 @@ msgstr "Scoate „{0}\""
 #: src/features/legal/components/analytics/analysis-head.tsx:118
 #: src/features/private-companies/components/analytics/analytics-head.tsx:73
 #: src/features/public-institutions/components/public-institutions-head.tsx:214
-#: src/features/public-institutions/components/public-institutions-head.tsx:278
+#: src/features/public-institutions/components/public-institutions-head.tsx:282
 msgid "Scoate „{0}”"
 msgstr "Scoate „{0}”"
 
@@ -57201,6 +57254,8 @@ msgid "Scoate „{title}” de la favorite"
 msgstr "Scoate „{title}” de la favorite"
 
 #. placeholder {0}: chip.label
+#. placeholder {0}: rowName(row)
+#: src/features/entity-groups/components/group-editor.tsx:181
 #: src/features/justice/components/analysis/analysis-head.tsx:127
 msgid "Scoate {0}"
 msgstr "Scoate {0}"
@@ -57863,7 +57918,7 @@ msgstr "Se încarcă voturile zilei"
 msgid "se încarcă…"
 msgstr "se încarcă…"
 
-#: src/features/entity-groups/components/group-page.tsx:114
+#: src/features/entity-groups/components/group-page.tsx:115
 #: src/features/legal/components/changes/legislation-changes-page.tsx:259
 #: src/features/legal/components/legislation-act-finder.tsx:740
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:443
@@ -61514,7 +61569,7 @@ msgstr "Șterge selecția"
 msgid "Șterge teritoriul invalid"
 msgstr "Șterge teritoriul invalid"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:285
+#: src/features/public-institutions/components/public-institutions-head.tsx:289
 msgid "Șterge toate"
 msgstr "Șterge toate"
 
@@ -69707,6 +69762,68 @@ msgstr "Nu am putut afișa această pagină din cauza unei probleme de validare 
 #: src/lib/errors-utils.ts:17
 msgid "error.invalidUrlIssue"
 msgstr "Nu am putut afișa această pagină din cauza unei probleme de validare a datelor. Parametrii URL nu sunt validați. Deschideți din nou pagina cu un link valid sau folosiți butonul „Pagina principală”."
+
+#: src/features/entity-groups/components/group-editor.tsx:149
+msgid "Golește"
+msgstr "Golește"
+
+#: src/features/entity-groups/components/group-editor.tsx:148
+msgid "Golește lista"
+msgstr "Golește lista"
+
+#: src/features/entity-groups/components/new-group-page.tsx:83
+#: src/routes/entities.group.index.tsx:29
+msgid "Grup nou de instituții"
+msgstr "Grup nou de instituții"
+
+#: src/features/entity-groups/components/group-editor.tsx:131
+msgid "În grup"
+msgstr "În grup"
+
+#: src/features/entity-groups/components/group-editor.tsx:93
+msgid "Lista nu a adus nimic nou în grup."
+msgstr "Lista nu a adus nimic nou în grup."
+
+#: src/features/entity-groups/components/group-editor.tsx:35
+msgid "Mai alege o instituție."
+msgstr "Mai alege o instituție."
+
+#: src/features/entity-groups/components/edit-group-sheet.tsx:50
+#: src/features/entity-groups/components/edit-group-sheet.tsx:133
+msgid "Modifică grupul"
+msgstr "Modifică grupul"
+
+#: src/features/entity-groups/components/group-editor.tsx:162
+msgid "Nicio instituție aleasă încă."
+msgstr "Nicio instituție aleasă încă."
+
+#: src/features/entity-groups/components/group-editor.tsx:193
+msgid "Numele grupului (opțional)"
+msgstr "Numele grupului (opțional)"
+
+#: src/features/entity-groups/components/group-editor.tsx:155
+msgid "Numele nu s-au putut citi."
+msgstr "Numele nu s-au putut citi."
+
+#: src/features/entity-groups/components/group-editor.tsx:134
+msgid "Poți lipi și o listă de CUI-uri."
+msgstr "Poți lipi și o listă de CUI-uri."
+
+#: src/features/entity-groups/components/edit-group-sheet.tsx:71
+msgid "Renunță"
+msgstr "Renunță"
+
+#: src/features/entity-groups/components/group-editor.tsx:40
+msgid "Un grup poate avea cel mult {max} de instituții."
+msgstr "Un grup poate avea cel mult {max} de instituții."
+
+#: src/features/entity-groups/components/new-group-page.tsx:72
+msgid "Vezi bugetul"
+msgstr "Vezi bugetul"
+
+#: src/features/entity-groups/components/new-group-page.tsx:73
+msgid "Vezi bugetul grupului"
+msgstr "Vezi bugetul grupului"
 
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:91
 #: src/features/advanced-map-datasets/components/series-page.tsx:286
