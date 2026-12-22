@@ -7,6 +7,7 @@
  * here by hand.
  */
 export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
+  'ActParliament',
   'AggregatedLineItems',
   'AllEconomicClassifications',
   'AllFunctionalClassifications',
@@ -115,6 +116,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'GetHeatmapUATData',
   'GetOrganizationLabels',
   'GetStaticChartAnalytics',
+  'GroupEditorMembers',
   'InsComparisonDefaults',
   'InsContexts',
   'InsCountyAnchors',
@@ -141,6 +143,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'JusticeAnalysisCaseload',
   'LegalActAccess',
   'LegalActDetail',
+  'LegalActParliament',
   'LegalActsDirectory',
   'LegalDocumentOutline',
   'LegalResolve',

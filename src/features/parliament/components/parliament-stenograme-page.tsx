@@ -309,20 +309,22 @@ function Speeches({ model }: { readonly model: StenogrameModel }) {
   const locale = useParliamentLocale()
   const filter = useMemo(() => buildParliamentSpeechesFilter(model.search, { year: model.year, mandateKeys: model.mandateKeys }), [model.search, model.year, model.mandateKeys])
   const range = filter?.spokenAt
-  // The year the list reads: the period's end when there is one, else the bar's year.
-  const readYear = range?.lte ? Number(range.lte.slice(0, 4)) : model.year
   const days = range && speechWindowDays(range.gte, range.lte)
   const dateError = days === null
     ? t`Data de început nu poate fi după data de sfârșit.`
     : days !== undefined && days > 366 && !filter?.mandateKey
       ? t`Alege un interval de cel mult 366 de zile sau un vorbitor.`
       : undefined
-  // The list waits for the year it is bound to (the address's, or the newest with turns), as for the speaker.
-  const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && model.yearReady && !dateError)
+  // Without a year in the address this is the current year's read, which the model has already asked (one key, one
+  // request).
+  const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSpeeches(filter, model.q, model.speakerReady && !dateError)
   const calendar = useCalendar(model)
-  const pages = dateError ? [] : data?.pages ?? []
+  const pages = dateError || !model.yearReady ? [] : data?.pages ?? []
   const speeches = pages.flatMap((page) => page.speeches)
   const first = pages[0]
+  // The year the list reads: the period's end when there is one, else its newest row's (a speaker's whole record).
+  const newestDay = range?.lte ?? speeches[0]?.spokenAt
+  const readYear = newestDay ? Number(newestDay.slice(0, 4)) : model.year
   const gate = usePagingGate({ hasMore: hasNextPage, error })
   // A later page that failed keeps the rows read and says so at the foot; a refused one is the paging gate's.
   const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: speeches.length })

@@ -333,6 +333,8 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
     return {
       status: 'ready' as const,
       outcome,
+      // As the page says above its list: the statuses below may miss a later repeal or amendment.
+      changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       // Matches the engine found but could not load (the page then says so); 0 when none.
       unloadedMatches: result.unhydratedHits,
       search: {
@@ -374,6 +376,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
       status: 'ready' as const,
       outcome: items.length === 0 ? ('no-matches' as const) : ('matches' as const),
       order: 'most-cited-first' as const,
+      changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       totalActs: read.firstPage.totalCount,
       rows: items.slice(0, LEGISLATION_ROW_LIMIT).map((act) => ({
         actId: act.actId,

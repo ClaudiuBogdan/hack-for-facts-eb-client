@@ -48,12 +48,15 @@ import {
 import type { TMonth, TQuarter } from '@/schemas/reporting'
 import { PROTOTYPE_MARKER, useGroupState, type GroupState } from './entity-group.state'
 
+/** What the members' heading may carry at its end (the `group-editor` prototype's button); without it the page is as before. */
+type MembersAction = (members: readonly GroupIdentity[]) => ReactNode
+
 /**
  * The group of public institutions page (`/entities/group/<CUIs>`), composed from the entity page's parts on real
  * dev-API reads. `transfers` picks how the page speaks of transfers between institutions: a note behind a marker
  * (`note`, the approved form) or a strip with an exclude button (`strip`, for comparison only).
  */
-export function EntityGroupPage({ transfers }: { readonly transfers: 'note' | 'strip' }) {
+export function EntityGroupPage({ transfers, membersAction }: { readonly transfers: 'note' | 'strip'; readonly membersAction?: MembersAction }) {
   const state = useGroupState()
   const { parsed, cap } = state
   const overCap = parsed.cuis.length > cap
@@ -79,7 +82,7 @@ export function EntityGroupPage({ transfers }: { readonly transfers: 'note' | 's
   } else if (identity.data.length < 2) {
     body = <TooFewPage leftOut={leftOutLines(state, identity.data)} />
   } else {
-    body = <GroupBudget key={identity.data.map((entry) => entry.cui).join('-')} state={state} members={identity.data} transfers={transfers} />
+    body = <GroupBudget key={identity.data.map((entry) => entry.cui).join('-')} state={state} members={identity.data} transfers={transfers} membersAction={membersAction} />
   }
 
   return (
@@ -149,7 +152,14 @@ function transfersFigures(expenseRows: ReadState<readonly AggregatedNode[]>, nor
 
 const PILL = 'h-auto rounded-full px-4 py-2 text-sm font-semibold'
 
-function GroupBudget({ state, members, transfers }: { readonly state: GroupState & { readonly update: ReturnType<typeof useGroupState>['update'] }; readonly members: readonly GroupIdentity[]; readonly transfers: 'note' | 'strip' }) {
+type GroupBudgetProps = {
+  readonly state: GroupState & { readonly update: ReturnType<typeof useGroupState>['update'] }
+  readonly members: readonly GroupIdentity[]
+  readonly transfers: 'note' | 'strip'
+  readonly membersAction?: MembersAction
+}
+
+function GroupBudget({ state, members, transfers, membersAction }: GroupBudgetProps) {
   const { year, periodType, quarter, month, reportType, measure, update } = state
   const cuis = members.map((member) => member.cui)
   const base: GroupFilterBase = { cuis, reportType, measure }
@@ -243,7 +253,7 @@ function GroupBudget({ state, members, transfers }: { readonly state: GroupState
       )}
 
       {/* Who is in the group comes first (designer, 5 Dec). */}
-      <GroupMembersSection identities={members} amounts={memberAmounts} linkSearch={linkSearch} measure={measure} />
+      <GroupMembersSection identities={members} amounts={memberAmounts} linkSearch={linkSearch} measure={measure} headerAction={membersAction?.(members)} />
 
       {series.kind === 'error' ? null : (
         <>

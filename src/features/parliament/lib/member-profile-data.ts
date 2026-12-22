@@ -52,9 +52,7 @@ function synthesizeProfile(member: ParliamentMember): ParliamentMemberProfile {
         urgency: 'medie',
         keywords: ['investiții', 'infrastructură', member.judetName],
         model: 'glm-5.2',
-        loadedAt: '2026-04-23T09:00:00+03:00',
-        disclaimer:
-          'Acest rezumat a fost generat automat de un model AI și poate conține erori. Verificați textul oficial al întrebării.',
+        generatedAt: '2026-04-23T09:00:00+03:00',
         trustClass: 'ai_generated',
         privacyClass: 'public',
       },

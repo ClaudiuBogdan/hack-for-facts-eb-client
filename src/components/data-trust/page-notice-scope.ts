@@ -10,6 +10,8 @@ const NO_NOTICE = new Set([
   'map',
   // Studies: a published study is verified and edition-dated, and a draft shows its own draft band (owner, 8 December 2026).
   'studii',
+  // The Christmas campaign's page: an invented company, labelled so, with no figure to verify.
+  'mos-craciun',
   // Legal, account and utility pages.
   'privacy', 'terms', 'cookie-policy', 'cookies', 'sign-in', 'sign-up', 'settings', 'unsubscribe', 'alerts', 'share',
   // Internal: admin, local prototypes, the error test page.

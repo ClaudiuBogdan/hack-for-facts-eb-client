@@ -150,10 +150,9 @@ export function MemberIntrebariTab({ member }: Props) {
                   <div className="border-t border-parliament-resource/15 p-1">
                     <AiSummaryCard
                       className="border-0 border-l-0 bg-transparent p-4"
-                      disclaimer={entry.aiMetadata.disclaimer}
                       model={entry.aiMetadata.model}
                       summary={entry.aiMetadata.summary}
-                      loadedAt={entry.aiMetadata.loadedAt}
+                      generatedAt={entry.aiMetadata.generatedAt}
                       topic={entry.aiMetadata.urgency}
                       domains={entry.aiMetadata.policyDomains}
                       keywords={[

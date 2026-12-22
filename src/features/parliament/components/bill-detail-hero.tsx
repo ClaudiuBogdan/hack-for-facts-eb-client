@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { formatBillUpdatedAt, getRecordTitle } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { getBillCurrentStageLabel, getBillTypeLabel } from '../lib/bill-labels'
+import { BillLawName } from './bill-law-name'
 import {
   getDecisionChamberLabel,
   getLawCharacterLabel,
@@ -63,11 +64,6 @@ export function BillDetailHero({ bill }: Props) {
   // Honest current-status chip from the SOURCE status string (currentStageLabel
   // = server statusText) — no fabricated Camera→Senat→final progression (the
   // real chamber position isn't known until the source exposes chamberCode).
-  const lawNumber = bill.lawMilestone?.lawNumber ?? ''
-  const lawYear = bill.lawMilestone?.lawYear ?? ''
-  const statusLabel = bill.lawMilestone
-    ? bill.lawMilestone.actTitle ?? t`Legea nr. ${lawNumber}/${lawYear}`
-    : getBillCurrentStageLabel(bill)
   const updated = bill.lastUpdatedAt ? formatBillUpdatedAt(bill.lastUpdatedAt, locale) : null
 
   return (
@@ -100,7 +96,7 @@ export function BillDetailHero({ bill }: Props) {
             {t`Stadiu curent`}
           </p>
           <p className="mt-1 text-lg font-bold leading-snug text-white">
-            {statusLabel}
+            {bill.lawMilestone ? <BillLawName law={bill.lawMilestone} /> : getBillCurrentStageLabel(bill)}
           </p>
           {/*
             NO route to the stages here. "Etape" is one of the four tabs a few

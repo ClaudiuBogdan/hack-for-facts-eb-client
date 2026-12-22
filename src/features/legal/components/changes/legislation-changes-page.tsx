@@ -17,6 +17,7 @@ import { changesSearchOf, changesStateOf, type ChangesState, type ChangesTab } f
 import { CHANGE_KINDS, NEW_LAW_KINDS, groupChanges, narrowKinds } from '../../lib/legal-changes-blocks'
 import { bucharestToday } from '../../lib/legal-coverage'
 import { formatLegalDate, formatLegalNumber } from '../../lib/legal-format'
+import { ListDataLimit } from '../list-data-limit'
 import { ChangeBlocks, ChangeRows, ChangesSkeleton } from './legislation-changes-blocks'
 import { ChangesActiveFilters, ChangesPanel } from './legislation-changes-panel'
 
@@ -149,6 +150,7 @@ export function LegislationChangesPage({ search }: { readonly search: LegalChang
   return (
     <div className="flex flex-col gap-5">
       {frontier !== null ? <p className="text-sm text-muted-foreground">{t`Cea mai nouă schimbare intrată în vigoare din date: ${formatLegalDate(frontier, i18n.locale)}.`}</p> : null}
+      <ListDataLimit />
 
       <div className="flex items-end justify-between gap-x-3 border-b">
         {/* One line on every width: on a phone the tabs scroll sideways inside their row, the page never does. */}

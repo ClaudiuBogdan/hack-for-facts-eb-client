@@ -16,7 +16,7 @@ const PAGES: Readonly<Record<LegislationSection, { readonly path: string; readon
   search: {
     path: '/legislation/search',
     title: msg`Caută în legislație`,
-    description: msg`Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui actual.`,
+    description: msg`Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui.`,
   },
   changes: {
     path: '/legislation/changes',

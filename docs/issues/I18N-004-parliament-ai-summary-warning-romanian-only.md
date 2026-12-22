@@ -1,6 +1,6 @@
 # I18N-004: The bill AI summary's warning is Romanian on the English page
 
-**Status:** open (filed 13 December 2026). **Owner:** server (wording), client-parliament (rendering). **Priority:** P3;
+**Status:** fixed on the page (22 December 2026), not yet released. **Owner:** server (wording), client-parliament (rendering). **Priority:** P3;
 an English reader sees one Romanian sentence, and nothing is wrong for a Romanian reader. **Related:**
 server `src/modules/parliament/core/types.ts` (`AI_DISCLAIMER`), client
 `src/features/parliament/components/ai-summary-card.tsx`, `src/features/parliament/api/graphql/parliament-queries.ts`
@@ -25,17 +25,11 @@ The summary, topic, domains and keywords are generated in Romanian from Romanian
 the Parliament pages, they stay Romanian on the English page. Only the warning is our own wording about the data, so it
 counts as interface text.
 
-## What to do
+## What was done
 
-Recommended (root, 13 December 2026): **an English text from the server**, so that the server stays the single owner of
-that wording.
+The page prints the warning itself, in both languages, and no longer asks the API for it (owner, 22 December 2026). The
+warning is one fixed sentence, the same on every summary, so it needs no server change; the Romanian text is word for
+word the API's. The API keeps `AI_DISCLAIMER` for the assistant tools, so a change of the wording is made in both places.
 
-- Server: add the English wording next to `AI_DISCLAIMER` and let the field answer in the page's language, for example
-  `disclaimer(lang: EN)` with Romanian as the default, so older clients don't change. The same applies to the
-  control-item metadata, which carries the same field.
-- Client: pass the page language in both query selections, and keep printing the field verbatim.
-- Tests: the server field per language; on the client, an English render test of the card that uses the English text.
-- Check both languages on bill 17605 on dev, then on prod.
-
-The other way is a client-side Lingui text chosen by `trustClass` (`inference_only_label`). It needs no server change,
-but the wording would then live in two places, and a change on the server would no longer reach the page.
+The same change corrected the card's date. It printed `loadedAt`, the day of our last data refresh; it now says when the
+summary was generated (`sourceUpdatedAt`, the moment the model's result was stored), and no day when there is none.
