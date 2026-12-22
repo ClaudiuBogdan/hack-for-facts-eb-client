@@ -114,6 +114,9 @@ describe('who came first', () => {
     ['the second count is a known defect', [psd, { ...plus, status: 'SUSPECT' as const }]],
     ['the first are the independents together', [votes({ kind: 'independents_bucket', label: 'INDEPENDENȚI' }, '90', '60.00'), plus]],
     ['there is one row', [psd]],
+    ['any count is a known defect', [psd, plus, votes('LISTA A', '1', '1.00', { status: 'SUSPECT' })]],
+    ['the counts are of different voters', [psd, { ...plus, countedPopulation: 'linked_only' as const }]],
+    ['one count includes the votes from abroad and another does not', [{ ...psd, includesDiaspora: true }, { ...plus, includesDiaspora: false }]],
   ])('is not said where %s', (_reason, tallies) => {
     expect(total(tallies)).toBeNull()
   })
@@ -125,9 +128,9 @@ describe('who came first', () => {
       return leaderOf(viewOf(chamber, result({ tallies: unnamed, race: null, turnout: valid === null ? [] : [turnout('valid', value, valid)] })))
     }
     expect(over({})).toMatchObject({ kind: 'first', first: { name: 'PSD' } })
-    expect(over({}, '139')).toMatchObject({ kind: 'first' })
-    // 40 unlisted votes could belong to one list as large as the second.
-    expect(over({}, '140')).toBeNull()
+    // Any vote left unlisted is somebody the source does not name; more votes listed than valid ones cannot be read.
+    expect(over({}, '101')).toBeNull()
+    expect(over({}, '99')).toBeNull()
     expect(over(null)).toBeNull()
     expect(over({ status: 'SUSPECT' })).toBeNull()
   })
@@ -163,6 +166,14 @@ describe('who came first', () => {
     const flawed = { measure: 'mandates' as const, allocationPhase: 'final' as const, status: 'SUSPECT' as const }
     const { rows } = viewOf(mayors, result({ tallies: [votes('PARTIDUL SOCIAL DEMOCRAT', '60', '60.00'), votes('PARTIDUL SOCIAL DEMOCRAT', '5', null, flawed), votes(bucket, '40', '40.00'), votes(bucket, '3', null, flawed)], race: null }))
     expect(rows.map(({ name, seats: held, suspect }) => [name, held, suspect])).toEqual([['PSD', null, false], ['Independenți', null, false]])
+  })
+
+  it('keeps the notes of the votes for the mayors to the votes shown', () => {
+    const local = election('local', 2024, [['2024-06-09', { offices: totals('mayor') }]])
+    const mayors = sourcesOf(local).find((source) => source.key === 'mayor')
+    if (mayors?.kind !== 'result') throw new Error('no votes for mayors')
+    const flawed = votes('PARTIDUL SOCIAL DEMOCRAT', '5', null, { measure: 'mandates', allocationPhase: 'final', status: 'SUSPECT' })
+    expect(viewOf(mayors, result({ tallies: [psd, plus, flawed], race: null })).result?.tallies).toEqual([psd, plus])
   })
 
   it('is said of seats where no votes are served', () => {

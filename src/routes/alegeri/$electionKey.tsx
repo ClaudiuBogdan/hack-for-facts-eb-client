@@ -47,11 +47,11 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
     const listSearch = canReadLaterPagesNow() ? deps : { ...deps, pagina: undefined }
     if (!shouldBlockLoaderForSsr()) {
       const { prefetchElection } = await import('@/features/elections/results/hooks/prefetch-election')
-      void prefetchElection(context.queryClient, electionKey, listSearch).catch(() => undefined)
+      void prefetchElection(context.queryClient, electionKey, deps, listSearch).catch(() => undefined)
       return { electionKey }
     }
     const { readElectionEventForSsr } = await import('@/features/elections/api/elections-catalog-ssr')
-    const read = await readElectionEventForSsr(electionKey, listSearch, abortController.signal)
+    const read = await readElectionEventForSsr(electionKey, deps, abortController.signal, listSearch)
     if (read.event === null) throw notFound()
     return {
       electionKey,

@@ -22,6 +22,7 @@ import { Duel, HundredVotes, Ranking, SeatPhases } from '../results/components/r
 import { ResultNotes } from '../results/components/result-notes'
 import { contendersOf, firstOf, isDuel, isIncompleteRoster, loneAwardsOf, seatPhasesOf, type Contender } from '../results/lib/contenders'
 import { countyOf, dayTitle, placeTitle, placeTitleOfKey } from '../results/lib/contest-words'
+import { millionsText } from '../results/lib/election-words'
 import { hasLocalityLeaders } from '../results/lib/locality-leaders'
 import { BallotDates, ReferendumValidity, ElectionsFactList, ElectionsLoadError, ElectionsRecordMissing, ElectionsRefreshError, type ElectionsFact } from './catalog-parts'
 import { turnoutOf, useContestNotes } from './contest-figures'
@@ -130,7 +131,7 @@ function figuresOf(contest: ElectionContest, result: ElectionResult, rows: reado
   const first = firstOf(contest, result)
   const twoDecimals = new Intl.NumberFormat(format.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // Seven digits do not fit a phone's third; the whole number stands in the ballots' counts.
-  const short = (value: number) => (value >= 1_000_000 ? t`${twoDecimals.format(value / 1_000_000)} mil.` : format.n(value))
+  const short = (value: number) => (value >= 1_000_000 ? millionsText(twoDecimals.format(value / 1_000_000)) : format.n(value))
   const single = isSingleSeatOffice(contest.office)
   const phases = single ? [] : seatPhasesOf(result)
   const final = phases[0]?.key === 'final' ? phases[0].rows.reduce((sum, row) => sum + (row.seats ?? 0), 0) : null

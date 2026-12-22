@@ -12,6 +12,7 @@ import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { EVENT_SEARCH } from '../../front-door/lib/front-door'
 import type { Edition } from '../hooks/use-editions'
 import type { Contender } from '../lib/contenders'
+import { ResultLoading } from './result-frame'
 
 /**
  * Every election of the same kind as columns, oldest first: who came first and how much they took. The page's way to the
@@ -21,7 +22,7 @@ import type { Contender } from '../lib/contenders'
 function captionOf(family: ElectionFamily): string {
   if (family === 'presidential') return t`Cine a avut cele mai multe voturi în ultimul tur, la fiecare alegere`
   if (family === 'local') return t`Cine a câștigat cele mai multe primării, la fiecare alegere`
-  if (family === 'referendum') return t`Răspunsul la prima întrebare, la fiecare referendum`
+  if (family === 'referendum') return t`Răspunsul cu cele mai multe voturi la prima întrebare, la fiecare referendum`
   return family === 'parliamentary' ? t`Cine a avut cele mai multe voturi la Cameră, la fiecare alegere` : t`Cine a avut cele mai multe voturi, la fiecare alegere`
 }
 
@@ -37,7 +38,14 @@ const wordOf = (edition: Edition): string => {
 
 const LOWEST = 8
 
-export function EditionStrip({ family, editions, current, onRetry }: { readonly family: ElectionFamily; readonly editions: readonly Edition[]; readonly current: string; readonly onRetry: (() => void) | null }) {
+export function EditionStrip({ family, editions, listing, current, onRetry }: {
+  readonly family: ElectionFamily
+  readonly editions: readonly Edition[]
+  /** Whether the other years are known at all. */
+  readonly listing: 'ready' | 'pending' | 'error'
+  readonly current: string
+  readonly onRetry: (() => void) | null
+}) {
   const format = useAnalyticsFormat()
   const strip = useRef<HTMLUListElement>(null)
   // On a phone the strip opens on the year being read, not on 1990.
@@ -46,6 +54,22 @@ export function EditionStrip({ family, editions, current, onRetry }: { readonly 
     const here = list?.querySelector<HTMLElement>('[aria-current="page"]')
     if (list && here) list.scrollLeft = here.offsetLeft - list.offsetLeft - (list.clientWidth - here.offsetWidth) / 2
   }, [current, editions.length])
+  if (listing !== 'ready') {
+    return (
+      <div className="border-b bg-muted/20">
+        <RuledFrame className="py-5">
+          {/* The strip's own height: the page under it keeps its place when the years arrive. */}
+          {listing === 'pending' ? (
+            <ResultLoading className="h-36" />
+          ) : (
+            <ElectionsLoadError onRetry={() => onRetry?.()}>
+              <Trans>Lista celorlalte alegeri nu s-a încărcat.</Trans>
+            </ElectionsLoadError>
+          )}
+        </RuledFrame>
+      </div>
+    )
+  }
   if (editions.length < 2) return null
   const measured = editions.some((edition) => edition.state === 'pending' || edition.part !== null)
   // The largest share fills the height, so the differences show.
@@ -54,7 +78,7 @@ export function EditionStrip({ family, editions, current, onRetry }: { readonly 
     <nav aria-label={t`Celelalte ediții`} className="border-b bg-muted/20">
       <RuledFrame className="py-5">
         <p className="mb-3 text-xs text-muted-foreground">{captionOf(family)}</p>
-        <ul ref={strip} className="-mx-1.5 flex snap-x items-end gap-1 overflow-x-auto pb-1">
+        <ul ref={strip} className="-mx-1.5 flex snap-x items-start gap-1 overflow-x-auto pb-1">
           {editions.map((edition) => {
             const here = edition.eventKey === current
             const { leader, part } = edition
@@ -71,7 +95,7 @@ export function EditionStrip({ family, editions, current, onRetry }: { readonly 
                   {measured ? (
                     <span className="flex h-14 items-end" aria-hidden="true">
                       {leader && part !== null ? (
-                        <span className={cn('w-full rounded-t-[3px]', leader.paint.swatch)} style={{ height: `${Math.max(LOWEST, (100 * part) / tallest)}%` }} />
+                        <span className={cn('w-full rounded-t-[3px]', edition.invalid ? HATCH : leader.paint.swatch)} style={{ height: `${Math.max(LOWEST, (100 * part) / tallest)}%` }} />
                       ) : edition.state === 'annulled' ? (
                         <span className={cn('h-1/2 w-full rounded-t-[3px]', HATCH)} />
                       ) : (
@@ -80,8 +104,10 @@ export function EditionStrip({ family, editions, current, onRetry }: { readonly 
                     </span>
                   ) : null}
                   <span className={cn('mt-1.5 tabular-nums text-foreground', here && 'font-semibold')}>{edition.label}</span>{' '}
-                  <span className="truncate text-xs text-muted-foreground">{wordOf(edition)}</span>{' '}
-                  {part !== null ? <span className="text-xs tabular-nums text-muted-foreground">{format.pct(part, 0)}</span> : null}
+                  <span className="break-words text-xs text-muted-foreground">{wordOf(edition)}</span>{' '}
+                  {part !== null ? <span className="text-xs tabular-nums text-muted-foreground">{format.pct(part, 0)}</span> : null}{' '}
+                  {edition.bySeats ? <span className="text-xs text-muted-foreground">{t`după mandate`}</span> : null}
+                  {edition.invalid ? <span className="text-xs text-muted-foreground">{t`nevalidat`}</span> : null}
                 </Link>
               </li>
             )

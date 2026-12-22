@@ -70,13 +70,14 @@ export interface ElectionEventServerRead {
  * event's key names their year, and only their few counted lines are kept: the locality table never enters the HTML. A
  * result or a list that fails or comes late leaves the event standing.
  */
-export async function readElectionEventForSsr(eventKey: string, search: ElectionContestsSearch, signal: AbortSignal): Promise<ElectionEventServerRead> {
+export async function readElectionEventForSsr(eventKey: string, search: ElectionContestsSearch, signal: AbortSignal, readable: ElectionContestsSearch = search): Promise<ElectionEventServerRead> {
   const budget = deadline(signal)
   const year = mayorYearOf({ eventKey })
-  const counting = year === null || (search.total !== undefined && search.total !== 'mayor') ? undefined : settle('mayoralties', async () => mayorCountsOf(await readMayoraltyEdition(year, budget)))
+  // Also where the address names another office: the figures and the map beside it are the mayoralties'.
+  const counting = year === null ? undefined : settle('mayoralties', async () => mayorCountsOf(await readMayoraltyEdition(year, budget)))
   const event = await settle('event', () => fetchElectionEvent(eventKey, budget))
   if (!event) return event === null ? { event: null } : {}
-  const asked = contestsAskedFor(event, search)
+  const asked = contestsAskedFor(event, search, readable)
   const readSources = (sources: readonly ResultSource[]) =>
     Promise.all(
       sources.map(async (source) => {

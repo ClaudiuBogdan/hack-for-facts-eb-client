@@ -4,14 +4,14 @@ import { leadingSource, sourcesOf, type ResultSource } from './election-views'
 
 /** What an election's first screen needs, asked the same way by the server and by a visitor's next page. */
 
-/** The day whose contests the page shows open, and the filters they are read with; `null` where the list stays closed. */
-export function contestsAskedFor(event: ElectionEvent, search: ElectionContestsSearch): { readonly occurrenceKey: string; readonly search: ElectionContestsSearch } | null {
+/** The day whose contests the page shows open, and the filters they are read with; `null` where the list stays closed. `readable` is the address without a page this visitor cannot read. */
+export function contestsAskedFor(event: ElectionEvent, search: ElectionContestsSearch, readable: ElectionContestsSearch = search): { readonly occurrenceKey: string; readonly search: ElectionContestsSearch } | null {
   // A referendum's questions are its day's contests.
   const [first] = ballotDaysOf(event)
   if (event.family === 'referendum') return first ? { occurrenceKey: first.occurrenceKey, search: {} } : null
   if (asksForContests(event, search)) {
     const day = selectBallotDay(event, search.data)
-    return day ? { occurrenceKey: day.occurrenceKey, search } : null
+    return day ? { occurrenceKey: day.occurrenceKey, search: readable } : null
   }
   // An election with nothing for the whole country shows its latest day's contests.
   const [latest] = contestDaysOf(event)

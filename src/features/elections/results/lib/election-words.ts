@@ -4,10 +4,9 @@ import type { ElectionEvent } from '@/schemas/elections-catalog'
 import type { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
 import { turnoutOf } from '../../catalog/contest-figures'
 import { eventName, officeLabel } from '../../catalog/elections-catalog-text'
-import { ballotDaysOf } from '../../lib/election-days'
 import type { ResultFigure } from '../components/result-frame'
 import { firstOf, isIncompleteRoster, type Contender, type First } from './contenders'
-import { isMayoralties, leaderOf, type View, type ViewSource } from './election-views'
+import { isMayoralties, isPartialElection, leaderOf, type View, type ViewSource } from './election-views'
 
 /** What an election's page says of its result: computed from the figures served, „most votes" and never „winner" or „elected". */
 
@@ -16,7 +15,8 @@ type Format = ReturnType<typeof useAnalyticsFormat>
 /** The election's name for a heading: the ballot days have their own line. `local`: one place's referendum. */
 export function electionTitle(i18n: I18n, event: ElectionEvent, isLocalReferendum = false): string {
   if (event.family === 'referendum') return isLocalReferendum ? t`Referendum local ${event.year}` : t`Referendum ${event.year}`
-  if (event.family === 'local' && ballotDaysOf(event)[0]?.kind === 'partial') return t`Alegeri locale parțiale ${event.year}`
+  if (event.family === 'local' && isPartialElection(event)) return t`Alegeri locale parțiale ${event.year}`
+  if (event.family === 'parliamentary' && isPartialElection(event)) return t`Alegeri parlamentare parțiale ${event.year}`
   return eventName(i18n, event)
 }
 
@@ -57,15 +57,32 @@ function parliamentAnswer(view: View, views: readonly View[], format: Format): s
   const one = led.find((item) => item.office === view.source.office)
   if (one) return one.office === 'senate' ? t`${one.name} a primit cele mai multe voturi la Senat: ${one.much}.` : t`${one.name} a primit cele mai multe voturi la Cameră: ${one.much}.`
   const leader = leaderOf(view)
-  if (view.measure !== 'seats' || leader?.kind !== 'first' || leader.first.seats === null) return leader?.kind === 'tie' ? t`Egalitate la voturi între primii doi.` : null
+  if (leader?.kind === 'tie') return view.measure === 'votes' ? t`Egalitate la voturi între primii doi.` : t`Egalitate la mandate între primii doi.`
+  if (view.measure !== 'seats' || leader?.kind !== 'first' || leader.first.seats === null) return null
   const seats = format.n(leader.first.seats)
   return view.source.office === 'senate'
     ? t`${leader.first.name} a primit cele mai multe mandate la Senat: ${seats}. Voturile pe partide nu sunt în date.`
     : t`${leader.first.name} a primit cele mai multe mandate la Cameră: ${seats}. Voturile pe partide nu sunt în date.`
 }
 
+/** Seven digits in a phone's third of a line. */
+export const millionsText = (millions: string) => t({ message: `${millions} mil.`, context: 'a short figure on a phone, e.g. 13.08M' })
+
 /** The sentence under the title; `null` where the figures do not settle one. `views` are the results already read. */
-export function electionAnswer({ event, view, views, format }: { readonly event: ElectionEvent; readonly view: View; readonly views: readonly View[]; readonly format: Format }): string | null {
+export function electionAnswer(asked: Asked): string | null {
+  const answer = answerOf(asked)
+  // A vote in a few places: said before any figure of theirs is taken for the country's.
+  return isPartialElection(asked.event) ? [t`S-a votat doar în câteva locuri, nu în toată țara.`, answer].filter(Boolean).join(' ') : answer
+}
+
+interface Asked {
+  readonly event: ElectionEvent
+  readonly view: View
+  readonly views: readonly View[]
+  readonly format: Format
+}
+
+function answerOf({ event, view, views, format }: Asked): string | null {
   const { source } = view
   if (event.family === 'referendum') return views.length > 1 ? t`${views.length} întrebări în aceeași zi.` : null
   if (source.day.status === 'annulled') {
@@ -95,10 +112,10 @@ export function electionAnswer({ event, view, views, format }: { readonly event:
 const seatsIn = (view: View) => view.rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)
 
 /** Up to three figures beside the sentence; only counts the data serves. */
-export function electionFigures({ event, view, views, format }: { readonly event: ElectionEvent; readonly view: View; readonly views: readonly View[]; readonly format: Format }): readonly ResultFigure[] {
+export function electionFigures({ event, view, views, format }: Asked): readonly ResultFigure[] {
   const twoDecimals = new Intl.NumberFormat(format.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // Seven digits do not fit a phone's third; the whole number stands in the ballots' counts.
-  const short = (value: number) => (value >= 1_000_000 ? t`${twoDecimals.format(value / 1_000_000)} mil.` : format.n(value))
+  const short = (value: number) => (value >= 1_000_000 ? millionsText(twoDecimals.format(value / 1_000_000)) : format.n(value))
   const votedIn = (item: View | undefined, key: string, label: string): readonly ResultFigure[] => {
     const voted = item?.result && turnoutOf(item.result, 'voted')
     return voted ? [{ key, value: short(Number(voted.value)), label, suspect: voted.status === 'SUSPECT' }] : []

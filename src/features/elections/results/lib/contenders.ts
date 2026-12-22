@@ -199,11 +199,14 @@ export const isDuel = (rows: readonly Contender[]): boolean =>
 /** The source does not establish everyone who ran. */
 export const isIncompleteRoster = (result: ElectionResult): boolean => [...result.tallies, ...result.turnout].some((row) => row.issues.includes('INCOMPLETE_BALLOT_ROSTER'))
 
-/** The valid votes the source gives to nobody it lists; `null` where that cannot be told. */
-export function unlistedVotes(result: ElectionResult): number | null {
+/**
+ * Whether the votes listed are all the valid votes, so nobody is missing from the order. The lists of Parliament from
+ * 1992 to 2016 are marked incomplete and still add up exactly (measured 22 December 2026).
+ */
+export function listsEveryVote(result: ElectionResult): boolean {
   const valid = result.turnout.find((figure) => figure.measure === 'valid')
-  if (!valid || valid.geographicCompleteness === 'partial' || valid.status === 'SUSPECT') return null
-  return Math.max(0, Number(valid.value) - result.tallies.reduce((sum, row) => sum + (row.measure === 'votes' ? Number(row.value) : 0), 0))
+  if (!valid || valid.geographicCompleteness === 'partial' || valid.status === 'SUSPECT') return false
+  return Number(valid.value) === result.tallies.reduce((sum, row) => sum + (row.measure === 'votes' ? Number(row.value) : 0), 0)
 }
 
 export type First =

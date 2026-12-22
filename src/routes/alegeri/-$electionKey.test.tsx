@@ -92,7 +92,7 @@ describe('/alegeri/$electionKey', () => {
     prefetchElection.mockRejectedValue(new Error('down'))
     const client = queryClient()
     await expect(route.loader(input('ro:local:2024', { data: '2024-06-23', functie: 'mayor' }, client))).resolves.toEqual({ electionKey: 'ro:local:2024' })
-    expect(prefetchElection).toHaveBeenCalledWith(client, 'ro:local:2024', { data: '2024-06-23', functie: 'mayor' })
+    expect(prefetchElection).toHaveBeenCalledWith(client, 'ro:local:2024', { data: '2024-06-23', functie: 'mayor' }, expect.objectContaining({ functie: 'mayor' }))
   })
 
   it('hands the page the server’s results and contests, keyed to what they were read for', async () => {
@@ -109,7 +109,7 @@ describe('/alegeri/$electionKey', () => {
         page: PAGE,
       },
     })
-    expect(readEventForSsr).toHaveBeenCalledWith('ro:local:2024', { functie: 'mayor' }, loaderInput.abortController.signal)
+    expect(readEventForSsr).toHaveBeenCalledWith('ro:local:2024', { functie: 'mayor' }, loaderInput.abortController.signal, expect.objectContaining({ functie: 'mayor' }))
   })
 
   it('server-renders the contests’ first page whatever the address asks, under the first page’s key (a server render is anonymous)', async () => {
@@ -118,8 +118,7 @@ describe('/alegeri/$electionKey', () => {
     readEventForSsr.mockResolvedValue({ event: EVENT, contests: { occurrenceKey: 'ro:local:2024:2024-06-09', search: { functie: 'mayor' }, page: PAGE } })
     const loaderInput = input('ro:local:2024', { functie: 'mayor', pagina: 2 })
     const data = await asServerRender(() => route.loader(loaderInput))
-    expect(readEventForSsr).toHaveBeenCalledWith('ro:local:2024', { functie: 'mayor', pagina: undefined }, loaderInput.abortController.signal)
-    expect(readEventForSsr.mock.calls[0]?.[1]).not.toHaveProperty('pagina', 2)
+    expect(readEventForSsr).toHaveBeenCalledWith('ro:local:2024', { functie: 'mayor', pagina: 2 }, loaderInput.abortController.signal, { functie: 'mayor', pagina: undefined })
     expect(data.contests).toEqual({
       occurrenceKey: 'ro:local:2024:2024-06-09',
       seedKey: seedKeyOf(electionsCatalogKeys.contests('ro:local:2024:2024-06-09', { functie: 'mayor' })),
@@ -130,10 +129,10 @@ describe('/alegeri/$electionKey', () => {
   it('in the browser, prefetches the first page until the visitor is known to be signed in, then the page asked for', async () => {
     laterPages.readable = false
     await route.loader(input('ro:local:2024', { data: '2024-06-23', pagina: 3 }))
-    expect(prefetchElection.mock.lastCall?.[2]).toEqual({ data: '2024-06-23', pagina: undefined })
+    expect(prefetchElection.mock.lastCall?.[3]).toEqual({ data: '2024-06-23', pagina: undefined })
     laterPages.readable = true
     await route.loader(input('ro:local:2024', { data: '2024-06-23', pagina: 3 }))
-    expect(prefetchElection.mock.lastCall?.[2]).toEqual({ data: '2024-06-23', pagina: 3 })
+    expect(prefetchElection.mock.lastCall?.[3]).toEqual({ data: '2024-06-23', pagina: 3 })
   })
 
   it('answers an event the API does not have with a 404 on the server', async () => {

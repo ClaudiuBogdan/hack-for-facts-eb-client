@@ -17,7 +17,6 @@ import {
   type ElectionContestsSearch,
   type ElectionEvent,
   type ElectionOccurrence,
-  type ElectionRace,
 } from '@/schemas/elections-catalog'
 import {
   BallotDates,
@@ -33,6 +32,7 @@ import {
 } from '../../catalog/catalog-parts'
 import { ballotDayKindLabel, contestPlaceName, formatCount, formatIsoDate, formatPercent, isReferendumBallot, officeLabel, placeTypeLabel } from '../../catalog/elections-catalog-text'
 import { useElectionContests } from '../../hooks/use-elections-catalog'
+import { listNotes, raceMarks } from '../lib/race-words'
 import { asksForContests, ballotDaysOf, CONTESTS_ID, selectBallotDay } from '../../lib/election-days'
 
 /**
@@ -78,8 +78,12 @@ export function ContestList({ event, search, onSearchChange, initialContests }: 
     onSearchChange({ ...search, pagina: next > 1 ? next : undefined })
     document.getElementById(CONTESTS_ID)?.scrollIntoView({ block: 'start' })
   }
-  const total = ballotDaysOf(event).flatMap((item) => item.offices).reduce((sum, office) => sum + office.contests, 0)
+  // The line names the day the address names, with that day's own count.
+  const counted = search.data !== undefined && day ? [day] : ballotDaysOf(event)
+  const total = counted.flatMap((item) => item.offices).reduce((sum, office) => sum + office.contests, 0)
 
+  // The by-elections of 2014 have figures and no contest of their own.
+  if (!asked && ballotDaysOf(event).every((item) => item.offices.every((office) => office.contests === 0))) return null
   return (
     <section id={CONTESTS_ID} aria-labelledby="elections-contests-title" className="scroll-mt-16 border-b">
       <RuledFrame className="py-6">
@@ -99,7 +103,7 @@ export function ContestList({ event, search, onSearchChange, initialContests }: 
                 {event.family === 'referendum' ? <Trans>Alege o întrebare pentru a vedea voturile și prezența.</Trans> : <Trans>Fiecare scrutin al zilei de vot alese: o funcție într-un loc, cu primul la voturi. Primul la voturi nu este un mandat.</Trans>}
               </p>
 
-              <BallotDays event={event} selected={day} />
+              <BallotDays event={event} search={search} selected={day} />
 
               {day ? (
                 <>
@@ -147,7 +151,7 @@ function contestCount(total: number): string {
 }
 
 /** The event's ballot days as links: choosing one starts its list from the first page, without filters. */
-function BallotDays({ event, selected }: { readonly event: ElectionEvent; readonly selected: ElectionOccurrence | null }) {
+function BallotDays({ event, search, selected }: { readonly event: ElectionEvent; readonly search: ElectionContestsSearch; readonly selected: ElectionOccurrence | null }) {
   const { i18n } = useLingui()
   const days = ballotDaysOf(event)
   const first = days[0]
@@ -163,7 +167,7 @@ function BallotDays({ event, selected }: { readonly event: ElectionEvent; readon
                 params={{ electionKey: event.eventKey }}
                 hash={CONTESTS_ID}
                 // The first day is the address without a date.
-                search={{ data: day === first ? undefined : day.ballotDate, functie: undefined, total: undefined, zona: undefined, arie: undefined, judet: undefined, pagina: undefined }}
+                search={{ data: day === first ? undefined : day.ballotDate, functie: undefined, total: search.total, zona: search.zona, arie: undefined, judet: undefined, pagina: undefined }}
                 resetScroll={false}
                 // Active only on an exact address: the first day's date-free link must not match a later day's.
                 activeOptions={{ exact: true, includeSearch: true, explicitUndefined: true }}
@@ -351,29 +355,4 @@ function RaceSummary({ contest }: { readonly contest: ElectionContest }) {
       {mark}
     </span>
   )
-}
-
-/** What qualifies one race, in a word each; an unchecked race is said once for the list, behind its marker. */
-function raceMarks(race: ElectionRace): readonly string[] {
-  return [
-    race.geographicCompleteness === 'partial' ? t`incomplet` : null,
-    race.finality === 'provisional' ? t`provizoriu` : null,
-    race.finality === 'unknown' ? t`finalitate necunoscută` : null,
-    race.issues.length > 0 ? t`cu semnalări` : null,
-  ].filter((value): value is string => value !== null)
-}
-
-/** The notes behind the list's one marker, said of the rows on screen. */
-function listNotes(contests: readonly ElectionContest[]): readonly string[] {
-  return [
-    contests.some((contest) => contest.race?.status === 'UNCHECKED')
-      ? t`Unele clasamente nu au un total publicat separat cu care să fie comparate.`
-      : null,
-    contests.some((contest) => contest.race === null)
-      ? t`„Necalculat": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile.`
-      : null,
-    contests.some((contest) => contest.race !== null && raceMarks(contest.race).length > 0)
-      ? t`Un clasament incomplet, provizoriu sau cu semnalări e marcat pe rândul lui; detaliile sunt pe pagina scrutinului.`
-      : null,
-  ].filter((value): value is string => value !== null)
 }

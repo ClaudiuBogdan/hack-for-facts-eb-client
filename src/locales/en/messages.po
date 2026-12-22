@@ -70842,10 +70842,6 @@ msgstr "The colour shows who had the most votes. Choose a county for its ranking
 msgid "Culoarea arată lista cu cele mai multe primării din județ."
 msgstr "The colour shows the list with the most mayoralties in the county."
 
-#: src/features/elections/results/components/county-story.tsx:145
-msgid "Culoarea arată răspunsul cu cele mai multe voturi și partea lui. Alege un județ pentru rezultatul lui."
-msgstr "The colour shows the answer with the most votes and its share. Choose a county for its result."
-
 #: src/features/elections/results/components/place-search-band.tsx:11
 msgid "Cum s-a votat la tine"
 msgstr "How your place voted"
@@ -70973,10 +70969,6 @@ msgstr "The first two went on to round 2."
 msgid "Răspunsul cu cele mai multe voturi în fiecare județ"
 msgstr "The answer with the most votes in each county"
 
-#: src/features/elections/results/components/edition-strip.tsx:24
-msgid "Răspunsul la prima întrebare, la fiecare referendum"
-msgstr "The answer to the first question, at each referendum"
-
 #: src/features/elections/results/components/election-picture.tsx:45
 msgid "Răspunsurile nu au procente în date."
 msgstr "The answers have no percentages in the data."
@@ -71080,3 +71072,51 @@ msgstr "Votes for mayors"
 #: src/features/elections/results/components/election-results.tsx:139
 msgid "Voturile, pe funcții"
 msgstr "Votes by office"
+
+#. placeholder {0}: view.missing
+#: src/features/elections/results/components/view-notes.tsx:17
+msgid "{0, plural, one {# localitate nu are un câștigător în date.} few {# localități nu au un câștigător în date.} other {# de localități nu au un câștigător în date.}}"
+msgstr "{0, plural, one {# locality has no winner in the data.} other {# localities have no winner in the data.}}"
+
+#. placeholder {0}: countyName(county)
+#: src/features/elections/results/components/county-story.tsx:200
+msgid "{0}: toate cifrele"
+msgstr "{0}: all figures"
+
+#: src/features/elections/results/lib/election-words.ts:69
+msgctxt "a short figure on a phone, e.g. 13.08M"
+msgid "{millions} mil."
+msgstr "{millions}M"
+
+#. placeholder {0}: event.year
+#: src/features/elections/results/lib/election-words.ts:19
+msgid "Alegeri parlamentare parțiale {0}"
+msgstr "Parliamentary by-elections {0}"
+
+#: src/features/elections/results/components/county-story.tsx:155
+msgid "Culoarea arată răspunsul cu cele mai multe voturi. Alege un județ pentru rezultatul lui."
+msgstr "The colour shows the answer with the most votes. Choose a county for its result."
+
+#: src/features/elections/results/components/edition-strip.tsx:109
+msgid "după mandate"
+msgstr "by seats"
+
+#: src/features/elections/results/components/edition-strip.tsx:66
+msgid "Lista celorlalte alegeri nu s-a încărcat."
+msgstr "The list of the other elections did not load."
+
+#: src/features/elections/results/components/edition-strip.tsx:110
+msgid "nevalidat"
+msgstr "not validated"
+
+#: src/features/elections/results/components/county-story.tsx:163
+msgid "Pentru această funcție sunt disponibile aici doar totalurile naționale."
+msgstr "For this office only the national totals are available here."
+
+#: src/features/elections/results/components/edition-strip.tsx:25
+msgid "Răspunsul cu cele mai multe voturi la prima întrebare, la fiecare referendum"
+msgstr "The answer with the most votes to the first question, at each referendum"
+
+#: src/features/elections/results/lib/election-words.ts:75
+msgid "S-a votat doar în câteva locuri, nu în toată țara."
+msgstr "The vote was held in a few places only, not in the whole country."

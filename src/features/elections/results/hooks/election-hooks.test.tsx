@@ -128,6 +128,34 @@ describe('the strip of years', () => {
     expect(hooked.current.editions.map(({ label, state }) => [label, state])).toEqual([['1996', 'error'], ['2019', 'error'], ['2024', 'annulled']])
   })
 
+  it('names who led a chamber’s seats without giving their share as one of votes', async () => {
+    const chamber = election('parliamentary', 1990, [['1990-05-20', { offices: office('chamber', true) }]])
+    const later = election('parliamentary', 1992, [['1992-09-27', { offices: office('chamber', true) }]])
+    vi.mocked(fetchElectionEventsPage).mockResolvedValue(pageOf([later, chamber]) as never)
+    const seat = (label: string, value: string) => votes(label, value, null, { measure: 'mandates', allocationPhase: 'final' })
+    vi.mocked(fetchEditionResults).mockResolvedValue([result({ tallies: [seat('FRONTUL SALVĂRII NAȚIONALE', '263'), seat('PARTIDUL NAȚIONAL LIBERAL', '29')], race: null }), result({ tallies: [votes('PARTIDUL SOCIAL DEMOCRAT', '60', '60.00'), votes('PARTIDUL NAȚIONAL LIBERAL', '40', '40.00')], race: null })])
+    const { result: hooked } = hook(() => useEditions(later, true))
+    await waitFor(() => expect(hooked.current.editions[0]?.state).toBe('first'))
+    expect(hooked.current.editions.map(({ leader, part, bySeats }) => [leader?.name, part, bySeats])).toEqual([['FSN', null, true], ['PSD', 0.6, false]])
+  })
+
+  it('leaves by-elections out, their own page included, and says when the other years are unknown', async () => {
+    const partial = election('parliamentary', 2014, [['2014-05-25', { kind: 'partial', offices: office('chamber', true) }]])
+    const annulledFirst = election('local', 1998, [['1998-10-25', { kind: 'partial', status: 'annulled', offices: office('general_mayor') }], ['1998-11-08', { kind: 'runoff', offices: office('general_mayor') }]])
+    vi.mocked(fetchElectionEventsPage).mockResolvedValue(pageOf([partial, annulledFirst, local(2024)]) as never)
+    const known = hook(() => useEditions(partial, true))
+    await waitFor(() => expect(known.result.current.listing).toBe('ready'))
+    expect(known.result.current.editions).toEqual([])
+    const locals = hook(() => useEditions(local(2024), true))
+    await waitFor(() => expect(locals.result.current.listing).toBe('ready'))
+    expect(locals.result.current.editions.map((edition) => edition.year)).toEqual([2024])
+    vi.mocked(fetchElectionEventsPage).mockRejectedValue(new Error('down'))
+    const unknown = hook(() => useEditions(local(2024), true))
+    expect(unknown.result.current.listing).toBe('pending')
+    await waitFor(() => expect(unknown.result.current.listing).toBe('error'))
+    expect(unknown.result.current.retry).not.toBeNull()
+  })
+
   it('reads a local page’s own mayoralties first, the other four when told, and leaves by-elections out', async () => {
     const all = [local(2024), local(2020), local(2016), local(2012), local(2004), local(2021, 'partial')]
     vi.mocked(fetchElectionEventsPage).mockResolvedValue(pageOf(all) as never)

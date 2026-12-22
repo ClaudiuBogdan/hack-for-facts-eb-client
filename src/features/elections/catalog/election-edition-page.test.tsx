@@ -64,6 +64,7 @@ function open(shown: ElectionEvent, search: ElectionContestsSearch = {}, seeds: 
   return render(<ElectionEditionPage electionKey={shown.eventKey} search={search} onSearchChange={onSearchChange} {...seeds} />, { queryClient: createTestQueryClient() })
 }
 const head = () => within(screen.getByRole('banner'))
+const head2 = () => screen.findByRole('banner')
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -109,8 +110,21 @@ describe('a presidential election', () => {
   it('says why there are no counties, where the source has the country alone', async () => {
     api.fetchElectionResult.mockImplementation(byRound)
     open(presidents)
-    expect(await screen.findByText('Pentru această alegere, sursa publică numai totalul național, fără județe.')).toBeInTheDocument()
+    expect(await screen.findByText(/Pentru această alegere, sursa publică numai totalul național, fără județe\./u)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Pe județe' })).toBeNull()
+  })
+})
+
+describe('an annulled round', () => {
+  const annulled = election('presidential', 2024, [['2024-11-24', { status: 'annulled', offices: [office('president')] }]])
+
+  it.each<[string, () => void]>([
+    ['its figures fail to load', () => api.fetchElectionResult.mockRejectedValue(new Error('down'))],
+    ['the data has none', () => api.fetchElectionResult.mockResolvedValue(null)],
+  ])('is said annulled in the head, though %s', async (_reason, arrange) => {
+    arrange()
+    open(annulled)
+    expect(await head2()).toHaveTextContent('Alegerile au fost anulate.')
   })
 })
 
@@ -159,6 +173,34 @@ describe('a local election', () => {
     expect(screen.getByText('PSD a câștigat cele mai multe primării.')).toBeInTheDocument()
   })
 
+  it('keeps the server’s counts when the address changes and brings none, while the table is still coming', () => {
+    analytics.readEdition.mockReturnValue(new Promise(() => undefined))
+    const seed = { results: [], mayors: { lines: [{ key: 'psd', line: 'psd' as const, name: 'PSD', value: 7 }, { key: 'pnl', line: 'pnl' as const, name: 'PNL', value: 4 }], rest: 0, counted: 11, missing: 0 } }
+    const view = open(local, {}, { initialEvent: local, seed })
+    view.rerender(<ElectionEditionPage electionKey={local.eventKey} search={{ data: '2024-06-09' }} onSearchChange={onSearchChange} initialEvent={local} />)
+    expect(screen.getByText('PSD a câștigat cele mai multe primării.')).toBeInTheDocument()
+    // The page's own table first: the other four wait for it.
+    expect(analytics.readEdition.mock.calls.map(([year]) => year)).toEqual(['2024'])
+  })
+
+  it('puts the office the address names first in the full result, and says when it has no counties', async () => {
+    const offices = election('local', 2024, [['2024-06-09', { offices: [office('mayor', true, 3186), office('county_council', true, 41), office('county_council_president', true, 41)] }]])
+    api.fetchElectionResult.mockResolvedValue(chamber('PARTIDUL SOCIAL DEMOCRAT', 'PARTIDUL NAȚIONAL LIBERAL'))
+    open(offices, { total: 'county_council_president', zona: 'CJ' })
+    const results = await screen.findByRole('region', { name: 'Voturile, pe funcții' })
+    await waitFor(() => expect(within(results).getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('Președinții consiliilor județene'))
+    expect(await screen.findByText(/Pentru această funcție sunt disponibile aici doar totalurile naționale\./u)).toHaveTextContent('Președinții consiliilor județene')
+  })
+
+  it('draws a hundred votes, never one dot for each of the country’s councillors', async () => {
+    const councils = election('local', 2024, [['2024-06-09', { offices: [office('local_council', true, 3186)] }]])
+    api.fetchElectionResult.mockResolvedValue(chamber('PARTIDUL SOCIAL DEMOCRAT', 'PARTIDUL NAȚIONAL LIBERAL'))
+    open(councils, { total: 'local_council' })
+    expect(await head2()).toBeInTheDocument()
+    expect(await head().findByRole('heading', { name: 'Din 100 de voturi valabile' })).toBeInTheDocument()
+    expect(document.querySelector('header circle')).toBeNull()
+  })
+
   it('shows by-elections as their contests, latest day first, with no picture of a country', async () => {
     const partial = election('local', 2025, [['2025-05-04', { kind: 'partial', offices: [office('mayor', false, 2)] }]])
     const page = pageOf([contest(), contest({ contestKey: 'k:2', race: null })])
@@ -189,7 +231,8 @@ describe('a referendum', () => {
 
   it('is named by the place that voted, where one place did', async () => {
     api.fetchElectionContests.mockResolvedValue(pageOf([question({ jurisdiction: contest().jurisdiction })]))
-    api.fetchElectionResult.mockResolvedValue(answers)
+    // The question names the place: its answer may fail.
+    api.fetchElectionResult.mockRejectedValue(new Error('down'))
     open(vote)
     expect(await screen.findByText('Victoria (Iași)')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Referendum local 2019')

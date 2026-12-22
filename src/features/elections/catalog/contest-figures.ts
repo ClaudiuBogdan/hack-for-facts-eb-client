@@ -1,5 +1,5 @@
 import { useIssueDescriptions } from '../hooks/use-issue-descriptions'
-import { unlistedVotes } from '../results/lib/contenders'
+import { listsEveryVote } from '../results/lib/contenders'
 import { isReferendumBallot } from './elections-catalog-text'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
@@ -72,7 +72,7 @@ export function useContestNotes(i18n: I18n, contest: Pick<ElectionContest, 'stat
   if (!result) return notes
   const figures = [...result.tallies, ...result.turnout]
   if (figures.some(figure => figure.issues.includes('INCOMPLETE_BALLOT_ROSTER'))) notes.push(
-      context === 'office' && unlistedVotes(result) === 0
+      context === 'office' && listsEveryVote(result)
         ? i18n._(msg`Sursa nu stabilește lista completă a concurenților, dar voturile listate însumează toate voturile valabile.`)
         : i18n._(msg`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.`),
     )

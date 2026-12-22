@@ -4,10 +4,10 @@ import { electionContestsQueryOptions, electionEventQueryOptions, electionResult
 import { contestsAskedFor, firstScreenOf } from '../lib/first-screen'
 
 /** Starts the reads of an election's first screen once its record names them: the page then finds them under way. */
-export async function prefetchElection(queryClient: QueryClient, eventKey: string, search: ElectionContestsSearch): Promise<void> {
+export async function prefetchElection(queryClient: QueryClient, eventKey: string, search: ElectionContestsSearch, readable: ElectionContestsSearch = search): Promise<void> {
   const event = await queryClient.fetchQuery(electionEventQueryOptions(eventKey))
   if (!event) return
-  const asked = contestsAskedFor(event, search)
+  const asked = contestsAskedFor(event, search, readable)
   await Promise.all([
     ...firstScreenOf(event, search).map((source) => queryClient.prefetchQuery(electionResultQueryOptions(source.target))),
     ...(asked ? [queryClient.prefetchQuery(electionContestsQueryOptions(asked.occurrenceKey, asked.search))] : []),

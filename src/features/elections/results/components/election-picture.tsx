@@ -4,14 +4,19 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import type { ElectionEvent } from '@/schemas/elections-catalog'
 import { formatIsoDate } from '../../catalog/elections-catalog-text'
-import { isDuel } from '../lib/contenders'
+import { isDuel, seatPhasesOf } from '../lib/contenders'
 import { seatGroups } from '../lib/chamber'
 import { isMayoralties, type View } from '../lib/election-views'
 import { sourceLabel } from '../lib/election-words'
 import { Hemicycle, MayorSquares } from './election-marks'
-import { Duel, HundredVotes } from './result-marks'
+import { Duel, HundredVotes, SeatPhases } from './result-marks'
+import { ViewNotes } from './view-notes'
 
-const hasSeats = (view: View) => view.rows.some((row) => (row.seats ?? 0) > 0)
+const seatsIn = (view: View) => view.rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)
+/** Fewer seats than this are no chamber: a by-election's five stand in a row. */
+const SMALLEST_CHAMBER = 30
+/** One body whose seats can be drawn one by one; „all the local councils” are three thousand bodies. */
+const CHAMBERS: ReadonlySet<string> = new Set(['chamber', 'senate', 'european_parliament'])
 
 function Card({ title, toggle, children }: { readonly title: ReactNode; readonly toggle?: ReactNode; readonly children: ReactNode }) {
   return (
@@ -40,7 +45,12 @@ export function ElectionPicture({ event, view, views, onOffice }: {
       <ol className="divide-y border bg-background shadow-sm">
         {views.map((item) => (
           <li key={item.source.key} className="p-5 sm:p-6">
-            {views.length > 1 ? <p className="text-xs font-medium text-muted-foreground">{sourceLabel(i18n, item.source)}</p> : null}
+            {views.length > 1 ? (
+              <p className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
+                {sourceLabel(i18n, item.source)}
+                <ViewNotes view={item} />
+              </p>
+            ) : null}
             <h2 className="mb-5 mt-1 text-pretty text-base font-semibold leading-snug">{(item.source.kind === 'result' ? item.source.question : null) ?? sourceLabel(i18n, item.source)}</h2>
             {isDuel(item.rows) ? <Duel rows={item.rows} /> : <p className="text-sm text-muted-foreground"><Trans>Răspunsurile nu au procente în date.</Trans></p>}
           </li>
@@ -73,14 +83,22 @@ export function ElectionPicture({ event, view, views, onOffice }: {
         options={chambers.map((item) => ({ key: item.source.office, label: item.source.office === 'chamber' ? t({ message: 'Camera', context: 'Chamber of Deputies, election kind' }) : t`Senatul` }))}
       />
     ) : undefined
-  if (hasSeats(view)) {
+  if (seatsIn(view) > 0 && CHAMBERS.has(view.source.office)) {
     return (
-      <Card title={<Trans>Mandatele</Trans>} toggle={toggle}>
-        <Hemicycle rows={view.rows} label={label} />
+      <Card title={seatsIn(view) < SMALLEST_CHAMBER ? label : <Trans>Mandatele</Trans>} toggle={toggle}>
+        {seatsIn(view) < SMALLEST_CHAMBER && view.result ? <SeatPhases phases={seatPhasesOf(view.result)} /> : <Hemicycle rows={view.rows} label={label} />}
       </Card>
     )
   }
-  if (view.rows.some((row) => row.share === null)) return null
+  if (view.rows.some((row) => row.share === null)) {
+    const phases = view.result && !CHAMBERS.has(view.source.office) ? seatPhasesOf(view.result) : []
+    if (phases.length === 0) return null
+    return (
+      <Card title={label}>
+        <SeatPhases phases={phases} top={8} />
+      </Card>
+    )
+  }
   return (
     <Card title={<Trans>Din 100 de voturi valabile</Trans>} toggle={toggle}>
       <HundredVotes rows={view.rows} />

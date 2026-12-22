@@ -69,6 +69,12 @@ describe('what an election’s page says', () => {
     expect(say(local, councils, councils[0])).toBe('PSD a primit cele mai multe voturi pentru consiliile județene: 33,50 %.')
   })
 
+  it('says a by-election voted in a few places before it gives any figure', () => {
+    const partial = election('parliamentary', 2014, [['2014-05-25', { kind: 'partial', offices: office('chamber') }]])
+    expect(electionTitle(i18n, partial)).toBe('Alegeri parlamentare parțiale 2014')
+    expect(say(partial, viewsOf(partial, [lists(['ALIANȚA EXEMPLU', '39', '38.83'], ['PARTIDUL SOCIAL DEMOCRAT', '27', '27.25'])]))).toMatch(/^S-a votat doar în câteva locuri, nu în toată țara\. .* la Cameră: 38,83 %\.$/u)
+  })
+
   it('never calls anyone elected or a winner of votes', () => {
     const views = viewsOf(rounds, [people(['ANA EXEMPLU', '60', '60.00'], ['ION EXEMPLU', '40', '40.00']), people(['ION EXEMPLU', '66', '66.00'], ['ANA EXEMPLU', '34', '34.00'])])
     expect(`${say(rounds, views)} ${say(rounds, views, views[0])}`).not.toMatch(/câștigat|ales|președinte/iu)

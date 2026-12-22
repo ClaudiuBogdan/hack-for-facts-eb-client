@@ -49,16 +49,17 @@ export function asksForContests(event: ElectionEvent, search: ElectionContestsSe
 export const contestDaysOf = (event: ElectionEvent): readonly ElectionOccurrence[] =>
   [...ballotDaysOf(event)].reverse().filter((day) => day.offices.some((entry) => entry.contests > 0))
 
-/** One county of the source's test, as in Parliament before 2012 and in 2016, is no map and no choice. */
+/** Parliament before 2012 and in 2016 has the totals of one county, Alba: a trial, not a choice to offer. */
 const FEW_CONTESTS = 2
 
 /**
- * The offices with totals by county that the map (`drawn`) leaves out: an office the address names, and any with
- * contests across the country.
+ * The offices with totals by county that the map (`drawn`) leaves out: offered where the counties are many, or where the
+ * address already names a county.
  */
-export const countyOnlyOffices = (event: ElectionEvent, day: ElectionOccurrence | null, drawn: readonly string[], asked: string | undefined): readonly string[] =>
-  day === null
-    ? []
-    : nationalOffices(event, day).filter(
-        (office) => !drawn.includes(office) && hasCountyOfficeTotals(office, day) && (office === asked || (day.kind === 'general' && (day.offices.find((entry) => entry.office === office)?.contests ?? 0) > FEW_CONTESTS)),
-      )
+export const countyOnlyOffices = (event: ElectionEvent, day: ElectionOccurrence | null, drawn: readonly string[], county: string | undefined): readonly string[] => {
+  if (day === null || day.kind === 'partial' || day.kind === 'repeat') return []
+  return day.offices
+    .filter((entry) => entry.firstCountyTotal && !drawn.includes(entry.office) && nationalOffices(event, day).includes(entry.office))
+    .filter((entry) => event.family === 'local' || entry.contests > FEW_CONTESTS || county !== undefined)
+    .map((entry) => entry.office)
+}

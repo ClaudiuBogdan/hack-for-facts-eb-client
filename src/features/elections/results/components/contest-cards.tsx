@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { CaveatsMarker } from '@/features/public-enterprises/components/hub/hub-parts'
 import { cn } from '@/lib/utils'
 import type { ElectionContest, ElectionContestPage, ElectionEvent, ElectionOccurrence } from '@/schemas/elections-catalog'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
@@ -10,6 +11,7 @@ import { useElectionContests } from '../../hooks/use-elections-catalog'
 import { contestDaysOf, CONTESTS_ID } from '../../lib/election-days'
 import { lineFor, listName, paintOf } from '../lib/contenders'
 import { placeTitle } from '../lib/contest-words'
+import { listNotes, raceMarks } from '../lib/race-words'
 import { ResultBand, ResultLoading } from './result-frame'
 
 type Entry = NonNullable<ElectionContest['race']>['leader']
@@ -31,6 +33,7 @@ function Card({ contest }: { readonly contest: ElectionContest }) {
   const { i18n } = useLingui()
   const { race } = contest
   const annulled = contest.status === 'annulled'
+  const marks = race && !annulled ? raceMarks(race) : []
   return (
     <li className="-ml-px -mt-px border">
       <Link to="/alegeri/contest/$contestKey" params={{ contestKey: contest.contestKey }} search={{ loc: undefined }} className="block h-full p-5 transition-colors hover:bg-muted/40">
@@ -54,9 +57,9 @@ function Card({ contest }: { readonly contest: ElectionContest }) {
               </span>
             ) : null}
             {race.runnerUp ? <Side entry={race.runnerUp} first={false} /> : null}
-            {race.geographicCompleteness === 'partial' ? <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">{t`cifre parțiale`}</p> : null}
           </>
         )}
+        {marks.length > 0 ? <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">{marks.join(', ')}</p> : null}
       </Link>
     </li>
   )
@@ -75,6 +78,9 @@ function Day({ day, titled, initial }: { readonly day: ElectionOccurrence; reado
       ) : null}
       {contests.data ? (
         <>
+          <div className="mb-4 empty:hidden">
+            <CaveatsMarker notes={listNotes(contests.data.items)} />
+          </div>
           <ul className="grid pl-px pt-px sm:grid-cols-2 lg:grid-cols-3">
             {contests.data.items.map((contest) => (
               <Card key={contest.contestKey} contest={contest} />

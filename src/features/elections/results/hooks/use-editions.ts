@@ -8,7 +8,7 @@ import { fetchEditionResults } from '../../api/elections-catalog-api'
 import { ballotDaysOf } from '../../lib/election-days'
 import { electionsCatalogKeys } from '../../lib/elections-catalog-keys'
 import { answerOf, type Contender } from '../lib/contenders'
-import { leaderOf, leadingSource, mayorCountsOf, mayorYearOf, mayoraltyView, sourcesOf, viewOf, type ResultSource, type View } from '../lib/election-views'
+import { isMayoralties, isPartialElection, leaderOf, leadingSource, mayorCountsOf, mayorYearOf, mayoraltyView, sourcesOf, viewOf, type ResultSource, type View } from '../lib/election-views'
 
 const STALE_TIME = 10 * 60_000
 
@@ -21,28 +21,33 @@ export interface Edition {
   /** `first`: known. `annulled`, `local` (one place's referendum), `none` (no first in the data), or how the read stands. */
   readonly state: 'first' | 'annulled' | 'local' | 'none' | 'pending' | 'error'
   readonly leader: Contender | null
-  /** The leader's part of the votes, or of the offices counted (0–1). */
+  /** The leader's part of the votes, or of the mayoralties counted (0–1); `null` where the order is by seats, which is no share of votes. */
   readonly part: number | null
+  readonly bySeats: boolean
+  /** A referendum whose answer did not count: too few voted. */
+  readonly invalid: boolean
 }
 
-type Answer = Pick<Edition, 'state' | 'leader' | 'part'>
+type Answer = Pick<Edition, 'state' | 'leader' | 'part' | 'bySeats'>
 
-const answer = (state: Edition['state'], leader: Contender | null = null, part: number | null = null): Answer => ({ state, leader, part })
+const answer = (state: Edition['state'], leader: Contender | null = null, part: number | null = null, bySeats = false): Answer => ({ state, leader, part, bySeats })
 const NONE = answer('none')
 
 function answerOfView(view: View): Answer {
   const leader = leaderOf(view)
   if (leader?.kind !== 'first') return NONE
   const { first } = leader
-  const seats = view.rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)
-  return answer('first', first, view.measure === 'votes' ? first.share : first.seats === null || seats === 0 ? null : first.seats / seats)
+  if (view.measure === 'votes') return answer('first', first, first.share)
+  // Town halls won are what a local strip compares; a chamber's seats are not votes.
+  if (!isMayoralties(view.source)) return answer('first', first, null, true)
+  const won = view.rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)
+  return answer('first', first, first.seats === null || won === 0 ? null : first.seats / won)
 }
 
 const lastDayOf = (event: ElectionEvent) => {
   const days = ballotDaysOf(event)
   return days[days.length - 1]?.ballotDate ?? ''
 }
-const isGeneral = (event: ElectionEvent) => ballotDaysOf(event).some((day) => day.kind !== 'partial')
 const REFERENDUM_DAYS: ReadonlySet<string> = new Set(Object.values(REFERENDUM_QUESTIONS).map(({ occurrence }) => occurrence))
 
 /**
@@ -50,10 +55,10 @@ const REFERENDUM_DAYS: ReadonlySet<string> = new Set(Object.values(REFERENDUM_QU
  * links: „nothing in the data" is never said of a read that did not arrive. `others` holds the four other mayoralty
  * tables back until the page's own result stands.
  */
-export function useEditions(event: ElectionEvent, others: boolean): { readonly editions: readonly Edition[]; readonly retry: (() => void) | null } {
+export function useEditions(event: ElectionEvent, others: boolean): { readonly editions: readonly Edition[]; readonly listing: 'ready' | 'pending' | 'error'; readonly retry: (() => void) | null } {
   const events = useAllElectionEvents()
   const same = (events.data?.items ?? [event])
-    .filter((item) => item.family === event.family && (item.eventKey === event.eventKey || event.family === 'referendum' || isGeneral(item)))
+    .filter((item) => item.family === event.family && !isPartialElection(item))
     .sort((a, b) => lastDayOf(a).localeCompare(lastDayOf(b)))
 
   // The mayoralties are counted from their tables; every other election's deciding result comes in one request.
@@ -103,9 +108,11 @@ export function useEditions(event: ElectionEvent, others: boolean): { readonly e
 
   const failed = [events, results, referendums, ...mayors].filter((read) => read.isError)
   return {
+    // Until the list of elections is read nobody knows the other years: not „none".
+    listing: events.data ? 'ready' : events.isError ? 'error' : 'pending',
     editions: same.map((item): Edition => {
       const twin = same.some((other) => other !== item && other.year === item.year)
-      return { eventKey: item.eventKey, year: item.year, label: twin ? `${lastDayOf(item).slice(5, 7)}.${item.year}` : String(item.year), ...answerFor(item) }
+      return { eventKey: item.eventKey, year: item.year, label: twin ? `${lastDayOf(item).slice(5, 7)}.${item.year}` : String(item.year), invalid: item.occurrences.some((day) => day.referendumValidity === 'quorum_not_met'), ...answerFor(item) }
     }),
     retry: failed.length > 0 ? () => failed.forEach((read) => void read.refetch()) : null,
   }

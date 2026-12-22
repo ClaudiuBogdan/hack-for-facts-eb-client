@@ -1,29 +1,18 @@
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { CaveatsMarker } from '@/features/public-enterprises/components/hub/hub-parts'
 import type { ElectionEvent } from '@/schemas/elections-catalog'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
-import { useContestNotes } from '../../catalog/contest-figures'
 import { formatIsoDate } from '../../catalog/elections-catalog-text'
 import { RESULTS_ID } from '../../lib/election-days'
 import type { ViewEntry } from '../hooks/use-election-views'
 import { seatPhasesOf } from '../lib/contenders'
-import { isMayoralties, type View } from '../lib/election-views'
+import { isMayoralties } from '../lib/election-views'
 import { sourceLabel } from '../lib/election-words'
 import { BetweenRounds } from './election-marks'
 import { ResultBand, ResultLoading } from './result-frame'
 import { HundredVotes, Ranking, SeatPhases } from './result-marks'
 import { ResultNotes } from './result-notes'
-
-/** What to know before trusting a result's figures, behind the page's one kind of marker. */
-export function ViewNotes({ view }: { readonly view: View }) {
-  const { i18n } = useLingui()
-  const { source } = view
-  const isTotal = source.kind === 'result' && source.target.contestKey === null
-  const notes = useContestNotes(i18n, source.kind === 'result' ? { status: source.day.status, office: source.office } : null, view.result, isTotal ? 'office' : 'contest')
-  const own = source.kind === 'mayoralties' ? [t`Primăriile sunt numărate din voturi sau din mandatele declarate, cu tot cu turul doi și alegerile repetate; totalul publicat de sursă poate diferi cu câteva.`] : []
-  return <CaveatsMarker notes={[...own, ...notes]} />
-}
+import { ViewNotes } from './view-notes'
 
 /** The first round ranked, its finalists marked, and what each gained by the second. */
 function Rounds({ entries, onRetry }: { readonly entries: readonly ViewEntry[]; readonly onRetry: () => void }) {
@@ -101,7 +90,8 @@ function OfficeColumn({ entry, titled, noted, onRetry }: { readonly entry: ViewE
       ) : null}
       {entry.state === 'served' ? (
         <>
-          {entry.view.measure === 'seats' && noted ? (
+          {/* The votes for the mayors have their own column. */}
+          {entry.view.measure === 'seats' && noted && !isMayoralties(entry.source) ? (
             <p className="mb-5 text-sm text-muted-foreground">
               <Trans>Voturile nu sunt în date; ordinea este după mandate.</Trans>
             </p>
@@ -122,10 +112,12 @@ function OfficeColumn({ entry, titled, noted, onRetry }: { readonly entry: ViewE
 }
 
 /** Every result the head did not already give in full. A referendum's questions stand in the head, each with its answer. */
-export function ElectionResults({ event, entries, onRetry }: { readonly event: ElectionEvent; readonly entries: readonly ViewEntry[]; readonly onRetry: () => void }) {
+export function ElectionResults({ event, entries, leading, onRetry }: { readonly event: ElectionEvent; readonly entries: readonly ViewEntry[]; readonly leading: string | null; readonly onRetry: () => void }) {
   if (event.family === 'referendum') return null
   if (event.family === 'presidential') return <Rounds entries={entries} onRetry={onRetry} />
-  const offices = entries.filter((entry) => entry.source.kind === 'result')
+  // The office the address names comes first (`?total=`). A parliament's chambers keep their places side by side.
+  const isAsked = (entry: ViewEntry) => Number(event.family === 'local' && entry.source.key === leading)
+  const offices = entries.filter((entry) => entry.source.kind === 'result').sort((a, b) => isAsked(b) - isAsked(a))
   const [only] = offices
   if (!only) return null
   const isLocal = event.family === 'local'

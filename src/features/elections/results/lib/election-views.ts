@@ -1,13 +1,13 @@
 import { t } from '@lingui/core/macro'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
-import type { ElectionContest, ElectionContestsSearch, ElectionEvent, ElectionOccurrence, ElectionPlace, ElectionResult } from '@/schemas/elections-catalog'
+import type { ElectionContest, ElectionContestsSearch, ElectionEvent, ElectionOccurrence, ElectionPlace, ElectionResult, ElectionTally } from '@/schemas/elections-catalog'
 import type { ElectionResultTarget } from '../../api/elections-catalog-api'
 import type { Line } from '../../analytics/lib/lines'
 import { ballotOccurrence, ballotOffice, type MapBallot } from '../../analytics/lib/map-ballots'
 import { MAYORALTY_YEARS, type MayoraltyEdition, type MayoraltyYear } from '../../analytics/lib/mayoralties'
 import { mayoraltyCounts } from '../../analytics/lib/mayoralty-ranking'
 import { ballotDaysOf, nationalOffices } from '../../lib/election-days'
-import { contendersOf, firstOf, isIncompleteRoster, paintOf, seatPhasesOf, unlistedVotes, type Contender, type First } from './contenders'
+import { contendersOf, firstOf, isIncompleteRoster, listsEveryVote, paintOf, seatPhasesOf, type Contender, type First } from './contenders'
 
 /**
  * Which results an election has for the whole country, and which one its page opens on (owner, 22 December 2026;
@@ -75,6 +75,10 @@ const servesCountry = (day: ElectionOccurrence, office: string) => {
   const entry = day.offices.find((item) => item.office === office)
   return entry !== undefined && (entry.hasNationalTotals ?? day.kind === 'general')
 }
+
+/** By-elections: a vote in a few places. Their page says so, and no figure of theirs is the country's. */
+export const isPartialElection = (event: Pick<ElectionEvent, 'occurrences'>): boolean =>
+  [...event.occurrences].sort((a, b) => a.ballotDate.localeCompare(b.ballotDate))[0]?.kind === 'partial'
 
 /** The days whose totals are the country's. By-elections alone (Parliament, 2014) keep what the API gives them; beside a general vote they say nothing. */
 function countryDays(event: ElectionEvent): readonly ElectionOccurrence[] {
@@ -162,41 +166,48 @@ export interface View {
   readonly result: ElectionResult | null
   /** The same result by county, where the API serves one. */
   readonly ballot: MapBallot | null
+  /** Places without a winner in the data, where the mayoralties are counted. */
+  readonly missing: number
 }
 
 /** The same result by county, as the map knows it. */
 export const ballotOf = ({ day, office }: ViewSource): MapBallot | null => ELECTIONS_MAP_BALLOTS.find((ballot) => ballotOccurrence(ballot) === day.occurrenceKey && ballotOffice(ballot) === office) ?? null
 
+/**
+ * The figures a source is shown with. The page counts the mayoralties once, in its head: beside the votes for the mayors
+ * a round's own count would contradict it, and what qualifies that count says nothing of the votes.
+ */
+function figuresOf(source: ResultSource, result: ElectionResult): ElectionResult {
+  const isVotesOnly = source.key === 'mayor' && result.tallies.some((row) => row.measure === 'votes')
+  return isVotesOnly ? { ...result, tallies: result.tallies.filter((row) => row.measure === 'votes') } : result
+}
+
 function rowsOf(source: ResultSource, result: ElectionResult): readonly Contender[] {
   if (source.key === MAYORS_SEATS) return seatPhasesOf(result).find((phase) => phase.key === 'final')?.rows ?? []
-  // The page counts the mayoralties once, in its head: beside the votes, a round's own count would contradict it, and
-  // what qualifies that count says nothing of the votes.
-  const isVotesOnly = source.office === 'mayor' && result.tallies.some((row) => row.measure === 'votes')
-  const read = isVotesOnly ? { ...result, tallies: result.tallies.filter((row) => row.measure === 'votes') } : result
-  return contendersOf(read, source.office, source.target.contestKey === null)
+  return contendersOf(result, source.office, source.target.contestKey === null)
 }
 
 /** The mayoralties, however they were counted: a list's seats there are town halls. */
 export const isMayoralties = (source: ViewSource): boolean => source.kind === 'mayoralties' || source.key === MAYORS_SEATS
 
-export function viewOf(source: ResultSource, result: ElectionResult): View {
+export function viewOf(source: ResultSource, served: ElectionResult): View {
+  const result = figuresOf(source, served)
   const rows = rowsOf(source, result)
-  return { source, rows, measure: rows.some((row) => row.votes !== null) ? 'votes' : 'seats', result, ballot: ballotOf(source) }
+  return { source, rows, measure: rows.some((row) => row.votes !== null) ? 'votes' : 'seats', result, ballot: ballotOf(source), missing: 0 }
 }
 
-/**
- * The order of an office's total, which the server gives no race for: every condition a contest's `firstOf` has, on the
- * rows. An incomplete list of candidates hides the first only if the votes left unlisted could hold them: from 1992 to
- * 2016 the lists of Parliament add up to the valid votes (measured 22 December 2026), so nobody is missing from the top.
- */
-function firstOfTotal(view: View): First | null {
-  const { rows, measure, result } = view
+/** Counts that can be put in one order: whole, of the same voters, none a known defect. The server asks the same of a contest's race. */
+function isComparable(tallies: readonly ElectionTally[]): boolean {
+  const [first] = tallies
+  return first !== undefined && tallies.every((row) => row.status !== 'SUSPECT' && row.geographicCompleteness === 'complete' && row.countedPopulation === 'all' && row.includesDiaspora === first.includesDiaspora)
+}
+
+/** The order of an office's total, which the server gives no race for: every condition of a contest's race, on the rows. */
+function firstOfTotal({ rows, measure, result }: View): First | null {
   const [first, second] = rows
-  if (!result || !first || !second) return null
-  const unlisted = isIncompleteRoster(result) ? unlistedVotes(result) : 0
-  if (measure === 'votes' && (unlisted === null || unlisted >= (second.votes ?? 0))) return null
-  if (result.tallies.some((row) => row.measure === (measure === 'votes' ? 'votes' : 'mandates') && row.geographicCompleteness === 'partial')) return null
-  if (first.bucket || first.suspect || second.suspect) return null
+  if (!result || !first || !second || first.bucket) return null
+  if (isIncompleteRoster(result) && (measure === 'seats' || !listsEveryVote(result))) return null
+  if (!isComparable(result.tallies.filter((row) => (measure === 'votes' ? row.measure === 'votes' : row.measure === 'mandates' && row.allocationPhase === 'final')))) return null
   const [most, next] = measure === 'votes' ? [first.votes, second.votes] : [first.seats, second.seats]
   if (!most || next === null) return null
   if (most === next) return { kind: 'tie' }
@@ -230,6 +241,8 @@ export interface MayorCounts {
 }
 
 const NAMED_LISTS = 9
+/** The row of the lists past the ones named. */
+export const REST_KEY = 'rest'
 
 export function mayorCountsOf(edition: MayoraltyEdition): MayorCounts {
   const { wins, missing, resolved } = mayoraltyCounts({ edition })
@@ -244,10 +257,10 @@ export function mayorCountsOf(edition: MayoraltyEdition): MayorCounts {
 export function mayorRowsOf({ lines, rest }: MayorCounts): readonly Contender[] {
   const row = (key: string, line: Line, name: string, seats: number, bucket: boolean): Contender => ({ key, name, line, paint: paintOf(line), votes: null, share: null, seats, awarded: false, suspect: false, bucket, minority: false })
   const named = lines.map(({ key, line, name, value }) => row(key, line, name, value, line === 'ind'))
-  return rest > 0 ? [...named, row('rest', 'other', t`Alte liste`, rest, true)] : named
+  return rest > 0 ? [...named, row(REST_KEY, 'other', t`Alte liste`, rest, true)] : named
 }
 
-export const mayoraltyView = (source: MayoraltySource, counts: MayorCounts): View => ({ source, rows: mayorRowsOf(counts), measure: 'seats', result: null, ballot: null })
+export const mayoraltyView = (source: MayoraltySource, counts: MayorCounts): View => ({ source, rows: mayorRowsOf(counts), measure: 'seats', result: null, ballot: null, missing: counts.missing })
 
 /** What the server read for an address: the results of the first screen, and the mayoralties as their few counted lines. */
 export interface ElectionSeed {

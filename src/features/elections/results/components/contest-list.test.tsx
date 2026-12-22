@@ -76,7 +76,8 @@ describe('the list of contests', () => {
     fetchElectionContests.mockResolvedValue(pageOf([VICTORIA]))
     draw({ data: '2024-06-23' })
     expect(listOf().open).toBe(false)
-    expect(screen.getByText(/6[.,]374 (?:de )?scrutine publicate/u)).toHaveTextContent('June 23, 2024')
+    // The day named, with that day's own count (2 runoffs), never the whole election's.
+    expect(screen.getByText(/^2 scrutine publicate/u)).toHaveTextContent('June 23, 2024')
     expect(fetchElectionContests).not.toHaveBeenCalled()
     listOf().open = true
     fireEvent(listOf(), new Event('toggle'))
@@ -93,6 +94,38 @@ describe('the list of contests', () => {
     fetchElectionContests.mockResolvedValue(pageOf([]))
     draw(search)
     expect(listOf().open).toBe(true)
+  })
+
+  it('is left out where the election has no contest, unless the address asks for it', () => {
+    const none = event({ occurrences: [{ ...EVENT.occurrences[0]!, offices: [{ office: 'chamber', contests: 0 }] }] })
+    fetchElectionContests.mockResolvedValue(pageOf([]))
+    const list = (search: ElectionContestsSearch) => render(<ContestList event={none} search={search} onSearchChange={onSearchChange} />, { queryClient: createTestQueryClient() })
+    const { unmount } = list({})
+    expect(document.querySelector('details')).toBeNull()
+    unmount()
+    list({ functie: 'chamber' })
+    expect(listOf().open).toBe(true)
+  })
+
+  it('counts the whole election where no day is named', () => {
+    draw()
+    expect(screen.getByText(/^6[.,]374 (?:de )?scrutine publicate$/u)).toBeInTheDocument()
+  })
+
+  it('says a first read that failed, with its own retry', async () => {
+    fetchElectionContests.mockRejectedValueOnce(new Error('upstream down')).mockResolvedValueOnce(pageOf([VICTORIA]))
+    renderList()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Lista scrutinelor nu s-a încărcat.')
+    fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
+    expect(await screen.findByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
+  })
+
+  it('keeps the page’s result and county when another day is chosen', async () => {
+    fetchElectionContests.mockResolvedValue(pageOf([]))
+    renderList({ total: 'mayor', zona: 'CJ', functie: 'mayor' })
+    const [, second] = within(await screen.findByRole('navigation', { name: 'Zilele de vot' })).getAllByRole('link')
+    expect(JSON.parse(second!.dataset.search ?? '{}')).toEqual({ data: '2024-06-23', total: 'mayor', zona: 'CJ' })
   })
 
   it('opens on its own address, #scrutine', async () => {

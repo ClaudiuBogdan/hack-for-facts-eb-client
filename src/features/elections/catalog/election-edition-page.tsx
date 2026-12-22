@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { I18n } from '@lingui/core'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
@@ -16,19 +17,20 @@ import { CountyStory } from '../results/components/county-story'
 import { CountyTotals } from '../results/components/county-totals'
 import { EditionNeighbours, EditionStrip } from '../results/components/edition-strip'
 import { ElectionPicture } from '../results/components/election-picture'
-import { ElectionResults, EntryState, ViewNotes } from '../results/components/election-results'
+import { ElectionResults, EntryState } from '../results/components/election-results'
 import { PlaceSearchBand } from '../results/components/place-search-band'
 import { ResultFigures, ResultLoading, ResultTrail } from '../results/components/result-frame'
 import { TurnoutSection } from '../results/components/turnout-section'
+import { ViewNotes } from '../results/components/view-notes'
 import { useEditions } from '../results/hooks/use-editions'
 import { useElectionViews } from '../results/hooks/use-election-views'
 import { placeTitleOf } from '../results/lib/contest-words'
-import { ballotOf, type ElectionSeed, type View } from '../results/lib/election-views'
+import { ballotOf, isPartialElection, type ElectionSeed, type View } from '../results/lib/election-views'
 import { electionAnswer, electionFigures, electionTitle, sourceLabel } from '../results/lib/election-words'
 import { hasCounties } from '../results/hooks/use-view-counties'
 import { BallotDates, ElectionsFactList, ElectionsLoadError, ElectionsRecordMissing, ElectionsRefreshError, ReferendumValidity, type ElectionsFact } from './catalog-parts'
 import { turnoutOf } from './contest-figures'
-import { buildEventDocumentTitle, familyLabel, formatIsoDate } from './elections-catalog-text'
+import { ballotDayKindLabel, buildEventDocumentTitle, familyLabel, formatIsoDate } from './elections-catalog-text'
 
 type DayContests = { readonly occurrenceKey: string; readonly page: ElectionContestPage }
 
@@ -96,8 +98,6 @@ export function ElectionEditionPage({
   )
 }
 
-const placeOfView = (view: View | null | undefined) => (view?.source.kind === 'result' ? view.source.place : null)
-
 function Election({ event, search, onSearchChange, initialContests, openingContests, seed, notice }: {
   readonly event: ElectionEvent
   readonly search: ElectionContestsSearch
@@ -109,21 +109,27 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
 }) {
   const { i18n } = useLingui()
   const format = useAnalyticsFormat()
-  const { entries, leading, listing, edition, editionFailed, retry } = useElectionViews({ event, search, seed, contests: event.family === 'referendum' ? openingContests?.page : undefined })
-  const settled = leading ? leading.state !== 'pending' : listing !== 'pending'
-  // The page's own result first; the other years' tables follow it.
-  const { editions, retry: retryEditions } = useEditions(event, settled)
+  // The browser's next address brings no seed: what the server counted stays until the table arrives.
+  const [kept] = useState(seed)
+  const { entries, leading, listing, edition, editionFailed, stale, retry } = useElectionViews({ event, search, seed: seed ?? kept, contests: event.family === 'referendum' ? openingContests?.page : undefined })
+  // The page's own result first, its own table included; the other years' tables follow it.
+  const isCounting = entries.some((entry) => entry.source.kind === 'mayoralties') && !edition && !editionFailed
+  const settled = !isCounting && (leading ? leading.state !== 'pending' : listing !== 'pending')
+  const { editions, listing: years, retry: retryEditions } = useEditions(event, settled)
 
   const views = entries.flatMap((entry) => (entry.state === 'served' ? [entry.view] : []))
   const view = leading?.state === 'served' ? leading.view : null
-  const place = placeOfView(view)
+  const place = leading?.source.kind === 'result' ? leading.source.place : null
+  const partial = isPartialElection(event)
   const days = ballotDaysOf(event)
   const validity = days.find((day) => day.referendumValidity)?.referendumValidity
-  const answer = view ? electionAnswer({ event, view, views, format }) : null
+  const annulled = leading?.source.day.status === 'annulled'
+  // An annulment is said whatever became of the figures.
+  const answer = view ? electionAnswer({ event, view, views, format }) : annulled ? t`Alegerile au fost anulate.` : null
   const mapped = views.filter(hasCounties)
   const drawn = entries.filter((entry) => entry.source.kind === 'mayoralties' || ballotOf(entry.source) !== null).map((entry) => entry.source.office)
   const listDay = selectBallotDay(event, search.data) ?? selectBallotDay(event, undefined)
-  const countyOffices = countyOnlyOffices(event, listDay, drawn, search.total)
+  const countyOffices = countyOnlyOffices(event, listDay, drawn, search.zona)
   const counted = turnoutViewOf(view, views)
   const isLocal = event.family === 'local'
   const nothing = entries.length === 0 && listing === 'ready'
@@ -131,7 +137,8 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
   const story = mapped.length > 0 ? (
     <CountyStory
       views={mapped}
-      leading={leading?.source.key ?? null}
+      event={event}
+      leading={leading?.source ?? null}
       edition={edition}
       onEditionRetry={editionFailed ? retry : null}
       county={search.zona}
@@ -154,10 +161,12 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
                     <span key={day.occurrenceKey}>
                       {index > 0 ? ' · ' : null}
                       <BallotDates day={day} />
+                      {day.kind === 'general' ? null : <>, {ballotDayKindLabel(i18n, day.kind)}</>}
                     </span>
                   ))}
                 </p>
-                {view ? <ViewNotes view={view} /> : null}
+                {/* Several questions have each its own, beside it. */}
+                {view && !(event.family === 'referendum' && views.length > 1) ? <ViewNotes view={view} /> : null}
               </div>
               {answer || validity ? (
                 <p className="mt-5 max-w-[40ch] text-pretty text-lg leading-snug text-foreground sm:text-xl">
@@ -166,6 +175,7 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
               ) : leading?.state === 'pending' ? (
                 <ResultLoading className="mt-5 h-14 max-w-md" />
               ) : null}
+              {stale ? <ElectionsRefreshError className="mt-6" onRetry={retry} /> : null}
               {notice}
             </div>
             {/* On a phone the picture comes before the figures. */}
@@ -189,14 +199,14 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
         </RuledFrame>
       </header>
 
-      <EditionStrip family={event.family} editions={editions} current={event.eventKey} onRetry={retryEditions} />
+      <EditionStrip family={event.family} editions={editions} listing={years} current={event.eventKey} onRetry={retryEditions} />
       {isLocal ? <PlaceSearchBand /> : null}
       {nothing ? <ContestCards event={event} initialContests={openingContests} /> : null}
       {isLocal ? story : null}
-      <ElectionResults event={event} entries={entries} onRetry={retry} />
+      <ElectionResults event={event} entries={entries} leading={leading?.source.key ?? null} onRetry={retry} />
       {isLocal ? null : story}
       {countyOffices.length > 0 && listDay ? <CountyTotals event={event} day={listDay} offices={countyOffices} search={search} onSearchChange={onSearchChange} /> : null}
-      {counted ? <TurnoutSection event={event} view={counted} label={counted === view ? null : sourceLabel(i18n, counted.source)} onlyCountry={!isLocal && place === null && drawn.length === 0} /> : null}
+      {counted ? <TurnoutSection event={event} view={counted} label={counted === view && views.length < 2 ? null : sourceLabel(i18n, counted.source)} onlyCountry={!isLocal && !partial && place === null && drawn.length === 0} /> : null}
       <ContestList event={event} search={search} onSearchChange={onSearchChange} initialContests={initialContests} />
       <Record event={event} />
       <EditionNeighbours editions={editions} current={event.eventKey} />

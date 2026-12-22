@@ -120,14 +120,14 @@ describe('an event’s server read', () => {
     expect(fetchElectionResult).not.toHaveBeenCalled()
   })
 
-  it('keeps the event when the mayoralty table is late, and reads the office the address names instead of it', async () => {
+  it('keeps the event when the mayoralty table is late, and counts it beside an office the address names', async () => {
     readMayoraltyEdition.mockRejectedValue(new GraphQLRequestError('deadline', { timedOut: true }))
     const local = election('local', 2024, [['2024-06-09', { offices: [...office('mayor', true, 3186), ...office('county_council', true, 41)] }]])
     await expect(read(local)).resolves.toEqual({ event: local })
-    readMayoraltyEdition.mockClear()
+    readMayoraltyEdition.mockResolvedValue({ places: new Map(), unmatched: new Set() })
     fetchElectionResult.mockResolvedValue(RESULT)
     const served = await read(local, { total: 'county_council' })
-    expect(readMayoraltyEdition).not.toHaveBeenCalled()
+    expect(served.seed?.mayors).toBeDefined()
     expect(served.seed?.results).toHaveLength(1)
   })
 
@@ -143,6 +143,13 @@ describe('an event’s server read', () => {
     await read(local, { data: '2016-06-05' })
     await read(local, { data: '2016-01-01', functie: 'mayor' })
     expect(fetchElectionContests).not.toHaveBeenCalled()
+  })
+
+  it('opens the list for a later page an anonymous read cannot have, on its first', async () => {
+    fetchElectionResult.mockResolvedValue(RESULT)
+    fetchElectionContests.mockResolvedValue(PAGE)
+    fetchElectionEvent.mockResolvedValue(ROUNDS)
+    await expect(readElectionEventForSsr(ROUNDS.eventKey, { pagina: 2 }, new AbortController().signal, { pagina: undefined })).resolves.toMatchObject({ contests: { occurrenceKey: 'ro:presidential:2019:2019-11-10', search: { pagina: undefined } } })
   })
 
   it('reads a referendum’s questions, then each one’s answer, whatever filters the address has', async () => {

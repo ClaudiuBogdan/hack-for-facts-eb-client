@@ -20,6 +20,8 @@ export interface ElectionViews {
   readonly edition: MayoraltyEdition | undefined
   /** The mayoralty table failed: the counts the server sent may still stand, the counties cannot. */
   readonly editionFailed: boolean
+  /** A result on the page is the last one received: its refresh failed. */
+  readonly stale: boolean
   readonly retry: () => void
 }
 
@@ -68,6 +70,7 @@ export function useElectionViews({ event, search, seed, contests: seededContests
     leading: entries.find((entry) => entry.source === lead) ?? null,
     listing,
     edition: edition?.data,
+    stale: results.some((read) => read.isRefetchError),
     editionFailed: edition !== undefined && edition.isError && edition.data === undefined,
     retry: () => {
       for (const read of [...results, ...(edition ? [edition] : []), ...(isReferendum ? [contests] : [])]) if (read.isError) void read.refetch()
