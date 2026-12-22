@@ -472,8 +472,8 @@ async function fetchUatTables<T extends MayorTable>({ dates, office, county, act
   })
 }
 
-async function fetchMayoraltyEdition(dates: readonly string[], county: string | undefined) {
-  const edition = await fetchUatTables({ dates, office: 'mayor', county, operation: 'ElectionsMayoralties', schema: mayorTableSchema })
+async function fetchMayoraltyEdition(dates: readonly string[], county: string | undefined, signal?: AbortSignal) {
+  const edition = await fetchUatTables({ dates, office: 'mayor', county, signal, operation: 'ElectionsMayoralties', schema: mayorTableSchema })
   if (new Set(edition.map((table) => table.publicationId)).size !== 1) throw new Error('Mayoralty publication changed during the read')
   return resolveMayoraltyEdition(edition)
 }
@@ -492,6 +492,9 @@ export function mayoraltyEditionQueryOptions(year: MayoraltyYear, county: string
     gcTime: 15 * 60 * 1000,
   })
 }
+
+/** One edition's mayoralties for a server render, which has its own deadline and shares the read with nobody. */
+export const readMayoraltyEdition = (year: MayoraltyYear, signal: AbortSignal) => fetchMayoraltyEdition(MAYORALTY_DAYS[year], undefined, signal)
 
 export type UatSelection = { readonly occurrence: string; readonly office: string; readonly county?: string; readonly actorKeys: readonly string[] }
 

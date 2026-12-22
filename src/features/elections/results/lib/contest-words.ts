@@ -27,6 +27,11 @@ function countyTitle(code: string | null, name: string | null): string {
 export function placeTitle(i18n: I18n, contest: ElectionContest, place: ElectionPlace = contest.jurisdiction): string {
   if (place.placeType === 'national') return contestPlaceName(i18n, contest)
   if (place.placeType === 'diaspora') return placeTypeLabel(i18n, 'diaspora')
+  return placeTitleOf(place)
+}
+
+/** A place on its own, outside a contest: „Comuna Exemplu (Mureș)". */
+export function placeTitleOf(place: ElectionPlace): string {
   if (place.placeType === 'county') return countyTitle(place.countyCode, place.countyName ?? place.name)
   const name = placeName(place.name ?? place.placeKey)
   return isMunicipality(name) || !place.countyName || place.countyCode === CAPITAL ? name : `${name} (${placeName(place.countyName)})`
