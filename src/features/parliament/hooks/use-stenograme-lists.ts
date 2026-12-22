@@ -1,8 +1,10 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
-import { fetchParliamentSpeeches, fetchParliamentStenogramSessions } from '../api/parliament-api'
+import { shouldRetryQuery } from '@/lib/queryClient'
+import { fetchParliamentSpeeches, fetchParliamentSpeechSearch, fetchParliamentStenogramSessions } from '../api/parliament-api'
 import { fetchStenogramePerson, searchStenogrameSpeakers } from '../api/stenograme-speaker-api'
 import type { ParliamentSpeechesFilterInput } from '../lib/parliament-speeches-filter'
+import { isSearchUnavailable } from '../lib/parliament-stenogram-error'
 import type { ParliamentStenogramSessionsFilterInput } from '../lib/parliament-stenogram-filter'
 import { PARLIAMENT_QUERY_KEY } from './parliament-hub-queries'
 
@@ -32,6 +34,19 @@ export function useStenogrameSpeeches(filter: ParliamentSpeechesFilterInput | un
     getNextPageParam: (lastPage) => (lastPage.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined),
     meta: AUTH_SCOPED_META,
     enabled,
+  })
+}
+
+/** The ranked search over every speech. When it is off, the list falls back at once to its own search: no retry. */
+export function useStenogrameSpeechSearch(filter: ParliamentStenogramSessionsFilterInput | undefined, q: string | undefined, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...PARLIAMENT_QUERY_KEY, 'speech-search', filter ?? null, q ?? null],
+    queryFn: ({ pageParam }) => fetchParliamentSpeechSearch(q ?? '', pageParam, filter),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => (lastPage.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined),
+    meta: AUTH_SCOPED_META,
+    enabled: enabled && q !== undefined,
+    retry: (failures, error) => !isSearchUnavailable(error) && shouldRetryQuery(failures, error),
   })
 }
 

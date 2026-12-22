@@ -20,6 +20,9 @@ import {
   ParliamentStenogramSessionsListSchema,
   ParliamentStenogramTranscriptSchema,
   type ParliamentSpeechContext,
+  type ParliamentSearchIndex,
+  type ParliamentSpeechMatch,
+  type ParliamentSpeechSearchPage,
   type ParliamentStenogramSegment,
   type ParliamentStenogramSession,
   type ParliamentStenogramSessionRef,
@@ -28,9 +31,12 @@ import {
 } from '@/schemas/parliament'
 import type {
   RawSpeechContext,
+  RawSpeechMatch,
+  RawSpeechSearch,
   RawStenogramSegment,
   RawStenogramSession,
   RawStenogramSessionListNode,
+  RawStenogramSessionSearch,
 } from './parliament-stenograms-queries'
 
 /** Null → undefined; whitespace-only collapses so `.optional()` drops cleanly. */
@@ -153,6 +159,57 @@ export function mapStenogramSessions(connection: {
     endCursor: connection.pageInfo.endCursor,
     sessions: connection.edges.map(({ node }) => mapStenogramSessionListNode(node)),
   })
+}
+
+/** Stale only when the server says so: `null` means it was given no age limit. */
+function mapSearchIndex(raw: { readonly asOf: string | null; readonly stale: boolean | null }): ParliamentSearchIndex {
+  return { asOf: raw.asOf ?? undefined, stale: raw.stale === true }
+}
+
+/** The best speech as the row prints it. An excerpt with no text is no excerpt. */
+function mapSpeechMatch(raw: RawSpeechMatch): ParliamentSpeechMatch {
+  return {
+    speechKey: raw.speechKey,
+    speakerName: optText(raw.speakerName),
+    ...(raw.excerpt && raw.excerpt.text.trim() !== '' && { excerpt: raw.excerpt }),
+  }
+}
+
+/** The sittings under a text search, in the order served, each with its best speech. */
+export function mapStenogramSessionSearch(connection: RawStenogramSessionSearch): ParliamentStenogramSessionsList {
+  const list = mapStenogramSessions(connection)
+  return {
+    ...list,
+    sessions: list.sessions.map((session, index) => {
+      const best = connection.edges[index]?.bestSpeech
+      return best ? { ...session, bestSpeech: mapSpeechMatch(best) } : session
+    }),
+    search: mapSearchIndex(connection),
+  }
+}
+
+/** The ranked speeches, in the order served. One with no key cannot be opened, so it is left out. */
+export function mapSpeechSearch(connection: RawSpeechSearch): ParliamentSpeechSearchPage {
+  return {
+    speeches: connection.edges.flatMap(({ node: { excerpt, session, segment } }) =>
+      segment.speechKey === null
+        ? []
+        : [
+            {
+              ...mapSpeechMatch({ speechKey: segment.speechKey, speakerName: segment.speakerName, excerpt }),
+              sessionKey: session.sessionKey,
+              chamber: session.chamber,
+              sessionDate: session.sessionDate?.slice(0, 10),
+              mandateKey: optText(segment.mandateKey),
+              sourceUrl: segment.sourceUrl,
+              sourceUrlKind: segment.sourceUrlKind,
+            },
+          ],
+    ),
+    hasNextPage: connection.pageInfo.hasNextPage,
+    endCursor: connection.pageInfo.endCursor,
+    search: mapSearchIndex(connection),
+  }
 }
 
 /** A sitting NAVIGATION REF — the minimal shape, nulls collapsed. */

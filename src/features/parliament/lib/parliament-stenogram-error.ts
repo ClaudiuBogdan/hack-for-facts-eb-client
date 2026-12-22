@@ -292,3 +292,13 @@ export function classifyTranscriptEnvelope(
   // reached the API, so nothing is known about the sitting.
   return { kind: 'transport', status, message, retryable: true }
 }
+
+/** The error of a text search that is off, for the reads that know it without the server's code. */
+export function searchUnavailable(message: string): GraphQLRequestError {
+  return new GraphQLRequestError(message, { graphQLErrors: [{ message, extensions: { code: 'SEARCH_UNAVAILABLE' } }] })
+}
+
+/** The text search is off, or this API does not have it: another search may still answer. */
+export function isSearchUnavailable(error: unknown): boolean {
+  return error !== null && error !== undefined && classifyStenogramFailure(error).kind === 'search_unavailable'
+}
