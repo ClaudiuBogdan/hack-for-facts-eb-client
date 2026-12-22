@@ -64,7 +64,10 @@ export function StenogrameCalendar({ model }: { readonly model: StenogrameModel 
     }
   }, [incomplete, primary.data, secondary.data, resolved])
 
-  const years = [...model.years].sort((left, right) => right - left)
+  // Under a speaker or words, only the years with turns of theirs: this read names them. The year shown stays listed.
+  const withTurns = primary.data?.availableYears ?? []
+  const listed = withTurns.length > 0 ? withTurns : model.years
+  const years = [...new Set([...listed, ...(period === ROLLING ? [] : [Number(period)])])].sort((left, right) => right - left)
   const anchor = String(resolved.anchorYear)
   return (
     <section id={STENOGRAME_CALENDAR_ID} aria-label={t`Activitatea în plen pe zile`} className="mt-2 border-y py-4" data-steno-calendar>

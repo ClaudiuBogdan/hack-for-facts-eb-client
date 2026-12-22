@@ -46,8 +46,7 @@ const ai: ParliamentAiBillMetadata = {
   keywords: ['buget'],
   valueClass: 'standard',
   model: 'glm-5.2',
-  loadedAt: '2026-05-22T09:00:00+03:00',
-  disclaimer: 'Rezumat generat automat de AI.',
+  generatedAt: '2026-05-22T09:00:00+03:00',
   trustClass: 'ai_generated',
   privacyClass: 'public',
 }
@@ -76,7 +75,7 @@ describe('BillDetailsTab AI summary gate (C1)', () => {
   it('shows the AI summary card for a standard bill', () => {
     render(<BillDetailsTab bill={buildBill({ aiMetadata: ai, valueClass: 'standard' })} />)
     expect(screen.getByText('Rezumat generat de AI')).toBeInTheDocument()
-    expect(screen.getByText('Rezumat generat automat de AI.')).toBeInTheDocument()
+    expect(screen.getByText(/^Rezumat generat automat de un model AI\./)).toBeInTheDocument()
   })
 
   it('hides the AI summary card for a low_value bill', () => {

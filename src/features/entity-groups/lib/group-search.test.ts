@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { droppedSearchKeys } from '@/lib/route-contract'
+import { parseAppSearch } from '@/lib/router-search-codec'
 import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import { groupSearchSchema, readGroupView, type GroupView } from './group-search'
 
@@ -42,9 +43,14 @@ describe('groupSearchSchema', () => {
     expect(view({ name: ['x'] }).name).toBeNull()
   })
 
-  it('reads a number as a name (the router hands ?name=2024 over as a number)', () => {
-    expect(view({ name: 2024 }).name).toBe('2024')
-    expect(view({ name: 12 }).name).toBe('12')
+  it.each([
+    ['2024', '2024'],
+    ['2e3', '2e3'],
+    ['1.50', '1.50'],
+    ['true', 'true'],
+    ['%222024%22', '2024'],
+  ])('reads the address’s ?name=%s as the name %s', (written, name) => {
+    expect(view(parseAppSearch(`?name=${written}`)).name).toBe(name)
   })
 
   it('keeps a good key beside a bad one', () => {

@@ -43,8 +43,7 @@
             "Buzău"
           ],
           "model": "glm-5.2",
-          "loadedAt": "2026-05-11T09:00:00+03:00",
-          "disclaimer": "Acest rezumat a fost generat automat de un model AI și poate conține erori. Verificați textul oficial al întrebării.",
+          "generatedAt": "2026-05-11T09:00:00+03:00",
           "trustClass": "ai_generated",
           "privacyClass": "public"
         }

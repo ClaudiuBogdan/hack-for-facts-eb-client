@@ -457,6 +457,15 @@ export function mapDataFreshness(raw: {
 
 // ── AI metadata ─────────────────────────────────────────────────────────────
 
+/**
+ * A moment as the database prints it (`2026-06-20 22:53:03.478+00`), in the form every browser reads: Safari takes
+ * neither the space nor an offset without minutes. `undefined` for none, or for what is not a date.
+ */
+function postgresInstant(value: string | null): string | undefined {
+  const iso = value?.trim().replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00");
+  return iso && !Number.isNaN(new Date(iso).getTime()) ? iso : undefined;
+}
+
 export function mapBillAiMetadata(
   raw: RawParliamentAiBillMetadata,
 ): ParliamentAiBillMetadata {
@@ -467,8 +476,7 @@ export function mapBillAiMetadata(
     keywords: raw.keywords,
     valueClass: raw.valueClass,
     model: raw.model,
-    ...(raw.loadedAt ? { loadedAt: raw.loadedAt } : {}),
-    disclaimer: raw.disclaimer,
+    generatedAt: postgresInstant(raw.sourceUpdatedAt),
     trustClass: raw.trustClass,
     privacyClass: raw.privacyClass,
   };
@@ -484,8 +492,7 @@ export function mapControlItemAiMetadata(
     ...(raw.urgency ? { urgency: raw.urgency } : {}),
     keywords: raw.keywords,
     model: raw.model,
-    ...(raw.loadedAt ? { loadedAt: raw.loadedAt } : {}),
-    disclaimer: raw.disclaimer,
+    generatedAt: postgresInstant(raw.sourceUpdatedAt),
     trustClass: raw.trustClass,
     privacyClass: raw.privacyClass,
   };

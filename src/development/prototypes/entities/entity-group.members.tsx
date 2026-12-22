@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
 import { ArrowUpRight } from 'lucide-react'
@@ -51,12 +51,15 @@ export function GroupMembersSection({
   amounts,
   linkSearch,
   measure,
+  headerAction,
 }: {
   readonly identities: readonly GroupIdentity[]
   readonly amounts: ReadState<readonly GroupMemberAmount[]>
   /** The period and report keys `/entities/$cui` reads. */
   readonly linkSearch: Readonly<Record<string, unknown>>
   readonly measure: GroupMeasure
+  /** At the end of the heading's row; nothing by default. */
+  readonly headerAction?: ReactNode
 }) {
   const [expanded, setExpanded] = useState(false)
   const listId = useId()
@@ -76,6 +79,7 @@ export function GroupMembersSection({
           <Badge variant="outline" className="px-3 py-1 font-medium">
             {countLabel}
           </Badge>
+          {headerAction}
         </div>
         <CardDescription className="max-w-3xl text-sm leading-6">
           {t`Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului.`}
