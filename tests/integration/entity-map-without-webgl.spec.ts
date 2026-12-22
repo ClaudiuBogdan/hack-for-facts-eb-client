@@ -12,24 +12,23 @@ test.use({ launchOptions: { args: ['--disable-3d-apis'] } })
 test('draws the map on a canvas, with the details of a place, and the next page opens', async ({ page, mockApi }) => {
   test.skip(mockApi.mode === 'live', 'The figures come from recorded answers.')
   await mockMapReads(page)
-  await mockApi.mockGraphQL('GetEntityMetadata', 'entity-metadata')
-  await mockApi.mockGraphQL('GetEntityBudget', 'entity-budget')
-  await mockApi.mockGraphQL('GetEntityLineItems', ['entity-line-items-expense', 'entity-line-items-income'])
-  await mockApi.mockGraphQL('GetEntityRelationships', 'challenge-entity-relationships')
-  await mockApi.mockGraphQL('EntitySubordinateRanking', 'entity-subordinate-ranking')
-  await mockApi.mockGraphQL('GetEntityReports', 'entity-reports')
+  // The answers recorded for `entity-details.spec.ts`.
+  const recorded = (name: string) => `../entity-details-flow/${name}`
+  await mockApi.mockGraphQL('GetEntityMetadata', recorded('entity-metadata'))
+  await mockApi.mockGraphQL('GetEntityBudget', recorded('entity-budget'))
+  await mockApi.mockGraphQL('GetEntityLineItems', [recorded('entity-line-items-expense'), recorded('entity-line-items-income')])
+  await mockApi.mockGraphQL('GetEntityRelationships', recorded('challenge-entity-relationships'))
+  await mockApi.mockGraphQL('EntitySubordinateRanking', recorded('entity-subordinate-ranking'))
+  await mockApi.mockGraphQL('GetEntityReports', recorded('entity-reports'))
   await mockApi.mockGraphQL('GetEntityLatestExecutionMonth', 'shared/entity-latest-execution-month')
-  await mockApi.mockGraphQL('GetReports', 'get-reports')
-  await mockApi.mockGraphQL('GetExecutionLineItemsAnalytics', 'execution-analytics-fn51')
-  await mockApi.mockGraphQL('MapPopulation', 'map-population-uat-2025')
+  await mockApi.mockGraphQL('GetReports', recorded('get-reports'))
+  await mockApi.mockGraphQL('GetExecutionLineItemsAnalytics', recorded('execution-analytics-fn51'))
+  await mockApi.mockGraphQL('MapPopulation', recorded('map-population-uat-2025'))
 
   await page.goto('/entities/4305857?year=2025')
   await waitForHydration(page)
   const map = page.getByTestId('leaflet-map')
-  await expect(async () => {
-    await page.mouse.wheel(0, 600)
-    await expect(map).toBeVisible({ timeout: 500 })
-  }).toPass({ timeout: 20000 })
+  await expect(map).toBeVisible({ timeout: 20000 })
   await map.scrollIntoViewIfNeeded()
 
   // The map opens on the entity: the middle of the canvas is coloured, and is Cluj-Napoca.

@@ -240,12 +240,13 @@ export function CanvasMap({
     draw({ canvas: pointed.current, size, view, items: hovered ? [{ shape: hovered, style: { ...HIGHLIGHT_FEATURE_STYLE, fillOpacity: 0 } }] : [] })
   }, [size, view, hovered])
 
-  // Beside the pointer, on the side with room, and never past the map's edge, which would cut it off.
+  // Beside the pointer, towards the middle of the map: its edge would cut the details off, and the legend cover them.
   useLayoutEffect(() => {
     if (!hover || !details.current) return
     const { offsetWidth, offsetHeight, style } = details.current
     const left = hover.x > size.width / 2 ? hover.x - offsetWidth - 12 : hover.x + 12
-    style.transform = `translate(${Math.max(4, left)}px, ${Math.max(4, Math.min(hover.y + 12, size.height - offsetHeight - 4))}px)`
+    const top = hover.y > size.height / 2 ? hover.y - offsetHeight - 12 : hover.y + 12
+    style.transform = `translate(${Math.max(4, left)}px, ${Math.max(4, Math.min(top, size.height - offsetHeight - 4))}px)`
   }, [hover, size])
 
   const at = (event: PointerEvent) => {

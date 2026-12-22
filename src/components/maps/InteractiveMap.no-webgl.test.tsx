@@ -147,6 +147,19 @@ describe('InteractiveMap in a browser without WebGL 2', () => {
     expect(onFeatureClick.mock.calls[0][0]).toMatchObject({ natcode: '1' })
   })
 
+  // The legend sits at the bottom of the map, over the details.
+  it('opens the details below the pointer in the upper half of the map, and above it in the lower half', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100)
+    renderMap()
+    const map = screen.getByRole('img')
+    const topOf = (y: number) => {
+      fireEvent.pointerMove(map, { clientX: 400, clientY: y, pointerType: 'mouse' })
+      return Number(/, (-?[\d.]+)px\)/.exec(screen.getByText('Place 1').parentElement?.style.transform ?? '')?.[1])
+    }
+    expect(topOf(200)).toBe(212)
+    expect(topOf(400)).toBe(288)
+  })
+
   it('moves with a drag, which opens nothing, and tells the page where it is', () => {
     const onFeatureClick = vi.fn()
     const onViewChange = vi.fn()
