@@ -87,6 +87,8 @@ describe('a contest’s page', () => {
     expect(factOf('Cod SIRUTA')).toHaveTextContent('100004')
     expect((await screen.findAllByText('June 9, 2024')).length).toBeGreaterThan(0)
     expect(screen.getByText(/județul Iași/u)).toBeInTheDocument()
+    // One text in the HTML, for whoever reads it without a browser.
+    expect(screen.getByRole('heading', { level: 1 }).childNodes).toHaveLength(1)
     expect(factOf('Ziua de vot')).toHaveTextContent('June 9, 2024, vot general')
     expect(factOf('Tur')).toHaveTextContent(/^1$/u)
     expect(factOf('Stare')).toHaveTextContent('Ținut')

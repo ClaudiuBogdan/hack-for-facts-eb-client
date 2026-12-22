@@ -199,7 +199,7 @@ function Contest({
           <div className="mt-5 grid grid-cols-1 items-start gap-x-12 gap-y-7 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
             <div className="min-w-0">
               <p className="text-sm font-medium text-muted-foreground">{officeLabel(i18n, contest.office)}</p>
-              <h1 className={cn('mt-1 text-balance break-words font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground', contest.ballotQuestion ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl')}>{contest.ballotQuestion ?? <>{place}, {when.text}</>}</h1>
+              <h1 className={cn('mt-1 text-balance break-words font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground', contest.ballotQuestion ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl')}>{contest.ballotQuestion ?? (chosenTitle !== null ? `${chosenTitle}, ${when.text}` : <>{place}, {when.text}</>)}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
                 <p>
                   {contest.ballotQuestion ? <>{place} · </> : null}
