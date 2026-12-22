@@ -169,6 +169,8 @@ describe('scriptChainPreloadScript', () => {
     for (const { answer, stored } of [
       { answer: new Response('file'), stored: 'ro' },
       { answer: new Response('gone', { status: 404 }), stored: undefined },
+      // The dev site forbids storing: the next page would download it all, not just its section.
+      { answer: new Response('file', { headers: { 'cache-control': 'private, no-store' } }), stored: undefined },
       { answer: undefined, stored: undefined },
     ]) {
       vi.stubGlobal(FULL_CATALOGUE_STORED, undefined)
