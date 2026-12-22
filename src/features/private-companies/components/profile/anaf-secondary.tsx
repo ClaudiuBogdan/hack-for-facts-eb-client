@@ -45,6 +45,21 @@ function Source({ pdf }: { readonly pdf: AnafLink['pdf'] }) {
   )
 }
 
+/** The same source under one code of a list, quieter than the code. */
+function PdfPage({ pdf }: { readonly pdf: AnafLink['pdf'] }) {
+  const page = count(pdf.page)
+  return (
+    <a
+      className="flex min-h-9 items-center text-xs text-muted-foreground tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      href={`${pdf.sourceUrl.split('#')[0]}#page=${pdf.page}`}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <Trans>PDF, pagina {page}</Trans>
+    </a>
+  )
+}
+
 function Coverage() {
   return (
     <p className="mt-5 max-w-[76ch] text-sm leading-relaxed text-muted-foreground">
@@ -75,13 +90,8 @@ export function AnafBranchNote({ evidence }: { readonly evidence: AnafEvidence }
 
 function BranchGroup({ links, paged }: { readonly links: readonly AnafLink[]; readonly paged: boolean }) {
   const { edition, pdf, branchCui } = links[0]
-  const sources = new Map<string, AnafLink[]>()
-  for (const link of links) {
-    const key = `${link.pdf.sourceUrl}#${link.pdf.page}`
-    const rows = sources.get(key) ?? []
-    rows.push(link)
-    sources.set(key, rows)
-  }
+  // ANAF's list is not sorted by code, so one page of codes usually spans many of its pages: each code then names its own.
+  const onePdfPage = links.every((link) => link.pdf.sourceUrl === pdf.sourceUrl && link.pdf.page === pdf.page)
   return (
     <div className="mt-6 text-sm leading-relaxed">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -91,25 +101,21 @@ function BranchGroup({ links, paged }: { readonly links: readonly AnafLink[]; re
           </strong>
         )}
         <span className="text-muted-foreground"><Edition edition={edition} /></span>
-        {sources.size === 1 && <Source pdf={pdf} />}
+        {onePdfPage && <Source pdf={pdf} />}
       </div>
       {!paged && links.length === 1 ? (
         <p className="mt-2 text-base">
           <Trans>ANAF listează un singur sediu secundar, cu codul fiscal <Link className={LINK} to="/companies/$cui" params={{ cui: branchCui }}>{branchCui}</Link>.</Trans>
         </p>
       ) : (
-        [...sources].map(([key, rows]) => (
-          <div className="mt-3" key={key}>
-            {sources.size > 1 && <Source pdf={rows[0].pdf} />}
-            <ul className="grid grid-cols-2 gap-x-6 sm:grid-cols-4 lg:grid-cols-5">
-              {rows.map(({ branchCui: code }) => (
-                <li key={code} className="border-b">
-                  <Link className={`${LINK} ${ROW_LINK_CLASS} flex min-h-11 items-center`} to="/companies/$cui" params={{ cui: code }}>{code}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
+        <ul className="mt-3 grid grid-cols-2 gap-x-6 sm:grid-cols-4 lg:grid-cols-5">
+          {links.map((link) => (
+            <li key={link.branchCui} className="border-b py-1">
+              <Link className={`${LINK} ${ROW_LINK_CLASS} flex min-h-9 items-center`} to="/companies/$cui" params={{ cui: link.branchCui }}>{link.branchCui}</Link>
+              {!onePdfPage && <PdfPage pdf={link.pdf} />}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )
