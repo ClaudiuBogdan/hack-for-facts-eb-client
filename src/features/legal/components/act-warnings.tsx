@@ -3,6 +3,7 @@ import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle, ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { LegalActDetail } from '@/schemas/legal'
+import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { formatLegalDate, formatLegalNumber } from '../lib/legal-format'
 import { legislationAlertShellClassName } from '../lib/legislation-theme'
 
@@ -112,7 +113,8 @@ export function ActWarnings({ act, variant = 'banner' }: Props) {
   const amendmentCount = act.amendedAfterPublication ?? 0
   const contradictedCount = act.statusEvidence?.contradictedAbrogations ?? 0
   const isStale = amendmentCount > 0
-  const isContradicted = contradictedCount > 0
+  // Not beside a repeal read by hand in the repealing law: that status is no interpretation.
+  const isContradicted = contradictedCount > 0 && reviewedRepealOf(act.actId) === null
 
   if (!isStale && !isContradicted) return null
 

@@ -6843,6 +6843,10 @@ msgstr "partial repeal"
 msgid "abrogare totală"
 msgstr "full repeal"
 
+#: src/features/legal/components/act-provenance-notes.tsx:76
+msgid "Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din legăturile dintre acte."
+msgstr "The repeal was read directly in {repealingLaw}, {clause}, not derived from the links between acts."
+
 #: src/features/legal/lib/analytics-labels.ts:65
 msgid "abrogări"
 msgstr "repeals"
@@ -6865,6 +6869,10 @@ msgstr "Repealed"
 #: src/features/legal/lib/legal-vocabulary.ts:94
 msgid "Abrogat parțial"
 msgstr "Partially repealed"
+
+#: src/features/legal/components/act-reviewed-repeal.tsx:23
+msgid "Abrogată prin <0>{citation}</0>, în vigoare la 15 zile de la publicarea din {publishedOn}."
+msgstr "Repealed by <0>{citation}</0>, in force 15 days after its publication on {publishedOn}."
 
 #: src/features/legal/components/legislation-shell.tsx:136
 #~ msgid "abrogate"
@@ -17093,6 +17101,10 @@ msgstr "Certificate not found"
 msgid "Certificate verified (PoC)"
 msgstr "Certificate verified (PoC)"
 
+#: src/features/legal/lib/act-reviewed-repeals.ts:36
+msgid "Certificatele de urbanism emise înainte își păstrează valabilitatea, cu reguli tranzitorii (art. 582)."
+msgstr "Urban planning certificates issued before then stay valid, under transitional rules (art. 582)."
+
 #: src/features/ngos/organization/components/service-lists.tsx:111
 msgid "Certificatul {number}"
 msgstr "Certificate {number}"
@@ -26697,6 +26709,10 @@ msgstr "Document type"
 #: src/features/campaigns/buget/components/interactive/ParticipationReport.tsx:180
 msgid "Document your participation in the local budget debate."
 msgstr "Document your participation in the local budget debate."
+
+#: src/features/legal/lib/act-reviewed-repeals.ts:43
+msgid "Documentațiile de urbanism și de amenajare a teritoriului începute înainte rămân, ca regulă, sub regulile de la data inițierii lor (art. 582)."
+msgstr "Urban and spatial planning documents started before then stay, as a rule, under the rules in force when they were started (art. 582)."
 
 #: src/features/parliament/components/bill-documents-tab.tsx:27
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:358
@@ -38967,6 +38983,10 @@ msgstr "Links to the law's documents are pending; each document has its SHA-256 
 #: src/features/legal/components/act-references-band.tsx:54
 msgid "Legăturile nu sunt disponibile pentru acest act."
 msgstr "Links are not available for this act."
+
+#: src/features/legal/components/act-detail-header.tsx:252
+msgid "Legăturile și rezumatul provin din corpusul anterior."
+msgstr "The links and summary come from the earlier corpus."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:470
 msgid "Legăturile sunt citite din titluri: trimiteri, nu efecte. Sunt numărate doar cele a căror țintă e un act din corpus."

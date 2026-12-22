@@ -4,6 +4,7 @@ import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
 import { hasSummaryContent } from '../lib/act-facts'
+import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import { ActAccordionItem } from './act-accordion'
 
@@ -42,6 +43,9 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   // blank-string summaries and description-only ones.
   const hasNoSummary = !act.summary || !hasSummaryContent(act.summary)
   const hasNoPublication = act.gazettePublications.length === 0
+  const repeal = reviewedRepealOf(act.actId)
+  const repealingLaw = repeal?.repealedBy.citation
+  const clause = repeal?.clause
 
   const notes: ReadonlyArray<{
     key: string
@@ -68,7 +72,12 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
     {
       key: 'ccr',
       tone: 'warning',
-      body: (
+      body: repeal !== null ? (
+        <Trans>
+          Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din
+          legăturile dintre acte.
+        </Trans>
+      ) : (
         <Trans>
           Statutul afișat este dedus din legăturile dintre acte și din mențiunile
           Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o

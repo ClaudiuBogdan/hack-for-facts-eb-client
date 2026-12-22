@@ -326,6 +326,13 @@ describe('get_legal_act', () => {
     expect(searchOf((out['edition'] as { readonly shown: { readonly url: string } }).shown.url)).toEqual({ doc: 'f900012' })
   })
 
+  it('says when the status comes from a repeal reviewed by hand, and which law did it', async () => {
+    const context = actContext()
+    const out = await read({ act: { ...context.act, actId: '50717', status: 'abrogat' } })
+    expect(out['reportedStatus']).toMatchObject({ value: 'abrogat', origin: 'reviewed-repeal', repealedBy: { citation: 'Legea nr. 169/2026', url: `${SITE}/legislation/acts/2861289` } })
+    expect((await read())['reportedStatus']).toMatchObject({ repealedBy: null })
+  })
+
   it('lists the editions newest first, with on-site links only for those with text here', async () => {
     const editions = (await read())['editions'] as { readonly total: number; readonly rows: readonly { readonly documentId: string; readonly textOnSite: boolean; readonly onScreen: boolean; readonly url: string | null }[] }
     expect(editions.total).toBe(3)
