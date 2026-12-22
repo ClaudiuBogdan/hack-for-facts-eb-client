@@ -34,6 +34,9 @@ export const electionsCatalogKeys = {
       },
     ] as const,
   contest: (contestKey: string) => [...ALL, 'contest', contestKey] as const,
+  /** The deciding results of one kind of election, for the strip of years. */
+  editions: (targets: readonly { readonly contestKey: string | null; readonly occurrenceKey: string; readonly office: string }[]) =>
+    [...ALL, 'editions', targets.map(({ contestKey, occurrenceKey, office }) => ({ contestKey, occurrenceKey, office }))] as const,
   /** A contest's own figures: everything the read sends, all of it from the contest's record. */
   result: (target: { readonly contestKey: string | null; readonly occurrenceKey: string; readonly office: string; readonly placeKey: string }) =>
     [...ALL, 'result', target.contestKey, { occurrenceKey: target.occurrenceKey, office: target.office, placeKey: target.placeKey }] as const,

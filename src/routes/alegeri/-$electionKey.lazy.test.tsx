@@ -69,6 +69,15 @@ describe('the /alegeri/$electionKey route page', () => {
     expect(propsOfLastRender()).not.toHaveProperty('initialContests')
   })
 
+  it('hands over the results, and the contests read without filters apart from the list’s own', () => {
+    state.params = { electionKey: 'ro:local:2024' }
+    state.search = { functie: 'mayor' }
+    state.loaderData = { ...loaderDataFor('ro:local:2024', {}), seed: { results: [] } }
+    render(<RoutePage />)
+    expect(propsOfLastRender()).toMatchObject({ seed: { results: [] }, openingContests: { occurrenceKey: DAY, page: PAGE } })
+    expect(propsOfLastRender()).not.toHaveProperty('initialContests')
+  })
+
   it('never seeds another event’s page', () => {
     state.params = { electionKey: 'ro:local:2020' }
     state.search = {}

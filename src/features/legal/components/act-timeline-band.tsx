@@ -81,8 +81,8 @@ export function ActTimelineBand({ timeline, complete = true, available = true }:
           Evenimentele marcate „Monitorul Oficial” sunt susținute de o publicare
           în Monitor; cele marcate „Portal” provin din evidența Portal
           Legislativ. Unele trimiteri ale instanțelor la modificări sau completări
-          sunt omise; trimiterile la abrogări și evenimentele de statut
-          înregistrate sunt păstrate.
+          sunt omise. Trimiterile la abrogări sunt păstrate; abrogările totale
+          susținute doar de o trimitere, fără marcajul Portalului, sunt omise.
         </Trans>
       }
     >

@@ -10,8 +10,11 @@ import type {
   ElectionResult,
   ElectionsCatalogSearch,
 } from '@/schemas/elections-catalog'
-import { officeTotalTarget, selectBallotDay } from '../lib/election-days'
+import { readMayoraltyEdition } from '../analytics/api/elections-analytics-api'
+import { ballotDaysOf } from '../lib/election-days'
 import { electionResultTarget } from '../lib/elections-catalog-keys'
+import { mayorCountsOf, mayorYearOf, questionSource, seedKeyOfSource, type ElectionSeed, type ResultSource } from '../results/lib/election-views'
+import { contestsAskedFor, firstScreenOf } from '../results/lib/first-screen'
 import { fetchElectionContest, fetchElectionContests, fetchElectionEvent, fetchElectionEvents, fetchElectionResult } from './elections-catalog-api'
 
 /**
@@ -53,38 +56,48 @@ export async function readElectionEventsForSsr(search: ElectionsCatalogSearch, s
   return settle('events', () => fetchElectionEvents(search, deadline(signal)))
 }
 
-export interface NationalResultSeed {
-  readonly activatedAt: string
-  readonly scopeKey: string
-  readonly occurrenceKey: string
-  readonly office: string
-  readonly result: ElectionResult | null
-}
-
 export interface ElectionEventServerRead {
-  readonly national?: NationalResultSeed
   /** `null`: the API has no such event. Absent: the read failed. */
   readonly event?: ElectionEvent | null
-  /** The day's first contests, read for this day's key. Absent: the read failed, or the address names no day of the event. */
-  readonly contests?: { readonly occurrenceKey: string; readonly page: ElectionContestPage }
+  /** The results the page opens on, each under the key it was read for; one that failed is left out. */
+  readonly seed?: ElectionSeed
+  /** The first contests of a day, where the page opens on them: read for this day's key. Absent: not asked for, or the read failed. */
+  readonly contests?: { readonly occurrenceKey: string; readonly search: ElectionContestsSearch; readonly page: ElectionContestPage }
 }
 
-/** The event, then the contests of the day the address names: a failed contest list never takes the event with it. */
-export async function readElectionEventForSsr(eventKey: string, search: ElectionContestsSearch, signal: AbortSignal): Promise<ElectionEventServerRead> {
+/**
+ * The event, then what its first screen needs, inside one deadline. The mayoralties are read beside the event, since the
+ * event's key names their year, and only their few counted lines are kept: the locality table never enters the HTML. A
+ * result or a list that fails or comes late leaves the event standing.
+ */
+export async function readElectionEventForSsr(eventKey: string, search: ElectionContestsSearch, signal: AbortSignal, readable: ElectionContestsSearch = search): Promise<ElectionEventServerRead> {
   const budget = deadline(signal)
+  const year = mayorYearOf({ eventKey })
+  // Also where the address names another office: the figures and the map beside it are the mayoralties'.
+  const counting = year === null ? undefined : settle('mayoralties', async () => mayorCountsOf(await readMayoraltyEdition(year, budget)))
   const event = await settle('event', () => fetchElectionEvent(eventKey, budget))
   if (!event) return event === null ? { event: null } : {}
-  const day = selectBallotDay(event, search.data)
-  if (!day) return { event }
-  const target = officeTotalTarget(event, day, search)
-  const [page, result] = await Promise.all([
-    settle('contests', () => fetchElectionContests(day.occurrenceKey, search, budget)),
-    target ? settle('result', () => fetchElectionResult(target, budget))
-      : undefined,
+  const asked = contestsAskedFor(event, search, readable)
+  const readSources = (sources: readonly ResultSource[]) =>
+    Promise.all(
+      sources.map(async (source) => {
+        const result = await settle('result', () => fetchElectionResult(source.target, budget))
+        return result === undefined ? [] : [{ key: seedKeyOfSource(source), result }]
+      }),
+    )
+  const [page, mayors, read] = await Promise.all([
+    asked ? settle('contests', () => fetchElectionContests(asked.occurrenceKey, asked.search, budget)) : undefined,
+    counting,
+    readSources(firstScreenOf(event, search)),
   ])
-  return { event, ...(page ? { contests: { occurrenceKey: day.occurrenceKey, page } } : {}),
-    ...(target && result !== undefined ? { national: { occurrenceKey: target.occurrenceKey, office: target.office, scopeKey: target.jurisdiction.placeKey, activatedAt: target.activatedAt, result } } : {}) }
-
+  const [first] = ballotDaysOf(event)
+  const answers = event.family === 'referendum' && page && first ? await readSources(page.items.map((contest) => questionSource(first, contest))) : []
+  const results = [...read, ...answers].flat()
+  return {
+    event,
+    ...(results.length > 0 || mayors ? { seed: { results, ...(mayors ? { mayors } : {}) } } : {}),
+    ...(asked && page ? { contests: { ...asked, page } } : {}),
+  }
 }
 
 export interface ElectionContestServerRead {
