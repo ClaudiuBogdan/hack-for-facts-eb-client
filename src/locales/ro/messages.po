@@ -46576,6 +46576,10 @@ msgstr "nu avem metadate de acoperire; ziua nu este confirmată"
 msgid "Nu avem nicio formă a textului acestui act."
 msgstr "Nu avem nicio formă a textului acestui act."
 
+#: src/features/legal/lib/legal-vocabulary.ts:114
+msgid "Nu avem o dovadă sigură că actul este în vigoare sau abrogat."
+msgstr "Nu avem o dovadă sigură că actul este în vigoare sau abrogat."
+
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:522
 #~ msgid "Nu avem situații financiare disponibile pentru acest ONG."
 #~ msgstr "Nu avem situații financiare disponibile pentru acest ONG."
@@ -61082,6 +61086,11 @@ msgstr "stare necunoscută"
 msgid "Stare necunoscută"
 msgstr "Stare necunoscută"
 
+#: src/features/legal/lib/legal-vocabulary.ts:111
+msgctxt "legal act"
+msgid "Stare necunoscută"
+msgstr "Stare necunoscută"
+
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:74
 #~ msgid "Stare ONRC"
 #~ msgstr "Stare ONRC"
@@ -61432,10 +61441,6 @@ msgstr "Statusul indică dacă un răspuns oficial este înregistrat în sursa p
 #: src/features/legal/components/legislation-acts-directory.tsx:282
 #~ msgid "Statut"
 #~ msgstr "Statut"
-
-#: src/features/legal/lib/legal-vocabulary.ts:100
-msgid "Statut necunoscut"
-msgstr "Statut necunoscut"
 
 #: src/routes/legislation/acts/$actId.tsx:44
 #~ msgid "Statut, date cheie și dovada publicării în Monitorul Oficial."

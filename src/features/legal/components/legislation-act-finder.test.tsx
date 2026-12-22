@@ -143,6 +143,23 @@ describe('LegislationActFinder', () => {
     expect(notes).not.toHaveTextContent(/Potriviri după numărul și denumirea actelor/)
   })
 
+  it('marks an act the server calls unknown, with the reason on asking, and nothing for one with no status yet (owner, 22 December 2026)', async () => {
+    const { fetchLegalSearch } = await import('../api/legal-search-api')
+    const hit = (actId: string, name: string, status: 'necunoscut' | null) => {
+      const one = actHit(actId, name, 'lege', 'parlamentul')
+      return { ...one, act: { ...one.act, status } }
+    }
+    vi.mocked(fetchLegalSearch).mockResolvedValueOnce(answer([hit('73639', 'Legea nr. 165/2016', 'necunoscut'), hit('2929235', 'Legea nr. 224/2026', null)]))
+    render(<LegislationActFinder search={{ q: 'dare în plată' }} />)
+
+    const rowOf = async (name: string) => (await screen.findByRole('link', { name })).closest('li') as HTMLElement
+    const mark = within(await rowOf('Legea nr. 165/2016')).getByRole('button', { name: 'Stare necunoscută' })
+    expect(within(await rowOf('Legea nr. 224/2026')).queryByText('Stare necunoscută')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    fireEvent.focus(mark)
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Nu avem o dovadă sigură că actul este în vigoare sau abrogat.'))
+  })
+
   describe('the act a citation names (round 2)', () => {
     const LAW = { kind: 'act', value: '30412', label: 'Legea nr. 53/2003', score: 1, hint: 'modificat' } as const
 
@@ -815,7 +832,7 @@ describe('LegislationActFinder', () => {
       expect(notes).toHaveTextContent(/Potriviri după cuvintele din numele, titlul și textul actelor/)
       expect(notes).not.toHaveTextContent(/Căutarea în textul legilor nu este încă disponibilă/)
       // A null status shows no badge, a null in-degree no „citat de".
-      expect(screen.queryByText('Necunoscut')).not.toBeInTheDocument()
+      expect(screen.queryByText('Stare necunoscută')).not.toBeInTheDocument()
       expect(screen.queryByText(/citat de/)).not.toBeInTheDocument()
     })
 
