@@ -547,7 +547,7 @@ msgstr "(real)"
 msgid "(restul, nelistat)"
 msgstr "(the rest, not listed)"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:26
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:46
 msgid "(rezultat derivat din voturi)"
 msgstr "(result derived from votes)"
 
@@ -4603,7 +4603,7 @@ msgstr "{name} (CUI {code})"
 msgid "{name} a fost întreprindere publică; nu mai apare în listele întreprinderilor publice."
 msgstr "{name} was a public enterprise; it no longer appears on the lists of public enterprises."
 
-#: src/routes/procurement/suppliers/$cui.tsx:104
+#: src/routes/procurement/suppliers/$cui.tsx:106
 msgid "{name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 msgstr "{name} as a supplier to the state: which institutions buy from the firm, what it sells, where, how it wins and with whom, from SEAP."
 
@@ -5287,6 +5287,10 @@ msgstr "{total, plural, one {At least half have the same value ({median}). {othe
 #: src/features/map-analysis/components/unusual-section.tsx:77
 msgid "{total, plural, one {At least half of the values above zero have the same value ({median}). {others} has another.} other {At least half of the values above zero have the same value ({median}). {others} have another.}}"
 msgstr "{total, plural, one {At least half of the values above zero have the same value ({median}). {others} has another.} other {At least half of the values above zero have the same value ({median}). {others} have another.}}"
+
+#: src/features/parliament/components/member-interventii-tab.tsx:138
+msgid "{total, plural, one {intervenție} few {intervenții} other {de intervenții}}"
+msgstr "{total, plural, one {speech} other {speeches}}"
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:540
 #~ msgid "{total, plural, one {număr apărut în {year}} few {numere apărute în {year}} other {de numere apărute în {year}}}"
@@ -7518,7 +7522,7 @@ msgstr "The organisation's purchases did not load. This says nothing about it."
 #~ msgid "Achizițiile publice ale instituției {name}: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP."
 #~ msgstr "The public procurement of {name}: what it buys, from which firms and counties, when and how, from SEAP."
 
-#: src/routes/procurement/institutions/$cui.tsx:104
+#: src/routes/procurement/institutions/$cui.tsx:107
 msgid "Achizițiile publice ale instituției {name}: ce cumpără, de la ce firme, când și cum, din SEAP."
 msgstr "Public procurement of {name}: what it buys, from which firms, when and how, from SEAP."
 
@@ -7526,7 +7530,7 @@ msgstr "Public procurement of {name}: what it buys, from which firms, when and h
 #~ msgid "Achizițiile publice ale unei instituții: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP."
 #~ msgstr "The public procurement of an institution: what it buys, from which firms and counties, when and how, from SEAP."
 
-#: src/routes/procurement/institutions/$cui.tsx:105
+#: src/routes/procurement/institutions/$cui.tsx:108
 msgid "Achizițiile publice ale unei instituții: ce cumpără, de la ce firme, când și cum, din SEAP."
 msgstr "An institution's public procurement: what it buys, from which firms, when and how, from SEAP."
 
@@ -8236,7 +8240,7 @@ msgstr "The activity declared in the {year} financial statements. No clear field
 msgid "Activitatea în plen pe zile"
 msgstr "Plenary activity by day"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:230
+#: src/features/parliament/components/member-interventii-tab.tsx:231
 msgid "Activitatea în plen pe zile ({year})"
 msgstr "Plenary activity by day ({year})"
 
@@ -8998,9 +9002,14 @@ msgid "Afișate {loadedCount} din {groupCount} părți — derulează sau apasă
 msgstr "Parts shown: {loadedCount} of {groupCount} — scroll or press for the rest."
 
 #. placeholder {0}: speeches.length
+#: src/features/parliament/components/member-interventii-tab.tsx:292
+msgid "Afișate <0>{0}</0> din <1>{total}</1> {speechesNoun}"
+msgstr "Showing <0>{0}</0> of <1>{total}</1> {speechesNoun}"
+
+#. placeholder {0}: speeches.length
 #: src/features/parliament/components/member-interventii-tab.tsx:291
-msgid "Afișate <0>{0}</0> din <1>{total}</1> intervenții"
-msgstr "Showing <0>{0}</0> of <1>{total}</1> speeches"
+#~ msgid "Afișate <0>{0}</0> din <1>{total}</1> intervenții"
+#~ msgstr "Showing <0>{0}</0> of <1>{total}</1> speeches"
 
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:406
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:823
@@ -11607,7 +11616,7 @@ msgstr "Zoom in"
 #: src/features/national-budget/home/components/person-budgets.tsx:431
 #: src/features/ngos/registry/components/registry-filters.tsx:437
 #: src/features/parliament/components/bills-stages-controls.tsx:262
-#: src/features/parliament/components/member-interventii-tab.tsx:234
+#: src/features/parliament/components/member-interventii-tab.tsx:235
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:152
 #: src/features/procurement/components/analytics/analytics-filters.tsx:559
 #: src/features/procurement/components/buyer/buyer-bands.tsx:321
@@ -12015,7 +12024,7 @@ msgstr "Articles"
 msgid "as of the release"
 msgstr "as of the release"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:237
+#: src/features/parliament/components/member-interventii-tab.tsx:238
 msgid "Ascunde"
 msgstr "Hide"
 
@@ -14473,7 +14482,7 @@ msgstr "the day's capture has not yet been completed after closing"
 msgid "Caracter"
 msgstr "Type of law"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:260
+#: src/features/parliament/components/member-interventii-tab.tsx:261
 msgid "Cardurile afișează rezumatul fiecărei luări de cuvânt; transcrierea completă apare acolo unde a fost încărcată din stenogramă. Acolo unde intervenția are o poziție dovedită în stenogramă, cardul duce la locul ei exact în textul integral al ședinței."
 msgstr "Each card shows a summary of the speech; the full transcript appears where it was loaded from the record of proceedings. Where the speech has a proven position in the record, the card links to its exact place in the sitting's full text."
 
@@ -15256,7 +15265,7 @@ msgstr "Search the groups"
 msgid "Caută în intervenții"
 msgstr "Search the speeches"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:209
+#: src/features/parliament/components/member-interventii-tab.tsx:210
 msgid "Caută în intervențiile parlamentarului"
 msgstr "Search this member's speeches"
 
@@ -15495,7 +15504,7 @@ msgstr "Search for a bill by title or number"
 #~ msgid "Caută un set de date INS"
 #~ msgstr "Caută un set de date INS"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:210
+#: src/features/parliament/components/member-interventii-tab.tsx:211
 msgid "Caută un subiect (ex. buget, educație)…"
 msgstr "Search a topic (e.g. budget, education)…"
 
@@ -15942,7 +15951,7 @@ msgstr "What the state buys<0/>and from whom"
 msgid "Ce cumpără, pe categorii"
 msgstr "What it buys, by category"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:48
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:71
 msgid "Ce cuprinde „Alte liste”"
 msgstr "What “Other lists” includes"
 
@@ -30854,7 +30863,7 @@ msgstr "Each main authorising officer, with its subordinate institutions togethe
 msgid "Fiecare pătrat e un leu din 100."
 msgstr "Each square is one leu out of 100."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:243
+#: src/features/parliament/components/member-interventii-tab.tsx:244
 msgid "Fiecare pătrat este o zi; intensitatea arată câte intervenții a avut parlamentarul. Faceți clic pe o zi pentru a filtra lista."
 msgstr "Each square is a day; the shade shows how many speeches the member made. Click a day to filter the list."
 
@@ -35565,7 +35574,7 @@ msgstr "Load more"
 msgid "Încarcă mai multe documente"
 msgstr "Load more documents"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:356
+#: src/features/parliament/components/member-interventii-tab.tsx:357
 msgid "Încarcă mai multe intervenții"
 msgstr "Load more speeches"
 
@@ -37264,13 +37273,13 @@ msgstr "Plenary speech"
 msgid "Intervenții"
 msgstr "Speeches"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:174
+#: src/features/parliament/components/member-interventii-tab.tsx:175
 #: src/features/parliament/lib/member-detail-nav.ts:56
 #: src/features/parliament/lib/member-detail-nav.ts:86
 msgid "Intervenții în plen"
 msgstr "Plenary speeches"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:177
+#: src/features/parliament/components/member-interventii-tab.tsx:178
 msgid "Intervențiile înregistrate ale {memberName} în dezbaterile plenului, grupate pe ședințe."
 msgstr "{memberName}'s recorded speeches in plenary debates, grouped by sitting."
 
@@ -44023,7 +44032,7 @@ msgstr "No plenary speeches in the last 12 months."
 msgid "Nicio intervenție nu corespunde criteriilor selectate."
 msgstr "No speech matches the selected criteria."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:365
+#: src/features/parliament/components/member-interventii-tab.tsx:366
 msgid "Nicio intervenție nu corespunde filtrelor selectate."
 msgstr "No speech matches the selected filters."
 
@@ -46608,7 +46617,7 @@ msgstr "There are no published voting records for this member."
 msgid "Nu există intervenții consemnate pentru anul {year}."
 msgstr "There are no recorded speeches for {year}."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:367
+#: src/features/parliament/components/member-interventii-tab.tsx:368
 msgid "Nu există intervenții publicate pentru acest parlamentar."
 msgstr "There are no published speeches for this member."
 
@@ -47491,7 +47500,7 @@ msgstr "A pixel-art page, freshly written, waving"
 msgid "O filă desenată în pixeli, ruptă în două, care strânge ochii"
 msgstr "A pixel-art page, torn in two, squeezing its eyes shut"
 
-#: src/routes/procurement/suppliers/$cui.tsx:105
+#: src/routes/procurement/suppliers/$cui.tsx:107
 msgid "O firmă ca furnizor al statului: ce instituții cumpără de la ea, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 msgstr "A firm as a supplier to the state: which institutions buy from it, what it sells, where, how it wins and with whom, from SEAP."
 
@@ -49647,7 +49656,7 @@ msgstr "Participation report"
 msgid "Partid cu partid"
 msgstr "Party by party"
 
-#: src/features/elections/analytics/components/mayoralty-ranking.tsx:23
+#: src/features/elections/analytics/components/mayoralty-ranking.tsx:43
 msgid "Partid sau alianță"
 msgstr "Party or alliance"
 
@@ -54137,7 +54146,7 @@ msgid "Putere"
 msgstr "Strength"
 
 #. placeholder {0}: getChamberLabel(member.chamber)
-#: src/features/parliament/components/member-interventii-tab.tsx:181
+#: src/features/parliament/components/member-interventii-tab.tsx:182
 msgid "Puteți consulta și lista completă de voturi din <0>{0}</0> sau puteți <1>căuta în toate stenogramele Parlamentului</1>."
 msgstr "You can also see the full list of votes in <0>{0}</0> or <1>search all of Parliament's records</1>."
 
@@ -57636,7 +57645,7 @@ msgstr "Loading the SEAP records"
 msgid "Se încarcă intervenția"
 msgstr "Loading the speech"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:272
+#: src/features/parliament/components/member-interventii-tab.tsx:273
 msgid "Se încarcă intervențiile"
 msgstr "Loading speeches"
 
@@ -57801,7 +57810,7 @@ msgstr "loading…"
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:76
 #: src/features/ngos/registry/components/registry-answer.tsx:431
 #: src/features/parliament/components/list-later-page-failed.tsx:28
-#: src/features/parliament/components/member-interventii-tab.tsx:354
+#: src/features/parliament/components/member-interventii-tab.tsx:355
 #: src/features/parliament/components/member-voting-tab.tsx:246
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:429
 #: src/features/parliament/components/stenograme-list-parts.tsx:171
@@ -61298,7 +61307,7 @@ msgstr "transcript"
 #~ msgid "Stenograma acestei ședințe nu conține titluri de ordine de zi tipărite, așa că nu putem construi un cuprins din ea."
 #~ msgstr "Stenograma acestei ședințe nu conține titluri de ordine de zi tipărite, așa că nu putem construi un cuprins din ea."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:322
+#: src/features/parliament/components/member-interventii-tab.tsx:323
 msgid "Stenograma completă a ședinței"
 msgstr "The sitting's full record"
 

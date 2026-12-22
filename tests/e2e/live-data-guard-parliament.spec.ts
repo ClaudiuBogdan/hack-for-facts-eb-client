@@ -360,7 +360,7 @@ test.describe('Live-data guard (parliament)', () => {
 
   // ── interventii (member speeches) ──────────────────────────────────────────
 
-  /** Read the interventii list count line, or null when it never renders. */
+  /** Read the interventii list count line, or null when no speech loads. A count line with other words fails. */
   async function readSpeechTotal(page: import('@playwright/test').Page) {
     const heading = await page
       .getByRole('heading', { level: 1 })
@@ -369,15 +369,17 @@ test.describe('Live-data guard (parliament)', () => {
       .then(() => true)
       .catch(() => false)
     if (!heading) return null
-    const countLine = page.getByText(/din\s+[\d.]+\s+intervenții/)
-    const shown = await countLine
+    const listed = await page
+      .locator('main article')
       .first()
       .waitFor({ state: 'visible', timeout: 20000 })
       .then(() => true)
       .catch(() => false)
-    if (!shown) return null
-    const text = (await countLine.first().textContent()) ?? ''
-    const raw = text.match(/din\s+([\d.]+)\s+intervenții/)?.[1] ?? ''
+    if (!listed) return null
+    const countLine = page.getByText(/din\s+[\d.]+\s+(?:de\s+)?intervenții/).first()
+    await expect(countLine).toBeVisible()
+    const text = (await countLine.textContent()) ?? ''
+    const raw = text.match(/din\s+([\d.]+)\s+(?:de\s+)?intervenții/)?.[1] ?? ''
     return Number(raw.replace(/\./g, ''))
   }
 
