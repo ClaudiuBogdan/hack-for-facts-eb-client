@@ -936,6 +936,33 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     );
   });
 
+  it('on a phone, folds an owner’s controls above the map and opens them in place, never over it', async () => {
+    mockIsMobile.mockReturnValue(true);
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={createMapState()}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+        bar={<div data-testid="editor-bar" />}
+        mobileControlsDefaultCollapsed={true}
+      />
+    );
+
+    expect(screen.queryByText('Series Panel')).not.toBeInTheDocument();
+    expect(screen.getByTestId('editor-bar')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show Map Controls' }));
+    expect(screen.getByText('Series Panel')).toBeInTheDocument();
+    // The public page's overlay is `absolute` with a scrim; the editor's panel stays in the page's flow.
+    expect(screen.getByRole('complementary')).not.toHaveClass('absolute');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Map Controls' }));
+    expect(screen.queryByText('Series Panel')).not.toBeInTheDocument();
+  });
+
   it('does not show top-level toggle on desktop and renders controls directly', async () => {
     mockIsMobile.mockReturnValue(false);
     const setMapState = vi.fn();

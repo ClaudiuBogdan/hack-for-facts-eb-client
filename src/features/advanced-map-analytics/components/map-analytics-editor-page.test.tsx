@@ -349,6 +349,8 @@ describe('MapAnalyticsEditorPage', () => {
         mapDescription: '## Saved map description',
         bundledGroupedSeriesData: groupedSeriesData,
         bundledRemoteBaseSeriesHash: expect.any(String),
+        // On a phone the map comes first; its controls open with a tap.
+        mobileControlsDefaultCollapsed: true,
       })
     );
     // „Setări hartă” is gone: the panel's gear has nothing to open.

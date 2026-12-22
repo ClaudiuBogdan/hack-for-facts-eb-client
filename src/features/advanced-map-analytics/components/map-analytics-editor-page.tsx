@@ -677,6 +677,8 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
         mapZoomOverride={viewportRestore.mapZoom}
         mapCenterOverride={viewportRestore.mapCenter}
         onMapViewportChange={handleMapViewportChange}
+        // On a phone the open controls would push the map a screen and a half down.
+        mobileControlsDefaultCollapsed
         bar={
           <MapEditorBar
             typedTitle={typedTitle}
