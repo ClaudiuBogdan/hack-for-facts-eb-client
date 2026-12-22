@@ -152,6 +152,29 @@ describe('a parliament', () => {
   })
 })
 
+describe('a county in the address', () => {
+  const NOTE = /doar totalurile naționale/u
+
+  it('is not denied to a result that is late or failed, nor to one whose counties stand further down', async () => {
+    const modern = election('presidential', 2025, [['2025-05-04', { offices: [office('president')] }], ['2025-05-18', { round: 'r2', kind: 'runoff', offices: [office('president')] }]])
+    api.fetchElectionResult.mockImplementation(async (target) => {
+      if (target.occurrenceKey.endsWith('05-18')) throw new Error('down')
+      return FIRST
+    })
+    const { unmount } = open(modern, { zona: 'CJ' })
+    expect(await screen.findByRole('region', { name: 'Pe județe' })).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText(NOTE)).toBeNull()
+    unmount()
+
+    const old = election('parliamentary', 2012, [['2012-12-09', { offices: [{ ...office('chamber', true, 44), firstCountyTotal: 'county:AB' }, { ...office('senate', true, 43), firstCountyTotal: 'county:AB' }] }]])
+    api.fetchElectionResult.mockImplementation(byChamber)
+    open(old, { total: 'senate', zona: 'CJ' })
+    expect(await screen.findByRole('region', { name: 'Rezultatul dintr-un județ' })).toBeInTheDocument()
+    expect(screen.queryByText(NOTE)).toBeNull()
+  })
+})
+
 describe('a local election', () => {
   it('opens on the mayoralties it counts, with the place search under them', async () => {
     api.fetchElectionResult.mockResolvedValue(chamber('PARTIDUL SOCIAL DEMOCRAT', 'PARTIDUL NAȚIONAL LIBERAL'))
@@ -208,7 +231,7 @@ describe('a local election', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Alegeri locale parțiale 2025')
     const cards = within(screen.getByRole('region', { name: 'Scrutinele' })).getAllByRole('link')
     expect(cards[0]).toHaveTextContent(/PrimarVictoria \(Iași\)PNL61\.6%PSD32\.0%/u)
-    expect(cards[1]).toHaveTextContent('Clasamentul nu e calculat')
+    expect(cards[1]).toHaveTextContent('Primul la voturi: necalculat')
     expect(head().queryByRole('img')).toBeNull()
   })
 })

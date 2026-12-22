@@ -129,7 +129,7 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
   const mapped = views.filter(hasCounties)
   const drawn = entries.filter((entry) => entry.source.kind === 'mayoralties' || ballotOf(entry.source) !== null).map((entry) => entry.source.office)
   const listDay = selectBallotDay(event, search.data) ?? selectBallotDay(event, undefined)
-  const countyOffices = countyOnlyOffices(event, listDay, drawn, search.zona)
+  const countyOffices = countyOnlyOffices(event, listDay, drawn, search)
   const counted = turnoutViewOf(view, views)
   const isLocal = event.family === 'local'
   const nothing = entries.length === 0 && listing === 'ready'
@@ -139,6 +139,7 @@ function Election({ event, search, onSearchChange, initialContests, openingConte
       views={mapped}
       event={event}
       leading={leading?.source ?? null}
+      countryOnly={leading?.source.kind === 'result' && ballotOf(leading.source) === null && !countyOffices.includes(leading.source.office)}
       edition={edition}
       onEditionRetry={editionFailed ? retry : null}
       county={search.zona}

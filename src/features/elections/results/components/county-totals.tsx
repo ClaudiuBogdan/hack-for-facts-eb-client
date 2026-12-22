@@ -7,7 +7,7 @@ import { placeName } from '../../analytics/lib/display-name'
 import { fetchElectionScopePlaces, type ElectionResultTarget } from '../../api/elections-catalog-api'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { officeLabel } from '../../catalog/elections-catalog-text'
-import { officeTotalTarget } from '../../lib/election-days'
+import { countyOnlyOffices, officeTotalTarget } from '../../lib/election-days'
 import { OfficeCountyResult, SectorsNote } from './office-county-result'
 import { ResultBand } from './result-frame'
 
@@ -54,6 +54,8 @@ export function CountyTotals({ event, day, offices, search, onSearchChange }: {
   const { placeKey } = target.jurisdiction
   const county = placeKey.startsWith(COUNTY) ? placeKey.slice(COUNTY.length) : undefined
   const counties = places.data ?? []
+  const hasCountry = day.offices.find((entry) => entry.office === office)?.hasNationalTotals !== false
+  const canLeave = hasCountry && countyOnlyOffices(event, day, [], {}).includes(office)
   return (
     <ResultBand
       id="totaluri-judet"
@@ -64,8 +66,8 @@ export function CountyTotals({ event, day, offices, search, onSearchChange }: {
       <label className="grid w-fit gap-1 text-xs text-muted-foreground">
         <Trans>Județ</Trans>
         <select value={county ?? ''} onChange={(changed) => onSearchChange({ ...search, zona: changed.target.value || undefined })} className="h-11 max-w-full rounded-md border bg-background px-3 text-base text-foreground md:text-sm">
-          {/* Without a chosen county, or to leave one: an office with no total for the country opens on its first. */}
-          {search.zona || !county ? <option value="">{t`Alege un județ`}</option> : null}
+          {/* Only where the section stays without a county: an office with no total for the country opens on its first. */}
+          {canLeave || !county ? <option value="">{t`Alege un județ`}</option> : null}
           {county && !counties.some((place) => place.placeKey === placeKey) ? <option value={county}>{county}</option> : null}
           {counties.map((place) => (
             <option key={place.placeKey} value={place.placeKey.slice(COUNTY.length)}>

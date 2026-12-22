@@ -70826,10 +70826,6 @@ msgstr "Who won the most mayoralties, at each election"
 msgid "Cine a fost primul în fiecare județ"
 msgstr "Who came first in each county"
 
-#: src/features/elections/results/components/contest-cards.tsx:42
-msgid "Clasamentul nu e calculat"
-msgstr "The ranking is not computed"
-
 #: src/features/elections/results/lib/election-words.ts:31
 msgid "Consiliile locale"
 msgstr "Local councils"

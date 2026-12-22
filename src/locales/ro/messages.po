@@ -70822,10 +70822,6 @@ msgstr "Cine a câștigat cele mai multe primării, la fiecare alegere"
 msgid "Cine a fost primul în fiecare județ"
 msgstr "Cine a fost primul în fiecare județ"
 
-#: src/features/elections/results/components/contest-cards.tsx:42
-msgid "Clasamentul nu e calculat"
-msgstr "Clasamentul nu e calculat"
-
 #: src/features/elections/results/lib/election-words.ts:31
 msgid "Consiliile locale"
 msgstr "Consiliile locale"

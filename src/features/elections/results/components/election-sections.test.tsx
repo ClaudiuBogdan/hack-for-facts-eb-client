@@ -112,24 +112,49 @@ describe('an office’s totals in one county', () => {
     expect(onSearchChange).toHaveBeenCalledWith({ zona: undefined })
   })
 
+  it('has no way out of a county where the section would not outlive it, or would open on another', async () => {
+    api.fetchElectionResult.mockResolvedValue(seats)
+    const alba = event({ eventKey: 'ro:parliamentary:2016', family: 'parliamentary', year: 2016, occurrences: [occurrence('parliamentary', 2016, '2016-12-11', { offices: [office('chamber', { contests: 2 })] })] })
+    const { unmount } = draw(<CountyTotals event={alba} day={alba.occurrences[0]!} offices={['chamber']} search={{ total: 'chamber', zona: 'AB' }} onSearchChange={onSearchChange} />)
+    expect(await screen.findByRole('option', { name: 'Alba' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Alege un județ' })).toBeNull()
+    unmount()
+    totals(old, { zona: 'CJ' })
+    expect(await screen.findByRole('option', { name: 'Cluj' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Alege un județ' })).toBeNull()
+  })
+
+  it('gives the votes for a county’s mayors without that round’s own count of town halls, or a defect of it', async () => {
+    const mayors = event({ eventKey: 'ro:local:2000', year: 2000, occurrences: [occurrence('local', 2000, '2000-06-04', { offices: [office('mayor')] })] })
+    api.fetchElectionResult.mockResolvedValue(result({ tallies: [votes('PARTIDUL DEMOCRAT', '100', '60.00'), votes('PARTIDUL DEMOCRAT', '9', null, { measure: 'mandates', allocationPhase: 'final', status: 'SUSPECT' })], turnout: [turnout('valid', '100')], race: null }))
+    draw(<CountyTotals event={mayors} day={mayors.occurrences[0]!} offices={['mayor']} search={{ zona: 'CJ' }} onSearchChange={onSearchChange} />)
+    const row = (await screen.findByText('100 de voturi')).closest('li')
+    expect(row).toHaveTextContent(/^PD60\.00%100 de voturi$/u)
+    fireEvent.click(screen.getByRole('button', { name: /De știut despre aceste cifre/u }))
+    expect((await screen.findByText('De știut')).parentElement).not.toHaveTextContent(/Mandatele nu sunt în date|defect cunoscut/u)
+  })
+
   it('is offered for many counties, for an address that names one, and never for by-elections', () => {
     const parliament = (contests: number, kind: ElectionOccurrence['kind'] = 'general') => event({ eventKey: 'ro:parliamentary:2012', family: 'parliamentary', year: 2012, occurrences: [occurrence('parliamentary', 2012, '2012-12-09', { kind, offices: [office('senate', { contests })] })] })
-    const offered = (shown: typeof local, county?: string) => countyOnlyOffices(shown, shown.occurrences[0]!, [], county)
+    const offered = (shown: typeof local, zona?: string, total?: string) => countyOnlyOffices(shown, shown.occurrences[0]!, [], { zona, total })
     expect(offered(parliament(43))).toEqual(['senate'])
     // Alba alone, in the oldest parliaments.
     expect(offered(parliament(1))).toEqual([])
     expect(offered(parliament(1), 'AB')).toEqual(['senate'])
     expect(offered(parliament(43, 'partial'))).toEqual([])
-    expect(countyOnlyOffices(local, local.occurrences[0]!, ['local_council'], 'CJ')).toEqual([])
+    expect(offered(parliament(43, 'partial'), 'CJ')).toEqual([])
+    // An older address that names both still answers (Dolj's mayors, 2017).
+    expect(offered(parliament(43, 'partial'), 'CJ', 'senate')).toEqual(['senate'])
+    expect(countyOnlyOffices(local, local.occurrences[0]!, ['local_council'], { zona: 'CJ' })).toEqual([])
   })
 })
 
 describe('the result by county', () => {
   const counties = { ballot: 'lc2024', counties: [{ code: 'B', votes: [{ line: 'psd', value: 6, share: 0.6, suspect: false }, { line: 'pnl', value: 4, share: 0.4, suspect: false }], whole: 10, verified: true }] }
-  const story = (county?: string) => {
+  const story = (county?: string, countryOnly = false) => {
     const view = councils()
     analytics.fetchMapCounties.mockResolvedValue(counties)
-    draw(<CountyStory event={local} views={[view]} leading={view.source} edition={undefined} onEditionRetry={null} county={county} onCounty={vi.fn()} />)
+    draw(<CountyStory event={local} views={[view]} leading={view.source} countryOnly={countryOnly} edition={undefined} onEditionRetry={null} county={county} onCounty={vi.fn()} />)
     mockAllIsIntersecting(true)
   }
 
@@ -140,6 +165,13 @@ describe('the result by county', () => {
     expect(await screen.findByText('4,567')).toBeInTheDocument()
     expect(screen.getByText(/aceste rezultate privesc sectoarele/u)).toBeInTheDocument()
     expect(api.fetchElectionResult.mock.calls[0]?.[0]).toMatchObject({ office: 'local_council', contestKey: null, jurisdiction: { placeKey: 'county:B' } })
+  })
+
+  it('says an office has no counties only where it has none', async () => {
+    api.fetchElectionResult.mockResolvedValue(null)
+    story('B')
+    expect(await screen.findByRole('heading', { name: 'București: toate cifrele' })).toBeInTheDocument()
+    expect(screen.queryByText(/doar totalurile naționale/u)).toBeNull()
   })
 
   it('says a county the data has not, and offers no contest there', async () => {

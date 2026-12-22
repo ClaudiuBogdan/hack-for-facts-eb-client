@@ -134,6 +134,8 @@ export function electionFigures({ event, view, views, format }: Asked): readonly
   }
   const voted = votedIn(view, 'voted', t`au votat`)
   if (event.family === 'referendum') {
+    // Each question has its own count of participants: with several, „Prezența" gives them under the question's name.
+    if (views.length > 1) return []
     const registered = view.result && turnoutOf(view.result, 'registered')
     return [...voted, ...(registered ? [{ key: 'registered', value: short(Number(registered.value)), label: t`înscriși pe liste`, suspect: registered.status === 'SUSPECT' }] : [])]
   }

@@ -56,10 +56,12 @@ const FEW_CONTESTS = 2
  * The offices with totals by county that the map (`drawn`) leaves out: offered where the counties are many, or where the
  * address already names a county.
  */
-export const countyOnlyOffices = (event: ElectionEvent, day: ElectionOccurrence | null, drawn: readonly string[], county: string | undefined): readonly string[] => {
-  if (day === null || day.kind === 'partial' || day.kind === 'repeat') return []
+export const countyOnlyOffices = (event: ElectionEvent, day: ElectionOccurrence | null, drawn: readonly string[], { zona: county, total }: Pick<ElectionContestsSearch, 'zona' | 'total'>): readonly string[] => {
+  if (day === null) return []
+  const isFew = day.kind === 'partial' || day.kind === 'repeat'
   return day.offices
     .filter((entry) => entry.firstCountyTotal && !drawn.includes(entry.office) && nationalOffices(event, day).includes(entry.office))
-    .filter((entry) => event.family === 'local' || entry.contests > FEW_CONTESTS || county !== undefined)
+    // By-elections answer an address that names both, and are not offered.
+    .filter((entry) => (isFew ? county !== undefined && total === entry.office : event.family === 'local' || entry.contests > FEW_CONTESTS || county !== undefined))
     .map((entry) => entry.office)
 }

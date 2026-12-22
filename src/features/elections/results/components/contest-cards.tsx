@@ -42,7 +42,7 @@ function Card({ contest }: { readonly contest: ElectionContest }) {
         {annulled || contest.replacedBy !== null ? <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{annulled ? t`anulat` : t`înlocuit`}</p> : null}
         {annulled ? null : race === null ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            <Trans>Clasamentul nu e calculat</Trans>
+            <Trans>Primul la voturi: necalculat</Trans>
           </p>
         ) : race.tied ? (
           <p className="mt-2 text-sm text-muted-foreground">

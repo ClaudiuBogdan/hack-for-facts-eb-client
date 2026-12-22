@@ -127,11 +127,13 @@ function BestCounties({ view, results, onChoose }: { readonly view: View; readon
  * The result by county: the map and, beside it, the ranking of the country or of the county chosen. The county is the
  * page's address (`?zona=`), so a shared link opens on it; the result shown starts from the page's own and is chosen here.
  */
-export function CountyStory({ event, views, leading, edition, onEditionRetry, county, onCounty }: {
+export function CountyStory({ event, views, leading, countryOnly, edition, onEditionRetry, county, onCounty }: {
   readonly event: ElectionEvent
   /** The results that can be drawn by county. */
   readonly views: readonly View[]
   readonly leading: ViewSource | null
+  /** The page's office has figures for the whole country and for no county: known from the election's record, not from a read. */
+  readonly countryOnly: boolean
   readonly edition: MayoraltyEdition | undefined
   /** The mayoralty table failed after the server's counts were shown: the map says so. */
   readonly onEditionRetry: (() => void) | null
@@ -158,7 +160,7 @@ export function CountyStory({ event, views, leading, edition, onEditionRetry, co
       aside={views.length > 1 ? <IndicatorToggle label={t`Ce arată harta`} value={view.source.key} onChange={(key) => setPicked({ key, beside: lead })} options={views.map((item) => ({ key: item.source.key, label: sourceLabel(i18n, item.source) }))} className="max-sm:grid-flow-row max-sm:w-full" /> : undefined}
     >
       <div ref={ref}>
-        {county && leading && !views.some((item) => item.source.key === lead) ? (
+        {county && leading && countryOnly ? (
           <p role="status" className="mb-8 border-y border-border/70 py-4 text-sm text-muted-foreground">
             {sourceLabel(i18n, leading)}: <Trans>Pentru această funcție sunt disponibile aici doar totalurile naționale.</Trans>
           </p>

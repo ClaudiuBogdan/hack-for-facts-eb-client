@@ -174,11 +174,11 @@ export interface View {
 export const ballotOf = ({ day, office }: ViewSource): MapBallot | null => ELECTIONS_MAP_BALLOTS.find((ballot) => ballotOccurrence(ballot) === day.occurrenceKey && ballotOffice(ballot) === office) ?? null
 
 /**
- * The figures a source is shown with. The page counts the mayoralties once, in its head: beside the votes for the mayors
+ * The figures an office's total is shown with, for the country or a county. The page counts the mayoralties once, in its head: beside the votes for the mayors
  * a round's own count would contradict it, and what qualifies that count says nothing of the votes.
  */
-function figuresOf(source: ResultSource, result: ElectionResult): ElectionResult {
-  const isVotesOnly = source.key === 'mayor' && result.tallies.some((row) => row.measure === 'votes')
+export function officeFigures(office: string, result: ElectionResult): ElectionResult {
+  const isVotesOnly = office === 'mayor' && result.tallies.some((row) => row.measure === 'votes')
   return isVotesOnly ? { ...result, tallies: result.tallies.filter((row) => row.measure === 'votes') } : result
 }
 
@@ -191,7 +191,7 @@ function rowsOf(source: ResultSource, result: ElectionResult): readonly Contende
 export const isMayoralties = (source: ViewSource): boolean => source.kind === 'mayoralties' || source.key === MAYORS_SEATS
 
 export function viewOf(source: ResultSource, served: ElectionResult): View {
-  const result = figuresOf(source, served)
+  const result = source.key === MAYORS_SEATS || source.target.contestKey !== null ? served : officeFigures(source.office, served)
   const rows = rowsOf(source, result)
   return { source, rows, measure: rows.some((row) => row.votes !== null) ? 'votes' : 'seats', result, ballot: ballotOf(source), missing: 0 }
 }

@@ -7,6 +7,7 @@ import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useContestNotes } from '../../catalog/contest-figures'
 import { useElectionResult } from '../../hooks/use-elections-catalog'
 import { contendersOf } from '../lib/contenders'
+import { officeFigures } from '../lib/election-views'
 import { BallotCounts } from './ballot-counts'
 import { ResultLoading } from './result-frame'
 import { Ranking } from './result-marks'
@@ -28,7 +29,7 @@ export function SectorsNote({ county, office, className }: { readonly county: st
 export function OfficeCountyResult({ target, day }: { readonly target: ElectionResultTarget; readonly day: ElectionOccurrence }) {
   const { i18n } = useLingui()
   const query = useElectionResult(target)
-  const result = query.data
+  const result = query.data && officeFigures(target.office, query.data)
   const notes = useContestNotes(i18n, { status: day.status, office: target.office }, result, 'office')
   if (result === null) {
     return (
