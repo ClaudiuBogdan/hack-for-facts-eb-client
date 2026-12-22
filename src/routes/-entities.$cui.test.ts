@@ -54,7 +54,8 @@ vi.mock('@tanstack/react-router', () => ({
 // The pages a code that is no institution may have of its own; none, unless a test says so.
 const ownPagesMock = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({ ...(await importOriginal<object>()), graphqlQuery: ownPagesMock }))
-const NO_OWN_PAGE = { publicEnterprise: null, company: null, ngoOrganizationProfile: null }
+const NO_PURCHASES = { blocks: [{ recordCount: '0', meta: { answerability: 'served' } }] }
+const NO_OWN_PAGE = { publicEnterprise: null, company: null, ngoOrganizationProfile: null, direct: NO_PURCHASES, awards: NO_PURCHASES }
 
 vi.mock('@tanstack/react-start', () => ({
   createIsomorphicFn: createIsomorphicFnMock,
@@ -833,9 +834,13 @@ describe('entities route', () => {
       })
     })
 
-    it('serves the 503 shell, never a 404, when the own page is not known in time', async () => {
+    it.each([
+      ['its pages', () => undefined],
+      ['its purchases', () => ownPagesMock.mockResolvedValueOnce(NO_OWN_PAGE)],
+    ])('serves the 503 shell, never a 404, when %s are not known in time', async (_read, before) => {
       vi.stubEnv('ENTITY_PAGE_SSR_DEADLINE_MS', '50')
       ownPagesMock.mockImplementation(() => new Promise(() => {}))
+      before()
       const route = await importRoute()
 
       const loaderData = await route.loader(
@@ -844,7 +849,7 @@ describe('entities route', () => {
 
       expect(loaderData.ssrBootstrapStatus).toBe('timed-out')
       expect(setResponseStatusMock).toHaveBeenCalledWith(503)
-      expect(ownPagesMock.mock.calls[0]?.[2]?.signal.aborted).toBe(true)
+      expect(ownPagesMock.mock.lastCall?.[2]?.signal.aborted).toBe(true)
     })
 
     it('never turns a failed read of the own page into a 404', async () => {
