@@ -937,3 +937,25 @@ describe("mapBillDetail canonicalBillKey (gsc-duplicates-20261207)", () => {
     expect(mapBillDetail({ ...goldenBill, canonicalBillKey: null }).canonicalBillId).toBeUndefined();
   });
 });
+
+describe("the law a bill became, for the link to its page", () => {
+  const link = (resolutionStatus: string, actId: string | null) => ({
+    relationshipKind: "becomes_law",
+    resolutionStatus,
+    confidenceLabel: "high",
+    legalAct: actId ? { actId, title: "Legea nr. 423/2023", actType: "lege" } : null,
+  });
+  const actIdOf = (actLinks: ReturnType<typeof link>[]) =>
+    mapBillDetail({ ...goldenBill, actLinks }).lawMilestone?.actId;
+
+  it("counts once a link that both chambers' views of the bill return", () => {
+    expect(actIdOf([link("linked", "145905"), link("linked", "145905")])).toBe("145905");
+  });
+
+  it("gives no page for a law found only in the gazette, and skips it for a linked one", () => {
+    expect(actIdOf([link("linked_mo", null)])).toBeUndefined();
+    expect(actIdOf([link("linked_mo", "9"), link("linked", "145905")])).toBe("145905");
+    // The law itself is still named.
+    expect(mapBillDetail({ ...goldenBill, actLinks: [link("linked_mo", null)] }).lawMilestone?.lawNumber).toBe("423");
+  });
+});

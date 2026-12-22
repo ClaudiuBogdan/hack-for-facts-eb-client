@@ -9,6 +9,7 @@ import { ActAccordion } from './act-accordion'
 import { ActDetailHeader } from './act-detail-header'
 import { bridgeCovers, hasSummaryContent } from '../lib/act-facts'
 import { ActKeyDates } from './act-key-dates'
+import { ActParliamentBand } from './act-parliament-band'
 import { ActPlainSummary } from './act-plain-summary'
 import { ActProvenanceNotes } from './act-provenance-notes'
 import { ActAnchorsBand } from './act-anchors-band'
@@ -128,6 +129,8 @@ export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
             {data.summary ? (
               <ActKeyDates keyDates={data.summary.keyDates} />
             ) : null}
+            {/* Only a law comes from a bill: no other act is asked about. */}
+            {data.actType === 'lege' ? <ActParliamentBand actId={data.actId} /> : null}
             <ActPublicationBand act={data} />
             {/* Bridged on legal_v2: what the previous corpus does not
                 hold for this act says "not available", never "none". */}

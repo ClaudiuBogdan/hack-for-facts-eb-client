@@ -33,8 +33,11 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }))
 
 vi.mock('../hooks/use-legal-act', () => ({ useLegalAct: vi.fn() }))
+// No bill: the page's own rows stand alone. The row has its own test (`act-parliament-band.test.tsx`).
+vi.mock('../hooks/use-legal-act-parliament', () => ({ useLegalActParliament: vi.fn(() => ({ data: null })) }))
 
 import { useLegalAct } from '../hooks/use-legal-act'
+import { useLegalActParliament } from '../hooks/use-legal-act-parliament'
 
 function mockAct(act: LegalActDetail | null, overrides = {}) {
   vi.mocked(useLegalAct).mockReturnValue({
@@ -388,6 +391,16 @@ describe('LegalActPage', () => {
     render(<LegalActPage actId="103524" />)
 
     expect(screen.getByText('Date demonstrative (mock)')).toBeInTheDocument()
+  })
+
+  it('asks for the way through Parliament of a law, and of no other act', () => {
+    const law = render(<LegalActPage actId="103524" />)
+    expect(vi.mocked(useLegalActParliament)).toHaveBeenCalledWith('103524')
+    law.unmount()
+    vi.mocked(useLegalActParliament).mockClear()
+    mockAct({ ...legalActDetailFixture, actType: 'oug' })
+    render(<LegalActPage actId="103524" />)
+    expect(vi.mocked(useLegalActParliament)).not.toHaveBeenCalled()
   })
 
   it('keeps the limits of the data one click away, not one scroll past', () => {

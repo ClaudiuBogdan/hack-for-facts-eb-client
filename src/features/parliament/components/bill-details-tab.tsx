@@ -28,6 +28,7 @@ import {
   getLawCharacterLabel,
   getUrgencyLabel,
 } from '../lib/bill-source-facts'
+import { BillLawName } from './bill-law-name'
 import { billDetailCardClassName, billDetailSectionTitleClassName } from '../lib/bill-detail-theme'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { AiSummaryCard } from './ai-summary-card'
@@ -170,11 +171,13 @@ export function BillDetailsTab({ bill }: Props) {
   const governmentRegistration = bill.governmentRegistration
   // The law-milestone line, worded here in the page's language. The mapper also writes it into `summary` in
   // Romanian, which the search-engine record reads; that copy is printed only for a bill without a milestone.
-  const milestone = bill.lawMilestone
-  const lawNumber = milestone?.lawNumber ?? ''
-  const lawYear = milestone?.lawYear ?? ''
-  const law = milestone ? (milestone.actTitle ?? t`Legea nr. ${lawNumber}/${lawYear}`) : undefined
-  const summaryLine = law ? t`Devenit ${law}.` : bill.summary
+  const summaryLine = bill.lawMilestone ? (
+    <Trans>
+      Devenit <BillLawName law={bill.lawMilestone} />.
+    </Trans>
+  ) : (
+    bill.summary
+  )
 
   return (
     <div className="space-y-10">

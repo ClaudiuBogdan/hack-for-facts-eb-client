@@ -596,6 +596,11 @@ describe('landing selection', () => {
     expect(resultLink('/companies/14399840?lang=ro#detail', 'en')).toEqual({ to: '/companies/14399840', search: { lang: 'ro' }, hash: 'detail' })
   })
 
+  it('reads a result’s filters as before, and a ?name= as its text', () => {
+    expect(resultLink('/entities/4270740?year=2024&q=2e3', 'ro')).toEqual({ to: '/entities/4270740', search: { year: 2024, q: 2000 } })
+    expect(resultLink('/entities/4270740?name=2e3', 'ro')).toEqual({ to: '/entities/4270740', search: { name: '2e3' } })
+  })
+
   it.each(['/untranslated', '/untranslated?year=2024#detail'])('leaves a custom result destination intact at %s', (href) => {
     expect(resultLink(href, 'en')).toEqual({ to: href })
   })
