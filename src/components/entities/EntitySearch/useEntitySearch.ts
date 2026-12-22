@@ -10,6 +10,12 @@ import {
     type EntitySelectionBehavior,
 } from "@/lib/entity-navigation";
 
+/** A search asked in place of the shared one. Its key keeps the two apart in the cache. */
+export interface EntitySearchSource {
+    readonly key: string;
+    readonly search: (term: string, limit: number, signal?: AbortSignal) => Promise<EntitySearchNode[]>;
+}
+
 interface UseEntitySearchProps {
     debounceMs?: number;
     onSelect?: (entity: EntitySearchNode) => void;
@@ -21,6 +27,8 @@ interface UseEntitySearchProps {
         isUat?: boolean;
         excludeCounty?: boolean;
     };
+    /** Absent: the shared search. */
+    source?: EntitySearchSource;
 }
 
 export function useEntitySearch({
@@ -30,6 +38,7 @@ export function useEntitySearch({
     selectionBehavior = 'navigate-to-entity',
     entitySearchFilter,
     initialTerm = "",
+    source,
 }: UseEntitySearchProps = {}) {
     const navigate = useNavigate();
     const currentSearch = useSearch({ strict: false }) as Record<string, unknown>;
@@ -51,8 +60,11 @@ export function useEntitySearch({
         isLoading,
         isError,
     } = useQuery<EntitySearchNode[], Error>({
-        queryKey: ["entitySearch", normalizedSearchTerm, entitySearchFilter?.isUat, entitySearchFilter?.excludeCounty],
-        queryFn: () => searchEntities(normalizedSearchTerm, 8, entitySearchFilter),
+        queryKey: ["entitySearch", normalizedSearchTerm, entitySearchFilter?.isUat, entitySearchFilter?.excludeCounty, ...(source ? [source.key] : [])],
+        // Only a source reads the signal: reading it makes the query client cancel a search nobody waits for.
+        queryFn: source
+            ? ({ signal }) => source.search(normalizedSearchTerm, 8, signal)
+            : () => searchEntities(normalizedSearchTerm, 8, entitySearchFilter),
         enabled: normalizedSearchTerm.length > 2,
         staleTime: 1000 * 60 * 5,
         gcTime: 1000 * 60 * 30,

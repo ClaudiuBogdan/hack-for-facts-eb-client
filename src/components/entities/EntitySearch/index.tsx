@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { Search, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useEntitySearch } from "./useEntitySearch";
+import { useEntitySearch, type EntitySearchSource } from "./useEntitySearch";
 import { SearchResultItem } from "./SearchResultItems";
 import { EntitySearchNode } from "@/schemas/entities";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -21,6 +21,8 @@ interface EntitySearchInputProps {
         isUat?: boolean;
         excludeCounty?: boolean;
     };
+    /** A search asked in place of the shared one. */
+    source?: EntitySearchSource;
     autoFocus?: boolean;
     /** When true, scroll the input into view (top) on focus. Useful for mobile UX. */
     scrollToTopOnFocus?: boolean;
@@ -37,6 +39,7 @@ export function EntitySearchInput({
     onSelect,
     selectionBehavior = 'navigate-to-entity',
     entitySearchFilter,
+    source,
     autoFocus,
     scrollToTopOnFocus,
     renderResultTrailing,
@@ -59,7 +62,7 @@ export function EntitySearchInput({
         handleKeyDown,
         debouncedSearchTerm,
         id: searchId,
-    } = useEntitySearch({ onSelect, selectionBehavior, entitySearchFilter, initialTerm });
+    } = useEntitySearch({ onSelect, selectionBehavior, entitySearchFilter, initialTerm, source });
 
     const { containerRef, onBlur } = useGuardedBlur<HTMLDivElement>(closeDropdown);
     const localInputRef = useRef<HTMLInputElement>(null);
