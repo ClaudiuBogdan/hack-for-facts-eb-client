@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pastDays, yearOfDay } from './past-days'
+import { decidingAnswer, pastDays, yearOfDay } from './past-days'
 
 describe('the days an office was on the ballot', () => {
   it('gives a mayor’s race its deciding day, year by year, newest first', () => {
@@ -22,5 +22,18 @@ describe('the days an office was on the ballot', () => {
     expect(pastDays('county_council_president', null).map((days) => yearOfDay(days[0]!))).toEqual(['2024', '2020', '2012'])
     expect(pastDays('president', null)).toEqual([])
     expect(pastDays('mayor', null)).toEqual([])
+  })
+})
+
+describe('the day that decided an edition', () => {
+  const day = (state: string, at: number) => ({ state, at })
+  it('is the latest one served, past the days the place did not vote', () => {
+    expect(decidingAnswer([day('none', 27), day('served', 20), day('none', 13), day('served', 6)])).toEqual(day('served', 20))
+    expect(decidingAnswer([day('none', 27), day('none', 20)])).toEqual({ state: 'none' })
+  })
+
+  it('never falls back to an earlier round when a later day failed or is still read', () => {
+    expect(decidingAnswer([day('none', 27), day('failed', 20), day('none', 13), day('served', 6)]).state).toBe('failed')
+    expect(decidingAnswer([day('pending', 27), day('served', 20)]).state).toBe('pending')
   })
 })

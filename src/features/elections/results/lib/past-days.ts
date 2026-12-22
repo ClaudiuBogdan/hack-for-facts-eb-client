@@ -27,3 +27,12 @@ export function pastDays(office: string, siruta: string | null): readonly (reado
   if (office === 'mayor') return siruta === null ? [] : [...MAYOR_YEARS.map((year) => [mayorOccurrence(year, siruta)]), MAYORS_2004]
   return (DAYS[office] ?? []).map((day) => [day])
 }
+
+/**
+ * An edition's answer, from its days' answers given latest first: the latest day that has anything to say. A day whose
+ * read failed or is still under way hides the days before it, since an earlier round shown in its place would name
+ * the wrong one first.
+ */
+export function decidingAnswer<Answer extends { readonly state: string }>(answers: readonly Answer[]): Answer | { readonly state: 'none' } {
+  return answers.find((answer) => answer.state !== 'none') ?? { state: 'none' }
+}

@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useAuthScope, useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/ui/pagination'
-import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { ELECTIONS_PAGE_SIZE, type ElectionContest, type ElectionPlace, type ElectionPlaceType } from '@/schemas/elections-catalog'
@@ -15,6 +14,7 @@ import { ballotOccurrence, ballotOffice } from '../../analytics/lib/map-ballots'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
 import { placeName } from '../../analytics/lib/display-name'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
+import { ResultLoading } from './result-frame'
 
 const STALE_TIME = 10 * 60_000
 /** Every county in one page: 41, București and room for a code of another age. */
@@ -43,7 +43,9 @@ export function PlaceResultSearch({ contest, scopeKey }: { readonly contest: Ele
   const countyPlaces = counties.data?.items.map((item) => item.place) ?? []
   const hasAbroad = (abroad.data?.total ?? 0) > 0
   const expected = national && counties.isPending && isMapped(contest)
-  const has = national ? expected || countyPlaces.length > 0 || hasAbroad : contest.jurisdiction.placeType === 'county'
+  // A failed read says nothing of what the election has: the place search stays, with its retry.
+  const failed = [counties, abroad].filter((read) => read.isError)
+  const has = national ? expected || failed.length > 0 || countyPlaces.length > 0 || hasAbroad : contest.jurisdiction.placeType === 'county'
   if (!has && !chosen) return null
   return (
     <section aria-label={t`Rezultatul în alt loc`} className="border-b bg-muted/20">
@@ -56,6 +58,11 @@ export function PlaceResultSearch({ contest, scopeKey }: { readonly contest: Ele
             <Link to="/alegeri/contest/$contestKey" params={{ contestKey: contest.contestKey }} search={{ loc: 'diaspora' }} className={LINK_CLASS}>
               <Trans>Străinătate</Trans>
             </Link>
+          ) : null}
+          {failed.length > 0 ? (
+            <ElectionsLoadError onRetry={() => failed.forEach((read) => void read.refetch())}>
+              <Trans>Lista județelor nu s-a încărcat.</Trans>
+            </ElectionsLoadError>
           ) : null}
           {chosen ? (
             <Link to="/alegeri/contest/$contestKey" params={{ contestKey: contest.contestKey }} search={{ loc: undefined }} className={LINK_CLASS}>
@@ -149,13 +156,16 @@ function Localities({ contest, search, onChoose }: { readonly contest: ElectionC
           <Trans>Localitățile nu s-au încărcat.</Trans>
         </ElectionsLoadError>
       ) : !query.data ? (
-        <HubPending rows={2} />
+        <ResultLoading className="h-14" />
       ) : query.data.items.length === 0 ? (
         <p role="status" className="text-sm text-muted-foreground">
           <Trans>Nicio localitate cu rezultate nu se potrivește.</Trans>
         </p>
       ) : (
         <>
+          <p role="status" className="mb-2 text-xs text-muted-foreground">
+            {plural(query.data.total, { one: '# localitate găsită', few: '# localități găsite', other: '# de localități găsite' })}
+          </p>
           <ul aria-label={t`Localități cu rezultate`} className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {query.data.items.map(({ place }) => (
               <li key={place.placeKey} className="border-t">

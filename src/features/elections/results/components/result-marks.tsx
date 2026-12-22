@@ -3,7 +3,7 @@ import { plural, t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
 import { SuspectMark } from '../../analytics/components/analytics-charts'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
-import { hundredOf, strengths, type Contender, type SeatPhase } from '../lib/contenders'
+import { hundredOf, isDuel, strengths, type Contender, type HundredPart, type SeatPhase } from '../lib/contenders'
 
 /**
  * The marks a result is drawn with (owner, 22 December 2026). Every colour stands beside a name, every picture is also
@@ -23,6 +23,7 @@ function LegendItem({ row, strength, count }: { readonly row: Contender; readonl
       <Swatch row={row} className={strength} />
       <span className="min-w-0 break-words text-foreground">{row.name}</span>
       <span className="tabular-nums text-muted-foreground">{count}</span>
+      {row.suspect ? <SuspectMark /> : null}
     </li>
   )
 }
@@ -51,31 +52,35 @@ export function Ranking({
   const byVotes = !bySeats && rows.some((row) => row.share === null)
   const sizeOf = (row: Contender) => (bySeats ? row.seats : byVotes ? row.votes : row.share) ?? 0
   const largest = Math.max(...rows.map(sizeOf))
-  const shown = open ? rows : rows.slice(0, top)
+  // Two answers in one: the seat's holder named without a count has no bar to stand on.
+  const measured = largest > 0
   return (
     <div>
       <ol className={columns ? 'gap-x-14 lg:columns-2 [&>li]:mb-4 [&>li]:break-inside-avoid' : compact ? 'space-y-3' : 'space-y-4'}>
-        {shown.map((row) => (
-          <li key={row.key} title={row.full}>
+        {rows.map((row, index) => (
+          // Every contender is in the page's HTML; the rest wait for the button.
+          <li key={row.key} title={row.full} hidden={!open && index >= top}>
             <div className="flex items-baseline justify-between gap-4 text-sm">
               <span className="min-w-0 break-words">
                 <span className="font-medium text-foreground">{row.name}</span>
-                {row.line === 'ind' ? <span className="text-muted-foreground"> · {t`independent`}</span> : row.party ? <span className="text-muted-foreground"> · {row.party}</span> : null}
+                {row.line === 'ind' && !row.bucket ? <span className="text-muted-foreground"> · {t`independent`}</span> : row.party ? <span className="text-muted-foreground"> · {row.party}</span> : null}
                 {row.suspect ? <SuspectMark /> : null}
                 {row.awarded ? <span className="ml-2 text-xs font-medium text-primary">{t`a primit mandatul`}</span> : null}
                 {marked?.names.has(row.name) ? <span className="ml-2 whitespace-nowrap text-xs font-medium text-primary">{marked.text}</span> : null}
               </span>
               <span className="shrink-0 font-semibold tabular-nums text-foreground">
-                {bySeats ? seatsText(row.seats ?? 0) : row.share === null ? <span aria-label={t`Fără procent`}>–</span> : format.pct(row.share, compact ? 1 : 2)}
+                {bySeats ? (row.seats === null ? null : seatsText(row.seats)) : row.share === null ? <span aria-label={t`Fără procent`}>–</span> : format.pct(row.share, compact ? 1 : 2)}
               </span>
             </div>
-            <div className={cn('mt-1.5 w-full bg-muted/60', compact ? 'h-2' : 'h-3')} aria-hidden="true">
-              {sizeOf(row) > 0 ? <div className={cn('h-full rounded-r-[3px]', row.paint.swatch, strength.get(row.key))} style={{ width: `${Math.max(0.4, (100 * sizeOf(row)) / largest)}%` }} /> : null}
-            </div>
+            {measured ? (
+              <div className={cn('mt-1.5 w-full bg-muted/60', compact ? 'h-2' : 'h-3')} aria-hidden="true">
+                {sizeOf(row) > 0 ? <div className={cn('h-full rounded-r-[3px]', row.paint.swatch, strength.get(row.key))} style={{ width: `${Math.max(0.4, (100 * sizeOf(row)) / largest)}%` }} /> : null}
+              </div>
+            ) : null}
             {!compact && row.votes !== null ? (
               <p className="mt-1 text-xs tabular-nums text-muted-foreground">
                 {votesText(row.votes)}
-                {row.seats ? ` · ${seatsText(row.seats)}` : null}
+                {row.seats !== null ? ` · ${seatsText(row.seats)}` : null}
               </p>
             ) : null}
           </li>
@@ -94,13 +99,13 @@ export function Ranking({
 export function Duel({ rows, large = false }: { readonly rows: readonly Contender[]; readonly large?: boolean }) {
   const format = useAnalyticsFormat()
   const [first, second] = rows
-  if (!first || !second || first.share === null || second.share === null) return null
+  if (!isDuel(rows) || !first || !second || first.share === null || second.share === null) return null
   const strength = strengths([first, second])
   const side = (row: Contender, share: number, right: boolean) => (
     <div className={cn('min-w-0', right && 'text-right')}>
       <p className={cn('font-semibold tabular-nums tracking-tight text-foreground', large ? 'text-3xl sm:text-4xl' : 'text-2xl')}>{format.pct(share, 2)}</p>
       <p className="mt-1 break-words text-sm font-medium leading-snug text-foreground">{row.name}</p>
-      {row.line === 'ind' || row.party ? <p className="text-xs text-muted-foreground">{row.party ?? t`independent`}</p> : null}
+      {(row.line === 'ind' && !row.bucket) || row.party ? <p className="text-xs text-muted-foreground">{row.party ?? t`independent`}</p> : null}
       {row.suspect ? <SuspectMark /> : null}
       {row.awarded ? <p className="text-xs font-medium text-primary">{t`a primit mandatul`}</p> : null}
       {row.votes !== null ? <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">{votesText(row.votes)}</p> : null}
@@ -124,19 +129,22 @@ export function Duel({ rows, large = false }: { readonly rows: readonly Contende
   )
 }
 
+/** Votes the list does not account for are outlined, not filled: nobody's. */
+const restClass = (part: HundredPart) => (part.unlisted ? 'border border-dashed border-muted-foreground/60' : 'bg-muted-foreground/25')
+
 /** „Din 100 de voturi": the picture every result with shares can have, the oldest included. */
 export function HundredVotes({ rows, named = 6 }: { readonly rows: readonly Contender[]; readonly named?: number }) {
   const parts = hundredOf(rows, named)
   const strength = strengths(rows)
   if (parts.length === 0) return null
-  const others = t`ceilalți`
-  const words = parts.map((part) => `${part.row?.name ?? others} ${part.squares}`).join(', ')
+  const nameOf = (part: HundredPart) => part.row?.name ?? (part.unlisted ? t`nelistate în sursă` : t`ceilalți`)
+  const words = parts.map((part) => `${nameOf(part)} ${part.squares}`).join(', ')
   return (
     <figure className="min-w-0">
-      <div className="grid grid-flow-col grid-cols-[repeat(20,minmax(0,1fr))] grid-rows-5 gap-[3px] sm:gap-1" role="img" aria-label={t`Din 100 de voturi: ${words}`}>
+      <div className="grid grid-flow-col grid-cols-[repeat(20,minmax(0,1fr))] grid-rows-5 gap-[3px] sm:gap-1" role="img" aria-label={t`Din 100 de voturi valabile: ${words}`}>
         {parts.flatMap((part, index) =>
           Array.from({ length: part.squares }, (_, at) => (
-            <span key={`${index}-${at}`} className={cn('aspect-square rounded-[2px]', part.row ? cn(part.row.paint.swatch, strength.get(part.row.key)) : 'bg-muted-foreground/25')} />
+            <span key={`${index}-${at}`} className={cn('aspect-square rounded-[2px]', part.row ? cn(part.row.paint.swatch, strength.get(part.row.key))   : restClass(part))} />
           )),
         )}
       </div>
@@ -147,8 +155,8 @@ export function HundredVotes({ rows, named = 6 }: { readonly rows: readonly Cont
               <LegendItem key={part.row.key} row={part.row} strength={strength.get(part.row.key)} count={part.squares} />
             ) : (
               <li key={index} className="inline-flex items-center gap-1.5">
-                <span className="size-2.5 rounded-[2px] bg-muted-foreground/25" aria-hidden="true" />
-                <span className="text-foreground first-letter:uppercase">{others}</span>
+                <span className={cn('size-2.5 rounded-[2px]', restClass(part))} aria-hidden="true" />
+                <span className="text-foreground first-letter:uppercase">{nameOf(part)}</span>
                 <span className="tabular-nums text-muted-foreground">{part.squares}</span>
               </li>
             ),
@@ -169,7 +177,7 @@ function phaseTitle(key: SeatPhase['key'], total: string): string {
 const MOST_DOTS = 60
 
 /** Seats by allocation, each with its own total: two allocations stand apart, never summed. */
-export function SeatPhases({ phases, top = 8 }: { readonly phases: readonly SeatPhase[]; readonly top?: number }) {
+export function SeatPhases({ phases, top = 20 }: { readonly phases: readonly SeatPhase[]; readonly top?: number }) {
   const format = useAnalyticsFormat()
   return phases.map(({ key, rows }) => {
     const total = rows.reduce((sum, row) => sum + (row.seats ?? 0), 0)
@@ -192,7 +200,7 @@ export function SeatPhases({ phases, top = 8 }: { readonly phases: readonly Seat
         )}
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
           {shown.map((row) => (
-            <LegendItem key={row.key} row={row} strength={strength.get(row.key)} count={<>{format.n(row.seats ?? 0)}{row.suspect ? <SuspectMark /> : null}</>} />
+            <LegendItem key={row.key} row={row} strength={strength.get(row.key)} count={format.n(row.seats ?? 0)} />
           ))}
           {rest > 0 ? <li className="text-muted-foreground">{t`alte liste: ${format.n(rest)}`}</li> : null}
         </ul>

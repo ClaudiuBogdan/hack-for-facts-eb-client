@@ -8,9 +8,8 @@ import { CaveatsMarker } from '@/features/public-enterprises/components/hub/hub-
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { cn } from '@/lib/utils'
-import type { ElectionContest, ElectionEvent, ElectionOccurrence, ElectionPlace, ElectionResult } from '@/schemas/elections-catalog'
+import type { ElectionContest, ElectionEvent, ElectionOccurrence, ElectionResult } from '@/schemas/elections-catalog'
 import { useAnalyticsFormat } from '../analytics/lib/analytics-format'
-import { placeName as readerPlaceName } from '../analytics/lib/display-name'
 import { useElectionContest, useElectionEvent, useElectionResult } from '../hooks/use-elections-catalog'
 import { isSingleSeatOffice } from '../lib/ballot-candidate'
 import { ballotDaysOf } from '../lib/election-days'
@@ -20,16 +19,15 @@ import { LocalityLeaders, OtherDays, OtherEditions, SameDay } from '../results/c
 import { PlaceResultSearch } from '../results/components/place-result-search'
 import { ResultBand, ResultFigures, ResultTrail, type ResultFigure } from '../results/components/result-frame'
 import { Duel, HundredVotes, Ranking, SeatPhases } from '../results/components/result-marks'
-import { contendersOf, firstOf, seatPhasesOf, type Contender } from '../results/lib/contenders'
+import { contendersOf, firstOf, isDuel, isIncompleteRoster, loneAwardsOf, seatPhasesOf, type Contender } from '../results/lib/contenders'
+import { countyOf, dayTitle, placeTitle, placeTitleOfKey } from '../results/lib/contest-words'
 import { hasLocalityLeaders } from '../results/lib/locality-leaders'
 import { BallotDates, ReferendumValidity, ElectionsFactList, ElectionsLoadError, ElectionsRecordMissing, ElectionsRefreshError, type ElectionsFact } from './catalog-parts'
 import { turnoutOf, useContestNotes } from './contest-figures'
 import {
   ballotDayKindLabel,
   buildContestDocumentTitle,
-  contestBallotDate,
   contestPlaceLabel,
-  contestPlaceName,
   eventName,
   isReferendumBallot,
   officeLabel,
@@ -80,7 +78,7 @@ export function ElectionContestPage({
   return (
     <div className="relative w-full overflow-x-clip bg-background">
       {contest ? (
-        <Contest key={scopeKey ?? ''} contest={contest} scopeKey={scopeKey} event={eventQuery.data ?? null} eventPending={eventQuery.isPending} initialResult={initialResult} notice={refreshError} />
+        <Contest contest={contest} scopeKey={scopeKey} event={eventQuery.data ?? null} eventPending={eventQuery.isPending} initialResult={initialResult} notice={refreshError} />
       ) : (
         <RuledFrame className="py-10 sm:py-14">
           <ResultTrail />
@@ -99,36 +97,30 @@ export function ElectionContestPage({
   )
 }
 
-/** A place as a reader writes it, and its county where a locality needs one. */
-function placeWords(i18n: I18n, place: ElectionPlace, national: string): { readonly name: string; readonly county: string | null } {
-  const county = place.countyName ? readerPlaceName(place.countyName) : null
-  if (place.placeType === 'national') return { name: national, county: null }
-  if (place.placeType === 'diaspora') return { name: placeTypeLabel(i18n, 'diaspora'), county: null }
-  if (place.placeType === 'county') return { name: place.countyCode === 'B' ? t`Municipiul București` : t`Județul ${county ?? readerPlaceName(place.name ?? place.placeKey)}`, county: null }
-  const name = readerPlaceName(place.name ?? place.placeKey)
-  return { name, county: county === name ? null : county }
-}
-
-const nameWithParty = (row: Contender) => (row.line === 'ind' ? t`${row.name} (independent)` : row.party ? `${row.name} (${row.party})` : row.name)
-
-/** Two contenders with their shares are drawn against each other, with everything a ranking would say of them. */
-const isDuel = (rows: readonly Contender[]) => rows.length === 2 && rows.every((row) => row.share !== null)
+const nameWithParty = (row: Contender) => (row.line === 'ind' && !row.bucket ? t`${row.name} (independent)` : row.party ? `${row.name} (${row.party})` : row.name)
 
 /** What the votes say, in one or two sentences: never more than the server established. */
-function useAnswer(contest: ElectionContest, result: ElectionResult | null | undefined, day: ElectionOccurrence | null, rows: readonly Contender[]): ReactNode {
+function useAnswer(contest: ElectionContest, result: ElectionResult | null | undefined, day: ElectionOccurrence | null, rows: readonly Contender[], elsewhere: boolean): ReactNode {
   const format = useAnalyticsFormat()
   if (contest.status === 'annulled') return rows.length > 0 ? t`Scrutinul a fost anulat. Cifrele sunt cele numărate înainte de anulare.` : t`Scrutinul a fost anulat.`
-  if (day?.referendumValidity) return <ReferendumValidity validity={day.referendumValidity} />
+  if (day?.referendumValidity) {
+    const validity = <ReferendumValidity validity={day.referendumValidity} />
+    // The country's participation decides it, never one place's.
+    return elsewhere ? <Trans>În toată țara: {validity}</Trans> : validity
+  }
   if (!result) return null
   const first = firstOf(contest, result)
-  if (first === null) return result.tallies.some((row) => row.issues.includes('INCOMPLETE_BALLOT_ROSTER')) ? t`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.` : null
+  if (first === null) return isIncompleteRoster(result) ? t`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.` : null
   if (first.kind === 'tie') return t`Egalitate la voturi între primii doi.`
   const who = nameWithParty(first.first)
   // Two sides are drawn with their shares: the sentence says the gap alone.
-  if (rows.length === 2 && isDuel(rows) && first.second !== null && first.gapVotes !== null) return t`${who} a primit cele mai multe voturi, cu ${format.n(first.gapVotes)} peste ${first.second.name}.`
+  if (isDuel(rows) && first.second !== null && first.gapVotes !== null) return t`${who} a primit cele mai multe voturi, cu ${format.n(first.gapVotes)} peste ${first.second.name}.`
   const much = first.first.share === null ? format.n(first.first.votes ?? 0) : format.pct(first.first.share, 2)
   if (first.second === null || first.gapVotes === null) return t`${who} a primit cele mai multe voturi: ${much}.`
-  return t`${who} a primit cele mai multe voturi: ${much}, cu ${format.n(first.gapVotes)} peste ${first.second.name}.`
+  const gap = format.n(first.gapVotes)
+  // The gap in points has its own figure, unless the seats take its place.
+  if (first.gapPoints !== null && rows.some((row) => row.seats !== null)) return t`${who} a primit cele mai multe voturi: ${much}, cu ${gap} (${format.points(first.gapPoints).replace('+', '')}) peste ${first.second.name}.`
+  return t`${who} a primit cele mai multe voturi: ${much}, cu ${gap} peste ${first.second.name}.`
 }
 
 function figuresOf(contest: ElectionContest, result: ElectionResult, rows: readonly Contender[], format: ReturnType<typeof useAnalyticsFormat>): readonly ResultFigure[] {
@@ -141,10 +133,11 @@ function figuresOf(contest: ElectionContest, result: ElectionResult, rows: reado
   const phases = single ? [] : seatPhasesOf(result)
   const final = phases[0]?.key === 'final' ? phases[0].rows.reduce((sum, row) => sum + (row.seats ?? 0), 0) : null
   return [
-    ...(voted ? [{ key: 'voted', value: short(Number(voted.value)), label: t`au votat` }] : []),
-    ...(rows.length > 0 && !isReferendumBallot(contest.office) ? [{ key: 'contenders', value: format.n(rows.length), label: single ? t`candidați` : t`liste și candidați` }] : []),
+    ...(voted ? [{ key: 'voted', value: short(Number(voted.value)), label: t`au votat`, suspect: voted.status === 'SUSPECT' }] : []),
+    // How many ran is known only from a whole list of votes.
+    ...(rows.some((row) => row.votes !== null) && !isIncompleteRoster(result) && !isReferendumBallot(contest.office) ? [{ key: 'contenders', value: format.n(rows.length), label: single ? t`candidați` : t`liste și candidați` }] : []),
     ...(final !== null
-      ? [{ key: 'seats', value: format.n(final), label: t`mandate` }]
+      ? [{ key: 'seats', value: format.n(final), label: t({ message: 'mandate', context: 'seats won in an election' }) }]
       : first?.kind === 'first' && first.gapPoints !== null
         ? [{ key: 'gap', value: twoDecimals.format(100 * first.gapPoints), label: t`puncte între primii doi` }]
         : []),
@@ -173,20 +166,23 @@ function Contest({
   const result = query.data
   const day = event?.occurrences.find((entry) => entry.occurrenceKey === contest.occurrenceKey) ?? null
   const rows = result ? contendersOf(result, contest.office) : []
-  const answer = useAnswer(contest, result, day, rows)
   // Said only once the figures are read: a pending read has nothing to qualify yet.
   const notes = useContestNotes(i18n, contest, result)
   const elsewhere = scopeKey !== undefined && scopeKey !== contest.jurisdiction.placeKey
-  const own = placeWords(i18n, contest.jurisdiction, contestPlaceName(i18n, contest))
-  const place = elsewhere ? (result?.place ? placeWords(i18n, result.place, contestPlaceName(i18n, contest)) : { name: scopeKey, county: null }) : own
+  const answer = useAnswer(contest, result, day, rows, elsewhere)
   const referendum = isReferendumBallot(contest.office)
   const kind = contest.ballotKind ?? day?.kind
-  // Two days of one race in one year are two headings (GSC-001 A6): the general vote takes the year, any other day its date.
-  const [, , year] = contest.contestKey.split(':')
-  const when = kind === undefined || kind === 'general' || kind === 'mixed' ? year : (contestBallotDate(i18n, contest.contestKey) ?? year)
-  const heading = contest.ballotQuestion ?? `${place.name}, ${when}`
-  const dated = !contest.ballotQuestion && when !== year
+  const own = placeTitle(i18n, contest)
+  const chosen = elsewhere ? (result?.place ?? null) : null
+  // A place whose result failed or does not exist leaves the contest's own heading; one still read is named if its key can.
+  const chosenTitle = chosen ? placeTitle(i18n, contest, chosen) : elsewhere && result === undefined && !query.isError ? placeTitleOfKey(i18n, scopeKey) : own
+  const place = chosenTitle ?? <span className="inline-block h-[0.8em] w-[8ch] animate-pulse bg-muted align-baseline"><span className="sr-only">{t`Se încarcă`}</span></span>
+  const when = dayTitle(i18n, contest.contestKey, kind)
+  const county = countyOf(chosen ?? contest.jurisdiction)
   const duel = isDuel(rows)
+  const incomplete = result ? isIncompleteRoster(result) : false
+  const withVotes = rows.some((row) => row.votes !== null)
+  const loneAwards = result ? loneAwardsOf(result, contest.office) : []
   const phases = result && !isSingleSeatOffice(contest.office) ? seatPhasesOf(result) : []
 
   return (
@@ -199,15 +195,15 @@ function Contest({
           <div className="mt-5 grid grid-cols-1 items-start gap-x-12 gap-y-7 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
             <div className="min-w-0">
               <p className="text-sm font-medium text-muted-foreground">{officeLabel(i18n, contest.office)}</p>
-              <h1 className={cn('mt-1 text-balance break-words font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground', contest.ballotQuestion ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl')}>{heading}</h1>
+              <h1 className={cn('mt-1 text-balance break-words font-extrabold leading-[1.06] tracking-[-0.03em] text-foreground', contest.ballotQuestion ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl')}>{contest.ballotQuestion ?? <>{place}, {when.text}</>}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
                 <p>
-                  {contest.ballotQuestion ? <>{place.name} · </> : null}
-                  {place.county ? <>{t`județul ${place.county}`} · </> : null}
+                  {contest.ballotQuestion ? <>{place} · </> : null}
+                  {county && !contest.ballotQuestion ? <>{county} · </> : null}
                   {day ? (
                     <>
-                      {dated ? null : <BallotDates day={day} />}
-                      {kind ? <>{dated ? null : ' · '}{ballotDayKindLabel(i18n, kind)}</> : null}
+                      {when.isDate && !contest.ballotQuestion ? null : <BallotDates day={day} />}
+                      {kind ? <>{when.isDate && !contest.ballotQuestion ? null : ' · '}{ballotDayKindLabel(i18n, kind)}</> : null}
                     </>
                   ) : eventPending ? (
                     t`Se încarcă`
@@ -217,8 +213,8 @@ function Contest({
                 </p>
                 <CaveatsMarker notes={notes} />
               </div>
-              {event && !elsewhere ? <OtherDays contest={contest} event={event} /> : null}
               {answer ? <p className="mt-5 max-w-[40ch] text-pretty text-lg leading-snug text-foreground sm:text-xl">{answer}</p> : null}
+              {!elsewhere ? <OtherDays contest={contest} event={event} /> : null}
               {notice}
             </div>
             {/* On a phone the picture comes before the figures. */}
@@ -248,17 +244,17 @@ function Contest({
       <PlaceResultSearch contest={contest} scopeKey={scopeKey} />
 
       {result ? (
-        <ResultBand id="rezultate" title={duel ? <Trans>Prezența la vot</Trans> : referendum ? <Trans>Voturile și prezența</Trans> : isSingleSeatOffice(contest.office) ? <Trans>Toți candidații</Trans> : <Trans>Toate listele</Trans>}>
+        <ResultBand id="rezultate" title={duel ? <Trans>Prezența la vot</Trans> : incomplete || !withVotes ? <Trans>Cifrele raportate</Trans> : referendum ? <Trans>Voturile și prezența</Trans> : isSingleSeatOffice(contest.office) ? <Trans>Toți candidații</Trans> : <Trans>Toate listele</Trans>}>
           <ResultNotes result={result} />
           <div className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-12">
             {duel ? null : <div className="min-w-0 lg:col-span-7">
-              {rows.length > 0 ? (
-                <Ranking rows={rows} top={isSingleSeatOffice(contest.office) ? 12 : 8} />
-              ) : (
-                <p className="border-y border-border/70 py-6 text-sm text-muted-foreground">
+              {withVotes ? null : (
+                <p className="mb-6 border-y border-border/70 py-6 text-sm text-muted-foreground">
                   <Trans>Voturile nu sunt în date.</Trans>
                 </p>
               )}
+              {rows.length > 0 ? <Ranking key={scopeKey ?? ''} rows={rows} top={isSingleSeatOffice(contest.office) ? 12 : 8} /> : null}
+              {loneAwards.length > 0 ? <p className="mt-6 text-sm">{t`A primit mandatul, după sursă: ${loneAwards.join(', ')}.`}</p> : null}
             </div>}
             <div className={cn('min-w-0', duel ? 'lg:col-span-8' : 'lg:col-span-5')}>
               <BallotCounts result={result} referendum={referendum} />
@@ -267,10 +263,10 @@ function Contest({
         </ResultBand>
       ) : null}
 
-      {!elsewhere && hasLocalityLeaders(contest) && contest.jurisdiction.countyCode ? <LocalityLeaders contest={contest} county={contest.jurisdiction.countyCode} name={own.name} /> : null}
+      {!elsewhere && hasLocalityLeaders(contest) && contest.jurisdiction.countyCode ? <LocalityLeaders contest={contest} county={contest.jurisdiction.countyCode} name={own} /> : null}
       {!elsewhere ? <OtherEditions contest={contest} /> : null}
       {!elsewhere && event ? <SameDay contest={contest} event={event} /> : null}
-      <Record contest={contest} day={day} eventPending={eventPending} place={own.name} />
+      <Record contest={contest} day={day} eventPending={eventPending} place={chosen?.sirutaCode ? placeTitle(i18n, contest, chosen) : own} siruta={chosen?.sirutaCode ?? contest.jurisdiction.sirutaCode} />
     </>
   )
 }
@@ -278,15 +274,20 @@ function Contest({
 /** The result's picture: two sides for two contenders, a hundred votes for more, the seats under either. */
 function Picture({ rows, referendum, children }: { readonly rows: readonly Contender[]; readonly referendum: boolean; readonly children: ReactNode }) {
   const shares = rows.length > 0 && rows.every((row) => row.share !== null)
+  const duel = isDuel(rows)
   if (!shares && !children) return null
   return (
     <div className="space-y-7 border bg-background p-5 shadow-sm sm:p-6">
       {shares ? (
         <div>
-          <h2 className="mb-5 text-sm font-semibold">{rows.length === 2 ? referendum ? <Trans>Răspunsul</Trans> : <Trans>Rezultatul</Trans> : <Trans>Din 100 de voturi</Trans>}</h2>
-          {rows.length === 2 ? <Duel rows={rows} large /> : <HundredVotes rows={rows} />}
+          <h2 className="mb-5 text-sm font-semibold">{duel ? referendum ? <Trans>Răspunsul</Trans> : <Trans>Rezultatul</Trans> : <Trans>Din 100 de voturi valabile</Trans>}</h2>
+          {duel ? <Duel rows={rows} large /> : <HundredVotes rows={rows} />}
         </div>
-      ) : null}
+      ) : (
+        <h2 className="sr-only">
+          <Trans>Mandatele</Trans>
+        </h2>
+      )}
       {children}
     </div>
   )
@@ -319,16 +320,15 @@ function ResultNotes({ result }: { readonly result: ElectionResult }) {
 }
 
 /** The ways on, and the record for whoever cites it: closed until asked for. */
-function Record({ contest, day, eventPending, place }: { readonly contest: ElectionContest; readonly day: ElectionOccurrence | null; readonly eventPending: boolean; readonly place: string }) {
+function Record({ contest, day, eventPending, place, siruta }: { readonly contest: ElectionContest; readonly day: ElectionOccurrence | null; readonly eventPending: boolean; readonly place: string; readonly siruta: string | null }) {
   const { i18n } = useLingui()
-  const { sirutaCode } = contest.jurisdiction
   const link = 'inline-flex min-h-11 items-center font-medium underline underline-offset-4'
   return (
     <section className="border-b">
       <RuledFrame className="py-6 text-sm">
         <p className="flex flex-wrap gap-x-8">
-          {sirutaCode ? (
-            <Link to="/alegeri/loc/$siruta" params={{ siruta: sirutaCode }} className={link}>
+          {siruta ? (
+            <Link to="/alegeri/loc/$siruta" params={{ siruta }} className={link}>
               <Trans>Toate alegerile din {place}</Trans>
             </Link>
           ) : null}

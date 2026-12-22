@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contest, independent, result, votes } from '../../test/catalog-fixtures'
-import { contendersOf, firstOf, hundredOf, seatPhasesOf, strengths } from './contenders'
+import { contendersOf, firstOf, hundredOf, isDuel, loneAwardsOf, seatPhasesOf, strengths } from './contenders'
 
 const seats = (label: string, value: string, allocationPhase: 'final' | 'man_1' | 'man_2') => votes(label, value, null, { measure: 'mandates', allocationPhase })
 
@@ -33,10 +33,23 @@ describe('a contest’s contenders', () => {
 
   it('marks who received a single seat, and gives a list its seats', () => {
     const named = votes('PARTIDUL SOCIAL DEMOCRAT', '20', '50.00', { candidate: { label: 'ANA EXEMPLU' } })
-    const mayor = contendersOf(result({ tallies: [named, votes('PARTIDUL NAȚIONAL LIBERAL', '30', '50.00'), { ...named, value: '1', measure: 'mandates', allocationPhase: 'final' }] }), 'mayor')
+    const mayor = contendersOf(result({ tallies: [named, votes('PARTIDUL NAȚIONAL LIBERAL', '30', '50.00'), seats('PARTIDUL SOCIAL DEMOCRAT', '1', 'final')] }), 'mayor')
     expect(mayor.map(({ name, awarded, seats: count }) => [name, awarded, count])).toEqual([['PNL', false, null], ['Ana Exemplu', true, null]])
     const council = contendersOf(result({ tallies: [votes('PARTIDUL NAȚIONAL LIBERAL', '30', '50.00'), seats('PARTIDUL NAȚIONAL LIBERAL', '9', 'final')] }), 'local_council')
     expect(council[0]).toMatchObject({ awarded: false, seats: 9 })
+  })
+
+  it('keeps an alliance’s printed name where the analytics draw it on a party’s line', () => {
+    const rows = contendersOf(result({ tallies: [votes('ALIANȚA USR PLUS', '9', '45.00', { candidate: { label: 'ANA EXEMPLU' } }), votes('ALIANȚA AUR', '8', '40.00'), votes('UNIUNEA SALVAȚI ROMÂNIA', '3', '15.00')] }), 'mayor')
+    expect(rows.map(({ name, party, line }) => [name, party, line])).toEqual([['Ana Exemplu', 'Alianța USR Plus', 'usr'], ['Alianța AUR', undefined, 'aur'], ['USR', undefined, 'usr']])
+  })
+
+  it('says a seat on its own where two contenders share the label it is given to', () => {
+    const twice = (name: string, value: string) => votes('PARTIDUL SOCIAL DEMOCRAT', value, '50.00', { candidate: { label: name } })
+    const shared = result({ tallies: [twice('ANA EXEMPLU', '20'), twice('ION EXEMPLU', '19'), seats('PARTIDUL SOCIAL DEMOCRAT', '1', 'final')] })
+    expect(contendersOf(shared, 'mayor').some((row) => row.awarded)).toBe(false)
+    expect(loneAwardsOf(shared, 'mayor')).toEqual(['PSD'])
+    expect(loneAwardsOf(result({ tallies: [twice('ANA EXEMPLU', '20'), seats('PARTIDUL SOCIAL DEMOCRAT', '1', 'final')] }), 'mayor')).toEqual([])
   })
 
   it('orders a result with mandates alone by them, without votes', () => {
@@ -78,6 +91,17 @@ describe('a hundred votes', () => {
     expect(parts.every((part) => part.squares >= 0)).toBe(true)
   })
 
+  it('draws the votes nobody listed holds as a part of their own, never as someone’s', () => {
+    const parts = hundredOf(contendersOf(result({ tallies: [votes('LISTA A', '60', '60.00')] }), 'mayor'), 6)
+    expect(parts.map(({ row, unlisted, squares }) => [row?.name ?? null, unlisted, squares])).toEqual([['Lista A', false, 60], [null, true, 40]])
+  })
+
+  it('sets two against each other only where they hold the votes between them', () => {
+    const pair = (a: string, b: string) => contendersOf(result({ tallies: [votes('LISTA A', '4', a), votes('LISTA B', '3', b)] }), 'mayor')
+    expect(isDuel(pair('57.14', '42.86'))).toBe(true)
+    expect(isDuel(pair('40.00', '30.00'))).toBe(false)
+  })
+
   it('draws nothing where a share is missing', () => {
     expect(hundredOf(contendersOf(result({ tallies: [votes('LISTA A', '5', null)] }), 'local_council'), 5)).toEqual([])
   })
@@ -93,6 +117,11 @@ describe('who came first', () => {
     expect(firstOf(contest({ status: 'annulled' }), result())).toBeNull()
     expect(firstOf(contest(), result({ tallies: [votes('LISTA A', '5', '60.00', { issues: ['INCOMPLETE_BALLOT_ROSTER'] })] }))).toBeNull()
     expect(firstOf(contest(), null)).toBeNull()
+  })
+
+  it('names no first from counts of a part of the place, nor from the independents counted together', () => {
+    expect(firstOf(contest(), result({ tallies: [votes('LISTA A', '5', '60.00', { geographicCompleteness: 'partial' }), votes('LISTA B', '4', '40.00', { geographicCompleteness: 'partial' })] }))).toBeNull()
+    expect(firstOf(contest(), result({ tallies: [votes({ kind: 'independents_bucket', label: 'INDEPENDENȚI' }, '9', '60.00'), votes('LISTA B', '4', '40.00')] }))).toBeNull()
   })
 
   it('says a tie, and a single candidate without a gap', () => {

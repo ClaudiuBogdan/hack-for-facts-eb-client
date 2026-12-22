@@ -46,10 +46,11 @@ const missingRate = async () => {
   return screen.findByRole('dialog', { name: 'De ce lipsește rata prezenței' })
 }
 
-function renderContest(seed: { readonly initialContest?: ElectionContest; readonly initialResult?: ElectionResult | null; readonly initialEvent?: ElectionEvent } = {}) {
+function renderContest(seed: { readonly scopeKey?: string; readonly initialContest?: ElectionContest; readonly initialResult?: ElectionResult | null; readonly initialEvent?: ElectionEvent } = {}) {
   return render(<ElectionContestPage contestKey={seed.initialContest?.contestKey ?? KEY} {...seed} />, { queryClient: createTestQueryClient() })
 }
 
+const NATION = { placeKey: 'national', placeType: 'national', sirutaCode: null, countyCode: null, name: null, countyName: null } as const
 /** One day only: the page then asks for no other day of the race. */
 const ONE_DAY = event({ occurrences: [EVENT.occurrences[0]!] })
 const factOf = (label: string) => screen.getAllByText(label, { selector: 'dt' })[0]?.nextElementSibling
@@ -70,7 +71,7 @@ describe('a contest’s page', () => {
       jurisdiction: { placeKey: 'national', placeType: 'national', name: 'România', countyName: null, countyCode: null, sirutaCode: null },
     })
     renderContest({ initialContest: allocation, initialEvent: event({ eventKey, family: 'parliamentary', year: 2016 }), initialResult: result() })
-    expect(screen.getByRole('heading', { level: 1, name: 'Mandate ale minorităților alocate la nivel național, 2016' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^Mandate ale minorităților alocate la nivel național, 11 (?:decembrie|December) 2016$/u })).toBeInTheDocument()
   })
 
   it('names the place and office, and states the contest’s facts with its ballot day', async () => {
@@ -79,7 +80,7 @@ describe('a contest’s page', () => {
     fetchElectionEvent.mockResolvedValue(EVENT)
     renderContest()
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Victoria, 2024' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Victoria (Iași), 2024' })).toBeInTheDocument()
     expect(factOf('Funcție')).toHaveTextContent('Primar')
     expect(factOf('Tip de loc')).toHaveTextContent('Localitate')
     expect(factOf('Județ')).toHaveTextContent('IAȘI')
@@ -110,7 +111,9 @@ describe('a contest’s page', () => {
 
   it('shows the printed name next to the short party name, and who received the seat', () => {
     const named = votes('PARTIDUL SOCIAL DEMOCRAT', '1', null, { candidate: { label: 'ANA EXEMPLU' } })
-    renderContest({ initialContest: CONTEST, initialEvent: ONE_DAY, initialResult: result({ tallies: [named, THIRD, { ...named, measure: 'mandates', allocationPhase: 'final' }] }) })
+    // As the API serves it: the seat names the list, never the candidate.
+    const seat = votes('PARTIDUL SOCIAL DEMOCRAT', '1', null, { measure: 'mandates', allocationPhase: 'final' })
+    renderContest({ initialContest: CONTEST, initialEvent: ONE_DAY, initialResult: result({ tallies: [named, THIRD, seat] }) })
     const row = ranking().find((item) => item.textContent?.startsWith('Ana Exemplu · PSD'))
     expect(row).toHaveTextContent('a primit mandatul')
   })
@@ -125,10 +128,28 @@ describe('a contest’s page', () => {
   })
 
   it('draws two candidates against each other once, and says the gap alone', () => {
-    renderContest({ initialContest: CONTEST, initialResult: result(), initialEvent: ONE_DAY })
+    const two = result({ tallies: [votes('PARTIDUL NAȚIONAL LIBERAL', '1124', '61.62'), votes('PARTIDUL SOCIAL DEMOCRAT', '700', '38.38')] })
+    renderContest({ initialContest: CONTEST, initialResult: two, initialEvent: ONE_DAY })
     expect(screen.getByText('PNL a primit cele mai multe voturi, cu 540 peste PSD.')).toBeInTheDocument()
     expect(screen.getAllByText('61.62%')).toHaveLength(1)
     expect(screen.getByRole('region', { name: 'Prezența la vot' })).toContainElement(ballots())
+  })
+
+  it('presents an incomplete list as what was reported: no count of candidates, no complete list', () => {
+    const roster = (label: string, value: string, percent: string) => votes(label, value, percent, { issues: ['INCOMPLETE_BALLOT_ROSTER'] })
+    renderContest({ initialContest: CONTEST, initialResult: result({ race: null, tallies: [roster('LISTA A', '9', '50.00'), roster('LISTA B', '5', '30.00')] }), initialEvent: ONE_DAY })
+    expect(screen.getByRole('region', { name: 'Cifrele raportate' })).toBeInTheDocument()
+    expect(screen.queryByText('candidați')).not.toBeInTheDocument()
+    // 80 of 100: the two are not set against each other, and the rest is nobody's.
+    expect(screen.getByRole('img', { name: /nelistate în sursă 20$/u })).toBeInTheDocument()
+  })
+
+  it('says the votes are missing where only the seat is served, and who received it', () => {
+    renderContest({ initialContest: CONTEST, initialResult: result({ race: null, tallies: [votes('PARTIDUL SOCIAL DEMOCRAT', '1', null, { measure: 'mandates', allocationPhase: 'final' })] }), initialEvent: ONE_DAY })
+    expect(screen.getByText('Voturile nu sunt în date.')).toBeInTheDocument()
+    expect(ranking()[0]?.textContent).toBe('PSDa primit mandatul')
+    expect(document.body).not.toHaveTextContent(/0 (?:de )?mandate/u)
+    expect(screen.queryByText('candidați')).not.toBeInTheDocument()
   })
 
   it('says a tie, and names nobody first', () => {
@@ -146,7 +167,7 @@ describe('a contest’s page', () => {
   it('heads a runoff by its day, so two days of one race are two headings', () => {
     const key = 'ro:local:2024:2024-06-23:mayor:uat:100004'
     renderContest({ initialContest: contest({ contestKey: key, occurrenceKey: 'ro:local:2024:2024-06-23', ballotKind: 'runoff' }), initialResult: RESULT, initialEvent: EVENT })
-    expect(screen.getByRole('heading', { level: 1, name: /^Victoria, (?:23 iunie 2024|23 June 2024)$/u })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /^Victoria \(Iași\), (?:23 iunie 2024|23 June 2024)$/u })).toBeInTheDocument()
     // The heading holds the day: the line under it says only what kind of day it was.
     expect(screen.getByText(/județul Iași/u).textContent).toMatch(/^județul Iași · balotaj$/u)
   })
@@ -253,6 +274,18 @@ describe('a contest’s page', () => {
     expect(await screen.findByText(/Scrutinul a fost anulat; cifrele lui/u)).toBeInTheDocument()
   })
 
+  it('keeps the day in a heading whose event cannot be read, so a runoff never reads as the first round', async () => {
+    fetchElectionEvent.mockRejectedValue(new Error('upstream down'))
+    renderContest({ initialContest: contest({ contestKey: 'ro:presidential:2025:2025-05-18:president:national', occurrenceKey: 'ro:presidential:2025:2025-05-18', office: 'president', jurisdiction: NATION }), initialResult: RESULT })
+    expect(await screen.findByRole('heading', { level: 1, name: /18 (?:mai|May) 2025$/u })).toBeInTheDocument()
+  })
+
+  it('puts a sector in București, not in a county', () => {
+    renderContest({ initialContest: contest({ jurisdiction: { placeKey: 'uat:179150', placeType: 'uat', sirutaCode: '179150', countyCode: 'B', name: 'SECTORUL 2', countyName: 'MUNICIPIUL BUCUREȘTI' } }), initialResult: RESULT, initialEvent: ONE_DAY })
+    expect(screen.getByRole('heading', { level: 1, name: 'Sectorul 2, 2024' })).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('județul Municipiul')
+  })
+
   it('answers a contest the API does not have as missing, not as a failure', async () => {
     fetchElectionContest.mockResolvedValue(null)
     renderContest()
@@ -266,7 +299,7 @@ describe('a contest’s page', () => {
     renderContest({ initialContest: CONTEST, initialEvent: ONE_DAY })
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Cifrele scrutinului nu s-au încărcat.')
-    expect(screen.getByRole('heading', { level: 1, name: 'Victoria, 2024' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Victoria (Iași), 2024' })).toBeInTheDocument()
     fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
     await vi.waitFor(() => expect(ranking()).toHaveLength(3))
   })
@@ -364,5 +397,45 @@ describe('a contest’s page', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit.')
     expect(factOf('Funcție')).toHaveTextContent('Primar')
+  })
+})
+
+const PRESIDENT = contest({ contestKey: 'ro:presidential:2025:2025-05-18:president:national', occurrenceKey: 'ro:presidential:2025:2025-05-18', office: 'president', jurisdiction: NATION })
+const COUNTY_PLACE = { placeKey: 'county:CJ', placeType: 'county', sirutaCode: null, countyCode: 'CJ', name: 'CLUJ', countyName: 'CLUJ' } as const
+const heading = () => screen.getByRole('heading', { level: 1 }).textContent
+
+describe('a contest in another place', () => {
+  it('names the place in the heading, before and after its result arrives, never its key', async () => {
+    let answer: (value: ElectionResult) => void = () => undefined
+    fetchElectionResult.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderContest({ initialContest: PRESIDENT, initialEvent: ONE_DAY, scopeKey: 'county:CJ' })
+    expect(heading()).toMatch(/^Județul Cluj, /u)
+    await act(async () => answer({ ...RESULT, place: COUNTY_PLACE }))
+    expect(heading()).toMatch(/^Județul Cluj, /u)
+  })
+
+  it('holds a locality’s name while it is read, and goes back to the contest’s own where the place has no result', async () => {
+    let answer: (value: null) => void = () => undefined
+    fetchElectionResult.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderContest({ initialContest: PRESIDENT, initialEvent: ONE_DAY, scopeKey: 'uat:54975' })
+    expect(heading()).toMatch(/^Se încarcă, /u)
+    await act(async () => answer(null))
+    expect(await screen.findByText('Zona selectată nu are rezultate pentru acest scrutin.')).toBeInTheDocument()
+    expect(document.body.querySelector('h1')).not.toHaveTextContent(/uat:|Se încarcă/u)
+    expect(screen.getByRole('link', { name: 'Rezultatul întregului scrutin' })).toBeInTheDocument()
+  })
+
+  it('leads to the chosen locality’s own page, and draws nothing of the contest’s own surroundings', () => {
+    renderContest({ initialContest: PRESIDENT, initialEvent: ONE_DAY, scopeKey: 'uat:100004', initialResult: { ...RESULT, place: CONTEST.jurisdiction } })
+    expect(screen.getByRole('link', { name: 'Toate alegerile din Victoria (Iași)' })).toHaveAttribute('href', '/alegeri/loc/100004')
+    expect(screen.queryByRole('region', { name: 'Aici, la celelalte alegeri' })).not.toBeInTheDocument()
+  })
+
+  it('never gives a referendum’s national validity as the place’s own answer', () => {
+    const occurrenceKey = 'ro:referendum:2018:2018-10-06'
+    const vote = { ...EVENT.occurrences[0]!, occurrenceKey, eventKey: 'ro:referendum:2018', ballotDate: '2018-10-06', referendumValidity: 'quorum_not_met' as const, offices: [{ office: 'referendum:q1', contests: 1 }] }
+    const ballot = contest({ contestKey: `${occurrenceKey}:referendum:q1:national`, occurrenceKey, eventKey: 'ro:referendum:2018', office: 'referendum:q1', ballotQuestion: 'Întrebare', race: null, jurisdiction: NATION })
+    renderContest({ initialContest: ballot, initialEvent: event({ eventKey: 'ro:referendum:2018', family: 'referendum', year: 2018, occurrences: [vote] }), scopeKey: 'county:CJ', initialResult: result({ race: null, place: COUNTY_PLACE }) })
+    expect(screen.getByText(/^În toată țara:/u)).toHaveTextContent('Cvorumul de participare nu a fost atins')
   })
 })

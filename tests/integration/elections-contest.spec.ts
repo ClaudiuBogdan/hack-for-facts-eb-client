@@ -20,7 +20,7 @@ test.describe('Contest page', () => {
     expect(chamber.status()).toBe(200)
     const html = await chamber.text()
     expect(html).toContain('Județul Cluj, 2024')
-    expect(html).toMatch(/PNL a primit cele mai multe voturi: 19,78[\s\u00a0]%, cu 16\.351 peste USR\./u)
+    expect(html).toMatch(/PNL a primit cele mai multe voturi: 19,78[\s\u00a0]%, cu 16\.351 \(4,9 pp\) peste USR\./u)
     expect(html).toContain('Mandate: 10')
     // The votes say who came first, never who won.
     expect(html).not.toMatch(/a câștigat alegerile|a fost ales/iu)
@@ -84,9 +84,15 @@ test.describe('Contest page', () => {
       await page.setViewportSize({ width: 360, height: 780 })
       await page.goto(page$(key))
       await waitForPageReady(page)
-      const picture = page.getByRole('heading', { name: /^(?:Din 100 de voturi|Rezultatul)$/u })
+      const picture = page.getByRole('heading', { name: /^(?:Din 100 de voturi valabile|Rezultatul)$/u })
       expect((await picture.boundingBox())?.y ?? Infinity).toBeLessThan(900)
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+      // The page clips what runs off, so its scroll width never shows it: every piece of text must end inside the screen.
+      const cut = await page.evaluate(() => {
+        const root = document.getElementById('rezultate')?.parentElement
+        const texts = [...(root?.querySelectorAll('h1, h2, h3, p, li, dt, dd, summary, a, button') ?? [])]
+        return texts.filter((element) => element.getClientRects().length > 0 && element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => element.textContent?.slice(0, 40))
+      })
+      expect(cut).toEqual([])
     })
   }
 })

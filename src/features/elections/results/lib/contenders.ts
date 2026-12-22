@@ -1,6 +1,6 @@
 import type { ElectionContest, ElectionResult, ElectionTally } from '@/schemas/elections-catalog'
 import { ballotName } from '../../analytics/lib/display-name'
-import { lineLabel, lineOfCompetitor, lineStyle, onSwatch, printedPartyLine, type Line } from '../../analytics/lib/lines'
+import { isJoinedList, lineLabel, lineOfCompetitor, lineStyle, onSwatch, printedPartyLine, type Line } from '../../analytics/lib/lines'
 import { isReferendumBallot } from '../../catalog/elections-catalog-text'
 import { isSingleSeatOffice } from '../../lib/ballot-candidate'
 
@@ -35,8 +35,8 @@ export interface Contender {
   /** The source names this candidate as the one who received the single seat. */
   readonly awarded: boolean
   readonly suspect: boolean
-  /** A national minority's organisation. */
-  readonly minority: boolean
+  /** The independents counted together: several people, never one. */
+  readonly bucket: boolean
 }
 
 const YES: Paint = { fill: 'fill-choropleth-5', swatch: 'bg-choropleth-5', light: false }
@@ -56,30 +56,44 @@ export function lineFor(competitor: Competitor): Line {
   return line !== 'other' ? line : printedPartyLine(competitor.label)
 }
 
-const isNamed = (line: Line) => line !== 'other' && line !== 'ind'
-/** The same contender's rows, votes and seats, by what the ballot printed. */
-const identityOf = ({ competitor, candidate }: ElectionTally) => JSON.stringify([competitor.kind, competitor.label, candidate?.label ?? null])
+/** A list's short name, only where it is the printed list's own: „Alianța USR PLUS" is not USR. */
+export function listName(competitor: Competitor, line: Line = lineFor(competitor)): string {
+  return line === 'other' || line === 'ind' || isJoinedList(competitor.label) ? ballotName(competitor.label) : lineLabel(line)
+}
 
-type Named = Pick<Contender, 'name' | 'party' | 'full' | 'line' | 'paint' | 'minority'>
+/** The printed competitor. The API names the candidate on the votes and not on the seat, so a candidate is no part of it. */
+const identityOf = ({ competitor }: ElectionTally) => JSON.stringify([competitor.kind, competitor.label])
+
+type Named = Pick<Contender, 'name' | 'party' | 'full' | 'line' | 'paint' | 'bucket'>
 
 function nameOf({ competitor, candidate }: ElectionTally, singleSeat: boolean): Named {
   const printed = ballotName(competitor.label)
-  if (competitor.kind === 'ballot_option') return { name: printed, line: 'other', paint: competitor.label.trim().toUpperCase() === 'DA' ? YES : NO, minority: false }
+  if (competitor.kind === 'ballot_option') return { name: printed, line: 'other', paint: competitor.label.trim().toUpperCase() === 'DA' ? YES : NO, bucket: false }
   const line = lineFor(competitor)
-  const base = { line, paint: paintOf(line), minority: competitor.kind === 'minority_org' }
+  const base = { line, paint: paintOf(line), bucket: competitor.kind === 'independents_bucket' }
   const person = singleSeat && candidate ? ballotName(candidate.label) : null
   if (line === 'ind') return { ...base, name: person ?? printed }
-  const list = isNamed(line) ? lineLabel(line) : printed
+  const list = listName(competitor, line)
   return person ? { ...base, name: person, party: list, full: printed } : { ...base, name: list, full: printed }
 }
 
 const countOf = (tally: ElectionTally) => Number(tally.value)
 
+const isUnique = (votes: readonly ElectionTally[], award: ElectionTally) => votes.filter((row) => identityOf(row) === identityOf(award)).length === 1
+
+/** Who received a single seat, where no one vote row can carry it: the source's name for them. */
+export function loneAwardsOf(result: ElectionResult, office: string): readonly string[] {
+  if (!isSingleSeatOffice(office)) return []
+  const votes = result.tallies.filter((row) => row.measure === 'votes')
+  return result.tallies.filter((row) => row.measure === 'mandates' && row.allocationPhase === 'final' && countOf(row) > 0 && votes.length > 0 && !isUnique(votes, row)).map((row) => nameOf(row, true).name)
+}
+
 export function contendersOf(result: ElectionResult, office: string): readonly Contender[] {
   const singleSeat = isSingleSeatOffice(office)
   const awards = result.tallies.filter((row) => row.measure === 'mandates' && row.allocationPhase === 'final')
-  const awardOf = new Map(awards.map((row) => [identityOf(row), row]))
   const votes = result.tallies.filter((row) => row.measure === 'votes')
+  // Two contenders one label cannot tell apart share no seat: it is said on its own (`loneAwardsOf`).
+  const awardOf = new Map(awards.filter((row) => isUnique(votes, row)).map((row) => [identityOf(row), row]))
   if (votes.length === 0) {
     return awards
       .map((row, index) => ({
@@ -137,18 +151,24 @@ export function strengths(rows: readonly Contender[]): ReadonlyMap<string, strin
 }
 
 export interface HundredPart {
-  /** `null`: everyone after the ones named. */
+  /** `null`: everyone after the ones named, or votes the source gives to nobody listed. */
   readonly row: Contender | null
+  readonly unlisted: boolean
   readonly squares: number
 }
+
+/** How far rounded shares may fall from 100. */
+const ROUNDING = 0.5
 
 /** The shares as a hundred squares, by largest remainder; empty where a share is missing. */
 export function hundredOf(rows: readonly Contender[], named: number): readonly HundredPart[] {
   if (rows.length === 0 || rows.some((row) => row.share === null)) return []
-  const parts: { row: Contender | null; exact: number }[] = rows.slice(0, named).map((row) => ({ row, exact: 100 * (row.share ?? 0) }))
-  const rest = 100 - parts.reduce((sum, part) => sum + part.exact, 0)
-  // Rounded shares can leave a sliver nobody holds: it goes to the ones named, not to „others".
-  if (rows.length > named && rest > 0) parts.push({ row: null, exact: rest })
+  const parts: { row: Contender | null; exact: number; unlisted: boolean }[] = rows.slice(0, named).map((row) => ({ row, exact: 100 * (row.share ?? 0), unlisted: false }))
+  const others = rows.slice(named).reduce((sum, row) => sum + 100 * (row.share ?? 0), 0)
+  if (others > 0) parts.push({ row: null, exact: others, unlisted: false })
+  // Rounded shares leave a sliver nobody holds; more than that is votes the list does not account for, and is drawn so.
+  const missing = 100 - parts.reduce((sum, part) => sum + part.exact, 0)
+  if (missing > ROUNDING) parts.push({ row: null, exact: missing, unlisted: true })
   const whole = parts.reduce((sum, part) => sum + part.exact, 0)
   const exact = parts.map((part) => (100 * part.exact) / whole)
   const squares = exact.map(Math.floor)
@@ -159,8 +179,15 @@ export function hundredOf(rows: readonly Contender[], named: number): readonly H
     squares[index] = (squares[index] ?? 0) + 1
     left -= 1
   }
-  return parts.map((part, index) => ({ row: part.row, squares: squares[index] ?? 0 }))
+  return parts.map((part, index) => ({ row: part.row, unlisted: part.unlisted, squares: squares[index] ?? 0 })).filter((part) => part.squares > 0 || part.row !== null)
 }
+
+/** Two contenders who hold the votes between them can stand against each other. */
+export const isDuel = (rows: readonly Contender[]): boolean =>
+  rows.length === 2 && rows.every((row) => row.share !== null) && 100 * rows.reduce((sum, row) => sum + (row.share ?? 0), 0) >= 100 - ROUNDING
+
+/** The source does not establish everyone who ran. */
+export const isIncompleteRoster = (result: ElectionResult): boolean => [...result.tallies, ...result.turnout].some((row) => row.issues.includes('INCOMPLETE_BALLOT_ROSTER'))
 
 export type First =
   | { readonly kind: 'tie' }
@@ -168,14 +195,14 @@ export type First =
 
 /**
  * Who had the most votes, only where that is established: the server computed the race over comparable votes, the
- * list of candidates is complete and the contest stands. Never a winner: the votes say no more than their order.
+ * list of candidates is complete, the counts cover the whole place and the contest stands. Never a winner: the votes say no more than their order.
  */
 export function firstOf(contest: Pick<ElectionContest, 'status' | 'office'>, result: ElectionResult | null): First | null {
   if (!result?.race || contest.status === 'annulled' || isReferendumBallot(contest.office)) return null
-  if ([...result.tallies, ...result.turnout].some((row) => row.issues.includes('INCOMPLETE_BALLOT_ROSTER'))) return null
+  if (isIncompleteRoster(result) || result.tallies.some((row) => row.measure === 'votes' && row.geographicCompleteness === 'partial')) return null
   if (result.race.tied) return { kind: 'tie' }
   const [first, second] = contendersOf(result, contest.office)
-  if (!first?.votes) return null
+  if (!first?.votes || first.bucket) return null
   const { marginVotes, marginPoints } = result.race
   return { kind: 'first', first, second: second ?? null, gapVotes: marginVotes === null ? null : Number(marginVotes), gapPoints: marginPoints === null ? null : Number(marginPoints) / 100 }
 }

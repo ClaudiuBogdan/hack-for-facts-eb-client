@@ -20,7 +20,7 @@ describe('a ranking', () => {
 
   it('says a known defect and who received the seat on their own row, and a missing share as a dash', () => {
     const named = votes('PARTIDUL SOCIAL DEMOCRAT', '20', null, { status: 'SUSPECT', candidate: { label: 'ANA EXEMPLU' } })
-    render(<Ranking rows={contendersOf(result({ tallies: [named, { ...named, measure: 'mandates', allocationPhase: 'final', value: '1' }, votes('LISTA B', '30', '60.00')] }), 'mayor')} />)
+    render(<Ranking rows={contendersOf(result({ tallies: [named, votes('PARTIDUL SOCIAL DEMOCRAT', '1', null, { measure: 'mandates', allocationPhase: 'final' }), votes('LISTA B', '30', '60.00')] }), 'mayor')} />)
     const row = screen.getByText('Ana Exemplu').closest('li')
     expect(row).toHaveTextContent('defect cunoscut')
     expect(row).toHaveTextContent('a primit mandatul')
@@ -48,7 +48,7 @@ describe('a ranking', () => {
 describe('the pictures', () => {
   it('describes the hundred votes in words, the rest together', () => {
     render(<HundredVotes rows={contendersOf(result({ tallies: [votes('LISTA A', '60', '60.00'), votes('LISTA B', '30', '30.00'), votes('LISTA C', '10', '10.00')] }), 'local_council')} named={2} />)
-    expect(screen.getByRole('img')).toHaveAccessibleName('Din 100 de voturi: Lista A 60, Lista B 30, ceilalți 10')
+    expect(screen.getByRole('img')).toHaveAccessibleName('Din 100 de voturi valabile: Lista A 60, Lista B 30, ceilalți 10')
   })
 
   it('sets two answers against each other', () => {

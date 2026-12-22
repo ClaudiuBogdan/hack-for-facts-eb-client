@@ -68,6 +68,15 @@ describe('another place’s result', () => {
     expect(screen.getByRole('searchbox', { name: 'Localitate' })).toBeInTheDocument()
   })
 
+  it('stays when the counties cannot be read, and reads them again', async () => {
+    fetchPlaces.mockRejectedValueOnce(new Error('upstream down')).mockResolvedValueOnce(none).mockResolvedValue({ ...none, items: [countyPlace('IS', 'IAȘI')], total: 1 })
+    render(<PlaceResultSearch contest={NATIONAL} />, { queryClient: createTestQueryClient() })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lista județelor nu s-a încărcat.')
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+    expect(await screen.findByRole('option', { name: 'Iași' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('draws nothing for a locality’s own contest, and reads nothing', () => {
     render(<PlaceResultSearch contest={contest()} />, { queryClient: createTestQueryClient() })
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
