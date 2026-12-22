@@ -7,6 +7,10 @@ describe('isCompanyProfileStateVariant (D1)', () => {
     expect(isCompanyProfileStateVariant({ plati: 'achizitii-directe' })).toBe(true)
   })
 
+  it('keeps a dated ANAF view out of the index', () => {
+    expect(isCompanyProfileStateVariant({ listaAnaf: '2024-07-01' })).toBe(true)
+  })
+
   it('keeps the bare profile indexed', () => {
     expect(isCompanyProfileStateVariant({})).toBe(false)
     expect(isCompanyProfileStateVariant({ plati: undefined })).toBe(false)

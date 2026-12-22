@@ -19,6 +19,7 @@ vi.mock("@/config/env", () => ({
     VITE_CAMPAIGN_SELF_SEND_CC_EMAILS: undefined,
   },
   getSiteUrl: () => "http://localhost:3000",
+  isAnafSecondaryLinksEnabled: vi.fn(() => false),
   isNgoRegistryEnabled: vi.fn(() => false),
 }));
 
