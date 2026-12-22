@@ -151,6 +151,6 @@ export function scriptChainPreloadScript({
   if (hrefs.length === 0) return null
   const preloads = `for(const h of ${serializeForInlineScript(hrefs)}){const l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)}`
   if (idle.length === 0) return preloads
-  const download = `()=>Promise.all(${serializeForInlineScript(idle)}.map(h=>fetch(h,{priority:'low'}).then(r=>r.ok&&!/no-store/.test(r.headers.get('cache-control'))?r.arrayBuffer():Promise.reject()))).then(()=>{globalThis.${FULL_CATALOGUE_STORED}='${locale}'},()=>{})`
+  const download = `()=>Promise.all(${serializeForInlineScript(idle)}.map(h=>fetch(h,{priority:'low'}).then(r=>r.ok&&!/no-store/.test(r.headers.get('cache-control'))?r.arrayBuffer():(r.body?.cancel(),Promise.reject())))).then(()=>{globalThis.${FULL_CATALOGUE_STORED}='${locale}'},()=>{})`
   return `${preloads};navigator.connection?.saveData||addEventListener('load',()=>{const d=${download};typeof requestIdleCallback=='function'?requestIdleCallback(d):setTimeout(d,4000)})`
 }
