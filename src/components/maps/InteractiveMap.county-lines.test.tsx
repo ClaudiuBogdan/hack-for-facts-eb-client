@@ -23,6 +23,7 @@ vi.mock('maplibre-gl', () => ({
   addProtocol: () => undefined,
 }))
 vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: '' }))
+vi.mock('./webgl-support', () => ({ supportsWebGl2: () => true }))
 vi.mock('pmtiles', () => ({ Protocol: inert() }))
 vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: () => ({ data: null }) }))
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }))

@@ -13,7 +13,7 @@ import {
   createUniqueAdvancedMapAnalyticsId,
   type AdvancedMapAnalyticsBin,
 } from '@/schemas/advanced-map-analytics';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 
 interface AdvancedMapAnalyticsBinsListProps {
   bins: AdvancedMapAnalyticsBin[];
@@ -497,7 +497,7 @@ export function AdvancedMapAnalyticsBinsList({
             <Plus className="mr-1.5 h-4 w-4" />
             {t`Add bin`}
           </Button>
-          <span className="text-xs text-muted-foreground">{t`${bins.length} bins`}</span>
+          <span className="text-xs text-muted-foreground">{plural(bins.length, { one: '# bin', other: '# bins' })}</span>
         </div>
 
         {inlineError ? (

@@ -12,6 +12,7 @@ import {
   type LocalMapSnapshotRecord,
 } from '@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
+import { useAutosaveWriter } from '@/features/maps-hub/hooks/use-autosave-writer';
 import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { useDebouncedCallback } from '@/lib/hooks/useDebouncedCallback';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
@@ -70,11 +71,8 @@ export function useMapLocalSnapshots({
   const [baselineComparableHash, setBaselineComparableHash] = useState(comparableHash);
   const isDirty = isBaselineReady && baselineComparableHash !== comparableHash;
   const comparableHashRef = useRef(comparableHash);
-  // Read after an autosave's awaits: back to the saved state meanwhile (an undo), it writes nothing.
-  const isDirtyRef = useRef(isDirty);
-  const autosaveWriteInFlightRef = useRef(false);
+  const writerRef = useAutosaveWriter(mapId, enabled && isDirty ? comparableHash : undefined);
   comparableHashRef.current = comparableHash;
-  isDirtyRef.current = isDirty;
 
   useEffect(() => {
     setBaselineComparableHash(comparableHashRef.current);
@@ -105,72 +103,62 @@ export function useMapLocalSnapshots({
   }, [refreshSnapshots]);
 
   const writeAutosaveSnapshot = useCallback(async () => {
-    if (
-      !enabled ||
-      !isBaselineReady ||
-      !isDirty ||
-      mapId.trim().length === 0 ||
-      autosaveWriteInFlightRef.current
-    ) {
+    const writer = writerRef.current;
+    if (!writer || writer.dirtyHash !== comparableHash || mapId.trim() === '' || writer.pendingHash === comparableHash) {
       return;
     }
 
-    autosaveWriteInFlightRef.current = true;
+    writer.pendingHash = comparableHash;
+    const nowTimestampMs = Date.now();
+    const autosave = {
+      timestamp: new Date(nowTimestampMs).toISOString(),
+      isCurrent: () => writerRef.current === writer && writer.dirtyHash === comparableHash,
+    };
 
     try {
       const latestSnapshots = await listLocalMapSnapshots(mapId);
       const latestSnapshot = latestSnapshots[0];
 
-      if (!isDirtyRef.current || latestSnapshot?.comparableHash === comparableHash) {
+      if (!autosave.isCurrent() || latestSnapshot?.comparableHash === comparableHash) {
         return;
       }
 
-      const nowTimestampMs = Date.now();
       const latestSnapshotUpdatedAtMs =
         latestSnapshot ? new Date(latestSnapshot.updatedAt).getTime() : 0;
       // Never into an automatic version from before the resume barrier: that one is kept as it is.
       const canCoalesceAutoSnapshot =
         latestSnapshot?.source === 'auto' &&
+        latestSnapshot.id === writer.lastAutoId &&
         isAfterResumeBarrier(mapId, latestSnapshot.updatedAt) &&
         nowTimestampMs - latestSnapshotUpdatedAtMs <= AUTO_SNAPSHOT_COALESCE_WINDOW_MS &&
         typeof latestSnapshot.id === 'number';
 
-      if (canCoalesceAutoSnapshot && latestSnapshot.id !== undefined) {
-        await updateLocalMapSnapshot(latestSnapshot.id, {
-          description: null,
-          stateAtSave: currentVisibility,
-          mapState,
-          mapDescription,
-          comparableHash,
-          ...(openedTitle === null ? {} : { openedTitle }),
-        });
-      } else {
-        await createLocalMapSnapshot({
-          mapId,
-          source: 'auto',
-          description: null,
-          stateAtSave: currentVisibility,
-          mapState,
-          mapDescription,
-          comparableHash,
-          ...(openedTitle === null ? {} : { openedTitle }),
-        });
-      }
-
-      setLastAutosavedAt(new Date(nowTimestampMs).toISOString());
+      const input = {
+        description: null,
+        stateAtSave: currentVisibility,
+        mapState,
+        mapDescription,
+        comparableHash,
+        ...(openedTitle === null ? {} : { openedTitle }),
+      };
+      const snapshot = canCoalesceAutoSnapshot && latestSnapshot.id !== undefined
+        ? await updateLocalMapSnapshot(latestSnapshot.id, input, autosave)
+        : await createLocalMapSnapshot({ mapId, source: 'auto', ...input }, autosave);
+      if (!snapshot) return;
+      writer.lastAutoId = snapshot.id;
+      if (writerRef.current !== writer) return;
+      setLastAutosavedAt(autosave.timestamp);
       const nextSnapshots = await listLocalMapSnapshots(mapId);
-      setSnapshots(nextSnapshots);
+      if (writerRef.current === writer) setSnapshots(nextSnapshots);
     } catch {
       toast.error(t`Failed to autosave local snapshot`);
     } finally {
-      autosaveWriteInFlightRef.current = false;
+      if (writer.pendingHash === comparableHash) writer.pendingHash = undefined;
     }
   }, [
     comparableHash,
     currentVisibility,
-    enabled,
-    isBaselineReady,
-    isDirty,
+    writerRef,
     mapDescription,
     mapId,
     mapState,

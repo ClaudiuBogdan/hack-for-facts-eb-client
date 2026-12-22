@@ -81,6 +81,25 @@ describe('map-config-transfer', () => {
     expect(parsed?.mapState.activeGroupWorkspaceId).toBe('legacy-groups');
   });
 
+  it.each(['bare', 'wrapped'])('normalizes workspace ids and rejects blank or duplicate ids in %s imports', (format) => {
+    const parse = (...ids: string[]) => {
+      const mapState = {
+        groupWorkspaces: ids.map((id) => ({ id, key: 'manual' })),
+        activeGroupWorkspaceId: ' w ',
+        series: [{ type: 'geojson-dataset-series', groupWorkspaceId: ' w' }],
+      };
+      return parseMapConfigTransferInput(format === 'bare' ? mapState : { mapState });
+    };
+
+    expect(parse('w ')?.mapState).toMatchObject({
+      groupWorkspaces: [{ id: 'w' }],
+      activeGroupWorkspaceId: 'w',
+      series: [{ groupWorkspaceId: 'w' }],
+    });
+    expect(parse('  ')).toBeNull();
+    expect(parse('w', ' w ')).toBeNull();
+  });
+
   it('round-trips the analysis report settings through export and import', () => {
     const analysisReport = {
       defaultSeriesId: 'series-a',

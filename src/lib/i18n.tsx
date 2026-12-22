@@ -6,7 +6,7 @@ export const DEFAULT_LOCALE = "ro" as const;
 export const LOCALE_COOKIE_NAME = "user-locale";
 export type SupportedLocale = "ro" | "en";
 
-type CatalogGroup = 'messages' | 'admin' | 'pnrr'
+type CatalogGroup = 'messages' | 'admin' | 'pnrr' | 'proposal'
 type CatalogName = CatalogGroup | (typeof SPLIT_SCOPES)[number]['scope'][number]
 type CatalogLoader = () => Promise<unknown>;
 type CatalogEntry = unknown | CatalogLoader;
@@ -32,11 +32,13 @@ const localeCatalogs: Record<CatalogGroup | 'parts', Record<string, CatalogEntry
   parts: import.meta.glob('../locales/*/parts/catalog-*.js'),
   messages: import.meta.glob("../locales/*/messages.po") as Record<string, CatalogLoader>,
   admin: import.meta.glob("../locales/*/admin.po") as Record<string, CatalogLoader>,
+  proposal: import.meta.glob("../locales/*/proposal.po"),
   pnrr: import.meta.glob("../locales/*/pnrr.po") as Record<string, CatalogLoader>,
 };
 
 const DEFAULT_SCOPE = [DEFAULT_CATALOG] as const
 const ADMIN_SCOPE = [DEFAULT_CATALOG, ADMIN_CATALOG] as const
+const PROPOSAL_SCOPE = ['core', 'proposal'] as const
 const PNRR_SCOPE = [DEFAULT_CATALOG, PNRR_CATALOG] as const
 
 /**
@@ -46,8 +48,12 @@ const PNRR_SCOPE = [DEFAULT_CATALOG, PNRR_CATALOG] as const
  * first request.
  */
 export function registerServerCatalogs(
-  catalogs: Readonly<Record<CatalogGroup, Record<string, unknown>>> & { readonly parts?: Record<string, unknown> },
+  catalogs: Readonly<Record<'messages' | 'admin' | 'pnrr', Record<string, unknown>>> & {
+    readonly parts?: Record<string, unknown>
+    readonly proposal?: Record<string, unknown>
+  },
 ): void {
+  localeCatalogs.proposal = catalogs.proposal ?? {}
   localeCatalogs.parts = catalogs.parts ?? {}
   localeCatalogs.messages = catalogs.messages;
   localeCatalogs.admin = catalogs.admin;
@@ -99,7 +105,7 @@ function getCatalogLoader(
   locale: string,
   catalogName: CatalogName,
 ): (() => Promise<unknown>) | undefined {
-  const entry = catalogName === DEFAULT_CATALOG || catalogName === ADMIN_CATALOG || catalogName === PNRR_CATALOG
+  const entry = catalogName === DEFAULT_CATALOG || catalogName === ADMIN_CATALOG || catalogName === PNRR_CATALOG || catalogName === 'proposal'
     ? localeCatalogs[catalogName][`../locales/${locale}/${catalogName}.po`]
     : localeCatalogs.parts[`../locales/${locale}/parts/catalog-${catalogName}.js`]
   if (!entry) return undefined;
@@ -157,6 +163,7 @@ export function getCatalogNamesForPathname(pathname?: string): readonly CatalogN
   // The router matches a path in any letter case.
   const path = pathname?.toLowerCase() ?? ''
   for (const { pattern, scope } of SPLIT_SCOPES) if (pattern.test(path)) return scope
+  if (/^\/national-budget\/2027\/proiect\/?$/u.test(path)) return PROPOSAL_SCOPE
   if (path.startsWith('/admin')) return ADMIN_SCOPE
   if (path === '/pnrr' || path.startsWith('/pnrr/')) return PNRR_SCOPE
   return DEFAULT_SCOPE
@@ -167,7 +174,8 @@ export function getCatalogNamesForPathname(pathname?: string): readonly CatalogN
 // The server always uses the request's exact set, even when another request loaded the full file.
 function catalogsFor({ locale, pathname }: { readonly locale: string; readonly pathname?: string }) {
   const names = getCatalogNamesForPathname(pathname)
-  if (import.meta.env.SSR || names[0] !== 'core' || activeBrowserScopes.includes(names)) return names
+  // The proposal is an independent catalogue. Even a cached main catalogue lacks its terms.
+  if (import.meta.env.SSR || names[0] !== 'core' || names === PROPOSAL_SCOPE || activeBrowserScopes.includes(names)) return names
   const loaded = (name: CatalogName) => loadedCatalogs.has(getCatalogCacheKey(locale, name))
   const stored = Reflect.get(globalThis, FULL_CATALOGUE_STORED) === locale
   return loaded(DEFAULT_CATALOG) || (stored && !names.every(loaded)) ? DEFAULT_SCOPE : names
@@ -318,7 +326,10 @@ export async function dynamicActivate(locale: string, options?: ActivationOption
   }
   if (current !== activation) return
   const messages = buildMergedMessages(locale, catalogNames)
-  if (i18n.locale === locale && onlySplitCatalogsActive() && !catalogOverride(options?.pathname)) {
+  // The proposal can extend the full catalogue too. Its contextual terms never replace existing messages
+  // (parts.test.ts). Keep the previous page's texts until the router has finished switching screens.
+  const addingProposal = catalogNames === PROPOSAL_SCOPE && activeBrowserScopes.includes(DEFAULT_SCOPE)
+  if (i18n.locale === locale && (onlySplitCatalogsActive() || addingProposal) && !catalogOverride(options?.pathname)) {
     // Another section, or the full catalogue, only adds to the texts on screen. Add them without Lingui's change
     // event: it renders the whole page again, and React drops the server's HTML wherever code is still loading.
     Object.assign(i18n.messages, messages)
