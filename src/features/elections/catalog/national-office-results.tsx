@@ -10,7 +10,7 @@ import { fetchElectionScopePlaces, type ElectionResultTarget } from '../api/elec
 import type { NationalResultSeed } from '../api/elections-catalog-ssr'
 import { hasCountyOfficeTotals, nationalOffices, officeTotalTarget } from '../lib/election-days'
 import { useElectionResult } from '../hooks/use-elections-catalog'
-import { ElectionResultFigures } from './election-contest-page'
+import { ElectionResultFigures } from './election-result-figures'
 import { ElectionsLoadError, ElectionsRefreshError } from './catalog-parts'
 import { useContestNotes } from './contest-figures'
 import { officeLabel, placeName } from './elections-catalog-text'

@@ -104,6 +104,10 @@ const LIST_LINES: Readonly<Record<string, Line>> = {
   'PARTIDUL UMANIST DIN ROMANIA SOCIAL LIBERAL': 'pur',
 }
 
+/** The lists above that a party joined under another name: on a party's line in the analytics, under their own on a ballot. */
+const JOINED_LISTS: ReadonlySet<string> = new Set(['ALIANTA USR PLUS', 'ALIANTA 2020 USR PLUS', 'ALIANTA AUR', 'UNIUNEA SOCIAL LIBERALA CLUJ PSD PNL'])
+export const isJoinedList = (label: string): boolean => JOINED_LISTS.has(normaliseLabel(label))
+
 export function normaliseLabel(label: string): string {
   return label
     .normalize('NFD')
