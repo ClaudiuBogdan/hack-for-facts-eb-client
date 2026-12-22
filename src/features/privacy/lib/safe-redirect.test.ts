@@ -27,7 +27,7 @@ describe('sanitizeRedirect', () => {
   })
 
   it('refuses a personal code however it is spelled: encoded twice, or written with separators (Codex review)', () => {
-    const [birth, serial] = ['599010', '1401234']
+    const [birth, serial] = ['599990', '1401234']
     // `%2531…` decodes to `%31…`, then to `1…`: the router decodes the query again on the way back.
     expect(sanitizeRedirect(`/?ref=${birth}%25${['3', '1', serial.slice(1)].join('')}`)).toBeUndefined()
     expect(sanitizeRedirect(`/?q=${birth}-${serial}`)).toBeUndefined()
@@ -43,14 +43,14 @@ describe('sanitizeRedirect', () => {
   })
 
   it('reads each query value on its own, so one value cannot hide a code in another (Codex review, round 2)', () => {
-    const [birth, serial] = ['599010', '1401234']
+    const [birth, serial] = ['599990', '1401234']
     expect(sanitizeRedirect(`/?label=%25&ref=${birth}%25${['3', '1', serial.slice(1)].join('')}`)).toBeUndefined()
     // A lone percent sign of its own is no code.
     expect(sanitizeRedirect('/?label=%25')).toBe('/?label=%25')
   })
 
   it('refuses a code in a query key, and one written with more separators than a code has (security review)', () => {
-    const [birth, serial] = ['599010', '1401234']
+    const [birth, serial] = ['599990', '1401234']
     expect(sanitizeRedirect(`/?${birth}${serial}=1`)).toBeUndefined()
     expect(sanitizeRedirect(`/?${birth}-${serial}=1`)).toBeUndefined()
     expect(sanitizeRedirect(`/?q=${birth}-${serial}-5`)).toBeUndefined()
@@ -64,6 +64,22 @@ describe('sanitizeRedirect', () => {
   it('refuses a value the app’s search codec writes out as a personal code (Codex review, round 2)', () => {
     // `59901014e5` is read as a number, and written back as thirteen digits.
     expect(sanitizeRedirect(`/?q=${'59901014'}e5`)).toBeUndefined()
+  })
+
+  it('treats a group’s ?name= as the text it is, and still refuses a code in it', () => {
+    const group = '/entities/group/4267117-4505359'
+    expect(sanitizeRedirect(`${group}?name=Zona%20Cluj&year=2024`)).toBe(`${group}?name=Zona%20Cluj&year=2024`)
+    expect(sanitizeRedirect(`${group}?name=2e3`)).toBe(`${group}?name=2e3`)
+    // The codec keeps this name as written, so the digits it would stand for as a number never appear.
+    expect(sanitizeRedirect(`${group}?name=${'59999014'}e5`)).toBe(`${group}?name=59999014e5`)
+    // Month 99: no real code has it.
+    const code = ['599990', '1401234']
+    for (const name of [code.join(''), code.join('-'), code.join('%20'), `%22${code.join('')}%22`]) expect(sanitizeRedirect(`${group}?name=${name}`)).toBeUndefined()
+    // Spelled in JSON escapes, or as a number the codec writes out, inside a list or an object: decoded, and refused.
+    const escaped = Array.from(code.join(''), (digit) => `\\u003${digit}`).join('')
+    for (const hidden of [`"${escaped}"`, `${'59999014'}e5`]) {
+      for (const name of [`[${hidden}]`, `{"a":${hidden}}`]) expect(sanitizeRedirect(`${group}?name=${encodeURIComponent(name)}`)).toBeUndefined()
+    }
   })
 
   it('refuses the settings page however its path is written, and a path that normalises to another host', () => {

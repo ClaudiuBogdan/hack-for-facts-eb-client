@@ -5891,6 +5891,11 @@ msgstr "{year}, through {month}"
 msgid "{year}, spre comune {toRural}, spre orașe {toUrban}, diferență de {difference}"
 msgstr "{year}, spre comune {toRural}, spre orașe {toUrban}, diferență de {difference}"
 
+#. placeholder {0}: millions(profit)
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:58
+msgid "{year}: {0} milioane de lei"
+msgstr "{year}: {0} million lei"
+
 #: src/features/legal/components/analytics/analysis-years-band.tsx:72
 msgid "{year}: {acts}"
 msgstr "{year}: {acts}"
@@ -6052,6 +6057,10 @@ msgstr "<0>{0}</0> excluding VAT, the value SEAP sums"
 msgid "<0>{classified}</0> în registrul ONRC, niciuna selectată."
 msgstr "<0>{classified}</0> in the ONRC registry, none selected."
 
+#: src/features/campaigns/mos-craciun/components/santa-cases.tsx:25
+msgid "<0>{count} dosare</0> la Judecătoria Polul Nord"
+msgstr "<0>{count} cases</0> at the North Pole District Court"
+
 #: src/features/parliament/components/member-intrebari-tab.tsx:99
 msgid "<0>{count}</0> {questionsNoun}."
 msgstr "<0>{count}</0> {questionsNoun}."
@@ -6109,6 +6118,14 @@ msgstr "<0>{stepCount}</0> {stepsNoun} over <1>{daySpan}</1> {daysNoun}."
 msgid "<0>{stepCount}</0> {stepsNoun}."
 msgstr "<0>{stepCount}</0> {stepsNoun}."
 
+#: src/features/campaigns/mos-craciun/components/santa-contracts.tsx:28
+msgid "<0>{total} mil. lei</0> în {count} contracte"
+msgstr "<0>{total}M lei</0> in {count} contracts"
+
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:39
+msgid "<0>+{growth}%</0> față de 2024, în lapte și prăjituri"
+msgstr "<0>+{growth}%</0> on 2024, in milk and cookies"
+
 #: src/features/parliament/components/parliament-shell.tsx:107
 msgid "<0>Parlamentul</0><1>României</1>"
 msgstr "<0>Parliament</0><1>of Romania</1>"
@@ -6148,6 +6165,10 @@ msgstr "<0>National NGO Registry</0>, Ministry of Justice, {captured} · <1>Fina
 #: src/features/ngos/hub/ngo-hub-page.tsx:324
 #~ msgid "<0>Registrul național ONG</0>, Ministerul Justiției, exportul din {captured}. Populația: INS, 1 ianuarie {year}."
 #~ msgstr "<0>National NGO Registry</0>, Ministry of Justice, export of {captured}. Population: INS, 1 January {year}."
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:54
+msgid "<0>Societate cu Reni și Livrări</0> (SRL) din <1>Rovaniemi, Laponia</1>, înregistrată în <2>{SANTA_SINCE}</2>."
+msgstr "<0>Sleigh and Reindeer Logistics</0> (SRL) of <1>Rovaniemi, Lapland</1>, registered in <2>{SANTA_SINCE}</2>."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:560
 msgid "> median"
@@ -6413,6 +6434,14 @@ msgstr "1990–2025"
 msgid "1991, revizuită în 2003"
 msgstr "1991, revised in 2003"
 
+#: src/features/campaigns/mos-craciun/lib/santa-head.ts:21
+msgid "2.400 de spiriduși angajați, 25 de milioane de lei profit și trei procese pentru jucării. Firma e inventată. Restul datelor de pe Transparenta.eu sunt reale."
+msgstr "2,400 elves on the payroll, 25 million lei in profit and three lawsuits over toys. The company is made up. The rest of the data on Transparenta.eu is real."
+
+#: src/features/campaigns/mos-craciun/components/santa-staff.tsx:77
+msgid "2.400 de spiriduși, toți angajați"
+msgstr "2,400 elves, all on the payroll"
+
 #: src/features/elections/analytics/components/locality-measure-map.tsx:35
 msgid "20–40 puncte"
 msgstr "20–40 points"
@@ -6623,6 +6652,10 @@ msgstr "A ceiling is the maximum a framework agreement commits, counted once per
 #: src/features/procurement/components/procurement-rankings-view.tsx:153
 #~ msgid "A ceiling ranking sliced by buyer, supplier or territory can count the same framework's ceiling more than once and materially mislead the order, so only the overall total and the monthly series are served on the Overview. Switch the value logic back to awarded value to rank institutions and suppliers."
 #~ msgstr "A ceiling ranking sliced by buyer, supplier or territory can count the same framework's ceiling more than once and materially mislead the order, so only the overall total and the monthly series are served on the Overview. Switch the value logic back to awarded value to rank institutions and suppliers."
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:67
+msgid "A cerut dronă, a primit șosete"
+msgstr "Asked for a drone, got socks"
 
 #: src/features/national-budget/home/components/person-head.tsx:74
 msgid "A cheltuit"
@@ -7400,8 +7433,9 @@ msgstr "direct purchases, through {0}"
 
 #: src/components/errors/not-found-page.tsx:12
 #: src/components/sidebar/nav-main.tsx:59
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:119
 #: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx:27
-#: src/features/landing/components/landing-page.tsx:73
+#: src/features/landing/components/landing-page.tsx:78
 #: src/features/landing/lib/landing-groups.ts:69
 #: src/features/procurement/components/analytics/analytics-head.tsx:161
 #: src/features/procurement/components/buyer/buyer-head.tsx:41
@@ -8973,6 +9007,10 @@ msgstr "Public administration and defence; compulsory social security"
 #~ msgid "Administrative location (API)"
 #~ msgstr "Administrative location (API)"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:25
+msgid "administrator unic"
+msgstr "sole director"
+
 #: src/features/private-companies/lib/company-profile-text.ts:655
 msgid "admis: profitul minus pierderea, cum le-a calculat evaluatorul"
 msgstr "admitted: profit minus loss, as the evaluator computed it"
@@ -9176,6 +9214,10 @@ msgstr "National Agency for Fiscal Administration"
 #: src/features/legal/lib/legal-vocabulary.ts:287
 msgid "Agenția Națională de Cadastru și Publicitate Imobiliară"
 msgstr "National Agency for Cadastre and Land Registration"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:52
+msgid "Agenția pentru Copii Cuminți"
+msgstr "Agency for Well-Behaved Children"
 
 #: src/features/private-companies/lib/caen-divisions.ts:97
 msgid "Agenții de turism"
@@ -10255,6 +10297,10 @@ msgstr "Am urmărit repartizările la liceu din <0>iulie 2026</0> de la școlile
 #: src/features/ngos/components/ngo-landing-page.tsx:431
 #~ msgid "amanat"
 #~ msgstr "amanat"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:67
+msgid "Amânat pe 24 decembrie"
+msgstr "Adjourned to 24 December"
 
 #: src/features/parliament/lib/bill-stages-view.ts:52
 msgid "Ambele fișe, turnate în aceleași trei coloane. Momentele consemnate de amândouă apar de două ori."
@@ -12021,6 +12067,10 @@ msgstr "Show the votes"
 #~ msgid "ArcGIS API"
 #~ msgstr "ArcGIS API"
 
+#: src/features/campaigns/mos-craciun/components/santa-contracts.tsx:25
+msgid "Are și contracte cu statul"
+msgstr "He has government contracts too"
+
 #: src/features/notifications/components/alerts/AlertCard.tsx:115
 #: src/routes/alerts/$alertId/index.lazy.tsx:318
 msgid "Are you sure you want to delete this alert? This action cannot be undone."
@@ -13530,7 +13580,7 @@ msgstr "budget, property and organisation"
 msgid "Bugetare"
 msgstr "Budget"
 
-#: src/routes/index.tsx:52
+#: src/routes/index.tsx:55
 msgid "Bugete, achiziții, legislație, justiție și instituții — fiecare cifră cu sursa și perioada ei. Caută o entitate sau pornește de la domeniul care te interesează."
 msgstr "Budgets, procurement, legislation, justice and institutions — every figure with its source and period. Search for an entity or start from the area you care about."
 
@@ -13696,6 +13746,10 @@ msgstr "Budget of the parliamentary institutions"
 #: src/routes/entities.group.$cuis.tsx:149
 msgid "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 msgstr "The combined budget of {count, plural, one {a group of # public institution} other {a group of # public institutions}}: revenue, spending and the institutions in the group."
+
+#: src/routes/entities.group.$cuis.tsx:151
+msgid "Bugetul însumat al unui grup de instituții publice: venituri, cheltuieli și instituțiile din grup."
+msgstr "The combined budget of a group of public institutions: revenue, spending and the institutions in the group."
 
 #: src/components/errors/not-found-page.tsx:11
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:365
@@ -15308,6 +15362,7 @@ msgstr "Rubber and plastics"
 #~ msgid "Cauta"
 #~ msgstr "Cauta"
 
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:142
 #: src/features/elections/results/components/place-result-search.tsx:127
 #: src/features/justice/components/analysis/analysis-filters.tsx:55
 #: src/features/landing/components/search/landing-search.tsx:755
@@ -15405,6 +15460,10 @@ msgstr "Search by title or number…"
 #: src/features/entity-search/components/entity-search-input.tsx:90
 #~ msgid "Caută firme, instituții, legi, contracte, PNRR…"
 #~ msgstr "Caută firme, instituții, legi, contracte, PNRR…"
+
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:136
+msgid "Caută firme, primării, contracte cu statul și procese. Ai fi surprins de ce poți găsi."
+msgstr "Search companies, town halls, government contracts and court cases. You’d be surprised what you can find."
 
 #: src/features/private-companies/components/hub/company-hub-bands.tsx:111
 #~ msgid "Caută firmele în funcțiune după județ →"
@@ -15587,7 +15646,11 @@ msgstr "Caută obiective"
 #~ msgid "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 #~ msgstr "Search any company in Romania by name or CUI: its status, county and activities from the published edition of the trade register (ONRC), ANAF’s fiscal data and the financial statements filed, each with its source and date."
 
-#: src/features/landing/components/landing-page.tsx:122
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:140
+msgid "Caută pe Transparenta.eu"
+msgstr "Search Transparenta.eu"
+
+#: src/features/landing/components/landing-page.tsx:127
 #: src/features/landing/components/search/deferred-landing-search.tsx:174
 #: src/features/landing/components/search/global-search-dialog.tsx:60
 #: src/features/landing/components/search/landing-search.tsx:307
@@ -16220,6 +16283,10 @@ msgstr "What kinds of spending does the {year} budget law approve for the "
 #: src/features/national-budget/analytics/components/analytics-law.tsx:684
 msgid "Ce fel de cheltuieli, sub grupele lor."
 msgstr "What kinds of spending, under their groups."
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:39
+msgid "Ce firmă are Moș Crăciun? <0>L-am căutat.</0>"
+msgstr "What is Santa’s company? <0>We looked it up.</0>"
 
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:101
 msgid "Ce firme"
@@ -18791,6 +18858,10 @@ msgstr "Cluj-Napoca vs Iași vs Timișoara"
 msgid "CNAIR (drumuri naționale)"
 msgstr "CNAIR (national roads)"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:51
+msgid "Coborâre pe horn, loturile 1–42"
+msgstr "Chimney descent, lots 1–42"
+
 #: src/features/entities/agent/entity-markdown.ts:358
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:80
 #: src/features/studies/components/study-methodology-page.tsx:174
@@ -20277,6 +20348,10 @@ msgstr "Consulting and services"
 msgid "Cont"
 msgstr "Account"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:24
+msgid "contabili"
+msgstr "accountants"
+
 #: src/components/footer/AppFooter.tsx:61
 #: src/features/parliament/components/member-profile-skeleton.tsx:144
 #: src/features/parliament/seo/parliament-head.ts:239
@@ -20656,6 +20731,10 @@ msgstr "Contracts won, by number"
 #: src/features/procurement/components/supplier/supplier-sales.tsx:109
 msgid "Contracte câștigate, număr"
 msgstr "Contracts won, number"
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:100
+msgid "Contracte cu statul"
+msgstr "Government contracts"
 
 #: src/features/private-companies/lib/company-profile-text.ts:437
 msgid "Contracte de achiziție publică"
@@ -21710,6 +21789,10 @@ msgstr "Coverage"
 msgid "Coverage quality still depends on connection rates and settlement density, not only network length."
 msgstr "Coverage quality still depends on connection rates and settlement density, not only network length."
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:53
+msgid "Cozonac cu nucă, acord-cadru"
+msgstr "Walnut cozonac, framework agreement"
+
 #: src/components/shared/procurement-data/coverage-ribbon.tsx:50
 msgid "CPV"
 msgstr "CPV"
@@ -22111,6 +22194,10 @@ msgstr "With the institutions it funds, expenses are {amount}."
 msgid "Cu linie întreruptă: {provisionalList}, la prima publicare, fără depunerile întârziate pe care le adaugă o revizuire."
 msgstr "Dashed: {provisionalList}, at their first release, without the late filings a revision adds."
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:22
+msgid "cu normă întreagă, în decembrie"
+msgstr "full time, in December"
+
 #: src/features/private-companies/lib/company-analytics-sentence.ts:148
 msgid "cu număr negativ de salariați"
 msgstr "with a negative employee count"
@@ -22198,6 +22285,7 @@ msgstr "With consolidated versions"
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:338
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3282
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3368
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:64
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:312
 msgid "CUI"
 msgstr "CUI"
@@ -23474,7 +23562,7 @@ msgstr "Public data from official sources, made clear."
 #~ msgid "Date publice,<0/>decizii informate"
 #~ msgstr "Public data,<0/>informed decisions"
 
-#: src/features/landing/components/landing-page.tsx:279
+#: src/features/landing/components/landing-page.tsx:288
 msgid "Date publice,<0/>pe înțeles"
 msgstr "Public data,<0/>made clear"
 
@@ -25368,6 +25456,10 @@ msgstr "About the group's sum and transfers"
 msgid "Despre textul afișat"
 msgstr "About the text shown"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:50
+msgid "Deszăpezire cu sania, 365 de zile"
+msgstr "Snow clearing by sleigh, 365 days"
+
 #: src/components/entity-analytics/EntityAnalyticsTreemap.tsx:129
 msgid "Detail level"
 msgstr "Detail level"
@@ -27109,6 +27201,11 @@ msgstr "Done"
 #: src/features/justice/components/litigation-slice-section.tsx:275
 #~ msgid "Dosar"
 #~ msgstr "Case"
+
+#. placeholder {0}: item.number
+#: src/features/campaigns/mos-craciun/components/santa-cases.tsx:43
+msgid "Dosar {0}"
+msgstr "Case {0}"
 
 #: src/routes/justitie.dosare.$caseId.tsx:35
 #~ msgid "Dosar justiție"
@@ -31832,6 +31929,10 @@ msgstr "The company appears in {through} of public money, with published values 
 msgid "Firma apare în {through} din bani publici, fără nicio valoare publicată."
 msgstr "The company appears in {through} of public money, with no published value."
 
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:131
+msgid "Firma asta e inventată. <0>Restul datelor sunt reale.</0>"
+msgstr "This company is made up. <0>The rest of the data is real.</0>"
+
 #: src/features/private-companies/components/profile/company-money-band.tsx:442
 msgid "Firma ca furnizor al statului →"
 msgstr "The company as a state supplier →"
@@ -31847,6 +31948,10 @@ msgstr "The firm also sold to it directly: {purchases}, {money}."
 #: src/features/procurement/lib/contract-text.ts:304
 msgid "Firma i-a vândut și direct: {purchases}."
 msgstr "The firm also sold to it directly: {purchases}."
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:104
+msgid "Firma în cifre"
+msgstr "The company in figures"
 
 #: src/features/private-companies/lib/company-profile-text.ts:282
 #~ msgid "firmă mare, 250 de salariați sau mai mulți"
@@ -31881,6 +31986,10 @@ msgstr "In the data here, the company appears neither as a supplier in public co
 #~ msgid "Firma nu are fișă în registrul comerțului; de regulă, e o firmă străină."
 #~ msgstr "The firm has no entry in the trade register; usually, it is a foreign firm."
 
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:154
+msgid "Firma, contractele și dosarele de pe această pagină nu există. Sunt inventate, de Crăciun."
+msgstr "The company, contracts and court cases on this page do not exist. They were made up for Christmas."
+
 #. placeholder {0}: company.name
 #: src/features/entity-search/components/entity-result-row.tsx:111
 #~ msgid "Firmă: {0}"
@@ -31897,7 +32006,8 @@ msgstr "companies"
 
 #: src/components/charts/redesign/series-kind.ts:22
 #: src/components/sidebar/nav-main.tsx:69
-#: src/features/landing/components/landing-page.tsx:74
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:119
+#: src/features/landing/components/landing-page.tsx:79
 #: src/features/landing/lib/landing-groups.ts:101
 #: src/features/landing/lib/search-filters.ts:79
 #: src/features/private-companies/components/analytics/analytics-add-filter.tsx:36
@@ -34061,6 +34171,10 @@ msgstr "Histogram: {nounInSentence} by range of values. The arrow keys change th
 #~ msgid "Historical snapshot"
 #~ msgstr "Historical snapshot"
 
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:73
+msgid "Ho ho ho!"
+msgstr "Ho ho ho!"
+
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1239
 msgid "Hold Ctrl/Cmd or Shift while clicking to multi-select."
 msgstr "Hold Ctrl/Cmd or Shift while clicking to multi-select."
@@ -34068,6 +34182,10 @@ msgstr "Hold Ctrl/Cmd or Shift while clicking to multi-select."
 #: src/components/footer/AppFooter.tsx:89
 #~ msgid "Home"
 #~ msgstr "Home"
+
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:73
+msgid "hornurile,<0/>în carantină"
+msgstr "chimneys<0/>in quarantine"
 
 #: src/features/legal/lib/legal-vocabulary.ts:130
 #: src/features/legal/lib/search-filters.ts:177
@@ -34386,6 +34504,10 @@ msgstr "Identitate verificata"
 #: src/features/procurement/lib/contract-award-model.ts:399
 msgid "Identitatea contractului e în verificare: valoarea lui nu intră în niciun total."
 msgstr "The contract's identity is under review: its value is in no total."
+
+#: src/features/campaigns/mos-craciun/components/santa-contracts.tsx:61
+msgid "Iepurașul de Paște pleacă, cu fular albastru și un coș cu ouă"
+msgstr "The Easter Bunny walks away in a blue scarf, carrying a basket of eggs"
 
 #: src/features/statistics/components/territory/territory-header.tsx:65
 msgid "Ierarhie teritorială"
@@ -35327,6 +35449,10 @@ msgstr "Active in {month}"
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:483
 msgid "În funcțiune, dar inactive la ANAF"
 msgstr "Active, but declared inactive by ANAF"
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:61
+msgid "În funcțiune, o noapte pe an"
+msgstr "Active, one night a year"
 
 #: src/features/private-companies/lib/company-analytics-states.ts:21
 msgid "în insolvență"
@@ -37525,6 +37651,10 @@ msgstr "Institutions, companies and categories, by number and value, by year."
 #~ msgid "Institutions"
 #~ msgstr "Institutions"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:53
+msgid "Institutul Cozonacului"
+msgstr "Cozonac Institute"
+
 #: src/features/legal/lib/analytics-labels.ts:86
 msgid "instrucțiuni"
 msgstr "instructions"
@@ -38711,6 +38841,7 @@ msgid "Justice"
 msgstr "Justice"
 
 #: src/components/sidebar/nav-main.tsx:79
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:119
 #: src/features/justice/components/analysis/analysis-head.tsx:102
 #: src/features/justice/components/court/justice-court-head.tsx:40
 #: src/features/justice/components/echr/echr-head.tsx:69
@@ -39038,6 +39169,10 @@ msgstr "In the Senate"
 #: src/features/parliament/components/agenda-item-row.tsx:122
 msgid "La Senat:"
 msgstr "In the Senate:"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:23
+msgid "la transporturi"
+msgstr "in transport"
 
 #: src/features/justice/lib/analysis-text.ts:142
 msgid "la tribunale"
@@ -39706,7 +39841,7 @@ msgstr "Romania's<0/>legislation"
 #: src/components/errors/not-found-page.tsx:14
 #: src/components/sidebar/nav-main.tsx:78
 #: src/features/entity-search/lib/doc-type-meta.ts:68
-#: src/features/landing/components/landing-page.tsx:75
+#: src/features/landing/components/landing-page.tsx:80
 #: src/features/landing/lib/landing-groups.ts:127
 #: src/features/landing/lib/search-filters.ts:115
 #: src/features/legal/components/analytics/analysis-head.tsx:94
@@ -39740,6 +39875,7 @@ msgstr "{legislature} legislature"
 msgid "Legislatura curentă"
 msgstr "Current legislature"
 
+#: src/features/campaigns/mos-craciun/components/santa-contracts.tsx:40
 #: src/features/national-budget/analytics/components/analytics-period-bars.tsx:15
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:633
 #: src/features/national-budget/analytics/lib/analytics-format.ts:26
@@ -39782,6 +39918,10 @@ msgstr "Each year's own lei, not adjusted for inflation; the current year is par
 #: src/features/procurement/lib/analytics-text.ts:387
 msgid "Lei pe locuitor"
 msgstr "Lei per resident"
+
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:35
+msgid "lei profit net în 2025"
+msgstr "lei net profit in 2025"
 
 #: src/features/procurement/components/analytics/analytics-view.ts:67
 msgid "Lei, fără TVA"
@@ -40005,6 +40145,7 @@ msgid "Link"
 msgstr "Link"
 
 #: src/components/shared/procurement-data/share-filtered-view.tsx:39
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:100
 msgid "Link copiat"
 msgstr "Link copied"
 
@@ -42837,6 +42978,8 @@ msgstr "thousand m³ supplied for household use"
 msgid "mil."
 msgstr "M"
 
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:99
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:100
 #: src/features/national-budget/analytics/components/analytics-period-bars.tsx:14
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:633
 #: src/features/national-budget/analytics/lib/analytics-format.ts:26
@@ -43019,6 +43162,10 @@ msgstr "Ministry of Finance — general actions"
 #: src/features/legal/lib/legal-vocabulary.ts:251
 msgid "Ministerul Finanțelor Publice"
 msgstr "Ministry of Public Finance"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:51
+msgid "Ministerul Hornurilor"
+msgstr "Ministry of Chimneys"
 
 #: src/features/national-budget/home/lib/home-format.ts:124
 msgid "Ministerul Investițiilor și Proiectelor Europene"
@@ -43531,6 +43678,30 @@ msgstr "More actions"
 #: src/features/ngos/profile/profile-page.tsx:175
 #~ msgid "More sources are being prepared"
 #~ msgstr "More sources are being prepared"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:25
+msgid "Moș"
+msgstr "Santa"
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:81
+msgid "Moș Crăciun cu un ren, un contabil cu dosarul în mână, doi spiriduși și două cadouri"
+msgstr "Santa with a reindeer, an accountant holding a file, two elves and two presents"
+
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:88
+msgid "Moș Crăciun Laponia"
+msgstr "Moș Crăciun Laponia"
+
+#: src/features/campaigns/mos-craciun/lib/santa-head.ts:20
+msgid "Moș Crăciun Laponia, o firmă inventată de Crăciun"
+msgstr "Moș Crăciun Laponia, a company made up for Christmas"
+
+#: src/features/campaigns/mos-craciun/lib/santa-head.ts:25
+msgid "Moș Crăciun Laponia: Moșul cu un ren, un contabil și doi spiriduși. Pagină inventată, de Crăciun."
+msgstr "Moș Crăciun Laponia: Santa with a reindeer, an accountant and two elves. A page made up for Christmas."
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:47
+msgid "Moș Crăciun<0/>Laponia"
+msgstr "Moș Crăciun<0/>Laponia"
 
 #: src/features/learning/components/interactive/RevenueDistributionGame.tsx:143
 msgid "Most people think they know, but the reality often surprises. Ready to test your intuition?"
@@ -47620,6 +47791,10 @@ msgstr "Old number"
 msgid "Număr, nume sau cuvinte"
 msgstr "Number, name or words"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:24
+msgid "numără cadourile"
+msgstr "counting the presents"
+
 #: src/features/procurement/lib/direct-purchase-value-text.ts:84
 msgid "Numărăm {counted}."
 msgstr "We count {counted}."
@@ -48119,6 +48294,10 @@ msgstr "A pixel-art page, freshly written, waving"
 #: src/features/advanced-map-analytics/components/maps-state-scenes.tsx:99
 msgid "O filă desenată în pixeli, ruptă în două, care strânge ochii"
 msgstr "A pixel-art page, torn in two, squeezing its eyes shut"
+
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:140
+msgid "O firmă adevărată"
+msgstr "A real company"
 
 #: src/routes/procurement/suppliers/$cui.tsx:107
 msgid "O firmă ca furnizor al statului: ce instituții cumpără de la ea, ce vinde, unde, cum câștigă și cu cine, din SEAP."
@@ -49742,6 +49921,10 @@ msgstr "{label}: the court's page"
 #~ msgid "Pagina instituției"
 #~ msgstr "Institution page"
 
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:68
+msgid "Pagină inventată, de Crăciun."
+msgstr "A page made up for Christmas."
+
 #: src/features/elections/analytics/components/county-places-shapes.tsx:51
 #: src/features/statistics/components/uat-map/uat-map-band.tsx:286
 msgid "Pagina localității"
@@ -49941,6 +50124,10 @@ msgstr "Until the next data update, contract values also include the ceilings of
 #: src/features/advanced-map-analytics/components/map-panel-top.tsx:117
 msgid "Panel"
 msgstr "Panel"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:68
+msgid "Păpușa vorbește doar finlandeză"
+msgstr "The doll only speaks Finnish"
 
 #: src/features/legal/lib/legal-vocabulary.ts:447
 msgid "paragraf"
@@ -51793,6 +51980,10 @@ msgstr "Gross loss"
 msgid "Pierderea netă"
 msgstr "Net loss"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:66
+msgid "Pierdut: 4 baterii AA"
+msgstr "Lost: 4 AA batteries"
+
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:118
 msgid "Pin the current release ({activeId})"
 msgstr "Pin the current release ({activeId})"
@@ -53080,7 +53271,7 @@ msgstr "Previous section"
 msgid "Previous step"
 msgstr "Previous step"
 
-#: src/routes/index.tsx:54
+#: src/routes/index.tsx:57
 msgid "Previzualizarea platformei Transparenta.eu"
 msgstr "Transparenta.eu platform preview"
 
@@ -53364,6 +53555,10 @@ msgstr "Mayor"
 #: src/routes/justitie.cautare.tsx:74
 #~ msgid "Primăria Municipiului Cluj-Napoca"
 #~ msgstr "Primăria Municipiului Cluj-Napoca"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:50
+msgid "Primăria Polul Nord"
+msgstr "North Pole Town Hall"
 
 #: src/features/elections/place/components/place-page.tsx:420
 msgid "Primăria, 2012–2024"
@@ -53906,6 +54101,10 @@ msgstr "Percentages are computed on the page from the counts."
 msgid "Procentul decontat din contractat (decontat / contractat)."
 msgstr "Procentul decontat din contractat (decontat / contractat)."
 
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:101
+msgid "Procese pe rol"
+msgstr "Pending lawsuits"
+
 #: src/routes/unsubscribe.$token.tsx:125
 msgid "Processing..."
 msgstr "Processing..."
@@ -54055,6 +54254,10 @@ msgstr "Net profit"
 msgid "Profit net (rezultatul net reținut)"
 msgstr "Net profit (net result held)"
 
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:49
+msgid "Profit net pe an, în milioane de lei"
+msgstr "Net profit per year, million lei"
+
 #: src/features/private-companies/components/profile/company-business-band.tsx:101
 msgid "Profit net zero și nicio pierdere disponibilă aici: rezultatul net nu se știe"
 msgstr "Net profit zero and no loss available here: the net result is unknown"
@@ -54063,9 +54266,17 @@ msgstr "Net profit zero and no loss available here: the net result is unknown"
 msgid "Profit net, {year}"
 msgstr "Net profit, {year}"
 
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:99
+msgid "Profit net, 2025"
+msgstr "Net profit, 2025"
+
 #: src/features/private-companies/lib/company-analytics-text.ts:45
 msgid "Profitul brut"
 msgstr "Gross profit"
+
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:24
+msgid "Profitul crește.<0/>De Crăciun, normal."
+msgstr "Profits are up.<0/>It’s Christmas."
 
 #: src/features/private-companies/lib/company-analytics-text.ts:35
 msgid "Profitul net"
@@ -55478,6 +55689,18 @@ msgstr "Recipient"
 msgid "Reclamant"
 msgstr "Claimant"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:67
+msgid "Reclamant: A.I., 8 ani"
+msgstr "Claimant: A.I., aged 8"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:66
+msgid "Reclamant: M.P., 6 ani"
+msgstr "Claimant: M.P., aged 6"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:68
+msgid "Reclamantă: I.D., 5 ani"
+msgstr "Claimant: I.D., aged 5"
+
 #: src/features/procurement/lib/caveat-text.ts:46
 msgid "record count"
 msgstr "record count"
@@ -56315,6 +56538,10 @@ msgstr "Rename"
 #: src/features/maps-hub/components/map-rename-dialog.tsx:40
 msgid "Rename the map"
 msgstr "Rename the map"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:23
+msgid "reni"
+msgstr "reindeer"
 
 #: src/features/parliament/components/votes-register-page.tsx:95
 msgid "Renunță la ziua aleasă ({dayText})"
@@ -57523,6 +57750,10 @@ msgstr "Employees"
 msgid "Salariați (număr mediu)"
 msgstr "Employees (average count)"
 
+#: src/features/campaigns/mos-craciun/components/santa-staff.tsx:84
+msgid "salariați în 2025"
+msgstr "employees in 2025"
+
 #: src/features/statistics/lib/territory-derived.ts:156
 msgid "Salariați la locul de muncă"
 msgstr "Employees at the workplace"
@@ -57534,6 +57765,10 @@ msgstr "Employees per company:"
 #: src/features/private-companies/components/profile/company-figures.tsx:63
 msgid "Salariați, {year}"
 msgstr "Employees, {year}"
+
+#: src/features/campaigns/mos-craciun/components/santa-hero.tsx:98
+msgid "Salariați, 2025"
+msgstr "Employees, 2025"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d12.tsx:42
 msgid "Salariați, media anuală"
@@ -57588,6 +57823,10 @@ msgstr "Salary Calculation"
 #: src/features/procurement/lib/home-categories.ts:39
 msgid "Salubrizare și deșeuri"
 msgstr "Sanitation and waste"
+
+#: src/features/campaigns/mos-craciun/components/santa-staff.tsx:114
+msgid "Salută spiridușii"
+msgstr "Greet the elves"
 
 #: src/features/privacy/components/cookie-settings-page.tsx:248
 msgid "Salvat"
@@ -57665,7 +57904,7 @@ msgstr "or tap it once more on the map"
 #: src/components/errors/not-found-page.tsx:61
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:191
 #: src/features/justice/components/hub/justice-hub-hero.tsx:50
-#: src/features/landing/components/landing-page.tsx:312
+#: src/features/landing/components/landing-page.tsx:322
 #: src/features/legal/components/hub/legislation-hub.tsx:147
 #: src/features/national-budget/home/components/person-head.tsx:159
 #: src/features/ngos/hub/ngo-hub-hero.tsx:60
@@ -58100,7 +58339,7 @@ msgstr "The contest for {office} in {place}: party-level votes and turnout."
 
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:190
 #: src/features/justice/components/hub/justice-hub-hero.tsx:48
-#: src/features/landing/components/landing-page.tsx:308
+#: src/features/landing/components/landing-page.tsx:318
 #: src/features/legal/components/hub/legislation-hub.tsx:145
 #: src/features/national-budget/home/components/person-head.tsx:158
 #: src/features/ngos/hub/ngo-hub-hero.tsx:58
@@ -58196,6 +58435,10 @@ msgstr "Showing the first {0}."
 #: src/features/privacy/components/cookie-settings-page.tsx:147
 msgid "se aplică doar esențialele"
 msgstr "only the essentials apply"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:68
+msgid "Se așteaptă traducerea"
+msgstr "Awaiting translation"
 
 #: src/features/legal/components/legislation-act-finder.tsx:895
 msgid "Se caută"
@@ -60690,6 +60933,10 @@ msgstr "and one more product"
 #~ msgid "și pe ce se duc"
 #~ msgstr "and where it goes"
 
+#: src/features/campaigns/mos-craciun/components/santa-cases.tsx:22
+msgid "Și procese pentru jucării stricate"
+msgstr "And lawsuits over broken toys"
+
 #: src/features/procurement/components/buyer/buyer-bands.tsx:284
 msgid "și un acord-cadru semnat"
 msgstr "and one framework agreement signed"
@@ -61485,6 +61732,10 @@ msgstr "Life expectancy"
 #: src/features/statistics/lib/landing-constants.ts:140
 msgid "Speranța de viață la naștere, {year}"
 msgstr "Life expectancy at birth, {year}"
+
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:22
+msgid "spiriduși"
+msgstr "elves"
 
 #: src/features/national-budget/home/components/home-law.tsx:43
 #~ msgid "spitale, medicamente compensate, medici de familie"
@@ -66416,7 +66667,7 @@ msgstr "Transparenta does not gather this supplier's purchases, so there is noth
 msgid "Transparenta nu poate citi acum lista de produse și condițiile acestei achiziții."
 msgstr "Transparenta cannot read this purchase's list of products and terms right now."
 
-#: src/routes/index.tsx:50
+#: src/routes/index.tsx:53
 msgid "Transparenta.eu – Date publice, pe înțeles"
 msgstr "Transparenta.eu – Public data, made clear"
 
@@ -66507,6 +66758,10 @@ msgstr "Tree view"
 msgid "Treemap, total"
 msgstr "Treemap, total"
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:66
+msgid "Trenuleț livrat fără baterii"
+msgstr "Toy train delivered without batteries"
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:217
 msgid "Trezoreria statului"
 msgstr "State treasury"
@@ -66571,6 +66826,10 @@ msgstr "Send request"
 #: src/components/footer/AppFooter.tsx:131
 msgid "Trimite feedback"
 msgstr "Send feedback"
+
+#: src/features/campaigns/mos-craciun/components/santa-finale.tsx:100
+msgid "Trimite pagina mai departe"
+msgstr "Share this page"
 
 #: src/features/legal/components/act-references-band.tsx:151
 msgid "trimitere nerezolvată"
@@ -67329,6 +67588,10 @@ msgstr "a single candidate"
 #: src/features/procurement/lib/analytics-questions.ts:88
 msgid "Un singur cod CPV pe achiziție, chiar pentru un coș."
 msgstr "A single CPV code per purchase, even for a basket."
+
+#: src/features/campaigns/mos-craciun/components/santa-contracts.tsx:55
+msgid "Un singur ofertant.<0/><1>Iepurașul s-a retras.</1>"
+msgstr "Only one bidder.<0/><1>The bunny withdrew.</1>"
 
 #: src/features/procurement/lib/direct-purchase-text.ts:316
 msgid "Un singur rând, {name}, face mai mult de jumătate din bani."
@@ -69492,6 +69755,10 @@ msgstr "We are verifying the data, so some figures may change until we finish."
 #~ msgid "Verificarea de acum nu a putut fi făcută, așa că lipsesc și instituțiile, ONG-urile și celelalte rezultate identificate prin CUI."
 #~ msgstr "The current check could not be made, so institutions, NGOs and the other results identified by CUI are missing too."
 
+#: src/features/campaigns/mos-craciun/lib/santa-data.ts:52
+msgid "Verificarea listei, de două ori"
+msgstr "Checking the list, twice"
+
 #: src/features/elections/catalog/contest-figures.ts:76
 #: src/features/elections/results/lib/locality-leaders.ts:87
 msgid "Verificarea unora dintre cifre este incompletă."
@@ -69661,6 +69928,10 @@ msgstr "See the contracts"
 #~ msgid "Vezi contractele atribuite"
 #~ msgstr "See the contract awards"
 
+#: src/features/campaigns/mos-craciun/components/santa-contracts.tsx:50
+msgid "Vezi contractele reale cu statul"
+msgstr "See real government contracts"
+
 #: src/features/studies/components/study-figure-table.tsx:21
 msgid "Vezi datele ca tabel"
 msgstr "View the data as a table"
@@ -69673,6 +69944,10 @@ msgstr "See the chart's data"
 #: src/components/shared/procurement-data/evidence-link.tsx:25
 msgid "Vezi documentul"
 msgstr "Vezi documentul"
+
+#: src/features/campaigns/mos-craciun/components/santa-cases.tsx:54
+msgid "Vezi dosarele reale"
+msgstr "See real court cases"
 
 #: src/features/ngos/components/ngo-profile-page.tsx:269
 #~ msgid "Vezi firma"
@@ -69748,6 +70023,11 @@ msgstr "View on cdep.ro"
 msgid "Vezi pe senat.ro"
 msgstr "View on senat.ro"
 
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:44
+#: src/features/campaigns/mos-craciun/components/santa-profit.tsx:82
+msgid "Vezi profitul firmelor reale"
+msgstr "See real companies’ profits"
+
 #: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:21
 msgid "Vezi proiectele"
 msgstr "See the projects"
@@ -69776,6 +70056,10 @@ msgstr "See the result in another locality"
 #: src/features/elections/results/components/place-result-search.tsx:56
 msgid "Vezi rezultatul în altă localitate sau județ"
 msgstr "See the result in another locality or county"
+
+#: src/features/campaigns/mos-craciun/components/santa-staff.tsx:117
+msgid "Vezi salariații unei firme reale"
+msgstr "See a real company’s employees"
 
 #: src/features/legal/components/changes/legislation-changes-panel.tsx:157
 msgid "Vezi schimbările"
