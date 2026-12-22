@@ -169,6 +169,7 @@ describe('scriptChainPreloadScript', () => {
     for (const { answer, stored } of [
       { answer: new Response('file'), stored: 'ro' },
       { answer: new Response('gone', { status: 404 }), stored: undefined },
+      { answer: new Response(null, { status: 404 }), stored: undefined },
       // The dev site forbids storing: the next page would download it all, not just its section.
       { answer: new Response('file', { headers: { 'cache-control': 'private, no-store' } }), stored: undefined },
       { answer: undefined, stored: undefined },
@@ -179,6 +180,17 @@ describe('scriptChainPreloadScript', () => {
       becomeIdle()
       await new Promise((resolve) => setTimeout(resolve, 10))
       expect(Reflect.get(globalThis, FULL_CATALOGUE_STORED)).toBe(stored)
+    }
+  })
+
+  // An answer left unread keeps its request open: on the dev site the network never went idle.
+  it('closes the download it will not keep', async () => {
+    for (const init of [{ headers: { 'cache-control': 'private, no-store' } }, { status: 404 }]) {
+      const cancel = vi.fn()
+      const { load, becomeIdle } = run({ idle: ['/assets/messages.js'], answer: new Response(new ReadableStream({ cancel }), init) })
+      load()
+      becomeIdle()
+      await vi.waitFor(() => expect(cancel).toHaveBeenCalled())
     }
   })
 

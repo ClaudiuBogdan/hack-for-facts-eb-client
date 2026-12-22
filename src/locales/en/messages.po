@@ -11624,6 +11624,7 @@ msgstr "Approved on {0}"
 msgid "aprobată la {approved}"
 msgstr "approved on {approved}"
 
+#: src/components/maps/canvas-map.tsx:331
 #: src/components/maps/uat/uat-choropleth.tsx:134
 #: src/features/budget-map/components/map-page-map.tsx:140
 #: src/features/landing/components/budget-map/budget-map.tsx:111
@@ -21467,11 +21468,11 @@ msgstr "County Filters"
 #~ msgid "County inspect panel. Apply below to set the buyer location filter."
 #~ msgstr "County inspect panel. Apply below to set the buyer location filter."
 
-#: src/components/maps/InteractiveMap.tsx:2508
+#: src/components/maps/InteractiveMap.tsx:2488
 msgid "County outlines: Off"
 msgstr "County outlines: Off"
 
-#: src/components/maps/InteractiveMap.tsx:2508
+#: src/components/maps/InteractiveMap.tsx:2488
 msgid "County outlines: On"
 msgstr "County outlines: On"
 
@@ -24641,6 +24642,7 @@ msgstr "The names come from the platform's current CAEN classification, in each 
 msgid "Deocamdată căutarea găsește un act după numărul lui (de exemplu „Legea 98/2016\") și după denumire (de exemplu „Codul civil\"). Căutarea după expresii din textul legilor, cum ar fi „concediu de odihnă\", nu este încă disponibilă."
 msgstr "For now the search finds an act by its number (for example “Legea 98/2016”) and by its name (for example “Codul civil”). Searching for phrases in the text of laws, such as “concediu de odihnă”, is not available yet."
 
+#: src/components/maps/canvas-map.tsx:334
 #: src/components/maps/uat/uat-choropleth.tsx:135
 #: src/features/budget-map/components/map-page-map.tsx:143
 #: src/features/landing/components/budget-map/budget-map.tsx:114
@@ -33547,6 +33549,7 @@ msgstr "Hang tight while we resolve and redirect you to the destination."
 msgid "Harta"
 msgstr "Map"
 
+#: src/components/maps/canvas-map.tsx:320
 #: src/components/sidebar/nav-main.tsx:88
 #: src/features/budget-map/components/map-page.tsx:89
 #: src/features/budget-map/components/map-page.tsx:148
@@ -33722,7 +33725,7 @@ msgstr "Hide"
 msgid "Hide advanced settings"
 msgstr "Hide advanced settings"
 
-#: src/components/maps/InteractiveMap.tsx:2507
+#: src/components/maps/InteractiveMap.tsx:2487
 msgid "Hide county outlines"
 msgstr "Hide county outlines"
 
@@ -33735,11 +33738,11 @@ msgstr "Hide details"
 msgid "Hide Map Controls"
 msgstr "Hide Map Controls"
 
-#: src/components/maps/InteractiveMap.tsx:2496
+#: src/components/maps/InteractiveMap.tsx:2476
 msgid "Hide population grid"
 msgstr "Hide population grid"
 
-#: src/components/maps/InteractiveMap.tsx:2487
+#: src/components/maps/InteractiveMap.tsx:2467
 msgid "Hide roads"
 msgstr "Hide roads"
 
@@ -41733,7 +41736,7 @@ msgstr "Map description markdown editor"
 msgid "Map geometry is unavailable."
 msgstr "Map geometry is unavailable."
 
-#: src/components/maps/InteractiveMap.tsx:2463
+#: src/components/maps/InteractiveMap.tsx:2443
 msgid "Map geometry not available."
 msgstr "Map geometry not available."
 
@@ -41741,12 +41744,12 @@ msgstr "Map geometry not available."
 #~ msgid "Map geometry unavailable."
 #~ msgstr "Map geometry unavailable."
 
-#: src/components/maps/InteractiveMap.tsx:1431
+#: src/components/maps/InteractiveMap.tsx:1411
 #: src/components/maps/ScrollWheelZoomControl.tsx:38
 msgid "Map interaction: Off"
 msgstr "Map interaction: Off"
 
-#: src/components/maps/InteractiveMap.tsx:1428
+#: src/components/maps/InteractiveMap.tsx:1408
 #: src/components/maps/ScrollWheelZoomControl.tsx:35
 msgid "Map interaction: On"
 msgstr "Map interaction: On"
@@ -51897,11 +51900,11 @@ msgstr "Population field"
 msgid "Population from {sourceYear} · up to {0, plural, one {# year old} other {# years old}}"
 msgstr "Population from {sourceYear} · up to {0, plural, one {# year old} other {# years old}}"
 
-#: src/components/maps/InteractiveMap.tsx:2497
+#: src/components/maps/InteractiveMap.tsx:2477
 msgid "Population grid: Off"
 msgstr "Population grid: Off"
 
-#: src/components/maps/InteractiveMap.tsx:2497
+#: src/components/maps/InteractiveMap.tsx:2477
 msgid "Population grid: On"
 msgstr "Population grid: On"
 
@@ -56704,11 +56707,11 @@ msgstr "Risc de sărăcie sau excluziune socială, România, 2025"
 msgid "RO {countryReference}<0/>"
 msgstr "RO {countryReference}<0/>"
 
-#: src/components/maps/InteractiveMap.tsx:2488
+#: src/components/maps/InteractiveMap.tsx:2468
 msgid "Roads: Off"
 msgstr "Roads: Off"
 
-#: src/components/maps/InteractiveMap.tsx:2488
+#: src/components/maps/InteractiveMap.tsx:2468
 msgid "Roads: On"
 msgstr "Roads: On"
 
@@ -57450,12 +57453,12 @@ msgstr "Enter a name or identifier to search."
 msgid "Scrie un nume, un CUI, o categorie („medicamente\", „drumuri\") sau un județ."
 msgstr "Type a name, a tax ID, a category (“medicines”, “roads”) or a county."
 
-#: src/components/maps/InteractiveMap.tsx:1432
+#: src/components/maps/InteractiveMap.tsx:1412
 #: src/components/maps/ScrollWheelZoomControl.tsx:39
 msgid "Scroll zoom: Off"
 msgstr "Scroll zoom: Off"
 
-#: src/components/maps/InteractiveMap.tsx:1429
+#: src/components/maps/InteractiveMap.tsx:1409
 #: src/components/maps/ScrollWheelZoomControl.tsx:36
 msgid "Scroll zoom: On"
 msgstr "Scroll zoom: On"
@@ -59839,7 +59842,7 @@ msgstr "Show Annotations"
 msgid "Show Chapters"
 msgstr "Show Chapters"
 
-#: src/components/maps/InteractiveMap.tsx:2507
+#: src/components/maps/InteractiveMap.tsx:2487
 msgid "Show county outlines"
 msgstr "Show county outlines"
 
@@ -59961,7 +59964,7 @@ msgstr "Show on the map: {name}"
 msgid "Show period-over-period growth"
 msgstr "Show period-over-period growth"
 
-#: src/components/maps/InteractiveMap.tsx:2496
+#: src/components/maps/InteractiveMap.tsx:2476
 msgid "Show population grid"
 msgstr "Show population grid"
 
@@ -59977,7 +59980,7 @@ msgstr "Show Relative Values (%)"
 msgid "Show revenue"
 msgstr "Show revenue"
 
-#: src/components/maps/InteractiveMap.tsx:2487
+#: src/components/maps/InteractiveMap.tsx:2467
 msgid "Show roads"
 msgstr "Show roads"
 
@@ -65186,7 +65189,7 @@ msgstr "Toggle campaign notifications"
 #~ msgid "Toggle enhanced error reporting"
 #~ msgstr "Toggle enhanced error reporting"
 
-#: src/components/maps/InteractiveMap.tsx:1424
+#: src/components/maps/InteractiveMap.tsx:1404
 #: src/components/maps/ScrollWheelZoomControl.tsx:31
 msgid "Toggle map interaction"
 msgstr "Toggle map interaction"
@@ -65195,7 +65198,7 @@ msgstr "Toggle map interaction"
 msgid "Toggle notifications for {name}"
 msgstr "Toggle notifications for {name}"
 
-#: src/components/maps/InteractiveMap.tsx:1425
+#: src/components/maps/InteractiveMap.tsx:1405
 #: src/components/maps/ScrollWheelZoomControl.tsx:32
 msgid "Toggle scroll zoom"
 msgstr "Toggle scroll zoom"

@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import * as maplibregl from 'maplibre-gl'
 import { prewarmInteractiveMap } from '@/components/maps/interactive-map-prewarm'
 import { MAPLIBRE_GLYPHS_URL, resolveSelfHostedGlyphPath } from '@/components/maps/map-glyphs'
+import { supportsWebGl2 } from '@/components/maps/webgl-support'
 import { countyNameRo } from '@/lib/territory-counties'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
@@ -88,15 +89,6 @@ export function buildInfo(
     income: figures.get(code)?.income ?? null,
     expenses: figures.get(code)?.expenses ?? null,
     cui: typeof props?.cui === 'string' ? props.cui : '',
-  }
-}
-
-/** WebGL 2, which MapLibre 6 draws with; checked once, before anything is built. */
-function supportsWebGl2(): boolean {
-  try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'))
-  } catch {
-    return false
   }
 }
 
