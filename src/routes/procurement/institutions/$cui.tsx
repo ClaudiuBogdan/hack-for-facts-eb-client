@@ -2,6 +2,8 @@ import { DA_DISCLOSURE_CACHE, DA_ROUTE_CACHE } from '@/features/procurement/lib/
 import { z } from 'zod'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
+import { buildRouteHead } from '@/lib/page-head'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -45,7 +47,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
   },
   validateSearch: parseProcurementBuyerSearch,
   loaderDeps: ({ search }) => ({ year: search.year }),
-  loader: async ({ context, params, deps }): Promise<ProcurementBuyerInitialData> => {
+  loader: async ({ context, params, deps }): Promise<ProcurementBuyerInitialData & { readonly siteUrl?: string }> => {
     const { DIRECT_COMPARABLE_FROM, homeYear } = await import('@/features/procurement/lib/home-model')
     const { periodChoice, profileFirstYear } = await import('@/features/procurement/lib/profile-period')
     const latest = homeYear()
@@ -61,12 +63,14 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
       void context.queryClient.prefetchQuery(hooks.procurementBuyerRecordsQueryOptions(params.cui, choice)).catch(() => undefined)
       return { choice }
     }
+    const siteUrl = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
     // Read directly, not through the query client: a query created on the
     // server is dehydrated with the server's clock, so a copy served from a
     // shared cache would look stale on mount and read again.
     const { readProcurementBuyerForSsr } = await import('@/features/procurement/api/procurement-buyer-ssr')
     const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
-    return seededUnder(() => readProcurementBuyerForSsr(params.cui, choice))
+    const read = await seededUnder(() => readProcurementBuyerForSsr(params.cui, choice))
+    return { ...read, siteUrl }
   },
   // A render with a failed or partial read is served once and read again, never
   // cached for everyone. The document follows the locale and theme cookies.
@@ -84,7 +88,6 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
   // request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
     const translator = translatorFor(match.context.locale, match.pathname)
-    const canonical = `${getSiteUrl()}/procurement/institutions/${params.cui}`
     const profile = loaderData?.profile
     // After a period is picked in the browser the loader returns only the choice: any period's profile of the buyer names it.
     const cached = profile
@@ -103,18 +106,15 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
     const description = name
       ? translator._(msg`Achizițiile publice ale instituției ${name}: ce cumpără, de la ce firme, când și cum, din SEAP.`)
       : translator._(msg`Achizițiile publice ale unei instituții: ce cumpără, de la ce firme, când și cum, din SEAP.`)
-    return {
-      meta: [
-        { title },
-        ...(noRecords ? [{ name: 'robots', content: 'noindex' }] : []),
-        { name: 'description', content: description },
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        { property: 'og:url', content: canonical },
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: [{ rel: 'canonical', href: canonical }],
-    }
+    // Period changes keep the profile URL. Only public, indexable profiles advertise translations.
+    if (noRecords) return { meta: [{ title }, { name: 'robots', content: 'noindex' }, { name: 'description', content: description }], links: [] }
+    return buildRouteHead({
+      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      path: `/procurement/institutions/${params.cui}`,
+      locale: match.context.locale,
+      title,
+      description,
+      indexable: true,
+    })
   },
 })

@@ -41,9 +41,16 @@ test.describe('Bills list — stages, search and filter sheet', () => {
   })
 
   test('the stage tiles carry the exact counts, and a bill with no date says so', async ({ page }) => {
+    const duplicateReads: string[] = []
+    page.on('request', (request) => {
+      if (!request.url().includes('/graphql')) return
+      const operation = request.postData()?.match(/query\s+(ParliamentBillsList|ParliamentBillStatusCounts)\b/u)?.[1]
+      if (operation) duplicateReads.push(operation)
+    })
     await page.goto(ROUTE)
     await waitForPageReady(page)
     await expect(shown(page, 'Proiect de Lege privind educația națională')).toBeVisible({ timeout: 15000 })
+    expect(duplicateReads).toEqual([])
 
     await expect(stageTiles(page).getByRole('button', { name: /Toate/ })).toContainText('23.147')
     await expect(stageTiles(page).getByRole('button', { name: /Legi/ })).toContainText('11.621')
