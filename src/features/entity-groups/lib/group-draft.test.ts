@@ -18,8 +18,49 @@ describe('parsePastedCuis', () => {
     ['long dashes', '4305857 – 4485391'],
     ['tabs and quotes', '"4305857"\t"4485391"'],
     ['the RO prefix, joined or apart', 'RO4305857, RO 4485391'],
+    ['brackets, after names', 'Comuna Florești (4485391), Municipiul Cluj-Napoca [4305857]'],
+    ['labels and colons', 'CUI:4305857, CIF:4485391'],
+    ['bars', '4305857|4485391'],
+    ['Romanian and English quotes', '„4305857” “4485391”'],
+    ['commas, with a full stop at the end', '4305857, 4485391.'],
   ])('reads a list separated by %s', (_, text) => {
     expect(parsePastedCuis(text)).toEqual({ cuis: ['4305857', '4485391'], refused: [] })
+  })
+
+  it.each([
+    ['1.', (row: number) => `${String(row)}. `],
+    ['1)', (row: number) => ` ${String(row)}) `],
+    ['(1)', (row: number) => `(${String(row)})\t`],
+  ])('leaves out the row numbers of a list numbered %s', (_, marker) => {
+    expect(parsePastedCuis(`${marker(1)}4305857\n${marker(2)}4485391`)).toEqual({ cuis: ['4305857', '4485391'], refused: [] })
+    const rows = codes(60).map((cui, index) => `${marker(index + 1)}${cui}`)
+    const draft = addCodes(createDraft(), parsePastedCuis(rows.join('\r\n')) ?? { cuis: [], refused: [] })
+    expect(cuisOf(draft)).toEqual(codes(60))
+    expect(draft.overflow).toBe(0)
+  })
+
+  it.each([
+    ['as it is', ''],
+    ['with a name and a year', '?name=Zona%20(12345),%2054321&year=2024'],
+    ['with a slash and a fragment', '/#harta-12345'],
+  ])('takes the codes of a pasted group page address %s', (_, end) => {
+    expect(parsePastedCuis(`https://transparenta.eu/entities/group/4267117-4305857-4485391${end}`)).toEqual({ cuis: ['4267117', '4305857', '4485391'], refused: [] })
+  })
+
+  it('takes the codes of institution addresses, one per line', () => {
+    expect(parsePastedCuis('https://transparenta.eu/entities/4305857?year=2024\nhttp://127.0.0.1:3007/entities/4485391')).toEqual({ cuis: ['4305857', '4485391'], refused: [] })
+  })
+
+  it.each([
+    ['semicolons', 'A;https://a.ro;4305857\nB;https://b.ro/;4485391\nC;https://c.ro/;4505359', ['4305857', '4485391', '4505359']],
+    ['commas', 'https://a.ro,4305857\nhttps://b.ro,4485391', ['4305857', '4485391']],
+    ['a semicolon after the year', 'https://transparenta.eu/entities/group/4267117-4305857?year=2024;4485391', ['4267117', '4305857', '4485391']],
+  ])('keeps the codes beside an address in a row: %s', (_, text, cuis) => {
+    expect(parsePastedCuis(text)).toEqual({ cuis, refused: [] })
+  })
+
+  it('answers for a long run of full stops', () => {
+    expect(parsePastedCuis(`${'.'.repeat(50_000)}a`)).toBeNull()
   })
 
   it('keeps each code once, sorted as the page does', () => {
@@ -34,12 +75,26 @@ describe('parsePastedCuis', () => {
     expect(parsePastedCuis('Cluj-Napoca\t4305857\nSector 1 Floresti\t4485391')).toEqual({ cuis: ['4305857', '4485391'], refused: [] })
   })
 
-  it('keeps a short code in a list of codes', () => {
-    expect(parsePastedCuis('1234, 4305857')).toEqual({ cuis: ['1234', '4305857'], refused: [] })
+  it.each([
+    ['a list of codes', '1234, 4305857'],
+    ['a column with its header CUI', 'CUI\n1234\n4305857'],
+    ['a column with its header cif', 'cif:\r\n1234\r\n4305857'],
+  ])('keeps a short code in %s', (_, text) => {
+    expect(parsePastedCuis(text)).toEqual({ cuis: ['1234', '4305857'], refused: [] })
+  })
+
+  it('takes no short number beside any other word', () => {
+    expect(parsePastedCuis('CUI Sector 1234 4305857 4485391')).toEqual({ cuis: ['4305857', '4485391'], refused: [] })
+  })
+
+  it('keeps a date whole', () => {
+    expect(parsePastedCuis('4305857, 4485391, 22.12.2026.')).toEqual({ cuis: ['4305857', '4485391'], refused: ['22.12.2026'] })
+    expect(parsePastedCuis('4305857, 4485391, 22/12/2026')).toEqual({ cuis: ['4305857', '4485391'], refused: ['22/12/2026'] })
   })
 
   it.each([
     ['one code', '4305857'],
+    ['the address of one institution', 'https://transparenta.eu/entities/4305857?year=2024&name=12345'],
     ['a name', 'Primăria Cluj-Napoca'],
     ['a name with small numbers', 'Școala 12 Sector 3'],
     ['a period with a word', 'buget 2024-2025'],
@@ -94,6 +149,32 @@ describe('the draft', () => {
     const draft = createDraft({ cuis: codes(150) })
     expect(cuisOf(draft)).toEqual(codes(100))
     expect(draft.overflow).toBe(50)
+  })
+
+  it('caps the members it starts from, and counts them with the codes that did not fit', () => {
+    const members = codes(101).map((cui) => ({ cui, name: `Instituția ${cui}`, county: null }))
+    const draft = createDraft({ members })
+    expect(cuisOf(draft)).toEqual(codes(100))
+    expect(draft.overflow).toBe(1)
+    // The 101st member again and one new code: two that did not fit.
+    expect(createDraft({ members, cuis: ['1000101', '4305857'] })).toEqual({ ...draft, overflow: 2 })
+  })
+
+  it('keeps a repeated code once, and never counts below zero', () => {
+    expect(createDraft({ members: [CLUJ, FLORESTI, CLUJ], cuis: ['4485391', '4505359', '4505359'] })).toMatchObject({
+      members: [{ cui: '4505359' }, CLUJ, FLORESTI],
+      overflow: 0,
+    })
+    const added = addCodes(createDraft(), { cuis: ['4305857', '4305857'], refused: [] })
+    expect(cuisOf(added)).toEqual(['4305857'])
+    expect(added.overflow).toBe(0)
+  })
+
+  it('adds nothing to a list already over the cap', () => {
+    const over = { ...createDraft(), members: codes(102).map((cui) => ({ cui, name: null, county: null })) }
+    const next = addCodes(over, { cuis: codes(5, 2_000_001), refused: [] })
+    expect(next.members).toEqual(over.members)
+    expect(next.overflow).toBe(5)
   })
 
   it('removes one, empties the list, and keeps the name', () => {
