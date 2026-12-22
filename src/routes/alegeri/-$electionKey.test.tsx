@@ -1,16 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { event as eventOf } from '@/features/elections/test/catalog-fixtures'
 
-const { readEventForSsr, eventOptions, contestsOptions, notFoundError } = vi.hoisted(() => ({
+const { readEventForSsr, prefetchElection, notFoundError } = vi.hoisted(() => ({
   readEventForSsr: vi.fn(),
-  eventOptions: vi.fn((key: string) => ({ queryKey: ['event', key] })),
-  contestsOptions: vi.fn((key: string, search: unknown) => ({ queryKey: ['contests', key, search] })),
+  prefetchElection: vi.fn(async (..._asked: readonly unknown[]) => undefined),
   notFoundError: new Error('not-found'),
 }))
 
 vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (options: Record<string, unknown>) => options, notFound: () => notFoundError }))
 vi.mock('@/features/elections/api/elections-catalog-ssr', () => ({ readElectionEventForSsr: readEventForSsr }))
-vi.mock('@/features/elections/hooks/use-elections-catalog', () => ({ electionEventQueryOptions: eventOptions, electionContestsQueryOptions: contestsOptions }))
+vi.mock('@/features/elections/results/hooks/prefetch-election', () => ({ prefetchElection }))
 // The test environment's values (the setup's stand-in), with this file's site address: the paging gate reads the auth module, which reads them on import.
 vi.mock('@/config/env', () => ({ env: { VITE_APP_ENVIRONMENT: 'test', NODE_ENV: 'test', VITE_CLERK_PUBLISHABLE_KEY: undefined }, getSiteUrl: () => 'https://transparenta.eu' }))
 vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: unknown) => String(descriptor) }) }))
@@ -75,8 +74,7 @@ const titleOf = (head: { readonly meta: readonly Record<string, string>[] }) => 
 beforeEach(() => {
   laterPages.readable = undefined
   readEventForSsr.mockReset()
-  eventOptions.mockClear()
-  contestsOptions.mockClear()
+  prefetchElection.mockReset().mockResolvedValue(undefined)
 })
 
 describe('/alegeri/$electionKey', () => {
@@ -90,26 +88,21 @@ describe('/alegeri/$electionKey', () => {
     })
   })
 
-  it('in the browser, starts the event’s read, then the named day’s contests, and returns at once', async () => {
-    const client = queryClient(undefined, EVENT)
+  it('in the browser, starts the first screen’s reads and returns at once, whatever becomes of them', async () => {
+    prefetchElection.mockRejectedValue(new Error('down'))
+    const client = queryClient()
     await expect(route.loader(input('ro:local:2024', { data: '2024-06-23', functie: 'mayor' }, client))).resolves.toEqual({ electionKey: 'ro:local:2024' })
-    expect(client.fetchQuery).toHaveBeenCalledWith({ queryKey: ['event', 'ro:local:2024'] })
-    await vi.waitFor(() => expect(client.prefetchQuery).toHaveBeenCalledWith({ queryKey: ['contests', 'ro:local:2024:2024-06-23', { data: '2024-06-23', functie: 'mayor' }] }))
+    expect(prefetchElection).toHaveBeenCalledWith(client, 'ro:local:2024', { data: '2024-06-23', functie: 'mayor' })
   })
 
-  it('in the browser, reads no contests for an event the API does not have', async () => {
-    const client = queryClient(undefined, null)
-    await route.loader(input('ro:local:1999', {}, client))
-    await Promise.resolve()
-    expect(client.prefetchQuery).not.toHaveBeenCalled()
-  })
-
-  it('reads the event and its day’s contests while server-rendering, keyed to what they were read for', async () => {
-    readEventForSsr.mockResolvedValue({ event: EVENT, contests: { occurrenceKey: 'ro:local:2024:2024-06-09', page: PAGE } })
+  it('hands the page the server’s results and contests, keyed to what they were read for', async () => {
+    const seed = { results: [] }
+    readEventForSsr.mockResolvedValue({ event: EVENT, seed, contests: { occurrenceKey: 'ro:local:2024:2024-06-09', search: { functie: 'mayor' }, page: PAGE } })
     const loaderInput = input('ro:local:2024', { functie: 'mayor' })
     await expect(asServerRender(() => route.loader(loaderInput))).resolves.toEqual({
       electionKey: 'ro:local:2024',
       event: EVENT,
+      seed,
       contests: {
         occurrenceKey: 'ro:local:2024:2024-06-09',
         seedKey: seedKeyOf(electionsCatalogKeys.contests('ro:local:2024:2024-06-09', { functie: 'mayor' })),
@@ -122,7 +115,7 @@ describe('/alegeri/$electionKey', () => {
   it('server-renders the contests’ first page whatever the address asks, under the first page’s key (a server render is anonymous)', async () => {
     // A server render with a sign-in configured: anonymous, so page one only.
     laterPages.readable = false
-    readEventForSsr.mockResolvedValue({ event: EVENT, contests: { occurrenceKey: 'ro:local:2024:2024-06-09', page: PAGE } })
+    readEventForSsr.mockResolvedValue({ event: EVENT, contests: { occurrenceKey: 'ro:local:2024:2024-06-09', search: { functie: 'mayor' }, page: PAGE } })
     const loaderInput = input('ro:local:2024', { functie: 'mayor', pagina: 2 })
     const data = await asServerRender(() => route.loader(loaderInput))
     expect(readEventForSsr).toHaveBeenCalledWith('ro:local:2024', { functie: 'mayor', pagina: undefined }, loaderInput.abortController.signal)
@@ -136,16 +129,11 @@ describe('/alegeri/$electionKey', () => {
 
   it('in the browser, prefetches the first page until the visitor is known to be signed in, then the page asked for', async () => {
     laterPages.readable = false
-    const anonymous = queryClient(undefined, EVENT)
-    await route.loader(input('ro:local:2024', { data: '2024-06-23', pagina: 3 }, anonymous))
-    await vi.waitFor(() => expect(anonymous.prefetchQuery).toHaveBeenCalled())
-    expect(contestsOptions).toHaveBeenLastCalledWith('ro:local:2024:2024-06-23', { data: '2024-06-23', pagina: undefined })
-
+    await route.loader(input('ro:local:2024', { data: '2024-06-23', pagina: 3 }))
+    expect(prefetchElection.mock.lastCall?.[2]).toEqual({ data: '2024-06-23', pagina: undefined })
     laterPages.readable = true
-    const signedIn = queryClient(undefined, EVENT)
-    await route.loader(input('ro:local:2024', { data: '2024-06-23', pagina: 3 }, signedIn))
-    await vi.waitFor(() => expect(signedIn.prefetchQuery).toHaveBeenCalled())
-    expect(contestsOptions).toHaveBeenLastCalledWith('ro:local:2024:2024-06-23', { data: '2024-06-23', pagina: 3 })
+    await route.loader(input('ro:local:2024', { data: '2024-06-23', pagina: 3 }))
+    expect(prefetchElection.mock.lastCall?.[2]).toEqual({ data: '2024-06-23', pagina: 3 })
   })
 
   it('answers an event the API does not have with a 404 on the server', async () => {
@@ -165,7 +153,7 @@ describe('/alegeri/$electionKey', () => {
       await expect(asServerRender(() => route.loader(input(key, {}, client)))).rejects.toBe(notFoundError)
     }
     expect(readEventForSsr).not.toHaveBeenCalled()
-    expect(client.fetchQuery).not.toHaveBeenCalled()
+    expect(prefetchElection).not.toHaveBeenCalled()
   })
 
   it('is never cached, by the browser or the CDN', () => {

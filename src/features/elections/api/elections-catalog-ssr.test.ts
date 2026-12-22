@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
-import { contest as contestOf, event as eventOf, pageOf, result as resultOf } from '../test/catalog-fixtures'
+import type { ElectionContestsSearch, ElectionEvent, ElectionOccurrence } from '@/schemas/elections-catalog'
+import { contest as contestOf, day as dayOf, event as eventOf, pageOf, result as resultOf } from '../test/catalog-fixtures'
 
-const { fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, loggerError } = vi.hoisted(() => ({
+const { fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, readMayoraltyEdition, loggerError } = vi.hoisted(() => ({
   fetchElectionEvents: vi.fn(),
   fetchElectionEvent: vi.fn(),
   fetchElectionContests: vi.fn(),
   fetchElectionContest: vi.fn(),
   fetchElectionResult: vi.fn(),
+  readMayoraltyEdition: vi.fn(),
   loggerError: vi.fn(),
 }))
 
 vi.mock('./elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult }))
+vi.mock('../analytics/api/elections-analytics-api', () => ({ readMayoraltyEdition }))
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: loggerError, warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }))
@@ -29,7 +32,7 @@ const notFound = () =>
   })
 
 beforeEach(() => {
-  for (const mock of [fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, loggerError]) mock.mockReset()
+  for (const mock of [fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, readMayoraltyEdition, loggerError]) mock.mockReset()
 })
 
 afterEach(() => {
@@ -75,77 +78,103 @@ describe('the server reads', () => {
   })
 })
 
+const election = (family: ElectionEvent['family'], year: number, days: readonly (readonly [string, Partial<ElectionOccurrence>])[]): ElectionEvent =>
+  eventOf({ eventKey: `ro:${family}:${year}`, family, year, occurrences: days.map(([date, extra]) => dayOf(date, { occurrenceKey: `ro:${family}:${year}:${date}`, eventKey: `ro:${family}:${year}`, ...extra })) })
+const office = (name: string, hasNationalTotals = false, contests = 1) => [{ office: name, contests, hasNationalTotals }]
+const ROUNDS = election('presidential', 2019, [['2019-11-10', { offices: office('president') }], ['2019-11-24', { round: 'r2', kind: 'runoff', offices: office('president') }]])
+const read = (event: ElectionEvent, search: ElectionContestsSearch = {}) => {
+  fetchElectionEvent.mockResolvedValue(event)
+  return readElectionEventForSsr(event.eventKey, search, new AbortController().signal)
+}
+const daysRead = () => fetchElectionResult.mock.calls.map(([target]) => (target as { occurrenceKey: string }).occurrenceKey.slice(-10))
+
 describe('an event’s server read', () => {
-  it('reads the event, then the contests of the day the address names, under one deadline', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(PAGE)
-    const search = { data: '2024-06-23', functie: 'mayor' }
-    await expect(readElectionEventForSsr('ro:local:2024', search, new AbortController().signal)).resolves.toEqual({
-      event: EVENT,
-      contests: { occurrenceKey: 'ro:local:2024:2024-06-23', page: PAGE },
-    })
-    expect(fetchElectionContests).toHaveBeenCalledWith('ro:local:2024:2024-06-23', search, expect.any(AbortSignal))
-    expect(fetchElectionContests.mock.calls[0]?.[2]).toBe(fetchElectionEvent.mock.calls[0]?.[1])
+  it('reads both rounds for the first screen, under one deadline, and no list of contests', async () => {
+    fetchElectionResult.mockResolvedValue(RESULT)
+    const served = await read(ROUNDS)
+    expect(daysRead()).toEqual(['2019-11-10', '2019-11-24'])
+    expect(served.seed?.results.map((item) => item.result)).toEqual([RESULT, RESULT])
+    expect(served.seed?.results[1]?.key).toContain('2019-11-24:president:national')
+    expect(fetchElectionResult.mock.calls[0]?.[1]).toBe(fetchElectionEvent.mock.calls[0]?.[1])
+    expect(fetchElectionContests).not.toHaveBeenCalled()
+    expect(readMayoraltyEdition).not.toHaveBeenCalled()
   })
 
-  it('keeps the requested county in the office result address, and excludes local repeats', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([CONTEST]))
-    fetchElectionResult.mockResolvedValue(RESULT)
-    const signal = new AbortController().signal
-    const first = await readElectionEventForSsr(EVENT.eventKey, { total: 'mayor', zona: 'CT' }, signal)
-    expect(first.national?.scopeKey).toBe('county:CT')
-    expect(fetchElectionResult).toHaveBeenCalledWith(expect.objectContaining({
-      contestKey: null, office: 'mayor', jurisdiction: { placeKey: 'county:CT' },
-    }), expect.any(AbortSignal))
-    fetchElectionResult.mockClear()
-    await readElectionEventForSsr(EVENT.eventKey, { data: '2024-06-23', total: 'mayor', zona: 'CT' }, signal)
+  it('leaves a round that failed out of the seed, so the page asks for it and never shows the other in its place', async () => {
+    fetchElectionResult.mockImplementation(async (target: { occurrenceKey: string }) => {
+      if (target.occurrenceKey.endsWith('11-24')) throw failure()
+      return RESULT
+    })
+    const served = await read(ROUNDS)
+    expect(served.event).toBe(ROUNDS)
+    expect(served.seed?.results).toHaveLength(1)
+    expect(served.seed?.results[0]?.key).toContain('2019-11-10')
+  })
+
+  it('counts a local edition’s mayoralties beside the event, and sends the counted lines alone', async () => {
+    readMayoraltyEdition.mockResolvedValue({ places: new Map([['1', { county: 'CJ', winner: { key: 'psd', label: 'PSD', families: ['psd'] } }]]), unmatched: new Set() })
+    const served = await read(election('local', 2024, [['2024-06-09', { offices: office('mayor', true, 3186) }]]))
+    expect(readMayoraltyEdition).toHaveBeenCalledWith('2024', fetchElectionEvent.mock.calls[0]?.[1])
+    expect(served.seed).toEqual({ results: [], mayors: { lines: [{ key: 'psd', line: 'psd', name: 'PSD', value: 1 }], rest: 0, counted: 1, missing: 0 } })
+    expect(JSON.stringify(served)).not.toContain('winner')
     expect(fetchElectionResult).not.toHaveBeenCalled()
   })
 
-  it('seeds a selected national office separately from the contest list', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([CONTEST]))
+  it('keeps the event when the mayoralty table is late, and reads the office the address names instead of it', async () => {
+    readMayoraltyEdition.mockRejectedValue(new GraphQLRequestError('deadline', { timedOut: true }))
+    const local = election('local', 2024, [['2024-06-09', { offices: [...office('mayor', true, 3186), ...office('county_council', true, 41)] }]])
+    await expect(read(local)).resolves.toEqual({ event: local })
+    readMayoraltyEdition.mockClear()
     fetchElectionResult.mockResolvedValue(RESULT)
-    const read = await readElectionEventForSsr(EVENT.eventKey, {total:'mayor'}, new AbortController().signal)
-    expect(read.national).toEqual({occurrenceKey:EVENT.occurrences[0].occurrenceKey,office:'mayor',scopeKey:'national',activatedAt:EVENT.publication.activatedAt,result:RESULT})
-    expect(fetchElectionResult).toHaveBeenCalledWith({
-      occurrenceKey:EVENT.occurrences[0].occurrenceKey,office:'mayor',activatedAt:EVENT.publication.activatedAt,contestKey:null,jurisdiction:{placeKey:'national'},
-    }, expect.any(AbortSignal))
+    const served = await read(local, { total: 'county_council' })
+    expect(readMayoraltyEdition).not.toHaveBeenCalled()
+    expect(served.seed?.results).toHaveLength(1)
   })
 
-  it('reads the first day when the address names none', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
+  it('reads the contests only where the address opens the list, with its filters, and none for a day the event has not', async () => {
+    fetchElectionResult.mockResolvedValue(RESULT)
     fetchElectionContests.mockResolvedValue(PAGE)
-    await readElectionEventForSsr('ro:local:2024', {}, new AbortController().signal)
-    expect(fetchElectionContests).toHaveBeenCalledWith('ro:local:2024:2024-06-09', {}, expect.any(AbortSignal))
-  })
-
-  it('reads no contests for a date the event has no day on', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    await expect(readElectionEventForSsr('ro:local:2024', { data: '2024-01-01' }, new AbortController().signal)).resolves.toEqual({ event: EVENT })
+    const local = election('local', 2016, [['2016-06-05', { offices: office('mayor', true, 3186) }]])
+    readMayoraltyEdition.mockRejectedValue(failure())
+    const search = { data: '2016-06-05', functie: 'mayor' }
+    await expect(read(local, search)).resolves.toMatchObject({ contests: { occurrenceKey: 'ro:local:2016:2016-06-05', search, page: PAGE } })
+    expect(fetchElectionContests).toHaveBeenCalledWith('ro:local:2016:2016-06-05', search, expect.any(AbortSignal))
+    fetchElectionContests.mockClear()
+    await read(local, { data: '2016-06-05' })
+    await read(local, { data: '2016-01-01', functie: 'mayor' })
     expect(fetchElectionContests).not.toHaveBeenCalled()
   })
 
-  it('keeps the event when its contest list fails', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
+  it('reads a referendum’s questions, then each one’s answer, whatever filters the address has', async () => {
+    const vote = election('referendum', 2019, [['2019-05-26', { offices: office('referendum:q1') }]])
+    const question = contestOf({ contestKey: 'ro:referendum:2019:2019-05-26:referendum:q1:national', occurrenceKey: 'ro:referendum:2019:2019-05-26', office: 'referendum:q1' })
+    fetchElectionContests.mockResolvedValue(pageOf([question]))
+    fetchElectionResult.mockResolvedValue(RESULT)
+    const served = await read(vote, { judet: 'CJ' })
+    expect(fetchElectionContests).toHaveBeenCalledWith('ro:referendum:2019:2019-05-26', {}, expect.any(AbortSignal))
+    expect(served.contests?.search).toEqual({})
+    expect(served.seed?.results).toHaveLength(1)
+  })
+
+  it('reads the latest day’s contests for an election with nothing for the whole country, and keeps it when they fail', async () => {
+    const partial = election('local', 2025, [['2025-05-04', { kind: 'partial', offices: office('mayor') }]])
+    fetchElectionContests.mockResolvedValue(PAGE)
+    await expect(read(partial)).resolves.toEqual({ event: partial, contests: { occurrenceKey: 'ro:local:2025:2025-05-04', search: {}, page: PAGE } })
     fetchElectionContests.mockRejectedValue(failure())
-    await expect(readElectionEventForSsr('ro:local:2024', {}, new AbortController().signal)).resolves.toEqual({ event: EVENT })
-  })
-
-  it('answers a missing event with null and a failed one with nothing, reading no contests either way', async () => {
-    fetchElectionEvent.mockResolvedValueOnce(null)
-    await expect(readElectionEventForSsr('ro:local:1999', {}, new AbortController().signal)).resolves.toEqual({ event: null })
-    fetchElectionEvent.mockRejectedValueOnce(failure())
-    await expect(readElectionEventForSsr('ro:local:2024', {}, new AbortController().signal)).resolves.toEqual({})
-    expect(fetchElectionContests).not.toHaveBeenCalled()
-  })
-
-  it('does not report a missing day’s NOT_FOUND', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
+    await expect(read(partial)).resolves.toEqual({ event: partial })
+    // A list the API does not have is no fault to report; a failure is.
+    expect(loggerError).toHaveBeenCalledTimes(1)
     fetchElectionContests.mockRejectedValue(notFound())
-    await readElectionEventForSsr('ro:local:2024', {}, new AbortController().signal)
-    expect(loggerError).not.toHaveBeenCalled()
+    await expect(read(partial)).resolves.toEqual({ event: partial })
+    expect(loggerError).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells an event the API does not have from one that failed to read', async () => {
+    fetchElectionEvent.mockResolvedValue(null)
+    await expect(readElectionEventForSsr('ro:presidential:1999', {}, new AbortController().signal)).resolves.toEqual({ event: null })
+    fetchElectionEvent.mockRejectedValue(failure())
+    await expect(readElectionEventForSsr('ro:presidential:2019', {}, new AbortController().signal)).resolves.toEqual({})
+    expect(fetchElectionResult).not.toHaveBeenCalled()
   })
 })
 

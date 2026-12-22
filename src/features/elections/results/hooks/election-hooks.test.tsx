@@ -8,8 +8,8 @@ import { mayoraltyEditionQueryOptions } from '../../analytics/api/elections-anal
 import { fetchEditionResults, fetchElectionContests, fetchElectionEventsPage, fetchElectionResult } from '../../api/elections-catalog-api'
 import { contest, day, event, independent, pageOf, result, votes } from '../../test/catalog-fixtures'
 import { useEditions } from './use-editions'
-import { seedKeyOfSource, useElectionViews } from './use-election-views'
-import { sourcesOf } from '../lib/election-views'
+import { useElectionViews } from './use-election-views'
+import { seedKeyOfSource, sourcesOf } from '../lib/election-views'
 
 vi.mock('../../api/elections-catalog-api', () => ({
   fetchElectionEventsPage: vi.fn(),

@@ -78,6 +78,8 @@ function nameOf({ competitor, candidate }: ElectionTally, singleSeat: boolean): 
   if (competitor.kind === 'ballot_option') return { name: printed, line: 'other', paint: competitor.label.trim().toUpperCase() === 'DA' ? YES : NO, bucket: false, minority: false }
   const line = lineFor(competitor)
   const base = { line, paint: paintOf(line), bucket: competitor.kind === 'independents_bucket', minority: competitor.kind === 'minority_org' }
+  // The source names them „~independent" or „Candidat independent": they are several people.
+  if (base.bucket) return { ...base, name: lineLabel('ind') }
   const person = singleSeat && candidate ? ballotName(candidate.label) : null
   if (line === 'ind') return { ...base, name: person ?? printed }
   const list = listName(competitor, line)
@@ -196,6 +198,13 @@ export const isDuel = (rows: readonly Contender[]): boolean =>
 
 /** The source does not establish everyone who ran. */
 export const isIncompleteRoster = (result: ElectionResult): boolean => [...result.tallies, ...result.turnout].some((row) => row.issues.includes('INCOMPLETE_BALLOT_ROSTER'))
+
+/** The valid votes the source gives to nobody it lists; `null` where that cannot be told. */
+export function unlistedVotes(result: ElectionResult): number | null {
+  const valid = result.turnout.find((figure) => figure.measure === 'valid')
+  if (!valid || valid.geographicCompleteness === 'partial' || valid.status === 'SUSPECT') return null
+  return Math.max(0, Number(valid.value) - result.tallies.reduce((sum, row) => sum + (row.measure === 'votes' ? Number(row.value) : 0), 0))
+}
 
 export type First =
   | { readonly kind: 'tie' }

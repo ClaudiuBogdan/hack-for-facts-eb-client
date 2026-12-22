@@ -19,6 +19,7 @@ import { LocalityLeaders, OtherDays, OtherEditions, SameDay } from '../results/c
 import { PlaceResultSearch } from '../results/components/place-result-search'
 import { ResultBand, ResultFigures, ResultLoading, ResultTrail, type ResultFigure } from '../results/components/result-frame'
 import { Duel, HundredVotes, Ranking, SeatPhases } from '../results/components/result-marks'
+import { ResultNotes } from '../results/components/result-notes'
 import { contendersOf, firstOf, isDuel, isIncompleteRoster, loneAwardsOf, seatPhasesOf, type Contender } from '../results/lib/contenders'
 import { countyOf, dayTitle, placeTitle, placeTitleOfKey } from '../results/lib/contest-words'
 import { hasLocalityLeaders } from '../results/lib/locality-leaders'
@@ -303,32 +304,6 @@ function Picture({ rows, referendum, children }: { readonly rows: readonly Conte
         </h2>
       )}
       {children}
-    </div>
-  )
-}
-
-/** What a reader must know of these figures before the marker: how the seats were given, and which limits the votes use. */
-function ResultNotes({ result }: { readonly result: ElectionResult }) {
-  const has = (code: string) => result.tallies.some((row) => row.issues.includes(code))
-  const seats = (code: string) => result.tallies.some((row) => row.measure === 'mandates' && row.issues.includes(code))
-  if (!seats('EUROPEAN_SEAT_EFFECTIVE_2020') && !seats('EDITION_FINAL_ALLOCATION') && !has('HISTORICAL_UAT_BOUNDARIES')) return null
-  return (
-    <div className="mb-8 max-w-[75ch] space-y-2 text-sm text-muted-foreground">
-      {seats('EUROPEAN_SEAT_EFFECTIVE_2020') ? (
-        <p>
-          <Trans>BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană.</Trans>
-        </p>
-      ) : null}
-      {seats('EDITION_FINAL_ALLOCATION') ? (
-        <p>
-          <Trans>Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot.</Trans>
-        </p>
-      ) : null}
-      {has('HISTORICAL_UAT_BOUNDARIES') ? (
-        <p>
-          <Trans>Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite.</Trans>
-        </p>
-      ) : null}
     </div>
   )
 }

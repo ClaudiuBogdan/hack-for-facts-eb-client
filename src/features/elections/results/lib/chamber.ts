@@ -35,6 +35,8 @@ const INNER = 42
 const DEPTH = 56
 const CENTRE = 104
 
+const hundredths = (value: number) => Math.round(100 * value) / 100
+
 const ringsFor = (total: number) => (total > 250 ? 9 : total > 100 ? 7 : total > 50 ? 5 : 3)
 /** How large a seat is drawn, in the same units (the half circle is 208 wide). */
 export const seatRadius = (total: number) => (total > 250 ? 2.35 : total > 100 ? 3 : total > 50 ? 4 : 5.6)
@@ -52,5 +54,6 @@ export function seatsInHalfCircle(total: number): readonly Seat[] {
       return Array.from({ length: count }, (_, at) => ({ radius, angle: count > 1 ? Math.PI * (1 - at / (count - 1)) : Math.PI / 2 }))
     })
     .sort((a, b) => b.angle - a.angle || a.radius - b.radius)
-    .map(({ radius, angle }) => ({ x: CENTRE + radius * Math.cos(angle), y: CENTRE - radius * Math.sin(angle) }))
+    // Rounded: the last digits of a sine differ between the server's engine and the browser's.
+    .map(({ radius, angle }) => ({ x: hundredths(CENTRE + radius * Math.cos(angle)), y: hundredths(CENTRE - radius * Math.sin(angle)) }))
 }

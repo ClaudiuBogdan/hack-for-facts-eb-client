@@ -1,16 +1,10 @@
 import { useQueries } from '@tanstack/react-query'
-import type { ElectionContestPage, ElectionContestsSearch, ElectionEvent, ElectionResult } from '@/schemas/elections-catalog'
+import type { ElectionContestPage, ElectionContestsSearch, ElectionEvent } from '@/schemas/elections-catalog'
 import { useMayoraltyEditions } from '../../analytics/hooks/use-elections-analytics'
 import type { MayoraltyEdition } from '../../analytics/lib/mayoralties'
 import { electionResultQueryOptions, useElectionContests } from '../../hooks/use-elections-catalog'
 import { ballotDaysOf } from '../../lib/election-days'
-import { leadingSource, mayorCountsOf, mayoraltyView, questionSource, sourcesOf, viewOf, type MayorCounts, type ResultSource, type View, type ViewSource } from '../lib/election-views'
-
-/** What the server read for this address: the leading results, and the mayoralties as their few counted lines. */
-export interface ElectionSeed {
-  readonly results: readonly { readonly key: string; readonly result: ElectionResult | null }[]
-  readonly mayors?: MayorCounts
-}
+import { leadingSource, mayorCountsOf, mayoraltyView, questionSource, seedKeyOfSource, sourcesOf, viewOf, type ElectionSeed, type ResultSource, type View, type ViewSource } from '../lib/election-views'
 
 /** One result of the election and how its read stands: never an earlier round in the place of one that failed. */
 export type ViewEntry =
@@ -24,11 +18,10 @@ export interface ElectionViews {
   /** A referendum's questions are read first; until then nobody knows what the page leads with. */
   readonly listing: 'ready' | 'pending' | 'error'
   readonly edition: MayoraltyEdition | undefined
+  /** The mayoralty table failed: the counts the server sent may still stand, the counties cannot. */
+  readonly editionFailed: boolean
   readonly retry: () => void
 }
-
-/** The seed of a result, under the publication it was read for. */
-export const seedKeyOfSource = ({ target }: ResultSource): string => JSON.stringify([target.occurrenceKey, target.office, target.contestKey, target.jurisdiction.placeKey, target.activatedAt ?? null])
 
 const NO_FILTERS: ElectionContestsSearch = {}
 
@@ -75,6 +68,7 @@ export function useElectionViews({ event, search, seed, contests: seededContests
     leading: entries.find((entry) => entry.source === lead) ?? null,
     listing,
     edition: edition?.data,
+    editionFailed: edition !== undefined && edition.isError && edition.data === undefined,
     retry: () => {
       for (const read of [...results, ...(edition ? [edition] : []), ...(isReferendum ? [contests] : [])]) if (read.isError) void read.refetch()
     },

@@ -155,6 +155,16 @@ describe('who came first', () => {
     expect(first.rows.map(({ votes: count, seats: held, awarded }) => [count, held, awarded])).toEqual([[100, null, false]])
   })
 
+  it('leaves the count of town halls, and what qualifies it, out of the votes for the mayors', () => {
+    const local = election('local', 2024, [['2024-06-09', { offices: totals('mayor', 'county_council') }]])
+    const mayors = sourcesOf(local).find((source) => source.key === 'mayor')
+    if (mayors?.kind !== 'result') throw new Error('no votes for mayors')
+    const bucket = { kind: 'independents_bucket' as const, label: '~independent' }
+    const flawed = { measure: 'mandates' as const, allocationPhase: 'final' as const, status: 'SUSPECT' as const }
+    const { rows } = viewOf(mayors, result({ tallies: [votes('PARTIDUL SOCIAL DEMOCRAT', '60', '60.00'), votes('PARTIDUL SOCIAL DEMOCRAT', '5', null, flawed), votes(bucket, '40', '40.00'), votes(bucket, '3', null, flawed)], race: null }))
+    expect(rows.map(({ name, seats: held, suspect }) => [name, held, suspect])).toEqual([['PSD', null, false], ['Independenți', null, false]])
+  })
+
   it('is said of seats where no votes are served', () => {
     const seats = (label: string, value: string) => votes(label, value, null, { measure: 'mandates', allocationPhase: 'final' })
     const view = chamber?.kind === 'result' ? viewOf(chamber, result({ tallies: [seats('FRONTUL SALVĂRII NAȚIONALE', '263'), seats('LISTA B', '29')], race: null })) : null

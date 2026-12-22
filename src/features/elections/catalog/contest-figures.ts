@@ -1,4 +1,5 @@
 import { useIssueDescriptions } from '../hooks/use-issue-descriptions'
+import { unlistedVotes } from '../results/lib/contenders'
 import { isReferendumBallot } from './elections-catalog-text'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
@@ -70,7 +71,11 @@ export function useContestNotes(i18n: I18n, contest: Pick<ElectionContest, 'stat
   if (contest.status === 'annulled') notes.push(i18n._(msg`Scrutinul a fost anulat; cifrele lui, unde există, sunt cele numărate înainte de anulare.`))
   if (!result) return notes
   const figures = [...result.tallies, ...result.turnout]
-  if (figures.some(figure => figure.issues.includes('INCOMPLETE_BALLOT_ROSTER'))) notes.push(i18n._(msg`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.`))
+  if (figures.some(figure => figure.issues.includes('INCOMPLETE_BALLOT_ROSTER'))) notes.push(
+      context === 'office' && unlistedVotes(result) === 0
+        ? i18n._(msg`Sursa nu stabilește lista completă a concurenților, dar voturile listate însumează toate voturile valabile.`)
+        : i18n._(msg`Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament.`),
+    )
   if (figures.some(figure => figure.issues.includes('EDITION_FINAL_ALLOCATION'))) notes.push(i18n._(msg`Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot.`))
   if (figures.some((figure) => figure.status === 'SUSPECT')) notes.push(i18n._(msg`Unele cifre au un defect cunoscut; sunt marcate acolo unde apar.`))
   if (figures.some((figure) => figure.status === 'UNCHECKED')) notes.push(i18n._(msg`Verificarea unora dintre cifre este incompletă.`))

@@ -1,347 +1,227 @@
-import type { ReactNode } from 'react'
+import { mockAllIsIntersecting } from 'react-intersection-observer/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
-import type { ElectionContestPage, ElectionContestsSearch, ElectionEvent } from '@/schemas/elections-catalog'
-import { contest, event, independent, pageOf, result, turnout } from '../test/catalog-fixtures'
+import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
+import type { ElectionContestPage, ElectionContestsSearch, ElectionEvent, ElectionOccurrence, ElectionResult } from '@/schemas/elections-catalog'
+import { contest, day, event, independent, pageOf, result, turnout, votes } from '../test/catalog-fixtures'
+import type { ElectionSeed } from '../results/lib/election-views'
 
-const { fetchElectionEvent, fetchElectionContests, fetchElectionResult, fetchElectionScopePlaces } = vi.hoisted(() => ({ fetchElectionEvent: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionResult: vi.fn(), fetchElectionScopePlaces: vi.fn() }))
+/**
+ * The election page against its reads, one kind of election at a time: what its first screen says and draws, where each
+ * address leads, and what it says when a read fails. The sections' own tests stand beside them.
+ */
 
-vi.mock('@tanstack/react-router', async () => {
+const api = vi.hoisted(() => ({
+  fetchElectionEvents: vi.fn(),
+  fetchElectionEventsPage: vi.fn(),
+  fetchElectionEvent: vi.fn(),
+  fetchElectionContests: vi.fn(),
+  fetchElectionContest: vi.fn(),
+  fetchElectionResult: vi.fn(),
+  fetchElectionScopePlaces: vi.fn(),
+  fetchEditionResults: vi.fn(),
+}))
+const analytics = vi.hoisted(() => ({ readEdition: vi.fn(), fetchMapCounties: vi.fn(), fetchPresidentMap: vi.fn(), fetchReferendumCounties: vi.fn(), fetchReferendums: vi.fn(), fetchTurnoutDays: vi.fn() }))
+
+vi.mock('@tanstack/react-router', async (importOriginal) => {
   const { MockElectionsLink } = await import('@/features/elections/test/elections-router-mock')
-  return { Link: MockElectionsLink }
+  return { ...(await importOriginal<typeof import('@tanstack/react-router')>()), Link: MockElectionsLink, useLocation: () => ({ hash: '' }) }
 })
 vi.mock('@/hooks/use-warm-route-code', () => ({ useWarmRouteCode: () => undefined }))
-// The paging gate reads the visitor (owner, 1 December 2026: an anonymous visitor reads the first page only). The sign-in
-// control's own button reads the auth context, which no test mounts: it renders its child as it is.
-const auth = vi.hoisted(() => {
-  const signedIn = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user_1' }, signOut: async () => {} }
-  return {
-    signedIn,
-    anonymous: { ...signedIn, isSignedIn: false, user: null },
-    pending: { ...signedIn, isLoaded: false, isSignedIn: false, user: null },
-    value: signedIn as Record<string, unknown>,
-  }
-})
-vi.mock('@/lib/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/auth')>()),
-  useOptionalAuth: () => auth.value,
-  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
-}))
-vi.mock('../api/elections-catalog-api', () => ({
-  fetchElectionEvents: vi.fn(),
-  fetchElectionEvent,
-  fetchElectionContests,
-  fetchElectionContest: vi.fn(),
-  fetchElectionResult,
-  fetchElectionScopePlaces,
+vi.mock('@/features/landing/components/search/deferred-landing-search', () => ({ DeferredLandingSearch: () => <input aria-label="Localitatea ta" /> }))
+vi.mock('../api/elections-catalog-api', () => api)
+vi.mock('../analytics/api/elections-analytics-api', () => ({
+  mayoraltyEditionQueryOptions: (year: string) => ({ queryKey: ['mayoralties', year], queryFn: () => analytics.readEdition(year), retry: false }),
+  fetchMapCounties: analytics.fetchMapCounties,
+  fetchPresidentMap: analytics.fetchPresidentMap,
+  fetchReferendumCounties: analytics.fetchReferendumCounties,
+  fetchReferendums: analytics.fetchReferendums,
+  fetchTurnoutDays: analytics.fetchTurnoutDays,
 }))
 
 const { ElectionEditionPage } = await import('./election-edition-page')
 
-const EVENT = event()
-const FIRST_DAY = 'ro:local:2024:2024-06-09'
-const VICTORIA = contest()
-const CLUJ = contest({
-  contestKey: 'ro:local:2024:2024-06-09:county_council:county:CJ',
-  office: 'county_council',
-  jurisdiction: { placeKey: 'county:CJ', placeType: 'county', sirutaCode: null, countyCode: 'CJ', name: 'CLUJ', countyName: 'CLUJ' },
-  race: null,
-})
+const election = (family: ElectionEvent['family'], year: number, days: readonly (readonly [string, Partial<ElectionOccurrence>])[]): ElectionEvent =>
+  event({ eventKey: `ro:${family}:${year}`, family, year, occurrences: days.map(([date, extra]) => day(date, { occurrenceKey: `ro:${family}:${year}:${date}`, eventKey: `ro:${family}:${year}`, ...extra })) })
+const office = (name: string, hasNationalTotals = false, contests = 1) => ({ office: name, contests, hasNationalTotals })
+const presidents = election('presidential', 1996, [['1996-11-03', { offices: [office('president')] }], ['1996-11-17', { round: 'r2', kind: 'runoff', offices: [office('president')] }]])
+const parliament = election('parliamentary', 2020, [['2020-12-06', { offices: [office('chamber', true, 44), office('senate', true, 43)] }]])
+const local = election('local', 2024, [['2024-06-09', { offices: [office('mayor', true, 3186), office('county_council', true, 41)] }]])
+
+const round = (...rows: readonly (readonly [string, string, string])[]) =>
+  result({ tallies: rows.map(([name, value, percent]) => votes(independent(name), value, percent)), turnout: [turnout('voted', '13078883')] })
+const FIRST = round(['ANA EXEMPLU', '40', '40.00'], ['ION EXEMPLU', '35', '35.00'], ['DAN EXEMPLU', '25', '25.00'])
+const LAST = round(['ION EXEMPLU', '54', '54.41'], ['ANA EXEMPLU', '46', '45.59'])
+const byRound = async (target: { readonly occurrenceKey: string }): Promise<ElectionResult> => (target.occurrenceKey.endsWith('11-17') ? LAST : FIRST)
+const chamber = (first: string, second: string) =>
+  result({ tallies: [votes(first, '60', '60.00'), votes(second, '40', '40.00'), votes(first, '80', null, { measure: 'mandates', allocationPhase: 'final' }), votes(second, '50', null, { measure: 'mandates', allocationPhase: 'final' })], race: null })
+const byChamber = async (target: { readonly office: string }) => (target.office === 'senate' ? chamber('ALIANȚA USR PLUS', 'PARTIDUL SOCIAL DEMOCRAT') : chamber('PARTIDUL SOCIAL DEMOCRAT', 'ALIANȚA USR PLUS'))
+const mayors = () => ({ places: new Map([['1', 'psd'], ['2', 'psd'], ['3', 'pnl']].map(([siruta, key]) => [siruta, { county: 'CJ', winner: { key, label: key!.toUpperCase(), families: [key] } }])), unmatched: new Set() })
 
 const onSearchChange = vi.fn()
-
-function renderEvent(
-  search: ElectionContestsSearch = {},
-  seed: { readonly initialEvent?: ElectionEvent; readonly initialContests?: { readonly occurrenceKey: string; readonly page: ElectionContestPage } } = {},
-) {
-  return render(<ElectionEditionPage electionKey="ro:local:2024" search={search} onSearchChange={onSearchChange} {...seed} />, {
-    queryClient: createTestQueryClient(),
-  })
+type Seeds = { readonly initialEvent?: ElectionEvent; readonly seed?: ElectionSeed; readonly openingContests?: { readonly occurrenceKey: string; readonly page: ElectionContestPage } }
+function open(shown: ElectionEvent, search: ElectionContestsSearch = {}, seeds: Seeds = {}) {
+  api.fetchElectionEvent.mockResolvedValue(shown)
+  return render(<ElectionEditionPage electionKey={shown.eventKey} search={search} onSearchChange={onSearchChange} {...seeds} />, { queryClient: createTestQueryClient() })
 }
-
-const factOf = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling
+const head = () => within(screen.getByRole('banner'))
 
 beforeEach(() => {
-  auth.value = auth.signedIn
-  fetchElectionEvent.mockReset()
-  fetchElectionContests.mockReset()
-  fetchElectionResult.mockReset()
-  fetchElectionScopePlaces.mockReset().mockResolvedValue({items: [],hasMore:false})
-  onSearchChange.mockReset()
-  Element.prototype.scrollIntoView = vi.fn()
+  vi.resetAllMocks()
+  api.fetchElectionEventsPage.mockResolvedValue(pageOf([]))
+  api.fetchElectionContests.mockResolvedValue(pageOf([]))
+  api.fetchElectionScopePlaces.mockResolvedValue(pageOf([]))
+  api.fetchEditionResults.mockResolvedValue([])
+  analytics.readEdition.mockResolvedValue(mayors())
+  analytics.fetchMapCounties.mockResolvedValue({ ballot: 'c2020', counties: [{ code: 'CJ', votes: [{ line: 'usr', value: 9, suspect: false }, { line: 'psd', value: 1, suspect: false }], whole: 10, verified: true }] })
+  analytics.fetchTurnoutDays.mockResolvedValue([])
 })
 
-describe('an election’s page', () => {
-  it('lists only returned counties and preserves the selected office in a shared county address', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([]))
-    fetchElectionResult.mockResolvedValue(null)
-    fetchElectionScopePlaces.mockResolvedValue({page:1,hasMore:false,items:[
-      {place:{placeKey:'county:CT',placeType:'county',name:'Constanța',countyName:'Constanța'}},
-    ]})
-    renderEvent({ total:'local_council' })
-    await within(await screen.findByLabelText('Aria totalurilor')).findByRole('option', {name:'Constanța'})
-    expect(fetchElectionScopePlaces).toHaveBeenCalledWith(expect.objectContaining({
-      contestKey:null, office:'local_council', occurrenceKey:FIRST_DAY,
-    }), 'county',1,'',expect.any(AbortSignal),100)
-    fireEvent.change(screen.getByLabelText('Aria totalurilor'), { target: {value:'CT'} })
-    expect(onSearchChange).toHaveBeenCalledWith({total:'local_council', zona:'CT'})
+describe('a presidential election', () => {
+  it('opens on the last round: its sentence, its two sides, and how many voted in each', async () => {
+    api.fetchElectionResult.mockImplementation(byRound)
+    open(presidents)
+    expect(await screen.findByText('Ion Exemplu a primit cele mai multe voturi în turul 2.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Alegeri prezidențiale 1996')
+    expect(head().getByText('54.41%')).toBeInTheDocument()
+    expect(head().getAllByRole('definition').map((item) => item.textContent)).toEqual(['13.08 mil.', '13.08 mil.', '3'])
+    const first = screen.getByRole('region', { name: /^Turul 1, /u })
+    expect(first).toHaveAttribute('id', 'rezultate-nationale')
+    expect(within(first).getAllByText('în turul 2')).toHaveLength(2)
+    expect(within(first).getByRole('heading', { name: 'Finaliștii, de la un tur la altul' })).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/a câștigat|a fost ales|președintele ales/iu)
   })
 
-  it('reads a whole-office result without a contest key and keeps it separate from the contest list', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA]))
-    fetchElectionResult.mockResolvedValue(result({race: null, participation: null, turnout: [
-      turnout('registered','12345',{issues:['PROTOCOL_LIST_TOTAL']}), turnout('voted','4567'),
-    ]}))
-    renderEvent({total:'mayor'})
-    const band = await screen.findByRole('region', {name:'Rezultate pe funcție și zonă'})
-    await within(band).findByText('12,345')
-    expect(within(band).getByText('Au votat').nextElementSibling).toHaveTextContent('4,567')
-    expect(within(band).getByText('Prezență').nextElementSibling).toHaveTextContent('Formularul însumează')
-    expect(fetchElectionResult).toHaveBeenCalledWith({occurrenceKey:FIRST_DAY,office:'mayor',activatedAt:EVENT.publication.activatedAt,contestKey:null,jurisdiction:{placeKey:'national'}}, expect.any(AbortSignal))
+  it('says the last round failed, with a retry, and never tells the first round’s order in its place', async () => {
+    api.fetchElectionResult.mockImplementation(async (target) => {
+      if (target.occurrenceKey.endsWith('11-17')) throw new Error('down')
+      return FIRST
+    })
+    open(presidents)
+    const alert = await screen.findByRole('alert')
+    expect(screen.getByRole('banner')).toContainElement(alert)
+    expect(alert).toHaveTextContent('Rezultatele nu s-au încărcat.')
+    expect(document.body).not.toHaveTextContent('cele mai multe voturi din primul tur')
+    api.fetchElectionResult.mockImplementation(byRound)
+    fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
+    expect(await screen.findByText('Ion Exemplu a primit cele mai multe voturi în turul 2.')).toBeInTheDocument()
   })
 
-  it('names the event by family and year and states its facts', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([]))
-    renderEvent()
+  it('says why there are no counties, where the source has the country alone', async () => {
+    api.fetchElectionResult.mockImplementation(byRound)
+    open(presidents)
+    expect(await screen.findByText('Pentru această alegere, sursa publică numai totalul național, fără județe.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Pe județe' })).toBeNull()
+  })
+})
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Alegeri locale 2024' })).toBeInTheDocument()
-    expect(factOf('Tip')).toHaveTextContent('Alegeri locale')
-    expect(factOf('An')).toHaveTextContent(/^2024$/u)
-    expect(factOf('Cifre publicate pe platformă')?.querySelector('time')).toHaveAttribute('dateTime', '2026-10-20T17:27:21.366Z')
-    expect(factOf('Cifre publicate pe platformă')).toHaveTextContent('October 20, 2026')
-    expect(factOf('Cheia alegerii')).toHaveTextContent('ro:local:2024')
+describe('a parliament', () => {
+  it('opens on the Chamber and changes to the Senate through the address', async () => {
+    api.fetchElectionResult.mockImplementation(byChamber)
+    open(parliament)
+    expect(await screen.findByText('PSD a primit cele mai multe voturi la Cameră (60.00%), iar Alianța USR PLUS la Senat (60.00%).')).toBeInTheDocument()
+    expect(head().getByRole('img', { name: 'Camera Deputaților: PSD 80, Alianța USR PLUS 50' })).toBeInTheDocument()
+    fireEvent.click(head().getByRole('radio', { name: 'Senatul' }))
+    expect(onSearchChange).toHaveBeenCalledWith({ total: 'senate' })
   })
 
-  it('offers each ballot day, and reads the first day’s contests when the address names none', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA]))
-    renderEvent()
+  it('draws the chamber and the county the address names, an alliance under its printed name', async () => {
+    api.fetchElectionResult.mockImplementation(byChamber)
+    open(parliament, { total: 'senate', zona: 'CJ' })
+    expect(await screen.findByRole('img', { name: 'Senatul: Alianța USR PLUS 80, PSD 50' })).toBeInTheDocument()
+    mockAllIsIntersecting(true)
+    const counties = screen.getByRole('region', { name: 'Pe județe' })
+    expect(await within(counties).findByRole('heading', { name: 'Cluj' })).toBeInTheDocument()
+    expect(within(counties).getAllByText('Alianța USR PLUS').length).toBeGreaterThan(0)
+    expect(within(counties).getByRole('link', { name: 'Rezultatul complet din județ' })).toHaveAttribute('href', '/alegeri/contest/ro:parliamentary:2020:2020-12-06:senate:county:CJ')
+    fireEvent.click(within(counties).getByRole('button', { name: 'Toată țara' }))
+    expect(onSearchChange).toHaveBeenCalledWith({ total: 'senate', zona: undefined })
+  })
+})
 
-    const days = within(await screen.findByRole('navigation', { name: 'Zilele de vot' })).getAllByRole('link')
-    expect(days.map((link) => link.textContent)).toEqual(['June 9, 2024vot general', 'June 23, 2024balotaj'])
-    await screen.findByRole('link', { name: 'VICTORIA' })
-    expect(fetchElectionContests).toHaveBeenCalledWith(FIRST_DAY, {}, expect.any(AbortSignal))
+describe('a local election', () => {
+  it('opens on the mayoralties it counts, with the place search under them', async () => {
+    api.fetchElectionResult.mockResolvedValue(chamber('PARTIDUL SOCIAL DEMOCRAT', 'PARTIDUL NAȚIONAL LIBERAL'))
+    open(local)
+    expect(await screen.findByText('PSD a câștigat cele mai multe primării.')).toBeInTheDocument()
+    expect(head().getByRole('img', { name: 'Primării câștigate: PSD 2, PNL 1' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Cum s-a votat la tine' })).toBeInTheDocument()
   })
 
-  it('reads the day the address names by its date', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([]))
-    renderEvent({ data: '2024-06-23' })
-    await screen.findByText('Ziua de vot nu are scrutine în date.')
-    expect(fetchElectionContests).toHaveBeenCalledWith('ro:local:2024:2024-06-23', { data: '2024-06-23' }, expect.any(AbortSignal))
+  it('stands on the server’s counts, and says the counties failed when their table does', async () => {
+    analytics.readEdition.mockRejectedValue(new Error('down'))
+    api.fetchElectionResult.mockResolvedValue(null)
+    const seed = { results: [], mayors: { lines: [{ key: 'psd', line: 'psd' as const, name: 'PSD', value: 7 }, { key: 'pnl', line: 'pnl' as const, name: 'PNL', value: 4 }], rest: 0, counted: 11, missing: 0 } }
+    open(local, {}, { initialEvent: local, seed })
+    expect(screen.getByText('PSD a câștigat cele mai multe primării.')).toBeInTheDocument()
+    // Still coming is not failed.
+    expect(screen.queryByText('Rezultatele pe județe nu s-au încărcat.')).toBeNull()
+    expect(await screen.findByText('Rezultatele pe județe nu s-au încărcat.')).toBeInTheDocument()
+    expect(screen.getByText('PSD a câștigat cele mai multe primării.')).toBeInTheDocument()
   })
 
-  it('says a date the event has no day on, reading no contests', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    renderEvent({ data: '2024-01-01' })
-    expect(await screen.findByText('Alegerea nu are o zi de vot la data 2024-01-01.')).toBeInTheDocument()
-    expect(fetchElectionContests).not.toHaveBeenCalled()
+  it('shows by-elections as their contests, latest day first, with no picture of a country', async () => {
+    const partial = election('local', 2025, [['2025-05-04', { kind: 'partial', offices: [office('mayor', false, 2)] }]])
+    const page = pageOf([contest(), contest({ contestKey: 'k:2', race: null })])
+    open(partial, {}, { initialEvent: partial, openingContests: { occurrenceKey: 'ro:local:2025:2025-05-04', page } })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Alegeri locale parțiale 2025')
+    const cards = within(screen.getByRole('region', { name: 'Scrutinele' })).getAllByRole('link')
+    expect(cards[0]).toHaveTextContent(/PrimarVictoria \(Iași\)PNL61\.6%PSD32\.0%/u)
+    expect(cards[1]).toHaveTextContent('Clasamentul nu e calculat')
+    expect(head().queryByRole('img')).toBeNull()
+  })
+})
+
+describe('a referendum', () => {
+  const vote = election('referendum', 2019, [['2019-05-26', { offices: [office('referendum:q1')], referendumValidity: 'valid_consultative' }]])
+  const question = (extra: Parameters<typeof contest>[0] = {}) =>
+    contest({ contestKey: 'ro:referendum:2019:2019-05-26:referendum:q1:national', occurrenceKey: 'ro:referendum:2019:2019-05-26', office: 'referendum:q1', ballotQuestion: 'Sunteți de acord?', jurisdiction: { placeKey: 'national', placeType: 'national', sirutaCode: null, countyCode: null, name: null, countyName: null }, ...extra })
+  const answers = result({ tallies: [votes({ kind: 'ballot_option', label: 'DA' }, '86', '86.00'), votes({ kind: 'ballot_option', label: 'NU' }, '14', '14.00')], race: null })
+
+  it('gives each question its answer, and the day its validity', async () => {
+    api.fetchElectionContests.mockResolvedValue(pageOf([question()]))
+    api.fetchElectionResult.mockResolvedValue(answers)
+    open(vote)
+    expect(await screen.findByRole('heading', { name: 'Sunteți de acord?' })).toBeInTheDocument()
+    expect(head().getByText('86.00%')).toBeInTheDocument()
+    expect(head().getByText(/Referendumul a fost consultativ/u)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/a primit cele mai multe voturi|cine a avut/u)
   })
 
-  it('answers an event the API does not have as missing, not as a failure', async () => {
-    fetchElectionEvent.mockResolvedValue(null)
-    renderEvent()
+  it('is named by the place that voted, where one place did', async () => {
+    api.fetchElectionContests.mockResolvedValue(pageOf([question({ jurisdiction: contest().jurisdiction })]))
+    api.fetchElectionResult.mockResolvedValue(answers)
+    open(vote)
+    expect(await screen.findByText('Victoria (Iași)')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Referendum local 2019')
+  })
+})
+
+describe('any election', () => {
+  it('states its record, closed, and offers the list of its contests', async () => {
+    api.fetchElectionResult.mockImplementation(byRound)
+    open(presidents)
+    const facts = (await screen.findByText('Cheia alegerii', { selector: 'dt' })).closest('details')
+    expect(facts).not.toHaveAttribute('open')
+    expect(facts).toHaveTextContent('ro:presidential:1996')
+    expect(facts?.querySelector('time')).toHaveAttribute('dateTime', '2026-10-20T17:27:21.366Z')
+    expect(screen.getByText('Toate scrutinele')).toBeInTheDocument()
+    expect(api.fetchElectionContests).not.toHaveBeenCalled()
+  })
+
+  it('answers one the API does not have as missing, not as a failure', async () => {
+    api.fetchElectionEvent.mockResolvedValue(null)
+    render(<ElectionEditionPage electionKey="ro:local:1999" search={{}} onSearchChange={onSearchChange} />, { queryClient: createTestQueryClient() })
     expect(await screen.findByRole('heading', { name: 'Alegerea nu a fost găsită' })).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(fetchElectionContests).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('shows a failed event read with its retry', async () => {
-    fetchElectionEvent.mockRejectedValueOnce(new Error('upstream down')).mockResolvedValueOnce(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([]))
-    renderEvent()
+  it('shows a failed read of the election with its retry', async () => {
+    api.fetchElectionResult.mockImplementation(byRound)
+    api.fetchElectionEvent.mockRejectedValueOnce(new Error('down')).mockResolvedValue(presidents)
+    render(<ElectionEditionPage electionKey={presidents.eventKey} search={{}} onSearchChange={onSearchChange} />, { queryClient: createTestQueryClient() })
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Datele alegerii nu s-au încărcat.')
     fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Alegeri locale 2024' })).toBeInTheDocument()
-  })
-
-  it('keeps the event when its contests fail, with the list’s own retry', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockRejectedValueOnce(new Error('upstream down')).mockResolvedValueOnce(pageOf([VICTORIA]))
-    renderEvent()
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('Lista scrutinelor nu s-a încărcat.')
-    expect(factOf('Tip')).toHaveTextContent('Alegeri locale')
-
-    fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
-    expect(await screen.findByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
-  })
-
-  it('lists the contests in the API’s order with their office, county and first by votes, never a winner', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([CLUJ, VICTORIA], { total: 6416, hasMore: true }))
-    renderEvent()
-
-    const list = await screen.findByRole('list', { name: 'Scrutinele zilei de vot' })
-    const links = within(list).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(['CLUJ', 'VICTORIA'])
-    expect(links[1]).toHaveAttribute('href', '/alegeri/contest/ro:local:2024:2024-06-09:mayor:uat:100004')
-    expect(screen.getByText('6.416 scrutine publicate')).toBeInTheDocument()
-    const [cluj, victoria] = within(list).getAllByRole('listitem')
-    expect(cluj).toHaveTextContent('Consiliu județean')
-    // No race is no computed ranking, never „no votes": the API withholds it where the votes are not comparable.
-    expect(cluj).toHaveTextContent('Primul la voturi: necalculat')
-    expect(cluj).not.toHaveTextContent('Fără voturi')
-    expect(victoria).toHaveTextContent('Primar · IAȘI')
-    expect(victoria).toHaveTextContent('Primul la voturi: PARTIDUL NAȚIONAL LIBERAL, 61.62%')
-    expect(list).not.toHaveTextContent(/câștig|ales/iu)
-  })
-
-  it('marks a partial, provisional or flagged race on its row, and says the rest once behind the list’s marker', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    const race = VICTORIA.race
-    if (!race) throw new Error('fixture has a race')
-    const partial = contest({ contestKey: 'k:partial', race: { ...race, geographicCompleteness: 'partial', finality: 'provisional', issues: ['MISSING_SCOPE:uat:1'] } })
-    fetchElectionContests.mockResolvedValue(pageOf([partial, CLUJ, VICTORIA]))
-    renderEvent()
-
-    const list = await screen.findByRole('list', { name: 'Scrutinele zilei de vot' })
-    const [partialRow, , plainRow] = within(list).getAllByRole('listitem')
-    expect(partialRow).toHaveTextContent('incomplet, provizoriu, cu semnalări')
-    expect(plainRow).not.toHaveTextContent(/incomplet|provizoriu|semnalări/u)
-
-    fireEvent.click(screen.getByRole('button', { name: /De știut despre aceste cifre/u }))
-    const notes = (await screen.findByText('De știut')).parentElement
-    expect(notes).toHaveTextContent('Unele clasamente nu au un total publicat separat cu care să fie comparate.')
-    expect(notes).toHaveTextContent('„Necalculat"')
-    expect(notes).toHaveTextContent('e marcat pe rândul lui')
-  })
-
-  it('names an independent leader by the ballot name the API serves, and says they are independent', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    const race = VICTORIA.race
-    if (!race) throw new Error('fixture has a race')
-    fetchElectionContests.mockResolvedValue(pageOf([contest({ race: { ...race, leader: { ...race.leader, competitor: { ...independent(), label: 'ION EXEMPLU' } } } })]))
-    renderEvent()
-    const list = await screen.findByRole('list', { name: 'Scrutinele zilei de vot' })
-    expect(list).toHaveTextContent('Primul la voturi: Ion Exemplu · independent, 61.62%')
-  })
-
-  it('offers the day’s own offices with their counts, and applies office, place type and county from the first page, on the same day', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA], { total: 40 }))
-    renderEvent({ data: '2024-06-09', pagina: 2, total: 'mayor', zona: 'AB' })
-    await screen.findByRole('link', { name: 'VICTORIA' })
-
-    const office = screen.getByLabelText<HTMLSelectElement>('Funcție')
-    expect([...office.options].map((option) => option.textContent)).toEqual(['Oricare', 'Primar (3,186)', 'Consiliu local (3,186)'])
-    fireEvent.change(office, { target: { value: 'mayor' } })
-    fireEvent.change(screen.getByLabelText('Tip de loc'), { target: { value: 'uat' } })
-    fireEvent.change(screen.getByLabelText('Județ'), { target: { value: 'CJ' } })
-    fireEvent.submit(screen.getByRole('search', { name: 'Filtrează scrutinele' }))
-    expect(onSearchChange).toHaveBeenLastCalledWith({ data: '2024-06-09', total: 'mayor', zona: 'AB', functie: 'mayor', arie: 'uat', judet: 'CJ' })
-  })
-
-  it('says a filter that matches nothing is a genuine empty list, and clears filters on the same day', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([]))
-    renderEvent({ data: '2024-06-23', judet: 'CJ' })
-    expect(await screen.findByText('Niciun scrutin al zilei nu corespunde filtrelor.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Șterge filtrele' }))
-    expect(onSearchChange).toHaveBeenLastCalledWith({ data: '2024-06-23' })
-  })
-
-  it('stands on the server’s event and first contests without reading them again', () => {
-    renderEvent({}, { initialEvent: EVENT, initialContests: { occurrenceKey: FIRST_DAY, page: pageOf([VICTORIA]) } })
-    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
-    expect(fetchElectionEvent).not.toHaveBeenCalled()
-    expect(fetchElectionContests).not.toHaveBeenCalled()
-  })
-
-  it('never seeds a day with another day’s contests', async () => {
-    fetchElectionContests.mockResolvedValue(pageOf([]))
-    renderEvent({ data: '2024-06-23' }, { initialEvent: EVENT, initialContests: { occurrenceKey: FIRST_DAY, page: pageOf([VICTORIA]) } })
-    await screen.findByText('Ziua de vot nu are scrutine în date.')
-    expect(screen.queryByRole('link', { name: 'VICTORIA' })).not.toBeInTheDocument()
-  })
-
-  it('says when the contests’ refresh fails, keeping the last page and the event', async () => {
-    const view = renderEvent({}, { initialEvent: EVENT, initialContests: { occurrenceKey: FIRST_DAY, page: pageOf([VICTORIA]) } })
-    fetchElectionContests.mockRejectedValueOnce(new Error('upstream down'))
-    await act(() => view.queryClient.invalidateQueries({ queryKey: ['elections-catalog', 'contests'] }))
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent('Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit.')
-    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
-    expect(fetchElectionEvent).not.toHaveBeenCalled()
-  })
-})
-
-describe('an election’s contests past the first page', () => {
-  const pagesRead = () => fetchElectionContests.mock.calls.map(([, search]) => (search as ElectionContestsSearch).pagina ?? 1)
-
-  it('shows an anonymous visitor the first page whatever the address asks, with the sign-in control in the pager’s place', async () => {
-    auth.value = auth.anonymous
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA], { total: 45, hasMore: true }))
-    renderEvent({ pagina: 3 })
-
-    await screen.findByRole('link', { name: 'VICTORIA' })
-    expect(pagesRead()).toEqual([1])
-    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Paginare' })).not.toBeInTheDocument()
-  })
-
-  it('stands on the server’s first page while the visitor is not known, holding the pager on it', () => {
-    auth.value = auth.pending
-    renderEvent({ pagina: 3 }, { initialEvent: EVENT, initialContests: { occurrenceKey: FIRST_DAY, page: pageOf([VICTORIA], { total: 45, hasMore: true }) } })
-
-    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
-    expect(fetchElectionContests).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Pagina următoare' })).toBeDisabled()
-    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
-  })
-
-  it('reads the page the address asks for once the visitor is signed in', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA], { total: 45, page: 3 }))
-    renderEvent({ pagina: 3 })
-
-    await screen.findByRole('link', { name: 'VICTORIA' })
-    expect(pagesRead()).toEqual([3])
-    expect(screen.getByRole('navigation', { name: 'Paginare' })).toBeInTheDocument()
-    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
-  })
-
-  it('offers to sign in again, not a retry, when the API refuses the page', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockRejectedValue(Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }))
-    renderEvent({ pagina: 3 })
-
-    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeInTheDocument()
-  })
-
-  it('keeps a page whose refresh the API refuses, offering to sign in again instead of a retry', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValueOnce(pageOf([VICTORIA], { total: 45, page: 3 }))
-    const view = renderEvent({ pagina: 3 })
-    await screen.findByRole('link', { name: 'VICTORIA' })
-
-    fetchElectionContests.mockRejectedValueOnce(Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }))
-    await act(() => view.queryClient.invalidateQueries({ queryKey: ['elections-catalog', 'contests'] }))
-
-    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('offers to sign in again on a refused refresh of a list with no pager (one page)', async () => {
-    fetchElectionEvent.mockResolvedValue(EVENT)
-    fetchElectionContests.mockResolvedValueOnce(pageOf([VICTORIA], { total: 1, page: 1 }))
-    const view = renderEvent({})
-    await screen.findByRole('link', { name: 'VICTORIA' })
-    expect(screen.queryByRole('navigation', { name: 'Paginare' })).not.toBeInTheDocument()
-
-    fetchElectionContests.mockRejectedValueOnce(Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }))
-    await act(() => view.queryClient.invalidateQueries({ queryKey: ['elections-catalog', 'contests'] }))
-
-    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Alegeri prezidențiale 1996'))
   })
 })
