@@ -17,7 +17,7 @@ import { electionResultTarget } from '../lib/elections-catalog-keys'
 import { BallotCounts } from '../results/components/ballot-counts'
 import { LocalityLeaders, OtherDays, OtherEditions, SameDay } from '../results/components/contest-sections'
 import { PlaceResultSearch } from '../results/components/place-result-search'
-import { ResultBand, ResultFigures, ResultTrail, type ResultFigure } from '../results/components/result-frame'
+import { ResultBand, ResultFigures, ResultLoading, ResultTrail, type ResultFigure } from '../results/components/result-frame'
 import { Duel, HundredVotes, Ranking, SeatPhases } from '../results/components/result-marks'
 import { contendersOf, firstOf, isDuel, isIncompleteRoster, loneAwardsOf, seatPhasesOf, type Contender } from '../results/lib/contenders'
 import { countyOf, dayTitle, placeTitle, placeTitleOfKey } from '../results/lib/contest-words'
@@ -27,6 +27,7 @@ import { turnoutOf, useContestNotes } from './contest-figures'
 import {
   ballotDayKindLabel,
   buildContestDocumentTitle,
+  contestBallotDate,
   contestPlaceLabel,
   eventName,
   isReferendumBallot,
@@ -78,7 +79,7 @@ export function ElectionContestPage({
   return (
     <div className="relative w-full overflow-x-clip bg-background">
       {contest ? (
-        <Contest contest={contest} scopeKey={scopeKey} event={eventQuery.data ?? null} eventPending={eventQuery.isPending} initialResult={initialResult} notice={refreshError} />
+        <Contest contest={contest} scopeKey={scopeKey} event={eventQuery.data ?? null} eventPending={eventQuery.isPending} onEventRetry={eventQuery.isError && !eventQuery.data ? () => void eventQuery.refetch() : undefined} initialResult={initialResult} notice={refreshError} />
       ) : (
         <RuledFrame className="py-10 sm:py-14">
           <ResultTrail />
@@ -149,6 +150,7 @@ function Contest({
   scopeKey,
   event,
   eventPending,
+  onEventRetry,
   initialResult,
   notice,
 }: {
@@ -157,6 +159,8 @@ function Contest({
   /** `null`: not read yet, or not readable. */
   readonly event: ElectionEvent | null
   readonly eventPending: boolean
+  /** Given only where the event's read failed: its days and the day's other contests are then unknown, not absent. */
+  readonly onEventRetry?: () => void
   readonly initialResult?: ElectionResult | null
   readonly notice: ReactNode
 }) {
@@ -177,7 +181,7 @@ function Contest({
   // A place whose result failed or does not exist leaves the contest's own heading; one still read is named if its key can.
   const chosenTitle = chosen ? placeTitle(i18n, contest, chosen) : elsewhere && result === undefined && !query.isError ? placeTitleOfKey(i18n, scopeKey) : own
   const place = chosenTitle ?? <span className="inline-block h-[0.8em] w-[8ch] animate-pulse bg-muted align-baseline"><span className="sr-only">{t`Se încarcă`}</span></span>
-  const when = dayTitle(i18n, contest.contestKey, kind)
+  const when = dayTitle(i18n, contest.contestKey, kind, eventPending)
   const county = countyOf(chosen ?? contest.jurisdiction)
   const duel = isDuel(rows)
   const incomplete = result ? isIncompleteRoster(result) : false
@@ -206,7 +210,7 @@ function Contest({
                       {kind ? <>{when.isDate && !contest.ballotQuestion ? null : ' · '}{ballotDayKindLabel(i18n, kind)}</> : null}
                     </>
                   ) : eventPending ? (
-                    t`Se încarcă`
+                    (contestBallotDate(i18n, contest.contestKey) ?? t`Se încarcă`)
                   ) : (
                     <span className="break-all font-mono text-xs">{contest.occurrenceKey}</span>
                   )}
@@ -233,10 +237,11 @@ function Contest({
                   <Trans>Cifrele scrutinului nu s-au încărcat.</Trans>
                 </ElectionsLoadError>
               ) : (
-                <HubPending rows={6} />
+                // About the height of what was here, so the page keeps its place under a reader's hand.
+                <HubPending rows={6} className="min-h-72" />
               )}
             </div>
-            {result ? <ResultFigures figures={figuresOf(contest, result, rows, format)} /> : null}
+            {result ? <ResultFigures figures={figuresOf(contest, result, rows, format)} /> : result === undefined && !query.isError ? <ResultLoading className="h-20" /> : null}
           </div>
         </RuledFrame>
       </header>
@@ -246,6 +251,7 @@ function Contest({
       {result ? (
         <ResultBand id="rezultate" title={duel ? <Trans>Prezența la vot</Trans> : incomplete || !withVotes ? <Trans>Cifrele raportate</Trans> : referendum ? <Trans>Voturile și prezența</Trans> : isSingleSeatOffice(contest.office) ? <Trans>Toți candidații</Trans> : <Trans>Toate listele</Trans>}>
           <ResultNotes result={result} />
+          {loneAwards.length > 0 ? <p className="mb-8 text-sm">{t`A primit mandatul, după sursă: ${loneAwards.join(', ')}.`}</p> : null}
           <div className="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-12">
             {duel ? null : <div className="min-w-0 lg:col-span-7">
               {withVotes ? null : (
@@ -254,7 +260,6 @@ function Contest({
                 </p>
               )}
               {rows.length > 0 ? <Ranking key={scopeKey ?? ''} rows={rows} top={isSingleSeatOffice(contest.office) ? 12 : 8} /> : null}
-              {loneAwards.length > 0 ? <p className="mt-6 text-sm">{t`A primit mandatul, după sursă: ${loneAwards.join(', ')}.`}</p> : null}
             </div>}
             <div className={cn('min-w-0', duel ? 'lg:col-span-8' : 'lg:col-span-5')}>
               <BallotCounts result={result} referendum={referendum} />
@@ -266,6 +271,15 @@ function Contest({
       {!elsewhere && hasLocalityLeaders(contest) && contest.jurisdiction.countyCode ? <LocalityLeaders contest={contest} county={contest.jurisdiction.countyCode} name={own} /> : null}
       {!elsewhere ? <OtherEditions contest={contest} /> : null}
       {!elsewhere && event ? <SameDay contest={contest} event={event} /> : null}
+      {!elsewhere && onEventRetry ? (
+        <section className="border-b">
+          <RuledFrame className="py-6">
+            <ElectionsLoadError onRetry={onEventRetry}>
+              <Trans>Datele alegerii nu s-au încărcat.</Trans>
+            </ElectionsLoadError>
+          </RuledFrame>
+        </section>
+      ) : null}
       <Record contest={contest} day={day} eventPending={eventPending} place={chosen?.sirutaCode ? placeTitle(i18n, contest, chosen) : own} siruta={chosen?.sirutaCode ?? contest.jurisdiction.sirutaCode} />
     </>
   )

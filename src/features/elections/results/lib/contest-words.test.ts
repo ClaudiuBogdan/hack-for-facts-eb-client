@@ -35,6 +35,9 @@ describe('a contest’s day in its heading', () => {
   it('is the year only for a general vote', () => {
     expect(dayTitle(i18n, key, 'general')).toEqual({ text: '2025', isDate: false })
     for (const kind of ['runoff', 'mixed', 'repeat', undefined, null]) expect(dayTitle(i18n, key, kind).isDate).toBe(true)
+    // Still read: most votes are general, so the heading does not change under the reader's eyes for them.
+    expect(dayTitle(i18n, key, undefined, true)).toEqual({ text: '2025', isDate: false })
+    expect(dayTitle(i18n, key, 'runoff', true).isDate).toBe(true)
     expect(dayTitle(i18n, key, undefined).text).not.toBe(dayTitle(i18n, key.replace('05-18', '05-04'), undefined).text)
   })
 })

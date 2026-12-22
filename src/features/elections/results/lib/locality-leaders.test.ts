@@ -42,7 +42,18 @@ describe('who came first in each locality', () => {
   it('gives two lists without a colour two greys, and an alliance its printed name', () => {
     const { rows, legend } = localityLeaders(table({ leader: [1, 2, 3, null], tied: [false, false, false, null] }), 'IS', pct)
     expect(new Set(rows.slice(0, 2).map((row) => row.shade)).size).toBe(2)
-    expect(legend.map(({ label }) => label)).toContain('Alianța USR Plus')
+    expect(legend.map(({ label }) => label)).toContain('Alianța USR PLUS')
+  })
+
+  it('never shades two independents, or an independent and a list, alike, and folds the smallest lists into one row', () => {
+    const names = ['LISTA A', 'LISTA B', 'LISTA C', 'LISTA D', 'LISTA E', 'ANA EXEMPLU', 'ION EXEMPLU']
+    const { rows, legend } = localityLeaders(table({
+      siruta: names.map((_, index) => String(index)), name: names.map((_, index) => `COMUNA ${index}`), leader: names.map((_, index) => index), tied: names.map(() => false),
+      leaderVotes: names.map(() => '6'), valid: names.map(() => '10'), competitors: names.map((label, index) => ({ kind: index < 5 ? 'list' : 'independent', actorKey: null, label })),
+    }), 'IS', pct)
+    expect(new Set([0, 1, 2, 5, 6].map((index) => rows[index]?.shade)).size).toBe(5)
+    expect(legend[legend.length - 1]).toMatchObject({ label: 'alte liste', places: 2 })
+    expect(legend).toHaveLength(6)
   })
 
   it('says what the map leaves out and what is not checked', () => {

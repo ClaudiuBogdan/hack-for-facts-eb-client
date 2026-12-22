@@ -104,6 +104,12 @@ describe('what else was voted that day', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('says on its card that a contest was annulled', async () => {
+    served.set('ro:local:2024:2024-06-09:local_council:uat:100004', result({ contest: { status: 'annulled' } }))
+    render(<SameDay contest={contest()} event={EVENT} />, { queryClient: queryClient() })
+    expect(await screen.findByText('scrutin anulat')).toBeInTheDocument()
+  })
+
   it('asks a sector for the Capital’s own two races, and a commune for neither', async () => {
     const offices = [{ office: 'mayor', contests: 3186 }, { office: 'general_mayor', contests: 1 }, { office: 'general_council', contests: 1 }]
     const capital = event({ occurrences: [day('2024-06-09', { offices })] })
@@ -130,6 +136,12 @@ describe('the same race on another day', () => {
     const without = render(<OtherDays contest={contest()} event={event()} />, { queryClient: queryClient() })
     await waitFor(() => expect(fetchElectionResult).toHaveBeenCalledTimes(2))
     expect(without.container).toBeEmptyDOMElement()
+  })
+
+  it('says beside the link that the other day’s vote was annulled', async () => {
+    served.set('ro:local:2024:2024-06-23:mayor:uat:100004', result({ contest: { status: 'annulled' } }))
+    render(<OtherDays contest={contest()} event={event()} />, { queryClient: queryClient() })
+    expect(await screen.findByRole('link', { name: /balotaj, anulat$/u })).toBeInTheDocument()
   })
 
   it('links a president’s other round from the election itself, without asking for it', () => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { contest } from '../../test/catalog-fixtures'
@@ -8,8 +8,8 @@ const navigate = vi.hoisted(() => vi.fn())
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionScopePlaces: fetchPlaces }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
-  Link: ({ search, children }: { search: { loc?: string }; children: ReactNode }) => (
-    <a href={search.loc ? '?loc=' + encodeURIComponent(search.loc) : '?'}>{children}</a>
+  Link: ({ search, children, onClick }: { search: { loc?: string }; children: ReactNode; onClick?: (event: MouseEvent) => void }) => (
+    <a href={search.loc ? '?loc=' + encodeURIComponent(search.loc) : '?'} onClick={onClick}>{children}</a>
   ),
 }))
 // The paging gate reads the visitor (owner, 1 December 2026: an anonymous visitor reads the first page only). The sign-in
@@ -101,6 +101,28 @@ describe('another place’s result', () => {
     searchFor('Frumos')
     expect(await screen.findByRole('link', { name: /Târgu Frumos/u })).toHaveAttribute('href', '?loc=uat%3A95499')
     expect(fetchPlaces).toHaveBeenCalledWith(COUNTY, 'uat', 1, 'Frumos', expect.any(AbortSignal))
+  })
+
+  it('gives the focus back to the field when a locality is chosen, and keeps the list for one opened in another tab', async () => {
+    fetchPlaces.mockResolvedValue({ ...none, items: [{ place: locality(1) }], total: 1 })
+    render(<PlaceResultSearch contest={COUNTY} />, { queryClient: createTestQueryClient() })
+    searchFor('comuna')
+    const link = await screen.findByRole('link', placeLink(1))
+    fireEvent.click(link, { ctrlKey: true })
+    expect(screen.getByRole('link', placeLink(1))).toBeInTheDocument()
+    fireEvent.click(link)
+    expect(screen.queryByRole('link', placeLink(1))).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Localitate' })).toHaveFocus()
+  })
+
+  it('names what could not be read, and searches no localities where the election has none', async () => {
+    fetchPlaces.mockImplementation(async (_contest, type) => {
+      if (type === 'diaspora') throw new Error('upstream down')
+      return none
+    })
+    render(<PlaceResultSearch contest={NATIONAL} />, { queryClient: createTestQueryClient() })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nu am putut afla dacă sunt voturi din străinătate.')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
   it('says when no locality matches', async () => {

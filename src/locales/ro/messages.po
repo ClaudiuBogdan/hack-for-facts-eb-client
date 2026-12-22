@@ -70322,11 +70322,6 @@ msgstr "Aici, la celelalte alegeri"
 msgid "alte liste: {0}"
 msgstr "alte liste: {0}"
 
-#. placeholder {0}: rows.length
-#: src/features/elections/results/components/result-marks.tsx:86
-msgid "Vezi lista completă ({0})"
-msgstr "Vezi lista completă ({0})"
-
 #: src/features/elections/catalog/election-contest-page.tsx:391
 msgid "Autoritatea Electorală Permanentă, Biroul Electoral Central"
 msgstr "Autoritatea Electorală Permanentă, Biroul Electoral Central"
@@ -70552,3 +70547,16 @@ msgstr "nelistate în sursă"
 #: src/features/elections/results/components/contest-sections.tsx:66
 msgid "Unele rezultate nu s-au încărcat."
 msgstr "Unele rezultate nu s-au încărcat."
+
+#: src/features/elections/results/lib/locality-leaders.ts:83
+msgid "alte liste"
+msgstr "alte liste"
+
+#. placeholder {0}: rows.length
+#: src/features/elections/results/components/result-marks.tsx:91
+msgid "Arată toate rândurile ({0})"
+msgstr "Arată toate rândurile ({0})"
+
+#: src/features/elections/results/components/place-result-search.tsx:66
+msgid "Nu am putut afla dacă sunt voturi din străinătate."
+msgstr "Nu am putut afla dacă sunt voturi din străinătate."

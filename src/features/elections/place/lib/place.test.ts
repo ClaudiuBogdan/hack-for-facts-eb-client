@@ -153,7 +153,7 @@ it('shows a printed candidate beside the party only on a single-seat ballot', ()
   const ballots = placeBallotsOf({ mayor2024: raw, generalMayor2024: raw, p2019a: raw, council2024: raw, mayor2020: { tallies: [{ ...named, candidate: null }] } })
   for (const key of ['mayor2024', 'generalMayor2024', 'p2019a']) expect(ballots[key]?.contenders[0].name).toBe('Ana Exemplu · PSD')
   const alliance = { ...named, competitor: { kind: 'list' as const, label: 'ALIANȚA USR PLUS' } }
-  expect(placeBallotsOf({ mayor2016: { tallies: [alliance] } }).mayor2016?.contenders[0].name).toBe('Ana Exemplu · Alianța USR Plus')
+  expect(placeBallotsOf({ mayor2016: { tallies: [alliance] } }).mayor2016?.contenders[0].name).toBe('Ana Exemplu · Alianța USR PLUS')
   expect(ballots.council2024?.contenders[0].name).toBe('PSD')
   expect(ballots.mayor2020?.contenders[0].name).toBe('PSD')
 })

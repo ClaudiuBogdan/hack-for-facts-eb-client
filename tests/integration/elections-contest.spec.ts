@@ -34,7 +34,7 @@ test.describe('Contest page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Județul Cluj, 2024')
     const all = page.getByRole('region', { name: 'Toate listele' })
     await expect(all.getByRole('listitem').first()).toContainText('PNL')
-    await all.getByRole('button', { name: 'Vezi lista completă (40)' }).click()
+    await all.getByRole('button', { name: 'Arată toate rândurile (40)' }).click()
     await expect(all.getByRole('button', { name: 'Arată mai puțin' })).toBeVisible()
 
     const localities = page.getByRole('region', { name: 'Pe localități' })

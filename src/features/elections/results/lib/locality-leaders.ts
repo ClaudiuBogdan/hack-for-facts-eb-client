@@ -9,14 +9,16 @@ const COUNTY_OFFICES: ReadonlySet<string> = new Set(['chamber', 'senate', 'count
 /** București has no localities inside it here: its sectors vote in its own contests. */
 export const hasLocalityLeaders = ({ office, jurisdiction }: ElectionContest) => jurisdiction.placeType === 'county' && jurisdiction.countyCode !== 'B' && COUNTY_OFFICES.has(office)
 
-/** Lists without a colour of their own, by how many localities they led: different greys, never one for two lists. */
-const GREYS = [
+type Grey = { readonly fill: string; readonly swatch: string }
+/** Lists without a colour of their own, by how many localities they led; the ones after these are one row, „alte liste". */
+const LIST_GREYS: readonly Grey[] = [
   { fill: 'fill-stone-400', swatch: 'bg-stone-400' },
-  { fill: 'fill-stone-600', swatch: 'bg-stone-600' },
   { fill: 'fill-stone-300', swatch: 'bg-stone-300' },
-  { fill: 'fill-stone-800', swatch: 'bg-stone-800' },
-] as const
-const REST = { fill: 'fill-zinc-500', swatch: 'bg-zinc-500' } as const
+  { fill: 'fill-slate-400', swatch: 'bg-slate-400' },
+]
+const OTHER_LISTS: Grey = { fill: 'fill-neutral-200', swatch: 'bg-neutral-200' }
+/** An independent is a person: each keeps an own dark shade, the first the one the site gives them. */
+const PERSON_GREYS: readonly Grey[] = [paintOf('ind'), { fill: 'fill-slate-600', swatch: 'bg-slate-600' }, { fill: 'fill-slate-800', swatch: 'bg-slate-800' }]
 
 export interface LocalityLeader {
   readonly label: string
@@ -63,17 +65,23 @@ export function localityLeaders(table: ElectionUatTable, county: string, pct: (s
   const counts = new Map<string, number>()
   for (const { label } of places) if (label !== null) counts.set(label, (counts.get(label) ?? 0) + 1)
   const order = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ro')).map(([label]) => label)
-  const paints = new Map<string, { readonly fill: string; readonly swatch: string }>()
-  let greys = 0
+  const paints = new Map<string, Grey>()
+  let lists = 0
+  let people = 0
   for (const label of order) {
     const line = lineFor(places.find((place) => place.label === label)!.competitor!)
-    paints.set(label, line === 'other' ? (GREYS[greys++] ?? REST) : paintOf(line))
+    paints.set(label, line === 'other' ? (LIST_GREYS[lists++] ?? OTHER_LISTS) : line === 'ind' ? (PERSON_GREYS[people++] ?? PERSON_GREYS[2]!) : paintOf(line))
   }
   const rows = places.map(({ siruta, name, label, share, status, notes }): LocalityMapRow => {
     const words = [label ?? status, ...notes].join(' · ')
     return { siruta, name, county, mapped: true, cells: [words, share], ...(label === null ? {} : { shade: paints.get(label)!.fill, valueText: `${words}, ${share}` }) }
   })
-  const legend = order.map((label): LocalityLeader => ({ label, swatch: paints.get(label)!.swatch, places: counts.get(label)! }))
+  const row = (label: string): LocalityLeader => ({ label, swatch: paints.get(label)!.swatch, places: counts.get(label)! })
+  const folded = order.filter((label) => paints.get(label) === OTHER_LISTS)
+  const legend = [
+    ...order.filter((label) => paints.get(label) !== OTHER_LISTS).map(row),
+    ...(folded.length > 0 ? [{ label: folded.length === 1 ? folded[0]! : t`alte liste`, swatch: OTHER_LISTS.swatch, places: folded.reduce((sum, label) => sum + counts.get(label)!, 0) }] : []),
+  ]
   const without = places.filter((place) => place.label === null).length
   const notes = [
     ...(places.some((place) => place.unchecked) ? [t`Verificarea unora dintre cifre este incompletă.`] : []),

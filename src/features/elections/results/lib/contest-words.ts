@@ -39,11 +39,12 @@ export function placeTitleOfKey(i18n: I18n, placeKey: string): string | null {
 }
 
 /**
- * The day in a heading: the year for a general vote, the date for any other day, and for one whose kind is not known.
+ * The day in a heading: the year for a general vote, the date for any other day, and for one whose kind cannot be known.
+ * While the kind is still being read most votes are general, so the year stands (the date is in the line under it).
  * Two days of one race in one year are two headings (GSC-001 A6).
  */
-export function dayTitle(i18n: I18n, contestKey: string, kind: string | null | undefined): { readonly text: string; readonly isDate: boolean } {
+export function dayTitle(i18n: I18n, contestKey: string, kind: string | null | undefined, pending = false): { readonly text: string; readonly isDate: boolean } {
   const year = contestKey.split(':')[2] ?? contestKey
-  const date = kind === 'general' ? null : contestBallotDate(i18n, contestKey)
+  const date = kind === 'general' || (kind == null && pending) ? null : contestBallotDate(i18n, contestKey)
   return date === null ? { text: year, isDate: false } : { text: date, isDate: true }
 }

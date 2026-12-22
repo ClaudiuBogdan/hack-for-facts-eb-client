@@ -41,7 +41,7 @@ describe('a contest’s contenders', () => {
 
   it('keeps an alliance’s printed name where the analytics draw it on a party’s line', () => {
     const rows = contendersOf(result({ tallies: [votes('ALIANȚA USR PLUS', '9', '45.00', { candidate: { label: 'ANA EXEMPLU' } }), votes('ALIANȚA AUR', '8', '40.00'), votes('UNIUNEA SALVAȚI ROMÂNIA', '3', '15.00')] }), 'mayor')
-    expect(rows.map(({ name, party, line }) => [name, party, line])).toEqual([['Ana Exemplu', 'Alianța USR Plus', 'usr'], ['Alianța AUR', undefined, 'aur'], ['USR', undefined, 'usr']])
+    expect(rows.map(({ name, party, line }) => [name, party, line])).toEqual([['Ana Exemplu', 'Alianța USR PLUS', 'usr'], ['Alianța AUR', undefined, 'aur'], ['USR', undefined, 'usr']])
   })
 
   it('says a seat on its own where two contenders share the label it is given to', () => {

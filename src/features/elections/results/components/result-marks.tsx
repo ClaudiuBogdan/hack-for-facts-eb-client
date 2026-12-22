@@ -88,7 +88,7 @@ export function Ranking({
       </ol>
       {rows.length > top ? (
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline sm:min-h-0">
-          {open ? t`Arată mai puțin` : t`Vezi lista completă (${rows.length})`}
+          {open ? t`Arată mai puțin` : t`Arată toate rândurile (${rows.length})`}
         </button>
       ) : null}
     </div>

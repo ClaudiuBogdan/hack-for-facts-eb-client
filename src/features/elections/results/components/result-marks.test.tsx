@@ -31,7 +31,7 @@ describe('a ranking', () => {
   it('opens from the first few to all, and back', () => {
     render(<Ranking rows={lists(9)} top={4} />)
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
-    const more = screen.getByRole('button', { name: 'Vezi lista completă (9)' })
+    const more = screen.getByRole('button', { name: 'Arată toate rândurile (9)' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(more)
     expect(screen.getAllByRole('listitem')).toHaveLength(9)

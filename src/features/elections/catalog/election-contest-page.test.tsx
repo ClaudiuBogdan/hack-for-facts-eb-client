@@ -309,6 +309,12 @@ describe('a contest’s page', () => {
     renderContest({ initialContest: CONTEST, initialResult: RESULT })
     await vi.waitFor(() => expect(factOf('Ziua de vot')).toHaveTextContent('ro:local:2024:2024-06-09'))
     expect(screen.getByRole('link', { name: 'Alegerea ro:local:2024' })).toBeInTheDocument()
+    // What the event would have led to is unknown, not absent: said once, with a retry.
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Datele alegerii nu s-au încărcat.')
+    fetchElectionEvent.mockResolvedValue(ONE_DAY)
+    fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
+    await vi.waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   })
 
   it('says why the gap between the first two is missing when the place has votes but no race', async () => {
@@ -405,6 +411,19 @@ const COUNTY_PLACE = { placeKey: 'county:CJ', placeType: 'county', sirutaCode: n
 const heading = () => screen.getByRole('heading', { level: 1 }).textContent
 
 describe('a contest in another place', () => {
+  it('keeps the county list, and the focus in it, when a county is chosen', async () => {
+    fetchElectionScopePlaces.mockResolvedValue({ items: [{ place: COUNTY_PLACE }], page: 1, pageSize: 100, total: 1, hasMore: false })
+    fetchElectionResult.mockReturnValue(new Promise(() => undefined))
+    const view = renderContest({ initialContest: PRESIDENT, initialEvent: ONE_DAY, initialResult: RESULT })
+    const list = await screen.findByRole('combobox', { name: 'Județ' })
+    await vi.waitFor(() => expect(list).toBeEnabled())
+    list.focus()
+    view.rerender(<ElectionContestPage contestKey={PRESIDENT.contestKey} initialContest={PRESIDENT} initialEvent={ONE_DAY} scopeKey="county:CJ" />)
+    expect(screen.getByRole('combobox', { name: 'Județ' })).toBe(list)
+    expect(list).toHaveFocus()
+    expect(list).toHaveValue('county:CJ')
+  })
+
   it('names the place in the heading, before and after its result arrives, never its key', async () => {
     let answer: (value: ElectionResult) => void = () => undefined
     fetchElectionResult.mockReturnValue(new Promise((resolve) => (answer = resolve)))

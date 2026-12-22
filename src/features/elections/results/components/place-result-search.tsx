@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
@@ -46,6 +46,8 @@ export function PlaceResultSearch({ contest, scopeKey }: { readonly contest: Ele
   // A failed read says nothing of what the election has: the place search stays, with its retry.
   const failed = [counties, abroad].filter((read) => read.isError)
   const has = national ? expected || failed.length > 0 || countyPlaces.length > 0 || hasAbroad : contest.jurisdiction.placeType === 'county'
+  // Localities are searched where there are counties, or where that is not known.
+  const searchable = national ? expected || counties.isError || countyPlaces.length > 0 : has
   if (!has && !chosen) return null
   return (
     <section aria-label={t`Rezultatul în alt loc`} className="border-b bg-muted/20">
@@ -53,7 +55,7 @@ export function PlaceResultSearch({ contest, scopeKey }: { readonly contest: Ele
         <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
           <p className="w-full text-sm font-semibold lg:w-auto lg:self-center">{national ? t`Vezi rezultatul în altă localitate sau județ` : t`Vezi rezultatul în altă localitate`}</p>
           {expected || countyPlaces.length > 0 ? <CountyList contest={contest} places={countyPlaces} chosen={scopeKey} /> : null}
-          {has ? <LocalitySearch key={contest.contestKey} contest={contest} /> : null}
+          {searchable ? <LocalitySearch key={contest.contestKey} contest={contest} /> : null}
           {hasAbroad ? (
             <Link to="/alegeri/contest/$contestKey" params={{ contestKey: contest.contestKey }} search={{ loc: 'diaspora' }} className={LINK_CLASS}>
               <Trans>Străinătate</Trans>
@@ -61,7 +63,7 @@ export function PlaceResultSearch({ contest, scopeKey }: { readonly contest: Ele
           ) : null}
           {failed.length > 0 ? (
             <ElectionsLoadError onRetry={() => failed.forEach((read) => void read.refetch())}>
-              <Trans>Lista județelor nu s-a încărcat.</Trans>
+              {counties.isError ? <Trans>Lista județelor nu s-a încărcat.</Trans> : <Trans>Nu am putut afla dacă sunt voturi din străinătate.</Trans>}
             </ElectionsLoadError>
           ) : null}
           {chosen ? (
@@ -109,6 +111,7 @@ function CountyList({ contest, places, chosen }: { readonly contest: ElectionCon
 function LocalitySearch({ contest }: { readonly contest: ElectionContest }) {
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState<string | null>(null)
+  const field = useRef<HTMLInputElement>(null)
   function submit(event: FormEvent) {
     event.preventDefault()
     setSearch(draft.trim())
@@ -118,18 +121,23 @@ function LocalitySearch({ contest }: { readonly contest: ElectionContest }) {
       <form onSubmit={submit} role="search" className="flex min-w-0 items-end gap-2">
         <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
           <Trans>Localitate</Trans>
-          <input type="search" maxLength={100} value={draft} onChange={(event) => setDraft(event.target.value)} className={`${FIELD_CLASS} w-full min-w-0 text-foreground sm:w-56`} />
+          <input ref={field} type="search" maxLength={100} value={draft} onChange={(event) => setDraft(event.target.value)} className={`${FIELD_CLASS} w-full min-w-0 text-foreground sm:w-56`} />
         </label>
         <Button type="submit" variant="outline" className="h-11">
           <Trans>Caută</Trans>
         </Button>
       </form>
-      {search !== null ? <Localities key={search} contest={contest} search={search} onChoose={() => setSearch(null)} /> : null}
+      {search !== null ? <Localities key={search} contest={contest} search={search} onChoose={(event) => {
+        // Opened in another tab, the list stays. Otherwise it closes with the focused link in it: the focus goes back to the field.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        field.current?.focus({ preventScroll: true })
+        setSearch(null)
+      }} /> : null}
     </>
   )
 }
 
-function Localities({ contest, search, onChoose }: { readonly contest: ElectionContest; readonly search: string; readonly onChoose: () => void }) {
+function Localities({ contest, search, onChoose }: { readonly contest: ElectionContest; readonly search: string; readonly onChoose: (event: MouseEvent) => void }) {
   const [page, setPage] = useState(1)
   // The list's first page is everyone's; a later page is a signed-in visitor's (owner, 1 December 2026). It is read
   // only once the browser knows the visitor is signed in, and kept for that visitor only.

@@ -33,12 +33,13 @@ const CAPITAL_PLACE = 'uat:179132'
 type Target = { readonly occurrenceKey: string; readonly office: string; readonly contestKey: string; readonly jurisdiction: { readonly placeKey: string } }
 const targetOf = (occurrenceKey: string, office: string, placeKey: string): Target => ({ occurrenceKey, office, contestKey: `${occurrenceKey}:${office}:${placeKey}`, jurisdiction: { placeKey } })
 
-type Served = { readonly state: 'served'; readonly target: Target; readonly rows: readonly Contender[]; readonly caveats: readonly string[]; readonly oldBoundaries: boolean }
+type Served = { readonly state: 'served'; readonly target: Target; readonly rows: readonly Contender[]; readonly caveats: readonly string[]; readonly annulled: boolean; readonly oldBoundaries: boolean }
 type Answer = Served | { readonly state: 'pending' | 'failed' | 'none' }
 
 /** What a card must say of its figures, beside the numbers. */
 function caveatsOf(result: ElectionResult): readonly string[] {
   return [
+    ...(result.contest?.status === 'annulled' ? [t`scrutin anulat`] : []),
     ...(isIncompleteRoster(result) ? [t`listă de candidați incompletă, fără clasament`] : []),
     ...(result.race?.tied ? [t`egalitate la voturi`] : []),
     ...(result.tallies.some((row) => row.geographicCompleteness === 'partial') ? [t`cifre parțiale`] : []),
@@ -53,7 +54,7 @@ function useAnswers(targets: readonly Target[], enabled: boolean) {
     if (read.data === undefined) return { state: 'failed' }
     const rows = read.data ? contendersOf(read.data, target.office) : []
     if (!read.data || rows.length === 0) return { state: 'none' }
-    return { state: 'served', target, rows, caveats: caveatsOf(read.data), oldBoundaries: read.data.tallies.some((row) => row.issues.includes('HISTORICAL_UAT_BOUNDARIES')) }
+    return { state: 'served', target, rows, caveats: caveatsOf(read.data), annulled: read.data.contest?.status === 'annulled', oldBoundaries: read.data.tallies.some((row) => row.issues.includes('HISTORICAL_UAT_BOUNDARIES')) }
   })
   return { answers, retry: () => reads.filter((read) => read.isError).forEach((read) => void read.refetch()) }
 }
@@ -91,15 +92,21 @@ export function OtherDays({ contest, event }: { readonly contest: ElectionContes
   // The country votes every day of the election; a place is asked whether it did.
   const national = jurisdiction.placeType === 'national'
   const { answers, retry } = useAnswers(targets, !national)
-  const found = days.flatMap((day, index) => (national || answers[index]?.state === 'served' ? [{ day, contestKey: targets[index]!.contestKey }] : []))
+  const found = days.flatMap((day, index) => {
+    const answer = answers[index]
+    if (!national && answer?.state !== 'served') return []
+    const annulled = day.status === 'annulled' || (answer?.state === 'served' && answer.annulled)
+    return [{ day, annulled, contestKey: targets[index]!.contestKey }]
+  })
   const failed = !national && answers.some((answer) => answer.state === 'failed')
   if (found.length === 0 && replacedBy === null && !failed) return null
   return (
     <div className="mt-4 text-sm">
       <p className="flex flex-wrap gap-x-5">
-        {found.map(({ day, contestKey }) => (
+        {found.map(({ day, annulled, contestKey }) => (
           <ContestLink key={contestKey} contestKey={contestKey} className={DAY_LINK}>
             {formatIsoDate(i18n.locale, day.ballotDate)}, {ballotDayKindLabel(i18n, day.kind)}
+            {annulled ? <>, {t`anulat`}</> : null}
           </ContestLink>
         ))}
         {replacedBy !== null && !found.some((item) => item.contestKey === replacedBy) ? (
