@@ -204,6 +204,7 @@ describe('get_legislation_results', () => {
       answer: { status: 'ready', data: answerOf([actHit('72159', 'Legea nr. 98/2016', 'modificat'), actHit('80000', 'HG nr. 395/2016', null)]), stale: false },
       resolveHits: [LAW_98],
     })
+    expect(out['changesMayBeMissingAfter']).toBe(LEGAL_CHANGES_KNOWN_UNTIL)
     expect(out).toMatchObject({ status: 'ready', outcome: 'matches', lead: { actId: '72159', citation: 'Legea nr. 98/2016', reportedStatus: 'modificat', url: `${SITE}/legislation/acts/72159` } })
     expect(out['rows']).toEqual([expect.objectContaining({ actId: '80000', reportedStatus: null, automatedDescription: 'Rezumat automat.', issuer: { slug: 'parlamentul', label: expect.any(String) } })])
     expect(out['search']).toMatchObject({ engine: 'opensearch', searched: 'numbers-names-titles-and-text', totalMatches: 2, totalIsLowerBound: false, repealedActsIncluded: false })

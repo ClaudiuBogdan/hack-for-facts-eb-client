@@ -77,7 +77,7 @@ describe('fetchLegalActDetailLive', () => {
   })
 
   it('gives the two acts whose repeal was reviewed by hand the repealed status, and no other act', async () => {
-    for (const [actId, served] of [['50717', 'ABROGAT_PARTIAL'], ['158578', 'MODIFICAT']] as const) {
+    for (const [actId, served] of [['50717', 'ABROGAT_PARTIAL'], ['158578', 'MODIFICAT'], ['50717', null], ['158578', 'NECUNOSCUT']] as const) {
       respond({ actId, status: served })
       expect((await fetchLegalActDetailLive(actId))?.status).toBe('abrogat')
     }

@@ -55,7 +55,9 @@ export function useWarmRouteCode(routeId: FileRouteTypes['id']): void {
 function internalPath(anchor: Element): string | null {
   const href = anchor.getAttribute('href')
   const opensElsewhere = (anchor.getAttribute('target') || '_self') !== '_self'
-  if (!href || opensElsewhere || anchor.hasAttribute('download')) return null
+  // Links to large, self-contained snapshots opt out of this hook as well
+  // as the router's separate intent preload. Fetch only on navigation.
+  if (!href || opensElsewhere || anchor.hasAttribute('download') || anchor.hasAttribute('data-no-warmup')) return null
   let url: URL
   try {
     url = new URL(href, window.location.href)

@@ -1,0 +1,5268 @@
+{
+  "asOf": "2026-12-22T09:35:10+02:00",
+  "release": "ro-bs-2027-filed-20261221-r1",
+  "stage": "FILED_PROPOSAL",
+  "demo": true,
+  "docket": {
+    "topic": "state",
+    "cabinet": "E91/21.12.2026",
+    "legislative_council": "1076/21.12.2026",
+    "initial": "b759",
+    "senate": "L726",
+    "chamber": "825",
+    "deposited": "2026-12-21",
+    "status": "filed_government_responsibility",
+    "amendments_scheduled": "2026-12-22T14:00:00+02:00",
+    "session_scheduled": "2026-12-23T10:00:00+02:00",
+    "senate_url": "https://www.senat.ro/legis/lista.aspx?nr_cls=L726&an_cls=2026",
+    "chamber_url": "https://www.cdep.ro/ords/pls/proiecte/upl_pck2015.proiect?nr=825&an=2026",
+    "senate_retrieved": "2026-12-21T23:33:06+00:00",
+    "chamber_retrieved": "2026-12-21T23:33:12+00:00"
+  },
+  "law2026": {
+    "url": "https://mfinante.gov.ro/static/10/Mfp/buget2026/xml_BI2026.zip",
+    "sha256": "dc54c1e2816eb7a17e84bc96cc4032d721c4b4036d351a5febd4917da908f4a4",
+    "law": "https://legislatie.just.ro/Public/DetaliiDocument/308865"
+  },
+  "archive": {
+    "url": "https://www.senat.ro/PAGINI/Buget/2027/Arhiva.zip",
+    "sha256": "0f8333d63d5a7274073f4a8136cef19b3a73ef5c037682ececb7332bbaf093bd"
+  },
+  "columns": {
+    "initial26": {
+      "editionYear": 2026,
+      "targetYear": 2026,
+      "editionStage": "INITIAL_LAW",
+      "measure": "APPROVED"
+    },
+    "old27": {
+      "editionYear": 2026,
+      "targetYear": 2027,
+      "editionStage": "INITIAL_LAW",
+      "measure": "FORECAST"
+    },
+    "prelim26": {
+      "editionYear": 2027,
+      "targetYear": 2026,
+      "editionStage": "FILED_PROPOSAL",
+      "measure": "PRELIMINARY_FULL_YEAR"
+    },
+    "draft27": {
+      "editionYear": 2027,
+      "targetYear": 2027,
+      "editionStage": "FILED_PROPOSAL",
+      "measure": "PROPOSAL"
+    }
+  },
+  "consolidated": {
+    "proposalRon": {
+      "revenue": "737373500000",
+      "expenditure": "859239500000",
+      "deficit": "121866000000",
+      "investment": "130509200000"
+    },
+    "preliminary2026Ron": {
+      "investment": "169328300000",
+      "expenditure": "862821000000"
+    },
+    "sources": [
+      {
+        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/rap125.pdf#page=16",
+        "sha256": "e5b77b9e9730203264de2aefc40b546ddcec1d3949ee465666ed1d68907a57c1",
+        "page": 16,
+        "locator": "BGC"
+      },
+      {
+        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/rap125.pdf#page=25",
+        "sha256": "e5b77b9e9730203264de2aefc40b546ddcec1d3949ee465666ed1d68907a57c1",
+        "page": 25,
+        "locator": "Investiții"
+      }
+    ]
+  },
+  "stateBudget": {
+    "credit": "BUDGET_CREDITS",
+    "scope": "STATE_BUDGET",
+    "funding": "A",
+    "expenditureRon": {
+      "initial26": "526291309000",
+      "old27": "501946089000",
+      "prelim26": "524353853000",
+      "draft27": "507666977000"
+    },
+    "previousForecastsRon": {
+      "2024": "426573313000",
+      "2025": "487383426000"
+    },
+    "historySnapshot": "a1.88338fdfc33e90b8811f66713ae1f258",
+    "sources": [
+      {
+        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=5",
+        "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+        "page": 5,
+        "locator": "5001"
+      },
+      {
+        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.2.pdf#page=2",
+        "sha256": "d69c0357efbd7b7e06523770151e54293b154789384a60e7a0f2a2f92c368318",
+        "page": 2,
+        "locator": "5001"
+      }
+    ],
+    "authorities": [
+      {
+        "code": "01",
+        "name": "Administrația Prezidențială",
+        "sourceLabel": "ADMINISTRATIA PREZIDENTIALA",
+        "valuesRon": {
+          "initial26": "103470000",
+          "old27": "86649000",
+          "prelim26": "98422000",
+          "draft27": "132790000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "29320000",
+            "percent": "28.34"
+          },
+          "old27": {
+            "deltaRon": "46141000",
+            "percent": "53.25"
+          },
+          "prelim26": {
+            "deltaRon": "34368000",
+            "percent": "34.92"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 3
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=4",
+          "sha256": "13546b603c02c7d855e3ef8bc8baac4af5fcf38bd11149926ec61b87a626c627",
+          "archiveMember": "Buget de stat/Anexa nr.3/Administratia Prezidentiala.pdf",
+          "annex": "3/01/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "02",
+        "name": "Senatul României",
+        "sourceLabel": "SENATUL ROMANIEI",
+        "valuesRon": {
+          "initial26": "253481000",
+          "old27": "260162000",
+          "prelim26": "226987000",
+          "draft27": "259483000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "6002000",
+            "percent": "2.37"
+          },
+          "old27": {
+            "deltaRon": "-679000",
+            "percent": "-0.26"
+          },
+          "prelim26": {
+            "deltaRon": "32496000",
+            "percent": "14.32"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 145
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=5",
+          "sha256": "ced0e3e4e78f58da5a55fb8db556e06d0639496295201ece570490df8cf0db17",
+          "archiveMember": "Buget de stat/Anexa nr.3/Senatul Romaniei.pdf",
+          "annex": "3/02/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "03",
+        "name": "Camera Deputaților",
+        "sourceLabel": "CAMERA DEPUTATILOR",
+        "valuesRon": {
+          "initial26": "550778000",
+          "old27": "584974000",
+          "prelim26": "520406000",
+          "draft27": "531480000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-19298000",
+            "percent": "-3.50"
+          },
+          "old27": {
+            "deltaRon": "-53494000",
+            "percent": "-9.14"
+          },
+          "prelim26": {
+            "deltaRon": "11074000",
+            "percent": "2.13"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 322
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=5",
+          "sha256": "0da8cba0c9441a66e64f087084ca07b2c0393c002fd67f20254ad69efcd821cd",
+          "archiveMember": "Buget de stat/Anexa nr.3/Camera Deputatilor.pdf",
+          "annex": "3/03/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "04",
+        "name": "Înalta Curte de Casație și Justiție",
+        "sourceLabel": "INALTA CURTE DE CASATIE SI JUSTITIE",
+        "valuesRon": {
+          "initial26": "3422317000",
+          "old27": "3652768000",
+          "prelim26": "3422317000",
+          "draft27": "527953000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-2894364000",
+            "percent": "-84.57"
+          },
+          "old27": {
+            "deltaRon": "-3124815000",
+            "percent": "-85.55"
+          },
+          "prelim26": {
+            "deltaRon": "-2894364000",
+            "percent": "-84.57"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 494
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=5",
+          "sha256": "7b589c889b5f43c874bccc1eef5ba83858b7305bbc560249f5034e74d4c861f8",
+          "archiveMember": "Buget de stat/Anexa nr.3/Inalta Curte de Casatie si Justitie .pdf",
+          "annex": "3/04/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "05",
+        "name": "Curtea Constituțională",
+        "sourceLabel": "CURTEA CONSTITUTIONALA A ROMANIEI",
+        "valuesRon": {
+          "initial26": "44350000",
+          "old27": "43998000",
+          "prelim26": "46257000",
+          "draft27": "53389000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "9039000",
+            "percent": "20.38"
+          },
+          "old27": {
+            "deltaRon": "9391000",
+            "percent": "21.34"
+          },
+          "prelim26": {
+            "deltaRon": "7132000",
+            "percent": "15.42"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 639
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20Constitutionala.pdf#page=4",
+          "sha256": "dfc8672c9191e06e23352cad4e198f00b7705baf09eba2cf7b766945fef6366a",
+          "archiveMember": "Buget de stat/Anexa nr.3/Curtea Constitutionala.pdf",
+          "annex": "3/05/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "06",
+        "name": "Consiliul Legislativ",
+        "sourceLabel": "CONSILIUL LEGISLATIV",
+        "valuesRon": {
+          "initial26": "14869000",
+          "old27": "14960000",
+          "prelim26": "12944000",
+          "draft27": "14538000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-331000",
+            "percent": "-2.23"
+          },
+          "old27": {
+            "deltaRon": "-422000",
+            "percent": "-2.82"
+          },
+          "prelim26": {
+            "deltaRon": "1594000",
+            "percent": "12.31"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 756
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Legislativ.pdf#page=4",
+          "sha256": "cb1950fd1bab71c155cb73a5cd302ba2ed93ce2fe0b61a86dc1a9c2ba4480904",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Legislativ.pdf",
+          "annex": "3/06/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "07",
+        "name": "Curtea de Conturi",
+        "sourceLabel": "CURTEA DE CONTURI A ROMANIEI",
+        "valuesRon": {
+          "initial26": "557791000",
+          "old27": "570274000",
+          "prelim26": "477142000",
+          "draft27": "562998000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "5207000",
+            "percent": "0.93"
+          },
+          "old27": {
+            "deltaRon": "-7276000",
+            "percent": "-1.28"
+          },
+          "prelim26": {
+            "deltaRon": "85856000",
+            "percent": "17.99"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 856
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20de%20Conturi.pdf#page=4",
+          "sha256": "807f50f47b755c34629b2172916015023b0f44d72610b275f7a97714801ec057",
+          "archiveMember": "Buget de stat/Anexa nr.3/Curtea de Conturi.pdf",
+          "annex": "3/07/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "08",
+        "name": "Consiliul Concurenței",
+        "sourceLabel": "CONSILIUL CONCURENTEI",
+        "valuesRon": {
+          "initial26": "99009000",
+          "old27": "84396000",
+          "prelim26": "83970000",
+          "draft27": "79581000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-19428000",
+            "percent": "-19.62"
+          },
+          "old27": {
+            "deltaRon": "-4815000",
+            "percent": "-5.71"
+          },
+          "prelim26": {
+            "deltaRon": "-4389000",
+            "percent": "-5.23"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 1041
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Concurentei.pdf#page=4",
+          "sha256": "92b724f18062161a96a5129f9ed1a7b57d4dd3a2409c0173a754f28e003b2004",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Concurentei.pdf",
+          "annex": "3/08/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "09",
+        "name": "Avocatul Poporului",
+        "sourceLabel": "AVOCATUL POPORULUI",
+        "valuesRon": {
+          "initial26": "24249000",
+          "old27": "25722000",
+          "prelim26": "23337000",
+          "draft27": "24962000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "713000",
+            "percent": "2.94"
+          },
+          "old27": {
+            "deltaRon": "-760000",
+            "percent": "-2.95"
+          },
+          "prelim26": {
+            "deltaRon": "1625000",
+            "percent": "6.96"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 1162
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Avocatul%20Poporului.pdf#page=4",
+          "sha256": "1cf14b10265af4705cb706f06417cf9c0be6732aa8bd3ba75e0d387203d9ef9d",
+          "archiveMember": "Buget de stat/Anexa nr.3/Avocatul Poporului.pdf",
+          "annex": "3/09/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "10",
+        "name": "Consiliul Național pentru Studierea Arhivelor Securității",
+        "sourceLabel": "CONSILIUL NATIONAL PENTRU STUDIEREA ARHIVELOR SECURITATII",
+        "valuesRon": {
+          "initial26": "27846000",
+          "old27": "29657000",
+          "prelim26": "26374000",
+          "draft27": "26749000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-1097000",
+            "percent": "-3.94"
+          },
+          "old27": {
+            "deltaRon": "-2908000",
+            "percent": "-9.81"
+          },
+          "prelim26": {
+            "deltaRon": "375000",
+            "percent": "1.42"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 1262
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=4",
+          "sha256": "18d390c72a8dcc0da65a6258303310ef660337e534b9442e5f11f111222a2fc0",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National pentru Studierea Arhivelor Securitatii.pdf",
+          "annex": "3/10/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "11",
+        "name": "Consiliul Național al Audiovizualului",
+        "sourceLabel": "CONSILIUL NATIONAL AL AUDIOVIZUALULUI",
+        "valuesRon": {
+          "initial26": "47772000",
+          "old27": "88036000",
+          "prelim26": "56148000",
+          "draft27": "76027000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "28255000",
+            "percent": "59.15"
+          },
+          "old27": {
+            "deltaRon": "-12009000",
+            "percent": "-13.64"
+          },
+          "prelim26": {
+            "deltaRon": "19879000",
+            "percent": "35.40"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 1349
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=4",
+          "sha256": "7bb19d4006f9241ee0162b1e48ed54e81b2b0be2b097e9cdbe3fbf17102c3086",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National al Audiovizualului.pdf",
+          "annex": "3/11/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "13",
+        "name": "Secretariatul General al Guvernului",
+        "sourceLabel": "SECRETARIATUL GENERAL AL GUVERNULUI",
+        "valuesRon": {
+          "initial26": "2681664000",
+          "old27": "2163643000",
+          "prelim26": "2382348000",
+          "draft27": "2282691000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-398973000",
+            "percent": "-14.88"
+          },
+          "old27": {
+            "deltaRon": "119048000",
+            "percent": "5.50"
+          },
+          "prelim26": {
+            "deltaRon": "-99657000",
+            "percent": "-4.18"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 1466
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=9",
+          "sha256": "059fcc812d9d3bc98b593cae33104937d2b2a26e35905fa698c854b5c67f899c",
+          "archiveMember": "Buget de stat/Anexa nr.3/Secretariatul General al Guvernului.pdf",
+          "annex": "3/13/02",
+          "page": 9,
+          "row": 2
+        }
+      },
+      {
+        "code": "14",
+        "name": "Ministerul Afacerilor Externe",
+        "sourceLabel": "MINISTERUL AFACERILOR EXTERNE",
+        "valuesRon": {
+          "initial26": "1589347000",
+          "old27": "1669127000",
+          "prelim26": "1521759000",
+          "draft27": "1649787000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "60440000",
+            "percent": "3.80"
+          },
+          "old27": {
+            "deltaRon": "-19340000",
+            "percent": "-1.16"
+          },
+          "prelim26": {
+            "deltaRon": "128028000",
+            "percent": "8.41"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 2119
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=6",
+          "sha256": "cacbc5c33b800e4333e9b62da510ed4ca77f847da7c7489bab05ed68bfb4a0ba",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Afacerilor Externe.pdf",
+          "annex": "3/14/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "15",
+        "name": "Ministerul Dezvoltării Lucrărilor Publice și Administrației",
+        "sourceLabel": "MINISTERUL DEZVOLTARII LUCRARILOR PUBLICE SI ADMINISTRATIEI",
+        "valuesRon": {
+          "initial26": "22495791000",
+          "old27": "11448683000",
+          "prelim26": "22617279000",
+          "draft27": "8833723000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-13662068000",
+            "percent": "-60.73"
+          },
+          "old27": {
+            "deltaRon": "-2614960000",
+            "percent": "-22.84"
+          },
+          "prelim26": {
+            "deltaRon": "-13783556000",
+            "percent": "-60.94"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 2369
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=7",
+          "sha256": "c1ff6adcb2a45e85c9d964c751e4496f812e305c4ae7c80092732f0f14b59200",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Dezvoltarii, Lucrarilor Publice si Administratiei.pdf",
+          "annex": "3/15/02",
+          "page": 7,
+          "row": 2
+        }
+      },
+      {
+        "code": "16",
+        "name": "Ministerul Finanțelor",
+        "sourceLabel": "MINISTERUL FINANTELOR",
+        "valuesRon": {
+          "initial26": "12038610000",
+          "old27": "12162333000",
+          "prelim26": "10551422000",
+          "draft27": "14324480000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "2285870000",
+            "percent": "18.99"
+          },
+          "old27": {
+            "deltaRon": "2162147000",
+            "percent": "17.78"
+          },
+          "prelim26": {
+            "deltaRon": "3773058000",
+            "percent": "35.76"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 2858
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=6",
+          "sha256": "61da9d67daf9124b064b56231072b473653d31f3b018be1adc8aaf24ca9d14db",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Finantelor.pdf",
+          "annex": "3/16/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "17",
+        "name": "Ministerul Justiției",
+        "sourceLabel": "MINISTERUL JUSTITIEI",
+        "valuesRon": {
+          "initial26": "4326008000",
+          "old27": "4070248000",
+          "prelim26": "4225138000",
+          "draft27": "4298609000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-27399000",
+            "percent": "-0.63"
+          },
+          "old27": {
+            "deltaRon": "228361000",
+            "percent": "5.61"
+          },
+          "prelim26": {
+            "deltaRon": "73471000",
+            "percent": "1.74"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 3210
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=7",
+          "sha256": "9b44553e90743376a734d4f4287731cdb6655521ab6830c94b79c2fdffbebab6",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Justitiei.pdf",
+          "annex": "3/17/02",
+          "page": 7,
+          "row": 2
+        }
+      },
+      {
+        "code": "18",
+        "name": "Ministerul Apărării Naționale",
+        "sourceLabel": "MINISTERUL APARARII NATIONALE",
+        "valuesRon": {
+          "initial26": "44299491000",
+          "old27": "56131517000",
+          "prelim26": "44299491000",
+          "draft27": "40531549000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-3767942000",
+            "percent": "-8.51"
+          },
+          "old27": {
+            "deltaRon": "-15599968000",
+            "percent": "-27.79"
+          },
+          "prelim26": {
+            "deltaRon": "-3767942000",
+            "percent": "-8.51"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 3559
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=11",
+          "sha256": "cfd6736cd46cfa9d33a1d0aa5fadec86b96d146646a07ef8c52925af197fdea2",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Apararii Nationale.pdf",
+          "annex": "3/18/02",
+          "page": 11,
+          "row": 2
+        }
+      },
+      {
+        "code": "19",
+        "name": "Ministerul Afacerilor Interne",
+        "sourceLabel": "MINISTERUL AFACERILOR INTERNE",
+        "valuesRon": {
+          "initial26": "34772551000",
+          "old27": "35087121000",
+          "prelim26": "36145465000",
+          "draft27": "37346049000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "2573498000",
+            "percent": "7.40"
+          },
+          "old27": {
+            "deltaRon": "2258928000",
+            "percent": "6.44"
+          },
+          "prelim26": {
+            "deltaRon": "1200584000",
+            "percent": "3.32"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 4125
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=9",
+          "sha256": "a85ccad5c208b4b3965a7d0760684419202b5de941f3c5151843f479f639e653",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Afacerilor Interne.pdf",
+          "annex": "3/19/02",
+          "page": 9,
+          "row": 2
+        }
+      },
+      {
+        "code": "20",
+        "name": "Ministerul Muncii, Familiei, Tineretului și Solidarității Sociale",
+        "sourceLabel": "MINISTERUL MUNCII FAMILIEI TINERETULUI SI SOLIDARITATII SOCIALE",
+        "valuesRon": {
+          "initial26": "92900024000",
+          "old27": "95776634000",
+          "prelim26": "95572130000",
+          "draft27": "99370846000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "6470822000",
+            "percent": "6.97"
+          },
+          "old27": {
+            "deltaRon": "3594212000",
+            "percent": "3.75"
+          },
+          "prelim26": {
+            "deltaRon": "3798716000",
+            "percent": "3.97"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 4761
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=6",
+          "sha256": "c82d8f58de2ad02b0ffd55b5c956a1255fd023b01e4bd43cf036a6473643f42d",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Muncii, Familiei, Tineretului si Solidaritatii Sociale.pdf",
+          "annex": "3/20/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "22",
+        "name": "Ministerul Agriculturii și Dezvoltării Rurale",
+        "sourceLabel": "MINISTERUL AGRICULTURII SI DEZVOLTARII RURALE",
+        "valuesRon": {
+          "initial26": "26503634000",
+          "old27": "25286830000",
+          "prelim26": "24804044000",
+          "draft27": "24662098000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-1841536000",
+            "percent": "-6.95"
+          },
+          "old27": {
+            "deltaRon": "-624732000",
+            "percent": "-2.47"
+          },
+          "prelim26": {
+            "deltaRon": "-141946000",
+            "percent": "-0.57"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 5149
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=7",
+          "sha256": "73c7c0eb8464e0991911737116d61c1939a2c1875867843e8890bbd206c0e7db",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Agriculturii si Dezvoltarii Rurale.pdf",
+          "annex": "3/22/02",
+          "page": 7,
+          "row": 2
+        }
+      },
+      {
+        "code": "23",
+        "name": "Ministerul Mediului, Apelor și Pădurilor",
+        "sourceLabel": "MINISTERUL MEDIULUI APELOR SI PADURILOR",
+        "valuesRon": {
+          "initial26": "5817393000",
+          "old27": "1923344000",
+          "prelim26": "6503204000",
+          "draft27": "2095062000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-3722331000",
+            "percent": "-63.99"
+          },
+          "old27": {
+            "deltaRon": "171718000",
+            "percent": "8.93"
+          },
+          "prelim26": {
+            "deltaRon": "-4408142000",
+            "percent": "-67.78"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 5546
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=9",
+          "sha256": "875131efabfffae81a39921763d0377011acbfe4ba5155aa63cf165133a43f27",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Mediului, Apelor si Padurilor.pdf",
+          "annex": "3/23/02",
+          "page": 9,
+          "row": 2
+        }
+      },
+      {
+        "code": "24",
+        "name": "Ministerul Transporturilor și Infrastructurii",
+        "sourceLabel": "MINISTERUL TRANSPORTURILOR SI INFRASTRUCTURII",
+        "valuesRon": {
+          "initial26": "42014381000",
+          "old27": "34295163000",
+          "prelim26": "45873488000",
+          "draft27": "28410961000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-13603420000",
+            "percent": "-32.38"
+          },
+          "old27": {
+            "deltaRon": "-5884202000",
+            "percent": "-17.16"
+          },
+          "prelim26": {
+            "deltaRon": "-17462527000",
+            "percent": "-38.07"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 6169
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=8",
+          "sha256": "27b7249fa29d0193d272d26ce0fce8cb3922f80aba765b0be6f24226418f4fda",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Transporturilor si Infrastructurii.pdf",
+          "annex": "3/24/02",
+          "page": 8,
+          "row": 2
+        }
+      },
+      {
+        "code": "25",
+        "name": "Ministerul Educației și Cercetării",
+        "sourceLabel": "MINISTERUL EDUCATIEI SI CERCETARII",
+        "valuesRon": {
+          "initial26": "57518053000",
+          "old27": "54050961000",
+          "prelim26": "55547119000",
+          "draft27": "51064859000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-6453194000",
+            "percent": "-11.22"
+          },
+          "old27": {
+            "deltaRon": "-2986102000",
+            "percent": "-5.52"
+          },
+          "prelim26": {
+            "deltaRon": "-4482260000",
+            "percent": "-8.07"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 6798
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=8",
+          "sha256": "a4245482c1ae64a1313894a1ef04fa1e63cf803e21b0e4d69dc546b8e41026c3",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Educatiei si Cercetarii.pdf",
+          "annex": "3/25/02",
+          "page": 8,
+          "row": 2
+        }
+      },
+      {
+        "code": "26",
+        "name": "Ministerul Sănătății",
+        "sourceLabel": "MINISTERUL SANATATII",
+        "valuesRon": {
+          "initial26": "22279097000",
+          "old27": "20416810000",
+          "prelim26": "23120558000",
+          "draft27": "18973345000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-3305752000",
+            "percent": "-14.84"
+          },
+          "old27": {
+            "deltaRon": "-1443465000",
+            "percent": "-7.07"
+          },
+          "prelim26": {
+            "deltaRon": "-4147213000",
+            "percent": "-17.94"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 7426
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=6",
+          "sha256": "1bb1d42b6c7b3db1d962b94f3a79240a598f48faad7a410d2cdb3955fc9b2fd2",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Sanatatii.pdf",
+          "annex": "3/26/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "27",
+        "name": "Ministerul Culturii",
+        "sourceLabel": "MINISTERUL CULTURII",
+        "valuesRon": {
+          "initial26": "1298028000",
+          "old27": "1476021000",
+          "prelim26": "1176133000",
+          "draft27": "1530483000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "232455000",
+            "percent": "17.91"
+          },
+          "old27": {
+            "deltaRon": "54462000",
+            "percent": "3.69"
+          },
+          "prelim26": {
+            "deltaRon": "354350000",
+            "percent": "30.13"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 7812
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Culturii.pdf#page=6",
+          "sha256": "1a8cfd85bcdbf716b81baa84b877cde48d058b35874ed87f1d2cdec4348c1a76",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Culturii.pdf",
+          "annex": "3/27/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "29",
+        "name": "Ministerul Public",
+        "sourceLabel": "MINISTERUL PUBLIC",
+        "valuesRon": {
+          "initial26": "2286589000",
+          "old27": "1845910000",
+          "prelim26": "2262887000",
+          "draft27": "2434104000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "147515000",
+            "percent": "6.45"
+          },
+          "old27": {
+            "deltaRon": "588194000",
+            "percent": "31.86"
+          },
+          "prelim26": {
+            "deltaRon": "171217000",
+            "percent": "7.57"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 8020
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=5",
+          "sha256": "b84a9750f7a408d5ae390ac95a9748de00bdb21b6b9c2cec8b5a261bdc0753ff",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Public.pdf",
+          "annex": "3/29/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "30",
+        "name": "Agenția Națională de Integritate",
+        "sourceLabel": "AGENTIA NATIONALA DE INTEGRITATE",
+        "valuesRon": {
+          "initial26": "44689000",
+          "old27": "22766000",
+          "prelim26": "42837000",
+          "draft27": "23151000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-21538000",
+            "percent": "-48.20"
+          },
+          "old27": {
+            "deltaRon": "385000",
+            "percent": "1.69"
+          },
+          "prelim26": {
+            "deltaRon": "-19686000",
+            "percent": "-45.96"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 8264
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4",
+          "sha256": "9305d85cf219300124584e9719601c25f4d096bf84fe8bf01795050d957c8358",
+          "archiveMember": "Buget de stat/Anexa nr.3/Agentia Nationala de Integritate.pdf",
+          "annex": "3/30/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "31",
+        "name": "Serviciul Român de Informații",
+        "sourceLabel": "SERVICIUL ROMAN DE INFORMATII",
+        "valuesRon": {
+          "initial26": "5182040000",
+          "old27": "4847624000",
+          "prelim26": "5594957000",
+          "draft27": "5020300000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-161740000",
+            "percent": "-3.12"
+          },
+          "old27": {
+            "deltaRon": "172676000",
+            "percent": "3.56"
+          },
+          "prelim26": {
+            "deltaRon": "-574657000",
+            "percent": "-10.27"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 8385
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=6",
+          "sha256": "a8bf80b62014d65c3d67b39fb66a01d8534412154d59348a3246f1fc12142f8f",
+          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul Roman de Informatii.pdf",
+          "annex": "3/31/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "32",
+        "name": "Serviciul de Informații Externe",
+        "sourceLabel": "SERVICIUL DE INFORMATII EXTERNE",
+        "valuesRon": {
+          "initial26": "802520000",
+          "old27": "801434000",
+          "prelim26": "803841000",
+          "draft27": "850800000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "48280000",
+            "percent": "6.02"
+          },
+          "old27": {
+            "deltaRon": "49366000",
+            "percent": "6.16"
+          },
+          "prelim26": {
+            "deltaRon": "46959000",
+            "percent": "5.84"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 8632
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=4",
+          "sha256": "d9f8364ef4fda01219bee0c3adca2dbf2e96d491c41545166dc0f4b5f2e81de4",
+          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul de Informatii Externe.pdf",
+          "annex": "3/32/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "33",
+        "name": "Serviciul de Protecție și Pază",
+        "sourceLabel": "SERVICIUL DE PROTECTIE SI PAZA",
+        "valuesRon": {
+          "initial26": "405292000",
+          "old27": "422394000",
+          "prelim26": "419146000",
+          "draft27": "433843000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "28551000",
+            "percent": "7.04"
+          },
+          "old27": {
+            "deltaRon": "11449000",
+            "percent": "2.71"
+          },
+          "prelim26": {
+            "deltaRon": "14697000",
+            "percent": "3.51"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 8721
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=5",
+          "sha256": "7d55b38d76efbc7120a752db81ff9b07ea0ff88b6df9870b35460a0adcc03b5f",
+          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul de Protectie si Paza.pdf",
+          "annex": "3/33/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "34",
+        "name": "Serviciul de Telecomunicații Speciale",
+        "sourceLabel": "SERVICIUL DE TELECOMUNICATII SPECIALE",
+        "valuesRon": {
+          "initial26": "1522643000",
+          "old27": "1338794000",
+          "prelim26": "1480432000",
+          "draft27": "1163907000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-358736000",
+            "percent": "-23.56"
+          },
+          "old27": {
+            "deltaRon": "-174887000",
+            "percent": "-13.06"
+          },
+          "prelim26": {
+            "deltaRon": "-316525000",
+            "percent": "-21.38"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 8859
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=5",
+          "sha256": "75d7150c54801cea506854aeabd8c4aae6af54c1d260a4806978dfef95d9c2c4",
+          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul de Telecomunicatii Speciale.pdf",
+          "annex": "3/34/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "35",
+        "name": "Ministerul Economiei, Digitalizării, Antreprenoriatului și Turismului",
+        "sourceLabel": "MINISTERUL ECONOMIEI DIGITALIZARII ANTREPRENORIATULUI SI TURISMULUI",
+        "valuesRon": {
+          "initial26": "3676918000",
+          "old27": "1472542000",
+          "prelim26": "1855209000",
+          "draft27": "2419346000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-1257572000",
+            "percent": "-34.20"
+          },
+          "old27": {
+            "deltaRon": "946804000",
+            "percent": "64.30"
+          },
+          "prelim26": {
+            "deltaRon": "564137000",
+            "percent": "30.41"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 9102
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=7",
+          "sha256": "79fedd2d348819ee9abaf103f6c416b414bc7f70ecc7316b8f07a3822bbda7d4",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Economiei, Digitalizarii, Antreprenoriatului si Turismului.pdf",
+          "annex": "3/35/02",
+          "page": 7,
+          "row": 2
+        }
+      },
+      {
+        "code": "36",
+        "name": "Ministerul Energiei",
+        "sourceLabel": "MINISTERUL ENERGIEI",
+        "valuesRon": {
+          "initial26": "5453066000",
+          "old27": "598316000",
+          "prelim26": "5921055000",
+          "draft27": "1768781000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-3684285000",
+            "percent": "-67.56"
+          },
+          "old27": {
+            "deltaRon": "1170465000",
+            "percent": "195.63"
+          },
+          "prelim26": {
+            "deltaRon": "-4152274000",
+            "percent": "-70.13"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 9550
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=6",
+          "sha256": "c920795c1c860b6f55bfdde5d51eb698e56694193c5b7ff35a2fcb6af1f5d623",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Energiei.pdf",
+          "annex": "3/36/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "37",
+        "name": "Academia Română",
+        "sourceLabel": "ACADEMIA ROMANA",
+        "valuesRon": {
+          "initial26": "560065000",
+          "old27": "501413000",
+          "prelim26": "525165000",
+          "draft27": "490414000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-69651000",
+            "percent": "-12.44"
+          },
+          "old27": {
+            "deltaRon": "-10999000",
+            "percent": "-2.19"
+          },
+          "prelim26": {
+            "deltaRon": "-34751000",
+            "percent": "-6.62"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 9811
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=6",
+          "sha256": "4141189cb93838a148bbddb8e100755a7665268f777bb1bc18a6f471bc123644",
+          "archiveMember": "Buget de stat/Anexa nr.3/Academia Romana.pdf",
+          "annex": "3/37/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "38",
+        "name": "Autoritatea Națională Sanitară Veterinară și pentru Siguranța Alimentelor",
+        "sourceLabel": "AUTORITATEA NATIONALA SANITARA VETERINARA SI PENTRU SIGURANTA ALIMENTELOR",
+        "valuesRon": {
+          "initial26": "1438061000",
+          "old27": "1466194000",
+          "prelim26": "1291353000",
+          "draft27": "1866379000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "428318000",
+            "percent": "29.78"
+          },
+          "old27": {
+            "deltaRon": "400185000",
+            "percent": "27.29"
+          },
+          "prelim26": {
+            "deltaRon": "575026000",
+            "percent": "44.53"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10109
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=5",
+          "sha256": "dc5a1d4e6374ac688b38d214568bf7832c1b2f1f224d10f274512bb5780b2ad3",
+          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Nationala Sanitara Veterinara si pentru Siguranta Alimentelor.pdf",
+          "annex": "3/38/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "39",
+        "name": "Secretariatul de stat pentru recunoașterea meritelor luptătorilor împotriva regimului comunist instaurat în România în perioada 1945-1989",
+        "sourceLabel": "SECRETARIATUL DE STAT PENTRU RECUNOASTEREA MERITELOR LUPTATORILOR IMPOTRIVA REGIMULUI COMUNIST INSTAURAT IN ROMANIA IN PERIOADA 1945-1989",
+        "valuesRon": {
+          "initial26": "4125000",
+          "old27": "4291000",
+          "prelim26": "3801000",
+          "draft27": "4328000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "203000",
+            "percent": "4.92"
+          },
+          "old27": {
+            "deltaRon": "37000",
+            "percent": "0.86"
+          },
+          "prelim26": {
+            "deltaRon": "527000",
+            "percent": "13.86"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10254
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=4",
+          "sha256": "ed6ddb292bb4658f9ecde9bb732d3a525e07c9d552e340bcd3571b07e2f0bc5c",
+          "archiveMember": "Buget de stat/Anexa nr.3/Secretariatul de stat pentru recunoasterea meritelor luptatorilor impotriva regimului comunist instaurat in Romania in perioada 1945-1989.pdf",
+          "annex": "3/39/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "40",
+        "name": "Administraţia Naţională a Rezervelor de Stat şi Probleme Speciale",
+        "sourceLabel": "ADMINISTRATIA NATIONALA A REZERVELOR DE STAT SI PROBLEME SPECIALE",
+        "valuesRon": {
+          "initial26": "190400000",
+          "old27": "202646000",
+          "prelim26": "190400000",
+          "draft27": "201575000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "11175000",
+            "percent": "5.87"
+          },
+          "old27": {
+            "deltaRon": "-1071000",
+            "percent": "-0.53"
+          },
+          "prelim26": {
+            "deltaRon": "11175000",
+            "percent": "5.87"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10352
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=5",
+          "sha256": "5957ef85ac5d17848ef9ad343897b3153779a62776d33458ede2fdcbd6ba8ea8",
+          "archiveMember": "Buget de stat/Anexa nr.3/Administratia Nationala a Rezervelor de Stat si Probleme Speciale.pdf",
+          "annex": "3/40/02",
+          "page": 5,
+          "row": 2
+        }
+      },
+      {
+        "code": "41",
+        "name": "Oficiul Registrului Național al Informațiilor Secrete de Stat",
+        "sourceLabel": "OFICIUL REGISTRULUI NATIONAL AL INFORMATIILOR SECRETE DE STAT",
+        "valuesRon": {
+          "initial26": "15122000",
+          "old27": "14089000",
+          "prelim26": "13334000",
+          "draft27": "16063000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "941000",
+            "percent": "6.22"
+          },
+          "old27": {
+            "deltaRon": "1974000",
+            "percent": "14.01"
+          },
+          "prelim26": {
+            "deltaRon": "2729000",
+            "percent": "20.47"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10471
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4",
+          "sha256": "2ebdffac82059b13c11d8f9cda8ad35cb3cdc980018180ea49814214fdb98cfc",
+          "archiveMember": "Buget de stat/Anexa nr.3/Oficiul Registrului National al Informatiilor Secrete de Stat.pdf",
+          "annex": "3/41/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "42",
+        "name": "Consiliul Național pentru Combaterea Discriminării",
+        "sourceLabel": "CONSILIUL NATIONAL PENTRU COMBATEREA DISCRIMINARII",
+        "valuesRon": {
+          "initial26": "35622000",
+          "old27": "13342000",
+          "prelim26": "12202000",
+          "draft27": "35971000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "349000",
+            "percent": "0.98"
+          },
+          "old27": {
+            "deltaRon": "22629000",
+            "percent": "169.61"
+          },
+          "prelim26": {
+            "deltaRon": "23769000",
+            "percent": "194.80"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10550
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=4",
+          "sha256": "91b6cdad958f4b75afbadb64565835d9c7b8936be1f872b1220e4c50319ce318",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National pentru Combaterea Discriminarii .pdf",
+          "annex": "3/42/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "43",
+        "name": "Agenția Națională de Presă AGERPRES",
+        "sourceLabel": "AGENTIA NATIONALA DE PRESA AGERPRES",
+        "valuesRon": {
+          "initial26": "27874000",
+          "old27": "29687000",
+          "prelim26": "26810000",
+          "draft27": "28618000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "744000",
+            "percent": "2.67"
+          },
+          "old27": {
+            "deltaRon": "-1069000",
+            "percent": "-3.60"
+          },
+          "prelim26": {
+            "deltaRon": "1808000",
+            "percent": "6.74"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10679
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=4",
+          "sha256": "99f09b0092361e38b0d628b76fe142902cf08d4dad5a3fd8a8a9ebf87c5396cb",
+          "archiveMember": "Buget de stat/Anexa nr.3/Agentia Nationala de Presa AGERPRES.pdf",
+          "annex": "3/43/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "44",
+        "name": "Institutul Cultural Român",
+        "sourceLabel": "INSTITUTUL CULTURAL ROMAN",
+        "valuesRon": {
+          "initial26": "35100000",
+          "old27": "35252000",
+          "prelim26": "32615000",
+          "draft27": "39446000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "4346000",
+            "percent": "12.38"
+          },
+          "old27": {
+            "deltaRon": "4194000",
+            "percent": "11.90"
+          },
+          "prelim26": {
+            "deltaRon": "6831000",
+            "percent": "20.94"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10773
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Institutul%20Cultural%20Roman.pdf#page=4",
+          "sha256": "c9954ab9d5106037be9ce0a74eadbca48bd3442c1f3128d62c74f464f5662f04",
+          "archiveMember": "Buget de stat/Anexa nr.3/Institutul Cultural Roman.pdf",
+          "annex": "3/44/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "45",
+        "name": "Societatea Română de Radiodifuziune",
+        "sourceLabel": "SOCIETATEA ROMANA DE RADIODIFUZIUNE",
+        "valuesRon": {
+          "initial26": "470000000",
+          "old27": "500550000",
+          "prelim26": "452142000",
+          "draft27": "480000000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "10000000",
+            "percent": "2.13"
+          },
+          "old27": {
+            "deltaRon": "-20550000",
+            "percent": "-4.11"
+          },
+          "prelim26": {
+            "deltaRon": "27858000",
+            "percent": "6.16"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10862
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3",
+          "sha256": "5b6b7b959e53530add128d98b84ace41a7a34f109b006fd41099e38de47095d8",
+          "archiveMember": "Buget de stat/Anexa nr.3/Societatea Romana de Radiodifuziune.pdf",
+          "annex": "3/45/02",
+          "page": 3,
+          "row": 2
+        }
+      },
+      {
+        "code": "46",
+        "name": "Societatea Română de Televiziune",
+        "sourceLabel": "SOCIETATEA ROMANA DE TELEVIZIUNE",
+        "valuesRon": {
+          "initial26": "500000000",
+          "old27": "532500000",
+          "prelim26": "483202000",
+          "draft27": "550000000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "50000000",
+            "percent": "10.00"
+          },
+          "old27": {
+            "deltaRon": "17500000",
+            "percent": "3.29"
+          },
+          "prelim26": {
+            "deltaRon": "66798000",
+            "percent": "13.82"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10899
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3",
+          "sha256": "873ec406f6677b239e8201bacb16bee2bd6ba18c0b15b81fdfcb5b338d6e59e1",
+          "archiveMember": "Buget de stat/Anexa nr.3/Societatea Romana de Televiziune.pdf",
+          "annex": "3/46/02",
+          "page": 3,
+          "row": 2
+        }
+      },
+      {
+        "code": "47",
+        "name": "Consiliul Superior al Magistraturii",
+        "sourceLabel": "CONSILIUL SUPERIOR AL MAGISTRATURII",
+        "valuesRon": {
+          "initial26": "270117000",
+          "old27": "283947000",
+          "prelim26": "268132000",
+          "draft27": "4806089000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "4535972000",
+            "percent": "1679.26"
+          },
+          "old27": {
+            "deltaRon": "4522142000",
+            "percent": "1592.60"
+          },
+          "prelim26": {
+            "deltaRon": "4537957000",
+            "percent": "1692.43"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 10940
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=6",
+          "sha256": "13776ddab8b2c581ea7e24b2b0634b859d51470d179bbed224c6fe487e960d32",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Superior al Magistraturii.pdf",
+          "annex": "3/47/02",
+          "page": 6,
+          "row": 2
+        }
+      },
+      {
+        "code": "48",
+        "name": "Autoritatea Electorală Permanentă",
+        "sourceLabel": "AUTORITATEA ELECTORALA PERMANENTA",
+        "valuesRon": {
+          "initial26": "305395000",
+          "old27": "297467000",
+          "prelim26": "263319000",
+          "draft27": "327323000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "21928000",
+            "percent": "7.18"
+          },
+          "old27": {
+            "deltaRon": "29856000",
+            "percent": "10.04"
+          },
+          "prelim26": {
+            "deltaRon": "64004000",
+            "percent": "24.31"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 11197
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=4",
+          "sha256": "79812723e1d807bb354e26f1f7d0ea1f7b2d09b61fa6c0398a6235e4eaba3840",
+          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Electorala Permanenta.pdf",
+          "annex": "3/48/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "49",
+        "name": "Secretariatul de Stat pentru Culte",
+        "sourceLabel": "SECRETARIATUL DE STAT PENTRU CULTE",
+        "valuesRon": {
+          "initial26": "2804335000",
+          "old27": "2637243000",
+          "prelim26": "2773738000",
+          "draft27": "2916850000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "112515000",
+            "percent": "4.01"
+          },
+          "old27": {
+            "deltaRon": "279607000",
+            "percent": "10.60"
+          },
+          "prelim26": {
+            "deltaRon": "143112000",
+            "percent": "5.16"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 11316
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4",
+          "sha256": "aeab5e439f12c8f2882dda60c2257557e84b472371f3ad39294bbd020b26388c",
+          "archiveMember": "Buget de stat/Anexa nr.3/Secretariatul de Stat pentru Culte.pdf",
+          "annex": "3/49/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "50",
+        "name": "Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal",
+        "sourceLabel": "AUTORITATEA NATIONALA DE SUPRAVEGHERE A PRELUCRARII DATELOR CU CARACTER PERSONAL",
+        "valuesRon": {
+          "initial26": "6286000",
+          "old27": "6498000",
+          "prelim26": "6276000",
+          "draft27": "7845000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "1559000",
+            "percent": "24.80"
+          },
+          "old27": {
+            "deltaRon": "1347000",
+            "percent": "20.73"
+          },
+          "prelim26": {
+            "deltaRon": "1569000",
+            "percent": "25.00"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 11428
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=3",
+          "sha256": "e3ac588e4deebbda9a0fda684b0bfef2940173f9cc9f924ffed87546a07bb016",
+          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Nationala de Supraveghere a Prelucrarii Datelor cu Caracter Personal.pdf",
+          "annex": "3/50/02",
+          "page": 3,
+          "row": 2
+        }
+      },
+      {
+        "code": "51",
+        "name": "Consiliul Economic și Social",
+        "sourceLabel": "CONSILIUL ECONOMIC SI SOCIAL",
+        "valuesRon": {
+          "initial26": "14886000",
+          "old27": "13488000",
+          "prelim26": "12961000",
+          "draft27": "16583000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "1697000",
+            "percent": "11.40"
+          },
+          "old27": {
+            "deltaRon": "3095000",
+            "percent": "22.95"
+          },
+          "prelim26": {
+            "deltaRon": "3622000",
+            "percent": "27.95"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 11498
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=4",
+          "sha256": "d8daf4816497c2090efdf4d9d277d271dc5af133a1d6c95a171569599f08f29a",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Economic si Social.pdf",
+          "annex": "3/51/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "52",
+        "name": "Consiliul Național de Soluționare a Contestațiilor",
+        "sourceLabel": "CONSILIUL NATIONAL DE SOLUTIONARE A CONTESTATIILOR",
+        "valuesRon": {
+          "initial26": "22109000",
+          "old27": "37409000",
+          "prelim26": "18542000",
+          "draft27": "41005000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "18896000",
+            "percent": "85.47"
+          },
+          "old27": {
+            "deltaRon": "3596000",
+            "percent": "9.61"
+          },
+          "prelim26": {
+            "deltaRon": "22463000",
+            "percent": "121.15"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 11602
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=4",
+          "sha256": "d4385af61cd8391538a60fb2026df1b7338488f62c38153c5a53acde6ba28364",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National de Solutionare a Contestatiilor.pdf",
+          "annex": "3/52/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "53",
+        "name": "Autoritatea pentru Administrarea Activelor Statului",
+        "sourceLabel": "AUTORITATEA PENTRU ADMINISTRAREA ACTIVELOR STATULUI",
+        "valuesRon": {
+          "initial26": "25045000",
+          "old27": "23799000",
+          "prelim26": "24230000",
+          "draft27": "31850000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "6805000",
+            "percent": "27.17"
+          },
+          "old27": {
+            "deltaRon": "8051000",
+            "percent": "33.83"
+          },
+          "prelim26": {
+            "deltaRon": "7620000",
+            "percent": "31.45"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 11706
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4",
+          "sha256": "74c6ce9580c9c2e6853005151e3272450fba5c4c56f44b55958a35e7de0e098d",
+          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea pentru Administrarea Activelor Statului.pdf",
+          "annex": "3/53/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "54",
+        "name": "Ministerul Investițiilor și Proiectelor Europene",
+        "sourceLabel": "MINISTERUL INVESTITIILOR SI PROIECTELOR EUROPENE",
+        "valuesRon": {
+          "initial26": "12627367000",
+          "old27": "13921889000",
+          "prelim26": "14364533000",
+          "draft27": "8041666000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-4585701000",
+            "percent": "-36.32"
+          },
+          "old27": {
+            "deltaRon": "-5880223000",
+            "percent": "-42.24"
+          },
+          "prelim26": {
+            "deltaRon": "-6322867000",
+            "percent": "-44.02"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 11789
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=7",
+          "sha256": "0a4db57a5aba7b6203efe06d45f0c7bbece743e201e279cbcee175d4e007fcc1",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Investitiilor si Prooiectelor Europene.pdf",
+          "annex": "3/54/02",
+          "page": 7,
+          "row": 2
+        }
+      },
+      {
+        "code": "55",
+        "name": "Autoritatea Națională pentru Restituirea Proprietăților",
+        "sourceLabel": "AUTORITATEA NATIONALA PENTRU RESTITUIREA PROPRIETATILOR",
+        "valuesRon": {
+          "initial26": "30700000",
+          "old27": "32697000",
+          "prelim26": "29438000",
+          "draft27": "32913000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "2213000",
+            "percent": "7.21"
+          },
+          "old27": {
+            "deltaRon": "216000",
+            "percent": "0.66"
+          },
+          "prelim26": {
+            "deltaRon": "3475000",
+            "percent": "11.80"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 12280
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4",
+          "sha256": "1a2c4b56f7112d007a70eac5e72101f5bac04bd0d247cdfa54ac60696088c1ae",
+          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Nationala pentru Restituirea Proprietatilor.pdf",
+          "annex": "3/55/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "56",
+        "name": "Academia Oamenilor de Știință din România",
+        "sourceLabel": "ACADEMIA OAMENILOR DE STIINTA DIN ROMANIA",
+        "valuesRon": {
+          "initial26": "11136000",
+          "old27": "11444000",
+          "prelim26": "10899000",
+          "draft27": "11299000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "163000",
+            "percent": "1.46"
+          },
+          "old27": {
+            "deltaRon": "-145000",
+            "percent": "-1.27"
+          },
+          "prelim26": {
+            "deltaRon": "400000",
+            "percent": "3.67"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 12363
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=4",
+          "sha256": "46ec2142ca933cbc603a06ccb63b93aff04ab2f48e7a3a6a8e2c064dffb194a1",
+          "archiveMember": "Buget de stat/Anexa nr.3/Academia Oamenilor de Stiinta din Romania.pdf",
+          "annex": "3/56/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "58",
+        "name": "Consiliul de monitorizare a implementării Convenției",
+        "sourceLabel": "CONSILIUL DE MONITORIZARE A IMPLEMENTARII CONVENTIEI",
+        "valuesRon": {
+          "initial26": "4850000",
+          "old27": "4840000",
+          "prelim26": "4209000",
+          "draft27": "4483000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-367000",
+            "percent": "-7.57"
+          },
+          "old27": {
+            "deltaRon": "-357000",
+            "percent": "-7.38"
+          },
+          "prelim26": {
+            "deltaRon": "274000",
+            "percent": "6.51"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 12457
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20de%20monitorizare%20a%20implementarii%20Conventiei.pdf#page=4",
+          "sha256": "7f4a35e38f9630a15955fb9cb0ed50404d00e42dd35247a323056add6605cb27",
+          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul de monitorizare a implementarii Conventiei.pdf",
+          "annex": "3/58/02",
+          "page": 4,
+          "row": 2
+        }
+      },
+      {
+        "code": "65",
+        "name": "Ministerul Finanțelor - Acțiuni Generale",
+        "sourceLabel": "MINISTERUL FINANTELOR - ACTIUNI GENERALE",
+        "valuesRon": {
+          "initial26": "111838953000",
+          "old27": "108625593000",
+          "prelim26": "105832306000",
+          "draft27": "135937553000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "24098600000",
+            "percent": "21.55"
+          },
+          "old27": {
+            "deltaRon": "27311960000",
+            "percent": "25.14"
+          },
+          "prelim26": {
+            "deltaRon": "30105247000",
+            "percent": "28.45"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "f02_bs_2026.xml",
+          "row": 12523
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=6",
+          "sha256": "0cb7ad2abde1cc6693497b02438a9687db780a17c9f653f7601a90d19efdf35d",
+          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Finantelor - Actiuni Generale.pdf",
+          "annex": "3/65/02",
+          "page": 6,
+          "row": 2
+        }
+      }
+    ],
+    "functions": [
+      {
+        "code": "51",
+        "name": "AUTORITATI PUBLICE SI ACTIUNI EXTERNE",
+        "sourceLabel": "AUTORITATI PUBLICE SI ACTIUNI EXTERNE",
+        "valuesRon": {
+          "initial26": "75664261000",
+          "old27": "64183031000",
+          "prelim26": "62730555000",
+          "draft27": "81419101000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "5754840000",
+            "percent": "7.61"
+          },
+          "old27": {
+            "deltaRon": "17236070000",
+            "percent": "26.85"
+          },
+          "prelim26": {
+            "deltaRon": "18688546000",
+            "percent": "29.79"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 268
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=6",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 6,
+          "row": 330
+        }
+      },
+      {
+        "code": "53",
+        "name": "CERCETARE FUNDAMENTALA SI CERCETARE DEZVOLTARE",
+        "sourceLabel": "CERCETARE FUNDAMENTALA SI CERCETARE DEZVOLTARE",
+        "valuesRon": {
+          "initial26": "3198495000",
+          "old27": "2369614000",
+          "prelim26": "2763607000",
+          "draft27": "2218961000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-979534000",
+            "percent": "-30.62"
+          },
+          "old27": {
+            "deltaRon": "-150653000",
+            "percent": "-6.36"
+          },
+          "prelim26": {
+            "deltaRon": "-544646000",
+            "percent": "-19.71"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 327
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=7",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 7,
+          "row": 376
+        }
+      },
+      {
+        "code": "54",
+        "name": "ALTE SERVICII PUBLICE GENERALE",
+        "sourceLabel": "ALTE SERVICII PUBLICE GENERALE",
+        "valuesRon": {
+          "initial26": "5136979000",
+          "old27": "4137791000",
+          "prelim26": "6726440000",
+          "draft27": "6766511000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "1629532000",
+            "percent": "31.72"
+          },
+          "old27": {
+            "deltaRon": "2628720000",
+            "percent": "63.53"
+          },
+          "prelim26": {
+            "deltaRon": "40071000",
+            "percent": "0.60"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 370
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=8",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 8,
+          "row": 406
+        }
+      },
+      {
+        "code": "55",
+        "name": "TRANZACTII PRIVIND DATORIA PUBLICA SI IMPRUMUTURI",
+        "sourceLabel": "TRANZACTII PRIVIND DATORIA PUBLICA SI IMPRUMUTURI",
+        "valuesRon": {
+          "initial26": "60433649000",
+          "old27": "65529742000",
+          "prelim26": "63488899000",
+          "draft27": "69180965000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "8747316000",
+            "percent": "14.47"
+          },
+          "old27": {
+            "deltaRon": "3651223000",
+            "percent": "5.57"
+          },
+          "prelim26": {
+            "deltaRon": "5692066000",
+            "percent": "8.97"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 404
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=8",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 8,
+          "row": 434
+        }
+      },
+      {
+        "code": "56",
+        "name": "TRANSFERURI CU CARACTER GENERAL INTRE DIFERITE NIVELE ALE ADMINISTRATIEI",
+        "sourceLabel": "TRANSFERURI CU CARACTER GENERAL INTRE DIFERITE NIVELE ALE ADMINISTRATIEI",
+        "valuesRon": {
+          "initial26": "31419238000",
+          "old27": "34571044000",
+          "prelim26": "34888622000",
+          "draft27": "41761744000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "10342506000",
+            "percent": "32.92"
+          },
+          "old27": {
+            "deltaRon": "7190700000",
+            "percent": "20.80"
+          },
+          "prelim26": {
+            "deltaRon": "6873122000",
+            "percent": "19.70"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 428
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=9",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 9,
+          "row": 450
+        }
+      },
+      {
+        "code": "60",
+        "name": "APARARE",
+        "sourceLabel": "APARARE",
+        "valuesRon": {
+          "initial26": "34331037000",
+          "old27": "44362247000",
+          "prelim26": "34455966000",
+          "draft27": "29985798000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-4345239000",
+            "percent": "-12.66"
+          },
+          "old27": {
+            "deltaRon": "-14376449000",
+            "percent": "-32.41"
+          },
+          "prelim26": {
+            "deltaRon": "-4470168000",
+            "percent": "-12.97"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 484
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=9",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 9,
+          "row": 462
+        }
+      },
+      {
+        "code": "61",
+        "name": "ORDINE PUBLICA SI SIGURANTA NATIONALA",
+        "sourceLabel": "ORDINE PUBLICA SI SIGURANTA NATIONALA",
+        "valuesRon": {
+          "initial26": "42201327000",
+          "old27": "41069742000",
+          "prelim26": "43036239000",
+          "draft27": "44061407000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "1860080000",
+            "percent": "4.41"
+          },
+          "old27": {
+            "deltaRon": "2991665000",
+            "percent": "7.28"
+          },
+          "prelim26": {
+            "deltaRon": "1025168000",
+            "percent": "2.38"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 528
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=10",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 10,
+          "row": 502
+        }
+      },
+      {
+        "code": "65",
+        "name": "INVATAMANT",
+        "sourceLabel": "INVATAMANT",
+        "valuesRon": {
+          "initial26": "56825698000",
+          "old27": "54468924000",
+          "prelim26": "55203181000",
+          "draft27": "51315535000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-5510163000",
+            "percent": "-9.70"
+          },
+          "old27": {
+            "deltaRon": "-3153389000",
+            "percent": "-5.79"
+          },
+          "prelim26": {
+            "deltaRon": "-3887646000",
+            "percent": "-7.04"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 643
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=11",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 11,
+          "row": 558
+        }
+      },
+      {
+        "code": "66",
+        "name": "SANATATE",
+        "sourceLabel": "SANATATE",
+        "valuesRon": {
+          "initial26": "22858336000",
+          "old27": "21156655000",
+          "prelim26": "23655082000",
+          "draft27": "18810120000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-4048216000",
+            "percent": "-17.71"
+          },
+          "old27": {
+            "deltaRon": "-2346535000",
+            "percent": "-11.09"
+          },
+          "prelim26": {
+            "deltaRon": "-4844962000",
+            "percent": "-20.48"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 725
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=12",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 12,
+          "row": 608
+        }
+      },
+      {
+        "code": "67",
+        "name": "CULTURA, RECREERE SI RELIGIE",
+        "sourceLabel": "CULTURA, RECREERE SI RELIGIE",
+        "valuesRon": {
+          "initial26": "6744237000",
+          "old27": "6938754000",
+          "prelim26": "6589116000",
+          "draft27": "7301468000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "557231000",
+            "percent": "8.26"
+          },
+          "old27": {
+            "deltaRon": "362714000",
+            "percent": "5.23"
+          },
+          "prelim26": {
+            "deltaRon": "712352000",
+            "percent": "10.81"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 794
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=13",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 13,
+          "row": 662
+        }
+      },
+      {
+        "code": "68",
+        "name": "ASIGURARI SI ASISTENTA SOCIALA",
+        "sourceLabel": "ASIGURARI SI ASISTENTA SOCIALA",
+        "valuesRon": {
+          "initial26": "79538255000",
+          "old27": "81474859000",
+          "prelim26": "79392076000",
+          "draft27": "78960574000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-577681000",
+            "percent": "-0.73"
+          },
+          "old27": {
+            "deltaRon": "-2514285000",
+            "percent": "-3.09"
+          },
+          "prelim26": {
+            "deltaRon": "-431502000",
+            "percent": "-0.54"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 858
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=14",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 14,
+          "row": 720
+        }
+      },
+      {
+        "code": "70",
+        "name": "LOCUINTE, SERVICII SI DEZVOLTARE PUBLICA",
+        "sourceLabel": "LOCUINTE, SERVICII SI DEZVOLTARE PUBLICA",
+        "valuesRon": {
+          "initial26": "12422432000",
+          "old27": "11536811000",
+          "prelim26": "13335239000",
+          "draft27": "8831666000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-3590766000",
+            "percent": "-28.91"
+          },
+          "old27": {
+            "deltaRon": "-2705145000",
+            "percent": "-23.45"
+          },
+          "prelim26": {
+            "deltaRon": "-4503573000",
+            "percent": "-33.77"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 982
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=15",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 15,
+          "row": 778
+        }
+      },
+      {
+        "code": "74",
+        "name": "PROTECTIA MEDIULUI",
+        "sourceLabel": "PROTECTIA MEDIULUI",
+        "valuesRon": {
+          "initial26": "5538432000",
+          "old27": "6435944000",
+          "prelim26": "8087353000",
+          "draft27": "4091122000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-1447310000",
+            "percent": "-26.13"
+          },
+          "old27": {
+            "deltaRon": "-2344822000",
+            "percent": "-36.43"
+          },
+          "prelim26": {
+            "deltaRon": "-3996231000",
+            "percent": "-49.41"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1025
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=16",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 16,
+          "row": 810
+        }
+      },
+      {
+        "code": "80",
+        "name": "ACTIUNI GENERALE ECONOMICE, COMERCIALE SI DE MUNCA",
+        "sourceLabel": "ACTIUNI GENERALE ECONOMICE, COMERCIALE SI DE MUNCA",
+        "valuesRon": {
+          "initial26": "18048944000",
+          "old27": "2848801000",
+          "prelim26": "15188509000",
+          "draft27": "7716494000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-10332450000",
+            "percent": "-57.25"
+          },
+          "old27": {
+            "deltaRon": "4867693000",
+            "percent": "170.87"
+          },
+          "prelim26": {
+            "deltaRon": "-7472015000",
+            "percent": "-49.20"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1137
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=17",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 17,
+          "row": 848
+        }
+      },
+      {
+        "code": "81",
+        "name": "COMBUSTIBILI SI ENERGIE",
+        "sourceLabel": "COMBUSTIBILI SI ENERGIE",
+        "valuesRon": {
+          "initial26": "396450000",
+          "old27": "365773000",
+          "prelim26": "2253038000",
+          "draft27": "507917000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "111467000",
+            "percent": "28.12"
+          },
+          "old27": {
+            "deltaRon": "142144000",
+            "percent": "38.86"
+          },
+          "prelim26": {
+            "deltaRon": "-1745121000",
+            "percent": "-77.46"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1197
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 18,
+          "row": 896
+        }
+      },
+      {
+        "code": "82",
+        "name": "INDUSTRIA EXTRACTIVA, PRELUCRATOARE SI CONSTRUCTII",
+        "sourceLabel": "INDUSTRIA EXTRACTIVA, PRELUCRATOARE SI CONSTRUCTII",
+        "valuesRon": {
+          "initial26": "500000000",
+          "old27": "190850000",
+          "prelim26": "243355000",
+          "draft27": "158000000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-342000000",
+            "percent": "-68.40"
+          },
+          "old27": {
+            "deltaRon": "-32850000",
+            "percent": "-17.21"
+          },
+          "prelim26": {
+            "deltaRon": "-85355000",
+            "percent": "-35.07"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1211
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 18,
+          "row": 908
+        }
+      },
+      {
+        "code": "83",
+        "name": "AGRICULTURA, SILVICULTURA, PISCICULTURA SI VANATOARE",
+        "sourceLabel": "AGRICULTURA, SILVICULTURA, PISCICULTURA SI VANATOARE",
+        "valuesRon": {
+          "initial26": "27859621000",
+          "old27": "26667465000",
+          "prelim26": "26096022000",
+          "draft27": "26635475000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-1224146000",
+            "percent": "-4.39"
+          },
+          "old27": {
+            "deltaRon": "-31990000",
+            "percent": "-0.12"
+          },
+          "prelim26": {
+            "deltaRon": "539453000",
+            "percent": "2.07"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1231
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 18,
+          "row": 922
+        }
+      },
+      {
+        "code": "84",
+        "name": "TRANSPORTURI",
+        "sourceLabel": "TRANSPORTURI",
+        "valuesRon": {
+          "initial26": "41101378000",
+          "old27": "32994920000",
+          "prelim26": "44960485000",
+          "draft27": "27375958000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-13725420000",
+            "percent": "-33.39"
+          },
+          "old27": {
+            "deltaRon": "-5618962000",
+            "percent": "-17.03"
+          },
+          "prelim26": {
+            "deltaRon": "-17584527000",
+            "percent": "-39.11"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1299
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=19",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 19,
+          "row": 978
+        }
+      },
+      {
+        "code": "85",
+        "name": "COMUNICATII",
+        "sourceLabel": "COMUNICATII",
+        "valuesRon": {
+          "initial26": "1591289000",
+          "old27": "117820000",
+          "prelim26": "880499000",
+          "draft27": "111392000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-1479897000",
+            "percent": "-93.00"
+          },
+          "old27": {
+            "deltaRon": "-6428000",
+            "percent": "-5.46"
+          },
+          "prelim26": {
+            "deltaRon": "-769107000",
+            "percent": "-87.35"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1376
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=20",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 20,
+          "row": 1038
+        }
+      },
+      {
+        "code": "86",
+        "name": "CERCETARE SI DEZVOLTARE IN DOMENIUL ECONOMIC",
+        "sourceLabel": "CERCETARE SI DEZVOLTARE IN DOMENIUL ECONOMIC",
+        "valuesRon": {
+          "initial26": "437251000",
+          "old27": "487127000",
+          "prelim26": "366662000",
+          "draft27": "397040000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "-40211000",
+            "percent": "-9.20"
+          },
+          "old27": {
+            "deltaRon": "-90087000",
+            "percent": "-18.49"
+          },
+          "prelim26": {
+            "deltaRon": "30378000",
+            "percent": "8.29"
+          }
+        },
+        "signReversal": true,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1417
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=21",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 21,
+          "row": 1066
+        }
+      },
+      {
+        "code": "87",
+        "name": "ALTE ACTIUNI ECONOMICE",
+        "sourceLabel": "ALTE ACTIUNI ECONOMICE",
+        "valuesRon": {
+          "initial26": "44000000",
+          "old27": "38175000",
+          "prelim26": "12908000",
+          "draft27": "59729000"
+        },
+        "comparisons": {
+          "initial26": {
+            "deltaRon": "15729000",
+            "percent": "35.75"
+          },
+          "old27": {
+            "deltaRon": "21554000",
+            "percent": "56.46"
+          },
+          "prelim26": {
+            "deltaRon": "46821000",
+            "percent": "362.73"
+          }
+        },
+        "signReversal": false,
+        "original2026": {
+          "member": "anexa1_bs_2026.xml",
+          "row": 1439
+        },
+        "filed2027": {
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=21",
+          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
+          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
+          "annex": "1/01",
+          "page": 21,
+          "row": 1084
+        }
+      }
+    ],
+    "crosswalk": [
+      {
+        "authority": "01",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "88460000",
+          "draft27": "121355000",
+          "initial26": "91978000",
+          "old27": "76453000"
+        },
+        "xml2026Row": 70,
+        "filed2027": {
+          "page": 4,
+          "row": 38,
+          "annex": "3/01/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=4"
+        }
+      },
+      {
+        "authority": "01",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "260000",
+          "draft27": "800000",
+          "initial26": "500000",
+          "old27": "500000"
+        },
+        "xml2026Row": 110,
+        "filed2027": {
+          "page": 5,
+          "row": 58,
+          "annex": "3/01/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=5"
+        }
+      },
+      {
+        "authority": "01",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "9702000",
+          "draft27": "10635000",
+          "initial26": "10992000",
+          "old27": "9696000"
+        },
+        "xml2026Row": 130,
+        "filed2027": {
+          "page": 5,
+          "row": 66,
+          "annex": "3/01/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=5"
+        }
+      },
+      {
+        "authority": "02",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "208413000",
+          "draft27": "234983000",
+          "initial26": "232481000",
+          "old27": "237797000"
+        },
+        "xml2026Row": 238,
+        "filed2027": {
+          "page": 6,
+          "row": 62,
+          "annex": "3/02/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=6"
+        }
+      },
+      {
+        "authority": "02",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "18574000",
+          "draft27": "24500000",
+          "initial26": "21000000",
+          "old27": "22365000"
+        },
+        "xml2026Row": 309,
+        "filed2027": {
+          "page": 6,
+          "row": 86,
+          "annex": "3/02/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=6"
+        }
+      },
+      {
+        "authority": "03",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "472406000",
+          "draft27": "482480000",
+          "initial26": "502778000",
+          "old27": "536974000"
+        },
+        "xml2026Row": 411,
+        "filed2027": {
+          "page": 6,
+          "row": 54,
+          "annex": "3/03/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=6"
+        }
+      },
+      {
+        "authority": "03",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "48000000",
+          "draft27": "49000000",
+          "initial26": "48000000",
+          "old27": "48000000"
+        },
+        "xml2026Row": 477,
+        "filed2027": {
+          "page": 6,
+          "row": 76,
+          "annex": "3/03/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=6"
+        }
+      },
+      {
+        "authority": "04",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "17000",
+          "draft27": "20000",
+          "initial26": "17000",
+          "old27": "15000"
+        },
+        "xml2026Row": 544,
+        "filed2027": {
+          "page": 5,
+          "row": 46,
+          "annex": "3/04/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=5"
+        }
+      },
+      {
+        "authority": "04",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "3422246000",
+          "draft27": "527879000",
+          "initial26": "3422246000",
+          "old27": "3652695000"
+        },
+        "xml2026Row": 579,
+        "filed2027": {
+          "page": 6,
+          "row": 54,
+          "annex": "3/04/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=6"
+        }
+      },
+      {
+        "authority": "04",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "54000",
+          "draft27": "54000",
+          "initial26": "54000",
+          "old27": "58000"
+        },
+        "xml2026Row": 624,
+        "filed2027": {
+          "page": 6,
+          "row": 74,
+          "annex": "3/04/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=6"
+        }
+      },
+      {
+        "authority": "05",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "46257000",
+          "draft27": "53389000",
+          "initial26": "44350000",
+          "old27": "43998000"
+        },
+        "xml2026Row": 709,
+        "filed2027": {
+          "page": 4,
+          "row": 46,
+          "annex": "3/05/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20Constitutionala.pdf#page=4"
+        }
+      },
+      {
+        "authority": "13",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "1029063000",
+          "draft27": "922140000",
+          "initial26": "1322762000",
+          "old27": "840342000"
+        },
+        "xml2026Row": 1657,
+        "filed2027": {
+          "page": 11,
+          "row": 144,
+          "annex": "3/13/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=11"
+        }
+      },
+      {
+        "authority": "13",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "10979000",
+          "draft27": null,
+          "initial26": "9988000",
+          "old27": "11769000"
+        },
+        "xml2026Row": 1790,
+        "filed2027": {
+          "page": 12,
+          "row": 174,
+          "annex": "3/13/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=12"
+        }
+      },
+      {
+        "authority": "13",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "1121356000",
+          "draft27": "1152946000",
+          "initial26": "1103436000",
+          "old27": "1144066000"
+        },
+        "xml2026Row": 1867,
+        "filed2027": {
+          "page": 12,
+          "row": 194,
+          "annex": "3/13/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=12"
+        }
+      },
+      {
+        "authority": "13",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "45000000",
+          "draft27": "48000000",
+          "initial26": "45000000",
+          "old27": "47925000"
+        },
+        "xml2026Row": 1953,
+        "filed2027": {
+          "page": 13,
+          "row": 222,
+          "annex": "3/13/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+        }
+      },
+      {
+        "authority": "13",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "108197000",
+          "draft27": "103500000",
+          "initial26": "84287000",
+          "old27": "76008000"
+        },
+        "xml2026Row": 2009,
+        "filed2027": {
+          "page": 13,
+          "row": 232,
+          "annex": "3/13/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+        }
+      },
+      {
+        "authority": "13",
+        "function": "81",
+        "valuesRon": {
+          "prelim26": null,
+          "draft27": "713000",
+          "initial26": "125000",
+          "old27": "713000"
+        },
+        "xml2026Row": 2033,
+        "filed2027": {
+          "page": 13,
+          "row": 246,
+          "annex": "3/13/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+        }
+      },
+      {
+        "authority": "13",
+        "function": "85",
+        "valuesRon": {
+          "prelim26": "67753000",
+          "draft27": "55392000",
+          "initial26": "116066000",
+          "old27": "42820000"
+        },
+        "xml2026Row": 2044,
+        "filed2027": {
+          "page": 14,
+          "row": 254,
+          "annex": "3/13/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=14"
+        }
+      },
+      {
+        "authority": "06",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "12944000",
+          "draft27": "14538000",
+          "initial26": "14869000",
+          "old27": "14960000"
+        },
+        "xml2026Row": 816,
+        "filed2027": {
+          "page": 4,
+          "row": 38,
+          "annex": "3/06/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Legislativ.pdf#page=4"
+        }
+      },
+      {
+        "authority": "07",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "477142000",
+          "draft27": "562998000",
+          "initial26": "557791000",
+          "old27": "570274000"
+        },
+        "xml2026Row": 960,
+        "filed2027": {
+          "page": 5,
+          "row": 80,
+          "annex": "3/07/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20de%20Conturi.pdf#page=5"
+        }
+      },
+      {
+        "authority": "08",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "83970000",
+          "draft27": "79581000",
+          "initial26": "99009000",
+          "old27": "84396000"
+        },
+        "xml2026Row": 1113,
+        "filed2027": {
+          "page": 4,
+          "row": 38,
+          "annex": "3/08/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Concurentei.pdf#page=4"
+        }
+      },
+      {
+        "authority": "09",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "23337000",
+          "draft27": "24962000",
+          "initial26": "24249000",
+          "old27": "25722000"
+        },
+        "xml2026Row": 1222,
+        "filed2027": {
+          "page": 4,
+          "row": 36,
+          "annex": "3/09/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Avocatul%20Poporului.pdf#page=4"
+        }
+      },
+      {
+        "authority": "10",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "26374000",
+          "draft27": "26749000",
+          "initial26": "27846000",
+          "old27": "29657000"
+        },
+        "xml2026Row": 1314,
+        "filed2027": {
+          "page": 4,
+          "row": 32,
+          "annex": "3/10/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=4"
+        }
+      },
+      {
+        "authority": "11",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "56148000",
+          "draft27": "76027000",
+          "initial26": "47772000",
+          "old27": "88036000"
+        },
+        "xml2026Row": 1419,
+        "filed2027": {
+          "page": 4,
+          "row": 42,
+          "annex": "3/11/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=4"
+        }
+      },
+      {
+        "authority": "19",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "476163000",
+          "draft27": "337113000",
+          "initial26": "463232000",
+          "old27": "335618000"
+        },
+        "xml2026Row": 4332,
+        "filed2027": {
+          "page": 13,
+          "row": 224,
+          "annex": "3/19/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=13"
+        }
+      },
+      {
+        "authority": "19",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "25158307000",
+          "draft27": "25432586000",
+          "initial26": "24319154000",
+          "old27": "23985243000"
+        },
+        "xml2026Row": 4436,
+        "filed2027": {
+          "page": 14,
+          "row": 252,
+          "annex": "3/19/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=14"
+        }
+      },
+      {
+        "authority": "19",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "352763000",
+          "draft27": "422427000",
+          "initial26": "367994000",
+          "old27": "385277000"
+        },
+        "xml2026Row": 4638,
+        "filed2027": {
+          "page": 15,
+          "row": 298,
+          "annex": "3/19/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+        }
+      },
+      {
+        "authority": "19",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "143393000",
+          "draft27": "179948000",
+          "initial26": "146393000",
+          "old27": "145000000"
+        },
+        "xml2026Row": 4693,
+        "filed2027": {
+          "page": 15,
+          "row": 324,
+          "annex": "3/19/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+        }
+      },
+      {
+        "authority": "19",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "10014839000",
+          "draft27": "10973975000",
+          "initial26": "9475778000",
+          "old27": "10235983000"
+        },
+        "xml2026Row": 4710,
+        "filed2027": {
+          "page": 15,
+          "row": 334,
+          "annex": "3/19/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+        }
+      },
+      {
+        "authority": "14",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "1471497000",
+          "draft27": "1596595000",
+          "initial26": "1533687000",
+          "old27": "1609429000"
+        },
+        "xml2026Row": 2217,
+        "filed2027": {
+          "page": 7,
+          "row": 60,
+          "annex": "3/14/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+        }
+      },
+      {
+        "authority": "14",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "12500000",
+          "draft27": "13300000",
+          "initial26": "13300000",
+          "old27": "13528000"
+        },
+        "xml2026Row": 2310,
+        "filed2027": {
+          "page": 7,
+          "row": 84,
+          "annex": "3/14/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+        }
+      },
+      {
+        "authority": "14",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "37762000",
+          "draft27": "39892000",
+          "initial26": "42360000",
+          "old27": "46170000"
+        },
+        "xml2026Row": 2332,
+        "filed2027": {
+          "page": 7,
+          "row": 94,
+          "annex": "3/14/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+        }
+      },
+      {
+        "authority": "22",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "104448000",
+          "draft27": "100978000",
+          "initial26": "87040000",
+          "old27": "93450000"
+        },
+        "xml2026Row": 5343,
+        "filed2027": {
+          "page": 10,
+          "row": 186,
+          "annex": "3/22/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=10"
+        }
+      },
+      {
+        "authority": "22",
+        "function": "83",
+        "valuesRon": {
+          "prelim26": "24431934000",
+          "draft27": "24308307000",
+          "initial26": "26094343000",
+          "old27": "24883443000"
+        },
+        "xml2026Row": 5360,
+        "filed2027": {
+          "page": 10,
+          "row": 196,
+          "annex": "3/22/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=10"
+        }
+      },
+      {
+        "authority": "22",
+        "function": "86",
+        "valuesRon": {
+          "prelim26": "267662000",
+          "draft27": "252813000",
+          "initial26": "322251000",
+          "old27": "309937000"
+        },
+        "xml2026Row": 5511,
+        "filed2027": {
+          "page": 11,
+          "row": 246,
+          "annex": "3/22/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=11"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "9873000",
+          "draft27": "8438000",
+          "initial26": "9712000",
+          "old27": "9728000"
+        },
+        "xml2026Row": 3676,
+        "filed2027": {
+          "page": 13,
+          "row": 108,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "34718000",
+          "draft27": "35394000",
+          "initial26": "19323000",
+          "old27": "20973000"
+        },
+        "xml2026Row": 3722,
+        "filed2027": {
+          "page": 13,
+          "row": 128,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "60",
+        "valuesRon": {
+          "prelim26": "34455966000",
+          "draft27": "29985798000",
+          "initial26": "34331037000",
+          "old27": "44362247000"
+        },
+        "xml2026Row": 3768,
+        "filed2027": {
+          "page": 13,
+          "row": 138,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "1326989000",
+          "draft27": "1300196000",
+          "initial26": "1420564000",
+          "old27": "1721406000"
+        },
+        "xml2026Row": 3846,
+        "filed2027": {
+          "page": 14,
+          "row": 178,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=14"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "1389759000",
+          "draft27": "1400095000",
+          "initial26": "1442327000",
+          "old27": "1731638000"
+        },
+        "xml2026Row": 3914,
+        "filed2027": {
+          "page": 14,
+          "row": 202,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=14"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "66",
+        "valuesRon": {
+          "prelim26": "463761000",
+          "draft27": "493006000",
+          "initial26": "494659000",
+          "old27": "656425000"
+        },
+        "xml2026Row": 3981,
+        "filed2027": {
+          "page": 15,
+          "row": 236,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=15"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "161952000",
+          "draft27": "180600000",
+          "initial26": "131054000",
+          "old27": "224601000"
+        },
+        "xml2026Row": 4039,
+        "filed2027": {
+          "page": 16,
+          "row": 264,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "6451473000",
+          "draft27": "7127022000",
+          "initial26": "6445815000",
+          "old27": "7394499000"
+        },
+        "xml2026Row": 4060,
+        "filed2027": {
+          "page": 16,
+          "row": 278,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+        }
+      },
+      {
+        "authority": "18",
+        "function": "70",
+        "valuesRon": {
+          "prelim26": "5000000",
+          "draft27": "1000000",
+          "initial26": "5000000",
+          "old27": "10000000"
+        },
+        "xml2026Row": 4108,
+        "filed2027": {
+          "page": 16,
+          "row": 300,
+          "annex": "3/18/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+        }
+      },
+      {
+        "authority": "27",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "1176133000",
+          "draft27": "1530483000",
+          "initial26": "1298028000",
+          "old27": "1476021000"
+        },
+        "xml2026Row": 7924,
+        "filed2027": {
+          "page": 8,
+          "row": 120,
+          "annex": "3/27/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Culturii.pdf#page=8"
+        }
+      },
+      {
+        "authority": "24",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "3000",
+          "draft27": "3000",
+          "initial26": "3000",
+          "old27": "3000"
+        },
+        "xml2026Row": 6416,
+        "filed2027": {
+          "page": 13,
+          "row": 258,
+          "annex": "3/24/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+        }
+      },
+      {
+        "authority": "24",
+        "function": "66",
+        "valuesRon": {
+          "prelim26": "6000000",
+          "draft27": "5000000",
+          "initial26": "6000000",
+          "old27": "6265000"
+        },
+        "xml2026Row": 6439,
+        "filed2027": {
+          "page": 13,
+          "row": 266,
+          "annex": "3/24/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+        }
+      },
+      {
+        "authority": "24",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "107000000",
+          "draft27": "130000000",
+          "initial26": "107000000",
+          "old27": "93975000"
+        },
+        "xml2026Row": 6460,
+        "filed2027": {
+          "page": 13,
+          "row": 276,
+          "annex": "3/24/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+        }
+      },
+      {
+        "authority": "24",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "800000000",
+          "draft27": "900000000",
+          "initial26": "800000000",
+          "old27": "1200000000"
+        },
+        "xml2026Row": 6477,
+        "filed2027": {
+          "page": 13,
+          "row": 286,
+          "annex": "3/24/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+        }
+      },
+      {
+        "authority": "24",
+        "function": "84",
+        "valuesRon": {
+          "prelim26": "44960485000",
+          "draft27": "27375958000",
+          "initial26": "41101378000",
+          "old27": "32994920000"
+        },
+        "xml2026Row": 6551,
+        "filed2027": {
+          "page": 14,
+          "row": 296,
+          "annex": "3/24/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=14"
+        }
+      },
+      {
+        "authority": "25",
+        "function": "53",
+        "valuesRon": {
+          "prelim26": "2288446000",
+          "draft27": "1796073000",
+          "initial26": "2701420000",
+          "old27": "1931639000"
+        },
+        "xml2026Row": 7039,
+        "filed2027": {
+          "page": 12,
+          "row": 200,
+          "annex": "3/25/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=12"
+        }
+      },
+      {
+        "authority": "25",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "53186518000",
+          "draft27": "49193626000",
+          "initial26": "54739997000",
+          "old27": "52039782000"
+        },
+        "xml2026Row": 7201,
+        "filed2027": {
+          "page": 12,
+          "row": 226,
+          "annex": "3/25/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=12"
+        }
+      },
+      {
+        "authority": "25",
+        "function": "66",
+        "valuesRon": {
+          "prelim26": "2450000",
+          "draft27": "3450000",
+          "initial26": "2500000",
+          "old27": "2500000"
+        },
+        "xml2026Row": 7389,
+        "filed2027": {
+          "page": 13,
+          "row": 260,
+          "annex": "3/25/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=13"
+        }
+      },
+      {
+        "authority": "25",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "69705000",
+          "draft27": "71710000",
+          "initial26": "74136000",
+          "old27": "77040000"
+        },
+        "xml2026Row": 7406,
+        "filed2027": {
+          "page": 13,
+          "row": 270,
+          "annex": "3/25/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=13"
+        }
+      },
+      {
+        "authority": "54",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "10861014000",
+          "draft27": "4934016000",
+          "initial26": "10843167000",
+          "old27": "8411889000"
+        },
+        "xml2026Row": 12009,
+        "filed2027": {
+          "page": 11,
+          "row": 198,
+          "annex": "3/54/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=11"
+        }
+      },
+      {
+        "authority": "54",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "145000",
+          "draft27": "150000",
+          "initial26": "150000",
+          "old27": null
+        },
+        "xml2026Row": 12190,
+        "filed2027": {
+          "page": 11,
+          "row": 228,
+          "annex": "3/54/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=11"
+        }
+      },
+      {
+        "authority": "54",
+        "function": "74",
+        "valuesRon": {
+          "prelim26": "3472472000",
+          "draft27": "3067500000",
+          "initial26": "1563148000",
+          "old27": "5510000000"
+        },
+        "xml2026Row": 12220,
+        "filed2027": {
+          "page": 12,
+          "row": 238,
+          "annex": "3/54/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=12"
+        }
+      },
+      {
+        "authority": "54",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "30902000",
+          "draft27": "40000000",
+          "initial26": "220902000",
+          "old27": null
+        },
+        "xml2026Row": 12265,
+        "filed2027": {
+          "page": 12,
+          "row": 252,
+          "annex": "3/54/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=12"
+        }
+      },
+      {
+        "authority": "20",
+        "function": "56",
+        "valuesRon": {
+          "prelim26": "34888622000",
+          "draft27": "41012588000",
+          "initial26": "31419238000",
+          "old27": "34571044000"
+        },
+        "xml2026Row": 4902,
+        "filed2027": {
+          "page": 8,
+          "row": 140,
+          "annex": "3/20/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=8"
+        }
+      },
+      {
+        "authority": "20",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "47000000",
+          "draft27": "49000000",
+          "initial26": "47000000",
+          "old27": "59187000"
+        },
+        "xml2026Row": 4959,
+        "filed2027": {
+          "page": 9,
+          "row": 148,
+          "annex": "3/20/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+        }
+      },
+      {
+        "authority": "20",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "3517000",
+          "draft27": "4105000",
+          "initial26": "4108000",
+          "old27": "5488000"
+        },
+        "xml2026Row": 4974,
+        "filed2027": {
+          "page": 9,
+          "row": 156,
+          "annex": "3/20/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+        }
+      },
+      {
+        "authority": "20",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "60632991000",
+          "draft27": "58305153000",
+          "initial26": "61429678000",
+          "old27": "61140915000"
+        },
+        "xml2026Row": 5003,
+        "filed2027": {
+          "page": 9,
+          "row": 172,
+          "annex": "3/20/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+        }
+      },
+      {
+        "authority": "16",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "8645219000",
+          "draft27": "10063524000",
+          "initial26": "9180347000",
+          "old27": "9123983000"
+        },
+        "xml2026Row": 3042,
+        "filed2027": {
+          "page": 8,
+          "row": 140,
+          "annex": "3/16/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=8"
+        }
+      },
+      {
+        "authority": "16",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "1906203000",
+          "draft27": "4260956000",
+          "initial26": "2858263000",
+          "old27": "3038350000"
+        },
+        "xml2026Row": 3177,
+        "filed2027": {
+          "page": 9,
+          "row": 170,
+          "annex": "3/16/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=9"
+        }
+      },
+      {
+        "authority": "65",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "35335160000",
+          "draft27": "60532845000",
+          "initial26": "46681218000",
+          "old27": "41134983000"
+        },
+        "xml2026Row": 12695,
+        "filed2027": {
+          "page": 8,
+          "row": 118,
+          "annex": "3/65/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=8"
+        }
+      },
+      {
+        "authority": "65",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "4249379000",
+          "draft27": "1875400000",
+          "initial26": "1763123000",
+          "old27": "560100000"
+        },
+        "xml2026Row": 12754,
+        "filed2027": {
+          "page": 8,
+          "row": 136,
+          "annex": "3/65/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=8"
+        }
+      },
+      {
+        "authority": "65",
+        "function": "55",
+        "valuesRon": {
+          "prelim26": "63488899000",
+          "draft27": "69180965000",
+          "initial26": "60433649000",
+          "old27": "65529742000"
+        },
+        "xml2026Row": 12786,
+        "filed2027": {
+          "page": 9,
+          "row": 152,
+          "annex": "3/65/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+        }
+      },
+      {
+        "authority": "65",
+        "function": "56",
+        "valuesRon": {
+          "prelim26": null,
+          "draft27": null,
+          "initial26": null,
+          "old27": null
+        },
+        "xml2026Row": null,
+        "filed2027": {
+          "page": 9,
+          "row": 168,
+          "annex": "3/65/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+        }
+      },
+      {
+        "authority": "65",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "2758868000",
+          "draft27": "4348343000",
+          "initial26": "2960963000",
+          "old27": "1400768000"
+        },
+        "xml2026Row": 12857,
+        "filed2027": {
+          "page": 9,
+          "row": 176,
+          "annex": "3/65/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+        }
+      },
+      {
+        "authority": "35",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "288111000",
+          "draft27": "351721000",
+          "initial26": "315511000",
+          "old27": "252593000"
+        },
+        "xml2026Row": 9276,
+        "filed2027": {
+          "page": 9,
+          "row": 136,
+          "annex": "3/35/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=9"
+        }
+      },
+      {
+        "authority": "35",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "482925000",
+          "draft27": "1778896000",
+          "initial26": "1327184000",
+          "old27": "900924000"
+        },
+        "xml2026Row": 9377,
+        "filed2027": {
+          "page": 10,
+          "row": 160,
+          "annex": "3/35/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+        }
+      },
+      {
+        "authority": "35",
+        "function": "81",
+        "valuesRon": {
+          "prelim26": "15164000",
+          "draft27": "10000000",
+          "initial26": "10000000",
+          "old27": "10000000"
+        },
+        "xml2026Row": 9418,
+        "filed2027": {
+          "page": 10,
+          "row": 176,
+          "annex": "3/35/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+        }
+      },
+      {
+        "authority": "35",
+        "function": "82",
+        "valuesRon": {
+          "prelim26": "243355000",
+          "draft27": "158000000",
+          "initial26": "500000000",
+          "old27": "190850000"
+        },
+        "xml2026Row": 9433,
+        "filed2027": {
+          "page": 10,
+          "row": 184,
+          "annex": "3/35/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+        }
+      },
+      {
+        "authority": "35",
+        "function": "85",
+        "valuesRon": {
+          "prelim26": "812746000",
+          "draft27": "56000000",
+          "initial26": "1475223000",
+          "old27": "75000000"
+        },
+        "xml2026Row": 9463,
+        "filed2027": {
+          "page": 10,
+          "row": 198,
+          "annex": "3/35/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+        }
+      },
+      {
+        "authority": "35",
+        "function": "86",
+        "valuesRon": {
+          "prelim26": null,
+          "draft27": "5000000",
+          "initial26": "5000000",
+          "old27": "5000000"
+        },
+        "xml2026Row": 9517,
+        "filed2027": {
+          "page": 11,
+          "row": 212,
+          "annex": "3/35/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=11"
+        }
+      },
+      {
+        "authority": "35",
+        "function": "87",
+        "valuesRon": {
+          "prelim26": "12908000",
+          "draft27": "59729000",
+          "initial26": "44000000",
+          "old27": "38175000"
+        },
+        "xml2026Row": 9532,
+        "filed2027": {
+          "page": 11,
+          "row": 220,
+          "annex": "3/35/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=11"
+        }
+      },
+      {
+        "authority": "36",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "2574700000",
+          "draft27": "122433000",
+          "initial26": "2947260000",
+          "old27": "60968000"
+        },
+        "xml2026Row": 9668,
+        "filed2027": {
+          "page": 8,
+          "row": 94,
+          "annex": "3/36/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+        }
+      },
+      {
+        "authority": "36",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "1009481000",
+          "draft27": "1009917000",
+          "initial26": "2009481000",
+          "old27": "10098000"
+        },
+        "xml2026Row": 9755,
+        "filed2027": {
+          "page": 8,
+          "row": 118,
+          "annex": "3/36/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+        }
+      },
+      {
+        "authority": "36",
+        "function": "81",
+        "valuesRon": {
+          "prelim26": "2237874000",
+          "draft27": "497204000",
+          "initial26": "386325000",
+          "old27": "355060000"
+        },
+        "xml2026Row": 9779,
+        "filed2027": {
+          "page": 8,
+          "row": 132,
+          "annex": "3/36/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+        }
+      },
+      {
+        "authority": "36",
+        "function": "86",
+        "valuesRon": {
+          "prelim26": "99000000",
+          "draft27": "139227000",
+          "initial26": "110000000",
+          "old27": "172190000"
+        },
+        "xml2026Row": 9796,
+        "filed2027": {
+          "page": 8,
+          "row": 142,
+          "annex": "3/36/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+        }
+      },
+      {
+        "authority": "17",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "341977000",
+          "draft27": "375000000",
+          "initial26": "276400000",
+          "old27": "295000000"
+        },
+        "xml2026Row": 3335,
+        "filed2027": {
+          "page": 9,
+          "row": 132,
+          "annex": "3/17/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=9"
+        }
+      },
+      {
+        "authority": "17",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "3849117000",
+          "draft27": "3881715000",
+          "initial26": "4016555000",
+          "old27": "3744116000"
+        },
+        "xml2026Row": 3385,
+        "filed2027": {
+          "page": 9,
+          "row": 142,
+          "annex": "3/17/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=9"
+        }
+      },
+      {
+        "authority": "17",
+        "function": "66",
+        "valuesRon": {
+          "prelim26": "7040000",
+          "draft27": "11500000",
+          "initial26": "7500000",
+          "old27": "5500000"
+        },
+        "xml2026Row": 3506,
+        "filed2027": {
+          "page": 10,
+          "row": 178,
+          "annex": "3/17/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=10"
+        }
+      },
+      {
+        "authority": "17",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "27004000",
+          "draft27": "30394000",
+          "initial26": "25553000",
+          "old27": "25632000"
+        },
+        "xml2026Row": 3527,
+        "filed2027": {
+          "page": 10,
+          "row": 188,
+          "annex": "3/17/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=10"
+        }
+      },
+      {
+        "authority": "15",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "160267000",
+          "draft27": "339823000",
+          "initial26": "286164000",
+          "old27": "290116000"
+        },
+        "xml2026Row": 2579,
+        "filed2027": {
+          "page": 10,
+          "row": 182,
+          "annex": "3/15/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=10"
+        }
+      },
+      {
+        "authority": "15",
+        "function": "70",
+        "valuesRon": {
+          "prelim26": "12002417000",
+          "draft27": "8333201000",
+          "initial26": "11111083000",
+          "old27": "11009239000"
+        },
+        "xml2026Row": 2682,
+        "filed2027": {
+          "page": 11,
+          "row": 208,
+          "annex": "3/15/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=11"
+        }
+      },
+      {
+        "authority": "15",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "10454595000",
+          "draft27": "160699000",
+          "initial26": "11098544000",
+          "old27": "149328000"
+        },
+        "xml2026Row": 2762,
+        "filed2027": {
+          "page": 11,
+          "row": 230,
+          "annex": "3/15/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=11"
+        }
+      },
+      {
+        "authority": "29",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "2262709000",
+          "draft27": "2433904000",
+          "initial26": "2286411000",
+          "old27": "1845720000"
+        },
+        "xml2026Row": 8147,
+        "filed2027": {
+          "page": 6,
+          "row": 94,
+          "annex": "3/29/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=6"
+        }
+      },
+      {
+        "authority": "29",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "178000",
+          "draft27": "200000",
+          "initial26": "178000",
+          "old27": "190000"
+        },
+        "xml2026Row": 8249,
+        "filed2027": {
+          "page": 7,
+          "row": 122,
+          "annex": "3/29/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=7"
+        }
+      },
+      {
+        "authority": "26",
+        "function": "56",
+        "valuesRon": {
+          "prelim26": null,
+          "draft27": "749156000",
+          "initial26": null,
+          "old27": null
+        },
+        "xml2026Row": null,
+        "filed2027": {
+          "page": 9,
+          "row": 174,
+          "annex": "3/26/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=9"
+        }
+      },
+      {
+        "authority": "26",
+        "function": "66",
+        "valuesRon": {
+          "prelim26": "23120558000",
+          "draft27": "18224189000",
+          "initial26": "22279097000",
+          "old27": "20416810000"
+        },
+        "xml2026Row": 7634,
+        "filed2027": {
+          "page": 9,
+          "row": 182,
+          "annex": "3/26/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=9"
+        }
+      },
+      {
+        "authority": "23",
+        "function": "70",
+        "valuesRon": {
+          "prelim26": "1327822000",
+          "draft27": "497465000",
+          "initial26": "1306349000",
+          "old27": "517572000"
+        },
+        "xml2026Row": 5798,
+        "filed2027": {
+          "page": 13,
+          "row": 222,
+          "annex": "3/23/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=13"
+        }
+      },
+      {
+        "authority": "23",
+        "function": "74",
+        "valuesRon": {
+          "prelim26": "4614881000",
+          "draft27": "1023622000",
+          "initial26": "3975284000",
+          "old27": "925944000"
+        },
+        "xml2026Row": 5842,
+        "filed2027": {
+          "page": 13,
+          "row": 242,
+          "annex": "3/23/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=13"
+        }
+      },
+      {
+        "authority": "23",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "187766000",
+          "draft27": "113186000",
+          "initial26": "208543000",
+          "old27": "162000000"
+        },
+        "xml2026Row": 6063,
+        "filed2027": {
+          "page": 14,
+          "row": 280,
+          "annex": "3/23/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=14"
+        }
+      },
+      {
+        "authority": "23",
+        "function": "83",
+        "valuesRon": {
+          "prelim26": "372735000",
+          "draft27": "460789000",
+          "initial26": "327217000",
+          "old27": "317828000"
+        },
+        "xml2026Row": 6102,
+        "filed2027": {
+          "page": 15,
+          "row": 298,
+          "annex": "3/23/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=15"
+        }
+      },
+      {
+        "authority": "31",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "4175332000",
+          "draft27": "3452455000",
+          "initial26": "3869315000",
+          "old27": "3411424000"
+        },
+        "xml2026Row": 8496,
+        "filed2027": {
+          "page": 7,
+          "row": 88,
+          "annex": "3/31/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=7"
+        }
+      },
+      {
+        "authority": "31",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "81936000",
+          "draft27": "85000000",
+          "initial26": "82000000",
+          "old27": "93500000"
+        },
+        "xml2026Row": 8577,
+        "filed2027": {
+          "page": 8,
+          "row": 114,
+          "annex": "3/31/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=8"
+        }
+      },
+      {
+        "authority": "31",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "1337689000",
+          "draft27": "1482845000",
+          "initial26": "1230725000",
+          "old27": "1342700000"
+        },
+        "xml2026Row": 8598,
+        "filed2027": {
+          "page": 8,
+          "row": 126,
+          "annex": "3/31/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=8"
+        }
+      },
+      {
+        "authority": "32",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "798861000",
+          "draft27": "845000000",
+          "initial26": "798000000",
+          "old27": "796620000"
+        },
+        "xml2026Row": 8675,
+        "filed2027": {
+          "page": 4,
+          "row": 32,
+          "annex": "3/32/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=4"
+        }
+      },
+      {
+        "authority": "32",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "4980000",
+          "draft27": "5800000",
+          "initial26": "4520000",
+          "old27": "4814000"
+        },
+        "xml2026Row": 8704,
+        "filed2027": {
+          "page": 5,
+          "row": 50,
+          "annex": "3/32/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=5"
+        }
+      },
+      {
+        "authority": "33",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "417865000",
+          "draft27": "432074000",
+          "initial26": "403722000",
+          "old27": "420720000"
+        },
+        "xml2026Row": 8787,
+        "filed2027": {
+          "page": 6,
+          "row": 68,
+          "annex": "3/33/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=6"
+        }
+      },
+      {
+        "authority": "33",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "1281000",
+          "draft27": "1769000",
+          "initial26": "1570000",
+          "old27": "1674000"
+        },
+        "xml2026Row": 8840,
+        "filed2027": {
+          "page": 6,
+          "row": 94,
+          "annex": "3/33/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=6"
+        }
+      },
+      {
+        "authority": "34",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "1474761000",
+          "draft27": "1156973000",
+          "initial26": "1516972000",
+          "old27": "1333608000"
+        },
+        "xml2026Row": 8983,
+        "filed2027": {
+          "page": 7,
+          "row": 102,
+          "annex": "3/34/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=7"
+        }
+      },
+      {
+        "authority": "34",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "5671000",
+          "draft27": "6934000",
+          "initial26": "5671000",
+          "old27": "5186000"
+        },
+        "xml2026Row": 9083,
+        "filed2027": {
+          "page": 7,
+          "row": 132,
+          "annex": "3/34/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=7"
+        }
+      },
+      {
+        "authority": "42",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "12202000",
+          "draft27": "35971000",
+          "initial26": "35622000",
+          "old27": "13342000"
+        },
+        "xml2026Row": 10626,
+        "filed2027": {
+          "page": 4,
+          "row": 44,
+          "annex": "3/42/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=4"
+        }
+      },
+      {
+        "authority": "37",
+        "function": "53",
+        "valuesRon": {
+          "prelim26": "464262000",
+          "draft27": "411589000",
+          "initial26": "485939000",
+          "old27": "426531000"
+        },
+        "xml2026Row": 9944,
+        "filed2027": {
+          "page": 7,
+          "row": 92,
+          "annex": "3/37/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=7"
+        }
+      },
+      {
+        "authority": "37",
+        "function": "66",
+        "valuesRon": {
+          "prelim26": "55273000",
+          "draft27": "72975000",
+          "initial26": "68580000",
+          "old27": "69155000"
+        },
+        "xml2026Row": 10055,
+        "filed2027": {
+          "page": 8,
+          "row": 118,
+          "annex": "3/37/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+        }
+      },
+      {
+        "authority": "37",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "5089000",
+          "draft27": "5250000",
+          "initial26": "4958000",
+          "old27": "5100000"
+        },
+        "xml2026Row": 10080,
+        "filed2027": {
+          "page": 8,
+          "row": 132,
+          "annex": "3/37/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+        }
+      },
+      {
+        "authority": "37",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "541000",
+          "draft27": "600000",
+          "initial26": "588000",
+          "old27": "627000"
+        },
+        "xml2026Row": 10096,
+        "filed2027": {
+          "page": 8,
+          "row": 144,
+          "annex": "3/37/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+        }
+      },
+      {
+        "authority": "44",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "32615000",
+          "draft27": "39446000",
+          "initial26": "35100000",
+          "old27": "35252000"
+        },
+        "xml2026Row": 10827,
+        "filed2027": {
+          "page": 4,
+          "row": 34,
+          "annex": "3/44/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Institutul%20Cultural%20Roman.pdf#page=4"
+        }
+      },
+      {
+        "authority": "47",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "150427000",
+          "draft27": "214992000",
+          "initial26": "152574000",
+          "old27": "161570000"
+        },
+        "xml2026Row": 11043,
+        "filed2027": {
+          "page": 7,
+          "row": 74,
+          "annex": "3/47/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=7"
+        }
+      },
+      {
+        "authority": "47",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": null,
+          "draft27": "4458025000",
+          "initial26": null,
+          "old27": null
+        },
+        "xml2026Row": null,
+        "filed2027": {
+          "page": 8,
+          "row": 100,
+          "annex": "3/47/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=8"
+        }
+      },
+      {
+        "authority": "47",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "117705000",
+          "draft27": "133072000",
+          "initial26": "117543000",
+          "old27": "122377000"
+        },
+        "xml2026Row": 11133,
+        "filed2027": {
+          "page": 8,
+          "row": 112,
+          "annex": "3/47/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=8"
+        }
+      },
+      {
+        "authority": "51",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "12961000",
+          "draft27": "16583000",
+          "initial26": "14886000",
+          "old27": "13488000"
+        },
+        "xml2026Row": 11560,
+        "filed2027": {
+          "page": 4,
+          "row": 38,
+          "annex": "3/51/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=4"
+        }
+      },
+      {
+        "authority": "52",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "18542000",
+          "draft27": "41005000",
+          "initial26": "22109000",
+          "old27": "37409000"
+        },
+        "xml2026Row": 11664,
+        "filed2027": {
+          "page": 4,
+          "row": 32,
+          "annex": "3/52/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=4"
+        }
+      },
+      {
+        "authority": "53",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "24230000",
+          "draft27": "31850000",
+          "initial26": "25045000",
+          "old27": "23799000"
+        },
+        "xml2026Row": 11756,
+        "filed2027": {
+          "page": 4,
+          "row": 24,
+          "annex": "3/53/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4"
+        }
+      },
+      {
+        "authority": "40",
+        "function": "61",
+        "valuesRon": {
+          "prelim26": "139073000",
+          "draft27": "140600000",
+          "initial26": "138400000",
+          "old27": "146421000"
+        },
+        "xml2026Row": 10404,
+        "filed2027": {
+          "page": 5,
+          "row": 42,
+          "annex": "3/40/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=5"
+        }
+      },
+      {
+        "authority": "40",
+        "function": "80",
+        "valuesRon": {
+          "prelim26": "51327000",
+          "draft27": "60975000",
+          "initial26": "52000000",
+          "old27": "56225000"
+        },
+        "xml2026Row": 10440,
+        "filed2027": {
+          "page": 6,
+          "row": 56,
+          "annex": "3/40/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=6"
+        }
+      },
+      {
+        "authority": "56",
+        "function": "53",
+        "valuesRon": {
+          "prelim26": "10899000",
+          "draft27": "11299000",
+          "initial26": "11136000",
+          "old27": "11444000"
+        },
+        "xml2026Row": 12421,
+        "filed2027": {
+          "page": 4,
+          "row": 28,
+          "annex": "3/56/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=4"
+        }
+      },
+      {
+        "authority": "30",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "42837000",
+          "draft27": "23151000",
+          "initial26": "44689000",
+          "old27": "22766000"
+        },
+        "xml2026Row": 8336,
+        "filed2027": {
+          "page": 4,
+          "row": 38,
+          "annex": "3/30/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4"
+        }
+      },
+      {
+        "authority": "48",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "69581000",
+          "draft27": "108535000",
+          "initial26": "86195000",
+          "old27": "74617000"
+        },
+        "xml2026Row": 11261,
+        "filed2027": {
+          "page": 4,
+          "row": 44,
+          "annex": "3/48/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=4"
+        }
+      },
+      {
+        "authority": "48",
+        "function": "54",
+        "valuesRon": {
+          "prelim26": "193738000",
+          "draft27": "218788000",
+          "initial26": "219200000",
+          "old27": "222850000"
+        },
+        "xml2026Row": 11301,
+        "filed2027": {
+          "page": 5,
+          "row": 66,
+          "annex": "3/48/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=5"
+        }
+      },
+      {
+        "authority": "50",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "6276000",
+          "draft27": "7845000",
+          "initial26": "6286000",
+          "old27": "6498000"
+        },
+        "xml2026Row": 11470,
+        "filed2027": {
+          "page": 3,
+          "row": 20,
+          "annex": "3/50/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=3"
+        }
+      },
+      {
+        "authority": "38",
+        "function": "83",
+        "valuesRon": {
+          "prelim26": "1291353000",
+          "draft27": "1866379000",
+          "initial26": "1438061000",
+          "old27": "1466194000"
+        },
+        "xml2026Row": 10193,
+        "filed2027": {
+          "page": 6,
+          "row": 74,
+          "annex": "3/38/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=6"
+        }
+      },
+      {
+        "authority": "43",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "26810000",
+          "draft27": "28618000",
+          "initial26": "27874000",
+          "old27": "29687000"
+        },
+        "xml2026Row": 10737,
+        "filed2027": {
+          "page": 4,
+          "row": 36,
+          "annex": "3/43/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=4"
+        }
+      },
+      {
+        "authority": "45",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "452142000",
+          "draft27": "480000000",
+          "initial26": "470000000",
+          "old27": "500550000"
+        },
+        "xml2026Row": 10884,
+        "filed2027": {
+          "page": 3,
+          "row": 12,
+          "annex": "3/45/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3"
+        }
+      },
+      {
+        "authority": "46",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "483202000",
+          "draft27": "550000000",
+          "initial26": "500000000",
+          "old27": "532500000"
+        },
+        "xml2026Row": 10923,
+        "filed2027": {
+          "page": 3,
+          "row": 14,
+          "annex": "3/46/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3"
+        }
+      },
+      {
+        "authority": "41",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "13334000",
+          "draft27": "16063000",
+          "initial26": "15122000",
+          "old27": "14089000"
+        },
+        "xml2026Row": 10519,
+        "filed2027": {
+          "page": 4,
+          "row": 28,
+          "annex": "3/41/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4"
+        }
+      },
+      {
+        "authority": "39",
+        "function": "68",
+        "valuesRon": {
+          "prelim26": "3801000",
+          "draft27": "4328000",
+          "initial26": "4125000",
+          "old27": "4291000"
+        },
+        "xml2026Row": 10312,
+        "filed2027": {
+          "page": 4,
+          "row": 28,
+          "annex": "3/39/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=4"
+        }
+      },
+      {
+        "authority": "55",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "29438000",
+          "draft27": "32913000",
+          "initial26": "30700000",
+          "old27": "32697000"
+        },
+        "xml2026Row": 12330,
+        "filed2027": {
+          "page": 4,
+          "row": 26,
+          "annex": "3/55/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4"
+        }
+      },
+      {
+        "authority": "49",
+        "function": "65",
+        "valuesRon": {
+          "prelim26": "15000000",
+          "draft27": "19015000",
+          "initial26": "15537000",
+          "old27": "23635000"
+        },
+        "xml2026Row": 11374,
+        "filed2027": {
+          "page": 4,
+          "row": 34,
+          "annex": "3/49/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4"
+        }
+      },
+      {
+        "authority": "49",
+        "function": "67",
+        "valuesRon": {
+          "prelim26": "2758738000",
+          "draft27": "2897835000",
+          "initial26": "2788798000",
+          "old27": "2613608000"
+        },
+        "xml2026Row": 11389,
+        "filed2027": {
+          "page": 4,
+          "row": 44,
+          "annex": "3/49/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4"
+        }
+      },
+      {
+        "authority": "58",
+        "function": "51",
+        "valuesRon": {
+          "prelim26": "4209000",
+          "draft27": "4483000",
+          "initial26": "4850000",
+          "old27": "4840000"
+        },
+        "xml2026Row": 12497,
+        "filed2027": {
+          "page": 4,
+          "row": 24,
+          "annex": "3/58/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20de%20monitorizare%20a%20implementarii%20Conventiei.pdf#page=4"
+        }
+      }
+    ]
+  }
+}

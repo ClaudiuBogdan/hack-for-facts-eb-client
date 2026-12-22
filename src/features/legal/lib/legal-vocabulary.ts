@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro'
+import type { LegalActStatus } from '@/schemas/legal'
 
 /**
  * Label maps for the raw slugs the server returns.
@@ -97,11 +98,23 @@ export function legalStatusLabel(status: string): string {
     case 'iesit-din-vigoare':
       return t`Ieșit din vigoare`
     case 'necunoscut':
-      return t`Statut necunoscut`
+      return unknownStatusLabel()
     default:
       return status
   }
 }
+
+/**
+ * The status the server itself calls unknown. Not null: an act whose status is not loaded yet, a new one mostly, shows
+ * no mark and no reason (owner, 22 December 2026).
+ */
+export const isUnknownStatus = (status: LegalActStatus | null): boolean => status === 'necunoscut'
+
+/** Its name. With a context of its own: other pages share the Romanian words and say them differently in English. */
+export const unknownStatusLabel = (): string => t({ context: 'legal act', message: 'Stare necunoscută' })
+
+/** Why an act's status is unknown, in one line (owner, 22 December 2026). */
+export const unknownStatusReason = (): string => t`Nu avem o dovadă sigură că actul este în vigoare sau abrogat.`
 
 /**
  * `legal.acts.act_type` — the issuing instrument.
