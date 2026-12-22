@@ -57,7 +57,8 @@ vi.mock('@tanstack/react-router', () => ({
 // The pages a code that is no institution may have of its own; none, unless a test says so.
 const ownPagesMock = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({ ...(await importOriginal<object>()), graphqlQuery: ownPagesMock }))
-const NO_OWN_PAGE = { publicEnterprise: null, company: null, ngoOrganizationProfile: null }
+const NO_PURCHASES = { blocks: [{ recordCount: '0', meta: { answerability: 'served' } }] }
+const NO_OWN_PAGE = { publicEnterprise: null, company: null, ngoOrganizationProfile: null, direct: NO_PURCHASES, awards: NO_PURCHASES }
 
 vi.mock('@tanstack/react-start', () => ({
   createIsomorphicFn: createIsomorphicFnMock,
