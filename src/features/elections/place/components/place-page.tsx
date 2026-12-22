@@ -106,6 +106,7 @@ function Ballot({
   const rows: readonly ShareRow[] = shown.map((contender, index) => ({
     key: `${index}-${contender.name}`,
     name: contender.name,
+    full: contender.full,
     line: contender.line,
     share: contender.share ?? 0,
     suspect: contender.suspect,
@@ -125,12 +126,12 @@ function Ballot({
       </div>
       {ballot?.question ? <p className="mb-3 text-sm">{ballot.question}</p> : null}
       {ballot && shared && !referendum ? (
-        <ShareBars rows={rows} pct={(share) => format.pct(share)} wide={person} {...(before ? { beforeYear: before.year } : {})} />
+        <ShareBars rows={rows} pct={(share) => format.pct(share)} wide {...(before ? { beforeYear: before.year } : {})} />
       ) : ballot ? (
         <ol className="space-y-1.5 text-sm">
           {shown.map((contender, index) => (
             <li key={`${index}-${contender.name}`} className="flex items-baseline justify-between gap-4">
-              <span className="min-w-0 break-words text-foreground" title={contender.name}>{contender.name}</span>
+              <span className="min-w-0 break-words text-foreground" title={contender.full ?? contender.name}>{contender.name}</span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{t`${format.n(contender.votes)} voturi`}{referendum && contender.share !== null ? ` · ${format.pct(contender.share)}` : ''}</span>
             </li>
           ))}

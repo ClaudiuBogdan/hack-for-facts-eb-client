@@ -42,6 +42,20 @@ it('keeps named contenders without a percentage and labels a reported-vote share
   expect(rows[1]).toHaveTextContent('75% din voturile raportate')
 })
 
+it('never cuts a name, whatever the column', () => {
+  const name = 'Alianța Dreapta Unită USR - PMP - Forța Dreptei'
+  render(<ShareBars pct={(share) => `${100 * share}%`} rows={[{ key: 'a', name, line: 'other', share: 0.18 }]} />)
+  const label = screen.getByText(name)
+  expect(label).not.toHaveClass('truncate')
+  expect(label).toHaveClass('break-words')
+  expect(label).toHaveAttribute('title', name)
+})
+
+it('keeps the printed label of a shortened name', () => {
+  render(<ShareBars pct={(share) => `${100 * share}%`} rows={[{ key: 'a', name: 'ADU', full: 'Alianța Dreapta Unită', line: 'other', share: 0.18 }]} />)
+  expect(screen.getByText('ADU')).toHaveAttribute('title', 'Alianța Dreapta Unită')
+})
+
 describe('the front door’s turnout band', () => {
   it('outlines a day the data has no count for, never a column of 0, and says so', () => {
     hooks.turnoutDays = { isPending: false, isError: false, data: [turnoutDay('p1990', 10_000_000), turnoutDay('c1990', null)] }
