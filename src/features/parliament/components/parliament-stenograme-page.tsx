@@ -4,7 +4,7 @@ import { Trans } from '@lingui/react/macro'
 import { Info } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
-import type { ParliamentSpeechesSearch } from '@/schemas/parliament'
+import type { ParliamentSearchIndex, ParliamentSpeechesSearch } from '@/schemas/parliament'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { useStenogrameSittings, useStenogrameSpeeches } from '../hooks/use-stenograme-lists'
 import { useStenogrameModel, type StenogrameModel } from '../hooks/use-stenograme-model'
@@ -12,7 +12,7 @@ import { listReadFailure } from '../lib/list-read-failure'
 import { buildParliamentSpeechesFilter, expectedSearchDepth, speechWindowDays } from '../lib/parliament-speeches-filter'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
 import { buildStenogramSessionsFilter } from '../lib/parliament-stenogram-filter'
-import { lastQuarterOf } from '../lib/stenograme-dates'
+import { bucharestDay, lastQuarterOf } from '../lib/stenograme-dates'
 import { formatStenogramTotal } from '../lib/stenogram-presentation'
 import { ListLaterPageFailed } from './list-later-page-failed'
 import { ParliamentListSourceLine } from './parliament-list-kit'
@@ -21,6 +21,7 @@ import { StenogrameActiveChips, StenogrameFilterLink, StenogrameToolbar } from '
 import { StenogrameFilterSheet } from './stenograme-filter-sheet'
 import { StenogrameJournal } from './stenograme-journal'
 import { StenogrameHeadLine, StenogrameListEmpty, StenogrameListFailed, StenogrameListFoot, StenogrameListPending } from './stenograme-list-parts'
+import { StenogrameFoundSpeeches, StenogrameSearchList } from './stenograme-search-list'
 import { StenogrameSpeechGroups } from './stenograme-speech-groups'
 
 /**
@@ -39,7 +40,7 @@ export function ParliamentStenogramePage({ search }: { readonly search: Parliame
     <div data-steno-page>
       <Sheet>
         <StenogrameToolbar model={model} />
-        {model.view === 'sedinte' ? <Sittings model={model} /> : <Speeches model={model} />}
+        {model.view === 'sedinte' ? <Sittings model={model} /> : model.ranked ? <FoundSpeeches model={model} /> : <Speeches model={model} />}
         <StenogrameFilterSheet model={model} />
       </Sheet>
     </div>
@@ -62,7 +63,8 @@ export function StenogrameSourceLine() {
 function useCalendar(model: StenogrameModel) {
   const [open, setOpen] = useState(Boolean(model.selectedDay))
   // The aggregate has no availability field: with that filter on, the days would describe another list (today's rule).
-  const applies = model.view === 'interventii' || model.search.disponibilitate === undefined
+  // Nor does it know the ranked search: its words match titles, so its days would be others.
+  const applies = model.view === 'interventii' || (model.search.disponibilitate === undefined && !model.q)
   return {
     control: applies ? { open, onToggle: () => setOpen((value) => !value) } : undefined,
     band: applies && open ? <StenogrameCalendar model={model} /> : null,
@@ -85,13 +87,40 @@ function SpeakerGate({ model, pendingLabel }: { readonly model: StenogrameModel;
 
 // ───────────────────────────────────────────────────────── sittings ──
 
+/** The index can move between two pages of a search, so a row can come twice; the first place is the better one. */
+function uniqueRows<Row>(rows: readonly Row[], keyOf: (row: Row) => string): readonly Row[] {
+  const seen = new Set<string>()
+  return rows.filter((row) => !seen.has(keyOf(row)) && seen.add(keyOf(row)))
+}
+
+/**
+ * The line over a search: the order (`order`, while there are rows) and the index's day. No total: the search takes
+ * whatever says any of the words, which is nearly every sitting, so a number would say nothing about the subject.
+ */
+function SearchHeadLine({ order, index }: { readonly order: string | undefined; readonly index: ParliamentSearchIndex | undefined }) {
+  const locale = useParliamentLocale()
+  const day = index?.asOf ? bucharestDay(index.asOf, locale) : undefined
+  return (
+    <>
+      {order ? <span className="font-semibold text-foreground">{order}</span> : null}
+      {order && day ? ' · ' : null}
+      {day && index ? (index.stale ? t`căutare actualizată la ${day}; poate să nu cuprindă ședințele recente` : t`căutare actualizată la ${day}`) : null}
+    </>
+  )
+}
+
 function Sittings({ model }: { readonly model: StenogrameModel }) {
   const locale = useParliamentLocale()
   const filter = useMemo(() => buildStenogramSessionsFilter(model.search, { mandateKeys: model.mandateKeys }), [model.search, model.mandateKeys])
   const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSittings(filter, model.q, model.speakerReady)
   const calendar = useCalendar(model)
   const pages = data?.pages ?? []
-  const sessions = pages.flatMap((page) => page.sessions)
+  const sessions = model.q
+    ? uniqueRows(
+        pages.flatMap((page) => page.sessions),
+        (session) => session.sessionKey,
+      )
+    : pages.flatMap((page) => page.sessions)
   const first = pages[0]
   // An anonymous reader gets the first page; a refused next page keeps the rows and shows the sign-in control.
   const gate = usePagingGate({ hasMore: hasNextPage, error })
@@ -107,11 +136,15 @@ function Sittings({ model }: { readonly model: StenogrameModel }) {
     <>
       <StenogrameHeadLine calendar={calendar.control}>
         {first && model.speakerReady ? (
-          <>
-            <span className="font-semibold tabular-nums text-foreground">{formatStenogramTotal(first.total, first.totalEstimated, locale)}</span>{' '}
-            {plural(first.total, { one: 'ședință', few: 'ședințe', other: 'de ședințe' })}
-            {first.total > 1 ? <span className="hidden sm:inline">{t`, cele mai recente primele`}</span> : null}
-          </>
+          model.q ? (
+            <SearchHeadLine order={sessions.length > 0 ? t`Cele mai potrivite ședințe primele` : undefined} index={first.search} />
+          ) : (
+            <>
+              <span className="font-semibold tabular-nums text-foreground">{formatStenogramTotal(first.total, first.totalEstimated, locale)}</span>{' '}
+              {plural(first.total, { one: 'ședință', few: 'ședințe', other: 'de ședințe' })}
+              {first.total > 1 ? <span className="hidden sm:inline">{t`, cele mai recente primele`}</span> : null}
+            </>
+          )
         ) : null}
       </StenogrameHeadLine>
       {calendar.band}
@@ -146,12 +179,27 @@ function Sittings({ model }: { readonly model: StenogrameModel }) {
         </StenogrameListEmpty>
       ) : (
         <>
-          <StenogrameJournal sessions={sessions} chamber={camera ? (camera === 'camera' ? 'camera_deputatilor' : camera) : undefined} />
+          {model.q ? (
+            <StenogrameSearchList sessions={sessions} />
+          ) : (
+            <StenogrameJournal sessions={sessions} chamber={camera ? (camera === 'camera' ? 'camera_deputatilor' : camera) : undefined} />
+          )}
           {readFailure === 'later-page' ? (
             <ListLaterPageFailed className="pt-4" onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
           ) : (
-            <StenogrameListFoot gate={gate} hasMore={hasNextPage} isFetching={isFetchingNextPage} onMore={() => void fetchNextPage()} moreLabel={t`Următoarele 30 de ședințe`} />
+            <StenogrameListFoot
+              gate={gate}
+              hasMore={hasNextPage}
+              isFetching={isFetchingNextPage}
+              onMore={() => void fetchNextPage()}
+              moreLabel={model.q ? t`Mai multe ședințe` : t`Următoarele 30 de ședințe`}
+            />
           )}
+          {model.q && first.totalEstimated && !hasNextPage ? (
+            <p className="pt-4 text-sm text-muted-foreground" data-steno-search-end>
+              <Trans>Lista se oprește la primele 100 de ședințe. Alege o perioadă sau un vorbitor pentru altele.</Trans>
+            </p>
+          ) : null}
         </>
       )}
     </>
@@ -159,6 +207,62 @@ function Sittings({ model }: { readonly model: StenogrameModel }) {
 }
 
 // ───────────────────────────────────────────────────── interventions ──
+
+/** A search ends at 200 speeches, in pages of 20: only a reader who has read them all is told so. */
+const SEARCH_PAGES_MAX = 10
+
+/**
+ * The interventions under a text search (owner, 22 Dec 2026): the best matches out of every speech since 1996, all
+ * years unless one is chosen. Where the API has no such search, the page shows `Speeches`, with its own.
+ */
+function FoundSpeeches({ model }: { readonly model: StenogrameModel }) {
+  const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = model.speechSearch
+  const { from, to } = model.search
+  const pages = data?.pages ?? []
+  const speeches = uniqueRows(
+    pages.flatMap((page) => page.speeches),
+    (speech) => speech.speechKey,
+  )
+  const first = pages[0]
+  const gate = usePagingGate({ hasMore: hasNextPage, error })
+  const readFailure = listReadFailure({ isError, error, isFetchNextPageError, isRefetching, rowCount: speeches.length })
+  const failure = readFailure === 'list' ? classifyStenogramFailure(error) : null
+  const pendingLabel = t`Se încarcă lista de intervenții`
+
+  return (
+    <>
+      <StenogrameHeadLine>
+        {first && model.speakerReady ? <SearchHeadLine order={speeches.length > 0 ? t`Cele mai potrivite intervenții primele` : undefined} index={first.search} /> : null}
+      </StenogrameHeadLine>
+      <StenogrameActiveChips model={model} />
+      {speakerBlocks(model) ? (
+        <SpeakerGate model={model} pendingLabel={pendingLabel} />
+      ) : from && to && from > to ? (
+        <StenogrameListFailed title={t`Data de început nu poate fi după data de sfârșit.`} />
+      ) : failure ? (
+        <StenogrameListFailed title={t`Lista de intervenții nu s-a încărcat.`} onRetry={failure.retryable ? () => void refetch() : undefined} />
+      ) : !first ? (
+        <StenogrameListPending label={pendingLabel} />
+      ) : speeches.length === 0 ? (
+        <StenogrameListEmpty onClear={model.clearAll}>{t`Nicio intervenție nu corespunde criteriilor selectate.`}</StenogrameListEmpty>
+      ) : (
+        <>
+          <StenogrameFoundSpeeches speeches={speeches} />
+          {readFailure === 'later-page' ? (
+            <ListLaterPageFailed className="pt-4" onRetry={() => void fetchNextPage()} isRetrying={isFetchingNextPage} />
+          ) : (
+            <StenogrameListFoot gate={gate} hasMore={hasNextPage} isFetching={isFetchingNextPage} onMore={() => void fetchNextPage()} moreLabel={t`Mai multe intervenții`} />
+          )}
+          {!hasNextPage && pages.length >= SEARCH_PAGES_MAX ? (
+            <p className="pt-4 text-sm text-muted-foreground" data-steno-search-end>
+              <Trans>O căutare arată cel mult 200 de intervenții. Alege un an, o cameră sau un vorbitor pentru altele.</Trans>
+            </p>
+          ) : null}
+        </>
+      )}
+    </>
+  )
+}
 
 /**
  * How deep the words were searched, in one line under the count (the server's answer; a guess only until it comes).
