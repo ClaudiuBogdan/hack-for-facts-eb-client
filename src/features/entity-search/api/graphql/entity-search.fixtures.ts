@@ -44,18 +44,18 @@ export const COMPANY_HIT = {
 
 /** A company document whose activity the registry cannot tell: unknown, not active. */
 export const UNKNOWN_ACTIVITY_HIT = {
-  id: 'company_31234567_x',
+  id: 'company_10000000_x',
   docType: 'company',
   title: 'EXEMPLU CONSTRUCT SRL',
   snippet: 'SRL, Cluj',
   score: 0.7,
-  docId: 'company:31234567',
-  docKey: '31234567',
+  docId: 'company:10000000',
+  docKey: '10000000',
   subtitle: 'SRL, Cluj',
   countyName: 'Cluj',
   url: null,
-  cuis: ['31234567'],
-  identifiers: ['31234567', 'J12/100/2013'],
+  cuis: ['10000000'],
+  identifiers: ['10000000', 'J12/100/2013'],
   roles: ['company'],
   isActive: null,
   isUat: false,
