@@ -121,7 +121,11 @@ export function InstitutionPicker({ chosen, inputRef, onAdd, onRemove, onPasteLi
     }
     if (event.key !== 'Enter') return
     event.preventDefault()
-    if (!open) return setIsOpen(trimmed !== '')
+    if (!open) {
+      // Base UI would highlight the first row as the list opens, and the next Enter would press it.
+      event.preventBaseUIHandler()
+      return setIsOpen(trimmed !== '')
+    }
     if (highlighted.current !== undefined) return
     const first = results[0]
     if (current && first && !chosen.has(first.cui)) press(first.cui)

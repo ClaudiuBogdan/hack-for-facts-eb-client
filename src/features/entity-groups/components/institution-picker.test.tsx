@@ -228,6 +228,8 @@ describe('InstitutionPicker: the keyboard', () => {
   describe.each([
     ['Enter', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Enter}')],
     ['a press in the field', (user: ReturnType<typeof userEvent.setup>, field: HTMLElement) => user.click(field)],
+    // The search trims it: the results are the same.
+    ['a space', (user: ReturnType<typeof userEvent.setup>) => user.keyboard(' ')],
   ])('after the list is closed and opened again by %s', (_way, reopen) => {
     it.each([
       ['the first result', '4305857', []],
