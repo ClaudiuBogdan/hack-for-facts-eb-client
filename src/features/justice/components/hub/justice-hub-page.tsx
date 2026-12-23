@@ -11,7 +11,7 @@ import { JUSTICE_HUB_DEFAULTS, parseJusticeHubSearch, type JusticeHubSearch } fr
 import { COUNTY_POPULATION } from '../../lib/county-population'
 import { JUSTICE_HUB_SNAPSHOT } from '../../lib/hub-snapshot'
 import type { JusticeHubSnapshot } from '../../lib/hub-snapshot-types'
-import { countText, millionsText } from '../../lib/judicial-format'
+import { countText, dayText, millionsText } from '../../lib/judicial-format'
 import {
   JusticeCountiesBand,
   JusticeCourtsBand,
@@ -34,7 +34,7 @@ export type JusticeHubChoices = Required<JusticeHubSearch>
  * companies hubs' language (design.md §13–14; the `registru` prototype): the
  * busiest courts of the year beside the headline, the four figures, then one
  * band per question — where, what, at which step, which courts, since when,
- * and the other courts and authorities. The figures are a snapshot of the
+ * and the other courts. The figures are a snapshot of the
  * judicial API, true of the day it was read.
  */
 export function JusticeHubPage({ search }: { readonly search: JusticeHubSearch }) {
@@ -99,8 +99,8 @@ export function JusticeHub({
         }
         lede={
           <Trans>
-            {millionsText(snapshot.cases.total)} de dosare de pe portalul instanțelor și din arhiva Înaltei Curți, la {countText(courtsWithCases)} de instanțe: ce se
-            judecă, unde și pe ce treaptă. Persoanele nu sunt numite.
+            {millionsText(snapshot.cases.total)} de dosare de pe portalul instanțelor, până la {dayText(snapshot.asOf.portalModifiedAt)}, și din arhiva Înaltei Curți, la{' '}
+            {countText(courtsWithCases)} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite.
           </Trans>
         }
         panel={<JusticeTopCourtsPanel snapshot={snapshot} level={choices.instante} onLevel={(level) => onChoose('instante', level)} />}

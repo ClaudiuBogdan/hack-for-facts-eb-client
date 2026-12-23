@@ -2,6 +2,7 @@ import type { JudicialCourtLevel } from '@/schemas/judicial'
 import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
 import { countyNameRo } from '@/lib/territory-counties'
 import type { JusticeHubSnapshot } from './hub-snapshot-types'
+import { JUSTICE_FIRST_WHOLE_YEAR } from './hub-years'
 import { STAGE_KEYS, mergedMatters, stageKeyOf, yearBars, type Share, type StageKey, type YearBar } from './judicial-model'
 
 /**
@@ -112,13 +113,8 @@ export function lastCaptureYear(snapshot: JusticeHubSnapshot): number {
   return Number(snapshot.asOf.portalModifiedAt.slice(0, 4))
 }
 
-/** The first year of the dense capture: two years before the reference year (scrapper JR-6: no shortfall from 2024, dense from 2023). Density, not a census: no year is proved complete. */
-export function firstWholeYear(snapshot: JusticeHubSnapshot): number {
-  return snapshot.year - 2
-}
-
 export function hubYearBars(snapshot: JusticeHubSnapshot, from = 2019): readonly YearBar[] {
-  return yearBars(snapshot.cases.byYear, { from, lastYear: lastCaptureYear(snapshot), firstWholeYear: firstWholeYear(snapshot) })
+  return yearBars(snapshot.cases.byYear, { from, lastYear: lastCaptureYear(snapshot), firstWholeYear: JUSTICE_FIRST_WHOLE_YEAR })
 }
 
 export function echrJudgmentsTotal(snapshot: JusticeHubSnapshot): number {
