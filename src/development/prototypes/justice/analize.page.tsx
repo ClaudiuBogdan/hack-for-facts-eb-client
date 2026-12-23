@@ -9,9 +9,8 @@ import { AnalysisLevels } from '@/features/justice/components/analysis/analysis-
 import { AnalysisYears } from '@/features/justice/components/analysis/analysis-years'
 import { JusticeAnalysis } from '@/features/justice/components/analysis/justice-analysis-page'
 import { JusticeSourceLine } from '@/features/justice/components/justice-source-line'
-import { useSourceDates } from '@/features/justice/hooks/use-justice-analysis'
 import { ANALYSIS_SEARCH_KEYS, questionOf, searchOf, sourceOf, type Question } from '@/features/justice/lib/analysis-model'
-import { asOfOf } from '@/features/justice/lib/analysis-notes'
+import { JUSTICE_ARCHIVE_DATE } from '@/features/justice/lib/hub-years'
 import { COLUMNS, CrossBar, CrossTable, type Columns } from './analize.cross'
 import { PROTOTYPE_MARKER } from './hub.parts'
 
@@ -51,7 +50,6 @@ export function AnalyzeRanking() {
 export function AnalyzeCross() {
   const { question, columns, move } = usePrototypeQuestion()
   const [filters, setFilters] = useState(false)
-  const dates = useSourceDates()
   return (
     <div data-dev-marker={PROTOTYPE_MARKER} className="relative w-full overflow-x-clip bg-background">
       <AnalysisHead question={question} onChange={move} onFilters={() => setFilters(true)} />
@@ -65,7 +63,7 @@ export function AnalyzeCross() {
       </section>
       <AnalysisYears question={question} onChange={move} />
       <RuledFrame className="py-8">
-        <JusticeSourceLine asOf={asOfOf(sourceOf(question), dates)} archiveAsOf={asOfOf('iccj', dates)} source={sourceOf(question)} notes={[]} />
+        <JusticeSourceLine archiveAsOf={JUSTICE_ARCHIVE_DATE} source={sourceOf(question)} notes={[]} />
       </RuledFrame>
       <AnalysisFilters question={question} open={filters} onOpenChange={setFilters} onChange={move} />
     </div>

@@ -6,12 +6,12 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import { useSourceDates } from '../../hooks/use-justice-analysis'
-import { analysisUrl, COUNTY_CODES, COURTS, LEVEL_KEYS, MATTER_KEYS, partialYear, sourceOf, YEARS, type Question } from '../../lib/analysis-model'
+import { analysisUrl, COUNTY_CODES, COURTS, LEVEL_KEYS, MATTER_KEYS, partialYear, YEARS, type Question } from '../../lib/analysis-model'
 import { analysisNotes } from '../../lib/analysis-notes'
 import { askedQuestion, QUESTION_GROUPS, QUESTIONS } from '../../lib/analysis-questions'
 import { countyLabel, levelLabel, matterLabel, stageName, yearText } from '../../lib/analysis-text'
-import { JUSTICE_FIRST_WHOLE_YEAR, JUSTICE_LAST_CAPTURE_YEAR } from '../../lib/hub-years'
+import { JUSTICE_FIRST_WHOLE_YEAR } from '../../lib/hub-years'
+import { incompleteYear } from '../../lib/portal-move'
 import { courtName } from '../../lib/judicial-labels'
 import { STAGE_KEYS } from '../../lib/judicial-model'
 
@@ -22,18 +22,14 @@ type Change = (question: Question) => void
 export const LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-0'
 const TRIGGER = 'inline-flex h-9 items-center gap-2 whitespace-nowrap border border-foreground/25 bg-background px-3 text-sm font-semibold tabular-nums transition-colors hover:border-foreground/60'
 
-/** The year: every year the capture holds a case in, newest first; the partial years before the dense capture are marked. */
+/** The year: every year the capture holds a case in, newest first; the partial and the incomplete ones are marked. */
 export function YearMenu({ question, onChange }: { readonly question: Question; readonly onChange: Change }) {
   const [open, setOpen] = useState(false)
   const captionId = useId()
-  const source = sourceOf(question)
-  const dates = useSourceDates()
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={TRIGGER} aria-label={t`Anul: ${yearText(question.year, source, dates)}`}>
-        {/* On a phone the year alone: with its months it runs past the edge, and the line under it gives the dates. */}
-        <span className="sm:hidden">{question.year}</span>
-        <span className="hidden sm:inline">{yearText(question.year, source, dates)}</span>
+      <PopoverTrigger className={TRIGGER} aria-label={t`Anul: ${yearText(question.year)}`}>
+        {yearText(question.year)}
         <ChevronDown className="size-3.5" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-2" aria-labelledby={captionId}>
@@ -55,10 +51,10 @@ export function YearMenu({ question, onChange }: { readonly question: Question; 
                 'min-h-11 border px-2 py-1.5 text-left text-sm tabular-nums hover:bg-muted sm:min-h-0',
                 partialYear(year) && 'border-dashed text-muted-foreground',
                 year === question.year && 'border-primary font-semibold text-foreground',
-                year === JUSTICE_LAST_CAPTURE_YEAR && 'col-span-2',
+                incompleteYear(year) && 'col-span-2',
               )}
             >
-              {yearText(year, source, dates)}
+              {yearText(year)}
             </button>
           ))}
         </div>
@@ -181,7 +177,7 @@ export function ShareIcon({ question }: { readonly question: Question }) {
 
 /** One marker for what a reader should know before the numbers: amber with a count when something is off, an „i" otherwise. */
 export function NotesMarker({ question }: { readonly question: Question }) {
-  const { warnings, notes } = analysisNotes(question, useSourceDates())
+  const { warnings, notes } = analysisNotes(question)
   return (
     <Popover>
       <PopoverTrigger

@@ -5,9 +5,7 @@ import { analysisReads, caseloadKey, type CaseloadRead } from '../lib/analysis-p
 import { questionOf } from '../lib/analysis-model'
 
 const fetchCaseload = vi.fn()
-const fetchSourceDates = vi.fn()
-const DATES = { portal: '2026-12-21T21:36:47.997Z', iccj: '2026-07-24' }
-vi.mock('./judicial-analysis-api', async (importOriginal) => ({ ...(await importOriginal<typeof import('./judicial-analysis-api')>()), fetchCaseload: (...args: unknown[]) => fetchCaseload(...args), fetchSourceDates: (...args: unknown[]) => fetchSourceDates(...args) }))
+vi.mock('./judicial-analysis-api', async (importOriginal) => ({ ...(await importOriginal<typeof import('./judicial-analysis-api')>()), fetchCaseload: (...args: unknown[]) => fetchCaseload(...args) }))
 
 const recorded = (read: CaseloadRead) => analysisFixtureReads.find((item) => hashKey(caseloadKey(item)) === hashKey(caseloadKey(read)))?.answer
 
@@ -21,8 +19,6 @@ async function readFor(search: Record<string, unknown>) {
 beforeEach(() => {
   fetchCaseload.mockReset()
   fetchCaseload.mockImplementation((read: CaseloadRead) => Promise.resolve(recorded(read)))
-  fetchSourceDates.mockReset()
-  fetchSourceDates.mockResolvedValue(DATES)
 })
 
 describe('the analysis page’s server read', () => {
@@ -52,44 +48,6 @@ describe('the analysis page’s server read', () => {
     const read = await readFor({ judet: 'CJ', instanta: 'TribunalulTIMIS' })
     // Every read is bounded by the impossible place: the page answers zero without asking.
     expect(fetchCaseload).not.toHaveBeenCalled()
-    expect(read).toEqual({ seed: [], dates: DATES, complete: true })
-  })
-
-  it('reads how recent the sources are beside the answer, once for every question', async () => {
-    vi.resetModules()
-    const { readAnalysisForSsr } = await import('./justice-analysis-ssr')
-    expect((await readAnalysisForSsr({})).dates).toEqual(DATES)
-    expect((await readAnalysisForSsr({ an: 2024 })).dates).toEqual(DATES)
-    expect(fetchSourceDates).toHaveBeenCalledTimes(1)
-  })
-
-  it('never sends counts older than the date it says', async () => {
-    const NEWER = { portal: '2026-12-22T21:30:00.000Z', iccj: DATES.iccj }
-    vi.resetModules()
-    const { readAnalysisForSsr } = await import('./justice-analysis-ssr')
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      await readAnalysisForSsr({ an: 2019 })
-      const reads = fetchCaseload.mock.calls.length
-      vi.setSystemTime(Date.now() + 11 * 60 * 1000)
-      fetchSourceDates.mockResolvedValue(NEWER)
-      // Past the window another question refreshes the date behind the render.
-      await readAnalysisForSsr({ an: 2024 })
-      await vi.waitFor(() => expect(fetchSourceDates).toHaveBeenCalledTimes(2))
-      fetchCaseload.mockClear()
-      // The first question's counts were kept under the old date: they are read again, not served beside the new one.
-      expect((await readAnalysisForSsr({ an: 2019 })).dates).toEqual(NEWER)
-      expect(fetchCaseload).toHaveBeenCalledTimes(reads)
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it('sends a render without the dates as incomplete, the answer still in it', async () => {
-    fetchSourceDates.mockRejectedValue(new Error('deadline'))
-    const read = await readFor({})
-    expect(read.dates).toBeNull()
-    expect(read.complete).toBe(false)
-    expect(read.seed.length).toBeGreaterThan(0)
+    expect(read).toEqual({ seed: [], complete: true })
   })
 })

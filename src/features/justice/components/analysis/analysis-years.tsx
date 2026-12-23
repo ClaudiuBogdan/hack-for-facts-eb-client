@@ -5,12 +5,12 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import { useAnalysisYears, useSourceDates } from '../../hooks/use-justice-analysis'
+import { useAnalysisYears } from '../../hooks/use-justice-analysis'
 import { BAND_FROM, changeOf, partialYear, sourceOf, YEARS, type Question } from '../../lib/analysis-model'
-import { partYearText, runningYear } from '../../lib/analysis-notes'
 import { JUSTICE_FIRST_WHOLE_YEAR, JUSTICE_LAST_CAPTURE_YEAR } from '../../lib/hub-years'
 import { casesCount } from '../../lib/judicial-labels'
 import { signedPercentText } from '../../lib/judicial-format'
+import { incompleteYear, JUSTICE_INCOMPLETE_FROM } from '../../lib/portal-move'
 
 /** The unit the bars' labels share, from the largest figure: „mii de dosare" once, „1.677" on the bar. */
 function scaleOf(max: number): { readonly divisor: number; readonly digits: number; readonly caption: string } {
@@ -22,8 +22,8 @@ function scaleOf(max: number): { readonly divisor: number; readonly digits: numb
 /**
  * The question in every year the capture holds a case in, in a band of its
  * own: the dense years solid, the question's year marked; the years before
- * them dashed (only cases modified later, an unknown part of each year) and
- * the last a part-year. Pointing at a year, or focusing it, gives its count
+ * them dashed (only cases modified later, an unknown part of each year), as
+ * the incomplete ones from 2026 on. Pointing at a year, or focusing it, gives its count
  * and change; a click on any year with cases makes it the question's. On a
  * touch screen the first tap shows the figures and the second takes the
  * year. A long band keeps a readable width per year and scrolls sideways,
@@ -50,27 +50,18 @@ export function AnalysisYears({ question, onChange }: { readonly question: Quest
     if (long && loaded && element) element.scrollLeft = element.scrollWidth
   }, [long, loaded])
   const askable = (year: number) => YEARS.includes(year)
-  const source = sourceOf(question)
-  const dates = useSourceDates()
-  const part = (year: number) => runningYear(year, source, dates)
-  const untilText = (year: number) => {
-    const month = partYearText(year, source, dates)
-    return month === null ? null : t`până în ${month}`
-  }
-  const running = points.find((point) => part(point.year))?.year
-  const runningText = running === undefined ? null : untilText(running)
   // The ÎCCJ's archive alone: its years do not compare (design.md §16).
-  const changes = source !== 'iccj'
+  const changes = sourceOf(question) !== 'iccj'
   /** A year's figures: its count, its change on the year before, and what kind of year it is. */
   const linesOf = (index: number): readonly string[] => {
     const point = points[index]
     if (point === undefined) return []
     const previous = points[index - 1]
-    const change = changes && previous && previous.year >= JUSTICE_FIRST_WHOLE_YEAR && askable(point.year) && point.year < JUSTICE_LAST_CAPTURE_YEAR ? changeOf(point.count, previous.count) : null
+    const change = changes && previous && previous.year >= JUSTICE_FIRST_WHOLE_YEAR && askable(point.year) && !incompleteYear(point.year) ? changeOf(point.count, previous.count) : null
     return [
       `${point.year}: ${casesCount(point.count)}`,
       change !== null && previous ? t`${signedPercentText(change)} față de ${previous.year}` : null,
-      partialYear(point.year) ? t`preluare parțială` : untilText(point.year),
+      partialYear(point.year) ? t`preluare parțială` : incompleteYear(point.year) ? t`an incomplet` : null,
     ].filter((line): line is string => line !== null)
   }
   // A long band reads its pointed (else chosen) year above the scroller, never in a popover the scroller would clip.
@@ -101,7 +92,7 @@ export function AnalysisYears({ question, onChange }: { readonly question: Quest
               <ol className="mt-3 grid h-48 items-end border-b border-foreground/20 sm:h-60" style={columns} onPointerLeave={() => setActive(null)}>
                 {points.map((point, index) => {
                   const chosen = point.year === question.year
-                  const dashed = partialYear(point.year) || part(point.year)
+                  const dashed = partialYear(point.year) || incompleteYear(point.year)
                   const lines = linesOf(index)
                   return (
                     <li key={point.year} className={cn('relative h-full min-w-0 transition-colors', active === point.year && 'bg-muted/60')}>
@@ -181,8 +172,7 @@ export function AnalysisYears({ question, onChange }: { readonly question: Quest
               <figcaption className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <span className="size-2.5 border border-dashed border-primary bg-primary/10" aria-hidden="true" />
-                  {t`înainte de ${JUSTICE_FIRST_WHOLE_YEAR}: preluare parțială`}
-                  {runningText === null ? null : `; ${running}: ${runningText}`}
+                  {t`înainte de ${JUSTICE_FIRST_WHOLE_YEAR}: preluare parțială; din ${JUSTICE_INCOMPLETE_FROM}: incomplet`}
                 </span>
               </figcaption>
             </figure>

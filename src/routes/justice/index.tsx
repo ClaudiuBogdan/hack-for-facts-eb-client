@@ -7,9 +7,8 @@ import { parseJusticeHubSearch } from '@/schemas/justice-search'
 import { buildJusticeHubTitle } from '@/features/justice/lib/justice-page-titles'
 
 /**
- * `/justice` — the court portal's front door. Its figures are the snapshot
- * the judicial API served when the capture of portal.just.ro stopped
- * (`hub-snapshot.ts`), so the page reads nothing and is cached publicly; the
+ * `/justice` — the court portal's front door. Its figures are a snapshot read
+ * from the judicial API (`hub-snapshot.ts`), so the page reads nothing and is cached publicly; the
  * render follows the locale and theme cookies, so a shared cache keys on the
  * cookie.
  */

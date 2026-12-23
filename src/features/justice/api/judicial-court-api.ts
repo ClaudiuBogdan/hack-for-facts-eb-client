@@ -21,7 +21,6 @@ const casesConnectionSchema = z.object({
 
 const courtResponseSchema = z.object({
   court: judicialCourtSchema.nullable(),
-  newestModified: z.object({ edges: z.array(z.object({ node: z.object({ latestSourceModifiedAt: z.string().nullable() }) })) }),
   newestOpened: z.object({ edges: z.array(z.object({ node: z.object({ sourceOpenedAt: z.string().nullable() }) })) }),
   years: judicialAggregateSchema,
   matters: judicialAggregateSchema,
@@ -38,7 +37,6 @@ export function courtReadsOf(data: unknown, year: number): Omit<CourtReads, 'chi
   return {
     court: parsed.court,
     year,
-    newestModifiedAt: parsed.newestModified.edges[0]?.node.latestSourceModifiedAt ?? null,
     newestOpenedAt: parsed.newestOpened.edges[0]?.node.sourceOpenedAt ?? null,
     years: parsed.years,
     matters: parsed.matters,

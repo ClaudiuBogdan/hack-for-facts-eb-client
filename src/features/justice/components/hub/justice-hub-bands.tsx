@@ -31,7 +31,8 @@ import { ECHR_JUDGMENTS_BY_YEAR } from '../../lib/echr-by-year'
 import { ECHR_NEWEST, ECHR_REFERENCE_YEAR } from '../../lib/echr-years'
 import type { JusticeHubSnapshot } from '../../lib/hub-snapshot-types'
 import { JUSTICE_FIRST_WHOLE_YEAR } from '../../lib/hub-years'
-import { countText, dayText, millionsText, monthText, percentText, rateText } from '../../lib/judicial-format'
+import { JUSTICE_INCOMPLETE_FROM } from '../../lib/portal-move'
+import { countText, dayText, millionsText, percentText, rateText } from '../../lib/judicial-format'
 import { caseCategoryLabel, courtLevelGenitive, courtLevelLabel, courtLevelPlural, courtName, stageLabel } from '../../lib/judicial-labels'
 import { STAGE_KEYS, type StageKey } from '../../lib/judicial-model'
 import { JusticeYearsChart } from '../justice-years-chart'
@@ -63,7 +64,7 @@ export function JusticeHubFigures({ snapshot }: { readonly snapshot: JusticeHubS
       digits: 2,
       unit: t`mil.`,
       label: <Trans>Dosare cu data din {year}</Trans>,
-      note: <Trans>{millionsText(snapshot.cases.total)} în total la {dayText(snapshot.asOf.portalModifiedAt)}, cu arhiva ÎCCJ</Trans>,
+      note: <Trans>{millionsText(snapshot.cases.total)} de dosare în total, cu arhiva ÎCCJ</Trans>,
       link: bandLink('timp'),
     },
     {
@@ -268,7 +269,7 @@ export function JusticeLevelsBand({ snapshot }: { readonly snapshot: JusticeHubS
       </div>
       <p className="mt-4 max-w-[68ch] text-xs leading-relaxed text-muted-foreground">
         <Trans>
-          Etapa e cea de acum a dosarului, nu tot drumul lui. Instanțele militare au {countText(military)} de dosare în {snapshot.year}, numărate în total.
+          Etapa e cea de la ultima modificare preluată a dosarului, nu tot drumul lui. Instanțele militare au {countText(military)} de dosare în {snapshot.year}, numărate în total.
         </Trans>
       </p>
     </HomeBand>
@@ -328,9 +329,6 @@ export function JusticeCourtsBand({
 }
 
 export function JusticeYearsBand({ snapshot }: { readonly snapshot: JusticeHubSnapshot }) {
-  const lastMonth = snapshot.asOf.portalModifiedAt.slice(0, 7)
-  // The years count the ÎCCJ archive's cases too: its last year runs a month further.
-  const archiveMonth = snapshot.asOf.iccjArchiveDate.slice(0, 7)
   return (
     <HomeBand id="timp" labelledBy="justice-hub-years-title">
       <div className={BAND_GRID}>
@@ -341,9 +339,8 @@ export function JusticeYearsBand({ snapshot }: { readonly snapshot: JusticeHubSn
             lede={
               <Trans>
                 Preluarea portalului e densă din {JUSTICE_FIRST_WHOLE_YEAR}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii
-                dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în{' '}
-                {monthText(lastMonth, 'long')} (arhiva Înaltei Curți, în {monthText(archiveMonth, 'long')}). Arhiva, numărată și ea, e parțială în fiecare
-                an și mai plină în anii recenți.
+                dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar din {JUSTICE_INCOMPLETE_FROM} lipsesc dosarele noi ale
+                instanțelor trecute la portalul nou. Arhiva Înaltei Curți, numărată și ea, e parțială în fiecare an și mai plină în anii recenți.
               </Trans>
             }
           />
@@ -352,7 +349,7 @@ export function JusticeYearsBand({ snapshot }: { readonly snapshot: JusticeHubSn
           <p className={HUB_CAPTION_CLASS}>
             <Trans>Dosare după anul din portal sau din arhiva ÎCCJ</Trans>
           </p>
-          <JusticeYearsChart className="mt-4" bars={hubYearBars(snapshot)} lastMonth={lastMonth} archiveMonth={archiveMonth} />
+          <JusticeYearsChart className="mt-4" bars={hubYearBars(snapshot)} />
           <Link to="/justice/analytics" className={cn('mt-4 inline-flex', SHOW_MORE_CLASS)}>
             <Trans>Toți anii preluați, din {firstCaseYear(snapshot)}, în analiză</Trans>
             <span aria-hidden="true">&nbsp;→</span>

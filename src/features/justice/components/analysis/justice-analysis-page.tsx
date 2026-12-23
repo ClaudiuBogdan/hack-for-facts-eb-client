@@ -5,9 +5,8 @@ import { t } from '@lingui/core/macro'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
-import { useSourceDates } from '../../hooks/use-justice-analysis'
 import { questionOf, searchOf, siteSearchOf, sourceOf, type Question } from '../../lib/analysis-model'
-import { asOfOf } from '../../lib/analysis-notes'
+import { JUSTICE_ARCHIVE_DATE } from '../../lib/hub-years'
 import { analysisDocumentTitle } from '../../lib/analysis-text'
 import { JusticeSourceLine } from '../justice-source-line'
 import { AnalysisFigures } from './analysis-figures'
@@ -50,7 +49,6 @@ export function JusticeAnalysis({ question, onChange }: { readonly question: Que
   }
   const returnFocus = () => (opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>('[data-analysis-filters]'))
   const source = sourceOf(question)
-  const dates = useSourceDates()
   // A court's arrow opens its page: have its code before the tap.
   useWarmRouteCode('/justice/courts/$code')
   // The browser tab says the question; the route's head gives every question the page's own title.
@@ -68,7 +66,7 @@ export function JusticeAnalysis({ question, onChange }: { readonly question: Que
       </section>
       <AnalysisYears question={question} onChange={onChange} />
       <RuledFrame className="py-8">
-        <JusticeSourceLine asOf={asOfOf(source, dates)} archiveAsOf={asOfOf('iccj', dates)} source={source} notes={[]} />
+        <JusticeSourceLine archiveAsOf={JUSTICE_ARCHIVE_DATE} source={source} notes={[]} />
       </RuledFrame>
       <AnalysisFilters question={question} open={filters} onOpenChange={setFilters} onChange={onChange} returnFocus={returnFocus} />
     </div>

@@ -11,7 +11,7 @@ import { JUSTICE_HUB_DEFAULTS, parseJusticeHubSearch, type JusticeHubSearch } fr
 import { COUNTY_POPULATION } from '../../lib/county-population'
 import { JUSTICE_HUB_SNAPSHOT } from '../../lib/hub-snapshot'
 import type { JusticeHubSnapshot } from '../../lib/hub-snapshot-types'
-import { countText, dayText, millionsText } from '../../lib/judicial-format'
+import { countText, millionsText } from '../../lib/judicial-format'
 import {
   JusticeCountiesBand,
   JusticeCourtsBand,
@@ -99,8 +99,7 @@ export function JusticeHub({
         }
         lede={
           <Trans>
-            {millionsText(snapshot.cases.total)} de dosare de pe portalul instanțelor, până la {dayText(snapshot.asOf.portalModifiedAt)}, și din arhiva Înaltei Curți, la{' '}
-            {countText(courtsWithCases)} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite.
+            {millionsText(snapshot.cases.total)} de dosare de pe portalul instanțelor și din arhiva Înaltei Curți, la {countText(courtsWithCases)} de instanțe: ce se judecă, unde și pe ce treaptă. Persoanele nu sunt numite.
           </Trans>
         }
         panel={<JusticeTopCourtsPanel snapshot={snapshot} level={choices.instante} onLevel={(level) => onChoose('instante', level)} />}

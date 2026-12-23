@@ -16,11 +16,11 @@ export interface HearingRow {
   readonly pronouncedOn: string | null
   readonly document: { readonly number: string | null; readonly date: string | null } | null
   /**
-   * Dated after the source's newest stored modification. That is a source-wide
-   * clock, not the time this case was read, so whether the hearing was held is
-   * unknown — never "scheduled" (JC26-API-03).
+   * Dated after the case's own last stored change (a hearing held changes its
+   * case). Whether it was held is unknown — never "scheduled" (JC26-API-03);
+   * at a court that has left the portal it stays so.
    */
-  readonly afterNewest: boolean
+  readonly afterLastChange: boolean
 }
 
 export interface AppealRow {
@@ -82,8 +82,6 @@ export interface CaseSheet {
   readonly related: readonly RelatedCase[]
   /** Links the page does not list: past the ones it reads, or with no case at their other end. */
   readonly relatedUnlisted: number
-  /** The source's newest stored modification: a source-wide clock, not when this case was read. Null for the ÎCCJ's archive. */
-  readonly asOf: string | null
   /** The related cases' read failed: the sheet is served once and read again. */
   readonly partial: boolean
 }
@@ -110,8 +108,8 @@ export function otherCaseIds(detail: Pick<JudicialCaseDetail, 'case' | 'lineage'
 
 const byDateDescending = (a: string | null, b: string | null) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? 1 : -1)
 
-export function hearingRows(detail: Pick<JudicialCaseDetail, 'hearings' | 'asOf'>): readonly HearingRow[] {
-  const asOf = detail.asOf.asOf
+export function hearingRows(detail: Pick<JudicialCaseDetail, 'hearings' | 'case'>): readonly HearingRow[] {
+  const changed = detail.case.latestSourceModifiedAt
   return [...detail.hearings]
     .sort((a, b) => byDateDescending(a.hearingAt, b.hearingAt) || b.hearingIndex - a.hearingIndex)
     .map((hearing) => ({
@@ -120,7 +118,7 @@ export function hearingRows(detail: Pick<JudicialCaseDetail, 'hearings' | 'asOf'
       panel: hearing.panel,
       pronouncedOn: hearing.pronouncementDate,
       document: hearing.documentNumber || hearing.documentDate ? { number: hearing.documentNumber, date: hearing.documentDate } : null,
-      afterNewest: asOf !== null && hearing.hearingAt !== null && hearing.hearingAt > asOf,
+      afterLastChange: changed !== null && hearing.hearingAt !== null && hearing.hearingAt > changed,
     }))
 }
 
@@ -208,7 +206,6 @@ export function caseSheetOf(detail: JudicialCaseDetail, related: RelatedCaseRead
     laws: lawRows(detail),
     related: relatedCases,
     relatedUnlisted: related.status === 'read' ? ids.length - relatedCases.length + unresolvedLinks : related.status === 'failed' ? ids.length + unresolvedLinks : unresolvedLinks,
-    asOf: detail.asOf.asOf,
     partial: related.status === 'failed',
   }
 }

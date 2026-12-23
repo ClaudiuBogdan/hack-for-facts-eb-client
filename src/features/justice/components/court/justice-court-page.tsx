@@ -19,16 +19,18 @@ import { JUSTICE_FIRST_WHOLE_YEAR, JUSTICE_REFERENCE_YEAR } from '../../lib/hub-
 import { countText, dayText, percentText } from '../../lib/judicial-format'
 import { caseCategoryLabel, casesCount, courtLevelLabel, courtName, stageLabel } from '../../lib/judicial-labels'
 import { buildCourtDocumentTitle } from '../../lib/justice-page-titles'
+import { incompleteYear } from '../../lib/portal-move'
 import { useJusticeCourt } from '../../hooks/use-justice-court'
 import { ShareRows } from '../justice-rows'
 import { JusticeSourceLine } from '../justice-source-line'
+import { PortalMoveCases } from '../portal-move-note'
 import { JusticeYearsChart } from '../justice-years-chart'
 import { JusticeCourtCases } from './justice-court-cases'
 import { JusticeCourtHead, JusticeCourtHeadPending } from './justice-court-head'
 
 /** The first year of the dense capture, as on the front door: the years before are drawn dashed and marked partial where they are offered. */
 const FIRST_WHOLE_YEAR = JUSTICE_FIRST_WHOLE_YEAR
-/** The court chart's first year; a page describing an older year draws back to it, so its year is never off the chart. */
+/** The court chart's first year; a page describing an older year draws back to it, and a court closed before it to its last. */
 const COURT_CHART_FROM = 2019
 
 const BAND_GRID = 'grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8'
@@ -95,7 +97,7 @@ function CourtSheetView({ sheet, onYear }: { readonly sheet: CourtSheet; readonl
   const rootRef = useRef<HTMLDivElement>(null)
   useRevealOnView(rootRef, startArrivalEffects, true)
   useEffect(() => () => stopCounting(), [])
-  const lastMonth = sheet.newestAt?.slice(0, 7) ?? null
+  const bars = courtYearBars(sheet, FIRST_WHOLE_YEAR, Math.min(COURT_CHART_FROM, sheet.year, courtLastYear(sheet) ?? COURT_CHART_FROM))
   const sections = [
     { id: 'materii', label: t`Ce se judecă` },
     { id: 'etape', label: t`Pe etape` },
@@ -116,10 +118,14 @@ function CourtSheetView({ sheet, onYear }: { readonly sheet: CourtSheet; readonl
         onYear={onYear}
         aside={
           <div>
-            <MonoLabel className="block text-muted-foreground">
-              {sheet.level === 'inalta_curte' ? <Trans>Dosarele Curții, după anul din arhiva ei</Trans> : <Trans>Dosarele instanței, după anul din portal</Trans>}
-            </MonoLabel>
-            <JusticeYearsChart className="mt-4" bars={courtYearBars(sheet, FIRST_WHOLE_YEAR, Math.min(COURT_CHART_FROM, sheet.year))} lastMonth={lastMonth} compact />
+            {bars.length > 0 ? (
+              <>
+                <MonoLabel className="block text-muted-foreground">
+                  {sheet.level === 'inalta_curte' ? <Trans>Dosarele Curții, după anul din arhiva ei</Trans> : <Trans>Dosarele instanței, după anul din portal</Trans>}
+                </MonoLabel>
+                <JusticeYearsChart className="mt-4" bars={bars} compact />
+              </>
+            ) : null}
             <CourtSourceLine sheet={sheet} className="mt-4" />
           </div>
         }
@@ -168,7 +174,7 @@ function CourtSourceLine({ sheet, className }: { readonly sheet: CourtSheet; rea
         </Trans>,
       ]
   notes.push(
-    <Trans key="stage">Etapa e cea de acum a dosarului, nu tot drumul lui.</Trans>,
+    <Trans key="stage">Etapa e cea de la ultima modificare preluată a dosarului, nu tot drumul lui.</Trans>,
     // The portal publishes outcomes; the ÎCCJ's archive is a separate source, so its view makes no such claim.
     iccj ? (
       <Trans key="privacy">Numele părților și soluțiile din ședințe nu sunt afișate aici.</Trans>
@@ -176,15 +182,14 @@ function CourtSourceLine({ sheet, className }: { readonly sheet: CourtSheet; rea
       <Trans key="privacy">Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică.</Trans>
     ),
   )
+  if (!iccj) notes.push(<PortalMoveCases key="move" />)
   if (sheet.partial) notes.push(<Trans key="partial">Dosarele instanțelor de sub ea nu au putut fi numărate acum; pagina le citește din nou.</Trans>)
   // A court the capture holds no case of: what was read, not what the court has.
   if (sheet.total === 0)
     notes.push(<Trans key="empty">Preluarea nu are niciun dosar al acestei instanțe. Asta nu înseamnă că instanța nu are dosare pe portal.</Trans>)
-  const lastYear = courtLastYear(sheet)
-  // Only the archive's capture stopped: the portal's runs every day, and the source line says how far.
-  if (iccj && lastYear !== null && sheet.newestAt)
+  if (iccj && sheet.newestAt)
     notes.push(<Trans key="frozen">Preluarea s-a oprit: cea mai nouă dată din arhiva Înaltei Curți e din {dayText(sheet.newestAt)}.</Trans>)
-  return <JusticeSourceLine asOf={sheet.newestAt} source={iccj ? 'iccj' : 'portal'} notes={notes} className={className} />
+  return <JusticeSourceLine {...(iccj ? { source: 'iccj', archiveAsOf: sheet.newestAt } : { source: 'portal', newestCase: sheet.newestAt })} notes={notes} className={className} />
 }
 
 function CourtFigures({ sheet }: { readonly sheet: CourtSheet }) {
@@ -205,12 +210,16 @@ function CourtFigures({ sheet }: { readonly sheet: CourtSheet }) {
       value: sheet.inYear,
       digits: 0,
       label: <Trans>Dosare cu data din {sheet.year}</Trans>,
-      note:
-        sheet.level === 'inalta_curte' ? (
-          <Trans>{casesCount(sheet.total)} în total, din arhiva ÎCCJ</Trans>
-        ) : (
-          <Trans>{casesCount(sheet.total)} în total, din preluarea portalului</Trans>
-        ),
+      note: (
+        <>
+          {incompleteYear(sheet.year) ? <>{t`an incomplet`}; </> : null}
+          {sheet.level === 'inalta_curte' ? (
+            <Trans>{casesCount(sheet.total)} în total, din arhiva ÎCCJ</Trans>
+          ) : (
+            <Trans>{casesCount(sheet.total)} în total, din preluarea portalului</Trans>
+          )}
+        </>
+      ),
       link: band('dosare'),
     },
     {
@@ -299,7 +308,7 @@ function CourtStagesBand({ sheet, index }: { readonly sheet: CourtSheet; readonl
             titleId="justice-court-stages-title"
             index={index}
             title={<Trans>Pe etape</Trans>}
-            lede={<Trans>Etapa în care sunt acum dosarele cu data din {sheet.year}: la fond, în apel, în recurs sau în contestație.</Trans>}
+            lede={<Trans>Etapa în care erau dosarele cu data din {sheet.year} la ultima lor modificare preluată: la fond, în apel, în recurs sau în contestație.</Trans>}
           />
         </div>
         <div className={cn('min-w-0 lg:col-span-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>

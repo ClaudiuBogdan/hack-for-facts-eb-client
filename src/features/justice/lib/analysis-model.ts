@@ -15,7 +15,8 @@ import {
   type MatterKey,
 } from './analysis-codes'
 import { JUSTICE_HUB_SNAPSHOT } from './hub-snapshot'
-import { JUSTICE_CASE_YEARS, JUSTICE_FIRST_WHOLE_YEAR, JUSTICE_LAST_CAPTURE_YEAR, JUSTICE_REFERENCE_YEAR } from './hub-years'
+import { JUSTICE_CASE_YEARS, JUSTICE_FIRST_WHOLE_YEAR, JUSTICE_REFERENCE_YEAR } from './hub-years'
+import { incompleteYear } from './portal-move'
 import { STAGE_KEYS, type CountGroup, type StageKey } from './judicial-model'
 
 /**
@@ -224,11 +225,11 @@ export function sourceOf(question: Pick<Question, 'courts' | 'counties' | 'level
 
 /**
  * Whether a question's year compares with the year before: two years of the
- * Portal's dense capture (a partial year never compares). The ÎCCJ's archive is a recent, partial set (a few
+ * Portal's dense capture (a partial or an incomplete year never compares). The ÎCCJ's archive is a recent, partial set (a few
  * hundred cases dated 2024, thousands dated 2025): its years do not compare.
  */
 export function comparable(question: Pick<Question, 'year' | 'courts' | 'counties' | 'levels'>): boolean {
-  return question.year - 1 >= JUSTICE_FIRST_WHOLE_YEAR && question.year < JUSTICE_LAST_CAPTURE_YEAR && sourceOf(question) !== 'iccj'
+  return question.year - 1 >= JUSTICE_FIRST_WHOLE_YEAR && !incompleteYear(question.year) && sourceOf(question) !== 'iccj'
 }
 
 /** Whether a row's change on the year before is shown: not for a row that is the ÎCCJ alone (its court, its level, its countyless row), whose count is its archive's. */

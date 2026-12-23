@@ -14,10 +14,11 @@ import {
   stageTotal,
 } from './hub-model'
 import { STAGE_KEYS } from './judicial-model'
+import { JUSTICE_INCOMPLETE_FROM } from './portal-move'
 
 describe('the front door snapshot', () => {
-  it('describes the year before its newest case’s, its levels adding up to the year', () => {
-    expect(snapshot.year).toBe(lastCaptureYear(snapshot) - 1)
+  it('describes the last year with every court on the portal, its levels adding up to the year', () => {
+    expect(snapshot.year).toBe(Math.min(lastCaptureYear(snapshot), JUSTICE_INCOMPLETE_FROM) - 1)
     const levels = JUDICIAL_COURT_LEVELS.reduce((sum, level) => sum + levelCount(snapshot, level), 0)
     expect(levels).toBe(snapshot.cases.inYear)
     expect(snapshot.courts).toHaveLength(247)
@@ -90,11 +91,11 @@ describe('judecatoriiPerThousand', () => {
 })
 
 describe('the years and decisions', () => {
-  it('marks the years before the capture went whole as partial and the last one as running', () => {
+  it('marks the years before the capture went whole as partial and those from 2026 on as incomplete', () => {
     const bars = hubYearBars(snapshot)
     // The capture is dense from 2023, whatever year the snapshot describes: a new year does not make 2023 partial.
     expect(hubYearBars({ ...snapshot, year: 2026 }).filter((bar) => bar.partial).map((bar) => bar.year)).toEqual([2019, 2020, 2021, 2022])
-    expect(bars[bars.length - 1]).toMatchObject({ year: lastCaptureYear(snapshot), running: true })
+    expect(bars[bars.length - 1]).toMatchObject({ year: lastCaptureYear(snapshot), incomplete: true })
   })
 })
 

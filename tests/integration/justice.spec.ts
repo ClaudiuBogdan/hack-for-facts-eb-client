@@ -79,8 +79,8 @@ test.describe('Justice pages', () => {
     // its own origin beside it; deployed builds set the variable.)
     expect(await response?.text()).toMatch(/<link rel="canonical" href="[^"]*\/justice\/analytics"/u)
     await expect(page.getByRole('navigation', { name: 'Ce instanțe' })).toContainText('1.677.596')
-    // The dates are the API's, not the front door's snapshot's.
-    await expect(page.getByText('Date până la 19 decembrie 2026 (Înalta Curte: 24 iulie 2026)').first()).toBeVisible()
+    // The courts leave the portal read here: no date is promised for it.
+    await expect(page.getByText('Cifrele din 2026 sunt incomplete.').first()).toBeVisible()
     const first = page.locator('tbody tr').first()
     await expect(first).toContainText('Tribunalul București')
     await expect(first.locator('a')).toHaveAttribute('href', '/justice/courts/TribunalulBUCURESTI?an=2025')
