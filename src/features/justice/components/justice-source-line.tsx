@@ -23,20 +23,25 @@ function SourceLink({ href, children }: { readonly href: string; readonly childr
 }
 
 /**
- * A justice page's one source line — the portal, the ÎCCJ's archive or both,
- * and the date its data runs to — with the page's caveats behind one marker
- * beside it (amber, with their count: something about the data needs saying).
+ * A justice page's one source line — the portal, the ÎCCJ's archive or both —
+ * with the page's caveats behind one marker beside it (amber, with their
+ * count: something about the data needs saying). The portal's cases have no
+ * one day they run to (`portal-move.ts`): a page dates what it can, a court's
+ * newest case or the archive's.
  */
 export function JusticeSourceLine({
-  asOf,
+  asOf = null,
+  newestCase = null,
   archiveAsOf = null,
   source,
   notes,
   className,
 }: {
-  /** The newest date the data carries; null when the source stores none. */
-  readonly asOf: string | null
-  /** With both sources, the ÎCCJ archive's own newest date, said beside the portal's. */
+  /** The day HUDOC's documents run to. */
+  readonly asOf?: string | null
+  /** The day of a portal court's newest case held here. */
+  readonly newestCase?: string | null
+  /** The day the ÎCCJ's archive stops, where its cases are counted. */
   readonly archiveAsOf?: string | null
   readonly source: JusticeSource
   readonly notes: readonly ReactNode[]
@@ -69,10 +74,11 @@ export function JusticeSourceLine({
           {source === 'both' ? (
             <>
               {' '}
-              <Trans>și arhiva ÎCCJ</Trans>
+              {archiveAsOf ? <Trans>și arhiva ÎCCJ, până la {dayText(archiveAsOf)}</Trans> : <Trans>și arhiva ÎCCJ</Trans>}
             </>
           ) : null}
-          {asOf ? <>, {source === 'both' && archiveAsOf ? t`date până la ${dayText(asOf)} (arhiva ÎCCJ: ${dayText(archiveAsOf)})` : t`date până la ${dayText(asOf)}`}</> : null}
+          {source === 'iccj' && archiveAsOf ? <>, {t`date până la ${dayText(archiveAsOf)}`}</> : null}
+          {newestCase ? <>, {t`cel mai nou dosar: ${dayText(newestCase)}`}</> : null}
         </span>
       )}
       {notes.length > 0 ? <CaveatsMarker notes={notes} /> : null}

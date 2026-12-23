@@ -32,17 +32,19 @@ describe('caseSheetOf', () => {
 })
 
 describe('hearingRows', () => {
-  it('lists the newest first and marks a hearing after the newest stored modification as of unknown status, never scheduled (JC26-API-03)', () => {
+  it('lists the newest first and marks a hearing after the case’s own last stored change as of unknown status, never scheduled (JC26-API-03)', () => {
     const rows = hearingRows(
       withDetail({
+        // Its court has left the portal: other courts' newer changes say nothing of this case.
+        case: { ...detail.case, latestSourceModifiedAt: '2026-11-05T10:00:00.000Z' },
         hearings: [
           { hearingIndex: 0, hearingAt: '2024-03-22T09:00:00.000Z', panel: 'C3', pronouncementDate: null, documentNumber: null, documentDate: null },
-          { hearingIndex: 1, hearingAt: '2026-09-01T09:00:00.000Z', panel: 'C3', pronouncementDate: null, documentNumber: null, documentDate: null },
+          { hearingIndex: 1, hearingAt: '2026-12-10T09:00:00.000Z', panel: 'C3', pronouncementDate: null, documentNumber: null, documentDate: null },
           { hearingIndex: 2, hearingAt: null, panel: null, pronouncementDate: null, documentNumber: null, documentDate: null },
         ],
       }),
     )
-    expect(rows.map((row) => [row.index, row.afterNewest])).toEqual([
+    expect(rows.map((row) => [row.index, row.afterLastChange])).toEqual([
       [1, true],
       [0, false],
       [2, false],

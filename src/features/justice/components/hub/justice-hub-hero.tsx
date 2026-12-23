@@ -7,6 +7,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chrome'
 import { HUB_SHORTCUT_LINK_CLASS, HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
+import { ECHR_NEWEST } from '../../lib/echr-years'
 import { courtShareRows } from '../../lib/hub-rows'
 import { dayText } from '../../lib/judicial-format'
 import { courtLevelPlural } from '../../lib/judicial-labels'
@@ -14,6 +15,7 @@ import { MAIN_LEVELS, type MainLevel } from '../../lib/hub-model'
 import type { JusticeHubSnapshot } from '../../lib/hub-snapshot-types'
 import { JUSTICE_FIRST_WHOLE_YEAR } from '../../lib/hub-years'
 import { JusticeSourceLine } from '../justice-source-line'
+import { PortalMoveNote } from '../portal-move-note'
 import { ShareRows } from '../justice-rows'
 import { JusticeCourtSearch } from './justice-court-search'
 
@@ -36,7 +38,7 @@ export function JusticeHubHero({
   return (
     <section className="relative border-b">
       <TwoLayerLattice idPrefix="justice-hub" />
-      <RuledFrame marker="hero" className="py-12 sm:py-16 lg:pb-24 lg:pt-20">
+      <RuledFrame marker="hero" className="py-12 sm:py-16 lg:pb-28 lg:pt-20">
         <CornerTicks />
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="min-w-0 lg:col-span-7">
@@ -67,7 +69,10 @@ export function JusticeHubHero({
             </nav>
           </div>
           <div className="min-w-0 lg:col-span-5">{panel}</div>
-          <HubSourceLine snapshot={snapshot} className="min-w-0 lg:absolute lg:inset-x-8 lg:bottom-6" />
+          <div className="min-w-0 lg:absolute lg:inset-x-8 lg:bottom-6">
+            <PortalMoveNote />
+            <HubSourceLine snapshot={snapshot} />
+          </div>
         </div>
         <span className="absolute inset-x-0 top-full z-30 mt-px">
           <CruxMarks />
@@ -78,7 +83,7 @@ export function JusticeHubHero({
 }
 
 /** The hub's source line, with what a reader must know about its figures behind one marker. */
-function HubSourceLine({ snapshot, className }: { readonly snapshot: JusticeHubSnapshot; readonly className?: string }) {
+function HubSourceLine({ snapshot }: { readonly snapshot: JusticeHubSnapshot }) {
   const notes: readonly ReactNode[] = [
     <Trans key="date">
       Anul unui dosar e data din antetul lui pe portal (pentru Înalta Curte, data din arhiva ei), nu o dată de înregistrare verificată.
@@ -88,15 +93,14 @@ function HubSourceLine({ snapshot, className }: { readonly snapshot: JusticeHubS
       necunoscută din ce au judecat instanțele.
     </Trans>,
     <Trans key="read">
-      Cifrele instanțelor au fost citite pe {dayText(snapshot.capturedAt)}; cea mai nouă modificare de pe portal era atunci din{' '}
-      {dayText(snapshot.asOf.portalModifiedAt)}. Hotărârile CEDO și deciziile CCR au fost citite pe {dayText(snapshot.decisions.readAt)}.
+      Cifrele instanțelor au fost citite pe {dayText(snapshot.capturedAt)}. Documentele CEDO merg până la {dayText(ECHR_NEWEST)}; deciziile CCR au fost
+      citite pe {dayText(snapshot.decisions.readAt)}.
     </Trans>,
-    // The archive's capture alone stopped; the portal's runs every day.
+    <Trans key="move">Instanțele trec la portalul nou pe circumscripții de curte de apel. Pagina fiecărei instanțe arată data celui mai nou dosar al ei.</Trans>,
     <Trans key="frozen">Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din {dayText(snapshot.asOf.iccjArchiveDate)}.</Trans>,
     <Trans key="privacy">Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică. Persoanele sunt doar numărate.</Trans>,
   ]
-  // Its counts hold the ÎCCJ archive's cases too, which run past the Portal's last modification: both dates are said.
-  return <JusticeSourceLine asOf={snapshot.asOf.portalModifiedAt} archiveAsOf={snapshot.asOf.iccjArchiveDate} source="both" notes={notes} className={className} />
+  return <JusticeSourceLine archiveAsOf={snapshot.asOf.iccjArchiveDate} source="both" notes={notes} />
 }
 
 /** How many courts the hero panel names, and how many its button opens. */

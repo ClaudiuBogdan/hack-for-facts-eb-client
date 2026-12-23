@@ -89,13 +89,14 @@ jobs:
     name: Integration Tests (${{ matrix.shard }}/${{ matrix.total_shards }})
     if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
     runs-on: ubuntu-latest
-    # Shard 4 runs about 11 minutes of specs after 3–4 minutes of setup; 15 cancelled it on slow runners.
+    # The slow specs stand side by side in the list: with four shards the slowest took 22 minutes, and eight would not
+    # part them. With ten, the slowest should take about 15, setup included (times of 23 December 2026).
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-        total_shards: [4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        total_shards: [10]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -114,7 +115,15 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
+
+      # Fonts and small updates: the runner already has every library Chromium needs. A slow Ubuntu mirror once took
+      # 17 minutes for these 22 MB, so they get 3 minutes, and the tests start with or without them.
+      - name: Install system packages
+        timeout-minutes: 3
+        continue-on-error: true
+        run: npx playwright install-deps chromium
 
       # Legacy entity-route tests still depend on live SSR bootstrap. Keep
       # their existing environment until they gain server-side fixtures.

@@ -8,10 +8,10 @@ import { countryName, decisionsCount, echrDocumentTitle, echrNotes, judgmentsCou
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
 describe('the ECHR page’s words', () => {
-  it('names the years the capture holds in part, and the one it stops in', () => {
-    expect(yearText(ECHR_SNAPSHOT, 2009)).toBe('2009 (parțial)')
+  it('names the year the capture stops in', () => {
+    expect(yearText(ECHR_SNAPSHOT, 1998)).toBe('1998')
     expect(yearText(ECHR_SNAPSHOT, 2018)).toBe('2018')
-    expect(yearText(ECHR_SNAPSHOT, 2026)).toBe('2026 (până în iulie 2026)')
+    expect(yearText(ECHR_SNAPSHOT, 2026)).toBe('2026 (până în septembrie 2026)')
   })
 
   it('counts in Romanian: „de" from twenty up, and not after 101–119', () => {
@@ -39,12 +39,13 @@ describe('the ECHR page’s words', () => {
   it('says what holds for every year, and the running year’s cutoff only in it', () => {
     const notes = echrNotes(ECHR_SNAPSHOT, 2025)
     expect(notes).toHaveLength(6)
-    expect(notes.join(' ')).toContain('O cerere e numărată o dată, în anul primei ei hotărâri de aici. Hotărârile ulterioare, în cauze deja judecate (96 de hotărâri)')
+    expect(notes.join(' ')).toContain('O cerere e numărată o dată, în anul primei ei hotărâri de aici. Hotărârile ulterioare, în cauze deja judecate (134 de hotărâri)')
     expect(notes.join(' ')).toContain('Numele reclamanților nu sunt preluate')
-    expect(notes.join(' ')).toContain('2009 e preluat parțial (153 din 168)')
+    expect(notes.join(' ')).toContain('Din 1998, anul primei hotărâri, până în 2025 sunt aici toate hotărârile de pe HUDOC (verificat pe 23 decembrie 2026).')
+    expect(notes.join(' ')).toContain('HUDOC le publică din 2009, în primii ani doar câteva.')
     const running = echrNotes(ECHR_SNAPSHOT, 2026)
     expect(running).toHaveLength(7)
-    expect(running[6]).toContain('16 iulie 2026')
+    expect(running[6]).toContain('17 septembrie 2026')
   })
 
   it('titles the browser tab with the page for the bare question, the year’s headline for another', () => {

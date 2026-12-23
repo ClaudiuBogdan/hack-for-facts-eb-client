@@ -15,9 +15,15 @@ env:
 
 jobs:
   integration-tests:
-    name: Integration Tests (Mocked API)
+    name: Integration Tests (Mocked API, ${{ matrix.shard }}/${{ matrix.total_shards }})
     runs-on: ubuntu-latest
+    # The specs, commands and shards of ci.yml, which says why there are ten.
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        total_shards: [10]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -32,13 +38,34 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
+
+      # Fonts and small updates: the runner already has every library Chromium needs. A slow Ubuntu mirror once took
+      # 17 minutes for these 22 MB, so they get 3 minutes, and the tests start with or without them.
+      - name: Install system packages
+        timeout-minutes: 3
+        continue-on-error: true
+        run: npx playwright install-deps chromium
 
       - name: Run Integration Tests
-        run: npx playwright test --project=integration --reporter=list --retries=2
+        run: npx playwright test --project=integration --grep-invert 'statistics-.*\.spec\.ts' --reporter=list --max-failures=5 --retries=2 --shard=${{ matrix.shard }}/${{ matrix.total_shards }}
         env:
           CI: true
-          VITE_API_URL: https://api.transparenta.eu
+          E2E_MODE: mock
+          VITE_API_URL: https://dev-api.transparenta.eu
+          VITE_APP_VERSION: ${{ github.sha }}
+          VITE_APP_NAME: Transparenta
+          VITE_APP_ENVIRONMENT: nightly
+
+      # Apart, as in ci.yml: their browser fixtures cannot reach a server render, so its API address leads nowhere.
+      - name: Run isolated INS statistics tests
+        run: npx playwright test --grep 'statistics-.*\.spec\.ts' --project=integration --reporter=list --max-failures=5 --retries=2 --shard=${{ matrix.shard }}/${{ matrix.total_shards }}
+        env:
+          CI: true
+          E2E_MODE: mock
+          VITE_API_URL: http://127.0.0.1:65534
+          INTERNAL_API_URL: http://127.0.0.1:65534
           VITE_APP_VERSION: ${{ github.sha }}
           VITE_APP_NAME: Transparenta
           VITE_APP_ENVIRONMENT: nightly
@@ -47,7 +74,7 @@ jobs:
         uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: integration-test-results
+          name: integration-test-results-${{ matrix.shard }}-${{ matrix.total_shards }}
           path: |
             playwright-report/
             test-results/
@@ -71,7 +98,14 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
+
+      # As above: the tests start with or without them.
+      - name: Install system packages
+        timeout-minutes: 3
+        continue-on-error: true
+        run: npx playwright install-deps chromium
 
       - name: Run E2E Tests
         run: npx playwright test --project=e2e --reporter=list --max-failures=3
