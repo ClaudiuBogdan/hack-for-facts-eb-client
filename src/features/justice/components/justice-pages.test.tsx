@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
@@ -145,11 +145,20 @@ describe('the capture notes', () => {
     expect(notes).not.toMatch(/Preluarea s-a oprit/u)
   })
 
-  it('says of a portal court that its cases after the move to the new portal are not here', async () => {
+  it('says of a portal court what is missing here after its move to the new portal', async () => {
     const notes = await open(<JusticeCourtPage code={FIXTURE_COURT} year={FIXTURE_YEAR} initialData={{ code: FIXTURE_COURT, year: FIXTURE_YEAR, court: courtSheetFixture() }} />)
-    expect(notes).toContain('pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici.')
+    expect(notes).toContain('pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici, iar la cele vechi lipsesc ședințele și schimbările de etapă de după ea.')
     // The archive's own note is not the portal's.
     expect(notes).not.toContain('Preluarea s-a oprit')
+  })
+
+  it('says of a portal case held here that a moved court’s old cases stand still, and not of the ÎCCJ’s', async () => {
+    const sheet = caseSheetFixture()
+    const notes = await open(<JusticeCasePage code={FIXTURE_CASE.code} number={FIXTURE_CASE.number} initialData={{ ...FIXTURE_CASE, sheet }} />)
+    expect(notes).toContain('dosarele înregistrate după trecere lipsesc de aici, iar la cele vechi lipsesc ședințele și schimbările de etapă de după ea.')
+    cleanup()
+    const archived = caseSheetFixture('read', { ...caseDetailFixture(), case: { ...caseDetailFixture().case, sourceSlug: 'iccj', institutionCode: 'InaltaCurtedeCasatiesiJustitie' } })
+    expect(await open(<JusticeCasePage code="InaltaCurtedeCasatiesiJustitie" number={archived.case.caseNumber} initialData={{ code: 'InaltaCurtedeCasatiesiJustitie', number: archived.case.caseNumber, sheet: archived }} />)).not.toContain('portal nou')
   })
 })
 
@@ -259,7 +268,7 @@ describe('a case', () => {
   it('gives no day the portal’s data runs to, and asks of a missing case whether its court has moved', () => {
     expect(page).not.toContain('date până la')
     const missing = (code: string) => text(wrap(<JusticeCasePage code={code} number="1/2/2026" initialData={{ code, number: '1/2/2026', sheet: null }} />))
-    expect(missing('TribunalulSALAJ')).toContain('dosarele înregistrate după trecere lipsesc de aici.')
+    expect(missing('TribunalulSALAJ')).toContain('dosarele înregistrate după trecere lipsesc de aici, iar la cele vechi lipsesc ședințele și schimbările de etapă de după ea.')
     expect(missing('InaltaCurtedeCasatiesiJustitie')).not.toContain('portal nou')
   })
 
