@@ -93,17 +93,17 @@ describe('NgoOrganizationPage', () => {
     const lists = band(/Servicii și acreditări/)
     expect(within(lists).getByText('Servicii sociale licențiate · 4')).toBeInTheDocument()
     // A town that names its county says it once; a service without a licence number says none.
-    expect(whole(lists, 'Brașov · capacitate 20 · licența 0001474/LF din 20 decembrie 2021')).toBeInTheDocument()
-    expect(whole(lists, 'sector 3, BUCUREȘTI · capacitate 35')).toBeInTheDocument()
+    expect(whole(lists, 'Iași · capacitate 24 · licența 0000003/LF din 5 decembrie 2023')).toBeInTheDocument()
+    expect(whole(lists, 'sector 1, BUCUREȘTI · capacitate 30')).toBeInTheDocument()
     // Protective or unclassified: never named protective, and the one with no type says only its code.
     expect(within(lists).getAllByText('Serviciu publicat doar cu județul')).toHaveLength(2)
     expect(whole(lists, 'cod 8899 CZ-PN-VII')).toBeInTheDocument()
-    expect(whole(lists, 'Hunedoara · capacitate 12 · licența LF/0000382 din 3 februarie 2016')).toBeInTheDocument()
+    expect(whole(lists, 'Olt · capacitate 14 · licența LF/0000001 din 6 februarie 2024')).toBeInTheDocument()
     expect(whole(lists, 'Certificatul AF/001157 · decizia 174')).toBeInTheDocument()
     expect(whole(lists, 'Atestatul nr. 22 din 10 iunie 2025 · în listă: RETRAS')).toBeInTheDocument()
     expect(whole(lists, 'Certificatul SERIA DJ NR.18/00088 · din 11 ianuarie 2018')).toBeInTheDocument()
     // The ministry's and ANOFM's own words stay marked Romanian on a page in any language.
-    expect(within(lists).getByText('Centrul de zi nr. 1 Braşov')).toHaveAttribute('lang', 'ro')
+    expect(within(lists).getByText('Centrul de zi Exemplu')).toHaveAttribute('lang', 'ro')
     expect(within(lists).getByText('5.Centre rezidenţiale pentru copii în sistemul de protecție special')).toHaveAttribute('lang', 'ro')
     expect(within(lists).getByText('RETRAS')).toHaveAttribute('lang', 'ro')
     // The API carries no date for the ministry's lists: unavailable, not undated, and the import named as such; ANOFM's carry theirs.
@@ -128,18 +128,18 @@ describe('NgoOrganizationPage', () => {
       },
     })
     const lists = band(/Servicii și acreditări/)
-    expect(whole(lists, 'sector 3, BUCUREȘTI · capacitate 0')).toBeInTheDocument()
+    expect(whole(lists, 'sector 1, BUCUREȘTI · capacitate 0')).toBeInTheDocument()
     expect(whole(lists, 'Atestatul nr. 7 din 1 martie 2021 · în listă: VALID, valabil până la 1 martie 2026')).toBeInTheDocument()
     expect(within(lists).getByText('Ediția listei nu e cunoscută')).toBeInTheDocument()
   })
 
   it('never shows a county-only service’s name or locality, even one that reached the page', () => {
     const [, , countyOnly] = LISTED.socialServices.data!
-    const leaked = { ...countyOnly!, serviceName: 'Adăpost', locality: 'Lupeni' }
+    const leaked = { ...countyOnly!, serviceName: 'Adăpost', locality: 'Caracal' }
     renderPage({ organization: { ...FUNKY, ...LISTED, socialServices: { ...LISTED.socialServices, data: [leaked] } } })
     const lists = band(/Servicii și acreditări/)
-    expect(within(lists).queryByText(/Adăpost|Lupeni/)).not.toBeInTheDocument()
-    expect(whole(lists, 'Hunedoara · capacitate 12 · licența LF/0000382 din 3 februarie 2016')).toBeInTheDocument()
+    expect(within(lists).queryByText(/Adăpost|Caracal/)).not.toBeInTheDocument()
+    expect(whole(lists, 'Olt · capacitate 14 · licența LF/0000001 din 6 februarie 2024')).toBeInTheDocument()
   })
 
   it('draws a band of certificates alone where no service is listed', () => {
