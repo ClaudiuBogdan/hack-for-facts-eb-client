@@ -31,7 +31,10 @@ export type MemberElection =
 
 type Mandate = Pick<ParliamentMember, 'memberId' | 'chamber' | 'judetSlug'>
 
-/** One of the national minorities' seats: a deputy with no constituency, because the seat is given nationally. */
+/**
+ * One of the national minorities' seats: a deputy with no constituency, because the seat is given nationally.
+ * True for all 172 such deputies since 1990 (dev data, 23 December 2026). No senator lacks one: keep it to the Chamber.
+ */
 export function holdsMinoritySeat({ chamber, judetSlug }: Pick<Mandate, 'chamber' | 'judetSlug'>): boolean {
   return chamber === 'camera' && judetSlug === ''
 }

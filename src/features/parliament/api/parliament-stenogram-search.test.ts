@@ -46,6 +46,19 @@ describe('the ranked search on an API that does not have it', () => {
     expect(graphqlQuery).toHaveBeenCalledTimes(1)
   })
 
+  it('a search the API has but does not offer is an expected answer, not an alert, and new words ask again', async () => {
+    const off = new site.GraphQLRequestError('GraphQL errors: off', { graphQLErrors: [{ message: 'off', extensions: { code: 'SEARCH_UNAVAILABLE' } }] })
+    graphqlQuery.mockRejectedValue(off)
+    expect(site.isSearchUnavailable(await caught(site.fetchParliamentSpeechSearchLive('bani')))).toBe(true)
+    await caught(site.fetchParliamentSpeechSearchLive('buget'))
+    await caught(site.fetchParliamentStenogramSessionsLive(undefined, undefined, 'bani'))
+    expect(graphqlQuery.mock.calls.map(([, , options]) => (options as { expectedErrorCodes?: string[] }).expectedErrorCodes)).toEqual([
+      ['SEARCH_UNAVAILABLE'],
+      ['SEARCH_UNAVAILABLE'],
+      ['SEARCH_UNAVAILABLE'],
+    ])
+  })
+
   it('leaves every other failure as it is', async () => {
     const down = new site.GraphQLRequestError('GraphQL request failed: 503', { status: 503 })
     graphqlQuery.mockRejectedValue(down)
@@ -58,5 +71,6 @@ describe('the ranked search on an API that does not have it', () => {
     graphqlQuery.mockResolvedValue({ parliamentStenogramSessions: { total: 0, totalEstimated: false, edges: [], pageInfo: { hasNextPage: false, endCursor: null } } })
     await site.fetchParliamentStenogramSessionsLive()
     expect(graphqlQuery.mock.calls[0]?.[0]).not.toMatch(/bestSpeech|asOf/)
+    expect(graphqlQuery.mock.calls[0]?.[2]).not.toHaveProperty('expectedErrorCodes')
   })
 })
