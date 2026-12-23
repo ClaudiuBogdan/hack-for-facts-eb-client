@@ -97,7 +97,8 @@ describe('InstitutionPicker: the search', () => {
     searchMock.mockRejectedValue(new Error('down'))
     const { user, field } = setup()
     await user.type(field, 'cluj')
-    expect(await screen.findByText('Căutarea nu a răspuns.')).toBeInTheDocument()
+    // Drawn in the list; the live region says it too.
+    expect(await screen.findByText('Căutarea nu a răspuns.', { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByText('Încearcă din nou într-un moment.')).toBeInTheDocument()
   })
 
@@ -224,6 +225,35 @@ describe('InstitutionPicker: the keyboard', () => {
     expect(calls()).toBe(0)
   })
 
+  describe.each([
+    ['Enter', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Enter}')],
+    ['a press in the field', (user: ReturnType<typeof userEvent.setup>, field: HTMLElement) => user.click(field)],
+  ])('after the list is closed and opened again by %s', (_way, reopen) => {
+    it.each([
+      ['the first result', '4305857', []],
+      ['the second result', '4288080', [CLUJ]],
+    ])('takes nobody out with Enter when %s is in the group', async (_which, member, added) => {
+      const { user, field } = setup({ initial: [member] })
+      await search(user, field, 'cluj')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+      await reopen(user, field)
+      await screen.findAllByRole('option')
+      await act(async () => undefined)
+
+      await user.keyboard('{Enter}')
+
+      expect(onRemove).not.toHaveBeenCalled()
+      expect(field).not.toHaveAttribute('aria-activedescendant')
+      expect(onAdd.mock.calls).toEqual(added.map((entity) => [entity]))
+      // What is chosen still says so, and a press still takes it out.
+      const row = screen.getAllByRole('option').find((option) => option.textContent?.includes(member)) as HTMLElement
+      expect(row).toHaveAttribute('aria-selected', 'true')
+      await user.click(row)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('takes nobody out with Backspace in the empty field', async () => {
     const { user, field } = setup({ initial: ['4305857', '4288080'] })
     await search(user, field, 'clu')
@@ -279,6 +309,17 @@ describe('InstitutionPicker: the focus', () => {
     expect(scrolled).not.toHaveBeenCalled()
   })
 
+  it('draws the ring for Tab after a press that ended outside the field', async () => {
+    const { user, field } = setup()
+    await user.click(field)
+    await user.pointer([{ keys: '[MouseLeft>]', target: field }, { target: document.body }, { keys: '[/MouseLeft]', target: document.body }])
+    await user.tab()
+    expect(field).not.toHaveFocus()
+    await user.tab({ shift: true })
+    expect(field).toHaveFocus()
+    expect(hasRing(field)).toBe(true)
+  })
+
   it('takes the focus at mount when asked, without the keyboard’s ring', () => {
     const { field } = setup({ autoFocus: true })
     expect(field).toHaveFocus()
@@ -296,6 +337,38 @@ describe('InstitutionPicker: the focus', () => {
     await user.tab({ shift: true })
     expect(field).toHaveFocus()
     expect(hasRing(field)).toBe(true)
+  })
+})
+
+describe('InstitutionPicker: what a screen reader is told', () => {
+  const said = () => document.querySelector('[aria-live="polite"]')
+
+  it('hears the search and the number of results while the list is open', async () => {
+    let answer: (found: readonly EntitySearchNode[]) => void = () => undefined
+    searchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const { user, field } = setup()
+    expect(said()).toBeEmptyDOMElement()
+    await user.type(field, 'cl')
+    expect(said()).toBeEmptyDOMElement()
+    await user.type(field, 'u')
+    expect(said()).toHaveTextContent(/^Se caută\.$/u)
+    await act(async () => answer([CLUJ, HOSPITAL]))
+    await waitFor(() => expect(said()).toHaveTextContent(/^2 rezultate\.$/u))
+    // The choice is the editor's to announce.
+    await user.click(screen.getAllByRole('option')[0] as HTMLElement)
+    expect(said()).toHaveTextContent(/^2 rezultate\.$/u)
+    await user.keyboard('{Escape}')
+    expect(said()).toBeEmptyDOMElement()
+  })
+
+  it.each([
+    ['nothing was found', () => searchMock.mockResolvedValue([]), 'Niciun rezultat.'],
+    ['the search failed', () => searchMock.mockRejectedValue(new Error('down')), 'Căutarea nu a răspuns.'],
+  ])('hears that %s', async (_case, answer, text) => {
+    answer()
+    const { user, field } = setup()
+    await user.type(field, 'cluj')
+    await waitFor(() => expect(said()?.textContent).toBe(text))
   })
 })
 
@@ -350,7 +423,7 @@ describe('InstitutionPicker: what is measured', () => {
 
     searchMock.mockRejectedValue(new Error('down'))
     await user.type(field, 'r')
-    await screen.findByText('Căutarea nu a răspuns.')
+    await screen.findByText('Căutarea nu a răspuns.', { selector: 'span' })
     expect(captureMock).not.toHaveBeenCalled()
   })
 })

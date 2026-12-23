@@ -202,10 +202,11 @@ export function InstitutionPicker({
       multiple
       items={results.map((entity) => entity.cui)}
       filter={null}
-      value={[...chosen]}
+      // None while closed: opening, Base UI would highlight a chosen one by itself, and Enter would take it out.
+      value={open ? [...chosen] : []}
       onValueChange={(next: string[], { reason }) => {
-        // Only a press on a row changes the group, by that row alone.
-        if (reason !== 'item-press') return
+        // Only a press on a row of the open list changes the group, by that row alone.
+        if (!open || reason !== 'item-press') return
         const pressed = next.find((cui) => !chosen.has(cui)) ?? [...chosen].find((cui) => !next.includes(cui))
         if (pressed !== undefined) press(pressed)
       }}
@@ -245,7 +246,10 @@ export function InstitutionPicker({
             pointerFocus.current = false
           }}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false)
+            if (event.currentTarget.contains(event.relatedTarget)) return
+            setKeyboardFocus(false)
+            // A press that ended outside the field had no click to clear it.
+            pointerFocus.current = false
           }}
           className={cn(SEARCH_FIELD_CLASS, 'pr-10', keyboardFocus && SEARCH_FIELD_KEYBOARD_CLASS)}
         >
@@ -282,6 +286,18 @@ export function InstitutionPicker({
             )}
           </div>
         </Combobox.InputGroup>
+        {/* The answer alone: what a press did to the group is the editor's to say. */}
+        <p aria-live="polite" className="sr-only">
+          {!open || short
+            ? null
+            : failed
+              ? t`Căutarea nu a răspuns.`
+              : busy
+                ? t`Se caută.`
+                : results.length === 0
+                  ? t`Niciun rezultat.`
+                  : plural(results.length, { one: '# rezultat.', few: '# rezultate.', other: '# de rezultate.' })}
+        </p>
       </div>
 
       <Combobox.Portal container={portalContainer ?? undefined}>

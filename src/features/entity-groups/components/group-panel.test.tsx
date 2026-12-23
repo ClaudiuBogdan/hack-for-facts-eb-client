@@ -152,7 +152,7 @@ describe('GroupPanel: what its owner moves the focus with', () => {
 describe('GroupPanel: the foot', () => {
   it('holds the buttons given, once, and is not drawn without them', () => {
     const { rerender } = setup({ footClassName: 'max-md:sticky', children: <button type="button">Vezi</button> })
-    expect(within(region()).getByRole('button', { name: 'Vezi' }).parentElement).toHaveClass('max-md:sticky')
+    expect(within(region()).getByRole('button', { name: 'Vezi' }).parentElement).toHaveClass('max-md:sticky', 'rounded-b-lg')
     rerender({ children: undefined })
     expect(document.querySelector('.max-md\\:sticky')).toBeNull()
   })

@@ -139,8 +139,10 @@ export function InstitutionPicker({ chosen, inputRef, onAdd, onRemove, onPasteLi
       multiple
       items={results.map((entity) => entity.cui)}
       filter={null}
-      value={[...chosen]}
+      // None while closed: opening, Base UI would highlight a chosen one by itself, and Enter would take it out.
+      value={open ? [...chosen] : []}
       onValueChange={(next: string[]) => {
+        if (!open) return
         const pressed = next.find((cui) => !chosen.has(cui)) ?? [...chosen].find((cui) => !next.includes(cui))
         if (pressed !== undefined) press(pressed)
       }}

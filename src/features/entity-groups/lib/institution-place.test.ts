@@ -13,9 +13,11 @@ describe('placeText', () => {
     [false, 'SECTORUL 5', 'MUNICIPIUL BUCUREȘTI', 'Sectorul 5 · București'],
     [false, null, 'CLUJ', 'Jud. Cluj'],
     [false, null, null, null],
-    // The same name is not said twice.
+    // Only București is not said twice: „Jud. Iași" alone would be a county-wide institution's.
     [false, 'MUNICIPIUL BUCUREȘTI', 'MUNICIPIUL BUCUREȘTI', 'București'],
-    [false, 'MUNICIPIUL IAȘI', 'IAȘI', 'Jud. Iași'],
+    [false, 'BUCURESTI', 'BUCURESTI', 'București'],
+    [false, 'MUNICIPIUL IAȘI', 'IAȘI', 'Iași · Jud. Iași'],
+    [false, 'JUDETUL IAȘI', 'IAȘI', 'Jud. Iași'],
     // The shared search spells its counties in other ways, and may know none.
     [false, 'COMUNA APAHIDA', 'Județul Cluj', 'Apahida · Jud. Cluj'],
     [true, 'APAHIDA', null, 'Primărie'],

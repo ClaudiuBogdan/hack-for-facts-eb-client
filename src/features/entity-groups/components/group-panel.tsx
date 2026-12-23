@@ -166,7 +166,7 @@ export function GroupPanel({
         ))}
       </ul>
 
-      {children ? <div className={cn('border-t bg-muted/40 p-3', footClassName)}>{children}</div> : null}
+      {children ? <div className={cn('rounded-b-lg border-t bg-muted/40 p-3', footClassName)}>{children}</div> : null}
     </section>
   )
 }
