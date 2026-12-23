@@ -1,7 +1,7 @@
 import type { I18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { ECHR_DEFAULT_QUESTION, type EchrQuestion } from './echr-address'
-import { ECHR_FIRST_WHOLE_YEAR, ECHR_HUDOC_JUDGMENTS_BEFORE_WHOLE, figuresOf, yearEntry, yearState } from './echr-model'
+import { ECHR_CHECKED, figuresOf, yearState } from './echr-model'
 import type { EchrSnapshot } from './echr-snapshot-types'
 import { countText, dayText, monthText, rateText } from './judicial-format'
 import { buildEchrPageTitle } from './justice-page-titles'
@@ -13,16 +13,9 @@ export function lastMonthText(snapshot: EchrSnapshot): string {
   return monthText(snapshot.newest.slice(0, 7), 'long')
 }
 
-/** „2026 (până în iulie 2026)" for the year the capture stops in, „2009 (parțial)" for one before it went whole. */
+/** „2026 (până în septembrie 2026)" for the year the capture stops in. */
 export function yearText(snapshot: EchrSnapshot, year: number): string {
-  switch (yearState(snapshot, year)) {
-    case 'partial':
-      return t`${year} (parțial)`
-    case 'running':
-      return t`${year} (până în ${lastMonthText(snapshot)})`
-    case 'whole':
-      return String(year)
-  }
+  return yearState(snapshot, year) === 'running' ? t`${year} (până în ${lastMonthText(snapshot)})` : String(year)
 }
 
 /** The years table's columns: what reached each of the Court's steps in a year. */
@@ -75,6 +68,12 @@ export function countryName(code: string): string {
   switch (code) {
     case 'BGR':
       return t`Bulgaria`
+    case 'FRA':
+      return t`Franța`
+    case 'GBR':
+      return t`Regatul Unit`
+    case 'HUN':
+      return t`Ungaria`
     case 'ITA':
       return t`Italia`
     default:
@@ -84,17 +83,17 @@ export function countryName(code: string): string {
 
 /** What a reader must know about the figures, behind the source line's marker; the running year's own note when it is the year asked. */
 export function echrNotes(snapshot: EchrSnapshot, year: number): readonly string[] {
-  const partial = ECHR_FIRST_WHOLE_YEAR - 1
-  const held = yearEntry(snapshot, partial)?.judgments ?? 0
+  const first = snapshot.years[0]?.year ?? ''
+  const communicatedFrom = snapshot.years.find((entry) => entry.communicated !== null)?.year ?? ''
   const later = snapshot.judgments.filter((judgment) => judgment.followUp).length
   return [
     t`O hotărâre publicată în engleză și în franceză e numărată o dată (după ECLI); deciziile și cauzele comunicate, după dată și cereri.`,
     t`O cerere e numărată o dată, în anul primei ei hotărâri de aici. Hotărârile ulterioare, în cauze deja judecate (${judgmentsCount(later)}), sunt numărate ca hotărâri, nu și cererile lor, și nu intră în timpul de la cerere la hotărâre.`,
     t`Timpul de la cerere la hotărâre e calculat de Transparenta.eu din numărul cererii (anul depunerii) până la anul hotărârii; nu e o statistică a Curții.`,
-    t`Cauzele comunicate sunt cererile trimise Guvernului pentru observații: cauze pe rol, nu hotărâri.`,
+    t`Cauzele comunicate sunt cererile trimise Guvernului pentru observații: cauze pe rol, nu hotărâri. HUDOC le publică din ${communicatedFrom}, în primii ani doar câteva.`,
     t`Numele reclamanților nu sunt preluate aici; textul hotărârii e pe HUDOC, care o publică în engleză și franceză. Linkul deschide versiunea preluată.`,
-    t`Hotărârile din ${ECHR_FIRST_WHOLE_YEAR} încoace sunt toate cele de pe HUDOC (verificat pe 7 octombrie 2026); ${partial} e preluat parțial (${held} din ${ECHR_HUDOC_JUDGMENTS_BEFORE_WHOLE}).`,
-    ...(figuresOf(snapshot, year).state === 'running' ? [t`${year} e un an în curs: documente până la ${dayText(snapshot.newest)}.`] : []),
+    t`Din ${first}, anul primei hotărâri, până în ${ECHR_CHECKED.to} sunt aici toate hotărârile de pe HUDOC (verificat pe ${dayText(ECHR_CHECKED.at)}).`,
+    ...(figuresOf(snapshot, year).state === 'running' ? [t`${year}: documente până la ${dayText(snapshot.newest)}.`] : []),
   ]
 }
 

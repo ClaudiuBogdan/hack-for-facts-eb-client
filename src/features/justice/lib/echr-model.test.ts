@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ECHR_FIRST_WHOLE_YEAR, figuresOf, hudocUrl, judgmentsIn, lodgedYear, median, referenceYear, waitYears, yearsOf, yearState } from './echr-model'
+import { ECHR_CHECKED, figuresOf, hudocUrl, judgmentsIn, lodgedYear, median, referenceYear, waitYears, yearsOf, yearState } from './echr-model'
+import { ECHR_JUDGMENTS_BY_YEAR } from './echr-by-year'
 import { ECHR_FIRST_YEAR, ECHR_LAST_YEAR, ECHR_REFERENCE_YEAR } from './echr-years'
 import { ECHR_SNAPSHOT } from './echr-snapshot'
 import type { EchrSnapshot } from './echr-snapshot-types'
@@ -8,10 +9,10 @@ const snapshot: EchrSnapshot = {
   capturedAt: '2026-10-07',
   newest: '2026-07-16',
   years: [
-    { year: 2009, judgments: 2, applications: 2, decisions: 1, communicated: 0 },
-    { year: 2010, judgments: 4, applications: 9, decisions: 3, communicated: 2 },
-    { year: 2025, judgments: 2, applications: 4, decisions: 5, communicated: 6 },
-    { year: 2024, judgments: 4, applications: 4, decisions: 1, communicated: 1 },
+    { year: 2001, judgments: 1, applications: 1, decisions: 1, communicated: null },
+    { year: 2002, judgments: 27, applications: 27, decisions: 3, communicated: null },
+    { year: 2025, judgments: 20, applications: 4, decisions: 5, communicated: 6 },
+    { year: 2024, judgments: 40, applications: 4, decisions: 1, communicated: 1 },
     { year: 2026, judgments: 1, applications: 1, decisions: 0, communicated: 0 },
   ],
   judgments: [
@@ -44,13 +45,21 @@ describe('the years', () => {
     expect(referenceYear(snapshot)).toBe(2025)
   })
 
-  it('marks the years before the capture went whole and its running year, and compares only two whole years', () => {
-    expect(yearState(snapshot, ECHR_FIRST_WHOLE_YEAR - 1)).toBe('partial')
+  it('marks the running year, and compares only two whole years', () => {
+    expect(yearState(snapshot, 2001)).toBe('whole')
     expect(yearState(snapshot, 2025)).toBe('whole')
     expect(yearState(snapshot, 2026)).toBe('running')
     expect(figuresOf(snapshot, 2025).change).toBeCloseTo(-0.5)
     expect(figuresOf(snapshot, 2026).change).toBeNull()
-    expect(figuresOf(snapshot, ECHR_FIRST_WHOLE_YEAR).change).toBeNull()
+  })
+
+  it('gives no percentage from a year of a few judgments', () => {
+    expect(figuresOf(snapshot, 2002).change).toBeNull()
+  })
+
+  it('does not count as none the communicated cases of a year HUDOC publishes none for', () => {
+    expect(figuresOf(snapshot, 2002).communicated).toBeNull()
+    expect(figuresOf(snapshot, 2026).communicated).toBe(0)
   })
 
   it('leaves a later judgment in a judged case out of the waits and the joined count, but counts it as a judgment', () => {
@@ -63,7 +72,7 @@ describe('the years', () => {
 
   it('adds up a year from the snapshot: its judgments, applications, joined judgments and median wait', () => {
     expect(judgmentsIn(snapshot, 2025).map((judgment) => judgment.date)).toEqual(['2025-12-15', '2025-01-01'])
-    expect(figuresOf(snapshot, 2025)).toMatchObject({ judgments: 2, applications: 4, joined: 1, communicated: 6, decisions: 5, medianWait: 14 })
+    expect(figuresOf(snapshot, 2025)).toMatchObject({ judgments: 20, applications: 4, joined: 1, communicated: 6, decisions: 5, medianWait: 14 })
   })
 })
 
@@ -86,6 +95,20 @@ describe('the snapshot', () => {
   it('agrees with the years the route knows it by, every year between its first and last held', () => {
     expect(referenceYear(ECHR_SNAPSHOT)).toBe(ECHR_REFERENCE_YEAR)
     expect(yearsOf(ECHR_SNAPSHOT)).toEqual(Array.from({ length: ECHR_LAST_YEAR - ECHR_FIRST_YEAR + 1 }, (_, index) => ECHR_FIRST_YEAR + index))
+  })
+
+  it('gives the front door the same judgments by year', () => {
+    expect(ECHR_JUDGMENTS_BY_YEAR).toEqual(ECHR_SNAPSHOT.years.map((entry) => ({ key: String(entry.year), count: entry.judgments })))
+  })
+
+  it('was checked against HUDOC to the year the page opens on: after a new read, check that year and move `ECHR_CHECKED`', () => {
+    expect(referenceYear(ECHR_SNAPSHOT)).toBe(ECHR_CHECKED.to)
+  })
+
+  it('starts with the first judgment’s year, its communicated cases with the first HUDOC publishes', () => {
+    expect(ECHR_SNAPSHOT.years[0]).toMatchObject({ year: 1998, communicated: null })
+    expect(ECHR_SNAPSHOT.years[0]?.judgments).toBeGreaterThan(0)
+    expect(ECHR_SNAPSHOT.years.find((entry) => entry.communicated !== null)).toMatchObject({ year: 2009, communicated: 1 })
   })
 
   it('holds one judgment per ECLI, each with a HUDOC document, its years adding up to its list', () => {

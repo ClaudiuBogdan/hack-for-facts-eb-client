@@ -14,8 +14,10 @@ import type { CaseSheet } from '../../lib/case-model'
 import { countText, dayText, formatHearingTime, formatJudicialDate } from '../../lib/judicial-format'
 import { caseCategoryLabel, caseStageLabel, codeAliasLabel, courtName, hearingsCount, linksCount, partiesCount, partyKindCount, partyRoleLabel } from '../../lib/judicial-labels'
 import { buildCaseDocumentTitle } from '../../lib/justice-page-titles'
+import { ICCJ_CODE } from '../../lib/analysis-codes'
 import { useJusticeCase } from '../../hooks/use-justice-case'
 import { JusticeSourceLine } from '../justice-source-line'
+import { PortalMoveCases } from '../portal-move-note'
 import { JusticeCaseHead, JusticeCaseHeadPending } from './justice-case-head'
 
 const BAND_GRID = 'grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8'
@@ -66,6 +68,11 @@ function CaseMissing({ code, number }: { readonly code: string; readonly number:
             <Trans>Dosarul nu a fost găsit</Trans>
           </p>
           <p className="mt-1 text-sm text-muted-foreground">{t`Datele preluate nu au dosarul ${number} la ${courtName(code)}.`}</p>
+          {code === ICCJ_CODE ? null : (
+            <p className="mt-1 text-sm text-muted-foreground">
+              <PortalMoveCases />
+            </p>
+          )}
         </div>
       </JusticeCaseHeadPending>
     </div>
@@ -110,13 +117,14 @@ function CaseSourceLine({ sheet }: { readonly sheet: CaseSheet }) {
         <Trans key="object">Obiectul e textul instanței, așa cum apare pe portal.</Trans>,
       ]
   if (sheet.partial) notes.push(<Trans key="partial">Dosarele legate de la alte instanțe nu au putut fi citite acum; pagina le citește din nou.</Trans>)
-  return <JusticeSourceLine asOf={sheet.asOf} source={iccj ? 'iccj' : 'portal'} notes={notes} />
+  // No date here: the head has the case's own last change, and the portal has no one day (`portal-move.ts`).
+  return <JusticeSourceLine source={iccj ? 'iccj' : 'portal'} notes={notes} />
 }
 
 function HearingsBand({ sheet, index }: { readonly sheet: CaseSheet; readonly index: string }) {
   const iccj = sheet.case.sourceSlug === 'iccj'
   const decisions = sheet.hearings.filter((hearing) => hearing.document?.number).length
-  const afterNewest = sheet.hearings.filter((hearing) => hearing.afterNewest).length
+  const changed = sheet.hearings.some((hearing) => hearing.afterLastChange) ? sheet.case.latestSourceModifiedAt : null
   return (
     <HomeBand id="sedinte" labelledBy="justice-case-hearings-title">
       <div className={BAND_GRID}>
@@ -145,7 +153,7 @@ function HearingsBand({ sheet, index }: { readonly sheet: CaseSheet; readonly in
                 <li key={hearing.index} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 px-1 py-2.5 text-sm">
                   <span className="tabular-nums text-foreground">{formatHearingTime(hearing.at) ?? <Trans>fără dată</Trans>}</span>
                   <span className="text-right">
-                    {hearing.afterNewest ? (
+                    {hearing.afterLastChange ? (
                       <MonoLabel className="text-status-partial-fg">
                         <Trans>stare necunoscută</Trans>
                       </MonoLabel>
@@ -167,10 +175,10 @@ function HearingsBand({ sheet, index }: { readonly sheet: CaseSheet; readonly in
                 </li>
               ))}
             </ol>
-            {afterNewest > 0 && sheet.asOf ? (
+            {changed ? (
               <p className="mt-3 text-xs text-muted-foreground">
                 <Trans>
-                  Ședințele marcate au data după cea mai nouă modificare stocată din portal ({dayText(sheet.asOf)}): datele nu arată dacă s-au ținut.
+                  Ședințele marcate au data după ultima modificare preluată a dosarului ({dayText(changed)}): datele nu arată dacă s-au ținut.
                 </Trans>
               </p>
             ) : null}

@@ -48,12 +48,9 @@ describe('the names', () => {
     expect(rowLabel('etape', 'alte').label).toBe('Alte etape')
   })
 
-  it('names the capture’s last year with the month it stops in', () => {
-    const dates = { portal: '2026-12-21T21:36:47.997Z', iccj: '2026-07-24' }
-    expect(yearText(2026, 'portal', dates)).toBe('2026 (până în decembrie)')
-    expect(yearText(2026, 'iccj', dates)).toBe('2026 (până în iulie)')
-    expect(yearText(2025, 'both', dates)).toBe('2025')
-    expect(yearText(2026, 'portal', null)).toBe('2026')
+  it('names a year the portal’s move leaves incomplete as such', () => {
+    expect(yearText(2026)).toBe('2026 (incomplet)')
+    expect(yearText(2025)).toBe('2025')
   })
 })
 
