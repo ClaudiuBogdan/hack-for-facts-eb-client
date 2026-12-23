@@ -32,7 +32,8 @@ export function Outbound({
   )
 }
 
-export function Annex({ source }: { readonly source: BudgetSource }) {
+export function Annex({ source }: { readonly source: BudgetSource | null }) {
+  if (!source) return null
   const { annex, page } = source
   return <Outbound url={source.url}>{t`Anexa ${annex}, p. ${page}`}</Outbound>
 }

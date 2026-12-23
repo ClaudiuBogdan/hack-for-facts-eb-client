@@ -1,7 +1,7 @@
 {
-  "asOf": "2026-12-22T09:35:10+02:00",
-  "release": "ro-bs-2027-filed-20261221-r1",
-  "stage": "FILED_PROPOSAL",
+  "asOf": "2026-12-23T13:40:00+02:00",
+  "release": "ro-bs-2027-asumare-20261223-r1",
+  "stage": "RESPONSIBILITY_PROPOSAL",
   "demo": true,
   "docket": {
     "topic": "state",
@@ -11,22 +11,17 @@
     "senate": "L726",
     "chamber": "825",
     "deposited": "2026-12-21",
-    "status": "filed_government_responsibility",
-    "amendments_scheduled": "2026-12-22T14:00:00+02:00",
-    "session_scheduled": "2026-12-23T10:00:00+02:00",
+    "status": "government_assumed_responsibility",
     "senate_url": "https://www.senat.ro/legis/lista.aspx?nr_cls=L726&an_cls=2026",
     "chamber_url": "https://www.cdep.ro/ords/pls/proiecte/upl_pck2015.proiect?nr=825&an=2026",
-    "senate_retrieved": "2026-12-21T23:33:06+00:00",
-    "chamber_retrieved": "2026-12-21T23:33:12+00:00"
+    "senate_retrieved": "2026-12-23T11:24:59.461548+00:00",
+    "chamber_retrieved": "2026-12-23T11:24:59.463089+00:00",
+    "assumed": "2026-12-23"
   },
   "law2026": {
     "url": "https://mfinante.gov.ro/static/10/Mfp/buget2026/xml_BI2026.zip",
     "sha256": "dc54c1e2816eb7a17e84bc96cc4032d721c4b4036d351a5febd4917da908f4a4",
     "law": "https://legislatie.just.ro/Public/DetaliiDocument/308865"
-  },
-  "archive": {
-    "url": "https://www.senat.ro/PAGINI/Buget/2027/Arhiva.zip",
-    "sha256": "0f8333d63d5a7274073f4a8136cef19b3a73ef5c037682ececb7332bbaf093bd"
   },
   "columns": {
     "initial26": {
@@ -50,7 +45,7 @@
     "draft27": {
       "editionYear": 2027,
       "targetYear": 2027,
-      "editionStage": "FILED_PROPOSAL",
+      "editionStage": "RESPONSIBILITY_PROPOSAL",
       "measure": "PROPOSAL"
     }
   },
@@ -88,7 +83,7 @@
       "initial26": "526291309000",
       "old27": "501946089000",
       "prelim26": "524353853000",
-      "draft27": "507666977000"
+      "draft27": "507258539000"
     },
     "previousForecastsRon": {
       "2024": "426573313000",
@@ -97,14 +92,14 @@
     "historySnapshot": "a1.88338fdfc33e90b8811f66713ae1f258",
     "sources": [
       {
-        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=5",
-        "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-        "page": 5,
+        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=4",
+        "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+        "page": 4,
         "locator": "5001"
       },
       {
-        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.2.pdf#page=2",
-        "sha256": "d69c0357efbd7b7e06523770151e54293b154789384a60e7a0f2a2f92c368318",
+        "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%202b.pdf#page=2",
+        "sha256": "f745b42b73f0f462d20239815d552223c7e616c370909fa25dfd9d2491364e43",
         "page": 2,
         "locator": "5001"
       }
@@ -140,12 +135,11 @@
           "row": 3
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=4",
-          "sha256": "13546b603c02c7d855e3ef8bc8baac4af5fcf38bd11149926ec61b87a626c627",
-          "archiveMember": "Buget de stat/Anexa nr.3/Administratia Prezidentiala.pdf",
-          "annex": "3/01/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Administratia%20Prezidentiala.pdf#page=5",
+          "sha256": "aeb321ab5195dab9f2010889d4c8e51812268ca6499720dda0e354c3268bae21",
+          "page": 5,
+          "row": 2,
+          "annex": "3/01/02"
         }
       },
       {
@@ -178,12 +172,11 @@
           "row": 145
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=5",
-          "sha256": "ced0e3e4e78f58da5a55fb8db556e06d0639496295201ece570490df8cf0db17",
-          "archiveMember": "Buget de stat/Anexa nr.3/Senatul Romaniei.pdf",
-          "annex": "3/02/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Senatul%20Romaniei.pdf#page=7",
+          "sha256": "cab771331242d79aac1e31bffb0091448b6c5b4f48f1b8a3520c98d84ef268e6",
+          "page": 7,
+          "row": 2,
+          "annex": "3/02/02"
         }
       },
       {
@@ -216,12 +209,11 @@
           "row": 322
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=5",
-          "sha256": "0da8cba0c9441a66e64f087084ca07b2c0393c002fd67f20254ad69efcd821cd",
-          "archiveMember": "Buget de stat/Anexa nr.3/Camera Deputatilor.pdf",
-          "annex": "3/03/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Camera%20Deputatilor.pdf#page=6",
+          "sha256": "001c114a8c56ef5eed3a1fd40fd8faaf2fe7097875b5611482286d616a4a0a26",
+          "page": 6,
+          "row": 2,
+          "annex": "3/03/02"
         }
       },
       {
@@ -254,12 +246,11 @@
           "row": 494
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=5",
-          "sha256": "7b589c889b5f43c874bccc1eef5ba83858b7305bbc560249f5034e74d4c861f8",
-          "archiveMember": "Buget de stat/Anexa nr.3/Inalta Curte de Casatie si Justitie .pdf",
-          "annex": "3/04/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=6",
+          "sha256": "c53e236b2725bfe8c4b12b0a261b63f368e1caeabb62f8da80ab9842fd75b44b",
+          "page": 6,
+          "row": 2,
+          "annex": "3/04/02"
         }
       },
       {
@@ -292,12 +283,11 @@
           "row": 639
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20Constitutionala.pdf#page=4",
-          "sha256": "dfc8672c9191e06e23352cad4e198f00b7705baf09eba2cf7b766945fef6366a",
-          "archiveMember": "Buget de stat/Anexa nr.3/Curtea Constitutionala.pdf",
-          "annex": "3/05/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Curtea%20Constitutionala.pdf#page=5",
+          "sha256": "17eb828f247035e9e4d47376fa32dd458c9bb77590a15df6c134621bf90600fe",
+          "page": 5,
+          "row": 2,
+          "annex": "3/05/02"
         }
       },
       {
@@ -330,12 +320,11 @@
           "row": 756
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Legislativ.pdf#page=4",
-          "sha256": "cb1950fd1bab71c155cb73a5cd302ba2ed93ce2fe0b61a86dc1a9c2ba4480904",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Legislativ.pdf",
-          "annex": "3/06/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Legislativ.pdf#page=5",
+          "sha256": "c54aff74d470432d5013e7516a08840ed98a7e619a88291800a48efc4aad82af",
+          "page": 5,
+          "row": 2,
+          "annex": "3/06/02"
         }
       },
       {
@@ -368,12 +357,11 @@
           "row": 856
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20de%20Conturi.pdf#page=4",
-          "sha256": "807f50f47b755c34629b2172916015023b0f44d72610b275f7a97714801ec057",
-          "archiveMember": "Buget de stat/Anexa nr.3/Curtea de Conturi.pdf",
-          "annex": "3/07/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Curtea%20de%20Conturi.pdf#page=5",
+          "sha256": "66f1a04fe76a63251a5983116da3f948a09a5b2cb339dada0c2547575b08ed42",
+          "page": 5,
+          "row": 2,
+          "annex": "3/07/02"
         }
       },
       {
@@ -406,12 +394,11 @@
           "row": 1041
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Concurentei.pdf#page=4",
-          "sha256": "92b724f18062161a96a5129f9ed1a7b57d4dd3a2409c0173a754f28e003b2004",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Concurentei.pdf",
-          "annex": "3/08/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Concurentei.pdf#page=6",
+          "sha256": "3da8c9a236eba6424e1b1822019aa8b1f7cb507be15b238b88f89d33fd6c502b",
+          "page": 6,
+          "row": 2,
+          "annex": "3/08/02"
         }
       },
       {
@@ -444,12 +431,11 @@
           "row": 1162
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Avocatul%20Poporului.pdf#page=4",
-          "sha256": "1cf14b10265af4705cb706f06417cf9c0be6732aa8bd3ba75e0d387203d9ef9d",
-          "archiveMember": "Buget de stat/Anexa nr.3/Avocatul Poporului.pdf",
-          "annex": "3/09/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Avocatul%20Poporului.pdf#page=5",
+          "sha256": "71c1e3f27e7c31bd8c0ca7620b4c468efc7a942c62897441a65bddc966d5d96e",
+          "page": 5,
+          "row": 2,
+          "annex": "3/09/02"
         }
       },
       {
@@ -482,12 +468,11 @@
           "row": 1262
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=4",
-          "sha256": "18d390c72a8dcc0da65a6258303310ef660337e534b9442e5f11f111222a2fc0",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National pentru Studierea Arhivelor Securitatii.pdf",
-          "annex": "3/10/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=5",
+          "sha256": "f901abec8797953da09c93b9c3b14b5e34eb2738fbd1a69598c87ffa9c2daf20",
+          "page": 5,
+          "row": 2,
+          "annex": "3/10/02"
         }
       },
       {
@@ -520,12 +505,11 @@
           "row": 1349
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=4",
-          "sha256": "7bb19d4006f9241ee0162b1e48ed54e81b2b0be2b097e9cdbe3fbf17102c3086",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National al Audiovizualului.pdf",
-          "annex": "3/11/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=5",
+          "sha256": "aadce32ca2ffabb3d833b4b87baef1b7be7700e7feed63b2f07aec47f7679c2c",
+          "page": 5,
+          "row": 2,
+          "annex": "3/11/02"
         }
       },
       {
@@ -536,20 +520,20 @@
           "initial26": "2681664000",
           "old27": "2163643000",
           "prelim26": "2382348000",
-          "draft27": "2282691000"
+          "draft27": "2299691000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "-398973000",
-            "percent": "-14.88"
+            "deltaRon": "-381973000",
+            "percent": "-14.24"
           },
           "old27": {
-            "deltaRon": "119048000",
-            "percent": "5.50"
+            "deltaRon": "136048000",
+            "percent": "6.29"
           },
           "prelim26": {
-            "deltaRon": "-99657000",
-            "percent": "-4.18"
+            "deltaRon": "-82657000",
+            "percent": "-3.47"
           }
         },
         "signReversal": false,
@@ -558,12 +542,11 @@
           "row": 1466
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=9",
-          "sha256": "059fcc812d9d3bc98b593cae33104937d2b2a26e35905fa698c854b5c67f899c",
-          "archiveMember": "Buget de stat/Anexa nr.3/Secretariatul General al Guvernului.pdf",
-          "annex": "3/13/02",
-          "page": 9,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=11",
+          "sha256": "9566c1d560fade2b4d519c999d3e3237b746da399a04f0b00deca7d4a556908c",
+          "page": 11,
+          "row": 2,
+          "annex": "3/13/02"
         }
       },
       {
@@ -596,12 +579,11 @@
           "row": 2119
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=6",
-          "sha256": "cacbc5c33b800e4333e9b62da510ed4ca77f847da7c7489bab05ed68bfb4a0ba",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Afacerilor Externe.pdf",
-          "annex": "3/14/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=8",
+          "sha256": "37a98e52fc1416beabf94a228fbfdd72b8c71454f83bd327cdec5eac52e53e2c",
+          "page": 8,
+          "row": 2,
+          "annex": "3/14/02"
         }
       },
       {
@@ -634,12 +616,11 @@
           "row": 2369
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=7",
-          "sha256": "c1ff6adcb2a45e85c9d964c751e4496f812e305c4ae7c80092732f0f14b59200",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Dezvoltarii, Lucrarilor Publice si Administratiei.pdf",
-          "annex": "3/15/02",
-          "page": 7,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=9",
+          "sha256": "6b37724efd3d41528f269967131a1e997e3d34a9af04facdee0056e2e6774f7d",
+          "page": 9,
+          "row": 2,
+          "annex": "3/15/02"
         }
       },
       {
@@ -672,12 +653,11 @@
           "row": 2858
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=6",
-          "sha256": "61da9d67daf9124b064b56231072b473653d31f3b018be1adc8aaf24ca9d14db",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Finantelor.pdf",
-          "annex": "3/16/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor.pdf#page=8",
+          "sha256": "f6907aff1bf73cdf21e6d02b93fd785684bfe5753404606533e86e1f7b2635e2",
+          "page": 8,
+          "row": 2,
+          "annex": "3/16/02"
         }
       },
       {
@@ -710,12 +690,11 @@
           "row": 3210
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=7",
-          "sha256": "9b44553e90743376a734d4f4287731cdb6655521ab6830c94b79c2fdffbebab6",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Justitiei.pdf",
-          "annex": "3/17/02",
-          "page": 7,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Justitiei.pdf#page=9",
+          "sha256": "dbe693b96dbddd6ca27ed153314a60c323033715d1e4f302c848e18258850107",
+          "page": 9,
+          "row": 2,
+          "annex": "3/17/02"
         }
       },
       {
@@ -748,12 +727,11 @@
           "row": 3559
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=11",
-          "sha256": "cfd6736cd46cfa9d33a1d0aa5fadec86b96d146646a07ef8c52925af197fdea2",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Apararii Nationale.pdf",
-          "annex": "3/18/02",
-          "page": 11,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=15",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 15,
+          "row": 2,
+          "annex": "3/18/02"
         }
       },
       {
@@ -786,12 +764,11 @@
           "row": 4125
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=9",
-          "sha256": "a85ccad5c208b4b3965a7d0760684419202b5de941f3c5151843f479f639e653",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Afacerilor Interne.pdf",
-          "annex": "3/19/02",
-          "page": 9,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=11",
+          "sha256": "4c430aba0a539e9ba3343c6d9d3d8515d215ba27f838d20353e9bd1dced1316f",
+          "page": 11,
+          "row": 2,
+          "annex": "3/19/02"
         }
       },
       {
@@ -824,12 +801,11 @@
           "row": 4761
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=6",
-          "sha256": "c82d8f58de2ad02b0ffd55b5c956a1255fd023b01e4bd43cf036a6473643f42d",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Muncii, Familiei, Tineretului si Solidaritatii Sociale.pdf",
-          "annex": "3/20/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=8",
+          "sha256": "5cb14017b5dd5f56bb3b0a0365744c7150894f5bc2b0651f2a1e9eea5746839d",
+          "page": 8,
+          "row": 2,
+          "annex": "3/20/02"
         }
       },
       {
@@ -862,12 +838,11 @@
           "row": 5149
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=7",
-          "sha256": "73c7c0eb8464e0991911737116d61c1939a2c1875867843e8890bbd206c0e7db",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Agriculturii si Dezvoltarii Rurale.pdf",
-          "annex": "3/22/02",
-          "page": 7,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=9",
+          "sha256": "360b96b88fe3de4ccf07256e136236d093125d7cc9065788b35af26e72b7e720",
+          "page": 9,
+          "row": 2,
+          "annex": "3/22/02"
         }
       },
       {
@@ -900,12 +875,11 @@
           "row": 5546
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=9",
-          "sha256": "875131efabfffae81a39921763d0377011acbfe4ba5155aa63cf165133a43f27",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Mediului, Apelor si Padurilor.pdf",
-          "annex": "3/23/02",
-          "page": 9,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=11",
+          "sha256": "71112977023eaee4e73ed9b58aab6251efd64292b3c72c2366a94b40327cf39f",
+          "page": 11,
+          "row": 2,
+          "annex": "3/23/02"
         }
       },
       {
@@ -916,20 +890,20 @@
           "initial26": "42014381000",
           "old27": "34295163000",
           "prelim26": "45873488000",
-          "draft27": "28410961000"
+          "draft27": "28412961000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "-13603420000",
-            "percent": "-32.38"
+            "deltaRon": "-13601420000",
+            "percent": "-32.37"
           },
           "old27": {
-            "deltaRon": "-5884202000",
-            "percent": "-17.16"
+            "deltaRon": "-5882202000",
+            "percent": "-17.15"
           },
           "prelim26": {
-            "deltaRon": "-17462527000",
-            "percent": "-38.07"
+            "deltaRon": "-17460527000",
+            "percent": "-38.06"
           }
         },
         "signReversal": false,
@@ -938,12 +912,11 @@
           "row": 6169
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=8",
-          "sha256": "27b7249fa29d0193d272d26ce0fce8cb3922f80aba765b0be6f24226418f4fda",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Transporturilor si Infrastructurii.pdf",
-          "annex": "3/24/02",
-          "page": 8,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=11",
+          "sha256": "39a39b4e6f71c3a436e16e0ab462b55575ad27b2d98941f17d319822626bc795",
+          "page": 11,
+          "row": 2,
+          "annex": "3/24/02"
         }
       },
       {
@@ -954,20 +927,20 @@
           "initial26": "57518053000",
           "old27": "54050961000",
           "prelim26": "55547119000",
-          "draft27": "51064859000"
+          "draft27": "51175159000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "-6453194000",
-            "percent": "-11.22"
+            "deltaRon": "-6342894000",
+            "percent": "-11.03"
           },
           "old27": {
-            "deltaRon": "-2986102000",
-            "percent": "-5.52"
+            "deltaRon": "-2875802000",
+            "percent": "-5.32"
           },
           "prelim26": {
-            "deltaRon": "-4482260000",
-            "percent": "-8.07"
+            "deltaRon": "-4371960000",
+            "percent": "-7.87"
           }
         },
         "signReversal": false,
@@ -976,12 +949,11 @@
           "row": 6798
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=8",
-          "sha256": "a4245482c1ae64a1313894a1ef04fa1e63cf803e21b0e4d69dc546b8e41026c3",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Educatiei si Cercetarii.pdf",
-          "annex": "3/25/02",
-          "page": 8,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=10",
+          "sha256": "95ba2f7a79131c08c0298078c90d401b70312cbf56924d2bb64b218119a88225",
+          "page": 10,
+          "row": 2,
+          "annex": "3/25/02"
         }
       },
       {
@@ -1014,12 +986,11 @@
           "row": 7426
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=6",
-          "sha256": "1bb1d42b6c7b3db1d962b94f3a79240a598f48faad7a410d2cdb3955fc9b2fd2",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Sanatatii.pdf",
-          "annex": "3/26/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Sanatatii.pdf#page=8",
+          "sha256": "8aace95aee4e62f95dc71b6af82edfb763e85d111818e84c033389f53775a7fa",
+          "page": 8,
+          "row": 2,
+          "annex": "3/26/02"
         }
       },
       {
@@ -1030,20 +1001,20 @@
           "initial26": "1298028000",
           "old27": "1476021000",
           "prelim26": "1176133000",
-          "draft27": "1530483000"
+          "draft27": "1535483000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "232455000",
-            "percent": "17.91"
+            "deltaRon": "237455000",
+            "percent": "18.29"
           },
           "old27": {
-            "deltaRon": "54462000",
-            "percent": "3.69"
+            "deltaRon": "59462000",
+            "percent": "4.03"
           },
           "prelim26": {
-            "deltaRon": "354350000",
-            "percent": "30.13"
+            "deltaRon": "359350000",
+            "percent": "30.55"
           }
         },
         "signReversal": false,
@@ -1052,12 +1023,11 @@
           "row": 7812
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Culturii.pdf#page=6",
-          "sha256": "1a8cfd85bcdbf716b81baa84b877cde48d058b35874ed87f1d2cdec4348c1a76",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Culturii.pdf",
-          "annex": "3/27/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Culturii.pdf#page=7",
+          "sha256": "bcedaff72c7e546ad16a05a8f4b0fc0a38575fb55c4d71d1ab14c6765bfb03dd",
+          "page": 7,
+          "row": 2,
+          "annex": "3/27/02"
         }
       },
       {
@@ -1090,12 +1060,11 @@
           "row": 8020
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=5",
-          "sha256": "b84a9750f7a408d5ae390ac95a9748de00bdb21b6b9c2cec8b5a261bdc0753ff",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Public.pdf",
-          "annex": "3/29/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Public.pdf#page=6",
+          "sha256": "e64218139ffca9a3f3dc796a872756081f4ff3f2833e93924080a811c5ea639e",
+          "page": 6,
+          "row": 2,
+          "annex": "3/29/02"
         }
       },
       {
@@ -1128,12 +1097,11 @@
           "row": 8264
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4",
-          "sha256": "9305d85cf219300124584e9719601c25f4d096bf84fe8bf01795050d957c8358",
-          "archiveMember": "Buget de stat/Anexa nr.3/Agentia Nationala de Integritate.pdf",
-          "annex": "3/30/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4",
+          "sha256": "aaebbaad4e4975927cb83a2a7b9cda150cf8801ab1af1c84ee7416a6ad2073c1",
           "page": 4,
-          "row": 2
+          "row": 2,
+          "annex": "3/30/02"
         }
       },
       {
@@ -1166,12 +1134,11 @@
           "row": 8385
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=6",
-          "sha256": "a8bf80b62014d65c3d67b39fb66a01d8534412154d59348a3246f1fc12142f8f",
-          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul Roman de Informatii.pdf",
-          "annex": "3/31/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=7",
+          "sha256": "08d7204a182db408761924b4f381a14b23f261acb620f9f82f28e800d09e2c03",
+          "page": 7,
+          "row": 2,
+          "annex": "3/31/02"
         }
       },
       {
@@ -1204,12 +1171,11 @@
           "row": 8632
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=4",
-          "sha256": "d9f8364ef4fda01219bee0c3adca2dbf2e96d491c41545166dc0f4b5f2e81de4",
-          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul de Informatii Externe.pdf",
-          "annex": "3/32/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=5",
+          "sha256": "af486b75980ae2f15ebd7fb7d7f3031faef7c24b58b14bf7e2698985ded32afc",
+          "page": 5,
+          "row": 2,
+          "annex": "3/32/02"
         }
       },
       {
@@ -1242,12 +1208,11 @@
           "row": 8721
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=5",
-          "sha256": "7d55b38d76efbc7120a752db81ff9b07ea0ff88b6df9870b35460a0adcc03b5f",
-          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul de Protectie si Paza.pdf",
-          "annex": "3/33/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=7",
+          "sha256": "07368bdea6f4625a923e00f667ee8ca2ee4f9be2677f805407f97b65c9105714",
+          "page": 7,
+          "row": 2,
+          "annex": "3/33/02"
         }
       },
       {
@@ -1280,12 +1245,11 @@
           "row": 8859
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=5",
-          "sha256": "75d7150c54801cea506854aeabd8c4aae6af54c1d260a4806978dfef95d9c2c4",
-          "archiveMember": "Buget de stat/Anexa nr.3/Serviciul de Telecomunicatii Speciale.pdf",
-          "annex": "3/34/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=6",
+          "sha256": "047dd9efea3de0e83d9a9f81e0cf0e84b0972aa3b4e47aa14a890874942413ff",
+          "page": 6,
+          "row": 2,
+          "annex": "3/34/02"
         }
       },
       {
@@ -1318,12 +1282,11 @@
           "row": 9102
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=7",
-          "sha256": "79fedd2d348819ee9abaf103f6c416b414bc7f70ecc7316b8f07a3822bbda7d4",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Economiei, Digitalizarii, Antreprenoriatului si Turismului.pdf",
-          "annex": "3/35/02",
-          "page": 7,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=9",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 9,
+          "row": 2,
+          "annex": "3/35/02"
         }
       },
       {
@@ -1356,12 +1319,11 @@
           "row": 9550
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=6",
-          "sha256": "c920795c1c860b6f55bfdde5d51eb698e56694193c5b7ff35a2fcb6af1f5d623",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Energiei.pdf",
-          "annex": "3/36/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Energiei.pdf#page=7",
+          "sha256": "94d41c8c4da487f9913d85a27a32f48fed178a9198688f0cea566326d31aa311",
+          "page": 7,
+          "row": 2,
+          "annex": "3/36/02"
         }
       },
       {
@@ -1372,20 +1334,20 @@
           "initial26": "560065000",
           "old27": "501413000",
           "prelim26": "525165000",
-          "draft27": "490414000"
+          "draft27": "496414000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "-69651000",
-            "percent": "-12.44"
+            "deltaRon": "-63651000",
+            "percent": "-11.36"
           },
           "old27": {
-            "deltaRon": "-10999000",
-            "percent": "-2.19"
+            "deltaRon": "-4999000",
+            "percent": "-1.00"
           },
           "prelim26": {
-            "deltaRon": "-34751000",
-            "percent": "-6.62"
+            "deltaRon": "-28751000",
+            "percent": "-5.47"
           }
         },
         "signReversal": false,
@@ -1394,12 +1356,11 @@
           "row": 9811
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=6",
-          "sha256": "4141189cb93838a148bbddb8e100755a7665268f777bb1bc18a6f471bc123644",
-          "archiveMember": "Buget de stat/Anexa nr.3/Academia Romana.pdf",
-          "annex": "3/37/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Academia%20Romana.pdf#page=8",
+          "sha256": "3912ef95cd0d851e93a88cfb22be6e863abb311725e043e2aadaea7a3a2904fa",
+          "page": 8,
+          "row": 2,
+          "annex": "3/37/02"
         }
       },
       {
@@ -1432,12 +1393,11 @@
           "row": 10109
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=5",
-          "sha256": "dc5a1d4e6374ac688b38d214568bf7832c1b2f1f224d10f274512bb5780b2ad3",
-          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Nationala Sanitara Veterinara si pentru Siguranta Alimentelor.pdf",
-          "annex": "3/38/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=6",
+          "sha256": "02cbce02d3baf83cc7eee3426eaf37e11d8d114e5cf5641b3a231d0bf22f783e",
+          "page": 6,
+          "row": 2,
+          "annex": "3/38/02"
         }
       },
       {
@@ -1470,12 +1430,11 @@
           "row": 10254
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=4",
-          "sha256": "ed6ddb292bb4658f9ecde9bb732d3a525e07c9d552e340bcd3571b07e2f0bc5c",
-          "archiveMember": "Buget de stat/Anexa nr.3/Secretariatul de stat pentru recunoasterea meritelor luptatorilor impotriva regimului comunist instaurat in Romania in perioada 1945-1989.pdf",
-          "annex": "3/39/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=5",
+          "sha256": "8e1d18ee7160afb95e15d441f5c0b9aeed5114120b029b2b403892c814db6b40",
+          "page": 5,
+          "row": 2,
+          "annex": "3/39/02"
         }
       },
       {
@@ -1508,12 +1467,11 @@
           "row": 10352
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=5",
-          "sha256": "5957ef85ac5d17848ef9ad343897b3153779a62776d33458ede2fdcbd6ba8ea8",
-          "archiveMember": "Buget de stat/Anexa nr.3/Administratia Nationala a Rezervelor de Stat si Probleme Speciale.pdf",
-          "annex": "3/40/02",
-          "page": 5,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=6",
+          "sha256": "fa036671643b5c2c030cd369640051a2eae523b2a3b1a76fb848aa39da26cc8b",
+          "page": 6,
+          "row": 2,
+          "annex": "3/40/02"
         }
       },
       {
@@ -1546,12 +1504,11 @@
           "row": 10471
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4",
-          "sha256": "2ebdffac82059b13c11d8f9cda8ad35cb3cdc980018180ea49814214fdb98cfc",
-          "archiveMember": "Buget de stat/Anexa nr.3/Oficiul Registrului National al Informatiilor Secrete de Stat.pdf",
-          "annex": "3/41/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4",
+          "sha256": "da888ea853af196fc311b8b0ac9ac1c1b62640a41028a294b6d4db728bcb3e46",
           "page": 4,
-          "row": 2
+          "row": 2,
+          "annex": "3/41/02"
         }
       },
       {
@@ -1584,12 +1541,11 @@
           "row": 10550
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=4",
-          "sha256": "91b6cdad958f4b75afbadb64565835d9c7b8936be1f872b1220e4c50319ce318",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National pentru Combaterea Discriminarii .pdf",
-          "annex": "3/42/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=5",
+          "sha256": "13207a32fa7a9f92a682bb4bc970a2bb85e3566feb0dd72af27d03f6f8078a96",
+          "page": 5,
+          "row": 2,
+          "annex": "3/42/02"
         }
       },
       {
@@ -1622,12 +1578,11 @@
           "row": 10679
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=4",
-          "sha256": "99f09b0092361e38b0d628b76fe142902cf08d4dad5a3fd8a8a9ebf87c5396cb",
-          "archiveMember": "Buget de stat/Anexa nr.3/Agentia Nationala de Presa AGERPRES.pdf",
-          "annex": "3/43/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=6",
+          "sha256": "83402e9429852a3a7014e415e1ae5ed3d7d6e3b58b0c932afbe482d963ad5133",
+          "page": 6,
+          "row": 2,
+          "annex": "3/43/02"
         }
       },
       {
@@ -1660,12 +1615,11 @@
           "row": 10773
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Institutul%20Cultural%20Roman.pdf#page=4",
-          "sha256": "c9954ab9d5106037be9ce0a74eadbca48bd3442c1f3128d62c74f464f5662f04",
-          "archiveMember": "Buget de stat/Anexa nr.3/Institutul Cultural Roman.pdf",
-          "annex": "3/44/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Institutul%20Cultural%20Roman.pdf#page=5",
+          "sha256": "520cfbf9de84f5c5c9d938105a9759109625134e278312e92c18981614e7ab7b",
+          "page": 5,
+          "row": 2,
+          "annex": "3/44/02"
         }
       },
       {
@@ -1676,20 +1630,20 @@
           "initial26": "470000000",
           "old27": "500550000",
           "prelim26": "452142000",
-          "draft27": "480000000"
+          "draft27": "487300000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "10000000",
-            "percent": "2.13"
+            "deltaRon": "17300000",
+            "percent": "3.68"
           },
           "old27": {
-            "deltaRon": "-20550000",
-            "percent": "-4.11"
+            "deltaRon": "-13250000",
+            "percent": "-2.65"
           },
           "prelim26": {
-            "deltaRon": "27858000",
-            "percent": "6.16"
+            "deltaRon": "35158000",
+            "percent": "7.78"
           }
         },
         "signReversal": false,
@@ -1698,12 +1652,11 @@
           "row": 10862
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3",
-          "sha256": "5b6b7b959e53530add128d98b84ace41a7a34f109b006fd41099e38de47095d8",
-          "archiveMember": "Buget de stat/Anexa nr.3/Societatea Romana de Radiodifuziune.pdf",
-          "annex": "3/45/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3",
+          "sha256": "e800762154f0351927e9b0e5afc78f905ccbbe6459f7e6646f0a38cceff8c242",
           "page": 3,
-          "row": 2
+          "row": 2,
+          "annex": "3/45/02"
         }
       },
       {
@@ -1714,20 +1667,20 @@
           "initial26": "500000000",
           "old27": "532500000",
           "prelim26": "483202000",
-          "draft27": "550000000"
+          "draft27": "565000000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "50000000",
-            "percent": "10.00"
+            "deltaRon": "65000000",
+            "percent": "13.00"
           },
           "old27": {
-            "deltaRon": "17500000",
-            "percent": "3.29"
+            "deltaRon": "32500000",
+            "percent": "6.10"
           },
           "prelim26": {
-            "deltaRon": "66798000",
-            "percent": "13.82"
+            "deltaRon": "81798000",
+            "percent": "16.93"
           }
         },
         "signReversal": false,
@@ -1736,12 +1689,11 @@
           "row": 10899
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3",
-          "sha256": "873ec406f6677b239e8201bacb16bee2bd6ba18c0b15b81fdfcb5b338d6e59e1",
-          "archiveMember": "Buget de stat/Anexa nr.3/Societatea Romana de Televiziune.pdf",
-          "annex": "3/46/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3",
+          "sha256": "6556afd88bb718f15fc82789644e21322187bcfdb55ead9aaa1882aee8ffb89b",
           "page": 3,
-          "row": 2
+          "row": 2,
+          "annex": "3/46/02"
         }
       },
       {
@@ -1774,12 +1726,11 @@
           "row": 10940
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=6",
-          "sha256": "13776ddab8b2c581ea7e24b2b0634b859d51470d179bbed224c6fe487e960d32",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Superior al Magistraturii.pdf",
-          "annex": "3/47/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=8",
+          "sha256": "c1fd2bd3d9927b919320f5c9293a272db32a781a898204e82e6f353f67299fbd",
+          "page": 8,
+          "row": 2,
+          "annex": "3/47/02"
         }
       },
       {
@@ -1812,12 +1763,11 @@
           "row": 11197
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=4",
-          "sha256": "79812723e1d807bb354e26f1f7d0ea1f7b2d09b61fa6c0398a6235e4eaba3840",
-          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Electorala Permanenta.pdf",
-          "annex": "3/48/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=6",
+          "sha256": "ba0534fbf37a993cc3285fb656d282db54b1743ce665b4643265c5c65a61ad08",
+          "page": 6,
+          "row": 2,
+          "annex": "3/48/02"
         }
       },
       {
@@ -1828,20 +1778,20 @@
           "initial26": "2804335000",
           "old27": "2637243000",
           "prelim26": "2773738000",
-          "draft27": "2916850000"
+          "draft27": "2985065000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "112515000",
-            "percent": "4.01"
+            "deltaRon": "180730000",
+            "percent": "6.44"
           },
           "old27": {
-            "deltaRon": "279607000",
-            "percent": "10.60"
+            "deltaRon": "347822000",
+            "percent": "13.19"
           },
           "prelim26": {
-            "deltaRon": "143112000",
-            "percent": "5.16"
+            "deltaRon": "211327000",
+            "percent": "7.62"
           }
         },
         "signReversal": false,
@@ -1850,12 +1800,11 @@
           "row": 11316
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4",
-          "sha256": "aeab5e439f12c8f2882dda60c2257557e84b472371f3ad39294bbd020b26388c",
-          "archiveMember": "Buget de stat/Anexa nr.3/Secretariatul de Stat pentru Culte.pdf",
-          "annex": "3/49/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=5",
+          "sha256": "267b4611aa4aba7e05bef9cd83adf89f95c4a0a29513e3c2831653a612e67b4b",
+          "page": 5,
+          "row": 2,
+          "annex": "3/49/02"
         }
       },
       {
@@ -1888,12 +1837,11 @@
           "row": 11428
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=3",
-          "sha256": "e3ac588e4deebbda9a0fda684b0bfef2940173f9cc9f924ffed87546a07bb016",
-          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Nationala de Supraveghere a Prelucrarii Datelor cu Caracter Personal.pdf",
-          "annex": "3/50/02",
-          "page": 3,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=4",
+          "sha256": "d9d90dc16bf7b002e634d40d5d24d7bb01b7daec0398a809a7b6e9729ee911fe",
+          "page": 4,
+          "row": 2,
+          "annex": "3/50/02"
         }
       },
       {
@@ -1926,12 +1874,11 @@
           "row": 11498
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=4",
-          "sha256": "d8daf4816497c2090efdf4d9d277d271dc5af133a1d6c95a171569599f08f29a",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul Economic si Social.pdf",
-          "annex": "3/51/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=5",
+          "sha256": "21b239c0650f5839bb77f07fa2ee82aeeeae4c4027befd4e2f4acd75098f128a",
+          "page": 5,
+          "row": 2,
+          "annex": "3/51/02"
         }
       },
       {
@@ -1964,12 +1911,11 @@
           "row": 11602
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=4",
-          "sha256": "d4385af61cd8391538a60fb2026df1b7338488f62c38153c5a53acde6ba28364",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul National de Solutionare a Contestatiilor.pdf",
-          "annex": "3/52/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=5",
+          "sha256": "4c7e1a9d7ba8f0576f4dff37432658ce5935a9bec2383f91427eb905e5b10813",
+          "page": 5,
+          "row": 2,
+          "annex": "3/52/02"
         }
       },
       {
@@ -2002,12 +1948,11 @@
           "row": 11706
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4",
-          "sha256": "74c6ce9580c9c2e6853005151e3272450fba5c4c56f44b55958a35e7de0e098d",
-          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea pentru Administrarea Activelor Statului.pdf",
-          "annex": "3/53/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4",
+          "sha256": "fd70e2643d91d3fa47dc0f18a4423dead9418f727f78a875702a94499b451bfb",
           "page": 4,
-          "row": 2
+          "row": 2,
+          "annex": "3/53/02"
         }
       },
       {
@@ -2040,12 +1985,11 @@
           "row": 11789
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=7",
-          "sha256": "0a4db57a5aba7b6203efe06d45f0c7bbece743e201e279cbcee175d4e007fcc1",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Investitiilor si Prooiectelor Europene.pdf",
-          "annex": "3/54/02",
-          "page": 7,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Investitiilor%20si%20Proiectelor%20Europene.pdf#page=9",
+          "sha256": "8df39c0e7b64679fa2c5c2c23102aa86d86d6c928257227b3304cc52806a6db8",
+          "page": 9,
+          "row": 2,
+          "annex": "3/54/02"
         }
       },
       {
@@ -2078,12 +2022,11 @@
           "row": 12280
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4",
-          "sha256": "1a2c4b56f7112d007a70eac5e72101f5bac04bd0d247cdfa54ac60696088c1ae",
-          "archiveMember": "Buget de stat/Anexa nr.3/Autoritatea Nationala pentru Restituirea Proprietatilor.pdf",
-          "annex": "3/55/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4",
+          "sha256": "3a09feb52ccc7847f1d38158983e1b4ed37fe226a02bd153afe5c1bd14f7506e",
           "page": 4,
-          "row": 2
+          "row": 2,
+          "annex": "3/55/02"
         }
       },
       {
@@ -2116,12 +2059,11 @@
           "row": 12363
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=4",
-          "sha256": "46ec2142ca933cbc603a06ccb63b93aff04ab2f48e7a3a6a8e2c064dffb194a1",
-          "archiveMember": "Buget de stat/Anexa nr.3/Academia Oamenilor de Stiinta din Romania.pdf",
-          "annex": "3/56/02",
-          "page": 4,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=5",
+          "sha256": "1e1880d7be59137437e63776a2e0a1cc86306a9308f2614ff132574f402d447e",
+          "page": 5,
+          "row": 2,
+          "annex": "3/56/02"
         }
       },
       {
@@ -2154,12 +2096,11 @@
           "row": 12457
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20de%20monitorizare%20a%20implementarii%20Conventiei.pdf#page=4",
-          "sha256": "7f4a35e38f9630a15955fb9cb0ed50404d00e42dd35247a323056add6605cb27",
-          "archiveMember": "Buget de stat/Anexa nr.3/Consiliul de monitorizare a implementarii Conventiei.pdf",
-          "annex": "3/58/02",
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20de%20Monitorizare%20a%20Implementarii%20Conventiei.pdf#page=4",
+          "sha256": "62b5744238367089041489dcadd8e469ddc7a826218b2eaca1af81a5f4cbb8f1",
           "page": 4,
-          "row": 2
+          "row": 2,
+          "annex": "3/58/02"
         }
       },
       {
@@ -2170,20 +2111,20 @@
           "initial26": "111838953000",
           "old27": "108625593000",
           "prelim26": "105832306000",
-          "draft27": "135937553000"
+          "draft27": "135298300000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "24098600000",
-            "percent": "21.55"
+            "deltaRon": "23459347000",
+            "percent": "20.98"
           },
           "old27": {
-            "deltaRon": "27311960000",
-            "percent": "25.14"
+            "deltaRon": "26672707000",
+            "percent": "24.55"
           },
           "prelim26": {
-            "deltaRon": "30105247000",
-            "percent": "28.45"
+            "deltaRon": "29465994000",
+            "percent": "27.84"
           }
         },
         "signReversal": false,
@@ -2192,12 +2133,11 @@
           "row": 12523
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=6",
-          "sha256": "0cb7ad2abde1cc6693497b02438a9687db780a17c9f653f7601a90d19efdf35d",
-          "archiveMember": "Buget de stat/Anexa nr.3/Ministerul Finantelor - Actiuni Generale.pdf",
-          "annex": "3/65/02",
-          "page": 6,
-          "row": 2
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=8",
+          "sha256": "5a39a8b3e922d52d2eafa8929b80cfa52b62675382b15905532e67ad19047f50",
+          "page": 8,
+          "row": 2,
+          "annex": "3/65/02"
         }
       }
     ],
@@ -2210,20 +2150,20 @@
           "initial26": "75664261000",
           "old27": "64183031000",
           "prelim26": "62730555000",
-          "draft27": "81419101000"
+          "draft27": "80779848000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "5754840000",
-            "percent": "7.61"
+            "deltaRon": "5115587000",
+            "percent": "6.76"
           },
           "old27": {
-            "deltaRon": "17236070000",
-            "percent": "26.85"
+            "deltaRon": "16596817000",
+            "percent": "25.86"
           },
           "prelim26": {
-            "deltaRon": "18688546000",
-            "percent": "29.79"
+            "deltaRon": "18049293000",
+            "percent": "28.77"
           }
         },
         "signReversal": false,
@@ -2232,12 +2172,11 @@
           "row": 268
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=6",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=6",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
           "page": 6,
-          "row": 330
+          "row": 188,
+          "annex": "1/01"
         }
       },
       {
@@ -2248,20 +2187,20 @@
           "initial26": "3198495000",
           "old27": "2369614000",
           "prelim26": "2763607000",
-          "draft27": "2218961000"
+          "draft27": "2329261000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "-979534000",
-            "percent": "-30.62"
+            "deltaRon": "-869234000",
+            "percent": "-27.18"
           },
           "old27": {
-            "deltaRon": "-150653000",
-            "percent": "-6.36"
+            "deltaRon": "-40353000",
+            "percent": "-1.70"
           },
           "prelim26": {
-            "deltaRon": "-544646000",
-            "percent": "-19.71"
+            "deltaRon": "-434346000",
+            "percent": "-15.72"
           }
         },
         "signReversal": false,
@@ -2270,12 +2209,11 @@
           "row": 327
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=7",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=7",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
           "page": 7,
-          "row": 376
+          "row": 232,
+          "annex": "1/01"
         }
       },
       {
@@ -2308,12 +2246,11 @@
           "row": 370
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=8",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=8",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
           "page": 8,
-          "row": 406
+          "row": 256,
+          "annex": "1/01"
         }
       },
       {
@@ -2346,12 +2283,11 @@
           "row": 404
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=8",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 8,
-          "row": 434
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=9",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 9,
+          "row": 282,
+          "annex": "1/01"
         }
       },
       {
@@ -2384,12 +2320,11 @@
           "row": 428
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=9",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 9,
-          "row": 450
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=10",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 10,
+          "row": 298,
+          "annex": "1/01"
         }
       },
       {
@@ -2422,12 +2357,11 @@
           "row": 484
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=9",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 9,
-          "row": 462
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=10",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 10,
+          "row": 308,
+          "annex": "1/01"
         }
       },
       {
@@ -2460,12 +2394,11 @@
           "row": 528
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=10",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 10,
-          "row": 502
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=11",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 11,
+          "row": 346,
+          "annex": "1/01"
         }
       },
       {
@@ -2498,12 +2431,11 @@
           "row": 643
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=11",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 11,
-          "row": 558
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=13",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 13,
+          "row": 398,
+          "annex": "1/01"
         }
       },
       {
@@ -2514,20 +2446,20 @@
           "initial26": "22858336000",
           "old27": "21156655000",
           "prelim26": "23655082000",
-          "draft27": "18810120000"
+          "draft27": "18816120000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "-4048216000",
-            "percent": "-17.71"
+            "deltaRon": "-4042216000",
+            "percent": "-17.68"
           },
           "old27": {
-            "deltaRon": "-2346535000",
-            "percent": "-11.09"
+            "deltaRon": "-2340535000",
+            "percent": "-11.06"
           },
           "prelim26": {
-            "deltaRon": "-4844962000",
-            "percent": "-20.48"
+            "deltaRon": "-4838962000",
+            "percent": "-20.46"
           }
         },
         "signReversal": false,
@@ -2536,12 +2468,11 @@
           "row": 725
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=12",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 12,
-          "row": 608
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=14",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 14,
+          "row": 442,
+          "annex": "1/01"
         }
       },
       {
@@ -2552,20 +2483,20 @@
           "initial26": "6744237000",
           "old27": "6938754000",
           "prelim26": "6589116000",
-          "draft27": "7301468000"
+          "draft27": "7413983000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "557231000",
-            "percent": "8.26"
+            "deltaRon": "669746000",
+            "percent": "9.93"
           },
           "old27": {
-            "deltaRon": "362714000",
-            "percent": "5.23"
+            "deltaRon": "475229000",
+            "percent": "6.85"
           },
           "prelim26": {
-            "deltaRon": "712352000",
-            "percent": "10.81"
+            "deltaRon": "824867000",
+            "percent": "12.52"
           }
         },
         "signReversal": false,
@@ -2574,12 +2505,11 @@
           "row": 794
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=13",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 13,
-          "row": 662
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=16",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 16,
+          "row": 492,
+          "annex": "1/01"
         }
       },
       {
@@ -2612,12 +2542,11 @@
           "row": 858
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=14",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 14,
-          "row": 720
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=17",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 17,
+          "row": 542,
+          "annex": "1/01"
         }
       },
       {
@@ -2650,12 +2579,11 @@
           "row": 982
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=15",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 15,
-          "row": 778
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=19",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 19,
+          "row": 596,
+          "annex": "1/01"
         }
       },
       {
@@ -2688,12 +2616,11 @@
           "row": 1025
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=16",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 16,
-          "row": 810
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=20",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 20,
+          "row": 628,
+          "annex": "1/01"
         }
       },
       {
@@ -2726,12 +2653,11 @@
           "row": 1137
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=17",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 17,
-          "row": 848
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=21",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 21,
+          "row": 662,
+          "annex": "1/01"
         }
       },
       {
@@ -2764,12 +2690,11 @@
           "row": 1197
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 18,
-          "row": 896
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=23",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 23,
+          "row": 706,
+          "annex": "1/01"
         }
       },
       {
@@ -2802,12 +2727,11 @@
           "row": 1211
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 18,
-          "row": 908
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=23",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 23,
+          "row": 718,
+          "annex": "1/01"
         }
       },
       {
@@ -2840,12 +2764,11 @@
           "row": 1231
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=18",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 18,
-          "row": 922
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=24",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 24,
+          "row": 728,
+          "annex": "1/01"
         }
       },
       {
@@ -2856,19 +2779,19 @@
           "initial26": "41101378000",
           "old27": "32994920000",
           "prelim26": "44960485000",
-          "draft27": "27375958000"
+          "draft27": "27377958000"
         },
         "comparisons": {
           "initial26": {
-            "deltaRon": "-13725420000",
+            "deltaRon": "-13723420000",
             "percent": "-33.39"
           },
           "old27": {
-            "deltaRon": "-5618962000",
-            "percent": "-17.03"
+            "deltaRon": "-5616962000",
+            "percent": "-17.02"
           },
           "prelim26": {
-            "deltaRon": "-17584527000",
+            "deltaRon": "-17582527000",
             "percent": "-39.11"
           }
         },
@@ -2878,12 +2801,11 @@
           "row": 1299
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=19",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 19,
-          "row": 978
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=25",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 25,
+          "row": 778,
+          "annex": "1/01"
         }
       },
       {
@@ -2916,12 +2838,11 @@
           "row": 1376
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=20",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 20,
-          "row": 1038
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=27",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 27,
+          "row": 834,
+          "annex": "1/01"
         }
       },
       {
@@ -2954,12 +2875,11 @@
           "row": 1417
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=21",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 21,
-          "row": 1066
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=28",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 28,
+          "row": 856,
+          "annex": "1/01"
         }
       },
       {
@@ -2992,12 +2912,11 @@
           "row": 1439
         },
         "filed2027": {
-          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.1.pdf#page=21",
-          "sha256": "d913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b",
-          "archiveMember": "Buget de stat/Anexa nr.1.pdf",
-          "annex": "1/01",
-          "page": 21,
-          "row": 1084
+          "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=28",
+          "sha256": "58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c",
+          "page": 28,
+          "row": 870,
+          "annex": "1/01"
         }
       }
     ],
@@ -3013,10 +2932,11 @@
         },
         "xml2026Row": 70,
         "filed2027": {
-          "page": 4,
-          "row": 38,
-          "annex": "3/01/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Administratia%20Prezidentiala.pdf#page=6",
+          "sha256": "aeb321ab5195dab9f2010889d4c8e51812268ca6499720dda0e354c3268bae21",
+          "page": 6,
+          "row": 36,
+          "annex": "3/01/02"
         }
       },
       {
@@ -3030,10 +2950,11 @@
         },
         "xml2026Row": 110,
         "filed2027": {
-          "page": 5,
-          "row": 58,
-          "annex": "3/01/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=5"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Administratia%20Prezidentiala.pdf#page=6",
+          "sha256": "aeb321ab5195dab9f2010889d4c8e51812268ca6499720dda0e354c3268bae21",
+          "page": 6,
+          "row": 56,
+          "annex": "3/01/02"
         }
       },
       {
@@ -3047,10 +2968,11 @@
         },
         "xml2026Row": 130,
         "filed2027": {
-          "page": 5,
-          "row": 66,
-          "annex": "3/01/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Prezidentiala.pdf#page=5"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Administratia%20Prezidentiala.pdf#page=7",
+          "sha256": "aeb321ab5195dab9f2010889d4c8e51812268ca6499720dda0e354c3268bae21",
+          "page": 7,
+          "row": 64,
+          "annex": "3/01/02"
         }
       },
       {
@@ -3064,10 +2986,11 @@
         },
         "xml2026Row": 238,
         "filed2027": {
-          "page": 6,
-          "row": 62,
-          "annex": "3/02/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Senatul%20Romaniei.pdf#page=8",
+          "sha256": "cab771331242d79aac1e31bffb0091448b6c5b4f48f1b8a3520c98d84ef268e6",
+          "page": 8,
+          "row": 58,
+          "annex": "3/02/02"
         }
       },
       {
@@ -3081,10 +3004,11 @@
         },
         "xml2026Row": 309,
         "filed2027": {
-          "page": 6,
-          "row": 86,
-          "annex": "3/02/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Senatul%20Romaniei.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Senatul%20Romaniei.pdf#page=9",
+          "sha256": "cab771331242d79aac1e31bffb0091448b6c5b4f48f1b8a3520c98d84ef268e6",
+          "page": 9,
+          "row": 82,
+          "annex": "3/02/02"
         }
       },
       {
@@ -3098,10 +3022,11 @@
         },
         "xml2026Row": 411,
         "filed2027": {
-          "page": 6,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Camera%20Deputatilor.pdf#page=7",
+          "sha256": "001c114a8c56ef5eed3a1fd40fd8faaf2fe7097875b5611482286d616a4a0a26",
+          "page": 7,
           "row": 54,
-          "annex": "3/03/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=6"
+          "annex": "3/03/02"
         }
       },
       {
@@ -3115,10 +3040,11 @@
         },
         "xml2026Row": 477,
         "filed2027": {
-          "page": 6,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Camera%20Deputatilor.pdf#page=8",
+          "sha256": "001c114a8c56ef5eed3a1fd40fd8faaf2fe7097875b5611482286d616a4a0a26",
+          "page": 8,
           "row": 76,
-          "annex": "3/03/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Camera%20Deputatilor.pdf#page=6"
+          "annex": "3/03/02"
         }
       },
       {
@@ -3132,10 +3058,11 @@
         },
         "xml2026Row": 544,
         "filed2027": {
-          "page": 5,
-          "row": 46,
-          "annex": "3/04/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=5"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=7",
+          "sha256": "c53e236b2725bfe8c4b12b0a261b63f368e1caeabb62f8da80ab9842fd75b44b",
+          "page": 7,
+          "row": 40,
+          "annex": "3/04/02"
         }
       },
       {
@@ -3149,10 +3076,11 @@
         },
         "xml2026Row": 579,
         "filed2027": {
-          "page": 6,
-          "row": 54,
-          "annex": "3/04/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=7",
+          "sha256": "c53e236b2725bfe8c4b12b0a261b63f368e1caeabb62f8da80ab9842fd75b44b",
+          "page": 7,
+          "row": 48,
+          "annex": "3/04/02"
         }
       },
       {
@@ -3166,10 +3094,11 @@
         },
         "xml2026Row": 624,
         "filed2027": {
-          "page": 6,
-          "row": 74,
-          "annex": "3/04/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Inalta%20Curte%20de%20Casatie%20si%20Justitie%20.pdf#page=8",
+          "sha256": "c53e236b2725bfe8c4b12b0a261b63f368e1caeabb62f8da80ab9842fd75b44b",
+          "page": 8,
+          "row": 66,
+          "annex": "3/04/02"
         }
       },
       {
@@ -3183,10 +3112,11 @@
         },
         "xml2026Row": 709,
         "filed2027": {
-          "page": 4,
-          "row": 46,
-          "annex": "3/05/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20Constitutionala.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Curtea%20Constitutionala.pdf#page=6",
+          "sha256": "17eb828f247035e9e4d47376fa32dd458c9bb77590a15df6c134621bf90600fe",
+          "page": 6,
+          "row": 38,
+          "annex": "3/05/02"
         }
       },
       {
@@ -3200,10 +3130,11 @@
         },
         "xml2026Row": 1657,
         "filed2027": {
-          "page": 11,
-          "row": 144,
-          "annex": "3/13/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=14",
+          "sha256": "9566c1d560fade2b4d519c999d3e3237b746da399a04f0b00deca7d4a556908c",
+          "page": 14,
+          "row": 104,
+          "annex": "3/13/02"
         }
       },
       {
@@ -3216,28 +3147,24 @@
           "old27": "11769000"
         },
         "xml2026Row": 1790,
-        "filed2027": {
-          "page": 12,
-          "row": 174,
-          "annex": "3/13/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=12"
-        }
+        "filed2027": null
       },
       {
         "authority": "13",
         "function": "67",
         "valuesRon": {
           "prelim26": "1121356000",
-          "draft27": "1152946000",
+          "draft27": "1169946000",
           "initial26": "1103436000",
           "old27": "1144066000"
         },
         "xml2026Row": 1867,
         "filed2027": {
-          "page": 12,
-          "row": 194,
-          "annex": "3/13/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=12"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=15",
+          "sha256": "9566c1d560fade2b4d519c999d3e3237b746da399a04f0b00deca7d4a556908c",
+          "page": 15,
+          "row": 130,
+          "annex": "3/13/02"
         }
       },
       {
@@ -3251,10 +3178,11 @@
         },
         "xml2026Row": 1953,
         "filed2027": {
-          "page": 13,
-          "row": 222,
-          "annex": "3/13/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=16",
+          "sha256": "9566c1d560fade2b4d519c999d3e3237b746da399a04f0b00deca7d4a556908c",
+          "page": 16,
+          "row": 158,
+          "annex": "3/13/02"
         }
       },
       {
@@ -3268,10 +3196,11 @@
         },
         "xml2026Row": 2009,
         "filed2027": {
-          "page": 13,
-          "row": 232,
-          "annex": "3/13/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=16",
+          "sha256": "9566c1d560fade2b4d519c999d3e3237b746da399a04f0b00deca7d4a556908c",
+          "page": 16,
+          "row": 168,
+          "annex": "3/13/02"
         }
       },
       {
@@ -3285,10 +3214,11 @@
         },
         "xml2026Row": 2033,
         "filed2027": {
-          "page": 13,
-          "row": 246,
-          "annex": "3/13/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=16",
+          "sha256": "9566c1d560fade2b4d519c999d3e3237b746da399a04f0b00deca7d4a556908c",
+          "page": 16,
+          "row": 182,
+          "annex": "3/13/02"
         }
       },
       {
@@ -3302,10 +3232,11 @@
         },
         "xml2026Row": 2044,
         "filed2027": {
-          "page": 14,
-          "row": 254,
-          "annex": "3/13/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=14"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20General%20al%20Guvernului.pdf#page=17",
+          "sha256": "9566c1d560fade2b4d519c999d3e3237b746da399a04f0b00deca7d4a556908c",
+          "page": 17,
+          "row": 190,
+          "annex": "3/13/02"
         }
       },
       {
@@ -3319,10 +3250,11 @@
         },
         "xml2026Row": 816,
         "filed2027": {
-          "page": 4,
-          "row": 38,
-          "annex": "3/06/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Legislativ.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Legislativ.pdf#page=5",
+          "sha256": "c54aff74d470432d5013e7516a08840ed98a7e619a88291800a48efc4aad82af",
+          "page": 5,
+          "row": 28,
+          "annex": "3/06/02"
         }
       },
       {
@@ -3336,10 +3268,11 @@
         },
         "xml2026Row": 960,
         "filed2027": {
-          "page": 5,
-          "row": 80,
-          "annex": "3/07/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Curtea%20de%20Conturi.pdf#page=5"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Curtea%20de%20Conturi.pdf#page=7",
+          "sha256": "66f1a04fe76a63251a5983116da3f948a09a5b2cb339dada0c2547575b08ed42",
+          "page": 7,
+          "row": 62,
+          "annex": "3/07/02"
         }
       },
       {
@@ -3353,10 +3286,11 @@
         },
         "xml2026Row": 1113,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Concurentei.pdf#page=7",
+          "sha256": "3da8c9a236eba6424e1b1822019aa8b1f7cb507be15b238b88f89d33fd6c502b",
+          "page": 7,
           "row": 38,
-          "annex": "3/08/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Concurentei.pdf#page=4"
+          "annex": "3/08/02"
         }
       },
       {
@@ -3370,10 +3304,11 @@
         },
         "xml2026Row": 1222,
         "filed2027": {
-          "page": 4,
-          "row": 36,
-          "annex": "3/09/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Avocatul%20Poporului.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Avocatul%20Poporului.pdf#page=6",
+          "sha256": "71c1e3f27e7c31bd8c0ca7620b4c468efc7a942c62897441a65bddc966d5d96e",
+          "page": 6,
+          "row": 30,
+          "annex": "3/09/02"
         }
       },
       {
@@ -3387,10 +3322,11 @@
         },
         "xml2026Row": 1314,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=6",
+          "sha256": "f901abec8797953da09c93b9c3b14b5e34eb2738fbd1a69598c87ffa9c2daf20",
+          "page": 6,
           "row": 32,
-          "annex": "3/10/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Studierea%20Arhivelor%20Securitatii.pdf#page=4"
+          "annex": "3/10/02"
         }
       },
       {
@@ -3404,10 +3340,11 @@
         },
         "xml2026Row": 1419,
         "filed2027": {
-          "page": 4,
-          "row": 42,
-          "annex": "3/11/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20al%20Audiovizualului.pdf#page=6",
+          "sha256": "aadce32ca2ffabb3d833b4b87baef1b7be7700e7feed63b2f07aec47f7679c2c",
+          "page": 6,
+          "row": 38,
+          "annex": "3/11/02"
         }
       },
       {
@@ -3421,10 +3358,11 @@
         },
         "xml2026Row": 4332,
         "filed2027": {
-          "page": 13,
-          "row": 224,
-          "annex": "3/19/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=16",
+          "sha256": "4c430aba0a539e9ba3343c6d9d3d8515d215ba27f838d20353e9bd1dced1316f",
+          "page": 16,
+          "row": 152,
+          "annex": "3/19/02"
         }
       },
       {
@@ -3438,10 +3376,11 @@
         },
         "xml2026Row": 4436,
         "filed2027": {
-          "page": 14,
-          "row": 252,
-          "annex": "3/19/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=14"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=16",
+          "sha256": "4c430aba0a539e9ba3343c6d9d3d8515d215ba27f838d20353e9bd1dced1316f",
+          "page": 16,
+          "row": 172,
+          "annex": "3/19/02"
         }
       },
       {
@@ -3455,10 +3394,11 @@
         },
         "xml2026Row": 4638,
         "filed2027": {
-          "page": 15,
-          "row": 298,
-          "annex": "3/19/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=18",
+          "sha256": "4c430aba0a539e9ba3343c6d9d3d8515d215ba27f838d20353e9bd1dced1316f",
+          "page": 18,
+          "row": 214,
+          "annex": "3/19/02"
         }
       },
       {
@@ -3472,10 +3412,11 @@
         },
         "xml2026Row": 4693,
         "filed2027": {
-          "page": 15,
-          "row": 324,
-          "annex": "3/19/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=18",
+          "sha256": "4c430aba0a539e9ba3343c6d9d3d8515d215ba27f838d20353e9bd1dced1316f",
+          "page": 18,
+          "row": 238,
+          "annex": "3/19/02"
         }
       },
       {
@@ -3489,10 +3430,11 @@
         },
         "xml2026Row": 4710,
         "filed2027": {
-          "page": 15,
-          "row": 334,
-          "annex": "3/19/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=15"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Interne.pdf#page=19",
+          "sha256": "4c430aba0a539e9ba3343c6d9d3d8515d215ba27f838d20353e9bd1dced1316f",
+          "page": 19,
+          "row": 248,
+          "annex": "3/19/02"
         }
       },
       {
@@ -3506,10 +3448,11 @@
         },
         "xml2026Row": 2217,
         "filed2027": {
-          "page": 7,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=10",
+          "sha256": "37a98e52fc1416beabf94a228fbfdd72b8c71454f83bd327cdec5eac52e53e2c",
+          "page": 10,
           "row": 60,
-          "annex": "3/14/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+          "annex": "3/14/02"
         }
       },
       {
@@ -3523,10 +3466,11 @@
         },
         "xml2026Row": 2310,
         "filed2027": {
-          "page": 7,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=10",
+          "sha256": "37a98e52fc1416beabf94a228fbfdd72b8c71454f83bd327cdec5eac52e53e2c",
+          "page": 10,
           "row": 84,
-          "annex": "3/14/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+          "annex": "3/14/02"
         }
       },
       {
@@ -3540,10 +3484,11 @@
         },
         "xml2026Row": 2332,
         "filed2027": {
-          "page": 7,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=11",
+          "sha256": "37a98e52fc1416beabf94a228fbfdd72b8c71454f83bd327cdec5eac52e53e2c",
+          "page": 11,
           "row": 94,
-          "annex": "3/14/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Afacerilor%20Externe.pdf#page=7"
+          "annex": "3/14/02"
         }
       },
       {
@@ -3557,10 +3502,11 @@
         },
         "xml2026Row": 5343,
         "filed2027": {
-          "page": 10,
-          "row": 186,
-          "annex": "3/22/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=13",
+          "sha256": "360b96b88fe3de4ccf07256e136236d093125d7cc9065788b35af26e72b7e720",
+          "page": 13,
+          "row": 134,
+          "annex": "3/22/02"
         }
       },
       {
@@ -3574,10 +3520,11 @@
         },
         "xml2026Row": 5360,
         "filed2027": {
-          "page": 10,
-          "row": 196,
-          "annex": "3/22/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=13",
+          "sha256": "360b96b88fe3de4ccf07256e136236d093125d7cc9065788b35af26e72b7e720",
+          "page": 13,
+          "row": 144,
+          "annex": "3/22/02"
         }
       },
       {
@@ -3591,10 +3538,11 @@
         },
         "xml2026Row": 5511,
         "filed2027": {
-          "page": 11,
-          "row": 246,
-          "annex": "3/22/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Agriculturii%20si%20Dezvoltarii%20Rurale.pdf#page=15",
+          "sha256": "360b96b88fe3de4ccf07256e136236d093125d7cc9065788b35af26e72b7e720",
+          "page": 15,
+          "row": 190,
+          "annex": "3/22/02"
         }
       },
       {
@@ -3608,10 +3556,11 @@
         },
         "xml2026Row": 3676,
         "filed2027": {
-          "page": 13,
-          "row": 108,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=18",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 18,
+          "row": 94,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3625,10 +3574,11 @@
         },
         "xml2026Row": 3722,
         "filed2027": {
-          "page": 13,
-          "row": 128,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=18",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 18,
+          "row": 114,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3642,10 +3592,11 @@
         },
         "xml2026Row": 3768,
         "filed2027": {
-          "page": 13,
-          "row": 138,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=19",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 19,
+          "row": 124,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3659,10 +3610,11 @@
         },
         "xml2026Row": 3846,
         "filed2027": {
-          "page": 14,
-          "row": 178,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=14"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=20",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 20,
+          "row": 162,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3676,10 +3628,11 @@
         },
         "xml2026Row": 3914,
         "filed2027": {
-          "page": 14,
-          "row": 202,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=14"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=21",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 21,
+          "row": 186,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3693,10 +3646,11 @@
         },
         "xml2026Row": 3981,
         "filed2027": {
-          "page": 15,
-          "row": 236,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=15"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=22",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 22,
+          "row": 218,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3710,10 +3664,11 @@
         },
         "xml2026Row": 4039,
         "filed2027": {
-          "page": 16,
-          "row": 264,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=22",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 22,
+          "row": 246,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3727,10 +3682,11 @@
         },
         "xml2026Row": 4060,
         "filed2027": {
-          "page": 16,
-          "row": 278,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=23",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 23,
+          "row": 260,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3744,10 +3700,11 @@
         },
         "xml2026Row": 4108,
         "filed2027": {
-          "page": 16,
-          "row": 300,
-          "annex": "3/18/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=16"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Apararii%20Nationale.pdf#page=24",
+          "sha256": "5d925351a2b2622d6000b4842d738d3b03ffd2955ea7aee2b91b0a637ff4efb3",
+          "page": 24,
+          "row": 282,
+          "annex": "3/18/02"
         }
       },
       {
@@ -3755,16 +3712,17 @@
         "function": "67",
         "valuesRon": {
           "prelim26": "1176133000",
-          "draft27": "1530483000",
+          "draft27": "1535483000",
           "initial26": "1298028000",
           "old27": "1476021000"
         },
         "xml2026Row": 7924,
         "filed2027": {
-          "page": 8,
-          "row": 120,
-          "annex": "3/27/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Culturii.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Culturii.pdf#page=9",
+          "sha256": "bcedaff72c7e546ad16a05a8f4b0fc0a38575fb55c4d71d1ab14c6765bfb03dd",
+          "page": 9,
+          "row": 70,
+          "annex": "3/27/02"
         }
       },
       {
@@ -3778,10 +3736,11 @@
         },
         "xml2026Row": 6416,
         "filed2027": {
-          "page": 13,
-          "row": 258,
-          "annex": "3/24/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=17",
+          "sha256": "39a39b4e6f71c3a436e16e0ab462b55575ad27b2d98941f17d319822626bc795",
+          "page": 17,
+          "row": 206,
+          "annex": "3/24/02"
         }
       },
       {
@@ -3795,10 +3754,11 @@
         },
         "xml2026Row": 6439,
         "filed2027": {
-          "page": 13,
-          "row": 266,
-          "annex": "3/24/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=18",
+          "sha256": "39a39b4e6f71c3a436e16e0ab462b55575ad27b2d98941f17d319822626bc795",
+          "page": 18,
+          "row": 214,
+          "annex": "3/24/02"
         }
       },
       {
@@ -3812,10 +3772,11 @@
         },
         "xml2026Row": 6460,
         "filed2027": {
-          "page": 13,
-          "row": 276,
-          "annex": "3/24/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=18",
+          "sha256": "39a39b4e6f71c3a436e16e0ab462b55575ad27b2d98941f17d319822626bc795",
+          "page": 18,
+          "row": 224,
+          "annex": "3/24/02"
         }
       },
       {
@@ -3829,10 +3790,11 @@
         },
         "xml2026Row": 6477,
         "filed2027": {
-          "page": 13,
-          "row": 286,
-          "annex": "3/24/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=18",
+          "sha256": "39a39b4e6f71c3a436e16e0ab462b55575ad27b2d98941f17d319822626bc795",
+          "page": 18,
+          "row": 234,
+          "annex": "3/24/02"
         }
       },
       {
@@ -3840,16 +3802,17 @@
         "function": "84",
         "valuesRon": {
           "prelim26": "44960485000",
-          "draft27": "27375958000",
+          "draft27": "27377958000",
           "initial26": "41101378000",
           "old27": "32994920000"
         },
         "xml2026Row": 6551,
         "filed2027": {
-          "page": 14,
-          "row": 296,
-          "annex": "3/24/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=14"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Transporturilor%20si%20Infrastructurii.pdf#page=19",
+          "sha256": "39a39b4e6f71c3a436e16e0ab462b55575ad27b2d98941f17d319822626bc795",
+          "page": 19,
+          "row": 244,
+          "annex": "3/24/02"
         }
       },
       {
@@ -3857,16 +3820,17 @@
         "function": "53",
         "valuesRon": {
           "prelim26": "2288446000",
-          "draft27": "1796073000",
+          "draft27": "1906373000",
           "initial26": "2701420000",
           "old27": "1931639000"
         },
         "xml2026Row": 7039,
         "filed2027": {
-          "page": 12,
-          "row": 200,
-          "annex": "3/25/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=12"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=14",
+          "sha256": "95ba2f7a79131c08c0298078c90d401b70312cbf56924d2bb64b218119a88225",
+          "page": 14,
+          "row": 120,
+          "annex": "3/25/02"
         }
       },
       {
@@ -3880,10 +3844,11 @@
         },
         "xml2026Row": 7201,
         "filed2027": {
-          "page": 12,
-          "row": 226,
-          "annex": "3/25/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=12"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=14",
+          "sha256": "95ba2f7a79131c08c0298078c90d401b70312cbf56924d2bb64b218119a88225",
+          "page": 14,
+          "row": 142,
+          "annex": "3/25/02"
         }
       },
       {
@@ -3897,10 +3862,11 @@
         },
         "xml2026Row": 7389,
         "filed2027": {
-          "page": 13,
-          "row": 260,
-          "annex": "3/25/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=15",
+          "sha256": "95ba2f7a79131c08c0298078c90d401b70312cbf56924d2bb64b218119a88225",
+          "page": 15,
+          "row": 172,
+          "annex": "3/25/02"
         }
       },
       {
@@ -3914,10 +3880,11 @@
         },
         "xml2026Row": 7406,
         "filed2027": {
-          "page": 13,
-          "row": 270,
-          "annex": "3/25/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Educatiei%20si%20Cercetarii.pdf#page=16",
+          "sha256": "95ba2f7a79131c08c0298078c90d401b70312cbf56924d2bb64b218119a88225",
+          "page": 16,
+          "row": 182,
+          "annex": "3/25/02"
         }
       },
       {
@@ -3931,10 +3898,11 @@
         },
         "xml2026Row": 12009,
         "filed2027": {
-          "page": 11,
-          "row": 198,
-          "annex": "3/54/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Investitiilor%20si%20Proiectelor%20Europene.pdf#page=14",
+          "sha256": "8df39c0e7b64679fa2c5c2c23102aa86d86d6c928257227b3304cc52806a6db8",
+          "page": 14,
+          "row": 160,
+          "annex": "3/54/02"
         }
       },
       {
@@ -3948,10 +3916,11 @@
         },
         "xml2026Row": 12190,
         "filed2027": {
-          "page": 11,
-          "row": 228,
-          "annex": "3/54/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Investitiilor%20si%20Proiectelor%20Europene.pdf#page=15",
+          "sha256": "8df39c0e7b64679fa2c5c2c23102aa86d86d6c928257227b3304cc52806a6db8",
+          "page": 15,
+          "row": 188,
+          "annex": "3/54/02"
         }
       },
       {
@@ -3965,10 +3934,11 @@
         },
         "xml2026Row": 12220,
         "filed2027": {
-          "page": 12,
-          "row": 238,
-          "annex": "3/54/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=12"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Investitiilor%20si%20Proiectelor%20Europene.pdf#page=15",
+          "sha256": "8df39c0e7b64679fa2c5c2c23102aa86d86d6c928257227b3304cc52806a6db8",
+          "page": 15,
+          "row": 198,
+          "annex": "3/54/02"
         }
       },
       {
@@ -3982,10 +3952,11 @@
         },
         "xml2026Row": 12265,
         "filed2027": {
-          "page": 12,
-          "row": 252,
-          "annex": "3/54/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Investitiilor%20si%20Prooiectelor%20Europene.pdf#page=12"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Investitiilor%20si%20Proiectelor%20Europene.pdf#page=16",
+          "sha256": "8df39c0e7b64679fa2c5c2c23102aa86d86d6c928257227b3304cc52806a6db8",
+          "page": 16,
+          "row": 208,
+          "annex": "3/54/02"
         }
       },
       {
@@ -3999,10 +3970,11 @@
         },
         "xml2026Row": 4902,
         "filed2027": {
-          "page": 8,
-          "row": 140,
-          "annex": "3/20/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=11",
+          "sha256": "5cb14017b5dd5f56bb3b0a0365744c7150894f5bc2b0651f2a1e9eea5746839d",
+          "page": 11,
+          "row": 112,
+          "annex": "3/20/02"
         }
       },
       {
@@ -4016,10 +3988,11 @@
         },
         "xml2026Row": 4959,
         "filed2027": {
-          "page": 9,
-          "row": 148,
-          "annex": "3/20/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=12",
+          "sha256": "5cb14017b5dd5f56bb3b0a0365744c7150894f5bc2b0651f2a1e9eea5746839d",
+          "page": 12,
+          "row": 120,
+          "annex": "3/20/02"
         }
       },
       {
@@ -4033,10 +4006,11 @@
         },
         "xml2026Row": 4974,
         "filed2027": {
-          "page": 9,
-          "row": 156,
-          "annex": "3/20/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=12",
+          "sha256": "5cb14017b5dd5f56bb3b0a0365744c7150894f5bc2b0651f2a1e9eea5746839d",
+          "page": 12,
+          "row": 128,
+          "annex": "3/20/02"
         }
       },
       {
@@ -4050,10 +4024,11 @@
         },
         "xml2026Row": 5003,
         "filed2027": {
-          "page": 9,
-          "row": 172,
-          "annex": "3/20/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Muncii,%20Familiei,%20Tineretului%20si%20Solidaritatii%20Sociale.pdf#page=12",
+          "sha256": "5cb14017b5dd5f56bb3b0a0365744c7150894f5bc2b0651f2a1e9eea5746839d",
+          "page": 12,
+          "row": 140,
+          "annex": "3/20/02"
         }
       },
       {
@@ -4067,10 +4042,11 @@
         },
         "xml2026Row": 3042,
         "filed2027": {
-          "page": 8,
-          "row": 140,
-          "annex": "3/16/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor.pdf#page=12",
+          "sha256": "f6907aff1bf73cdf21e6d02b93fd785684bfe5753404606533e86e1f7b2635e2",
+          "page": 12,
+          "row": 118,
+          "annex": "3/16/02"
         }
       },
       {
@@ -4084,10 +4060,11 @@
         },
         "xml2026Row": 3177,
         "filed2027": {
-          "page": 9,
-          "row": 170,
-          "annex": "3/16/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor.pdf#page=12",
+          "sha256": "f6907aff1bf73cdf21e6d02b93fd785684bfe5753404606533e86e1f7b2635e2",
+          "page": 12,
+          "row": 144,
+          "annex": "3/16/02"
         }
       },
       {
@@ -4095,16 +4072,17 @@
         "function": "51",
         "valuesRon": {
           "prelim26": "35335160000",
-          "draft27": "60532845000",
+          "draft27": "59893592000",
           "initial26": "46681218000",
           "old27": "41134983000"
         },
         "xml2026Row": 12695,
         "filed2027": {
-          "page": 8,
-          "row": 118,
-          "annex": "3/65/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=11",
+          "sha256": "5a39a8b3e922d52d2eafa8929b80cfa52b62675382b15905532e67ad19047f50",
+          "page": 11,
+          "row": 106,
+          "annex": "3/65/02"
         }
       },
       {
@@ -4118,10 +4096,11 @@
         },
         "xml2026Row": 12754,
         "filed2027": {
-          "page": 8,
-          "row": 136,
-          "annex": "3/65/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=12",
+          "sha256": "5a39a8b3e922d52d2eafa8929b80cfa52b62675382b15905532e67ad19047f50",
+          "page": 12,
+          "row": 122,
+          "annex": "3/65/02"
         }
       },
       {
@@ -4135,10 +4114,11 @@
         },
         "xml2026Row": 12786,
         "filed2027": {
-          "page": 9,
-          "row": 152,
-          "annex": "3/65/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=12",
+          "sha256": "5a39a8b3e922d52d2eafa8929b80cfa52b62675382b15905532e67ad19047f50",
+          "page": 12,
+          "row": 138,
+          "annex": "3/65/02"
         }
       },
       {
@@ -4151,12 +4131,7 @@
           "old27": null
         },
         "xml2026Row": null,
-        "filed2027": {
-          "page": 9,
-          "row": 168,
-          "annex": "3/65/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
-        }
+        "filed2027": null
       },
       {
         "authority": "65",
@@ -4169,10 +4144,11 @@
         },
         "xml2026Row": 12857,
         "filed2027": {
-          "page": 9,
-          "row": 176,
-          "annex": "3/65/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Finantelor%20-%20Actiuni%20Generale.pdf#page=13",
+          "sha256": "5a39a8b3e922d52d2eafa8929b80cfa52b62675382b15905532e67ad19047f50",
+          "page": 13,
+          "row": 154,
+          "annex": "3/65/02"
         }
       },
       {
@@ -4186,10 +4162,11 @@
         },
         "xml2026Row": 9276,
         "filed2027": {
-          "page": 9,
-          "row": 136,
-          "annex": "3/35/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=12",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 12,
+          "row": 92,
+          "annex": "3/35/02"
         }
       },
       {
@@ -4203,10 +4180,11 @@
         },
         "xml2026Row": 9377,
         "filed2027": {
-          "page": 10,
-          "row": 160,
-          "annex": "3/35/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=12",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 12,
+          "row": 114,
+          "annex": "3/35/02"
         }
       },
       {
@@ -4220,10 +4198,11 @@
         },
         "xml2026Row": 9418,
         "filed2027": {
-          "page": 10,
-          "row": 176,
-          "annex": "3/35/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=13",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 13,
+          "row": 130,
+          "annex": "3/35/02"
         }
       },
       {
@@ -4237,10 +4216,11 @@
         },
         "xml2026Row": 9433,
         "filed2027": {
-          "page": 10,
-          "row": 184,
-          "annex": "3/35/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=13",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 13,
+          "row": 138,
+          "annex": "3/35/02"
         }
       },
       {
@@ -4254,10 +4234,11 @@
         },
         "xml2026Row": 9463,
         "filed2027": {
-          "page": 10,
-          "row": 198,
-          "annex": "3/35/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=13",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 13,
+          "row": 148,
+          "annex": "3/35/02"
         }
       },
       {
@@ -4271,10 +4252,11 @@
         },
         "xml2026Row": 9517,
         "filed2027": {
-          "page": 11,
-          "row": 212,
-          "annex": "3/35/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=14",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 14,
+          "row": 158,
+          "annex": "3/35/02"
         }
       },
       {
@@ -4288,10 +4270,11 @@
         },
         "xml2026Row": 9532,
         "filed2027": {
-          "page": 11,
-          "row": 220,
-          "annex": "3/35/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Economiei,%20Digitalizarii,%20Antreprenoriatului%20si%20Turismului.pdf#page=14",
+          "sha256": "236bc341f169090f24497b43c3e990b3f737fd80e0beb6ff90b8b1a9e688e78c",
+          "page": 14,
+          "row": 166,
+          "annex": "3/35/02"
         }
       },
       {
@@ -4305,10 +4288,11 @@
         },
         "xml2026Row": 9668,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Energiei.pdf#page=8",
+          "sha256": "94d41c8c4da487f9913d85a27a32f48fed178a9198688f0cea566326d31aa311",
           "page": 8,
-          "row": 94,
-          "annex": "3/36/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+          "row": 54,
+          "annex": "3/36/02"
         }
       },
       {
@@ -4322,10 +4306,11 @@
         },
         "xml2026Row": 9755,
         "filed2027": {
-          "page": 8,
-          "row": 118,
-          "annex": "3/36/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Energiei.pdf#page=9",
+          "sha256": "94d41c8c4da487f9913d85a27a32f48fed178a9198688f0cea566326d31aa311",
+          "page": 9,
+          "row": 74,
+          "annex": "3/36/02"
         }
       },
       {
@@ -4339,10 +4324,11 @@
         },
         "xml2026Row": 9779,
         "filed2027": {
-          "page": 8,
-          "row": 132,
-          "annex": "3/36/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Energiei.pdf#page=9",
+          "sha256": "94d41c8c4da487f9913d85a27a32f48fed178a9198688f0cea566326d31aa311",
+          "page": 9,
+          "row": 88,
+          "annex": "3/36/02"
         }
       },
       {
@@ -4356,10 +4342,11 @@
         },
         "xml2026Row": 9796,
         "filed2027": {
-          "page": 8,
-          "row": 142,
-          "annex": "3/36/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Energiei.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Energiei.pdf#page=10",
+          "sha256": "94d41c8c4da487f9913d85a27a32f48fed178a9198688f0cea566326d31aa311",
+          "page": 10,
+          "row": 98,
+          "annex": "3/36/02"
         }
       },
       {
@@ -4373,10 +4360,11 @@
         },
         "xml2026Row": 3335,
         "filed2027": {
-          "page": 9,
-          "row": 132,
-          "annex": "3/17/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Justitiei.pdf#page=12",
+          "sha256": "dbe693b96dbddd6ca27ed153314a60c323033715d1e4f302c848e18258850107",
+          "page": 12,
+          "row": 90,
+          "annex": "3/17/02"
         }
       },
       {
@@ -4390,10 +4378,11 @@
         },
         "xml2026Row": 3385,
         "filed2027": {
-          "page": 9,
-          "row": 142,
-          "annex": "3/17/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Justitiei.pdf#page=12",
+          "sha256": "dbe693b96dbddd6ca27ed153314a60c323033715d1e4f302c848e18258850107",
+          "page": 12,
+          "row": 98,
+          "annex": "3/17/02"
         }
       },
       {
@@ -4407,10 +4396,11 @@
         },
         "xml2026Row": 3506,
         "filed2027": {
-          "page": 10,
-          "row": 178,
-          "annex": "3/17/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Justitiei.pdf#page=13",
+          "sha256": "dbe693b96dbddd6ca27ed153314a60c323033715d1e4f302c848e18258850107",
+          "page": 13,
+          "row": 130,
+          "annex": "3/17/02"
         }
       },
       {
@@ -4424,10 +4414,11 @@
         },
         "xml2026Row": 3527,
         "filed2027": {
-          "page": 10,
-          "row": 188,
-          "annex": "3/17/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Justitiei.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Justitiei.pdf#page=13",
+          "sha256": "dbe693b96dbddd6ca27ed153314a60c323033715d1e4f302c848e18258850107",
+          "page": 13,
+          "row": 140,
+          "annex": "3/17/02"
         }
       },
       {
@@ -4441,10 +4432,11 @@
         },
         "xml2026Row": 2579,
         "filed2027": {
-          "page": 10,
-          "row": 182,
-          "annex": "3/15/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=10"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=13",
+          "sha256": "6b37724efd3d41528f269967131a1e997e3d34a9af04facdee0056e2e6774f7d",
+          "page": 13,
+          "row": 122,
+          "annex": "3/15/02"
         }
       },
       {
@@ -4458,10 +4450,11 @@
         },
         "xml2026Row": 2682,
         "filed2027": {
-          "page": 11,
-          "row": 208,
-          "annex": "3/15/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=14",
+          "sha256": "6b37724efd3d41528f269967131a1e997e3d34a9af04facdee0056e2e6774f7d",
+          "page": 14,
+          "row": 146,
+          "annex": "3/15/02"
         }
       },
       {
@@ -4475,10 +4468,11 @@
         },
         "xml2026Row": 2762,
         "filed2027": {
-          "page": 11,
-          "row": 230,
-          "annex": "3/15/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=11"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Dezvoltarii,%20Lucrarilor%20Publice%20si%20Administratiei.pdf#page=14",
+          "sha256": "6b37724efd3d41528f269967131a1e997e3d34a9af04facdee0056e2e6774f7d",
+          "page": 14,
+          "row": 168,
+          "annex": "3/15/02"
         }
       },
       {
@@ -4492,10 +4486,11 @@
         },
         "xml2026Row": 8147,
         "filed2027": {
-          "page": 6,
-          "row": 94,
-          "annex": "3/29/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Public.pdf#page=8",
+          "sha256": "e64218139ffca9a3f3dc796a872756081f4ff3f2833e93924080a811c5ea639e",
+          "page": 8,
+          "row": 66,
+          "annex": "3/29/02"
         }
       },
       {
@@ -4509,10 +4504,11 @@
         },
         "xml2026Row": 8249,
         "filed2027": {
-          "page": 7,
-          "row": 122,
-          "annex": "3/29/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Public.pdf#page=7"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Public.pdf#page=8",
+          "sha256": "e64218139ffca9a3f3dc796a872756081f4ff3f2833e93924080a811c5ea639e",
+          "page": 8,
+          "row": 90,
+          "annex": "3/29/02"
         }
       },
       {
@@ -4526,10 +4522,11 @@
         },
         "xml2026Row": null,
         "filed2027": {
-          "page": 9,
-          "row": 174,
-          "annex": "3/26/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Sanatatii.pdf#page=11",
+          "sha256": "8aace95aee4e62f95dc71b6af82edfb763e85d111818e84c033389f53775a7fa",
+          "page": 11,
+          "row": 114,
+          "annex": "3/26/02"
         }
       },
       {
@@ -4543,10 +4540,11 @@
         },
         "xml2026Row": 7634,
         "filed2027": {
-          "page": 9,
-          "row": 182,
-          "annex": "3/26/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Sanatatii.pdf#page=9"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Sanatatii.pdf#page=12",
+          "sha256": "8aace95aee4e62f95dc71b6af82edfb763e85d111818e84c033389f53775a7fa",
+          "page": 12,
+          "row": 122,
+          "annex": "3/26/02"
         }
       },
       {
@@ -4560,10 +4558,11 @@
         },
         "xml2026Row": 5798,
         "filed2027": {
-          "page": 13,
-          "row": 222,
-          "annex": "3/23/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=15",
+          "sha256": "71112977023eaee4e73ed9b58aab6251efd64292b3c72c2366a94b40327cf39f",
+          "page": 15,
+          "row": 134,
+          "annex": "3/23/02"
         }
       },
       {
@@ -4577,10 +4576,11 @@
         },
         "xml2026Row": 5842,
         "filed2027": {
-          "page": 13,
-          "row": 242,
-          "annex": "3/23/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=13"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=16",
+          "sha256": "71112977023eaee4e73ed9b58aab6251efd64292b3c72c2366a94b40327cf39f",
+          "page": 16,
+          "row": 154,
+          "annex": "3/23/02"
         }
       },
       {
@@ -4594,10 +4594,11 @@
         },
         "xml2026Row": 6063,
         "filed2027": {
-          "page": 14,
-          "row": 280,
-          "annex": "3/23/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=14"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=17",
+          "sha256": "71112977023eaee4e73ed9b58aab6251efd64292b3c72c2366a94b40327cf39f",
+          "page": 17,
+          "row": 188,
+          "annex": "3/23/02"
         }
       },
       {
@@ -4611,10 +4612,11 @@
         },
         "xml2026Row": 6102,
         "filed2027": {
-          "page": 15,
-          "row": 298,
-          "annex": "3/23/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=15"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Ministerul%20Mediului,%20Apelor%20si%20Padurilor.pdf#page=17",
+          "sha256": "71112977023eaee4e73ed9b58aab6251efd64292b3c72c2366a94b40327cf39f",
+          "page": 17,
+          "row": 206,
+          "annex": "3/23/02"
         }
       },
       {
@@ -4628,10 +4630,11 @@
         },
         "xml2026Row": 8496,
         "filed2027": {
-          "page": 7,
-          "row": 88,
-          "annex": "3/31/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=7"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=9",
+          "sha256": "08d7204a182db408761924b4f381a14b23f261acb620f9f82f28e800d09e2c03",
+          "page": 9,
+          "row": 72,
+          "annex": "3/31/02"
         }
       },
       {
@@ -4645,10 +4648,11 @@
         },
         "xml2026Row": 8577,
         "filed2027": {
-          "page": 8,
-          "row": 114,
-          "annex": "3/31/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=10",
+          "sha256": "08d7204a182db408761924b4f381a14b23f261acb620f9f82f28e800d09e2c03",
+          "page": 10,
+          "row": 94,
+          "annex": "3/31/02"
         }
       },
       {
@@ -4662,10 +4666,11 @@
         },
         "xml2026Row": 8598,
         "filed2027": {
-          "page": 8,
-          "row": 126,
-          "annex": "3/31/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20Roman%20de%20Informatii.pdf#page=10",
+          "sha256": "08d7204a182db408761924b4f381a14b23f261acb620f9f82f28e800d09e2c03",
+          "page": 10,
+          "row": 104,
+          "annex": "3/31/02"
         }
       },
       {
@@ -4679,10 +4684,11 @@
         },
         "xml2026Row": 8675,
         "filed2027": {
-          "page": 4,
-          "row": 32,
-          "annex": "3/32/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=5",
+          "sha256": "af486b75980ae2f15ebd7fb7d7f3031faef7c24b58b14bf7e2698985ded32afc",
+          "page": 5,
+          "row": 24,
+          "annex": "3/32/02"
         }
       },
       {
@@ -4696,10 +4702,11 @@
         },
         "xml2026Row": 8704,
         "filed2027": {
-          "page": 5,
-          "row": 50,
-          "annex": "3/32/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=5"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Informatii%20Externe.pdf#page=6",
+          "sha256": "af486b75980ae2f15ebd7fb7d7f3031faef7c24b58b14bf7e2698985ded32afc",
+          "page": 6,
+          "row": 40,
+          "annex": "3/32/02"
         }
       },
       {
@@ -4713,10 +4720,11 @@
         },
         "xml2026Row": 8787,
         "filed2027": {
-          "page": 6,
-          "row": 68,
-          "annex": "3/33/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=8",
+          "sha256": "07368bdea6f4625a923e00f667ee8ca2ee4f9be2677f805407f97b65c9105714",
+          "page": 8,
+          "row": 46,
+          "annex": "3/33/02"
         }
       },
       {
@@ -4730,10 +4738,11 @@
         },
         "xml2026Row": 8840,
         "filed2027": {
-          "page": 6,
-          "row": 94,
-          "annex": "3/33/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Protectie%20si%20Paza.pdf#page=9",
+          "sha256": "07368bdea6f4625a923e00f667ee8ca2ee4f9be2677f805407f97b65c9105714",
+          "page": 9,
+          "row": 68,
+          "annex": "3/33/02"
         }
       },
       {
@@ -4747,10 +4756,11 @@
         },
         "xml2026Row": 8983,
         "filed2027": {
-          "page": 7,
-          "row": 102,
-          "annex": "3/34/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=7"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=8",
+          "sha256": "047dd9efea3de0e83d9a9f81e0cf0e84b0972aa3b4e47aa14a890874942413ff",
+          "page": 8,
+          "row": 86,
+          "annex": "3/34/02"
         }
       },
       {
@@ -4764,10 +4774,11 @@
         },
         "xml2026Row": 9083,
         "filed2027": {
-          "page": 7,
-          "row": 132,
-          "annex": "3/34/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=7"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Serviciul%20de%20Telecomunicatii%20Speciale.pdf#page=9",
+          "sha256": "047dd9efea3de0e83d9a9f81e0cf0e84b0972aa3b4e47aa14a890874942413ff",
+          "page": 9,
+          "row": 110,
+          "annex": "3/34/02"
         }
       },
       {
@@ -4781,10 +4792,11 @@
         },
         "xml2026Row": 10626,
         "filed2027": {
-          "page": 4,
-          "row": 44,
-          "annex": "3/42/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20pentru%20Combaterea%20Discriminarii%20.pdf#page=6",
+          "sha256": "13207a32fa7a9f92a682bb4bc970a2bb85e3566feb0dd72af27d03f6f8078a96",
+          "page": 6,
+          "row": 42,
+          "annex": "3/42/02"
         }
       },
       {
@@ -4798,10 +4810,11 @@
         },
         "xml2026Row": 9944,
         "filed2027": {
-          "page": 7,
-          "row": 92,
-          "annex": "3/37/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=7"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Academia%20Romana.pdf#page=10",
+          "sha256": "3912ef95cd0d851e93a88cfb22be6e863abb311725e043e2aadaea7a3a2904fa",
+          "page": 10,
+          "row": 78,
+          "annex": "3/37/02"
         }
       },
       {
@@ -4809,16 +4822,17 @@
         "function": "66",
         "valuesRon": {
           "prelim26": "55273000",
-          "draft27": "72975000",
+          "draft27": "78975000",
           "initial26": "68580000",
           "old27": "69155000"
         },
         "xml2026Row": 10055,
         "filed2027": {
-          "page": 8,
-          "row": 118,
-          "annex": "3/37/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Academia%20Romana.pdf#page=11",
+          "sha256": "3912ef95cd0d851e93a88cfb22be6e863abb311725e043e2aadaea7a3a2904fa",
+          "page": 11,
+          "row": 102,
+          "annex": "3/37/02"
         }
       },
       {
@@ -4832,10 +4846,11 @@
         },
         "xml2026Row": 10080,
         "filed2027": {
-          "page": 8,
-          "row": 132,
-          "annex": "3/37/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Academia%20Romana.pdf#page=11",
+          "sha256": "3912ef95cd0d851e93a88cfb22be6e863abb311725e043e2aadaea7a3a2904fa",
+          "page": 11,
+          "row": 116,
+          "annex": "3/37/02"
         }
       },
       {
@@ -4849,10 +4864,11 @@
         },
         "xml2026Row": 10096,
         "filed2027": {
-          "page": 8,
-          "row": 144,
-          "annex": "3/37/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Romana.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Academia%20Romana.pdf#page=12",
+          "sha256": "3912ef95cd0d851e93a88cfb22be6e863abb311725e043e2aadaea7a3a2904fa",
+          "page": 12,
+          "row": 128,
+          "annex": "3/37/02"
         }
       },
       {
@@ -4866,10 +4882,11 @@
         },
         "xml2026Row": 10827,
         "filed2027": {
-          "page": 4,
-          "row": 34,
-          "annex": "3/44/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Institutul%20Cultural%20Roman.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Institutul%20Cultural%20Roman.pdf#page=5",
+          "sha256": "520cfbf9de84f5c5c9d938105a9759109625134e278312e92c18981614e7ab7b",
+          "page": 5,
+          "row": 26,
+          "annex": "3/44/02"
         }
       },
       {
@@ -4883,10 +4900,11 @@
         },
         "xml2026Row": 11043,
         "filed2027": {
-          "page": 7,
-          "row": 74,
-          "annex": "3/47/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=7"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=10",
+          "sha256": "c1fd2bd3d9927b919320f5c9293a272db32a781a898204e82e6f353f67299fbd",
+          "page": 10,
+          "row": 68,
+          "annex": "3/47/02"
         }
       },
       {
@@ -4900,10 +4918,11 @@
         },
         "xml2026Row": null,
         "filed2027": {
-          "page": 8,
-          "row": 100,
-          "annex": "3/47/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=11",
+          "sha256": "c1fd2bd3d9927b919320f5c9293a272db32a781a898204e82e6f353f67299fbd",
+          "page": 11,
+          "row": 92,
+          "annex": "3/47/02"
         }
       },
       {
@@ -4917,10 +4936,11 @@
         },
         "xml2026Row": 11133,
         "filed2027": {
-          "page": 8,
-          "row": 112,
-          "annex": "3/47/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=8"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Superior%20al%20Magistraturii.pdf#page=11",
+          "sha256": "c1fd2bd3d9927b919320f5c9293a272db32a781a898204e82e6f353f67299fbd",
+          "page": 11,
+          "row": 104,
+          "annex": "3/47/02"
         }
       },
       {
@@ -4934,10 +4954,11 @@
         },
         "xml2026Row": 11560,
         "filed2027": {
-          "page": 4,
-          "row": 38,
-          "annex": "3/51/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20Economic%20si%20Social.pdf#page=6",
+          "sha256": "21b239c0650f5839bb77f07fa2ee82aeeeae4c4027befd4e2f4acd75098f128a",
+          "page": 6,
+          "row": 32,
+          "annex": "3/51/02"
         }
       },
       {
@@ -4951,10 +4972,11 @@
         },
         "xml2026Row": 11664,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=6",
+          "sha256": "4c7e1a9d7ba8f0576f4dff37432658ce5935a9bec2383f91427eb905e5b10813",
+          "page": 6,
           "row": 32,
-          "annex": "3/52/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20National%20de%20Solutionare%20a%20Contestatiilor.pdf#page=4"
+          "annex": "3/52/02"
         }
       },
       {
@@ -4968,10 +4990,11 @@
         },
         "xml2026Row": 11756,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4",
+          "sha256": "fd70e2643d91d3fa47dc0f18a4423dead9418f727f78a875702a94499b451bfb",
           "page": 4,
           "row": 24,
-          "annex": "3/53/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20pentru%20Administrarea%20Activelor%20Statului.pdf#page=4"
+          "annex": "3/53/02"
         }
       },
       {
@@ -4985,10 +5008,11 @@
         },
         "xml2026Row": 10404,
         "filed2027": {
-          "page": 5,
-          "row": 42,
-          "annex": "3/40/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=5"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=7",
+          "sha256": "fa036671643b5c2c030cd369640051a2eae523b2a3b1a76fb848aa39da26cc8b",
+          "page": 7,
+          "row": 30,
+          "annex": "3/40/02"
         }
       },
       {
@@ -5002,10 +5026,11 @@
         },
         "xml2026Row": 10440,
         "filed2027": {
-          "page": 6,
-          "row": 56,
-          "annex": "3/40/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Administratia%20Nationala%20a%20Rezervelor%20de%20Stat%20si%20Probleme%20Speciale.pdf#page=7",
+          "sha256": "fa036671643b5c2c030cd369640051a2eae523b2a3b1a76fb848aa39da26cc8b",
+          "page": 7,
+          "row": 42,
+          "annex": "3/40/02"
         }
       },
       {
@@ -5019,10 +5044,11 @@
         },
         "xml2026Row": 12421,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=5",
+          "sha256": "1e1880d7be59137437e63776a2e0a1cc86306a9308f2614ff132574f402d447e",
+          "page": 5,
           "row": 28,
-          "annex": "3/56/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Academia%20Oamenilor%20de%20Stiinta%20din%20Romania.pdf#page=4"
+          "annex": "3/56/02"
         }
       },
       {
@@ -5036,10 +5062,11 @@
         },
         "xml2026Row": 8336,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4",
+          "sha256": "aaebbaad4e4975927cb83a2a7b9cda150cf8801ab1af1c84ee7416a6ad2073c1",
           "page": 4,
-          "row": 38,
-          "annex": "3/30/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Integritate.pdf#page=4"
+          "row": 22,
+          "annex": "3/30/02"
         }
       },
       {
@@ -5053,10 +5080,11 @@
         },
         "xml2026Row": 11261,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=7",
+          "sha256": "ba0534fbf37a993cc3285fb656d282db54b1743ce665b4643265c5c65a61ad08",
+          "page": 7,
           "row": 44,
-          "annex": "3/48/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=4"
+          "annex": "3/48/02"
         }
       },
       {
@@ -5070,10 +5098,11 @@
         },
         "xml2026Row": 11301,
         "filed2027": {
-          "page": 5,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=8",
+          "sha256": "ba0534fbf37a993cc3285fb656d282db54b1743ce665b4643265c5c65a61ad08",
+          "page": 8,
           "row": 66,
-          "annex": "3/48/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Electorala%20Permanenta.pdf#page=5"
+          "annex": "3/48/02"
         }
       },
       {
@@ -5087,10 +5116,11 @@
         },
         "xml2026Row": 11470,
         "filed2027": {
-          "page": 3,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=4",
+          "sha256": "d9d90dc16bf7b002e634d40d5d24d7bb01b7daec0398a809a7b6e9729ee911fe",
+          "page": 4,
           "row": 20,
-          "annex": "3/50/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20de%20Supraveghere%20a%20Prelucrarii%20Datelor%20cu%20Caracter%20Personal.pdf#page=3"
+          "annex": "3/50/02"
         }
       },
       {
@@ -5104,10 +5134,11 @@
         },
         "xml2026Row": 10193,
         "filed2027": {
-          "page": 6,
-          "row": 74,
-          "annex": "3/38/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=6"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Nationala%20Sanitara%20Veterinara%20si%20pentru%20Siguranta%20Alimentelor.pdf#page=7",
+          "sha256": "02cbce02d3baf83cc7eee3426eaf37e11d8d114e5cf5641b3a231d0bf22f783e",
+          "page": 7,
+          "row": 58,
+          "annex": "3/38/02"
         }
       },
       {
@@ -5121,10 +5152,11 @@
         },
         "xml2026Row": 10737,
         "filed2027": {
-          "page": 4,
-          "row": 36,
-          "annex": "3/43/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=4"
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Agentia%20Nationala%20de%20Presa%20AGERPRES.pdf#page=7",
+          "sha256": "83402e9429852a3a7014e415e1ae5ed3d7d6e3b58b0c932afbe482d963ad5133",
+          "page": 7,
+          "row": 34,
+          "annex": "3/43/02"
         }
       },
       {
@@ -5132,16 +5164,17 @@
         "function": "67",
         "valuesRon": {
           "prelim26": "452142000",
-          "draft27": "480000000",
+          "draft27": "487300000",
           "initial26": "470000000",
           "old27": "500550000"
         },
         "xml2026Row": 10884,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3",
+          "sha256": "e800762154f0351927e9b0e5afc78f905ccbbe6459f7e6646f0a38cceff8c242",
           "page": 3,
           "row": 12,
-          "annex": "3/45/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Radiodifuziune.pdf#page=3"
+          "annex": "3/45/02"
         }
       },
       {
@@ -5149,16 +5182,17 @@
         "function": "67",
         "valuesRon": {
           "prelim26": "483202000",
-          "draft27": "550000000",
+          "draft27": "565000000",
           "initial26": "500000000",
           "old27": "532500000"
         },
         "xml2026Row": 10923,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3",
+          "sha256": "6556afd88bb718f15fc82789644e21322187bcfdb55ead9aaa1882aee8ffb89b",
           "page": 3,
           "row": 14,
-          "annex": "3/46/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Societatea%20Romana%20de%20Televiziune.pdf#page=3"
+          "annex": "3/46/02"
         }
       },
       {
@@ -5172,10 +5206,11 @@
         },
         "xml2026Row": 10519,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4",
+          "sha256": "da888ea853af196fc311b8b0ac9ac1c1b62640a41028a294b6d4db728bcb3e46",
           "page": 4,
           "row": 28,
-          "annex": "3/41/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Oficiul%20Registrului%20National%20al%20Informatiilor%20Secrete%20de%20Stat.pdf#page=4"
+          "annex": "3/41/02"
         }
       },
       {
@@ -5189,10 +5224,11 @@
         },
         "xml2026Row": 10312,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=5",
+          "sha256": "8e1d18ee7160afb95e15d441f5c0b9aeed5114120b029b2b403892c814db6b40",
+          "page": 5,
           "row": 28,
-          "annex": "3/39/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20stat%20pentru%20recunoasterea%20meritelor%20luptatorilor%20impotriva%20regimului%20comunist%20instaurat%20in%20Romania%20in%20perioada%201945-1989.pdf#page=4"
+          "annex": "3/39/02"
         }
       },
       {
@@ -5206,10 +5242,11 @@
         },
         "xml2026Row": 12330,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4",
+          "sha256": "3a09feb52ccc7847f1d38158983e1b4ed37fe226a02bd153afe5c1bd14f7506e",
           "page": 4,
           "row": 26,
-          "annex": "3/55/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Autoritatea%20Nationala%20pentru%20Restituirea%20Proprietatilor.pdf#page=4"
+          "annex": "3/55/02"
         }
       },
       {
@@ -5223,10 +5260,11 @@
         },
         "xml2026Row": 11374,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=6",
+          "sha256": "267b4611aa4aba7e05bef9cd83adf89f95c4a0a29513e3c2831653a612e67b4b",
+          "page": 6,
           "row": 34,
-          "annex": "3/49/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4"
+          "annex": "3/49/02"
         }
       },
       {
@@ -5234,16 +5272,17 @@
         "function": "67",
         "valuesRon": {
           "prelim26": "2758738000",
-          "draft27": "2897835000",
+          "draft27": "2966050000",
           "initial26": "2788798000",
           "old27": "2613608000"
         },
         "xml2026Row": 11389,
         "filed2027": {
-          "page": 4,
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=6",
+          "sha256": "267b4611aa4aba7e05bef9cd83adf89f95c4a0a29513e3c2831653a612e67b4b",
+          "page": 6,
           "row": 44,
-          "annex": "3/49/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Secretariatul%20de%20Stat%20pentru%20Culte.pdf#page=4"
+          "annex": "3/49/02"
         }
       },
       {
@@ -5257,12 +5296,17 @@
         },
         "xml2026Row": 12497,
         "filed2027": {
+          "url": "https://www.cdep.ro/pdfs/buget/2027/raport/anexa3/Consiliul%20de%20Monitorizare%20a%20Implementarii%20Conventiei.pdf#page=4",
+          "sha256": "62b5744238367089041489dcadd8e469ddc7a826218b2eaca1af81a5f4cbb8f1",
           "page": 4,
-          "row": 24,
-          "annex": "3/58/02",
-          "url": "https://www.cdep.ro/pdfs/buget/2027/anexa3/Consiliul%20de%20monitorizare%20a%20implementarii%20Conventiei.pdf#page=4"
+          "row": 18,
+          "annex": "3/58/02"
         }
       }
     ]
+  },
+  "bill": {
+    "url": "https://www.cdep.ro/proiecte/2026/800/20/5/Proiectul%20legii%20bugetului%20de%20stat%20pe%20anul%202027b.pdf",
+    "sha256": "0cb32c0bdcd08de311167ced52240269e2944c98fff5fa135e787cdcd5348305"
   }
 }

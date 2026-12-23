@@ -154,7 +154,7 @@ test('highlighting a purpose shows only its share of each ministry, from either 
   const flow = page.locator('#flux')
   const school = flow.getByRole('link', { name: /Învățământ/ }).first()
   const ministry = flow.getByRole('link', { name: /Ministerul Educației/ }).first()
-  await expect(ministry).toContainText('51,06')
+  await expect(ministry).toContainText('51,18')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -181,7 +181,7 @@ test('highlighting a purpose shows only its share of each ministry, from either 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(incoming).toHaveCSS('transition-duration', '0s')
   await expect(outgoing).toHaveCSS('transition-duration', '0s')
-  await expect(ministry).toContainText('din 51,06')
+  await expect(ministry).toContainText('din 51,18')
   await ministry.focus()
   await expect(school).toContainText('49,19')
   await expect(school).toContainText('din 51,32')
@@ -217,13 +217,13 @@ test('searching for schools distinguishes a spending purpose from its ministry a
   await expect(budget.locator('#flux .paper-under')).toContainText('−7,04%')
   const allocation = budget.locator('#alocari')
   await expect(allocation).toContainText('49.193.626.000 lei')
-  await expect(allocation.locator('a[href*="cdep.ro"]').first()).toHaveAttribute('href', /\.pdf#page=12$/)
+  await expect(allocation.locator('a[href*="cdep.ro"]').first()).toHaveAttribute('href', /\.pdf#page=14$/)
   await allocation
     .getByRole('link', { name: /Ministerul Educației/ })
     .first()
     .click()
   await expect(page).toHaveURL(/linie=i25/)
-  await expect(budget.locator('header')).toContainText('51,06')
+  await expect(budget.locator('header')).toContainText('51,18')
   await page.goBack()
   await expect(budget.getByRole('heading', { level: 1 })).toHaveText('Învățământ')
 })
@@ -267,7 +267,7 @@ test('the narrow view names the two sides without a cropped diagram', async ({ p
   await overview.getByRole('link', { name: 'Pentru ce', exact: true }).click()
   const ranking = overview.locator('.paper-ranking')
   await expect(ranking.getByRole('link', { name: /Asistență și asigurări sociale.*78,96/ })).toBeVisible()
-  await expect(ranking.getByRole('link', { name: /Sănătate.*18,81/ })).toBeVisible()
+  await expect(ranking.getByRole('link', { name: /Sănătate.*18,82/ })).toBeVisible()
   await overview.getByRole('link', { name: 'Cine', exact: true }).click()
   await ranking.getByRole('link', { name: /Ministerul Apărării.*40,53/ }).click()
   await expect(page).toHaveURL(/linie=i18/)
@@ -297,13 +297,16 @@ test('the phone table keeps the results and both 2026 comparisons in view', asyn
 
 test.describe('server rendering', () => {
   test.use({ javaScriptEnabled: false })
-  test('the original proposal and its annexes can be read without JavaScript', async ({ page }) => {
+  test('the amended proposal and its annexes can be read without JavaScript', async ({ page }) => {
     const response = await page.goto(route)
     expect(response?.status()).toBe(200)
     expect(response?.headers()['cache-control']).toContain('no-store')
     const budget = page.locator('article[data-budget]')
     await expect(budget.getByRole('heading', { level: 1 })).toHaveCSS('font-weight', '680')
-    await expect(budget.locator('header')).toContainText('507,67')
+    await expect(budget.locator('header')).toContainText('507,26')
+    await expect(budget.locator('header')).toContainText('23 decembrie 2026')
+    await expect(budget.locator('#surse')).toContainText('639,253 milioane')
+    await expect(budget.locator('#total')).toContainText('Raportul inițial')
     await expect(budget.locator('#total')).toContainText('859,24')
     await expect(budget.locator('#tabel tbody tr')).toHaveCount(21)
     await budget.locator('#tabel').getByRole('link', { name: 'Învățământ', exact: true }).click()

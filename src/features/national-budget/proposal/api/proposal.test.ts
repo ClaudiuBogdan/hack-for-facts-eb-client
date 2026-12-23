@@ -23,7 +23,7 @@ import { inBillions } from '../numbers'
 import { buildFlow, hitBand } from '../flow-layout'
 import { ends } from '../weave/labels'
 
-describe('21 December 2026 filing · nominal state budget appropriations, source A', () => {
+describe('23 December 2026 amended proposal · nominal state budget appropriations, source A', () => {
   it('keeps small amounts distinct from zero at a common scale', () => {
     expect(inBillions(0)).toMatch(/^0[,.]00$/)
     expect(inBillions(3_000)).toMatch(/^<0[,.]01$/)
@@ -32,12 +32,16 @@ describe('21 December 2026 filing · nominal state budget appropriations, source
 
   it('pins the checked research snapshot and distinguishes the two 2027 columns', () => {
     const bytes = readFileSync(path.resolve('src/features/national-budget/proposal/api/budget.json'))
-    expect(createHash('sha256').update(bytes).digest('hex')).toBe('1b3d270e985b1c4e383dd16ca3fd25ddea37f740027bf68f1507cebad04e9629')
-    expect(edition.stage).toBe('FILED_PROPOSAL')
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe('47401a31251fc9c41fc23ba57145c6468d5eab9f8e9da1bb92beba9673230fa4')
+    expect(edition.stage).toBe('RESPONSIBILITY_PROPOSAL')
+    expect(source.columns.draft27.editionStage).toBe(edition.stage)
+    expect(source.columns.prelim26.editionStage).toBe('FILED_PROPOSAL')
+    expect(state.sources[0].url).toBe('https://www.cdep.ro/proiecte/2026/800/20/5/Anexa%20nr.%201b.pdf#page=4')
+    expect(findLine('d66')!.valuesRon.draft27).toBe(18_816_120_000)
     expect(source.columns.old27).toMatchObject({ targetYear: 2027, editionYear: 2026, measure: 'FORECAST' })
     expect(source.columns.prelim26.measure).toBe('PRELIMINARY_FULL_YEAR')
-    expect(total).toEqual({ draft27: 507_666_977_000, initial26: 526_291_309_000, prelim26: 524_353_853_000, old27: 501_946_089_000 })
-    expect(change(total, 'prelim26').delta).toBe(-16_686_876_000)
+    expect(total).toEqual({ draft27: 507_258_539_000, initial26: 526_291_309_000, prelim26: 524_353_853_000, old27: 501_946_089_000 })
+    expect(change(total, 'prelim26').delta).toBe(-17_095_314_000)
   })
 
   it('reconciles all four columns separately from both ends of every published pair', () => {
@@ -102,12 +106,12 @@ describe('21 December 2026 filing · nominal state budget appropriations, source
   it('traces chapter 51 to its three subchapters on Annex 1 page 7, in thousands of lei', () => {
     const authorities = findLine('d51')!
     expect(source.stateBudget.functions.find((r) => r.code === '51')?.filed2027.sha256).toBe(
-      'd913991f650834f8636ea1c6e633676872d962194e6049d570539069f4e8362b',
+      '58cde1d295e62e2c4607fce0922e5f07a01947be9c864018c2e60c3293f4cf2c',
     )
     // 51.01 executive and legislative, 51.03 EU budget line, 51.04 co-financing.
     for (const [year, executive, eu, cofinancing] of [
       ['prelim26', 27_395_395, 19_885_978, 15_449_182],
-      ['draft27', 20_886_256, 24_260_503, 36_272_342],
+      ['draft27', 20_886_256, 24_260_503, 35_633_089],
     ] as const) {
       expect(authorities.valuesRon[year]).toBe((executive + eu + cofinancing) * 1000)
       const action = breakdown(authorities).find((cell) => cell.other.id === 'i65')
@@ -118,14 +122,14 @@ describe('21 December 2026 filing · nominal state budget appropriations, source
   it('counts shared funds only once, for both education and defence', () => {
     const education = findLine('d65')!
     expect(education.valuesRon.draft27).toBe(51_315_535_000)
-    expect(findLine('i25')!.valuesRon.draft27).toBe(51_064_859_000)
+    expect(findLine('i25')!.valuesRon.draft27).toBe(51_175_159_000)
     expect(breakdown(education)).toHaveLength(8)
     expect(breakdown(education)[0]).toMatchObject({ other: { id: 'i25' }, valuesRon: { draft27: 49_193_626_000 } })
     expect(breakdown(findLine('i18')!)[0]).toMatchObject({ other: { id: 'd60' }, valuesRon: { draft27: 29_985_798_000 } })
     expect(findLine('i18')!.valuesRon.draft27).toBe(40_531_549_000)
   })
 
-  it('draws the filed cells with matching endpoints in both directions at every viewport', () => {
+  it('draws the amended cells with matching endpoints in both directions at every viewport', () => {
     for (const [w, h] of [
       [320, 544],
       [760, 544],
@@ -135,7 +139,7 @@ describe('21 December 2026 filing · nominal state budget appropriations, source
     ]) {
       for (const axis of ['institution', 'domain'] as const) {
         const chart = buildFlow(w, h, axis)
-        expect(chart.scaleTotal).toBe(507_666_977_000)
+        expect(chart.scaleTotal).toBe(507_258_539_000)
         expect(chart.unit).toBe(1e9)
         expect(chart.bands).toHaveLength(131)
         expect(chart.left.axis).toBe(axis)
@@ -206,6 +210,11 @@ describe('21 December 2026 filing · nominal state budget appropriations, source
 
   it('links every amount to the right PDF page and exports the selected rows only', () => {
     for (const row of [...allLines, ...state.crosswalk]) {
+      if (!row.filed2027) {
+        expect(row.valuesRon.draft27).toBeNull()
+        continue
+      }
+      expect(row.valuesRon.draft27).not.toBeNull()
       const url = new URL(row.filed2027.url)
       expect(url.origin).toBe('https://www.cdep.ro')
       expect(url.hash).toBe('#page=' + row.filed2027.page)

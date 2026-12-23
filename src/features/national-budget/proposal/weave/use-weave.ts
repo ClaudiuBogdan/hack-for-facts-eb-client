@@ -106,7 +106,7 @@ export function useWeave(axis: Kind, item?: BudgetLine) {
       window.addEventListener('resize', schedule)
       schedule()
     }
-    void document.fonts.load(`900 600px ${numeralFont}`, '508').then(start, start)
+    void document.fonts.load(`900 600px ${numeralFont}`, '0123456789').then(start, start)
     return () => {
       stale = true
       cancelAnimationFrame(frame)

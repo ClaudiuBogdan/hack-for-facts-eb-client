@@ -204,28 +204,32 @@ msgid "Alte servicii publice generale"
 msgstr "Other general public services"
 
 #: src/features/national-budget/proposal/sources.tsx:30
-msgid "Am folosit proiectul depus la Parlament pe 21 decembrie 2026. Cifrele arată ce a propus Guvernul la acea dată. Amendamentele, bugetul aprobat și plățile efective se urmăresc separat."
-msgstr "We used the proposal submitted to Parliament on 21 December 2026. These figures reflect what the government proposed that day. Amendments, the enacted budget and actual payments are tracked separately."
+msgid "Am folosit forma proiectului pentru care Guvernul și-a angajat răspunderea în Parlament pe 23 decembrie 2026. Estimările pentru 2026 provin din proiectul depus pe 21 decembrie."
+msgstr "We used the version of the bill for which the Government assumed responsibility before Parliament on 23 December 2026. The 2026 estimates come from the proposal filed on 21 December."
 
-#: src/features/national-budget/proposal/shared.tsx:37
+#: src/features/national-budget/proposal/shared.tsx:38
 msgid "Anexa {annex}, p. {page}"
 msgstr "Annex {annex}, p. {page}"
 
-#: src/features/national-budget/proposal/sources.tsx:64
-msgid "Anexa 1 · Cheltuieli pe domenii, p. 5"
-msgstr "Annex 1 · Spending by purpose, p. 5"
+#: src/features/national-budget/proposal/sources.tsx:72
+msgid "Anexa 1 · Cheltuieli pe domenii, p. 4"
+msgstr "Annex 1 · Spending by policy area, p. 4"
 
 #: src/features/national-budget/proposal/detail.tsx:51
 msgid "Anexa 1, p. 7"
 msgstr "Annex 1, p. 7"
 
-#: src/features/national-budget/proposal/sources.tsx:67
+#: src/features/national-budget/proposal/sources.tsx:75
 msgid "Anexa 2 · Cheltuieli pe surse de finanțare, p. 2"
 msgstr "Annex 2 · Spending by funding source, p. 2"
 
-#: src/features/national-budget/proposal/sources.tsx:70
+#: src/features/national-budget/proposal/sources.tsx:78
 msgid "Anexa 3 · Bugetele celor 55 de instituții"
 msgstr "Annex 3 · Budgets for all 55 institutions"
+
+#: src/features/national-budget/proposal/sources.tsx:47
+msgid "Anexa 3/65/02, p. 12"
+msgstr "Annex 3/65/02, p. 12"
 
 #: src/features/national-budget/proposal/names.ts:12
 #: src/features/national-budget/proposal/names.ts:92
@@ -244,6 +248,10 @@ msgstr "Ministry of Finance archive"
 #: src/features/national-budget/proposal/names.ts:39
 msgid "Arhivele Securității · CNSAS"
 msgstr "Securitate Archives · CNSAS"
+
+#: src/features/national-budget/proposal/sources.tsx:48
+msgid "Art. 40, p. 47"
+msgstr "Article 40, p. 47"
 
 #: src/features/national-budget/proposal/detail.tsx:63
 msgid "art. V"
@@ -317,16 +325,16 @@ msgid "Bugetul de stat"
 msgstr "State budget"
 
 #: src/routes/national-budget.2027.proiect.tsx:17
-msgid "Bugetul de stat propus pentru 2027, aproximativ 508 miliarde de lei, ilustrat prin fire colorate."
-msgstr "Proposed 2027 state budget of approximately 508 billion lei, illustrated with coloured threads."
+msgid "Bugetul de stat propus pentru 2027, aproximativ 507 miliarde de lei, ilustrat prin fire colorate."
+msgstr "Proposed 2027 state budget of approximately 507 billion lei, illustrated with coloured threads."
 
 #: src/features/national-budget/proposal/line-table.tsx:188
 msgid "Bugetul de stat. Sumele propuse și diferențele față de reperul ales."
 msgstr "State budget. Proposed amounts and differences against the selected reference."
 
 #: src/features/national-budget/proposal/public-total.tsx:109
-msgid "Bugetul general consolidat · Proiect 2027"
-msgstr "Consolidated general budget · 2027 proposal"
+msgid "Bugetul general consolidat · Raportul inițial pentru 2027"
+msgstr "Consolidated general budget · Original report for 2027"
 
 #: src/features/national-budget/proposal/numbers.ts:38
 msgid "Bugetul inițial pe 2026"
@@ -352,7 +360,7 @@ msgstr "We calculate changes using exact amounts, then round the results. The CS
 msgid "Camera Deputaților"
 msgstr "Chamber of Deputies"
 
-#: src/features/national-budget/proposal/sources.tsx:60
+#: src/features/national-budget/proposal/sources.tsx:68
 msgid "Camera Deputaților · PL-x 825/2026"
 msgstr "Chamber of Deputies · PL-x 825/2026"
 
@@ -425,8 +433,8 @@ msgid "Cheltuieli consolidate · estimare 2026"
 msgstr "Consolidated spending · 2026 estimate"
 
 #: src/features/national-budget/proposal/sources.tsx:17
-msgid "Cheltuieli consolidate · proiect 2027"
-msgstr "Consolidated spending · 2027 proposal"
+msgid "Cheltuieli consolidate · raport inițial 2027"
+msgstr "Consolidated expenditure · original 2027 report"
 
 #: src/features/national-budget/proposal/public-total.tsx:73
 msgid "Cheltuieli totale"
@@ -457,7 +465,7 @@ msgstr "Who manages the largest share?"
 msgid "Cine îi administrează"
 msgstr "Who manages it"
 
-#: src/features/national-budget/proposal/shared.tsx:117
+#: src/features/national-budget/proposal/shared.tsx:118
 msgid "Cine îi administrează?"
 msgstr "Who manages it?"
 
@@ -478,12 +486,12 @@ msgstr "Fuel and energy"
 msgid "Compară"
 msgstr "Compare"
 
-#: src/features/national-budget/proposal/shared.tsx:68
-#: src/features/national-budget/proposal/shared.tsx:83
+#: src/features/national-budget/proposal/shared.tsx:69
+#: src/features/national-budget/proposal/shared.tsx:84
 msgid "Compară cu"
 msgstr "Compare with"
 
-#: src/features/national-budget/proposal/sources.tsx:50
+#: src/features/national-budget/proposal/sources.tsx:58
 msgid "Comparăm sume în lei, fără ajustare pentru inflație. Calculăm diferențele din sumele exacte, apoi le rotunjim. Procentele se raportează la suma cu care comparăm. O celulă goală în document rămâne fără valoare și în tabel."
 msgstr "We compare amounts in lei without adjusting for inflation. We calculate changes using the exact amounts before rounding. Percentages use the selected comparison amount as the base. An empty cell in the document stays empty in the table."
 
@@ -568,6 +576,10 @@ msgstr "Constitutional Court"
 msgid "Curtea de Conturi"
 msgstr "Court of Accounts"
 
+#: src/features/national-budget/proposal/sources.tsx:109
+msgid "Date verificate pe 23 decembrie 2026. Pagina nu se actualizează automat."
+msgstr "Data checked on 23 December 2026. This page does not update automatically."
+
 #: src/features/national-budget/proposal/weave/labels.ts:29
 msgid "Datorie publică"
 msgstr "Public debt"
@@ -581,8 +593,8 @@ msgid "Deficit"
 msgstr "Deficit"
 
 #: src/features/national-budget/proposal/sources.tsx:19
-msgid "Deficit consolidat · proiect 2027"
-msgstr "Consolidated deficit · 2027 proposal"
+msgid "Deficit consolidat · raport inițial 2027"
+msgstr "Consolidated deficit · original 2027 report"
 
 #: src/features/national-budget/proposal/line-table.tsx:170
 msgid "Descarcă CSV"
@@ -736,7 +748,7 @@ msgstr "The budget for “{name}” includes <0>{money}</0> for “{purpose}”.
 msgid "În bugetul de stat urmărim creditele bugetare, adică sumele propuse pentru plăți în cursul anului. Folosim sursa A din anexe. Același leu poate fi urmărit după destinație și după instituția care îl gestionează. Cele două totaluri sunt egale."
 msgstr "We track state budget appropriations, the amounts proposed for payments during the year. We use source A in the annexes. You can trace the same leu by purpose or institution. The two totals are equal."
 
-#: src/features/national-budget/proposal/sources.tsx:43
+#: src/features/national-budget/proposal/sources.tsx:51
 msgid "În graficul de ansamblu, un fir întreg reprezintă un miliard de lei. Firele mai subțiri reprezintă fracțiuni de miliard. Cifra din desen este totalul rotunjit. Când alegi un domeniu sau o instituție, valoarea unui fir se schimbă și apare sub sumă."
 msgstr "In the overview, a full thread represents one billion lei. Thinner threads show fractions of a billion. The number in the weave is the rounded total. When you select a purpose or institution, the key below the amount shows the new scale."
 
@@ -798,8 +810,8 @@ msgid "Investiții · estimare 2026"
 msgstr "Investment · 2026 estimate"
 
 #: src/features/national-budget/proposal/sources.tsx:20
-msgid "Investiții · proiect 2027"
-msgstr "Investment · 2027 proposal"
+msgid "Investiții · raport inițial 2027"
+msgstr "Investment · original 2027 report"
 
 #: src/features/national-budget/proposal/public-total.tsx:56
 msgid "Investiții publice"
@@ -810,7 +822,7 @@ msgid "Investiții și proiecte europene"
 msgstr "Investment and EU projects"
 
 #: src/features/national-budget/proposal/public-total.tsx:57
-#: src/features/national-budget/proposal/sources.tsx:77
+#: src/features/national-budget/proposal/sources.tsx:85
 msgid "Investiții, p. 25"
 msgstr "Investment, p. 25"
 
@@ -829,7 +841,7 @@ msgstr "The same proposal for the Economy Ministry can look like a rise or a cut
 msgid "Lățimea arată schimbarea în miliarde de lei. Sumele sunt rotunjite, fără ajustare pentru inflație."
 msgstr "Width shows the change in billions of lei. Figures are rounded and not adjusted for inflation."
 
-#: src/features/national-budget/proposal/sources.tsx:80
+#: src/features/national-budget/proposal/sources.tsx:88
 msgid "Legea bugetului de stat pe 2026"
 msgstr "2026 state budget law"
 
@@ -1023,7 +1035,7 @@ msgid "Pentru ce sunt banii"
 msgstr "What the money is for"
 
 #: src/features/national-budget/proposal/flow.tsx:231
-#: src/features/national-budget/proposal/shared.tsx:117
+#: src/features/national-budget/proposal/shared.tsx:118
 msgid "Pentru ce sunt banii?"
 msgstr "What is the money for?"
 
@@ -1031,9 +1043,9 @@ msgstr "What is the money for?"
 msgid "Pentru ce sunt prevăzuți banii instituției?"
 msgstr "What is the institution’s funding for?"
 
-#: src/features/national-budget/proposal/sources.tsx:101
-msgid "Previzualizare cu date din documente. Versiune fixă, verificată pe 22 decembrie 2026, ora 09:35. Nu se actualizează automat."
-msgstr "Preview based on official documents. Fixed edition checked on 22 December 2026 at 09:35 Romanian time. No automatic updates."
+#: src/features/national-budget/proposal/sources.tsx:43
+msgid "Pentru Ministerul Finanțelor – Acțiuni Generale am folosit suma din anexa 3/65/02. La titlul 61, aceasta este cu 639,253 milioane de lei mai mică decât suma din articolul 40 alineatul (1) al proiectului."
+msgstr "For the Ministry of Finance – General Actions, we used the amount in Annex 3/65/02. For Title 61, the annex lists 639.253 million lei less than Article 40(1) of the bill."
 
 #: src/features/national-budget/proposal/search.tsx:182
 msgid "Primele zece rezultate. Scrie mai mult pentru a restrânge lista."
@@ -1047,7 +1059,7 @@ msgstr "2027 forecast"
 msgid "Prognoza pentru 2027 din legea pe 2026"
 msgstr "2027 forecast in the 2026 law"
 
-#: src/features/national-budget/proposal/shared.tsx:91
+#: src/features/national-budget/proposal/shared.tsx:92
 msgid "Prognoza veche pe 2027"
 msgstr "Earlier 2027 forecast"
 
@@ -1055,13 +1067,17 @@ msgstr "Earlier 2027 forecast"
 msgid "Proiect 2027"
 msgstr "2027 proposal"
 
-#: src/features/national-budget/proposal/header.tsx:107
-msgid "Proiect de lege depus la Parlament · 21 decembrie 2026"
-msgstr "Bill submitted to Parliament · 21 December 2026"
-
 #: src/features/national-budget/proposal/header.tsx:129
-msgid "Proiect de lege depus pe 21 decembrie 2026"
-msgstr "Bill submitted on 21 December 2026"
+msgid "Proiect actualizat pe 23 decembrie 2026"
+msgstr "Draft updated on 23 December 2026"
+
+#: src/features/national-budget/proposal/header.tsx:107
+msgid "Proiect de lege actualizat · 23 decembrie 2026"
+msgstr "Updated draft law · 23 December 2026"
+
+#: src/features/national-budget/proposal/sources.tsx:81
+msgid "Proiectul de lege din 23 decembrie 2026 (PDF)"
+msgstr "Draft law of 23 December 2026 (PDF)"
 
 #: src/features/national-budget/proposal/detail.tsx:298
 msgid "Proiectul pe 2027"
@@ -1084,9 +1100,9 @@ msgstr "Radio Romania"
 msgid "rândul"
 msgstr "row"
 
-#: src/features/national-budget/proposal/sources.tsx:76
-msgid "Raport · Bugetul general consolidat, p. 16"
-msgstr "Report · Consolidated general budget, p. 16"
+#: src/features/national-budget/proposal/sources.tsx:84
+msgid "Raport inițial · Bugetul general consolidat, p. 16"
+msgstr "Original report · Consolidated general budget, p. 16"
 
 #: src/features/national-budget/proposal/public-total.tsx:110
 msgid "Raport, p. 16"
@@ -1146,7 +1162,7 @@ msgstr "General Secretariat of the Government"
 msgid "Secretariatul pentru revoluționari"
 msgstr "Secretariat for Revolutionaries"
 
-#: src/features/national-budget/proposal/sources.tsx:61
+#: src/features/national-budget/proposal/sources.tsx:69
 msgid "Senat · L726/2026"
 msgstr "Senate · L726/2026"
 
@@ -1244,7 +1260,7 @@ msgstr "Sources and notes"
 msgid "Tabel"
 msgstr "Table"
 
-#: src/features/national-budget/proposal/sources.tsx:81
+#: src/features/national-budget/proposal/sources.tsx:89
 msgid "Tabele XML (ZIP)"
 msgstr "XML tables (ZIP)"
 
@@ -1255,10 +1271,6 @@ msgstr "Special Telecommunications · STS"
 #: src/features/national-budget/proposal/names.ts:72
 msgid "Televiziunea Română"
 msgstr "Romanian Television"
-
-#: src/features/national-budget/proposal/sources.tsx:73
-msgid "Toate anexele din proiectul pe 2027 (ZIP)"
-msgstr "All annexes of the 2027 proposal (ZIP)"
 
 #: src/features/national-budget/proposal/header.tsx:144
 msgid "Toate bugetele"
@@ -1282,7 +1294,7 @@ msgstr "All {0} institutions"
 msgid "Toate firele"
 msgstr "All threads"
 
-#: src/features/national-budget/proposal/sources.tsx:88
+#: src/features/national-budget/proposal/sources.tsx:96
 msgid "Totalurile exacte în lei"
 msgstr "Exact totals in lei"
 
@@ -1333,10 +1345,10 @@ msgid "Venituri"
 msgstr "Revenue"
 
 #: src/features/national-budget/proposal/sources.tsx:18
-msgid "Venituri consolidate · proiect 2027"
-msgstr "Consolidated revenue · 2027 proposal"
+msgid "Venituri consolidate · raport inițial 2027"
+msgstr "Consolidated revenue · original 2027 report"
 
-#: src/features/national-budget/proposal/sources.tsx:57
+#: src/features/national-budget/proposal/sources.tsx:65
 msgid "Verifică în documentele oficiale"
 msgstr "Check the official documents"
 
