@@ -66,6 +66,13 @@ export function GroupPanel({
   /** The rows there at first come without motion; one added later slides in, so the eye finds it. */
   const [atFirst] = useState(() => new Set(rows.map((row) => row.cui)))
   const count = rows.length
+  const names = rows.map(rowName)
+  /** Whose the ✕ is: its name, with the code when another row has the same one. */
+  const removedBy = (row: DraftRow) => {
+    const name = rowName(row)
+    const code = row.cui
+    return names.indexOf(name) === names.lastIndexOf(name) ? name : t`${name} (CUI ${code})`
+  }
 
   return (
     // From md the panel's box holds the region and the foot. Below md it is no box at all: the foot is then its owner's child, free to stay
@@ -155,7 +162,7 @@ export function GroupPanel({
                   type="button"
                   data-remove
                   onClick={() => onRemove(row, index)}
-                  aria-label={t`Scoate ${rowName(row)}`}
+                  aria-label={t`Scoate ${removedBy(row)}`}
                   className="relative -mr-1 inline-flex size-6 shrink-0 items-center justify-center self-start rounded-sm text-muted-foreground transition-colors after:absolute after:-inset-2.5 hover:bg-foreground/10 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <X aria-hidden="true" className="size-4" />

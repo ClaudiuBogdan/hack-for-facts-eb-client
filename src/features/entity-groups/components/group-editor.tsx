@@ -92,7 +92,8 @@ type GroupEditorProps = {
 /** The one editor of a group: the search, where a list can be pasted too, and the group with its name. It changes a draft and reads no figure. */
 export function GroupEditor({ draft, members, onChange, layout, intro, portalContainer, autoFocus, children }: GroupEditorProps) {
   const { rows, unknownCuis, retry } = members
-  const [announcement, setAnnouncement] = useState('')
+  /** What the live region says. Each piece of news has a number of its own: the same words twice are two pieces of news. */
+  const [news, setNews] = useState({ id: 0, text: '' })
   /** The draft as a pasted list with nothing new left it: the hint under the field says so until the next change makes another draft. */
   const [unchangedByPaste, setUnchangedByPaste] = useState<GroupDraft | null>(null)
   /** What „Șterge tot" took out: the empty group offers it back until an institution is in it again. */
@@ -115,13 +116,23 @@ export function GroupEditor({ draft, members, onChange, layout, intro, portalCon
   const reason = missingReason(count)
   const nothingNew = t`Lista nu a adus nimic nou în grup.`
 
-  const say = (text: string) => setAnnouncement(withoutPersonalCodes(text))
+  const say = (text: string) => setNews(({ id }) => ({ id: id + 1, text: withoutPersonalCodes(text) }))
+
+  /** Where an addition is: the list may be scrolled inside the panel. The page stays where it is. */
+  const showNewest = () => {
+    if (listRef.current) listRef.current.scrollTop = 0
+  }
 
   const add = (entity: EntitySearchNode) => {
     const name = formatEntityDisplayName(entity.name, 'ro')
     const next = addPick(base, { cui: entity.cui, name: entity.name, place: placeOfNode(entity) })
-    if (next !== base) onChange(next)
-    say(next !== base ? t`Am adăugat ${name}.` : limitText(0))
+    const added = next !== base
+    if (added) {
+      onChange(next)
+      showNewest()
+    }
+    say(added ? t`Am adăugat ${name}.` : limitText(0))
+    return added
   }
 
   /** False for a text that is no list: it goes on into the field. */
@@ -131,10 +142,12 @@ export function GroupEditor({ draft, members, onChange, layout, intro, portalCon
     const next = addCodes(base, list)
     const added = next.members.length - base.members.length
     onChange(next)
+    if (added > 0) showNewest()
     if (added === 0 && next.overflow === 0) setUnchangedByPaste(next)
-    const news = added === 0 ? nothingNew : plural(added, { one: 'Am adăugat # cod din listă.', few: 'Am adăugat # coduri din listă.', other: 'Am adăugat # de coduri din listă.' })
+    const outcome =
+      added === 0 ? nothingNew : plural(added, { one: 'Am adăugat # cod din listă.', few: 'Am adăugat # coduri din listă.', other: 'Am adăugat # de coduri din listă.' })
     // Into a full group nothing went in for lack of room: the limit alone says why.
-    say(next.overflow === 0 ? news : added === 0 ? limitText(next.overflow) : `${news} ${limitText(next.overflow)}`)
+    say(next.overflow === 0 ? outcome : added === 0 ? limitText(next.overflow) : `${outcome} ${limitText(next.overflow)}`)
     return true
   }
 
@@ -170,7 +183,7 @@ export function GroupEditor({ draft, members, onChange, layout, intro, portalCon
   }
 
   /** For a control of the group that goes away as it is pressed: the focus stays at the group, not on the page. It was on the screen, so no scroll. */
-  const focusGroup = () => groupRef.current?.focus({ preventScroll: true })
+  const focusGroup = (options?: FocusOptions) => groupRef.current?.focus({ preventScroll: true, ...options })
 
   const putBack = (taken: readonly DraftMember[]) => {
     focusGroup()
@@ -195,6 +208,11 @@ export function GroupEditor({ draft, members, onChange, layout, intro, portalCon
           onAdd={add}
           onRemove={(entity) => takeOut(entity.cui, formatEntityDisplayName(entity.name, 'ro'))}
           onPasteText={paste}
+          // Not to the page: a screen reader would lose its place. Nor to a field: on a phone the keyboard would open again. No ring for
+          // the tap: a browser draws one by itself when the focus comes from a text field.
+          onDone={() => focusGroup({ focusVisible: false })}
+          // The line that says it is under the open list.
+          caption={full ? limitText(0) : undefined}
           portalContainer={portalContainer}
           autoFocus={autoFocus}
           // The results end at the keyboard, so the field makes room for them. The window has it at its top already.
@@ -207,7 +225,7 @@ export function GroupEditor({ draft, members, onChange, layout, intro, portalCon
           {full || draft.overflow > 0 ? <p className="mt-3 text-sm text-muted-foreground">{limitText(draft.overflow)}</p> : null}
         </div>
         <p data-testid="group-editor-news" aria-live="polite" className="sr-only">
-          {announcement}
+          <span key={news.id}>{news.text}</span>
         </p>
       </div>
 

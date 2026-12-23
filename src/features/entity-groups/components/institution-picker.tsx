@@ -22,6 +22,7 @@ import { MIN_QUERY_CHARS } from '@/features/landing/lib/search-limits'
 import { Analytics } from '@/lib/analytics'
 import { useKeyboardRoom } from '@/lib/hooks/use-keyboard-room'
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
+import { holdsValidCnp } from '@/lib/privacy/cnp'
 import { cn } from '@/lib/utils'
 import type { EntitySearchNode } from '@/schemas/entities'
 import { searchGroupInstitutions } from '../api/group-institution-search'
@@ -75,15 +76,22 @@ function ResultRow({ entity, query, chosen }: { readonly entity: EntitySearchNod
   )
 }
 
-/** The institutions that answer the text, and whether they are this text's or still the one's before it. */
+/**
+ * The institutions that answer the text, and whether they are this text's or still the one's before it. A text with a personal code in it
+ * is never asked for nor kept, not even as a query's key: it reads at once as one that finds nothing.
+ */
 function useInstitutionSearch(text: string) {
-  const asked = useDebouncedValue(text, 250)
-  const { data, isSuccess, isError, isPlaceholderData } = useQuery({
+  const personal = holdsValidCnp(text)
+  const settled = useDebouncedValue(personal ? '' : text, 250)
+  const asked = personal ? '' : settled
+  const { data, isSuccess, isError, isFetching, isPlaceholderData, refetch } = useQuery({
     queryKey: ['group-institutions', asked],
     queryFn: ({ signal }) => searchGroupInstitutions(asked, LIMIT, signal),
     enabled: asked.length >= MIN_QUERY_CHARS,
     placeholderData: keepPreviousData,
+    // A search that failed is asked again by the reader alone.
     retry: false,
+    refetchOnReconnect: false,
     staleTime: 5 * 60_000,
     gcTime: 30 * 60_000,
   })
@@ -94,18 +102,33 @@ function useInstitutionSearch(text: string) {
   }, [asked, found])
 
   const short = text.length < MIN_QUERY_CHARS
-  const current = !short && asked === text && found !== null
-  const failed = !short && asked === text && isError
-  return { results: short || failed ? [] : (data ?? []), short, current, failed, busy: !short && !current && !failed }
+  const current = personal || (!short && asked === text && found !== null)
+  const failed = !short && asked === text && isError && !isFetching
+  return {
+    results: short || failed || personal ? [] : (data ?? []),
+    short,
+    current,
+    failed,
+    busy: !short && !current && !failed,
+    /** Asks a failed search again; nothing for any other. */
+    askAgain: () => {
+      if (failed) void refetch()
+    },
+  }
 }
 
 type InstitutionPickerProps = {
   readonly chosen: ReadonlySet<string>
   readonly inputRef: RefObject<HTMLInputElement | null>
-  readonly onAdd: (entity: EntitySearchNode) => void
+  /** False when it could not be added: the group is full. */
+  readonly onAdd: (entity: EntitySearchNode) => boolean
   readonly onRemove: (entity: EntitySearchNode) => void
   /** True when the paste was a list and was taken over. */
   readonly onPasteText: (text: string) => boolean
+  /** „Gata" was pressed: the list is closed and the field has left the focus to its owner. */
+  readonly onDone: () => void
+  /** Said over the results in place of „Rezultate": why nothing more can be added. */
+  readonly caption?: string
   /** Inside a dialog the list is drawn in it, or a press on a row would count as a press outside. */
   readonly portalContainer?: HTMLElement | null
   /** Read at mount: the field takes the focus, without the keyboard's ring. */
@@ -126,6 +149,8 @@ export function InstitutionPicker({
   onAdd,
   onRemove,
   onPasteText,
+  onDone,
+  caption,
   portalContainer,
   autoFocus = false,
   scrollToTopOnFocus = false,
@@ -142,7 +167,7 @@ export function InstitutionPicker({
   const reducedMotion = usePrefersReducedMotion()
 
   const trimmed = term.trim()
-  const { results, short, current, failed, busy } = useInstitutionSearch(trimmed)
+  const { results, short, current, failed, busy, askAgain } = useInstitutionSearch(trimmed)
   const open = isOpen && trimmed !== ''
   const count = chosen.size
   const inGroup = count === 0 ? t`Nicio instituție în grup` : plural(count, { one: '# instituție în grup', few: '# instituții în grup', other: '# de instituții în grup' })
@@ -166,10 +191,7 @@ export function InstitutionPicker({
     const entity = results.find((result) => result.cui === cui)
     if (!entity || !current) return
     if (chosen.has(cui)) onRemove(entity)
-    else {
-      Analytics.capture(Analytics.EVENTS.EntitySearchSelected)
-      onAdd(entity)
-    }
+    else if (onAdd(entity)) Analytics.capture(Analytics.EVENTS.EntitySearchSelected)
     // The next name typed takes this one's place; the list stays for one more from the same search.
     inputRef.current?.select()
   }
@@ -186,11 +208,17 @@ export function InstitutionPicker({
       event.preventBaseUIHandler()
       return setTerm('')
     }
+    // A key held down is one press: a row would go in and out of the group until it is let go.
+    if (event.key === 'Enter' && event.repeat) {
+      event.preventDefault()
+      return event.preventBaseUIHandler()
+    }
     // Enter on a row is Base UI's: it presses the row.
     if (event.key !== 'Enter' || (open && highlighted.current !== undefined)) return
     event.preventDefault()
     // With no row chosen Base UI would close the list.
     event.preventBaseUIHandler()
+    askAgain()
     if (!open) return setIsOpen(trimmed !== '')
     const first = results[0]
     if (first && !chosen.has(first.cui)) press(first.cui)
@@ -205,7 +233,11 @@ export function InstitutionPicker({
   }
 
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    if (onPasteText(event.clipboardData.getData('text'))) event.preventDefault()
+    if (!onPasteText(event.clipboardData.getData('text'))) return
+    event.preventDefault()
+    // What became of the list is said under the field, where the results of the text before it would cover it.
+    setIsOpen(false)
+    setTerm('')
   }
 
   return (
@@ -215,9 +247,9 @@ export function InstitutionPicker({
       filter={null}
       // None while closed: opening, Base UI would highlight a chosen one by itself, and Enter would take it out.
       value={open ? [...chosen] : []}
-      onValueChange={(next: string[], { reason }) => {
-        // Only a press on a row of the open list changes the group, by that row alone.
-        if (!open || reason !== 'item-press') return
+      onValueChange={(next: string[], { reason, event }) => {
+        // Only a press on a row of the open list changes the group, by that row alone. A double click is one press.
+        if (!open || reason !== 'item-press' || event.detail > 1) return
         const pressed = next.find((cui) => !chosen.has(cui)) ?? [...chosen].find((cui) => !next.includes(cui))
         if (pressed !== undefined) press(pressed)
       }}
@@ -313,7 +345,8 @@ export function InstitutionPicker({
       </div>
 
       <Combobox.Portal container={portalContainer ?? undefined}>
-        <Combobox.Positioner align="start" className="z-30 outline-hidden">
+        {/* Over the site's own bar at the bottom of a narrow screen (z-40), which would cover „Gata"; under the windows and menus (z-50). */}
+        <Combobox.Positioner align="start" className="z-45 outline-hidden">
           <Combobox.Popup
             aria-busy={busy || undefined}
             onKeyDown={onKeyDownBeside}
@@ -325,7 +358,7 @@ export function InstitutionPicker({
             style={{ ...(reducedMotion ? { transition: 'none' } : {}), ...(room === null ? {} : { maxHeight: `min(${room}px, max(var(--available-height), 15rem))` }) }}
           >
             <div className="flex items-baseline justify-between gap-3 border-b bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-              <span>{results.length > 0 ? t`Rezultate` : t`Caută`}</span>
+              <span>{results.length > 0 ? (caption ?? t`Rezultate`) : t`Caută`}</span>
               <span className="pr-7">CUI</span>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -336,11 +369,24 @@ export function InstitutionPicker({
               </Combobox.List>
               {short ? (
                 <Message>
-                  {shortHint(MIN_QUERY_CHARS - trimmed.length)} <span className="text-muted-foreground/55">{t`Nume sau CUI.`}</span>
+                  {shortHint(MIN_QUERY_CHARS - trimmed.length)} <span className="text-muted-foreground">{t`Nume sau CUI.`}</span>
                 </Message>
               ) : failed ? (
                 <Message>
-                  <span className="text-destructive">{t`Căutarea nu a răspuns.`}</span> <span className="text-muted-foreground/55">{t`Încearcă din nou într-un moment.`}</span>
+                  <span className="text-destructive">{t`Căutarea nu a răspuns.`}</span>{' '}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    // The field keeps the focus: the button goes as it is pressed.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={(event) => {
+                      askAgain()
+                      focusField(event)
+                    }}
+                    className="relative rounded-sm font-medium text-foreground underline decoration-foreground/25 underline-offset-4 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:decoration-foreground"
+                  >
+                    {t`Încearcă din nou`}
+                  </button>
                 </Message>
               ) : results.length > 0 ? null : busy ? (
                 <Skeleton />
@@ -348,7 +394,7 @@ export function InstitutionPicker({
                 <Message>
                   <Trans>
                     Niciun rezultat pentru <strong className="font-medium text-foreground">{withoutPersonalCodes(trimmed)}</strong>.{' '}
-                    <span className="text-muted-foreground/55">Încearcă numele complet sau CUI-ul.</span>
+                    <span className="text-muted-foreground">Încearcă numele complet sau CUI-ul.</span>
                   </Trans>
                 </Message>
               )}
@@ -362,6 +408,7 @@ export function InstitutionPicker({
                 onClick={() => {
                   setIsOpen(false)
                   inputRef.current?.blur()
+                  onDone()
                 }}
                 className="inline-flex min-h-11 items-center px-3 font-semibold text-primary"
               >

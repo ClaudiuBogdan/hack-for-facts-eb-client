@@ -241,6 +241,23 @@ describe('„Modifică grupul": the draft', () => {
   })
 })
 
+describe('„Modifică grupul": what is behind it', () => {
+  it('is out of a screen reader’s reach, also a part that loads later; the question is not, though it stands outside the window', async () => {
+    const { user } = await setup(THREE)
+    await user.click(await editButton())
+    const opened = dialog()
+    expect(opened).toHaveAttribute('aria-modal', 'true')
+
+    await user.click(inDialog().getByRole('button', { name: 'Scoate Comuna Apahida' }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('aria-modal', 'true')
+    expect(opened).toHaveAttribute('aria-modal', 'false')
+
+    await user.click(screen.getByRole('button', { name: 'Continuă modificarea' }))
+    expect(opened).toHaveAttribute('aria-modal', 'true')
+  })
+})
+
 describe('„Modifică grupul": the focus as it opens', () => {
   const screenIs = (phone: boolean) =>
     vi.stubGlobal('matchMedia', (query: string) => ({

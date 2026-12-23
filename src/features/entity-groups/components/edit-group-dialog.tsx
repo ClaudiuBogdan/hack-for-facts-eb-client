@@ -100,6 +100,7 @@ function DiscardQuestion({ open, onStay, onDiscard, onClosed }: DiscardQuestionP
   return (
     <AlertDialog open={open} onOpenChange={(next) => (next ? undefined : onStay())}>
       <AlertDialogContent
+        aria-modal="true"
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           onClosed()
@@ -190,6 +191,9 @@ function EditGroupDialog({ open, members, name, onApply, onClose, onClosed }: Ed
       <Dialog open={open} onOpenChange={(opened) => (opened ? undefined : close())}>
         <DialogContent
           ref={keepContent}
+          // Radix hides from a screen reader what is on the page as the window opens; this also hides the parts that load after it. Not over
+          // the question, which is outside the window and would be hidden too.
+          aria-modal={question === null}
           className={cn(
             'flex flex-col gap-0 p-0 focus:outline-hidden',
             // On a phone its head and ✕ stay under the notch.

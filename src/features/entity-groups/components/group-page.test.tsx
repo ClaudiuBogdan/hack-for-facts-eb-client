@@ -294,9 +294,18 @@ describe('GroupPage', () => {
     expect(waiting[0]).toHaveTextContent('Distribuția cheltuielilor')
     expect(waiting[0]?.querySelector('[aria-busy="true"]')).toBeVisible()
     expect(screen.queryByTestId('budget-treemap')).not.toBeInTheDocument()
+    // What stands in for the breakdown is dropped as the names come: a choice made in it would be forgotten.
+    const choices = () =>
+      screen
+        .getAllByRole('button', { name: /^(?:Arată (?:venituri|pe ce s-au cheltuit banii)|Show (?:revenue|top economic categories))$/u, hidden: true })
+        .filter((button) => button.closest('[style*="display: none"]') === null)
+    expect(choices()).toHaveLength(4)
+    for (const button of choices()) expect(button).toBeDisabled()
 
     await act(async () => namesHere())
     expect(await screen.findByTestId('budget-treemap')).toBeVisible()
+    expect(choices()).toHaveLength(4)
+    for (const button of choices()) expect(button).toBeEnabled()
     expect(screen.getByTestId('entity-group-breakdown').querySelector('[aria-busy="true"]')).toBeNull()
     expect(field).toHaveValue('cluj napoca')
   })

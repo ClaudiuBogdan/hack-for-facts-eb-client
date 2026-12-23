@@ -3,6 +3,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Analytics } from '@/lib/analytics'
 import type { EntitySearchNode } from '@/schemas/entities'
 import { act, createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { useDraftMembers } from '../hooks/use-draft-members'
@@ -133,6 +134,20 @@ describe('GroupEditor: the search', () => {
     expect(field).toHaveFocus()
   })
 
+  it('gives the group the focus with „Gata", without a scroll: neither the field, whose keyboard would open again, nor the page', async () => {
+    const { user, field } = await setup()
+    await user.type(field, 'cluj')
+    await user.click(await result('4305857'))
+    const focus = vi.spyOn(list(), 'focus')
+
+    await user.click(screen.getByText('Gata'))
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+
+    expect(list()).toHaveFocus()
+    // Nor is a ring drawn for the tap.
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true, focusVisible: false })
+  })
+
   it('leads to the field from each place to fill', async () => {
     const { user, field } = await setup()
     expect(places()).toEqual(['Alege prima instituție', 'Alege a doua instituție'])
@@ -217,6 +232,20 @@ describe('GroupEditor: a pasted list', () => {
     expect(screen.getByText('Comuna Floresti')).toBeInTheDocument()
     expect(field).toHaveValue('')
     expect(live()).toHaveTextContent('Am adăugat 2 coduri din listă.')
+  })
+
+  it('closes the results of the text before it, so that what was left out is seen and read out', async () => {
+    const { user, field } = await setup()
+    await user.type(field, 'cluj')
+    await user.click(await result('4305857'))
+
+    paste(field, '4485391, 4485243, 999999991')
+
+    // By its role: under open results the rest of the page has none.
+    expect(await screen.findByRole('status')).toHaveTextContent('999999991')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(field).toHaveValue('')
+    expect(field).toHaveFocus()
   })
 
   it('leaves a text that is no list to the field', async () => {
@@ -365,7 +394,76 @@ describe('GroupEditor: a pasted list', () => {
   })
 })
 
+describe('GroupEditor: the news', () => {
+  /** How many times the live region was given something to say since `during` began. */
+  const newsIn = async (during: () => unknown) => {
+    const region = live()
+    let count = 0
+    const watcher = new MutationObserver((records) => {
+      if (records.some((record) => record.addedNodes.length > 0 || record.type === 'characterData')) count += 1
+    })
+    watcher.observe(region, { characterData: true, childList: true, subtree: true })
+    await act(async () => void (await during()))
+    watcher.disconnect()
+    // The same region: a new one is often not read.
+    expect(live()).toBe(region)
+    return count
+  }
+
+  it('are new each time, also in the same words, and are not said again when nothing happened', async () => {
+    const { user, field } = await setup(createDraft({ cuis: ['4305857', '4485391'] }))
+    await screen.findByText('Comuna Floresti')
+    const nothingNew = 'Lista nu a adus nimic nou în grup.'
+
+    expect(await newsIn(() => paste(field, '4305857, 4485391'))).toBe(1)
+    expect(live()).toHaveTextContent(nothingNew)
+    expect(await newsIn(() => paste(field, '4305857, 4485391'))).toBe(1)
+    expect(live().textContent).toBe(nothingNew)
+
+    expect(await newsIn(() => user.type(screen.getByRole('textbox', { name: 'Numele grupului (opțional)' }), 'Zona'))).toBe(0)
+  })
+
+  it('say the limit at each press that adds nothing', async () => {
+    const { user, field } = await setup(createDraft({ cuis: numbered(100) }))
+    await user.type(field, 'cluj')
+    const row = await result('4305857')
+    expect(await newsIn(() => fireEvent.click(row))).toBe(1)
+    expect(await newsIn(() => fireEvent.click(row))).toBe(1)
+  })
+})
+
 describe('GroupEditor: the full group', () => {
+  it('says the limit over the results too, which cover the line under the field, until there is room', async () => {
+    searchMock.mockResolvedValue([CLUJ, { ...APAHIDA, cui: '1000001', name: 'INSTITUTIA 1000001' }])
+    const limit = 'Un grup poate avea cel mult 100 de instituții.'
+    const { user, field } = await setup(createDraft({ cuis: numbered(100) }))
+    await user.type(field, 'cluj')
+    const row = await result('1000001')
+    const inList = () => within(row.closest('[data-side]') as HTMLElement)
+    expect(inList().getByText(limit)).toBeInTheDocument()
+    expect(inList().queryByText('Rezultate')).not.toBeInTheDocument()
+
+    await user.click(row)
+    expect(inList().getByText('Rezultate')).toBeInTheDocument()
+    expect(inList().queryByText(limit)).not.toBeInTheDocument()
+  })
+
+  it('measures a choice only when a press adds', async () => {
+    searchMock.mockResolvedValue([CLUJ, { ...APAHIDA, cui: '1000001', name: 'INSTITUTIA 1000001' }])
+    const capture = vi.spyOn(Analytics, 'capture').mockImplementation(() => undefined)
+    const { user, field } = await setup(createDraft({ cuis: numbered(100) }))
+    await user.type(field, 'cluj')
+    await result('4305857')
+    capture.mockClear()
+    await user.click(await result('4305857'))
+    await user.click(await result('1000001'))
+    expect(capture).not.toHaveBeenCalled()
+
+    await user.click(await result('4305857'))
+    expect(capture).toHaveBeenCalledExactlyOnceWith('entity_search_selected')
+    capture.mockRestore()
+  })
+
   it('adds nothing more at 100, and one line says so', async () => {
     const { user, field } = await setup(createDraft({ cuis: numbered(100) }))
     const limit = 'Un grup poate avea cel mult 100 de instituții.'
@@ -394,6 +492,28 @@ describe('GroupEditor: the full group', () => {
 })
 
 describe('GroupEditor: the list', () => {
+  it.each([
+    [
+      'a result pressed',
+      async (user: ReturnType<typeof userEvent.setup>, field: HTMLElement) => {
+        await user.type(field, 'cluj')
+        await user.click(await result('4305857'))
+      },
+    ],
+    ['a pasted list', async (_user: unknown, field: HTMLElement) => void paste(field, '4305857, 4485391')],
+  ])('goes to its top, where the addition is, after %s, and stays for a list with nothing new and for a removal', async (_case, add) => {
+    const { user, field } = await setup(createDraft({ cuis: numbered(30) }))
+    const scroller = list().querySelector('ul') as HTMLElement
+    scroller.scrollTop = 900
+    paste(field, '1000001, 1000002')
+    fireEvent.click(removeButtons()[3] as HTMLElement)
+    expect(scroller.scrollTop).toBe(900)
+
+    await add(user, field)
+
+    expect(scroller.scrollTop).toBe(0)
+  })
+
   it('moves the focus to the next ✕, then to the one before, then to the field', async () => {
     const { user, field } = await setup(createDraft({ cuis: ['4305857', '4485243', '4485391'] }))
     await screen.findByText('Municipiul Cluj-Napoca')

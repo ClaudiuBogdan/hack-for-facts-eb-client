@@ -242,12 +242,14 @@ const mapPopulation = (year: number) =>
 type Answers = {
   /** What the main search finds, in its order; `down` when it cannot answer. */
   readonly found?: readonly string[] | 'down'
+  /** While true neither search answers: neither the main one nor the shared one in its place. */
+  readonly noSearch?: () => boolean
   /** The public list answers only once this has passed. */
   readonly listAfter?: Promise<void>
 }
 
 /** Answers the browser's reads and keeps what they asked. Registered after the harness's route, so it runs first. */
-async function answerReads(page: Page, { found = [], listAfter }: Answers = {}): Promise<Reads> {
+async function answerReads(page: Page, { found = [], noSearch = () => false, listAfter }: Answers = {}): Promise<Reads> {
   const reads: Reads = { money: [], mainSearch: [], sharedSearch: [] }
   const keep = (sum: Sum, filter: Filter | undefined) =>
     reads.money.push({ sum, cuis: filter?.entity_cuis ? dashed(filter.entity_cuis) : null, reportType: filter?.report_type, years: yearsOf(filter?.report_period).join('–') })
@@ -259,6 +261,7 @@ async function answerReads(page: Page, { found = [], listAfter }: Answers = {}):
     if (route.request().method() !== 'POST') return route.fallback()
     const { query = '', variables = {} } = (route.request().postDataJSON() ?? {}) as { readonly query?: string; readonly variables?: Variables }
     const answer = (data: unknown) => route.fulfill({ json: { data } })
+    const searchDown = () => route.fulfill({ status: 503, json: { errors: [{ message: 'The search is down.' }] } })
     switch (/\bquery\s+(\w+)/u.exec(query)?.[1]) {
       case 'GetExecutionLineItemsAnalytics': {
         const inputs = variables.inputs ?? []
@@ -276,11 +279,12 @@ async function answerReads(page: Page, { found = [], listAfter }: Answers = {}):
         return answer({ referencePublicEntities: publicList(variables.filter?.cui?.in ?? []) })
       case 'SearchEntities':
         reads.mainSearch.push(`${variables.q ?? ''} (${(variables.docTypes ?? []).join()})`)
-        if (found === 'down') return route.fulfill({ status: 503, json: { errors: [{ message: 'The search is down.' }] } })
+        if (found === 'down' || noSearch()) return searchDown()
         return answer({ searchEntities: mainSearchAnswer(variables.q ?? '', found) })
       case 'EntitySearch': {
         const term = variables.filter?.name?.contains ?? ''
         reads.sharedSearch.push(term)
+        if (noSearch()) return searchDown()
         const edges = Object.entries(INSTITUTIONS)
           .filter(([, { name }]) => name.toLowerCase().includes(term.toLowerCase()))
           .map(([cui, { name }]) => ({ node: { cui, name, entity_type: 'admin_city_hall', is_uat: true, uat: { name: 'BUCUREȘTI', county_name: 'BUCUREȘTI' } } }))
@@ -525,6 +529,30 @@ test.describe('Group editor, a new group', () => {
     await expect.poll(codes).toEqual([SECTOR_4])
     expect(reads.mainSearch).toEqual(['sectorul 4 (organization)'])
     expect(reads.sharedSearch).toEqual(['sectorul 4'])
+  })
+
+  test('a search nobody answered is asked again by a press on „Încearcă din nou", never by itself, and the reader goes on in the field', async ({ page }) => {
+    let down = true
+    const reads = await answerReads(page, { found: [SECTOR_4], noSearch: () => down })
+    await page.goto('/entities/group')
+    await waitForHydration(page)
+    const { field, codes } = editorIn(page, { behindResults: true })
+    const again = page.getByRole('button', { name: 'Încearcă din nou' })
+    await field.fill('sectorul 4')
+    await expect(page.locator('span').filter({ hasText: /^Căutarea nu a răspuns\.$/u })).toBeVisible()
+    await expect(again).toBeVisible()
+    expect([reads.mainSearch, reads.sharedSearch]).toEqual([['sectorul 4 (organization)'], ['sectorul 4']])
+
+    down = false
+    await again.click()
+    await expect(page.getByRole('option')).toHaveCount(1)
+    await expect(page.getByRole('option')).toContainText(SECTOR_4)
+    await expect(again).toHaveCount(0)
+    await expect(field).toBeFocused()
+    // One more search, for the press.
+    expect([reads.mainSearch, reads.sharedSearch]).toEqual([['sectorul 4 (organization)', 'sectorul 4 (organization)'], ['sectorul 4']])
+    await field.press('Enter')
+    await expect.poll(codes).toEqual([SECTOR_4])
   })
 
   test('an address with no code in it opens the page empty, with no error', async ({ page }) => {
@@ -799,7 +827,7 @@ test.describe('Group editor on a phone', () => {
     await answerReads(page, { found: [SECTOR_1, SECTOR_2] })
     await page.goto('/entities/group')
     await waitForHydration(page)
-    const { field, rows, codes } = editorIn(page)
+    const { field, group, rows, codes } = editorIn(page)
     const results = page.getByRole('option')
     await field.tap()
     await field.fill('sectorul')
@@ -815,9 +843,38 @@ test.describe('Group editor on a phone', () => {
     await expect(results).toHaveCount(0)
     // The keyboard goes with the focus.
     await expect(field).not.toBeFocused()
+    await expect(group).toBeFocused()
     await expect.poll(codes).toEqual([SECTOR_2, SECTOR_1])
     await expect(rows.first()).toBeInViewport()
     await expect(page.getByRole('link', { name: 'Vezi bugetul' })).toBeInViewport()
+  })
+
+  test('a list pasted in the window while the results are open closes them, and the code left out of it is seen', async ({ page }) => {
+    await answerReads(page, { found: [SECTOR_1, SECTOR_2] })
+    await page.goto(SEVEN_PATH)
+    await waitForHydration(page)
+    await page.getByRole('button', { name: 'Modifică grupul' }).tap()
+    const dialog = page.getByRole('dialog', { name: 'Modifică grupul' })
+    const { field, rows } = editorIn(dialog)
+    await field.tap()
+    await field.fill('sectorul')
+    await expect(dialog.getByRole('option')).toHaveCount(2)
+
+    await paste(field, `${MORE[0]}, ${UNKNOWN}`)
+
+    await expect(dialog.getByRole('option')).toHaveCount(0)
+    await expect(field).toHaveValue('')
+    await expect(field).toBeFocused()
+    const leftOut = dialog.getByRole('status').filter({ hasText: `lăsat deoparte: ${UNKNOWN}` })
+    await expect(leftOut).toBeInViewport()
+    // Seen, not only there: nothing stands over it.
+    const uncovered = () =>
+      leftOut.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect()
+        return element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+      })
+    await expect.poll(uncovered).toBe(true)
+    await expect(rows).toHaveCount(8)
   })
 
   test('three taps in one place low on the screen take out three rows one after another', async ({ page }) => {

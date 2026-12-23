@@ -1,4 +1,5 @@
 import { useRef, useState, type ComponentProps } from 'react'
+import { onlineManager } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,10 +11,11 @@ const searchMock = vi.hoisted(() => vi.fn())
 const captureMock = vi.hoisted(() => vi.fn())
 vi.mock('../api/group-institution-search', () => ({ searchGroupInstitutions: searchMock }))
 vi.mock('@/lib/hooks/useDebouncedValue', () => ({ useDebouncedValue: <T,>(value: T) => value }))
-/** What the mask is told is a personal code: no valid one is written here (repository rule). */
+/** What the rule is told is a personal code: no valid one is written here (repository rule). */
 const PERSONAL = '12345678901'
 vi.mock('@/lib/privacy/cnp', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/privacy/cnp')>()),
+  holdsValidCnp: (text: string) => text.includes(PERSONAL),
   maskValidCnps: (text: string, mask: string) => text.split(PERSONAL).join(mask),
 }))
 vi.mock('@/lib/analytics', async (importOriginal) => {
@@ -27,6 +29,7 @@ const HOSPITAL: EntitySearchNode = { cui: '4288080', name: 'SPITALUL CLINIC JUDE
 const onAdd = vi.fn()
 const onRemove = vi.fn()
 const onPasteText = vi.fn()
+const onDone = vi.fn()
 const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
 
 type HarnessProps = Partial<ComponentProps<typeof InstitutionPicker>> & { readonly initial?: readonly string[] }
@@ -41,12 +44,14 @@ function Harness({ initial = [], ...props }: HarnessProps) {
       onAdd={(entity) => {
         onAdd(entity)
         setChosen(new Set([...chosen, entity.cui]))
+        return true
       }}
       onRemove={(entity) => {
         onRemove(entity)
         setChosen(new Set([...chosen].filter((cui) => cui !== entity.cui)))
       }}
       onPasteText={onPasteText}
+      onDone={onDone}
       {...props}
     />
   )
@@ -54,8 +59,9 @@ function Harness({ initial = [], ...props }: HarnessProps) {
 
 function setup(props: HarnessProps = {}) {
   const user = userEvent.setup()
-  render(<Harness {...props} />, { queryClient: createTestQueryClient() })
-  return { user, field: screen.getByRole<HTMLInputElement>('combobox', { name: 'Caută după nume sau CUI' }) }
+  const queryClient = createTestQueryClient()
+  render(<Harness {...props} />, { queryClient })
+  return { user, queryClient, field: screen.getByRole<HTMLInputElement>('combobox', { name: 'Caută după nume sau CUI' }) }
 }
 
 /** The rows of the text now in the field: until its answer is in, the rows shown are an older text's. */
@@ -69,7 +75,7 @@ const calls = () => onAdd.mock.calls.length + onRemove.mock.calls.length
 const hasRing = (field: HTMLElement) => field.parentElement?.classList.contains('outline-ring')
 
 beforeEach(() => {
-  for (const mock of [onAdd, onRemove, onPasteText, scrolled, captureMock, searchMock]) mock.mockReset()
+  for (const mock of [onAdd, onRemove, onPasteText, onDone, scrolled, captureMock, searchMock]) mock.mockReset()
   searchMock.mockResolvedValue([CLUJ, HOSPITAL])
 })
 
@@ -99,13 +105,56 @@ describe('InstitutionPicker: the search', () => {
     expect(hospital).toHaveTextContent('Cluj-Napoca · Jud. Cluj')
   })
 
-  it('says when the search failed', async () => {
+  /** Drawn in the list; the live region says it too. */
+  const failure = () => screen.findByText('Căutarea nu a răspuns.', { selector: 'span' })
+
+  it('says when the search failed, and asks again with the button after it, the focus still in the field', async () => {
     searchMock.mockRejectedValue(new Error('down'))
     const { user, field } = setup()
     await user.type(field, 'cluj')
-    // Drawn in the list; the live region says it too.
-    expect(await screen.findByText('Căutarea nu a răspuns.', { selector: 'span' })).toBeInTheDocument()
-    expect(screen.getByText('Încearcă din nou într-un moment.')).toBeInTheDocument()
+    expect(await failure()).toBeInTheDocument()
+    const asked = searchMock.mock.calls.length
+    searchMock.mockResolvedValue([CLUJ, HOSPITAL])
+
+    await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+
+    expect(await screen.findAllByRole('option')).toHaveLength(2)
+    expect(searchMock).toHaveBeenCalledTimes(asked + 1)
+    expect(searchMock).toHaveBeenLastCalledWith('cluj', 8, expect.any(AbortSignal))
+    expect(field).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['open', false],
+    ['closed', true],
+  ])('asks a failed search again with Enter, the list %s, and adds nothing', async (_case, closed) => {
+    searchMock.mockRejectedValue(new Error('down'))
+    const { user, field } = setup()
+    await user.type(field, 'cluj')
+    await failure()
+    if (closed) await user.keyboard('{Escape}')
+    const asked = searchMock.mock.calls.length
+    searchMock.mockResolvedValue([CLUJ, HOSPITAL])
+
+    await user.keyboard('{Enter}')
+
+    expect(await screen.findAllByRole('option')).toHaveLength(2)
+    expect(searchMock).toHaveBeenCalledTimes(asked + 1)
+    expect(calls()).toBe(0)
+  })
+
+  it('never asks a failed search again by itself, also when the connection comes back', async () => {
+    searchMock.mockRejectedValue(new Error('down'))
+    const { user, field } = setup()
+    await user.type(field, 'cluj')
+    await failure()
+    const asked = searchMock.mock.calls.length
+    await act(async () => {
+      onlineManager.setOnline(false)
+      onlineManager.setOnline(true)
+    })
+    expect(searchMock).toHaveBeenCalledTimes(asked)
   })
 
   it('says when nothing was found', async () => {
@@ -118,12 +167,38 @@ describe('InstitutionPicker: the search', () => {
 
   it('never prints a personal code back when nothing was found for it', async () => {
     // Pasted alone it is no list, so it goes into the field.
-    searchMock.mockResolvedValue([])
     const { user, field } = setup()
     await user.click(field)
     await user.paste(PERSONAL)
     expect(await screen.findByText(/^Niciun rezultat pentru/u)).toHaveTextContent('Niciun rezultat pentru •••. Încearcă')
     expect(document.body.textContent).not.toContain(PERSONAL)
+  })
+
+  it.each([
+    ['alone', PERSONAL],
+    ['beside words', `popescu ${PERSONAL}`],
+  ])('never asks for a text with a personal code (%s), nor keeps or measures it, and says at once that nothing was found', async (_case, text) => {
+    // Rows of an earlier text are there to be kept while the next one is asked.
+    const { user, field, queryClient } = setup()
+    await search(user, field, 'cluj')
+    searchMock.mockClear()
+    captureMock.mockClear()
+    await user.clear(field)
+
+    fireEvent.change(field, { target: { value: text } })
+
+    expect(screen.getByText(/^Niciun rezultat pentru/u)).toHaveTextContent('•••')
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    await user.keyboard('{Enter}')
+    await act(async () => undefined)
+    expect(searchMock).not.toHaveBeenCalled()
+    expect(captureMock).not.toHaveBeenCalled()
+    expect(calls()).toBe(0)
+    const queries = queryClient.getQueryCache().getAll()
+    expect(queries.map((query) => query.queryHash).join()).not.toContain(PERSONAL)
+    // The next text is asked for as any other.
+    await user.clear(field)
+    expect(await search(user, field, 'cluj')).toHaveLength(2)
   })
 })
 
@@ -200,6 +275,41 @@ describe('InstitutionPicker: choosing', () => {
 
     expect(calls()).toBe(0)
     expect(field).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('does nothing more while Enter is held: on a row, with none chosen, or on a failed search', async () => {
+    const { user, field } = setup()
+    await search(user, field, 'cluj')
+    await user.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    // `false`: no form around it is sent either.
+    for (let count = 0; count < 3; count += 1) expect(fireEvent.keyDown(field, { key: 'Enter', repeat: true })).toBe(false)
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(HOSPITAL)
+    expect(onRemove).not.toHaveBeenCalled()
+
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    await waitFor(() => expect(field).not.toHaveAttribute('aria-activedescendant'))
+    fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+    expect(calls()).toBe(1)
+    expect(field).toHaveAttribute('aria-expanded', 'true')
+
+    searchMock.mockRejectedValue(new Error('down'))
+    await user.type(field, 'a')
+    await screen.findByText('Căutarea nu a răspuns.', { selector: 'span' })
+    const asked = searchMock.mock.calls.length
+    fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+    await act(async () => undefined)
+    expect(searchMock).toHaveBeenCalledTimes(asked)
+  })
+
+  it('takes a double click on a row for one press', async () => {
+    const { user, field } = setup()
+    const [town] = await search(user, field, 'cluj')
+    await user.dblClick(town as HTMLElement)
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(CLUJ)
+    expect(onRemove).not.toHaveBeenCalled()
+    // Another press, later, still takes it out.
+    fireEvent.click(town as HTMLElement, { detail: 1 })
+    expect(onRemove).toHaveBeenCalledTimes(1)
   })
 
   it('takes no Enter that ends a letter being composed', async () => {
@@ -312,6 +422,19 @@ describe('InstitutionPicker: a paste', () => {
     expect(field).toHaveValue('')
   })
 
+  it('closes the list and empties the text when it was a list: what became of it is said under them', async () => {
+    onPasteText.mockReturnValue(true)
+    const { user, field } = setup()
+    await search(user, field, 'cluj')
+
+    await user.paste('4305857, 4485391')
+
+    expect(field).toHaveAttribute('aria-expanded', 'false')
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+    expect(field).toHaveValue('')
+    expect(field).toHaveFocus()
+  })
+
   it('goes into the field when it was no list', async () => {
     onPasteText.mockReturnValue(false)
     const { user, field } = setup()
@@ -422,7 +545,7 @@ describe('InstitutionPicker: the foot of the list', () => {
     expect(screen.getByText('3 instituții în grup').parentElement).toHaveClass(hidden)
   })
 
-  it('says how many are in the group, and leaves the search with „Gata"', async () => {
+  it('says how many are in the group, and leaves the search with „Gata", its owner told once', async () => {
     const { user, field } = setup()
     const [town] = await search(user, field, 'cluj')
     expect(screen.getByText('Nicio instituție în grup')).toBeInTheDocument()
@@ -434,6 +557,41 @@ describe('InstitutionPicker: the foot of the list', () => {
     expect(field).toHaveAttribute('aria-expanded', 'false')
     expect(field).not.toHaveFocus()
     expect(field).toHaveValue('cluj')
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('InstitutionPicker: the caption of the list', () => {
+  it('says why nothing can be added in place of „Rezultate", when there is a reason', async () => {
+    const { user, field } = setup({ caption: 'Grupul e plin.' })
+    await search(user, field, 'cluj')
+    expect(screen.getByText('Grupul e plin.')).toBeInTheDocument()
+    expect(screen.queryByText('Rezultate')).not.toBeInTheDocument()
+  })
+
+  it('is „Rezultate" otherwise', async () => {
+    const { user, field } = setup()
+    await search(user, field, 'cluj')
+    expect(screen.getByText('Rezultate')).toBeInTheDocument()
+  })
+})
+
+describe('InstitutionPicker: the look of the list', () => {
+  it('stands over the site’s bar at the bottom of a phone', async () => {
+    const { user, field } = setup()
+    await search(user, field, 'cluj')
+    // The bar has z-40, windows and menus z-50.
+    expect(document.querySelector('[data-side][role="presentation"]')).toHaveClass('z-45')
+  })
+
+  it.each([
+    ['short', 'cl', () => undefined, /^Nume sau CUI\.$/u],
+    ['empty', 'cluj', () => searchMock.mockResolvedValue([]), /^Încearcă numele complet/u],
+  ])('writes the second sentence of the %s message in the first one’s colour', async (_case, text, answer, sentence) => {
+    answer()
+    const { user, field } = setup()
+    await user.type(field, text)
+    expect(await screen.findByText(sentence)).toHaveClass('text-muted-foreground', { exact: true })
   })
 })
 
@@ -450,6 +608,14 @@ describe('InstitutionPicker: what is measured', () => {
     await user.click(screen.getAllByRole('option')[0] as HTMLElement)
     expect(onRemove).toHaveBeenCalledTimes(1)
     expect(captureMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends no addition for a press that added nothing', async () => {
+    const { user, field } = setup({ onAdd: () => false })
+    const [town] = await search(user, field, 'cluj')
+    captureMock.mockClear()
+    await user.click(town as HTMLElement)
+    expect(captureMock).not.toHaveBeenCalled()
   })
 
   it('counts an empty answer, not a failed one', async () => {

@@ -59,6 +59,7 @@ type GroupBreakdownProps = {
 /**
  * The breakdown waits here for the classification names (`classificationTree` throws until they have loaded): with no boundary of its own
  * the whole page would hide meanwhile, and a window open over it would lose letters. It waits as it does for its rows, so nothing moves.
+ * What stands in for it is dropped as the names come, with any choice made in it: its buttons are off.
  */
 export function GroupBreakdown(props: GroupBreakdownProps) {
   return (
@@ -170,6 +171,41 @@ function BreakdownSections({
     treemap: { title: cardTitle, subtitle, visibleNodes: treemapData },
   }
 
+  const evolution = (
+    <ChallengeEntityCategoryEvolution
+      locale={locale}
+      entityCui={firstCui}
+      entityCuis={base.cuis}
+      lineItems={evolutionLineItems}
+      reportPeriod={reportPeriod}
+      lineItemsFallback={
+        evolutionRows.isError ? (
+          <GroupSectionError
+            className="min-h-[200px]"
+            text={evolutionCategory === 'vn' ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
+            onRetry={() => void evolutionRows.refetch()}
+          />
+        ) : undefined
+      }
+      hasLineItemsError={evolutionRows.isError}
+      currentYear={year}
+      reportType={base.reportType}
+      periodType={periodType}
+      trendPeriod={trendPeriod}
+      queryNormalizationOptions={normalization}
+      displayNormalizationOptions={normalization}
+      onPeriodChange={onPeriodChange}
+      selectedQuarter={quarter}
+      selectedMonth={month}
+      accountCategory={evolutionCategory}
+      primary={evolutionPrimary}
+      onStateChange={(patch) => {
+        if (patch.evolutionAccountCategory !== undefined) setEvolutionCategory(patch.evolutionAccountCategory)
+        if (patch.evolutionPrimary !== undefined) setEvolutionPrimary(patch.evolutionPrimary)
+      }}
+    />
+  )
+
   return (
     <>
       <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME} data-testid="entity-group-breakdown">
@@ -205,11 +241,11 @@ function BreakdownSections({
           )}
 
           <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
-            <Button type="button" variant="outline" size="sm" className={PILL} onClick={toggleCategory}>
+            <Button type="button" variant="outline" size="sm" className={PILL} disabled={withoutNames} onClick={toggleCategory}>
               {isIncome ? t`Arată cheltuieli` : t`Arată venituri`}
             </Button>
             {isIncome ? null : (
-              <Button type="button" variant="outline" size="sm" className={PILL} onClick={togglePrimary}>
+              <Button type="button" variant="outline" size="sm" className={PILL} disabled={withoutNames} onClick={togglePrimary}>
                 {activePrimary === 'ec' ? t`Arată cum s-au cheltuit banii` : t`Arată pe ce s-au cheltuit banii`}
               </Button>
             )}
@@ -230,38 +266,14 @@ function BreakdownSections({
         </CardContent>
       </Card>
 
-      <ChallengeEntityCategoryEvolution
-        locale={locale}
-        entityCui={firstCui}
-        entityCuis={base.cuis}
-        lineItems={evolutionLineItems}
-        reportPeriod={reportPeriod}
-        lineItemsFallback={
-          evolutionRows.isError ? (
-            <GroupSectionError
-              className="min-h-[200px]"
-              text={evolutionCategory === 'vn' ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
-              onRetry={() => void evolutionRows.refetch()}
-            />
-          ) : undefined
-        }
-        hasLineItemsError={evolutionRows.isError}
-        currentYear={year}
-        reportType={base.reportType}
-        periodType={periodType}
-        trendPeriod={trendPeriod}
-        queryNormalizationOptions={normalization}
-        displayNormalizationOptions={normalization}
-        onPeriodChange={onPeriodChange}
-        selectedQuarter={quarter}
-        selectedMonth={month}
-        accountCategory={evolutionCategory}
-        primary={evolutionPrimary}
-        onStateChange={(patch) => {
-          if (patch.evolutionAccountCategory !== undefined) setEvolutionCategory(patch.evolutionAccountCategory)
-          if (patch.evolutionPrimary !== undefined) setEvolutionPrimary(patch.evolutionPrimary)
-        }}
-      />
+      {/* The entity page's own part, which cannot be told that its buttons are off: a fieldset turns them off. */}
+      {withoutNames ? (
+        <fieldset disabled className="min-w-0">
+          {evolution}
+        </fieldset>
+      ) : (
+        evolution
+      )}
     </>
   )
 }

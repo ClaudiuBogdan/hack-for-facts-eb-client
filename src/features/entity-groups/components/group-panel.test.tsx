@@ -72,6 +72,15 @@ describe('GroupPanel: the rows', () => {
     expect(screen.getByRole('button', { name: 'Scoate Municipiul Cluj-Napoca' })).toBeInTheDocument()
   })
 
+  it('have a ✕ that says the code too when another one has the same name', () => {
+    setup({ rows: [CLUJ, { ...CLUJ, cui: '4485243' }, HOSPITAL] })
+    expect(screen.getAllByRole('button', { name: /^Scoate/u }).map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Scoate Municipiul Cluj-Napoca (CUI 4305857)',
+      'Scoate Municipiul Cluj-Napoca (CUI 4485243)',
+      'Scoate Spitalul Clinic Judetean',
+    ])
+  })
+
   it('come without motion at first; one added later slides in', () => {
     const { rerender } = setup({ rows: [CLUJ] })
     rerender({ rows: [HOSPITAL, CLUJ] })
