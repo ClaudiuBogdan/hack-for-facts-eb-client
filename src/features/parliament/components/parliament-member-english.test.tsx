@@ -50,6 +50,7 @@ vi.mock('./ai-summary-card', () => ({ AiSummaryCard: () => null }))
 vi.mock('./member-vote-activity-heatmap', () => ({ MemberVoteActivityHeatmap: () => null }))
 
 const { MemberProfileLayout } = await import('./member-profile-layout')
+const { MemberDetailHero } = await import('./member-detail-hero')
 const { MemberOverviewTab } = await import('./member-overview-tab')
 const { MemberCommitteesSection } = await import('./member-committees-section')
 const { MemberContactTab } = await import('./member-contact-tab')
@@ -348,25 +349,27 @@ describe('the member profile in English', () => {
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 
+  it("names a national minority's deputy, who has no county, without a gap", () => {
+    const minority = { ...formerDeputy, isCurrent: true, mandateEndDate: undefined, mandateEndReason: undefined, groupName: 'UDMR', judetSlug: '', judetName: '' }
+    const hero = render(<MemberDetailHero member={minority} />)
+    expect(pageText()).toContain('Ion Popescu is a deputy for the national minorities and a member of the UDMR group.')
+    hero.rerender(<MemberDetailHero member={{ ...minority, isCurrent: false }} />)
+    expect(pageText()).toContain('Ion Popescu was a deputy for the national minorities and a member of the UDMR group.')
+    hero.unmount()
+    render(<MemberOverviewTab member={minority} />)
+    expect(screen.getByText('National minorities')).toBeInTheDocument()
+    expect(screen.getByText('Seat given nationally, not in a county')).toBeInTheDocument()
+    expect(pageText()).not.toMatch(/constituency for|elected for the constituency/u)
+  })
+
   it('translates the election and portrait tabs', () => {
-    profileMock.mockReturnValue(
-      settled({ electionResult: { electionName: 'Elections 2024', constituency: 'Cluj', votesReceived: 12345, votesSharePercent: 31.25, elected: true, electionDate: '2024-12-01' } }),
-    )
     const { unmount } = render(<MemberAlegeriTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Election result' })).toBeInTheDocument()
-    expect(screen.getByText('Cluj constituency')).toBeInTheDocument()
-    expect(screen.getByText('12,345')).toBeInTheDocument()
-    expect(screen.getByText('Elected')).toBeInTheDocument()
-    expect(screen.getByText('1 December 2024')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Results of the election of 1 December 2024: Chamber of Deputies, Cluj county' })).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
     unmount()
 
     profileMock.mockReturnValue(settled({}))
-    const empty = render(<MemberAlegeriTab member={formerDeputy} />)
-    expect(screen.getByText('Election results are not yet included')).toBeInTheDocument()
-    expect(pageText()).not.toMatch(ROMANIAN)
-    empty.unmount()
-
     const portrait = render(<MemberPortretTab member={formerDeputy} />)
     expect(screen.getByRole('heading', { name: 'Official portrait' })).toBeInTheDocument()
     expect(screen.getByText('The official portrait is not available')).toBeInTheDocument()

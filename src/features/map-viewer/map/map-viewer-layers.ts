@@ -9,7 +9,6 @@ import { getHeatmapColor } from '@/components/maps/utils'
 import { ROMANIA_BOUNDS, SOURCE, UAT_LABEL_TEXT, uatLabelLayer, type MapTheme } from '@/features/landing/lib/budget-map-style'
 import { createContinuousGradient } from '@/lib/map-bins/bins'
 import { MapDecimal, getMapDecimalRanges, createMapDecimalNormalizer, readMapDecimal } from '@/lib/map-series/decimal'
-import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
 import type { AdvancedMapAnalyticsMapLayers, MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
 import type { Operand } from '@/schemas/charts'
 import type { MapViewerBins, MapViewerGroupAggregate, MapViewerModel } from '../model/map-viewer-model'
@@ -400,62 +399,6 @@ function unavailableText(reason: NonNullable<MapViewerGroupAggregate['unavailabl
 /** A value the map's saved value filters remove: shown, never coloured. */
 export function excludedByFiltersText(): string {
   return t`excluded by the map's filters`
-}
-
-/**
- * A warning in the site's words, by its code. A code without such words (a newer server code, or one whose meaning
- * is not settled here) keeps the message it came with; what only the editor needs is dropped (null).
- */
-export function warningText(warning: Pick<MapSeriesWarning, 'type' | 'message'>): string | null {
-  switch (warning.type) {
-    case 'url_budget':
-    case 'bins_auto_regenerated':
-    case 'bins_large_count':
-      return null
-    case 'missing_dependency':
-    case 'missing_grouping':
-    case 'invalid_grouped_series':
-    case 'domain_mismatch':
-      return t`Part of this series could not be calculated.`
-    case 'undefined_merge_result':
-      return t`Some values could not be calculated.`
-    case 'divide_by_zero':
-      return t`Some values divide by zero and are left out.`
-    case 'mixed_unit':
-    case 'ins_mixed_units':
-      return t`This series mixes different units.`
-    case 'sparse_coverage':
-      return t`Few UATs have a value for this series.`
-    case 'missing_population':
-      return t`Population is missing for some UATs.`
-    case 'missing_dataset_code':
-    case 'ins_dataset_missing':
-      return t`The INS dataset could not be found.`
-    case 'ins_no_observations':
-    case 'ins_no_siruta_values':
-      return t`INS has no values for this selection.`
-    case 'invalid_row':
-      return t`Some rows of the uploaded data were skipped.`
-    case 'duplicate_row':
-      return t`The uploaded data has duplicate rows.`
-    case 'value_filter_no_matches':
-      return t`The map's filters leave out every UAT.`
-    case 'value_filter_invalid_rule':
-    case 'value_filter_missing_series':
-    case 'value_filter_missing_active_series':
-    case 'value_filter_stats_invalid_parameters':
-    case 'value_filter_stats_insufficient_sample':
-    case 'value_filter_stats_zero_variance':
-    case 'value_filter_stats_no_defined_values':
-      return t`A filter of this map could not be applied.`
-    case 'bins_invalid_config':
-    case 'bins_no_active_series':
-    case 'bins_active_preset_missing':
-    case 'bins_empty_defined_values':
-      return t`The map's colour classes could not be applied.`
-    default:
-      return warning.message
-  }
 }
 
 export function buildGroupHover({

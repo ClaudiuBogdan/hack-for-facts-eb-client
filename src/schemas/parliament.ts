@@ -1327,16 +1327,6 @@ export type MemberInterestDeclaration = z.infer<
   typeof MemberInterestDeclarationSchema
 >;
 
-export const MemberElectionResultSchema = z.object({
-  electionDate: z.string(),
-  electionName: z.string(),
-  votesReceived: z.number().int().nonnegative(),
-  votesSharePercent: z.number().nonnegative(),
-  elected: z.boolean(),
-  constituency: z.string(),
-});
-export type MemberElectionResult = z.infer<typeof MemberElectionResultSchema>;
-
 export const ParliamentMemberProfileSchema = z.object({
   memberId: z.string(),
   /**
@@ -1353,7 +1343,6 @@ export const ParliamentMemberProfileSchema = z.object({
    */
   writtenQuestionsTotal: z.number().int().nonnegative().optional(),
   interestDeclarations: z.array(MemberInterestDeclarationSchema),
-  electionResult: MemberElectionResultSchema.optional(),
   officialPortraitUrl: z.string().url().optional(),
   officialPortraitCaption: z.string().optional(),
 });

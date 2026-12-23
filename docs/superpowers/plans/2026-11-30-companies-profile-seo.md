@@ -129,7 +129,7 @@
   - Open Petrom-like snapshot, `ro`: the title is `OMV Petrom SA — CUI 1590082 — Transparenta.eu`, the description is at most 160 characters, and there is one canonical `…/companies/1590082`, hreflang ro/en/x-default, `og:locale` `ro_RO`, robots `index,follow`, a `markdownAlternate` link, and JSON-LD `WebPage` + `Organization` with `taxID: '1590082'` and `address.addressRegion` but no `streetAddress` and no `foundingDate`.
   - `en`: the description is in English.
   - Variant `{ plati: 'contracte' }`: `noindex,follow`, no canonical, no `og:url`, no hreflang.
-  - Closed snapshot: the title is `Profil firmă — CUI 33741620 — Transparenta.eu`, the description is the generic sentence with no name, robots `noindex,follow`, no `og:title`/`og:description`/`twitter:*`, no JSON-LD, and no markdown link.
+  - Closed snapshot: the title is `Profil firmă — CUI 10000000 — Transparenta.eu`, the description is the generic sentence with no name, robots `noindex,follow`, no `og:title`/`og:description`/`twitter:*`, no JSON-LD, and no markdown link.
   - Description overflow: with a long sentence the place is dropped first, then the figures, and a figure is never cut.
   - `buildRouteHead({ …, social: false })` emits no `og:*`/`twitter:*`.
   - Route: `head` with no loader data returns `{}` (name: "not-found title carries no long code" also checks `/companies/1234567890123` → `{}`). A loader past the deadline returns `ssrStatus: 'timed-out'`, and `headers` give `no-store` + `Retry-After: 5`.

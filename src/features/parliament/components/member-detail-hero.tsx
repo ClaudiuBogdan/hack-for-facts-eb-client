@@ -12,6 +12,7 @@ import {
   getMemberChamberRoleLabel,
 } from "../lib/formatting";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
+import { holdsMinoritySeat } from "../lib/member-election";
 import {
   getMemberDetailHeroColor,
   memberDetailPageContainerClassName,
@@ -94,8 +95,33 @@ export function MemberDetailHero({ member }: Props) {
             </p>
           ) : null}
           <p className="mt-4 text-base leading-7 text-white/90 sm:text-lg">
-            {/* Two whole sentences, not a sentence assembled from a verb and a noun: each language orders its own. */}
-            {isFormer ? (
+            {/* Whole sentences, not one assembled from a verb and a noun: each language orders its own. A national
+                minority's deputy has no constituency to name. */}
+            {holdsMinoritySeat(member) ? (
+              isFormer ? (
+                <Trans>
+                {memberName} a fost deputat al minorităților naționale, fost membru al grupului <Link
+                  to="/parlament/grupuri/$groupId"
+                  search={parliamentSiteKeys as never}
+                  params={{ groupId: member.groupId }}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {groupName}
+                </Link>.
+                </Trans>
+              ) : (
+                <Trans>
+                {memberName} este deputat al minorităților naționale, membru al grupului <Link
+                  to="/parlament/grupuri/$groupId"
+                  search={parliamentSiteKeys as never}
+                  params={{ groupId: member.groupId }}
+                  className="font-semibold underline underline-offset-4 hover:text-white"
+                >
+                  {groupName}
+                </Link>.
+                </Trans>
+              )
+            ) : isFormer ? (
               <Trans>
                 {memberName} a fost {roleLabel} pentru circumscripția <Link
                   to="/parlament/grupuri"

@@ -212,9 +212,9 @@ describe('/entities/group/$cuis loader', () => {
     expect(getChartAnalyticsMock).toHaveBeenCalledTimes(1)
     const [inputs] = getChartAnalyticsMock.mock.calls[0] as [readonly { readonly filter: { readonly entity_cuis: readonly string[] } }[]]
     for (const { filter } of inputs) expect(filter.entity_cuis).toEqual(['4267117', '4505359'])
-    const { groupMemberCuis, groupSeriesQueryOptions } = await import('@/features/entity-groups/api/group-queries')
+    const { groupMemberCuis, groupSeriesQueryOptions, parseGroupIdentities } = await import('@/features/entity-groups/api/group-queries')
     const { buildChallengeEntityAnalysisTrendPeriod } = await import('@/features/challenges/components/analysis/challenge-entity-analysis-queries')
-    const members = groupMemberCuis(IDENTITIES.referencePublicEntities.edges.map(({ node }) => node), ['4267117', '4505359', '999999991'])
+    const members = groupMemberCuis(parseGroupIdentities(IDENTITIES), ['4267117', '4505359', '999999991'])
     expect(members).toEqual(['4267117', '4505359'])
     const trend = buildChallengeEntityAnalysisTrendPeriod({ periodType: 'YEAR', selectedYear: 2025 })
     expect(queryClient.getQueryData(groupSeriesQueryOptions({ cuis: members, reportType: 'PRINCIPAL_AGGREGATED', measure: 'total' }, trend).queryKey)).toBeDefined()

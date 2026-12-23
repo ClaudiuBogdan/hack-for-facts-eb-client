@@ -29,7 +29,7 @@ const baseParseSearch = parseSearchWith(searchParser);
 
 /**
  * The one key whose value is free text: a group's name, on the group page (`/entities/group/<CUIs>`) and on the page
- * that creates a group (`/entities/group`, coming next). The parser reads every value as JSON, so the name `2e3`
+ * that creates a group (`/entities/group`). The parser reads every value as JSON, so the name `2e3`
  * became the number 2000 before the route saw it. Any other route that wants this makes it a rule of the routes, not
  * a second entry here.
  */

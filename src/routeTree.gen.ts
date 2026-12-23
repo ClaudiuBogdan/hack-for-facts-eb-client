@@ -133,6 +133,7 @@ import { Route as ClassificationsFunctionalIndexRouteImport } from './routes/cla
 import { Route as ClassificationsFunctionalCodeRouteImport } from './routes/classifications/functional/$code'
 import { Route as CompaniesCuiShareImageDotpngRouteImport } from './routes/companies.$cui.share-image[.]png'
 import { Route as EntitiesCuiShareImageDotpngRouteImport } from './routes/entities.$cui.share-image[.]png'
+import { Route as EntitiesGroupIndexRouteImport } from './routes/entities.group.index'
 import { Route as EntitiesGroupCuisRouteImport } from './routes/entities.group.$cuis'
 import { Route as InsComparatiiIndexRouteImport } from './routes/ins/comparatii/index'
 import { Route as InsSeturiIndexRouteImport } from './routes/ins/seturi/index'
@@ -977,6 +978,13 @@ const EntitiesCuiShareImageDotpngRoute =
     path: '/share-image.png',
     getParentRoute: () => EntitiesCuiRoute,
   } as any)
+const EntitiesGroupIndexRoute = EntitiesGroupIndexRouteImport.update({
+  id: '/group/',
+  path: '/group/',
+  getParentRoute: () => EntitiesRouteRoute,
+} as any).lazy(() =>
+  import('./routes/entities.group.index.lazy').then((d) => d.Route),
+)
 const EntitiesGroupCuisRoute = EntitiesGroupCuisRouteImport.update({
   id: '/group/$cuis',
   path: '/group/$cuis',
@@ -1951,6 +1959,7 @@ export interface FileRoutesByFullPath {
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional/': typeof ClassificationsFunctionalIndexRoute
+  '/entities/group/': typeof EntitiesGroupIndexRoute
   '/ins/comparatii/': typeof InsComparatiiIndexRoute
   '/ins/seturi/': typeof InsSeturiIndexRoute
   '/legislation/acts/': typeof LegislationActsIndexRoute
@@ -2161,6 +2170,7 @@ export interface FileRoutesByTo {
   '/alegeri/loc': typeof AlegeriLocIndexRoute
   '/classifications/economic': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional': typeof ClassificationsFunctionalIndexRoute
+  '/entities/group': typeof EntitiesGroupIndexRoute
   '/ins/comparatii': typeof InsComparatiiIndexRoute
   '/ins/seturi': typeof InsSeturiIndexRoute
   '/legislation/acts': typeof LegislationActsIndexRoute
@@ -2390,6 +2400,7 @@ export interface FileRoutesById {
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional/': typeof ClassificationsFunctionalIndexRoute
+  '/entities/group/': typeof EntitiesGroupIndexRoute
   '/ins/comparatii/': typeof InsComparatiiIndexRoute
   '/ins/seturi/': typeof InsSeturiIndexRoute
   '/legislation/acts/': typeof LegislationActsIndexRoute
@@ -2621,6 +2632,7 @@ export interface FileRouteTypes {
     | '/alegeri/loc/'
     | '/classifications/economic/'
     | '/classifications/functional/'
+    | '/entities/group/'
     | '/ins/comparatii/'
     | '/ins/seturi/'
     | '/legislation/acts/'
@@ -2831,6 +2843,7 @@ export interface FileRouteTypes {
     | '/alegeri/loc'
     | '/classifications/economic'
     | '/classifications/functional'
+    | '/entities/group'
     | '/ins/comparatii'
     | '/ins/seturi'
     | '/legislation/acts'
@@ -3059,6 +3072,7 @@ export interface FileRouteTypes {
     | '/alegeri/loc/'
     | '/classifications/economic/'
     | '/classifications/functional/'
+    | '/entities/group/'
     | '/ins/comparatii/'
     | '/ins/seturi/'
     | '/legislation/acts/'
@@ -4135,6 +4149,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntitiesCuiShareImageDotpngRouteImport
       parentRoute: typeof EntitiesCuiRoute
     }
+    '/entities/group/': {
+      id: '/entities/group/'
+      path: '/group'
+      fullPath: '/entities/group/'
+      preLoaderRoute: typeof EntitiesGroupIndexRouteImport
+      parentRoute: typeof EntitiesRouteRoute
+    }
     '/entities/group/$cuis': {
       id: '/entities/group/$cuis'
       path: '/group/$cuis'
@@ -4907,12 +4928,14 @@ interface EntitiesRouteRouteChildren {
   EntitiesCuiRoute: typeof EntitiesCuiRouteWithChildren
   EntitiesIndexRoute: typeof EntitiesIndexRoute
   EntitiesGroupCuisRoute: typeof EntitiesGroupCuisRoute
+  EntitiesGroupIndexRoute: typeof EntitiesGroupIndexRoute
 }
 
 const EntitiesRouteRouteChildren: EntitiesRouteRouteChildren = {
   EntitiesCuiRoute: EntitiesCuiRouteWithChildren,
   EntitiesIndexRoute: EntitiesIndexRoute,
   EntitiesGroupCuisRoute: EntitiesGroupCuisRoute,
+  EntitiesGroupIndexRoute: EntitiesGroupIndexRoute,
 }
 
 const EntitiesRouteRouteWithChildren = EntitiesRouteRoute._addFileChildren(

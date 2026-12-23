@@ -9,6 +9,8 @@ import { Analytics } from '@/lib/analytics'
 const navigateMock = vi.fn()
 const searchEntitiesMock = vi.fn()
 let currentSearchState: Record<string, unknown> = {}
+/** Set: what the field has asked so far, while the reader types on. Unset: the field asks at once. */
+let askedTerm: string | undefined
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
@@ -30,7 +32,7 @@ vi.mock('@/lib/analytics', () => ({
 }))
 
 vi.mock('@/lib/hooks/useDebouncedValue', () => ({
-  useDebouncedValue: (value: string) => value,
+  useDebouncedValue: (value: string) => askedTerm ?? value,
 }))
 
 function createWrapper() {
@@ -52,6 +54,7 @@ describe('useEntitySearch', () => {
     navigateMock.mockReset()
     searchEntitiesMock.mockReset()
     currentSearchState = {}
+    askedTerm = undefined
     searchEntitiesMock.mockResolvedValue([
       { cui: '4305857', name: 'Cluj-Napoca' },
     ])
@@ -147,6 +150,179 @@ describe('useEntitySearch', () => {
       expect(result.current.isError).toBe(true)
     })
     expect(result.current.results).toEqual([])
+  })
+
+  it('asks only the given source, with the query\'s signal, under a key of its own', async () => {
+    const { Wrapper, queryClient } = createWrapper()
+    const search = vi.fn().mockResolvedValue([{ cui: '4485391', name: 'Comuna Florești' }])
+    const source = { key: 'group-institutions', search }
+
+    const withSource = renderHook(() => useEntitySearch({ source }), { wrapper: Wrapper })
+    act(() => {
+      withSource.result.current.setSearchTerm(' Cluj ')
+    })
+    await waitFor(() => {
+      expect(withSource.result.current.results).toEqual([{ cui: '4485391', name: 'Comuna Florești' }])
+    })
+    expect(search).toHaveBeenCalledTimes(1)
+    expect(search).toHaveBeenCalledWith('Cluj', 8, expect.any(AbortSignal))
+    expect(searchEntitiesMock).not.toHaveBeenCalled()
+
+    // The same term in the shared field, while the source's answer is cached: its own read, its own answer.
+    const shared = renderHook(() => useEntitySearch(), { wrapper: Wrapper })
+    act(() => {
+      shared.result.current.setSearchTerm('Cluj')
+    })
+    await waitFor(() => {
+      expect(shared.result.current.results).toEqual([{ cui: '4305857', name: 'Cluj-Napoca' }])
+    })
+    expect(searchEntitiesMock).toHaveBeenCalledTimes(1)
+    expect(searchEntitiesMock).toHaveBeenCalledWith('Cluj', 8, undefined)
+    expect(search).toHaveBeenCalledTimes(1)
+    expect(withSource.result.current.results).toEqual([{ cui: '4485391', name: 'Comuna Florești' }])
+    expect(
+      queryClient
+        .getQueryCache()
+        .findAll({ queryKey: ['entitySearch', 'Cluj'] })
+        .map((query) => query.queryKey),
+    ).toEqual([
+      ['entitySearch', 'Cluj', undefined, undefined, 'group-institutions'],
+      ['entitySearch', 'Cluj', undefined, undefined],
+    ])
+  })
+
+  it('lets a shared search finish when the field goes away, as before, and cancels a source\'s', async () => {
+    const { Wrapper } = createWrapper()
+    const signals: (AbortSignal | undefined)[] = []
+    const source = {
+      key: 'group-institutions',
+      search: (_term: string, _limit: number, signal?: AbortSignal) => {
+        signals.push(signal)
+        return new Promise<never>(() => undefined)
+      },
+    }
+    const withSource = renderHook(() => useEntitySearch({ source }), { wrapper: Wrapper })
+    act(() => {
+      withSource.result.current.setSearchTerm('Cluj')
+    })
+    await waitFor(() => {
+      expect(signals).toHaveLength(1)
+    })
+    withSource.unmount()
+    expect(signals[0]?.aborted).toBe(true)
+
+    let answer: (nodes: unknown) => void = () => undefined
+    searchEntitiesMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+    const { Wrapper: SharedWrapper, queryClient } = createWrapper()
+    const shared = renderHook(() => useEntitySearch(), { wrapper: SharedWrapper })
+    act(() => {
+      shared.result.current.setSearchTerm('Cluj')
+    })
+    await waitFor(() => {
+      expect(searchEntitiesMock).toHaveBeenCalledTimes(1)
+    })
+    shared.unmount()
+    answer([{ cui: '4305857', name: 'Cluj-Napoca' }])
+    await waitFor(() => {
+      expect(queryClient.getQueryData(['entitySearch', 'Cluj', undefined, undefined])).toEqual([{ cui: '4305857', name: 'Cluj-Napoca' }])
+    })
+  })
+
+  describe('Enter while the results still answer the term before', () => {
+    const GILAU = { cui: '4485405', name: 'Comuna Gilău' }
+    const FELEACU = { cui: '4485383', name: 'Comuna Feleacu' }
+    const enter = () => ({ key: 'Enter', preventDefault: vi.fn() }) as unknown as React.KeyboardEvent
+
+    /** „gilau" answered and on the screen, „feleacu" typed over it and not asked yet. */
+    async function typedOver(withSource: boolean) {
+      const search = vi.fn(async (term: string) => (term === 'gilau' ? [GILAU] : [FELEACU]))
+      searchEntitiesMock.mockImplementation(search)
+      const onSelect = vi.fn()
+      const source = withSource ? { key: 'group-institutions', search } : undefined
+      const { Wrapper } = createWrapper()
+      const hook = renderHook(() => useEntitySearch({ source, onSelect, selectionBehavior: 'callback-only' }), { wrapper: Wrapper })
+      askedTerm = 'gilau'
+      act(() => {
+        hook.result.current.setSearchTerm('gilau')
+        hook.result.current.openDropdown()
+      })
+      await waitFor(() => {
+        expect(hook.result.current.results).toEqual([GILAU])
+      })
+      act(() => {
+        hook.result.current.setSearchTerm('feleacu')
+      })
+      return { ...hook, onSelect }
+    }
+
+    it('takes nothing and keeps the text, with a source; the answer to the new term is taken', async () => {
+      const { result, rerender, onSelect } = await typedOver(true)
+
+      act(() => {
+        result.current.handleKeyDown(enter())
+      })
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(result.current.searchTerm).toBe('feleacu')
+      expect(result.current.isDropdownOpen).toBe(true)
+
+      askedTerm = undefined
+      rerender()
+      await waitFor(() => {
+        expect(result.current.results).toEqual([FELEACU])
+      })
+      act(() => {
+        result.current.handleKeyDown(enter())
+      })
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith(FELEACU)
+      expect(result.current.searchTerm).toBe('')
+    })
+
+    it('takes no row reached with the arrows either, with a source', async () => {
+      const { result, onSelect } = await typedOver(true)
+
+      act(() => {
+        result.current.handleKeyDown({ key: 'ArrowDown', preventDefault: vi.fn() } as unknown as React.KeyboardEvent)
+      })
+      act(() => {
+        result.current.handleKeyDown(enter())
+      })
+
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(result.current.searchTerm).toBe('feleacu')
+    })
+
+    it('takes the first of the old results and empties the field without a source, as before', async () => {
+      const { result, onSelect } = await typedOver(false)
+
+      act(() => {
+        result.current.handleKeyDown(enter())
+      })
+
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith(GILAU)
+      expect(result.current.searchTerm).toBe('')
+      expect(result.current.isDropdownOpen).toBe(false)
+    })
+
+    it('does nothing while the new term is on its way, with a source', async () => {
+      const onSelect = vi.fn()
+      const source = { key: 'group-institutions', search: () => new Promise<never>(() => undefined) }
+      const { Wrapper } = createWrapper()
+      const { result } = renderHook(() => useEntitySearch({ source, onSelect, selectionBehavior: 'callback-only' }), { wrapper: Wrapper })
+      act(() => {
+        result.current.setSearchTerm('gilau')
+        result.current.openDropdown()
+      })
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(true)
+      })
+
+      act(() => {
+        result.current.handleKeyDown(enter())
+      })
+
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(result.current.searchTerm).toBe('gilau')
+    })
   })
 
   it('routes preferred-entity searches to primarie for non-county UATs', async () => {

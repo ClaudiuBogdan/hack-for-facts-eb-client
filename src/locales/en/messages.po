@@ -1598,7 +1598,7 @@ msgid "{0} ale statului central"
 msgstr "{0} of the central state"
 
 #. placeholder {0}: format.n(registered)
-#: src/features/elections/place/components/place-page.tsx:208
+#: src/features/elections/place/components/place-page.tsx:209
 msgid "{0} alegători înscriși la localele din 2024"
 msgstr "{0} registered voters at the 2024 local elections"
 
@@ -1831,7 +1831,7 @@ msgstr "{0} of {1} in the county"
 
 #. placeholder {0}: roster.length
 #. placeholder {1}: members.length
-#: src/features/parliament/components/parliament-group-detail-page.tsx:451
+#: src/features/parliament/components/parliament-group-detail-page.tsx:452
 msgid "{0} din {1} mandate"
 msgstr "{0} of {1} mandates"
 
@@ -2096,7 +2096,7 @@ msgstr "{0} compared with Romania"
 #~ msgstr "{0} active companies have no county in the register and do not appear on the map."
 
 #. placeholder {0}: workspace.groups.length
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5101
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5044
 msgid "{0} group items configured"
 msgstr "{0} group items configured"
 
@@ -2109,7 +2109,7 @@ msgstr "{0} sold to it in almost every year since {DIRECT_COMPARABLE_FROM}."
 #. placeholder {0}: format.pct(inCounty)
 #. placeholder {1}: countyPhrase(place.countyCode)
 #. placeholder {1}: sheet.year
-#: src/features/elections/place/components/place-page.tsx:158
+#: src/features/elections/place/components/place-page.tsx:159
 #: src/features/justice/components/court/justice-court-page.tsx:232
 msgid "{0} în {1}"
 msgstr "{0} in {1}"
@@ -2148,7 +2148,7 @@ msgstr "{0} in the captured data, {1} with a numbered document. What was decided
 #~ msgstr "{0} in the captured data, in all"
 
 #. placeholder {0}: format.pct(inNation)
-#: src/features/elections/place/components/place-page.tsx:159
+#: src/features/elections/place/components/place-page.tsx:160
 msgid "{0} în țară"
 msgstr "{0} nationally"
 
@@ -2293,7 +2293,7 @@ msgid "{0} mandate"
 msgstr "{0} seats"
 
 #. placeholder {0}: visibleGroups.length
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5098
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5041
 msgid "{0} matching group items"
 msgstr "{0} matching group items"
 
@@ -2303,8 +2303,8 @@ msgid "{0} membri"
 msgstr "{0} members"
 
 #. placeholder {0}: workspace.groups.length
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4639
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4856
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4582
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4799
 msgid "{0} merged groups"
 msgstr "{0} merged groups"
 
@@ -2742,8 +2742,8 @@ msgstr "{0} amendment links, read from titles; {1} ({2}) lead to a single act of
 #. placeholder {0}: orderedMembers.length
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:287
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:237
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3269
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5341
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3211
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5284
 msgid "{0} UATs"
 msgstr "{0} UATs"
 
@@ -2772,7 +2772,7 @@ msgstr "{0} unsupported series were skipped"
 #. placeholder {0}: millions(day.abroad ?? 0)
 #: src/features/elections/analytics/components/curse-view.tsx:314
 #: src/features/elections/analytics/components/prezenta-charts.tsx:319
-#: src/features/elections/place/components/place-page.tsx:134
+#: src/features/elections/place/components/place-page.tsx:135
 msgid "{0} voturi"
 msgstr "{0} votes"
 
@@ -3038,7 +3038,7 @@ msgstr "{0}: {1} · reported by {2} of {3} with a statement"
 
 #. placeholder {0}: first.name
 #. placeholder {1}: format.pct(first.share)
-#: src/features/elections/place/components/place-page.tsx:157
+#: src/features/elections/place/components/place-page.tsx:158
 msgid "{0}: {1} aici"
 msgstr "{0}: {1} here"
 
@@ -3277,6 +3277,10 @@ msgstr "{activeCount, plural, one {# active filter} other {# active filters}}"
 msgid "{acts} · {until}"
 msgstr "{acts} · {until}"
 
+#: src/features/entity-groups/components/group-editor.tsx:108
+msgid "{added, plural, one {Am adăugat # cod din listă.} few {Am adăugat # coduri din listă.} other {Am adăugat # de coduri din listă.}}"
+msgstr "{added, plural, one {Added # code from the list.} other {Added # codes from the list.}}"
+
 #: src/features/ngos/registry/counts.ts:362
 msgid "{addedBefore} în {previousYear}; după anul din numărul de registru"
 msgstr "{addedBefore} in {previousYear}; by the year in the registry number"
@@ -3505,6 +3509,10 @@ msgstr "{boxLabel}, excluding VAT"
 msgid "{camera, plural, one {# deputat} few {# deputați} other {# de deputați}}"
 msgstr "{camera, plural, one {# deputy} other {# deputies}}"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:61
+msgid "{carried, plural, one {# place uses an older population, from {year}.} other {# places use an older population, the oldest from {year}.}}"
+msgstr "{carried, plural, one {# place uses an older population, from {year}.} other {# places use an older population, the oldest from {year}.}}"
+
 #: src/features/procurement/lib/analytics-head.ts:53
 msgid "{category} (CPV {code}): {kind}"
 msgstr "{category} (CPV {code}): {kind}"
@@ -3710,8 +3718,9 @@ msgstr "{count, plural, one {# court} other {# courts}}"
 msgid "{count, plural, one {# instituție publică} few {# instituții publice} other {# de instituții publice}}"
 msgstr "{count, plural, one {# public institution} other {# public institutions}}"
 
+#: src/features/entity-groups/components/group-editor.tsx:36
 #: src/features/entity-groups/components/group-map.tsx:70
-#: src/features/entity-groups/components/group-members.tsx:104
+#: src/features/entity-groups/components/group-members.tsx:106
 msgid "{count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 msgstr "{count, plural, one {# institution} other {# institutions}}"
 
@@ -3853,7 +3862,7 @@ msgstr "{count, plural, one {+# application} other {+# applications}}"
 msgid "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
 msgstr "{count, plural, one {Show the version} other {Show all # versions}}"
 
-#: src/features/entity-groups/components/group-page.tsx:44
+#: src/features/entity-groups/lib/group-title.ts:5
 #: src/routes/entities.group.$cuis.tsx:140
 msgid "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 msgstr "{count, plural, one {Group of # public institution} other {Group of # public institutions}}"
@@ -4090,6 +4099,10 @@ msgstr "{enabled} shown"
 msgid "{exact} lei"
 msgstr "{exact} lei"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:71
+msgid "{excluded, plural, one {# row of the uploaded data has no place in this view of the map.} other {# rows of the uploaded data have no place in this view of the map.}}"
+msgstr "{excluded, plural, one {# row of the uploaded data has no place in this view of the map.} other {# rows of the uploaded data have no place in this view of the map.}}"
+
 #: src/features/public-institutions/lib/public-institutions-text.ts:140
 msgid "{excluded, plural, one {o excludere} few {# excluderi} other {# de excluderi}}"
 msgstr "{excluded, plural, one {one exclusion} other {# exclusions}}"
@@ -4225,20 +4238,20 @@ msgstr "{government, plural, one {# act published} other {# acts published}}"
 msgid "{group}: toate voturile"
 msgstr "{group}: all votes"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4744
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4687
 msgid "{groupCount, plural, one {# group will be deleted.} other {# groups will be deleted.}}"
 msgstr "{groupCount, plural, one {# group will be deleted.} other {# groups will be deleted.}}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4740
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4683
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:165
 msgid "{groupCount, plural, one {# group} other {# groups}}"
 msgstr "{groupCount, plural, one {# group} other {# groups}}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4747
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4690
 msgid "{groupedSeriesCount, plural, one {# grouped series will be deleted.} other {# grouped series will be deleted.}}"
 msgstr "{groupedSeriesCount, plural, one {# grouped series will be deleted.} other {# grouped series will be deleted.}}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4741
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4684
 msgid "{groupedSeriesCount, plural, one {# grouped series} other {# grouped series}}"
 msgstr "{groupedSeriesCount, plural, one {# grouped series} other {# grouped series}}"
 
@@ -4250,7 +4263,7 @@ msgstr "{groupedSeriesCount, plural, one {# grouped series} other {# grouped ser
 msgid "{groups, plural, one {O altă activitate} few {Alte # activități} other {Alte # de activități}}"
 msgstr "{groups, plural, one {One other activity} other {# other activities}}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4742
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4685
 msgid "{groupsLabel} and {groupedSeriesLabel} will be deleted."
 msgstr "{groupsLabel} and {groupedSeriesLabel} will be deleted."
 
@@ -4618,7 +4631,7 @@ msgstr "{memberCount, plural, one {{total} member} other {{total} members}}"
 msgid "{memberCount, plural, one {membru} other {membri}}"
 msgstr "{memberCount, plural, one {member} other {members}}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4641
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4584
 msgid "{memberCount} UATs"
 msgstr "{memberCount} UATs"
 
@@ -4626,19 +4639,27 @@ msgstr "{memberCount} UATs"
 msgid "{memberLabel}, per UAT"
 msgstr "{memberLabel}, per UAT"
 
-#: src/features/parliament/components/member-detail-hero.tsx:99
+#: src/features/parliament/components/member-detail-hero.tsx:125
 msgid "{memberName} a fost {roleLabel} pentru circumscripția <0>{county}</0>, fost membru al grupului <1>{groupName}</1>."
 msgstr "{memberName} was a {roleLabel} for the <0>{county}</0> constituency and a member of the <1>{groupName}</1> group."
 
-#: src/features/parliament/components/member-detail-hero.tsx:116
+#: src/features/parliament/components/member-detail-hero.tsx:102
+msgid "{memberName} a fost deputat al minorităților naționale, fost membru al grupului <0>{groupName}</0>."
+msgstr "{memberName} was a deputy for the national minorities and a member of the <0>{groupName}</0> group."
+
+#: src/features/parliament/components/member-detail-hero.tsx:142
 msgid "{memberName} este {roleLabel} pentru circumscripția <0>{county}</0>, membru al grupului <1>{groupName}</1>."
 msgstr "{memberName} is a {roleLabel} for the <0>{county}</0> constituency and a member of the <1>{groupName}</1> group."
+
+#: src/features/parliament/components/member-detail-hero.tsx:113
+msgid "{memberName} este deputat al minorităților naționale, membru al grupului <0>{groupName}</0>."
+msgstr "{memberName} is a deputy for the national minorities and a member of the <0>{groupName}</0> group."
 
 #: src/features/public-enterprises/lib/hub-text.ts:17
 msgid "{members, plural, one {O întreprindere publică: cine o controlează, ce face și cum îi merge.} few {{shown} întreprinderi publice: cine le controlează, ce fac și cum le merge.} other {{shown} de întreprinderi publice: cine le controlează, ce fac și cum le merge.}}"
 msgstr "{members, plural, one {One public enterprise: who controls it, what it does and how it is doing.} other {{shown} public enterprises: who controls them, what they do and how they are doing.}}"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:480
+#: src/features/map-viewer/map/map-viewer-layers.ts:423
 msgid "{membersWithValue} of {memberCount} members have data"
 msgstr "{membersWithValue} of {memberCount} members have data"
 
@@ -4672,6 +4693,10 @@ msgstr "{missing, plural, one {Only the values the companies check admitted ente
 #: src/features/private-companies/components/analytics/analytics-head.tsx:289
 msgid "{missing, plural, one {O situație nu are valoarea completată.} few {# situații nu au valoarea completată.} other {# de situații nu au valoarea completată.}}"
 msgstr "{missing, plural, one {One statement leaves the value blank.} other {# statements leave the value blank.}}"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:60
+msgid "{missing, plural, one {Population is missing for # place.} other {Population is missing for # places.}}"
+msgstr "{missing, plural, one {Population is missing for # place.} other {Population is missing for # places.}}"
 
 #: src/features/elections/analytics/lib/referendum-notes.ts:14
 msgid "{missing} județe nu sunt în datele referendumului ales; pe hartă sunt punctate."
@@ -4814,6 +4839,10 @@ msgstr "{name} was a public enterprise; it no longer appears on the lists of pub
 msgid "{name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 msgstr "{name} as a supplier to the state: which institutions buy from the firm, what it sells, where, how it wins and with whom, from SEAP."
 
+#: src/features/entity-groups/components/group-editor.tsx:92
+msgid "{name} este deja în grup."
+msgstr "{name} is already in the group."
+
 #: src/features/private-companies/seo/private-company-seo.ts:48
 msgid "{name}, {form} din {place}."
 msgstr "{name}, {form} in {place}."
@@ -4918,6 +4947,10 @@ msgstr "{name}: not in the data yet"
 msgid "{name}: rata nu e în date"
 msgstr "{name}: the rate is not in the data"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:24
+msgid "{named} and others"
+msgstr "{named} and others"
+
 #: src/features/procurement/lib/contract-award-text.ts:34
 msgid "{native}, fără echivalent în lei"
 msgstr "{native}, with no lei equivalent"
@@ -4960,6 +4993,10 @@ msgstr "{newerNotAvailable, plural, one {One version without text available.} ot
 #: src/features/public-enterprises/lib/hub-text.ts:175
 msgid "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 msgstr "{noS1001, plural, one {One enterprise is not on ANAF’s list: counted, but with no authority on the list.} other {{1} enterprises are not on ANAF’s list: counted, but with no authority on the list.}}"
+
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:97
+msgid "{noteCount, plural, one {# note about the data} other {# notes about the data}}"
+msgstr "{noteCount, plural, one {# note about the data} other {# notes about the data}}"
 
 #: src/features/map-analysis/components/unusual-section.tsx:142
 msgid "{noun} with values far above or far below the others."
@@ -5018,9 +5055,13 @@ msgstr "{others, plural, one {one more firm} other {# other firms}}"
 msgid "{others, plural, one {o firmă} few {# firme} other {# de firme}}"
 msgstr "{others, plural, one {one firm} other {# firms}}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4756
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4699
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
+
+#: src/features/entity-groups/components/group-editor.tsx:49
+msgid "{overflow, plural, one {Ultimul cod nu a mai încăput.} few {Ultimele # coduri nu au mai încăput.} other {Ultimele # de coduri nu au mai încăput.}}"
+msgstr "{overflow, plural, one {The last code did not fit.} other {The last # codes did not fit.}}"
 
 #: src/features/map-analysis/components/relations-section.tsx:161
 msgid "{pairCount} with values in both series"
@@ -5592,7 +5633,7 @@ msgstr "{totalCount, plural, one {one dataset} other {# datasets}}"
 #~ msgid "{totalCount, plural, one {un teritoriu} few {# teritorii} other {# de teritorii}}"
 #~ msgstr "{totalCount, plural, one {one territory} other {# territories}}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4857
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4800
 msgid "{totalMemberCount} UATs"
 msgstr "{totalMemberCount} UATs"
 
@@ -5603,6 +5644,10 @@ msgstr "{type} of {year}"
 #: src/features/parliament/components/vote-group-votes-table.tsx:388
 msgid "{unattributedCount} fără alegere înregistrată"
 msgstr "{unattributedCount} with no recorded choice"
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:16
+msgid "{unavailable, plural, one {# place has no value because data is missing for some years.} other {# places have no value because data is missing for some years.}}"
+msgstr "{unavailable, plural, one {# place has no value because data is missing for some years.} other {# places have no value because data is missing for some years.}}"
 
 #: src/features/private-companies/lib/company-profile-text.ts:394
 msgid "{uncounted, plural, one {Rezultatul net al încă unui bilanț nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} few {Rezultatul net al altor # bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.} other {Rezultatul net al altor # de bilanțuri nu e numărat: lipsește, e reținut, nu a fost calificat sau ține de altă politică.}}"
@@ -5882,7 +5927,7 @@ msgstr "{votesFor} for, {votesAgainst} against"
 #~ msgid "{votesFor} pentru, {votesAgainst} împotrivă, {0} abțineri"
 #~ msgstr "{votesFor} for, {votesAgainst} against, {0} abstentions"
 
-#: src/features/advanced-map-analytics/components/map-panel-top.tsx:84
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:96
 msgid "{warningCount, plural, one {# warning about the data} other {# warnings about the data}}"
 msgstr "{warningCount, plural, one {# warning about the data} other {# warnings about the data}}"
 
@@ -6005,7 +6050,7 @@ msgstr "{year} · r{round}"
 msgid "{year} · t{round} · tur anulat"
 msgstr "{year} · r{round} · annulled round"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:402
+#: src/features/parliament/components/parliament-group-detail-page.tsx:403
 msgid "{year} (curentă)"
 msgstr "{year} (current)"
 
@@ -6489,7 +6534,7 @@ msgstr "1 decembrie"
 msgid "1 group"
 msgstr "1 group"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5100
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5043
 msgid "1 group item configured"
 msgstr "1 group item configured"
 
@@ -6502,21 +6547,21 @@ msgstr "1 group item configured"
 #~ msgid "1 luare de cuvânt afișată"
 #~ msgstr "1 luare de cuvânt afișată"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5097
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5040
 msgid "1 matching group item"
 msgstr "1 matching group item"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4639
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4856
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4582
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4799
 msgid "1 merged group"
 msgstr "1 merged group"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:286
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:236
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3268
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4641
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4857
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5340
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3210
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4584
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4800
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5283
 msgid "1 UAT"
 msgstr "1 UAT"
 
@@ -6597,7 +6642,7 @@ msgstr "15 martie"
 msgid "15–64 de ani"
 msgstr "15–64 de ani"
 
-#: src/features/elections/place/components/place-page.tsx:236
+#: src/features/elections/place/components/place-page.tsx:237
 msgid "18 mai 2025, cum o dă sursa"
 msgstr "18 May 2025, as the source gives it"
 
@@ -6637,11 +6682,11 @@ msgstr "2004, round 1"
 msgid "2004, turul 2"
 msgstr "2004, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:471
+#: src/features/elections/place/components/place-page.tsx:472
 msgid "2019"
 msgstr "2019"
 
-#: src/features/elections/place/components/place-page.tsx:462
+#: src/features/elections/place/components/place-page.tsx:463
 msgid "2019, turul 2 · 24 noiembrie"
 msgstr "2019, round 2 · 24 November"
 
@@ -6669,19 +6714,19 @@ msgstr "2020: {0}; national minorities left out"
 msgid "2020: nu e în date"
 msgstr "2020: not in the data"
 
-#: src/features/elections/place/components/place-page.tsx:470
+#: src/features/elections/place/components/place-page.tsx:471
 msgid "2024"
 msgstr "2024"
 
-#: src/features/elections/place/components/place-page.tsx:461
+#: src/features/elections/place/components/place-page.tsx:462
 msgid "2024, turul 1 · 24 noiembrie (anulat)"
 msgstr "2024, round 1 · 24 November (annulled)"
 
-#: src/features/elections/place/components/place-page.tsx:460
+#: src/features/elections/place/components/place-page.tsx:461
 msgid "2025, turul 1 · 4 mai"
 msgstr "2025, round 1 · 4 May"
 
-#: src/features/elections/place/components/place-page.tsx:459
+#: src/features/elections/place/components/place-page.tsx:460
 msgid "2025, turul 2 · 18 mai"
 msgstr "2025, round 2 · 18 May"
 
@@ -6731,11 +6776,11 @@ msgstr "50–249 employees"
 msgid "65 de ani și peste"
 msgstr "65 de ani și peste"
 
-#: src/features/elections/place/components/place-page.tsx:234
+#: src/features/elections/place/components/place-page.tsx:235
 msgid "9 iunie 2024"
 msgstr "9 June 2024"
 
-#: src/features/elections/place/components/place-page.tsx:237
+#: src/features/elections/place/components/place-page.tsx:238
 msgid "9 iunie 2024, cum o dă sursa"
 msgstr "9 June 2024, as the source gives it"
 
@@ -6906,7 +6951,7 @@ msgstr "the next day"
 msgid "a expirat înainte să fie acceptată de ambele părți."
 msgstr "it expired before both sides accepted it."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:450
+#: src/features/map-viewer/model/map-viewer-warnings.ts:69
 msgid "A filter of this map could not be applied."
 msgstr "A filter of this map could not be applied."
 
@@ -7014,6 +7059,10 @@ msgstr "refused the offer"
 #: src/features/private-companies/lib/company-profile-text.ts:224
 msgid "a scăzut cu {0}"
 msgstr "fell by {0}"
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:37
+msgid "A series calculated per inhabitant can’t be added up by group. Group the series it is calculated from."
+msgstr "A series calculated per inhabitant can’t be added up by group. Group the series it is calculated from."
 
 #: src/features/maps-hub/components/series-tab.tsx:229
 msgid "A series has one value for each UAT. You paste or import the values, then use it in any map."
@@ -7194,7 +7243,7 @@ msgstr "Abstentions"
 #: src/features/parliament/components/parliament-way-back-line.tsx:47
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:90
 #: src/features/private-companies/seo/private-company-seo.ts:133
-#: src/features/public-institutions/components/public-institutions-head.tsx:189
+#: src/features/public-institutions/components/public-institutions-head.tsx:190
 #: src/features/statistics/components/hub/hub-chrome.tsx:59
 msgid "Acasă"
 msgstr "Home"
@@ -7377,8 +7426,8 @@ msgstr "the same months of {0}"
 #~ msgid "Acest act a fost modificat de {0} ori de la publicare."
 #~ msgstr "Acest act a fost modificat de {0} ori de la publicare."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:215
-#: src/features/parliament/components/parliament-group-detail-page.tsx:496
+#: src/features/parliament/components/parliament-group-detail-page.tsx:216
+#: src/features/parliament/components/parliament-group-detail-page.tsx:497
 msgid "Acest grup nu a deținut mandate în legislatura {legislature}."
 msgstr "This group held no seats in the {legislature} parliamentary term."
 
@@ -8393,7 +8442,7 @@ msgstr "Non-financial assets"
 #~ msgid "Active procurement filters"
 #~ msgstr "Active procurement filters"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2525
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2452
 msgid "Active series"
 msgstr "Active series"
 
@@ -8942,6 +8991,10 @@ msgstr "Add a court"
 msgid "Adaugă o localitate"
 msgstr "Add a locality"
 
+#: src/features/entity-groups/components/edit-group-sheet.tsx:135
+msgid "Adaugă sau scoate instituții și schimbă numele grupului."
+msgstr "Add or remove institutions and change the group's name."
+
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:284
 #: src/features/private-companies/components/analytics/analytics-evolution.tsx:125
 msgid "Adaugă seria într-un grafic"
@@ -9065,8 +9118,8 @@ msgstr "Add entity notification"
 #~ msgid "Add group"
 #~ msgstr "Add group"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5109
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5196
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5052
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5139
 msgid "Add group item"
 msgstr "Add group item"
 
@@ -9107,15 +9160,15 @@ msgstr "Add the NGO fiscal identification code exactly as it appears on official
 msgid "Add the role used in official documents, for example president or executive director."
 msgstr "Add the role used in official documents, for example president or executive director."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4526
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4469
 msgid "Add UAT groups"
 msgstr "Add UAT groups"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4678
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4621
 msgid "Add UATs here"
 msgstr "Add UATs here"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5370
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5313
 msgid "Add UATs to this group"
 msgstr "Add UATs to this group"
 
@@ -9135,7 +9188,7 @@ msgstr "Added {addedMemberCount} UATs to group."
 msgid "Added 1 UAT to group."
 msgstr "Added 1 UAT to group."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4661
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4604
 msgid "Adding UATs"
 msgstr "Adding UATs"
 
@@ -9270,7 +9323,7 @@ msgstr "Advanced: pin the source"
 msgid "Afacerea"
 msgstr "Business"
 
-#: src/features/parliament/components/member-overview-tab.tsx:107
+#: src/features/parliament/components/member-overview-tab.tsx:121
 #: src/features/parliament/components/member-profile-skeleton.tsx:186
 msgid "Afiliere la grup parlamentar"
 msgstr "Parliamentary group"
@@ -9354,7 +9407,7 @@ msgstr "Show them on the chart"
 msgid "Afișezi o versiune anume a textului."
 msgstr "You are viewing a specific version of the text."
 
-#: src/features/parliament/components/member-overview-tab.tsx:62
+#: src/features/parliament/components/member-overview-tab.tsx:70
 msgid "Aflați detalii despre cariera parlamentară a {memberName}, inclusiv funcții și roluri deținute."
 msgstr "Details of {memberName}'s parliamentary career, including the posts and roles held."
 
@@ -9486,11 +9539,11 @@ msgstr "You have reached the maximum of {MAX_COMPARISON_TERRITORIES} territories
 msgid "Ai găsit ceva greșit? Spune-ne și ne ajuți să verificăm mai repede."
 msgstr "Found something wrong? Tell us and you help us verify faster."
 
-#: src/features/elections/place/components/place-page.tsx:358
+#: src/features/elections/place/components/place-page.tsx:359
 msgid "Aici apar alegătorii înscriși și cei care au votat, la fiecare alegere."
 msgstr "The registered voters and those who voted, at every election, appear here."
 
-#: src/features/elections/place/components/place-page.tsx:412
+#: src/features/elections/place/components/place-page.tsx:413
 msgid "Aici apar câți au votat la locale și prezența la prezidențiale și europarlamentare."
 msgstr "How many voted at the local elections, and the turnout at the presidential and European elections, appear here."
 
@@ -9652,7 +9705,7 @@ msgstr "by the institutions {where}"
 msgid "Ale statului"
 msgstr "The state’s"
 
-#: src/features/elections/place/components/place-page.tsx:325
+#: src/features/elections/place/components/place-page.tsx:326
 msgid "Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata, doar unde o dă sursa."
 msgstr "The registered voters and those who voted, at every election. The rate only where the source gives one."
 
@@ -9695,6 +9748,15 @@ msgstr "Choose what to turn on"
 #: src/features/statistics/components/detail/detail-scope-prompt.tsx:26
 msgid "Alege ce vrei să vezi"
 msgstr "Choose what to display"
+
+#: src/features/entity-groups/components/new-group-page.tsx:84
+#: src/routes/entities.group.index.tsx:31
+msgid "Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc."
+msgstr "Choose at least two public institutions and see their revenue and spending together."
+
+#: src/features/entity-groups/components/group-editor.tsx:42
+msgid "Alege cel puțin două instituții."
+msgstr "Choose at least two institutions."
 
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:157
 #~ msgid "Alege coordonatele seriei"
@@ -9825,7 +9887,7 @@ msgstr "Your own choice"
 
 #: src/features/elections/analytics/components/harta-ballot-picker.tsx:21
 #: src/features/elections/analytics/components/harta-view.tsx:477
-#: src/features/elections/place/components/place-page.tsx:334
+#: src/features/elections/place/components/place-page.tsx:335
 msgid "Alegerea"
 msgstr "Election"
 
@@ -9866,7 +9928,7 @@ msgstr "Your choice could not be saved. Optional tracking is off in this tab."
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:175
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:309
 #: src/features/elections/front-door/components/front-door-search.tsx:22
-#: src/features/elections/place/components/place-page.tsx:197
+#: src/features/elections/place/components/place-page.tsx:198
 #: src/features/elections/place/lib/place-head.ts:53
 #: src/features/elections/results/components/place-search-band.tsx:13
 #: src/features/elections/results/components/result-frame.tsx:26
@@ -9922,6 +9984,14 @@ msgstr "Elections compared"
 #: src/features/elections/front-door/components/front-door-bands.tsx:193
 msgid "Alegerile din {0} au fost anulate și reluate în 2025. Rezultatele publicate păstrează mențiunea."
 msgstr "The {0} election was annulled and rerun in 2025. The published results keep the note."
+
+#: src/features/parliament/components/member-election-link.tsx:32
+msgid "Alegerile parlamentare din {year}"
+msgstr "The {year} parliamentary election"
+
+#: src/features/parliament/components/member-election-link.tsx:32
+msgid "Alegerile parlamentare parțiale din {year}"
+msgstr "The {year} parliamentary by-elections"
 
 #: src/features/privacy/components/cookie-settings-page.tsx:159
 msgid "Alegerile tale"
@@ -9987,8 +10057,8 @@ msgid "Alerts when important changes occur"
 msgstr "Alerts when important changes occur"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:74
-msgid "Ales"
-msgstr "Elected"
+#~ msgid "Ales"
+#~ msgstr "Elected"
 
 #: src/features/elections/analytics/lib/mandate-notes.ts:23
 msgid "Alianța Dreapta Unită USR - PMP - Forța Dreptei și Alianța PSD + PNL sunt linii proprii; celelalte alianțe (și listele Dreapta Unită cu mai puține partide) și partidele mici sunt „Alte partide\"."
@@ -10050,7 +10120,7 @@ msgstr "All Classifications"
 msgid "All counties"
 msgstr "All counties"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4596
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4539
 #: src/features/advanced-map-analytics/components/map-details-sheet.tsx:143
 #: src/features/advanced-map-datasets/components/series-details-sheet.tsx:194
 msgid "All done"
@@ -10137,7 +10207,7 @@ msgstr "another copy"
 msgid "Altă formă juridică decât"
 msgstr "A legal form other than"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:63
+#: src/features/public-institutions/components/public-institutions-head.tsx:64
 msgid "altă perioadă"
 msgstr "another period"
 
@@ -10438,6 +10508,10 @@ msgstr "other issuers"
 #~ msgid "Always enabled"
 #~ msgstr "Always enabled"
 
+#: src/features/entity-groups/components/group-editor.tsx:92
+msgid "Am adăugat {name}."
+msgstr "Added {name}."
+
 #: src/features/legal/components/legislation-act-finder.tsx:488
 #~ msgid "Am căutat cuvintele în numele, titlul și textul actelor, dar nu și după sens — o prevedere formulată cu alte cuvinte nu apare, așa că lipsa rezultatelor nu spune nimic despre existența ei."
 #~ msgstr "Am căutat cuvintele în numele, titlul și textul actelor, dar nu și după sens — o prevedere formulată cu alte cuvinte nu apare, așa că lipsa rezultatelor nu spune nimic despre existența ei."
@@ -10467,6 +10541,10 @@ msgstr "Am găsit <0>{total} de comune</0> cu cel mult {limit} de persoane după
 msgid "Am găsit potriviri, dar nu le-am putut afișa"
 msgstr "We found matches but could not show them"
 
+#: src/features/entity-groups/components/group-editor.tsx:135
+msgid "Am golit lista."
+msgstr "List cleared."
+
 #: src/components/data-trust/page-notice.tsx:64
 msgid "Am înțeles"
 msgstr "Got it"
@@ -10482,6 +10560,11 @@ msgstr "We published a new version of the site while you were reading. Reload th
 #: src/features/legal/components/reader/legal-reader-page.tsx:890
 msgid "Am refuzat să afișăm o citire parțială. O regenerare este de regulă pe drum."
 msgstr "We declined to show a partial reading. A regeneration is usually on its way."
+
+#. placeholder {0}: rowName(row)
+#: src/features/entity-groups/components/group-editor.tsx:129
+msgid "Am scos {0}."
+msgstr "Removed {0}."
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:26
 msgid "Am urmărit repartizările la liceu din <0>iulie 2026</0> de la școlile din comune către liceele din orașe. Am inclus doar comune și orașe din afara teritoriilor metropolitane. Dintre cele 120 de orașe în declin, 112 au oferit locuri la liceu."
@@ -10747,7 +10830,7 @@ msgstr "An unexpected error occurred"
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:139
 #: src/features/private-companies/components/profile/company-years-band.tsx:243
 #: src/features/private-companies/lib/company-profile-text.ts:673
-#: src/features/public-institutions/components/public-institutions-head.tsx:202
+#: src/features/public-institutions/components/public-institutions-head.tsx:203
 msgid "ANAF"
 msgstr "ANAF"
 
@@ -11222,7 +11305,6 @@ msgid "Annual budget unavailable"
 msgstr "Annual budget unavailable"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:755
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:76
 msgid "Annual INS population"
 msgstr "Annual INS population"
 
@@ -12075,6 +12157,10 @@ msgstr "Show filters"
 msgid "Arată frecvența publicată"
 msgstr "Show the published frequency"
 
+#: src/features/entity-groups/components/edit-group-sheet.tsx:75
+msgid "Arată grupul"
+msgstr "Show the group"
+
 #. placeholder {0}: nextStep - data.pageSize
 #: src/features/parliament/components/bills-stages-rows.tsx:404
 msgid "Arată încă {0}"
@@ -12123,7 +12209,7 @@ msgid "Arată mai puțin din notă"
 msgstr "Show less of the note"
 
 #: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:182
-#: src/features/entity-groups/components/group-members.tsx:155
+#: src/features/entity-groups/components/group-members.tsx:158
 #: src/features/justice/components/hub/justice-hub-bands.tsx:323
 #: src/features/justice/components/hub/justice-hub-hero.tsx:132
 #: src/features/legal/components/act-timeline-band.tsx:136
@@ -12185,7 +12271,7 @@ msgstr "Show all ({rowCount})"
 msgid "Arată toate cele {0} evenimente"
 msgstr "Show all {0} events"
 
-#: src/features/entity-groups/components/group-members.tsx:155
+#: src/features/entity-groups/components/group-members.tsx:158
 msgid "Arată toate cele {count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 msgstr "Show all {count, plural, one {# institution} other {# institutions}}"
 
@@ -12678,7 +12764,7 @@ msgstr "voted"
 #: src/features/elections/analytics/components/prezenta-charts.tsx:174
 #: src/features/elections/analytics/components/prezenta-charts.tsx:423
 #: src/features/elections/analytics/components/referendum-view.tsx:262
-#: src/features/elections/place/components/place-page.tsx:335
+#: src/features/elections/place/components/place-page.tsx:336
 #: src/features/elections/results/components/ballot-counts.tsx:11
 msgid "Au votat"
 msgstr "Voted"
@@ -12705,7 +12791,7 @@ msgstr "voted in round 1"
 msgid "au votat în turul 2"
 msgstr "voted in round 2"
 
-#: src/features/elections/place/components/place-page.tsx:234
+#: src/features/elections/place/components/place-page.tsx:235
 msgid "Au votat la alegerile locale"
 msgstr "Voted at the local elections"
 
@@ -12713,7 +12799,7 @@ msgstr "Voted at the local elections"
 msgid "au votat la consiliile județene"
 msgstr "voted for the county councils"
 
-#: src/features/elections/place/components/place-page.tsx:234
+#: src/features/elections/place/components/place-page.tsx:235
 msgid "Au votat la scrutinul anulat pentru primar"
 msgstr "Voters in the annulled mayoral ballot"
 
@@ -13519,10 +13605,6 @@ msgstr "Bins"
 msgid "Bins preset"
 msgstr "Bins preset"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:99
-msgid "Bins regenerated automatically"
-msgstr "Bins regenerated automatically"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:336
 msgid "Bins title"
 msgstr "Bins title"
@@ -13581,7 +13663,7 @@ msgstr "Both fences"
 msgid "Bottom"
 msgstr "Bottom"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3883
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3825
 msgid "Boundaries:"
 msgstr "Boundaries:"
 
@@ -13628,6 +13710,7 @@ msgstr "Browse your datasets or shared datasets, then preview the map before sel
 #: src/features/elections/results/components/place-result-search.tsx:83
 #: src/features/elections/results/lib/contest-words.ts:17
 #: src/features/justice/lib/analysis-text.ts:54
+#: src/features/parliament/components/member-election-link.tsx:17
 #: src/features/private-companies/components/analytics/analytics-maps.tsx:238
 #: src/features/private-companies/lib/company-analytics-sentence.ts:73
 #: src/features/procurement/lib/buyer-text.ts:30
@@ -14522,7 +14605,7 @@ msgstr "Decision-making chamber: {decisionChamber}"
 #: src/features/parliament/components/committees-list-controls.tsx:103
 #: src/features/parliament/components/member-contact-tab.tsx:39
 #: src/features/parliament/components/member-contact-tab.tsx:210
-#: src/features/parliament/components/member-detail-hero.tsx:85
+#: src/features/parliament/components/member-detail-hero.tsx:86
 #: src/features/parliament/components/member-profile-card.tsx:100
 #: src/features/parliament/components/member-profile-skeleton.tsx:89
 #: src/features/parliament/components/parliament-info-sheet.tsx:71
@@ -14550,7 +14633,7 @@ msgstr "Chamber of Deputies and Senate"
 msgid "Camera Deputaților, % din voturi, 1992–2024"
 msgstr "Chamber of Deputies, % of the votes, 1992–2024"
 
-#: src/features/elections/place/components/place-page.tsx:451
+#: src/features/elections/place/components/place-page.tsx:452
 msgid "Camera Deputaților, 2024"
 msgstr "Chamber of Deputies, 2024"
 
@@ -14666,7 +14749,7 @@ msgstr "Can’t save: {values}."
 #: src/components/charts/redesign/row-parts.tsx:132
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:657
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:324
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4788
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4731
 #: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:143
 #: src/features/advanced-map-datasets/components/series-import-dialog.tsx:187
 #: src/features/advanced-map-datasets/components/series-note-dialog.tsx:140
@@ -14754,7 +14837,7 @@ msgstr "Candidates for mayor in each locality; dark bar: a single candidate."
 msgid "Candidați pe cursă, în medie"
 msgstr "Candidates per race, on average"
 
-#: src/features/elections/place/components/place-page.tsx:421
+#: src/features/elections/place/components/place-page.tsx:422
 msgid "Candidații la fiecare alegere locală, cu ponderea voturilor valabile."
 msgstr "The candidates at every local election, with their share of the valid votes."
 
@@ -14762,11 +14845,11 @@ msgstr "The candidates at every local election, with their share of the valid vo
 msgid "Candidatul"
 msgstr "Candidate"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:475
+#: src/features/map-viewer/map/map-viewer-layers.ts:418
 msgid "cannot be added up"
 msgstr "cannot be added up"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:394
+#: src/features/map-viewer/map/map-viewer-layers.ts:393
 msgid "cannot be calculated per inhabitant"
 msgstr "cannot be calculated per inhabitant"
 
@@ -14838,7 +14921,7 @@ msgstr "Share capital"
 msgid "capitala"
 msgstr "the capital"
 
-#: src/features/elections/place/components/place-page.tsx:187
+#: src/features/elections/place/components/place-page.tsx:188
 msgid "Capitala"
 msgstr "The Capital"
 
@@ -14968,7 +15051,7 @@ msgstr "that set rules"
 msgid "Care sunt cele mai încărcate instanțe din județul Cluj?"
 msgstr "Which are the busiest courts in Cluj county?"
 
-#: src/features/parliament/components/member-overview-tab.tsx:59
+#: src/features/parliament/components/member-overview-tab.tsx:67
 #: src/features/parliament/lib/member-detail-nav.ts:41
 #: src/features/parliament/lib/member-detail-nav.ts:83
 msgid "Carieră parlamentară"
@@ -15532,11 +15615,11 @@ msgstr "How many years a child born now would live on average, at today’s mort
 msgid "Câți au votat"
 msgstr "How many voted"
 
-#: src/features/elections/place/components/place-page.tsx:324
+#: src/features/elections/place/components/place-page.tsx:325
 msgid "Câți au votat aici"
 msgstr "How many voted here"
 
-#: src/features/elections/place/components/place-page.tsx:331
+#: src/features/elections/place/components/place-page.tsx:332
 msgid "Câți au votat aici, la fiecare alegere"
 msgstr "How many voted here, at every election"
 
@@ -15649,10 +15732,14 @@ msgstr "Search by name or matrix code"
 #~ msgid "Caută după număr exact de dosar"
 #~ msgstr "Caută după număr exact de dosar"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:412
+#: src/features/parliament/components/parliament-group-detail-page.tsx:413
 #: src/features/parliament/components/parliament-members-list-controls.tsx:107
 msgid "Caută după nume"
 msgstr "Search by name"
+
+#: src/features/entity-groups/components/group-editor.tsx:83
+msgid "Caută după nume sau CUI"
+msgstr "Search by name or CUI"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:432
 #~ msgid "Caută după nume, CUI sau ticker"
@@ -17776,7 +17863,7 @@ msgstr "spending"
 #: src/features/national-budget/analytics/lib/analytics-view.ts:470
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:189
 #: src/features/public-institutions/components/public-institutions-figures.tsx:80
-#: src/features/public-institutions/components/public-institutions-head.tsx:228
+#: src/features/public-institutions/components/public-institutions-head.tsx:229
 msgid "Cheltuieli"
 msgstr "Spending"
 
@@ -17840,7 +17927,7 @@ msgstr "Public spending"
 #~ msgid "Cheltuieli publice, {0}"
 #~ msgstr "Public spending, {0}"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:225
+#: src/features/public-institutions/components/public-institutions-head.tsx:226
 msgid "Cheltuieli sau venituri"
 msgstr "Spending or revenue"
 
@@ -18221,7 +18308,7 @@ msgstr "Figures changed:"
 
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:533
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:310
-#: src/features/elections/place/components/place-page.tsx:407
+#: src/features/elections/place/components/place-page.tsx:408
 #: src/features/justice/components/analysis/analysis-figures.tsx:16
 #: src/features/justice/components/court/justice-court-page.tsx:247
 #: src/features/justice/components/echr/echr-head.tsx:101
@@ -18651,14 +18738,14 @@ msgid "Circulația pe drumurile publice"
 msgstr "Road traffic"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:56
-msgid "Circumscripția {constituency}"
-msgstr "{constituency} constituency"
+#~ msgid "Circumscripția {constituency}"
+#~ msgstr "{constituency} constituency"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:319
+#: src/features/parliament/components/parliament-group-detail-page.tsx:320
 msgid "circumscripție"
 msgstr "constituency"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:428
+#: src/features/parliament/components/parliament-group-detail-page.tsx:429
 msgid "Circumscripție"
 msgstr "Constituency"
 
@@ -18666,15 +18753,15 @@ msgstr "Constituency"
 #~ msgid "Circumscripție din sursă"
 #~ msgstr "Source constituency"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:101
+#: src/features/parliament/components/parliament-group-detail-page.tsx:102
 msgid "Circumscripție nespecificată"
 msgstr "Constituency not specified"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:320
+#: src/features/parliament/components/parliament-group-detail-page.tsx:321
 msgid "circumscripții reprezentate"
 msgstr "constituencies represented"
 
-#: src/features/parliament/components/member-overview-tab.tsx:68
+#: src/features/parliament/components/member-overview-tab.tsx:76
 msgid "Circumscripțiile electorale și componența grupurilor parlamentare se pot modifica între legislaturi. Pentru context legislativ, consultă <0>lista membrilor din {county}</0>."
 msgstr "Constituencies and the make-up of parliamentary groups can change between terms. For legislative context, see the <0>list of members from {county}</0>."
 
@@ -18811,7 +18898,7 @@ msgstr "qualified CAEN class {codes}"
 msgid "Clasament"
 msgstr "Ranking"
 
-#: src/features/elections/place/components/place-page.tsx:150
+#: src/features/elections/place/components/place-page.tsx:151
 msgid "Clasament necalculat: voturile nu numără aceiași votanți sau au un defect cunoscut."
 msgstr "Ranking not computed: the votes do not count the same voters or have a known defect."
 
@@ -19013,7 +19100,7 @@ msgid "Clear invalid unit"
 msgstr "Clear invalid unit"
 
 #: src/components/classification-explorer/ClassificationSearch.tsx:39
-#: src/components/entities/EntitySearch/index.tsx:141
+#: src/components/entities/EntitySearch/index.tsx:144
 #: src/components/entities/SearchToggleInput.tsx:88
 #: src/components/filters/base-filter/SearchInput.tsx:56
 #: src/components/ui/styled-multi-select.tsx:239
@@ -19053,7 +19140,7 @@ msgstr "Click to open the city hall's page"
 msgid "Click the link below to explore all {type} classifications."
 msgstr "Click the link below to explore all {type} classifications."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4593
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4536
 msgid "Click UATs on the map to add them to “{addingToLabel}”. Command-drag adds many at once."
 msgstr "Click UATs on the map to add them to “{addingToLabel}”. Command-drag adds many at once."
 
@@ -19073,7 +19160,7 @@ msgstr "Clone dataset"
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:259
 #: src/components/ui/dialog.tsx:53
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:181
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5209
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5152
 #: src/features/advanced-map-analytics/components/map-editor-versions-dialog.tsx:133
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:417
 #: src/features/advanced-map-datasets/components/series-history-dialog.tsx:83
@@ -19617,6 +19704,7 @@ msgid "Colour the map with “{name}”"
 msgstr "Colour the map with “{name}”"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel.tsx:37
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:91
 msgid "Colours"
 msgstr "Colours"
 
@@ -19773,7 +19861,7 @@ msgid "Commitments"
 msgstr "Commitments"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:88
-#: src/features/map-viewer/model/map-viewer-source.ts:16
+#: src/features/map-viewer/model/map-viewer-source.ts:17
 msgid "Commitments analytics"
 msgstr "Commitments analytics"
 
@@ -20077,7 +20165,7 @@ msgid "Componentă"
 msgstr "Componentă"
 
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:747
-#: src/features/parliament/components/parliament-group-detail-page.tsx:364
+#: src/features/parliament/components/parliament-group-detail-page.tsx:365
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:98
 msgid "Componență"
 msgstr "Membership"
@@ -20086,9 +20174,13 @@ msgstr "Membership"
 msgid "Componența acestei comisii nu este publicată de sursă. Absența listei nu înseamnă o comisie fără membri."
 msgstr "The source does not publish this committee's membership. A missing list does not mean the committee has no members."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:514
+#: src/features/parliament/components/parliament-group-detail-page.tsx:515
 msgid "Componența este cea a mandatelor active din legislatura {legislature}; mandatele încheiate în timpul legislaturii nu apar în listă, dar voturile lor rămân înregistrate pe profilul fiecărui parlamentar."
 msgstr "The membership is that of the active seats in the {legislature} parliamentary term; seats that ended during the term are not listed, but their votes stay on each member's profile."
+
+#: src/features/parliament/components/member-overview-tab.tsx:76
+msgid "Componența grupurilor parlamentare se poate modifica între legislaturi."
+msgstr "Parliamentary groups can change between legislatures."
 
 #: src/features/public-enterprises/lib/enterprise-text.ts:48
 #: src/features/statistics/components/uat-map/uat-map-series.ts:60
@@ -20461,7 +20553,7 @@ msgstr "City councils"
 msgid "Consiliile orașelor"
 msgstr "Town councils"
 
-#: src/features/elections/place/components/place-page.tsx:440
+#: src/features/elections/place/components/place-page.tsx:441
 msgid "Consiliile, 2024"
 msgstr "The councils, 2024"
 
@@ -20483,7 +20575,7 @@ msgstr "Competition Council"
 msgid "Consiliul General"
 msgstr "General Council"
 
-#: src/features/elections/place/components/place-page.tsx:443
+#: src/features/elections/place/components/place-page.tsx:444
 msgid "Consiliul General (voturile din sector)"
 msgstr "General Council (the sector's votes)"
 
@@ -20492,7 +20584,7 @@ msgstr "General Council (the sector's votes)"
 msgid "Consiliul General al Municipiului București"
 msgstr "Bucharest General Council"
 
-#: src/features/elections/place/components/place-page.tsx:425
+#: src/features/elections/place/components/place-page.tsx:426
 msgid "Consiliul General, 2024"
 msgstr "General Council, 2024"
 
@@ -20501,7 +20593,7 @@ msgstr "General Council, 2024"
 msgid "Consiliul județean"
 msgstr "County council"
 
-#: src/features/elections/place/components/place-page.tsx:443
+#: src/features/elections/place/components/place-page.tsx:444
 msgid "Consiliul județean (voturile de aici)"
 msgstr "County council (the votes here)"
 
@@ -20509,11 +20601,11 @@ msgstr "County council (the votes here)"
 msgid "Consiliul județean și instituțiile lui au codul SIRUTA al județului: apar ca „Județul Cluj\", nu în Cluj-Napoca."
 msgstr "The county council and its institutions carry the county's SIRUTA code: they appear as “Județul Cluj”, not under Cluj-Napoca."
 
-#: src/features/elections/place/components/place-page.tsx:442
+#: src/features/elections/place/components/place-page.tsx:443
 msgid "Consiliul local"
 msgstr "Local council"
 
-#: src/features/elections/place/components/place-page.tsx:442
+#: src/features/elections/place/components/place-page.tsx:443
 msgid "Consiliul local al sectorului"
 msgstr "The sector's local council"
 
@@ -21587,8 +21679,8 @@ msgid "Copiază link"
 msgstr "Copy link"
 
 #: src/components/charts/redesign/chart-toolbar.tsx:79
-#: src/features/public-institutions/components/public-institutions-head.tsx:83
 #: src/features/public-institutions/components/public-institutions-head.tsx:84
+#: src/features/public-institutions/components/public-institutions-head.tsx:85
 msgid "Copiază linkul"
 msgstr "Copy the link"
 
@@ -21948,7 +22040,7 @@ msgstr "Count"
 msgid "counties"
 msgstr "counties"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4553
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4496
 #: src/features/map-analysis/stats/format.ts:131
 msgid "Counties"
 msgstr "Counties"
@@ -21983,7 +22075,7 @@ msgstr "Counties"
 #: src/components/maps/HeatmapDataTable.tsx:482
 #: src/features/advanced-map-analytics/components/map-analytics-editor-header.tsx:95
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:229
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3262
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3204
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:515
 #: src/features/advanced-map-datasets/components/series-values-bar.tsx:82
 #: src/features/advanced-map-datasets/components/series-values-grid.tsx:121
@@ -22177,7 +22269,7 @@ msgstr "Create editable copy"
 msgid "Create empty map"
 msgstr "Create empty map"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4576
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4519
 msgid "Create groups"
 msgstr "Create groups"
 
@@ -22244,6 +22336,10 @@ msgstr "Appropriations"
 #: src/features/justice/lib/judicial-labels.ts:114
 msgid "Creditor"
 msgstr "Creditor"
+
+#: src/features/public-institutions/components/public-institutions-head.tsx:271
+msgid "Creează un grup"
+msgstr "Create a group"
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/budget.tsx:27
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:35
@@ -22558,8 +22654,8 @@ msgstr "With consolidated versions"
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:257
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:250
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:338
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3282
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3368
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3224
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3310
 #: src/features/campaigns/mos-craciun/components/santa-hero.tsx:64
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:312
 msgid "CUI"
@@ -22739,7 +22835,7 @@ msgstr "How it was selected"
 msgid "Cum a votat {name}: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
 msgstr "How {name} voted: the mayor, the councils, Parliament, the president and the European Parliament, from the official results."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:345
+#: src/features/parliament/components/parliament-group-detail-page.tsx:346
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:85
 msgid "Cum a votat grupul"
 msgstr "How the group voted"
@@ -22813,7 +22909,7 @@ msgstr "How have contracts evolved, by quarter?"
 msgid "Cum au răspuns alegătorii la referendum"
 msgstr "How voters answered the referendum"
 
-#: src/features/elections/place/components/place-page.tsx:204
+#: src/features/elections/place/components/place-page.tsx:205
 msgid "Cum au votat alegătorii din această localitate la alegeri și referendumuri."
 msgstr "How voters in this locality voted in elections and referendums."
 
@@ -22958,7 +23054,7 @@ msgstr "how they link"
 #~ msgid "Cum se leagă actele"
 #~ msgstr "How the acts link"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:237
+#: src/features/public-institutions/components/public-institutions-head.tsx:238
 msgid "Cum se măsoară"
 msgstr "How it is measured"
 
@@ -23113,7 +23209,7 @@ msgstr "Cleaning and building services"
 #~ msgid "curent"
 #~ msgstr "curent"
 
-#: src/features/parliament/components/member-overview-tab.tsx:86
+#: src/features/parliament/components/member-overview-tab.tsx:94
 msgid "Curent"
 msgstr "Current"
 
@@ -23463,6 +23559,7 @@ msgstr "Publication date"
 #~ msgstr "Reported date"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel.tsx:54
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:123
 #: src/features/advanced-map-datasets/hooks/use-series-back-target.ts:22
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:100
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:154
@@ -23927,8 +24024,8 @@ msgstr "We collected this data on {captured}."
 #~ msgstr "The identifying details are those reported by the source and have not been verified yet."
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:94
-msgid "Datele despre alegeri (voturi obținute, procent, poziția pe listă) provin din setul de date electorale, care nu este încă publicat în platformă. Nu înseamnă că acest parlamentar nu are un rezultat electoral."
-msgstr "The election data (votes received, share, list position) comes from the elections dataset, which is not yet published on the platform. It does not mean that this member has no election result."
+#~ msgid "Datele despre alegeri (voturi obținute, procent, poziția pe listă) provin din setul de date electorale, care nu este încă publicat în platformă. Nu înseamnă că acest parlamentar nu are un rezultat electoral."
+#~ msgstr "The election data (votes received, share, list position) comes from the elections dataset, which is not yet published on the platform. It does not mean that this member has no election result."
 
 #: src/features/landing/lib/people.ts:88
 #~ msgid "Datele despre banii publici există deja — dar în zeci de portaluri care nu vorbesc între ele. Transparenta le pune la un loc și spune, de fiecare dată, de unde vine cifra."
@@ -24056,7 +24153,7 @@ msgstr "The captured data does not hold the case's subject."
 #~ msgid "Datele profilului nu s-au putut reîmprospăta"
 #~ msgstr "Datele profilului nu s-au putut reîmprospăta"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:512
+#: src/features/parliament/components/parliament-group-detail-page.tsx:513
 msgid "Datele provin din nomenclatorul de grupuri parlamentare și din rezultatele de vot publicate de Camera Deputaților și Senat."
 msgstr "The data comes from the register of parliamentary groups and from the vote results published by the Chamber of Deputies and the Senate."
 
@@ -25053,7 +25150,7 @@ msgstr "The thumb up counts the “for” votes, the thumb down the “against�
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:71
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:252
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:190
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4706
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4649
 #: src/features/advanced-map-datasets/components/series-page.tsx:946
 #: src/features/maps-hub/components/map-row.tsx:111
 #: src/features/maps-hub/components/maps-tab.tsx:234
@@ -25084,7 +25181,7 @@ msgstr "Delete Chart"
 msgid "Delete conversation"
 msgstr "Delete conversation"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5378
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5321
 msgid "Delete group"
 msgstr "Delete group"
 
@@ -25123,12 +25220,12 @@ msgstr "Delete the series"
 msgid "Delete this chart?"
 msgstr "Delete this chart?"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4784
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4727
 msgid "Delete this workspace?"
 msgstr "Delete this workspace?"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4793
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5083
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4736
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5026
 msgid "Delete workspace"
 msgstr "Delete workspace"
 
@@ -25249,10 +25346,6 @@ msgstr "Zoom out"
 msgid "depășesc 1 mld. lei"
 msgstr "is above 1 bn lei"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:47
-msgid "Dependency"
-msgstr "Dependency"
-
 #: src/features/statistics/components/uat-map/uat-map-series.ts:131
 msgid "Depinde de mărimea localității și de vârsta locuitorilor: o localitate mare sau îmbătrânită are mai multe decese."
 msgstr "It depends on the locality’s size and its residents’ age: a large or ageing locality has more deaths."
@@ -25280,7 +25373,7 @@ msgstr "filed with ANAF"
 msgid "deputat"
 msgstr "deputy"
 
-#: src/features/parliament/components/member-overview-tab.tsx:50
+#: src/features/parliament/components/member-overview-tab.tsx:53
 msgid "deputat ales pentru circumscripția {county}"
 msgstr "Deputy elected for the {county} constituency"
 
@@ -25291,6 +25384,10 @@ msgstr "deputies"
 #: src/features/parliament/components/parliament-members-list-page.tsx:50
 msgid "Deputați și senatori"
 msgstr "Deputies and senators"
+
+#: src/features/parliament/components/member-alegeri-tab.tsx:27
+msgid "Deputații minorităților naționale primesc mandatul la nivel național, nu într-un județ."
+msgstr "Deputies of the national minorities receive their seats nationally, not in a county."
 
 #: src/features/parliament/lib/parliament-sections.ts:65
 msgid "Deputații și senatorii, cu grupul din care fac parte și județul pe care îl reprezintă."
@@ -25775,10 +25872,6 @@ msgstr "Detailed categories"
 msgid "Detailed Line Items Breakdown"
 msgstr "Detailed Line Items Breakdown"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:26
-msgid "Detailed warnings generated for map-series fetch and calculations."
-msgstr "Detailed warnings generated for map-series fetch and calculations."
-
 #: src/components/entities/views/ins-stats-view.presentation.tsx:892
 #: src/components/entities/views/ins-stats-view.presentation.tsx:906
 #: src/features/advanced-map-analytics/components/map-details-sheet.tsx:65
@@ -25794,7 +25887,7 @@ msgstr "Details"
 msgid "Details about excluded items and amount filters used in this view."
 msgstr "Details about excluded items and amount filters used in this view."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:259
+#: src/features/public-institutions/components/public-institutions-head.tsx:260
 msgid "Detaliat"
 msgstr "Detailed"
 
@@ -25882,6 +25975,10 @@ msgstr "Dezvoltarea explică peste 80% din creștere"
 #: src/features/procurement/lib/home-model.ts:226
 msgid "Dialog competitiv"
 msgstr "Competitive dialogue"
+
+#: src/features/parliament/components/member-election-link.tsx:17
+msgid "diaspora"
+msgstr "the diaspora"
 
 #: src/features/elections/catalog/elections-catalog-text.ts:130
 #: src/features/elections/catalog/elections-catalog-text.ts:147
@@ -26065,7 +26162,7 @@ msgstr "of {0} with an admitted net result"
 #~ msgstr "of {0} eligible companies in the register, in any status"
 
 #. placeholder {0}: format.n(local.registered)
-#: src/features/elections/place/components/place-page.tsx:234
+#: src/features/elections/place/components/place-page.tsx:235
 msgid "din {0} înscriși, 9 iunie 2024"
 msgstr "of {0} registered, 9 June 2024"
 
@@ -26675,7 +26772,7 @@ msgstr "of the contract value, the largest category"
 msgid "din valori raportate care nu se potrivesc cu textele actelor"
 msgstr "from reported values that do not match the amendments' texts"
 
-#: src/features/elections/front-door/components/front-door-parts.tsx:114
+#: src/features/elections/front-door/components/front-door-parts.tsx:123
 msgid "din voturile raportate"
 msgstr "of the reported votes"
 
@@ -26967,10 +27064,6 @@ msgstr "dividends from state companies, royalties, fines"
 #: src/features/procurement/components/procurement-rankings-view.tsx:268
 #~ msgid "Division"
 #~ msgstr "Division"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:72
-msgid "Division by zero"
-msgstr "Division by zero"
 
 #: src/features/parliament/components/votes-register-rows.tsx:146
 msgid "Divizare"
@@ -28055,7 +28148,7 @@ msgstr "by versions"
 #: src/components/charts/components/views/SeriesConfigView.tsx:402
 #: src/components/charts/redesign/chart-toolbar.tsx:113
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:230
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4698
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4641
 msgid "Duplicate"
 msgstr "Duplicate"
 
@@ -28063,10 +28156,6 @@ msgstr "Duplicate"
 #: src/components/charts/redesign/annotation-section.tsx:85
 msgid "Duplicate Annotation"
 msgstr "Duplicate Annotation"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:85
-msgid "Duplicate row"
-msgstr "Duplicate row"
 
 #: src/components/ui/shortcuts.tsx:40
 msgid "Duplicate selected chart series"
@@ -28293,7 +28382,7 @@ msgstr "Economy & housing"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-preset-list-item.tsx:67
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:175
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:178
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4670
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4613
 msgid "Edit"
 msgstr "Edit"
 
@@ -28619,7 +28708,7 @@ msgstr "Tie"
 msgid "Egalitate de gen"
 msgstr "Gender equality"
 
-#: src/features/elections/place/components/place-page.tsx:152
+#: src/features/elections/place/components/place-page.tsx:153
 msgid "Egalitate între primii doi."
 msgstr "The first two are tied."
 
@@ -29077,20 +29166,20 @@ msgstr "This is a temporary error of the data service, not an empty list."
 #: src/components/charts/redesign/chart-view-redesign.tsx:93
 #: src/features/budget-map/components/map-page.tsx:80
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:203
-#: src/features/elections/place/components/place-page.tsx:194
+#: src/features/elections/place/components/place-page.tsx:195
 #: src/features/elections/results/components/result-frame.tsx:20
 #: src/features/legal/components/hub/legislation-hub.tsx:111
 #: src/features/national-budget/home/components/person-head.tsx:136
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:510
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:663
-#: src/features/parliament/components/parliament-group-detail-page.tsx:257
+#: src/features/parliament/components/parliament-group-detail-page.tsx:258
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:32
 #: src/features/parliament/components/parliament-load-error-page.tsx:107
 #: src/features/parliament/components/parliament-not-found-page.tsx:52
 #: src/features/parliament/components/parliament-way-back-line.tsx:45
 #: src/features/parliament/components/vote-detail-breadcrumb.tsx:26
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:83
-#: src/features/public-institutions/components/public-institutions-head.tsx:187
+#: src/features/public-institutions/components/public-institutions-head.tsx:188
 #: src/features/statistics/components/hub/hub-chrome.tsx:57
 msgid "Ești aici"
 msgstr "You are here"
@@ -29285,12 +29374,12 @@ msgstr "European elections {year}"
 msgid "Europarlamentare {year}"
 msgstr "European elections {year}"
 
-#: src/features/elections/place/components/place-page.tsx:281
+#: src/features/elections/place/components/place-page.tsx:282
 msgid "Europarlamentare 2019"
 msgstr "European election 2019"
 
 #: src/features/elections/analytics/components/partide-charts.tsx:285
-#: src/features/elections/place/components/place-page.tsx:277
+#: src/features/elections/place/components/place-page.tsx:278
 msgid "Europarlamentare 2024"
 msgstr "European Parliament 2024"
 
@@ -29406,7 +29495,7 @@ msgstr "Evolution of Top 15 UATs"
 #~ msgid "ex. Legea 227/2015 sau codul fiscal"
 #~ msgstr "e.g. Legea 227/2015 or codul fiscal"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:418
+#: src/features/parliament/components/parliament-group-detail-page.tsx:419
 msgid "ex. Popescu"
 msgstr "e.g. Popescu"
 
@@ -29538,7 +29627,7 @@ msgstr "Exclude transfers"
 msgid "Exclude transferurile"
 msgstr "Exclude transfers"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:402
+#: src/features/map-viewer/map/map-viewer-layers.ts:401
 msgid "excluded by the map's filters"
 msgstr "excluded by the map's filters"
 
@@ -29601,7 +29690,7 @@ msgid "Execution %"
 msgstr "Execution %"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:87
-#: src/features/map-viewer/model/map-viewer-source.ts:14
+#: src/features/map-viewer/model/map-viewer-source.ts:15
 msgid "Execution analytics"
 msgstr "Execution analytics"
 
@@ -30110,7 +30199,7 @@ msgstr "Failed to load local snapshots"
 #~ msgid "Failed to load the UAT reference list"
 #~ msgstr "Failed to load the UAT reference list"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3445
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3387
 msgid "Failed to load UAT profile details."
 msgstr "Failed to load UAT profile details."
 
@@ -30802,7 +30891,7 @@ msgstr "No published time"
 #~ msgid "fără plăți în anul dinainte"
 #~ msgstr "no payments in the previous year"
 
-#: src/features/entity-groups/components/group-members.tsx:133
+#: src/features/entity-groups/components/group-members.tsx:136
 msgid "fără populație proprie"
 msgstr "no population of its own"
 
@@ -30872,7 +30961,7 @@ msgstr "No row in the register for {year}"
 msgid "Fără rând la AMEPIP"
 msgstr "No AMEPIP row"
 
-#: src/features/entity-groups/components/group-members.tsx:166
+#: src/features/entity-groups/components/group-members.tsx:169
 msgid "fără raport de acest tip"
 msgstr "no report of this type"
 
@@ -31060,7 +31149,7 @@ msgstr "No statistics and no detailed error reports. You can change your mind an
 #~ msgid "Fără statistici, fără rapoarte detaliate de erori. Te răzgândești oricând din Setări cookie-uri."
 #~ msgstr "No statistics, no detailed error reports. You can change your mind any time in Cookie settings."
 
-#: src/features/entity-groups/components/group-members.tsx:171
+#: src/features/entity-groups/components/group-members.tsx:174
 msgid "fără sumă pe locuitor"
 msgstr "no per-inhabitant amount"
 
@@ -31456,7 +31545,11 @@ msgstr "kinds ({0})"
 #~ msgid "Feluri ({0})"
 #~ msgstr "Kinds ({0})"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:428
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:78
+msgid "Few places have a value for this series."
+msgstr "Few places have a value for this series."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:47
 msgid "Few UATs have a value for this series."
 msgstr "Few UATs have a value for this series."
 
@@ -31590,11 +31683,11 @@ msgstr "Each group, with its lines beneath it, largest first; a group is the sum
 #~ msgid "Fiecare indicator păstrează perioada, unitatea și starea disponibilității la nivel de set."
 #~ msgstr "Fiecare indicator păstrează perioada, unitatea și starea disponibilității la nivel de set."
 
-#: src/features/entity-groups/components/group-members.tsx:108
+#: src/features/entity-groups/components/group-members.tsx:111
 msgid "Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului."
 msgstr "Each institution with the spending it reported for the selected period and its share of the group's spending."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:259
+#: src/features/public-institutions/components/public-institutions-head.tsx:260
 msgid "Fiecare instituție, cu raportul ei"
 msgstr "Each institution, with its own report"
 
@@ -31623,7 +31716,7 @@ msgstr "Each month: the bulletin's figure from 1 January. Months from different 
 msgid "Fiecare ONG, după nume, județ, formă juridică și stare."
 msgstr "Every NGO, by name, county, legal form and status."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:257
+#: src/features/public-institutions/components/public-institutions-head.tsx:258
 msgid "Fiecare ordonator principal de credite, cu instituțiile din subordine la un loc"
 msgstr "Each main authorising officer, with its subordinate institutions together"
 
@@ -31691,7 +31784,7 @@ msgstr "Fiecare sumă critică are dovadă de sursă."
 #~ msgid "Fiecare sursă,<0/>într-un singur loc"
 #~ msgstr "Every source,<0/>in one place"
 
-#: src/features/elections/place/components/place-page.tsx:457
+#: src/features/elections/place/components/place-page.tsx:458
 msgid "Fiecare tur, cu voturile de aici. Primul tur din 24 noiembrie 2024 a fost anulat."
 msgstr "Every round, with the votes here. The first round of 24 November 2024 was annulled."
 
@@ -31759,7 +31852,7 @@ msgstr "Filter field"
 #~ msgid "Filter procurement data"
 #~ msgstr "Filter procurement data"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2399
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2326
 msgid "Filter rule deleted"
 msgstr "Filter rule deleted"
 
@@ -31776,7 +31869,7 @@ msgid "Filtered"
 msgstr "Filtered"
 
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:279
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3010
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2952
 msgid "Filtered out"
 msgstr "Filtered out"
 
@@ -31784,6 +31877,7 @@ msgstr "Filtered out"
 #: src/components/filters/EntityAnalyticsFilter.tsx:427
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:146
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:96
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:90
 msgid "Filters"
 msgstr "Filters"
 
@@ -31844,7 +31938,7 @@ msgstr "Filtered"
 #: src/features/private-companies/components/analytics/analytics-head.tsx:168
 #: src/features/procurement/components/analytics/analytics-filters.tsx:497
 #: src/features/procurement/components/analytics/analytics-filters.tsx:548
-#: src/features/public-institutions/components/public-institutions-head.tsx:101
+#: src/features/public-institutions/components/public-institutions-head.tsx:102
 #: src/features/statistics/components/explorer/dataset-explorer-filter-sheet.tsx:56
 #: src/features/statistics/components/explorer/statistics-filter-trigger-button.tsx:23
 #: src/features/statistics/components/explorer/statistics-filter-trigger-button.tsx:27
@@ -31865,7 +31959,7 @@ msgstr "Filters (on)"
 
 #: src/features/legal/components/changes/legislation-changes-panel.tsx:51
 #: src/features/legal/components/legislation-search-filters.tsx:130
-#: src/features/public-institutions/components/public-institutions-head.tsx:272
+#: src/features/public-institutions/components/public-institutions-head.tsx:277
 #: src/features/statistics/components/explorer/statistics-active-filters.tsx:64
 msgid "Filtre active"
 msgstr "Active filters"
@@ -33280,15 +33374,15 @@ msgstr "Forum"
 msgid "Forum discussion"
 msgstr "Forum discussion"
 
-#: src/features/parliament/components/member-overview-tab.tsx:49
+#: src/features/parliament/components/member-overview-tab.tsx:52
 msgid "Fost deputat ales pentru circumscripția {county}"
 msgstr "Former deputy elected for the {county} constituency"
 
-#: src/features/parliament/components/member-overview-tab.tsx:112
+#: src/features/parliament/components/member-overview-tab.tsx:126
 msgid "Fost membru al grupului parlamentar"
 msgstr "Former member of the parliamentary group"
 
-#: src/features/parliament/components/member-overview-tab.tsx:52
+#: src/features/parliament/components/member-overview-tab.tsx:55
 msgid "Fost senator ales pentru circumscripția {county}"
 msgstr "Former senator elected for the {county} constituency"
 
@@ -33641,7 +33735,7 @@ msgstr "Done"
 msgid "Generate random color"
 msgstr "Generate random color"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3891
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3833
 msgid "geo-spatial.org"
 msgstr "geo-spatial.org"
 
@@ -33802,6 +33896,10 @@ msgstr "blank in the bulletin"
 msgid "gol în sursă"
 msgstr "blank in the source"
 
+#: src/features/entity-groups/components/group-editor.tsx:187
+msgid "Golește"
+msgstr "Clear"
+
 #: src/features/legal/components/legislation-act-finder.tsx:373
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:390
 msgid "Golește căutarea"
@@ -33811,6 +33909,10 @@ msgstr "Clear the search"
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:195
 msgid "Golește filtrele"
 msgstr "Clear filters"
+
+#: src/features/entity-groups/components/group-editor.tsx:184
+msgid "Golește lista"
+msgstr "Clear the list"
 
 #: src/features/legal/components/legislation-guide.tsx:157
 #~ msgid "Golul cel mai important: deciziile Curții Constituționale"
@@ -34051,12 +34153,12 @@ msgstr "Group {0}"
 msgid "Group / UAT"
 msgstr "Group / UAT"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2405
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2332
 msgid "Group deleted"
 msgstr "Group deleted"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5304
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5334
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5247
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5277
 msgid "Group name"
 msgstr "Group name"
 
@@ -34083,7 +34185,7 @@ msgstr "Grouped value series"
 #: src/components/budget-explorer/BudgetExplorerHeader.tsx:78
 #: src/components/entity-analytics/EntityAnalyticsTreemap.tsx:105
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:241
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3273
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3215
 msgid "Grouping"
 msgstr "Grouping"
 
@@ -34093,7 +34195,7 @@ msgstr "groups"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1093
 #: src/features/advanced-map-analytics/components/map-analysis-settings-popover.tsx:27
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5093
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5036
 #: src/features/map-analysis/components/groups-section.tsx:108
 #: src/features/map-analysis/stats/format.ts:130
 #: src/features/map-viewer/components/map-viewer-settings-panel.tsx:159
@@ -34105,7 +34207,7 @@ msgstr "Groups"
 msgid "Groups {n}"
 msgstr "Groups {n}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4574
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4517
 msgid "Groups are made of UATs. Switch to UATs to see them."
 msgstr "Groups are made of UATs. Switch to UATs to see them."
 
@@ -34122,7 +34224,7 @@ msgstr "Group"
 msgid "Grup / membru"
 msgstr "Group / member"
 
-#: src/features/entity-groups/components/group-page.tsx:44
+#: src/features/entity-groups/lib/group-title.ts:5
 #: src/routes/entities.group.$cuis.tsx:139
 msgid "Grup de instituții publice"
 msgstr "Group of public institutions"
@@ -34134,6 +34236,11 @@ msgstr "Economic interest grouping"
 #: src/features/private-companies/lib/company-legal-forms.ts:20
 msgid "Grup european de interes economic"
 msgstr "European economic interest grouping"
+
+#: src/features/entity-groups/components/new-group-page.tsx:83
+#: src/routes/entities.group.index.tsx:29
+msgid "Grup nou de instituții"
+msgstr "New group of institutions"
 
 #. placeholder {0}: labels.join(', ')
 #: src/features/parliament/components/parliament-members-list-controls.tsx:297
@@ -34181,15 +34288,15 @@ msgstr "groups"
 msgid "Grupul este cel de azi al mandatului, nu neapărat cel din ziua ședinței."
 msgstr "The group is the mandate's group today, not necessarily the one on the day of the sitting."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:211
+#: src/features/parliament/components/parliament-group-detail-page.tsx:212
 msgid "Grupul parlamentar nu a fost găsit."
 msgstr "Parliamentary group not found."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:187
+#: src/features/parliament/components/parliament-group-detail-page.tsx:188
 msgid "Grupul parlamentar nu a putut fi încărcat"
 msgstr "We could not load the parliamentary group"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:276
+#: src/features/parliament/components/parliament-group-detail-page.tsx:277
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:51
 #: src/features/parliament/components/parliament-members-list-controls.tsx:302
 #: src/features/parliament/components/parliament-members-list-controls.tsx:303
@@ -34452,7 +34559,7 @@ msgstr "Hide county outlines"
 msgid "Hide details"
 msgstr "Hide details"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4075
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4018
 msgid "Hide Map Controls"
 msgstr "Hide Map Controls"
 
@@ -34464,11 +34571,11 @@ msgstr "Hide population grid"
 msgid "Hide roads"
 msgstr "Hide roads"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4655
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4598
 msgid "Hide the groups “{displayLabel}”"
 msgstr "Hide the groups “{displayLabel}”"
 
-#: src/features/advanced-map-analytics/components/map-panel-top.tsx:72
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:76
 msgid "Hide the panel"
 msgstr "Hide the panel"
 
@@ -34699,7 +34806,7 @@ msgstr "How the series relates to another series of the map."
 msgid "How we choose"
 msgstr "How we choose"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3879
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3821
 msgid "How we count the population"
 msgstr "How we count the population"
 
@@ -34985,7 +35092,7 @@ msgstr "Import a configuration"
 #~ msgid "Import applied"
 #~ msgstr "Import applied"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4537
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4480
 msgid "Import from a CSV"
 msgstr "Import from a CSV"
 
@@ -35014,7 +35121,7 @@ msgstr "Import values"
 msgid "Import workspace"
 msgstr "Import workspace"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5075
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5018
 msgid "Import workspace from CSV"
 msgstr "Import workspace from CSV"
 
@@ -35136,11 +35243,11 @@ msgstr "in \"invisible\" consumption taxes."
 #. placeholder {0}: countyPhrase(place.countyCode)
 #. placeholder {0}: layer.period
 #. placeholder {0}: newest.text
-#: src/features/elections/place/components/place-page.tsx:187
+#: src/features/elections/place/components/place-page.tsx:188
 #: src/features/national-budget/home/components/person-year.tsx:173
 #: src/features/private-companies/lib/company-analytics-text.ts:367
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:222
-#: src/features/public-institutions/components/public-institutions-head.tsx:175
+#: src/features/public-institutions/components/public-institutions-head.tsx:176
 #: src/features/statistics/components/hub/hub-county-band.tsx:158
 #: src/features/statistics/components/uat-map/uat-map-series.ts:105
 msgid "în {0}"
@@ -35805,6 +35912,10 @@ msgstr "Active, but declared inactive by ANAF"
 #: src/features/campaigns/mos-craciun/components/santa-hero.tsx:61
 msgid "În funcțiune, o noapte pe an"
 msgstr "Active, one night a year"
+
+#: src/features/entity-groups/components/group-editor.tsx:158
+msgid "În grup"
+msgstr "In the group"
 
 #: src/features/private-companies/lib/company-analytics-states.ts:21
 msgid "în insolvență"
@@ -36489,6 +36600,7 @@ msgstr "Try another legislature, another chamber or another committee type."
 #: src/features/challenges/components/analysis/connected/entity-connected-parts.tsx:104
 #: src/features/elections/catalog/catalog-parts.tsx:148
 #: src/features/elections/catalog/catalog-parts.tsx:166
+#: src/features/entity-groups/components/group-editor.tsx:195
 #: src/features/entity-groups/components/group-header.tsx:129
 #: src/features/entity-groups/components/group-messages.tsx:63
 #: src/features/justice/components/company-litigation.tsx:88
@@ -36715,10 +36827,6 @@ msgstr "Income vs Expenses"
 #: src/components/filters/MapFilter.tsx:247
 #~ msgid "Income/Expenses"
 #~ msgstr "Income/Expenses"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:94
-msgid "Incompatible series domains"
-msgstr "Incompatible series domains"
 
 #: src/features/elections/results/lib/race-words.ts:7
 msgid "incomplet"
@@ -37096,7 +37204,7 @@ msgstr "Initial budget credits"
 msgid "Initial commitment credits"
 msgstr "Initial commitment credits"
 
-#: src/features/parliament/components/member-detail-hero.tsx:160
+#: src/features/parliament/components/member-detail-hero.tsx:186
 msgid "Inițiale {initials}"
 msgstr "Initials {initials}"
 
@@ -37390,7 +37498,11 @@ msgstr "INS dataset options"
 msgid "INS frequency"
 msgstr "INS frequency"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:436
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:67
+msgid "INS has no value for some places."
+msgstr "INS has no value for some places."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:55
 msgid "INS has no values for this selection."
 msgstr "INS has no values for this selection."
 
@@ -37441,7 +37553,7 @@ msgid "INS publică acest indicator pe județe, nu pe localități."
 msgstr "INS publishes this indicator by county, not by locality."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:89
-#: src/features/map-viewer/model/map-viewer-source.ts:18
+#: src/features/map-viewer/model/map-viewer-source.ts:19
 msgid "INS series"
 msgstr "INS series"
 
@@ -37532,7 +37644,7 @@ msgstr "The company’s CAEN entries in the edition are complete."
 #~ msgid "Înscrierile din registru au stări diferite; toate sunt listate în secțiunea Registru, niciuna nu e aleasă."
 #~ msgstr "The register entries have differing statuses; all are listed in the Register section, none is chosen."
 
-#: src/features/elections/place/components/place-page.tsx:336
+#: src/features/elections/place/components/place-page.tsx:337
 msgid "Înscriși"
 msgstr "Registered"
 
@@ -37567,7 +37679,7 @@ msgstr "Registered: {0}"
 msgid "înscriși pe liste: nu e în date"
 msgstr "on the lists: not in the data"
 
-#: src/features/elections/place/components/place-page.tsx:405
+#: src/features/elections/place/components/place-page.tsx:406
 msgid "Înscrișii nu numără aceeași populație la toate alegerile (liste permanente, suplimentare), așa că o rată calculată din ei nu ar fi comparabilă."
 msgstr "The registered voters do not count the same population at every election (permanent rolls, supplementary rolls), so a rate computed from them would not be comparable."
 
@@ -37914,7 +38026,7 @@ msgstr "public institutions"
 #: src/components/sidebar/nav-main.tsx:67
 #: src/features/challenges/components/analysis/challenge-entity-analysis-header.tsx:349
 #: src/features/landing/lib/landing-groups.ts:95
-#: src/features/public-institutions/components/public-institutions-head.tsx:195
+#: src/features/public-institutions/components/public-institutions-head.tsx:196
 msgid "Instituții publice"
 msgstr "Public institutions"
 
@@ -37992,7 +38104,8 @@ msgstr "The institutions with the most revenue"
 msgid "Instituțiile din {where}, județul firmei, au cumpărat {share} din valoarea vânzărilor ei directe; restul, cele din {others}."
 msgstr "Institutions in {where}, the firm’s county, bought {share} of the value of its direct sales; the rest, those in {others}."
 
-#: src/features/entity-groups/components/group-members.tsx:102
+#: src/features/entity-groups/components/group-editor.tsx:175
+#: src/features/entity-groups/components/group-members.tsx:104
 msgid "Instituțiile din grup"
 msgstr "Institutions in the group"
 
@@ -38314,7 +38427,7 @@ msgstr "The question does not match the published data (an unknown filter). Remo
 #: src/features/parliament/seo/parliament-head.ts:243
 #: src/features/private-companies/components/analytics/analytics-head.tsx:234
 #: src/features/procurement/components/analytics/analytics-controls.tsx:199
-#: src/features/public-institutions/components/public-institutions-head.tsx:114
+#: src/features/public-institutions/components/public-institutions-head.tsx:115
 msgid "Întrebări"
 msgstr "Questions"
 
@@ -38524,10 +38637,6 @@ msgstr "Dark"
 msgid "Invalid aggregated value"
 msgstr "Invalid aggregated value"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:98
-msgid "Invalid bins configuration"
-msgstr "Invalid bins configuration"
-
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:69
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:163
 #: src/lib/map-bins/bins.ts:257
@@ -38547,18 +38656,6 @@ msgstr "Invalid data detected in chart series"
 #~ msgid "Invalid data series link"
 #~ msgstr "Invalid data series link"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:90
-msgid "Invalid filter parameters"
-msgstr "Invalid filter parameters"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:86
-msgid "Invalid filter rule"
-msgstr "Invalid filter rule"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:96
-msgid "Invalid grouped series"
-msgstr "Invalid grouped series"
-
 #: src/features/advanced-map-analytics/components/map-analytics-editor-page.tsx:431
 msgid "Invalid map configuration"
 msgstr "Invalid map configuration"
@@ -38570,10 +38667,6 @@ msgstr "Invalid map configuration"
 #: src/routes/share.$code.tsx:81
 msgid "Invalid or expired link"
 msgstr "Invalid or expired link"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:84
-msgid "Invalid row"
-msgstr "Invalid row"
 
 #: src/components/charts/components/ChartDataError.tsx:68
 msgid "Invalid X value"
@@ -38830,7 +38923,7 @@ msgstr "Join online"
 msgid "Join the campaign"
 msgstr "Join the campaign"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4577
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4520
 msgid "Join UATs, for example a metropolitan area, and see them as one place."
 msgstr "Join UATs, for example a metropolitan area, and see them as one place."
 
@@ -39092,6 +39185,10 @@ msgstr "{0} county"
 #: src/features/statistics/components/uat-map/uat-map-series.ts:42
 msgid "Județul {0}"
 msgstr "{0} County"
+
+#: src/features/parliament/components/member-election-link.tsx:15
+msgid "județul {county}"
+msgstr "{county} county"
 
 #: src/features/landing/components/budget-map/uat-info.tsx:47
 #: src/features/procurement/hooks/use-procurement-analytics.ts:323
@@ -40229,7 +40326,7 @@ msgstr "Romania's<0/>legislation"
 msgid "Legislație"
 msgstr "Legislation"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:379
+#: src/features/parliament/components/parliament-group-detail-page.tsx:380
 msgid "Legislatura"
 msgstr "Legislature"
 
@@ -40243,7 +40340,7 @@ msgstr "{0} legislature"
 #: src/features/parliament/components/committees-chambers-list.tsx:139
 #: src/features/parliament/components/committees-list-controls.tsx:164
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:695
-#: src/features/parliament/components/parliament-group-detail-page.tsx:295
+#: src/features/parliament/components/parliament-group-detail-page.tsx:296
 #: src/features/parliament/components/parliament-members-list-page.tsx:78
 msgid "Legislatura {legislature}"
 msgstr "{legislature} legislature"
@@ -40540,10 +40637,6 @@ msgstr "Link indisponibil"
 msgid "Link istoric indisponibil"
 msgstr "Link istoric indisponibil"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:97
-msgid "Link length limit"
-msgstr "Link length limit"
-
 #: src/features/advanced-map-datasets/components/series-note-dialog.tsx:121
 msgid "Link text"
 msgstr "Link text"
@@ -40831,7 +40924,7 @@ msgstr "The list of initiators contains only members of parliament."
 msgid "Lista de intervenții nu s-a încărcat."
 msgstr "The list of speeches did not load."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:478
+#: src/features/parliament/components/parliament-group-detail-page.tsx:479
 msgid "Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura {legislature}. Încearcă din nou în câteva momente."
 msgstr "We could not load the roster. The group may have held seats in the {legislature} parliamentary term. Try again in a few moments."
 
@@ -40916,6 +41009,10 @@ msgstr "Member list"
 #: src/features/procurement/lib/home-text.ts:115
 #~ msgid "Lista națională a contractelor atribuite vine în curând."
 #~ msgstr "The national list of contract awards is coming soon."
+
+#: src/features/entity-groups/components/group-editor.tsx:84
+msgid "Lista nu a adus nimic nou în grup."
+msgstr "The list added nothing new to the group."
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:246
 msgid "lista nu e încă preluată"
@@ -41145,8 +41242,8 @@ msgstr "Load the rest"
 msgid "Loading Academy"
 msgstr "Loading Academy"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3912
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4154
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3854
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4097
 msgid "Loading advanced map analytics..."
 msgstr "Loading advanced map analytics..."
 
@@ -41155,7 +41252,7 @@ msgid "Loading alert…"
 msgstr "Loading alert…"
 
 #: src/features/advanced-map-analytics/components/map-analysis-editor-view-loader.tsx:66
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4319
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4262
 msgid "Loading analytics data..."
 msgstr "Loading analytics data..."
 
@@ -41253,10 +41350,10 @@ msgstr "Loading lesson content..."
 msgid "Loading map editor..."
 msgstr "Loading map editor..."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3927
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3934
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4169
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4176
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3869
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3876
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4112
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4119
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:708
 #: src/features/entity-groups/components/group-map.tsx:51
 msgid "Loading map..."
@@ -41291,7 +41388,7 @@ msgstr "Loading reports…"
 msgid "Loading shared datasets..."
 msgstr "Loading shared datasets..."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4275
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4218
 msgid "Loading table data..."
 msgstr "Loading table data..."
 
@@ -41417,7 +41514,7 @@ msgstr "Local update"
 msgid "Locale"
 msgstr "Local"
 
-#: src/features/elections/place/components/place-page.tsx:300
+#: src/features/elections/place/components/place-page.tsx:301
 msgid "Locale · {date}"
 msgstr "Local elections · {date}"
 
@@ -41437,23 +41534,23 @@ msgstr "local elections {year}"
 msgid "Locale {year}"
 msgstr "Local elections {year}"
 
-#: src/features/elections/place/components/place-page.tsx:283
+#: src/features/elections/place/components/place-page.tsx:284
 msgid "Locale 2012"
 msgstr "Local 2012"
 
-#: src/features/elections/place/components/place-page.tsx:282
+#: src/features/elections/place/components/place-page.tsx:283
 msgid "Locale 2016"
 msgstr "Local 2016"
 
-#: src/features/elections/place/components/place-page.tsx:279
+#: src/features/elections/place/components/place-page.tsx:280
 msgid "Locale 2020"
 msgstr "Local 2020"
 
-#: src/features/elections/place/components/place-page.tsx:275
+#: src/features/elections/place/components/place-page.tsx:276
 msgid "Locale 2024"
 msgstr "Local 2024"
 
-#: src/features/elections/place/components/place-page.tsx:276
+#: src/features/elections/place/components/place-page.tsx:277
 msgid "Locale 2024, primarul general"
 msgstr "Local 2024, the general mayor"
 
@@ -41716,7 +41813,7 @@ msgid "Locuire"
 msgstr "Housing"
 
 #: src/features/entity-groups/components/group-header.tsx:147
-#: src/features/entity-groups/components/group-members.tsx:133
+#: src/features/entity-groups/components/group-members.tsx:136
 #: src/features/statistics/components/uat-map/uat-map-series.ts:112
 msgid "locuitori"
 msgstr "residents"
@@ -41922,10 +42019,6 @@ msgstr "lots {lotList}"
 msgid "Low"
 msgstr "Low"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:74
-msgid "Low coverage"
-msgstr "Low coverage"
-
 #: src/features/learning/components/interactive/opportunity-level.tsx:17
 msgid "Low opportunity"
 msgstr "Low opportunity"
@@ -42097,6 +42190,10 @@ msgstr "MAD robust z-score"
 #: src/features/national-budget/home/lib/home-format.ts:210
 msgid "mai"
 msgstr "May"
+
+#: src/features/entity-groups/components/group-editor.tsx:42
+msgid "Mai alege o instituție."
+msgstr "Choose one more institution."
 
 #: src/features/procurement/components/analytics/analytics-years.tsx:206
 msgid "Mai ales din e-licitație: comparați cu grijă."
@@ -42375,7 +42472,7 @@ msgstr "The majority needed to pass it."
 msgid "Make a copy"
 msgstr "Make a copy"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4674
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4617
 msgid "Make active"
 msgstr "Make active"
 
@@ -42425,39 +42522,43 @@ msgstr "Manage notifications"
 msgid "Manage your newsletter and alert subscriptions"
 msgstr "Manage your newsletter and alert subscriptions"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:311
+#: src/features/parliament/components/parliament-group-detail-page.tsx:312
 msgid "mandat"
 msgstr "mandate"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:308
+#: src/features/parliament/components/member-overview-tab.tsx:108
+msgid "Mandat acordat la nivel național, nu într-un județ"
+msgstr "Seat given nationally, not in a county"
+
+#: src/features/parliament/components/parliament-group-detail-page.tsx:309
 msgid "mandat activ"
 msgstr "active mandate"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:327
+#: src/features/parliament/components/parliament-group-detail-page.tsx:328
 msgid "mandat încheiat"
 msgstr "ended mandate"
 
-#: src/features/parliament/components/member-detail-hero.tsx:93
+#: src/features/parliament/components/member-detail-hero.tsx:94
 #: src/features/parliament/components/member-list-row.tsx:33
-#: src/features/parliament/components/member-overview-tab.tsx:86
-#: src/features/parliament/components/parliament-group-detail-page.tsx:110
+#: src/features/parliament/components/member-overview-tab.tsx:94
+#: src/features/parliament/components/parliament-group-detail-page.tsx:111
 #: src/features/parliament/components/parliament-members-list-rows.tsx:31
 msgid "Mandat încheiat"
 msgstr "Mandate ended"
 
-#: src/features/parliament/components/member-detail-hero.tsx:56
+#: src/features/parliament/components/member-detail-hero.tsx:57
 msgid "Mandat încheiat ({why})."
 msgstr "Mandate ended ({why})."
 
-#: src/features/parliament/components/member-detail-hero.tsx:54
+#: src/features/parliament/components/member-detail-hero.tsx:55
 msgid "Mandat încheiat la {when} ({why})."
 msgstr "Mandate ended on {when} ({why})."
 
-#: src/features/parliament/components/member-detail-hero.tsx:55
+#: src/features/parliament/components/member-detail-hero.tsx:56
 msgid "Mandat încheiat la {when}."
 msgstr "Mandate ended on {when}."
 
-#: src/features/parliament/components/member-detail-hero.tsx:57
+#: src/features/parliament/components/member-detail-hero.tsx:58
 msgid "Mandat încheiat."
 msgstr "Mandate ended."
 
@@ -42466,7 +42567,7 @@ msgid "Mandat neasociat unui profil"
 msgstr "Mandate not linked to a profile"
 
 #: src/features/elections/results/components/election-marks.tsx:33
-#: src/features/parliament/components/parliament-group-detail-page.tsx:312
+#: src/features/parliament/components/parliament-group-detail-page.tsx:313
 msgid "mandate"
 msgstr "mandates"
 
@@ -42485,7 +42586,7 @@ msgctxt "county picker: the number of mandates"
 msgid "Mandate"
 msgstr "Mandates"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:309
+#: src/features/parliament/components/parliament-group-detail-page.tsx:310
 msgid "mandate active"
 msgstr "active mandates"
 
@@ -42501,7 +42602,7 @@ msgstr "Mayoral mandates, 9 June 2024"
 msgid "Mandate în repartizarea finală"
 msgstr "Seats in the final allocation"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:327
+#: src/features/parliament/components/parliament-group-detail-page.tsx:328
 msgid "mandate încheiate"
 msgstr "ended mandates"
 
@@ -42550,7 +42651,7 @@ msgstr "The seats"
 msgid "Mandatele de primar și de consilier, județ cu județ."
 msgstr "Mayors and councillors, county by county."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:367
+#: src/features/parliament/components/parliament-group-detail-page.tsx:368
 msgid "Mandatele deținute în prezent de acest grup, în legislatura {legislature}."
 msgstr "The seats this group holds now, in the {legislature} parliamentary term."
 
@@ -42558,11 +42659,15 @@ msgstr "The seats this group holds now, in the {legislature} parliamentary term.
 msgid "Mandatele independenților sunt grupate pe o singură linie."
 msgstr "Independents' seats are grouped on a single line."
 
+#: src/features/parliament/components/member-election-link.tsx:41
+msgid "Mandatele minorităților naționale la alegerile din {day}"
+msgstr "The national minorities' seats in the election of {day}"
+
 #: src/features/elections/catalog/contest-figures.ts:104
 msgid "Mandatele nu sunt în date."
 msgstr "Mandates are not in the data."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:368
+#: src/features/parliament/components/parliament-group-detail-page.tsx:369
 msgid "Mandatele pe care fișa lor le atribuie acestui grup în legislatura {legislature}, inclusiv cele încheiate pe parcursul ei."
 msgstr "The seats whose record assigns them to this group in the {legislature} parliamentary term, including those that ended during it."
 
@@ -42660,8 +42765,8 @@ msgstr "Map description markdown editor"
 #~ msgid "Map Filters"
 #~ msgstr "Map Filters"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3920
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4162
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3862
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4105
 msgid "Map geometry is unavailable."
 msgstr "Map geometry is unavailable."
 
@@ -42687,7 +42792,7 @@ msgstr "Map interaction: On"
 msgid "Map name"
 msgstr "Map name"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4042
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3984
 msgid "Map panel"
 msgstr "Map panel"
 
@@ -43121,7 +43226,7 @@ msgid "Medium opportunity"
 msgstr "Medium opportunity"
 
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:242
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3274
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3216
 #: src/features/map-viewer/components/map-viewer-details.tsx:149
 #: src/features/map-viewer/components/map-viewer-details.tsx:164
 msgid "Members"
@@ -43160,7 +43265,7 @@ msgctxt "committee role"
 msgid "Membru"
 msgstr "Member"
 
-#: src/features/parliament/components/member-overview-tab.tsx:113
+#: src/features/parliament/components/member-overview-tab.tsx:127
 msgid "Membru al grupului parlamentar"
 msgstr "Member of the parliamentary group"
 
@@ -43193,7 +43298,7 @@ msgstr "Always"
 msgid "Mereu pornite"
 msgstr "Always on"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5069
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5012
 msgid "Merge UATs in this workspace"
 msgstr "Merge UATs in this workspace"
 
@@ -43621,6 +43726,8 @@ msgid "Minori și familie"
 msgstr "Minors and family"
 
 #: src/features/elections/results/lib/chamber.ts:26
+#: src/features/parliament/components/member-overview-tab.tsx:107
+#: src/features/parliament/components/parliament-group-detail-page.tsx:102
 msgid "Minoritățile naționale"
 msgstr "National minorities"
 
@@ -43644,14 +43751,6 @@ msgstr "National minorities"
 msgid "Missing"
 msgstr "Missing"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:101
-msgid "Missing active bins preset"
-msgstr "Missing active bins preset"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:88
-msgid "Missing active series"
-msgstr "Missing active series"
-
 #: src/features/learning/hooks/use-learning-progress.tsx:1267
 msgid "Missing content id"
 msgstr "Missing content id"
@@ -43660,38 +43759,14 @@ msgstr "Missing content id"
 msgid "Missing data"
 msgstr "Missing data"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:78
-msgid "Missing dataset code"
-msgstr "Missing dataset code"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:70
-msgid "Missing dependency"
-msgstr "Missing dependency"
-
 #: src/components/classification-explorer/ClassificationDescription.tsx:30
 #: src/components/classification-explorer/ClassificationDescription.tsx:39
 msgid "Missing description"
 msgstr "Missing description"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:87
-msgid "Missing filter source series"
-msgstr "Missing filter source series"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:95
-msgid "Missing grouping"
-msgstr "Missing grouping"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:79
-msgid "Missing INS dataset"
-msgstr "Missing INS dataset"
-
 #: src/features/learning/hooks/use-learning-progress.tsx:1909
 msgid "Missing path id"
 msgstr "Missing path id"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:77
-msgid "Missing population data"
-msgstr "Missing population data"
 
 #: src/features/advanced-map-analytics/group-workspace-import.ts:338
 msgid "Missing required cluster_id, anchor_uat_id, or merged_uat_ids CSV headers."
@@ -43711,14 +43786,6 @@ msgstr "Missing title"
 #: src/components/entities/views/ins-stats-view.tsx:1244
 msgid "Mixed"
 msgstr "Mixed"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:82
-msgid "Mixed INS units"
-msgstr "Mixed INS units"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:73
-msgid "Mixed units"
-msgstr "Mixed units"
 
 #: src/features/ngos/components/ngo-landing-page.tsx:277
 #~ msgid "MJ si SGG sunt afisate separat, nu ca identitate CUI"
@@ -43842,6 +43909,11 @@ msgstr "amends"
 #: src/features/parliament/components/parliament-members-list-rows.tsx:296
 msgid "Modifică filtrele sau caută alt nume."
 msgstr "Change the filters or search for another name."
+
+#: src/features/entity-groups/components/edit-group-sheet.tsx:50
+#: src/features/entity-groups/components/edit-group-sheet.tsx:134
+msgid "Modifică grupul"
+msgstr "Edit group"
 
 #: src/features/legal/lib/legal-vocabulary.ts:391
 msgid "modificare"
@@ -44158,7 +44230,7 @@ msgstr "Move “{name}”"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:421
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:219
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:186
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4693
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4636
 msgid "Move down"
 msgstr "Move down"
 
@@ -44167,11 +44239,11 @@ msgstr "Move down"
 msgid "Move Down"
 msgstr "Move Down"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5421
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5364
 msgid "Move earlier"
 msgstr "Move earlier"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5428
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5371
 msgid "Move later"
 msgstr "Move later"
 
@@ -44197,7 +44269,7 @@ msgstr "Move right"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:404
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:208
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel.tsx:182
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4686
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4629
 msgid "Move up"
 msgstr "Move up"
 
@@ -44339,17 +44411,14 @@ msgstr "Did not file"
 #: src/components/entities/views/ins-stats-view.formatters.ts:161
 #: src/components/entities/views/ins-stats-view.presentation.tsx:257
 #: src/components/entities/views/ins-stats-view.presentation.tsx:286
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:46
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:47
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
 #: src/components/maps/MapLegend.tsx:23
 #: src/components/maps/utils.ts:141
 #: src/components/maps/utils.ts:165
 #: src/components/maps/utils.ts:194
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:250
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:338
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3282
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3368
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3224
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3310
 msgid "N/A"
 msgstr "N/A"
 
@@ -44510,8 +44579,8 @@ msgid "Neafiliat"
 msgstr "Unaffiliated"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:74
-msgid "Neales"
-msgstr "Not elected"
+#~ msgid "Neales"
+#~ msgstr "Not elected"
 
 #: src/features/parliament/components/vote-member-result-card.tsx:122
 msgid "Neasociat unui profil"
@@ -44853,7 +44922,7 @@ msgstr "New data series – Transparenta.eu"
 #~ msgid "New export overdue"
 #~ msgstr "New export overdue"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4533
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4476
 msgid "New groups"
 msgstr "New groups"
 
@@ -45155,6 +45224,10 @@ msgstr "no entry has a value"
 #: src/features/justice/components/hub/justice-court-search.tsx:93
 msgid "Nicio instanță cu acest nume. Încearcă un oraș sau un județ."
 msgstr "No court by that name. Try a city or a county."
+
+#: src/features/entity-groups/components/group-editor.tsx:200
+msgid "Nicio instituție aleasă încă."
+msgstr "No institution chosen yet."
 
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:257
 msgid "Nicio instituție în această selecție."
@@ -45710,7 +45783,7 @@ msgstr "No matching county."
 msgid "Niciun loc în lista servită."
 msgstr "No seats in the served list."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:497
+#: src/features/parliament/components/parliament-group-detail-page.tsx:498
 #: src/features/parliament/components/parliament-members-list-rows.tsx:295
 msgid "Niciun mandat nu corespunde filtrelor alese."
 msgstr "No mandate matches the chosen filters."
@@ -46022,15 +46095,14 @@ msgstr "No"
 msgid "No active notifications"
 msgstr "No active notifications"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:100
 #: src/features/map-viewer/components/map-viewer-legend.tsx:142
 msgid "No active series"
 msgstr "No active series"
 
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:256
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3287
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3976
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4220
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3229
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3918
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4163
 msgid "No active series selected."
 msgstr "No active series selected."
 
@@ -46188,7 +46260,7 @@ msgstr "no data"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:527
 #: src/features/advanced-map-datasets/components/dataset-editor-map-preview.tsx:34
 #: src/features/map-viewer/components/map-viewer-details.tsx:194
-#: src/features/map-viewer/map/map-viewer-layers.ts:87
+#: src/features/map-viewer/map/map-viewer-layers.ts:86
 #: src/lib/map-bins/bins.ts:468
 #: src/schemas/advanced-map-analytics.ts:683
 msgid "No data"
@@ -46203,7 +46275,7 @@ msgstr "No data available"
 msgid "No Data Available"
 msgstr "No Data Available"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4287
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4230
 msgid "No data available for table."
 msgstr "No data available for table."
 
@@ -46227,7 +46299,7 @@ msgstr "No data available to display commitment evolution."
 msgid "No data available to display financial evolution."
 msgstr "No data available to display financial evolution."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:392
+#: src/features/map-viewer/map/map-viewer-layers.ts:391
 msgid "no data for some members"
 msgstr "no data for some members"
 
@@ -46273,10 +46345,6 @@ msgstr "No dataset selected yet."
 msgid "No datasets match your current filters."
 msgstr "No datasets match your current filters."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:93
-msgid "No defined values"
-msgstr "No defined values"
-
 #: src/lib/map-series/value-filters.ts:798
 msgid "No defined values are available in the selected UAT scope."
 msgstr "No defined values are available in the selected UAT scope."
@@ -46307,7 +46375,7 @@ msgid "No distinct outliers found. Try adjusting filters."
 msgstr "No distinct outliers found. Try adjusting filters."
 
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:343
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3373
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3315
 msgid "No enabled series"
 msgstr "No enabled series"
 
@@ -46315,7 +46383,7 @@ msgstr "No enabled series"
 msgid "No enabled series data available to display."
 msgstr "No enabled series data available to display."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4283
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4226
 msgid "No enabled series."
 msgstr "No enabled series."
 
@@ -46335,15 +46403,11 @@ msgstr "No favorites yet"
 msgid "No filled UAT matches."
 msgstr "No filled UAT matches."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:89
-msgid "No filter matches"
-msgstr "No filter matches"
-
 #: src/components/charts/components/filters-details/ChartFiltersOverview.tsx:45
 #~ msgid "No Filters Applied"
 #~ msgstr "No Filters Applied"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5139
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5082
 msgid "No group items match this search."
 msgstr "No group items match this search."
 
@@ -46367,17 +46431,9 @@ msgstr "No indicator in this group has an observation for the same period as the
 msgid "No INS filters configured."
 msgstr "No INS filters configured."
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:80
-msgid "No INS observations"
-msgstr "No INS observations"
-
 #: src/lib/ins-chart-series-utils.ts:216
 msgid "No INS observations match this selection."
 msgstr "No INS observations match this selection."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:81
-msgid "No INS values by SIRUTA code"
-msgstr "No INS values by SIRUTA code"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:142
 msgid "No issues found"
@@ -46423,11 +46479,11 @@ msgstr "No matching years found to update."
 msgid "No maximum"
 msgstr "No maximum"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4643
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4586
 msgid "No merged UAT groups"
 msgstr "No merged UAT groups"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5135
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5078
 msgid "No merged UAT groups in this workspace."
 msgstr "No merged UAT groups in this workspace."
 
@@ -46607,7 +46663,7 @@ msgstr "No UAT matches “{query}”."
 msgid "No UAT matches."
 msgstr "No UAT matches."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5454
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5397
 msgid "No UATs in {groupLabel}."
 msgstr "No UATs in {groupLabel}."
 
@@ -46622,10 +46678,6 @@ msgstr "No unusual value: all lie between the fences."
 #: src/features/map-analysis/components/unusual-section.tsx:87
 msgid "No unusual value: all the values above zero lie between the fences."
 msgstr "No unusual value: all the values above zero lie between the fences."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:103
-msgid "No values to classify"
-msgstr "No values to classify"
 
 #: src/components/charts/components/chart-config/FilterBulkEdit.tsx:98
 msgid "No values to replace"
@@ -46645,7 +46697,7 @@ msgstr "No versions yet."
 msgid "no visible relationship"
 msgstr "no visible relationship"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:32
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:50
 msgid "No warnings."
 msgstr "No warnings."
 
@@ -46706,7 +46758,7 @@ msgstr "Non-treasury payments"
 msgid "none"
 msgstr "none"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3431
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3373
 msgid "None"
 msgstr "None"
 
@@ -46915,6 +46967,10 @@ msgstr "The source's notes:"
 #: src/features/map-viewer/components/map-viewer-legend.tsx:29
 msgid "Notes"
 msgstr "Notes"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
+msgid "Notes about the data"
+msgstr "Notes about the data"
 
 #: src/components/charts/components/chart-config/SeriesToolbar.tsx:18
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:1682
@@ -47257,7 +47313,7 @@ msgstr "We could not read the indicators per inhabitant."
 msgid "Nu am putut citi lista alegerilor. Reîncearcă peste câteva secunde."
 msgstr "We could not read the list of elections. Try again in a few seconds."
 
-#: src/features/elections/place/components/place-page.tsx:393
+#: src/features/elections/place/components/place-page.tsx:394
 msgid "Nu am putut citi localitatea. Reîncearcă peste câteva secunde."
 msgstr "We could not read the locality. Try again in a few seconds."
 
@@ -47274,11 +47330,11 @@ msgstr "We couldn’t read the mandates."
 msgid "Nu am putut citi mandatele. Reîncearcă peste câteva secunde."
 msgstr "We could not read the seats. Try again in a few seconds."
 
-#: src/features/elections/place/components/place-page.tsx:479
+#: src/features/elections/place/components/place-page.tsx:480
 msgid "Nu am putut citi prezența la prezidențialele și europarlamentarele anterioare."
 msgstr "We couldn't read the turnout at the earlier presidential and European elections."
 
-#: src/features/elections/place/components/place-page.tsx:480
+#: src/features/elections/place/components/place-page.tsx:481
 msgid "Nu am putut citi prezența la referendumuri."
 msgstr "We couldn't read the referendum turnout."
 
@@ -47289,7 +47345,7 @@ msgstr "We could not read the turnout by county."
 
 #: src/features/elections/analytics/components/prezenta-view.tsx:70
 #: src/features/elections/analytics/components/referendum-view.tsx:249
-#: src/features/elections/place/components/place-page.tsx:478
+#: src/features/elections/place/components/place-page.tsx:479
 msgid "Nu am putut citi prezența."
 msgstr "We could not read the turnout."
 
@@ -47324,7 +47380,7 @@ msgstr "Could not read and verify the INS observations. Try loading them again."
 msgid "Nu am putut citi starea registrului comerțului; datele de registru nu sunt afișate."
 msgstr "We could not read the state of the trade register; the register data is not shown."
 
-#: src/features/entity-groups/components/group-members.tsx:143
+#: src/features/entity-groups/components/group-members.tsx:146
 msgid "Nu am putut citi sumele instituțiilor din grup."
 msgstr "We could not read the amounts of the institutions in the group."
 
@@ -47332,7 +47388,7 @@ msgstr "We could not read the amounts of the institutions in the group."
 msgid "Nu am putut citi veniturile și cheltuielile grupului."
 msgstr "We could not read the group's revenue and spending."
 
-#: src/features/elections/place/components/place-page.tsx:141
+#: src/features/elections/place/components/place-page.tsx:142
 msgid "Nu am putut citi voturile."
 msgstr "We couldn't read the votes."
 
@@ -47612,7 +47668,7 @@ msgstr "Did not vote"
 msgid "nu avem acoperirea tuturor camerelor pentru această zi"
 msgstr "we do not cover every chamber for this day"
 
-#: src/features/elections/place/components/place-page.tsx:393
+#: src/features/elections/place/components/place-page.tsx:394
 msgid "Nu avem alegeri pentru această localitate."
 msgstr "We have no elections for this locality."
 
@@ -47660,7 +47716,7 @@ msgstr "We have no votes for this day. The vote register does not cover every ye
 msgid "Nu avem voturile pe partide și județe pentru această alegere."
 msgstr "A county breakdown of votes by party is unavailable for this election."
 
-#: src/features/elections/place/components/place-page.tsx:348
+#: src/features/elections/place/components/place-page.tsx:349
 msgid "nu e dată"
 msgstr "not given"
 
@@ -48489,9 +48545,17 @@ msgstr "The companies’ names could not be read just now: the companies appear 
 msgid "Numele firmelor și anii lor nu s-au putut citi acum: firmele apar cu codul fiscal."
 msgstr "The firms' names and years could not be read just now: the firms show with their tax code."
 
+#: src/features/entity-groups/components/group-editor.tsx:234
+msgid "Numele grupului (opțional)"
+msgstr "Group name (optional)"
+
 #: src/features/ngos/organization/components/profile-parts.tsx:416
 msgid "Numele în registru"
 msgstr "Name in the registry"
+
+#: src/features/entity-groups/components/group-editor.tsx:193
+msgid "Numele nu s-au putut citi."
+msgstr "The names could not be loaded."
 
 #. placeholder {0}: directory?.editionId ?? '—'
 #. placeholder {1}: source?.editionId ?? '—'
@@ -49482,7 +49546,7 @@ msgstr "Open floating entity search"
 msgid "Open full table"
 msgstr "Open full table"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5352
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5295
 msgid "Open group menu"
 msgstr "Open group menu"
 
@@ -49582,11 +49646,11 @@ msgstr "Open the UAT page"
 #~ msgid "Open title source"
 #~ msgstr "Open title source"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5409
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5352
 msgid "Open UAT menu"
 msgstr "Open UAT menu"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5038
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4981
 msgid "Open workspace menu"
 msgstr "Open workspace menu"
 
@@ -49909,7 +49973,7 @@ msgstr "Ordered by the {year} headcount."
 msgid "Ordonate după rezultatul net din {year}, de la cel mai mic."
 msgstr "Ordered by the {year} net result, lowest first."
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:254
+#: src/features/public-institutions/components/public-institutions-head.tsx:255
 msgid "Ordonator principal"
 msgstr "Main authorising officer"
 
@@ -50531,7 +50595,7 @@ msgstr "Through the end of {0}:"
 msgid "Până la următoarea actualizare a datelor, valorile contractelor includ și plafoanele unor acorduri-cadru din e-licitatie, care nu sunt cumpărături."
 msgstr "Until the next data update, contract values also include the ceilings of some e-licitatie framework agreements, which are not purchases."
 
-#: src/features/advanced-map-analytics/components/map-panel-top.tsx:117
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:130
 msgid "Panel"
 msgstr "Panel"
 
@@ -50584,7 +50648,7 @@ msgstr "Parent Categories"
 #: src/features/legal/lib/analytics-labels.ts:114
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:516
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:669
-#: src/features/parliament/components/parliament-group-detail-page.tsx:268
+#: src/features/parliament/components/parliament-group-detail-page.tsx:269
 #: src/features/parliament/components/parliament-group-detail-skeleton.tsx:43
 #: src/features/parliament/components/parliament-load-error-page.tsx:118
 #: src/features/parliament/components/parliament-main-head.tsx:165
@@ -50623,7 +50687,7 @@ msgstr "parliamentary {year}"
 msgid "Parlamentare {year}"
 msgstr "Parliamentary {year}"
 
-#: src/features/elections/place/components/place-page.tsx:278
+#: src/features/elections/place/components/place-page.tsx:279
 msgid "Parlamentare 2020"
 msgstr "Parliamentary 2020"
 
@@ -50636,7 +50700,7 @@ msgstr "Parliamentary 2020: the votes for {0} are marked in the source as differ
 msgid "parlamentare 2024"
 msgstr "parliamentary 2024"
 
-#: src/features/elections/place/components/place-page.tsx:273
+#: src/features/elections/place/components/place-page.tsx:274
 msgid "Parlamentare 2024"
 msgstr "Parliamentary 2024"
 
@@ -50668,7 +50732,7 @@ msgstr "European Parliament"
 msgid "Parlamentul European, % din voturi, 2007–2024"
 msgstr "European Parliament, % of the votes, 2007–2024"
 
-#: src/features/elections/place/components/place-page.tsx:468
+#: src/features/elections/place/components/place-page.tsx:469
 msgid "Parlamentul European, 2007–2024"
 msgstr "European Parliament, 2007–2024"
 
@@ -50689,7 +50753,7 @@ msgstr "Romania's Parliament: votes, bills and members"
 msgid "Parlamentul votat în 2024"
 msgstr "The Parliament elected in 2024"
 
-#: src/features/elections/place/components/place-page.tsx:449
+#: src/features/elections/place/components/place-page.tsx:450
 msgid "Parlamentul, 2020–2024"
 msgstr "Parliament, 2020–2024"
 
@@ -50701,7 +50765,7 @@ msgstr "Romanian<0/>Parliament"
 #~ msgid "Parser"
 #~ msgstr "Parser"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:419
+#: src/features/map-viewer/model/map-viewer-warnings.ts:38
 msgid "Part of this series could not be calculated."
 msgstr "Part of this series could not be calculated."
 
@@ -50845,10 +50909,6 @@ msgstr "partial"
 #: src/components/provenance/source-provenance.tsx:63
 #~ msgid "Parțial"
 #~ msgstr "Parțial"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:83
-msgid "Partial coverage with sample INS data"
-msgstr "Partial coverage with sample INS data"
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1433
 msgid "Partial history"
@@ -51461,7 +51521,7 @@ msgstr "per resident"
 
 #: src/features/budget-map/components/map-page.tsx:179
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:151
-#: src/features/public-institutions/components/public-institutions-head.tsx:241
+#: src/features/public-institutions/components/public-institutions-head.tsx:242
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:274
 #: src/features/public-institutions/lib/public-institutions-text.ts:149
 msgid "Pe locuitor"
@@ -51667,7 +51727,7 @@ msgstr "pensioners"
 msgid "Pensions (CAS), Health (CASS)"
 msgstr "Pensions (CAS), Health (CASS)"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:213
+#: src/features/public-institutions/components/public-institutions-head.tsx:214
 #: src/features/public-institutions/lib/public-institutions-text.ts:70
 msgid "pentru"
 msgstr "on"
@@ -51928,7 +51988,7 @@ msgstr "For the firm: in {year} it won {contracts}, all from this institution."
 msgid "Pentru firmă: în {year} a câștigat un singur contract, de la această instituție."
 msgstr "For the firm: in {year} it won a single contract, from this institution."
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:515
+#: src/features/parliament/components/parliament-group-detail-page.tsx:516
 msgid "Pentru legislatura {legislature} sunt afișate mandatele pe care fișa lor le atribuie acestui grup, inclusiv cele încheiate pe parcursul legislaturii. Fișa reține o singură apartenență per mandat, așa că un parlamentar care a schimbat grupul în cursul legislaturii apare o singură dată, la grupul din fișă — nu la fiecare grup pe care l-a reprezentat."
 msgstr "For the {legislature} parliamentary term, the list shows the seats whose record assigns them to this group, including those that ended during the term. The record keeps one group per seat, so a member who changed group during the term appears once, under the group in the record, not under every group they represented."
 
@@ -52132,10 +52192,6 @@ msgstr "Period"
 #: src/components/charts/components/series-config/SeriesFilter.tsx:805
 msgid "Period Growth"
 msgstr "Period Growth"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:75
-msgid "Period growth ignored"
-msgstr "Period growth ignored"
 
 #: src/components/filters/period-filter/PeriodFilter.tsx:403
 msgid "Period Type"
@@ -52416,7 +52472,7 @@ msgstr "Pin the current release ({activeId})"
 msgid "Pinned to release {0}."
 msgstr "Pinned to release {0}."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4517
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4460
 msgid "Places"
 msgstr "Places"
 
@@ -52862,7 +52918,7 @@ msgstr "Shares use the published percentages or the total valid votes of the sam
 #~ msgid "Ponderile în PIB pentru {0} nu sunt disponibile în datele noastre."
 #~ msgstr "GDP shares for {0} aren't available in our data."
 
-#: src/features/elections/place/components/place-page.tsx:153
+#: src/features/elections/place/components/place-page.tsx:154
 msgid "Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului."
 msgstr "The shares are missing: the source does not compute them from the place's valid votes."
 
@@ -52989,7 +53045,7 @@ msgstr "Population, jobs and pay, education, health"
 #: src/components/maps/HeatmapDataTable.tsx:245
 #: src/components/maps/HeatmapDataTable.tsx:483
 #: src/components/maps/utils.ts:163
-#: src/features/map-viewer/model/map-viewer-source.ts:20
+#: src/features/map-viewer/model/map-viewer-source.ts:21
 #: src/lib/ins/ins-metric-registry.ts:21
 #: src/lib/ins/ins-metric-registry.ts:27
 #: src/routes/entity-analytics.lazy.tsx:241
@@ -53031,7 +53087,8 @@ msgstr "Population grid: Off"
 msgid "Population grid: On"
 msgstr "Population grid: On"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:430
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:39
+#: src/features/map-viewer/model/map-viewer-warnings.ts:49
 msgid "Population is missing for some UATs."
 msgstr "Population is missing for some UATs."
 
@@ -53187,7 +53244,7 @@ msgstr "The Portal also lists newer versions, the latest: {label}. They are not 
 msgid "Portret"
 msgstr "Portrait"
 
-#: src/features/parliament/components/member-detail-hero.tsx:151
+#: src/features/parliament/components/member-detail-hero.tsx:177
 msgid "Portret {memberName}"
 msgstr "Portrait of {memberName}"
 
@@ -53266,17 +53323,21 @@ msgstr "PostHog"
 msgid "Posturi ocupate (S)"
 msgstr "Occupied posts (S)"
 
-#: src/features/parliament/components/member-overview-tab.tsx:90
+#: src/features/parliament/components/member-overview-tab.tsx:98
 msgid "Posturi, roluri și afilieri înregistrate pentru acest mandat."
 msgstr "Posts, roles and affiliations recorded for this mandate."
 
-#: src/features/parliament/components/member-overview-tab.tsx:91
+#: src/features/parliament/components/member-overview-tab.tsx:99
 msgid "Posturi, roluri, afiliere la grup parlamentar și alte informații relevante."
 msgstr "Posts, roles, parliamentary group and other relevant information."
 
 #: src/features/legal/components/reader/act-text-about.tsx:71
 msgid "Pot exista modificări sau abrogări publicate după {changesLimit} care nu apar aici."
 msgstr "There may be amendments or repeals published after {changesLimit} that do not appear here."
+
+#: src/features/entity-groups/components/group-editor.tsx:161
+msgid "Poți lipi și o listă de CUI-uri."
+msgstr "You can also paste a list of CUIs."
 
 #: src/features/legal/components/legislation-guide.tsx:78
 #~ msgid "Poți răsfoi actele în <0>directorul de acte</0> și edițiile Monitorului Oficial în <1>directorul Monitorului</1>."
@@ -53589,7 +53650,7 @@ msgstr "County council president"
 msgid "Președintele României"
 msgstr "President of Romania"
 
-#: src/features/elections/place/components/place-page.tsx:457
+#: src/features/elections/place/components/place-page.tsx:458
 msgid "Președintele, 2000–2025"
 msgstr "President, 2000–2025"
 
@@ -53609,7 +53670,7 @@ msgstr "Present concrete arguments: comparisons with the previous year, with oth
 msgid "Present the arguments and evidence supporting the contestation…"
 msgstr "Present the arguments and evidence supporting the contestation…"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2393
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2320
 msgid "Preset deleted"
 msgstr "Preset deleted"
 
@@ -53754,7 +53815,7 @@ msgstr "turnout"
 #: src/features/elections/analytics/lib/analytics-views.ts:70
 #: src/features/elections/analytics/lib/analytics-views.ts:79
 #: src/features/elections/front-door/lib/front-door-map.ts:140
-#: src/features/elections/place/components/place-page.tsx:337
+#: src/features/elections/place/components/place-page.tsx:338
 msgid "Prezență"
 msgstr "Turnout"
 
@@ -53798,7 +53859,7 @@ msgstr "Turnout in each county in the presidential runoff of 18 May 2025, as the
 msgid "Prezența la celelalte alegeri nu s-a încărcat."
 msgstr "The turnout of the other elections did not load."
 
-#: src/features/elections/place/components/place-page.tsx:237
+#: src/features/elections/place/components/place-page.tsx:238
 msgid "Prezență la europarlamentare"
 msgstr "Turnout at the European election"
 
@@ -53859,7 +53920,7 @@ msgstr "Turnout, by county"
 msgid "Prezența, scrutin cu scrutin și pe județe"
 msgstr "Turnout, ballot by ballot and by county"
 
-#: src/features/elections/place/components/place-page.tsx:236
+#: src/features/elections/place/components/place-page.tsx:237
 msgid "Prezență, turul 2 al prezidențialelor"
 msgstr "Turnout, presidential runoff"
 
@@ -53903,19 +53964,19 @@ msgstr "Presidential {year}, round 1"
 msgid "Prezidențiale {year}, turul 2"
 msgstr "Presidential {year}, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:280
+#: src/features/elections/place/components/place-page.tsx:281
 msgid "Prezidențiale 2019, turul 2"
 msgstr "Presidential 2019, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:274
+#: src/features/elections/place/components/place-page.tsx:275
 msgid "Prezidențiale 2024, turul 1 (anulat)"
 msgstr "Presidential 2024, round 1 (annulled)"
 
-#: src/features/elections/place/components/place-page.tsx:272
+#: src/features/elections/place/components/place-page.tsx:273
 msgid "Prezidențiale 2025, turul 1"
 msgstr "Presidential 2025, round 1"
 
-#: src/features/elections/place/components/place-page.tsx:271
+#: src/features/elections/place/components/place-page.tsx:272
 msgid "Prezidențiale 2025, turul 2"
 msgstr "Presidential 2025, round 2"
 
@@ -53965,7 +54026,7 @@ msgstr "First sale in SEAP"
 msgid "Primar"
 msgstr "Mayor"
 
-#: src/features/elections/place/components/place-page.tsx:300
+#: src/features/elections/place/components/place-page.tsx:301
 msgid "Primar · {date} (scrutin anulat)"
 msgstr "Mayor · {date} (annulled ballot)"
 
@@ -53973,7 +54034,7 @@ msgstr "Mayor · {date} (annulled ballot)"
 msgid "Primar general"
 msgstr "General mayor"
 
-#: src/features/elections/place/components/place-page.tsx:430
+#: src/features/elections/place/components/place-page.tsx:431
 msgid "Primar, {year}"
 msgstr "Mayor, {year}"
 
@@ -54009,7 +54070,7 @@ msgstr "Mayor"
 msgid "Primăria Polul Nord"
 msgstr "North Pole Town Hall"
 
-#: src/features/elections/place/components/place-page.tsx:420
+#: src/features/elections/place/components/place-page.tsx:421
 msgid "Primăria, 2012–2024"
 msgstr "The mayor, 2012–2024"
 
@@ -54096,7 +54157,7 @@ msgstr "City halls and the county council"
 msgid "Primăriile sunt numărate din voturi sau din mandatele declarate, cu tot cu turul doi și alegerile repetate; totalul publicat de sursă poate diferi cu câteva."
 msgstr "Mayoralties are counted from the votes or from the declared seats, runoffs and repeated elections included; the total published by the source may differ by a few."
 
-#: src/features/elections/place/components/place-page.tsx:420
+#: src/features/elections/place/components/place-page.tsx:421
 msgid "Primăriile, 2012–2024"
 msgstr "The mayors, 2012–2024"
 
@@ -54132,23 +54193,23 @@ msgstr "Mayors, the president, turnout and the European election, county by coun
 msgid "Primarul general"
 msgstr "General mayor"
 
-#: src/features/elections/place/components/place-page.tsx:420
+#: src/features/elections/place/components/place-page.tsx:421
 msgid "Primarul general și Consiliul General, 2024"
 msgstr "The general mayor and the General Council, 2024"
 
-#: src/features/elections/place/components/place-page.tsx:425
+#: src/features/elections/place/components/place-page.tsx:426
 msgid "Primarul general, 2024"
 msgstr "General mayor, 2024"
 
-#: src/features/elections/place/components/place-page.tsx:427
+#: src/features/elections/place/components/place-page.tsx:428
 msgid "Primarul general, 2024 (voturile din sector)"
 msgstr "General mayor, 2024 (the sector's votes)"
 
-#: src/features/elections/place/components/place-page.tsx:430
+#: src/features/elections/place/components/place-page.tsx:431
 msgid "Primarul sectorului, {year}"
 msgstr "Sector mayor, {year}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5398
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5341
 msgid "Primary UAT"
 msgstr "Primary UAT"
 
@@ -54336,7 +54397,7 @@ msgstr "through {0}"
 msgid "Prin ce bugete trec banii"
 msgstr "Which budgets the money goes through"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:253
+#: src/features/public-institutions/components/public-institutions-head.tsx:254
 msgid "Principal"
 msgstr "Main"
 
@@ -54532,8 +54593,8 @@ msgid "Procedurile sunt numărate de analiza SEAP, pe contractele de sine stăt�
 msgstr "Procedures are counted by the SEAP analysis, on the period's standalone contracts; framework agreements are counted separately, so their number can be under that of the contracts in the firm's list."
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:66
-msgid "Procent"
-msgstr "Share"
+#~ msgid "Procent"
+#~ msgstr "Share"
 
 #: src/features/statistics/components/comparison/comparison-result-band.tsx:143
 #: src/features/statistics/hooks/use-comparison-member-labels.ts:62
@@ -54570,8 +54631,8 @@ msgid "Procentele din venituri: calculat de Transparenta.eu."
 msgstr "Revenue shares: calculated by Transparenta.eu."
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:46
-msgid "Procentele și numărul de voturi reflectă rezultatul din circumscripția în care candidatul a concurat."
-msgstr "The shares and vote counts reflect the result in the constituency where the candidate stood."
+#~ msgid "Procentele și numărul de voturi reflectă rezultatul din circumscripția în care candidatul a concurat."
+#~ msgstr "The shares and vote counts reflect the result in the constituency where the candidate stood."
 
 #: src/features/legal/lib/analytics-notes-text.ts:67
 msgid "Procentele sunt calculate pe pagină din numărători."
@@ -55865,7 +55926,7 @@ msgstr "Error reports"
 msgid "rapoarte și comunicări"
 msgstr "reports and notices"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:246
+#: src/features/public-institutions/components/public-institutions-head.tsx:247
 msgid "Rapoartele"
 msgstr "The reports"
 
@@ -56384,7 +56445,7 @@ msgstr "Referendum {0}"
 msgid "referendum din {0}"
 msgstr "referendum of {0}"
 
-#: src/features/elections/place/components/place-page.tsx:245
+#: src/features/elections/place/components/place-page.tsx:246
 msgid "Referendum local · {date} · întrebarea {number}"
 msgstr "Local referendum · {date} · question {number}"
 
@@ -56393,7 +56454,7 @@ msgstr "Local referendum · {date} · question {number}"
 msgid "Referendum local {0}"
 msgstr "Local referendum {0}"
 
-#: src/features/elections/place/components/place-page.tsx:245
+#: src/features/elections/place/components/place-page.tsx:246
 msgid "Referendum național · {date} · întrebarea {number}"
 msgstr "National referendum · {date} · question {number}"
 
@@ -56408,7 +56469,7 @@ msgstr "The 1991 referendum is in the nationwide figures only. Local referendums
 #: src/features/elections/analytics/lib/analytics-views.ts:81
 #: src/features/elections/analytics/lib/map-ballots.ts:43
 #: src/features/elections/place/components/place-page.tsx:50
-#: src/features/elections/place/components/place-page.tsx:258
+#: src/features/elections/place/components/place-page.tsx:259
 msgid "Referendumuri"
 msgstr "Referendums"
 
@@ -56904,7 +56965,7 @@ msgstr "Reload the page"
 #: src/features/elections/catalog/referendum-validity-mark.tsx:17
 #: src/features/parliament/components/committees-chambers-list.tsx:199
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:459
-#: src/features/parliament/components/parliament-group-detail-page.tsx:485
+#: src/features/parliament/components/parliament-group-detail-page.tsx:486
 #: src/features/parliament/components/parliament-load-error-page.tsx:69
 #: src/features/parliament/components/parliament-load-error-page.tsx:166
 #: src/features/parliament/components/parliament-members-list-controls.tsx:236
@@ -57019,7 +57080,7 @@ msgstr "Remove condition"
 #~ msgid "Remove filter {label}"
 #~ msgstr "Remove filter {label}"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5443
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5386
 msgid "Remove from group"
 msgstr "Remove from group"
 
@@ -57043,8 +57104,8 @@ msgstr "Removed UAT and deleted the empty group."
 msgid "Removed UAT from group."
 msgstr "Removed UAT from group."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5063
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5364
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5006
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5307
 #: src/features/maps-hub/components/map-row.tsx:93
 msgid "Rename"
 msgstr "Rename"
@@ -57056,6 +57117,10 @@ msgstr "Rename the map"
 #: src/features/campaigns/mos-craciun/lib/santa-data.ts:23
 msgid "reni"
 msgstr "reindeer"
+
+#: src/features/entity-groups/components/edit-group-sheet.tsx:71
+msgid "Renunță"
+msgstr "Cancel"
 
 #: src/features/parliament/components/votes-register-page.tsx:95
 msgid "Renunță la ziua aleasă ({dayText})"
@@ -57091,7 +57156,7 @@ msgstr "Repair of personal goods"
 msgid "Reparații și întreținere"
 msgstr "Repairs and maintenance"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:347
+#: src/features/parliament/components/parliament-group-detail-page.tsx:348
 msgid "Repartiția voturilor exprimate de membrii grupului și cât de unit a votat, pe un interval mărginit de voturi."
 msgstr "How the group's members split their votes, and how united the group voted, over a limited span of votes."
 
@@ -57205,7 +57270,7 @@ msgstr "Reporting:"
 #~ msgid "Reprezentanți"
 #~ msgstr "Representatives"
 
-#: src/features/parliament/components/member-overview-tab.tsx:97
+#: src/features/parliament/components/member-overview-tab.tsx:58
 #: src/features/parliament/components/member-profile-skeleton.tsx:185
 msgid "Reprezentare"
 msgstr "Representation"
@@ -57729,7 +57794,6 @@ msgstr "result"
 
 #: src/features/elections/results/components/leaders-map.tsx:142
 #: src/features/ngos/organization/year-reading.ts:11
-#: src/features/parliament/components/member-alegeri-tab.tsx:72
 #: src/features/parliament/components/votes-register-filters.tsx:320
 #: src/features/statistics/components/comparison/comparison-result-band.tsx:140
 msgid "Rezultat"
@@ -57833,6 +57897,10 @@ msgstr "Results"
 msgid "Rezultatele acestei alegeri nu sunt încă în date."
 msgstr "The results of this election are not in the data yet."
 
+#: src/features/parliament/components/member-election-link.tsx:41
+msgid "Rezultatele alegerilor din {day}: {chamber}, {place}"
+msgstr "Results of the election of {day}: {chamber}, {place}"
+
 #: src/features/landing/lib/landing-groups.ts:146
 msgid "Rezultatele alegerilor, pe partide: voturi și prezență la fiecare scrutin."
 msgstr "Election results by party: votes and turnout for each contest."
@@ -57841,9 +57909,13 @@ msgstr "Election results by party: votes and turnout for each contest."
 msgid "Rezultatele căutării"
 msgstr "Search results"
 
+#: src/features/parliament/components/member-alegeri-tab.tsx:19
+msgid "Rezultatele de pe site arată voturile pe partide, alianțe și candidați independenți. Nu avem voturile fiecărui parlamentar în parte."
+msgstr "The results on this site show votes by party, alliance and independent candidate. We do not have the votes for each member."
+
 #: src/features/parliament/components/member-alegeri-tab.tsx:91
-msgid "Rezultatele electorale nu sunt încă integrate"
-msgstr "Election results are not yet included"
+#~ msgid "Rezultatele electorale nu sunt încă integrate"
+#~ msgstr "Election results are not yet included"
 
 #: src/features/elections/results/components/contest-sections.tsx:198
 #: src/features/elections/results/components/result-notes.tsx:23
@@ -57891,7 +57963,7 @@ msgstr "Results by office"
 msgid "Rezultatul"
 msgstr "The result"
 
-#: src/features/parliament/components/member-alegeri-tab.tsx:42
+#: src/features/parliament/components/member-alegeri-tab.tsx:18
 #: src/features/parliament/lib/member-detail-nav.ts:71
 #: src/features/parliament/lib/member-detail-nav.ts:89
 msgid "Rezultatul alegerilor"
@@ -57919,8 +57991,8 @@ msgid "Rezultatul dintr-un județ"
 msgstr "The result in one county"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:43
-msgid "Rezultatul electoral care a dus la mandatul actual al {memberName}."
-msgstr "The election result that gave {memberName} their current mandate."
+#~ msgid "Rezultatul electoral care a dus la mandatul actual al {memberName}."
+#~ msgstr "The election result that gave {memberName} their current mandate."
 
 #: src/features/elections/results/components/place-result-search.tsx:53
 msgid "Rezultatul în alt loc"
@@ -58617,8 +58689,8 @@ msgstr "Remove “{0}”"
 #: src/features/legal/components/analytics/analysis-head.tsx:116
 #: src/features/legal/components/analytics/analysis-head.tsx:118
 #: src/features/private-companies/components/analytics/analytics-head.tsx:73
-#: src/features/public-institutions/components/public-institutions-head.tsx:214
-#: src/features/public-institutions/components/public-institutions-head.tsx:278
+#: src/features/public-institutions/components/public-institutions-head.tsx:215
+#: src/features/public-institutions/components/public-institutions-head.tsx:283
 msgid "Scoate „{0}”"
 msgstr "Remove “{0}”"
 
@@ -58631,6 +58703,8 @@ msgid "Scoate „{title}” de la favorite"
 msgstr "Remove “{title}” from favourites"
 
 #. placeholder {0}: chip.label
+#. placeholder {0}: rowName(row)
+#: src/features/entity-groups/components/group-editor.tsx:219
 #: src/features/justice/components/analysis/analysis-head.tsx:130
 msgid "Scoate {0}"
 msgstr "Remove {0}"
@@ -58817,7 +58891,7 @@ msgstr "Scroll zoom: On"
 msgid "scrutin anulat"
 msgstr "ballot annulled"
 
-#: src/features/elections/place/components/place-page.tsx:146
+#: src/features/elections/place/components/place-page.tsx:147
 msgid "Scrutin anulat"
 msgstr "Annulled ballot"
 
@@ -59018,7 +59092,7 @@ msgstr "reading"
 msgid "Se citește lista…"
 msgstr "Reading the list…"
 
-#: src/features/elections/place/components/place-page.tsx:393
+#: src/features/elections/place/components/place-page.tsx:394
 msgid "Se citește localitatea…"
 msgstr "Reading the locality…"
 
@@ -59188,7 +59262,7 @@ msgstr "Loading the list of speeches"
 msgid "Se încarcă lista de ședințe"
 msgstr "Loading the list of sittings"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:451
+#: src/features/parliament/components/parliament-group-detail-page.tsx:452
 #: src/features/parliament/components/parliament-members-list-rows.tsx:274
 msgid "Se încarcă lista…"
 msgstr "Loading the list…"
@@ -59706,7 +59780,7 @@ msgstr "Search by name or code (ex: Agriculture, 43.00, ec:43.00)"
 msgid "Search by name or code (ex: Social assistance, 7.06, fn:7.06)"
 msgstr "Search by name or code (ex: Social assistance, 7.06, fn:7.06)"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5123
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5066
 msgid "Search by name, CUI, or SIRUTA"
 msgstr "Search by name, CUI, or SIRUTA"
 
@@ -59753,7 +59827,7 @@ msgstr "Search Entities"
 msgid "Search entities (ex: Municipiul Arad)"
 msgstr "Search entities (ex: Municipiul Arad)"
 
-#: src/components/entities/EntitySearch/index.tsx:36
+#: src/components/entities/EntitySearch/index.tsx:38
 #: src/components/entities/FloatingEntitySearch.tsx:97
 msgid "Search entities by name or CUI..."
 msgstr "Search entities by name or CUI..."
@@ -59787,7 +59861,7 @@ msgstr "Search funding sources"
 msgid "Search group or UAT"
 msgstr "Search group or UAT"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5124
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5067
 msgid "Search groups"
 msgstr "Search groups"
 
@@ -60012,7 +60086,7 @@ msgstr "Sector / creditor"
 msgid "sector al Bucureștiului"
 msgstr "a Bucharest sector"
 
-#: src/features/elections/place/components/place-page.tsx:187
+#: src/features/elections/place/components/place-page.tsx:188
 msgid "sector al Capitalei"
 msgstr "a sector of the Capital"
 
@@ -60520,7 +60594,7 @@ msgstr "Senate {year}"
 msgid "senator"
 msgstr "senator"
 
-#: src/features/parliament/components/member-overview-tab.tsx:53
+#: src/features/parliament/components/member-overview-tab.tsx:56
 msgid "senator ales pentru circumscripția {county}"
 msgstr "Senator elected for the {county} constituency"
 
@@ -60550,7 +60624,7 @@ msgstr "Senate 2024"
 #: src/features/parliament/components/bills-stages-rows.tsx:450
 #: src/features/parliament/components/member-contact-tab.tsx:40
 #: src/features/parliament/components/member-contact-tab.tsx:219
-#: src/features/parliament/components/member-detail-hero.tsx:86
+#: src/features/parliament/components/member-detail-hero.tsx:87
 #: src/features/parliament/components/member-profile-skeleton.tsx:89
 #: src/features/parliament/components/parliament-info-sheet.tsx:82
 #: src/features/parliament/lib/committee-format.ts:12
@@ -60561,7 +60635,7 @@ msgstr "Romanian Senate"
 msgid "Senatul, % din voturi, 1992–2024"
 msgstr "Senate, % of the votes, 1992–2024"
 
-#: src/features/elections/place/components/place-page.tsx:452
+#: src/features/elections/place/components/place-page.tsx:453
 msgid "Senatul, 2024"
 msgstr "Senate, 2024"
 
@@ -60692,7 +60766,6 @@ msgstr "break in series"
 msgid "serie recalculată după Recensământul 2021"
 msgstr "series recalculated after the 2021 Census"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:46
 #: src/features/map-viewer/components/map-viewer-controls.tsx:88
 msgid "Series"
 msgstr "Series"
@@ -60709,7 +60782,7 @@ msgstr "Series copied to clipboard"
 #~ msgid "Series coverage"
 #~ msgstr "Series coverage"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2383
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2310
 msgid "Series deleted"
 msgstr "Series deleted"
 
@@ -60910,7 +60983,7 @@ msgstr "Service published with its county only"
 
 #: src/features/parliament/components/parliament-agenda-detail-page.tsx:55
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:451
-#: src/features/parliament/components/parliament-group-detail-page.tsx:188
+#: src/features/parliament/components/parliament-group-detail-page.tsx:189
 msgid "Serviciul de date nu a răspuns. Încearcă din nou în câteva momente."
 msgstr "The data service did not respond. Try again in a few moments."
 
@@ -60972,7 +61045,7 @@ msgstr "Dataset not found"
 #~ msgid "Set fără dimensiune geografică."
 #~ msgstr "Dataset without a geographic dimension."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5435
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5378
 msgid "Set primary"
 msgstr "Set primary"
 
@@ -61277,7 +61350,7 @@ msgstr "Show less"
 #~ msgid "Show Less"
 #~ msgstr "Show Less"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4075
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4018
 msgid "Show Map Controls"
 msgstr "Show Map Controls"
 
@@ -61311,7 +61384,7 @@ msgstr "Show more"
 #~ msgid "Show More"
 #~ msgstr "Show More"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4547
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4490
 msgid "Show on"
 msgstr "Show on"
 
@@ -61355,11 +61428,11 @@ msgstr "Show spending"
 msgid "Show the group on the map"
 msgstr "Show the group on the map"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4655
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4598
 msgid "Show the groups “{displayLabel}” on the map"
 msgstr "Show the groups “{displayLabel}” on the map"
 
-#: src/features/advanced-map-analytics/components/map-panel-top.tsx:120
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:133
 msgid "Show the panel"
 msgstr "Show the panel"
 
@@ -61653,7 +61726,6 @@ msgstr "The only contract in {year} was won together with other winners, in a co
 msgid "Sinteză vizuală"
 msgstr "Sinteză vizuală"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:256
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:516
 #: src/features/advanced-map-datasets/components/dataset-public-page.tsx:168
@@ -62005,6 +62077,14 @@ msgstr "unemployment, institutions funded from their own revenue, national roads
 msgid "Șomajul, lună de lună"
 msgstr "Unemployment, month by month"
 
+#: src/features/map-viewer/model/map-viewer-warnings.ts:23
+msgid "Some budgets aren't on the map because they belong to a larger territory: a county, a region or Bucharest, which is drawn by sector."
+msgstr "Some budgets aren't on the map because they belong to a larger territory: a county, a region or Bucharest, which is drawn by sector."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:13
+msgid "Some budgets couldn't be matched to a place on the map."
+msgstr "Some budgets couldn't be matched to a place on the map."
+
 #: src/components/charts/components/ChartDataError.tsx:248
 msgid "Some data issues were automatically resolved"
 msgstr "Some data issues were automatically resolved"
@@ -62012,6 +62092,10 @@ msgstr "Some data issues were automatically resolved"
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2909
 msgid "Some display settings are not available on this page yet."
 msgstr "Some display settings are not available on this page yet."
+
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:38
+msgid "Some groups have no value because data is missing for some of their members."
+msgstr "Some groups have no value because data is missing for some of their members."
 
 #: src/components/entities/views/ins-stats-view.presentation.tsx:550
 msgid "Some indicators use the latest available period because the selected period had missing values."
@@ -62027,7 +62111,7 @@ msgstr "Some local values are invalid. Closing now will discard unsaved local ch
 msgid "Some periods are unavailable. Totals and calculations requiring them are not shown."
 msgstr "Some periods are unavailable. Totals and calculations requiring them are not shown."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:438
+#: src/features/map-viewer/model/map-viewer-warnings.ts:57
 msgid "Some rows of the uploaded data were skipped."
 msgstr "Some rows of the uploaded data were skipped."
 
@@ -62043,11 +62127,19 @@ msgstr "Some sectors do not have a December financial report."
 msgid "Some series are unavailable. Review the details before using this chart."
 msgstr "Some series are unavailable. Review the details before using this chart."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:421
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:44
+msgid "Some values could not be calculated: {places}."
+msgstr "Some values could not be calculated: {places}."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:40
 msgid "Some values could not be calculated."
 msgstr "Some values could not be calculated."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:423
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:43
+msgid "Some values divide by zero and are left out: {places}."
+msgstr "Some values divide by zero and are left out: {places}."
+
+#: src/features/map-viewer/model/map-viewer-warnings.ts:42
 msgid "Some values divide by zero and are left out."
 msgstr "Some values divide by zero and are left out."
 
@@ -62200,7 +62292,7 @@ msgstr "Source: "
 #~ msgid "Source: {0}"
 #~ msgstr "Source: {0}"
 
-#: src/features/map-viewer/model/map-viewer-source.ts:50
+#: src/features/map-viewer/model/map-viewer-source.ts:51
 msgid "Source: {sources} · Transparenta.eu"
 msgstr "Source: {sources} · Transparenta.eu"
 
@@ -62953,7 +63045,7 @@ msgstr "Clear invalid classifications before choosing other values."
 #: src/features/parliament/components/agenda-list-toolbar.tsx:140
 #: src/features/parliament/components/bills-stages-controls.tsx:312
 #: src/features/parliament/components/committees-chambers-list.tsx:215
-#: src/features/parliament/components/parliament-group-detail-page.tsx:460
+#: src/features/parliament/components/parliament-group-detail-page.tsx:461
 #: src/features/parliament/components/parliament-members-list-rows.tsx:279
 #: src/features/parliament/components/stenograme-controls.tsx:303
 #: src/features/parliament/components/stenograme-list-parts.tsx:146
@@ -62984,7 +63076,7 @@ msgstr "Clear the selection"
 msgid "Șterge teritoriul invalid"
 msgstr "Clear invalid territory"
 
-#: src/features/public-institutions/components/public-institutions-head.tsx:285
+#: src/features/public-institutions/components/public-institutions-head.tsx:290
 msgid "Șterge toate"
 msgstr "Clear all"
 
@@ -63662,7 +63754,7 @@ msgstr "The source does not establish the full list of competitors, but the vote
 
 #: src/features/elections/catalog/contest-figures.ts:77
 #: src/features/elections/catalog/election-contest-page.tsx:116
-#: src/features/elections/place/components/place-page.tsx:148
+#: src/features/elections/place/components/place-page.tsx:149
 msgid "Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament."
 msgstr "The source does not establish the full ballot roster. Reported votes are shown without a ranking."
 
@@ -64803,6 +64895,10 @@ msgstr "The copy link has expired or is not valid: you started an empty series."
 msgid "the current one"
 msgstr "the current one"
 
+#: src/features/advanced-map-analytics/utils/map-warning-lines.ts:47
+msgid "The data came with a warning that this page can’t explain yet."
+msgstr "The data came with a warning that this page can’t explain yet."
+
 #: src/features/procurement/components/procurement-error-state.tsx:69
 msgid "The data could not be loaded"
 msgstr "The data could not be loaded"
@@ -64900,7 +64996,7 @@ msgstr "The generated contestation needs a sender identity."
 msgid "The government planned to spend <0>{0}</0> on Infrastructure in {selectedYear}."
 msgstr "The government planned to spend <0>{0}</0> on Infrastructure in {selectedYear}."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:396
+#: src/features/map-viewer/map/map-viewer-layers.ts:395
 msgid "the group could not be calculated"
 msgstr "the group could not be calculated"
 
@@ -64912,7 +65008,7 @@ msgstr "The histogram's ranges"
 msgid "The INS aggregate cannot be represented as a finite value."
 msgstr "The INS aggregate cannot be represented as a finite value."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:433
+#: src/features/map-viewer/model/map-viewer-warnings.ts:52
 msgid "The INS dataset could not be found."
 msgstr "The INS dataset could not be found."
 
@@ -65054,7 +65150,7 @@ msgstr "The map preview uses only the persisted dataset state from the server."
 msgid "The map shows the values of a series: budget execution, INS statistics or one of your own."
 msgstr "The map shows the values of a series: budget execution, INS statistics or one of your own."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:455
+#: src/features/map-viewer/model/map-viewer-warnings.ts:74
 msgid "The map's colour classes could not be applied."
 msgstr "The map's colour classes could not be applied."
 
@@ -65062,7 +65158,7 @@ msgstr "The map's colour classes could not be applied."
 msgid "The map's filters do not apply to the analysis."
 msgstr "The map's filters do not apply to the analysis."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:442
+#: src/features/map-viewer/model/map-viewer-warnings.ts:61
 #: src/lib/map-series/value-filters.ts:228
 msgid "The map's filters leave out every UAT."
 msgstr "The map's filters leave out every UAT."
@@ -65314,7 +65410,7 @@ msgstr "The UAT {name} appears more than once"
 msgid "The unusual values, the farthest first"
 msgstr "The unusual values, the farthest first"
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:440
+#: src/features/map-viewer/model/map-viewer-warnings.ts:59
 msgid "The uploaded data has duplicate rows."
 msgstr "The uploaded data has duplicate rows."
 
@@ -65536,7 +65632,7 @@ msgstr "This is the person who signs the request on behalf of the association."
 msgid "This map does not exist or is no longer public."
 msgstr "This map does not exist or is no longer public."
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3778
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3720
 msgid "This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries."
 msgstr "This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries."
 
@@ -65600,7 +65696,7 @@ msgstr "This sectioned step has no sections to render."
 msgid "This series has no data in the selected years."
 msgstr "This series has no data in the selected years."
 
-#: src/features/map-viewer/map/map-viewer-layers.ts:426
+#: src/features/map-viewer/model/map-viewer-warnings.ts:45
 msgid "This series mixes different units."
 msgstr "This series mixes different units."
 
@@ -66002,7 +66098,7 @@ msgstr "all"
 #: src/features/parliament/components/bills-stages-tiles.tsx:79
 #: src/features/parliament/components/committees-list-controls.tsx:101
 #: src/features/parliament/components/committees-list-controls.tsx:101
-#: src/features/parliament/components/parliament-group-detail-page.tsx:438
+#: src/features/parliament/components/parliament-group-detail-page.tsx:439
 #: src/features/parliament/components/parliament-members-list-controls.tsx:157
 #: src/features/parliament/components/vote-individual-votes-section.tsx:91
 #: src/features/parliament/lib/agenda-format.ts:408
@@ -66027,7 +66123,7 @@ msgid "Toate"
 msgstr "All"
 
 #. placeholder {0}: members.length
-#: src/features/parliament/components/parliament-group-detail-page.tsx:438
+#: src/features/parliament/components/parliament-group-detail-page.tsx:439
 msgid "Toate ({0})"
 msgstr "All ({0})"
 
@@ -66353,7 +66449,7 @@ msgstr "Every company, in the companies analysis"
 msgid "Toate formele"
 msgstr "All forms"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:208
+#: src/features/parliament/components/parliament-group-detail-page.tsx:209
 #: src/features/parliament/components/vote-individual-votes-section.tsx:347
 #: src/features/parliament/components/vote-individual-votes-section.tsx:350
 msgid "Toate grupurile"
@@ -66594,7 +66690,7 @@ msgstr "All votes"
 msgid "Toate voturile zilei"
 msgstr "All the day's votes"
 
-#: src/features/elections/place/components/place-page.tsx:172
+#: src/features/elections/place/components/place-page.tsx:173
 msgid "Toate voturile, pe pagina cursei"
 msgstr "All the votes, on the race's page"
 
@@ -66651,14 +66747,6 @@ msgstr "Too few places with values in both series to measure how they relate: it
 #: src/features/map-analysis/components/relations-section.tsx:151
 msgid "Too few points for a trend."
 msgstr "Too few points for a trend."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:91
-msgid "Too few values"
-msgstr "Too few values"
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:102
-msgid "Too many bins"
-msgstr "Too many bins"
 
 #: src/features/agent/components/message-parts.tsx:45
 msgid "tool error"
@@ -66813,7 +66901,7 @@ msgstr "full text"
 #: src/features/procurement/components/profile/party-years-matrix.tsx:100
 #: src/features/procurement/components/profile/profile-time-charts.tsx:394
 #: src/features/public-institutions/components/public-institutions-figures.tsx:84
-#: src/features/public-institutions/components/public-institutions-head.tsx:240
+#: src/features/public-institutions/components/public-institutions-head.tsx:241
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:279
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/history.tsx:33
 msgid "Total"
@@ -67631,7 +67719,7 @@ msgstr "Type your answer..."
 #: src/components/maps/charts/UatDataCharts.tsx:103
 #: src/features/advanced-map-analytics/components/map-analytics-editor-header.tsx:94
 #: src/features/advanced-map-analytics/components/map-analytics-public-view-helpers.ts:208
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3236
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3178
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:514
 #: src/features/advanced-map-datasets/components/series-values-grid.tsx:120
 #: src/features/advanced-map-datasets/components/series-values-grid.tsx:161
@@ -67672,7 +67760,7 @@ msgstr "UAT Name"
 msgid "UAT Outliers"
 msgstr "UAT Outliers"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2411
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2338
 msgid "UAT removed from the group"
 msgstr "UAT removed from the group"
 
@@ -67687,7 +67775,7 @@ msgid "UAT: Yes"
 msgstr "UAT: Yes"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:1086
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4552
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4495
 #: src/features/map-analysis/stats/format.ts:132
 #: src/features/map-analysis/stats/format.ts:139
 #: src/features/map-viewer/components/map-viewer-table.tsx:530
@@ -68068,6 +68156,10 @@ msgstr "A flow over the fiscal year, in nominal lei."
 msgid "Un grup are nevoie de cel puțin două instituții publice."
 msgstr "A group needs at least two public institutions."
 
+#: src/features/entity-groups/components/group-editor.tsx:47
+msgid "Un grup poate avea cel mult {max} de instituții."
+msgstr "A group can have at most {max} institutions."
+
 #: src/features/entity-groups/components/group-messages.tsx:44
 msgid "Un grup poate avea cel mult {max} de instituții. Adresa are {count}."
 msgstr "A group can have at most {max} institutions. The address has {count}."
@@ -68361,10 +68453,6 @@ msgstr "Where the clients are"
 msgid "Unde sursele nu se potrivesc"
 msgstr "Where the sources disagree"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:71
-msgid "Undefined result"
-msgstr "Undefined result"
-
 #: src/features/map-analysis/stats/format.ts:83
 msgid "under {least}"
 msgstr "under {least}"
@@ -68612,7 +68700,7 @@ msgstr "Unknown"
 msgid "Unknown authority"
 msgstr "Unknown authority"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3131
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3073
 #: src/features/map-viewer/components/map-viewer-table.tsx:407
 msgid "Unknown county"
 msgstr "Unknown county"
@@ -68740,6 +68828,7 @@ msgstr "Untitled map"
 msgid "Untitled record"
 msgstr "Untitled record"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2864
 #: src/features/advanced-map-datasets/components/series-bar.tsx:113
 #: src/features/advanced-map-datasets/components/series-page.tsx:402
 #: src/features/advanced-map-datasets/components/series-page.tsx:678
@@ -68824,7 +68913,7 @@ msgstr "Upload your own figures by locality and draw them on a map. They stay pr
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:38
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils.ts:91
-#: src/features/map-viewer/model/map-viewer-source.ts:22
+#: src/features/map-viewer/model/map-viewer-source.ts:23
 msgid "Uploaded dataset"
 msgstr "Uploaded dataset"
 
@@ -70014,7 +70103,7 @@ msgstr "revenue"
 #: src/features/ngos/hub/ngo-money.tsx:32
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:189
 #: src/features/public-institutions/components/public-institutions-figures.tsx:80
-#: src/features/public-institutions/components/public-institutions-head.tsx:229
+#: src/features/public-institutions/components/public-institutions-head.tsx:230
 msgid "Venituri"
 msgstr "Revenue"
 
@@ -70467,6 +70556,14 @@ msgstr "See the procurement"
 msgid "Vezi achizițiile directe"
 msgstr "See the direct purchases"
 
+#: src/features/entity-groups/components/new-group-page.tsx:72
+msgid "Vezi bugetul"
+msgstr "See the budget"
+
+#: src/features/entity-groups/components/new-group-page.tsx:73
+msgid "Vezi bugetul grupului"
+msgstr "See the group's budget"
+
 #: src/features/parliament/lib/stenogram-presentation.ts:114
 msgid "Vezi captura sursă ({host})"
 msgstr "See the source capture ({host})"
@@ -70580,7 +70677,7 @@ msgstr "See the enterprises"
 #~ msgid "Vezi legea pe {nearest}"
 #~ msgstr "See the {nearest} law"
 
-#: src/features/parliament/components/parliament-group-detail-page.tsx:223
+#: src/features/parliament/components/parliament-group-detail-page.tsx:224
 msgid "Vezi legislatura {LATEST_LEGISLATURE}"
 msgstr "View the {LATEST_LEGISLATURE} parliamentary term"
 
@@ -71096,8 +71193,8 @@ msgid "Voturi nule"
 msgstr "Invalid votes"
 
 #: src/features/parliament/components/member-alegeri-tab.tsx:60
-msgid "Voturi obținute"
-msgstr "Votes received"
+#~ msgid "Voturi obținute"
+#~ msgstr "Votes received"
 
 #: src/features/parliament/components/vote-detail-skeleton.tsx:130
 #: src/features/parliament/components/vote-party-chart.tsx:242
@@ -71144,11 +71241,11 @@ msgstr "Votes of the runner-up"
 msgid "voturile competitorilor"
 msgstr "the competitors’ votes"
 
-#: src/features/elections/place/components/place-page.tsx:449
+#: src/features/elections/place/components/place-page.tsx:450
 msgid "Voturile de aici la Cameră și la Senat. Semnul scurt arată ponderea din 2020."
 msgstr "The votes here for the Chamber and the Senate. The short mark shows the 2020 share."
 
-#: src/features/elections/place/components/place-page.tsx:468
+#: src/features/elections/place/components/place-page.tsx:469
 msgid "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din 2019."
 msgstr "The votes here for each list. The short mark shows the 2019 share."
 
@@ -71223,7 +71320,7 @@ msgstr "Votes are not in the data."
 msgid "voturile nule"
 msgstr "the invalid votes"
 
-#: src/features/elections/place/components/place-page.tsx:440
+#: src/features/elections/place/components/place-page.tsx:441
 msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
 msgstr "The votes for lists at the local and county councils, here."
 
@@ -71251,7 +71348,7 @@ msgstr "Votes and turnout"
 msgid "voturile valabile"
 msgstr "the valid votes"
 
-#: src/features/parliament/components/member-detail-hero.tsx:136
+#: src/features/parliament/components/member-detail-hero.tsx:162
 msgid "Voturile, întrebările și inițiativele de mai jos rămân atribuite acestui mandat."
 msgstr "The votes, questions and initiatives below stay attributed to this mandate."
 
@@ -71267,7 +71364,6 @@ msgstr "Votes by office"
 msgid "Want to add a comment?"
 msgstr "Want to add a comment?"
 
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:104
 #: src/features/learning/components/interactive/RectificationHistory.tsx:79
 #: src/features/learning/components/interactive/RedFlagCards.tsx:65
 msgid "Warning"
@@ -71278,9 +71374,12 @@ msgid "Warning Signs"
 msgstr "Warning Signs"
 
 #: src/components/charts/components/ChartDataError.tsx:328
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:24
 msgid "Warnings"
 msgstr "Warnings"
+
+#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:48
+msgid "Warnings about the data"
+msgstr "Warnings about the data"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:106
 msgid "Warnings detected"
@@ -71493,7 +71592,7 @@ msgid "What the map shows and where the data comes from."
 msgstr "What the map shows and where the data comes from."
 
 #: src/features/advanced-map-analytics/components/map-panel-top.tsx:32
-#: src/features/advanced-map-analytics/components/map-panel-top.tsx:123
+#: src/features/advanced-map-analytics/components/map-panel-top.tsx:136
 msgid "What the page shows"
 msgstr "What the page shows"
 
@@ -71609,12 +71708,12 @@ msgstr "Without Transfers"
 msgid "Works"
 msgstr "Works"
 
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2419
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2346
 msgid "Workspace deleted"
 msgstr "Workspace deleted"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:207
-#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:5019
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4962
 msgid "Workspace name"
 msgstr "Workspace name"
 
@@ -71983,10 +72082,6 @@ msgstr "Z-score filter requires at least 2 defined values."
 #: src/lib/map-series/value-filters.ts:925
 msgid "Z-score threshold must be a finite number."
 msgstr "Z-score threshold must be a finite number."
-
-#: src/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal.tsx:92
-msgid "Zero variance"
-msgstr "Zero variance"
 
 #: src/features/parliament/components/parliament-hub-vote-activity.tsx:225
 msgid "zi verificată după încheiere: nicio divizare publicată (fără ședință sau fără vot electronic)"

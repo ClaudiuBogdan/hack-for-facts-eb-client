@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { plural, t } from '@lingui/core/macro'
+import { t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Users } from 'lucide-react'
@@ -23,6 +23,8 @@ import type { TMonth, TQuarter } from '@/schemas/reporting'
 import { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
 import { useGroupTransfers } from '../hooks/use-group-transfers'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
+import { automaticTitle } from '../lib/group-title'
+import { EditGroupButton, GroupEditing } from './edit-group-sheet'
 import { GroupBreakdown } from './group-breakdown'
 import { GroupHeader } from './group-header'
 import { GroupMapSection } from './group-map'
@@ -38,10 +40,6 @@ type GroupPageProps = {
 }
 
 type Locale = 'ro' | 'en'
-
-/** „Grup de 7 instituții publice", „Grup de 25 de instituții publice"; no count for none: the route head's words. */
-const automaticTitle = (count: number): string =>
-  count === 0 ? t`Grup de instituții publice` : plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
 
 type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure' | 'excludeTransfers' | 'mapKey'>>
 
@@ -85,14 +83,16 @@ export function GroupPage({ cuis, tooMany }: GroupPageProps) {
   const locale: Locale = search.lang === 'en' ? 'en' : 'ro'
   return (
     <ChallengesContentFrame>
-      <div className={CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME}>
-        {/* Over the cap no read is built (the options refuse the list). Keyed by the group: another group starts afresh. */}
-        {tooMany ? (
-          <GroupTooManyMessage title={view.name ?? automaticTitle(cuis.length)} count={cuis.length} />
-        ) : (
-          <GroupMembersGate key={cuis.join('-')} cuis={cuis} view={view} locale={locale} />
-        )}
-      </div>
+      <GroupEditing codes={cuis.join('-')} name={view.name ?? ''}>
+        <div className={CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME}>
+          {/* Over the cap no read is built (the options refuse the list). Keyed by the group: another group starts afresh. */}
+          {tooMany ? (
+            <GroupTooManyMessage title={view.name ?? automaticTitle(cuis.length)} count={cuis.length} />
+          ) : (
+            <GroupMembersGate key={cuis.join('-')} cuis={cuis} view={view} locale={locale} />
+          )}
+        </div>
+      </GroupEditing>
     </ChallengesContentFrame>
   )
 }
@@ -228,7 +228,7 @@ function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBu
 
       <GroupLeftOutNotice unknownCuis={unknownCuis} />
 
-      <GroupMembers members={members} base={base} reportPeriod={reportPeriod} view={view} locale={locale} />
+      <GroupMembers members={members} base={base} reportPeriod={reportPeriod} view={view} locale={locale} headerAction={<EditGroupButton members={members} />} />
 
       {/* The card renders its own data table at its foot (dev 6ab751f2f): none is added here. */}
       {series.isError ? null : (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { droppedSearchKeys } from '@/lib/route-contract'
-import { parseAppSearch } from '@/lib/router-search-codec'
+import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import { groupSearchSchema, readGroupView, type GroupView } from './group-search'
 
@@ -51,6 +51,12 @@ describe('groupSearchSchema', () => {
     ['%222024%22', '2024'],
   ])('reads the address’s ?name=%s as the name %s', (written, name) => {
     expect(view(parseAppSearch(`?name=${written}`)).name).toBe(name)
+  })
+
+  // The server redirects when the validated search is written to another address than the one it read.
+  it.each(['2e3', '1.50', '2024', 'true'])('writes ?name=%s to the address it was read from', (written) => {
+    const read = parseAppSearch(`?name=${written}`)
+    expect(stringifyAppSearch(groupSearchSchema.parse(read))).toBe(stringifyAppSearch(read))
   })
 
   it('keeps a good key beside a bad one', () => {

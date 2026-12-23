@@ -25,11 +25,11 @@ import {
   groupLabelOf,
   readUatValue,
   seriesLineage,
-  warningText,
   type MapViewerHover,
   type MapViewerTarget,
 } from '../map/map-viewer-layers'
 import type { MapViewerModel, MapViewerNote } from '../model/map-viewer-model'
+import { warningText } from '../model/map-viewer-warnings'
 import { LEGEND_SWATCH, MapViewerNotesMarker } from './map-viewer-legend'
 import { splitValueUnit } from './map-viewer-value-unit'
 

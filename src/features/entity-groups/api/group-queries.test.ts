@@ -11,6 +11,7 @@ import {
   groupMemberAmountsQueryOptions,
   groupPopulationQueryOptions,
   groupSeriesQueryOptions,
+  parseGroupIdentities,
   splitMembers,
   toGroupMemberFigures,
   toLineItems,
@@ -29,7 +30,7 @@ const BASE: GroupFilterBase = { cuis: ['4204038', '4267117'], reportType: 'DETAI
 
 const row = (ec_c: string, amount: number): AggregatedNode => ({ fn_c: '65.02', fn_n: 'Învățământ', ec_c, ec_n: 'Cheltuieli', amount, count: 1 })
 
-const identity = (cui: string): GroupIdentity => ({ cui, name: `Instituția ${cui}`, isUat: true, category: 'uat_sector', territorialSirutaCode: null })
+const identity = (cui: string): GroupIdentity => ({ cui, name: `Instituția ${cui}`, isUat: true, category: 'uat_sector', territorialSirutaCode: null, localityName: null, countyName: null })
 
 const series = (points: readonly (readonly [string, number])[]): AnalyticsSeries => ({
   seriesId: 'expense',
@@ -109,6 +110,26 @@ describe('toLineItems', () => {
     expect(items).toHaveLength(2)
     expect(items.map((item) => item.account_category)).toEqual(['vn', 'vn'])
     expect(items.map((item) => item.amount)).toEqual([5, 3])
+  })
+})
+
+describe('parseGroupIdentities', () => {
+  const parseOne = (extra: Record<string, unknown>) =>
+    parseGroupIdentities({
+      referencePublicEntities: { edges: [{ node: { cui: '4485391', name: 'COMUNA FLORESTI', isUat: true, category: 'uat_commune', territorialSirutaCode: '57706', ...extra } }] },
+    })[0]
+  const IDENTITY = { cui: '4485391', name: 'COMUNA FLORESTI', isUat: true, category: 'uat_commune', territorialSirutaCode: '57706' }
+
+  it('gives the locality and the county of the institution’s territory', () => {
+    expect(parseOne({ territory: { name: 'FLOREȘTI', countyName: 'CLUJ' } })).toEqual({ ...IDENTITY, localityName: 'FLOREȘTI', countyName: 'CLUJ' })
+  })
+
+  it.each([
+    ['no territory', {}],
+    ['a null territory', { territory: null }],
+    ['a territory without names', { territory: { name: null } }],
+  ])('gives null for both with %s', (_, extra) => {
+    expect(parseOne(extra)).toEqual({ ...IDENTITY, localityName: null, countyName: null })
   })
 })
 

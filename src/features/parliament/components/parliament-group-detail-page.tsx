@@ -15,6 +15,7 @@ import {
   PARLIAMENT_LEGISLATURE_YEARS,
 } from '../api/graphql/parliament-translate'
 import { formatMemberName, getChamberLabel } from '../lib/formatting'
+import { holdsMinoritySeat } from '../lib/member-election'
 import { PARLIAMENT_EXACT_PATH_ACTIVE } from '../lib/parliament-bar'
 import { parliamentSiteKeys } from '../lib/parliament-list-address'
 import {
@@ -98,7 +99,7 @@ function RosterCard({ member }: { readonly member: ParliamentMember }) {
         {formatMemberName(member.firstName, member.lastName)}
       </p>
       <p className={cn(groupMutedTextClassName, 'mt-1')}>
-        {member.judetName || t`Circumscripție nespecificată`}
+        {holdsMinoritySeat(member) ? t`Minoritățile naționale` : member.judetName || t`Circumscripție nespecificată`}
       </p>
       {member.isCurrent === false ? (
         <span
