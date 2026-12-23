@@ -28,6 +28,17 @@ export const INDEXED_REASONS: ReadonlySet<string> = new Set(['OPEN', 'INDIVIDUAL
 
 const CLOSED: LegalActAccess = { indexable: false, open: false, subject: null }
 
+/** „Legea nr. 287/2009" and nothing else, in brackets or not: some acts are served with their own citation as the subject. */
+const BARE_CITATION = /^\(? ?(?:Lege|Legea|OUG|OG|HG|Ordonanța|Hotărârea|Ordinul|Decretul|Decizia|Regulamentul)(?: \p{L}+){0,3} nr\. ?[\d./]+ ?\)?$/u
+/** The Portal's footnote mark at the end of a title: „Codul muncii*)", „… drumurile publice**)". */
+const FOOTNOTE_MARK = / ?\*+ ?\)?$/u
+
+/** The served subject as it is shown: on one line, without invisible characters or the footnote mark, null when it says nothing. */
+function shownSubject(served: string | null): string | null {
+  const line = (served ?? '').replace(/\p{Cf}/gu, '').replace(/[ \t\r\n]+/gu, ' ').trim().replace(FOOTNOTE_MARK, '')
+  return line === '' || BARE_CITATION.test(line) || /\p{Nd}{11}/u.test(line) ? null : line
+}
+
 /**
  * The signal as the page publishes it. The two fields come from one server function and must agree: OPEN with OPEN, or
  * CLOSED with a category reason; anything else (a null or unknown `indexing`, a pair that disagrees) fails closed
@@ -39,9 +50,7 @@ export function legalActAccess(read: LegalActAccessRead | null): LegalActAccess 
   const open = read.indexing === 'OPEN' && read.indexingReason === 'OPEN'
   const categoryClosed = read.indexing === 'CLOSED' && read.indexingReason !== 'OPEN'
   if (!open && !categoryClosed) return CLOSED
-  const shown = read.subject?.replace(/\p{Cf}/gu, '').replace(/[ \t\r\n]+/gu, ' ').trim() ?? ''
-  const subject = open && shown !== '' && !/\p{Nd}{11}/u.test(shown) ? shown : null
-  return { indexable: true, open, subject }
+  return { indexable: true, open, subject: open ? shownSubject(read.subject) : null }
 }
 
 /** `promise`'s value if it settles within `ms`, else null; null on a failure too: never rejects. */

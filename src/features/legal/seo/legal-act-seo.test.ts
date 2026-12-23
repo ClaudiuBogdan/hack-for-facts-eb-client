@@ -376,3 +376,43 @@ describe('the act head and a long subject', () => {
     expect(name).toMatch(/^Legea nr\. 2\/2020 privind .*…$/u)
   })
 })
+
+// People look for „Codul fiscal", not for „Legea nr. 227/2015"; the hub's curated list names the codes (legal-hub-codes.ts).
+describe('the act head of a code or law the hub names', () => {
+  const headOf = (act: LegalActDetail, access: LegalActAccess, locale: 'ro' | 'en' = 'ro') => buildLegalActRouteHead({ act, access, locale, siteUrl: SITE, search: {} })
+  const FISCAL: LegalActDetail = { ...ACT, actId: '66150', displayCitation: 'Legea nr. 227/2015' }
+  const CATEGORY_CLOSED: LegalActAccess = { indexable: true, open: false, subject: null }
+
+  it('leads with the everyday name in the title, the description, the JSON-LD and the breadcrumb, the citation beside it', () => {
+    const head = headOf(FISCAL, CATEGORY_CLOSED)
+    expect(titleOf(head)).toBe('Codul fiscal (Legea nr. 227/2015) — Transparenta.eu')
+    expect(metaOf(head, 'og:title')).toBe('Codul fiscal (Legea nr. 227/2015) — Transparenta.eu')
+    expect(metaOf(head, 'description')).toMatch(/^Codul fiscal \(Legea nr\. 227\/2015\)/u)
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: 'Codul fiscal (Legea nr. 227/2015)' })
+    expect(JSON.stringify(nodeOf(head, 'WebPage')?.breadcrumb)).toContain('Codul fiscal (Legea nr. 227/2015)')
+  })
+
+  it('does not repeat the subject beside the name', () => {
+    const head = headOf({ ...ACT, actId: '6753', displayCitation: 'Legea nr. 286/2009' }, { indexable: true, open: true, subject: 'privind Codul penal' })
+    expect(titleOf(head)).toBe('Codul penal (Legea nr. 286/2009) — Transparenta.eu')
+    expect(metaOf(head, 'description')).not.toContain('privind Codul penal')
+  })
+
+  it('names the Constitution alone: the layer cites it as a document number', () => {
+    expect(titleOf(headOf({ ...ACT, actId: '185829', displayCitation: 'Doc nr. 47355', actType: 'constitutie' }, CATEGORY_CLOSED))).toBe('Constituția României — Transparenta.eu')
+  })
+
+  it('gives the name to no act served under another citation than the one beside it in the list', () => {
+    // The ids are the layer's and have moved before (generation 6): the Civil Code must never carry the name of another act.
+    const moved = headOf({ ...FISCAL, displayCitation: 'Legea nr. 21/2020' }, { indexable: true, open: true, subject: 'privind Codul aerian' })
+    expect(titleOf(moved)).toBe('Legea nr. 21/2020 privind Codul aerian — Transparenta.eu')
+  })
+
+  it('says the name in the page language', () => {
+    expect(titleOf(headOf(FISCAL, CATEGORY_CLOSED, 'en'))).toBe('[en] Codul fiscal (Legea nr. 227/2015) — Transparenta.eu')
+  })
+
+  it('names nothing on a closed act, whatever its id', () => {
+    expect(titleOf(headOf(FISCAL, { indexable: false, open: false, subject: null }))).toBe('Legea nr. 227/2015 — Transparenta.eu')
+  })
+})

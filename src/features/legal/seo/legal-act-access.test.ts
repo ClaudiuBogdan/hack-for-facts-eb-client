@@ -62,6 +62,24 @@ describe('legalActAccess, review round 1', () => {
     expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind\u200b Codul\u00ad penal' }).subject).toBe('privind Codul penal')
   })
 
+  it('drops the footnote mark a served subject ends with, and only there', () => {
+    const subjectOf = (subject: string) => legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject }).subject
+    expect(subjectOf('privind Codul de procedură civilă**)')).toBe('privind Codul de procedură civilă')
+    expect(subjectOf('Codul muncii*)')).toBe('Codul muncii')
+    expect(subjectOf('privind circulația pe drumurile publice ***')).toBe('privind circulația pe drumurile publice')
+    expect(subjectOf('privind unele măsuri (republicată)')).toBe('privind unele măsuri (republicată)')
+    expect(subjectOf('pentru modificarea art. 5*) din Legea nr. 1/2000')).toBe('pentru modificarea art. 5*) din Legea nr. 1/2000')
+  })
+
+  it('takes a subject that is only a citation for none: it says nothing the name does not', () => {
+    const subjectOf = (subject: string) => legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject })
+    for (const bare of ['(Legea nr. 287/2009**)', 'Legea nr. 287/2009', '( Legea nr. 227/2015 )', '(OUG nr. 57/2019)', 'Hotărârea Guvernului nr. 1.156/2013']) {
+      expect(subjectOf(bare), bare).toEqual({ indexable: true, open: true, subject: null })
+    }
+    expect(subjectOf('pentru aprobarea Legii nr. 287/2009').subject).toBe('pentru aprobarea Legii nr. 287/2009')
+    expect(subjectOf('privind Legea nr. 5/1990').subject).toBe('privind Legea nr. 5/1990')
+  })
+
   it('reads a subject on one line, whatever breaks the source has', () => {
     expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: ' privind  Codul\r\n\tpenal ' }).subject).toBe('privind Codul penal')
   })

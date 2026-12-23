@@ -64,8 +64,19 @@ type Translate = (descriptor: MessageDescriptor) => string
 /** The page's type label for the act; „Act normativ" for an act served without one. */
 const typeLabelOf = (seo: Pick<LegalActSeoSnapshot, 'actType'>): string => legalActTypeLabel(seo.actType === '' ? 'unknown' : seo.actType)
 
-/** The act's name in the head: its public citation, else its type and year („Decret din 2019"). */
+/**
+ * The act's name in the head: the everyday name of a code the hub lists, its citation beside it („Codul fiscal (Legea nr.
+ * 227/2015)"); the Constitution's alone, for the layer cites it as „Doc nr. 47355". Any other act: `citedName`.
+ */
 function nameOf(seo: LegalActSeoSnapshot, textOpen: boolean, translate: Translate): string {
+  const cited = citedName(seo, textOpen, translate)
+  if (seo.knownAs === null) return cited
+  const known = translate(seo.knownAs)
+  return cited.startsWith('Doc ') ? known : `${known} (${cited})`
+}
+
+/** The act's public citation, else its type and year („Decret din 2019"). */
+function citedName(seo: LegalActSeoSnapshot, textOpen: boolean, translate: Translate): string {
   const citation = publicCitation(seo, textOpen)
   if (citation !== null) return citation
   const type = typeLabelOf(seo)
@@ -109,7 +120,7 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
   const label = typeLabelOf(seo)
   // „Legea nr. 2/2020 — Lege" says it twice; „OUG nr. 41/2026 — Ordonanță de urgență" spells out what the citation
   // abbreviates. The type is named only when the name's first word does not already start like it.
-  const type = seo.actType !== '' && !foldWord(name).startsWith(foldWord(label).slice(0, 4)) ? label : null
+  const type = seo.actType !== '' && seo.knownAs === null && !foldWord(name).startsWith(foldWord(label).slice(0, 4)) ? label : null
   const issuer = issuerOf(seo)
   const status = knownStatus(seo.status)
   const statusWord = status === null ? null : legalStatusLabel(status).toLocaleLowerCase(locale === 'en' ? 'en-GB' : 'ro-RO')

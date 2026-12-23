@@ -120,3 +120,15 @@ describe('olderForms', () => {
     expect(olderForms(new Map([['33629', { canonicalDocumentId: 'f274736', newerNotAvailable: 0, versionDate: '2026-05-03' }]]))).toEqual([])
   })
 })
+
+describe('what each named act is served as', () => {
+  it('writes the citation beside every name once: the reader’s words and the layer’s agree', () => {
+    for (const code of HUB_CODES) {
+      if (code.servedAs === 'Doc nr. 47355') continue
+      expect(code.servedAs).toMatch(/^(?:Legea|OUG) nr\. \d{1,3}\/\d{4}$/u)
+      expect(JSON.stringify(code.citation)).toContain(code.servedAs.replace(/^.* nr\. /u, ''))
+    }
+    expect(new Set(HUB_CODES.map((code) => code.servedAs)).size).toBe(HUB_CODES.length)
+    expect(new Set(HUB_CODES.map((code) => code.actId)).size).toBe(HUB_CODES.length)
+  })
+})

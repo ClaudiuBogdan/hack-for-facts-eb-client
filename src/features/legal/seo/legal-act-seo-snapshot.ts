@@ -1,5 +1,7 @@
+import type { MessageDescriptor } from '@lingui/core'
 import type { LegalActDetail, LegalActStatus } from '@/schemas/legal'
 import { cleanSummaryText, headPublication, originalPortalUrl } from '../lib/act-facts'
+import { HUB_CODES } from '../lib/legal-hub-codes'
 import { isJointIssuers } from '../lib/legal-vocabulary'
 import type { LegalActAccess } from './legal-act-access'
 
@@ -30,13 +32,20 @@ export type LegalActSeoSnapshot = {
   readonly aiDescription: string | null
   /** The server's signal (`legalActAccess`): false for a person-marked act or one with no readable signal (noindex). */
   readonly indexable: boolean
-  /** The masthead subject the server serves for an OPEN act, its guards applied; null otherwise. */
+  /**
+   * The everyday name of an act the hub lists („Codul fiscal", `legal-hub-codes.ts`): what people search for, and ours,
+   * not words of the act, so it also names a code whose category is closed. Null for every other act, for a closed page,
+   * and for a listed id the layer serves under another citation.
+   */
+  readonly knownAs: MessageDescriptor | null
+  /** The masthead subject the server serves for an OPEN act, its guards applied; null otherwise, and beside `knownAs`. */
   readonly subject: string | null
 }
 
 export function buildLegalActSeoSnapshot(act: LegalActDetail, access: LegalActAccess): LegalActSeoSnapshot {
   const publication = headPublication(act)
   const issuer = act.issuerSlug
+  const knownAs = access.indexable ? (HUB_CODES.find((code) => code.actId === act.actId && code.servedAs === act.displayCitation)?.name ?? null) : null
   return {
     actId: act.actId,
     citation: act.displayCitation,
@@ -50,6 +59,7 @@ export function buildLegalActSeoSnapshot(act: LegalActDetail, access: LegalActAc
     portalUrl: originalPortalUrl(act, publication?.issueDate ?? null),
     aiDescription: cleanSummaryText(act.summary?.description ?? null),
     indexable: access.indexable,
-    subject: access.open ? access.subject : null,
+    knownAs,
+    subject: access.open && knownAs === null ? access.subject : null,
   }
 }
