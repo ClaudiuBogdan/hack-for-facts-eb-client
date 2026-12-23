@@ -32,14 +32,14 @@ const CLOSED: LegalActAccess = { indexable: false, open: false, subject: null }
  * The signal as the page publishes it. The two fields come from one server function and must agree: OPEN with OPEN, or
  * CLOSED with a category reason; anything else (a null or unknown `indexing`, a pair that disagrees) fails closed
  * (review round 1). The subject is read without invisible format characters, so a digit run split by one is still
- * caught by the 11-digit guard.
+ * caught by the 11-digit guard, and on one line, so every place that shows it shows the same text.
  */
 export function legalActAccess(read: LegalActAccessRead | null): LegalActAccess {
   if (read === null || read.indexingReason === null || !INDEXED_REASONS.has(read.indexingReason)) return CLOSED
   const open = read.indexing === 'OPEN' && read.indexingReason === 'OPEN'
   const categoryClosed = read.indexing === 'CLOSED' && read.indexingReason !== 'OPEN'
   if (!open && !categoryClosed) return CLOSED
-  const shown = read.subject?.replace(/\p{Cf}/gu, '').trim() ?? ''
+  const shown = read.subject?.replace(/\p{Cf}/gu, '').replace(/[ \t\r\n]+/gu, ' ').trim() ?? ''
   const subject = open && shown !== '' && !/\p{Nd}{11}/u.test(shown) ? shown : null
   return { indexable: true, open, subject }
 }

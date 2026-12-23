@@ -61,6 +61,10 @@ describe('legalActAccess, review round 1', () => {
     expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind 1234\u200b5678901' }).subject).toBeNull()
     expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind\u200b Codul\u00ad penal' }).subject).toBe('privind Codul penal')
   })
+
+  it('reads a subject on one line, whatever breaks the source has', () => {
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: ' privind  Codul\r\n\tpenal ' }).subject).toBe('privind Codul penal')
+  })
 })
 
 describe('withinMs', () => {

@@ -305,3 +305,74 @@ describe('the act head, review round 1', () => {
   })
 })
 
+
+// Served subjects are long: half have up to 168 characters, nine in ten up to 334, the longest 2,410 (prod, 23 December 2026).
+describe('the act head and a long subject', () => {
+  const PHRASE = 'privind instituirea unor măsuri în domeniul investițiilor publice, al achizițiilor publice și al fondurilor europene, '
+  const subjectOf = (length: number) => PHRASE.repeat(Math.ceil(length / PHRASE.length)).slice(0, length).replace(/ [^ ]*$/u, '')
+  const headOf = (subject: string) => buildLegalActRouteHead({ act: ACT, access: { indexable: true, open: true, subject }, locale: 'ro', siteUrl: SITE, search: {} })
+
+  it('describes the act with the first words of a subject that does not fit, cut at a word', () => {
+    for (const length of [168, 334, 2410]) {
+      const subject = subjectOf(length)
+      const description = metaOf(headOf(subject), 'description') ?? ''
+      expect(description.length).toBeLessThanOrEqual(160)
+      expect(description.length).toBeGreaterThan(130)
+      expect(description).toMatch(/^Legea nr\. 2\/2020 privind instituirea unor măsuri .*…$/u)
+      // Whole words of the subject and nothing else: no status without its limit, no half word.
+      const words = description.slice('Legea nr. 2/2020 '.length, -1)
+      expect(subject.startsWith(words)).toBe(true)
+      expect(subject.slice(words.length)).toMatch(/^[ ,]/u)
+    }
+  })
+
+  it('keeps the facts in the page language on the English page: the subject is served in Romanian only', () => {
+    const access = { indexable: true, open: true, subject: subjectOf(334) }
+    const description = metaOf(buildLegalActRouteHead({ act: ACT, access, locale: 'en', siteUrl: SITE, search: {} }), 'description') ?? ''
+    expect(description).toContain('[en] Stare: ')
+    expect(description).not.toContain('privind instituirea')
+  })
+
+  it('never ends a cut on an abbreviation that lost its number', () => {
+    // One long word brings each abbreviation to the last place of the 160 characters; its number no longer fits.
+    for (const tail of [' nr.', ' art.', ' alin.', ' lit.', ' pct.', ' poz.', ' Str.', ' (art.', ' art. pct.']) {
+      const head = `privind ${'a'.repeat(152 - 'Legea nr. 2/2020 privind '.length - tail.length)}`
+      expect(metaOf(headOf(`${head}${tail} 1234567890 din lege`), 'description')).toBe(`Legea nr. 2/2020 ${head}…`)
+    }
+    const long = `privind ${'a'.repeat(392 - 'Legea nr. 2/2020 privind  art.'.length)}`
+    expect(nodeOf(headOf(`${long} art. 1234567890 din lege`), 'Legislation')).toMatchObject({ name: `Legea nr. 2/2020 ${long}…` })
+  })
+
+  it('says that an act no longer applies, however long its subject is', () => {
+    const access = { indexable: true, open: true, subject: subjectOf(334) }
+    for (const [status, word] of [['abrogat', 'abrogat'], ['abrogat-partial', 'abrogat parțial'], ['iesit-din-vigoare', 'ieșit din vigoare']] as const) {
+      const text = `Stare: ${word} (schimbările de după 19 mai 2026 pot lipsi).`
+      const description = metaOf(buildLegalActRouteHead({ act: { ...ACT, status }, access, locale: 'ro', siteUrl: SITE, search: {} }), 'description') ?? ''
+      expect(description).toMatch(/^Legea nr\. 2\/2020 privind instituirea unor măsuri .*… Stare: /u)
+      expect(description.endsWith(text)).toBe(true)
+      expect(description.length).toBeLessThanOrEqual(160)
+      // A subject that fits, but leaves no room for the status beside it, is cut for it too.
+      const medium = metaOf(buildLegalActRouteHead({ act: { ...ACT, status }, access: { ...access, subject: subjectOf(130) }, locale: 'ro', siteUrl: SITE, search: {} }), 'description') ?? ''
+      expect(medium.endsWith(text)).toBe(true)
+    }
+  })
+
+  it('closes a subject that stands whole with a full stop, and one that is cut with the ellipsis alone', () => {
+    const whole = `privind ${'măsuri '.repeat(17)}publice`
+    const act: LegalActDetail = { ...ACT, displayCitation: 'HG nr. 171/2000', actType: 'hotarare' }
+    const description = metaOf(buildLegalActRouteHead({ act, access: { indexable: true, open: true, subject: whole }, locale: 'ro', siteUrl: SITE, search: {} }), 'description')
+    expect(description).toBe(`HG nr. 171/2000 ${whole}.`)
+  })
+
+  it('keeps the facts beside a subject that fits', () => {
+    expect(metaOf(headOf('privind Codul penal'), 'description')).toContain('Stare: ')
+  })
+
+  it('names the act in the structured data whole for nine subjects in ten, and never without a bound', () => {
+    const usual = subjectOf(334)
+    expect(nodeOf(headOf(usual), 'Legislation')).toMatchObject({ name: `Legea nr. 2/2020 ${usual}` })
+    const name = String(nodeOf(headOf(subjectOf(2410)), 'Legislation')?.name)
+    expect(name.length).toBeLessThanOrEqual(400)
+    expect(name).toMatch(/^Legea nr\. 2\/2020 privind .*…$/u)
+  })
+})

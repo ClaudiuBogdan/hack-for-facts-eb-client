@@ -82,10 +82,22 @@ const foldWord = (text: string): string => (text.trim().split(/\s/u)[0] ?? '').n
 /** A status the page states as a status: an unknown one (null, „necunoscut") says nothing. */
 const knownStatus = (status: LegalActStatus | null): LegalActStatus | null => (status === null || status === 'necunoscut' ? null : status)
 
+/** Nine served subjects in ten have up to 334 characters and stay whole in the JSON-LD name; the longest has 2,410. */
+const LEGISLATION_NAME_MAX_LENGTH = 400
+
+/** Cut at a word, and never after an abbreviation whose number the cut took („… a Guvernului nr…", „… (art…"). */
+const cutSubject = (text: string, maxLength?: number): string => clampDescription(text, maxLength).replace(/(?:[ (]+(?:nr|art|alin|lit|pct|poz|str)\.?)+…$/iu, '…')
+
+/** An act that applies no longer, or only in part: what a searcher must read before its subject. */
+const ENDED: ReadonlySet<LegalActStatus | null> = new Set(['abrogat', 'abrogat-partial', 'iesit-din-vigoare'])
+
 /**
  * At most 160 characters, from what the head prints: the act's name with its type and issuer, the status, the entry
  * into force, the gazette issue. Too long: the issue goes first, then the entry into force, then the issuer; a part is
- * never cut. With `textOpen` (an act known to be open, §3), the AI description the page shows under „Pe scurt",
+ * never cut. An OPEN act's subject comes first: when no fact fits beside it, the act's name and the subject's first words
+ * stand alone, cut at a word (half the subjects run past 168 characters; what a law is about tells a searcher more than
+ * its dates). An act that applies no longer keeps its status beside the cut subject: that word is never dropped for want
+ * of room. The English page keeps its facts instead: the subject is served in Romanian only. With `textOpen` (an act known to be open, §3), the AI description the page shows under „Pe scurt",
  * clamped at a word.
  */
 export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: LegalActSeoSnapshot; readonly locale: SeoLocale; readonly textOpen: boolean }): string {
@@ -123,9 +135,17 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
     issueNumber === null ? null : issueDay === null ? translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber}.`) : translate(msg`Publicat în Monitorul Oficial nr. ${issueNumber} din ${issueDay}.`)
   const join = (...parts: ReadonlyArray<string | null>) => parts.filter((part): part is string => part !== null).join(' ')
 
+  const endedPart = ENDED.has(status) ? statusPart : null
+  const cutToRoom = () => {
+    const text = cutSubject(`${name} ${seo.subject}`, DESCRIPTION_MAX_LENGTH - 1 - (endedPart === null ? 0 : endedPart.length + 1))
+    return join(text.endsWith('…') ? text : `${text}.`, endedPart)
+  }
+
   const candidates = [
-    // An OPEN act's served subject says what the act is about: first, when the sentence still fits.
-    ...(seo.subject !== null ? [join(identity(true, true), statusPart, inForcePart, issuePart), join(identity(true, true), statusPart), join(identity(false, true))] : []),
+    // An OPEN act's served subject says what the act is about: first, and cut at a word when no sentence with it fits.
+    ...(seo.subject !== null
+      ? [join(identity(true, true), statusPart, inForcePart, issuePart), join(identity(true, true), statusPart), join(identity(false, true), endedPart), ...(locale === 'ro' ? [cutToRoom()] : [])]
+      : []),
     join(identity(true), statusPart, inForcePart, issuePart),
     join(identity(true), statusPart, inForcePart),
     join(identity(true), statusPart),
@@ -186,7 +206,7 @@ export function buildLegalActRouteHead({
   const fullName = seo.subject !== null ? `${name} ${seo.subject}` : name
   // The subject gets what is left of about 110 characters after the name and the site's name (review round 1).
   const subjectRoom = Math.max(24, 110 - name.length - SITE_NAME.length - 4)
-  const title = `${seo.subject !== null ? `${name} ${clampDescription(seo.subject, subjectRoom)}` : name} — ${SITE_NAME}`
+  const title = `${seo.subject !== null ? `${name} ${cutSubject(seo.subject, subjectRoom)}` : name} — ${SITE_NAME}`
   const description = describeLegalAct({ seo, locale, textOpen })
   // A person-marked act, or one whose signal could not be read (legislation-plan.md §12): the full closed head, with
   // no canonical, alternates, JSON-LD or social tags of its own; the site's static image stays.
@@ -225,7 +245,7 @@ export function buildLegalActRouteHead({
             {
               '@type': 'Legislation',
               '@id': actNodeId,
-              name: fullName,
+              name: cutSubject(fullName, LEGISLATION_NAME_MAX_LENGTH),
               // The law's own language: its text is Romanian whatever the page's language.
               inLanguage: 'ro',
               legislationJurisdiction: { '@type': 'Country', name: 'România' },
