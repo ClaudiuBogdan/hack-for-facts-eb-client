@@ -61,7 +61,7 @@ export function buildEchrPageTitle(i18n: I18n): string {
 
 export function buildEchrPageDescription(i18n: I18n): string {
   return i18n._(
-    msg`Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți.`,
+    msg`Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 1998: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți.`,
   )
 }
 

@@ -9,7 +9,7 @@ import { EchrFigures, EchrHead } from '@/features/justice/components/echr/echr-h
 import { JusticeEchr } from '@/features/justice/components/echr/justice-echr-page'
 import { JusticeSourceLine } from '@/features/justice/components/justice-source-line'
 import { echrQuestionOf, echrSearchOf, type EchrQuestion } from '@/features/justice/lib/echr-address'
-import { ECHR_FIRST_WHOLE_YEAR, medianWaitByYear, referenceYear, yearSpan, yearState } from '@/features/justice/lib/echr-model'
+import { medianWaitByYear, referenceYear, yearSpan, yearState } from '@/features/justice/lib/echr-model'
 import { ECHR_SNAPSHOT } from '@/features/justice/lib/echr-snapshot'
 import type { EchrSnapshot } from '@/features/justice/lib/echr-snapshot-types'
 import { echrNotes, lastMonthText, medianWaitText, yearText } from '@/features/justice/lib/echr-text'
@@ -33,7 +33,7 @@ function usePrototypeQuestion(): { readonly question: EchrQuestion; readonly mov
   return { question: echrQuestionOf(search), move }
 }
 
-/** The judgments of every year as columns, the chosen one solid, the partial years dashed; a click takes a year. */
+/** The judgments of every year as columns, the chosen one solid, the running year dashed; a click takes a year. */
 function YearsBand({ snapshot, year, onYear }: { readonly snapshot: EchrSnapshot; readonly year: number; readonly onYear: (year: number) => void }) {
   const titleId = useId()
   const [active, setActive] = useState<number | null>(null)
@@ -48,7 +48,7 @@ function YearsBand({ snapshot, year, onYear }: { readonly snapshot: EchrSnapshot
           <ol className="grid h-48 items-end border-b border-foreground/20 sm:h-60" style={columns} onPointerLeave={() => setActive(null)}>
             {snapshot.years.map((entry, index) => {
               const chosen = entry.year === year
-              const partial = yearState(snapshot, entry.year) !== 'whole'
+              const partial = yearState(snapshot, entry.year) === 'running'
               const wait = waits.get(entry.year) ?? null
               const lines = [`${yearText(snapshot, entry.year)}: ${countText(entry.judgments)} ${t`hotărâri`}`, t`${countText(entry.applications)} cereri soluționate`, wait !== null ? t`${medianWaitText(wait)} ani de la cerere (mediană)` : null].filter(
                 (line): line is string => line !== null,
@@ -105,7 +105,7 @@ function YearsBand({ snapshot, year, onYear }: { readonly snapshot: EchrSnapshot
           <figcaption className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span className="size-2.5 border border-dashed border-primary bg-primary/10" aria-hidden="true" />
-              {t`${ECHR_FIRST_WHOLE_YEAR - 1}: preluare parțială; ${referenceYear(snapshot) + 1}: până în ${lastMonthText(snapshot)}`}
+              {t`${referenceYear(snapshot) + 1}: până în ${lastMonthText(snapshot)}`}
             </span>
           </figcaption>
         </figure>

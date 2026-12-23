@@ -7,6 +7,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chrome'
 import { HUB_SHORTCUT_LINK_CLASS, HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
+import { ECHR_NEWEST } from '../../lib/echr-years'
 import { courtShareRows } from '../../lib/hub-rows'
 import { dayText } from '../../lib/judicial-format'
 import { courtLevelPlural } from '../../lib/judicial-labels'
@@ -89,7 +90,8 @@ function HubSourceLine({ snapshot, className }: { readonly snapshot: JusticeHubS
     </Trans>,
     <Trans key="read">
       Cifrele instanțelor au fost citite pe {dayText(snapshot.capturedAt)}; cea mai nouă modificare de pe portal era atunci din{' '}
-      {dayText(snapshot.asOf.portalModifiedAt)}. Hotărârile CEDO și deciziile CCR au fost citite pe {dayText(snapshot.decisions.readAt)}.
+      {dayText(snapshot.asOf.portalModifiedAt)}. Documentele CEDO merg până la {dayText(ECHR_NEWEST)}; deciziile CCR au fost
+      citite pe {dayText(snapshot.decisions.readAt)}.
     </Trans>,
     // The archive's capture alone stopped; the portal's runs every day.
     <Trans key="frozen">Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din {dayText(snapshot.asOf.iccjArchiveDate)}.</Trans>,

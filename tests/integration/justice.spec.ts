@@ -104,8 +104,8 @@ test.describe('Justice pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hotărârile CEDO în cauze cu România, în 2025')
     // The server's canonical, as the analysis page's test reads it.
     expect(await response?.text()).toMatch(/<link rel="canonical" href="[^"]*\/justice\/echr"/u)
-    await expect(page.getByRole('tab', { name: 'Pe ani, 2009–2026' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('tabpanel').locator('tbody tr')).toHaveCount(18)
+    await expect(page.getByRole('tab', { name: 'Pe ani, 1998–2026' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tabpanel').locator('tbody tr')).toHaveCount(29)
     await page.getByRole('button', { name: '2018: hotărârile anului' }).click()
     await expect(page).toHaveURL(/an=2018&vedere=hotarari/u)
     await expect(page.getByRole('tab', { name: 'Hotărârile din 2018' })).toHaveAttribute('aria-selected', 'true')
