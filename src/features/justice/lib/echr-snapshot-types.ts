@@ -27,7 +27,8 @@ export type EchrYear = {
   /** The applications whose first judgment in the capture falls in the year: an application is counted once. */
   readonly applications: number
   readonly decisions: number
-  readonly communicated: number
+  /** The cases sent to the Government for observations; null in the years before HUDOC publishes any: not known, never zero. */
+  readonly communicated: number | null
 }
 
 export type EchrSnapshot = {

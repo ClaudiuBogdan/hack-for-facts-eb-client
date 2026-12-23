@@ -6,8 +6,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { FIXTURE_CASE, FIXTURE_COURT, FIXTURE_YEAR, caseDetailFixture, caseSheetFixture, courtSheetFixture } from '../fixtures/judicial-fixtures'
 import { JUSTICE_HUB_DEFAULTS } from '@/schemas/judicial'
+import { ECHR_NEWEST } from '../lib/echr-years'
 import { JUSTICE_HUB_SNAPSHOT } from '../lib/hub-snapshot'
 import type { JusticeHubSnapshot } from '../lib/hub-snapshot-types'
+import { dayText } from '../lib/judicial-format'
 import { JusticeCasePage } from './case/justice-case-page'
 import { JusticeCourtPage } from './court/justice-court-page'
 import { JusticeHub, JusticeHubPage } from './hub/justice-hub-page'
@@ -71,6 +73,9 @@ const PINNED: JusticeHubSnapshot = {
   decisions: { ...JUSTICE_HUB_SNAPSHOT.decisions, readAt: '2026-10-07' },
 }
 
+/** The ECHR's documents run to a day of their own. */
+const ECHR_TO = dayText(ECHR_NEWEST)
+
 describe('the front door', () => {
   const html = wrap(<JusticeHub snapshot={PINNED} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
   const page = text(html)
@@ -78,17 +83,18 @@ describe('the front door', () => {
   it('asks its question, names the busiest courts and dates its source, then the bands in order', () => {
     inOrder(page, [
       'Ce judecă instanțele',
-      // The number of cases with the day it runs to beside it.
-      '7,33 mil. de dosare de pe portalul instanțelor, până la 21 decembrie 2026, și din arhiva Înaltei Curți',
+      '7,33 mil. de dosare de pe portalul instanțelor și din arhiva Înaltei Curți',
       'Cele mai încărcate instanțe, 2025',
       'Judecătoria Sectorului 1 București',
+      // Said on the page, not behind the marker: the portal's cases have no one day they run to.
+      'Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă. Cifrele din 2026 sunt incomplete.',
       'Sursa:',
       'portal.just.ro',
-      'date până la 21 decembrie 2026 (arhiva ÎCCJ: 24 iulie 2026)',
+      'și arhiva ÎCCJ, până la 24 iulie 2026',
       'Dosare cu data din 2025',
-      '7,33 mil. în total la 21 decembrie 2026, cu arhiva ÎCCJ',
-      // The ECHR's judgments were read on another day than the courts' figures: said beside the number.
-      'din 2009, citite pe 7 octombrie 2026',
+      '7,33 mil. de dosare în total, cu arhiva ÎCCJ',
+      // The ECHR's documents stop on another day than the courts' figures: said beside the number.
+      `din 1998, documente până la ${ECHR_TO}`,
       'Cât se judecă în județul tău',
       'Ce se judecă',
       'Pe ce treaptă sunt dosarele',
@@ -96,7 +102,7 @@ describe('the front door', () => {
       'Dosarele, an de an',
       'Alte instanțe',
       'Hotărâri CEDO, pe ani',
-      'Hotărârile din 2009 încoace, citite pe 7 octombrie 2026',
+      `2026: documente până la ${ECHR_TO}`,
       'Decizii CCR preluate, pe ani',
       // Not of the day the courts' figures were read.
       'Doar deciziile preluate până la 7 octombrie 2026',
@@ -130,22 +136,46 @@ describe('the capture notes', () => {
     return (await screen.findByRole('dialog')).textContent ?? ''
   }
 
-  it('says on the front door that only the ÎCCJ archive’s capture stopped, and when the page’s figures were read', async () => {
+  it('says on the front door how the portal’s courts move, where the ÎCCJ’s archive stopped and when the page’s figures were read', async () => {
     const notes = await open(<JusticeHub snapshot={PINNED} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
-    expect(notes).toContain('Cifrele instanțelor au fost citite pe 22 decembrie 2026; cea mai nouă modificare de pe portal era atunci din 21 decembrie 2026. Hotărârile CEDO și deciziile CCR au fost citite pe 7 octombrie 2026.')
+    expect(notes).toContain('Cifrele instanțelor au fost citite pe 22 decembrie 2026. Documentele CEDO merg până la '
+      + `${ECHR_TO}; deciziile CCR au fost citite pe 7 octombrie 2026.`)
+    expect(notes).toContain('Pagina fiecărei instanțe arată data celui mai nou dosar al ei.')
     expect(notes).toContain('Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din 24 iulie 2026.')
     expect(notes).not.toMatch(/Preluarea s-a oprit/u)
   })
 
-  it('does not say of a portal court that its capture stopped', async () => {
+  it('says of a portal court that its cases after the move to the new portal are not here', async () => {
     const notes = await open(<JusticeCourtPage code={FIXTURE_COURT} year={FIXTURE_YEAR} initialData={{ code: FIXTURE_COURT, year: FIXTURE_YEAR, court: courtSheetFixture() }} />)
-    expect(notes).not.toContain('oprit')
+    expect(notes).toContain('pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici.')
+    // The archive's own note is not the portal's.
+    expect(notes).not.toContain('Preluarea s-a oprit')
   })
 })
 
 describe('a court', () => {
   const sheet = courtSheetFixture()
   const page = text(wrap(<JusticeCourtPage code={FIXTURE_COURT} year={FIXTURE_YEAR} initialData={{ code: FIXTURE_COURT, year: FIXTURE_YEAR, court: sheet }} />))
+
+  const courtPage = (patch: Partial<typeof sheet>) => {
+    const court = { ...sheet, ...patch }
+    return <JusticeCourtPage code={FIXTURE_COURT} year={court.year} initialData={{ code: FIXTURE_COURT, year: court.year, court }} />
+  }
+  const pageOf = (patch: Partial<typeof sheet>) => text(wrap(courtPage(patch)))
+
+  it('says of an incomplete year that it is, in the year menu, at its figure and on its bar', () => {
+    inOrder(pageOf({ year: 2026 }), ['(an incomplet)', 'Dosare cu data din 2026', 'an incomplet;'])
+    expect(page).not.toContain('an incomplet;')
+    render(<QueryClientProvider client={createTestQueryClient()}>{courtPage({ year: 2026 })}</QueryClientProvider>)
+    // The menu names its value once it is in the browser.
+    expect(screen.getByRole('combobox', { name: 'Anul descris' }).textContent).toBe('2026, incomplet')
+  })
+
+  it('draws a court closed long ago to its last year, and no empty chart for one without cases', () => {
+    const closed = { ...sheet, newestAt: '2016-05-05', years: [{ year: 2016, count: 7 }] }
+    expect(pageOf(closed)).toContain('2016: 7')
+    expect(pageOf({ newestAt: null, years: [], total: 0 })).not.toContain('după anul din portal')
+  })
 
   it('says what it is and what it holds in the year, then its matters, stages, the courts under it and its cases', () => {
     inOrder(page, [
@@ -155,6 +185,7 @@ describe('a court', () => {
       'În circumscripția: Curtea de Apel Cluj',
       'Compară cu instanțele de același nivel',
       'Sursa:',
+      `cel mai nou dosar: ${dayText(sheet.newestAt ?? '')}`,
       'Dosare cu data din 2025',
       'Ce se judecă',
       'Pe etape',
@@ -223,6 +254,26 @@ describe('a case', () => {
       'Tribunalul Constanța',
       'posibil',
     ])
+  })
+
+  it('gives no day the portal’s data runs to, and asks of a missing case whether its court has moved', () => {
+    expect(page).not.toContain('date până la')
+    const missing = (code: string) => text(wrap(<JusticeCasePage code={code} number="1/2/2026" initialData={{ code, number: '1/2/2026', sheet: null }} />))
+    expect(missing('TribunalulSALAJ')).toContain('dosarele înregistrate după trecere lipsesc de aici.')
+    expect(missing('InaltaCurtedeCasatiesiJustitie')).not.toContain('portal nou')
+  })
+
+  it('marks a hearing after the case’s own last change as of unknown status, and says from when', () => {
+    const detail = caseDetailFixture()
+    const moved = caseSheetFixture('read', {
+      ...detail,
+      case: { ...detail.case, latestSourceModifiedAt: '2026-11-05T10:00:00.000Z' },
+      hearings: ['2026-10-01T09:00:00.000Z', '2026-12-10T09:00:00.000Z'].map((hearingAt, hearingIndex) => ({ hearingIndex, hearingAt, panel: 'C3', pronouncementDate: null, documentNumber: null, documentDate: null })),
+    })
+    const shown = text(wrap(<JusticeCasePage code={FIXTURE_CASE.code} number={FIXTURE_CASE.number} initialData={{ ...FIXTURE_CASE, sheet: moved }} />))
+    expect(shown.match(/stare necunoscută/gu)).toHaveLength(1)
+    expect(shown).toContain('după ultima modificare preluată a dosarului (5 noiembrie 2026)')
+    expect(page).not.toContain('stare necunoscută')
   })
 
   it('links the law to the legislation registry and the other case to its page', () => {

@@ -242,7 +242,7 @@ describe('/justice/analytics', () => {
     readAnalysis.mockResolvedValueOnce({ seed: [], complete: true })
     await asServerRender(() => analysisRoute.loader({ deps: { search: { materie: 'faliment' } } }))
     expect(readAnalysis).toHaveBeenCalledWith({ materie: 'faliment' })
-    await expect(analysisRoute.loader({ deps: { search: {} } })).resolves.toEqual({ seed: [], dates: null, complete: true })
+    await expect(analysisRoute.loader({ deps: { search: {} } })).resolves.toEqual({ seed: [], complete: true })
     expect(readAnalysis).toHaveBeenCalledTimes(1)
   })
 

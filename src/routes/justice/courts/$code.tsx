@@ -15,7 +15,7 @@ import type { CourtSheet } from '@/features/justice/lib/court-model'
 
 /**
  * One court: its caseload over the years and in one year (`?an=`, unset: the
- * last year the portal's capture covers whole, the front door's year), the
+ * front door's year, the last with every court on the portal read here), the
  * year's matters and stages, the courts under it and its newest cases.
  *
  * The sheet is read on the server (kept there ten minutes, under a deadline —

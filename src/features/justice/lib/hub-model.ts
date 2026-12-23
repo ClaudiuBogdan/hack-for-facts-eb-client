@@ -117,10 +117,6 @@ export function hubYearBars(snapshot: JusticeHubSnapshot, from = 2019): readonly
   return yearBars(snapshot.cases.byYear, { from, lastYear: lastCaptureYear(snapshot), firstWholeYear: JUSTICE_FIRST_WHOLE_YEAR })
 }
 
-export function echrJudgmentsTotal(snapshot: JusticeHubSnapshot): number {
-  return snapshot.decisions.echrJudgments.reduce((sum, entry) => sum + entry.count, 0)
-}
-
 /** A series in its keys' order (years, months). */
 export function sortedSeries(groups: readonly { readonly key: string; readonly count: number }[]): readonly { readonly key: string; readonly count: number }[] {
   return [...groups].sort((a, b) => a.key.localeCompare(b.key))

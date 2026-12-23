@@ -27,13 +27,6 @@ export const COURT_QUERY = /* GraphQL */ `
         courtLevel
       }
     }
-    newestModified: judicialCases(filter: $court, sort: modifiedAt, dir: DESC, first: 1) {
-      edges {
-        node {
-          latestSourceModifiedAt
-        }
-      }
-    }
     newestOpened: judicialCases(filter: $court, sort: openedAt, dir: DESC, first: 1) {
       edges {
         node {
@@ -141,10 +134,6 @@ export const CASE_QUERY = /* GraphQL */ `
         lineageType
         confidenceScore
         validationStatus
-      }
-      asOf {
-        asOf
-        sourceSlug
       }
     }
   }

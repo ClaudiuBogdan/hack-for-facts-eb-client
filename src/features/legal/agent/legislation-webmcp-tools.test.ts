@@ -65,6 +65,7 @@ function finderContext(overrides: Partial<LegislationFinderToolsContext> = {}): 
     answer: { status: 'pending' },
     resolveHits: [],
     resolving: false,
+    resolved: true,
     readBrowse: () => ({ status: 'pending' }),
     navigate: vi.fn(async () => '/legislation/search?q=x'),
     ...overrides,
@@ -222,6 +223,13 @@ describe('get_legislation_results', () => {
     ])
   })
 
+  it('says when no act here carries the number asked for, once the resolver has answered', async () => {
+    const asked = { q: 'legea 393/2004', answer: { status: 'ready' as const, data: answerOf([actHit('5', 'Legea nr. 216/2005')]), stale: false } }
+    expect(await read(asked)).toMatchObject({ outcome: 'matches', citedActMissingFromData: true })
+    expect(await read({ ...asked, resolved: false })).toMatchObject({ citedActMissingFromData: false })
+    expect(await read({ ...asked, resolveHits: [LAW_98] })).toMatchObject({ citedActMissingFromData: false })
+  })
+
   it('links a matched provision to its edition and place, with the consolidation it came from', async () => {
     const section = (nodePath: string, documentId: string): LegalSearchSectionHit => ({
       actId: '72159',
@@ -327,11 +335,23 @@ describe('get_legal_act', () => {
     expect(searchOf((out['edition'] as { readonly shown: { readonly url: string } }).shown.url)).toEqual({ doc: 'f900012' })
   })
 
-  it('says when the status comes from a repeal reviewed by hand, and which law did it', async () => {
+  it('says when a text repeals the act, since when the act is repealed and by which law', async () => {
     const context = actContext()
-    const out = await read({ act: { ...context.act, actId: '50717', status: 'abrogat' } })
-    expect(out['reportedStatus']).toMatchObject({ value: 'abrogat', origin: 'reviewed-repeal', repealedBy: { citation: 'Legea nr. 169/2026', url: `${SITE}/legislation/acts/2861289` } })
-    expect((await read())['reportedStatus']).toMatchObject({ repealedBy: null })
+    const stated = { ...context.act, bridgedFields: ['links', 'summary'], repeal: { from: '2026-08-25', by: { actId: '2861289', name: 'Legea nr. 169/2026' } } }
+    expect((await read({ act: { ...stated, status: 'abrogat' } }))['reportedStatus']).toMatchObject({
+      value: 'abrogat',
+      origin: 'stated-in-legal-text',
+      repeal: { state: 'repealed', from: '2026-08-25', by: { citation: 'Legea nr. 169/2026', url: `${SITE}/legislation/acts/2861289` } },
+    })
+    // Read against the texts, with no whole repeal in force: no text states this status.
+    const reviewed = { modifiedByCount: 0, contradictedAbrogations: 0, abrogatedByCount: 0, futureEventCount: 0, signal: 'reviewed_text' }
+    expect((await read({ act: { ...stated, status: 'modificat', statusEvidence: reviewed, repeal: { from: '2999-12-31', by: null } } }))['reportedStatus']).toMatchObject({
+      value: 'modificat',
+      origin: 'reviewed-against-legal-texts',
+      repeal: { state: 'repeal-ahead', from: '2999-12-31', by: null },
+    })
+    expect((await read({ act: { ...stated, status: null, repeal: null } }))['reportedStatus']).toMatchObject({ origin: 'not-held', repeal: null })
+    expect((await read())['reportedStatus']).toMatchObject({ repeal: null })
   })
 
   it('lists the editions newest first, with on-site links only for those with text here', async () => {

@@ -165,7 +165,6 @@ export const judicialCaseDetailSchema = z.object({
   personPartyCount: z.number().int().nonnegative(),
   legalReferences: z.array(judicialLegalReferenceSchema),
   lineage: z.array(judicialLineageEdgeSchema),
-  asOf: z.object({ asOf: z.string().nullable(), sourceSlug: z.string() }),
 })
 export type JudicialCaseDetail = z.infer<typeof judicialCaseDetailSchema>
 

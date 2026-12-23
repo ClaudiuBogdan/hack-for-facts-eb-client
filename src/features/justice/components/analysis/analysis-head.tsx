@@ -6,10 +6,10 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { cn } from '@/lib/utils'
-import { useSourceDates } from '../../hooks/use-justice-analysis'
 import { filterCount, sourceOf, toggled, type LevelKey, type Question } from '../../lib/analysis-model'
-import { freshnessText } from '../../lib/analysis-notes'
+import { archiveText } from '../../lib/analysis-notes'
 import { headlineOf, headlineText, unsaidChips, type PhraseRole } from '../../lib/analysis-text'
+import { PortalMoveNote } from '../portal-move-note'
 import { AddFilter, LINK, NotesMarker, QuestionsMenu, ShareIcon, YearMenu } from './analysis-controls'
 
 /**
@@ -91,7 +91,7 @@ export function AnalysisHead({ question, onChange, onFilters }: { readonly quest
   const chips = unsaidChips(question)
   const count = filterCount(question)
   const source = sourceOf(question)
-  const fresh = freshnessText(source, useSourceDates())
+  const fresh = archiveText(source)
   return (
     <section className="relative border-b" aria-labelledby="justice-analysis-title">
       <TwoLayerLattice idPrefix="justice-analysis-head" />
@@ -116,9 +116,9 @@ export function AnalysisHead({ question, onChange, onFilters }: { readonly quest
             </span>
           </div>
         </div>
-        {/* Its room stays while the date is read (two sources' dates take two lines), so the headline under it does not move. */}
-        <p className={cn('mt-2 text-right text-xs text-muted-foreground sm:hidden', source === 'both' ? 'min-h-8' : 'min-h-4')}>{fresh}</p>
+        {fresh ? <p className="mt-2 text-right text-xs text-muted-foreground sm:hidden">{fresh}</p> : null}
         <Headline question={question} onChange={onChange} onFilters={onFilters} />
+        {source === 'iccj' ? null : <PortalMoveNote className="mt-4 max-w-3xl" />}
         {chips.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-2" aria-label={t`Filtre aplicate`}>
             {chips.map((chip) => (

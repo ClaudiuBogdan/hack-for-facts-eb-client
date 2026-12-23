@@ -15,7 +15,8 @@ const FIXTURE_BUILD = import.meta.env.DEV || import.meta.env.MODE === 'test'
  * Mock/live dispatcher for the Caută tab (`legalSearch`, acts channel only —
  * see the live adapter for why sections are deliberately not requested).
  * `historical` maps to the server's `includeHistorical`: false (the default)
- * excludes abrogated / out-of-force acts even from an exact-citation lookup.
+ * excludes abrogated / out-of-force acts, except from an exact-citation lookup
+ * with no filter.
  */
 export async function fetchLegalSearch(
   q: string,

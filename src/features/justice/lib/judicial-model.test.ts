@@ -36,7 +36,7 @@ describe('stageKeyOf', () => {
 })
 
 describe('yearBars', () => {
-  it('draws only real years in the window, partial before the capture went whole, the last one running', () => {
+  it('draws only real years in the window, partial before the capture went whole, 2026 incomplete', () => {
     const bars = yearBars(
       [
         { key: '2025', count: 5 },
@@ -49,7 +49,7 @@ describe('yearBars', () => {
       ],
       { from: 2019, lastYear: 2026, firstWholeYear: 2023 },
     )
-    expect(bars.map((bar) => [bar.year, bar.partial, bar.running])).toEqual([
+    expect(bars.map((bar) => [bar.year, bar.partial, bar.incomplete])).toEqual([
       [2022, true, false],
       [2025, false, false],
       [2026, false, true],

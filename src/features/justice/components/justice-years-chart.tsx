@@ -2,28 +2,23 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
-import { compactCountText, countText, millionsText, monthText } from '../lib/judicial-format'
+import { compactCountText, countText, millionsText } from '../lib/judicial-format'
 import type { YearBar } from '../lib/judicial-model'
 
 /**
  * Cases by the year of their source date, as columns. The years before the
  * capture went dense are drawn dashed — they hold only cases still active
- * later — and the capture's last year is a part-year; the legend says both.
+ * later — and the years the portal's move leaves incomplete paler; the legend
+ * says both.
  * A bar drawn partial says so whatever year it is (the ÎCCJ archive's).
  * Exact counts sit above the columns.
  */
 export function JusticeYearsChart({
   bars,
-  lastMonth,
-  archiveMonth = null,
   compact = false,
   className,
 }: {
   readonly bars: readonly YearBar[]
-  /** The capture's last month (`2026-06`): where the last year stops. */
-  readonly lastMonth: string | null
-  /** The ÎCCJ archive's last month, when its cases are in the bars too: it runs past the Portal's. */
-  readonly archiveMonth?: string | null
   /** A single court's figures: in thousands („11,3 mii"), not in millions. */
   readonly compact?: boolean
   readonly className?: string
@@ -43,14 +38,14 @@ export function JusticeYearsChart({
           // The figure stands in the room above the tallest bar: within the bar's own column it would press the tall bars to one height.
           <li key={bar.year} className={cn('flex h-full flex-1 flex-col justify-end pt-5', column)}>
             <span
-              className={cn('relative block w-full', bar.partial ? 'border border-dashed border-primary/50 bg-primary/10' : bar.running ? 'bg-primary/45' : 'bg-primary/75')}
+              className={cn('relative block w-full', bar.partial ? 'border border-dashed border-primary/50 bg-primary/10' : bar.incomplete ? 'bg-primary/45' : 'bg-primary/75')}
               style={{ height: `${Math.max((bar.count / top) * 100, 1).toFixed(1)}%` }}
             >
               <span className="absolute inset-x-0 bottom-full mb-1 truncate text-center text-[0.6875rem] tabular-nums text-muted-foreground">{figure(bar.count)}</span>
             </span>
             <span className="sr-only">
               {bar.year}: {countText(bar.count)}
-              {bar.partial ? <> ({t`preluare parțială`})</> : bar.running ? <> ({t`an în curs`})</> : null}
+              {bar.partial ? <> ({t`preluare parțială`})</> : bar.incomplete ? <> ({t`an incomplet`})</> : null}
             </span>
           </li>
         ))}
@@ -72,16 +67,10 @@ export function JusticeYearsChart({
               <Trans>preluare parțială</Trans>
             </li>
           ) : null}
-          {bars.some((bar) => bar.running && !bar.partial) && lastMonth ? (
+          {bars.some((bar) => bar.incomplete && !bar.partial) ? (
             <li className="flex items-center gap-1.5">
               <span className="size-2.5 bg-primary/45" aria-hidden="true" />
-              {archiveMonth ? (
-                <Trans>
-                  an în curs, până în {monthText(lastMonth, 'long')} (arhiva ÎCCJ: {monthText(archiveMonth, 'long')})
-                </Trans>
-              ) : (
-                <Trans>an în curs, până în {monthText(lastMonth, 'long')}</Trans>
-              )}
+              <Trans>an incomplet</Trans>
             </li>
           ) : null}
         </ul>

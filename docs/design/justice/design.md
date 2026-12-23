@@ -716,17 +716,16 @@ through `translatorFor`).
 - **The front door reads a snapshot.** Its figures take some forty aggregate
   reads, so `scripts/generate-justice-hub-snapshot.mjs` reads them once into
   `hub-snapshot.ts`. The analysis, court and case pages read live.
-  - The portal's capture runs every day again (December 2026; the High Court
-    archive's is still stopped), so the snapshot ages: the page says the day it
-    runs to beside the number of cases and in the source line.
+  - The snapshot ages, and its cases run to no one day: each court's stop when
+    it leaves the portal (§21). The page says so, and the day its figures were
+    read stands among its notes.
   - The owner's choice (22 December 2026): refresh every court figure together,
     not the total alone, which would stand a million cases above the charts
     under it.
-  - Rerun the script against production, not while it loads the day's cases,
-    and in the first days of each year (the years a reader can choose come from
-    it). The ECHR and CCR series stay as last read: past a list's first page
-    the API asks for a sign-in. The page says their day beside the ECHR figure
-    and under each chart; the ECHR's lacks what was loaded since (JUST-002).
+  - Rerun the script against production, not while it loads the day's cases;
+    the years a reader can choose come from it (JUST-001). The CCR series stays as last read: past a list's first page the API
+    asks for a sign-in. The ECHR's comes from its page's own read (§20). Each
+    has its day under its chart, the ECHR's beside its figure too.
   - The CNSC series was taken off the same day: its months were those of
     registration, not of decisions, and the API withholds the source.
 - **The court page opens on the front door's year** (the capture's last
@@ -1159,3 +1158,70 @@ fixes decided:
 - **Not here:** the shared shell's nested `<main>` waits for the owner to
   name who fixes it, and the collapsed sidebar's unnamed links are fixed in
   the procurement session (PR-010).
+
+## 20. The ECHR judgments from 1998 (2026-12-23)
+
+A load of 19 October 2026 added 495 older judgments; both ECHR reads were
+older (JUST-002). What changed in §17–18:
+
+- **One read for both pages.** `generate-justice-echr-snapshot.mjs` reads the
+  documents from the production database (`justice.decisions`, public rows,
+  one read-only statement): the API's lists ask for a sign-in past their first
+  page. It writes the page's snapshot, the years its route knows it by, and
+  `echr-by-year.ts`, which the front door draws. The two pages cannot disagree.
+- **No partial year.** Checked against HUDOC's public search on 23 December
+  2026: from 1998, the first judgment's year, to 2025, the same judgments ECLI
+  for ECLI, and as many decisions and communicated cases in every year. The
+  dashed 2009 and its note are gone. 2026 still runs to the newest document
+  (17 September): HUDOC has nine later judgments, from 20 October on. Both
+  pages date the figures by that document, never by the day our database was
+  read, and do not call the year „în curs": the capture stops, not the year.
+- **The years start in 1998.** HUDOC's documents of 1995–1997 are twenty
+  decisions and no judgment; the page is about judgments.
+- **A dash, not zero, for communicated cases before 2009:** HUDOC publishes
+  none earlier, and only a few to 2011. The figures band then shows the year's
+  decisions instead, and the table's legend says what the dash means.
+- **No percentage from a year of under ten judgments** (1 in 2001, 27 in
+  2002).
+
+## 21. The courts leave the portal (2026-12-23)
+
+The courts move to a new system (ECRIS V), one appeal court's district after
+another since 5 November 2026. A court that has moved registers its new cases
+on another portal, which is not read here. On 23 December the newest case held
+was of 21–22 December at the 28 courts of the Bucharest district, and of 5
+November to 18 December at the others, the same day or nearly so within a
+district. The portal's *newest modification* hides this: old cases of moved
+courts are still touched, and one live court is enough to keep the date fresh.
+
+The owner's decision (23 December 2026):
+
+- **One sentence on `/justice` and on the analysis page**, visible, not behind
+  the marker: `PortalMoveNote`. No „date până la" for the portal's cases
+  anywhere, since no one day is true of them.
+- **A court's page gives the date of its own newest case** („cel mai nou
+  dosar"), by its opening, not by its last modification.
+- **Every year from 2026 on is incomplete** (`JUSTICE_INCOMPLETE_FROM` in
+  `lib/portal-move.ts`): drawn apart, called „incomplet", compared with no
+  other year, and never the year a page opens on, also once it is over.
+  `/justice` and the analysis stay on 2025.
+
+- **A case that is not found** says that new cases of moved courts are missing
+  here, where the page looks it up (the court page's box). An address opened
+  directly is still the site's plain 404.
+- **A case is as of its own last change.** A hearing dated after it is of
+  unknown status (it was measured against the portal's newest change, so the
+  hearings held after a court's move passed as known), a stage is the one at
+  that change, and the source line gives no date.
+
+A court's newest case, not its newest modification, tells the move: on 23
+December it fell on the district's day at 201 of the moved courts and within
+two days of it at the rest, while single modifications still came in weeks
+later at some.
+
+The analysis page therefore reads no date of its sources (it did for a day);
+only the High Court's archive has one, `JUSTICE_ARCHIVE_DATE`: it stopped on 24
+July 2026.
+
+When the new portal is read: move `JUSTICE_INCOMPLETE_FROM`, and take the note
+off if nothing is incomplete.
