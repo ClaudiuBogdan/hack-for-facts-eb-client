@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
+import { Trans } from '@lingui/react/macro'
 import { cn } from '@/lib/utils'
 import type { LegalActDetail } from '@/schemas/legal'
+import { LEGAL_CHANGES_KNOWN_UNTIL } from '../../lib/act-data-limit'
 import { noticeSentence, splitNotices } from '../../lib/act-notices'
 import { formatLegalDate } from '../../lib/legal-format'
 import type { ShownVersion } from '../../lib/legal-versions'
@@ -39,6 +41,10 @@ type Props = {
  * The server's notices about the act's text (spec 2026-12-08, the owner's form B): the first newer-version notice is
  * one sentence inside the consolidation box when that box is shown; every other notice is a warning under the
  * version selector, before the act's warnings. Both from the act during render, so the server's HTML carries them.
+ *
+ * Under the version, the date after which the text may miss changes (owner, 22 December 2026): from 88rem it stays in
+ * view beside the text, for a reader who arrives in the middle of it and never sees the head. Worded to claim nothing
+ * about the changes before that date: the version shown can be much older, or its last read can have failed.
  */
 export function ActTextAbout({ act, shown, shownDocumentId, consolidation, chosenVersion, textFailed = false, warnings, className }: Props) {
   const { i18n } = useLingui()
@@ -46,6 +52,8 @@ export function ActTextAbout({ act, shown, shownDocumentId, consolidation, chose
   const notices = splitNotices({ notices: act.notices, consolidationBoxShown: consolidation })
   const newer =
     notices.inBox === null ? null : noticeSentence({ notice: notices.inBox, chosenVersion, formatDate: (value) => formatLegalDate(value, i18n.locale) })
+
+  const changesLimit = LEGAL_CHANGES_KNOWN_UNTIL === null ? null : formatLegalDate(LEGAL_CHANGES_KNOWN_UNTIL, i18n.locale)
 
   return (
     <aside aria-label={t`Despre textul afișat`} className={cn('min-w-0 max-w-[42rem] min-[88rem]:max-w-none', className)}>
@@ -58,6 +66,11 @@ export function ActTextAbout({ act, shown, shownDocumentId, consolidation, chose
         )}
       >
         <ActVersionSelector act={act} shownDocumentId={shownDocumentId} shown={shown} textFailed={textFailed} />
+        {changesLimit !== null ? (
+          <p className="text-sm leading-6 text-foreground min-[88rem]:leading-5">
+            <Trans>Pot exista modificări sau abrogări publicate după {changesLimit} care nu apar aici.</Trans>
+          </p>
+        ) : null}
         {consolidation ? <ActConsolidationBanner version={shown} newer={newer} /> : null}
         <ActServedNotices notices={notices.warnings} chosenVersion={chosenVersion} />
         {warnings !== undefined ? <div className={cn(ACT_ABOUT_WARNINGS, 'empty:hidden')}>{warnings}</div> : null}

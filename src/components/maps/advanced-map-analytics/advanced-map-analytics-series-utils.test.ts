@@ -320,12 +320,14 @@ describe('advanced-map-analytics-series-utils', () => {
     const first = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
     const second = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
 
+    first.label = 'Cheltuieli';
     const duplicateResult = duplicateSeriesAfterSource([first, second], first.id);
 
     expect(duplicateResult.series).toHaveLength(3);
     expect(duplicateResult.series[0]?.id).toBe(first.id);
     expect(duplicateResult.series[1]?.id).not.toBe(first.id);
-    expect(duplicateResult.series[1]?.label).toContain('(copy)');
+    expect(duplicateResult.series[0]?.label).toBe('Cheltuieli');
+    expect(duplicateResult.series[1]?.label).toBe('Cheltuieli (copy)');
     expect(duplicateResult.series[2]?.id).toBe(second.id);
     expect(duplicateResult.duplicatedSeries?.id).toBe(duplicateResult.series[1]?.id);
   });

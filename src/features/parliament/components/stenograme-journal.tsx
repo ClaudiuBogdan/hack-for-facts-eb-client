@@ -58,7 +58,7 @@ function AvailabilityMark({ availability }: { readonly availability: ParliamentS
 }
 
 /** A sitting's counts, and its availability when the text is partial or absent. No zero is printed for a sitting with no text. */
-function SittingFacts({ session }: { readonly session: ParliamentStenogramSession }) {
+export function SittingFacts({ session }: { readonly session: ParliamentStenogramSession }) {
   return (
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 text-xs tabular-nums text-muted-foreground">
       {session.speechCount > 0 ? (
@@ -99,7 +99,7 @@ function captureSourceLabel(sessionKey: string): string {
  * The same sitting's other captures (a joint sitting kept by both chambers, or the same chamber twice), quiet, under
  * the cell: the list shows the server's preferred copy and never merges or hides the others by itself.
  */
-function OtherCaptures({ keys }: { readonly keys: readonly string[] }) {
+export function OtherCaptures({ keys }: { readonly keys: readonly string[] }) {
   if (keys.length === 0) return null
   return (
     <p className="flex flex-wrap items-center gap-x-2 px-1 pb-1 text-xs text-muted-foreground" data-steno-alternates>

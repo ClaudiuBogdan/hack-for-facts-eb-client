@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { t } from '@lingui/core/macro';
 import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import { getLatestLocalDatasetSnapshot } from '@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db';
-import { createComparableAdvancedMapDatasetDraftHash } from '@/features/advanced-map-datasets/utils/draft';
+import { createComparableAdvancedMapDatasetDraftHash, hydrateAdvancedMapDatasetDraftWithReferenceRows } from '@/features/advanced-map-datasets/utils/draft';
 import type { AdvancedMapDatasetDetail } from '@/features/advanced-map-datasets/api/schemas';
 import {
   hasAdvancedMapDatasetPayloadDraftData,
@@ -184,7 +184,8 @@ export function useAdvancedMapDatasetEditorInitialState({
         return;
       }
 
-      setDraft(resolvedDraft);
+      // Storage omits blank rows, including every row when the last value was cleared.
+      setDraft(hydrateAdvancedMapDatasetDraftWithReferenceRows(resolvedDraft, referenceRows));
       hasResolvedInitialStateRef.current = true;
       setIsInitialStateResolved(true);
     };

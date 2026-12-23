@@ -10,7 +10,7 @@ import { AnalysisYears } from '@/features/justice/components/analysis/analysis-y
 import { JusticeAnalysis } from '@/features/justice/components/analysis/justice-analysis-page'
 import { JusticeSourceLine } from '@/features/justice/components/justice-source-line'
 import { ANALYSIS_SEARCH_KEYS, questionOf, searchOf, sourceOf, type Question } from '@/features/justice/lib/analysis-model'
-import { asOfOf } from '@/features/justice/lib/analysis-notes'
+import { JUSTICE_ARCHIVE_DATE } from '@/features/justice/lib/hub-years'
 import { COLUMNS, CrossBar, CrossTable, type Columns } from './analize.cross'
 import { PROTOTYPE_MARKER } from './hub.parts'
 
@@ -63,7 +63,7 @@ export function AnalyzeCross() {
       </section>
       <AnalysisYears question={question} onChange={move} />
       <RuledFrame className="py-8">
-        <JusticeSourceLine asOf={asOfOf(sourceOf(question))} archiveAsOf={asOfOf('iccj')} source={sourceOf(question)} notes={[]} />
+        <JusticeSourceLine archiveAsOf={JUSTICE_ARCHIVE_DATE} source={sourceOf(question)} notes={[]} />
       </RuledFrame>
       <AnalysisFilters question={question} open={filters} onOpenChange={setFilters} onChange={move} />
     </div>

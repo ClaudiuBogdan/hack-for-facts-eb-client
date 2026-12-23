@@ -33,10 +33,10 @@ const matchFile = (text: string) => matchImportRows({ matrix: fileTextToMatrix(t
 
 describe('matchImportRows', () => {
   it('matches SIRUTA, names, name+county; reports ambiguous and unknown with reasons', () => {
-    const lines = match(['100004\t12,5', 'Alba Iulia\t1.234,5', 'Victoria, Iași\t8', 'sanpetru\t4,5', 'Victoria\t3', '999999\t1', 'Atlantida\t3', '100004\tn/a', '100004'].join('\n'))
+    const lines = match(['100022\t12,5', 'Alba Iulia\t1.234,5', 'Victoria, Iași\t8', 'sanpetru\t4,5', 'Victoria\t3', '999999\t1', 'Atlantida\t3', '100004\tn/a', '100004'].join('\n'))
 
     expect(lines.map(({ line, sirutaCode, display, problem }) => ({ line, sirutaCode, display, problem }))).toEqual([
-      { line: 1, sirutaCode: '100004', display: '12,5', problem: null },
+      { line: 1, sirutaCode: '100022', display: '12,5', problem: null },
       { line: 2, sirutaCode: '100004', display: '1234,5', problem: null },
       { line: 3, sirutaCode: '100013', display: '8', problem: null },
       { line: 4, sirutaCode: '100031', display: '4,5', problem: null },
@@ -46,6 +46,25 @@ describe('matchImportRows', () => {
       { line: 8, sirutaCode: null, display: 'n/a', problem: { kind: 'not-number', value: 'n/a' } },
       { line: 9, sirutaCode: null, display: '', problem: { kind: 'no-value' } },
     ])
+  })
+
+  it('flags every conflicting line and keeps equal decimals and distinct places', () => {
+    const lines = matchFile(['siruta;value', '100004;2', '100004;9', '100004;2', '100013;2,00', '100013;2', '100022;8'].join('\n'))
+    expect(lines.slice(0, 3).map((line) => line.problem)).toEqual(Array(3).fill({ kind: 'conflicting-values', code: '100004' }))
+    expect(lines.slice(3).map((line) => line.problem)).toEqual([null, null, null])
+  })
+
+  it('flags a note-only line that would displace a number for the same place', () => {
+    const lines = match('siruta;value;text\n100004;2;\n100004;;Notă\n100013;;Alta')
+    expect(lines.map((line) => line.problem?.kind)).toEqual(['conflicting-values', 'conflicting-values', undefined])
+    expect(lines[2]?.note).toEqual({ type: 'text', value: { text: 'Alta' } })
+  })
+
+  it('does not round away a conflict or count a wholly empty value row', () => {
+    // Fifteen decimals: a plain number would round the two values to the same one.
+    const close = `2,${'0'.repeat(14)}1`
+    const lines = match(`siruta;value\n100004;${close}\n100004;${close}1\n100013;\n100013;1`)
+    expect(lines.map((line) => line.problem?.kind)).toEqual(['conflicting-values', 'conflicting-values', undefined, undefined])
   })
 
   it('splits a pasted line on a tab, else on „;”, keeping a decimal comma in the value', () => {

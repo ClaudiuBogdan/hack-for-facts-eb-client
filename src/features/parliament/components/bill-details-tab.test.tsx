@@ -46,8 +46,7 @@ const ai: ParliamentAiBillMetadata = {
   keywords: ['buget'],
   valueClass: 'standard',
   model: 'glm-5.2',
-  loadedAt: '2026-05-22T09:00:00+03:00',
-  disclaimer: 'Rezumat generat automat de AI.',
+  generatedAt: '2026-05-22T09:00:00+03:00',
   trustClass: 'ai_generated',
   privacyClass: 'public',
 }
@@ -76,7 +75,7 @@ describe('BillDetailsTab AI summary gate (C1)', () => {
   it('shows the AI summary card for a standard bill', () => {
     render(<BillDetailsTab bill={buildBill({ aiMetadata: ai, valueClass: 'standard' })} />)
     expect(screen.getByText('Rezumat generat de AI')).toBeInTheDocument()
-    expect(screen.getByText('Rezumat generat automat de AI.')).toBeInTheDocument()
+    expect(screen.getByText(/^Rezumat generat automat de un model AI\./)).toBeInTheDocument()
   })
 
   it('hides the AI summary card for a low_value bill', () => {
@@ -117,6 +116,15 @@ describe('BillDetailsTab — no long-title restatement', () => {
       <BillDetailsTab bill={buildBill({ lawMilestone: { lawNumber: '12', lawYear: 2023 } })} />,
     )
     expect(screen.getByText('Devenit Legea nr. 12/2023.')).toBeInTheDocument()
+    // No page of this law on the site: plain text.
+    expect(screen.queryByRole('link', { name: 'Legea nr. 12/2023' })).toBeNull()
+  })
+
+  it('links the law a bill became to its page, inside the sentence', () => {
+    render(<BillDetailsTab bill={buildBill({ lawMilestone: { lawNumber: '12', lawYear: 2023, actId: '145905' } })} />)
+    const link = screen.getByRole('link', { name: 'Legea nr. 12/2023' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/legislation/acts/145905'))
+    expect(link.closest('p')).toHaveTextContent('Devenit Legea nr. 12/2023.')
   })
 })
 

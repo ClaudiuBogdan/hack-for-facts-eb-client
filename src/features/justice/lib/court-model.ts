@@ -1,5 +1,6 @@
 import type { JudicialAggregate, JudicialCaseListRow, JudicialCourt, JudicialCourtLevel } from '@/schemas/judicial'
 import { mergedMatters, yearBars, yearOf, type Share, type StageKey, type YearBar } from './judicial-model'
+import { JUSTICE_CASE_YEARS } from './hub-years'
 
 /**
  * One court's sheet: the court, its caseload over the years and in the year
@@ -32,7 +33,7 @@ export interface CourtSheet {
   readonly parent: string | null
   /** The year the page describes. */
   readonly year: number
-  /** The newest date the court's cases carry: the Portal's last modification, or (ÎCCJ) the newest archive date. */
+  /** The date of the court's newest case held here: a court that moved to the new portal stops the day it did (`portal-move.ts`). */
   readonly newestAt: string | null
   /** Every case the API holds for the court, undated ones included. */
   readonly total: number
@@ -52,7 +53,6 @@ export interface CourtSheet {
 export interface CourtReads {
   readonly court: JudicialCourt
   readonly year: number
-  readonly newestModifiedAt: string | null
   readonly newestOpenedAt: string | null
   readonly years: JudicialAggregate
   readonly matters: JudicialAggregate
@@ -92,7 +92,7 @@ export function courtSheetOf(reads: CourtReads): CourtSheet {
     county: court.countyCode,
     parent: court.parentInstitutionCode,
     year,
-    newestAt: reads.newestModifiedAt ?? reads.newestOpenedAt,
+    newestAt: reads.newestOpenedAt,
     total: reads.years.denominator,
     years,
     inYear,
@@ -118,20 +118,20 @@ export function caseRowOf(row: JudicialCaseListRow): CourtCaseRow {
   }
 }
 
-/** The capture's last year for the court: the year of its newest date. */
+/** The last year the court has a case in: its newest case's. */
 export function courtLastYear(sheet: Pick<CourtSheet, 'newestAt'>): number | null {
   return yearOf(sheet.newestAt)
 }
 
 /**
  * The years the court page offers: every year it holds a case in, up to its
- * last one. All retained years have equal standing; the partial ones before
+ * last one, of those the pages can describe (the route answers no other). All retained years have equal standing; the partial ones before
  * the dense capture are marked where they are offered, never dropped.
  */
 export function courtYearChoices(sheet: Pick<CourtSheet, 'newestAt' | 'years'>): readonly number[] {
   const last = courtLastYear(sheet)
   if (last === null) return []
-  return sheet.years.filter((entry) => entry.year <= last && entry.count > 0).map((entry) => entry.year)
+  return sheet.years.filter((entry) => entry.year <= last && entry.count > 0 && JUSTICE_CASE_YEARS.includes(entry.year)).map((entry) => entry.year)
 }
 
 /**

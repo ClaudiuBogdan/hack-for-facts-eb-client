@@ -8,7 +8,9 @@ import { legislationLinkClassName } from '../lib/legislation-theme'
 import { ActAccordion } from './act-accordion'
 import { ActDetailHeader } from './act-detail-header'
 import { bridgeCovers, hasSummaryContent } from '../lib/act-facts'
+import { isWithheld } from '../lib/act-withheld'
 import { ActKeyDates } from './act-key-dates'
+import { ActParliamentBand } from './act-parliament-band'
 import { ActPlainSummary } from './act-plain-summary'
 import { ActProvenanceNotes } from './act-provenance-notes'
 import { ActAnchorsBand } from './act-anchors-band'
@@ -18,6 +20,7 @@ import { ActVersionsBand } from './act-versions-band'
 import { ActRelevanceBand } from './act-relevance-band'
 import { ActTimelineBand } from './act-timeline-band'
 import { ActWarnings } from './act-warnings'
+import { ActWithheldNote } from './act-withheld-note'
 import { LegalActSkeleton } from './legal-act-skeleton'
 import { ActReadingLayout } from './reader/legal-reader-page'
 
@@ -111,6 +114,8 @@ export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
               officialTextUrl={data.officialTextUrl}
               qualifiers={withWarnings ? <ActWarnings act={data} variant="row" /> : undefined}
             />
+          ) : isWithheld(data) ? (
+            <ActWithheldNote act={data} />
           ) : withWarnings ? (
             // No summary to attach them to — the warnings stand alone.
             <ActWarnings act={data} />
@@ -128,6 +133,8 @@ export function LegalActPage({ actId, initialAct, docOverride, nod }: Props) {
             {data.summary ? (
               <ActKeyDates keyDates={data.summary.keyDates} />
             ) : null}
+            {/* Only a law comes from a bill: no other act is asked about. */}
+            {data.actType === 'lege' ? <ActParliamentBand actId={data.actId} /> : null}
             <ActPublicationBand act={data} />
             {/* Bridged on legal_v2: what the previous corpus does not
                 hold for this act says "not available", never "none". */}

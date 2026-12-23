@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { geoJsonQueryOptions, type MapViewType } from '@/hooks/useGeoJson'
 import { quietImport } from '@/lib/chunk-recovery'
 import { onceUntilRejected } from './map-viewer-once'
+import { supportsWebGl2 } from '@/components/maps/webgl-support'
 
 /**
  * What the public map page's route warms before the page draws (Astra 12), for the view the address asks for: the
@@ -30,17 +31,7 @@ export function loadMapViewerMapModule(): Promise<unknown> {
   return quietImport(() => import('./map-viewer-map'))
 }
 
-/** WebGL 2, which MapLibre draws with; checked in the browser before anything is built. */
-let webGl2Available = false
-export function supportsWebGl2(): boolean {
-  if (webGl2Available) return true
-  try {
-    webGl2Available = Boolean(document.createElement('canvas').getContext('webgl2'))
-    return webGl2Available
-  } catch {
-    return false
-  }
-}
+export { supportsWebGl2 }
 
 // A warm-up and the mounted viewer share a single load. Drop settled failures so the next mount can retry.
 export const loadViewerMapLibre = onceUntilRejected(async () => {

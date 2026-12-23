@@ -30,3 +30,28 @@ export const PERMANENT_HIGHLIGHT_STYLE: InteractiveMapFeatureStyle = {
     dashArray: '10 5',
     color: '#000000', // Border color for permanent highlight
 };
+
+export const COUNTY_BOUNDARY_STYLE: InteractiveMapFeatureStyle = {
+  color: '#6b7280',
+  weight: 1.9,
+  fillOpacity: 0,
+  interactive: false,
+};
+
+export const GROUP_BOUNDARY_STYLE: InteractiveMapFeatureStyle = {
+  color: '#111827',
+  weight: 2.5,
+  opacity: 0.9,
+  fillOpacity: 0,
+  interactive: false,
+};
+
+export const SELECTED_GROUP_BOUNDARY_STYLE: InteractiveMapFeatureStyle = {
+  color: '#020617',
+  weight: 4.5,
+  opacity: 1,
+  fillOpacity: 0,
+  lineJoin: 'round',
+  lineCap: 'round',
+  interactive: false,
+};

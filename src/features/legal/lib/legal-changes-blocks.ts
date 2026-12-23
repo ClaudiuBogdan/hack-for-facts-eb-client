@@ -36,7 +36,7 @@ export type ChangeSource = NonNullable<LegalRecentChange['sourceAct']>
 export type ChangeLine = {
   readonly actId: string
   readonly displayCitation: string
-  readonly status: LegalActStatus
+  readonly status: LegalActStatus | null
   readonly kinds: readonly string[]
 }
 
@@ -49,7 +49,7 @@ export type ChangeBlock = {
   readonly lines: readonly ChangeLine[]
 }
 
-type MutableBlock = { key: string; date: string | null; source: ChangeSource | null; kind: string | null; lines: Array<{ actId: string; displayCitation: string; status: LegalActStatus; kinds: string[] }> }
+type MutableBlock = { key: string; date: string | null; source: ChangeSource | null; kind: string | null; lines: Array<{ actId: string; displayCitation: string; status: LegalActStatus | null; kinds: string[] }> }
 
 /**
  * One block per (changing act, date) — or per (kind, date) when no changing act is recorded — built from every row

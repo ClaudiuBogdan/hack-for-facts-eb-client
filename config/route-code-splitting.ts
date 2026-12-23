@@ -18,7 +18,8 @@ export function preloadableRouteLoaders(): import('vite').Plugin {
     enforce: 'post',
     applyToEnvironment: (environment) => environment.name === 'client',
     transform(code, id) {
-      if (!id.includes('/src/routes/') || !code.includes('?tsr-split=loader')) return
+      // Route files only: in dev, React's refresh code writes a split file's own address into it.
+      if (!id.includes('/src/routes/') || id.includes('tsr-split=') || !code.includes('?tsr-split=loader')) return
       const result = code.replace(/\blazyFn\(([\w$]+),\s*['"]loader['"]\)/u, 'Object.assign($&, { preload: $1 })')
       if (result === code) this.error(`Unrecognised TanStack loader split in ${id}`)
       return { code: result, map: null }

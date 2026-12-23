@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -22,7 +22,7 @@ import { commitFocusedField } from '@/features/maps-hub/utils/commit-focused-fie
 import { isUntitledMap } from '@/features/maps-hub/utils/maps-format';
 import { SeriesLeaveDialog } from '@/features/advanced-map-datasets/components/series-leave-dialog';
 import { useSeriesShortcuts } from '@/features/advanced-map-datasets/hooks/use-series-shortcuts';
-import { getAdvancedMapDatasetCopyTitle } from '@/features/advanced-map-datasets/utils/clone-draft';
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title';
 import {
   fetchAdvancedMapAnalyticsSnapshotForRestore,
   useAdvancedMapAnalyticsMapQuery,
@@ -117,7 +117,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
   // Once the page has gone, nothing more is written to the map it showed: a late restore, a clipboard read that ends
   // after the author left (the workspace writes through these too), nothing re-creates or overwrites that map's draft.
   const aliveRef = useRef(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
@@ -322,12 +322,13 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
   const saveMap = async (): Promise<boolean> => {
     // Taken before the first await: a second Ctrl+S or click while this one runs does nothing. Nor does a save while
     // a version is on its way: it would keep the map the version is about to replace.
-    if (savingRef.current || restoringRef.current) {
+    if (!aliveRef.current || savingRef.current || restoringRef.current) {
       return false;
     }
     savingRef.current = true;
     try {
       await commitFocusedField();
+      if (!aliveRef.current) return false;
       const now = latestRef.current;
       if (!now.mapData || !now.hasPendingChanges) {
         return true;
@@ -676,6 +677,8 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState: writeMapS
         mapZoomOverride={viewportRestore.mapZoom}
         mapCenterOverride={viewportRestore.mapCenter}
         onMapViewportChange={handleMapViewportChange}
+        // On a phone the open controls would push the map a screen and a half down.
+        mobileControlsDefaultCollapsed
         bar={
           <MapEditorBar
             typedTitle={typedTitle}

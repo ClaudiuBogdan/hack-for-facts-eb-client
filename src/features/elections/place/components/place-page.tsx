@@ -106,6 +106,7 @@ function Ballot({
   const rows: readonly ShareRow[] = shown.map((contender, index) => ({
     key: `${index}-${contender.name}`,
     name: contender.name,
+    full: contender.full,
     line: contender.line,
     share: contender.share ?? 0,
     suspect: contender.suspect,
@@ -125,12 +126,12 @@ function Ballot({
       </div>
       {ballot?.question ? <p className="mb-3 text-sm">{ballot.question}</p> : null}
       {ballot && shared && !referendum ? (
-        <ShareBars rows={rows} pct={(share) => format.pct(share)} wide={person} {...(before ? { beforeYear: before.year } : {})} />
+        <ShareBars rows={rows} pct={(share) => format.pct(share)} wide {...(before ? { beforeYear: before.year } : {})} />
       ) : ballot ? (
         <ol className="space-y-1.5 text-sm">
           {shown.map((contender, index) => (
             <li key={`${index}-${contender.name}`} className="flex items-baseline justify-between gap-4">
-              <span className="min-w-0 break-words text-foreground" title={contender.name}>{contender.name}</span>
+              <span className="min-w-0 break-words text-foreground" title={contender.full ?? contender.name}>{contender.name}</span>
               <span className="shrink-0 tabular-nums text-muted-foreground">{t`${format.n(contender.votes)} voturi`}{referendum && contender.share !== null ? ` · ${format.pct(contender.share)}` : ''}</span>
             </li>
           ))}
@@ -239,8 +240,8 @@ function Figures({ turnouts }: { readonly turnouts: Turnouts }) {
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow="down" />
 }
 
-function referendumTitle(election: PlaceElection) {
-  const date = election.occurrence.slice(-10)
+function referendumTitle(election: PlaceElection, locale: string) {
+  const date = formatIsoDate(locale, election.occurrence.slice(-10))
   const number = election.office.slice('referendum:q'.length)
   return election.contest?.endsWith(':national') ? t`Referendum național · ${date} · întrebarea ${number}` : t`Referendum local · ${date} · întrebarea ${number}`
 }
@@ -251,6 +252,7 @@ function PlaceReferendums({ place, elections, ballots, turnouts }: {
   readonly ballots: BallotsState
   readonly turnouts: Turnouts | undefined
 }) {
+  const { locale } = useAnalyticsFormat()
   const validity = useReferendumValidity()
   const questions = elections.filter(e => e.office.startsWith('referendum:')).sort((a, b) => b.occurrence.slice(-10).localeCompare(a.occurrence.slice(-10)))
   return (
@@ -258,7 +260,7 @@ function PlaceReferendums({ place, elections, ballots, turnouts }: {
       <HubSectionHead titleId="loc-referendumuri" title={t`Referendumuri`} />
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
         {questions.map(election => (
-          <Ballot key={election.key} place={place} election={election} title={referendumTitle(election)} ballots={ballots} turnouts={turnouts}>
+          <Ballot key={election.key} place={place} election={election} title={referendumTitle(election, locale)} ballots={ballots} turnouts={turnouts}>
             <p className="mt-2"><ValidityMark state={validity} validity={validity.of(election.occurrence)} /></p>
           </Ballot>
         ))}
@@ -301,7 +303,7 @@ function TurnoutBand({ place, turnouts, errors }: {
   }
   const rows = elections.flatMap(election => {
     if (election.mayorDay === 'general' && !turnouts?.[election.key]) return []
-    const name = election.office.startsWith('referendum:') ? () => referendumTitle(election) : labels.get(election.key)
+    const name = election.office.startsWith('referendum:') ? () => referendumTitle(election, format.locale) : labels.get(election.key)
     if (!name || !turnouts || !(election.key in turnouts) || (place.shape === 'sector' && election.key === 'generalMayor2024')) return []
     return [{ key: election.key, name, date: election.occurrence.slice(-10) }]
   }).sort((a, b) => b.date.localeCompare(a.date))

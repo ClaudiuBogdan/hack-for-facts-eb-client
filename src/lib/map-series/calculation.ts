@@ -190,7 +190,7 @@ export function calculateMapSeriesValues(
           if ((value === undefined || value.value === null) && value?.unavailableReason !== 'invalid_group_request') pushWarning({
             type: 'missing_population', seriesId: series.id,
             message: direct ? 'This group requires complete annual population coverage.' : 'Summing a calculated per-capita series is unavailable; group its financial source first.',
-            details: { groupId: group.id, reason: value?.unavailableReason, missingYears: value?.missingYears },
+            details: { groupId: group.id, reason: direct ? value?.unavailableReason : 'calculated_per_capita', missingYears: value?.missingYears },
           });
           return [group.id, value?.value ?? undefined];
         }));

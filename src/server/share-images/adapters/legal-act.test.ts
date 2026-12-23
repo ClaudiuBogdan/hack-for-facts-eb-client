@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { legalActDetailFixture, legalActDetailRichFixture } from '@/features/legal/mocks/fixtures/legal-act-detail'
 import type { LegalActDetail } from '@/schemas/legal'
 
@@ -6,6 +6,13 @@ const { fetchLegalActDetail, fetchLegalActAccess, dynamicActivate } = vi.hoisted
 vi.mock('@/features/legal/api/legal-act-api', () => ({ fetchLegalActDetail }))
 vi.mock('@/features/legal/api/legal-act-access-api', () => ({ fetchLegalActAccess }))
 vi.mock('@/lib/i18n', () => ({ dynamicActivate }))
+/** The date after which repeals and amendments may be missing; null when the data is current. */
+const limit = vi.hoisted(() => ({ value: null as string | null }))
+vi.mock('@/features/legal/lib/act-data-limit', () => ({
+  get LEGAL_CHANGES_KNOWN_UNTIL() {
+    return limit.value
+  },
+}))
 
 import { legalActShareModel, loadLegalActShare } from './legal-act'
 import { renderLegalActShare } from '../templates/legal-act'
@@ -17,6 +24,10 @@ import { checkedTree } from '../render'
  */
 
 const ACT = legalActDetailFixture
+
+afterEach(() => {
+  limit.value = null
+})
 
 describe('legalActShareModel', () => {
   it('draws the head\'s identity and facts, in Romanian', () => {
@@ -32,7 +43,7 @@ describe('legalActShareModel', () => {
       cited: null,
       facts: [
         { label: 'Publicat în Monitorul Oficial nr. 5', value: '7 ianuarie 2020', wrap: true },
-        { label: 'În vigoare din', value: '10 ianuarie 2020' },
+        { label: 'Intrare în vigoare', value: '10 ianuarie 2020' },
       ],
     })
   })
@@ -74,10 +85,18 @@ describe('legalActShareModel', () => {
     expect(legalActShareModel({ act: legalActDetailRichFixture, locale: 'ro', textOpen: false, subject: null }).status).toEqual({ word: 'Abrogat parțial', shape: 'half', tone: 'partial' })
   })
 
+  it('draws only a status no later repeal could change while later repeals may be missing', () => {
+    limit.value = '2026-05-19'
+    const statusOf = (status: LegalActDetail['status']) => legalActShareModel({ act: { ...ACT, status }, locale: 'ro', textOpen: false, subject: null }).status
+    for (const status of ['in-vigoare', 'modificat', 'abrogat-partial', 'suspendat'] as const) expect(statusOf(status)).toBeNull()
+    expect(statusOf('abrogat')).toEqual({ word: 'Abrogat', shape: 'ring', tone: 'blocked' })
+    expect(statusOf('iesit-din-vigoare')).toMatchObject({ shape: 'ring', tone: 'quiet' })
+  })
+
   it('writes its own labels in English for an English image; the law\'s words stay as written', () => {
     const model = legalActShareModel({ act: ACT, locale: 'en', textOpen: true, subject: null })
     expect(model).toMatchObject({ section: 'Legislation', source: 'Legislative Portal', citation: 'Legea nr. 2/2020' })
-    expect(model.facts[1]).toEqual({ label: 'In force since', value: 'January 10, 2020' })
+    expect(model.facts[1]).toEqual({ label: 'Entry into force', value: 'January 10, 2020' })
     expect(model.summary?.label).toBe('AI-generated summary of the act (in Romanian), not the law')
   })
 

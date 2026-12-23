@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { AdvancedMapAnalyticsBinSchema, AdvancedMapAnalyticsBinsPresetConfigSchema } from '@/schemas/advanced-map-analytics';
+import { describe, expect, it, vi } from 'vitest';
+import * as lingui from '@/test/mocks/lingui-core-macro';
+import { AdvancedMapAnalyticsBinSchema, AdvancedMapAnalyticsBinsPresetConfigSchema, AdvancedMapAnalyticsBinsPresetSchema, createDefaultAdvancedMapAnalyticsBinsPreset } from '@/schemas/advanced-map-analytics';
 import {
   applyGradientColorsToBins,
   classifySeriesValues,
@@ -11,6 +12,31 @@ import {
 } from '@/lib/map-bins/bins';
 
 describe('map-bins', () => {
+  it('translates a new preset at creation and preserves saved and legacy labels', () => {
+    const translate = vi.spyOn(lingui, 't').mockReturnValue('Fără date');
+    try {
+      expect(createDefaultAdvancedMapAnalyticsBinsPreset().config.noData.label).toBe('Fără date');
+      expect(AdvancedMapAnalyticsBinsPresetSchema.parse({}).config.noData.label).toBe('Fara date');
+      for (const label of ['Fara date', 'Necompletat', 'No data']) {
+        expect(AdvancedMapAnalyticsBinsPresetSchema.parse({ config: { noData: { label } } }).config.noData.label).toBe(label);
+      }
+    } finally {
+      translate.mockRestore();
+    }
+  });
+
+  it('translates inverted percentile bounds when validating the draft', () => {
+    const config = AdvancedMapAnalyticsBinsPresetConfigSchema.parse({ intervalMode: 'continuous' });
+    const inverted = { ...config, continuousPercentiles: { min: 90, max: 10 } };
+    expect(validateBinsConfig(inverted).errors).toEqual(['Continuous min percentile must be less than max percentile.']);
+    const translate = vi.spyOn(lingui, 't').mockReturnValue('Percentila minimă trebuie să fie mai mică decât cea maximă.');
+    try {
+      expect(validateBinsConfig(inverted).errors).toEqual(['Percentila minimă trebuie să fie mai mică decât cea maximă.']);
+    } finally {
+      translate.mockRestore();
+    }
+  });
+
   it('applies continuous percentile defaults when missing from serialized config', () => {
     const parsedConfig = AdvancedMapAnalyticsBinsPresetConfigSchema.parse({});
 

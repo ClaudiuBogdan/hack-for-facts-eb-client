@@ -10,7 +10,7 @@ describe('MapPanelTop', () => {
   it('is the quiet view switch and, from 1024 px, the button that folds the panel', () => {
     const onView = vi.fn()
     const onFold = vi.fn()
-    render(<MapPanelTop view="map" onView={onView} warningCount={0} onOpenWarnings={vi.fn()} panelId="panel" onFold={onFold} />)
+    render(<MapPanelTop view="map" onView={onView} warningCount={0} noteCount={0} onOpenWarnings={vi.fn()} panelId="panel" onFold={onFold} />)
 
     const views = screen.getByRole('group', { name: 'What the page shows' })
     expect(within(views).getByRole('button', { name: 'Map' })).toHaveAttribute('aria-pressed', 'true')
@@ -27,18 +27,30 @@ describe('MapPanelTop', () => {
   })
 
   it('has no fold button where the panel does not fold', () => {
-    render(<MapPanelTop view="map" onView={vi.fn()} warningCount={0} onOpenWarnings={vi.fn()} panelId="panel" />)
+    render(<MapPanelTop view="map" onView={vi.fn()} warningCount={0} noteCount={0} onOpenWarnings={vi.fn()} panelId="panel" />)
     expect(screen.queryByRole('button', { name: 'Hide the panel' })).toBeNull()
   })
 
   it('shows one amber line for the warnings, which opens them', () => {
     const onOpenWarnings = vi.fn()
-    const { rerender } = render(<MapPanelTop view="map" onView={vi.fn()} warningCount={3} onOpenWarnings={onOpenWarnings} panelId="panel" />)
+    const { rerender } = render(<MapPanelTop view="map" onView={vi.fn()} warningCount={3} noteCount={2} onOpenWarnings={onOpenWarnings} panelId="panel" />)
     fireEvent.click(screen.getByRole('button', { name: '3 warnings about the data' }))
     expect(onOpenWarnings).toHaveBeenCalledTimes(1)
 
-    rerender(<MapPanelTop view="map" onView={vi.fn()} warningCount={1} onOpenWarnings={onOpenWarnings} panelId="panel" />)
+    rerender(<MapPanelTop view="map" onView={vi.fn()} warningCount={1} noteCount={2} onOpenWarnings={onOpenWarnings} panelId="panel" />)
     expect(screen.getByRole('button', { name: '1 warning about the data' })).toBeInTheDocument()
+  })
+
+  it('shows a grey line for the notes when nothing is wrong, and none without notes', () => {
+    const onOpenWarnings = vi.fn()
+    const { rerender } = render(<MapPanelTop view="map" onView={vi.fn()} warningCount={0} noteCount={1} onOpenWarnings={onOpenWarnings} panelId="panel" />)
+    const notes = screen.getByRole('button', { name: '1 note about the data' })
+    expect(notes).toHaveClass('text-muted-foreground')
+    fireEvent.click(notes)
+    expect(onOpenWarnings).toHaveBeenCalledTimes(1)
+
+    rerender(<MapPanelTop view="map" onView={vi.fn()} warningCount={0} noteCount={0} onOpenWarnings={onOpenWarnings} panelId="panel" />)
+    expect(screen.queryByRole('button', { name: /about the data/ })).toBeNull()
   })
 })
 

@@ -37,6 +37,9 @@ function model(overrides: Partial<StenogrameModel> = {}): StenogrameModel {
     search: {},
     view: 'sedinte',
     q: undefined,
+    // The sheet reads no rows.
+    speechSearch: {} as StenogrameModel['speechSearch'],
+    ranked: false,
     speaker: { kind: 'none' },
     mandateKeys: undefined,
     speakerReady: true,

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // `msg` is mocked to the interpolated Romanian source, and the stand-in translator marks what it translates for `en`:
 // the tests pin which strings go through Lingui, and in which language (as private-company-seo.test.ts does).
@@ -8,6 +8,14 @@ const { translatorFor } = vi.hoisted(() => ({
   })),
 }))
 vi.mock('@/lib/i18n', () => ({ translatorFor }))
+
+/** The date after which repeals and amendments may be missing; a test sets it to null for current data. */
+const limit = vi.hoisted(() => ({ value: '2026-05-19' as string | null }))
+vi.mock('../lib/act-data-limit', () => ({
+  get LEGAL_CHANGES_KNOWN_UNTIL() {
+    return limit.value
+  },
+}))
 
 import { legalActDetailFixture, legalActDetailRichFixture } from '../mocks/fixtures/legal-act-detail'
 import type { LegalActDetail } from '@/schemas/legal'
@@ -57,6 +65,10 @@ describe('legalActRouteId', () => {
   })
 })
 
+afterEach(() => {
+  limit.value = '2026-05-19'
+})
+
 describe('the act head', () => {
   it('reads the title, description and structured data from the act page catalogues', () => {
     translatorFor.mockClear()
@@ -75,7 +87,7 @@ describe('the act head', () => {
   it('describes the act from the facts the head prints, in at most 160 characters', () => {
     const description = metaOf(head, 'description') ?? ''
     // The citation already says „Legea": the type is not repeated.
-    expect(description).toBe('Legea nr. 2/2020 — Parlamentul României. Stare: în vigoare. Intrare în vigoare: 10 ianuarie 2020. Publicat în Monitorul Oficial nr. 5 din 7 ianuarie 2020.')
+    expect(description).toBe('Legea nr. 2/2020 — Parlamentul României. Stare: în vigoare (schimbările de după 19 mai 2026 pot lipsi). Intrare în vigoare: 10 ianuarie 2020.')
     expect(description.length).toBeLessThanOrEqual(160)
     expect(metaOf(head, 'og:description')).toBe(description)
   })
@@ -117,13 +129,40 @@ describe('the act head', () => {
       legislationJurisdiction: { '@type': 'Country', name: 'România' },
       // Organization: the issuers include professional bodies (Colegiul Medicilor, UNBR), not only public authorities.
       legislationPassedBy: { '@type': 'Organization', name: 'Parlamentul României' },
-      legislationLegalForce: 'https://schema.org/InForce',
       datePublished: '2020-01-07',
       inLanguage: 'ro',
     })
     const page = nodeOf(head, 'WebPage')
     expect(page).toMatchObject({ '@id': `${SITE}/legislation/acts/103524`, about: { '@id': `${SITE}/legislation/acts/103524#act` } })
     expect(JSON.stringify(page)).toContain(`${SITE}/legislation`)
+  })
+})
+
+describe('the act head, while later repeals and amendments may be missing', () => {
+  const headOf = (act: LegalActDetail) => buildLegalActRouteHead({ act, locale: 'ro', siteUrl: SITE, search: {} })
+
+  it('never states the status without its limit, however long the facts are', () => {
+    for (const displayCitation of ['Legea nr. 2/2020', 'Ordonanța de urgență nr. 1234/2026', `Hotărârea ${'x'.repeat(70)}`, `Hotărârea ${'x'.repeat(130)}`]) {
+      for (const subject of [null, 'privind Codul penal', `privind ${'aprobarea '.repeat(6)}normelor`]) {
+        const description = describeLegalAct({ act: { ...ACT, displayCitation }, access: { indexable: true, open: true, subject }, locale: 'ro', textOpen: false })
+        expect(description.length).toBeLessThanOrEqual(160)
+        if (description.includes('Stare:')) expect(description).toContain('Stare: în vigoare (schimbările de după 19 mai 2026 pot lipsi).')
+      }
+    }
+  })
+
+  it('claims no legal force a missed repeal could have ended; a repeal it holds stays stated', () => {
+    for (const status of ['in-vigoare', 'modificat', 'abrogat-partial'] as const) {
+      expect(nodeOf(headOf({ ...ACT, status }), 'Legislation')).not.toHaveProperty('legislationLegalForce')
+    }
+    expect(nodeOf(headOf({ ...ACT, status: 'abrogat' }), 'Legislation')).toMatchObject({ legislationLegalForce: 'https://schema.org/NotInForce' })
+  })
+
+  it('states the status plainly again once the date is removed', () => {
+    limit.value = null
+    const head = headOf(ACT)
+    expect(metaOf(head, 'description')).toBe('Legea nr. 2/2020 — Parlamentul României. Stare: în vigoare. Intrare în vigoare: 10 ianuarie 2020. Publicat în Monitorul Oficial nr. 5 din 7 ianuarie 2020.')
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ legislationLegalForce: 'https://schema.org/InForce' })
   })
 })
 
@@ -142,6 +181,7 @@ describe('the act head, other cases', () => {
   })
 
   it('maps a partial repeal to PartiallyInForce, and states no text version the page might date otherwise (review #7)', () => {
+    limit.value = null
     const head = buildLegalActRouteHead({ act: legalActDetailRichFixture, locale: 'ro', siteUrl: SITE, search: {} })
     expect(nodeOf(head, 'Legislation')).toMatchObject({ legislationLegalForce: 'https://schema.org/PartiallyInForce' })
     expect(nodeOf(head, 'Legislation')).not.toHaveProperty('legislationDateVersion')
@@ -186,7 +226,7 @@ describe('the act head, other cases', () => {
   it('writes the English head through the translator', () => {
     const head = buildLegalActRouteHead({ act: ACT, locale: 'en', siteUrl: SITE, search: {} })
     // The citation and the page's own labels are not sentences: only the joining words go through the translator.
-    expect(metaOf(head, 'description')).toContain('[en] Stare: în vigoare.')
+    expect(metaOf(head, 'description')).toContain('[en] Stare: în vigoare (schimbările de după May 19, 2026 pot lipsi).')
     expect(metaOf(head, 'description')).toContain('January 10, 2020')
     expect(linksOf(head, 'canonical')[0]?.href).toBe(`${SITE}/legislation/acts/103524?lang=en`)
   })

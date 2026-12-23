@@ -1,32 +1,18 @@
 import { t } from '@lingui/core/macro'
 import { Sparkles } from 'lucide-react'
-import type { SupportedLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { parliamentIntlLocale } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
+import { bucharestDay } from '../lib/stenograme-dates'
 
 type Props = {
-  /** Server-provided disclaimer — rendered VERBATIM, never paraphrased. */
-  readonly disclaimer: string
   readonly model: string
   readonly summary?: string
-  /** ISO/date string of the enrichment load; shown in the provenance line. */
-  readonly loadedAt?: string
+  /** When the model wrote the summary, ISO; without it the line names no day. */
+  readonly generatedAt?: string
   readonly topic?: string
   readonly domains?: readonly string[]
   readonly keywords?: readonly string[]
   readonly className?: string
-}
-
-function formatLoadedAt(value: string | undefined, locale: SupportedLocale): string | null {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  return new Intl.DateTimeFormat(parliamentIntlLocale(locale), {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date)
 }
 
 function Chip({ label }: { readonly label: string }) {
@@ -40,21 +26,20 @@ function Chip({ label }: { readonly label: string }) {
 /**
  * AI-generated summary card. Deliberately styled DISTINCT from authoritative
  * content — a labelled "AI" badge + coloured inset border make clear this is
- * machine-generated, not an official statement. The server `disclaimer` is shown
- * verbatim so the caveat is never lost or reworded.
+ * machine-generated, not an official statement. The warning is one fixed sentence, always
+ * shown, in the page's language (the API serves the same one in Romanian only, I18N-004).
  */
 export function AiSummaryCard({
-  disclaimer,
   model,
   summary,
-  loadedAt,
+  generatedAt,
   topic,
   domains,
   keywords,
   className,
 }: Props) {
   const locale = useParliamentLocale()
-  const loadedAtLabel = formatLoadedAt(loadedAt, locale)
+  const day = generatedAt ? bucharestDay(generatedAt, locale) : undefined
   const chips = [...(domains ?? []), ...(keywords ?? [])]
 
   return (
@@ -76,7 +61,7 @@ export function AiSummaryCard({
       </div>
 
       <p className="mt-3 text-sm italic leading-6 text-[#505a5f] dark:text-[var(--pnrr-muted)]">
-        {disclaimer}
+        {t`Rezumat generat automat de un model AI. Nu este un document oficial și poate conține erori — verificați sursa oficială.`}
       </p>
 
       {summary ? (
@@ -104,7 +89,7 @@ export function AiSummaryCard({
 
       <p className="mt-4 border-t border-[#512178]/15 pt-3 text-xs text-[#505a5f] dark:text-[var(--pnrr-muted)]">
         model {model}
-        {loadedAtLabel ? ` · ${loadedAtLabel}` : ''}
+        {day ? <> · {t`rezumat generat la ${day}`}</> : null}
       </p>
     </section>
   )

@@ -1,10 +1,21 @@
 #!/usr/bin/env node
 /**
  * Regenerates `src/features/justice/lib/echr-snapshot.ts`: the European Court
- * of Human Rights' documents in cases against Romania, as the judicial API
- * stores them from HUDOC (`sourceSystem: hudoc_decision`, every row public).
+ * of Human Rights' documents in cases against Romania, as production stores
+ * them from HUDOC (`justice.decisions`, `hudoc_decision`, every row public).
  *
- *   node scripts/generate-justice-echr-snapshot.mjs [--api <graphql url>]
+ * Read-only: one SELECT inside a READ ONLY transaction, run as the agent
+ * read-only role. From the database and not the public API, whose lists ask
+ * for a sign-in past their first page. Connection details come from the libpq
+ * environment (see `generate-companies-hub-snapshot.mjs`, which reads the
+ * same way); `pg` is loaded from the sibling server checkout.
+ *
+ *   set -a; . ~/.config/transparenta-server/zeus-redesign-psql.env; set +a
+ *   PGSSLMODE=no-verify node scripts/generate-justice-echr-snapshot.mjs [--server-repo <path>]
+ *
+ * Three files, one read: the page's snapshot, the years a route knows it by,
+ * and the judgments by year the front door draws. The years start with the
+ * first judgment's: HUDOC's older documents are decisions alone.
  *
  * HUDOC stores a document once per language, so the English and French
  * versions are merged: a judgment by its ECLI, a decision or a communicated
@@ -17,34 +28,33 @@
  * decisions and communicated cases only.
  */
 import { writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-const { values } = parseArgs({ options: { api: { type: 'string', default: 'https://dev-chronos-api.transparenta.eu/api/v1/graphql' } } })
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const out = resolve(root, 'src/features/justice/lib/echr-snapshot.ts')
 
-async function gql(query, variables) {
-  for (let attempt = 1; ; attempt += 1) {
-    const response = await fetch(values.api, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'user-agent': 'transparenta-fixtures' },
-      body: JSON.stringify({ query, variables }),
-    })
-    const json = await response.json().catch(() => null)
-    if (json && !json.errors) return json.data
-    if (attempt === 3) throw new Error(JSON.stringify(json?.errors ?? response.status).slice(0, 400))
-  }
-}
+const { values } = parseArgs({ options: { 'server-repo': { type: 'string', default: resolve(root, '../hack-for-facts-eb-server') } } })
+const { Client } = createRequire(resolve(values['server-repo'], 'package.json'))('pg')
 
-const DECISIONS = `query($f: JudicialDecisionsFilter!, $after: String) { judicialDecisions(filter: $f, first: 50, after: $after) { edges { node { sourceRef decisionDate decisionKind ecli applicationNo attrs privacyClass } } pageInfo { hasNextPage endCursor } } }`
-const rows = []
-for (let after = null; ; ) {
-  const page = (await gql(DECISIONS, { f: { sourceSystem: { eq: 'hudoc_decision' } }, after })).judicialDecisions
-  rows.push(...page.edges.map((edge) => edge.node))
-  if (!page.pageInfo.hasNextPage) break
-  after = page.pageInfo.endCursor
+const db = new Client({ statement_timeout: 60_000, application_name: 'client-justice-echr-snapshot' })
+await db.connect()
+let rows
+try {
+  await db.query('begin transaction isolation level repeatable read read only')
+  const answer = await db.query(
+    `select source_ref as "sourceRef", decision_date::text as "decisionDate", decision_kind as "decisionKind", ecli, application_no as "applicationNo",
+            attrs ->> 'languageisocode' as language, attrs ->> 'respondent' as respondent, privacy_class as "privacyClass"
+       from justice.decisions
+      where source_system = 'hudoc_decision'
+      order by decision_date, source_ref`,
+  )
+  rows = answer.rows
+  await db.query('rollback')
+} finally {
+  await db.end()
 }
 const restricted = rows.filter((row) => row.privacyClass !== 'public').length
 if (restricted > 0) throw new Error(`${restricted} HUDOC rows are not public: decide what the page may show before regenerating`)
@@ -67,9 +77,9 @@ for (const row of rows) {
   if (!row.ecli) throw new Error(`judgment ${row.sourceRef} has no ECLI`)
   const judgment = judgments.get(row.ecli) ?? { ecli: row.ecli, date: row.decisionDate, applications, versions: [] }
   if (judgment.date !== row.decisionDate) throw new Error(`${row.ecli}: two dates`)
-  const language = LANGUAGES[row.attrs?.languageisocode]
+  const language = LANGUAGES[row.language]
   if (language) judgment.versions.push({ language, item: row.sourceRef })
-  const respondents = String(row.attrs?.respondent ?? 'ROU').split(';').filter((code) => code !== 'ROU')
+  const respondents = String(row.respondent ?? 'ROU').split(';').filter((code) => code !== 'ROU')
   if (respondents.length > 0) judgment.alsoAgainst = respondents
   judgments.set(row.ecli, judgment)
 }
@@ -92,10 +102,15 @@ for (const judgment of [...list].reverse()) {
 }
 for (const document of documents.values()) yearOf(document.year)[document.family === 'decision' ? 'decisions' : 'communicated'] += 1
 
+const firstYear = Number(list.at(-1).date.slice(0, 4))
+// HUDOC publishes no communicated case before this year: none published is not none communicated, so a year before it holds null.
+const firstCommunicated = Math.min(...[...years.values()].filter((entry) => entry.communicated > 0).map((entry) => entry.year))
+for (const entry of years.values()) if (entry.year < firstCommunicated) entry.communicated = null
+
 const snapshot = {
   capturedAt: new Date().toISOString().slice(0, 10),
   newest: rows.map((row) => row.decisionDate).filter(Boolean).sort().at(-1),
-  years: [...years.values()].sort((a, b) => a.year - b.year),
+  years: [...years.values()].filter((entry) => entry.year >= firstYear).sort((a, b) => a.year - b.year),
   judgments: list,
 }
 // JSON with bare identifier keys and single-quoted strings, as the other generated snapshots read; a judgment on one line.
@@ -108,12 +123,18 @@ const literal = JSON.stringify(snapshot, null, 2)
   .replace(/\{\n\s*([^{}]*?\[[^\n]*\][^{}]*?)\n\s*\}/g, (_, inner) => `{ ${inner.replace(/\n\s*/g, ' ')} }`)
 writeFileSync(
   out,
-  `/**\n * The European Court of Human Rights' judgments in cases against Romania, and its documents counted by year, read from the\n * judicial API (HUDOC) on ${snapshot.capturedAt}.\n *\n * Generated by \`scripts/generate-justice-echr-snapshot.mjs\`; never edit by hand.\n */\nimport type { EchrSnapshot } from './echr-snapshot-types'\n\nexport const ECHR_SNAPSHOT: EchrSnapshot = ${literal}\n`,
+  `/**\n * The European Court of Human Rights' judgments in cases against Romania, and its documents counted by year, read from the\n * production database's HUDOC documents on ${snapshot.capturedAt}.\n *\n * Generated by \`scripts/generate-justice-echr-snapshot.mjs\`; never edit by hand.\n */\nimport type { EchrSnapshot } from './echr-snapshot-types'\n\nexport const ECHR_SNAPSHOT: EchrSnapshot = ${literal}\n`,
 )
 // The years alone, for the route: a route module is in the entry every page loads, and must not load the snapshot.
 const yearList = snapshot.years.map((entry) => entry.year)
 writeFileSync(
   resolve(root, 'src/features/justice/lib/echr-years.ts'),
   `/**\n * The ECHR snapshot's years, read on ${snapshot.capturedAt}.\n *\n * Generated by \`scripts/generate-justice-echr-snapshot.mjs\` beside \`echr-snapshot.ts\`, so a route can know them without\n * loading the snapshot; never edit by hand.\n */\n\n/** The first and the last year the snapshot holds a document in; every year between holds one. */\nexport const ECHR_FIRST_YEAR = ${Math.min(...yearList)}\nexport const ECHR_LAST_YEAR = ${Math.max(...yearList)}\n/** The last year the capture holds whole (the one before its newest document's): the page describes it by default. */\nexport const ECHR_REFERENCE_YEAR = ${Number(snapshot.newest.slice(0, 4)) - 1}\n/** The newest document's date: where the running year stops. */\nexport const ECHR_NEWEST = '${snapshot.newest}'\n`,
+)
+// The judgments by year alone, for the front door: it must not load the snapshot to draw one chart.
+const byYear = snapshot.years.map((entry) => `  { key: '${entry.year}', count: ${entry.judgments} },`).join('\n')
+writeFileSync(
+  resolve(root, 'src/features/justice/lib/echr-by-year.ts'),
+  `/**\n * The ECHR's judgments in cases against Romania by year, one per ECLI, from the ECHR page's snapshot.\n *\n * Generated by \`scripts/generate-justice-echr-snapshot.mjs\` beside \`echr-snapshot.ts\`; never edit by hand.\n */\nimport type { HubCount } from './hub-snapshot-types'\n\nexport const ECHR_JUDGMENTS_BY_YEAR: readonly HubCount[] = [\n${byYear}\n]\n`,
 )
 console.log(`wrote ${out}: ${rows.length} rows, ${list.length} judgments (${list.filter((judgment) => judgment.followUp).length} later in a judged case), ${judged.size} applications, ${[...documents.values()].filter((d) => d.family === 'decision').length} decisions, ${[...documents.values()].filter((d) => d.family === 'communicated').length} communicated, newest ${snapshot.newest}`)

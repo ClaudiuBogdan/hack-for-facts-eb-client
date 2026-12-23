@@ -46,11 +46,9 @@ export const NO_LISTS: Lists = {
 }
 
 /**
- * Real rows from several profiles, put together to meet every case at once: Salvați Copiii's (3151288) day
- * centres, one without a licence, and its accreditation; Casa de Copii Lupeni's (10008141) protective service,
- * published with its county only; L&C Consulting's (16427530) unclassified one, county only and with no type, and
- * its withdrawn and expired RUEIS attestations; Fundația
- * Orizont's (10003730) employment accreditation.
+ * Rows put together to meet every case at once. The service rows are invented: two day centres, one without a
+ * licence; a protective service, published with its county only; and an unclassified one, county only and with no
+ * type. Beside them an accreditation, a withdrawn and an expired RUEIS attestation, and an employment accreditation.
  */
 export const LISTED: Lists = {
   socialServices: {
@@ -60,10 +58,10 @@ export const LISTED: Lists = {
       {
         serviceType: '17.Centre de zi pentru familie cu copii',
         serviceCode: '8899 CZ-F-I',
-        serviceName: 'Centrul de educaţie emoţională şi comportamentală pentru copii',
+        serviceName: 'Centrul Exemplu pentru copii',
         county: 'BUCUREȘTI',
-        locality: 'sector 3',
-        capacity: 35,
+        locality: 'sector 1',
+        capacity: 30,
         licenseNumber: null,
         licensedOn: null,
         countyOnly: false,
@@ -71,34 +69,34 @@ export const LISTED: Lists = {
       {
         serviceType: '16.Centre de zi pentru copii: copii în familie, copii separaţi sau în risc de separare de părinți',
         serviceCode: '8891 CZ-C-II',
-        serviceName: 'Centrul de zi nr. 1 Braşov',
-        county: 'Brașov',
-        locality: 'Brașov',
-        capacity: 20,
-        licenseNumber: '0001474/LF',
-        licensedOn: '2021-12-20',
+        serviceName: 'Centrul de zi Exemplu',
+        county: 'Iași',
+        locality: 'Iași',
+        capacity: 24,
+        licenseNumber: '0000003/LF',
+        licensedOn: '2023-12-05',
         countyOnly: false,
       },
       {
         serviceType: '5.Centre rezidenţiale pentru copii în sistemul de protecție special',
         serviceCode: '8790 CR-C-I',
         serviceName: null,
-        county: 'Hunedoara',
+        county: 'Olt',
         locality: null,
-        capacity: 12,
-        licenseNumber: 'LF/0000382',
-        licensedOn: '2016-02-03',
+        capacity: 14,
+        licenseNumber: 'LF/0000001',
+        licensedOn: '2024-02-06',
         countyOnly: true,
       },
       {
         serviceType: null,
         serviceCode: '8899 CZ-PN-VII',
         serviceName: null,
-        county: 'Hunedoara',
+        county: 'Olt',
         locality: null,
-        capacity: 10,
-        licenseNumber: '0000906/LF',
-        licensedOn: '2023-11-13',
+        capacity: 11,
+        licenseNumber: '0000002/LF',
+        licensedOn: '2023-04-07',
         countyOnly: true,
       },
     ],

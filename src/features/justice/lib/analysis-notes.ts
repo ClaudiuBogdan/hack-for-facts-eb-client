@@ -1,42 +1,27 @@
 import { t } from '@lingui/core/macro'
 import { rateAllowed, sourceOf, type AnalysisSource, type Question } from './analysis-model'
 import { COUNTY_POPULATION } from './county-population'
-import { JUSTICE_HUB_SNAPSHOT } from './hub-snapshot'
-import { JUSTICE_FIRST_WHOLE_YEAR, JUSTICE_LAST_CAPTURE_YEAR } from './hub-years'
-import { dayText, monthText } from './judicial-format'
+import { JUSTICE_ARCHIVE_DATE, JUSTICE_FIRST_WHOLE_YEAR } from './hub-years'
+import { dayText } from './judicial-format'
+import { incompleteYear } from './portal-move'
 
-/** The analysis page's dates and caveats, behind the head's one marker (design.md §15–16). */
+/** The analysis page's caveats, behind the head's one marker (design.md §15–16). */
 
-const PORTAL_AS_OF = JUSTICE_HUB_SNAPSHOT.asOf.portalModifiedAt
-const ICCJ_AS_OF = JUSTICE_HUB_SNAPSHOT.asOf.iccjArchiveDate
-
-/** The newest date a source's cases carry: the Portal's last modification, the ÎCCJ archive's last case date; both sources stop with the Portal's. */
-export function asOfOf(source: AnalysisSource): string {
-  return source === 'iccj' ? ICCJ_AS_OF : PORTAL_AS_OF
-}
-
-/** The day a question's data stops: one date, or the Portal's with the ÎCCJ archive's when it reads both. */
-export function cutoffText(source: AnalysisSource): string {
-  return source === 'both' ? t`${dayText(PORTAL_AS_OF)} (Înalta Curte: ${dayText(ICCJ_AS_OF)})` : dayText(asOfOf(source))
-}
-
-/** How recent a question's data is, as the head says it. */
-export function freshnessText(source: AnalysisSource): string {
-  return t`Date până la ${cutoffText(source)}`
-}
-
-const monthOf = (asOf: string) => monthText(asOf.slice(0, 7), 'long').split(' ')[0] ?? asOf.slice(0, 7)
-
-/** The month the capture's last year stops in, as a word („iunie") — the Portal's with the ÎCCJ archive's when a question reads both („iunie; ÎCCJ: iulie"). */
-export function lastMonthText(source: AnalysisSource): string {
-  return source === 'both' ? t`${monthOf(PORTAL_AS_OF)}; ÎCCJ: ${monthOf(ICCJ_AS_OF)}` : monthOf(asOfOf(source))
+/** The day the ÎCCJ's archive stops, when a question reads it alone. The portal's cases have no one day: each court's stop when it moves (`portal-move.ts`). */
+export function archiveText(source: AnalysisSource): string | null {
+  return source === 'iccj' ? t`Date până la ${dayText(JUSTICE_ARCHIVE_DATE)}` : null
 }
 
 /** What the reader should know before the numbers: the warnings the question itself raises (a part-year, a rate, the ÎCCJ's archive), then what holds for every answer. */
 export function analysisNotes(question: Question): { readonly warnings: readonly string[]; readonly notes: readonly string[] } {
   const source = sourceOf(question)
   const warnings: string[] = []
-  if (question.year === JUSTICE_LAST_CAPTURE_YEAR) warnings.push(t`${question.year} e un an parțial: datele se opresc la ${cutoffText(source)}. Nu se compară cu un an întreg.`)
+  if (incompleteYear(question.year))
+    warnings.push(
+      source === 'iccj'
+        ? t`${question.year} e incomplet: arhiva se oprește la ${dayText(JUSTICE_ARCHIVE_DATE)}.`
+        : t`${question.year} e incomplet: din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă, iar dosarele lor noi lipsesc de aici. Nu se compară cu alți ani, iar instanțele rămase pe portalul vechi par mai încărcate decât celelalte.`,
+    )
   if (question.year < JUSTICE_FIRST_WHOLE_YEAR && source !== 'iccj')
     warnings.push(
       t`${question.year} e dinaintea preluării dense, din ${JUSTICE_FIRST_WHOLE_YEAR}: portalul a fost preluat după data modificării dosarelor, așa că anul are doar dosarele modificate mai târziu, o parte necunoscută din volumul lui. Nu se compară cu alți ani.`,

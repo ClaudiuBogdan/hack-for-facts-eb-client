@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Copy, Database, Globe } from 'lucide-react';
 import { t } from '@lingui/core/macro';
@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { createDatasetCloneHandoff } from '@/features/advanced-map-datasets/store/dataset-clone-handoff';
 import { useAdvancedMapDatasetPublicDetailQuery } from '@/features/advanced-map-datasets/hooks/use-advanced-map-datasets';
 import { MapsFailedScene, MapsMissingScene } from '@/features/advanced-map-analytics/components/maps-state-scenes';
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search';
 import { getUserLocale } from '@/lib/utils';
 import { UploadedMapDatasetDialog } from '@/features/advanced-map-analytics/components/uploaded-map-dataset-dialog';
 import { createAdvancedMapStateFromUploadedDataset } from '@/features/advanced-map-analytics/uploaded-map-dataset';
@@ -28,28 +29,22 @@ function isUuid(value: string): boolean {
 
 export function AdvancedMapDatasetPublicPage({ publicId }: Readonly<AdvancedMapDatasetPublicPageProps>) {
   const navigate = useNavigate({ from: '/maps/datasets/public/$publicId' });
+  const lang = useMapsLangSearch();
   const [isMapPreviewOpen, setIsMapPreviewOpen] = useState(false);
   const hasValidPublicId = isUuid(publicId);
   const publicDatasetQuery = useAdvancedMapDatasetPublicDetailQuery(publicId, hasValidPublicId);
   const dateTimeLocale = getUserLocale() === 'en' ? 'en-US' : 'ro-RO';
 
-  const cloneDraft = useMemo(() => {
-    if (!publicDatasetQuery.data) {
-      return null;
-    }
-
-    return createAdvancedMapDatasetCloneDraft(publicDatasetQuery.data);
-  }, [publicDatasetQuery.data]);
-
   const handleCreateCopy = () => {
-    if (!cloneDraft) {
+    if (!dataset) {
       return;
     }
 
-    const { token } = createDatasetCloneHandoff(cloneDraft);
+    const { token } = createDatasetCloneHandoff(createAdvancedMapDatasetCloneDraft(dataset));
     navigate({
       to: '/maps/datasets/new',
       search: {
+        ...lang,
         draftId: crypto.randomUUID(),
         cloneRef: token,
       },
@@ -72,7 +67,7 @@ export function AdvancedMapDatasetPublicPage({ publicId }: Readonly<AdvancedMapD
     setIsMapPreviewOpen(false);
     navigate({
       to: '/maps/editor/new',
-      search: { cloneRef },
+      search: { ...lang, cloneRef },
     });
   };
 
@@ -172,7 +167,7 @@ export function AdvancedMapDatasetPublicPage({ publicId }: Readonly<AdvancedMapD
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider">{t`SIRUTA`}</TableHead>
                   <TableHead className="text-right text-[11px] font-semibold uppercase tracking-wider">{t`Value`}</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider">{t`Payload`}</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider">{t`Note`}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

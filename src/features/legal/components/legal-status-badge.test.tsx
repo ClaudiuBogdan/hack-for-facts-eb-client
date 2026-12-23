@@ -23,7 +23,7 @@ const MARKS: readonly (readonly [LegalActStatus, string, string, string])[] = [
   ['suspendat', 'Suspendat', 'ring', 'text-status-partial-fg'],
   ['abrogat', 'Abrogat', 'ring', 'text-status-blocked-fg'],
   ['iesit-din-vigoare', 'Ieșit din vigoare', 'ring', 'text-muted-foreground'],
-  ['necunoscut', 'Necunoscut', 'dashed', 'text-muted-foreground'],
+  ['necunoscut', 'Stare necunoscută', 'dashed', 'text-muted-foreground'],
 ]
 
 describe('LegalStatusBadge', () => {
@@ -39,7 +39,7 @@ describe('LegalStatusBadge', () => {
     expect(svg).toHaveClass(tone)
   })
 
-  it('draws nothing when the status is not known to the server', () => {
+  it('draws nothing when the server gives no status', () => {
     const { container } = render(<LegalStatusBadge status={null} />)
     expect(container).toBeEmptyDOMElement()
   })

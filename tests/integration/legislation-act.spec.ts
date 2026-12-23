@@ -101,6 +101,18 @@ test.describe('Act page', () => {
     expect(html).toContain('Sari la textul actului')
   })
 
+  test('the record tells the law’s way through Parliament before its publication, each step linked', async ({ page }) => {
+    await page.goto(ACT)
+    await waitForPageReady(page)
+
+    const row = page.locator('section[aria-labelledby="act-parliament-heading"]')
+    await expect(row.getByRole('heading', { level: 3 })).toContainText('Parcursul în Parlament 1 proiect, 1 vot final')
+    await expect(row.getByRole('link', { name: 'Proiect de Lege privind achiziţiile publice' })).toHaveAttribute('href', '/parlament/proiecte/15472')
+    await expect(row.getByRole('link', { name: 'Vot final, Senat' })).toHaveAttribute('href', /^\/parlament\/voturi\/senat\/senat(?::|%3A)1F6D4388-A2BC-4775-A886-677CD55EB907$/u)
+    await expect(row).toContainText('87 pentru, 0 împotrivă, 1 abținere')
+    await expect(row.locator('xpath=following-sibling::section[1]')).toHaveAttribute('aria-labelledby', 'act-publication-heading')
+  })
+
   test('a document that is not the act’s is refused in the server’s answer, with the way out', async ({ page }) => {
     const response = await page.goto(`${ACT}?doc=nu-este-al-actului&nod=r10`)
     await waitForPageReady(page)

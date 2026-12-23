@@ -50,3 +50,52 @@ describe('the app search codec, for the landing search', () => {
     expect(termOf('?q=%22primaria%20cluj%22')).toBe('primaria cluj')
   })
 })
+
+/** The group page's title (`/entities/group/<CUIs>?name=`) is free text: it arrives as written, never as a number. */
+describe('the app search codec, for ?name=', () => {
+  const nameOf = (search: string): unknown => parseAppSearch(search).name
+
+  it.each([
+    ['2e3', '2e3'],
+    ['1.50', '1.50'],
+    ['2024', '2024'],
+    ['007', '007'],
+    ['true', 'true'],
+    ['false', 'false'],
+    ['null', 'null'],
+    ['Zona+Cluj', 'Zona Cluj'],
+    ['Zona%20Cluj', 'Zona Cluj'],
+    ['', ''],
+  ])('reads ?name=%s as the text %s', (written, name) => {
+    expect(nameOf(`?name=${written}`)).toBe(name)
+    expect(nameOf(`name=${written}&year=2024`)).toBe(name)
+  })
+
+  it('reads the quoted form the app writes as the text in the quotes', () => {
+    expect(nameOf('?name=%222024%22')).toBe('2024')
+    expect(nameOf('?name=%222e3%22')).toBe('2e3')
+  })
+
+  it('reads a list or an object as before: the redirect check decodes a code hidden in one', () => {
+    expect(nameOf('?name=[1]')).toEqual([1])
+    expect(nameOf('?name=%7B%22a%22:1%7D')).toEqual({ a: 1 })
+  })
+
+  it('reads a repeated name as before: every value, each as JSON', () => {
+    expect(nameOf('?name=2024&name=Zona')).toEqual([2024, 'Zona'])
+  })
+
+  it.each(['2e3', '1.50', '2024', '007', 'true', 'null', 'Zona Cluj', 'C++ & co'])('gives back the name %s from the address it writes', (name) => {
+    expect(nameOf(stringifyAppSearch({ name }))).toBe(name)
+  })
+
+  it.each(['?name=2e3', '?name=1.50', '?name=2024', '?name=007', '?name=true', '?name=Zona+Cluj'])('settles %s in one rewrite, never a redirect loop', (search) => {
+    const once = stringifyAppSearch(parseAppSearch(search))
+    expect(stringifyAppSearch(parseAppSearch(once))).toBe(once)
+  })
+
+  it('reads the same values under another key as before, a nested name too', () => {
+    expect(parseAppSearch('?q=2e3&a=007&b=true&c=null&d=Zona+Cluj&e=%222024%22&f=1.50')).toEqual({ q: 2000, a: '007', b: true, c: null, d: 'Zona Cluj', e: '2024', f: 1.5 })
+    expect(parseAppSearch('?filter=%7B%22name%22:2e3%7D')).toEqual({ filter: { name: 2000 } })
+  })
+})

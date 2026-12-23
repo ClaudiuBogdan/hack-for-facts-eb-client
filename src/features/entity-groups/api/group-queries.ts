@@ -57,15 +57,20 @@ const baseKey = (base: GroupFilterBase) => {
 
 // ──────────────────────────────────────────────────────────── identity ──
 
-const IdentityNodeSchema = z.object({
-  cui: z.string(),
-  name: z.string(),
-  isUat: z.boolean().nullish().transform((value) => value ?? null),
-  /** „uat_commune", „uat_sector", „uat_county", „health_hospital"…: an open set. */
-  category: z.string().nullish().transform((value) => value ?? null),
-  /** The territory's SIRUTA code: the key of the UAT GeoJSON (`natcode`). A hospital carries its town's. */
-  territorialSirutaCode: z.union([z.string(), z.number()]).nullish().transform((value) => (value === null || value === undefined ? null : String(value).trim() || null)),
-})
+const nullableText = z.string().nullish().transform((value) => value ?? null)
+
+const IdentityNodeSchema = z
+  .object({
+    cui: z.string(),
+    name: z.string(),
+    isUat: z.boolean().nullish().transform((value) => value ?? null),
+    /** „uat_commune", „uat_sector", „uat_county", „health_hospital"…: an open set. */
+    category: nullableText,
+    /** The territory's SIRUTA code: the key of the UAT GeoJSON (`natcode`). A hospital carries its town's. */
+    territorialSirutaCode: z.union([z.string(), z.number()]).nullish().transform((value) => (value === null || value === undefined ? null : String(value).trim() || null)),
+    territory: z.object({ name: nullableText, countyName: nullableText }).nullish(),
+  })
+  .transform(({ territory, ...identity }) => ({ ...identity, localityName: territory?.name ?? null, countyName: territory?.countyName ?? null }))
 const IdentityResponseSchema = z.object({
   referencePublicEntities: z.object({ edges: z.array(z.object({ node: IdentityNodeSchema })) }),
 })
@@ -76,12 +81,15 @@ export type GroupIdentity = {
   readonly isUat: boolean | null
   readonly category: string | null
   readonly territorialSirutaCode: string | null
+  /** The territory's names as the public list spells them („FLOREȘTI", „CLUJ"). */
+  readonly localityName: string | null
+  readonly countyName: string | null
 }
 
 export const GROUP_IDENTITY_QUERY = /* GraphQL */ `
   query EntityGroupIdentity($filter: ReferencePublicEntityFilter!, $limit: Int!) {
     referencePublicEntities(filter: $filter, first: $limit) {
-      edges { node { cui name isUat category territorialSirutaCode } }
+      edges { node { cui name isUat category territorialSirutaCode territory { name countyName } } }
     }
   }
 `

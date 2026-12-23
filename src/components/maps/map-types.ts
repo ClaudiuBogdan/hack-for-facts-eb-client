@@ -43,5 +43,6 @@ export interface InteractiveMapFeatureEvent {
   };
   originalEvent: MouseEvent;
   target: unknown;
-  maplibreEvent: MapLayerMouseEvent;
+  /** Absent on the canvas map. */
+  maplibreEvent?: MapLayerMouseEvent;
 }

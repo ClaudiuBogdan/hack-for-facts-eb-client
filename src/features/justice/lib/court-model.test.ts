@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FIXTURE_COURT, FIXTURE_YEAR, courtSheetFixture } from '../fixtures/judicial-fixtures'
 import { childLevelOf, courtLastYear, courtYearBars, courtYearChoices } from './court-model'
+import { JUSTICE_LAST_CAPTURE_YEAR } from './hub-years'
 
 describe('courtSheetOf', () => {
   const sheet = courtSheetFixture()
@@ -47,6 +48,11 @@ describe('the court’s years', () => {
     expect(courtYearChoices(sheet)).toEqual(expect.arrayContaining([2019, 2023, 2024, 2025, 2026]))
     expect(courtYearChoices(sheet).every((year) => sheet.years.some((entry) => entry.year === year && entry.count > 0))).toBe(true)
     expect(courtYearBars(sheet, 2023).filter((bar) => bar.partial).every((bar) => bar.year < 2023)).toBe(true)
+  })
+
+  it('offers no year the pages cannot describe yet: a new one waits for the capture’s years to be read again', () => {
+    const years = [JUSTICE_LAST_CAPTURE_YEAR, JUSTICE_LAST_CAPTURE_YEAR + 1].map((year) => ({ year, count: 5 }))
+    expect(courtYearChoices({ newestAt: `${JUSTICE_LAST_CAPTURE_YEAR + 1}-01-02`, years })).toEqual([JUSTICE_LAST_CAPTURE_YEAR])
   })
 
   it('draws every year of the ÎCCJ’s archive partial: none of them is whole, nor compares with another', () => {

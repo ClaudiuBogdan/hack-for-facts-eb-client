@@ -2,6 +2,7 @@ import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
 import { useHoldLaterPage } from '@/components/auth/use-paging-gate'
 import { ElectionEditionPage } from '@/features/elections/catalog/election-edition-page'
 import { electionsCatalogKeys, seedKeyOf } from '@/features/elections/lib/elections-catalog-keys'
+import type { ElectionContestsSearch } from '@/schemas/elections-search'
 
 export const Route = createLazyFileRoute('/alegeri/$electionKey')({
   component: ElectionEditionRoutePage,
@@ -19,7 +20,8 @@ function ElectionEditionRoutePage() {
   // reads that page too, and never a later page's key once the visitor is known to be signed in.
   const holdPage = useHoldLaterPage((search.pagina ?? 1) > 1)
   const listSearch = holdPage ? { ...search, pagina: undefined } : search
-  const contestsSeeded = sameEvent && contests !== undefined && contests.seedKey === seedKeyOf(electionsCatalogKeys.contests(contests.occurrenceKey, listSearch))
+  const readUnder = (asked: ElectionContestsSearch) => contests !== undefined && contests.seedKey === seedKeyOf(electionsCatalogKeys.contests(contests.occurrenceKey, asked))
+  const firstContests = contests && { occurrenceKey: contests.occurrenceKey, page: contests.page }
 
   return (
     <ElectionEditionPage
@@ -28,9 +30,11 @@ function ElectionEditionRoutePage() {
       electionKey={electionKey}
       search={search}
       onSearchChange={(next) => void navigate({ search: next, resetScroll: false })}
-      {...(sameEvent && data.national ? { initialNational: data.national } : {})}
+      {...(sameEvent && data.seed ? { seed: data.seed } : {})}
       {...(sameEvent && data.event ? { initialEvent: data.event } : {})}
-      {...(contestsSeeded ? { initialContests: { occurrenceKey: contests.occurrenceKey, page: contests.page } } : {})}
+      {...(sameEvent && firstContests && readUnder(listSearch) ? { initialContests: firstContests } : {})}
+      // A referendum's questions and the contests an election opens on are read without the address's filters.
+      {...(sameEvent && firstContests && readUnder({}) ? { openingContests: firstContests } : {})}
     />
   )
 }

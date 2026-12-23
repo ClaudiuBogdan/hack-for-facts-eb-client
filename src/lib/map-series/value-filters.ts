@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import type { Decimal } from 'decimal.js';
 import { MapDecimal, readMapDecimal } from './decimal';
 import { aggregateGroupMembers, type GroupAggregation } from './group-aggregate';
@@ -41,6 +42,10 @@ export interface ApplyAdvancedMapAnalyticsValueFiltersResult {
   matchedSirutaCodes?: Set<string>;
   matchedDomain?: MapSeriesDomain;
   warnings: MapSeriesWarning[];
+}
+
+function invalidRuleMessage(ruleNumber: number, reason: string): string {
+  return t`Value filter rule ${ruleNumber} is invalid: ${reason}`;
 }
 
 export function applyAdvancedMapAnalyticsValueFilters(
@@ -99,7 +104,7 @@ function applyDomainValueFilters(
       });
       warnings.push({
         type: 'value_filter_invalid_rule',
-        message: `Value filter rule ${index + 1} is invalid: ${sourceVectorResult.message}`,
+        message: invalidRuleMessage(index + 1, sourceVectorResult.message),
         seriesId: sourceVectorResult.seriesId,
         details: {
           ruleId: rule.id,
@@ -112,7 +117,7 @@ function applyDomainValueFilters(
 
     const sourceDomain = resolveSeriesDomain(sourceVectorResult.seriesId, input.domainsBySeriesId);
     if (filterDomain && !areDomainsEqual(filterDomain, sourceDomain)) {
-      const message = 'Value filters cannot combine series from different domains.';
+      const message = t`Value filters cannot combine series from different domains.`;
       warnings.push({
         type: 'domain_mismatch',
         message,
@@ -126,7 +131,7 @@ function applyDomainValueFilters(
       });
       warnings.push({
         type: 'value_filter_invalid_rule',
-        message: `Value filter rule ${index + 1} is invalid: ${message}`,
+        message: invalidRuleMessage(index + 1, message),
         seriesId: sourceVectorResult.seriesId,
         details: {
           ruleId: rule.id,
@@ -169,7 +174,7 @@ function applyDomainValueFilters(
       if (shouldEmitSpecificWarning) {
         warnings.push({
           type: evaluationResult.warningType,
-          message: `Value filter rule ${index + 1}: ${evaluationResult.message}`,
+          message: t`Value filter rule ${index + 1}: ${evaluationResult.message}`,
           seriesId: sourceVectorResult.seriesId,
           details: {
             ruleId: rule.id,
@@ -182,7 +187,7 @@ function applyDomainValueFilters(
 
       warnings.push({
         type: 'value_filter_invalid_rule',
-        message: `Value filter rule ${index + 1} is invalid: ${evaluationResult.message}`,
+        message: invalidRuleMessage(index + 1, evaluationResult.message),
         seriesId: sourceVectorResult.seriesId,
         details: {
           ruleId: rule.id,
@@ -220,7 +225,7 @@ function applyDomainValueFilters(
   if (currentBand.size === 0) {
     warnings.push({
       type: 'value_filter_no_matches',
-      message: 'Value filters excluded all UAT rows.',
+      message: t`The map's filters leave out every UAT.`,
     });
   }
 
@@ -616,7 +621,7 @@ function resolveRuleSeriesVector(
       return {
         ok: false,
         warningType: 'value_filter_missing_active_series',
-        message: 'Active series is not selected for an active-series value filter rule.',
+        message: t`Active series is not selected for an active-series value filter rule.`,
       };
     }
 
@@ -625,7 +630,7 @@ function resolveRuleSeriesVector(
       return {
         ok: false,
         warningType: 'value_filter_missing_active_series',
-        message: `Active series ${activeSeriesId} has no loaded values.`,
+        message: t`The active series has no loaded values.`,
         seriesId: activeSeriesId,
       };
     }
@@ -643,7 +648,7 @@ function resolveRuleSeriesVector(
     return {
       ok: false,
       warningType: 'value_filter_missing_series',
-      message: `Value filter source series ${sourceSeriesId} has no loaded values.`,
+      message: t`The filter's source series has no loaded values.`,
       seriesId: sourceSeriesId,
     };
   }
@@ -718,7 +723,7 @@ function buildThresholdPredicate(
   if (!operatorHasValidParameters(rule.operator, rule.value, rule.secondValue)) {
     return {
       ok: false,
-      message: `Missing numeric thresholds for operator ${rule.operator}.`,
+      message: t`This filter's operator needs numeric thresholds.`,
     };
   }
 
@@ -759,7 +764,7 @@ function buildThresholdPredicate(
   if (!isComparisonOperator(rule.operator)) {
     return {
       ok: false,
-      message: `Unsupported operator ${rule.operator}.`,
+      message: t`This filter's operator is not supported.`,
     };
   }
 
@@ -790,7 +795,7 @@ function evaluateStatsRule(
     return {
       ok: false,
       warningType: 'value_filter_stats_no_defined_values',
-      message: 'No defined values are available in the selected UAT scope.',
+      message: t`No defined values are available in the selected UAT scope.`,
       details: {
         statsType: rule.statsType,
       },
@@ -809,7 +814,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_invalid_parameters',
-        message: 'Percentile bounds must be finite values between 0 and 100.',
+        message: t`Percentile bounds must be finite values between 0 and 100.`,
         details: {
           statsType: rule.statsType,
           minPercentile: rule.minPercentile,
@@ -828,7 +833,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_no_defined_values',
-        message: 'Percentile filter could not compute bounds because no defined values are available.',
+        message: t`Percentile filter could not compute bounds because no defined values are available.`,
         details: {
           statsType: rule.statsType,
         },
@@ -853,7 +858,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_invalid_parameters',
-        message: 'Rank filter count must be a positive integer.',
+        message: t`Rank filter count must be a positive integer.`,
         details: {
           statsType: rule.statsType,
           count: rule.count,
@@ -892,7 +897,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_no_defined_values',
-        message: 'Median could not be computed because no defined values are available.',
+        message: t`Median could not be computed because no defined values are available.`,
         details: {
           statsType: rule.statsType,
         },
@@ -917,7 +922,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_invalid_parameters',
-        message: 'Z-score threshold must be a finite number.',
+        message: t`Z-score threshold must be a finite number.`,
         details: {
           statsType: rule.statsType,
           threshold: rule.threshold,
@@ -929,7 +934,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_insufficient_sample',
-        message: 'Z-score filter requires at least 2 defined values.',
+        message: t`Z-score filter requires at least 2 defined values.`,
         details: {
           statsType: rule.statsType,
           sampleSize: sampleEntries.length,
@@ -948,7 +953,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_zero_variance',
-        message: 'Z-score filter cannot run because standard deviation is zero.',
+        message: t`Z-score filter cannot run because standard deviation is zero.`,
         details: {
           statsType: rule.statsType,
           sampleSize: sampleEntries.length,
@@ -981,7 +986,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_invalid_parameters',
-        message: 'IQR multiplier must be a positive finite number.',
+        message: t`IQR multiplier must be a positive finite number.`,
         details: {
           statsType: rule.statsType,
           multiplier: rule.multiplier,
@@ -993,7 +998,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_insufficient_sample',
-        message: 'IQR outlier filter requires at least 4 defined values.',
+        message: t`IQR outlier filter requires at least 4 defined values.`,
         details: {
           statsType: rule.statsType,
           sampleSize: sampleEntries.length,
@@ -1009,7 +1014,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_no_defined_values',
-        message: 'IQR outlier filter could not compute quartiles.',
+        message: t`IQR outlier filter could not compute quartiles.`,
         details: {
           statsType: rule.statsType,
         },
@@ -1021,7 +1026,7 @@ function evaluateStatsRule(
       return {
         ok: false,
         warningType: 'value_filter_stats_zero_variance',
-        message: 'IQR outlier filter cannot run because IQR is zero.',
+        message: t`IQR outlier filter cannot run because IQR is zero.`,
         details: {
           statsType: rule.statsType,
           sampleSize: sampleEntries.length,
@@ -1057,7 +1062,7 @@ function evaluateStatsRule(
     return {
       ok: false,
       warningType: 'value_filter_stats_invalid_parameters',
-      message: 'Robust z-score threshold must be a non-negative finite number.',
+      message: t`Robust z-score threshold must be a non-negative finite number.`,
       details: {
         statsType: rule.statsType,
         threshold: rule.threshold,
@@ -1069,7 +1074,7 @@ function evaluateStatsRule(
     return {
       ok: false,
       warningType: 'value_filter_stats_insufficient_sample',
-      message: 'Robust z-score filter requires at least 3 defined values.',
+      message: t`Robust z-score filter requires at least 3 defined values.`,
       details: {
         statsType: rule.statsType,
         sampleSize: sampleEntries.length,
@@ -1083,7 +1088,7 @@ function evaluateStatsRule(
     return {
       ok: false,
       warningType: 'value_filter_stats_no_defined_values',
-      message: 'Robust z-score filter could not compute median.',
+      message: t`Robust z-score filter could not compute median.`,
       details: {
         statsType: rule.statsType,
       },
@@ -1097,7 +1102,7 @@ function evaluateStatsRule(
     return {
       ok: false,
       warningType: 'value_filter_stats_zero_variance',
-      message: 'Robust z-score filter cannot run because MAD is zero.',
+      message: t`Robust z-score filter cannot run because MAD is zero.`,
       details: {
         statsType: rule.statsType,
         sampleSize: sampleEntries.length,

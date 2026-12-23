@@ -3,10 +3,8 @@ import { JUDICIAL_COURT_LEVELS } from '@/schemas/judicial'
 import { JUSTICE_HUB_SNAPSHOT as snapshot } from './hub-snapshot'
 import {
   courtsOf,
-  echrJudgmentsTotal,
   filledYears,
   firstCaseYear,
-  firstWholeYear,
   hubYearBars,
   judecatoriiPerThousand,
   lastCaptureYear,
@@ -16,13 +14,23 @@ import {
   stageTotal,
 } from './hub-model'
 import { STAGE_KEYS } from './judicial-model'
+import { JUSTICE_INCOMPLETE_FROM } from './portal-move'
 
 describe('the front door snapshot', () => {
-  it('describes the year before the capture stopped, its levels adding up to the year', () => {
-    expect(snapshot.year).toBe(lastCaptureYear(snapshot) - 1)
+  it('describes the last year with every court on the portal, its levels adding up to the year', () => {
+    expect(snapshot.year).toBe(Math.min(lastCaptureYear(snapshot), JUSTICE_INCOMPLETE_FROM) - 1)
     const levels = JUDICIAL_COURT_LEVELS.reduce((sum, level) => sum + levelCount(snapshot, level), 0)
     expect(levels).toBe(snapshot.cases.inYear)
     expect(snapshot.courts).toHaveLength(247)
+  })
+
+  it('is one read: its years, its courts and its matters each add up to the totals it says', () => {
+    const sum = (counts: readonly number[]) => counts.reduce((total, count) => total + count, 0)
+    expect(sum(snapshot.cases.byYear.map((year) => year.count))).toBe(snapshot.cases.total)
+    expect(sum(snapshot.courts.map((court) => court.cases))).toBe(snapshot.cases.total)
+    expect(sum(snapshot.courts.map((court) => court.casesInYear))).toBe(snapshot.cases.inYear)
+    expect(sum(snapshot.matters.inYear.map((matter) => matter.count))).toBe(snapshot.cases.inYear)
+    expect(snapshot.asOf.portalModifiedAt.slice(0, 10) <= snapshot.capturedAt).toBe(true)
   })
 })
 
@@ -83,14 +91,11 @@ describe('judecatoriiPerThousand', () => {
 })
 
 describe('the years and decisions', () => {
-  it('marks the years before the capture went whole as partial and the last one as running', () => {
+  it('marks the years before the capture went whole as partial and those from 2026 on as incomplete', () => {
     const bars = hubYearBars(snapshot)
-    expect(bars.filter((bar) => bar.partial).every((bar) => bar.year < firstWholeYear(snapshot))).toBe(true)
-    expect(bars[bars.length - 1]).toMatchObject({ year: lastCaptureYear(snapshot), running: true })
-  })
-
-  it('counts the ECHR judgments once each', () => {
-    expect(echrJudgmentsTotal(snapshot)).toBe(snapshot.decisions.echrJudgments.reduce((sum, entry) => sum + entry.count, 0))
+    // The capture is dense from 2023, whatever year the snapshot describes: a new year does not make 2023 partial.
+    expect(hubYearBars({ ...snapshot, year: 2026 }).filter((bar) => bar.partial).map((bar) => bar.year)).toEqual([2019, 2020, 2021, 2022])
+    expect(bars[bars.length - 1]).toMatchObject({ year: lastCaptureYear(snapshot), incomplete: true })
   })
 })
 

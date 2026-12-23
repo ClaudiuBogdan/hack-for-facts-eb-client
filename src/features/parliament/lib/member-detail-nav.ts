@@ -91,18 +91,17 @@ export const MEMBER_DETAIL_TAB_LABELS: Record<MemberDetailTab, MessageDescriptor
 }
 
 /**
- * Tabs with NO live backing.
+ * Tabs kept out of the menu.
  *
- * - `alegeri`: the electoral result (votes received, share, list position) lives
- *   in the elections domain, which is not loaded or served yet — the server has
- *   no `member.electionResult` field at all.
+ * - `alegeri`: the site has election results by list and constituency, none for
+ *   one member, so the section only leads to them (owner, 22 December 2026: it
+ *   stays out of the menu, and the overview carries the same link).
  * - `portret`: no official portrait is captured (no extraction lane, and the
  *   licensing question is open), so the tab rendered the member's INITIALS in a
  *   frame under the heading "Portret oficial".
  *
  * Both are hidden from the profile navigation on live data and kept for mock
- * mode, where the fixtures do carry them. Direct URLs still resolve — the tabs
- * themselves say plainly that the dataset is not integrated yet.
+ * mode. Direct URLs still resolve, and each tab says plainly what it has.
  */
 export const MEMBER_DETAIL_UNBACKED_TABS: ReadonlySet<MemberDetailTab> = new Set([
   'alegeri',

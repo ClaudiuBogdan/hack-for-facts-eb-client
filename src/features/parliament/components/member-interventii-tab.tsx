@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { BookOpen } from 'lucide-react'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
@@ -15,6 +15,7 @@ import {
   useParliamentMemberSpeeches,
   useParliamentMemberSpeechActivity,
 } from '../hooks/use-parliament-data'
+import { useTranscriptGaps } from '../hooks/use-transcript-gaps'
 import { formatMemberName, getChamberLabel } from '../lib/formatting'
 import {
   buildMemberSpeechesFilter,
@@ -27,6 +28,7 @@ import {
   memberDetailSectionTitleClassName,
 } from '../lib/member-detail-theme'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
+import { transcriptGapsInView } from '../lib/transcript-gap'
 import {
   formatSittingDate,
   stenogramChamberLabel,
@@ -40,6 +42,7 @@ import { MemberSpeechActivityHeatmap } from './member-speech-activity-heatmap'
 import { MemberSpeechRecordCard } from './member-speech-record-card'
 import { ParliamentDebouncedSearchInput } from './parliament-debounced-search-input'
 import { ParliamentStenogramFailureNotice } from './parliament-stenogram-failure'
+import { TranscriptGapNotes } from './transcript-gap-notes'
 import {
   MemberSpeechesActiveFilters,
   MemberSpeechesFilterSheet,
@@ -135,10 +138,16 @@ export function MemberInterventiiTab({ member, search }: Props) {
     [speeches],
   )
   const total = pages[0]?.total ?? speeches.length
+  const speechesNoun = plural(total, { one: 'intervenție', few: 'intervenții', other: 'de intervenții' })
   // An anonymous visitor reads the first page only (owner, 1 December 2026):
   // past it, and when the API refuses the next page, the interventions stay
   // and the sign-in control takes the place of "load more".
   const gate = usePagingGate({ hasMore: hasNextPage, error })
+  // Only for a seat still held: who left has nothing missing since. The joint sittings are neither chamber's.
+  const gaps = transcriptGapsInView(useTranscriptGaps(member.isCurrent === true), {
+    chambers: search.session === 'comun' ? [] : [member.chamber],
+    lastDay: search.to,
+  })
   const activeCount = countActiveMemberSpeechFilters(search)
   const selectedDay =
     search.from && search.from === search.to ? search.from : undefined
@@ -222,6 +231,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
           onChange={commit}
           onClearAll={handleClearAll}
         />
+        <TranscriptGapNotes gaps={gaps} />
       </div>
 
       <details className="group border-2 border-parliament-border bg-parliament-card">
@@ -290,7 +300,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
           >
             <Trans>
               Afișate <span className="font-bold">{speeches.length}</span> din{' '}
-              <span className="font-bold">{total}</span> intervenții
+              <span className="font-bold">{total}</span> {speechesNoun}
             </Trans>
           </p>
 

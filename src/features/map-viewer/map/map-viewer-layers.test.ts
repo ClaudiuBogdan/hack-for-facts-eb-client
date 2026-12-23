@@ -41,7 +41,6 @@ import {
   seriesLineage,
   shouldDropSelection,
   showsTooltipOnClick,
-  warningText,
   type FillInputs,
 } from './map-viewer-layers'
 import { ROMANIA_BOUNDS } from '@/features/landing/lib/budget-map-style'
@@ -748,21 +747,6 @@ describe('seriesLineage', () => {
   it('is empty for a series the map does not hold', () => {
     expect(seriesLineage('gone', series)).toEqual([])
     expect(seriesLineage(undefined, series)).toEqual([])
-  })
-})
-
-describe('warningText', () => {
-  it('reads a known code in the site’s words, not the library’s message', () => {
-    expect(warningText({ type: 'divide_by_zero', message: 'Division by zero in calc-1' })).toBe('Some values divide by zero and are left out.')
-    expect(warningText({ type: 'value_filter_no_matches', message: 'Value filters excluded all UAT rows.' })).toBe("The map's filters leave out every UAT.")
-  })
-
-  it('keeps an unknown code’s message as it came', () => {
-    expect(warningText({ type: 'a_new_server_code', message: 'Ceva nou de la server.' })).toBe('Ceva nou de la server.')
-  })
-
-  it('drops what only the editor needs', () => {
-    expect(warningText({ type: 'url_budget', message: 'Draft state is large (9000 characters).' })).toBeNull()
   })
 })
 

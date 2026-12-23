@@ -126,13 +126,14 @@ export const Route = createFileRoute('/entities/group/$cuis')({
   head: ({ match }) => {
     // A not-found match has no loader data: the root's head stands, as on the entity page.
     if (!match.loaderData) return {}
-    const { cuis, requestSiteUrl, memberCount } = match.loaderData
+    const { cuis, tooMany, requestSiteUrl, memberCount } = match.loaderData
     const locale = match.context.locale
     // In the request's own language: the shared Lingui instance may hold another request's.
     const translator = translatorFor(locale, match.pathname)
-    // The confirmed members, as the page's title counts them; the address's codes until the identity is read.
-    const count = memberCount ?? cuis.length
-    // No confirmed member: a title without a count, as the page's.
+    // The confirmed members, as the page's title counts them; over the cap nothing is read, and both count the address's
+    // codes. Until the identity is read, no count: a code may be no institution.
+    const count = memberCount ?? (tooMany ? cuis.length : 0)
+    // No confirmed member, or not known yet: a title and a description without a count.
     const automatic =
       count === 0
         ? translator._(msg`Grup de instituții publice`)
@@ -145,9 +146,12 @@ export const Route = createFileRoute('/entities/group/$cuis')({
       locale,
       // A string, never markup: the framework escapes it.
       title: `${readGroupView(match.search).name ?? automatic} — Transparenta.eu`,
-      description: translator._(
-        msg`Bugetul însumat al unui ${plural(count, { one: 'grup de # instituție publică', few: 'grup de # instituții publice', other: 'grup de # de instituții publice' })}: venituri, cheltuieli și instituțiile din grup.`,
-      ),
+      description:
+        count === 0
+          ? translator._(msg`Bugetul însumat al unui grup de instituții publice: venituri, cheltuieli și instituțiile din grup.`)
+          : translator._(
+              msg`Bugetul însumat al unui ${plural(count, { one: 'grup de # instituție publică', few: 'grup de # instituții publice', other: 'grup de # de instituții publice' })}: venituri, cheltuieli și instituțiile din grup.`,
+            ),
       indexable: false,
     })
     // `buildRouteHead` names no canonical for a page kept out of the index; this one names its own normalised address

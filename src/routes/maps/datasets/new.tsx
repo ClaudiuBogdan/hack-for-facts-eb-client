@@ -10,5 +10,7 @@ export const Route = createFileRoute('/maps/datasets/new')({
     meta: [{ title: translatorFor(match.context.locale, match.pathname)._(msg`New data series – Transparenta.eu`) }, ...NOINDEX_FOLLOW_HEAD.meta],
   }),
   ssr: false,
+  // Avoid a hydration timer updating the router before its first commit.
+  pendingMinMs: 0,
   validateSearch: validateSeriesPageSearch,
 });

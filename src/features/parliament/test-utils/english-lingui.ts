@@ -60,19 +60,22 @@ export function englishLingui({ own }: Options) {
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const SLOT = /\{([^},]+)\}/g
 
+  /** An element with no children of its own is one tag in the catalogue (`<0/>`), and a pair here. */
+  const paired = (text: string) => text.replace(/<(\d+)\/>/g, '<$1></$1>')
+
   /** The entry whose msgid `text` fills (placeholders as slots), the most specific first, with each slot's value. */
   const lookup = (text: string, context: string | undefined) => {
     let best: { readonly str: string; readonly values: Record<string, string>; readonly literal: number } | undefined
     for (const entry of entries) {
       if (entry.context !== context) continue
-      const id = entry.id.replace(/<(\d+)\/>/g, '<$1></$1>')
+      const id = paired(entry.id)
       const names = [...id.matchAll(SLOT)].map(([, name]) => name)
       const shape = new RegExp(`^${id.split(SLOT).map((part, index) => (index % 2 === 1 ? '([\\s\\S]*?)' : escape(part))).join('')}$`, 'u')
       const match = shape.exec(text)
       if (!match) continue
       const literal = id.replace(SLOT, '').length * 2 + entry.own
       if (best && best.literal >= literal) continue
-      best = { str: entry.str, values: Object.fromEntries(names.map((name, index) => [name, match[index + 1] ?? ''])), literal }
+      best = { str: paired(entry.str), values: Object.fromEntries(names.map((name, index) => [name, match[index + 1] ?? ''])), literal }
     }
     return best
   }

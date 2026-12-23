@@ -3,7 +3,9 @@ import {
   mapSpeechContext,
   mapStenogramSegment,
   mapStenogramSession,
+  mapSpeechSearch,
   mapStenogramSessions,
+  mapStenogramSessionSearch,
 } from './parliament-stenograms-mappers'
 import { canonicalPointers } from './parliament-speeches-mappers'
 import type {
@@ -272,5 +274,47 @@ describe('canonicalPointers — the sitting-link guard', () => {
     expect(
       canonicalPointers({ isCanonical: true, sessionKey: 'c', position: null }),
     ).toEqual({ isCanonical: true, sessionKey: 'c' })
+  })
+})
+
+describe('mapStenogramSessionSearch', () => {
+  const excerpt = { text: 'Bugetul local', matches: [{ start: 0, end: 7 }] }
+  const edge = (sessionKey: string, bestSpeech: Parameters<typeof mapStenogramSessionSearch>[0]['edges'][number]['bestSpeech']) => ({
+    cursor: sessionKey,
+    node: { ...rawListNode, sessionKey },
+    bestSpeech,
+  })
+  const answer = (edges: ReturnType<typeof edge>[], extra: { asOf?: string | null; stale?: boolean | null } = {}) =>
+    mapStenogramSessionSearch({ total: edges.length, totalEstimated: false, asOf: null, stale: null, edges, pageInfo: { hasNextPage: false, endCursor: null }, ...extra })
+
+  it("keeps the order served and each sitting's own best speech", () => {
+    const list = answer([
+      edge('cdep:2', { speechKey: 's2', speakerName: 'Ana Exemplu', excerpt }),
+      edge('cdep:9', null),
+      edge('cdep:1', { speechKey: 's1', speakerName: ' ', excerpt: { text: ' ', matches: [] } }),
+    ])
+    expect(list.sessions.map((session) => session.sessionKey)).toEqual(['cdep:2', 'cdep:9', 'cdep:1'])
+    expect(list.sessions.map((session) => session.bestSpeech)).toEqual([{ speechKey: 's2', speakerName: 'Ana Exemplu', excerpt }, undefined, { speechKey: 's1', speakerName: undefined }])
+  })
+
+  it('calls the index stale only when the server says so', () => {
+    expect(answer([], { asOf: '2026-12-22T11:23:31.775Z' }).search).toEqual({ asOf: '2026-12-22T11:23:31.775Z', stale: false })
+    expect(answer([], { stale: true }).search).toEqual({ asOf: undefined, stale: true })
+  })
+})
+
+describe('mapSpeechSearch', () => {
+  it('keeps the order served and leaves out a turn with no key: nothing could open it', () => {
+    const node = (speechKey: string | null) => ({
+      node: {
+        excerpt: null,
+        session: { sessionKey: 'cdep:1', sessionDate: '2008-03-18T00:00:00Z', chamber: 'camera_deputatilor' },
+        segment: { speechKey, speakerName: 'Ana Exemplu', mandateKey: ' ', sourceUrl: 'https://www.cdep.ro/x', sourceUrlKind: 'exact' },
+      },
+    })
+    const page = mapSpeechSearch({ asOf: null, stale: null, edges: [node('b'), node(null), node('a')], pageInfo: { hasNextPage: true, endCursor: 'c' } })
+    expect(page.speeches.map((speech) => speech.speechKey)).toEqual(['b', 'a'])
+    expect(page.speeches[0]).toMatchObject({ sessionDate: '2008-03-18', mandateKey: undefined })
+    expect(page).toMatchObject({ hasNextPage: true, endCursor: 'c', search: { stale: false } })
   })
 })

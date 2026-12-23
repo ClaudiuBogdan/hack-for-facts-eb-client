@@ -8,16 +8,18 @@ const VALID_ID = '00000000-0000-4000-8000-000000000000'
 const mocks = vi.hoisted(() => ({
   query: { current: { isLoading: false, error: null as (Error & { status?: number }) | null, data: undefined as unknown, refetch: vi.fn() } },
   enabled: vi.fn(),
+  navigate: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: Readonly<{ children: ReactNode; to: string }>) => <a href={to}>{children}</a>,
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mocks.navigate,
   useCanGoBack: () => false,
 }))
 
 vi.mock('@/features/advanced-map-analytics/components/uploaded-map-dataset-dialog', () => ({
-  UploadedMapDatasetDialog: () => null,
+  UploadedMapDatasetDialog: ({ open, onConfirm }: Readonly<{ open: boolean; onConfirm: () => void }>) =>
+    open ? <button onClick={onConfirm}>Create map</button> : null,
 }))
 
 vi.mock('@/features/advanced-map-datasets/hooks/use-advanced-map-datasets', () => ({
@@ -61,7 +63,7 @@ describe('AdvancedMapDatasetPublicPage state screens', () => {
     expect(mocks.query.current.refetch).toHaveBeenCalledTimes(1)
   })
 
-  it('shows a value the API stores as „1.234” in the field’s form, „1,234”', () => {
+  it('shows decimal commas and notes and keeps English on both creation paths', () => {
     mocks.query.current = {
       ...mocks.query.current,
       data: {
@@ -89,5 +91,11 @@ describe('AdvancedMapDatasetPublicPage state screens', () => {
 
     expect(screen.getByText('1,234')).toBeInTheDocument()
     expect(screen.queryByText('1.234')).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Note' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Create editable copy' }))
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/maps/datasets/new', search: { draftId: expect.any(String), cloneRef: expect.any(String), lang: 'en' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview on map' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create map' }))
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/maps/editor/new', search: { cloneRef: expect.any(String), lang: 'en' } })
   })
 })

@@ -25,6 +25,7 @@
  * roster-resolved identity is not what the transcript printed.
  */
 import { z } from 'zod'
+import { ParliamentSpeechExcerptSchema } from '@/schemas/parliament'
 
 const SESSION_FIELDS = /* GraphQL */ `
   sessionKey
@@ -132,6 +133,97 @@ export const PARLIAMENT_STENOGRAM_SESSIONS_QUERY = /* GraphQL */ `
   }
 `
 
+/**
+ * The sittings under a text search: best match first, at most 100, each with its best speech. A document of its own, so
+ * the list without a search never asks for the search's fields.
+ */
+export const PARLIAMENT_STENOGRAM_SESSION_SEARCH_QUERY = /* GraphQL */ `
+  query ParliamentStenogramSessionSearch(
+    $first: Int
+    $after: String
+    $filter: ParliamentStenogramSessionsFilter
+    $q: String!
+  ) {
+    parliamentStenogramSessions(
+      first: $first
+      after: $after
+      filter: $filter
+      q: $q
+    ) {
+      total
+      totalEstimated
+      asOf
+      stale
+      edges {
+        cursor
+        bestSpeech {
+          speechKey
+          speakerName
+          excerpt {
+            text
+            matches {
+              start
+              end
+            }
+          }
+        }
+        node { ${SESSION_LIST_FIELDS} }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`
+
+/** The ranked search over every speech: best match first, at most 200, each with its sitting and an excerpt. */
+export const PARLIAMENT_SPEECH_SEARCH_QUERY = /* GraphQL */ `
+  query ParliamentSpeechSearch(
+    $first: Int
+    $after: String
+    $filter: ParliamentSpeechSearchFilter
+    $q: String!
+  ) {
+    parliamentSpeechSearch(
+      first: $first
+      after: $after
+      filter: $filter
+      q: $q
+    ) {
+      asOf
+      stale
+      edges {
+        node {
+          excerpt {
+            text
+            matches {
+              start
+              end
+            }
+          }
+          session {
+            sessionKey
+            sessionDate
+            chamber
+          }
+          segment {
+            speechKey
+            speakerName
+            mandateKey
+            sourceUrl
+            sourceUrlKind
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`
+
 export const rawStenogramSessionSchema = z.object({
   sessionKey: z.string(),
   chamber: z.string(),
@@ -180,6 +272,73 @@ export const parliamentStenogramSessionsResponseSchema = z.object({
     })
     .nullable(),
 })
+
+const rawSpeechMatchSchema = z.object({
+  speechKey: z.string(),
+  speakerName: z.string().nullable(),
+  excerpt: ParliamentSpeechExcerptSchema.nullable(),
+})
+export type RawSpeechMatch = z.infer<typeof rawSpeechMatchSchema>
+
+export const parliamentStenogramSessionSearchResponseSchema = z.object({
+  parliamentStenogramSessions: z
+    .object({
+      total: z.number(),
+      totalEstimated: z.boolean(),
+      asOf: z.string().nullable(),
+      stale: z.boolean().nullable(),
+      edges: z.array(
+        z.object({
+          cursor: z.string(),
+          node: rawStenogramSessionListSchema,
+          bestSpeech: rawSpeechMatchSchema.nullable(),
+        }),
+      ),
+      pageInfo: z.object({
+        hasNextPage: z.boolean(),
+        endCursor: z.string().nullable(),
+      }),
+    })
+    .nullable(),
+})
+
+export const parliamentSpeechSearchResponseSchema = z.object({
+  parliamentSpeechSearch: z
+    .object({
+      asOf: z.string().nullable(),
+      stale: z.boolean().nullable(),
+      edges: z.array(
+        z.object({
+          node: z.object({
+            excerpt: ParliamentSpeechExcerptSchema.nullable(),
+            session: z.object({
+              sessionKey: z.string(),
+              sessionDate: z.string().nullable(),
+              chamber: z.string(),
+            }),
+            segment: z.object({
+              speechKey: z.string().nullable(),
+              speakerName: z.string().nullable(),
+              mandateKey: z.string().nullable(),
+              sourceUrl: z.string(),
+              sourceUrlKind: z.string(),
+            }),
+          }),
+        }),
+      ),
+      pageInfo: z.object({
+        hasNextPage: z.boolean(),
+        endCursor: z.string().nullable(),
+      }),
+    })
+    .nullable(),
+})
+export type RawSpeechSearch = NonNullable<
+  z.infer<typeof parliamentSpeechSearchResponseSchema>['parliamentSpeechSearch']
+>
+export type RawStenogramSessionSearch = NonNullable<
+  z.infer<typeof parliamentStenogramSessionSearchResponseSchema>['parliamentStenogramSessions']
+>
 
 export const rawStenogramSegmentSchema = z.object({
   segmentKey: z.string(),

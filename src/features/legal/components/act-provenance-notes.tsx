@@ -4,6 +4,9 @@ import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
 import { hasSummaryContent } from '../lib/act-facts'
+import { repealSaid } from '../lib/act-repeal'
+import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
+import { isWithheld } from '../lib/act-withheld'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import { ActAccordionItem } from './act-accordion'
 
@@ -40,8 +43,13 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   // The SAME predicate the page uses to render the summary card — this note
   // must claim "no summary" exactly when no card is on screen, including
   // blank-string summaries and description-only ones.
-  const hasNoSummary = !act.summary || !hasSummaryContent(act.summary)
+  // Facts left out on purpose are said where the summary stood (`act-withheld-note.tsx`): not a gap, nor a derived status.
+  const withheld = isWithheld(act)
+  const hasNoSummary = !withheld && (!act.summary || !hasSummaryContent(act.summary))
   const hasNoPublication = act.gazettePublications.length === 0
+  const repealed = repealSaid(act.repeal, act.status) === 'happened'
+  const repealingLaw = act.repeal?.by?.name
+  const clause = reviewedRepealOf(act.actId)?.clause
 
   const notes: ReadonlyArray<{
     key: string
@@ -65,18 +73,33 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
           },
         ]
       : []),
-    {
-      key: 'ccr',
-      tone: 'warning',
-      body: (
-        <Trans>
-          Statutul afișat vine din Portal Legislativ și nu ține cont de deciziile
-          Curții Constituționale. Un articol declarat neconstituțional poate
-          apărea în continuare ca fiind în vigoare. Verifică separat deciziile
-          Curții.
-        </Trans>
-      ),
-    },
+    ...(withheld
+      ? []
+      : [
+          {
+            key: 'ccr',
+            tone: 'warning' as const,
+            body: repealed && repealingLaw !== undefined && clause !== undefined ? (
+              <Trans>
+                Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din
+                legăturile dintre acte.
+              </Trans>
+            ) : repealed ? (
+              <Trans>
+                Abrogarea este citită direct în textul care o dispune, nu dedusă din
+                legăturile dintre acte.
+              </Trans>
+            ) : (
+              <Trans>
+                Statutul afișat este dedus din legăturile dintre acte și din mențiunile
+                Portalului Legislativ: „În vigoare” înseamnă doar că nu cunoaștem o
+                abrogare, nu că am verificat acest lucru. Statutul nu ține cont de
+                deciziile Curții Constituționale. Un articol declarat neconstituțional poate apărea în
+                continuare ca fiind în vigoare. Verifică separat deciziile Curții.
+              </Trans>
+            ),
+          },
+        ]),
     ...(hasNoPublication
       ? [
           {
@@ -145,6 +168,8 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
         ]
       : []),
   ]
+
+  if (notes.length === 0) return null
 
   return (
     <ActAccordionItem

@@ -279,9 +279,11 @@ function arrangeRows({
 export function useMapViewerUatNames(mapViewType: MapViewerModel['mapViewType'], enabled = true) {
   // Never fetched here: only the route's server path reads it.
   const { data: entries } = useQuery({ ...mapViewerUatNamesQueryOptions(mapViewType), enabled: false })
-  const { data, error } = useGeoJsonData(mapViewType, { enabled: enabled && entries === undefined })
-  const metadata = useMemo(() => (entries ? uatNamesFromEntries(entries) : uatNamesFromShapes(data, mapViewType)), [data, entries, mapViewType])
-  return { ready: entries !== undefined || data !== undefined || Boolean(error), metadata }
+  const { data, error, isFetching, refetch } = useGeoJsonData(mapViewType, { enabled: enabled && !entries?.length })
+  const metadata = useMemo(() => (entries?.length ? uatNamesFromEntries(entries) : uatNamesFromShapes(data, mapViewType)), [data, entries, mapViewType])
+  const ready = metadata.size > 0
+  const failed = !ready && !isFetching && (Boolean(error) || data !== undefined)
+  return { ready, failed, metadata, retry: () => void refetch() }
 }
 
 function ValueCell({ part }: Readonly<{ part: MapViewerHover | null }>) {
@@ -394,7 +396,8 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
   }, [onSelect])
   const select = useCallback((target: MapViewerTarget) => onSelectRef.current(target), [])
   const names = useMapViewerUatNames(model.mapViewType)
-  const ready = model.status === 'ready' && names.ready
+  // The table can still identify rows by code. Analysis needs the actual set of places.
+  const ready = model.status === 'ready' && (names.ready || names.failed)
   const workspace = model.activeGroupWorkspace
   const hasGroups = (workspace?.groups.length ?? 0) > 0
   const rowMode = resolveAdvancedMapAnalyticsTableRowMode({

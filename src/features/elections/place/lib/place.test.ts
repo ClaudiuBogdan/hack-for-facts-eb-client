@@ -107,9 +107,26 @@ describe('the folds', () => {
     })
     expect(ballots['council2024']?.contenders.map((row) => [row.name, row.votes, row.share, row.suspect, row.list])).toEqual([
       ['PSD', 400, 0.4, true, false],
-      ['ALIANȚA X', 50, 0.05, false, true],
+      ['Alianța X', 50, 0.05, false, true],
     ])
     expect(ballots['chamber2016']).toBeNull()
+  })
+
+  it('names and colours a list as the contest page does: a list by its short name, one that a party joined under another name by its own', () => {
+    const ballots = placeBallotsOf({
+      council2024: {
+        tallies: [
+          vote('UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA', 300, '30.00', 'list'),
+          vote('ALIANȚA USR PLUS', 200, '20.00', 'list'),
+          vote('ALIANȚA ELECTORALĂ PSD PNL', 100, '10.00', 'list'),
+        ],
+      },
+    })
+    expect(ballots['council2024']?.contenders.map((row) => [row.name, row.line, row.list, row.full])).toEqual([
+      ['UDMR', 'udmr', true, 'Uniunea Democrată Maghiară din România'],
+      ['Alianța USR PLUS', 'usr', true, undefined],
+      ['PSD + PNL', 'psdpnl', true, 'Alianța Electorală PSD PNL'],
+    ])
   })
 
   it('compares a party only with its own row, never with an alliance standing in for it', () => {
@@ -121,6 +138,14 @@ describe('the folds', () => {
     const usr = ballots['now']?.contenders[0]
     expect(usr && shareIn(ballots['alliance'], usr)).toBeUndefined()
     expect(usr && shareIn(ballots['own'], usr)).toBeCloseTo(0.2)
+    // Nor where the source types the alliance as a party: its label says what it is.
+    const typed = placeBallotsOf({ own: { tallies: [vote('ALIANȚA USR PLUS', 31, '31.00', 'party'), vote('USR', 20, '20.00', 'party')] } })['own']
+    expect(typed?.contenders.map((row) => [row.name, row.votes, row.list])).toEqual([['Alianța USR PLUS', 31, true], ['USR', 20, false]])
+    expect(usr && shareIn(typed, usr)).toBeCloseTo(0.2)
+    // The other way round: a list on the party's line is not the party either.
+    const alliance = ballots['alliance']?.contenders[0]
+    expect(alliance && shareIn(ballots['own'], alliance)).toBeUndefined()
+    expect(alliance && shareIn(ballots['now'], alliance)).toBeUndefined()
   })
 })
 
@@ -153,7 +178,14 @@ it('shows a printed candidate beside the party only on a single-seat ballot', ()
   const ballots = placeBallotsOf({ mayor2024: raw, generalMayor2024: raw, p2019a: raw, council2024: raw, mayor2020: { tallies: [{ ...named, candidate: null }] } })
   for (const key of ['mayor2024', 'generalMayor2024', 'p2019a']) expect(ballots[key]?.contenders[0].name).toBe('Ana Exemplu · PSD')
   const alliance = { ...named, competitor: { kind: 'list' as const, label: 'ALIANȚA USR PLUS' } }
-  expect(placeBallotsOf({ mayor2016: { tallies: [alliance] } }).mayor2016?.contenders[0].name).toBe('Ana Exemplu · Alianța USR Plus')
+  expect(placeBallotsOf({ mayor2016: { tallies: [alliance] } }).mayor2016?.contenders[0].name).toBe('Ana Exemplu · Alianța USR PLUS')
+  // A list with a short name of its own carries it here too, as on the contest page.
+  const usl = { ...named, competitor: { kind: 'list' as const, label: 'UNIUNEA SOCIAL LIBERALĂ' } }
+  expect(placeBallotsOf({ mayor2012: { tallies: [usl] } }).mayor2012?.contenders[0]).toMatchObject({ name: 'Ana Exemplu · USL', full: 'Ana Exemplu · Uniunea Social Liberală' })
+  const independent = { ...named, competitor: { kind: 'independent' as const, label: 'ANA EXEMPLU' } }
+  const alone = placeBallotsOf({ mayor2012: { tallies: [independent] } }).mayor2012?.contenders[0]
+  expect(alone?.name).toBe('Ana Exemplu')
+  expect(alone?.full).toBeUndefined()
   expect(ballots.council2024?.contenders[0].name).toBe('PSD')
   expect(ballots.mayor2020?.contenders[0].name).toBe('PSD')
 })

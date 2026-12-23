@@ -12,8 +12,8 @@ import { fetchCaseload } from './judicial-analysis-api'
  * the grouping (and the year before), the years — side by side, each kept in
  * the server process for as long as a shared cache may keep the page, and
  * shared by every question that makes it (the years' read of a matter
- * serves every grouping of it). The capture is frozen, so a kept read does
- * not go stale. Each read has its own deadline, not a request's signal: a
+ * serves every grouping of it). The cases are captured once a day, so a
+ * kept read is a day behind at most. Each read has its own deadline, not a request's signal: a
  * read past it fails as a read, the page reads it in the browser and the
  * render goes out `no-store`.
  */

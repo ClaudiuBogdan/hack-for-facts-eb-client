@@ -25,7 +25,7 @@ const { GroupMembers } = await import('./group-members')
 const PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
 const VIEW: GroupView = { name: null, year: 2025, periodType: 'YEAR', quarter: 'Q1', month: '01', reportType: 'PRINCIPAL_AGGREGATED', measure: 'total', mapKey: 'expenses', excludeTransfers: false }
 
-const identity = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: true, category: 'uat_sector', territorialSirutaCode: null })
+const identity = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: true, category: 'uat_sector', territorialSirutaCode: null, localityName: null, countyName: null })
 const node = (cui: string, total: number) => ({ entity_cui: cui, population: 300_000, amount: total, total_amount: total })
 
 const BUCHAREST: readonly (readonly [string, string, number])[] = [
@@ -38,9 +38,9 @@ const BUCHAREST: readonly (readonly [string, string, number])[] = [
   ['4505359', 'SECTORUL 1', 2_500_000_000],
 ]
 
-function renderMembers(identities: readonly GroupIdentity[]) {
+function renderMembers(identities: readonly GroupIdentity[], headerAction?: ReactNode) {
   const base: GroupFilterBase = { cuis: identities.map((entry) => entry.cui), reportType: 'PRINCIPAL_AGGREGATED', measure: 'total' }
-  return render(<GroupMembers members={identities} base={base} reportPeriod={PERIOD} view={VIEW} locale="ro" />, { queryClient: createTestQueryClient() })
+  return render(<GroupMembers members={identities} base={base} reportPeriod={PERIOD} view={VIEW} locale="ro" headerAction={headerAction} />, { queryClient: createTestQueryClient() })
 }
 
 const rowsOf = () => within(screen.getByTestId('entity-group-members')).getAllByRole('listitem')
@@ -176,5 +176,15 @@ describe('GroupMembers', () => {
 
     expect(await screen.findByRole('button', { name: 'Încearcă din nou' })).toBeInTheDocument()
     expect(rowsOf()).toHaveLength(7)
+  })
+
+  it('puts the action it is given at the end of the heading’s row', () => {
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+
+    renderMembers([identity('4267117', 'MUNICIPIUL BUCURESTI'), identity('4316422', 'SECTORUL 3')], <button type="button">Acțiune</button>)
+
+    const row = screen.getByText('Instituțiile din grup').parentElement as HTMLElement
+    expect(row).toHaveTextContent('2 instituții')
+    expect(row.lastElementChild).toBe(screen.getByRole('button', { name: 'Acțiune' }))
   })
 })

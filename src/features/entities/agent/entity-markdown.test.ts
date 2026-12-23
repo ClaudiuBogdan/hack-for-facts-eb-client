@@ -178,8 +178,8 @@ describe('renderEntityMarkdown', () => {
 
   it('says a year has no budget data, with no empty sources section', () => {
     const markdown = render({
-      snapshot: { name: 'NICULAE PAVEL AF', countyName: null, population: null, totalIncome: null, totalExpenses: null, budgetBalance: null },
-      details: { cui: '1', name: 'NICULAE PAVEL AF', is_uat: false },
+      snapshot: { name: 'EXEMPLU FAMILIAL AF', countyName: null, population: null, totalIncome: null, totalExpenses: null, budgetBalance: null },
+      details: { cui: '1', name: 'EXEMPLU FAMILIAL AF', is_uat: false },
     })
 
     expect(markdown).toContain('Nu există date de execuție bugetară pentru această perioadă.')

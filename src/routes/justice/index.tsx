@@ -7,9 +7,8 @@ import { parseJusticeHubSearch } from '@/schemas/justice-search'
 import { buildJusticeHubTitle } from '@/features/justice/lib/justice-page-titles'
 
 /**
- * `/justice` — the court portal's front door. Its figures are the snapshot
- * the judicial API served when the capture of portal.just.ro stopped
- * (`hub-snapshot.ts`), so the page reads nothing and is cached publicly; the
+ * `/justice` — the court portal's front door. Its figures are a snapshot read
+ * from the judicial API (`hub-snapshot.ts`), so the page reads nothing and is cached publicly; the
  * render follows the locale and theme cookies, so a shared cache keys on the
  * cookie.
  */
@@ -27,7 +26,7 @@ export const Route = createFileRoute('/justice/')({
     const translator = translatorFor(match.context.locale, match.pathname)
     const title = buildJusticeHubTitle(translator)
     const description = translator._(
-      msg`Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR și CNSC. Persoanele nu sunt numite.`,
+      msg`Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite.`,
     )
     const canonical = `${getSiteUrl()}/justice`
     return {

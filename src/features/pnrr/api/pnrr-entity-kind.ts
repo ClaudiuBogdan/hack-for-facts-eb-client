@@ -1,21 +1,29 @@
 /**
  * What kind of organization a PNRR beneficiary's CUI is, from the CUI identity hub (`organizationLabels`): the
  * „Verifică entitatea" box offers our own pages for that kind (owner, 6 Dec 2026). The hub's kind is descriptive, so
- * it chooses which pages to offer, never whether the beneficiary counts as public.
+ * it chooses which pages to offer, never whether the beneficiary counts as public. The public institutions list
+ * corrects it (owner, 22 Dec 2026): the hub calls many town halls an NGO, and the NGO page holds none of them. A
+ * company stays one: the few on that list, mostly state enterprises, have a company page and rarely a budget.
  */
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 
 export type PnrrEntityKind = 'public_entity' | 'company' | 'ngo'
 
-const QUERY = `query PnrrEntityKind($cuis: [String!]!) {
+const QUERY = `query PnrrEntityKind($cui: CUI!, $cuis: [String!]!) {
+  entity(cui: $cui) { reference { cui } }
   organizationLabels(cuis: $cuis) { kind status }
 }`
 
-type Answer = { readonly organizationLabels?: readonly { readonly kind?: string | null; readonly status?: string }[] }
+type Answer = {
+  readonly entity?: { readonly reference?: object | null } | null
+  readonly organizationLabels?: readonly { readonly kind?: string | null; readonly status?: string }[]
+}
 
-/** The kind, or `null` when the hub does not know the CUI or names another kind. */
+/** The kind, or `null` when the CUI is on no list and the hub does not know it or names another kind. */
 export async function fetchPnrrEntityKind(cui: string, signal?: AbortSignal): Promise<PnrrEntityKind | null> {
-  const answer = await graphqlQuery<Answer>(QUERY, { cuis: [cui] }, { operationName: 'PnrrEntityKind', signal, auth: 'none' })
+  const answer = await graphqlQuery<Answer>(QUERY, { cui, cuis: [cui] }, { operationName: 'PnrrEntityKind', signal, auth: 'none' })
   const kind = answer.organizationLabels?.[0]?.kind
-  return kind === 'public_entity' || kind === 'company' || kind === 'ngo' ? kind : null
+  if (kind === 'company') return kind
+  if (answer.entity?.reference) return 'public_entity'
+  return kind === 'public_entity' || kind === 'ngo' ? kind : null
 }

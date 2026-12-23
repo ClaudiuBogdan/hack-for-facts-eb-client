@@ -81,34 +81,32 @@ export function parseMapConfigTransferInput(input: unknown): ImportedMapConfig |
   const hasWrappedMapState =
     inputRecord !== null && Object.prototype.hasOwnProperty.call(inputRecord, 'mapState');
 
+  let state = input;
+  let mapDescription = '';
   if (hasWrappedMapState) {
-    const wrappedPayload = MapConfigTransferImportEnvelopeSchema.safeParse(input);
-    if (!wrappedPayload.success || !hasBareMapStateHintKeys(wrappedPayload.data.mapState)) {
-      return null;
-    }
-
-    const mapState = AdvancedMapAnalyticsUrlStateSchema.safeParse(wrappedPayload.data.mapState);
-    if (!mapState.success) {
-      return null;
-    }
-
-    return {
-      mapState: mapState.data,
-      mapDescription: wrappedPayload.data.mapDescription ?? '',
-    };
+    const wrapped = MapConfigTransferImportEnvelopeSchema.safeParse(input);
+    if (!wrapped.success) return null;
+    state = wrapped.data.mapState;
+    mapDescription = wrapped.data.mapDescription ?? '';
   }
 
-  if (!hasBareMapStateHintKeys(input)) {
-    return null;
-  }
+  if (!hasBareMapStateHintKeys(state)) return null;
+  const parsed = AdvancedMapAnalyticsUrlStateSchema.safeParse(state);
+  if (!parsed.success) return null;
 
-  const bareState = AdvancedMapAnalyticsUrlStateSchema.safeParse(input);
-  if (bareState.success) {
-    return {
-      mapState: bareState.data,
-      mapDescription: '',
-    };
+  // Normalize only the parsed import, including references migrated from legacy groupings.
+  const mapState = parsed.data;
+  const ids = new Set<string>();
+  for (const workspace of mapState.groupWorkspaces) {
+    workspace.id = workspace.id.trim();
+    if (!workspace.id || ids.has(workspace.id)) return null;
+    ids.add(workspace.id);
   }
-
-  return null;
+  if (mapState.activeGroupWorkspaceId !== undefined) {
+    mapState.activeGroupWorkspaceId = mapState.activeGroupWorkspaceId.trim();
+  }
+  for (const series of mapState.series) {
+    if (series.groupWorkspaceId !== undefined) series.groupWorkspaceId = series.groupWorkspaceId.trim();
+  }
+  return { mapState, mapDescription };
 }

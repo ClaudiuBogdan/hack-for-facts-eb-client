@@ -20,7 +20,7 @@ import {
 import { dropPublicMapReads } from '@/features/advanced-map-analytics/hooks/public-map-read'
 import { useMapEditorStorageFallbackWarning } from '@/features/advanced-map-analytics/hooks/use-map-editor-storage-fallback-warning'
 import { createMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff'
-import { getAdvancedMapDatasetCopyTitle } from '@/features/advanced-map-datasets/utils/clone-draft'
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title'
 import { clearPrivateLocks } from '../data/private-lock'
 import { sayVisibilityRefused } from '../data/visibility-refusal'
 import { holdDelete, useHeldDeleteKeys, type HeldKey } from '../held-delete/held-delete'

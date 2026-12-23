@@ -42,8 +42,8 @@ vi.mock('@/features/advanced-map-analytics/components/map-analytics-public-previ
   },
 }))
 
-const uat = (cui: string, name: string, code: string | null, category = 'uat_sector'): GroupIdentity => ({ cui, name, isUat: true, category, territorialSirutaCode: code })
-const institution = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: false, category: 'public_institution', territorialSirutaCode: null })
+const uat = (cui: string, name: string, code: string | null, category = 'uat_sector'): GroupIdentity => ({ cui, name, isUat: true, category, territorialSirutaCode: code, localityName: null, countyName: null })
+const institution = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: false, category: 'public_institution', territorialSirutaCode: null, localityName: null, countyName: null })
 
 const SECTORS: readonly GroupIdentity[] = [
   uat('4505359', 'SECTORUL 1 AL MUNICIPIULUI BUCUREȘTI', '179141'),

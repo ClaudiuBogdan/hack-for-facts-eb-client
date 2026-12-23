@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/graphql/graphql-client', () => ({
+vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
   graphqlQuery: vi.fn(),
-  GraphQLRequestError: class GraphQLRequestError extends Error {},
 }))
 
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
@@ -74,6 +74,14 @@ function respond(overrides: Record<string, unknown> = {}) {
 describe('fetchLegalActDetailLive', () => {
   beforeEach(() => {
     graphqlQueryMock.mockReset()
+  })
+
+  it('reads the repeal a text states, and shows the status as served', async () => {
+    respond({ actId: '50717', status: 'ABROGAT', repeal: { from: '2026-08-25', by: { actId: '2861289', displayCitation: 'Doc nr. 313329', canonical: { den: 'CODUL AMENAJĂRII TERITORIULUI' } } } })
+    expect(await fetchLegalActDetailLive('50717')).toMatchObject({ status: 'abrogat', repeal: { from: '2026-08-25', by: { actId: '2861289', name: 'Legea nr. 169/2026' } } })
+    // An API that does not serve the field, and one that states none: no repeal, the page as before.
+    respond({ actId: '50717', status: 'MODIFICAT' })
+    expect(await fetchLegalActDetailLive('50717')).toMatchObject({ status: 'modificat', repeal: null })
   })
 
   it('keeps a totalCount that came back below the page size', async () => {

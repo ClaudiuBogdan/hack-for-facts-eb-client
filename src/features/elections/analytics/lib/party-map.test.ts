@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chamberCountiesResponseSchema, chamberPlacesResponseSchema, presidentCountiesResponseSchema, scopeCountiesResponseSchema } from '@/schemas/elections-results'
+import { chamberCountiesResponseSchema, presidentCountiesResponseSchema, scopeCountiesResponseSchema } from '@/schemas/elections-results'
 import { ballotOccurrence } from './map-ballots'
 import { hartaNotes } from './harta-notes'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
@@ -9,7 +9,6 @@ import {
   ballotsOfKind,
   candidateOf,
   chamberCountiesOf,
-  chamberPlacesOf,
   countyChangesOf,
   divergingSteps,
   equalSteps,
@@ -166,12 +165,11 @@ describe('chamberCountiesOf', () => {
   })
 })
 
-describe('scopeCountiesOf and chamberPlacesOf', () => {
-  it('reads an election’s county scopes and a county’s localities by code', () => {
+describe('scopeCountiesOf', () => {
+  it('reads an election’s county scopes by code', () => {
     const counties = scopeCountiesOf('eu2024', scopeCountiesResponseSchema.parse({ counties: { total: 2, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies: [PSD(1)] }, { place: { countyCode: null }, tallies: [PSD(2)] }] } }))
     expect(counties.counties.map((county) => county.code)).toEqual(['CJ'])
-    const places = chamberPlacesOf([chamberPlacesResponseSchema.parse({ places: { total: 1, hasMore: false, items: [{ place: { sirutaCode: '54975', name: 'CLUJ-NAPOCA' }, tallies: [PSD(15), PNL(35)] }] } })])
-    expect(places).toEqual([{ code: '54975', name: 'Cluj-Napoca', votes: expect.any(Array), whole: 50, verified: true }])
+    expect(counties.counties[0]).toMatchObject({ whole: 1, verified: true })
   })
 })
 

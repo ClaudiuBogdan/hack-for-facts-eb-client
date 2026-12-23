@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import type { HubFact } from '@/features/statistics/components/hub/hub-figures'
-import { changeOf, sourceOf, topShare, type Question } from '../../lib/analysis-model'
-import { lastMonthText } from '../../lib/analysis-notes'
+import { changeOf, topShare, type Question } from '../../lib/analysis-model'
 import type { Figures } from '../../lib/analysis-plans'
 import { rowLabel } from '../../lib/analysis-text'
-import { JUSTICE_LAST_CAPTURE_YEAR } from '../../lib/hub-years'
 import { signedPercentText } from '../../lib/judicial-format'
+import { incompleteYear } from '../../lib/portal-move'
 
 /** The analysis page's view helpers, pure: the figures band's facts. */
 
@@ -25,7 +24,7 @@ export function analysisFacts(question: Question, figures: Figures): readonly Hu
     value: figures.total,
     digits: 0,
     label: t`Dosare`,
-    note: change !== null ? t`${signedPercentText(change)} față de ${question.year - 1}` : question.year === JUSTICE_LAST_CAPTURE_YEAR ? t`până în ${lastMonthText(sourceOf(question))}` : null,
+    note: change !== null ? t`${signedPercentText(change)} față de ${question.year - 1}` : incompleteYear(question.year) ? t`an incomplet` : null,
     link: plain,
   })
   facts.push({ key: 'instante', value: figures.courts.size, digits: 0, label: t`Instanțe`, note: null, link: plain })

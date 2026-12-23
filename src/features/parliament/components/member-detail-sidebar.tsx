@@ -23,7 +23,7 @@ type Props = {
 /** Left navigation for member profile sub-routes. */
 export function MemberDetailSidebar({ memberId, activeTab }: Props) {
   const { i18n } = useLingui()
-  // `alegeri` / `portret` have no live backing (see MEMBER_DETAIL_UNBACKED_TABS).
+  // `alegeri` / `portret` are kept out of the menu (see MEMBER_DETAIL_UNBACKED_TABS).
   // Keep them reachable if the reader is already on one, so the highlight and
   // the back button still work.
   const items = getMemberDetailNavItems({

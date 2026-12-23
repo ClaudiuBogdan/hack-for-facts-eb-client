@@ -6,6 +6,9 @@ import { Check, Link2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { getSiteUrl } from '@/config/env'
 import { createMapCloneHandoff } from '@/features/advanced-map-analytics/store/map-clone-handoff'
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title'
+import { useMapsLangSearch } from '@/features/maps-hub/navigation/maps-search'
+import { isUntitledMap } from '@/features/maps-hub/utils/maps-format'
 import { ensureShortRedirectUrl } from '@/lib/api/shortLinks'
 import { Analytics } from '@/lib/analytics'
 import { useAuth } from '@/lib/auth'
@@ -46,6 +49,7 @@ export function MapViewerPageActions({
 }>) {
   const { isSignedIn } = useAuth()
   const navigate = useNavigate()
+  const lang = useMapsLangSearch()
   const queryClient = useQueryClient()
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -67,9 +71,10 @@ export function MapViewerPageActions({
   }
 
   const makeCopy = () => {
-    const cloneRef = createMapCloneHandoff({ mapState: model.mapState, mapDescription: model.description })
+    const mapName = isUntitledMap(model.title) ? '' : getAdvancedMapDatasetCopyTitle(model.title.trim())
+    const cloneRef = createMapCloneHandoff({ mapState: { ...model.mapState, mapName }, mapDescription: model.description })
     Analytics.capture(Analytics.EVENTS.AdvancedMapAnalyticsCloneHandoffUsed, { source: 'public_map_viewer' })
-    void navigate({ to: '/maps/editor/new', search: { cloneRef } })
+    void navigate({ to: '/maps/editor/new', search: { ...lang, cloneRef } })
   }
 
   const iconClass = 'size-4 shrink-0 text-muted-foreground'

@@ -60,6 +60,17 @@ describe('ANAF branch list', () => {
     expect(await screen.findByText('1–20 din 45')).toBeInTheDocument()
   })
 
+  it('keeps one list of codes and names the PDF page of each when they differ', () => {
+    const first = page(0)
+    const branches = first.branches.map((link, i) => ({ ...link, pdf: { ...link.pdf, page: 300 - (i % 7) } }))
+    show({ ...first, branches })
+    expect(screen.getAllByRole('list')).toHaveLength(1)
+    expect(screen.getAllByRole('listitem').map((item) => item.querySelector('a')?.textContent)).toEqual(branches.map((link) => link.branchCui))
+    const links = screen.getAllByRole('link', { name: /^PDF, pagina/u })
+    expect(links).toHaveLength(20)
+    expect(links[1]).toHaveAttribute('href', 'https://static.anaf.ro/list.pdf#page=299')
+  })
+
   it('names every list behind a count over two dates', () => {
     show(page(0, [large, medium]))
     const status = screen.getByText('Înregistrările 1–20 din 45, din listele:').parentElement

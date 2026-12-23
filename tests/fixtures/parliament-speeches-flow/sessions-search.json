@@ -1,0 +1,106 @@
+{
+  "data": {
+    "parliamentStenogramSessions": {
+      "total": 2,
+      "totalEstimated": false,
+      "asOf": "2026-12-22T11:23:31.775Z",
+      "stale": null,
+      "edges": [
+        {
+          "cursor": "cdep:sitting:6463",
+          "node": {
+            "sessionKey": "cdep:sitting:6463",
+            "chamber": "camera_deputatilor",
+            "sessionDate": "2008-03-18",
+            "sessionDateSource": "source",
+            "sourceSystem": "cdep",
+            "availability": "COMPLETE",
+            "sourceUrl": "https://www.cdep.ro/pls/steno/steno2015.stenograma?ids=6463",
+            "sourceUrlKind": "exact",
+            "sittingKey": null,
+            "startTimeText": "8.32",
+            "endTimeText": "12.11",
+            "segmentCount": 244,
+            "speechCount": 122,
+            "speakerCount": 48,
+            "sourceUpdatedAt": "2026-11-26T08:00:00Z",
+            "duplicateGroupKey": null,
+            "isPreferredCapture": null,
+            "alternateCaptureKeys": []
+          },
+          "bestSpeech": {
+            "speechKey": "canon:cdep:sitting:6463#00054",
+            "speakerName": "Ion Exemplu",
+            "excerpt": {
+              "text": "Descentralizare fără bani nu există.",
+              "matches": [
+                {
+                  "start": 0,
+                  "end": 15
+                },
+                {
+                  "start": 21,
+                  "end": 25
+                }
+              ]
+            }
+          }
+        },
+        {
+          "cursor": "senat:sitting:77",
+          "node": {
+            "sessionKey": "senat:sitting:77",
+            "chamber": "comun",
+            "sessionDate": "2026-11-25",
+            "sessionDateSource": "source",
+            "sourceSystem": "senat",
+            "availability": "COMPLETE",
+            "sourceUrl": "https://www.senat.ro/StenoPDF.aspx?id=77",
+            "sourceUrlKind": "exact",
+            "sittingKey": null,
+            "startTimeText": "13.00",
+            "endTimeText": "14.20",
+            "segmentCount": 28,
+            "speechCount": 14,
+            "speakerCount": 9,
+            "sourceUpdatedAt": "2026-11-26T08:00:00Z",
+            "duplicateGroupKey": "joint:2026-11-25",
+            "isPreferredCapture": true,
+            "alternateCaptureKeys": [
+              "cdep:sitting:9002"
+            ]
+          },
+          "bestSpeech": {
+            "speechKey": "canon:senat:sitting:77#00012",
+            "speakerName": "Ana Exemplu",
+            "excerpt": {
+              "text": "Banii pentru primării vin târziu, iar descentralizarea rămâne pe hârtie.",
+              "matches": [
+                {
+                  "start": 0,
+                  "end": 5
+                },
+                {
+                  "start": 6,
+                  "end": 12
+                },
+                {
+                  "start": 13,
+                  "end": 21
+                },
+                {
+                  "start": 38,
+                  "end": 54
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "p2"
+      }
+    }
+  }
+}

@@ -199,11 +199,11 @@ what is missing, the layer that owns it, and the concrete first step.
   county-name → SIRUTA fold used elsewhere, then expose it on the member type.*
 
 - **Alegeri tab content (elections domain).** `/parlament/membri/$memberId/alegeri`
-  has no live backing — the electoral result (votes received, share, list
-  position) lives in the elections domain, which is not yet loaded/served.
-  *Owner: scrapper data-layer (elections) → server.* *First step: finish the
-  elections raw→prod slice, then add a `member.electionResult` field keyed on the
-  person spine + constituency + election date.*
+  and the member's overview link to the results of the election the mandate comes
+  from (county and chamber for 2012, 2020 and 2024, else the whole election;
+  22 December 2026). Those are the parties' votes. A member's own result (votes
+  received, list position) is still not served.
+  *Owner: scrapper data-layer (elections) → server.*
 
 - **Member portraits + email/phone.** No official portrait image or direct
   contact (email/phone) is captured; the contact tab shows only the profile URL

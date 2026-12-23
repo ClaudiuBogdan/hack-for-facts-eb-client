@@ -1,18 +1,17 @@
 import type { I18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
-import { COURTS, filterCount, MATTER_CODES, NO_COUNTY, OTHER_STAGES, type AnalysisSource, type Grouping, type LevelKey, type MatterKey, type Question } from './analysis-model'
-import { lastMonthText } from './analysis-notes'
-import { JUSTICE_LAST_CAPTURE_YEAR } from './hub-years'
+import { COURTS, filterCount, MATTER_CODES, NO_COUNTY, OTHER_STAGES, type Grouping, type LevelKey, type MatterKey, type Question } from './analysis-model'
 import { caseCategoryLabel, courtLevelLabel, courtName, stageLabel } from './judicial-labels'
 import type { StageKey } from './judicial-model'
 import { buildAnalysisPageTitle } from './justice-page-titles'
+import { incompleteYear } from './portal-move'
 
 /** The analysis page's words: the groups' and filters' names, the question as one sentence, the page's titles. */
 
-/** A year as the year menu names it: the capture's last one with the month the question's source stops in. */
-export function yearText(year: number, source: AnalysisSource): string {
-  return year === JUSTICE_LAST_CAPTURE_YEAR ? t`${year} (până în ${lastMonthText(source)})` : String(year)
+/** A year as the year menus name it. */
+export function yearText(year: number): string {
+  return incompleteYear(year) ? t`${year} (incomplet)` : String(year)
 }
 
 export function groupingLabel(grouping: Grouping): string {

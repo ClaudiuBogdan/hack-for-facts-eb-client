@@ -157,6 +157,24 @@ describe('Index route', () => {
   it('renders the landing feature from the lazy route', async () => {
     const { Route } = await import('./index.lazy')
     const { LandingPage } = await import('@/features/landing/components/landing-page')
-    expect(Route.options.component).toBe(LandingPage)
+    // The route is a mock here: give it the loader's answer the page is dressed by.
+    Object.assign(Route, { useLoaderData: () => ({ christmas: true }) })
+    const Landing = Route.options.component as unknown as () => { readonly type: unknown; readonly props: unknown }
+    const page = Landing()
+    expect(page.type).toBe(LandingPage)
+    expect(page.props).toEqual({ christmas: true })
+  })
+
+  it.each([
+    ['2026-12-24T12:00:00+02:00', true],
+    ['2027-01-08T12:00:00+02:00', false],
+  ])('at %s asks for the Christmas header: %s', async (now, christmas) => {
+    vi.useFakeTimers({ now: new Date(now) })
+    try {
+      const { Route } = await import('./index')
+      expect((Route.options.loader as () => unknown)()).toEqual({ christmas })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

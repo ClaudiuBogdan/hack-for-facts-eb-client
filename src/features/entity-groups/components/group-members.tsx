@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { plural, t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
@@ -67,10 +67,12 @@ type GroupMembersProps = {
   readonly reportPeriod: ReportPeriodInput
   readonly view: GroupView
   readonly locale: 'ro' | 'en'
+  /** At the end of the heading's row; nothing by default. */
+  readonly headerAction?: ReactNode
 }
 
 /** Who is in the group: the names at once (read on the server), each one's expenses and share when they arrive. */
-export function GroupMembers({ members, base, reportPeriod, view, locale }: GroupMembersProps) {
+export function GroupMembers({ members, base, reportPeriod, view, locale, headerAction }: GroupMembersProps) {
   const [expanded, setExpanded] = useState(false)
   const listId = useId()
   const listRef = useRef<HTMLUListElement | null>(null)
@@ -103,6 +105,7 @@ export function GroupMembers({ members, base, reportPeriod, view, locale }: Grou
           <Badge variant="outline" className="px-3 py-1 font-medium">
             {plural(count, { one: '# instituție', few: '# instituții', other: '# de instituții' })}
           </Badge>
+          {headerAction}
         </div>
         <CardDescription className="max-w-3xl text-sm leading-6">
           {t`Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului.`}

@@ -215,7 +215,7 @@ describe('pnrr-seo', () => {
       'WebPage',
     ])
     expect(scripts[0]).not.toHaveProperty('dateModified')
-    expect(scripts[0].identifier).toBe('20260619')
+    expect(scripts[0]).not.toHaveProperty('identifier')
   })
 
   it('localizes route head metadata for English', () => {

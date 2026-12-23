@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -51,7 +51,7 @@ import {
   type AdvancedMapDatasetSavePayload,
 } from '../types'
 import { serializeAdvancedMapDatasetRowsToClipboardTsv } from '../utils/clipboard'
-import { getAdvancedMapDatasetCopyTitle } from '../utils/clone-draft'
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title'
 import {
   countAdvancedMapDatasetChangedRows,
   createComparableAdvancedMapDatasetDraftHash,
@@ -367,6 +367,7 @@ function SeriesEditor({
 
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  const pendingRestore = useRef<{ readonly revision: number } | null>(null)
   const [failed, setFailed] = useState(false)
   const [titleError, setTitleError] = useState(false)
   const [noteFor, setNoteFor] = useState<string | null>(null)
@@ -431,22 +432,42 @@ function SeriesEditor({
     }
   }
 
-  // The import's notice and the step it can undo. It goes once a later step is taken (its Undo would be spent), and
+  // An import or restore notice and the step it can undo. It goes once a later step is taken (its Undo would be spent), and
   // with the page (it must not act on this draft opened again later).
-  const importNotice = useRef<{ readonly id: string | number; readonly step: number } | null>(null)
+  const undoNotice = useRef<{ readonly id: string | number; readonly step: number } | null>(null)
   useEffect(() => {
-    const notice = importNotice.current
+    const restore = pendingRestore.current
+    if (restore && (typing || history.revision() !== restore.revision)) pendingRestore.current = null
+    const notice = undoNotice.current
     if (notice !== null && history.revision() !== notice.step) {
       toast.dismiss(notice.id)
-      importNotice.current = null
+      undoNotice.current = null
     }
   })
   useEffect(
     () => () => {
-      if (importNotice.current !== null) toast.dismiss(importNotice.current.id)
+      if (undoNotice.current !== null) toast.dismiss(undoNotice.current.id)
     },
     [],
   )
+
+  const notifyChange = (message: string, step: number | null) => {
+    if (undoNotice.current !== null) toast.dismiss(undoNotice.current.id)
+    undoNotice.current = null
+    if (step === null) {
+      toast(message)
+      return
+    }
+    const id = toast(message, {
+      action: {
+        label: t`Undo`,
+        onClick: () => {
+          if (latest.current && history.revision() === step) undo()
+        },
+      },
+    })
+    undoNotice.current = { id, step }
+  }
 
   const importLines = ({ lines, overwrite }: { lines: readonly ImportLine[]; overwrite: boolean }) => {
     const byCode = new Map(lines.flatMap((line) => (line.sirutaCode === null ? [] : [[line.sirutaCode, line] as const])))
@@ -462,16 +483,8 @@ function SeriesEditor({
       }),
     )
     refreshFilled()
-    // An earlier import's notice is spent by this one.
-    if (importNotice.current !== null) toast.dismiss(importNotice.current.id)
-    importNotice.current = null
     const imported = plural(count, { one: 'Imported # value.', other: 'Imported # values.' })
-    // Undo takes back this import only while it is the last step: never an edit made before it, or one after.
-    if (step === null || count === 0) toast(imported)
-    else {
-      const id = toast(imported, { action: { label: t`Undo`, onClick: () => (history.revision() === step ? undo() : undefined) } })
-      importNotice.current = { id, step }
-    }
+    notifyChange(imported, count === 0 ? null : step)
   }
 
   /** Puts a row on the screen (the filters that hide it go) and the cursor in its field. */
@@ -610,9 +623,10 @@ function SeriesEditor({
 
   const save = async (): Promise<boolean> => {
     // Taken before the first await: a second Ctrl+S or click while this one runs does nothing.
-    if (savingRef.current) return false
+    if (!latest.current || savingRef.current || pendingRestore.current) return false
     savingRef.current = true
     await commitFocusedField()
+    if (!latest.current) return false
     // What was typed is in the draft now (or its row is gone without a blur): the draft alone says what changed.
     markTyping(false)
     const current = readDraft()
@@ -644,8 +658,11 @@ function SeriesEditor({
   }
 
   // Toast actions run later: they call the latest render's functions.
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = { save, showRow }
+    return () => {
+      latest.current = null
+    }
   })
 
   // ---- leave: a saved series with changes asks; a new one never does (its draft is kept, and listed, in this browser)
@@ -730,11 +747,16 @@ function SeriesEditor({
     }
   }
   const restoreVersion = async (id: number) => {
+    if (savingRef.current) return
+    const turn = { revision: history.revision() }
+    pendingRestore.current = turn
     const version = await snapshots.restoreSnapshot(id)
-    if (!version) return
-    edit(() => ({ ...version.draft, resourceKey }))
+    if (!latest.current || pendingRestore.current !== turn) return
+    pendingRestore.current = null
+    if (!version || typingRef.current || history.revision() !== turn.revision) return
+    const step = edit(() => ({ ...version.draft, resourceKey }))
     refreshFilled()
-    toast(t`Back to the chosen version.`, { action: { label: t`Undo`, onClick: undo } })
+    notifyChange(t`Back to the chosen version.`, step)
   }
 
   useSeriesShortcuts({ onSave: () => void save(), onUndo: undo, onRedo: redo })

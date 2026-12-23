@@ -1,7 +1,7 @@
 # PNRR Digitalizare Research Report
 
 **Date:** May 2026
-**Dataset:** `public/data/pnrr-projects.json` (11 MB, 24,885 total projects)
+**Dataset:** the project export of May 2026 (24,885 projects), no longer kept in this repository
 **Search Engine:** Multi-keyword analysis with individual filters and OR aggregation
 **Analyst:** Claude Code (automated research)
 
@@ -47,7 +47,7 @@ A single keyword search for "digitalizare" captures only **4,307 projects (€1.
 
 ## Dataset Schema
 
-Each project in `public/data/pnrr-projects.json` has the following fields:
+Each project in that export had the following fields:
 
 | Field | Type | Description | Example |
 |-------|------|-------------|---------|
@@ -650,4 +650,4 @@ Keyword: digitalizare
 
 ---
 
-*Report generated from direct analysis of `public/data/pnrr-projects.json` (24,885 projects, 348,392 lines). All values in EUR. Research conducted with 17 individual keyword searches and comprehensive OR aggregation.*
+*Report generated from direct analysis of the project export of May 2026 (24,885 projects, 348,392 lines). All values in EUR. Research conducted with 17 individual keyword searches and comprehensive OR aggregation.*

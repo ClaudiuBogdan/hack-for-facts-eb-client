@@ -143,6 +143,11 @@ describe('fetchRecentChangesPageLive', () => {
     expect(query).not.toMatch(/totalCount/)
   })
 
+  it('tells the status the server calls unknown from one it does not give', async () => {
+    graphqlQueryMock.mockResolvedValue(connection([{ node: changeNode({ status: 'NECUNOSCUT' }) }, { node: changeNode({ eventId: '2', status: null }) }]) as never)
+    expect((await fetchRecentChangesPageLive({})).items.map((item) => item.status)).toEqual(['necunoscut', null])
+  })
+
   it('maps the connection shape: BigInt ids as strings, status folded to kebab', async () => {
     graphqlQueryMock.mockResolvedValue(
       connection(

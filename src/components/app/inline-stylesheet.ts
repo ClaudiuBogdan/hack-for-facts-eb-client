@@ -1,7 +1,14 @@
 import type { RouterManagedTag } from '@tanstack/react-router'
 
-/** The only page whose document inlines the global stylesheet: the landing, the most common cold entry. */
-export const INLINE_STYLESHEET_PATHNAME = '/'
+/**
+ * The pages whose document inlines the global stylesheet, being mostly somebody's first: the landing, the most
+ * common cold entry, and the Christmas campaign's page, which is opened from a shared link.
+ */
+const INLINE_STYLESHEET_PATHNAMES: ReadonlySet<string> = new Set(['/', '/mos-craciun'])
+
+export function inlinesStylesheet(pathname: string): boolean {
+  return INLINE_STYLESHEET_PATHNAMES.has(pathname)
+}
 
 /** Whether a head tag is the link to the stylesheet at `href`. */
 export function isStylesheetLink(tag: RouterManagedTag, href: string): boolean {

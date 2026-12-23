@@ -21,7 +21,7 @@ import type { Counts, Grouping, Question } from '../lib/analysis-model'
  * The analysis page's reads in the browser. What the server read for the
  * document seeds each query under the same key (`justice-analysis-ssr.ts`),
  * so a server-rendered answer is not read again; a question asked later is
- * read here. The capture is frozen: an hour keeps a return visit from
+ * read here. The capture runs once a day: an hour keeps a return visit from
  * reading again.
  */
 

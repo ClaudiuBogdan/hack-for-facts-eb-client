@@ -139,7 +139,8 @@ export async function fetchRecentChangesPageLive(
           : null,
       actId: String(node.actId ?? ''),
       displayCitation: str(node.displayCitation) ?? String(node.actId ?? ''),
-      status: STATUS_BY_ENUM[str(node.status) ?? ''] ?? 'necunoscut',
+      // A missing status stays missing: only the server's own „unknown" is said to be.
+      status: typeof node.status === 'string' ? (STATUS_BY_ENUM[node.status] ?? 'necunoscut') : null,
     }
   })
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { t } from '@lingui/core/macro';
+import { useAutosaveWriter } from '@/features/maps-hub/hooks/use-autosave-writer';
 import { isAfterResumeBarrier } from '@/features/maps-hub/utils/resume-barrier';
 import {
   clearLocalDatasetSnapshots,
@@ -66,7 +67,7 @@ export function useAdvancedMapDatasetLocalSnapshots({
     setBaselineState(hash);
   }, []);
   const comparableHashRef = useRef(comparableHash);
-  const autosaveWriteInFlightRef = useRef(false);
+  const writerRef = useAutosaveWriter(resourceKey, enabled && isDirty ? comparableHash : undefined);
   comparableHashRef.current = comparableHash;
 
   useEffect(() => {
@@ -97,59 +98,58 @@ export function useAdvancedMapDatasetLocalSnapshots({
   }, [refreshSnapshots]);
 
   const writeAutosaveSnapshot = useCallback(async () => {
-    if (!enabled || !isBaselineReady || !isDirty || resourceKey.trim() === '' || autosaveWriteInFlightRef.current) {
+    const writer = writerRef.current;
+    if (!writer || writer.dirtyHash !== comparableHash || resourceKey.trim() === '' || writer.pendingHash === comparableHash) {
       return;
     }
 
-    autosaveWriteInFlightRef.current = true;
+    writer.pendingHash = comparableHash;
+    const nowTimestampMs = Date.now();
+    const autosave = {
+      timestamp: new Date(nowTimestampMs).toISOString(),
+      isCurrent: () => writerRef.current === writer && writer.dirtyHash === comparableHash,
+    };
 
     try {
       const latestSnapshots = await listLocalDatasetSnapshots(resourceKey);
       const latestSnapshot = latestSnapshots[0];
 
-      if (latestSnapshot?.comparableHash === comparableHash) {
+      if (!autosave.isCurrent() || latestSnapshot?.comparableHash === comparableHash) {
         return;
       }
 
-      const nowTimestampMs = Date.now();
       const latestSnapshotUpdatedAtMs = latestSnapshot ? new Date(latestSnapshot.updatedAt).getTime() : 0;
       // Never into a version from before the resume barrier (a leave without saving): that one is kept as it is.
       const canCoalesceAutoSnapshot =
         latestSnapshot?.source === 'auto' &&
+        latestSnapshot.id === writer.lastAutoId &&
         isAfterResumeBarrier(resourceKey, latestSnapshot.updatedAt) &&
         nowTimestampMs - latestSnapshotUpdatedAtMs <= AUTO_SNAPSHOT_COALESCE_WINDOW_MS &&
         typeof latestSnapshot.id === 'number';
 
-      if (canCoalesceAutoSnapshot) {
-        const updatedSnapshot = await updateLocalDatasetSnapshot(latestSnapshot.id!, {
-          description: null,
-          draft: toSerializableAdvancedMapDatasetDraft(draft),
-          comparableHash,
-        });
-        if (updatedSnapshot === null) {
-          throw new Error('Local snapshots are unavailable');
-        }
-      } else {
-        const createdSnapshot = await createLocalDatasetSnapshot({
-          resourceKey,
-          source: 'auto',
-          description: null,
-          draft: toSerializableAdvancedMapDatasetDraft(draft),
-          comparableHash,
-        });
-        if (createdSnapshot === null) {
-          throw new Error('Local snapshots are unavailable');
-        }
+      const input = {
+        description: null,
+        draft: toSerializableAdvancedMapDatasetDraft(draft),
+        comparableHash,
+      };
+      const snapshot = canCoalesceAutoSnapshot && latestSnapshot.id !== undefined
+        ? await updateLocalDatasetSnapshot(latestSnapshot.id, input, autosave)
+        : await createLocalDatasetSnapshot({ resourceKey, source: 'auto', ...input }, autosave);
+      if (!snapshot) {
+        if (!autosave.isCurrent()) return;
+        throw new Error('Local snapshots are unavailable');
       }
-
-      setLastAutosavedAt(new Date(nowTimestampMs).toISOString());
-      setSnapshots(await listLocalDatasetSnapshots(resourceKey));
+      writer.lastAutoId = snapshot.id;
+      if (writerRef.current !== writer) return;
+      setLastAutosavedAt(autosave.timestamp);
+      const nextSnapshots = await listLocalDatasetSnapshots(resourceKey);
+      if (writerRef.current === writer) setSnapshots(nextSnapshots);
     } catch {
       toast.error(t`Failed to autosave local snapshot`);
     } finally {
-      autosaveWriteInFlightRef.current = false;
+      if (writer.pendingHash === comparableHash) writer.pendingHash = undefined;
     }
-  }, [comparableHash, draft, enabled, isBaselineReady, isDirty, resourceKey]);
+  }, [comparableHash, draft, resourceKey, writerRef]);
 
   const debouncedAutosave = useDebouncedCallback(() => {
     void writeAutosaveSnapshot();

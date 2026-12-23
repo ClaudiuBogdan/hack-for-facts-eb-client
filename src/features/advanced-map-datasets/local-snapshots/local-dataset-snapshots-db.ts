@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { AutosaveWrite } from '@/features/maps-hub/hooks/use-autosave-writer';
 import { convertStoredDraftRowNumbers, type AdvancedMapDatasetDraft } from '@/features/advanced-map-datasets/types';
 
 const LOCAL_DATASET_SNAPSHOTS_DB_NAME = 'advanced-map-datasets-local';
@@ -119,14 +120,15 @@ export async function getLocalDatasetSnapshot(snapshotId: number): Promise<Local
 }
 
 export async function createLocalDatasetSnapshot(
-  input: LocalDatasetSnapshotInput
+  input: LocalDatasetSnapshotInput,
+  autosave?: AutosaveWrite
 ): Promise<LocalDatasetSnapshotRecord | null> {
   if (!isIndexedDbAvailable() || input.resourceKey.trim() === '') {
     return null;
   }
 
   const database = getLocalDatasetSnapshotsDatabase();
-  const nowIsoTimestamp = new Date().toISOString();
+  const nowIsoTimestamp = autosave?.timestamp ?? new Date().toISOString();
   const snapshot: LocalDatasetSnapshotRecord = {
     ...input,
     numberFormat: 'display',
@@ -135,10 +137,12 @@ export async function createLocalDatasetSnapshot(
   };
 
   const snapshotId = await database.transaction('rw', database.localSnapshots, async () => {
+    if (autosave && !autosave.isCurrent()) return null;
     const nextSnapshotId = await database.localSnapshots.add(snapshot);
     await pruneSnapshotsForResource(database, input.resourceKey);
     return nextSnapshotId;
   });
+  if (snapshotId === null) return null;
 
   const persisted = await database.localSnapshots.get(snapshotId);
   return persisted ?? { ...snapshot, id: snapshotId };
@@ -146,13 +150,15 @@ export async function createLocalDatasetSnapshot(
 
 export async function updateLocalDatasetSnapshot(
   snapshotId: number,
-  input: Omit<LocalDatasetSnapshotInput, 'resourceKey' | 'source'>
+  input: Omit<LocalDatasetSnapshotInput, 'resourceKey' | 'source'>,
+  autosave?: AutosaveWrite
 ): Promise<LocalDatasetSnapshotRecord | null> {
   if (!isIndexedDbAvailable()) {
     return null;
   }
 
   const database = getLocalDatasetSnapshotsDatabase();
+  const nowIsoTimestamp = autosave?.timestamp ?? new Date().toISOString();
   const existingSnapshot = await database.localSnapshots.get(snapshotId);
   if (!existingSnapshot) {
     return null;
@@ -162,15 +168,15 @@ export async function updateLocalDatasetSnapshot(
     ...existingSnapshot,
     ...input,
     numberFormat: 'display',
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowIsoTimestamp,
   };
 
-  await database.transaction('rw', database.localSnapshots, async () => {
+  return database.transaction('rw', database.localSnapshots, async () => {
+    if (autosave && !autosave.isCurrent()) return null;
     await database.localSnapshots.put(updatedSnapshot);
     await pruneSnapshotsForResource(database, existingSnapshot.resourceKey);
+    return updatedSnapshot;
   });
-
-  return updatedSnapshot;
 }
 
 export async function deleteLocalDatasetSnapshot(snapshotId: number): Promise<void> {

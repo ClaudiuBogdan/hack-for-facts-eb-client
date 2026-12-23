@@ -6,6 +6,7 @@ export const SPLIT_SCOPES = [
   { pattern: /^\/legislation\/acts\/[^/]+\/?$/u, scope: ['core', 'legislation'] },
   { pattern: /^\/parlament(?:\/|$)/u, scope: ['core', 'parliament'] },
   { pattern: /^\/companies(?:\/|$)/u, scope: ['core', 'companies'] },
+  { pattern: /^\/mos-craciun\/?$/u, scope: ['core', 'campaigns'] },
   { pattern: /^\/(?:entities|entity-analytics|provocare|primarie)(?:\/|$)/u, scope: ['core', 'entities'] },
 ] as const
 

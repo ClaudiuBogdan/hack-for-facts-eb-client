@@ -27,6 +27,7 @@ async function openHeatmap(page: Page): Promise<void> {
 
 async function setupMocks(mockApi: MockApiFixture): Promise<void> {
   await mockApi.mockGraphQL('ParliamentMember', 'member')
+  await mockApi.mockGraphQL('ParliamentTranscriptReach', 'transcript-reach')
 
   // Heatmap aggregate — filtered variants first, unfiltered last.
   await mockApi.mockGraphQL('ParliamentMemberSpeechActivity', 'activity-comun', {
@@ -65,7 +66,9 @@ test.describe('Member interventii — heatmap + filters + search', () => {
     const cells = page.locator('button[aria-label*="intervenți"]:visible')
     await expect(cells.first()).toBeVisible({ timeout: 15000 })
     expect(await cells.count()).toBe(3)
-    await expect(page.getByText(/din 83 intervenții/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 83 de intervenții/)).toBeVisible({ timeout: 15000 })
+    // A senator in office, and the Senate's transcripts stop before its votes do: said over the interventions.
+    await expect(page.locator('[data-transcript-gap="senat"]')).toContainText('din 16 noiembrie 2026')
   })
 
   test('clicking a day writes from/to (+ keeps an) and narrows the list', async ({
@@ -99,7 +102,7 @@ test.describe('Member interventii — heatmap + filters + search', () => {
   test('expanding a card reveals the verbatim transcript', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 83 intervenții/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 83 de intervenții/)).toBeVisible({ timeout: 15000 })
 
     // The first card (a Senate lossy_root turn) carries a transcript. "Doamna
     // senator:" only appears in the verbatim fullText, not the summary snippet.
@@ -114,7 +117,7 @@ test.describe('Member interventii — heatmap + filters + search', () => {
   }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
-    await expect(page.getByText(/din 83 intervenții/)).toBeVisible({ timeout: 15000 })
+    await expect(page.getByText(/din 83 de intervenții/)).toBeVisible({ timeout: 15000 })
 
     await expect(
       page.getByRole('link', { name: /Stenogramele Senatului \(senat\.ro\)/ }),

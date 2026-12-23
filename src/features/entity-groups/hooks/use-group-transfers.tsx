@@ -54,6 +54,8 @@ export function useGroupTransfers(input: GroupTransfersInput): {
   readonly transfersDetail: ReactNode
   /** What the key-figure cards change; `null`: the page's own figures, whole. */
   readonly summary: GroupTransfersSummary | null
+  /** The breakdown leaves the transfer rows out: the reader's choice, unless the transfers read failed. */
+  readonly leaveOutRows: boolean
 } {
   const { excluded, overview } = input
   const hydrated = useSyncExternalStore(subscribe, onClient, onServer)
@@ -86,14 +88,16 @@ export function useGroupTransfers(input: GroupTransfersInput): {
   const whole = balance === null ? null : money(balance)
   const transfersDetail = known && known.expenseTransfers > 0 ? <TransfersDetail totals={known} filtered={filtered} whole={whole} money={money} /> : undefined
 
+  const leaveOutRows = excluded && totals !== 'unavailable'
   // Whole figures unless transfers are left out and there is something to leave out (or it is still being read).
-  if (!excluded || totals === 'unavailable' || (known && known.expenseTransfers === 0)) return { transfersLine, transfersDetail, summary: null }
+  if (!leaveOutRows || (known && known.expenseTransfers === 0)) return { transfersLine, transfersDetail, summary: null, leaveOutRows }
 
   const totalExpenses = known && overview.totalExpenses !== null ? overview.totalExpenses - known.expenseTransfers : overview.totalExpenses
   const prior = input.year !== null && previous.kind === 'ready' ? previous.totals : null
   return {
     transfersLine,
     transfersDetail,
+    leaveOutRows,
     summary: {
       totalExpenses,
       pending: { expenses: known === null },

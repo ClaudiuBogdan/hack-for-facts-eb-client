@@ -270,19 +270,41 @@ describe("entities api", () => {
       await expect(getEntityDetails(mockParams)).resolves.toBeNull();
     });
 
-    it("keeps an entity known only from the registry (no budget)", async () => {
+    it("answers only for institutions: a name alone is none, and is not kept with the answer", async () => {
       vi.mocked(graphqlQuery).mockResolvedValue({
         entity: {
           cui: "1",
           annualPopulation: null,
-          organization: { name: "NICULAE PAVEL AF" },
+          organization: { name: "Not An Institution" },
           territory: null,
           reference: null,
           budget: { presence: false, reportType: null },
         },
       });
+      const sources: unknown[] = [];
 
-      await expect(getEntityDetails(mockParams)).resolves.toMatchObject({ cui: "1", name: "NICULAE PAVEL AF", totalIncome: null });
+      await expect(
+        getEntityDetails(mockParams, {
+          readSource: async (_queryKey, load) => {
+            const source = await load();
+            sources.push(source);
+            return source;
+          },
+        }),
+      ).resolves.toBeNull();
+      // What the page keeps in its cache travels with its HTML.
+      expect(JSON.stringify(sources)).not.toContain("Not An Institution");
+    });
+
+    it("marks a code that reports a budget and is not on the public institutions list", async () => {
+      const answer = (reference: object | null) => ({
+        entity: { cui: "123456", organization: { name: "123456" }, territory: null, reference, budget: { presence: false, reportType: "EXECUTION_DETAILED" } },
+      });
+      const listed = { name: "Listed", address: null, entityType: null, isUat: false, isTerritorialExecutive: false, defaultReportType: null, territory: null };
+      vi.mocked(graphqlQuery).mockResolvedValueOnce(answer(null)).mockResolvedValueOnce(answer(listed));
+
+      await expect(getEntityDetails(mockParams)).resolves.toMatchObject({ cui: "123456", unlisted: true });
+      await expect(getEntityDetails(mockParams)).resolves.not.toHaveProperty("unlisted");
     });
 
     it("should rethrow errors", async () => {

@@ -676,6 +676,7 @@ describe('AdvancedMapAnalyticsDataTable', () => {
         mapTitle="Demo map"
         showExportCsv={false}
         activeSeriesId="series-active"
+        hiddenUngroupedUatCount={2}
         rowMode="group_rows_with_members"
         groupedRowModesAvailable={true}
         binsFilterSections={binsFilterSections}
@@ -685,6 +686,8 @@ describe('AdvancedMapAnalyticsDataTable', () => {
         hasActiveBinFilters={false}
       />
     );
+    expect(screen.getAllByText('2 UATs')).toHaveLength(1);
+    expect(screen.getByText('2 ungrouped UATs hidden.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Search group or UAT' }), {
       target: { value: 'beta' },
@@ -748,6 +751,7 @@ describe('AdvancedMapAnalyticsDataTable', () => {
         mapTitle="Demo map"
         showExportCsv={false}
         activeSeriesId="series-active"
+        hiddenUngroupedUatCount={1}
         rowMode="group_rows_with_members"
         groupedRowModesAvailable={true}
         binsFilterSections={binsFilterSections}
@@ -757,6 +761,8 @@ describe('AdvancedMapAnalyticsDataTable', () => {
         hasActiveBinFilters={false}
       />
     );
+    expect(screen.getAllByText('1 UAT')).toHaveLength(2);
+    expect(screen.getByText('1 ungrouped UAT hidden.')).toBeInTheDocument();
 
     const bodyRows = screen
       .getAllByRole('row')

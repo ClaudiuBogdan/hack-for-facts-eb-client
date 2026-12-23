@@ -62,11 +62,16 @@ export function StenogrameFilterLink({
 
 // ──────────────────────────────────────────────────────────── search ──
 
-/** The search words: typed, then sent 300 ms after the last key (as today); the ✕ clears them at once. */
+/**
+ * The search words: typed, then sent once the typing pauses; the ✕ clears them at once. The sittings wait longer: that
+ * search groups every speech by sitting, and the API runs one at a time.
+ */
 function SearchField({ model, className }: { readonly model: StenogrameModel; readonly className?: string }) {
   const committed = model.search.q ?? ''
   const [draft, setDraft] = useState(committed)
   const last = useRef(committed)
+  const sittings = model.view === 'sedinte'
+  const pause = sittings ? 600 : 300
   const commit = useRef(model.commit)
   commit.current = model.commit
 
@@ -84,11 +89,10 @@ function SearchField({ model, className }: { readonly model: StenogrameModel; re
     const handle = window.setTimeout(() => {
       last.current = next
       commit.current({ q: next.length > 0 ? next : undefined })
-    }, 300)
+    }, pause)
     return () => window.clearTimeout(handle)
-  }, [draft, committed])
+  }, [draft, committed, pause])
 
-  const sittings = model.view === 'sedinte'
   return (
     <div className={cn('relative min-w-0', className)}>
       <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -154,15 +158,17 @@ function ViewSwitch({ model, className }: { readonly model: StenogrameModel; rea
 export function StenogrameYearSelect({ model, className }: { readonly model: StenogrameModel; readonly className?: string }) {
   if (!model.yearApplies) return null
   const sittings = model.view === 'sedinte'
-  const value = sittings ? (model.search.an === undefined ? ALL : String(model.search.an)) : String(model.year)
+  // The list by year is always bound to one; the sittings and the ranked search read them all until one is chosen.
+  const optional = sittings || model.ranked
+  const value = optional ? (model.search.an === undefined ? ALL : String(model.search.an)) : String(model.year)
   const years = [...new Set([...model.years, ...(value === ALL ? [] : [Number(value)])])].sort((left, right) => right - left)
   return (
     <ChoiceSelect
       label={sittings ? t`Anul ședințelor` : t`Anul intervențiilor`}
       value={value}
       onChange={(next) => model.commit({ an: next === ALL ? undefined : Number(next) })}
-      groups={[{ options: [...(sittings ? [{ value: ALL, label: t`Toți anii` }] : []), ...years.map((year) => ({ value: String(year), label: String(year) }))] }]}
-      triggerClassName={cn(SELECT_CLASS, 'tabular-nums', sittings && model.search.an !== undefined && STENOGRAME_SET_CLASS, className)}
+      groups={[{ options: [...(optional ? [{ value: ALL, label: t`Toți anii` }] : []), ...years.map((year) => ({ value: String(year), label: String(year) }))] }]}
+      triggerClassName={cn(SELECT_CLASS, 'tabular-nums', optional && model.search.an !== undefined && STENOGRAME_SET_CLASS, className)}
     />
   )
 }

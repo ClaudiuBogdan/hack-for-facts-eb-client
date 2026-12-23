@@ -16,6 +16,7 @@ export function MockElectionsLink({
   children,
   to,
   params,
+  search,
   className,
 }: LinkProps) {
   let href = to
@@ -26,7 +27,7 @@ export function MockElectionsLink({
   }
 
   return (
-    <a href={href} className={className} data-testid={`link-${href}`}>
+    <a href={href} className={className} data-testid={`link-${href}`} data-search={typeof search === 'object' ? JSON.stringify(search) : undefined}>
       {children}
     </a>
   )

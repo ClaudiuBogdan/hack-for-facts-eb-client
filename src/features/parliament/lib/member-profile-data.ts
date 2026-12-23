@@ -1,5 +1,4 @@
 import type {
-  MemberElectionResult,
   MemberInterestDeclaration,
   MemberSpokenContribution,
   MemberWrittenQuestion,
@@ -13,16 +12,6 @@ import memberProfilesData from '../mocks/member-profiles.json'
 const memberProfilesMap = memberProfilesData as Record<string, unknown>
 
 function synthesizeProfile(member: ParliamentMember): ParliamentMemberProfile {
-  const name = `${member.firstName} ${member.lastName}`
-  const electionResult: MemberElectionResult = {
-    electionDate: member.mandateStart ?? '2024-12-01T00:00:00+03:00',
-    electionName: 'Alegerile parlamentare din 2024',
-    votesReceived: 12000 + name.length * 137,
-    votesSharePercent: 22.5 + (name.length % 8),
-    elected: true,
-    constituency: member.judetName,
-  }
-
   const spokenContributions: MemberSpokenContribution[] = [
     {
       contributionId: `${member.memberId}-sc-1`,
@@ -52,9 +41,7 @@ function synthesizeProfile(member: ParliamentMember): ParliamentMemberProfile {
         urgency: 'medie',
         keywords: ['investiții', 'infrastructură', member.judetName],
         model: 'glm-5.2',
-        loadedAt: '2026-04-23T09:00:00+03:00',
-        disclaimer:
-          'Acest rezumat a fost generat automat de un model AI și poate conține erori. Verificați textul oficial al întrebării.',
+        generatedAt: '2026-04-23T09:00:00+03:00',
         trustClass: 'ai_generated',
         privacyClass: 'public',
       },
@@ -81,7 +68,6 @@ function synthesizeProfile(member: ParliamentMember): ParliamentMemberProfile {
     spokenContributions,
     writtenQuestions,
     interestDeclarations,
-    electionResult,
     officialPortraitUrl: member.photoUrl,
     officialPortraitCaption: member.photoUrl
       ? `Portret oficial — ${member.chamber === 'camera' ? 'Camera Deputaților' : 'Senatul României'}.`

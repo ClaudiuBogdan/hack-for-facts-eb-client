@@ -155,8 +155,7 @@
       ],
       "valueClass": "standard",
       "model": "glm-5.2",
-      "loadedAt": "2026-05-22T09:00:00+03:00",
-      "disclaimer": "Acest rezumat a fost generat automat de un model AI și poate conține erori. Verificați întotdeauna textul oficial al proiectului.",
+      "generatedAt": "2026-05-22T09:00:00+03:00",
       "trustClass": "ai_generated",
       "privacyClass": "public"
     }
@@ -413,8 +412,7 @@
       ],
       "valueClass": "low_value",
       "model": "glm-5.2",
-      "loadedAt": "2026-05-22T09:00:00+03:00",
-      "disclaimer": "Acest rezumat a fost generat automat de un model AI și poate conține erori. Verificați întotdeauna textul oficial al proiectului.",
+      "generatedAt": "2026-05-22T09:00:00+03:00",
       "trustClass": "ai_generated",
       "privacyClass": "public"
     }

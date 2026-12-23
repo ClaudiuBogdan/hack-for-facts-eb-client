@@ -6,7 +6,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { questionOf, searchOf, siteSearchOf, sourceOf, type Question } from '../../lib/analysis-model'
-import { asOfOf } from '../../lib/analysis-notes'
+import { JUSTICE_ARCHIVE_DATE } from '../../lib/hub-years'
 import { analysisDocumentTitle } from '../../lib/analysis-text'
 import { JusticeSourceLine } from '../justice-source-line'
 import { AnalysisFigures } from './analysis-figures'
@@ -66,7 +66,7 @@ export function JusticeAnalysis({ question, onChange }: { readonly question: Que
       </section>
       <AnalysisYears question={question} onChange={onChange} />
       <RuledFrame className="py-8">
-        <JusticeSourceLine asOf={asOfOf(source)} archiveAsOf={asOfOf('iccj')} source={source} notes={[]} />
+        <JusticeSourceLine archiveAsOf={JUSTICE_ARCHIVE_DATE} source={source} notes={[]} />
       </RuledFrame>
       <AnalysisFilters question={question} open={filters} onOpenChange={setFilters} onChange={onChange} returnFocus={returnFocus} />
     </div>

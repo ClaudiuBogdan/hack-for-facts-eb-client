@@ -1,6 +1,6 @@
 import type { ChamberBallot, CountyCouncilBallot, PartyBallot, PresidentBallot } from './map-ballots'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
-import type { ChamberCountiesResponse, ChamberPlacesResponse, ElectionResultTally, PresidentCountiesResponse, ScopeCountiesResponse } from '@/schemas/elections-results'
+import type { ChamberCountiesResponse, ElectionResultTally, PresidentCountiesResponse, ScopeCountiesResponse } from '@/schemas/elections-results'
 import { placeName } from './display-name'
 import { comparisonBasis, foldLines, lineOfCompetitor, publishedShare, rowShare, voteShare, total, type Line, type LineCount, type ShareBasis } from './lines'
 import { presidentIdentity, presidentRoster } from './president'
@@ -93,16 +93,6 @@ export function scopeCountiesOf(ballot: Exclude<PartyBallot, CountyCouncilBallot
       return county ? [county] : []
     }),
   }
-}
-
-/** A county's localities at the Chamber 2024, every page folded: by SIRUTA code, with the place's name. */
-export function chamberPlacesOf(pages: readonly ChamberPlacesResponse[]): readonly PlaceLines[] {
-  return pages.flatMap((page) =>
-    page.places.items.flatMap((item) => {
-      const place = item.place.sirutaCode ? placeLinesOf(item.place.sirutaCode, item.tallies, item.place.name) : null
-      return place ? [place] : []
-    }),
-  )
 }
 
 /** A presidential candidate (owner, 30 November 2026: named as on the front door), by the round's national votes. */

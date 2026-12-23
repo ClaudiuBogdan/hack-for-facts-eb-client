@@ -38,9 +38,17 @@ export function mapEntityTerritory(
         county_entity: null,
       };
 }
+/**
+ * The API answers for any code it is asked about. A public institution is one on the institutions list (`reference`)
+ * or one that reports a budget. `presence` counts completed annual rows only: a report type still says it reports.
+ */
+export function isInstitution(entity: { readonly reference: object | null; readonly budget: { readonly presence: boolean; readonly reportType: string | null } | null }): boolean {
+  return entity.reference !== null || entity.budget?.presence === true || (entity.budget?.reportType ?? null) !== null;
+}
+
 const QUERY = `query EntityIdentity($cui: CUI!, $populationYear: Int! = 1, $includePopulation: Boolean! = false) {
   entity(cui: $cui) {
-    cui organization { name }
+    cui organization { name } reference { cui } budget { presence reportType }
     annualPopulation(year: $populationYear) @include(if: $includePopulation) {
       territoryId year population
       metadata { sourceYearMin sourceYearMax maxCarryAge carriedCount provisionalCount sourceUrl }
@@ -54,12 +62,14 @@ const responseSchema = z.object({
       cui: z.string(),
       annualPopulation: AnnualPopulationSchema.nullable().optional(),
       organization: z.object({ name: z.string() }).nullable(),
+      reference: z.object({ cui: z.string() }).nullable(),
+      budget: z.object({ presence: z.boolean(), reportType: z.string().nullable() }).nullable(),
       territory: EntityTerritorySchema.nullable(),
     })
     .nullable(),
 });
 
-/** Canonical identity only: statistical pages do not depend on budget availability. */
+/** Canonical identity only, with no budget figure. Null for a code that is no institution. */
 export async function fetchEntityIdentity(
   cui: string,
   signal?: AbortSignal,
@@ -74,7 +84,7 @@ export async function fetchEntityIdentity(
   );
   signal?.throwIfAborted();
   const { entity } = responseSchema.parse(raw);
-  if (!entity) return null;
+  if (!entity || !isInstitution(entity)) return null;
   if (entity.cui !== cui) throw new Error("Entity identity mismatch");
   const territory = mapEntityTerritory(entity.territory);
   const annual = entity.annualPopulation ?? null;

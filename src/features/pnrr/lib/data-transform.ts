@@ -30,7 +30,7 @@ import {
 import { pnrrSourcePageUrl } from './pnrr-source-url'
 import { PNRR_MIPE_SOURCE_URL } from './snapshot'
 
-export { PNRR_FILESET_ID, PNRR_MIPE_SOURCE_URL } from './snapshot'
+export { PNRR_MIPE_SOURCE_URL } from './snapshot'
 
 function generatePnrrHash(message: string): string {
   let hash = 0x811c9dc5

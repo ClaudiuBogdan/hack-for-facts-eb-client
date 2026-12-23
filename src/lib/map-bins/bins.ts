@@ -85,36 +85,36 @@ export function validateBinsConfig(config: AdvancedMapAnalyticsBinsPresetConfig)
   const isDiscreteMode = config.intervalMode === 'discrete';
 
   if (config.defaultBinCount < 1 || !Number.isInteger(config.defaultBinCount)) {
-    errors.push('Default bin count must be an integer greater than or equal to 1.');
+    errors.push(t`Default bin count must be an integer greater than or equal to 1.`);
   }
 
   if (!isHexColor(config.gradient.startColor)) {
-    errors.push('Gradient start color must be a valid hex color.');
+    errors.push(t`Gradient start color must be a valid hex color.`);
   }
 
   if (!isHexColor(config.gradient.endColor)) {
-    errors.push('Gradient end color must be a valid hex color.');
+    errors.push(t`Gradient end color must be a valid hex color.`);
   }
 
   if (!isHexColor(config.noData.color)) {
-    errors.push('NO_DATA color must be a valid hex color.');
+    errors.push(t`The no-data color must be a valid hex color.`);
   }
 
   if (config.boundaries.minInclusive !== true || config.boundaries.maxExclusive !== true) {
-    errors.push('Only [min, max) boundary semantics are supported in phase 1.');
+    errors.push(t`Each bin must include its lower bound and exclude its upper bound.`);
   }
 
   if (!Number.isFinite(config.continuousPercentiles.min) || !Number.isFinite(config.continuousPercentiles.max)) {
-    errors.push('Continuous percentiles must be finite numbers.');
+    errors.push(t`Continuous percentiles must be finite numbers.`);
   } else {
     if (config.continuousPercentiles.min < 0 || config.continuousPercentiles.min > 100) {
-      errors.push('Continuous min percentile must be between 0 and 100.');
+      errors.push(t`Continuous min percentile must be between 0 and 100.`);
     }
     if (config.continuousPercentiles.max < 0 || config.continuousPercentiles.max > 100) {
-      errors.push('Continuous max percentile must be between 0 and 100.');
+      errors.push(t`Continuous max percentile must be between 0 and 100.`);
     }
     if (config.continuousPercentiles.min >= config.continuousPercentiles.max) {
-      errors.push('Continuous min percentile must be less than max percentile.');
+      errors.push(t`Continuous min percentile must be less than max percentile.`);
     }
   }
 
@@ -131,7 +131,7 @@ export function validateBinsConfig(config: AdvancedMapAnalyticsBinsPresetConfig)
   if (config.bins.length > LARGE_BIN_WARNING_THRESHOLD) {
     warnings.push({
       type: 'bins_large_count',
-      message: `Large bin count (${config.bins.length}) may reduce readability.`,
+      message: t`Large bin count (${config.bins.length}) may reduce readability.`,
       details: {
         binCount: config.bins.length,
         threshold: LARGE_BIN_WARNING_THRESHOLD,
@@ -146,37 +146,37 @@ export function validateBinsConfig(config: AdvancedMapAnalyticsBinsPresetConfig)
     }
 
     if (currentBin.id.trim().length === 0) {
-      errors.push(`Bin ${index + 1} id must be a non-empty string.`);
+      errors.push(t`Bin ${index + 1} id must be a non-empty string.`);
     } else if (seenBinIds.has(currentBin.id)) {
-      errors.push(`Bin ${index + 1} id must be unique.`);
+      errors.push(t`Bin ${index + 1} id must be unique.`);
     } else {
       seenBinIds.add(currentBin.id);
     }
 
     if (!Number.isFinite(currentBin.min)) {
-      errors.push(`Bin ${index + 1} min must be a finite number.`);
+      errors.push(t`Bin ${index + 1} min must be a finite number.`);
     }
 
     if (currentBin.max !== null && !Number.isFinite(currentBin.max)) {
-      errors.push(`Bin ${index + 1} max must be a finite number or null.`);
+      errors.push(t`Bin ${index + 1} max must be a finite number or null.`);
     }
 
     if (currentBin.max !== null && currentBin.max <= currentBin.min) {
-      errors.push(`Bin ${index + 1} max must be greater than min.`);
+      errors.push(t`Bin ${index + 1} max must be greater than min.`);
     }
 
     if (!isHexColor(currentBin.color)) {
-      errors.push(`Bin ${index + 1} color must be a valid hex color.`);
+      errors.push(t`Bin ${index + 1} color must be a valid hex color.`);
     }
 
     if (index < config.bins.length - 1 && currentBin.max === null) {
-      errors.push(`Only the last bin can be open-ended (max = null).`);
+      errors.push(t`Only the last bin can be open-ended (max = null).`);
     }
   }
 
   const lastBin = config.bins[config.bins.length - 1];
   if (lastBin && lastBin.max !== null) {
-    errors.push('The last bin must be open-ended (max = null).');
+    errors.push(t`The last bin must be open-ended (max = null).`);
   }
 
   for (let index = 1; index < config.bins.length; index += 1) {
@@ -188,11 +188,11 @@ export function validateBinsConfig(config: AdvancedMapAnalyticsBinsPresetConfig)
     }
 
     if (currentBin.min < previousBin.min) {
-      errors.push(`Bin ${index + 1} min must be greater than or equal to previous bin min.`);
+      errors.push(t`Bin ${index + 1} min must be greater than or equal to previous bin min.`);
     }
 
     if (previousBin.max !== null && currentBin.min < previousBin.max) {
-      errors.push(`Bin ${index + 1} overlaps with bin ${index}.`);
+      errors.push(t`Bin ${index + 1} overlaps with bin ${index}.`);
     }
   }
 
@@ -254,7 +254,7 @@ export function classifySeriesValues(
     if (!validation.isValid) {
       warnings.push({
         type: 'bins_invalid_config',
-        message: 'Bins configuration is invalid.',
+        message: t`Invalid bins configuration.`,
         details: {
           errors: validation.errors,
         },
@@ -270,11 +270,11 @@ export function classifySeriesValues(
   if (!validation.isValid || config.bins.length < 1) {
     warnings.push({
       type: 'bins_invalid_config',
-      message: 'Bins configuration is invalid.',
+      message: t`Invalid bins configuration.`,
       details: {
         errors:
           config.bins.length < 1
-            ? ['At least one bin is required when bins are enabled.']
+            ? [t`At least one bin is required.`]
             : validation.errors,
       },
     });
@@ -288,7 +288,7 @@ export function classifySeriesValues(
   if (!activeValues || activeValues.size === 0) {
     warnings.push({
       type: 'bins_empty_defined_values',
-      message: 'Cannot classify bins because there are no active values.',
+      message: t`Cannot classify bins because there are no active values.`,
     });
     return {
       groupsBySiruta,
@@ -308,7 +308,7 @@ export function classifySeriesValues(
   if (definedCount === 0) {
     warnings.push({
       type: 'bins_empty_defined_values',
-      message: 'Cannot classify bins because all active values are missing.',
+      message: t`Cannot classify bins because all active values are missing.`,
     });
   }
 
@@ -476,7 +476,7 @@ export function getFiniteValuesArray(values: Map<string, string | number | undef
 }
 
 export function getDefaultBinTitle(index: number): string {
-  return `Label ${index + 1}`;
+  return t`Label ${index + 1}`;
 }
 
 function getBinTitle(bin: AdvancedMapAnalyticsBin, index: number): string {

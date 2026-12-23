@@ -82,7 +82,7 @@ describe('LegislationFilterPanel', () => {
 
   it('offers the acts whose status the Portal does not give (owner, 27 November 2026)', () => {
     const { dialog, onChange } = panel()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Statut necunoscut' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Stare necunoscută' }))
     expect(onChange).toHaveBeenLastCalledWith({ ...NO_SEARCH_FILTERS, stare: 'necunoscut' })
   })
 

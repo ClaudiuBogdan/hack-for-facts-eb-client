@@ -112,7 +112,8 @@ export function ActWarnings({ act, variant = 'banner' }: Props) {
   const amendmentCount = act.amendedAfterPublication ?? 0
   const contradictedCount = act.statusEvidence?.contradictedAbrogations ?? 0
   const isStale = amendmentCount > 0
-  const isContradicted = contradictedCount > 0
+  // Not beside a repeal read in a text: that status is no interpretation.
+  const isContradicted = contradictedCount > 0 && !act.repeal
 
   if (!isStale && !isContradicted) return null
 

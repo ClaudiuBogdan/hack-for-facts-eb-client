@@ -140,7 +140,7 @@ describe('mapSearchResult', () => {
       '/companies/2816464',
       '/public-enterprises/10020943',
       '/entities/4278337',
-      '/companies/31234567',
+      '/companies/10000000',
     ])
     expect(result.generation).toEqual({
       generationId: 'entities_build_1759593600000_k3x9q2',

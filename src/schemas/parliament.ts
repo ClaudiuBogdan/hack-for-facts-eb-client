@@ -279,7 +279,7 @@ export type ParliamentDataFreshness = z.infer<
 
 /**
  * AI-derived metadata for a bill. Rendered as clearly-labelled generated content
- * (never as authoritative fact); `disclaimer` is shown verbatim. `valueClass`
+ * (never as authoritative fact), with the page's own warning. `valueClass`
  * gates whether the summary card is shown ('standard' vs 'low_value').
  */
 export const ParliamentAiBillMetadataSchema = z.object({
@@ -289,8 +289,8 @@ export const ParliamentAiBillMetadataSchema = z.object({
   keywords: z.array(z.string()),
   valueClass: z.string(),
   model: z.string(),
-  loadedAt: z.string().optional(),
-  disclaimer: z.string(),
+  /** When the model wrote it, ISO. Not the day our data was loaded. */
+  generatedAt: z.string().optional(),
   trustClass: z.string(),
   privacyClass: z.string(),
 });
@@ -306,8 +306,8 @@ export const ParliamentAiControlItemMetadataSchema = z.object({
   urgency: z.string().optional(),
   keywords: z.array(z.string()),
   model: z.string(),
-  loadedAt: z.string().optional(),
-  disclaimer: z.string(),
+  /** When the model wrote it, ISO. Not the day our data was loaded. */
+  generatedAt: z.string().optional(),
   trustClass: z.string(),
   privacyClass: z.string(),
 });
@@ -989,6 +989,44 @@ export type ParliamentStenogramSegmentKind = z.infer<
   typeof ParliamentStenogramSegmentKindSchema
 >;
 
+/** A piece of a speech around the searched words: plain text, and where the words are (string offsets, end excluded). */
+export const ParliamentSpeechExcerptSchema = z.object({
+  text: z.string(),
+  matches: z.array(z.object({ start: z.number().int().nonnegative(), end: z.number().int().nonnegative() })),
+});
+export type ParliamentSpeechExcerpt = z.infer<typeof ParliamentSpeechExcerptSchema>;
+
+/** The speech of a sitting that best matches a text search. */
+export const ParliamentSpeechMatchSchema = z.object({
+  speechKey: z.string(),
+  speakerName: z.string().optional(),
+  excerpt: ParliamentSpeechExcerptSchema.optional(),
+});
+export type ParliamentSpeechMatch = z.infer<typeof ParliamentSpeechMatchSchema>;
+
+/** A text search's index: when it was last checked against the data, and whether that is too old. */
+export const ParliamentSearchIndexSchema = z.object({ asOf: z.string().optional(), stale: z.boolean() });
+export type ParliamentSearchIndex = z.infer<typeof ParliamentSearchIndexSchema>;
+
+/** A speech found by the ranked search over every sitting, with the sitting it was said in. */
+export type ParliamentFoundSpeech = ParliamentSpeechMatch & {
+  readonly sessionKey: string;
+  readonly chamber: string;
+  /** YYYY-MM-DD; absent when the source carries no trustworthy date. */
+  readonly sessionDate?: string;
+  readonly mandateKey?: string;
+  readonly sourceUrl: string;
+  readonly sourceUrlKind: string;
+};
+
+/** A page of the ranked search: best match first, at most 200 speeches in all. The server gives no total. */
+export type ParliamentSpeechSearchPage = {
+  readonly speeches: readonly ParliamentFoundSpeech[];
+  readonly hasNextPage: boolean;
+  readonly endCursor: string | null;
+  readonly search: ParliamentSearchIndex;
+};
+
 /**
  * SOURCE PRECISION of a stenogram URL — the server's `sourceUrlKind` taxonomy:
  *   - `exact`        deep-links this sitting/turn (safe to call authoritative);
@@ -1020,6 +1058,8 @@ export const ParliamentStenogramSessionSchema = z.object({
   segmentCount: z.number().int().nonnegative(),
   speechCount: z.number().int().nonnegative(),
   speakerCount: z.number().int().nonnegative(),
+  /** Under a text search only. */
+  bestSpeech: ParliamentSpeechMatchSchema.optional(),
   sourceUpdatedAt: z.string().optional(),
   /**
    * Integrity anchors from the loader. `canonicalDigest` fixes the ORDERED
@@ -1192,6 +1232,8 @@ export const ParliamentStenogramSessionsListSchema = z.object({
   totalEstimated: z.boolean(),
   hasNextPage: z.boolean(),
   endCursor: z.string().nullable(),
+  /** Under a text search only. */
+  search: ParliamentSearchIndexSchema.optional(),
 });
 export type ParliamentStenogramSessionsList = z.infer<
   typeof ParliamentStenogramSessionsListSchema
@@ -1285,16 +1327,6 @@ export type MemberInterestDeclaration = z.infer<
   typeof MemberInterestDeclarationSchema
 >;
 
-export const MemberElectionResultSchema = z.object({
-  electionDate: z.string(),
-  electionName: z.string(),
-  votesReceived: z.number().int().nonnegative(),
-  votesSharePercent: z.number().nonnegative(),
-  elected: z.boolean(),
-  constituency: z.string(),
-});
-export type MemberElectionResult = z.infer<typeof MemberElectionResultSchema>;
-
 export const ParliamentMemberProfileSchema = z.object({
   memberId: z.string(),
   /**
@@ -1311,7 +1343,6 @@ export const ParliamentMemberProfileSchema = z.object({
    */
   writtenQuestionsTotal: z.number().int().nonnegative().optional(),
   interestDeclarations: z.array(MemberInterestDeclarationSchema),
-  electionResult: MemberElectionResultSchema.optional(),
   officialPortraitUrl: z.string().url().optional(),
   officialPortraitCaption: z.string().optional(),
 });

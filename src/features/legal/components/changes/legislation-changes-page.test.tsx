@@ -97,6 +97,14 @@ beforeEach(() => {
 })
 
 describe('LegislationChangesPage', () => {
+  it('says once, above its lists, after which day changes may be missing', async () => {
+    answer()
+    view()
+    await screen.findByRole('link', { name: 'Legea nr. 33/2026' })
+    const limit = screen.getByText(/^Abrogările și modificările publicate după May 19, 2026 pot lipsi, deci starea unor acte poate fi veche\.$/)
+    expect(limit.compareDocumentPosition(screen.getByRole('heading', { name: /Urmează să intre în vigoare/ }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
   it('shows one block per changing act with its description and lines', async () => {
     answer()
     view()

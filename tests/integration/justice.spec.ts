@@ -6,7 +6,7 @@
  *
  * Only what the server renders is asserted: in CI the browser cannot read the
  * dev API (its CORS preflight answers 404), so a court's or a case's figures
- * stand as the server read them. The portal's capture is frozen, so these
+ * stand as the server read them. The answers are recorded, so these
  * records do not move; the meaning rules are tested on recorded answers in
  * `src/features/justice/**`.
  */
@@ -79,6 +79,8 @@ test.describe('Justice pages', () => {
     // its own origin beside it; deployed builds set the variable.)
     expect(await response?.text()).toMatch(/<link rel="canonical" href="[^"]*\/justice\/analytics"/u)
     await expect(page.getByRole('navigation', { name: 'Ce instanțe' })).toContainText('1.677.596')
+    // The courts leave the portal read here: no date is promised for it.
+    await expect(page.getByText('Cifrele din 2026 sunt incomplete.').first()).toBeVisible()
     const first = page.locator('tbody tr').first()
     await expect(first).toContainText('Tribunalul București')
     await expect(first.locator('a')).toHaveAttribute('href', '/justice/courts/TribunalulBUCURESTI?an=2025')
@@ -102,8 +104,8 @@ test.describe('Justice pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hotărârile CEDO în cauze cu România, în 2025')
     // The server's canonical, as the analysis page's test reads it.
     expect(await response?.text()).toMatch(/<link rel="canonical" href="[^"]*\/justice\/echr"/u)
-    await expect(page.getByRole('tab', { name: 'Pe ani, 2009–2026' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('tabpanel').locator('tbody tr')).toHaveCount(18)
+    await expect(page.getByRole('tab', { name: 'Pe ani, 1998–2026' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tabpanel').locator('tbody tr')).toHaveCount(29)
     await page.getByRole('button', { name: '2018: hotărârile anului' }).click()
     await expect(page).toHaveURL(/an=2018&vedere=hotarari/u)
     await expect(page.getByRole('tab', { name: 'Hotărârile din 2018' })).toHaveAttribute('aria-selected', 'true')

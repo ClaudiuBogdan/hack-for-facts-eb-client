@@ -53,11 +53,10 @@ const rawAiBillMetadataSchema = z.object({
   model: z.string(),
   validationStatus: z.string(),
   confidence: z.string().nullable(),
+  /** When the model's result was stored: the summary's own date (parliament-refactor, 22 Dec 2026). */
   sourceUpdatedAt: z.string().nullable(),
-  loadedAt: z.string().nullable(),
   privacyClass: z.string(),
   trustClass: z.string(),
-  disclaimer: z.string(),
 });
 export type RawParliamentAiBillMetadata = z.infer<
   typeof rawAiBillMetadataSchema
@@ -75,11 +74,10 @@ const rawAiControlItemMetadataSchema = z.object({
   model: z.string(),
   validationStatus: z.string(),
   confidence: z.string().nullable(),
+  /** When the model's result was stored: the summary's own date (parliament-refactor, 22 Dec 2026). */
   sourceUpdatedAt: z.string().nullable(),
-  loadedAt: z.string().nullable(),
   privacyClass: z.string(),
   trustClass: z.string(),
-  disclaimer: z.string(),
 });
 export type RawParliamentAiControlItemMetadata = z.infer<
   typeof rawAiControlItemMetadataSchema
@@ -89,16 +87,16 @@ export type RawParliamentAiControlItemMetadata = z.infer<
 const AI_BILL_METADATA_FIELDS = /* GraphQL */ `
   summary topic domains keywords valueClass
   configKey promptVersion schemaVersion model
-  validationStatus confidence sourceUpdatedAt loadedAt
-  privacyClass trustClass disclaimer
+  validationStatus confidence sourceUpdatedAt
+  privacyClass trustClass
 `;
 
 /** GraphQL selection for the AI-control-item-metadata block. */
 const AI_CONTROL_ITEM_METADATA_FIELDS = /* GraphQL */ `
   summary policyDomains issueTypes urgency keywords
   configKey promptVersion schemaVersion model
-  validationStatus confidence sourceUpdatedAt loadedAt
-  privacyClass trustClass disclaimer
+  validationStatus confidence sourceUpdatedAt
+  privacyClass trustClass
 `;
 
 /** GraphQL selection for a committee membership row (member-side). */

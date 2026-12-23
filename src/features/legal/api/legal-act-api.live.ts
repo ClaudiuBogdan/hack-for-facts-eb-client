@@ -1,10 +1,11 @@
-import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   legalActDetailSchema,
   type LegalActDetail,
   type LegalActStatus,
 } from '@/schemas/legal'
 import { noticePortal } from '../lib/act-notices'
+import { mapRepeal } from '../lib/act-repeal'
+import { queryActs, REPEAL_FIELD, WITHHELD_FIELD } from './act-fields'
 
 /**
  * Live act-detail adapter — one `legalAct` round-trip for the whole page.
@@ -48,6 +49,8 @@ const ACT_DETAIL_QUERY = /* GraphQL */ `
       issuerSlug
       status
       statusEvidence
+      ${REPEAL_FIELD}
+      ${WITHHELD_FIELD}
       entryIntoForce
       inDegree
       aliases
@@ -455,6 +458,7 @@ function mapStatusEvidence(value: unknown) {
     contradictedAbrogations: count(evidence.contradicted_abrogations),
     abrogatedByCount: Array.isArray(evidence.abrogated_by) ? evidence.abrogated_by.length : 0,
     futureEventCount: Array.isArray(evidence.future_events) ? evidence.future_events.length : 0,
+    signal: asString(evidence.signal),
   }
 }
 
@@ -473,6 +477,8 @@ function mapAct(raw: RawAct): LegalActDetail {
     issuerSlug: asString(raw.issuerSlug),
     status: mapStatus(raw.status),
     statusEvidence: mapStatusEvidence(raw.statusEvidence),
+    repeal: mapRepeal(raw.repeal),
+    withheldReason: asString(raw.withheldReason),
     entryIntoForce: asString(raw.entryIntoForce),
     inDegree: asNullableInt(raw.inDegree),
     aliases: asStringArray(raw.aliases),
@@ -597,7 +603,7 @@ export async function fetchLegalActDetailLive(
   actId: string,
   signal?: AbortSignal,
 ): Promise<LegalActDetail | null> {
-  const data = await graphqlQuery<{ legalAct?: RawAct | null }>(
+  const data = await queryActs<{ legalAct?: RawAct | null }>(
     ACT_DETAIL_QUERY,
     {
       actId,

@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import type { AdvancedMapDatasetDetail } from '@/features/advanced-map-datasets/api/schemas'
 import type { AdvancedMapDatasetUatDirectory } from '@/features/advanced-map-datasets/hooks/use-advanced-map-dataset-uat-directory'
-import { getAdvancedMapDatasetDraftStorageKey, getDatasetEditorDraft } from '@/features/advanced-map-datasets/store/dataset-editor-draft-store'
+import { forgetAdvancedMapDatasetDraft, getAdvancedMapDatasetDraftStorageKey, getDatasetEditorDraft } from '@/features/advanced-map-datasets/store/dataset-editor-draft-store'
 import type { AdvancedMapDatasetReferenceRow } from '@/features/advanced-map-datasets/types'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { flushHeldDeletes } from '@/features/maps-hub/held-delete/held-delete'
 import { mapsLangSearch, type SeriesPageSearch } from '@/features/maps-hub/navigation/maps-search'
-import { getLatestLocalDatasetSnapshot, listLocalDatasetSnapshots, type LocalDatasetSnapshotRecord } from '@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db'
+import { getLatestLocalDatasetSnapshot, getLocalDatasetSnapshot, listLocalDatasetSnapshots, type LocalDatasetSnapshotRecord } from '@/features/advanced-map-datasets/local-snapshots/local-dataset-snapshots-db'
 import { SeriesPage } from './series-page'
 
 type BlockerOpts = {
@@ -20,6 +20,7 @@ type BlockerOpts = {
   enableBeforeUnload?: boolean | (() => boolean)
 }
 const router = vi.hoisted(() => ({
+  searchChanged: vi.fn(),
   navigate: vi.fn(async () => undefined),
   opts: null as BlockerOpts | null,
   state: { status: 'idle' } as { status: 'idle' | 'blocked'; proceed?: () => void; reset?: () => void },
@@ -156,7 +157,10 @@ const VIEWPORT = {}
 
 function Harness({ mode, resource, datasetId, initial }: Readonly<{ mode: 'new' | 'edit'; resource: string; datasetId?: string; initial: SeriesPageSearch }>) {
   const [search, setSearch] = useState<SeriesPageSearch>(initial)
-  const onSearch = useCallback((patch: Partial<SeriesPageSearch>) => setSearch((current) => ({ ...current, ...patch })), [])
+  const onSearch = useCallback((patch: Partial<SeriesPageSearch>) => {
+    router.searchChanged(patch)
+    setSearch((current) => ({ ...current, ...patch }))
+  }, [])
   return <SeriesPage mode={mode} resource={resource} datasetId={datasetId} search={search} onSearch={onSearch} viewport={VIEWPORT} />
 }
 
@@ -284,6 +288,44 @@ describe('SeriesPage — saving', () => {
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 
+  it.each(['before retry', 'during field commit'])('does not retry after the series editor leaves %s', async (when) => {
+    const user = userEvent.setup()
+    data.replaceRows.mockRejectedValue(new Error('offline'))
+    const view = await openSaved(savedSeries(freshId('d')), { filled: 0 })
+    await user.type(input('Victoria, Iași'), '8')
+    await user.keyboard('{Control>}s{/Control}')
+    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalled())
+    const retry = sonner.toast.error.mock.lastCall?.[1]?.action
+    expect(retry?.label).toBe('Try again')
+    data.replaceRows.mockClear()
+    if (when === 'before retry') view.unmount()
+    retry?.onClick()
+    if (when === 'during field commit') view.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(data.replaceRows).not.toHaveBeenCalled()
+  })
+
+  it('restores directory rows from storage after the only value was cleared', async () => {
+    const user = userEvent.setup()
+    const detail = savedSeries(freshId('d'), { updatedAt: '2020-01-01T00:00:00Z' })
+    const key = seriesKey(detail.id)
+    const storageKey = getAdvancedMapDatasetDraftStorageKey(key)
+    const view = await openSaved(detail)
+    await user.clear(input('Vicovu de Sus, Suceava'))
+    await user.tab()
+    view.unmount()
+    const stored = sessionStorage.getItem(storageKey)!
+    expect(JSON.parse(stored).state.rows).toEqual([])
+    forgetAdvancedMapDatasetDraft(key)
+    sessionStorage.setItem(storageKey, stored)
+
+    await openSaved(detail)
+    expect(input('Vicovu de Sus, Suceava')).toHaveValue('')
+    expect(input('Victoria, Iași')).toHaveValue('')
+    expect(input('Zau, Mureș')).toHaveValue('')
+    expect(armed()).toBe(true)
+  })
+
   it('a value still being typed in a saved series is a change: Save shows and leaving the tab warns', async () => {
     const user = userEvent.setup()
     await openSaved(savedSeries(freshId('d')), { filled: 0 })
@@ -378,6 +420,22 @@ describe('SeriesPage — saving', () => {
     await act(async () => showMe?.onClick())
     expect(await screen.findByRole('textbox', { name: 'Value for Victoria, Iași' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'County' })).toHaveValue('')
+  })
+
+  it('an old Show me action cannot change the search after unmount', async () => {
+    const user = userEvent.setup()
+    const id = freshId('draft')
+    storeDraft(id, 'Șomaj', { '100004': 'mult' })
+    const view = await openNew(id)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(sonner.toast.error).toHaveBeenCalled())
+    const show = sonner.toast.error.mock.lastCall?.[1]?.action
+    expect(show?.label).toBe('Show me')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'County' }), 'Mureș')
+    view.unmount()
+    router.searchChanged.mockClear()
+    show?.onClick()
+    expect(router.searchChanged).not.toHaveBeenCalled()
   })
 
   it('an untitled series opens Details with the title marked', async () => {
@@ -751,12 +809,77 @@ describe('SeriesPage — leaving', () => {
   async function reopenWith(version: LocalDatasetSnapshotRecord, id: string) {
     vi.mocked(getLatestLocalDatasetSnapshot).mockResolvedValue(version)
     vi.mocked(listLocalDatasetSnapshots).mockResolvedValue([version])
-    await openSaved(savedSeries(id), { filled: 0 })
+    return openSaved(savedSeries(id), { filled: 0 })
   }
 
   afterEach(() => {
     vi.mocked(getLatestLocalDatasetSnapshot).mockResolvedValue(null)
     vi.mocked(listLocalDatasetSnapshots).mockResolvedValue([])
+  })
+
+  async function startRestore(read: Promise<LocalDatasetSnapshotRecord | undefined>) {
+    vi.mocked(getLocalDatasetSnapshot).mockReturnValueOnce(read)
+    await chooseFromMenu('Versions in this browser')
+    fireEvent.click(await screen.findByRole('button', { name: /Go back to it/ }))
+    expect(getLocalDatasetSnapshot).toHaveBeenCalledWith(7)
+  }
+
+  it('blocks Ctrl+S during restore, then lets an edit cancel the read and be saved', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    const version = await leaveUnsaved(user, id, { versionAt: Date.now() - 1000 })
+    await reopenWith(version, id)
+    await user.type(input('Victoria, Iași'), '4')
+    await user.tab()
+    const read = deferred<LocalDatasetSnapshotRecord>()
+    await startRestore(read.promise)
+    await user.keyboard('{Control>}s{/Control}')
+    await user.type(input('Zau, Mureș'), '6')
+    await user.tab()
+    expect(data.replaceRows).not.toHaveBeenCalled()
+    data.replaceRows.mockResolvedValue(savedSeries(id))
+    await user.keyboard('{Control>}s{/Control}')
+    await waitFor(() => expect(data.replaceRows).toHaveBeenCalledTimes(1))
+    await act(async () => read.resolve(version))
+    expect(input('Victoria, Iași')).toHaveValue('4')
+    expect(input('Zau, Mureș')).toHaveValue('6')
+  })
+
+  it('ignores a superseded restore and a read that finishes after leaving', async () => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    const version = await leaveUnsaved(user, id, { versionAt: Date.now() - 1000 })
+    const view = await reopenWith(version, id)
+    const first = deferred<LocalDatasetSnapshotRecord>()
+    const second = deferred<LocalDatasetSnapshotRecord>()
+    await startRestore(first.promise)
+    await startRestore(second.promise)
+    await act(async () => first.resolve(version))
+    expect(input('Victoria, Iași')).toHaveValue('')
+    view.unmount()
+    await act(async () => second.resolve(version))
+    expect(getDatasetEditorDraft(seriesKey(id)).rowsBySirutaCode['100004'].valueNumber).toBe('')
+    expect(toastTexts()).not.toContain('Back to the chosen version.')
+  })
+
+  it.each(['edit', 'unmount'])('dismisses restore Undo and ignores its callback after a later %s', async (next) => {
+    const user = userEvent.setup()
+    const id = freshId('d')
+    const version = await leaveUnsaved(user, id, { versionAt: Date.now() - 1000 })
+    const view = await reopenWith(version, id)
+    await startRestore(Promise.resolve(version))
+    await waitFor(() => expect(input('Victoria, Iași')).toHaveValue('9'))
+    const undo = sonner.toast.mock.lastCall?.[1]?.action
+    const noticeId = sonner.toast.mock.results[sonner.toast.mock.results.length - 1].value
+    expect(undo?.label).toBe('Undo')
+    if (next === 'edit') {
+      await user.type(input('Zau, Mureș'), '6')
+      await user.tab()
+    } else view.unmount()
+    expect(sonner.toast.dismiss).toHaveBeenCalledWith(noticeId)
+    const before = getDatasetEditorDraft(seriesKey(id))
+    await act(async () => undo?.onClick())
+    expect(getDatasetEditorDraft(seriesKey(id))).toEqual(before)
   })
 
   it('Owner (series too): „Leave unsaved” forgets the edits but keeps the local versions; the next visit opens the saved series and lists them', async () => {

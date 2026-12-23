@@ -190,6 +190,9 @@ export const TILT_SCENE_CLASS = 'tpz-tilt-scene'
 /** Class on the panel that is actually turned. */
 export const TILT_PANEL_CLASS = 'tpz-tilt-panel'
 
+/** Class on a layer over the panel, in a scene of its own, that turns exactly as the panel does (the Christmas scarf). */
+export const TILT_RIDER_CLASS = 'tpz-tilt-rider'
+
 /**
  * Class on the cast shadow.
  *
@@ -370,7 +373,8 @@ const CSS = `
     opacity: calc((0.35 + 0.65 * var(--tpz-hover)) * var(--tpz-enter));
   }
 
-  .${TILT_PANEL_CLASS} {
+  .${TILT_PANEL_CLASS},
+  .${TILT_RIDER_CLASS} {
     position: relative;
     z-index: 1;
     /*
@@ -433,7 +437,8 @@ const CSS = `
    * value that was correct at load — scroll during the entrance and it arrives
    * where it should, with no snap at the end.
    */
-  .${TILT_PANEL_CLASS} {
+  .${TILT_PANEL_CLASS},
+  .${TILT_RIDER_CLASS} {
     transform: rotateY(
       calc(
         (var(--tpz-tilt) * var(--tpz-enter) + ${OPEN_TILT_DEG}deg * (1 - var(--tpz-enter)))
@@ -489,7 +494,8 @@ const CSS = `
    * visible. If the motion preference changes, the panel reads the same
    * progress value and the entrance keeps its original start time.
    */
-  .${TILT_PANEL_CLASS} {
+  .${TILT_PANEL_CLASS},
+  .${TILT_RIDER_CLASS} {
     opacity: 1;
     transform: none;
     translate: none;

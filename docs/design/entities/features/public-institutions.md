@@ -32,6 +32,10 @@ full filter panel.
    inhabitant, principal or detailed reports („Ordonator principal | Detaliat”,
    „Principal” on a phone); then „Filtre”, „Întrebări” (ten ready questions,
    kept as proposed), the link. The data's reach at the top right.
+   Since 2026-12-22 „Creează un grup” stands after „Întrebări”: a text-only link
+   (owner) to `/entities/group`, keeping only the language. On a phone the gaps
+   of this row are 12 px, so at 360 px, with no filter on, it stays on one line in
+   both languages (299 px in Romanian, 305 in English, of 320).
 5. **The table:** no bars in the rows („keep it clean”); the county under the
    name; the amount it is ordered by always in view, a phone included; the
    change on the year before beside it on a wide screen; one footer line (rows,

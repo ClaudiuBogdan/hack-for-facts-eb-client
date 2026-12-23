@@ -14,10 +14,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   graphqlQuery: vi.fn(),
 }))
 
-// The share card must never reach the frozen file set or its proxy.
-vi.mock('./pnrr-data-proxy', () => {
-  throw new Error('The PNRR share image must not load the legacy data proxy')
-})
+// The share card must never build the legacy snapshot.
 vi.mock('@/features/pnrr/seo/pnrr-seo-snapshot', () => {
   throw new Error('The PNRR share image must not build a raw-file snapshot')
 })

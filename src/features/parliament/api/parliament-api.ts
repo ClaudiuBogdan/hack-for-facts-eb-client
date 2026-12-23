@@ -41,6 +41,7 @@ import type {
   VoteChamber,
 } from '@/schemas/parliament'
 import { isParliamentMockEnabled } from '../lib/mock-mode'
+import { searchUnavailable } from '../lib/parliament-stenogram-error'
 import type { ParliamentVotesFilterInput } from './graphql/parliament-filters'
 import type { VotesListScope } from '../lib/votes-filter-state'
 import type { ParliamentSpeechesFilterInput } from '../lib/parliament-speeches-filter'
@@ -49,6 +50,7 @@ import type {
   ParliamentSpeech,
   ParliamentSpeechActivity,
   ParliamentSpeechContext,
+  ParliamentSpeechSearchPage,
   ParliamentSpeechesList,
   ParliamentAgendaDetail,
   ParliamentAgendaList,
@@ -63,6 +65,7 @@ import {
 } from './parliament-speeches-api.live'
 import {
   fetchParliamentSpeechContextLive,
+  fetchParliamentSpeechSearchLive,
   fetchParliamentStenogramSessionsLive,
   fetchParliamentStenogramTranscriptLive,
 } from './parliament-stenograms-api.live'
@@ -378,6 +381,12 @@ export async function fetchParliamentBillScheduling(
 }
 
 // ── canonical stenogram sittings (the reading surface) ──────────────────────
+
+/** The ranked search over every speech. The fixtures have none: there it is off, and the list keeps its own search. */
+export async function fetchParliamentSpeechSearch(q: string, after?: string, filter?: ParliamentStenogramSessionsFilterInput): Promise<ParliamentSpeechSearchPage> {
+  if (isParliamentMockEnabled()) throw searchUnavailable('No ranked search in the fixtures')
+  return fetchParliamentSpeechSearchLive(q, after, filter)
+}
 
 export async function fetchParliamentStenogramSessions(
   after?: string,

@@ -422,6 +422,23 @@ describe('the series tab', () => {
     expect(screen.getAllByRole('link', { name: 'Repetată' })).toHaveLength(1)
   })
 
+  it('advances from the requested limit with a held delete and a duplicate across pages', async () => {
+    const first = Array.from({ length: 100 }, (_, index) => series({ id: freshId('d'), title: `Prima ${index}` }))
+    api.prepareAdvancedMapDatasetDelete.mockResolvedValue({ send: vi.fn() })
+    api.listAdvancedMapDatasets.mockImplementation(async ({ offset }: { readonly offset: number }) =>
+      offset === 0 ? connection(first, 130) : { nodes: [first[99], series({ id: freshId('d'), title: 'Nouă' })], pageInfo: { totalCount: 130, hasNextPage: true, hasPreviousPage: true } },
+    )
+    const { router } = open('/maps/datasets?lang=en&n=100')
+    await chooseFromMenu('Prima 0', 'Delete')
+    await screen.findByText('99 of 129')
+    const undo = lastToastOptions()?.action
+    fireEvent.click(screen.getByRole('button', { name: 'Show 20 more' }))
+    await waitFor(() => expect(search(router).n).toBe(120))
+    expect(await screen.findByText('100 of 129')).toBeInTheDocument()
+    expect(screen.getByText('Nouă')).toBeInTheDocument()
+    act(() => undo?.onClick())
+  })
+
   it('a failed read of the next page says so and keeps the rows already read', async () => {
     const first = Array.from({ length: 100 }, (_, index) => series({ id: freshId('d'), title: `Prima ${index}` }))
     api.listAdvancedMapDatasets.mockImplementation(async ({ offset }: { readonly offset: number }) => {

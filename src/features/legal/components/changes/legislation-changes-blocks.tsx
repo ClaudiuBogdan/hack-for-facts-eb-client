@@ -6,7 +6,7 @@ import type { LegalRecentChange } from '@/schemas/legal'
 import { formatLegalDate } from '../../lib/legal-format'
 import { joinVerbs, sourcelessHead, type ChangeBlock } from '../../lib/legal-changes-blocks'
 import { legalEventKindLabel } from '../../lib/legal-vocabulary'
-import { LegalStatusBadge } from '../legal-status-badge'
+import { ListStatusBadge } from '../list-status-badge'
 
 /**
  * The Modificări page's lists (owner, 28 November 2026): one block per act that makes the change — its date, what it
@@ -58,7 +58,7 @@ export function ChangeBlocks({ blocks, today, locale }: { readonly blocks: reado
               <li key={line.actId} className="flex flex-wrap items-baseline gap-x-2 text-sm">
                 {block.source !== null ? <span className="text-muted-foreground">{joinVerbs(line.kinds)}</span> : null}
                 <ActLink actId={line.actId}>{line.displayCitation}</ActLink>
-                <LegalStatusBadge status={line.status} />
+                <ListStatusBadge status={line.status} />
               </li>
             ))}
           </ul>
@@ -78,7 +78,7 @@ export function ChangeRows({ rows, today, locale }: { readonly rows: readonly Le
       {rows.map((row) => (
         <li key={row.eventId} className="flex flex-wrap items-baseline gap-x-2 px-4 py-2.5 text-sm">
           <ActLink actId={row.actId}>{row.displayCitation}</ActLink>
-          <LegalStatusBadge status={row.status} />
+          <ListStatusBadge status={row.status} />
           <span className="text-muted-foreground">
             {legalEventKindLabel(row.eventKind)}
             {row.sourceAct !== null ? (

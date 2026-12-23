@@ -21,9 +21,6 @@ const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'] as const satisfies readonly TQuarter[]
 const REPORT_TYPES = ['PRINCIPAL_AGGREGATED', 'DETAILED'] as const satisfies readonly GroupReportType[]
 const MEASURES = ['total', 'per_capita'] as const satisfies readonly GroupMeasure[]
 
-/** The router reads `?name=2024` as the number 2024 (its search values are JSON): a number is a name too. */
-const nameSearchValue = (value: unknown): unknown => (typeof value === 'number' && Number.isFinite(value) ? String(value) : value)
-
 // Built on first use, as every route contract (docs/route-contracts.md); a key it cannot read is dropped, never a 500.
 export const groupSearchSchema = lazySchema(
   () =>
@@ -37,7 +34,8 @@ export const groupSearchSchema = lazySchema(
       // Only the values the page reads: any other is dropped, so the address never says what the page does not show.
       report_type: z.enum(REPORT_TYPES).optional().catch(undefined),
       normalization: z.enum(MEASURES).optional().catch(undefined),
-      name: z.preprocess(nameSearchValue, z.string()).optional().catch(undefined),
+      // Text as written: the app's search codec keeps `?name=2e3` from being read as a number.
+      name: z.string().optional().catch(undefined),
       map: z.enum(CHALLENGE_ENTITY_MAP_PREVIEW_KEYS).optional().catch(undefined),
       // The entity page's key, its one value this page reads: transfers left out of expenses. Absent: included.
       transferFilter: z.enum(['no-transfers']).optional().catch(undefined),

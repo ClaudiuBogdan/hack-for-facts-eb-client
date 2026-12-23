@@ -26,6 +26,7 @@ import { Route as EntityAnalyticsRouteImport } from './routes/entity-analytics'
 import { Route as InvestitiiPubliceRouteRouteImport } from './routes/investitii-publice/route'
 import { Route as JusticeRouteRouteImport } from './routes/justice/route'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as MosCraciunRouteImport } from './routes/mos-craciun'
 import { Route as NgosRouteImport } from './routes/ngos'
 import { Route as OngRouteImport } from './routes/ong'
 import { Route as PnrrRouteImport } from './routes/pnrr'
@@ -132,6 +133,7 @@ import { Route as ClassificationsFunctionalIndexRouteImport } from './routes/cla
 import { Route as ClassificationsFunctionalCodeRouteImport } from './routes/classifications/functional/$code'
 import { Route as CompaniesCuiShareImageDotpngRouteImport } from './routes/companies.$cui.share-image[.]png'
 import { Route as EntitiesCuiShareImageDotpngRouteImport } from './routes/entities.$cui.share-image[.]png'
+import { Route as EntitiesGroupIndexRouteImport } from './routes/entities.group.index'
 import { Route as EntitiesGroupCuisRouteImport } from './routes/entities.group.$cuis'
 import { Route as InsComparatiiIndexRouteImport } from './routes/ins/comparatii/index'
 import { Route as InsSeturiIndexRouteImport } from './routes/ins/seturi/index'
@@ -191,9 +193,6 @@ import { Route as AdminCampaignsCampaignKeyEntitiesRouteImport } from './routes/
 import { Route as AdminCampaignsCampaignKeyNotificationsRouteImport } from './routes/admin/campaigns/$campaignKey/notifications'
 import { Route as AdminCampaignsCampaignKeyUserInteractionsRouteImport } from './routes/admin/campaigns/$campaignKey/user-interactions'
 import { Route as AdminCampaignsCampaignKeyUsersRouteImport } from './routes/admin/campaigns/$campaignKey/users'
-import { Route as ApiPnrrRawIndicatorsRouteImport } from './routes/api/pnrr/raw/indicators'
-import { Route as ApiPnrrRawPaymentsRouteImport } from './routes/api/pnrr/raw/payments'
-import { Route as ApiPnrrRawProjectsRouteImport } from './routes/api/pnrr/raw/projects'
 import { Route as InsSeturiCodShareImageDotpngRouteImport } from './routes/ins/seturi/$cod_.share-image[.]png'
 import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/cases/$code/$'
 import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
@@ -320,6 +319,11 @@ const MapRoute = MapRouteImport.update({
   path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/map.lazy').then((d) => d.Route))
+const MosCraciunRoute = MosCraciunRouteImport.update({
+  id: '/mos-craciun',
+  path: '/mos-craciun',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/mos-craciun.lazy').then((d) => d.Route))
 const NgosRoute = NgosRouteImport.update({
   id: '/ngos',
   path: '/ngos',
@@ -971,6 +975,13 @@ const EntitiesCuiShareImageDotpngRoute =
     path: '/share-image.png',
     getParentRoute: () => EntitiesCuiRoute,
   } as any)
+const EntitiesGroupIndexRoute = EntitiesGroupIndexRouteImport.update({
+  id: '/group/',
+  path: '/group/',
+  getParentRoute: () => EntitiesRouteRoute,
+} as any).lazy(() =>
+  import('./routes/entities.group.index.lazy').then((d) => d.Route),
+)
 const EntitiesGroupCuisRoute = EntitiesGroupCuisRouteImport.update({
   id: '/group/$cuis',
   path: '/group/$cuis',
@@ -1419,21 +1430,6 @@ const AdminCampaignsCampaignKeyUsersRoute =
       (d) => d.Route,
     ),
   )
-const ApiPnrrRawIndicatorsRoute = ApiPnrrRawIndicatorsRouteImport.update({
-  id: '/api/pnrr/raw/indicators',
-  path: '/api/pnrr/raw/indicators',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPnrrRawPaymentsRoute = ApiPnrrRawPaymentsRouteImport.update({
-  id: '/api/pnrr/raw/payments',
-  path: '/api/pnrr/raw/payments',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPnrrRawProjectsRoute = ApiPnrrRawProjectsRouteImport.update({
-  id: '/api/pnrr/raw/projects',
-  path: '/api/pnrr/raw/projects',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const InsSeturiCodShareImageDotpngRoute =
   InsSeturiCodShareImageDotpngRouteImport.update({
     id: '/ins/seturi/$cod_/share-image.png',
@@ -1798,6 +1794,7 @@ export interface FileRoutesByFullPath {
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
@@ -1944,6 +1941,7 @@ export interface FileRoutesByFullPath {
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional/': typeof ClassificationsFunctionalIndexRoute
+  '/entities/group/': typeof EntitiesGroupIndexRoute
   '/ins/comparatii/': typeof InsComparatiiIndexRoute
   '/ins/seturi/': typeof InsSeturiIndexRoute
   '/legislation/acts/': typeof LegislationActsIndexRoute
@@ -1964,9 +1962,6 @@ export interface FileRoutesByFullPath {
   '/admin/campaigns/$campaignKey/notifications': typeof AdminCampaignsCampaignKeyNotificationsRoute
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
-  '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
-  '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
-  '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
@@ -2018,6 +2013,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
   '/privacy': typeof PrivacyRoute
@@ -2153,6 +2149,7 @@ export interface FileRoutesByTo {
   '/alegeri/loc': typeof AlegeriLocIndexRoute
   '/classifications/economic': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional': typeof ClassificationsFunctionalIndexRoute
+  '/entities/group': typeof EntitiesGroupIndexRoute
   '/ins/comparatii': typeof InsComparatiiIndexRoute
   '/ins/seturi': typeof InsSeturiIndexRoute
   '/legislation/acts': typeof LegislationActsIndexRoute
@@ -2172,9 +2169,6 @@ export interface FileRoutesByTo {
   '/admin/campaigns/$campaignKey/notifications': typeof AdminCampaignsCampaignKeyNotificationsRoute
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
-  '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
-  '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
-  '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
@@ -2235,6 +2229,7 @@ export interface FileRoutesById {
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
@@ -2381,6 +2376,7 @@ export interface FileRoutesById {
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional/': typeof ClassificationsFunctionalIndexRoute
+  '/entities/group/': typeof EntitiesGroupIndexRoute
   '/ins/comparatii/': typeof InsComparatiiIndexRoute
   '/ins/seturi/': typeof InsSeturiIndexRoute
   '/legislation/acts/': typeof LegislationActsIndexRoute
@@ -2401,9 +2397,6 @@ export interface FileRoutesById {
   '/admin/campaigns/$campaignKey/notifications': typeof AdminCampaignsCampaignKeyNotificationsRoute
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
-  '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
-  '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
-  '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/ins/seturi/$cod_/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
@@ -2465,6 +2458,7 @@ export interface FileRouteTypes {
     | '/development'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ngos'
     | '/ong'
     | '/pnrr'
@@ -2611,6 +2605,7 @@ export interface FileRouteTypes {
     | '/alegeri/loc/'
     | '/classifications/economic/'
     | '/classifications/functional/'
+    | '/entities/group/'
     | '/ins/comparatii/'
     | '/ins/seturi/'
     | '/legislation/acts/'
@@ -2631,9 +2626,6 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/notifications'
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
-    | '/api/pnrr/raw/indicators'
-    | '/api/pnrr/raw/payments'
-    | '/api/pnrr/raw/projects'
     | '/ins/seturi/$cod/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
@@ -2685,6 +2677,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ong'
     | '/pnrr'
     | '/privacy'
@@ -2820,6 +2813,7 @@ export interface FileRouteTypes {
     | '/alegeri/loc'
     | '/classifications/economic'
     | '/classifications/functional'
+    | '/entities/group'
     | '/ins/comparatii'
     | '/ins/seturi'
     | '/legislation/acts'
@@ -2839,9 +2833,6 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/notifications'
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
-    | '/api/pnrr/raw/indicators'
-    | '/api/pnrr/raw/payments'
-    | '/api/pnrr/raw/projects'
     | '/ins/seturi/$cod/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
@@ -2901,6 +2892,7 @@ export interface FileRouteTypes {
     | '/development'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ngos'
     | '/ong'
     | '/pnrr'
@@ -3047,6 +3039,7 @@ export interface FileRouteTypes {
     | '/alegeri/loc/'
     | '/classifications/economic/'
     | '/classifications/functional/'
+    | '/entities/group/'
     | '/ins/comparatii/'
     | '/ins/seturi/'
     | '/legislation/acts/'
@@ -3067,9 +3060,6 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/notifications'
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
-    | '/api/pnrr/raw/indicators'
-    | '/api/pnrr/raw/payments'
-    | '/api/pnrr/raw/projects'
     | '/ins/seturi/$cod_/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId_/share-image.png'
@@ -3130,6 +3120,7 @@ export interface RootRouteChildren {
   DevelopmentRoute: typeof DevelopmentRouteWithChildren
   EntityAnalyticsRoute: typeof EntityAnalyticsRoute
   MapRoute: typeof MapRoute
+  MosCraciunRoute: typeof MosCraciunRoute
   NgosRoute: typeof NgosRouteWithChildren
   OngRoute: typeof OngRoute
   PnrrRoute: typeof PnrrRouteWithChildren
@@ -3226,9 +3217,6 @@ export interface RootRouteChildren {
   ParlamentMembriIndexRoute: typeof ParlamentMembriIndexRoute
   PrimarieHartaIndexRoute: typeof PrimarieHartaIndexRoute
   PublicEnterprisesAuthoritiesIndexRoute: typeof PublicEnterprisesAuthoritiesIndexRoute
-  ApiPnrrRawIndicatorsRoute: typeof ApiPnrrRawIndicatorsRoute
-  ApiPnrrRawPaymentsRoute: typeof ApiPnrrRawPaymentsRoute
-  ApiPnrrRawProjectsRoute: typeof ApiPnrrRawProjectsRoute
   InsSeturiCodShareImageDotpngRoute: typeof InsSeturiCodShareImageDotpngRoute
   LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
@@ -3343,6 +3331,13 @@ declare module '@tanstack/react-router' {
       path: '/map'
       fullPath: '/map'
       preLoaderRoute: typeof MapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mos-craciun': {
+      id: '/mos-craciun'
+      path: '/mos-craciun'
+      fullPath: '/mos-craciun'
+      preLoaderRoute: typeof MosCraciunRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ngos': {
@@ -4115,6 +4110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntitiesCuiShareImageDotpngRouteImport
       parentRoute: typeof EntitiesCuiRoute
     }
+    '/entities/group/': {
+      id: '/entities/group/'
+      path: '/group'
+      fullPath: '/entities/group/'
+      preLoaderRoute: typeof EntitiesGroupIndexRouteImport
+      parentRoute: typeof EntitiesRouteRoute
+    }
     '/entities/group/$cuis': {
       id: '/entities/group/$cuis'
       path: '/group/$cuis'
@@ -4528,27 +4530,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCampaignsCampaignKeyUsersRouteImport
       parentRoute: typeof AdminCampaignsCampaignKeyRouteRoute
     }
-    '/api/pnrr/raw/indicators': {
-      id: '/api/pnrr/raw/indicators'
-      path: '/api/pnrr/raw/indicators'
-      fullPath: '/api/pnrr/raw/indicators'
-      preLoaderRoute: typeof ApiPnrrRawIndicatorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/pnrr/raw/payments': {
-      id: '/api/pnrr/raw/payments'
-      path: '/api/pnrr/raw/payments'
-      fullPath: '/api/pnrr/raw/payments'
-      preLoaderRoute: typeof ApiPnrrRawPaymentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/pnrr/raw/projects': {
-      id: '/api/pnrr/raw/projects'
-      path: '/api/pnrr/raw/projects'
-      fullPath: '/api/pnrr/raw/projects'
-      preLoaderRoute: typeof ApiPnrrRawProjectsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ins/seturi/$cod_/share-image.png': {
       id: '/ins/seturi/$cod_/share-image.png'
       path: '/ins/seturi/$cod/share-image.png'
@@ -4887,12 +4868,14 @@ interface EntitiesRouteRouteChildren {
   EntitiesCuiRoute: typeof EntitiesCuiRouteWithChildren
   EntitiesIndexRoute: typeof EntitiesIndexRoute
   EntitiesGroupCuisRoute: typeof EntitiesGroupCuisRoute
+  EntitiesGroupIndexRoute: typeof EntitiesGroupIndexRoute
 }
 
 const EntitiesRouteRouteChildren: EntitiesRouteRouteChildren = {
   EntitiesCuiRoute: EntitiesCuiRouteWithChildren,
   EntitiesIndexRoute: EntitiesIndexRoute,
   EntitiesGroupCuisRoute: EntitiesGroupCuisRoute,
+  EntitiesGroupIndexRoute: EntitiesGroupIndexRoute,
 }
 
 const EntitiesRouteRouteWithChildren = EntitiesRouteRoute._addFileChildren(
@@ -5363,6 +5346,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevelopmentRoute: DevelopmentRouteWithChildren,
   EntityAnalyticsRoute: EntityAnalyticsRoute,
   MapRoute: MapRoute,
+  MosCraciunRoute: MosCraciunRoute,
   NgosRoute: NgosRouteWithChildren,
   OngRoute: OngRoute,
   PnrrRoute: PnrrRouteWithChildren,
@@ -5465,9 +5449,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrimarieHartaIndexRoute: PrimarieHartaIndexRoute,
   PublicEnterprisesAuthoritiesIndexRoute:
     PublicEnterprisesAuthoritiesIndexRoute,
-  ApiPnrrRawIndicatorsRoute: ApiPnrrRawIndicatorsRoute,
-  ApiPnrrRawPaymentsRoute: ApiPnrrRawPaymentsRoute,
-  ApiPnrrRawProjectsRoute: ApiPnrrRawProjectsRoute,
   InsSeturiCodShareImageDotpngRoute: InsSeturiCodShareImageDotpngRoute,
   LegislationActsActIdShareImageDotpngRoute:
     LegislationActsActIdShareImageDotpngRoute,

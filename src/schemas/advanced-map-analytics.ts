@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { t } from '@lingui/core/macro';
 import {
   CommitmentsSeriesConfigurationSchema,
   SeriesConfigurationSchema,
@@ -679,13 +680,14 @@ export const AdvancedMapAnalyticsValueFilterGroupSchema = z.object({
 export type AdvancedMapAnalyticsValueFilterGroup = z.infer<typeof AdvancedMapAnalyticsValueFilterGroupSchema>;
 
 export function createDefaultAdvancedMapAnalyticsBinsPresetConfig(): AdvancedMapAnalyticsBinsPresetConfig {
-  return AdvancedMapAnalyticsBinsPresetConfigSchema.parse({});
+  return AdvancedMapAnalyticsBinsPresetConfigSchema.parse({ noData: { label: t`No data` } });
 }
 
 export const AdvancedMapAnalyticsBinsPresetSchema = z.object({
   id: z.string().default(() => createAdvancedMapAnalyticsId()),
   label: z.string().default('Bins preset'),
-  config: AdvancedMapAnalyticsBinsPresetConfigSchema.default(createDefaultAdvancedMapAnalyticsBinsPresetConfig()),
+  // Parsing a saved preset keeps the legacy wire defaults, independent of the current language.
+  config: AdvancedMapAnalyticsBinsPresetConfigSchema.default(AdvancedMapAnalyticsBinsPresetConfigSchema.parse({})),
   createdAt: z.string().default(() => new Date().toISOString()),
   updatedAt: z.string().default(() => new Date().toISOString()),
 });
@@ -697,6 +699,7 @@ export function createDefaultAdvancedMapAnalyticsBinsPreset(
 ): AdvancedMapAnalyticsBinsPreset {
   return AdvancedMapAnalyticsBinsPresetSchema.parse({
     label,
+    config: createDefaultAdvancedMapAnalyticsBinsPresetConfig(),
   });
 }
 

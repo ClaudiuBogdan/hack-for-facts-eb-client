@@ -229,7 +229,13 @@ function rawColours(file: string, text: string, isPending = pending.has(file)): 
   return found
 }
 
-const files = GUARDED.flatMap(sourceFiles)
+/**
+ * The profile of an invented company: it keeps the promo film's colours, and is
+ * meant not to look like the rest of the app. The exception goes with the page.
+ */
+const OWN_LOOK = 'src/features/campaigns/mos-craciun/'
+
+const files = GUARDED.flatMap(sourceFiles).filter((file) => !file.startsWith(OWN_LOOK))
 const coloursIn = (file: string) => rawColours(file, readFileSync(join(ROOT, file), 'utf8'))
 
 describe('raw palette colours', () => {

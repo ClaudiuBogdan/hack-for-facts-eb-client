@@ -303,17 +303,21 @@ test.describe('Live-data guard (parliament)', () => {
       .catch(() => false)
     test.skip(!ready, 'Live member votes unavailable (API/tunnel down)')
 
-    // The count line "Afișate X din Y voturi" reports the FILTERED total (Y).
-    const countLine = page.getByText(/din\s+[\d.]+\s+voturi/)
-    const shown = await countLine
+    // Skip only when no vote loads: a count line whose wording changed must fail, not skip.
+    const listed = await page
+      .locator('main a[href*="/parlament/voturi/"]')
       .first()
       .waitFor({ state: 'visible', timeout: 20000 })
       .then(() => true)
       .catch(() => false)
-    test.skip(!shown, 'Votes count line not rendered (API/tunnel down)')
+    test.skip(!listed, 'Votes list not rendered (API/tunnel down)')
 
-    const text = (await countLine.first().textContent()) ?? ''
-    const total = Number((text.match(/din\s+([\d.]+)\s+voturi/)?.[1] ?? '').replace(/\./g, ''))
+    // The count line "Afișate X din Y (de) voturi" reports the FILTERED total (Y); "de" depends on the number.
+    const countLine = page.getByText(/din\s+[\d.]+\s+(?:de\s+)?voturi/).first()
+    await expect(countLine).toBeVisible()
+
+    const text = (await countLine.textContent()) ?? ''
+    const total = Number((text.match(/din\s+([\d.]+)\s+(?:de\s+)?voturi/)?.[1] ?? '').replace(/\./g, ''))
     // Career "împotrivă" total was 240 (2026-07-06); a floor since it can grow.
     expect(total).toBeGreaterThanOrEqual(240)
   })
@@ -351,12 +355,12 @@ test.describe('Live-data guard (parliament)', () => {
         return params.get('from') === '2026-03-20' && params.get('to') === '2026-03-20'
       })
       .toBe(true)
-    await expect(page.getByText(/din\s+280\s+voturi/)).toBeVisible({ timeout: 20000 })
+    await expect(page.getByText(/din\s+280\s+de\s+voturi/)).toBeVisible({ timeout: 20000 })
   })
 
   // ── interventii (member speeches) ──────────────────────────────────────────
 
-  /** Read the interventii list count line, or null when it never renders. */
+  /** Read the interventii list count line, or null when no speech loads. A count line with other words fails. */
   async function readSpeechTotal(page: import('@playwright/test').Page) {
     const heading = await page
       .getByRole('heading', { level: 1 })
@@ -365,15 +369,17 @@ test.describe('Live-data guard (parliament)', () => {
       .then(() => true)
       .catch(() => false)
     if (!heading) return null
-    const countLine = page.getByText(/din\s+[\d.]+\s+intervenții/)
-    const shown = await countLine
+    const listed = await page
+      .locator('main article')
       .first()
       .waitFor({ state: 'visible', timeout: 20000 })
       .then(() => true)
       .catch(() => false)
-    if (!shown) return null
-    const text = (await countLine.first().textContent()) ?? ''
-    const raw = text.match(/din\s+([\d.]+)\s+intervenții/)?.[1] ?? ''
+    if (!listed) return null
+    const countLine = page.getByText(/din\s+[\d.]+\s+(?:de\s+)?intervenții/).first()
+    await expect(countLine).toBeVisible()
+    const text = (await countLine.textContent()) ?? ''
+    const raw = text.match(/din\s+([\d.]+)\s+(?:de\s+)?intervenții/)?.[1] ?? ''
     return Number(raw.replace(/\./g, ''))
   }
 

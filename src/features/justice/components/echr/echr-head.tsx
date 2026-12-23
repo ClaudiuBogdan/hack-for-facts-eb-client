@@ -32,7 +32,7 @@ function YearMenu({ snapshot, year, onYear }: { readonly snapshot: EchrSnapshot;
         <MonoLabel id={captionId} className="block px-2 text-muted-foreground">
           {t`Anul hotărârii`}
         </MonoLabel>
-        <div className="mt-1 grid grid-cols-3 gap-1">
+        <div className="mt-1 grid max-h-[min(60vh,22rem)] grid-cols-3 gap-1 overflow-y-auto">
           {[...yearsOf(snapshot)].reverse().map((option) => (
             <button
               key={option}

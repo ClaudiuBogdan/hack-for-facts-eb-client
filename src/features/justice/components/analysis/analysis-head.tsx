@@ -7,8 +7,9 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { cn } from '@/lib/utils'
 import { filterCount, sourceOf, toggled, type LevelKey, type Question } from '../../lib/analysis-model'
-import { freshnessText } from '../../lib/analysis-notes'
+import { archiveText } from '../../lib/analysis-notes'
 import { headlineOf, headlineText, unsaidChips, type PhraseRole } from '../../lib/analysis-text'
+import { PortalMoveNote } from '../portal-move-note'
 import { AddFilter, LINK, NotesMarker, QuestionsMenu, ShareIcon, YearMenu } from './analysis-controls'
 
 /**
@@ -89,7 +90,8 @@ function Headline({ question, onChange, onFilters }: { readonly question: Questi
 export function AnalysisHead({ question, onChange, onFilters }: { readonly question: Question; readonly onChange: Change; readonly onFilters: (opener: HTMLElement) => void }) {
   const chips = unsaidChips(question)
   const count = filterCount(question)
-  const fresh = freshnessText(sourceOf(question))
+  const source = sourceOf(question)
+  const fresh = archiveText(source)
   return (
     <section className="relative border-b" aria-labelledby="justice-analysis-title">
       <TwoLayerLattice idPrefix="justice-analysis-head" />
@@ -107,15 +109,16 @@ export function AnalysisHead({ question, onChange, onFilters }: { readonly quest
             </span>
           </MonoLabel>
           <div className="flex items-center gap-4">
-            <span className="hidden text-xs text-muted-foreground sm:inline">{fresh}</span>
+            {fresh ? <span className="hidden text-xs text-muted-foreground sm:inline">{fresh}</span> : null}
             <span className="flex items-center gap-2">
               <MonoLabel className="sr-only text-muted-foreground sm:not-sr-only">{t`Anul`}</MonoLabel>
               <YearMenu question={question} onChange={onChange} />
             </span>
           </div>
         </div>
-        <p className="mt-2 text-right text-xs text-muted-foreground sm:hidden">{fresh}</p>
+        {fresh ? <p className="mt-2 text-right text-xs text-muted-foreground sm:hidden">{fresh}</p> : null}
         <Headline question={question} onChange={onChange} onFilters={onFilters} />
+        {source === 'iccj' ? null : <PortalMoveNote className="mt-4 max-w-3xl" />}
         {chips.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-2" aria-label={t`Filtre aplicate`}>
             {chips.map((chip) => (
