@@ -178,7 +178,20 @@ describe('LegislationActFinder', () => {
       expect(await openNotes()).toHaveTextContent(/Motor de căutare: postgres/)
     })
 
-    it('shows the act the status gate hid, from the resolver alone', async () => {
+    it('says since when and by which law the act is repealed, between its name and its description', async () => {
+      const { fetchLegalSearch } = await import('../api/legal-search-api')
+      const { resolveLegalActs } = await import('../api/legal-resolve-api')
+      const hit = actHit('50717', 'Legea nr. 50/1991', 'lege', 'parlamentul')
+      vi.mocked(fetchLegalSearch).mockResolvedValueOnce(answer([{ ...hit, act: { ...hit.act, status: 'abrogat' }, description: 'Autorizarea construcțiilor.', repeal: { from: '2026-08-25', by: { actId: '2861289', name: 'Legea nr. 169/2026' } } }]))
+      vi.mocked(resolveLegalActs).mockResolvedValueOnce([{ ...LAW, value: '50717', label: 'Legea nr. 50/1991', hint: 'abrogat' }])
+      render(<LegislationActFinder search={{ q: 'Legea nr. 50 din 29 iulie 1991' }} />)
+
+      const card = (await screen.findByRole('heading', { name: 'Legea nr. 50/1991' })).closest('section') as HTMLElement
+      expect(card).toHaveTextContent(/Abrogat.*Din August 25, 2026, prin Legea nr\. 169\/2026\..*Autorizarea construcțiilor\./)
+      expect(within(card).getByRole('link', { name: 'Legea nr. 169/2026' })).toHaveAttribute('href', '/legislation/acts/2861289')
+    })
+
+    it('shows an act the search did not find, from the resolver alone', async () => {
       const { resolveLegalActs } = await import('../api/legal-resolve-api')
       vi.mocked(resolveLegalActs).mockResolvedValueOnce([{ ...LAW, value: '777', label: 'Legea nr. 9999/2020', hint: 'abrogat' }])
       render(<LegislationActFinder search={{ q: 'Legea 9999/2020' }} />)
@@ -391,17 +404,49 @@ describe('LegislationActFinder', () => {
   it('says so when a citation finds nothing, and offers the historical widening', async () => {
     render(<LegislationActFinder search={{ q: 'Legea 9999/2020' }} />)
 
-    expect(await screen.findByRole('heading', { name: 'Niciun act găsit pentru citarea „Legea 9999/2020"' })).toBeInTheDocument()
-    // A repealed act is the likeliest reason a citation zeroes out: the retry is one click, with the same query.
+    // Missing from our data, never a law that does not exist; a number alone finds repealed acts too (server 07c321c5).
+    expect(await screen.findByRole('heading', { name: 'Nu am găsit „Legea 9999/2020" în datele noastre' })).toBeInTheDocument()
+    expect(screen.getByText('Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Caută pe Portalul Legislativ' })).toHaveAttribute('href', 'https://legislatie.just.ro')
+    expect(screen.queryByText(/nu sunt incluse implicit/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Caută și în actele abrogate sau ieșite din vigoare/ }))
     expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/legislation/search', search: { q: 'Legea 9999/2020', ...NO_KEYS, historical: true } }))
+  })
+
+  it('says a number is not in our data above the acts its words found', async () => {
+    const { fetchLegalSearch } = await import('../api/legal-search-api')
+    vi.mocked(fetchLegalSearch).mockResolvedValueOnce(answer([actHit('5', 'Rectificare nr. 393/2004', 'rectificare', 'guvernul')]))
+    render(<LegislationActFinder search={{ q: 'legea 393/2004' }} />)
+
+    const heading = await screen.findByRole('heading', { name: 'Nu am găsit „legea 393/2004" în datele noastre' })
+    expect(screen.getByText(/actul poate exista, dar lipsește de aici\. Mai jos sunt acte găsite după cuvinte\.$/)).toBeInTheDocument()
+    expect(heading.compareDocumentPosition(screen.getByRole('link', { name: 'Rectificare nr. 393/2004' }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('does not say it when the resolver failed: the act may be here', async () => {
+    const { fetchLegalSearch } = await import('../api/legal-search-api')
+    const { resolveLegalActs } = await import('../api/legal-resolve-api')
+    vi.mocked(resolveLegalActs).mockRejectedValueOnce(new Error('down'))
+    vi.mocked(fetchLegalSearch).mockResolvedValueOnce(answer([]))
+    render(<LegislationActFinder search={{ q: 'legea 393/2004' }} />)
+
+    expect(await screen.findByRole('heading', { name: 'Niciun act găsit pentru citarea „legea 393/2004"' })).toBeInTheDocument()
+    expect(screen.getByText('Verifică numărul și anul actului, de exemplu „Legea 98/2016".')).toBeInTheDocument()
+    expect(screen.queryByText(/în datele noastre/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a filter', { q: 'Legea 9999/2020', tip: 'lege' }],
+    ['words around the number', { q: 'Legea bugetului nr. 9999/2020' }],
+  ])('says repealed acts are left out of a citation asked with %s', async (_what, search) => {
+    render(<LegislationActFinder search={search} />)
+    expect(await screen.findByText(/^Actele abrogate sau ieșite din vigoare nu sunt incluse implicit\. Verifică și numărul/)).toBeInTheDocument()
   })
 
   it('widens to historical acts when the address says so (the old link)', async () => {
     const { fetchLegalSearch } = await import('../api/legal-search-api')
     render(<LegislationActFinder search={{ q: 'legea 571/2003', historical: true }} />)
 
-    // The repealed 2003 fiscal code is served ONLY under the widening.
     expect(await screen.findByRole('link', { name: 'CODUL FISCAL din 22 decembrie 2003' })).toHaveAttribute('href', '/legislation/acts/187041')
     expect(vi.mocked(fetchLegalSearch)).toHaveBeenCalledWith('legea 571/2003', expect.objectContaining({ historical: true }))
     // The widening reads as a filter the reader can remove.
@@ -727,12 +772,12 @@ describe('LegislationActFinder', () => {
     it('says it is searching over the last empty answer, never its sentence for the new query (F2)', async () => {
       const { fetchLegalSearch } = await import('../api/legal-search-api')
       const { rerender } = render(<LegislationActFinder search={{ q: 'Legea 9999/2020' }} />)
-      await screen.findByRole('heading', { name: 'Niciun act găsit pentru citarea „Legea 9999/2020"' })
+      await screen.findByRole('heading', { name: 'Nu am găsit „Legea 9999/2020" în datele noastre' })
       // the next answer does not come yet
       vi.mocked(fetchLegalSearch).mockImplementationOnce(() => new Promise(() => {}))
       rerender(<LegislationActFinder search={{ q: 'Legea 53/2003' }} />)
       expect(await screen.findByText('Se caută…')).toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: /Niciun act găsit pentru citarea „Legea 53\/2003"/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: /„Legea 53\/2003"/ })).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: /Legea 9999\/2020/ })).not.toBeInTheDocument()
     })
   })

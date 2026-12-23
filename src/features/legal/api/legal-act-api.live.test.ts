@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/graphql/graphql-client', () => ({
+vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
   graphqlQuery: vi.fn(),
-  GraphQLRequestError: class GraphQLRequestError extends Error {},
 }))
 
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
@@ -76,16 +76,12 @@ describe('fetchLegalActDetailLive', () => {
     graphqlQueryMock.mockReset()
   })
 
-  it('gives the two acts whose repeal was reviewed by hand the repealed status, and no other act', async () => {
-    for (const [actId, served] of [['50717', 'ABROGAT_PARTIAL'], ['158578', 'MODIFICAT'], ['50717', null], ['158578', 'NECUNOSCUT']] as const) {
-      respond({ actId, status: served })
-      expect((await fetchLegalActDetailLive(actId))?.status).toBe('abrogat')
-    }
-    // The badge beside the act in another act's references is the same status.
-    respond({ actId: '2861289', outLinks: { edges: [edge('158578')], totalCount: 1 } })
-    expect((await fetchLegalActDetailLive('2861289'))?.outLinks?.items[0]?.act).toMatchObject({ actId: '158578', status: 'abrogat' })
-    respond({ actId: '66150', status: 'MODIFICAT' })
-    expect((await fetchLegalActDetailLive('66150'))?.status).toBe('modificat')
+  it('reads the repeal a text states, and shows the status as served', async () => {
+    respond({ actId: '50717', status: 'ABROGAT', repeal: { from: '2026-08-25', by: { actId: '2861289', displayCitation: 'Doc nr. 313329', canonical: { den: 'CODUL AMENAJĂRII TERITORIULUI' } } } })
+    expect(await fetchLegalActDetailLive('50717')).toMatchObject({ status: 'abrogat', repeal: { from: '2026-08-25', by: { actId: '2861289', name: 'Legea nr. 169/2026' } } })
+    // An API that does not serve the field, and one that states none: no repeal, the page as before.
+    respond({ actId: '50717', status: 'MODIFICAT' })
+    expect(await fetchLegalActDetailLive('50717')).toMatchObject({ status: 'modificat', repeal: null })
   })
 
   it('keeps a totalCount that came back below the page size', async () => {

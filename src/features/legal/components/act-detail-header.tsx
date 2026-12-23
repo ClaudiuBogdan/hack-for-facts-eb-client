@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils'
 import type { LegalActDetail } from '@/schemas/legal'
 import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { headPublication, originalPortalUrl, webAddress } from '../lib/act-facts'
-import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { formatLegalDate } from '../lib/legal-format'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import {
@@ -18,7 +17,7 @@ import {
   isUnknownStatus,
   unknownStatusReason,
 } from '../lib/legal-vocabulary'
-import { ActReviewedRepeal } from './act-reviewed-repeal'
+import { ActRepealNote } from './act-repeal-line'
 import { LegalStatusBadge } from './legal-status-badge'
 import { ACT_COLUMN, ACT_GRID, ACT_GRID_THREE, ACT_LINK, ACT_TITLE_ID } from './reader/act-page-grid'
 
@@ -163,7 +162,7 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
           {isMock ? <DataStatusBadge status="mock" /> : null}
           {/* What is unknown, and why, in sight: the word alone reads as an error (owner, 22 December 2026). */}
           {isUnknownStatus(act.status) ? <p className="text-sm leading-6 text-muted-foreground">{unknownStatusReason()}</p> : null}
-          <ActReviewedRepeal actId={act.actId} />
+          <ActRepealNote actId={act.actId} repeal={act.repeal} status={act.status} />
           {/* Beside the status, never behind a click, and on an act with no status too: the act's changes may be
               missing all the same (owner, 22 December 2026). */}
           {changesLimit !== null ? (
@@ -253,7 +252,7 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
         {act.dataSource === 'legal_v2' ? (
           <p className="text-xs leading-5">
             {/* The status is out of this line when it is not from there, or is unknown and says why above. */}
-            {act.bridgedFields.length > 0 && (reviewedRepealOf(act.actId) !== null || isUnknownStatus(act.status)) ? (
+            {act.bridgedFields.length > 0 && (!act.bridgedFields.includes('status') || isUnknownStatus(act.status)) ? (
               <Trans>Legăturile și rezumatul provin din corpusul anterior.</Trans>
             ) : act.bridgedFields.length > 0 ? (
               <Trans>

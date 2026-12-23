@@ -2,48 +2,38 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 
 /**
- * Whole repeals the served status does not know yet, each read by two people in the repealing law (owner, 22 December
- * 2026; confirmed by the legislation session). Such an act is shown as repealed and names the law that did it.
- *
- * Temporary: remove this file and its uses (revert the commit that added it) once the API's own status says „Abrogat" for both (LEG-N168).
+ * What the API does not say about a repeal, read by two people in the repealing law (owner, 22 December 2026;
+ * confirmed by the legislation session). The status, the day and the repealing act come from the API
+ * (`act-repeal.ts`).
  */
+
+/**
+ * The number of a repealing law the corpus holds only as another document: 2861289 is „Codul amenajării teritoriului,
+ * urbanismului și construcțiilor", served as „Doc nr. 313329" (https://legislatie.just.ro/Public/DetaliiDocumentAfis/313329).
+ * Remove once the API names the law (LEG-H0EB).
+ */
+const REPEALING_LAW_NAMES: Readonly<Record<string, string>> = { '2861289': 'Legea nr. 169/2026' }
+
+export const repealingLawName = (actId: string): string | null => REPEALING_LAW_NAMES[actId] ?? null
+
 export type ReviewedRepeal = {
-  /** The repealed act (`legalAct.actId`). */
-  readonly actId: string
-  readonly repealedBy: { readonly actId: string; readonly citation: string }
-  /** The gazette day of the repealing law. The day it takes effect is not printed: no source states it. */
-  readonly publishedOn: string
   /** The clause that repeals the act. */
   readonly clause: string
   /** The earlier cases the repealed act still governs, in one sentence. */
   readonly stillGoverns: MessageDescriptor
 }
 
-/** Codul amenajării teritoriului, urbanismului și construcțiilor, Monitorul Oficial nr. 661/2026; in force 15 days after
- * publication (art. 575). Read at https://legislatie.just.ro/Public/DetaliiDocumentAfis/313329. */
-const CODE = {
-  // Its page here is titled „Doc nr. 313329": the site holds the law only as the code's own document.
-  repealedBy: { actId: '2861289', citation: 'Legea nr. 169/2026' },
-  publishedOn: '2026-08-10',
-} as const
-
-const REVIEWED_REPEALS: readonly ReviewedRepeal[] = [
-  {
-    // Legea nr. 50/1991
-    actId: '50717',
-    ...CODE,
+const REVIEWED_REPEALS: Readonly<Record<string, ReviewedRepeal>> = {
+  // Legea nr. 50/1991
+  '50717': {
     clause: 'art. 576 alin. (3) lit. b)',
     stillGoverns: msg`Certificatele de urbanism emise înainte își păstrează valabilitatea, cu reguli tranzitorii (art. 582).`,
   },
-  {
-    // Legea nr. 350/2001
-    actId: '158578',
-    ...CODE,
+  // Legea nr. 350/2001
+  '158578': {
     clause: 'art. 576 alin. (3) lit. a)',
     stillGoverns: msg`Documentațiile de urbanism și de amenajare a teritoriului începute înainte rămân, ca regulă, sub regulile de la data inițierii lor (art. 582).`,
   },
-]
-
-export function reviewedRepealOf(actId: string): ReviewedRepeal | null {
-  return REVIEWED_REPEALS.find((repeal) => repeal.actId === actId) ?? null
 }
+
+export const reviewedRepealOf = (actId: string): ReviewedRepeal | null => REVIEWED_REPEALS[actId] ?? null
