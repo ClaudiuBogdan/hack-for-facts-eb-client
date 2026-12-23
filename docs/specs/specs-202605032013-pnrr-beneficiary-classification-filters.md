@@ -45,7 +45,7 @@ lookup file with only `cui,name` at
 
 The current PNRR dataset used for verification is:
 
-`public/data/pnrr-projects.json`
+the project export of May 2026, no longer kept in this repository
 
 ## Decision
 
@@ -186,7 +186,7 @@ Focused tests were added or updated for:
 - `entityTypes=["national"]` being dropped as an unsupported entity filter.
 - `beneficiaryTypes=["public-company"]` filtering official public companies.
 
-Current dataset checks against `public/data/pnrr-projects.json`:
+Dataset checks against that export:
 
 - All projects: 24,885 rows, 20.826B EUR raw value, 20.052B EUR deduplicated.
 - Public: 16,977 rows, 18.244B EUR raw value, 17.510B EUR deduplicated.

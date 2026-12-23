@@ -23,17 +23,6 @@ vi.mock("@/lib/graphql/graphql-client", async (importOriginal) => ({
   graphqlQuery: vi.fn(),
 }));
 
-// The route must never fall back to the frozen file set or its SEO snapshot.
-vi.mock("@/server/handlers/pnrr-data-proxy", () => {
-  throw new Error("the PNRR route must not load the raw S3 data proxy");
-});
-vi.mock("../seo/pnrr-seo-loader", () => {
-  throw new Error("the PNRR route must not load the legacy SEO loader");
-});
-vi.mock("../workers/pnrr-worker-client", () => {
-  throw new Error("the PNRR route must not start the raw-data worker");
-});
-
 const release = makeFixtureRelease(FIXTURE_RELEASE_ID);
 const money = (amount: string | null) => ({
   factType: "fixture",

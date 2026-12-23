@@ -10,15 +10,9 @@ vi.mock("@/lib/graphql/graphql-client", async (importOriginal) => ({
   graphqlQuery: vi.fn(),
 }));
 
-// The live read path must never reach the frozen file set or its proxy.
-vi.mock("@/server/handlers/pnrr-data-proxy", () => {
-  throw new Error("The live PNRR route must not load the legacy data proxy");
-});
+// The live read path must never reach the legacy overview.
 vi.mock("@/server/handlers/pnrr-overview", () => {
   throw new Error("The live PNRR route must not load the legacy overview");
-});
-vi.mock("../workers/pnrr-worker-client", () => {
-  throw new Error("The live PNRR route must not load the raw-data worker");
 });
 
 const RELEASE_ID = "pnrr-release-v1:mipe-20261015T000000Z";
