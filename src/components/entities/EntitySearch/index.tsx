@@ -30,6 +30,8 @@ interface EntitySearchInputProps {
     renderResultTrailing?: (entity: EntitySearchNode) => ReactNode;
     /** In place of the icon for opening a page, where a press on a result does something else. Decorative. */
     renderResultIcon?: (entity: EntitySearchNode) => ReactNode;
+    /** Up to two lines for a long name in the results, where one line makes them look alike. */
+    wrapResultNames?: boolean;
     /** What the reader typed before this input arrived. */
     initialTerm?: string;
     /** Where the reader's caret or selection was in it (the end of it if unknown). */
@@ -47,6 +49,7 @@ export function EntitySearchInput({
     scrollToTopOnFocus,
     renderResultTrailing,
     renderResultIcon,
+    wrapResultNames,
     initialTerm,
     inputRef: suppliedInputRef,
     initialSelection,
@@ -177,6 +180,7 @@ export function EntitySearchInput({
                                     selectionBehavior={selectionBehavior}
                                     trailingContent={renderResultTrailing?.(entity)}
                                     icon={renderResultIcon?.(entity)}
+                                    wrapName={wrapResultNames}
                                     onClick={(e) => {
                                         // Allow browser default for new-tab/window gestures
                                         if (e.metaKey || e.ctrlKey) {

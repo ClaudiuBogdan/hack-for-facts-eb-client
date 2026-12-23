@@ -126,6 +126,16 @@ describe('GroupEditor: the search', () => {
   })
 })
 
+describe('GroupEditor: the names in the results', () => {
+  it.each(['page', 'sheet'] as const)('have two lines in the %s: cut to one, on a phone, they look alike', async (layout) => {
+    const { user, field } = await setup(createDraft(), layout)
+
+    await user.type(field, 'apahida')
+
+    expect(await screen.findByText('COMUNA APAHIDA')).toHaveClass('line-clamp-2')
+  })
+})
+
 describe('GroupEditor: the field and the keyboard', () => {
   const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
   /** The media queries that match: a narrow screen, a finger. */

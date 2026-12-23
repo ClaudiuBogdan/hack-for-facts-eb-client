@@ -110,7 +110,7 @@ describe('SearchResultItem', () => {
     is_uat: false,
     uat: { name: 'GALAUTAS', county_name: 'HARGHITA' },
   }
-  const renderRow = (props: { icon?: React.ReactNode; isActive?: boolean } = {}) => {
+  const renderRow = (props: { icon?: React.ReactNode; isActive?: boolean; wrapName?: boolean } = {}) => {
     currentSearchState = {}
     const { container } = render(
       <ul>
@@ -221,5 +221,12 @@ describe('SearchResultItem', () => {
   it('keeps a long name inside its column, so it ends in „…"', () => {
     const row = renderRow()
     expect(row.querySelector('.truncate')).toHaveClass('max-w-full')
+  })
+
+  it('gives a long name two lines when asked, still inside its column', () => {
+    renderRow({ wrapName: true })
+    const name = screen.getByText(longName.name)
+    expect(name).toHaveClass('line-clamp-2', 'break-words', 'max-w-full')
+    expect(name).not.toHaveClass('truncate')
   })
 })

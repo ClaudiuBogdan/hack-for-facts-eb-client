@@ -66,7 +66,7 @@ Ready-made groups; „Adaugă într-un grup" on an institution's page (that page
 
 ## Added on 23 December
 
-Four improvements the owner chose after the final reviews:
+Five improvements the owner chose after the final reviews:
 
 - **The shared field speaks the page's language.** „Se caută…", „Nicio instituție găsită pentru …" and „Căutarea nu a răspuns. Încearcă
   din nou." on every page that has it; a long name ends in „…".
@@ -76,4 +76,5 @@ Four improvements the owner chose after the final reviews:
   leaves the site. Back and Forward are undone by the sheet itself: the router's own undoing is one step forward, whatever was pressed.
 - **A plus sign in the editor's results**, a check mark for an institution already in the group. Other pages keep the icon for
   opening a page.
+- **Two lines for a long name in the editor's results** (page and sheet), then „…"; the other pages keep one line.
 - **No data notice on `/entities/group`,** which shows no figure. A group's own page keeps it.

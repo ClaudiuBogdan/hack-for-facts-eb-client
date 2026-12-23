@@ -17,10 +17,12 @@ interface SearchResultItemProps {
     trailingContent?: ReactNode;
     /** In place of the icon for opening a page; decorative, at its size and in its place. */
     icon?: ReactNode;
+    /** A long name takes up to two lines before its „…"; otherwise one. */
+    wrapName?: boolean;
 }
 
 export const SearchResultItem = forwardRef<HTMLAnchorElement, SearchResultItemProps>(
-    function SearchResultItem({ entity, isActive, id, selectionBehavior, onClick, trailingContent, icon }, ref) {
+    function SearchResultItem({ entity, isActive, id, selectionBehavior, onClick, trailingContent, icon, wrapName }, ref) {
         const currentSearch = useSearch({ strict: false }) as Record<string, unknown>;
         const destination = buildEntitySelectionPath({
             cui: entity.cui,
@@ -50,7 +52,9 @@ export const SearchResultItem = forwardRef<HTMLAnchorElement, SearchResultItemPr
                     <div className="flex justify-between items-center">
                         <div className="flex flex-col items-start mr-4 min-w-0">
                             <div className={cn(
-                                "font-semibold text-slate-800 dark:text-slate-100 transition-colors truncate max-w-full",
+                                "font-semibold text-slate-800 dark:text-slate-100 transition-colors",
+                                wrapName ? "line-clamp-2 break-words" : "truncate",
+                                "max-w-full",
                                 isActive ? "text-primary dark:text-primary-focus" : "group-hover:text-primary"
                             )}>
                                 {entity.name}

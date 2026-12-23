@@ -179,6 +179,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
               renderResultTrailing={(entity) => (inGroup.has(entity.cui) ? <span className="whitespace-nowrap text-xs text-muted-foreground">{t`În grup`}</span> : null)}
               // A press adds; it opens no page.
               renderResultIcon={(entity) => (inGroup.has(entity.cui) ? <Check /> : <Plus />)}
+              wrapResultNames
             />
           </div>
           <p className="text-sm text-muted-foreground">{draft === unchangedByPaste ? nothingNew : t`Poți lipi și o listă de CUI-uri.`}</p>

@@ -69,3 +69,15 @@ describe('EntitySearchInput: the icon of a result', () => {
     expect(document.querySelector('.lucide-external-link')).toBeNull()
   })
 })
+
+describe('EntitySearchInput: the name of a result', () => {
+  it('has one line', async () => {
+    await type('cluj')
+    for (const { name } of [CLUJ, APAHIDA]) expect(await screen.findByText(name)).toHaveClass('truncate')
+  })
+
+  it('has two in every result, when the caller asks for them', async () => {
+    await type('cluj', { wrapResultNames: true })
+    for (const { name } of [CLUJ, APAHIDA]) expect(await screen.findByText(name)).toHaveClass('line-clamp-2')
+  })
+})
