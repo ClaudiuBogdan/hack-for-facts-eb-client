@@ -1700,7 +1700,7 @@ export function mapMemberProfile(raw: {
     // The EXACT control-item count, so the tab can say how much it is showing.
     writtenQuestionsTotal: raw.controlItems.total,
     interestDeclarations,
-    // electionResult / portrait are not on the live surface (server gap).
+    // The portrait is not on the live surface (server gap).
   });
 }
 

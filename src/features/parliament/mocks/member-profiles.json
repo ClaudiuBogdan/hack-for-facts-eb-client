@@ -76,14 +76,6 @@
         "registeredAt": "2025-01-10T00:00:00+03:00"
       }
     ],
-    "electionResult": {
-      "electionDate": "2024-12-01T00:00:00+03:00",
-      "electionName": "Alegerile parlamentare din 2024",
-      "votesReceived": 42180,
-      "votesSharePercent": 34.2,
-      "elected": true,
-      "constituency": "Buzău"
-    },
     "officialPortraitUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
     "officialPortraitCaption": "Portret oficial — Camera Deputaților, legislatura 2024–2028."
   },
@@ -114,14 +106,6 @@
         "registeredAt": "2024-12-20T00:00:00+03:00"
       }
     ],
-    "electionResult": {
-      "electionDate": "2024-12-01T00:00:00+03:00",
-      "electionName": "Alegerile parlamentare din 2024",
-      "votesReceived": 98240,
-      "votesSharePercent": 28.7,
-      "elected": true,
-      "constituency": "București"
-    },
     "officialPortraitUrl": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80",
     "officialPortraitCaption": "Portret oficial — Senatul României, legislatura 2024–2028."
   }
