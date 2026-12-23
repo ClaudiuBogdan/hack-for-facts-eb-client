@@ -9,7 +9,7 @@ import {
   formatMemberMandatePeriod,
   formatMemberName,
 } from "../lib/formatting";
-import { memberElection } from "../lib/member-election";
+import { holdsMinoritySeat, memberElection } from "../lib/member-election";
 import { useParliamentLocale } from "../hooks/use-parliament-locale";
 import {
   memberDetailNoticeClassName,
@@ -44,6 +44,7 @@ export function MemberOverviewTab({ member }: Props) {
   );
   const groupColor = groupColors[member.groupId] ?? PARLIAMENT_GROUP_FALLBACK_COLOR;
   const county = member.judetName;
+  const minority = holdsMinoritySeat(member);
   // One whole line per chamber and tense: "Fost " + a role is a Romanian construction, not a translatable one.
   const representation =
     member.chamber === "camera"
@@ -53,6 +54,11 @@ export function MemberOverviewTab({ member }: Props) {
       : isFormer
         ? t`Fost senator ales pentru circumscripția ${county}`
         : t`senator ales pentru circumscripția ${county}`;
+  const seat = {
+    label: t`Reprezentare`,
+    footerLeft: mandatePeriod,
+    footerRight: <MemberProfileChamberBadge chamber={member.chamber} />,
+  };
 
   return (
     <div className="space-y-8">
@@ -67,7 +73,7 @@ export function MemberOverviewTab({ member }: Props) {
 
       <aside className={memberDetailNoticeClassName}>
         <p>
-          <Trans>
+          {minority ? <Trans>Componența grupurilor parlamentare se poate modifica între legislaturi.</Trans> : <Trans>
             Circumscripțiile electorale și componența grupurilor parlamentare se
             pot modifica între legislaturi. Pentru context legislativ, consultă{" "}
             <Link
@@ -78,7 +84,7 @@ export function MemberOverviewTab({ member }: Props) {
               lista membrilor din {county}
             </Link>
             .
-          </Trans>
+          </Trans>}
         </p>
       </aside>
 
@@ -95,15 +101,21 @@ export function MemberOverviewTab({ member }: Props) {
         </div>
 
         <div className="space-y-8">
-          <MemberProfileCareerCard
-            label={t`Reprezentare`}
-            title={member.judetName}
-            subtitle={representation}
-            footerLeft={mandatePeriod}
-            footerRight={<MemberProfileChamberBadge chamber={member.chamber} />}
-            to="/parlament/grupuri"
-            search={{ judet: member.judetSlug }}
-          />
+          {minority ? (
+            <MemberProfileCareerCard
+              {...seat}
+              title={t`Minoritățile naționale`}
+              subtitle={t`Mandat acordat la nivel național, nu într-un județ`}
+            />
+          ) : (
+            <MemberProfileCareerCard
+              {...seat}
+              title={county}
+              subtitle={representation}
+              to="/parlament/grupuri"
+              search={{ judet: member.judetSlug }}
+            />
+          )}
 
           <MemberProfileCareerCard
             label={t`Afiliere la grup parlamentar`}
