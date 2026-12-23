@@ -8,6 +8,7 @@ import { NO_NAMES, type DirectPurchase, type DpContext } from '../../lib/direct-
 import { mapReleasePurchase } from '../../lib/direct-purchase-release'
 import { REASONS, RELEASE_CASES, SERVED_TEXT, rawReleaseDetail, rawReleaseItem, servedItemText } from '../../lib/direct-purchase-release.fixture'
 import type { RawDaPurchaseDetail } from '../../api/graphql/procurement-da-release-queries'
+import type { SupplierOwnPage } from '../../lib/supplier-own-page'
 import { ProcurementDirectPurchasePage } from './procurement-direct-purchase-page'
 
 /**
@@ -37,20 +38,21 @@ vi.mock('../../api/procurement-direct-purchase-api', () => ({
   fetchDirectPurchase: vi.fn(() => new Promise(() => undefined)),
   fetchDirectPurchaseContext: vi.fn(() => new Promise(() => undefined)),
 }))
+vi.mock('../../api/procurement-supplier-own-page', () => ({ fetchSupplierOwnPage: vi.fn(() => new Promise(() => undefined)) }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
 /** The page's markup, tags and all: where its links go. */
-function markup(purchase: DirectPurchase | null, context?: DpContext | null): string {
+function markup(purchase: DirectPurchase | null, context?: DpContext | null, supplierOwnPage?: SupplierOwnPage): string {
   const id = purchase?.id ?? 'missing'
   return renderToStaticMarkup(
     <QueryClientProvider client={createTestQueryClient()}>
-      <ProcurementDirectPurchasePage id={id} initialData={{ id, purchase, context }} />
+      <ProcurementDirectPurchasePage id={id} initialData={{ id, purchase, context, supplierOwnPage }} />
     </QueryClientProvider>,
   )
 }
 
-function html(purchase: DirectPurchase | null, context?: DpContext | null): string {
-  return markup(purchase, context)
+function html(purchase: DirectPurchase | null, context?: DpContext | null, supplierOwnPage?: SupplierOwnPage): string {
+  return markup(purchase, context, supplierOwnPage)
     .replace(/<!-- -->/g, '')
     .replace(/<[^>]+>/g, ' ')
     // Every white space, the no-break space between a figure and its unit included.
@@ -379,13 +381,41 @@ describe('direct acquisitions release 1 — D6', () => {
 })
 
 describe('direct acquisitions release 1 — suppliers shown masked or by code (root, 24 November 2026; PROC-KR9T)', () => {
-  const supplierHrefs = (page: string) => [...page.matchAll(/href="(\/(?:procurement\/suppliers|companies)\/[^"]*)"/gu)].map((match) => match[1])
+  const supplierHrefs = (page: string) => [...page.matchAll(/href="(\/(?:procurement\/suppliers|companies|entities|ngos)\/[^"]*)"/gu)].map((match) => match[1])
 
   it('a company with a party id: its name links to its procurement page and its company page, and its history is read', () => {
     const purchase = mapReleasePurchase(RELEASE_CASES.countedAsReported(), NO_NAMES)
-    const page = markup(purchase, dpContext())
+    const page = markup(purchase, dpContext(), 'company')
     expect(supplierHrefs(page)).toEqual(expect.arrayContaining(['/procurement/suppliers/14837428', '/companies/14837428']))
     expect(html(purchase, dpContext())).toContain('Din 2019 încoace, au fost 17 achiziții directe între ele')
+  })
+
+  /** The supplier's block in the context band: its heading, its text and where its links go. */
+  const supplierBlock = (supplierOwnPage?: SupplierOwnPage) => {
+    const page = markup(mapReleasePurchase(RELEASE_CASES.countedAsReported(), NO_NAMES), dpContext(), supplierOwnPage)
+    const block = page.slice(page.lastIndexOf('<div class="border-t pt-4">'))
+    return { hrefs: supplierHrefs(block), text: block.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }
+  }
+
+  it.each([
+    ['company', 'Firma', '/companies/14837428', 'Firma'],
+    ['institution', 'Furnizorul', '/entities/14837428', 'Instituția'],
+    ['ngo', 'Furnizorul', '/ngos/14837428', 'Organizația'],
+  ] as const)('a supplier the site has a page about as %s: headed „%s", linked to %s as „%s"', (kind, heading, href, label) => {
+    const { hrefs, text } = supplierBlock(kind)
+    expect(text.startsWith(`${heading} `)).toBe(true)
+    expect(hrefs).toEqual(['/procurement/suppliers/14837428', '/procurement/suppliers/14837428', href])
+    expect(text.endsWith(`Vânzările firmei ${label}`)).toBe(true)
+  })
+
+  it.each([
+    ['none of these', 'none' as const],
+    ['not read yet, or its read failed', undefined],
+  ])('a supplier with no page of its own (%s): its sales are its only link', (_case, supplierOwnPage) => {
+    const { hrefs, text } = supplierBlock(supplierOwnPage)
+    expect(text.startsWith('Furnizorul ')).toBe(true)
+    expect(hrefs).toEqual(['/procurement/suppliers/14837428', '/procurement/suppliers/14837428'])
+    expect(text.endsWith('Vânzările firmei')).toBe(true)
   })
 
   it('a masked person and a code alone, with a party id: said with the code, never linked; their history with the buyer is read', () => {
@@ -394,8 +424,9 @@ describe('direct acquisitions release 1 — suppliers shown masked or by code (r
       { displayKind: 'code_only', partyId: 'p-c', name: null, fiscalCode: '30111223' },
     ]) {
       const purchase = mapReleasePurchase(rawReleaseDetail({ supplier }), NO_NAMES)
-      const page = markup(purchase, dpContext())
-      const text = html(purchase, dpContext())
+      // Even a page found for the code is not linked.
+      const page = markup(purchase, dpContext(), 'company')
+      const text = html(purchase, dpContext(), 'company')
       expect(text).toContain(supplier.name ?? 'Nume nepublicat')
       expect(text).toContain(`CUI ${supplier.fiscalCode}`)
       expect(supplierHrefs(page)).toEqual([])
@@ -412,8 +443,8 @@ describe('direct acquisitions release 1 — suppliers shown masked or by code (r
     ]) {
       const purchase = mapReleasePurchase(rawReleaseDetail({ supplier }), NO_NAMES)
       // Even a context handed to the page is not shown: there is none to read for it.
-      const page = markup(purchase, dpContext())
-      const text = html(purchase, dpContext())
+      const page = markup(purchase, dpContext(), 'company')
+      const text = html(purchase, dpContext(), 'company')
       expect(text).toContain(supplier.name ?? 'Nume nepublicat')
       expect(text).toContain(`CUI ${supplier.fiscalCode}`)
       expect(supplierHrefs(page)).toEqual([])

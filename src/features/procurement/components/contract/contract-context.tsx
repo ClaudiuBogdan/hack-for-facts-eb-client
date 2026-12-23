@@ -175,6 +175,7 @@ function PartyBlock({ sheet, role }: { readonly sheet: ContractSheet; readonly r
                 <Trans>Vânzările firmei</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
+              {/* Hidden with its page (`legacy-pages.ts`). Before it returns: only a company has this page, so decide the link as a direct purchase does (`supplier-own-page.ts`). */}
               <Link to="/companies/$cui" params={{ cui: party.cui }} className={OUT_LINK}>
                 <Trans>Firma</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />

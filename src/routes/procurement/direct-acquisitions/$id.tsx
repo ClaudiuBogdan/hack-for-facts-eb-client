@@ -11,7 +11,7 @@ import { procurementDirectPurchaseKeys } from '@/features/procurement/lib/direct
 import { buildDirectPurchaseDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 
 /**
- * One direct purchase. The purchase and its context are read on the server
+ * One direct purchase. The purchase, its context and the supplier's own page are read on the server
  * (kept there ten minutes, under a deadline — see
  * `procurement-direct-purchase-ssr.ts`) and seed the page's queries; on a
  * client-side navigation the loader starts the purchase's read and returns at
@@ -49,7 +49,7 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
     // A release id while the release is off: not available yet — no 404, and (no purchase) not kept.
     return read
   },
-  // A render with a failed or partial read is served once and read again, never cached for everyone; a purchase with no context to read (`null`) is whole without one.
+  // A render with a failed or partial read is served once and read again, never cached for everyone; a purchase with no context to read (`null`) is whole without one, and so is one whose supplier's page was not read.
   headers: ({ loaderData }) =>
     // D6: a render whose publication is unknown is kept nowhere.
     !loaderData?.purchase || loaderData.purchase.partial || loaderData.context === undefined || loaderData.context?.partial || !loaderData.disclosure

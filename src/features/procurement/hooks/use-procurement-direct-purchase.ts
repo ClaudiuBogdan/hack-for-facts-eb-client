@@ -3,14 +3,16 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { DaReleaseOffError, fetchPurchaseForPage } from '../api/procurement-da-release-api'
 import { shouldRetryQuery } from '@/lib/queryClient'
 import { fetchDirectPurchaseContext } from '../api/procurement-direct-purchase-api'
+import { fetchSupplierOwnPage } from '../api/procurement-supplier-own-page'
 import { contextInputOf, type DirectPurchase, type DpContext } from '../lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '../lib/direct-purchase-keys'
+import { supplierOwnPageCodeOf, type SupplierOwnPage } from '../lib/supplier-own-page'
 
 /**
- * A direct purchase page's reads: the purchase, and its context once the
- * purchase names the two parties — each its own query, so a failed context
- * leaves the purchase standing. The route loader reads both on the server
- * and seeds them here.
+ * A direct purchase page's reads: the purchase, its context once the
+ * purchase names the two parties, and the supplier's own page once it names
+ * the supplier — each its own query, so a failed one leaves the purchase
+ * standing. The route loader reads them on the server and seeds them here.
  */
 
 
@@ -41,6 +43,18 @@ export function procurementDirectPurchaseContextQueryOptions(purchase: DirectPur
   })
 }
 
+export function procurementSupplierOwnPageQueryOptions(purchase: DirectPurchase, initialData?: SupplierOwnPage) {
+  const code = supplierOwnPageCodeOf(purchase.supplier)
+  return queryOptions({
+    queryKey: procurementDirectPurchaseKeys.supplierOwnPage(purchase.id),
+    queryFn: ({ signal }) => (code ? fetchSupplierOwnPage(code, signal) : Promise.resolve('none' as const)),
+    // D6: this read sends the purchase's supplier code: kept only while shown.
+    ...DA_QUERY_CACHE,
+    enabled: code !== null,
+    ...(initialData ? { initialData } : {}),
+  })
+}
+
 export function useProcurementDirectPurchase(id: string, initialData?: DirectPurchase | null) {
   return useQuery(procurementDirectPurchaseQueryOptions(id, initialData))
 }
@@ -48,4 +62,10 @@ export function useProcurementDirectPurchase(id: string, initialData?: DirectPur
 /** Called once the purchase is read: the context needs its parties and dates, and waits (disabled) without them. */
 export function useProcurementDirectPurchaseContext(purchase: DirectPurchase, initialData?: DpContext) {
   return useQuery(procurementDirectPurchaseContextQueryOptions(purchase, initialData))
+}
+
+/** The page the site has about the purchase's supplier; undefined while it is read, when the read failed, and for a supplier never linked (a cached answer included). */
+export function useProcurementSupplierOwnPage(purchase: DirectPurchase, initialData?: SupplierOwnPage): SupplierOwnPage | undefined {
+  const { data } = useQuery(procurementSupplierOwnPageQueryOptions(purchase, initialData))
+  return supplierOwnPageCodeOf(purchase.supplier) === null ? undefined : data
 }

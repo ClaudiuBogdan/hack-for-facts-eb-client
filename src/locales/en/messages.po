@@ -50180,6 +50180,7 @@ msgid "organizarea instituțiilor"
 msgstr "organisation of institutions"
 
 #: src/features/ngos/registry/components/registry-answer.tsx:339
+#: src/features/procurement/components/direct-purchase/direct-purchase-context.tsx:255
 msgid "Organizația"
 msgstr "Organisation"
 

@@ -25,6 +25,7 @@ vi.mock('../../api/procurement-direct-purchase-api', () => ({
   fetchDirectPurchase: vi.fn(() => new Promise(() => undefined)),
   fetchDirectPurchaseContext: vi.fn(() => new Promise(() => undefined)),
 }))
+vi.mock('../../api/procurement-supplier-own-page', () => ({ fetchSupplierOwnPage: vi.fn(() => new Promise(() => undefined)) }))
 vi.mock('../../api/procurement-da-release-api', () => ({ fetchPurchaseForPage: vi.fn(() => new Promise(() => undefined)) }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
