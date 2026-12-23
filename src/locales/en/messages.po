@@ -94,8 +94,8 @@ msgstr "— seats"
 msgid ", actualizată {0}"
 msgstr ", updated {0}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:145
-#: src/features/parliament/components/parliament-stenograme-page.tsx:347
+#: src/features/parliament/components/parliament-stenograme-page.tsx:163
+#: src/features/parliament/components/parliament-stenograme-page.tsx:367
 msgid ", cele mai recente primele"
 msgstr ", most recent first"
 
@@ -118,7 +118,7 @@ msgstr ", data loaded on {loadedText}"
 msgid ", date până în {0}"
 msgstr ", data through {0}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:346
+#: src/features/parliament/components/parliament-stenograme-page.tsx:366
 msgid ", din toți anii"
 msgstr ", from all years"
 
@@ -962,7 +962,7 @@ msgid "{0, plural, one {Încă un grup} few {Alte # grupuri} other {Alte # de gr
 msgstr "{0, plural, one {One more group} other {# other groups}}"
 
 #. placeholder {0}: first.total
-#: src/features/parliament/components/parliament-stenograme-page.tsx:345
+#: src/features/parliament/components/parliament-stenograme-page.tsx:365
 msgid "{0, plural, one {intervenție} few {intervenții} other {de intervenții}}"
 msgstr "{0, plural, one {speech} other {speeches}}"
 
@@ -1174,7 +1174,7 @@ msgid "{0, plural, one {Raportat de {reported} dintr-o firmă cu bilanț} few {R
 msgstr "{0, plural, one {Reported by {reported} of one company with a statement} other {Reported by {reported} of # companies with a statement}}"
 
 #. placeholder {0}: first.total
-#: src/features/parliament/components/parliament-stenograme-page.tsx:144
+#: src/features/parliament/components/parliament-stenograme-page.tsx:162
 msgid "{0, plural, one {ședință} few {ședințe} other {de ședințe}}"
 msgstr "{0, plural, one {sitting} other {sittings}}"
 
@@ -5527,7 +5527,7 @@ msgstr "{total, plural, one {At least half have the same value ({median}). {othe
 msgid "{total, plural, one {At least half of the values above zero have the same value ({median}). {others} has another.} other {At least half of the values above zero have the same value ({median}). {others} have another.}}"
 msgstr "{total, plural, one {At least half of the values above zero have the same value ({median}). {others} has another.} other {At least half of the values above zero have the same value ({median}). {others} have another.}}"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:138
+#: src/features/parliament/components/member-interventii-tab.tsx:141
 msgid "{total, plural, one {intervenție} few {intervenții} other {de intervenții}}"
 msgstr "{total, plural, one {speech} other {speeches}}"
 
@@ -6672,11 +6672,11 @@ msgstr "2004, round 1"
 msgid "2004, turul 2"
 msgstr "2004, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:472
+#: src/features/elections/place/components/place-page.tsx:473
 msgid "2019"
 msgstr "2019"
 
-#: src/features/elections/place/components/place-page.tsx:463
+#: src/features/elections/place/components/place-page.tsx:464
 msgid "2019, turul 2 · 24 noiembrie"
 msgstr "2019, round 2 · 24 November"
 
@@ -6704,19 +6704,19 @@ msgstr "2020: {0}; national minorities left out"
 msgid "2020: nu e în date"
 msgstr "2020: not in the data"
 
-#: src/features/elections/place/components/place-page.tsx:471
+#: src/features/elections/place/components/place-page.tsx:472
 msgid "2024"
 msgstr "2024"
 
-#: src/features/elections/place/components/place-page.tsx:462
+#: src/features/elections/place/components/place-page.tsx:463
 msgid "2024, turul 1 · 24 noiembrie (anulat)"
 msgstr "2024, round 1 · 24 November (annulled)"
 
-#: src/features/elections/place/components/place-page.tsx:461
+#: src/features/elections/place/components/place-page.tsx:462
 msgid "2025, turul 1 · 4 mai"
 msgstr "2025, round 1 · 4 May"
 
-#: src/features/elections/place/components/place-page.tsx:460
+#: src/features/elections/place/components/place-page.tsx:461
 msgid "2025, turul 2 · 18 mai"
 msgstr "2025, round 2 · 18 May"
 
@@ -8581,7 +8581,7 @@ msgstr "The activity declared in the {year} financial statements. No clear field
 msgid "Activitatea în plen pe zile"
 msgstr "Plenary activity by day"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:231
+#: src/features/parliament/components/member-interventii-tab.tsx:240
 msgid "Activitatea în plen pe zile ({year})"
 msgstr "Plenary activity by day ({year})"
 
@@ -9347,7 +9347,7 @@ msgid "Afișate {loadedCount} din {groupCount} părți — derulează sau apasă
 msgstr "Parts shown: {loadedCount} of {groupCount} — scroll or press for the rest."
 
 #. placeholder {0}: speeches.length
-#: src/features/parliament/components/member-interventii-tab.tsx:292
+#: src/features/parliament/components/member-interventii-tab.tsx:301
 msgid "Afișate <0>{0}</0> din <1>{total}</1> {speechesNoun}"
 msgstr "Showing <0>{0}</0> of <1>{total}</1> {speechesNoun}"
 
@@ -9525,11 +9525,11 @@ msgstr "You have reached the maximum of {MAX_COMPARISON_TERRITORIES} territories
 msgid "Ai găsit ceva greșit? Spune-ne și ne ajuți să verificăm mai repede."
 msgstr "Found something wrong? Tell us and you help us verify faster."
 
-#: src/features/elections/place/components/place-page.tsx:359
+#: src/features/elections/place/components/place-page.tsx:360
 msgid "Aici apar alegătorii înscriși și cei care au votat, la fiecare alegere."
 msgstr "The registered voters and those who voted, at every election, appear here."
 
-#: src/features/elections/place/components/place-page.tsx:413
+#: src/features/elections/place/components/place-page.tsx:414
 msgid "Aici apar câți au votat la locale și prezența la prezidențiale și europarlamentare."
 msgstr "How many voted at the local elections, and the turnout at the presidential and European elections, appear here."
 
@@ -9691,7 +9691,7 @@ msgstr "by the institutions {where}"
 msgid "Ale statului"
 msgstr "The state’s"
 
-#: src/features/elections/place/components/place-page.tsx:326
+#: src/features/elections/place/components/place-page.tsx:327
 msgid "Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata, doar unde o dă sursa."
 msgstr "The registered voters and those who voted, at every election. The rate only where the source gives one."
 
@@ -9829,7 +9829,7 @@ msgstr "Choose an indicator"
 #~ msgid "Alege un interval de cel mult 366 de zile sau selectează un vorbitor."
 #~ msgstr "Choose a period of up to 366 days or select a speaker."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:316
+#: src/features/parliament/components/parliament-stenograme-page.tsx:336
 msgid "Alege un interval de cel mult 366 de zile sau un vorbitor."
 msgstr "Choose a period of up to 366 days or a speaker."
 
@@ -9864,7 +9864,7 @@ msgstr "Your own choice"
 
 #: src/features/elections/analytics/components/harta-ballot-picker.tsx:21
 #: src/features/elections/analytics/components/harta-view.tsx:477
-#: src/features/elections/place/components/place-page.tsx:335
+#: src/features/elections/place/components/place-page.tsx:336
 msgid "Alegerea"
 msgstr "Election"
 
@@ -12026,7 +12026,7 @@ msgstr "Zoom in"
 #: src/features/national-budget/home/components/person-budgets.tsx:431
 #: src/features/ngos/registry/components/registry-filters.tsx:437
 #: src/features/parliament/components/bills-stages-controls.tsx:262
-#: src/features/parliament/components/member-interventii-tab.tsx:235
+#: src/features/parliament/components/member-interventii-tab.tsx:244
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:152
 #: src/features/procurement/components/analytics/analytics-filters.tsx:559
 #: src/features/procurement/components/buyer/buyer-bands.tsx:321
@@ -12432,7 +12432,7 @@ msgstr "Articles"
 msgid "as of the release"
 msgstr "as of the release"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:238
+#: src/features/parliament/components/member-interventii-tab.tsx:247
 msgid "Ascunde"
 msgstr "Hide"
 
@@ -12725,7 +12725,7 @@ msgstr "voted"
 #: src/features/elections/analytics/components/prezenta-charts.tsx:174
 #: src/features/elections/analytics/components/prezenta-charts.tsx:423
 #: src/features/elections/analytics/components/referendum-view.tsx:262
-#: src/features/elections/place/components/place-page.tsx:336
+#: src/features/elections/place/components/place-page.tsx:337
 #: src/features/elections/results/components/ballot-counts.tsx:11
 msgid "Au votat"
 msgstr "Voted"
@@ -14598,7 +14598,7 @@ msgstr "Chamber of Deputies and Senate"
 msgid "Camera Deputaților, % din voturi, 1992–2024"
 msgstr "Chamber of Deputies, % of the votes, 1992–2024"
 
-#: src/features/elections/place/components/place-page.tsx:452
+#: src/features/elections/place/components/place-page.tsx:453
 msgid "Camera Deputaților, 2024"
 msgstr "Chamber of Deputies, 2024"
 
@@ -14802,7 +14802,7 @@ msgstr "Candidates for mayor in each locality; dark bar: a single candidate."
 msgid "Candidați pe cursă, în medie"
 msgstr "Candidates per race, on average"
 
-#: src/features/elections/place/components/place-page.tsx:422
+#: src/features/elections/place/components/place-page.tsx:423
 msgid "Candidații la fiecare alegere locală, cu ponderea voturilor valabile."
 msgstr "The candidates at every local election, with their share of the valid votes."
 
@@ -14983,7 +14983,7 @@ msgstr "the day's capture has not yet been completed after closing"
 msgid "Caracter"
 msgstr "Type of law"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:261
+#: src/features/parliament/components/member-interventii-tab.tsx:270
 msgid "Cardurile afișează rezumatul fiecărei luări de cuvânt; transcrierea completă apare acolo unde a fost încărcată din stenogramă. Acolo unde intervenția are o poziție dovedită în stenogramă, cardul duce la locul ei exact în textul integral al ședinței."
 msgstr "Each card shows a summary of the speech; the full transcript appears where it was loaded from the record of proceedings. Where the speech has a proven position in the record, the card links to its exact place in the sitting's full text."
 
@@ -15580,11 +15580,11 @@ msgstr "How many years a child born now would live on average, at today’s mort
 msgid "Câți au votat"
 msgstr "How many voted"
 
-#: src/features/elections/place/components/place-page.tsx:325
+#: src/features/elections/place/components/place-page.tsx:326
 msgid "Câți au votat aici"
 msgstr "How many voted here"
 
-#: src/features/elections/place/components/place-page.tsx:332
+#: src/features/elections/place/components/place-page.tsx:333
 msgid "Câți au votat aici, la fiecare alegere"
 msgstr "How many voted here, at every election"
 
@@ -15651,7 +15651,7 @@ msgstr "Search"
 msgid "Caută „{term}” în <0>căutarea avansată</0>"
 msgstr "Search “{term}” in the <0>advanced search</0>"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:165
+#: src/features/parliament/components/parliament-stenograme-page.tsx:184
 msgid "Caută „{words}” în intervenții"
 msgstr "Search for “{words}” in the speeches"
 
@@ -15779,7 +15779,7 @@ msgstr "Search the groups"
 msgid "Caută în intervenții"
 msgstr "Search the speeches"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:210
+#: src/features/parliament/components/member-interventii-tab.tsx:218
 msgid "Caută în intervențiile parlamentarului"
 msgstr "Search this member's speeches"
 
@@ -15822,7 +15822,7 @@ msgstr "Search the title, summary and transcript…"
 msgid "Caută în tot: firme, ONG-uri, parlamentari, legislație…"
 msgstr "Caută în tot: firme, ONG-uri, parlamentari, legislație…"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:277
+#: src/features/parliament/components/parliament-stenograme-page.tsx:297
 msgid "caută în ultimele 3 luni din {year}"
 msgstr "search the last 3 months of {year}"
 
@@ -16030,7 +16030,7 @@ msgstr "Search for a bill by title or number"
 #~ msgid "Caută un set de date INS"
 #~ msgstr "Caută un set de date INS"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:211
+#: src/features/parliament/components/member-interventii-tab.tsx:219
 msgid "Caută un subiect (ex. buget, educație)…"
 msgstr "Search a topic (e.g. budget, education)…"
 
@@ -16069,11 +16069,11 @@ msgstr "Search…"
 msgid "Căutare"
 msgstr "Search"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:107
+#: src/features/parliament/components/parliament-stenograme-page.tsx:125
 msgid "căutare actualizată la {day}"
 msgstr "search updated on {day}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:107
+#: src/features/parliament/components/parliament-stenograme-page.tsx:125
 msgid "căutare actualizată la {day}; poate să nu cuprindă ședințele recente"
 msgstr "search updated on {day}; recent sittings may be missing"
 
@@ -16117,11 +16117,11 @@ msgstr "The search covers the <0>{loadedCount}</0> {loadedBillsNoun} for this co
 #~ msgid "Căutarea acoperă cele <0>{loadedCount}</0> proiecte încărcate pentru această comisie."
 #~ msgstr "The search covers the <0>{loadedCount}</0> bills loaded for this committee."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:299
+#: src/features/parliament/components/parliament-stenograme-page.tsx:319
 msgid "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pe cel mult 3 luni: {link}."
 msgstr "The search covers only <0>titles and summaries</0>. The full text can be searched over 3 months at most: {link}."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:291
+#: src/features/parliament/components/parliament-stenograme-page.tsx:311
 msgid "Căutarea acoperă doar <0>titlurile și rezumatele</0>. Textul integral se caută pentru un vorbitor sau pe cel mult 3 luni: {link}."
 msgstr "The search covers only <0>titles and summaries</0>. The full text can be searched for one speaker or over 3 months at most: {link}."
 
@@ -16193,11 +16193,11 @@ msgstr "A SEAP search by the company’s CUI returned no records, so the buyers 
 msgid "Căutarea în stenograme nu este disponibilă"
 msgstr "Transcript search is not available"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:158
+#: src/features/parliament/components/parliament-stenograme-page.tsx:177
 msgid "Căutarea în textul ședințelor nu este disponibilă acum."
 msgstr "Searching the text of the sittings is not available right now."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:285
+#: src/features/parliament/components/parliament-stenograme-page.tsx:305
 msgid "Căutarea include <0>textul integral</0> al intervențiilor, acolo unde stenograma a fost încărcată."
 msgstr "The search includes the <0>full text</0> of the speeches, where the transcript has been loaded."
 
@@ -16930,6 +16930,14 @@ msgstr "Lowest turnout, 2024"
 msgid "Cea mai nouă schimbare intrată în vigoare din date: {0}."
 msgstr "The newest change in force in the data: {0}."
 
+#: src/features/parliament/components/transcript-gap-notes.tsx:26
+msgid "Cea mai nouă stenogramă a Camerei Deputaților pe care o avem este din {sitting}. Camera a votat și după aceea, ultima dată pe {vote}."
+msgstr "The newest Chamber of Deputies transcript we have is from {sitting}. The Chamber has voted since then, most recently on {vote}."
+
+#: src/features/parliament/components/transcript-gap-notes.tsx:22
+msgid "Cea mai nouă stenogramă a Senatului pe care o avem este din {sitting}. Senatul a votat și după aceea, ultima dată pe {vote}."
+msgstr "The newest Senate transcript we have is from {sitting}. The Senate has voted since then, most recently on {vote}."
+
 #. placeholder {0}: formatLegalDate(latestIssueDate, i18n.locale)
 #: src/features/legal/components/legislation-gazette-directory.tsx:199
 #~ msgid "Cea mai recentă ediție din corpus a apărut pe {0}. Preluarea edițiilor noi este oprită de la acea dată, deci numerele publicate ulterior în Monitorul Oficial nu apar încă aici."
@@ -17431,11 +17439,11 @@ msgstr "the most named in court decisions"
 msgid "Cele mai numite în decizii ale instanțelor"
 msgstr "Most named in court decisions"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:235
+#: src/features/parliament/components/parliament-stenograme-page.tsx:254
 msgid "Cele mai potrivite intervenții primele"
 msgstr "Best-matching speeches first"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:140
+#: src/features/parliament/components/parliament-stenograme-page.tsx:158
 msgid "Cele mai potrivite ședințe primele"
 msgstr "Best-matching sittings first"
 
@@ -18282,7 +18290,7 @@ msgstr "Figures changed:"
 
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:533
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:310
-#: src/features/elections/place/components/place-page.tsx:408
+#: src/features/elections/place/components/place-page.tsx:409
 #: src/features/justice/components/analysis/analysis-figures.tsx:15
 #: src/features/justice/components/court/justice-court-page.tsx:256
 #: src/features/justice/components/echr/echr-head.tsx:101
@@ -20547,7 +20555,7 @@ msgstr "City councils"
 msgid "Consiliile orașelor"
 msgstr "Town councils"
 
-#: src/features/elections/place/components/place-page.tsx:441
+#: src/features/elections/place/components/place-page.tsx:442
 msgid "Consiliile, 2024"
 msgstr "The councils, 2024"
 
@@ -20569,7 +20577,7 @@ msgstr "Competition Council"
 msgid "Consiliul General"
 msgstr "General Council"
 
-#: src/features/elections/place/components/place-page.tsx:444
+#: src/features/elections/place/components/place-page.tsx:445
 msgid "Consiliul General (voturile din sector)"
 msgstr "General Council (the sector's votes)"
 
@@ -20578,7 +20586,7 @@ msgstr "General Council (the sector's votes)"
 msgid "Consiliul General al Municipiului București"
 msgstr "Bucharest General Council"
 
-#: src/features/elections/place/components/place-page.tsx:426
+#: src/features/elections/place/components/place-page.tsx:427
 msgid "Consiliul General, 2024"
 msgstr "General Council, 2024"
 
@@ -20587,7 +20595,7 @@ msgstr "General Council, 2024"
 msgid "Consiliul județean"
 msgstr "County council"
 
-#: src/features/elections/place/components/place-page.tsx:444
+#: src/features/elections/place/components/place-page.tsx:445
 msgid "Consiliul județean (voturile de aici)"
 msgstr "County council (the votes here)"
 
@@ -20595,11 +20603,11 @@ msgstr "County council (the votes here)"
 msgid "Consiliul județean și instituțiile lui au codul SIRUTA al județului: apar ca „Județul Cluj\", nu în Cluj-Napoca."
 msgstr "The county council and its institutions carry the county's SIRUTA code: they appear as “Județul Cluj”, not under Cluj-Napoca."
 
-#: src/features/elections/place/components/place-page.tsx:443
+#: src/features/elections/place/components/place-page.tsx:444
 msgid "Consiliul local"
 msgstr "Local council"
 
-#: src/features/elections/place/components/place-page.tsx:443
+#: src/features/elections/place/components/place-page.tsx:444
 msgid "Consiliul local al sectorului"
 msgstr "The sector's local council"
 
@@ -23378,8 +23386,8 @@ msgstr "Date of the request"
 msgid "Data contractului"
 msgstr "Contract date"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:241
-#: src/features/parliament/components/parliament-stenograme-page.tsx:314
+#: src/features/parliament/components/parliament-stenograme-page.tsx:261
+#: src/features/parliament/components/parliament-stenograme-page.tsx:334
 msgid "Data de început nu poate fi după data de sfârșit."
 msgstr "The start date cannot be later than the end date."
 
@@ -29431,12 +29439,12 @@ msgstr "European elections {year}"
 msgid "Europarlamentare {year}"
 msgstr "European elections {year}"
 
-#: src/features/elections/place/components/place-page.tsx:282
+#: src/features/elections/place/components/place-page.tsx:283
 msgid "Europarlamentare 2019"
 msgstr "European election 2019"
 
 #: src/features/elections/analytics/components/partide-charts.tsx:285
-#: src/features/elections/place/components/place-page.tsx:278
+#: src/features/elections/place/components/place-page.tsx:279
 msgid "Europarlamentare 2024"
 msgstr "European Parliament 2024"
 
@@ -31777,7 +31785,7 @@ msgstr "Each main authorising officer, with its subordinate institutions togethe
 msgid "Fiecare pătrat e un leu din 100."
 msgstr "Each square is one leu out of 100."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:244
+#: src/features/parliament/components/member-interventii-tab.tsx:253
 msgid "Fiecare pătrat este o zi; intensitatea arată câte intervenții a avut parlamentarul. Faceți clic pe o zi pentru a filtra lista."
 msgstr "Each square is a day; the shade shows how many speeches the member made. Click a day to filter the list."
 
@@ -31837,7 +31845,7 @@ msgstr "Fiecare sumă critică are dovadă de sursă."
 #~ msgid "Fiecare sursă,<0/>într-un singur loc"
 #~ msgstr "Every source,<0/>in one place"
 
-#: src/features/elections/place/components/place-page.tsx:458
+#: src/features/elections/place/components/place-page.tsx:459
 msgid "Fiecare tur, cu voturile de aici. Primul tur din 24 noiembrie 2024 a fost anulat."
 msgstr "Every round, with the votes here. The first round of 24 November 2024 was annulled."
 
@@ -36597,7 +36605,7 @@ msgstr "Load more"
 msgid "Încarcă mai multe documente"
 msgstr "Load more documents"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:357
+#: src/features/parliament/components/member-interventii-tab.tsx:366
 msgid "Încarcă mai multe intervenții"
 msgstr "Load more speeches"
 
@@ -37696,7 +37704,7 @@ msgstr "The company’s CAEN entries in the edition are complete."
 #~ msgid "Înscrierile din registru au stări diferite; toate sunt listate în secțiunea Registru, niciuna nu e aleasă."
 #~ msgstr "The register entries have differing statuses; all are listed in the Register section, none is chosen."
 
-#: src/features/elections/place/components/place-page.tsx:337
+#: src/features/elections/place/components/place-page.tsx:338
 msgid "Înscriși"
 msgstr "Registered"
 
@@ -37731,7 +37739,7 @@ msgstr "Registered: {0}"
 msgid "înscriși pe liste: nu e în date"
 msgstr "on the lists: not in the data"
 
-#: src/features/elections/place/components/place-page.tsx:406
+#: src/features/elections/place/components/place-page.tsx:407
 msgid "Înscrișii nu numără aceeași populație la toate alegerile (liste permanente, suplimentare), așa că o rată calculată din ei nu ar fi comparabilă."
 msgstr "The registered voters do not count the same population at every election (permanent rolls, supplementary rolls), so a rate computed from them would not be comparable."
 
@@ -38324,7 +38332,7 @@ msgstr "Plenary speech"
 msgid "Intervenții"
 msgstr "Speeches"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:175
+#: src/features/parliament/components/member-interventii-tab.tsx:183
 #: src/features/parliament/lib/member-detail-nav.ts:56
 #: src/features/parliament/lib/member-detail-nav.ts:86
 msgid "Intervenții în plen"
@@ -38334,7 +38342,7 @@ msgstr "Plenary speeches"
 msgid "Intervențiile găsite, cele mai potrivite primele"
 msgstr "Speeches found, best match first"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:178
+#: src/features/parliament/components/member-interventii-tab.tsx:186
 msgid "Intervențiile înregistrate ale {memberName} în dezbaterile plenului, grupate pe ședințe."
 msgstr "{memberName}'s recorded speeches in plenary debates, grouped by sitting."
 
@@ -40998,8 +41006,8 @@ msgstr "incomplete list of candidates, not ranked"
 msgid "Lista de inițiatori conține doar parlamentari."
 msgstr "The list of initiators contains only members of parliament."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:243
-#: src/features/parliament/components/parliament-stenograme-page.tsx:359
+#: src/features/parliament/components/parliament-stenograme-page.tsx:263
+#: src/features/parliament/components/parliament-stenograme-page.tsx:381
 msgid "Lista de intervenții nu s-a încărcat."
 msgstr "The list of speeches did not load."
 
@@ -41007,11 +41015,11 @@ msgstr "The list of speeches did not load."
 msgid "Lista de mandate nu a putut fi încărcată. Grupul poate avea mandate în legislatura {legislature}. Încearcă din nou în câteva momente."
 msgstr "We could not load the roster. The group may have held seats in the {legislature} parliamentary term. Try again in a few moments."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:159
+#: src/features/parliament/components/parliament-stenograme-page.tsx:178
 msgid "Lista de ședințe nu a putut fi căutată după text. Ședințele există; căutarea în intervenții merge separat."
 msgstr "The list of sittings could not be searched by text. The sittings exist; searching the speeches works separately."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:171
+#: src/features/parliament/components/parliament-stenograme-page.tsx:190
 msgid "Lista de ședințe nu s-a încărcat."
 msgstr "The list of sittings did not load."
 
@@ -41162,7 +41170,7 @@ msgstr "The list of bills could not be loaded"
 msgid "Lista scrutinelor nu s-a încărcat."
 msgstr "The list of contests did not load."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:200
+#: src/features/parliament/components/parliament-stenograme-page.tsx:219
 msgid "Lista se oprește la primele 100 de ședințe. Alege o perioadă sau un vorbitor pentru altele."
 msgstr "The list stops at the first 100 sittings. Choose a period or a speaker to see others."
 
@@ -41589,7 +41597,7 @@ msgstr "Local update"
 msgid "Locale"
 msgstr "Local"
 
-#: src/features/elections/place/components/place-page.tsx:301
+#: src/features/elections/place/components/place-page.tsx:302
 msgid "Locale · {date}"
 msgstr "Local elections · {date}"
 
@@ -41609,23 +41617,23 @@ msgstr "local elections {year}"
 msgid "Locale {year}"
 msgstr "Local elections {year}"
 
-#: src/features/elections/place/components/place-page.tsx:284
+#: src/features/elections/place/components/place-page.tsx:285
 msgid "Locale 2012"
 msgstr "Local 2012"
 
-#: src/features/elections/place/components/place-page.tsx:283
+#: src/features/elections/place/components/place-page.tsx:284
 msgid "Locale 2016"
 msgstr "Local 2016"
 
-#: src/features/elections/place/components/place-page.tsx:280
+#: src/features/elections/place/components/place-page.tsx:281
 msgid "Locale 2020"
 msgstr "Local 2020"
 
-#: src/features/elections/place/components/place-page.tsx:276
+#: src/features/elections/place/components/place-page.tsx:277
 msgid "Locale 2024"
 msgstr "Local 2024"
 
-#: src/features/elections/place/components/place-page.tsx:277
+#: src/features/elections/place/components/place-page.tsx:278
 msgid "Locale 2024, primarul general"
 msgstr "Local 2024, the general mayor"
 
@@ -42377,7 +42385,7 @@ msgstr "Multiple frequencies match this period. Inspect the source observations.
 msgid "Mai multe în funcțiune decât înregistrate"
 msgstr "More in business than registered"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:254
+#: src/features/parliament/components/parliament-stenograme-page.tsx:274
 msgid "Mai multe intervenții"
 msgstr "More speeches"
 
@@ -42389,7 +42397,7 @@ msgstr "several laws for the same year"
 msgid "Mai multe organizații cu numărul {registryNumber}"
 msgstr "Several organisations numbered {registryNumber}"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:195
+#: src/features/parliament/components/parliament-stenograme-page.tsx:214
 msgid "Mai multe ședințe"
 msgstr "More sittings"
 
@@ -45363,12 +45371,12 @@ msgstr "No plenary speeches in {anchor}."
 msgid "Nicio intervenție în plen în ultimele 12 luni."
 msgstr "No plenary speeches in the last 12 months."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:247
-#: src/features/parliament/components/parliament-stenograme-page.tsx:365
+#: src/features/parliament/components/parliament-stenograme-page.tsx:267
+#: src/features/parliament/components/parliament-stenograme-page.tsx:387
 msgid "Nicio intervenție nu corespunde criteriilor selectate."
 msgstr "No speech matches the selected criteria."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:366
+#: src/features/parliament/components/member-interventii-tab.tsx:375
 msgid "Nicio intervenție nu corespunde filtrelor selectate."
 msgstr "No speech matches the selected filters."
 
@@ -45493,7 +45501,7 @@ msgstr "No nationwide turnout rate: those on the lists are the ones inside the c
 msgid "Nicio schimbare nu corespunde filtrelor."
 msgstr "No change matches the filters."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:178
+#: src/features/parliament/components/parliament-stenograme-page.tsx:197
 msgid "Nicio ședință nu corespunde criteriilor selectate."
 msgstr "No sitting matches the selected criteria."
 
@@ -47447,7 +47455,7 @@ msgstr "We could not read the indicators per inhabitant."
 msgid "Nu am putut citi lista alegerilor. Reîncearcă peste câteva secunde."
 msgstr "We could not read the list of elections. Try again in a few seconds."
 
-#: src/features/elections/place/components/place-page.tsx:394
+#: src/features/elections/place/components/place-page.tsx:395
 msgid "Nu am putut citi localitatea. Reîncearcă peste câteva secunde."
 msgstr "We could not read the locality. Try again in a few seconds."
 
@@ -47464,11 +47472,11 @@ msgstr "We couldn’t read the mandates."
 msgid "Nu am putut citi mandatele. Reîncearcă peste câteva secunde."
 msgstr "We could not read the seats. Try again in a few seconds."
 
-#: src/features/elections/place/components/place-page.tsx:480
+#: src/features/elections/place/components/place-page.tsx:481
 msgid "Nu am putut citi prezența la prezidențialele și europarlamentarele anterioare."
 msgstr "We couldn't read the turnout at the earlier presidential and European elections."
 
-#: src/features/elections/place/components/place-page.tsx:481
+#: src/features/elections/place/components/place-page.tsx:482
 msgid "Nu am putut citi prezența la referendumuri."
 msgstr "We couldn't read the referendum turnout."
 
@@ -47479,7 +47487,7 @@ msgstr "We could not read the turnout by county."
 
 #: src/features/elections/analytics/components/prezenta-view.tsx:70
 #: src/features/elections/analytics/components/referendum-view.tsx:249
-#: src/features/elections/place/components/place-page.tsx:479
+#: src/features/elections/place/components/place-page.tsx:480
 msgid "Nu am putut citi prezența."
 msgstr "We could not read the turnout."
 
@@ -47802,7 +47810,7 @@ msgstr "Did not vote"
 msgid "nu avem acoperirea tuturor camerelor pentru această zi"
 msgstr "we do not cover every chamber for this day"
 
-#: src/features/elections/place/components/place-page.tsx:394
+#: src/features/elections/place/components/place-page.tsx:395
 msgid "Nu avem alegeri pentru această localitate."
 msgstr "We have no elections for this locality."
 
@@ -47850,7 +47858,7 @@ msgstr "We have no votes for this day. The vote register does not cover every ye
 msgid "Nu avem voturile pe partide și județe pentru această alegere."
 msgstr "A county breakdown of votes by party is unavailable for this election."
 
-#: src/features/elections/place/components/place-page.tsx:349
+#: src/features/elections/place/components/place-page.tsx:350
 msgid "nu e dată"
 msgstr "not given"
 
@@ -48004,11 +48012,11 @@ msgstr "No legislative initiatives have been published for this member."
 msgid "Nu există înregistrări de vot publicate pentru acest parlamentar."
 msgstr "There are no published voting records for this member."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:365
+#: src/features/parliament/components/parliament-stenograme-page.tsx:387
 msgid "Nu există intervenții consemnate pentru anul {year}."
 msgstr "There are no recorded speeches for {year}."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:368
+#: src/features/parliament/components/member-interventii-tab.tsx:377
 msgid "Nu există intervenții publicate pentru acest parlamentar."
 msgstr "There are no published speeches for this member."
 
@@ -48085,7 +48093,7 @@ msgstr "Nu există rezultate pentru filtrele selectate."
 #~ msgid "Nu există serii numerice selectate"
 #~ msgstr "Nu există serii numerice selectate"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:178
+#: src/features/parliament/components/parliament-stenograme-page.tsx:197
 msgid "Nu există stenograme publicate."
 msgstr "There are no published records."
 
@@ -48813,7 +48821,7 @@ msgstr "An authority “controls” an enterprise as the source writes it: it is
 msgid "O autoritate fără nume în sursă"
 msgstr "An authority with no name in the source"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:258
+#: src/features/parliament/components/parliament-stenograme-page.tsx:278
 msgid "O căutare arată cel mult 200 de intervenții. Alege un an, o cameră sau un vorbitor pentru altele."
 msgstr "A search shows at most 200 speeches. Choose a year, a chamber or a speaker to see others."
 
@@ -50813,7 +50821,7 @@ msgstr "parliamentary {year}"
 msgid "Parlamentare {year}"
 msgstr "Parliamentary {year}"
 
-#: src/features/elections/place/components/place-page.tsx:279
+#: src/features/elections/place/components/place-page.tsx:280
 msgid "Parlamentare 2020"
 msgstr "Parliamentary 2020"
 
@@ -50826,7 +50834,7 @@ msgstr "Parliamentary 2020: the votes for {0} are marked in the source as differ
 msgid "parlamentare 2024"
 msgstr "parliamentary 2024"
 
-#: src/features/elections/place/components/place-page.tsx:274
+#: src/features/elections/place/components/place-page.tsx:275
 msgid "Parlamentare 2024"
 msgstr "Parliamentary 2024"
 
@@ -50858,7 +50866,7 @@ msgstr "European Parliament"
 msgid "Parlamentul European, % din voturi, 2007–2024"
 msgstr "European Parliament, % of the votes, 2007–2024"
 
-#: src/features/elections/place/components/place-page.tsx:469
+#: src/features/elections/place/components/place-page.tsx:470
 msgid "Parlamentul European, 2007–2024"
 msgstr "European Parliament, 2007–2024"
 
@@ -50879,7 +50887,7 @@ msgstr "Romania's Parliament: votes, bills and members"
 msgid "Parlamentul votat în 2024"
 msgstr "The Parliament elected in 2024"
 
-#: src/features/elections/place/components/place-page.tsx:450
+#: src/features/elections/place/components/place-page.tsx:451
 msgid "Parlamentul, 2020–2024"
 msgstr "Parliament, 2020–2024"
 
@@ -53785,7 +53793,7 @@ msgstr "County council president"
 msgid "Președintele României"
 msgstr "President of Romania"
 
-#: src/features/elections/place/components/place-page.tsx:458
+#: src/features/elections/place/components/place-page.tsx:459
 msgid "Președintele, 2000–2025"
 msgstr "President, 2000–2025"
 
@@ -53950,7 +53958,7 @@ msgstr "turnout"
 #: src/features/elections/analytics/lib/analytics-views.ts:70
 #: src/features/elections/analytics/lib/analytics-views.ts:79
 #: src/features/elections/front-door/lib/front-door-map.ts:140
-#: src/features/elections/place/components/place-page.tsx:338
+#: src/features/elections/place/components/place-page.tsx:339
 msgid "Prezență"
 msgstr "Turnout"
 
@@ -54099,19 +54107,19 @@ msgstr "Presidential {year}, round 1"
 msgid "Prezidențiale {year}, turul 2"
 msgstr "Presidential {year}, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:281
+#: src/features/elections/place/components/place-page.tsx:282
 msgid "Prezidențiale 2019, turul 2"
 msgstr "Presidential 2019, round 2"
 
-#: src/features/elections/place/components/place-page.tsx:275
+#: src/features/elections/place/components/place-page.tsx:276
 msgid "Prezidențiale 2024, turul 1 (anulat)"
 msgstr "Presidential 2024, round 1 (annulled)"
 
-#: src/features/elections/place/components/place-page.tsx:273
+#: src/features/elections/place/components/place-page.tsx:274
 msgid "Prezidențiale 2025, turul 1"
 msgstr "Presidential 2025, round 1"
 
-#: src/features/elections/place/components/place-page.tsx:272
+#: src/features/elections/place/components/place-page.tsx:273
 msgid "Prezidențiale 2025, turul 2"
 msgstr "Presidential 2025, round 2"
 
@@ -54161,7 +54169,7 @@ msgstr "First sale in SEAP"
 msgid "Primar"
 msgstr "Mayor"
 
-#: src/features/elections/place/components/place-page.tsx:301
+#: src/features/elections/place/components/place-page.tsx:302
 msgid "Primar · {date} (scrutin anulat)"
 msgstr "Mayor · {date} (annulled ballot)"
 
@@ -54169,7 +54177,7 @@ msgstr "Mayor · {date} (annulled ballot)"
 msgid "Primar general"
 msgstr "General mayor"
 
-#: src/features/elections/place/components/place-page.tsx:431
+#: src/features/elections/place/components/place-page.tsx:432
 msgid "Primar, {year}"
 msgstr "Mayor, {year}"
 
@@ -54205,7 +54213,7 @@ msgstr "Mayor"
 msgid "Primăria Polul Nord"
 msgstr "North Pole Town Hall"
 
-#: src/features/elections/place/components/place-page.tsx:421
+#: src/features/elections/place/components/place-page.tsx:422
 msgid "Primăria, 2012–2024"
 msgstr "The mayor, 2012–2024"
 
@@ -54292,7 +54300,7 @@ msgstr "City halls and the county council"
 msgid "Primăriile sunt numărate din voturi sau din mandatele declarate, cu tot cu turul doi și alegerile repetate; totalul publicat de sursă poate diferi cu câteva."
 msgstr "Mayoralties are counted from the votes or from the declared seats, runoffs and repeated elections included; the total published by the source may differ by a few."
 
-#: src/features/elections/place/components/place-page.tsx:421
+#: src/features/elections/place/components/place-page.tsx:422
 msgid "Primăriile, 2012–2024"
 msgstr "The mayors, 2012–2024"
 
@@ -54328,19 +54336,19 @@ msgstr "Mayors, the president, turnout and the European election, county by coun
 msgid "Primarul general"
 msgstr "General mayor"
 
-#: src/features/elections/place/components/place-page.tsx:421
+#: src/features/elections/place/components/place-page.tsx:422
 msgid "Primarul general și Consiliul General, 2024"
 msgstr "The general mayor and the General Council, 2024"
 
-#: src/features/elections/place/components/place-page.tsx:426
+#: src/features/elections/place/components/place-page.tsx:427
 msgid "Primarul general, 2024"
 msgstr "General mayor, 2024"
 
-#: src/features/elections/place/components/place-page.tsx:428
+#: src/features/elections/place/components/place-page.tsx:429
 msgid "Primarul general, 2024 (voturile din sector)"
 msgstr "General mayor, 2024 (the sector's votes)"
 
-#: src/features/elections/place/components/place-page.tsx:431
+#: src/features/elections/place/components/place-page.tsx:432
 msgid "Primarul sectorului, {year}"
 msgstr "Sector mayor, {year}"
 
@@ -55718,7 +55726,7 @@ msgid "Putere"
 msgstr "Strength"
 
 #. placeholder {0}: getChamberLabel(member.chamber)
-#: src/features/parliament/components/member-interventii-tab.tsx:182
+#: src/features/parliament/components/member-interventii-tab.tsx:190
 msgid "Puteți consulta și lista completă de voturi din <0>{0}</0> sau puteți <1>căuta în toate stenogramele Parlamentului</1>."
 msgstr "You can also see the full list of votes in <0>{0}</0> or <1>search all of Parliament's records</1>."
 
@@ -56604,7 +56612,7 @@ msgstr "The 1991 referendum is in the nationwide figures only. Local referendums
 #: src/features/elections/analytics/lib/analytics-views.ts:81
 #: src/features/elections/analytics/lib/map-ballots.ts:43
 #: src/features/elections/place/components/place-page.tsx:50
-#: src/features/elections/place/components/place-page.tsx:259
+#: src/features/elections/place/components/place-page.tsx:260
 msgid "Referendumuri"
 msgstr "Referendums"
 
@@ -59233,7 +59241,7 @@ msgstr "reading"
 msgid "Se citește lista…"
 msgstr "Reading the list…"
 
-#: src/features/elections/place/components/place-page.tsx:394
+#: src/features/elections/place/components/place-page.tsx:395
 msgid "Se citește localitatea…"
 msgstr "Reading the locality…"
 
@@ -59366,7 +59374,7 @@ msgstr "Loading the SEAP records"
 msgid "Se încarcă intervenția"
 msgstr "Loading the speech"
 
-#: src/features/parliament/components/member-interventii-tab.tsx:273
+#: src/features/parliament/components/member-interventii-tab.tsx:282
 msgid "Se încarcă intervențiile"
 msgstr "Loading speeches"
 
@@ -59394,12 +59402,12 @@ msgstr "Loading the list"
 msgid "Se încarcă lista de comisii"
 msgstr "Loading the list of committees"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:230
-#: src/features/parliament/components/parliament-stenograme-page.tsx:336
+#: src/features/parliament/components/parliament-stenograme-page.tsx:249
+#: src/features/parliament/components/parliament-stenograme-page.tsx:356
 msgid "Se încarcă lista de intervenții"
 msgstr "Loading the list of speeches"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:132
+#: src/features/parliament/components/parliament-stenograme-page.tsx:150
 msgid "Se încarcă lista de ședințe"
 msgstr "Loading the list of sittings"
 
@@ -59532,7 +59540,7 @@ msgstr "loading…"
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:76
 #: src/features/ngos/registry/components/registry-answer.tsx:431
 #: src/features/parliament/components/list-later-page-failed.tsx:28
-#: src/features/parliament/components/member-interventii-tab.tsx:355
+#: src/features/parliament/components/member-interventii-tab.tsx:364
 #: src/features/parliament/components/member-voting-tab.tsx:246
 #: src/features/parliament/components/parliament-committee-detail-page.tsx:429
 #: src/features/parliament/components/stenograme-list-parts.tsx:171
@@ -60781,7 +60789,7 @@ msgstr "Romanian Senate"
 msgid "Senatul, % din voturi, 1992–2024"
 msgstr "Senate, % of the votes, 1992–2024"
 
-#: src/features/elections/place/components/place-page.tsx:453
+#: src/features/elections/place/components/place-page.tsx:454
 msgid "Senatul, 2024"
 msgstr "Senate, 2024"
 
@@ -63071,7 +63079,7 @@ msgstr "transcript"
 #~ msgid "Stenograma acestei ședințe nu conține titluri de ordine de zi tipărite, așa că nu putem construi un cuprins din ea."
 #~ msgstr "Stenograma acestei ședințe nu conține titluri de ordine de zi tipărite, așa că nu putem construi un cuprins din ea."
 
-#: src/features/parliament/components/member-interventii-tab.tsx:323
+#: src/features/parliament/components/member-interventii-tab.tsx:332
 msgid "Stenograma completă a ședinței"
 msgstr "The sitting's full record"
 
@@ -64118,7 +64126,7 @@ msgstr "Source: SEAP, data available through {0}"
 msgid "Sursa: SEAP."
 msgstr "Source: SEAP."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:54
+#: src/features/parliament/components/parliament-stenograme-page.tsx:57
 msgid "Sursa: stenogramele publicate de <0>Camera Deputaților</0> și de <1>Senat</1>. Fiecare rând duce și la pagina oficială."
 msgstr "Source: the transcripts published by the <0>Chamber of Deputies</0> and the <1>Senate</1>. Each row also leads to the official page."
 
@@ -69099,11 +69107,11 @@ msgstr "Next"
 msgid "Următoarea etapă: <0>{nextStageLabel}</0>"
 msgstr "Next stage: <0>{nextStageLabel}</0>"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:373
+#: src/features/parliament/components/parliament-stenograme-page.tsx:395
 msgid "Următoarele 20 de intervenții"
 msgstr "The next 20 speeches"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:195
+#: src/features/parliament/components/parliament-stenograme-page.tsx:214
 msgid "Următoarele 30 de ședințe"
 msgstr "The next 30 sittings"
 
@@ -71130,11 +71138,11 @@ msgstr "Speakers"
 msgid "vorbitorul"
 msgstr "the speaker"
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:84
+#: src/features/parliament/components/parliament-stenograme-page.tsx:102
 msgid "Vorbitorul ales nu s-a încărcat."
 msgstr "The chosen speaker did not load."
 
-#: src/features/parliament/components/parliament-stenograme-page.tsx:85
+#: src/features/parliament/components/parliament-stenograme-page.tsx:103
 msgid "Vorbitorul din adresă nu a fost găsit în datele Parlamentului."
 msgstr "The speaker in the address was not found in Parliament's data."
 
@@ -71385,11 +71393,11 @@ msgstr "Votes of the runner-up"
 msgid "voturile competitorilor"
 msgstr "the competitors’ votes"
 
-#: src/features/elections/place/components/place-page.tsx:450
+#: src/features/elections/place/components/place-page.tsx:451
 msgid "Voturile de aici la Cameră și la Senat. Semnul scurt arată ponderea din 2020."
 msgstr "The votes here for the Chamber and the Senate. The short mark shows the 2020 share."
 
-#: src/features/elections/place/components/place-page.tsx:469
+#: src/features/elections/place/components/place-page.tsx:470
 msgid "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din 2019."
 msgstr "The votes here for each list. The short mark shows the 2019 share."
 
@@ -71464,7 +71472,7 @@ msgstr "Votes are not in the data."
 msgid "voturile nule"
 msgstr "the invalid votes"
 
-#: src/features/elections/place/components/place-page.tsx:441
+#: src/features/elections/place/components/place-page.tsx:442
 msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
 msgstr "The votes for lists at the local and county councils, here."
 

@@ -8,12 +8,14 @@ import type { ParliamentSearchIndex, ParliamentSpeechesSearch } from '@/schemas/
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { useStenogrameSittings, useStenogrameSpeeches } from '../hooks/use-stenograme-lists'
 import { useStenogrameModel, type StenogrameModel } from '../hooks/use-stenograme-model'
+import { useTranscriptGaps } from '../hooks/use-transcript-gaps'
 import { listReadFailure } from '../lib/list-read-failure'
 import { buildParliamentSpeechesFilter, expectedSearchDepth, speechWindowDays } from '../lib/parliament-speeches-filter'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
 import { buildStenogramSessionsFilter } from '../lib/parliament-stenogram-filter'
-import { bucharestDay, lastQuarterOf } from '../lib/stenograme-dates'
+import { bucharestDay, isoOf, lastQuarterOf } from '../lib/stenograme-dates'
 import { formatStenogramTotal } from '../lib/stenogram-presentation'
+import { chambersInView, transcriptGapsInView } from '../lib/transcript-gap'
 import { ListLaterPageFailed } from './list-later-page-failed'
 import { ParliamentListSourceLine } from './parliament-list-kit'
 import { StenogrameCalendar } from './stenograme-calendar'
@@ -23,6 +25,7 @@ import { StenogrameJournal } from './stenograme-journal'
 import { StenogrameHeadLine, StenogrameListEmpty, StenogrameListFailed, StenogrameListFoot, StenogrameListPending } from './stenograme-list-parts'
 import { StenogrameFoundSpeeches, StenogrameSearchList } from './stenograme-search-list'
 import { StenogrameSpeechGroups } from './stenograme-speech-groups'
+import { TranscriptGapNotes } from './transcript-gap-notes'
 
 /**
  * `/parlament/stenograme` (owner, 9 Dec 2026: design B, journal by day). Two views, both in the address: the sittings
@@ -69,6 +72,21 @@ function useCalendar(model: StenogrameModel) {
     control: applies ? { open, onToggle: () => setOpen((value) => !value) } : undefined,
     band: applies && open ? <StenogrameCalendar model={model} /> : null,
   }
+}
+
+/** Under the count, where a chamber's transcripts stop: only on a list that shows that chamber and goes past that day. */
+function GapNotes({ model, lastDay }: { readonly model: StenogrameModel; readonly lastDay: string | undefined }) {
+  const gaps = useTranscriptGaps()
+  const { camera, vorbitor } = model.search
+  if (speakerBlocks(model)) return null
+  const chambers = chambersInView({ camera, mandateKeys: vorbitor ? [vorbitor] : model.mandateKeys, today: isoOf(new Date()) })
+  return <TranscriptGapNotes gaps={transcriptGapsInView(gaps, { chambers, lastDay })} className="border-b py-3" />
+}
+
+/** The last day of the sittings and of the ranked search: a period wins over the year, and one without an end is open. */
+function lastDayOf({ an, from, to }: ParliamentSpeechesSearch): string | undefined {
+  if (from || to) return to
+  return an === undefined ? undefined : `${String(an)}-12-31`
 }
 
 /** The person in `persoana` is not known yet: the lists cannot read. */
@@ -148,6 +166,7 @@ function Sittings({ model }: { readonly model: StenogrameModel }) {
         ) : null}
       </StenogrameHeadLine>
       {calendar.band}
+      <GapNotes model={model} lastDay={lastDayOf(model.search)} />
       {/* The chips stand under the calendar, just above the rows: a day clicked there adds one without moving the calendar. */}
       <StenogrameActiveChips model={model} />
       {speakerBlocks(model) ? (
@@ -234,6 +253,7 @@ function FoundSpeeches({ model }: { readonly model: StenogrameModel }) {
       <StenogrameHeadLine>
         {first && model.speakerReady ? <SearchHeadLine order={speeches.length > 0 ? t`Cele mai potrivite intervenții primele` : undefined} index={first.search} /> : null}
       </StenogrameHeadLine>
+      <GapNotes model={model} lastDay={lastDayOf(model.search)} />
       <StenogrameActiveChips model={model} />
       {speakerBlocks(model) ? (
         <SpeakerGate model={model} pendingLabel={pendingLabel} />
@@ -350,6 +370,8 @@ function Speeches({ model }: { readonly model: StenogrameModel }) {
       </StenogrameHeadLine>
       {calendar.band}
       {model.q && first ? <DepthLine model={model} depth={depth} readYear={readYear} /> : null}
+      {/* This list bounds itself: a start alone ends with its year, and the page may have picked the year. */}
+      <GapNotes model={model} lastDay={range?.lte} />
       <StenogrameActiveChips model={model} />
       {speakerBlocks(model) ? (
         <SpeakerGate model={model} pendingLabel={pendingLabel} />

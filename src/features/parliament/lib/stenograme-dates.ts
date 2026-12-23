@@ -22,6 +22,11 @@ export function weekdayAndDay(iso: string, locale: SupportedLocale): string {
   return `${formatDay(iso, locale, { weekday: 'long' })} ${String(Number(iso.slice(8, 10)))}`
 }
 
+/** „21 decembrie": a day whose year stands beside it. */
+export function dayAndMonth(iso: string, locale: SupportedLocale): string {
+  return formatDay(iso, locale, { day: 'numeric', month: 'long' })
+}
+
 /** „25 noiembrie 2026". */
 export function longDay(iso: string, locale: SupportedLocale): string {
   return formatDay(iso, locale, { day: 'numeric', month: 'long', year: 'numeric' })
