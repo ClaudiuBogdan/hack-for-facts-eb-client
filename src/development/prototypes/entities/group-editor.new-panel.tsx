@@ -20,7 +20,7 @@ type GroupPanelProps = {
   readonly onRename: (name: string) => void
   readonly onRemove: (row: PanelRow) => void
   readonly onClear: () => void
-  /** Set after „Golește", until an institution is in the group again. */
+  /** Set after „Șterge tot", until an institution is in the group again. */
   readonly onPutBack: (() => void) | null
   /** An empty place was pressed: the search takes the focus. */
   readonly onFill: () => void
@@ -69,15 +69,15 @@ export function GroupPanel({ members, name, onRename, onRemove, onClear, onPutBa
           <>
             <span className="tabular-nums">{plural(rows.length, { one: '# instituție', few: '# instituții', other: '# de instituții' })}</span>
             {rows.length > 1 ? (
-              <button type="button" onClick={onClear} aria-label={t`Golește lista`} className={TEXT_BUTTON}>
-                {t`Golește`}
+              <button type="button" onClick={onClear} className={TEXT_BUTTON}>
+                {t`Șterge tot`}
               </button>
             ) : null}
             <span className="ml-auto pr-8">CUI</span>
           </>
         ) : onPutBack ? (
           <>
-            <span>{t`Am golit lista.`}</span>
+            <span>{t`Am șters tot.`}</span>
             <button type="button" onClick={onPutBack} className={TEXT_BUTTON}>
               {t`Pune-le înapoi`}
             </button>

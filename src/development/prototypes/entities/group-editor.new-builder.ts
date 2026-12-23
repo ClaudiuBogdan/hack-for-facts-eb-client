@@ -57,7 +57,7 @@ export function useGroupBuilder(draft: GroupDraft, onChange: (next: GroupDraft) 
       onClear: () => {
         setCleared(base.members)
         onChange(clearMembers(base))
-        say(t`Am golit lista.`)
+        say(t`Am șters tot.`)
       },
       onPutBack:
         cleared === null

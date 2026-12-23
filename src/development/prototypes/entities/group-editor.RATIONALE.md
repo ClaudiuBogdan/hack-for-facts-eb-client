@@ -55,6 +55,7 @@ dropdown. I prefer the new search like in the landing page search and dropdown. 
 - **„Modifică grupul" is a window** as tall as what it holds, with the same two halves, in place of the tall side sheet. The whole screen on a phone.
 - **Phone.** One column. The results cover the group there, so their foot says how many are in and has „Gata". The page's action stays in the
   bar at the bottom.
+- **„Șterge tot" / „Delete all"** in place of „Golește" (owner, 23 December).
 
 At implementation: the sheet's question „Renunți la modificări?" and its Back and Forward rules move to the window unchanged; Escape closes the
 list, then empties the text, then asks; the identity read is the page's own (`groupIdentityQueryOptions`); check the route's weight; the
