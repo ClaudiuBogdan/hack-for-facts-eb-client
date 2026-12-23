@@ -12,10 +12,10 @@ import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { levelKeyOf } from '../../lib/analysis-codes'
 import type { CourtSheet } from '../../lib/court-model'
-import { monthText, percentText } from '../../lib/judicial-format'
+import { percentText } from '../../lib/judicial-format'
 import { casesCount, caseCategoryLabel, courtLevelLabel, courtName } from '../../lib/judicial-labels'
 import { JUSTICE_FIRST_WHOLE_YEAR } from '../../lib/hub-years'
-import { yearOf } from '../../lib/judicial-model'
+import { incompleteYear } from '../../lib/portal-move'
 import { JusticeCaseLookup } from './justice-case-lookup'
 
 const HEADING = {
@@ -56,22 +56,19 @@ function CourtKicker({ sheet }: { readonly sheet: Pick<CourtSheet, 'level' | 'co
   )
 }
 
-/** The year the page describes; the capture's last year is a part-year and says where it stops, a year before the dense capture says it is partial. */
+/** The year the page describes; an incomplete year says so, and one before the dense capture that it is partial. */
 function CourtYearSelect({
   year,
   years,
-  lastMonth,
   onYear,
 }: {
   readonly year: number
   readonly years: readonly number[]
-  readonly lastMonth: string | null
   readonly onYear: (year: number) => void
 }) {
   const choices = years.includes(year) ? years : [...years, year].sort((a, b) => a - b)
-  const lastYear = yearOf(lastMonth ? `${lastMonth}-01` : null)
   const label = (choice: number) =>
-    choice === lastYear && lastMonth ? t`${choice}, până în ${monthText(lastMonth, 'long')}` : choice < JUSTICE_FIRST_WHOLE_YEAR ? t`${choice}, preluare parțială` : String(choice)
+    incompleteYear(choice) ? t`${choice}, incomplet` : choice < JUSTICE_FIRST_WHOLE_YEAR ? t`${choice}, preluare parțială` : String(choice)
   return (
     <Select value={String(year)} onValueChange={(value) => onYear(Number(value))}>
       <SelectTrigger className="h-9 w-auto min-w-28 gap-2 text-sm" aria-label={t`Anul descris`}>
@@ -165,7 +162,7 @@ export function JusticeCourtHead({
         <CornerTicks />
         <div className="flex items-center justify-between gap-4">
           <CourtKicker sheet={sheet} />
-          <CourtYearSelect year={sheet.year} years={years} lastMonth={sheet.newestAt?.slice(0, 7) ?? null} onYear={onYear} />
+          <CourtYearSelect year={sheet.year} years={years} onYear={onYear} />
         </div>
         <div className="mt-4 grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="min-w-0 lg:col-span-7">

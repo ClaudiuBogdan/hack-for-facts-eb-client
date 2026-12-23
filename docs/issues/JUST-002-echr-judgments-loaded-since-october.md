@@ -1,6 +1,6 @@
 # JUST-002: The ECHR figures lack the judgments loaded since they were read
 
-**Status:** open. **Priority:** P2.
+**Status:** fixed (23 December 2026) by the commit that changes this line. **Priority:** P2.
 **Found:** 22 December 2026, comparing the front door's figures with production.
 
 ## What happens
@@ -19,13 +19,13 @@ from 2009. A load on 19 October added 495 older ones, which the API serves. Prod
 
 The years 2010 to 2026 did not change, and neither did the Constitutional Court's series.
 
-The figures are true of the day they were read, and the front door says that day beside them. Both pages still describe 2009 as captured
-in part, which it no longer is.
+The figures were true of the day they were read, and the front door said that day beside them. Both pages still described 2009 as captured
+in part, which it no longer was.
 
-## What to do
+## The fix
 
-Refresh both pages together, or the front door would count judgments its own link does not list. `/justice/echr` needs every document
-(date, applications, languages), not the counts alone, and `scripts/generate-justice-echr-snapshot.mjs` pages through the whole list:
-past its first page the API now asks for a sign-in, so the read needs an approved way first.
+`scripts/generate-justice-echr-snapshot.mjs` reads the documents from the production database, read-only, and writes what both pages
+draw, so they cannot disagree. Every year from 1998 to 2025 was then checked against HUDOC's public search: the same judgments, ECLI
+for ECLI. See `docs/design/justice/design.md` §20.
 
-Then: check the years before 2009 against HUDOC before calling them whole, move `ECHR_FIRST_WHOLE_YEAR`, and drop the note on 2009.
+Run it again after each HUDOC load. The nine judgments HUDOC published from 20 October 2026 on wait for the next one.

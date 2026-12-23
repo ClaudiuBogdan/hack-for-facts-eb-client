@@ -1,3 +1,5 @@
+import { incompleteYear } from './portal-move'
+
 /**
  * Pure rules shared by the justice pages: how matters, stages and years are
  * read from the judicial API's counts. Every figure stays a count the API
@@ -85,8 +87,8 @@ export interface YearBar {
   readonly count: number
   /** Before the capture went whole: the count is what the crawl reached, not the court's caseload. */
   readonly partial: boolean
-  /** The year the capture ends in: a part-year. */
-  readonly running: boolean
+  /** A year the portal's move leaves without a part of its new cases (`portal-move.ts`). */
+  readonly incomplete: boolean
 }
 
 /**
@@ -99,7 +101,7 @@ export function yearBars(groups: readonly CountGroup[], { from, lastYear, firstW
     .map((group) => ({ year: Number(group.key), count: group.count }))
     .filter((entry) => Number.isInteger(entry.year) && entry.year >= from && entry.year <= lastYear)
     .sort((a, b) => a.year - b.year)
-    .map((entry) => ({ ...entry, partial: entry.year < firstWholeYear, running: entry.year === lastYear }))
+    .map((entry) => ({ ...entry, partial: entry.year < firstWholeYear, incomplete: incompleteYear(entry.year) }))
 }
 
 /** The year a date string (`2026-06-22…`) falls in; null when it is not a plain date. */

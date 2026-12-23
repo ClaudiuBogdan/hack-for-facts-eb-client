@@ -45,7 +45,7 @@ describe('the ECHR page, as the server sends it', () => {
   it('answers the bare address with the last whole year’s figures and the years, newest first', () => {
     const page = text(render(ECHR_DEFAULT_QUESTION))
     inOrder(page, [
-      'Documente până la 16 iulie 2026',
+      'Documente până la 17 septembrie 2026',
       'Hotărârile CEDO în cauze cu România, în 2025',
       'Hotărâri',
       '−50% față de 2024',
@@ -53,14 +53,14 @@ describe('the ECHR page, as the server sends it', () => {
       'De la cerere la hotărâre',
       'Cauze comunicate Guvernului',
       'și 114 decizii',
-      'Pe ani, 2009–2026',
+      'Pe ani, 1998–2026',
       'Hotărârile din 2025',
       '2026',
       '2025',
-      '2009',
-      '2009: preluare parțială; 2026: până în iulie 2026',
+      '1998',
+      '2026: până în septembrie 2026',
       'Sursa: Curtea Europeană a Drepturilor Omului',
-      'documente până la 16 iulie 2026',
+      'documente până la 17 septembrie 2026',
     ])
     // The years' tab is open: no judgment's document is linked yet.
     expect(render(ECHR_DEFAULT_QUESTION)).not.toContain('hudoc.echr.coe.int/eng?i=')
@@ -78,11 +78,18 @@ describe('the ECHR page, as the server sends it', () => {
     expect(page).not.toContain('Cererile reunite în hotărâre')
   })
 
-  it('says a running year’s cutoff instead of a change, and a partial year as partial', () => {
-    expect(text(render({ year: 2026, view: 'ani' }))).toContain('până în iulie 2026')
+  it('says a running year’s cutoff instead of a change, and no communicated cases where HUDOC publishes none', () => {
+    expect(text(render({ year: 2026, view: 'ani' }))).toContain('până în septembrie 2026')
     expect(text(render({ year: 2026, view: 'ani' }))).not.toContain('față de 2025')
-    expect(text(render({ year: 2010, view: 'ani' }))).not.toContain('față de 2009')
-    expect(text(render({ year: 2009, view: 'ani' }))).toContain('preluare parțială')
+    expect(text(render({ year: 2010, view: 'ani' }))).toContain('−15% față de 2009')
+    const before = text(render({ year: 2005, view: 'ani' }))
+    expect(before).not.toContain('Cauze comunicate Guvernului')
+    expect(before).toMatch(/Decizii 38 /u)
+    expect(before).toContain('2005 — nepublicat pe HUDOC 38 33 30')
+  })
+
+  it('says why a year with a judgment decides no application anew', () => {
+    expect(text(render({ year: 2001, view: 'ani' }))).toMatch(/Cereri soluționate hotărâre ulterioară, într-o cauză judecată 0/u)
   })
 
   it('keeps application numbers out of the attributes error reporting records, each link described by its row’s first application', () => {
@@ -102,7 +109,7 @@ describe('the ECHR page, as the server sends it', () => {
     const page = text(render(ECHR_DEFAULT_QUESTION))
     for (const [year, wait] of medianWaitByYear(ECHR_SNAPSHOT)) {
       const entry = ECHR_SNAPSHOT.years.find((candidate) => candidate.year === year)
-      const counts = [entry?.communicated, entry?.decisions, entry?.judgments, entry?.applications].join(' ')
+      const counts = [entry?.communicated ?? '— nepublicat pe HUDOC', entry?.decisions, entry?.judgments, entry?.applications].join(' ')
       expect(page, String(year)).toContain(`${year} ${counts} ${wait === null ? '—' : medianWaitText(wait)} `)
     }
   })
