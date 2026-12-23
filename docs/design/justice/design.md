@@ -1206,6 +1206,10 @@ The owner's decision (23 December 2026):
   other year, and never the year a page opens on, also once it is over.
   `/justice` and the analysis stay on 2025.
 
+- **A moved court's old cases stand still**: their later hearings and changes of
+  stage are missing too. `PortalMoveCases` says it in the notes of a court's
+  page and of a case's page, never on the High Court's, whose archive has its
+  own note.
 - **A case that is not found** says that new cases of moved courts are missing
   here, where the page looks it up (the court page's box). An address opened
   directly is still the site's plain 404.

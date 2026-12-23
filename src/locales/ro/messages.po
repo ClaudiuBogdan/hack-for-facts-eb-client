@@ -2149,7 +2149,7 @@ msgstr "{0} în asociere"
 
 #. placeholder {0}: hearingsCount(sheet.hearings.length)
 #. placeholder {1}: countText(decisions)
-#: src/features/justice/components/case/justice-case-page.tsx:138
+#: src/features/justice/components/case/justice-case-page.tsx:139
 msgid "{0} în datele preluate, {1} cu un document numerotat. Ce s-a hotărât nu e afișat aici."
 msgstr "{0} în datele preluate, {1} cu un document numerotat. Ce s-a hotărât nu e afișat aici."
 
@@ -2972,7 +2972,7 @@ msgid "{0}, pe ani"
 msgstr "{0}, pe ani"
 
 #. placeholder {0}: partiesCount(sheet.partyCount)
-#: src/features/justice/components/case/justice-case-page.tsx:240
+#: src/features/justice/components/case/justice-case-page.tsx:241
 msgid "{0}, pe roluri. Nu sunt numite: persoanele fizice sunt doar numărate, iar numele firmelor și instituțiilor nu sunt încă publicate."
 msgstr "{0}, pe roluri. Nu sunt numite: persoanele fizice sunt doar numărate, iar numele firmelor și instituțiilor nu sunt încă publicate."
 
@@ -7378,7 +7378,7 @@ msgstr "Același candidat independent, reales: {count}. Rămân la „Necomparab
 msgid "același cod ca ANAF"
 msgstr "același cod ca ANAF"
 
-#: src/features/justice/components/case/justice-case-page.tsx:326
+#: src/features/justice/components/case/justice-case-page.tsx:327
 msgid "Același dosar la alte instanțe"
 msgstr "Același dosar la alte instanțe"
 
@@ -8260,7 +8260,7 @@ msgstr "Actele fiecărui an, după felul lor."
 msgid "Actele Guvernului, după fel"
 msgstr "Actele Guvernului, după fel"
 
-#: src/features/justice/components/case/justice-case-page.tsx:292
+#: src/features/justice/components/case/justice-case-page.tsx:293
 msgid "Actele normative citate în obiectul dosarului sau în ședințe. Se deschid cele recunoscute în registrul legislației."
 msgstr "Actele normative citate în obiectul dosarului sau în ședințe. Se deschid cele recunoscute în registrul legislației."
 
@@ -12358,7 +12358,7 @@ msgstr "Arhiva Înaltei Curți e parțială și mai plină în anii recenți: nu
 msgid "Arhiva Înaltei Curți e un set parțial, mai plin în anii recenți: anii ei nu se compară între ei."
 msgstr "Arhiva Înaltei Curți e un set parțial, mai plin în anii recenți: anii ei nu se compară între ei."
 
-#: src/features/justice/components/case/justice-case-page.tsx:205
+#: src/features/justice/components/case/justice-case-page.tsx:206
 msgid "Arhiva Înaltei Curți nu dă căile de atac ale dosarelor ei."
 msgstr "Arhiva Înaltei Curți nu dă căile de atac ale dosarelor ei."
 
@@ -12366,11 +12366,11 @@ msgstr "Arhiva Înaltei Curți nu dă căile de atac ale dosarelor ei."
 msgid "Arhiva Înaltei Curți nu dă obiectul dosarelor ei."
 msgstr "Arhiva Înaltei Curți nu dă obiectul dosarelor ei."
 
-#: src/features/justice/components/case/justice-case-page.tsx:245
+#: src/features/justice/components/case/justice-case-page.tsx:246
 msgid "Arhiva Înaltei Curți nu dă părțile dosarelor ei."
 msgstr "Arhiva Înaltei Curți nu dă părțile dosarelor ei."
 
-#: src/features/justice/components/case/justice-case-page.tsx:142
+#: src/features/justice/components/case/justice-case-page.tsx:143
 msgid "Arhiva Înaltei Curți nu dă ședințele dosarelor ei."
 msgstr "Arhiva Înaltei Curți nu dă ședințele dosarelor ei."
 
@@ -14341,7 +14341,7 @@ msgid "Căi ferate și metrou"
 msgstr "Căi ferate și metrou"
 
 #: src/features/justice/components/case/justice-case-page.tsx:85
-#: src/features/justice/components/case/justice-case-page.tsx:200
+#: src/features/justice/components/case/justice-case-page.tsx:201
 msgid "Căile de atac"
 msgstr "Căile de atac"
 
@@ -20142,7 +20142,7 @@ msgid "Completitudinea la nivel național a exportului nu a fost verificată ind
 msgstr "Completitudinea la nivel național a exportului nu a fost verificată independent."
 
 #. placeholder {0}: hearing.panel
-#: src/features/justice/components/case/justice-case-page.tsx:164
+#: src/features/justice/components/case/justice-case-page.tsx:165
 msgid "completul {0}"
 msgstr "completul {0}"
 
@@ -24106,15 +24106,15 @@ msgstr "Datele nu se pot descărca încă: verificăm condițiile de reutilizare
 msgid "Datele preluate nu au dosarul {number} la {0}."
 msgstr "Datele preluate nu au dosarul {number} la {0}."
 
-#: src/features/justice/components/case/justice-case-page.tsx:207
+#: src/features/justice/components/case/justice-case-page.tsx:208
 msgid "Datele preluate nu au nicio cale de atac declarată la acest dosar."
 msgstr "Datele preluate nu au nicio cale de atac declarată la acest dosar."
 
-#: src/features/justice/components/case/justice-case-page.tsx:247
+#: src/features/justice/components/case/justice-case-page.tsx:248
 msgid "Datele preluate nu au nicio parte a acestui dosar."
 msgstr "Datele preluate nu au nicio parte a acestui dosar."
 
-#: src/features/justice/components/case/justice-case-page.tsx:144
+#: src/features/justice/components/case/justice-case-page.tsx:145
 msgid "Datele preluate nu au nicio ședință a acestui dosar."
 msgstr "Datele preluate nu au nicio ședință a acestui dosar."
 
@@ -24680,7 +24680,7 @@ msgstr "de utilitate publică"
 msgid "De utilitate publică"
 msgstr "De utilitate publică"
 
-#: src/features/justice/components/case/justice-case-page.tsx:346
+#: src/features/justice/components/case/justice-case-page.tsx:347
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:357
 #: src/features/ngos/organization/components/years-matrix.tsx:67
 #: src/features/ngos/organization/head.ts:58
@@ -24873,7 +24873,7 @@ msgstr "Declarată inactivă fiscal"
 msgid "Declarații de interese"
 msgstr "Declarații de interese"
 
-#: src/features/justice/components/case/justice-case-page.tsx:203
+#: src/features/justice/components/case/justice-case-page.tsx:204
 msgid "Declarațiile de apel, recurs sau contestație înregistrate la acest dosar."
 msgstr "Declarațiile de apel, recurs sau contestație înregistrate la acest dosar."
 
@@ -26636,10 +26636,14 @@ msgid "din lungimea străzilor orășenești"
 msgstr "din lungimea străzilor orășenești"
 
 #: src/features/justice/components/portal-move-note.tsx:8
-msgid "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici."
-msgstr "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici."
+msgid "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici, iar la cele vechi lipsesc ședințele și schimbările de etapă de după ea."
+msgstr "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici, iar la cele vechi lipsesc ședințele și schimbările de etapă de după ea."
 
-#: src/features/justice/components/portal-move-note.tsx:20
+#: src/features/justice/components/portal-move-note.tsx:8
+#~ msgid "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici."
+#~ msgstr "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici."
+
+#: src/features/justice/components/portal-move-note.tsx:21
 msgid "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă. Cifrele din 2026 sunt incomplete."
 msgstr "Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă. Cifrele din 2026 sunt incomplete."
 
@@ -27528,13 +27532,13 @@ msgid "Documentul cerut nu aparține acestui act, așa că afișăm forma textul
 msgstr "Documentul cerut nu aparține acestui act, așa că afișăm forma textului afișată în mod normal."
 
 #. placeholder {0}: hearing.document.number
-#: src/features/justice/components/case/justice-case-page.tsx:168
+#: src/features/justice/components/case/justice-case-page.tsx:169
 msgid "documentul nr. {0}"
 msgstr "documentul nr. {0}"
 
 #. placeholder {0}: hearing.document.number
 #. placeholder {1}: formatJudicialDate(hearing.document.date) ?? ''
-#: src/features/justice/components/case/justice-case-page.tsx:167
+#: src/features/justice/components/case/justice-case-page.tsx:168
 msgid "documentul nr. {0} din {1}"
 msgstr "documentul nr. {0} din {1}"
 
@@ -27647,7 +27651,7 @@ msgstr "Dosare"
 msgid "Dosare {0}"
 msgstr "Dosare {0}"
 
-#: src/features/justice/components/case/justice-case-page.tsx:328
+#: src/features/justice/components/case/justice-case-page.tsx:329
 msgid "Dosare cu același număr de bază la alte instanțe: de obicei același proces, în altă etapă. Legătura e dedusă din număr, nu verificată."
 msgstr "Dosare cu același număr de bază la alte instanțe: de obicei același proces, în altă etapă. Legătura e dedusă din număr, nu verificată."
 
@@ -27736,7 +27740,7 @@ msgstr "Dosarele instanțelor de sub ea nu au putut fi numărate acum; pagina le
 #~ msgid "Dosarele instanțelor, pe materii, trepte și județe. Persoanele nu sunt numite."
 #~ msgstr "Dosarele instanțelor, pe materii, trepte și județe. Persoanele nu sunt numite."
 
-#: src/features/justice/components/case/justice-case-page.tsx:119
+#: src/features/justice/components/case/justice-case-page.tsx:120
 msgid "Dosarele legate de la alte instanțe nu au putut fi citite acum; pagina le citește din nou."
 msgstr "Dosarele legate de la alte instanțe nu au putut fi citite acum; pagina le citește din nou."
 
@@ -30541,8 +30545,8 @@ msgstr "fără CUI în SEAP"
 #~ msgstr "fără cuprins în arhivă"
 
 #: src/features/justice/components/case/justice-case-head.tsx:75
-#: src/features/justice/components/case/justice-case-page.tsx:154
-#: src/features/justice/components/case/justice-case-page.tsx:218
+#: src/features/justice/components/case/justice-case-page.tsx:155
+#: src/features/justice/components/case/justice-case-page.tsx:219
 #: src/features/justice/components/company-litigation.tsx:135
 #: src/features/justice/components/court/justice-court-cases.tsx:64
 #: src/features/legal/components/act-timeline-band.tsx:110
@@ -31202,7 +31206,7 @@ msgstr "fără țintă în titlu"
 msgid "Fără tip de procedură"
 msgstr "Fără tip de procedură"
 
-#: src/features/justice/components/case/justice-case-page.tsx:217
+#: src/features/justice/components/case/justice-case-page.tsx:218
 msgid "Fără tip în sursă"
 msgstr "Fără tip în sursă"
 
@@ -36506,7 +36510,7 @@ msgid "Înapoi unde erai"
 msgstr "Înapoi unde erai"
 
 #. placeholder {0}: linksCount(sheet.relatedUnlisted)
-#: src/features/justice/components/case/justice-case-page.tsx:359
+#: src/features/justice/components/case/justice-case-page.tsx:360
 msgid "Încă {0} nelistate: fără dosar găsit la celălalt capăt, sau peste primele zece."
 msgstr "Încă {0} nelistate: fără dosar găsit la celălalt capăt, sau peste primele zece."
 
@@ -40317,7 +40321,7 @@ msgstr "Legile {0}–{1}"
 #~ msgstr ""
 
 #: src/features/justice/components/case/justice-case-page.tsx:87
-#: src/features/justice/components/case/justice-case-page.tsx:291
+#: src/features/justice/components/case/justice-case-page.tsx:292
 msgid "Legile invocate"
 msgstr "Legile invocate"
 
@@ -44902,7 +44906,7 @@ msgstr "Neraportat"
 #~ msgid "Neraportată"
 #~ msgstr "Neraportată"
 
-#: src/features/justice/components/case/justice-case-page.tsx:307
+#: src/features/justice/components/case/justice-case-page.tsx:308
 msgid "nerecunoscut în registru"
 msgstr "nerecunoscut în registru"
 
@@ -48686,7 +48690,7 @@ msgstr ""
 msgid "Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică."
 msgstr "Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică."
 
-#: src/features/justice/components/case/justice-case-page.tsx:116
+#: src/features/justice/components/case/justice-case-page.tsx:117
 #: src/features/justice/components/hub/justice-hub-hero.tsx:101
 msgid "Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică. Persoanele sunt doar numărate."
 msgstr "Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică. Persoanele sunt doar numărate."
@@ -49124,7 +49128,7 @@ msgstr ""
 msgid "Obiectul dosarului:"
 msgstr "Obiectul dosarului:"
 
-#: src/features/justice/components/case/justice-case-page.tsx:117
+#: src/features/justice/components/case/justice-case-page.tsx:118
 msgid "Obiectul e textul instanței, așa cum apare pe portal."
 msgstr "Obiectul e textul instanței, așa cum apare pe portal."
 
@@ -51102,7 +51106,7 @@ msgstr "Partidul cu cele mai multe mandate de primar în fiecare județ, la aleg
 #~ msgstr "Părți"
 
 #: src/features/justice/components/case/justice-case-page.tsx:86
-#: src/features/justice/components/case/justice-case-page.tsx:237
+#: src/features/justice/components/case/justice-case-page.tsx:238
 msgid "Părțile"
 msgstr "Părțile"
 
@@ -53379,7 +53383,7 @@ msgstr "Portretul oficial nu este disponibil"
 msgid "Portretul poate fi reutilizat cu menționarea sursei oficiale a camerei parlamentare."
 msgstr "Portretul poate fi reutilizat cu menționarea sursei oficiale a camerei parlamentare."
 
-#: src/features/justice/components/case/justice-case-page.tsx:346
+#: src/features/justice/components/case/justice-case-page.tsx:347
 msgid "posibil"
 msgstr "posibil"
 
@@ -55282,7 +55286,7 @@ msgstr "Promulgată ca lege"
 #~ msgstr ""
 
 #. placeholder {0}: formatJudicialDate(hearing.pronouncedOn) ?? ''
-#: src/features/justice/components/case/justice-case-page.tsx:170
+#: src/features/justice/components/case/justice-case-page.tsx:171
 msgid "pronunțare {0}"
 msgstr "pronunțare {0}"
 
@@ -60329,7 +60333,7 @@ msgid "Ședințe"
 msgstr "Ședințe"
 
 #: src/features/justice/components/case/justice-case-page.tsx:84
-#: src/features/justice/components/case/justice-case-page.tsx:135
+#: src/features/justice/components/case/justice-case-page.tsx:136
 msgid "Ședințele"
 msgstr "Ședințele"
 
@@ -60347,7 +60351,7 @@ msgstr "Ședințele în plen, pe zile, cele mai recente primele"
 #~ msgstr "Ședințele marcate au data după cea mai nouă modificare stocată din portal ({0}): datele nu arată dacă s-au ținut."
 
 #. placeholder {0}: dayText(changed)
-#: src/features/justice/components/case/justice-case-page.tsx:180
+#: src/features/justice/components/case/justice-case-page.tsx:181
 msgid "Ședințele marcate au data după ultima modificare preluată a dosarului ({0}): datele nu arată dacă s-au ținut."
 msgstr "Ședințele marcate au data după ultima modificare preluată a dosarului ({0}): datele nu arată dacă s-au ținut."
 
@@ -62635,7 +62639,7 @@ msgstr "Stare în registru"
 msgid "Stare neconfirmată în registru"
 msgstr "Stare neconfirmată în registru"
 
-#: src/features/justice/components/case/justice-case-page.tsx:158
+#: src/features/justice/components/case/justice-case-page.tsx:159
 msgid "stare necunoscută"
 msgstr "stare necunoscută"
 
