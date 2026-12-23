@@ -1,0 +1,347 @@
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type RefObject } from 'react'
+import { Combobox } from '@base-ui/react/combobox'
+import type { BaseUIEvent } from '@base-ui/react/types'
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Check, Loader2, Plus, Search, X } from 'lucide-react'
+
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
+import {
+  SEARCH_ACTIONS_CLASS,
+  SEARCH_CLEAR_CLASS,
+  SEARCH_FIELD_CLASS,
+  SEARCH_FIELD_KEYBOARD_CLASS,
+  SEARCH_ICON_CLASS,
+  SEARCH_INPUT_CLASS,
+  usePrefersReducedMotion,
+} from '@/features/landing/components/search/search-field'
+import { Message, resultRowClass, shortHint, Skeleton } from '@/features/landing/components/search/search-parts'
+import { highlightSegments } from '@/features/landing/lib/search-highlight'
+import { MIN_QUERY_CHARS } from '@/features/landing/lib/search-limits'
+import { Analytics } from '@/lib/analytics'
+import { useKeyboardRoom } from '@/lib/hooks/use-keyboard-room'
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue'
+import { cn } from '@/lib/utils'
+import type { EntitySearchNode } from '@/schemas/entities'
+import { searchGroupInstitutions } from '../api/group-institution-search'
+import { placeOfNode, placeText } from '../lib/institution-place'
+
+const LIMIT = 8
+
+/** Where the group stands beside the search, the list covers nothing of it and has no foot. */
+const FOOT_HIDDEN = { md: 'md:hidden', lg: 'lg:hidden' } as const
+
+function Marked({ text, query, className }: { readonly text: string; readonly query: string; readonly className?: string }) {
+  return (
+    <span className={className}>
+      {highlightSegments(text, query).map((segment, index) =>
+        segment.match ? (
+          <mark key={index} className="bg-primary/15 text-inherit underline decoration-primary/40 underline-offset-2">
+            {segment.text}
+          </mark>
+        ) : (
+          <span key={index}>{segment.text}</span>
+        ),
+      )}
+    </span>
+  )
+}
+
+function ResultRow({ entity, query, chosen }: { readonly entity: EntitySearchNode; readonly query: string; readonly chosen: boolean }) {
+  const place = placeText(placeOfNode(entity))
+  return (
+    <Combobox.Item value={entity.cui} className={cn(resultRowClass, 'pr-4')}>
+      <span className="min-w-0 flex-1">
+        <Marked
+          text={formatEntityDisplayName(entity.name, 'ro')}
+          query={query}
+          className="line-clamp-2 text-sm font-medium text-card-foreground group-data-highlighted:text-primary"
+        />
+        {place === null ? null : <Marked text={place} query={query} className="block truncate text-xs text-muted-foreground" />}
+      </span>
+      <Marked text={entity.cui} query={query} className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground" />
+      {chosen ? (
+        <Check
+          aria-hidden="true"
+          strokeWidth={2.5}
+          className="mt-0.5 size-4 shrink-0 self-start text-primary motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-150"
+        />
+      ) : (
+        <Plus aria-hidden="true" className="mt-0.5 size-4 shrink-0 self-start text-muted-foreground group-data-highlighted:text-primary" />
+      )}
+    </Combobox.Item>
+  )
+}
+
+/** The institutions that answer the text, and whether they are this text's or still the one's before it. */
+function useInstitutionSearch(text: string) {
+  const asked = useDebouncedValue(text, 250)
+  const { data, isSuccess, isError, isPlaceholderData } = useQuery({
+    queryKey: ['group-institutions', asked],
+    queryFn: ({ signal }) => searchGroupInstitutions(asked, LIMIT, signal),
+    enabled: asked.length >= MIN_QUERY_CHARS,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+  })
+  const found = isSuccess && !isPlaceholderData ? data.length : null
+  useEffect(() => {
+    if (found === null) return
+    Analytics.capture(Analytics.EVENTS.EntitySearchPerformed, { query_len: asked.length, results_count: found, has_results: found > 0 })
+  }, [asked, found])
+
+  const short = text.length < MIN_QUERY_CHARS
+  const current = !short && asked === text && found !== null
+  const failed = !short && asked === text && isError
+  return { results: short || failed ? [] : (data ?? []), short, current, failed, busy: !short && !current && !failed }
+}
+
+type InstitutionPickerProps = {
+  readonly chosen: ReadonlySet<string>
+  readonly inputRef: RefObject<HTMLInputElement | null>
+  readonly onAdd: (entity: EntitySearchNode) => void
+  readonly onRemove: (entity: EntitySearchNode) => void
+  /** True when the paste was a list and was taken over. */
+  readonly onPasteText: (text: string) => boolean
+  /** Inside a dialog the list is drawn in it, or a press on a row would count as a press outside. */
+  readonly portalContainer?: HTMLElement | null
+  /** Read at mount: the field takes the focus, without the keyboard's ring. */
+  readonly autoFocus?: boolean
+  /** For a phone: the list then has the room from the field down to the keyboard. */
+  readonly scrollToTopOnFocus?: boolean
+  /** From this width the group stands beside the search. Below it the list covers the group, and its foot says how many are in it. */
+  readonly groupBesideFrom?: keyof typeof FOOT_HIDDEN
+}
+
+/**
+ * The landing's search, for choosing several: its field, list, row and messages (`search-field`, `search-parts`), on Base UI's
+ * `Combobox` with `multiple`. A press adds the institution and the list stays open; a press on a chosen one takes it out.
+ */
+export function InstitutionPicker({
+  chosen,
+  inputRef,
+  onAdd,
+  onRemove,
+  onPasteText,
+  portalContainer,
+  autoFocus = false,
+  scrollToTopOnFocus = false,
+  groupBesideFrom = 'lg',
+}: InstitutionPickerProps) {
+  const [term, setTerm] = useState('')
+  const [isOpen, setIsOpen] = useState(false)
+  const [keyboardFocus, setKeyboardFocus] = useState(false)
+  /** Set while a pointer may bring the focus: a text field cannot say itself what did. */
+  const pointerFocus = useRef(false)
+  const highlighted = useRef<string | undefined>(undefined)
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const { room } = useKeyboardRoom({ fieldRef, pinToTop: scrollToTopOnFocus })
+  const reducedMotion = usePrefersReducedMotion()
+
+  const trimmed = term.trim()
+  const { results, short, current, failed, busy } = useInstitutionSearch(trimmed)
+  const open = isOpen && trimmed !== ''
+  const count = chosen.size
+  const inGroup = count === 0 ? t`Nicio instituție în grup` : plural(count, { one: '# instituție în grup', few: '# instituții în grup', other: '# de instituții în grup' })
+
+  const [focusAtMount] = useState(autoFocus)
+  useEffect(() => {
+    if (!focusAtMount) return
+    pointerFocus.current = true
+    inputRef.current?.focus()
+    pointerFocus.current = false
+  }, [focusAtMount, inputRef])
+
+  /** Back to the field after a press elsewhere: the ring only if a key made the press (its click has no `detail`). */
+  const focusField = ({ detail }: { readonly detail: number }) => {
+    pointerFocus.current = detail > 0
+    inputRef.current?.focus()
+    pointerFocus.current = false
+  }
+
+  const press = (cui: string) => {
+    const entity = results.find((result) => result.cui === cui)
+    if (!entity || !current) return
+    if (chosen.has(cui)) onRemove(entity)
+    else {
+      Analytics.capture(Analytics.EVENTS.EntitySearchSelected)
+      onAdd(entity)
+    }
+    // The next name typed takes this one's place; the list stays for one more from the same search.
+    inputRef.current?.select()
+  }
+
+  const onKeyDown = (event: BaseUIEvent<KeyboardEvent<HTMLInputElement>>) => {
+    // A letter still being composed: its Enter and Escape are not the field's. Safari says it only by the key code.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return event.preventBaseUIHandler()
+    // Up from the first row returns to the field and stays there, as on the landing.
+    if (event.key === 'ArrowUp' && open && highlighted.current === undefined) return event.preventBaseUIHandler()
+    if (event.key === 'Escape' && !open) {
+      // Base UI's own Escape in a closed field empties the whole choice too.
+      event.preventBaseUIHandler()
+      return setTerm('')
+    }
+    // Enter on a row is Base UI's: it presses the row.
+    if (event.key !== 'Enter' || (open && highlighted.current !== undefined)) return
+    event.preventDefault()
+    // With no row chosen Base UI would close the list.
+    event.preventBaseUIHandler()
+    if (!open) return setIsOpen(trimmed !== '')
+    const first = results[0]
+    if (first && !chosen.has(first.cui)) press(first.cui)
+  }
+
+  const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    if (onPasteText(event.clipboardData.getData('text'))) event.preventDefault()
+  }
+
+  return (
+    <Combobox.Root
+      multiple
+      items={results.map((entity) => entity.cui)}
+      filter={null}
+      value={[...chosen]}
+      onValueChange={(next: string[], { reason }) => {
+        // Only a press on a row changes the group, by that row alone.
+        if (reason !== 'item-press') return
+        const pressed = next.find((cui) => !chosen.has(cui)) ?? [...chosen].find((cui) => !next.includes(cui))
+        if (pressed !== undefined) press(pressed)
+      }}
+      inputValue={term}
+      onInputValueChange={(next, details) => {
+        // The list closing, or a press on a row, leaves the text as it was typed.
+        if (details.reason !== 'input-change' && details.reason !== 'clear-press') return
+        setTerm(next)
+        setIsOpen(true)
+      }}
+      open={open}
+      onOpenChange={(next, details) => {
+        // A press on a row keeps the list, for one more from the same search.
+        if (!next && details.reason === 'item-press') return details.cancel()
+        setIsOpen(next)
+      }}
+      onItemHighlighted={(cui) => {
+        highlighted.current = cui
+      }}
+      openOnInputClick
+      autoHighlight={false}
+    >
+      <div ref={fieldRef} className="relative w-full scroll-mt-3">
+        <Combobox.InputGroup
+          onPointerDown={() => {
+            pointerFocus.current = true
+          }}
+          // Not at pointerup: a finger is lifted before the field gets the focus.
+          onClick={() => {
+            pointerFocus.current = false
+          }}
+          onPointerCancel={() => {
+            pointerFocus.current = false
+          }}
+          onFocus={(event) => {
+            if (event.target === inputRef.current) setKeyboardFocus(!pointerFocus.current)
+            pointerFocus.current = false
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setKeyboardFocus(false)
+          }}
+          className={cn(SEARCH_FIELD_CLASS, 'pr-10', keyboardFocus && SEARCH_FIELD_KEYBOARD_CLASS)}
+        >
+          <Search aria-hidden="true" className={SEARCH_ICON_CLASS} />
+          <Combobox.Input
+            ref={inputRef}
+            onFocus={() => {
+              if (scrollToTopOnFocus) fieldRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
+            }}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+            className={SEARCH_INPUT_CLASS}
+            placeholder={t`Caută după nume sau CUI`}
+            aria-label={t`Caută după nume sau CUI`}
+            enterKeyHint="search"
+            autoComplete="off"
+          />
+          <div className={SEARCH_ACTIONS_CLASS}>
+            {busy && open ? <Loader2 aria-hidden="true" className="size-4 animate-spin text-muted-foreground" /> : null}
+            {term === '' ? null : (
+              <button
+                type="button"
+                aria-label={t`Șterge căutarea`}
+                // The field keeps the focus: on a phone, one coming back would scroll the page.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  setTerm('')
+                  focusField(event)
+                }}
+                className={SEARCH_CLEAR_CLASS}
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+        </Combobox.InputGroup>
+      </div>
+
+      <Combobox.Portal container={portalContainer ?? undefined}>
+        <Combobox.Positioner align="start" className="z-30 outline-hidden">
+          <Combobox.Popup
+            aria-busy={busy || undefined}
+            className={cn(
+              'flex max-h-[min(var(--available-height),31rem)] w-[var(--anchor-width)] max-w-[var(--available-width)] flex-col overflow-hidden rounded-lg border border-foreground/55 bg-card shadow-lg',
+              'data-[side=bottom]:rounded-t-none data-[side=bottom]:border-t-0 data-[side=top]:rounded-b-none data-[side=top]:border-b-0',
+              'transition-opacity duration-150 data-starting-style:opacity-0',
+            )}
+            style={{ ...(reducedMotion ? { transition: 'none' } : {}), ...(room === null ? {} : { maxHeight: `min(${room}px, max(var(--available-height), 15rem))` }) }}
+          >
+            <div className="flex items-baseline justify-between gap-3 border-b bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+              <span>{results.length > 0 ? t`Rezultate` : t`Caută`}</span>
+              <span className="pr-7">CUI</span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <Combobox.List className={cn('transition-opacity motion-reduce:transition-none', results.length > 0 && !current && 'pointer-events-none opacity-50')}>
+                {results.map((entity) => (
+                  <ResultRow key={entity.cui} entity={entity} query={trimmed} chosen={chosen.has(entity.cui)} />
+                ))}
+              </Combobox.List>
+              {short ? (
+                <Message>
+                  {shortHint(MIN_QUERY_CHARS - trimmed.length)} <span className="text-muted-foreground/55">{t`Nume sau CUI.`}</span>
+                </Message>
+              ) : failed ? (
+                <Message>
+                  <span className="text-destructive">{t`Căutarea nu a răspuns.`}</span> <span className="text-muted-foreground/55">{t`Încearcă din nou într-un moment.`}</span>
+                </Message>
+              ) : results.length > 0 ? null : busy ? (
+                <Skeleton />
+              ) : (
+                <Message>
+                  <Trans>
+                    Niciun rezultat pentru <strong className="font-medium text-foreground">{trimmed}</strong>.{' '}
+                    <span className="text-muted-foreground/55">Încearcă numele complet sau CUI-ul.</span>
+                  </Trans>
+                </Message>
+              )}
+            </div>
+            <div className={cn('flex items-center justify-between gap-3 border-t bg-muted/40 pl-4 pr-1 text-sm', FOOT_HIDDEN[groupBesideFrom])}>
+              <span className="text-muted-foreground tabular-nums">{inGroup}</span>
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setIsOpen(false)
+                  inputRef.current?.blur()
+                }}
+                className="inline-flex min-h-11 items-center px-3 font-semibold text-primary"
+              >
+                {t`Gata`}
+              </button>
+            </div>
+          </Combobox.Popup>
+        </Combobox.Positioner>
+      </Combobox.Portal>
+    </Combobox.Root>
+  )
+}

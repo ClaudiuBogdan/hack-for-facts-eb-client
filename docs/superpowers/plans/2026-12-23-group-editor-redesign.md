@@ -82,7 +82,7 @@ If `DraftMember` changes, every maker of one changes with it (`edit-group-sheet.
 | false | null | null | null |
 
 - [ ] **The picker, tests first** (`searchGroupInstitutions` mocked, `useDebouncedValue` as identity, as in `group-editor.test.tsx`):
-  - asks `searchGroupInstitutions(text, 8, signal)` from two characters on (`MIN_QUERY_CHARS`); one character shows „Încă un caracter pentru a căuta."
+  - asks `searchGroupInstitutions(text, 8, signal)` from three characters on (`MIN_QUERY_CHARS`); one character shows „Încă 2 caractere pentru a căuta.", two „Încă un caracter pentru a căuta."
   - a press on a result calls `onAdd` once; the list is still open, the field has the focus and its whole text is selected
   - options carry `aria-selected`; a press on a chosen one calls `onRemove`, not `onAdd`
   - Enter with no row chosen adds the first result; when the first is already in the group it does nothing

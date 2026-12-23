@@ -12,10 +12,11 @@ import { maskValidCnps } from '@/lib/privacy/cnp'
 import { cn } from '@/lib/utils'
 import type { EntitySearchNode } from '@/schemas/entities'
 import { searchGroupInstitutions } from '../api/group-institution-search'
-import type { DraftMembers, DraftRow } from '../hooks/use-draft-members'
+import { rowName, type DraftMembers, type DraftRow } from '../hooks/use-draft-members'
 import { MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH } from '../lib/group-address'
 import { addCodes, addPick, clearMembers, parsePastedCuis, putBackMembers, removeMember, renameDraft, withoutCodes, type DraftMember, type GroupDraft } from '../lib/group-draft'
 import { automaticTitle } from '../lib/group-title'
+import { placeOfNode } from '../lib/institution-place'
 import { GroupLeftOutNotice } from './group-messages'
 
 const QUIET_BUTTON =
@@ -34,9 +35,6 @@ const INSTITUTION_SEARCH = { key: 'group-institutions', search: searchGroupInsti
 const withoutPersonalCodes = (text: string) => maskValidCnps(text, '•••')
 
 const countLabel = (count: number) => plural(count, { one: '# instituție', few: '# instituții', other: '# de instituții' })
-
-/** What a row, its ✕ and the live region call the institution: its name, or its code until the name is read. */
-const rowName = (row: DraftRow) => (row.name === null ? `CUI ${row.cui}` : formatEntityDisplayName(row.name, 'ro'))
 
 /** Why the group cannot be shown yet, or null when it can. */
 const missingReason = (count: number) => (count === 0 ? t`Alege cel puțin două instituții.` : count === 1 ? t`Mai alege o instituție.` : null)
@@ -93,7 +91,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
 
   const pick = (entity: EntitySearchNode) => {
     const name = formatEntityDisplayName(entity.name, 'ro')
-    const next = addPick(base, { cui: entity.cui, name: entity.name, county: entity.uat?.county_name ?? null })
+    const next = addPick(base, { cui: entity.cui, name: entity.name, place: placeOfNode(entity) })
     if (next !== base) onChange(next)
     say(next !== base ? t`Am adăugat ${name}.` : inGroup.has(entity.cui) ? t`${name} este deja în grup.` : limitText(0))
     fieldRef.current?.focus()
@@ -241,7 +239,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
                     ) : null}
                     <p className="text-xs leading-5 text-muted-foreground tabular-nums">
                       CUI {row.cui}
-                      {row.county === null ? null : ` · ${formatEntityDisplayName(row.county, 'ro')}`}
+                      {row.place === null || row.place.county === null ? null : ` · ${formatEntityDisplayName(row.place.county, 'ro')}`}
                     </p>
                   </div>
                   <button

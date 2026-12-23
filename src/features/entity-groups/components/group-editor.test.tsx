@@ -99,7 +99,7 @@ describe('GroupEditor: the search', () => {
   })
 
   it('adds the newest first', async () => {
-    const { user, field } = await setup(createDraft({ members: [{ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' }] }))
+    const { user, field } = await setup(createDraft({ members: [{ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', place: { isUat: true, locality: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' } }] }))
 
     await user.type(field, 'apahida')
     await user.click(await screen.findByRole('link', { name: /APAHIDA/u }))
@@ -108,7 +108,7 @@ describe('GroupEditor: the search', () => {
   })
 
   it('marks a member in the results and does not add it again', async () => {
-    const { user, field } = await setup(createDraft({ members: [{ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' }] }))
+    const { user, field } = await setup(createDraft({ members: [{ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', place: { isUat: true, locality: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' } }] }))
 
     await user.type(field, 'cluj')
     const [member, other] = await screen.findAllByRole('option')
@@ -418,9 +418,9 @@ describe('GroupEditor: the list', () => {
 
 describe('GroupEditor: „Pune-le înapoi"', () => {
   const members = [
-    { cui: '4485391', name: 'COMUNA FLORESTI', county: 'CLUJ' },
-    { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' },
-    { cui: '4485243', name: 'COMUNA APAHIDA', county: 'CLUJ' },
+    { cui: '4485391', name: 'COMUNA FLORESTI', place: { isUat: true, locality: 'FLOREȘTI', county: 'CLUJ' } },
+    { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', place: { isUat: true, locality: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' } },
+    { cui: '4485243', name: 'COMUNA APAHIDA', place: { isUat: true, locality: 'APAHIDA', county: 'CLUJ' } },
   ]
   const clear = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Golește lista' }))
 

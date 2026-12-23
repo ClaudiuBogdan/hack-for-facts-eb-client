@@ -29,7 +29,7 @@ export function useGroupBuilder(draft: GroupDraft, onChange: (next: GroupDraft) 
     limit: members.rows.length >= max || draft.overflow > 0 ? t`Un grup poate avea cel mult ${max} de instituții.` : null,
     add: (entity: EntitySearchNode) => {
       const name = formatEntityDisplayName(entity.name, 'ro')
-      const next = addPick(base, { cui: entity.cui, name: entity.name, county: entity.uat?.county_name ?? null })
+      const next = addPick(base, { cui: entity.cui, name: entity.name, place: { isUat: entity.is_uat === true, locality: entity.uat?.name ?? null, county: entity.uat?.county_name ?? null } })
       if (next === base) return say(t`Un grup poate avea cel mult ${max} de instituții.`)
       setPicked(new Map([...picked, [entity.cui, entity]]))
       onChange(next)

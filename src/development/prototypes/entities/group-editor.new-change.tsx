@@ -28,7 +28,7 @@ type FormProps = {
 }
 
 function ChangeForm({ members, name, container, autoFocus, onApply }: FormProps) {
-  const [initial] = useState(() => createDraft({ members: members.map((member) => ({ cui: member.cui, name: member.name, county: member.countyName })), name }))
+  const [initial] = useState(() => createDraft({ members: members.map((member) => ({ cui: member.cui, name: member.name, place: { isUat: member.isUat === true, locality: member.localityName, county: member.countyName } })), name }))
   const [draft, setDraft] = useState(initial)
   const builder = useGroupBuilder(draft, setDraft)
   const buttons = (

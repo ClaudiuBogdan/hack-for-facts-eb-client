@@ -13,6 +13,7 @@ import type { GroupIdentity } from '../api/group-queries'
 import { useDraftMembers } from '../hooks/use-draft-members'
 import { cleanGroupName } from '../lib/group-address'
 import { createDraft, memberCuis, sameGroup, withoutCodes, type GroupDraft } from '../lib/group-draft'
+import { placeOfIdentity } from '../lib/institution-place'
 import { GroupEditor } from './group-editor'
 
 const FOOT_BUTTON = 'h-11 rounded-full px-4 font-semibold sm:h-10'
@@ -139,7 +140,7 @@ function EditGroupSheet({ open, members, name, onApply, onClose, onClosed }: Edi
   const contentRef = useRef<HTMLDivElement>(null)
   /** What had the focus in the sheet last: a press outside takes it off before the question opens. */
   const lastFocus = useRef<HTMLElement | null>(null)
-  const current = createDraft({ members: members.map((member) => ({ cui: member.cui, name: member.name, county: member.countyName })), name })
+  const current = createDraft({ members: members.map((member) => ({ cui: member.cui, name: member.name, place: placeOfIdentity(member) })), name })
   const [draft, setDraft] = useState(current)
   const draftMembers = useDraftMembers(draft)
   const next = withoutCodes(draft, draftMembers.unknownCuis)

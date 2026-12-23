@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { MAX_GROUP_MEMBERS } from './group-address'
 import { addCodes, addPick, clearMembers, createDraft, memberCuis, parsePastedCuis, putBackMembers, removeMember, renameDraft, sameGroup, withoutCodes } from './group-draft'
 
-const CLUJ = { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' }
-const FLORESTI = { cui: '4485391', name: 'COMUNA FLORESTI', county: 'CLUJ' }
+const CLUJ = { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', place: { isUat: true, locality: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' } }
+const FLORESTI = { cui: '4485391', name: 'COMUNA FLORESTI', place: { isUat: true, locality: 'FLOREȘTI', county: 'CLUJ' } }
 const codes = (count: number, from = 1000001) => Array.from({ length: count }, (_, index) => String(from + index))
 const cuisOf = (draft: { readonly members: readonly { readonly cui: string }[] }) => draft.members.map((member) => member.cui)
 
@@ -122,13 +122,13 @@ describe('the draft', () => {
   it('adds pasted codes without a name, and says what the last paste left out until the next addition', () => {
     const first = addCodes(createDraft(), { cuis: ['4305857', '4485391'], refused: [] })
     expect(first.members).toEqual([
-      { cui: '4305857', name: null, county: null },
-      { cui: '4485391', name: null, county: null },
+      { cui: '4305857', name: null, place: null },
+      { cui: '4485391', name: null, place: null },
     ])
     const second = addCodes(first, { cuis: ['4505359'], refused: ['12345678901'] })
     expect(second.refused).toEqual(['12345678901'])
     expect(removeMember(second, '4505359').refused).toEqual(['12345678901'])
-    expect(addPick(second, { cui: '999', name: null, county: null }).refused).toEqual([])
+    expect(addPick(second, { cui: '999', name: null, place: null }).refused).toEqual([])
     expect(addCodes(second, { cuis: ['999', '4505359'], refused: [] }).refused).toEqual([])
     expect(clearMembers(second).refused).toEqual([])
   })
@@ -173,7 +173,7 @@ describe('the draft', () => {
   })
 
   it('caps the members it starts from, and counts them with the codes that did not fit', () => {
-    const members = codes(101).map((cui) => ({ cui, name: `Instituția ${cui}`, county: null }))
+    const members = codes(101).map((cui) => ({ cui, name: `Instituția ${cui}`, place: null }))
     const draft = createDraft({ members })
     expect(cuisOf(draft)).toEqual(codes(100))
     expect(draft.overflow).toBe(1)
@@ -192,7 +192,7 @@ describe('the draft', () => {
   })
 
   it('adds nothing to a list already over the cap', () => {
-    const over = { ...createDraft(), members: codes(102).map((cui) => ({ cui, name: null, county: null })) }
+    const over = { ...createDraft(), members: codes(102).map((cui) => ({ cui, name: null, place: null })) }
     const next = addCodes(over, { cuis: codes(5, 2_000_001), refused: [] })
     expect(next.members).toEqual(over.members)
     expect(next.overflow).toBe(5)
@@ -213,7 +213,7 @@ describe('the draft', () => {
   })
 
   it('starts from members with their names, and a name', () => {
-    const members = [CLUJ, { ...FLORESTI, county: null }]
+    const members = [CLUJ, { ...FLORESTI, place: null }]
     expect(createDraft({ members, name: 'Zona' })).toEqual({ members, name: 'Zona', refused: [], overflow: 0 })
   })
 

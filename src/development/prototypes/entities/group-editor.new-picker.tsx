@@ -114,7 +114,11 @@ export function InstitutionPicker({ chosen, inputRef, onAdd, onRemove, onPasteLi
     if (event.nativeEvent.isComposing || event.keyCode === 229) return event.preventBaseUIHandler()
     // Up from the first row returns to the field and stays there, as on the landing.
     if (event.key === 'ArrowUp' && open && highlighted.current === undefined) return event.preventBaseUIHandler()
-    if (event.key === 'Escape' && !open) return setTerm('')
+    if (event.key === 'Escape' && !open) {
+      // Base UI's own Escape in a closed field empties the whole choice too.
+      event.preventBaseUIHandler()
+      return setTerm('')
+    }
     if (event.key !== 'Enter') return
     event.preventDefault()
     if (!open) return setIsOpen(trimmed !== '')
