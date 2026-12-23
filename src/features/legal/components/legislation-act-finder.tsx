@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
 import { plural, t } from '@lingui/core/macro'
-import { ArrowRight, LoaderCircle, Search, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, LoaderCircle, Search, X } from 'lucide-react'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
@@ -19,13 +19,14 @@ import { buildLegislationFinderTools, readFinderBrowse } from '../agent/legislat
 import { fetchLegalActsPage } from '../api/legal-acts-api'
 import { fetchLegalSearch } from '../api/legal-search-api'
 import { resolveLegalActs } from '../api/legal-resolve-api'
-import { finderResolverAnswer, labelCarriesCitation, parseExactCitation, parseLegalCitationShape } from '../lib/legal-citation'
+import { finderResolverAnswer, labelCarriesCitation, numberNotHeld, parseExactCitation, parseLegalCitationShape } from '../lib/legal-citation'
 import { formatLegalDate, formatLegalNumber } from '../lib/legal-format'
 import { legalIssuerLabel } from '../lib/legal-vocabulary'
 import { browseFilter, finderBrowseQueryKey, isSearchFiltered, readSearchFilters, repealedActsSearched, searchArgs, searchHitName, searchOfFilters, usesSummaries, type SearchFilters } from '../lib/search-filters'
 import { groupProvisions, markWords, questionWords, type ProvisionGroup } from '../lib/search-marks'
 import { ActRepealLine } from './act-repeal-line'
 import { LegalInfoNote } from './hub/legislation-hub-chrome'
+import { ACT_LINK } from './reader/act-page-grid'
 import { LegalStatusBadge } from './legal-status-badge'
 import { ListDataLimit } from './list-data-limit'
 import { ListStatusBadge } from './list-status-badge'
@@ -45,6 +46,8 @@ const TYPING_PAUSE_MS = 300
 const TYPED_MIN = 3
 /** How long a citation's answer waits for the resolver before the list is drawn without it. */
 const LEAD_WAIT_MS = 1000
+/** The Portal's home is its search form. */
+const PORTAL_URL = 'https://legislatie.just.ro'
 const MORE_LINK = 'inline-flex min-h-11 items-center gap-1.5 text-left text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-0'
 /** The hubs' hero card: solid, with a light shadow off the lattice. */
 const CARD = 'border bg-background p-5 shadow-sm sm:p-6'
@@ -246,6 +249,7 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
       answer: search.isError ? { status: 'error' } : search.data === undefined || !asked ? { status: 'pending' } : { status: 'ready', data: search.data, stale: search.isPlaceholderData },
       resolveHits: resolve.data ?? [],
       resolving: resolve.isPending && waited !== q,
+      resolved: resolve.isSuccess,
       readBrowse: () => readFinderBrowse(queryClient, browseFilter(filters)),
       navigate: async (next) => {
         stopTyping()
@@ -288,7 +292,7 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
       ) : null}
       <div className="mt-8">
         {asked ? (
-          <Answer q={q} filters={filters} onFilters={setFilters} search={search} resolveHits={resolve.data ?? []} resolving={resolve.isPending && waited !== q} />
+          <Answer q={q} filters={filters} onFilters={setFilters} search={search} resolveHits={resolve.data ?? []} resolving={resolve.isPending && waited !== q} resolved={resolve.isSuccess} />
         ) : isSearchFiltered(filters) ? (
           <Browse filters={filters} />
         ) : (
@@ -451,6 +455,7 @@ function Answer({
   search,
   resolveHits,
   resolving,
+  resolved,
 }: {
   readonly q: string
   readonly filters: SearchFilters
@@ -459,6 +464,8 @@ function Answer({
   readonly resolveHits: readonly LegalResolveHit[]
   /** The resolver has not answered this question yet, and is still waited for. */
   readonly resolving: boolean
+  /** The resolver answered this question; false while it is read and after it failed. */
+  readonly resolved: boolean
 }) {
   const { i18n } = useLingui()
   const filtered = isSearchFiltered(filters)
@@ -524,6 +531,7 @@ function Answer({
   const maybe = only !== null && lead === null && acts.length === 0 && loose.length === 0 ? only : null
   const empty = acts.length === 0 && loose.length === 0 && leadProvisions === 0
   const rows = rest.length + loose.length
+  const notHeld = numberNotHeld({ q, hits: resolved ? resolveHits : null, acts, unhydratedHits: result.unhydratedHits, narrowed, stale })
   const widen =
     filters.stare !== 'implicit' ? null : (
       <button type="button" onClick={() => onFilters({ ...filters, stare: 'toate' })} className={MORE_LINK}>
@@ -586,6 +594,7 @@ function Answer({
       {choose ? <ChooseAct hits={named} /> : null}
       {maybe !== null ? <ChooseAct hits={[maybe]} title={t`Poate cauți acest act`} /> : null}
 
+      {notHeld && !empty ? <NumberNotHeld q={q} listed /> : null}
       {empty && stale ? (
         // The last question's empty answer, faded: its sentence would speak of a question no longer asked.
         <p className="text-base text-muted-foreground" aria-busy="true">{t`Se caută…`}</p>
@@ -612,6 +621,8 @@ function Answer({
                   ? t`Căutarea directă nu a găsit nimic: actele de mai sus sunt potriviri după denumirea sau numărul actului. Căutarea în textul legilor nu este încă disponibilă.`
                   : t`Căutarea directă nu a găsit nimic, iar o parte din ea nu a rulat: actele de mai sus sunt potriviri după denumirea sau numărul actului.`}
             </p>
+          ) : notHeld ? (
+            <NumberNotHeld q={q} id="search-empty-title" />
           ) : parseLegalCitationShape(q) !== null ? (
             <>
               <h2 id="search-empty-title" className="text-xl font-semibold tracking-tight text-foreground wrap-anywhere">
@@ -868,6 +879,26 @@ function LeadAct({ lead, hit, provisions }: { readonly lead: LegalResolveHit; re
         {inDegree > 0 ? <p className="text-sm text-muted-foreground">{citedText(inDegree, formatLegalNumber(inDegree, i18n.locale))}</p> : null}
       </div>
     </section>
+  )
+}
+
+/** A number no act here carries: said plainly, with what the reader can do about it (owner, 23 December 2026). */
+function NumberNotHeld({ q, id, listed = false }: { readonly q: string; readonly id?: string; readonly listed?: boolean }) {
+  return (
+    <div>
+      <h2 id={id} className="text-xl font-semibold tracking-tight text-foreground wrap-anywhere">
+        {t`Nu am găsit „${q}" în datele noastre`}
+      </h2>
+      <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
+        {listed
+          ? t`Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici. Mai jos sunt acte găsite după cuvinte.`
+          : t`Verifică numărul și anul. Dacă sunt corecte, actul poate exista, dar lipsește de aici.`}
+      </p>
+      <a href={PORTAL_URL} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'mt-1 inline-flex min-h-11 items-center gap-1 sm:min-h-8')}>
+        {t`Caută pe Portalul Legislativ`}
+        <ArrowUpRight className="size-4" aria-hidden="true" />
+      </a>
+    </div>
   )
 }
 
