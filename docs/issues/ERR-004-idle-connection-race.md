@@ -35,6 +35,15 @@ Through the gateway:
 - The same on dev, 288 requests: 25 answers of 503 on the three pages, 7 of them with the text above. Dev's site was being
   replaced in those minutes, so these prove nothing either way.
 
+## Just after a release on dev, 23 December 2026
+
+Two failures seen after releases on dev.transparenta.eu. Their cause is not known, and it may not be the one above. In two
+live checks one page loaded and then did not respond, about 75 and 150 seconds after the new version was first served. The
+second had answers of 503 on shared scripts; the first kept no request log, so a 503 there is only likely.
+
+According to platform-ops, that site runs as one copy and a release leaves a gap of about 16 seconds. That gap alone does not
+explain failures so long after it. Production, probed during a rollout: 4,497 requests, no 503. Platform-ops is measuring dev.
+
 ## How often visitors meet it
 
 Production, counted by platform-ops in the proxy's own figures on 22 December 2026, since the last rollout: **3 lost requests
