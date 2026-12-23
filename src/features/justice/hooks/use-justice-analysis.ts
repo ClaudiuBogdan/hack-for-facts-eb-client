@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
-import { hashKey, queryOptions, useQueries } from '@tanstack/react-query'
-import { fetchCaseload } from '../api/judicial-analysis-api'
+import { hashKey, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { fetchCaseload, fetchSourceDates } from '../api/judicial-analysis-api'
+import type { SourceDates } from '../lib/analysis-notes'
 import {
   caseloadKey,
   figuresPlan,
@@ -16,12 +17,13 @@ import {
   type Grouped,
 } from '../lib/analysis-plans'
 import type { Counts, Grouping, Question } from '../lib/analysis-model'
+import { justiceKeys } from '../lib/justice-keys'
 
 /**
  * The analysis page's reads in the browser. What the server read for the
  * document seeds each query under the same key (`justice-analysis-ssr.ts`),
  * so a server-rendered answer is not read again; a question asked later is
- * read here. The capture is frozen: an hour keeps a return visit from
+ * read here. The capture runs once a day: an hour keeps a return visit from
  * reading again.
  */
 
@@ -29,6 +31,9 @@ const STALE_TIME = 60 * 60 * 1000
 
 /** The server's reads, by their query key's hash. */
 export const AnalysisSeedContext = createContext<ReadonlyMap<string, Caseload>>(new Map())
+
+/** How recent the sources are, as the server read it. */
+export const SourceDatesSeedContext = createContext<SourceDates | null>(null)
 
 export function analysisSeedMap(seed: AnalysisSeed | undefined): ReadonlyMap<string, Caseload> {
   return new Map((seed ?? []).map((read) => [hashKey(read.key), read.data]))
@@ -93,4 +98,16 @@ export function useAnalysisLevels(question: Question): Read<Counts> {
 
 export function useAnalysisYears(question: Question): Read<Counts> {
   return useAnalysisPlan(yearsPlan(question))
+}
+
+/** How recent the page's sources are; null while it is not read. */
+export function useSourceDates(): SourceDates | null {
+  const seed = useContext(SourceDatesSeedContext)
+  const { data } = useQuery({
+    queryKey: justiceKeys.sourceDates,
+    queryFn: ({ signal }) => fetchSourceDates(signal),
+    staleTime: STALE_TIME,
+    ...(seed ? { initialData: seed } : {}),
+  })
+  return data ?? null
 }

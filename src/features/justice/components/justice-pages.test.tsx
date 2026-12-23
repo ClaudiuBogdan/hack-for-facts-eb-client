@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
@@ -93,6 +94,26 @@ describe('the front door', () => {
     // The hero panel's default level and the matters' default scope still list their rows.
     expect(unset).toContain('Judecătoria Sectorului 1 București')
     expect(unset).toContain('Litigii cu profesioniștii')
+  })
+})
+
+describe('the capture notes', () => {
+  const open = async (node: ReactNode) => {
+    const { container } = render(<QueryClientProvider client={createTestQueryClient()}>{node}</QueryClientProvider>)
+    fireEvent.click(within(container).getByRole('button', { name: /Ce trebuie știut/u }))
+    return (await screen.findByRole('dialog')).textContent ?? ''
+  }
+
+  it('says on the front door that only the ÎCCJ archive’s capture stopped, and when the page’s figures were read', async () => {
+    const notes = await open(<JusticeHub snapshot={JUSTICE_HUB_SNAPSHOT} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
+    expect(notes).toContain('Cifrele au fost citite pe 7 octombrie 2026; cea mai nouă modificare de pe portal era atunci din 22 iunie 2026.')
+    expect(notes).toContain('Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din 24 iulie 2026.')
+    expect(notes).not.toMatch(/Preluarea s-a oprit/u)
+  })
+
+  it('does not say of a portal court that its capture stopped', async () => {
+    const notes = await open(<JusticeCourtPage code={FIXTURE_COURT} year={FIXTURE_YEAR} initialData={{ code: FIXTURE_COURT, year: FIXTURE_YEAR, court: courtSheetFixture() }} />)
+    expect(notes).not.toContain('oprit')
   })
 })
 

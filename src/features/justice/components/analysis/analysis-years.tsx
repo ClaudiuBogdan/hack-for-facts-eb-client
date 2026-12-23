@@ -5,9 +5,9 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import { useAnalysisYears } from '../../hooks/use-justice-analysis'
+import { useAnalysisYears, useSourceDates } from '../../hooks/use-justice-analysis'
 import { BAND_FROM, changeOf, partialYear, sourceOf, YEARS, type Question } from '../../lib/analysis-model'
-import { lastMonthText } from '../../lib/analysis-notes'
+import { partYearText, runningYear } from '../../lib/analysis-notes'
 import { JUSTICE_FIRST_WHOLE_YEAR, JUSTICE_LAST_CAPTURE_YEAR } from '../../lib/hub-years'
 import { casesCount } from '../../lib/judicial-labels'
 import { signedPercentText } from '../../lib/judicial-format'
@@ -50,8 +50,15 @@ export function AnalysisYears({ question, onChange }: { readonly question: Quest
     if (long && loaded && element) element.scrollLeft = element.scrollWidth
   }, [long, loaded])
   const askable = (year: number) => YEARS.includes(year)
-  const part = (year: number) => year === JUSTICE_LAST_CAPTURE_YEAR
   const source = sourceOf(question)
+  const dates = useSourceDates()
+  const part = (year: number) => runningYear(year, source, dates)
+  const untilText = (year: number) => {
+    const month = partYearText(year, source, dates)
+    return month === null ? null : t`până în ${month}`
+  }
+  const running = points.find((point) => part(point.year))?.year
+  const runningText = running === undefined ? null : untilText(running)
   // The ÎCCJ's archive alone: its years do not compare (design.md §16).
   const changes = source !== 'iccj'
   /** A year's figures: its count, its change on the year before, and what kind of year it is. */
@@ -59,11 +66,11 @@ export function AnalysisYears({ question, onChange }: { readonly question: Quest
     const point = points[index]
     if (point === undefined) return []
     const previous = points[index - 1]
-    const change = changes && previous && previous.year >= JUSTICE_FIRST_WHOLE_YEAR && askable(point.year) && !part(point.year) ? changeOf(point.count, previous.count) : null
+    const change = changes && previous && previous.year >= JUSTICE_FIRST_WHOLE_YEAR && askable(point.year) && point.year < JUSTICE_LAST_CAPTURE_YEAR ? changeOf(point.count, previous.count) : null
     return [
       `${point.year}: ${casesCount(point.count)}`,
       change !== null && previous ? t`${signedPercentText(change)} față de ${previous.year}` : null,
-      partialYear(point.year) ? t`preluare parțială` : part(point.year) ? t`până în ${lastMonthText(source)}` : null,
+      partialYear(point.year) ? t`preluare parțială` : untilText(point.year),
     ].filter((line): line is string => line !== null)
   }
   // A long band reads its pointed (else chosen) year above the scroller, never in a popover the scroller would clip.
@@ -174,7 +181,8 @@ export function AnalysisYears({ question, onChange }: { readonly question: Quest
               <figcaption className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <span className="size-2.5 border border-dashed border-primary bg-primary/10" aria-hidden="true" />
-                  {t`înainte de ${JUSTICE_FIRST_WHOLE_YEAR}: preluare parțială; ${JUSTICE_LAST_CAPTURE_YEAR}: până în ${lastMonthText(source)}`}
+                  {t`înainte de ${JUSTICE_FIRST_WHOLE_YEAR}: preluare parțială`}
+                  {runningText === null ? null : `; ${running}: ${runningText}`}
                 </span>
               </figcaption>
             </figure>

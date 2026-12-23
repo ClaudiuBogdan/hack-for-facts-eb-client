@@ -2,10 +2,9 @@ import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import type { HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { changeOf, sourceOf, topShare, type Question } from '../../lib/analysis-model'
-import { lastMonthText } from '../../lib/analysis-notes'
+import { partYearText, type SourceDates } from '../../lib/analysis-notes'
 import type { Figures } from '../../lib/analysis-plans'
 import { rowLabel } from '../../lib/analysis-text'
-import { JUSTICE_LAST_CAPTURE_YEAR } from '../../lib/hub-years'
 import { signedPercentText } from '../../lib/judicial-format'
 
 /** The analysis page's view helpers, pure: the figures band's facts. */
@@ -17,15 +16,16 @@ const plain = (label: ReactNode, className: string) => <span className={classNam
  * plan reads the year before only when the two compare), the courts, the
  * five busiest courts' share, the largest matter's.
  */
-export function analysisFacts(question: Question, figures: Figures): readonly HubFact[] {
+export function analysisFacts(question: Question, figures: Figures, dates: SourceDates | null): readonly HubFact[] {
   const facts: HubFact[] = []
   const change = changeOf(figures.total, figures.totalBefore)
+  const month = partYearText(question.year, sourceOf(question), dates)
   facts.push({
     key: 'dosare',
     value: figures.total,
     digits: 0,
     label: t`Dosare`,
-    note: change !== null ? t`${signedPercentText(change)} față de ${question.year - 1}` : question.year === JUSTICE_LAST_CAPTURE_YEAR ? t`până în ${lastMonthText(sourceOf(question))}` : null,
+    note: change !== null ? t`${signedPercentText(change)} față de ${question.year - 1}` : month !== null ? t`până în ${month}` : null,
     link: plain,
   })
   facts.push({ key: 'instante', value: figures.courts.size, digits: 0, label: t`Instanțe`, note: null, link: plain })

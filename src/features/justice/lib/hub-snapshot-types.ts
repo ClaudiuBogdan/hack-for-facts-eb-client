@@ -3,9 +3,9 @@ import type { JudicialCourtLevel } from '@/schemas/judicial'
 /**
  * The shape of the justice front door's snapshot (`hub-snapshot.ts`): the
  * court portal's figures read once from the judicial API and kept in the
- * client. The capture of portal.just.ro stopped in June 2026, so the figures
- * hold until it resumes; the generator
- * (`scripts/generate-justice-hub-snapshot.mjs`) reads them again then.
+ * client. The portal's capture runs every day, so they are true of the day they
+ * were read (`capturedAt`); the generator
+ * (`scripts/generate-justice-hub-snapshot.mjs`) reads them again.
  */
 
 export interface HubCount {

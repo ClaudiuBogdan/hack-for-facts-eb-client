@@ -49,9 +49,11 @@ describe('the names', () => {
   })
 
   it('names the capture’s last year with the month it stops in', () => {
-    expect(yearText(2026, 'portal')).toBe('2026 (până în iunie)')
-    expect(yearText(2026, 'iccj')).toBe('2026 (până în iulie)')
-    expect(yearText(2025, 'both')).toBe('2025')
+    const dates = { portal: '2026-12-21T21:36:47.997Z', iccj: '2026-07-24' }
+    expect(yearText(2026, 'portal', dates)).toBe('2026 (până în decembrie)')
+    expect(yearText(2026, 'iccj', dates)).toBe('2026 (până în iulie)')
+    expect(yearText(2025, 'both', dates)).toBe('2025')
+    expect(yearText(2026, 'portal', null)).toBe('2026')
   })
 })
 

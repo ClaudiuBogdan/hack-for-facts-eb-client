@@ -5,4 +5,6 @@ export const justiceKeys = {
   case: (code: string, number: string) => ['justice', 'case', code, number] as const,
   /** One `judicialCaseload` read of the analysis page, by its grouping and its filter. */
   caseload: (groupBy: string, filter: unknown) => ['justice', 'caseload', groupBy, filter] as const,
+  /** How recent the portal's and the ÎCCJ archive's cases are. */
+  sourceDates: ['justice', 'source-dates'] as const,
 } as const

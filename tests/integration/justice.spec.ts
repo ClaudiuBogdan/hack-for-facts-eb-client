@@ -6,7 +6,7 @@
  *
  * Only what the server renders is asserted: in CI the browser cannot read the
  * dev API (its CORS preflight answers 404), so a court's or a case's figures
- * stand as the server read them. The portal's capture is frozen, so these
+ * stand as the server read them. The answers are recorded, so these
  * records do not move; the meaning rules are tested on recorded answers in
  * `src/features/justice/**`.
  */
@@ -79,6 +79,8 @@ test.describe('Justice pages', () => {
     // its own origin beside it; deployed builds set the variable.)
     expect(await response?.text()).toMatch(/<link rel="canonical" href="[^"]*\/justice\/analytics"/u)
     await expect(page.getByRole('navigation', { name: 'Ce instanțe' })).toContainText('1.677.596')
+    // The dates are the API's, not the front door's snapshot's.
+    await expect(page.getByText('Date până la 19 decembrie 2026 (Înalta Curte: 24 iulie 2026)').first()).toBeVisible()
     const first = page.locator('tbody tr').first()
     await expect(first).toContainText('Tribunalul București')
     await expect(first.locator('a')).toHaveAttribute('href', '/justice/courts/TribunalulBUCURESTI?an=2025')

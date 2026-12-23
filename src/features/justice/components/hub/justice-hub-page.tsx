@@ -34,8 +34,8 @@ export type JusticeHubChoices = Required<JusticeHubSearch>
  * companies hubs' language (design.md §13–14; the `registru` prototype): the
  * busiest courts of the year beside the headline, the four figures, then one
  * band per question — where, what, at which step, which courts, since when,
- * and the other courts and authorities. The figures are the snapshot the
- * judicial API served when the portal's capture stopped.
+ * and the other courts and authorities. The figures are a snapshot of the
+ * judicial API, true of the day it was read.
  */
 export function JusticeHubPage({ search }: { readonly search: JusticeHubSearch }) {
   const navigate = useNavigate({ from: '/justice/' })

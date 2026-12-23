@@ -8,7 +8,7 @@ import { fetchCourtSheet } from './judicial-court-api'
 /**
  * The court and case pages' server reads, for the route loaders only.
  *
- * The court portal's capture is frozen, so a sheet is kept in the server
+ * The court portal's cases are captured once a day, so a sheet is kept in the server
  * process for as long as a shared cache may keep the page. The memos are
  * bounded (247 courts by year, millions of cases) and each read has its own
  * deadline, not a request's signal: a read is shared across requests. A read
