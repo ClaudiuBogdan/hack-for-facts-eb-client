@@ -1,6 +1,6 @@
 # Create and change a group of institutions (design, 22 Dec 2026)
 
-Status: Implemented on 22–23 Dec 2026 (branch feat/entity-groups-20261205), not on dev yet.
+Status: Implemented on 22–23 Dec 2026, on dev since 23 Dec (the additions of 23 December too). Production waits for the owner's word.
 Extends `2026-12-05-entity-groups-design.md` (the group page). Prototype: `src/development/prototypes/entities/group-editor.*`
 (`/development/entities/group-editor`, variants `creare`, `modifica`, `intrare`), with its `group-editor.RATIONALE.md`.
 
@@ -66,7 +66,7 @@ Ready-made groups; „Adaugă într-un grup" on an institution's page (that page
 
 ## Added on 23 December
 
-Five improvements the owner chose after the final reviews:
+Improvements the owner chose after the final reviews:
 
 - **The shared field speaks the page's language.** „Se caută…", „Nicio instituție găsită pentru …" and „Căutarea nu a răspuns. Încearcă
   din nou." on every page that has it; a long name ends in „…".
@@ -78,3 +78,11 @@ Five improvements the owner chose after the final reviews:
   opening a page.
 - **Two lines for a long name in the editor's results** (page and sheet), then „…"; the other pages keep one line.
 - **No data notice on `/entities/group`,** which shows no figure. A group's own page keeps it.
+- **The arrow keys keep the selected result in view** on every page with the shared field: the list scrolls just enough to show it.
+
+Known limits:
+
+- **A page that reloads itself loses the sheet's changes, without a question.** When a script of the page fails to download, the site
+  loads the page again once (`src/lib/chunk-recovery.ts`); the open sheet and what was changed in it are gone. The group page still
+  downloads scripts after „Modifică grupul" appears, so one failed answer is enough. `/entities/group` keeps its list in the address.
+- A Back that leaves the site, and closing the tab, do not ask.
