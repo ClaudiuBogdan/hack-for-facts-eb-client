@@ -674,6 +674,11 @@ msgstr "{0, plural, one {# warning} other {# warnings}}"
 msgid "{0, plural, one {# bin} other {# bins}}"
 msgstr "{0, plural, one {# bin} other {# bins}}"
 
+#. placeholder {0}: leftOut.length
+#: src/features/entity-groups/components/group-editor.tsx:66
+msgid "{0, plural, one {# cod nu este o instituție publică cunoscută și a fost lăsat deoparte: {codes}} few {# coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}} other {# de coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}}}"
+msgstr "{0, plural, one {# code is not a known public institution and was left out: {codes}} other {# codes are not known public institutions and were left out: {codes}}}"
+
 #. placeholder {0}: awards.recordCount
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:124
 msgid "{0, plural, one {# contract atribuit câștigat {period}} few {# contracte atribuite câștigate {period}} other {# de contracte atribuite câștigate {period}}}"
@@ -829,7 +834,9 @@ msgstr "{0, plural, one {# publication} other {# publications}}"
 msgid "{0, plural, one {# retrasă} few {# retrase} other {# de retrase}}"
 msgstr "{0, plural, one {# withdrawn} other {# withdrawn}}"
 
+#. placeholder {0}: results.length
 #. placeholder {0}: status.results.length
+#: src/features/entity-groups/components/institution-picker.tsx:311
 #: src/features/landing/components/search/search-parts.tsx:351
 msgid "{0, plural, one {# rezultat.} few {# rezultate.} other {# de rezultate.}}"
 msgstr "{0, plural, one {# result.} few {# results.} other {# results.}}"
@@ -3293,7 +3300,7 @@ msgstr "{activeCount, plural, one {# active filter} other {# active filters}}"
 msgid "{acts} · {until}"
 msgstr "{acts} · {until}"
 
-#: src/features/entity-groups/components/group-editor.tsx:114
+#: src/features/entity-groups/components/group-editor.tsx:135
 msgid "{added, plural, one {Am adăugat # cod din listă.} few {Am adăugat # coduri din listă.} other {Am adăugat # de coduri din listă.}}"
 msgstr "{added, plural, one {Added # code from the list.} other {Added # codes from the list.}}"
 
@@ -3734,13 +3741,18 @@ msgstr "{count, plural, one {# entry} other {# entries}}"
 msgid "{count, plural, one {# instanță} few {# instanțe} other {# de instanțe}}"
 msgstr "{count, plural, one {# court} other {# courts}}"
 
+#: src/features/entity-groups/components/institution-picker.tsx:148
+msgid "{count, plural, one {# instituție în grup} few {# instituții în grup} other {# de instituții în grup}}"
+msgstr "{count, plural, one {# institution in the group} other {# institutions in the group}}"
+
 #: src/features/justice/lib/judicial-labels.ts:130
 msgid "{count, plural, one {# instituție publică} few {# instituții publice} other {# de instituții publice}}"
 msgstr "{count, plural, one {# public institution} other {# public institutions}}"
 
-#: src/features/entity-groups/components/group-editor.tsx:36
+#: src/features/entity-groups/components/group-editor.tsx:234
 #: src/features/entity-groups/components/group-map.tsx:70
 #: src/features/entity-groups/components/group-members.tsx:106
+#: src/features/entity-groups/components/group-panel.tsx:102
 msgid "{count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 msgstr "{count, plural, one {# institution} other {# institutions}}"
 
@@ -4859,10 +4871,6 @@ msgstr "{name} was a public enterprise; it no longer appears on the lists of pub
 msgid "{name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 msgstr "{name} as a supplier to the state: which institutions buy from the firm, what it sells, where, how it wins and with whom, from SEAP."
 
-#: src/features/entity-groups/components/group-editor.tsx:98
-msgid "{name} este deja în grup."
-msgstr "{name} is already in the group."
-
 #: src/features/private-companies/seo/private-company-seo.ts:48
 msgid "{name}, {form} din {place}."
 msgstr "{name}, {form} in {place}."
@@ -5079,7 +5087,7 @@ msgstr "{others, plural, one {one firm} other {# firms}}"
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 
-#: src/features/entity-groups/components/group-editor.tsx:49
+#: src/features/entity-groups/components/group-editor.tsx:57
 msgid "{overflow, plural, one {Ultimul cod nu a mai încăput.} few {Ultimele # coduri nu au mai încăput.} other {Ultimele # de coduri nu au mai încăput.}}"
 msgstr "{overflow, plural, one {The last code did not fit.} other {The last # codes did not fit.}}"
 
@@ -9027,7 +9035,7 @@ msgstr "Add a court"
 msgid "Adaugă o localitate"
 msgstr "Add a locality"
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:214
+#: src/features/entity-groups/components/edit-group-dialog.tsx:219
 msgid "Adaugă sau scoate instituții și schimbă numele grupului."
 msgstr "Add or remove institutions and change the group's name."
 
@@ -9750,6 +9758,10 @@ msgstr "The registered voters and those who voted, at every election. The rate o
 msgid "alege"
 msgstr "choose"
 
+#: src/features/entity-groups/components/group-panel.tsx:166
+msgid "Alege a doua instituție"
+msgstr "Choose the second institution"
+
 #: src/features/statistics/components/detail/detail-observations-table.tsx:219
 msgid "Alege această serie"
 msgstr "Select this series"
@@ -9785,12 +9797,12 @@ msgstr "Choose what to turn on"
 msgid "Alege ce vrei să vezi"
 msgstr "Choose what to display"
 
-#: src/features/entity-groups/components/new-group-page.tsx:84
+#: src/features/entity-groups/components/new-group-page.tsx:89
 #: src/routes/entities.group.index.tsx:31
 msgid "Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc."
 msgstr "Choose at least two public institutions and see their revenue and spending together."
 
-#: src/features/entity-groups/components/group-editor.tsx:42
+#: src/features/entity-groups/components/group-editor.tsx:50
 msgid "Alege cel puțin două instituții."
 msgstr "Choose at least two institutions."
 
@@ -9858,6 +9870,10 @@ msgstr "Choose a value for: {label}"
 #: src/features/legal/components/act-version-selector.tsx:135
 msgid "alege o versiune"
 msgstr "choose a version"
+
+#: src/features/entity-groups/components/group-panel.tsx:166
+msgid "Alege prima instituție"
+msgstr "Choose the first institution"
 
 #: src/features/privacy/components/consent-card.tsx:310
 #~ msgid "Alege tu ce pornești"
@@ -10544,7 +10560,7 @@ msgstr "other issuers"
 #~ msgid "Always enabled"
 #~ msgstr "Always enabled"
 
-#: src/features/entity-groups/components/group-editor.tsx:98
+#: src/features/entity-groups/components/group-editor.tsx:124
 msgid "Am adăugat {name}."
 msgstr "Added {name}."
 
@@ -10577,11 +10593,6 @@ msgstr "Am găsit <0>{total} de comune</0> cu cel mult {limit} de persoane după
 msgid "Am găsit potriviri, dar nu le-am putut afișa"
 msgstr "We found matches but could not show them"
 
-#: src/features/entity-groups/components/group-editor.tsx:143
-#: src/features/entity-groups/components/group-editor.tsx:224
-msgid "Am golit lista."
-msgstr "List cleared."
-
 #: src/components/data-trust/page-notice.tsx:64
 msgid "Am înțeles"
 msgstr "Got it"
@@ -10594,7 +10605,7 @@ msgstr "Noted."
 msgid "Am publicat o versiune nouă a site-ului cât timp citeai. Reîncarcă pagina ca s-o primești."
 msgstr "We published a new version of the site while you were reading. Reload the page to get it."
 
-#: src/features/entity-groups/components/group-editor.tsx:156
+#: src/features/entity-groups/components/group-editor.tsx:179
 msgid "Am pus instituțiile înapoi."
 msgstr "The institutions are back."
 
@@ -10602,10 +10613,14 @@ msgstr "The institutions are back."
 msgid "Am refuzat să afișăm o citire parțială. O regenerare este de regulă pe drum."
 msgstr "We declined to show a partial reading. A regeneration is usually on its way."
 
-#. placeholder {0}: rowName(row)
-#: src/features/entity-groups/components/group-editor.tsx:135
-msgid "Am scos {0}."
-msgstr "Removed {0}."
+#: src/features/entity-groups/components/group-editor.tsx:144
+msgid "Am scos {name}."
+msgstr "Removed {name}."
+
+#: src/features/entity-groups/components/group-editor.tsx:163
+#: src/features/entity-groups/components/group-panel.tsx:113
+msgid "Am șters tot."
+msgstr "Everything was deleted."
 
 #: src/features/studies/content/populatia-si-mobilitatea-romaniei/findings/d16.tsx:26
 msgid "Am urmărit repartizările la liceu din <0>iulie 2026</0> de la școlile din comune către liceele din orașe. Am inclus doar comune și orașe din afara teritoriilor metropolitane. Dintre cele 120 de orașe în declin, 112 au oferit locuri la liceu."
@@ -12198,7 +12213,7 @@ msgstr "Show filters"
 msgid "Arată frecvența publicată"
 msgstr "Show the published frequency"
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:223
+#: src/features/entity-groups/components/edit-group-dialog.tsx:228
 msgid "Arată grupul"
 msgstr "Show the group"
 
@@ -15716,6 +15731,7 @@ msgstr "Rubber and plastics"
 
 #: src/features/campaigns/mos-craciun/components/santa-finale.tsx:142
 #: src/features/elections/results/components/place-result-search.tsx:127
+#: src/features/entity-groups/components/institution-picker.tsx:328
 #: src/features/justice/components/analysis/analysis-filters.tsx:55
 #: src/features/landing/components/search/landing-search.tsx:755
 #: src/features/legal/components/legislation-shell.tsx:42
@@ -15778,7 +15794,8 @@ msgstr "Search by name or matrix code"
 msgid "Caută după nume"
 msgstr "Search by name"
 
-#: src/features/entity-groups/components/group-editor.tsx:89
+#: src/features/entity-groups/components/institution-picker.tsx:277
+#: src/features/entity-groups/components/institution-picker.tsx:278
 msgid "Caută după nume sau CUI"
 msgstr "Search by name or CUI"
 
@@ -16303,13 +16320,15 @@ msgstr "The search failed."
 #~ msgstr "The search did not respond — try again."
 
 #: src/components/entities/FloatingEntitySearch.tsx:133
+#: src/features/entity-groups/components/institution-picker.tsx:306
+#: src/features/entity-groups/components/institution-picker.tsx:343
 #: src/features/landing/components/search/deferred-landing-search.tsx:356
 #: src/features/landing/components/search/landing-search.tsx:210
 #: src/features/landing/components/search/search-parts.tsx:370
 msgid "Căutarea nu a răspuns."
 msgstr "Search did not respond."
 
-#: src/components/entities/EntitySearch/index.tsx:167
+#: src/components/entities/EntitySearch/index.tsx:166
 msgid "Căutarea nu a răspuns. Încearcă din nou."
 msgstr "The search did not answer. Please try again."
 
@@ -19169,7 +19188,7 @@ msgid "Clear invalid unit"
 msgstr "Clear invalid unit"
 
 #: src/components/classification-explorer/ClassificationSearch.tsx:39
-#: src/components/entities/EntitySearch/index.tsx:148
+#: src/components/entities/EntitySearch/index.tsx:147
 #: src/components/entities/SearchToggleInput.tsx:88
 #: src/components/filters/base-filter/SearchInput.tsx:56
 #: src/components/ui/styled-multi-select.tsx:239
@@ -20883,7 +20902,7 @@ msgstr "Contains: {q}"
 msgid "Continuă în <0>{successor}</0>."
 msgstr "Continues in <0>{successor}</0>."
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:109
+#: src/features/entity-groups/components/edit-group-dialog.tsx:113
 msgid "Continuă modificarea"
 msgstr "Keep editing"
 
@@ -33855,6 +33874,7 @@ msgstr "Gas volume per inhabitant indicates reliance on gas infrastructure and e
 msgid "Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui."
 msgstr "Find a legal act by number (Legea 98/2016), by name (Codul civil, the Civil Code) or by words in its text, with its status."
 
+#: src/features/entity-groups/components/institution-picker.tsx:368
 #: src/features/legal/components/legislation-search-filters.tsx:382
 #: src/features/statistics/components/detail/detail-scope-sentence.tsx:294
 msgid "Gata"
@@ -34029,10 +34049,6 @@ msgstr "blank in the bulletin"
 msgid "gol în sursă"
 msgstr "blank in the source"
 
-#: src/features/entity-groups/components/group-editor.tsx:210
-msgid "Golește"
-msgstr "Clear"
-
 #: src/features/legal/components/legislation-act-finder.tsx:378
 #: src/features/national-budget/analytics/components/analytics-contents.tsx:390
 msgid "Golește căutarea"
@@ -34042,10 +34058,6 @@ msgstr "Clear the search"
 #: src/features/parliament/components/member-votes-filter-sheet.tsx:195
 msgid "Golește filtrele"
 msgstr "Clear filters"
-
-#: src/features/entity-groups/components/group-editor.tsx:207
-msgid "Golește lista"
-msgstr "Clear the list"
 
 #: src/features/legal/components/legislation-guide.tsx:157
 #~ msgid "Golul cel mai important: deciziile Curții Constituționale"
@@ -34370,7 +34382,7 @@ msgstr "Economic interest grouping"
 msgid "Grup european de interes economic"
 msgstr "European economic interest grouping"
 
-#: src/features/entity-groups/components/new-group-page.tsx:83
+#: src/features/entity-groups/components/new-group-page.tsx:88
 #: src/routes/entities.group.index.tsx:29
 msgid "Grup nou de instituții"
 msgstr "New group of institutions"
@@ -34429,7 +34441,7 @@ msgstr "Parliamentary group not found."
 msgid "Grupul parlamentar nu a putut fi încărcat"
 msgstr "We could not load the parliamentary group"
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:106
+#: src/features/entity-groups/components/edit-group-dialog.tsx:110
 msgid "Grupul rămâne cum era."
 msgstr "The group stays as it was."
 
@@ -36060,10 +36072,6 @@ msgstr "Active, but declared inactive by ANAF"
 msgid "În funcțiune, o noapte pe an"
 msgstr "Active, one night a year"
 
-#: src/features/entity-groups/components/group-editor.tsx:179
-msgid "În grup"
-msgstr "In the group"
-
 #: src/features/private-companies/lib/company-analytics-states.ts:21
 msgid "în insolvență"
 msgstr "in insolvency"
@@ -36751,9 +36759,9 @@ msgstr "Try another legislature, another chamber or another committee type."
 #: src/features/challenges/components/analysis/connected/entity-connected-parts.tsx:104
 #: src/features/elections/catalog/catalog-parts.tsx:148
 #: src/features/elections/catalog/catalog-parts.tsx:166
-#: src/features/entity-groups/components/group-editor.tsx:218
 #: src/features/entity-groups/components/group-header.tsx:129
 #: src/features/entity-groups/components/group-messages.tsx:63
+#: src/features/entity-groups/components/group-panel.tsx:127
 #: src/features/justice/components/company-litigation.tsx:88
 #: src/features/justice/components/company-litigation.tsx:147
 #: src/features/justice/components/court/justice-court-cases.tsx:79
@@ -36795,6 +36803,7 @@ msgstr "Try again"
 msgid "Încearcă din nou fără să pierzi filtrele curente."
 msgstr "Try again without losing your current filters."
 
+#: src/features/entity-groups/components/institution-picker.tsx:343
 #: src/features/landing/components/search/landing-search.tsx:213
 msgid "Încearcă din nou într-un moment."
 msgstr "Try again in a moment."
@@ -38259,8 +38268,8 @@ msgstr "The institutions with the most revenue"
 msgid "Instituțiile din {where}, județul firmei, au cumpărat {share} din valoarea vânzărilor ei directe; restul, cele din {others}."
 msgstr "Institutions in {where}, the firm’s county, bought {share} of the value of its direct sales; the rest, those in {others}."
 
-#: src/features/entity-groups/components/group-editor.tsx:198
 #: src/features/entity-groups/components/group-members.tsx:104
+#: src/features/entity-groups/components/group-panel.tsx:81
 msgid "Instituțiile din grup"
 msgstr "Institutions in the group"
 
@@ -39099,6 +39108,7 @@ msgstr "{0} County"
 msgid "jud. {countyReference}<0/> · RO {countryReference}<1/>"
 msgstr "county {countyReference}<0/> · RO {countryReference}<1/>"
 
+#: src/features/entity-groups/lib/institution-place.ts:23
 #: src/features/landing/components/search/search-parts.tsx:102
 #: src/features/landing/lib/start-here-institutions.ts:34
 #: src/features/ngos/registry/place.ts:47
@@ -41165,7 +41175,7 @@ msgstr "Member list"
 #~ msgid "Lista națională a contractelor atribuite vine în curând."
 #~ msgstr "The national list of contract awards is coming soon."
 
-#: src/features/entity-groups/components/group-editor.tsx:90
+#: src/features/entity-groups/components/group-editor.tsx:116
 msgid "Lista nu a adus nimic nou în grup."
 msgstr "The list added nothing new to the group."
 
@@ -42346,7 +42356,7 @@ msgstr "MAD robust z-score"
 msgid "mai"
 msgstr "May"
 
-#: src/features/entity-groups/components/group-editor.tsx:42
+#: src/features/entity-groups/components/group-editor.tsx:50
 msgid "Mai alege o instituție."
 msgstr "Choose one more institution."
 
@@ -44065,8 +44075,8 @@ msgstr "amends"
 msgid "Modifică filtrele sau caută alt nume."
 msgstr "Change the filters or search for another name."
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:51
-#: src/features/entity-groups/components/edit-group-sheet.tsx:213
+#: src/features/entity-groups/components/edit-group-dialog.tsx:51
+#: src/features/entity-groups/components/edit-group-dialog.tsx:218
 msgid "Modifică grupul"
 msgstr "Edit group"
 
@@ -45384,17 +45394,17 @@ msgstr "no entry has a value"
 msgid "Nicio instanță cu acest nume. Încearcă un oraș sau un județ."
 msgstr "No court by that name. Try a city or a county."
 
-#: src/features/entity-groups/components/group-editor.tsx:230
-msgid "Nicio instituție aleasă încă."
-msgstr "No institution chosen yet."
-
-#: src/components/entities/EntitySearch/index.tsx:194
+#: src/components/entities/EntitySearch/index.tsx:192
 msgid "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>”."
 msgstr "No institutions found for “<0>{debouncedSearchTerm}</0>”."
 
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:257
 msgid "Nicio instituție în această selecție."
 msgstr "No institution in this selection."
+
+#: src/features/entity-groups/components/institution-picker.tsx:148
+msgid "Nicio instituție în grup"
+msgstr "No institutions in the group"
 
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:207
 msgid "Nicio instituție printre ordonatorii principali"
@@ -46036,16 +46046,17 @@ msgstr "No results"
 #~ msgid "Niciun rezultat pentru \"{query}\"."
 #~ msgstr "Niciun rezultat pentru \"{query}\"."
 
-#. placeholder {0}: status.term
-#: src/features/landing/components/search/landing-search.tsx:130
-#~ msgid "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau CUI-ul.</1>"
-#~ msgstr "No results for <0>{0}</0>. <1>Try the full name or the CUI.</1>"
+#. placeholder {0}: withoutPersonalCodes(trimmed)
+#: src/features/entity-groups/components/institution-picker.tsx:349
+msgid "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau CUI-ul.</1>"
+msgstr "No results for <0>{0}</0>. <1>Try the full name or the CUI.</1>"
 
 #. placeholder {0}: status.term
 #: src/features/landing/components/search/landing-search.tsx:195
 msgid "Niciun rezultat pentru <0>{0}</0>. <1>Încearcă numele complet sau identificatorul.</1>"
 msgstr "No results for <0>{0}</0>. <1>Try the full name or identifier.</1>"
 
+#: src/features/entity-groups/components/institution-picker.tsx:310
 #: src/features/landing/components/search/search-parts.tsx:366
 msgid "Niciun rezultat."
 msgstr "No results."
@@ -48649,6 +48660,10 @@ msgstr "Nume reținut - verificare în curs"
 msgid "Nume sau CUI"
 msgstr "Name or tax ID"
 
+#: src/features/entity-groups/components/institution-picker.tsx:339
+msgid "Nume sau CUI."
+msgstr "Name or CUI."
+
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:173
 #: src/features/private-companies/components/hub/hub-search.tsx:24
 msgid "Nume sau CUI..."
@@ -48712,7 +48727,8 @@ msgstr "The companies’ names could not be read just now: the companies appear 
 msgid "Numele firmelor și anii lor nu s-au putut citi acum: firmele apar cu codul fiscal."
 msgstr "The firms' names and years could not be read just now: the firms show with their tax code."
 
-#: src/features/entity-groups/components/group-editor.tsx:264
+#: src/features/entity-groups/components/group-panel.tsx:86
+#: src/features/entity-groups/components/group-panel.tsx:92
 msgid "Numele grupului (opțional)"
 msgstr "Group name (optional)"
 
@@ -48720,7 +48736,7 @@ msgstr "Group name (optional)"
 msgid "Numele în registru"
 msgstr "Name in the registry"
 
-#: src/features/entity-groups/components/group-editor.tsx:216
+#: src/features/entity-groups/components/group-panel.tsx:125
 msgid "Numele nu s-au putut citi."
 msgstr "The names could not be loaded."
 
@@ -53510,7 +53526,7 @@ msgstr "Posts, roles, parliamentary group and other relevant information."
 msgid "Pot exista modificări sau abrogări publicate după {changesLimit} care nu apar aici."
 msgstr "There may be amendments or repeals published after {changesLimit} that do not appear here."
 
-#: src/features/entity-groups/components/group-editor.tsx:184
+#: src/features/entity-groups/components/group-editor.tsx:205
 msgid "Poți lipi și o listă de CUI-uri."
 msgstr "You can also paste a list of CUIs."
 
@@ -54251,6 +54267,7 @@ msgstr "North Pole Town Hall"
 msgid "Primăria, 2012–2024"
 msgstr "The mayor, 2012–2024"
 
+#: src/features/entity-groups/lib/institution-place.ts:27
 #: src/features/landing/components/search/search-parts.tsx:158
 #: src/features/landing/lib/start-here-institutions.ts:33
 #: src/features/procurement/lib/buyer-text.ts:85
@@ -55750,7 +55767,7 @@ msgstr "The agenda items did not load. A read error does not mean they do not ex
 msgid "Punctele și proiectele de lege propuse pentru ședințele Camerei Deputaților și pentru ședințele comune cu Senatul."
 msgstr "Items and bills scheduled for sittings of the Chamber of Deputies and joint sittings with the Senate."
 
-#: src/features/entity-groups/components/group-editor.tsx:226
+#: src/features/entity-groups/components/group-panel.tsx:115
 msgid "Pune-le înapoi"
 msgstr "Put them back"
 
@@ -57303,11 +57320,11 @@ msgstr "Rename the map"
 msgid "reni"
 msgstr "reindeer"
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:111
+#: src/features/entity-groups/components/edit-group-dialog.tsx:115
 msgid "Renunță la ele"
 msgstr "Discard"
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:219
+#: src/features/entity-groups/components/edit-group-dialog.tsx:224
 msgid "Renunță"
 msgstr "Cancel"
 
@@ -57315,7 +57332,7 @@ msgstr "Cancel"
 msgid "Renunță la ziua aleasă ({dayText})"
 msgstr "Clear the chosen day ({dayText})"
 
-#: src/features/entity-groups/components/edit-group-sheet.tsx:105
+#: src/features/entity-groups/components/edit-group-dialog.tsx:109
 msgid "Renunți la modificări?"
 msgstr "Discard your changes?"
 
@@ -58041,6 +58058,7 @@ msgid "rezultate"
 msgstr "results"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:68
+#: src/features/entity-groups/components/institution-picker.tsx:328
 #: src/features/landing/components/search/landing-search.tsx:755
 #: src/features/landing/components/search/landing-search.tsx:857
 #: src/features/legal/components/legislation-act-finder.tsx:677
@@ -58897,7 +58915,7 @@ msgstr "Remove “{title}” from favourites"
 
 #. placeholder {0}: chip.label
 #. placeholder {0}: rowName(row)
-#: src/features/entity-groups/components/group-editor.tsx:249
+#: src/features/entity-groups/components/group-panel.tsx:158
 #: src/features/justice/components/analysis/analysis-head.tsx:130
 msgid "Scoate {0}"
 msgstr "Remove {0}"
@@ -59264,11 +59282,12 @@ msgstr "Searching"
 msgid "Se caută intervenția…"
 msgstr "Looking for the speech…"
 
+#: src/features/entity-groups/components/institution-picker.tsx:308
 #: src/features/landing/components/search/search-parts.tsx:372
 msgid "Se caută."
 msgstr "Searching."
 
-#: src/components/entities/EntitySearch/index.tsx:163
+#: src/components/entities/EntitySearch/index.tsx:162
 #: src/features/legal/components/legislation-act-finder.tsx:600
 #: src/features/parliament/components/stenograme-filter-sheet.tsx:69
 #: src/features/private-companies/components/analytics/analytics-add-filter.tsx:123
@@ -60029,7 +60048,7 @@ msgstr "Search Entities"
 msgid "Search entities (ex: Municipiul Arad)"
 msgstr "Search entities (ex: Municipiul Arad)"
 
-#: src/components/entities/EntitySearch/index.tsx:41
+#: src/components/entities/EntitySearch/index.tsx:37
 #: src/components/entities/FloatingEntitySearch.tsx:97
 msgid "Search entities by name or CUI..."
 msgstr "Search entities by name or CUI..."
@@ -63215,6 +63234,7 @@ msgstr "Clear"
 msgid "Șterge anii din adresă"
 msgstr "Clear the years from the address"
 
+#: src/features/entity-groups/components/institution-picker.tsx:287
 #: src/features/landing/components/search/deferred-landing-search.tsx:336
 #: src/features/landing/components/search/landing-search.tsx:678
 #: src/features/parliament/components/agenda-list-toolbar.tsx:80
@@ -63308,6 +63328,11 @@ msgstr "Clear all filters"
 #: src/features/procurement/components/analytics/analytics-filters.tsx:556
 msgid "Șterge tot"
 msgstr "Clear all"
+
+#: src/features/entity-groups/components/group-panel.tsx:106
+msgctxt "group editor"
+msgid "Șterge tot"
+msgstr "Delete all"
 
 #: src/features/statistics/pages/statistics-dataset-detail-page.tsx:212
 msgid "Șterge unitatea invalidă"
@@ -68368,11 +68393,15 @@ msgstr "A value filter keeps only the records with a published value; their coun
 msgid "Un flux pe anul fiscal, în lei nominali."
 msgstr "A flow over the fiscal year, in nominal lei."
 
+#: src/features/entity-groups/components/group-panel.tsx:119
+msgid "Un grup are cel puțin două instituții."
+msgstr "A group has at least two institutions."
+
 #: src/features/entity-groups/components/group-messages.tsx:50
 msgid "Un grup are nevoie de cel puțin două instituții publice."
 msgstr "A group needs at least two public institutions."
 
-#: src/features/entity-groups/components/group-editor.tsx:47
+#: src/features/entity-groups/components/group-editor.tsx:55
 msgid "Un grup poate avea cel mult {max} de instituții."
 msgstr "A group can have at most {max} institutions."
 
@@ -70788,11 +70817,11 @@ msgstr "See the procurement"
 msgid "Vezi achizițiile directe"
 msgstr "See the direct purchases"
 
-#: src/features/entity-groups/components/new-group-page.tsx:72
+#: src/features/entity-groups/components/new-group-page.tsx:71
 msgid "Vezi bugetul"
 msgstr "See the budget"
 
-#: src/features/entity-groups/components/new-group-page.tsx:73
+#: src/features/entity-groups/components/new-group-page.tsx:72
 msgid "Vezi bugetul grupului"
 msgstr "See the group's budget"
 

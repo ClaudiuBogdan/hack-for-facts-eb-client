@@ -72,7 +72,7 @@ type MoneyRead = { readonly sum: Sum; readonly cuis: string | null; readonly rep
 
 type Reads = {
   readonly money: MoneyRead[]
-  /** What the main search was asked, with its kinds of result; and the shared field's own search. */
+  /** What the main search was asked, with its kinds of result; and the shared search, asked when that one is down. */
   readonly mainSearch: string[]
   readonly sharedSearch: string[]
 }
@@ -297,17 +297,23 @@ async function answerReads(page: Page, { found = [], listAfter }: Answers = {}):
 
 // ──────────────────────────────────────────────────────────────── helpers ──
 
-/** The editor's parts, on its page or in the sheet. */
-const editorIn = (scope: Page | Locator) => {
-  const list = scope.getByRole('region', { name: 'Instituțiile din grup' })
+/**
+ * The editor's parts, on its page or in the window. While the results are open they alone have roles (Base UI hides the rest):
+ * `behindResults` finds the group all the same, for a check of what the reader sees beside them.
+ */
+const editorIn = (scope: Page | Locator, { behindResults = false }: { readonly behindResults?: boolean } = {}) => {
+  const group = scope.getByRole('region', { name: 'Instituțiile din grup', includeHidden: behindResults })
+  // A group of under two also has a place to fill for each one missing.
+  const rows = group.getByRole('listitem', { includeHidden: behindResults }).filter({ hasText: /\d{7}/u })
   return {
     field: scope.getByRole('combobox', { name: 'Caută după nume sau CUI' }),
     name: scope.getByRole('textbox', { name: 'Numele grupului (opțional)' }),
-    list,
-    rows: list.getByRole('listitem'),
+    group,
+    rows,
     /** The codes of the rows, newest first. */
-    codes: async () => (await list.getByRole('listitem').allTextContents()).map((text) => /CUI (\d+)/u.exec(text)?.[1] ?? text),
-    remove: (cui: string) => list.getByRole('listitem').filter({ hasText: `CUI ${cui}` }).getByRole('button', { name: /^Scoate / }),
+    codes: () => rows.getByText(/^\d+$/u).allTextContents(),
+    remove: (cui: string) => rows.filter({ hasText: cui }).getByRole('button', { name: /^Scoate / }),
+    toFill: group.getByRole('button', { name: /^Alege (?:prima|a doua) instituție$/u }),
   }
 }
 
@@ -373,10 +379,10 @@ test.describe('Group editor, a new group', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grup nou de instituții')
     await expectAddress(page, { pathname: '/entities/group' })
-    const { field, list, rows, codes, name, remove } = editorIn(page)
-    await expect(list).toContainText('Nicio instituție aleasă încă.')
+    const { field, group, rows, codes, name, remove, toFill } = editorIn(page)
+    await expect(toFill).toHaveText(['Alege prima instituție', 'Alege a doua instituție'])
+    await expect(group).toContainText('Un grup are cel puțin două instituții.')
     await expect(page.getByRole('button', { name: 'Vezi bugetul grupului' })).toBeDisabled()
-    await expect(page.getByText('Alege cel puțin două instituții.')).toBeVisible()
 
     // Three found, two of them on the public list: only those can be added. Enter takes the first.
     await field.fill('primaria sectorului 1')
@@ -385,22 +391,24 @@ test.describe('Group editor, a new group', () => {
     await expect(results.first()).toContainText(SECTOR_1)
     await expect(results.last()).toContainText(CITY)
     await field.press('Enter')
-    await expect.poll(codes).toEqual([SECTOR_1])
-    await expect(field).toHaveValue('')
+    await expect.poll(editorIn(page, { behindResults: true }).codes).toEqual([SECTOR_1])
     await expect(field).toBeFocused()
-    await expect(page.getByText('Mai alege o instituție.')).toBeVisible()
     await expectAddress(page, { pathname: '/entities/group', cuis: SECTOR_1 })
 
-    // Found again, it says that it is in the group. The main search was asked, for institutions alone; the shared field's own was not.
-    await field.fill('sectorul 1 bucuresti')
+    // The text is selected: the next one takes its place. The main search was asked, for institutions alone; the shared one was not.
+    await page.keyboard.type('sectorul 1 bucuresti')
+    await expect(field).toHaveValue('sectorul 1 bucuresti')
     // Until it is asked, the results on the screen are the last search's.
-    await expect.poll(() => reads.mainSearch).toEqual(['primaria sectorului 1 (organization)', 'sectorul 1 bucuresti (organization)'])
+    await expect.poll(() => reads.mainSearch.at(-1)).toBe('sectorul 1 bucuresti (organization)')
+    expect(reads.mainSearch[0]).toBe('primaria sectorului 1 (organization)')
+    expect(reads.sharedSearch).toEqual([])
+    // Found again, it is marked as chosen.
     await expect(results).toHaveCount(2)
-    await expect(results.first()).toContainText('În grup')
-    await expect(results.last()).not.toContainText('În grup')
+    await expect(results.first()).toHaveAttribute('aria-selected', 'true')
+    await expect(results.last()).toHaveAttribute('aria-selected', 'false')
     await field.press('Escape')
     await expect(results).toHaveCount(0)
-    expect(reads.sharedSearch).toEqual([])
+    await expect(toFill).toHaveText(['Alege a doua instituție'])
 
     await paste(field, `Sectorul 6: ${SECTOR_6}\nSectorul 2: ${SECTOR_2}\n${UNKNOWN}`)
     const leftOut = page.getByRole('status').filter({ hasText: `1 cod nu este o instituție publică cunoscută și a fost lăsat deoparte: ${UNKNOWN}` })
@@ -425,16 +433,16 @@ test.describe('Group editor, a new group', () => {
     await expect(leftOut).toHaveCount(0)
     expect(addressOf(page)).toEqual(draft)
 
-    // „Golește" is taken back in place, and the address follows both.
-    await list.getByRole('button', { name: 'Golește lista' }).click()
+    // „Șterge tot" is taken back in place, and the address follows both.
+    await group.getByRole('button', { name: 'Șterge tot' }).click()
     await expect(rows).toHaveCount(0)
-    await expect(list).toContainText('Am golit lista.')
+    await expect(group).toContainText('Am șters tot.')
     await expectAddress(page, { pathname: '/entities/group', name: 'Nord și vest' })
-    const putBack = list.getByRole('button', { name: 'Pune-le înapoi' })
+    const putBack = group.getByRole('button', { name: 'Pune-le înapoi' })
     await expect(putBack).toBeFocused()
     await putBack.click()
     await expect.poll(codes).toEqual([SECTOR_6, SECTOR_1])
-    await expect(list.getByRole('heading', { name: 'Instituțiile din grup' })).toBeFocused()
+    await expect(group).toBeFocused()
     await expectAddress(page, draft)
 
     // Until here no figure was read for any institution; from here every one is for the two on the screen.
@@ -467,11 +475,49 @@ test.describe('Group editor, a new group', () => {
     await expectKeyFigures(page, [/1,87\s*mld/u, /1,74\s*mld/u, /130\s*mil/u])
   })
 
+  test('two chosen from one search: the results stay open, the group grows beside them, and a chosen one pressed again goes out', async ({ page }) => {
+    const reads = await answerReads(page, { found: [SECTOR_1, SECTOR_2, SECTOR_3] })
+    await page.goto('/entities/group')
+    await waitForHydration(page)
+    const { field, group, codes } = editorIn(page, { behindResults: true })
+    const results = page.getByRole('option')
+    const chosen = page.getByRole('option', { selected: true })
+    await field.fill('sectorul')
+    await expect(results).toHaveCount(3)
+    await expect(chosen).toHaveCount(0)
+
+    await results.nth(0).click()
+    await expect.poll(codes).toEqual([SECTOR_1])
+    await expect(chosen).toContainText([SECTOR_1])
+    await results.nth(2).click()
+    await expect.poll(codes).toEqual([SECTOR_3, SECTOR_1])
+    await expect(chosen).toContainText([SECTOR_1, SECTOR_3])
+    await expect(results).toHaveCount(3)
+    await expect(field).toBeFocused()
+    // Beside, not under them.
+    const [resultsBox, groupBox] = [await page.getByRole('listbox').boundingBox(), await group.boundingBox()]
+    if (resultsBox === null || groupBox === null) throw new Error('The results or the group are not on the screen.')
+    expect(resultsBox.x + resultsBox.width).toBeLessThanOrEqual(groupBox.x)
+
+    await results.nth(0).click()
+    await expect.poll(codes).toEqual([SECTOR_3])
+    await expect(chosen).toContainText([SECTOR_3])
+    await expect(results).toHaveCount(3)
+    await expectAddress(page, { pathname: '/entities/group', cuis: SECTOR_3 })
+    // One search for all of it.
+    expect(reads.mainSearch).toEqual(['sectorul (organization)'])
+
+    await field.press('Escape')
+    await expect(results).toHaveCount(0)
+    await expect(field).toHaveValue('sectorul')
+    await expect(editorIn(page).toFill).toHaveText(['Alege a doua instituție'])
+  })
+
   test('the main search down: the shared search answers in its place', async ({ page }) => {
     const reads = await answerReads(page, { found: 'down' })
     await page.goto('/entities/group')
     await waitForHydration(page)
-    const { field, codes } = editorIn(page)
+    const { field, codes } = editorIn(page, { behindResults: true })
     await field.fill('sectorul 4')
     await expect(page.getByRole('option')).toHaveCount(1)
     await expect(page.getByRole('option')).toContainText(SECTOR_4)
@@ -492,8 +538,8 @@ test.describe('Group editor, a new group', () => {
     expect(response?.status()).toBe(200)
     await waitForHydration(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grup nou de instituții')
-    const { list, rows } = editorIn(page)
-    await expect(list).toContainText('Nicio instituție aleasă încă.')
+    const { rows, toFill } = editorIn(page)
+    await expect(toFill).toHaveCount(2)
     await expect(rows).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Vezi bugetul grupului' })).toBeDisabled()
     expect(errors).toEqual([])
@@ -512,18 +558,18 @@ test.describe('Group editor, a group changed on its page', () => {
     await expectSumsOfTheRows(page, reads, { from: 0, listed: SEVEN, sums: SUMS.filter((sum) => sum !== 'key figures') })
 
     const open = page.getByRole('button', { name: 'Modifică grupul' })
-    const sheet = page.getByRole('dialog', { name: 'Modifică grupul' })
-    const { field, name, codes, remove } = editorIn(sheet)
-    const show = sheet.getByRole('button', { name: 'Arată grupul' })
+    const dialog = page.getByRole('dialog', { name: 'Modifică grupul' })
+    const { field, name, codes, remove } = editorIn(dialog)
+    const show = dialog.getByRole('button', { name: 'Arată grupul' })
     await open.click()
     await expect.poll(async () => dashed(await codes())).toBe(dashed(SEVEN))
     await expect(show).toBeDisabled()
     await remove(CITY).click()
     await name.fill('Fără primărie')
     await expect(show).toBeEnabled()
-    await sheet.getByRole('button', { name: 'Renunță' }).click()
+    await dialog.getByRole('button', { name: 'Renunță' }).click()
     await page.getByRole('alertdialog', { name: 'Renunți la modificări?' }).getByRole('button', { name: 'Renunță la ele' }).click()
-    await expect(sheet).toHaveCount(0)
+    await expect(dialog).toHaveCount(0)
     expect(addressOf(page)).toEqual({ pathname: SEVEN_PATH, ...view })
     await expect(title).toHaveText('Grup de 7 instituții publice')
     await expect(open).toBeFocused()
@@ -536,7 +582,7 @@ test.describe('Group editor, a group changed on its page', () => {
     await remove(SECTOR_3).click()
     // One of the two comes back, with a code that is no institution: applied right after, the draft still holds it.
     await paste(field, `${SECTOR_3}, ${UNKNOWN}`)
-    await expect(sheet.getByRole('status').filter({ hasText: `lăsat deoparte: ${UNKNOWN}` })).toBeVisible()
+    await expect(dialog.getByRole('status').filter({ hasText: `lăsat deoparte: ${UNKNOWN}` })).toBeVisible()
     const six = SEVEN.filter((cui) => cui !== SECTOR_2)
     await expect.poll(async () => dashed(await codes())).toBe(dashed(six))
     // Changing the draft read no sum: all are the group's on the page.
@@ -545,7 +591,7 @@ test.describe('Group editor, a group changed on its page', () => {
     const from = reads.money.length
     await show.click()
     await expectAddress(page, { pathname: `/entities/group/${dashed(six)}`, ...view })
-    await expect(sheet).toHaveCount(0)
+    await expect(dialog).toHaveCount(0)
     await expect(title).toHaveText('Grup de 6 instituții publice')
     await expectSumsOfTheRows(page, reads, { from, listed: six })
     expect(reads.money.filter((read) => read.reportType !== 'DETAILED')).toEqual([])
@@ -562,26 +608,26 @@ test.describe('Group editor, a group changed on its page', () => {
     expect(reads.money.filter((read) => read.cuis !== dashed(SEVEN) && read.cuis !== dashed(six))).toEqual([])
   })
 
-  test('a changed sheet asks before it is left, by Escape and by Back: the reader goes on editing, or gives the changes up', async ({ page }) => {
+  test('a changed window asks before it is left, by Escape and by Back: the reader goes on editing, or gives the changes up', async ({ page }) => {
     await answerReads(page)
     await page.goto(SEVEN_PATH)
     await waitForHydration(page)
     const title = page.getByRole('heading', { level: 1 })
     const open = page.getByRole('button', { name: 'Modifică grupul' })
-    const sheet = page.getByRole('dialog', { name: 'Modifică grupul' })
-    const { name, codes, remove } = editorIn(sheet)
+    const dialog = page.getByRole('dialog', { name: 'Modifică grupul' })
+    const { name, codes, remove } = editorIn(dialog)
     const question = page.getByRole('alertdialog', { name: 'Renunți la modificări?' })
     const stay = question.getByRole('button', { name: 'Continuă modificarea' })
 
     // A step of the app's own to go back from. „Arată grupul" asks nothing.
     await open.click()
     await remove(CITY).click()
-    await sheet.getByRole('button', { name: 'Arată grupul' }).click()
+    await dialog.getByRole('button', { name: 'Arată grupul' }).click()
     const six = SEVEN.filter((cui) => cui !== CITY)
     const sixPath = `/entities/group/${dashed(six)}`
     await expectAddress(page, { pathname: sixPath })
     await expect(title).toHaveText('Grup de 6 instituții publice')
-    await expect(sheet).toHaveCount(0)
+    await expect(dialog).toHaveCount(0)
     await expect(question).toHaveCount(0)
 
     await open.click()
@@ -598,7 +644,7 @@ test.describe('Group editor, a group changed on its page', () => {
       await expect(name).toHaveValue('Fără doi')
       await expect(name).toBeFocused()
       expect(dashed(await codes())).toBe(dashed(five))
-      // The page behind an open sheet has no roles: found by its tag.
+      // The page behind an open window has no roles: found by its tag.
       await expect(page.locator('h1')).toHaveText('Grup de 6 instituții publice')
     }
 
@@ -606,13 +652,64 @@ test.describe('Group editor, a group changed on its page', () => {
     await question.getByRole('button', { name: 'Renunță la ele' }).click()
     await expectAddress(page, { pathname: SEVEN_PATH })
     await expect(title).toHaveText('Grup de 7 instituții publice')
-    await expect(sheet).toHaveCount(0)
+    await expect(dialog).toHaveCount(0)
     await expect(open).toBeFocused()
     // The group left behind is as it was.
     await page.goForward()
     await expectAddress(page, { pathname: sixPath })
     await expect(title).toHaveText('Grup de 6 instituții publice')
-    await expect(sheet).toHaveCount(0)
+    await expect(dialog).toHaveCount(0)
+  })
+
+  test('Escape in the window closes the results, then empties the search, then leaves: a changed group asks first, one as it was does not', async ({ page }) => {
+    const reads = await answerReads(page, { found: [SECTOR_1, SECTOR_2] })
+    await page.goto(SEVEN_PATH)
+    await waitForHydration(page)
+    // The page behind has loaded.
+    await expectSumsOfTheRows(page, reads, { from: 0, listed: SEVEN, sums: SUMS.filter((sum) => sum !== 'key figures') })
+    const open = page.getByRole('button', { name: 'Modifică grupul' })
+    const dialog = page.getByRole('dialog', { name: 'Modifică grupul' })
+    const { field } = editorIn(dialog)
+    const { codes } = editorIn(dialog, { behindResults: true })
+    const results = dialog.getByRole('option')
+    const question = page.getByRole('alertdialog', { name: 'Renunți la modificări?' })
+    await open.click()
+    await expect(field).toBeFocused()
+
+    /** Searches, presses Sector 1's row, then goes down the ladder to the empty field. Nothing on the way leaves the window nor asks. */
+    const pressSector1AndEscapeTwice = async (listed: readonly string[]) => {
+      await field.fill('sectorul')
+      await expect(results).toHaveCount(2)
+      await results.filter({ hasText: SECTOR_1 }).click()
+      await expect.poll(async () => dashed(await codes())).toBe(dashed(listed))
+      await expect(results).toHaveCount(2)
+
+      await page.keyboard.press('Escape')
+      await expect(results).toHaveCount(0)
+      await expect(field).toHaveValue('sectorul')
+      await expect(field).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(field).toHaveValue('')
+      await expect(field).toBeFocused()
+      await expect(question).toHaveCount(0)
+      await expect(dialog).toBeVisible()
+    }
+
+    const six = SEVEN.filter((cui) => cui !== SECTOR_1)
+    await pressSector1AndEscapeTwice(six)
+    await page.keyboard.press('Escape')
+    await question.getByRole('button', { name: 'Continuă modificarea' }).click()
+    await expect(question).toHaveCount(0)
+    await expect(field).toBeFocused()
+    expect(dashed(await codes())).toBe(dashed(six))
+
+    // Back in, the group is as it was: the third Escape asks nothing.
+    await pressSector1AndEscapeTwice(SEVEN)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(question).toHaveCount(0)
+    await expect(open).toBeFocused()
+    expect(addressOf(page)).toEqual({ pathname: SEVEN_PATH })
   })
 })
 
@@ -629,9 +726,9 @@ test.describe('Group editor, as the server sends it', () => {
     {
       what: 'a draft',
       search: `?cuis=${SECTOR_6}-${SECTOR_1}&name=Zona`,
-      has: [`CUI ${SECTOR_6}`, `CUI ${SECTOR_1}`, 'value="Zona"', `href="/entities/group/${SECTOR_6}-${SECTOR_1}?name=Zona"`],
+      has: [`>${SECTOR_6}<`, `>${SECTOR_1}<`, 'value="Zona"', `href="/entities/group/${SECTOR_6}-${SECTOR_1}?name=Zona"`],
     },
-    { what: 'an address with no code in it', search: '?cuis=abc', has: ['Nicio instituție aleasă încă.'] },
+    { what: 'an address with no code in it', search: '?cuis=abc', has: ['>Alege prima instituție<', '>Alege a doua instituție<'] },
   ]) {
     test(`${what} is in the page, kept out of the index, with one canonical that leaves it out`, async ({ page }) => {
       const { status, title, html } = await documentOf(page, `/entities/group${search}`)
@@ -657,18 +754,43 @@ test.describe('Group editor, as the server sends it', () => {
 test.describe('Group editor on a phone', () => {
   test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
 
+  test('the results cover the group and say how many are in it; „Gata" returns to it', async ({ page }) => {
+    await answerReads(page, { found: [SECTOR_1, SECTOR_2] })
+    await page.goto('/entities/group')
+    await waitForHydration(page)
+    const { field, rows, codes } = editorIn(page)
+    const results = page.getByRole('option')
+    await field.tap()
+    await field.fill('sectorul')
+    await expect(results).toHaveCount(2)
+    await expect(page.getByText('Nicio instituție în grup')).toBeVisible()
+    await results.nth(0).tap()
+    await expect(page.getByText('1 instituție în grup')).toBeVisible()
+    await results.nth(1).tap()
+    await expect(page.getByText('2 instituții în grup')).toBeVisible()
+    await expect(results).toHaveCount(2)
+
+    await page.getByRole('button', { name: 'Gata' }).tap()
+    await expect(results).toHaveCount(0)
+    // The keyboard goes with the focus.
+    await expect(field).not.toBeFocused()
+    await expect.poll(codes).toEqual([SECTOR_2, SECTOR_1])
+    await expect(rows.first()).toBeInViewport()
+    await expect(page.getByRole('link', { name: 'Vezi bugetul' })).toBeInViewport()
+  })
+
   test('three taps in one place low on the screen take out three rows one after another', async ({ page }) => {
     await answerReads(page)
     await page.goto(`/entities/group?cuis=${dashed(Object.keys(INSTITUTIONS))}`)
     await waitForHydration(page)
-    const { list, rows, codes } = editorIn(page)
+    const { group, rows, codes } = editorIn(page)
     await expect(rows).toHaveCount(14)
-    await expect(list.getByText('Instituția 7')).toBeVisible()
+    await expect(group.getByText('Instituția 7')).toBeVisible()
     const before = await codes()
-    await list.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    await group.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }))
 
     // The lowest ✕ clear of the bar at the bottom: the one after it is under the bar, where taking the focus could scroll the page.
-    const at = await list.getByRole('listitem').getByRole('button').evaluateAll((buttons) => {
+    const at = await rows.getByRole('button').evaluateAll((buttons) => {
       const clear = buttons.flatMap((button, index) => {
         const box = button.getBoundingClientRect()
         const seen = [box.top + 2, box.bottom - 2].every((y) => button.contains(document.elementFromPoint(box.left + box.width / 2, y)))
