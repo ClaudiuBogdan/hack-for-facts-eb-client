@@ -26,6 +26,8 @@ export function pageNoticeScope(pathname: string): string | null {
   const offset = LANGUAGE.has(segments[0] ?? '') ? 1 : 0
   const section = segments[offset] ?? ''
   if (section === 'maps' && segments[offset + 1] === 'public') return null
+  // The page that puts a group together: a list of names, no figure (owner, 23 December 2026). A group has its codes after it.
+  if (section === 'entities' && segments[offset + 1] === 'group' && segments.length === offset + 2) return null
   if (NO_NOTICE.has(section)) return null
   const id = section.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   return id || null

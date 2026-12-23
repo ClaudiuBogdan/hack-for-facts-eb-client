@@ -16212,9 +16212,9 @@ msgstr "The search failed."
 msgid "Căutarea nu a răspuns."
 msgstr "Search did not respond."
 
-#: src/features/statistics/components/hub/hub-matrix-search.tsx:166
-#~ msgid "Căutarea nu a răspuns. Încearcă din nou."
-#~ msgstr "Căutarea nu a răspuns. Încearcă din nou."
+#: src/components/entities/EntitySearch/index.tsx:167
+msgid "Căutarea nu a răspuns. Încearcă din nou."
+msgstr "The search did not answer. Please try again."
 
 #: src/features/statistics/components/hub/hub-place-finder.tsx:38
 #~ msgid "Căutarea nu a reușit"
@@ -19041,7 +19041,7 @@ msgid "Clear invalid unit"
 msgstr "Clear invalid unit"
 
 #: src/components/classification-explorer/ClassificationSearch.tsx:39
-#: src/components/entities/EntitySearch/index.tsx:141
+#: src/components/entities/EntitySearch/index.tsx:148
 #: src/components/entities/SearchToggleInput.tsx:88
 #: src/components/filters/base-filter/SearchInput.tsx:56
 #: src/components/ui/styled-multi-select.tsx:239
@@ -45218,6 +45218,10 @@ msgstr "No court by that name. Try a city or a county."
 msgid "Nicio instituție aleasă încă."
 msgstr "No institution chosen yet."
 
+#: src/components/entities/EntitySearch/index.tsx:194
+msgid "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>\"."
+msgstr "No institutions found for \"<0>{debouncedSearchTerm}</0>\"."
+
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:257
 msgid "Nicio instituție în această selecție."
 msgstr "No institution in this selection."
@@ -59061,6 +59065,7 @@ msgstr "Looking for the speech…"
 msgid "Se caută."
 msgstr "Searching."
 
+#: src/components/entities/EntitySearch/index.tsx:163
 #: src/features/legal/components/legislation-act-finder.tsx:590
 #: src/features/parliament/components/stenograme-filter-sheet.tsx:69
 #: src/features/private-companies/components/analytics/analytics-add-filter.tsx:123
@@ -59821,7 +59826,7 @@ msgstr "Search Entities"
 msgid "Search entities (ex: Municipiul Arad)"
 msgstr "Search entities (ex: Municipiul Arad)"
 
-#: src/components/entities/EntitySearch/index.tsx:36
+#: src/components/entities/EntitySearch/index.tsx:41
 #: src/components/entities/FloatingEntitySearch.tsx:97
 msgid "Search entities by name or CUI..."
 msgstr "Search entities by name or CUI..."

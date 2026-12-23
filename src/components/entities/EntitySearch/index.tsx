@@ -7,6 +7,7 @@ import { SearchResultItem } from "./SearchResultItems";
 import { EntitySearchNode } from "@/schemas/entities";
 import { useHotkeys } from "react-hotkeys-hook";
 import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useGuardedBlur } from "@/lib/hooks/useGuardedBlur";
 import { useKeyboardRoom } from "@/lib/hooks/use-keyboard-room";
 import type { EntitySelectionBehavior } from "@/lib/entity-navigation";
@@ -27,6 +28,8 @@ interface EntitySearchInputProps {
     /** When true, scroll the input into view (top) on focus. Useful for mobile UX. */
     scrollToTopOnFocus?: boolean;
     renderResultTrailing?: (entity: EntitySearchNode) => ReactNode;
+    /** In place of the icon for opening a page, where a press on a result does something else. Decorative. */
+    renderResultIcon?: (entity: EntitySearchNode) => ReactNode;
     /** What the reader typed before this input arrived. */
     initialTerm?: string;
     /** Where the reader's caret or selection was in it (the end of it if unknown). */
@@ -43,6 +46,7 @@ export function EntitySearchInput({
     autoFocus,
     scrollToTopOnFocus,
     renderResultTrailing,
+    renderResultIcon,
     initialTerm,
     inputRef: suppliedInputRef,
     initialSelection,
@@ -156,11 +160,11 @@ export function EntitySearchInput({
                     {isLoading ? (
                         <div className="p-6 flex items-center justify-center text-slate-500 dark:text-slate-400">
                             <Loader2 className="h-7 w-7 animate-spin mr-4" />
-                            <span className="text-xl">Searching...</span>
+                            <span className="text-xl">{t`Se caută…`}</span>
                         </div>
                     ) : isError ? (
                         <div className="p-6 text-xl text-red-500 text-center">
-                            Error fetching results. Please try again.
+                            {t`Căutarea nu a răspuns. Încearcă din nou.`}
                         </div>
                     ) : results.length > 0 ? (
                         <ul id={`${searchId}-listbox`} role="listbox" className="py-2 divide-y divide-slate-100 dark:divide-slate-700">
@@ -172,6 +176,7 @@ export function EntitySearchInput({
                                     isActive={activeIndex === index}
                                     selectionBehavior={selectionBehavior}
                                     trailingContent={renderResultTrailing?.(entity)}
+                                    icon={renderResultIcon?.(entity)}
                                     onClick={(e) => {
                                         // Allow browser default for new-tab/window gestures
                                         if (e.metaKey || e.ctrlKey) {
@@ -186,7 +191,7 @@ export function EntitySearchInput({
                         </ul>
                     ) : (
                         <div className="p-6 text-xl text-slate-500 dark:text-slate-400 text-center">
-                            No entities found for "<strong>{debouncedSearchTerm}</strong>".
+                            <Trans>Nicio instituție găsită pentru „<strong>{debouncedSearchTerm}</strong>".</Trans>
                         </div>
                     )}
                 </div>

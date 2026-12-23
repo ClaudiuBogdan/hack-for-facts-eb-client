@@ -212,11 +212,11 @@ describe('„Modifică grupul": the draft', () => {
   })
 
   it.each([
-    ['the search is on its way', () => new Promise(() => undefined), 'Searching...', false],
-    ['the search found nothing', async () => [], /No entities found/u, false],
+    ['the search is on its way', () => new Promise(() => undefined), 'Se caută…', false],
+    ['the search found nothing', async () => [], /Nicio instituție găsită/u, false],
     // The shared field ignores the first blur after a press in it.
-    ['the search is on its way, after a press in the field', () => new Promise(() => undefined), 'Searching...', true],
-    ['the search found nothing, after a press in the field', async () => [], /No entities found/u, true],
+    ['the search is on its way, after a press in the field', () => new Promise(() => undefined), 'Se caută…', true],
+    ['the search found nothing, after a press in the field', async () => [], /Nicio instituție găsită/u, true],
   ])('stays when Escape leaves the field while %s; the next Escape closes the sheet', async (_case, answer, text, press) => {
     searchMock.mockImplementation(answer)
     const { user } = await setup(TWO)

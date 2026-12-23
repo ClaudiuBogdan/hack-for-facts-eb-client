@@ -23,6 +23,15 @@ describe('pageNoticeScope', () => {
     expect(pageNoticeScope('/maps/editor')).toBe('maps')
   })
 
+  it('skips the page that puts a group together, which shows no figure (owner, 23 December 2026), but no group and no institution', () => {
+    for (const path of ['/entities/group', '/entities/group/', '/ro/entities/group', '/en/entities/group/', '/Entities/Group']) {
+      expect(pageNoticeScope(path), path).toBeNull()
+    }
+    for (const path of ['/entities/group/4267117-4505359', '/entities/group/4267117-4505359/', '/en/entities/group/4267117', '/entities/4267117', '/entities']) {
+      expect(pageNoticeScope(path), path).toBe('entities')
+    }
+  })
+
   it('skips the studies section: published studies are verified, drafts carry their own band (owner, 8 December 2026)', () => {
     expect(pageNoticeScope('/studii')).toBeNull()
     expect(pageNoticeScope('/studii/populatia-si-mobilitatea-romaniei/metodologie')).toBeNull()
