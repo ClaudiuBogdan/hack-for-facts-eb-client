@@ -29,13 +29,16 @@ export const INDEXED_REASONS: ReadonlySet<string> = new Set(['OPEN', 'INDIVIDUAL
 const CLOSED: LegalActAccess = { indexable: false, open: false, subject: null }
 
 /** „Legea nr. 287/2009" and nothing else, in brackets or not: some acts are served with their own citation as the subject. */
-const BARE_CITATION = /^\(? ?(?:Lege|Legea|OUG|OG|HG|Ordonanța|Hotărârea|Ordinul|Decretul|Decizia|Regulamentul)(?: \p{L}+){0,3} nr\. ?[\d./]+ ?\)?$/u
-/** The Portal's footnote mark at the end of a title: „Codul muncii*)", „… drumurile publice**)". */
-const FOOTNOTE_MARK = / ?\*+ ?\)?$/u
+const BARE_CITATION = /^\(? ?(?:Legea?|OUG|OG|HG|Ordonanța(?: de urgență)?(?: a Guvernului)?|Hotărârea(?: Guvernului| Parlamentului)?|Ordinul|Decretul|Decizia) nr\. ?[\d./]+ ?\)?$/u
+/** The Portal's footnote mark at the end of a title: „Codul muncii*)", „… drumurile publice**)"; a bracket it closes stays closed. */
+function withoutFootnoteMark(line: string): string {
+  const bare = line.replace(/ ?\*+ ?\)?$/u, '')
+  return bare !== line && bare.lastIndexOf('(') > bare.lastIndexOf(')') ? `${bare})` : bare
+}
 
 /** The served subject as it is shown: on one line, without invisible characters or the footnote mark, null when it says nothing. */
 function shownSubject(served: string | null): string | null {
-  const line = (served ?? '').replace(/\p{Cf}/gu, '').replace(/[ \t\r\n]+/gu, ' ').trim().replace(FOOTNOTE_MARK, '')
+  const line = withoutFootnoteMark((served ?? '').replace(/\p{Cf}/gu, '').replace(/[ \t\r\n]+/gu, ' ').trim())
   return line === '' || BARE_CITATION.test(line) || /\p{Nd}{11}/u.test(line) ? null : line
 }
 

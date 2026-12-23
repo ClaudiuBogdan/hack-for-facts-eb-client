@@ -48,11 +48,18 @@ export function isConsolidationVersion(doc: VersionLike): boolean {
   )
 }
 
+/** What decides whether a version can be opened; the head's subject read asks the same of the server's rows. */
+export type OpenableVersion = {
+  readonly versionKind: string
+  readonly readable: boolean | null
+  readonly render: { readonly renderStatus: string } | null
+}
+
 /**
  * The text of this expression can be read here: its render is served, and on
  * legal_v2 the form is readable (`readable` is null on the legacy source).
  */
-export function isReadableVersion(doc: LegalActDocumentVersion): boolean {
+export function isReadableVersion(doc: Pick<OpenableVersion, 'readable' | 'render'>): boolean {
   return doc.render?.renderStatus === 'served' && doc.readable !== false
 }
 
@@ -61,7 +68,7 @@ export function isReadableVersion(doc: LegalActDocumentVersion): boolean {
  * stub (header-only, never a reading target — design
  * `version-cluster-consolidation.md`).
  */
-export function isSelectableVersion(doc: LegalActDocumentVersion): boolean {
+export function isSelectableVersion(doc: OpenableVersion): boolean {
   return isReadableVersion(doc) && doc.versionKind !== 'stub-header'
 }
 

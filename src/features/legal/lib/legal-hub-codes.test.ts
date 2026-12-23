@@ -122,13 +122,25 @@ describe('olderForms', () => {
 })
 
 describe('what each named act is served as', () => {
-  it('writes the citation beside every name once: the reader’s words and the layer’s agree', () => {
-    for (const code of HUB_CODES) {
-      if (code.servedAs === 'Doc nr. 47355') continue
-      expect(code.servedAs).toMatch(/^(?:Legea|OUG) nr\. \d{1,3}\/\d{4}$/u)
-      expect(JSON.stringify(code.citation)).toContain(code.servedAs.replace(/^.* nr\. /u, ''))
-    }
-    expect(new Set(HUB_CODES.map((code) => code.servedAs)).size).toBe(HUB_CODES.length)
-    expect(new Set(HUB_CODES.map((code) => code.actId)).size).toBe(HUB_CODES.length)
+  it('pairs every id with the citation the layer serves for it (dev API, 23 December 2026)', () => {
+    // Written out: a wrong number in the list only takes the name away, so nothing else would tell.
+    expect(HUB_CODES.map((code) => `${code.actId} ${code.servedAs}`)).toEqual([
+      '185829 Doc nr. 47355',
+      '33629 Legea nr. 287/2009',
+      '6753 Legea nr. 286/2009',
+      '66150 Legea nr. 227/2015',
+      '32323 Legea nr. 53/2003',
+      '99147 OUG nr. 57/2019',
+      '25405 Legea nr. 134/2010',
+      '25374 Legea nr. 135/2010',
+      '65111 Legea nr. 207/2015',
+      '207202 Legea nr. 86/2006',
+      '157642 Legea nr. 331/2024',
+      '56661 Legea nr. 85/2014',
+      '179881 OUG nr. 195/2002',
+      '140146 Legea nr. 198/2023',
+      '140148 Legea nr. 199/2023',
+      '195373 Legea nr. 554/2004',
+    ])
   })
 })

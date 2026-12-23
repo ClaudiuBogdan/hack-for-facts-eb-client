@@ -38,7 +38,7 @@ export type LegalActSeoSnapshot = {
    * and for a listed id the layer serves under another citation.
    */
   readonly knownAs: MessageDescriptor | null
-  /** The masthead subject the server serves for an OPEN act, its guards applied; null otherwise, and beside `knownAs`. */
+  /** The masthead subject the server serves for an OPEN act, its guards applied; null otherwise. */
   readonly subject: string | null
 }
 
@@ -60,6 +60,6 @@ export function buildLegalActSeoSnapshot(act: LegalActDetail, access: LegalActAc
     aiDescription: cleanSummaryText(act.summary?.description ?? null),
     indexable: access.indexable,
     knownAs,
-    subject: access.open && knownAs === null ? access.subject : null,
+    subject: access.open ? access.subject : null,
   }
 }

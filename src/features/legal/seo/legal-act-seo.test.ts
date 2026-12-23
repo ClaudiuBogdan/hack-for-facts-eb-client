@@ -345,7 +345,7 @@ describe('the act head and a long subject', () => {
 
   it('says that an act no longer applies, however long its subject is', () => {
     const access = { indexable: true, open: true, subject: subjectOf(334) }
-    for (const [status, word] of [['abrogat', 'abrogat'], ['abrogat-partial', 'abrogat parțial'], ['iesit-din-vigoare', 'ieșit din vigoare']] as const) {
+    for (const [status, word] of [['abrogat', 'abrogat'], ['abrogat-partial', 'abrogat parțial'], ['iesit-din-vigoare', 'ieșit din vigoare'], ['suspendat', 'suspendat']] as const) {
       const text = `Stare: ${word} (schimbările de după 19 mai 2026 pot lipsi).`
       const description = metaOf(buildLegalActRouteHead({ act: { ...ACT, status }, access, locale: 'ro', siteUrl: SITE, search: {} }), 'description') ?? ''
       expect(description).toMatch(/^Legea nr\. 2\/2020 privind instituirea unor măsuri .*… Stare: /u)
@@ -362,6 +362,8 @@ describe('the act head and a long subject', () => {
     const act: LegalActDetail = { ...ACT, displayCitation: 'HG nr. 171/2000', actType: 'hotarare' }
     const description = metaOf(buildLegalActRouteHead({ act, access: { indexable: true, open: true, subject: whole }, locale: 'ro', siteUrl: SITE, search: {} }), 'description')
     expect(description).toBe(`HG nr. 171/2000 ${whole}.`)
+    const company = whole.replace(/publice$/u, 'cu S.A.')
+    expect(metaOf(buildLegalActRouteHead({ act, access: { indexable: true, open: true, subject: company }, locale: 'ro', siteUrl: SITE, search: {} }), 'description')).toBe(`HG nr. 171/2000 ${company}`)
   })
 
   it('keeps the facts beside a subject that fits', () => {
@@ -388,7 +390,9 @@ describe('the act head of a code or law the hub names', () => {
     expect(titleOf(head)).toBe('Codul fiscal (Legea nr. 227/2015) — Transparenta.eu')
     expect(metaOf(head, 'og:title')).toBe('Codul fiscal (Legea nr. 227/2015) — Transparenta.eu')
     expect(metaOf(head, 'description')).toMatch(/^Codul fiscal \(Legea nr\. 227\/2015\)/u)
-    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: 'Codul fiscal (Legea nr. 227/2015)' })
+    // The Legislation node is one thing on both pages: its cited name, the everyday one beside it.
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: 'Legea nr. 227/2015', alternateName: 'Codul fiscal' })
+    expect(metaOf(head, 'description')).toMatch(/^Codul fiscal \(Legea nr\. 227\/2015\) — Parlamentul României\. Stare: /u)
     expect(JSON.stringify(nodeOf(head, 'WebPage')?.breadcrumb)).toContain('Codul fiscal (Legea nr. 227/2015)')
   })
 
@@ -396,10 +400,13 @@ describe('the act head of a code or law the hub names', () => {
     const head = headOf({ ...ACT, actId: '6753', displayCitation: 'Legea nr. 286/2009' }, { indexable: true, open: true, subject: 'privind Codul penal' })
     expect(titleOf(head)).toBe('Codul penal (Legea nr. 286/2009) — Transparenta.eu')
     expect(metaOf(head, 'description')).not.toContain('privind Codul penal')
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: 'Legea nr. 286/2009 privind Codul penal', alternateName: 'Codul penal' })
   })
 
   it('names the Constitution alone: the layer cites it as a document number', () => {
-    expect(titleOf(headOf({ ...ACT, actId: '185829', displayCitation: 'Doc nr. 47355', actType: 'constitutie' }, CATEGORY_CLOSED))).toBe('Constituția României — Transparenta.eu')
+    const head = headOf({ ...ACT, actId: '185829', displayCitation: 'Doc nr. 47355', actType: 'constitutie' }, CATEGORY_CLOSED)
+    expect(titleOf(head)).toBe('Constituția României — Transparenta.eu')
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: 'Constituția României' })
   })
 
   it('gives the name to no act served under another citation than the one beside it in the list', () => {
@@ -409,7 +416,9 @@ describe('the act head of a code or law the hub names', () => {
   })
 
   it('says the name in the page language', () => {
-    expect(titleOf(headOf(FISCAL, CATEGORY_CLOSED, 'en'))).toBe('[en] Codul fiscal (Legea nr. 227/2015) — Transparenta.eu')
+    const head = headOf(FISCAL, CATEGORY_CLOSED, 'en')
+    expect(titleOf(head)).toBe('[en] Codul fiscal (Legea nr. 227/2015) — Transparenta.eu')
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: 'Legea nr. 227/2015', alternateName: '[en] Codul fiscal' })
   })
 
   it('names nothing on a closed act, whatever its id', () => {
