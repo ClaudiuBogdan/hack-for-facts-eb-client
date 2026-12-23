@@ -22,8 +22,9 @@ import { resolveLegalActs } from '../api/legal-resolve-api'
 import { finderResolverAnswer, labelCarriesCitation, parseExactCitation, parseLegalCitationShape } from '../lib/legal-citation'
 import { formatLegalDate, formatLegalNumber } from '../lib/legal-format'
 import { legalIssuerLabel } from '../lib/legal-vocabulary'
-import { browseFilter, finderBrowseQueryKey, isSearchFiltered, readSearchFilters, searchArgs, searchHitName, searchOfFilters, usesSummaries, type SearchFilters } from '../lib/search-filters'
+import { browseFilter, finderBrowseQueryKey, isSearchFiltered, readSearchFilters, repealedActsSearched, searchArgs, searchHitName, searchOfFilters, usesSummaries, type SearchFilters } from '../lib/search-filters'
 import { groupProvisions, markWords, questionWords, type ProvisionGroup } from '../lib/search-marks'
+import { ActRepealLine } from './act-repeal-line'
 import { LegalInfoNote } from './hub/legislation-hub-chrome'
 import { LegalStatusBadge } from './legal-status-badge'
 import { ListDataLimit } from './list-data-limit'
@@ -80,7 +81,7 @@ type Props = {
  * new entry. The last answer stays, faded, while the next is read.
  *
  * Two lanes per query: `legalSearch` and `legalResolve(dim: "act")`, whose job is the lead (a citation's one act),
- * ambiguity (one citation, several acts: the reader picks) and rescue (a citation the status gate hid). The
+ * ambiguity (one citation, several acts: the reader picks) and rescue (a citation the search did not find). The
  * honesty kept from the first finder: `actsTotal: null` is said as unknown, never 0; every server caveat but the
  * English sentinel is shown verbatim; the engine is named and decides the copy (on `opensearch` words in the
  * acts' text match, so only meaning search is said to be missing; on `postgres` text search too); a query that
@@ -617,7 +618,9 @@ function Answer({
                 {t`Niciun act găsit pentru citarea „${q}"`}
               </h2>
               <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
-                {t`Actele abrogate sau ieșite din vigoare nu sunt incluse implicit. Verifică și numărul și anul actului, de exemplu „Legea 98/2016".`}
+                {repealedActsSearched(q, filters)
+                  ? t`Verifică numărul și anul actului, de exemplu „Legea 98/2016".`
+                  : t`Actele abrogate sau ieșite din vigoare nu sunt incluse implicit. Verifică și numărul și anul actului, de exemplu „Legea 98/2016".`}
               </p>
             </>
           ) : (
@@ -826,8 +829,9 @@ function ProvisionsRow({ actId, citation, provisions }: { readonly actId: string
 }
 
 /**
- * The act a citation names, as the answer: its name and status, one sentence, its facts, the way in. With no search
- * hit behind it (the status gate hid the act) it is the resolver's name and status alone.
+ * The act a citation names, as the answer: its name and status, since when and by which law it is repealed (owner,
+ * 23 December 2026), one sentence, its facts, the way in. With no search hit behind it, it is the resolver's name and
+ * status alone.
  */
 function LeadAct({ lead, hit, provisions }: { readonly lead: LegalResolveHit; readonly hit: LegalSearchActHit | null; readonly provisions: readonly ProvisionGroup[] }) {
   const { i18n } = useLingui()
@@ -844,6 +848,7 @@ function LeadAct({ lead, hit, provisions }: { readonly lead: LegalResolveHit; re
             reason given. */}
         {hit !== null ? <ListStatusBadge status={hit.act.status} className="text-base" /> : <LegalStatusBadge status={hinted.success ? hinted.data : null} className="text-base" />}
       </div>
+      {hit !== null ? <ActRepealLine repeal={hit.repeal} status={hit.act.status} className="mt-2 text-base text-foreground" linkClassName="font-medium underline underline-offset-4" /> : null}
       {hit !== null && hit.description !== null ? <p className="mt-3 max-w-[70ch] text-base leading-relaxed text-muted-foreground">{hit.description}</p> : null}
       {hit !== null ? <ActFacts hit={hit} cited="never" /> : null}
       {provisions.length > 0 ? (

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/graphql/graphql-client', () => ({
+vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
   graphqlQuery: vi.fn(),
 }))
 
@@ -221,6 +222,7 @@ describe('fetchLegalSearchLive', () => {
         },
         description: 'Codul muncii reglementează raporturile de muncă.',
         name: 'CODUL MUNCII din 24 ianuarie 2003',
+        repeal: null,
       },
       {
         score: 0.4,
@@ -237,6 +239,7 @@ describe('fetchLegalSearchLive', () => {
         // summary null → no snippet, never an empty-string one.
         description: null,
         name: 'COD FISCAL 22/12/2003',
+        repeal: null,
       },
       expect.objectContaining({ act: expect.objectContaining({ actId: '30413' }), name: null }),
     ])

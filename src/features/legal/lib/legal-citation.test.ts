@@ -58,6 +58,15 @@ describe('parseExactCitation', () => {
     expect(parseExactCitation('Hotărârea nr. 206/1996')?.actType).toBe('hotarare')
   })
 
+  it('reads the year after „din”, alone or in the act’s date (server 0edb8555)', () => {
+    const law = { actType: 'lege', actNumber: '227', actYear: 2015 }
+    expect(parseExactCitation('legea 227 din 2015')).toEqual(law)
+    expect(parseExactCitation('Legea nr. 227 din 8 septembrie 2015')).toEqual(law)
+    expect(parseLegalCitationShape('Legea nr. 227 din 8 septembrie 2015 privind Codul fiscal')).toEqual(law)
+    expect(parseExactCitation('Legea nr. 227 din 8 septembrie 2015 privind Codul fiscal')).toBeNull()
+    expect(parseExactCitation('legea 227 din toamna 2015')).toBeNull()
+  })
+
   it('refuses a query that says more than one citation: words around it, a second citation, issuer words', () => {
     expect(parseExactCitation('Legea de modificare a Legii 53/2003')).toBeNull()
     expect(parseExactCitation('legea 227/2015 și legea 95/2006')).toBeNull()

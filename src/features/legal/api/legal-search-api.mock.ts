@@ -4,8 +4,8 @@ import {
   type LegalSearchActHit,
   type LegalSearchResultData,
 } from '@/schemas/legal'
-import { parseLegalCitationShape } from '../lib/legal-citation'
-import type { LegalSearchFilter } from './legal-search-api.live'
+import { parseExactCitation, parseLegalCitationShape } from '../lib/legal-citation'
+import { legalSearchFilterInput, type LegalSearchFilter } from './legal-search-api.live'
 import {
   legislationFinderFixture,
   type LegislationFinderFixtureRow,
@@ -24,7 +24,8 @@ import {
  *  - a text phrase matches NOTHING — the corpus truth behind the tab's
  *    honesty message;
  *  - `includeHistorical: false` (the default) gates out abrogated /
- *    out-of-force acts on BOTH paths.
+ *    out-of-force acts, except for a query that is exactly one citation with
+ *    no filter (server 07c321c5): that finds its act whatever its status.
  *
  * Caveat strings are byte-identical to the server constants
  * (`LEGAL_ORIGINAL_TEXT_CAVEAT`, now imported from `@/schemas/legal` because
@@ -96,7 +97,8 @@ export async function fetchLegalSearchMock(
         row.actNumber === shape.actNumber &&
         row.actYear === shape.actYear,
     )
-    if (exact !== undefined && gate(exact)) {
+    const unfiltered = legalSearchFilterInput(filter) === null
+    if (exact !== undefined && (gate(exact) || (unfiltered && parseExactCitation(q) !== null))) {
       return {
         acts: [toHit(exact, 1)],
         sections: [],

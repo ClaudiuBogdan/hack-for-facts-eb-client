@@ -4,6 +4,7 @@ import { Plural, Trans } from '@lingui/react/macro'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
 import { hasSummaryContent } from '../lib/act-facts'
+import { repealSaid } from '../lib/act-repeal'
 import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import { ActAccordionItem } from './act-accordion'
@@ -43,9 +44,9 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
   // blank-string summaries and description-only ones.
   const hasNoSummary = !act.summary || !hasSummaryContent(act.summary)
   const hasNoPublication = act.gazettePublications.length === 0
-  const repeal = reviewedRepealOf(act.actId)
-  const repealingLaw = repeal?.repealedBy.citation
-  const clause = repeal?.clause
+  const repealed = repealSaid(act.repeal, act.status) === 'happened'
+  const repealingLaw = act.repeal?.by?.name
+  const clause = reviewedRepealOf(act.actId)?.clause
 
   const notes: ReadonlyArray<{
     key: string
@@ -72,9 +73,14 @@ export function ActProvenanceNotes({ act, mastheadInHeader = false }: Props) {
     {
       key: 'ccr',
       tone: 'warning',
-      body: repeal !== null ? (
+      body: repealed && repealingLaw !== undefined && clause !== undefined ? (
         <Trans>
           Abrogarea este citită direct în {repealingLaw}, {clause}, nu dedusă din
+          legăturile dintre acte.
+        </Trans>
+      ) : repealed ? (
+        <Trans>
+          Abrogarea este citită direct în textul care o dispune, nu dedusă din
           legăturile dintre acte.
         </Trans>
       ) : (

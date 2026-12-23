@@ -41,8 +41,8 @@ describe('ActDetailHeader — the legal_v2 bridge line', () => {
     expect(screen.getByText('Starea, legăturile și rezumatul nu sunt disponibile pentru acest act: corpusul anterior nu îl conține.')).toBeInTheDocument()
   })
 
-  it('gives no such reason for a known status, a repeal reviewed by hand included', () => {
-    for (const act of [legalActDetailV2Fixture, { ...legalActDetailV2Fixture, actId: '50717', status: 'abrogat' as const }, { ...legalActDetailV2Fixture, actId: '158578', status: 'abrogat' as const }]) {
+  it('gives no such reason for a known status, a stated repeal included', () => {
+    for (const act of [legalActDetailV2Fixture, { ...legalActDetailV2Fixture, status: 'abrogat' as const, repeal: { from: '2026-08-25', by: null } }]) {
       const { unmount } = render(<ActDetailHeader act={act} />)
       expect(screen.queryByText(/Nu avem o dovadă sigură/)).not.toBeInTheDocument()
       unmount()

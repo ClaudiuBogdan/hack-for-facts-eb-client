@@ -175,8 +175,8 @@ export type LegalChangesSearch = LazyOutput<typeof legalChangesSearchSchema>
  * (`?q=1.10` arrives as 1.1); SEARCH-001 says where it could be kept.
  *
  * `historical: true` widens the search to abrogated / out-of-force acts (the
- * server's `includeHistorical`, default false — which silently zeroes even an
- * exact-citation lookup of a repealed law). Only `true` is a stored value:
+ * server's `includeHistorical`, default false; a query that is exactly one
+ * citation, with no filter, finds a repealed law either way). Only `true` is a stored value:
  * the default is URL-absence, so `?historical=false` and junk both drop.
  */
 /**

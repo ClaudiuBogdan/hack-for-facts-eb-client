@@ -1,3 +1,4 @@
+import { portalNameCase } from './act-name'
 import { describe, expect, it } from 'vitest'
 import { legalFinderSearchSchema } from '@/schemas/legal-search'
 import { LEGAL_DOMAIN_SLUGS } from './legal-domains'
@@ -8,7 +9,6 @@ import {
   searchOfActsDirectory,
   activeFilterCount,
   isSearchFiltered,
-  portalNameCase,
   readSearchFilters,
   searchArgs,
   searchHitName,

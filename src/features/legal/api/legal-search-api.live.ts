@@ -1,8 +1,9 @@
-import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   legalSearchResultSchema,
   type LegalSearchResultData,
 } from '@/schemas/legal'
+import { mapRepeal } from '../lib/act-repeal'
+import { queryActsWithRepeal, REPEAL_FIELD } from './repeal-field'
 
 /**
  * Live adapter for the Caută tab — one `legalSearch` call per submitted
@@ -18,8 +19,9 @@ import {
  * it names (`servedForm`), whose consolidation label the finder shows.
  *
  * `includeHistorical` rides the URL toggle: the server's default (false)
- * EXCLUDES abrogated / out-of-force acts even from an exact-citation lookup,
- * so "Legea 571/2003" is zero hits until the caller widens it.
+ * EXCLUDES abrogated / out-of-force acts, except from a query that is exactly
+ * one citation with no filter, which finds its act whatever its status
+ * (server 07c321c5, 23 December 2026).
  */
 const FINDER_SEARCH_QUERY = /* GraphQL */ `
   query LegislationFinderSearch($q: String!, $filter: LegalActsFilter, $includeHistorical: Boolean!, $limit: Int!) {
@@ -34,6 +36,7 @@ const FINDER_SEARCH_QUERY = /* GraphQL */ `
           actYear
           issuerSlug
           status
+          ${REPEAL_FIELD}
           inDegree
           canonical {
             den
@@ -139,7 +142,7 @@ export async function fetchLegalSearchLive(
     readonly signal?: AbortSignal
   } = {},
 ): Promise<LegalSearchResultData> {
-  const data = await graphqlQuery<{ legalSearch: Raw }>(
+  const data = await queryActsWithRepeal<{ legalSearch: Raw }>(
     FINDER_SEARCH_QUERY,
     {
       q,
@@ -185,6 +188,7 @@ export async function fetchLegalSearchLive(
       description: str(summary.description),
       // The Portal's name, for an act whose citation names nothing (LEG-PDYY): its `den`, else its short title.
       name: nonblank(rec(act.canonical).den) ?? nonblank(rec(act.canonical).title),
+      repeal: mapRepeal(act.repeal),
     }
   })
 
