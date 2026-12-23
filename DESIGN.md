@@ -1128,8 +1128,8 @@ Append-only. Newest first. Each entry: date · decision · why.
   Parliament violet, law purple, one more tone for each other section); drawings
   are flat, in the ground's one lighter tone, white only for a real place; the
   brand stands at the foot. A main section's card carries its name, one line in
-  plain words and one sign, whole and without values. Images are the one surface
-  outside the neutral-navy system. Code: `src/server/share-images/templates/kit/`,
+  plain words and one sign, whole and without values. This look is for the pictures
+  only; the pages keep the neutral-navy system. Code: `src/server/share-images/templates/kit/`,
   `src/lib/share-cards.ts`; `yarn share:cards` draws the ready-made files.
   *Why:* the owner compared five directions and wanted a card that is bold but
   clean, understood at once in a chat at 300 px; the white panel with small

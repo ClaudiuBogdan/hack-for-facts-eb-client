@@ -102,11 +102,12 @@ export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> 
       <path fill={CUT} d={block(0, 176, 136, 12) + block(184, 176, 136, 12) + block(148, 160, 24, 44, 4)} />
     </g>
   ),
-  // A public building.
+  // A town hall: a clock tower over the roof, windows, a door. Unlike the Parliament's colonnade at a glance.
   institutions: (tone) => (
     <g>
-      <path fill={tone} d={poly([160, 0], [320, 92], [320, 112], [0, 112], [0, 92]) + every(4, (i) => block(22 + i * 80, 126, 36, 118)) + block(0, 256, 320, 44)} />
-      <path fill={CUT} d={disc(160, 68, 17)} />
+      <path fill={tone} d={poly([160, 0], [212, 58], [108, 58]) + block(118, 66, 84, 78) + poly([0, 164], [28, 132], [292, 132], [320, 164]) + block(14, 174, 292, 126)} />
+      <path fill={CUT} d={disc(160, 104, 24) + block(136, 226, 48, 74) + every(4, (i) => block([38, 82, 212, 256][i]!, 200, 26, 46))} />
+      <path fill="none" stroke={tone} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" d={`M${p(160, 90)}L${p(160, 105)}L${p(170, 110)}`} />
     </g>
   ),
   // A hand that holds out a heart.
