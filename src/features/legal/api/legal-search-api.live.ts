@@ -3,7 +3,7 @@ import {
   type LegalSearchResultData,
 } from '@/schemas/legal'
 import { mapRepeal } from '../lib/act-repeal'
-import { queryActsWithRepeal, REPEAL_FIELD } from './repeal-field'
+import { queryActs, REPEAL_FIELD } from './act-fields'
 
 /**
  * Live adapter for the Caută tab — one `legalSearch` call per submitted
@@ -142,7 +142,7 @@ export async function fetchLegalSearchLive(
     readonly signal?: AbortSignal
   } = {},
 ): Promise<LegalSearchResultData> {
-  const data = await queryActsWithRepeal<{ legalSearch: Raw }>(
+  const data = await queryActs<{ legalSearch: Raw }>(
     FINDER_SEARCH_QUERY,
     {
       q,

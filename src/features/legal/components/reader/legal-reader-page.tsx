@@ -76,6 +76,7 @@ import {
   withServedForm,
 } from '../../lib/legal-versions'
 import { ActDefaultNotices } from '../act-default-notices'
+import { isWithheld } from '../../lib/act-withheld'
 import { legalIssuerLabel } from '../../lib/legal-vocabulary'
 import { splitMasthead } from '../../lib/tldf/masthead'
 import type { MastheadFactsInHeader, MastheadSplit } from '../../lib/tldf/masthead'
@@ -784,7 +785,8 @@ function NoTextState({ act, sourceUrl }: { readonly act: LegalActDetail; readonl
   }
   if (act.defaultBasis === 'latest_not_available') {
     // The newest form's Portal page only when that form is certain (B and D share the rule; Codex, warnings round 2).
-    const newest = portalAddress(namedNewestUnavailable(act)?.sourceUrl ?? null)
+    // With several acts under the number there is no newest form of „the" act.
+    const newest = isWithheld(act) ? null : portalAddress(namedNewestUnavailable(act)?.sourceUrl ?? null)
     return (
       <StateCard title={t`Fără text încă`}>
         <Trans>Nicio versiune a acestui act nu are încă text aici.</Trans>

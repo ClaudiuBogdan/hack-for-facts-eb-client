@@ -464,6 +464,8 @@ export const legalActDetailSchema = z.object({
   statusEvidence: legalStatusEvidenceSchema.nullable(),
   /** The act's whole repeal, stated by a text. Optional, so the fixtures, which carry none, still fit. */
   repeal: legalActRepealSchema.nullable().optional(),
+  /** Why the API leaves out the act's facts (`lib/act-withheld.ts`), or null. Optional, like `repeal`. */
+  withheldReason: z.string().nullable().optional(),
   entryIntoForce: z.string().nullable(),
   /** Null when unknown — bridged and nullable like `status`. */
   inDegree: z.number().int().nullable(),

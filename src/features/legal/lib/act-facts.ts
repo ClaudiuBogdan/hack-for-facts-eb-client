@@ -1,4 +1,5 @@
 import type { LegalActDetail, LegalActDocumentVersion, LegalActSummaryData } from '@/schemas/legal'
+import { isWithheld } from './act-withheld'
 import { isConsolidationVersion } from './legal-versions'
 
 /**
@@ -52,6 +53,8 @@ export function readMastheadPublication(raw: string | null): { readonly issueNum
  * none: the record's band says how probable.
  */
 export function headPublication(act: LegalActDetail): HeadPublication | null {
+  // The issues listed are not all this act's: none is „the" publication.
+  if (isWithheld(act)) return null
   const unique = uniqueGazettePublication(act)
   if (unique !== null && unique.issueNumber !== null) {
     return { issueNumber: unique.issueNumber, partCode: unique.partCode, issueDate: unique.issueDate, pdfUrl: unique.pdfUrl }
