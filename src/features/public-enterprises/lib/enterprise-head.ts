@@ -10,8 +10,6 @@ import { serializeForInlineScript } from '@/lib/inline-script-json'
  * (`enterprise-seo.ts`), never the page's model.
  */
 
-const SHARE_IMAGE_PATH = '/assets/images/share-image.png'
-
 export function publicEnterprisePath(cui: string): string {
   return `/public-enterprises/${cui}`
 }
@@ -46,7 +44,6 @@ export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: stri
   const romanianUrl = `${siteUrl}${publicEnterprisePath(seo.cui)}`
   const englishUrl = `${romanianUrl}?lang=en`
   const canonical = english ? englishUrl : romanianUrl
-  const image = `${siteUrl}${SHARE_IMAGE_PATH}`
   const { authority, cui } = seo
   const name = seo.name ?? translator._(msg`Întreprinderea cu CUI ${cui}`)
   const title = `${name} — ${translator._(msg`Întreprinderi publice`)} — Transparenta.eu`
@@ -71,15 +68,9 @@ export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: stri
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
-      { property: 'og:image', content: image },
-      { property: 'og:image:width', content: '1200' },
-      { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: title },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image },
-      { name: 'twitter:image:alt', content: title },
     ],
     links: [
       { rel: 'canonical', href: canonical },

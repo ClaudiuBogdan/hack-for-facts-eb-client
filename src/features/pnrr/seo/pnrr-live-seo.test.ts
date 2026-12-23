@@ -94,7 +94,7 @@ describe("buildPnrrLiveRouteHead", () => {
     });
 
     expect(metaContent(head, "og:image")).toBeUndefined();
-    expect(metaContent(head, "twitter:card")).toBe("summary");
+    expect(metaContent(head, "twitter:card")).toBe("summary_large_image");
     expect(metaContent(head, "og:locale")).toBe("en_US");
     expect(dataset(head)).not.toHaveProperty("identifier");
     expect(dataset(head)).not.toHaveProperty("measurementTechnique");

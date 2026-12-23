@@ -6,7 +6,6 @@ import { serializeForInlineScript } from '@/lib/inline-script-json'
 import type { PublicEnterpriseHubSnapshot } from './hub-snapshot-types'
 
 export const PUBLIC_ENTERPRISE_HUB_PATH = '/public-enterprises'
-const SHARE_IMAGE_PATH = '/assets/images/share-image.png'
 
 /** The few figures the head quotes: small enough for the route's loader to hand over. */
 export type PublicEnterpriseHubSeoFigures = {
@@ -52,7 +51,6 @@ export function buildPublicEnterpriseHubHead(figures: PublicEnterpriseHubSeoFigu
   const romanianUrl = `${siteUrl}${PUBLIC_ENTERPRISE_HUB_PATH}`
   const englishUrl = `${romanianUrl}?lang=en`
   const canonical = english ? englishUrl : romanianUrl
-  const image = `${siteUrl}${SHARE_IMAGE_PATH}`
   const name = translator._(msg`Întreprinderile publice din România`)
   const title = `${name} — Transparenta.eu`
   const members = numbers.format(figures.members)
@@ -95,15 +93,9 @@ export function buildPublicEnterpriseHubHead(figures: PublicEnterpriseHubSeoFigu
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
-      { property: 'og:image', content: image },
-      { property: 'og:image:width', content: '1200' },
-      { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: title },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image },
-      { name: 'twitter:image:alt', content: title },
     ],
     links: [
       { rel: 'canonical', href: canonical },

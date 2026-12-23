@@ -35,7 +35,7 @@ export function SectionCard({ section, words = [], locale, logo }: {
   const title = words[0] ?? own[0]
   // A name of one word has the height of two lines to itself.
   const name = fitted({ text: title, weight: 900, width: MEASURE, lines: 2, max: title.includes(' ') ? 104 : 150, min: 60 })
-  const line = fitted({ text: words[1] ?? own[1], weight: 700, width: LINE_WIDTH, lines: 2, max: 36, min: 32 })
+  const line = fitted({ text: words[1] ?? own[1], weight: 700, width: LINE_WIDTH, lines: 2, max: 40, min: 32 })
   const ground = GROUND[section]
   return (
     <Frame ground={ground} picture={SIGNS[section](GROUNDS[ground].tone)}>
