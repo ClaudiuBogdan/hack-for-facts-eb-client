@@ -17,13 +17,15 @@ jobs:
   integration-tests:
     name: Integration Tests (Mocked API, ${{ matrix.shard }}/${{ matrix.total_shards }})
     runs-on: ubuntu-latest
-    # The specs and commands of ci.yml. Its four shards take up to 22 minutes, setup included; six stay under this limit.
+    # The specs and commands of ci.yml, in more shards. The slow specs stand side by side in the list: with six, one
+    # shard took 18 minutes and another 6 (23 December 2026), and eight would not part them. With ten, the slowest
+    # should take about 15, setup included.
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-        total_shards: [6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        total_shards: [10]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
