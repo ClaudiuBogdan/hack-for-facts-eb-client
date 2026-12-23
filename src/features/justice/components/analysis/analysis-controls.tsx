@@ -6,6 +6,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { useSourceDates } from '../../hooks/use-justice-analysis'
 import { analysisUrl, COUNTY_CODES, COURTS, LEVEL_KEYS, MATTER_KEYS, partialYear, sourceOf, YEARS, type Question } from '../../lib/analysis-model'
 import { analysisNotes } from '../../lib/analysis-notes'
 import { askedQuestion, QUESTION_GROUPS, QUESTIONS } from '../../lib/analysis-questions'
@@ -26,10 +27,13 @@ export function YearMenu({ question, onChange }: { readonly question: Question; 
   const [open, setOpen] = useState(false)
   const captionId = useId()
   const source = sourceOf(question)
+  const dates = useSourceDates()
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={TRIGGER} aria-label={t`Anul: ${yearText(question.year, source)}`}>
-        {yearText(question.year, source)}
+      <PopoverTrigger className={TRIGGER} aria-label={t`Anul: ${yearText(question.year, source, dates)}`}>
+        {/* On a phone the year alone: with its months it runs past the edge, and the line under it gives the dates. */}
+        <span className="sm:hidden">{question.year}</span>
+        <span className="hidden sm:inline">{yearText(question.year, source, dates)}</span>
         <ChevronDown className="size-3.5" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-2" aria-labelledby={captionId}>
@@ -54,7 +58,7 @@ export function YearMenu({ question, onChange }: { readonly question: Question; 
                 year === JUSTICE_LAST_CAPTURE_YEAR && 'col-span-2',
               )}
             >
-              {yearText(year, source)}
+              {yearText(year, source, dates)}
             </button>
           ))}
         </div>
@@ -177,7 +181,7 @@ export function ShareIcon({ question }: { readonly question: Question }) {
 
 /** One marker for what a reader should know before the numbers: amber with a count when something is off, an „i" otherwise. */
 export function NotesMarker({ question }: { readonly question: Question }) {
-  const { warnings, notes } = analysisNotes(question)
+  const { warnings, notes } = analysisNotes(question, useSourceDates())
   return (
     <Popover>
       <PopoverTrigger

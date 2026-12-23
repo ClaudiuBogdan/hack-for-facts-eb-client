@@ -1,5 +1,6 @@
 import type { JudicialAggregate, JudicialCaseListRow, JudicialCourt, JudicialCourtLevel } from '@/schemas/judicial'
 import { mergedMatters, yearBars, yearOf, type Share, type StageKey, type YearBar } from './judicial-model'
+import { JUSTICE_CASE_YEARS } from './hub-years'
 
 /**
  * One court's sheet: the court, its caseload over the years and in the year
@@ -125,13 +126,13 @@ export function courtLastYear(sheet: Pick<CourtSheet, 'newestAt'>): number | nul
 
 /**
  * The years the court page offers: every year it holds a case in, up to its
- * last one. All retained years have equal standing; the partial ones before
+ * last one, of those the pages can describe (the route answers no other). All retained years have equal standing; the partial ones before
  * the dense capture are marked where they are offered, never dropped.
  */
 export function courtYearChoices(sheet: Pick<CourtSheet, 'newestAt' | 'years'>): readonly number[] {
   const last = courtLastYear(sheet)
   if (last === null) return []
-  return sheet.years.filter((entry) => entry.year <= last && entry.count > 0).map((entry) => entry.year)
+  return sheet.years.filter((entry) => entry.year <= last && entry.count > 0 && JUSTICE_CASE_YEARS.includes(entry.year)).map((entry) => entry.year)
 }
 
 /**
