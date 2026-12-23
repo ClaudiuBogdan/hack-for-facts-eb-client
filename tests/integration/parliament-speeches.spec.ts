@@ -76,6 +76,9 @@ async function setupMocks(mockApi: MockApiFixture): Promise<void> {
     await mockApi.mockGraphQL('ParliamentGroups', `groups-${name}`, { variables: { legislature: '2024', chamber } })
   }
   await mockApi.mockGraphQL('ParliamentDataFreshness', 'data-freshness')
+
+  // Where each chamber's transcripts and votes stop: the Senate's transcripts are late, the Chamber's are not.
+  await mockApi.mockGraphQL('ParliamentTranscriptReach', 'transcript-reach')
 }
 
 test.describe('Stenograme — journal by day, interventions, honest search', () => {
@@ -105,6 +108,19 @@ test.describe('Stenograme — journal by day, interventions, honest search', () 
     await expect(journal.getByText('Fără dată publicată în sursă')).toHaveCount(1)
     // The default view writes nothing into the address (page one stays indexable).
     expect(new URL(page.url()).search).toBe('')
+  })
+
+  test("says where a chamber's transcripts stop, on the lists that show that chamber", async ({ page }) => {
+    await page.goto(SITTINGS)
+    await waitForPageReady(page)
+    const note = page.locator('[data-transcript-gap]')
+    await expect(note).toHaveCount(1, { timeout: 15000 })
+    await expect(note).toHaveText('Cea mai nouă stenogramă a Senatului pe care o avem este din 16 noiembrie 2026. Senatul a votat și după aceea, ultima dată pe 21 decembrie.')
+
+    await page.goto(`${SITTINGS}?camera=camera`)
+    await waitForPageReady(page)
+    await expect(page.locator('[data-steno-count]')).toContainText('ședințe', { timeout: 15000 })
+    await expect(note).toHaveCount(0)
   })
 
   test('a text search the sittings cannot run says so, and carries the words to the interventions', async ({ page }) => {

@@ -52,6 +52,7 @@ vi.mock('./member-vote-activity-heatmap', () => ({ MemberVoteActivityHeatmap: ()
 const { MemberProfileLayout } = await import('./member-profile-layout')
 const { MemberDetailHero } = await import('./member-detail-hero')
 const { MemberOverviewTab } = await import('./member-overview-tab')
+const { TranscriptGapNotes } = await import('./transcript-gap-notes')
 const { MemberCommitteesSection } = await import('./member-committees-section')
 const { MemberContactTab } = await import('./member-contact-tab')
 const { MemberVotingTab } = await import('./member-voting-tab')
@@ -401,5 +402,22 @@ describe('the member profile in English', () => {
     expect(screen.getByText('Mandate ended')).toBeInTheDocument()
     expect(screen.getByText('Chamber')).toBeInTheDocument()
     expect(pageText()).not.toMatch(ROMANIAN)
+  })
+})
+
+describe("where a chamber's transcripts stop, in English", () => {
+  it('names the chamber and both days, with the year of the vote only when it is another one', () => {
+    render(
+      <TranscriptGapNotes
+        gaps={[
+          { chamber: 'senat', lastSitting: '2026-11-16', lastVote: '2026-12-21' },
+          { chamber: 'camera', lastSitting: '2026-12-16', lastVote: '2027-02-09' },
+        ]}
+      />,
+    )
+    expect(screen.getAllByRole('note').map((note) => note.textContent)).toEqual([
+      'The newest Senate transcript we have is from 16 November 2026. The Senate has voted since then, most recently on 21 December.',
+      'The newest Chamber of Deputies transcript we have is from 16 December 2026. The Chamber has voted since then, most recently on 9 February 2027.',
+    ])
   })
 })

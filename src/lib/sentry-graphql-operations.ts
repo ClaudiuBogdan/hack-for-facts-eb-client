@@ -211,6 +211,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'ParliamentStenogramSession',
   'ParliamentStenogramSessionSearch',
   'ParliamentStenogramSessions',
+  'ParliamentTranscriptReach',
   'ParliamentVote',
   'ParliamentVoteActivity',
   'ParliamentVoteBallots',

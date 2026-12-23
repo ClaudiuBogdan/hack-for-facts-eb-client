@@ -1,6 +1,7 @@
 {
   "data": {
     "parliamentMember": {
+      "isCurrent": true,
       "mandateKey": "1:2024:79",
       "chamber": "senat",
       "legislature": "2024",

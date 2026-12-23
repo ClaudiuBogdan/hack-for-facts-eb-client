@@ -15,6 +15,7 @@ import {
   useParliamentMemberSpeeches,
   useParliamentMemberSpeechActivity,
 } from '../hooks/use-parliament-data'
+import { useTranscriptGaps } from '../hooks/use-transcript-gaps'
 import { formatMemberName, getChamberLabel } from '../lib/formatting'
 import {
   buildMemberSpeechesFilter,
@@ -27,6 +28,7 @@ import {
   memberDetailSectionTitleClassName,
 } from '../lib/member-detail-theme'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
+import { transcriptGapsInView } from '../lib/transcript-gap'
 import {
   formatSittingDate,
   stenogramChamberLabel,
@@ -40,6 +42,7 @@ import { MemberSpeechActivityHeatmap } from './member-speech-activity-heatmap'
 import { MemberSpeechRecordCard } from './member-speech-record-card'
 import { ParliamentDebouncedSearchInput } from './parliament-debounced-search-input'
 import { ParliamentStenogramFailureNotice } from './parliament-stenogram-failure'
+import { TranscriptGapNotes } from './transcript-gap-notes'
 import {
   MemberSpeechesActiveFilters,
   MemberSpeechesFilterSheet,
@@ -140,6 +143,11 @@ export function MemberInterventiiTab({ member, search }: Props) {
   // past it, and when the API refuses the next page, the interventions stay
   // and the sign-in control takes the place of "load more".
   const gate = usePagingGate({ hasMore: hasNextPage, error })
+  // Only for a seat still held: who left has nothing missing since. The joint sittings are neither chamber's.
+  const gaps = transcriptGapsInView(useTranscriptGaps(member.isCurrent === true), {
+    chambers: search.session === 'comun' ? [] : [member.chamber],
+    lastDay: search.to,
+  })
   const activeCount = countActiveMemberSpeechFilters(search)
   const selectedDay =
     search.from && search.from === search.to ? search.from : undefined
@@ -223,6 +231,7 @@ export function MemberInterventiiTab({ member, search }: Props) {
           onChange={commit}
           onClearAll={handleClearAll}
         />
+        <TranscriptGapNotes gaps={gaps} />
       </div>
 
       <details className="group border-2 border-parliament-border bg-parliament-card">

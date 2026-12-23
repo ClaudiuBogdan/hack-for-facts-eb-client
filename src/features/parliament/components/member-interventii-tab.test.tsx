@@ -79,6 +79,9 @@ vi.mock('../hooks/use-parliament-data', () => ({
     useParliamentMemberSpeechActivity() as unknown,
 }))
 
+const useTranscriptGaps = vi.fn()
+vi.mock('../hooks/use-transcript-gaps', () => ({ useTranscriptGaps: (enabled: boolean) => useTranscriptGaps(enabled) as unknown }))
+
 const { MemberInterventiiTab } = await import('./member-interventii-tab')
 
 const member = {
@@ -122,10 +125,31 @@ function mockSpeeches(speeches: ParliamentMemberSpeech[]) {
 beforeEach(() => {
   auth.value = auth.signedIn
   navigate.mockClear()
+  useTranscriptGaps.mockReset().mockReturnValue([])
   useParliamentMemberSpeeches.mockReturnValue(idle)
   useParliamentMemberSpeechActivity.mockReturnValue({
     ...idle,
     data: { availableYears: [2026], days: [] },
+  })
+})
+
+describe("member interventions — where the chamber's transcripts stop", () => {
+  const gap = { chamber: 'senat', lastSitting: '2026-11-16', lastVote: '2026-12-21' }
+  const senator = { ...member, chamber: 'senat', isCurrent: true } as ParliamentMember
+  // As the hook does (`use-transcript-gaps.test.tsx`): it answers nothing unless it is enabled.
+  beforeEach(() => useTranscriptGaps.mockImplementation((enabled: boolean) => (enabled ? [gap] : [])))
+
+  it('is said over the interventions of a senator in office', () => {
+    render(<MemberInterventiiTab member={senator} search={{}} />)
+    expect(screen.getByText(/Cea mai nouă stenogramă a Senatului/u)).toHaveTextContent(/Senatul a votat și după aceea/u)
+  })
+
+  it('is left out for a deputy, a seat that has ended, a period that ends before, and the joint sittings', () => {
+    render(<MemberInterventiiTab member={{ ...senator, chamber: 'camera' }} search={{}} />)
+    render(<MemberInterventiiTab member={{ ...senator, isCurrent: false }} search={{}} />)
+    render(<MemberInterventiiTab member={senator} search={{ to: '2026-10-31' }} />)
+    render(<MemberInterventiiTab member={senator} search={{ session: 'comun' }} />)
+    expect(screen.queryByText(/Cea mai nouă stenogramă/u)).not.toBeInTheDocument()
   })
 })
 
