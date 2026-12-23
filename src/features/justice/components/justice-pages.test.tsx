@@ -87,6 +87,8 @@ describe('the front door', () => {
       'date până la 21 decembrie 2026 (arhiva ÎCCJ: 24 iulie 2026)',
       'Dosare cu data din 2025',
       '7,33 mil. în total la 21 decembrie 2026, cu arhiva ÎCCJ',
+      // The ECHR's judgments were read on another day than the courts' figures: said beside the number.
+      'din 2009, citite pe 7 octombrie 2026',
       'Cât se judecă în județul tău',
       'Ce se judecă',
       'Pe ce treaptă sunt dosarele',
@@ -94,6 +96,7 @@ describe('the front door', () => {
       'Dosarele, an de an',
       'Alte instanțe',
       'Hotărâri CEDO, pe ani',
+      'Hotărârile din 2009 încoace, citite pe 7 octombrie 2026',
       'Decizii CCR preluate, pe ani',
       // Not of the day the courts' figures were read.
       'Doar deciziile preluate până la 7 octombrie 2026',

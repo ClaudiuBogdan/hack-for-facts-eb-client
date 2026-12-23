@@ -725,7 +725,8 @@ through `translatorFor`).
   - Rerun the script against production, not while it loads the day's cases,
     and in the first days of each year (the years a reader can choose come from
     it). The ECHR and CCR series stay as last read: past a list's first page
-    the API asks for a sign-in.
+    the API asks for a sign-in. The page says their day beside the ECHR figure
+    and under each chart; the ECHR's lacks what was loaded since (JUST-002).
   - The CNSC series was taken off the same day: its months were those of
     registration, not of decisions, and the API withholds the source.
 - **The court page opens on the front door's year** (the capture's last

@@ -90,7 +90,7 @@ export function JusticeHubFigures({ snapshot }: { readonly snapshot: JusticeHubS
       value: echr,
       digits: 0,
       label: <Trans>Hotărâri CEDO în cauze cu România</Trans>,
-      note: <Trans>din {echrFrom}, una pentru fiecare hotărâre</Trans>,
+      note: <Trans>din {echrFrom}, citite pe {dayText(snapshot.decisions.readAt)}</Trans>,
       link: bandLink('decizii'),
     },
   ]
@@ -488,7 +488,12 @@ export function JusticeDecisionsBand({ snapshot }: { readonly snapshot: JusticeH
           title={<Trans>Hotărâri CEDO, pe ani</Trans>}
           series={echr}
           label={(key) => key}
-          caveat={<Trans>Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări.</Trans>}
+          caveat={
+            <Trans>
+              Hotărârile din {echr[0]?.key ?? ''} încoace, citite pe {dayText(snapshot.decisions.readAt)}, câte una (nu și traducerea), fără deciziile de admisibilitate și
+              comunicări.
+            </Trans>
+          }
           states={echrStates(echr)}
           more={
             <Link to="/justice/echr" className={SHOW_MORE_CLASS}>
