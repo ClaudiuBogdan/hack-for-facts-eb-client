@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EntitySearchNode } from '@/schemas/entities'
-import { createTestQueryClient, render, screen, within } from '@/test/test-utils'
+import { createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
 import { EntitySearchInput } from './index'
 
 const searchMock = vi.hoisted(() => vi.fn())
@@ -79,5 +79,46 @@ describe('EntitySearchInput: the name of a result', () => {
   it('has two in every result, when the caller asks for them', async () => {
     await type('cluj', { wrapResultNames: true })
     for (const { name } of [CLUJ, APAHIDA]) expect(await screen.findByText(name)).toHaveClass('line-clamp-2')
+  })
+})
+
+describe('EntitySearchInput: the active result', () => {
+  const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+  beforeEach(() => {
+    scrolled.mockClear()
+  })
+
+  it('comes into view as the arrows reach it, round the ends too, and no further than needed', async () => {
+    const user = userEvent.setup()
+    await type('cluj')
+    const [cluj, apahida] = await screen.findAllByRole('option')
+
+    for (const [key, row] of [
+      ['{ArrowDown}', cluj],
+      ['{ArrowDown}', apahida],
+      ['{ArrowDown}', cluj],
+      ['{ArrowUp}', apahida],
+      ['{ArrowUp}', cluj],
+    ] as const) {
+      scrolled.mockClear()
+      await user.keyboard(key)
+      expect(row).toHaveAttribute('aria-selected', 'true')
+      expect(scrolled.mock.contexts).toEqual([row])
+      expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' })
+    }
+  })
+
+  it('moves nothing when the results open or change, nor when the reader points at one', async () => {
+    const user = userEvent.setup()
+    await type('cluj')
+    await user.hover((await screen.findAllByRole('option'))[1] as HTMLElement)
+    expect(scrolled).not.toHaveBeenCalled()
+
+    await user.keyboard('{ArrowDown}')
+    scrolled.mockClear()
+    searchMock.mockResolvedValue([APAHIDA])
+    await user.type(screen.getByRole('combobox'), ' a')
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+    expect(scrolled).not.toHaveBeenCalled()
   })
 })

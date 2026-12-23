@@ -223,6 +223,11 @@ describe('SearchResultItem', () => {
     expect(row.querySelector('.truncate')).toHaveClass('max-w-full')
   })
 
+  it('lands above the site’s bottom bar in a narrow window with a mouse; with a finger the page stays where it is', () => {
+    renderRow()
+    expect(screen.getByRole('option')).toHaveClass('max-md:pointer-fine:scroll-mb-24', { exact: true })
+  })
+
   it('gives a long name two lines when asked, still inside its column', () => {
     renderRow({ wrapName: true })
     const name = screen.getByText(longName.name)

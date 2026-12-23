@@ -35,7 +35,9 @@ export const SearchResultItem = forwardRef<HTMLAnchorElement, SearchResultItemPr
         );
 
         return (
-            <li role="option" id={id} aria-selected={isActive}>
+            // In a narrow window the arrow keys stop it above the site's bottom bar (`MobileBottomDock`, 71 px). Not on a touch screen: there the
+            // list ends at the bottom of the screen (`useKeyboardRoom`), and the last row would push the page up each time.
+            <li role="option" id={id} aria-selected={isActive} className="max-md:pointer-fine:scroll-mb-24">
                 <Link
                     ref={ref}
                     to={destination as '/'}

@@ -85,6 +85,11 @@ export function EntitySearchInput({
     const showDropdown = isDropdownOpen && debouncedSearchTerm.trim().length > 2;
     const activeDescendantId = activeIndex > -1 ? `${searchId}-result-${activeIndex}` : undefined;
 
+    // Only the arrow keys make a result active; the focus stays in the field, so the browser scrolls to none by itself.
+    useEffect(() => {
+        if (activeDescendantId) document.getElementById(activeDescendantId)?.scrollIntoView({ block: "nearest" });
+    }, [activeDescendantId]);
+
     // Text carried over from the deferred dialog's field: the reader's caret or
     // selection (else its end), restored once, whether or not focus comes here.
     const restoredSelection = useRef(false);
