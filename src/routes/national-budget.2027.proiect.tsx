@@ -14,10 +14,10 @@ export const Route = createFileRoute('/national-budget/2027/proiect')({
     const tr = translatorFor(match.context.locale, match.pathname)
     const title = tr._(msg`Bugetul României pe 2027 – Proiect de lege | Transparenta.eu`)
     const description = tr._(msg`Explorează cheltuielile propuse pentru 2027 în bugetul de stat, pe instituții și domenii. Compară cu 2026 și consultă anexele proiectului de lege.`)
-    const imageAlt = tr._(msg`Bugetul de stat propus pentru 2027, aproximativ 508 miliarde de lei, ilustrat prin fire colorate.`)
+    const imageAlt = tr._(msg`Bugetul de stat propus pentru 2027, aproximativ 507 miliarde de lei, ilustrat prin fire colorate.`)
     const site = getSiteUrl()
     const canonical = `${site}/national-budget/2027/proiect`
-    const image = `${site}/assets/images/buget-2027-proiect-v1.png`
+    const image = `${site}/assets/images/buget-2027-proiect-v2.png`
     const filtered = Object.values(proposalSearch(match.search)).some(value => value !== undefined)
     return {
       links: [{ rel: 'stylesheet', href: proposalStyles }, { rel: 'canonical', href: canonical }],

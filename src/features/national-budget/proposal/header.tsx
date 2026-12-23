@@ -104,7 +104,7 @@ export function Header({ line, axis, focus }: { readonly line?: BudgetLine; read
         >
           TRANSPARENTA.EU
         </Link>
-        <a href="#surse" className="paper-edition">{t`Proiect de lege depus la Parlament · 21 decembrie 2026`}</a>
+        <a href="#surse" className="paper-edition">{t`Proiect de lege actualizat · 23 decembrie 2026`}</a>
         <BudgetSearch key={line?.id ?? 'home'} />
       </div>
       {line && (
@@ -126,7 +126,7 @@ export function Header({ line, axis, focus }: { readonly line?: BudgetLine; read
           </p>
         )}
       </div>
-      <a href="#surse" className="paper-date paper-phone">{t`Proiect de lege depus pe 21 decembrie 2026`}</a>
+      <a href="#surse" className="paper-date paper-phone">{t`Proiect actualizat pe 23 decembrie 2026`}</a>
       <Guide axis={axis} line={line} />
     </header>
   )

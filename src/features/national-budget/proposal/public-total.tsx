@@ -106,7 +106,7 @@ export function PublicTotal() {
     <section id="total" className="budget-night scroll-mt-12">
       <div className={frame}>
         <div className="sky-header">
-          <span>{t`Bugetul general consolidat · Proiect 2027`}</span>
+          <span>{t`Bugetul general consolidat · Raportul inițial pentru 2027`}</span>
           <Outbound url={sources[0].url}>{t`Raport, p. 16`}</Outbound>
         </div>
         <h2 className={sectionTitle}>{t`Cât acoperă veniturile?`}</h2>
