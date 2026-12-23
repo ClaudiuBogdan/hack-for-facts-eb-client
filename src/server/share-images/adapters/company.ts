@@ -1,5 +1,6 @@
 // The company image's data adapter: the open company page's own read and gate, then the page's figure row, in the
-// request's language. Legal persons only, rechecked on every request (no copy of a company image is kept anywhere).
+// request's language. Legal persons only, rechecked on every request: a drawn picture is reused only after this read and
+// gate, and only for the same data, so whatever the template draws must be in the model below. Never kept at the edge.
 import type { MessageDescriptor } from '@lingui/core'
 import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/private-company-api'
 import { legalFormName } from '@/features/private-companies/lib/company-legal-forms'
