@@ -1,5 +1,7 @@
 # Group editor: rationale
 
+Implemented at `/entities/group` and in „Modifică grupul" on the group page; this prototype stays as the reference.
+
 `/development/entities/group-editor`, 22 Dec 2026. A prototype for the owner to decide on; no production file changed.
 
 **Problem.** `/entities/group/<CUIs>` is live and no page links to it. Readers know names, seldom CUIs.

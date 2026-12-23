@@ -1,6 +1,6 @@
 # Create and change a group of institutions (design, 22 Dec 2026)
 
-Status: prototype and plan approved by the owner on 22 Dec 2026; not implemented yet.
+Status: Implemented on 22–23 Dec 2026 (branch feat/entity-groups-20261205), not on dev yet.
 Extends `2026-12-05-entity-groups-design.md` (the group page). Prototype: `src/development/prototypes/entities/group-editor.*`
 (`/development/entities/group-editor`, variants `creare`, `modifica`, `intrare`), with its `group-editor.RATIONALE.md`.
 
