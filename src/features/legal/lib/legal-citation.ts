@@ -138,3 +138,23 @@ export function finderResolverAnswer<Hit extends { readonly label: string }>(inp
   const lead = only !== null && citation !== null && labelCarriesCitation(only.label, citation) ? only : null
   return { named, only, lead }
 }
+
+/**
+ * The query is one citation and no act here carries it (owner, 23 December 2026): the resolver answered, with nothing,
+ * and no act the search found is of that type, number and year. Said as missing from our data, never as a law that does
+ * not exist: 1 in 13 law numbers since 1990 has no act here (LEG-7TA6). Not said under a filter, which the resolver does
+ * not know, nor while either answer is missing or belongs to another question.
+ */
+export function numberNotHeld(input: {
+  readonly q: string
+  /** The resolver's acts, or null while it has not answered this question (or failed). */
+  readonly hits: readonly unknown[] | null
+  readonly acts: readonly { readonly act: { readonly actType: string; readonly displayCitation: string } }[]
+  readonly unhydratedHits: number
+  readonly narrowed: boolean
+  readonly stale: boolean
+}): boolean {
+  const citation = parseExactCitation(input.q)
+  if (citation === null || input.narrowed || input.stale || input.hits === null || input.hits.length > 0 || input.unhydratedHits > 0) return false
+  return !input.acts.some(({ act }) => act.actType === citation.actType && labelCarriesCitation(act.displayCitation, citation))
+}

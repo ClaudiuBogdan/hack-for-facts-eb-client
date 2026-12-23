@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { labelCarriesCitation, parseExactCitation, parseLegalCitationShape } from './legal-citation'
+import { labelCarriesCitation, numberNotHeld, parseExactCitation, parseLegalCitationShape } from './legal-citation'
 
 /**
  * The shape decides which empty-state message the Caută tab shows, so both
@@ -99,5 +99,29 @@ describe('labelCarriesCitation', () => {
   it('reads the label’s whole number, never its tail (astra-client-12)', () => {
     expect(labelCarriesCitation('Legea nr. 123456/2020', citation('Legea 23456/2020'))).toBe(false)
     expect(labelCarriesCitation('Legea nr. 53/20030', citation('Legea 53/2003'))).toBe(false)
+  })
+})
+
+describe('numberNotHeld', () => {
+  const act = (actType: string, displayCitation: string) => ({ act: { actType, displayCitation } })
+  const asked = { q: 'legea 393/2004', hits: [], acts: [act('rectificare', 'Rectificare nr. 393/2004'), act('lege', 'Legea nr. 216/2005')], unhydratedHits: 0, narrowed: false, stale: false }
+
+  it('is said when neither the resolver nor the search has the act, whatever else carries its number', () => {
+    expect(numberNotHeld(asked)).toBe(true)
+    expect(numberNotHeld({ ...asked, acts: [] })).toBe(true)
+  })
+
+  it('is never said without both answers to this question, under a filter, or of words', () => {
+    expect(numberNotHeld({ ...asked, hits: null })).toBe(false)
+    expect(numberNotHeld({ ...asked, stale: true })).toBe(false)
+    expect(numberNotHeld({ ...asked, narrowed: true })).toBe(false)
+    expect(numberNotHeld({ ...asked, unhydratedHits: 2 })).toBe(false)
+    expect(numberNotHeld({ ...asked, q: 'statutul aleșilor locali' })).toBe(false)
+    expect(numberNotHeld({ ...asked, q: 'legea 393/2004 și legea 215/2001' })).toBe(false)
+  })
+
+  it('is not said when either of them has the act', () => {
+    expect(numberNotHeld({ ...asked, hits: [{}] })).toBe(false)
+    expect(numberNotHeld({ ...asked, acts: [act('lege', 'Legea nr. 393/2004')] })).toBe(false)
   })
 })

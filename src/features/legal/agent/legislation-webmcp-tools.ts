@@ -23,7 +23,7 @@ import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { headPublication, originalPortalUrl, portalAddress, uniqueGazettePublication, webAddress } from '../lib/act-facts'
 import { noticePortal } from '../lib/act-notices'
 import { repealSaid } from '../lib/act-repeal'
-import { finderResolverAnswer, parseExactCitation } from '../lib/legal-citation'
+import { finderResolverAnswer, numberNotHeld, parseExactCitation } from '../lib/legal-citation'
 import { ARTICLE_TYPED_MAX, findArticles, isArticleEntry, outlineAncestors, tocLabel } from '../lib/legal-outline'
 import type { LegalRenderFailure } from '../lib/legal-render-error'
 import {
@@ -183,6 +183,8 @@ export type LegislationFinderToolsContext = {
   readonly resolveHits: readonly LegalResolveHit[]
   /** The resolver has not answered this question yet and the page still waits for it. */
   readonly resolving: boolean
+  /** The resolver answered this question; false while it is read and after it failed. */
+  readonly resolved: boolean
   readonly readBrowse: () => FinderBrowseRead
   /** Writes the finder's address as its own controls do (a new history entry); resolves to the new path and search. */
   readonly navigate: (search: LegalFinderSearch) => Promise<string>
@@ -353,6 +355,8 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
     return {
       status: 'ready' as const,
       outcome,
+      // The question is one citation and no act on this site carries it: missing from the site's data, not proof that no such act exists.
+      citedActMissingFromData: numberNotHeld({ q, hits: context.resolved ? context.resolveHits : null, acts, unhydratedHits: result.unhydratedHits, narrowed, stale: false }),
       // As the page says above its list: the statuses below may miss a later repeal or amendment.
       changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       // Matches the engine found but could not load (the page then says so); 0 when none.

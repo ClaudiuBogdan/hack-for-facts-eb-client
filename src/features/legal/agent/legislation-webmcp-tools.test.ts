@@ -65,6 +65,7 @@ function finderContext(overrides: Partial<LegislationFinderToolsContext> = {}): 
     answer: { status: 'pending' },
     resolveHits: [],
     resolving: false,
+    resolved: true,
     readBrowse: () => ({ status: 'pending' }),
     navigate: vi.fn(async () => '/legislation/search?q=x'),
     ...overrides,
@@ -220,6 +221,13 @@ describe('get_legislation_results', () => {
       { actId: '72159', label: 'Legea nr. 98/2016', reportedStatus: 'modificat', url: `${SITE}/legislation/acts/72159` },
       { actId: '99999', label: 'Decizia nr. 98/2016', reportedStatus: null, url: `${SITE}/legislation/acts/99999` },
     ])
+  })
+
+  it('says when no act here carries the number asked for, once the resolver has answered', async () => {
+    const asked = { q: 'legea 393/2004', answer: { status: 'ready' as const, data: answerOf([actHit('5', 'Legea nr. 216/2005')]), stale: false } }
+    expect(await read(asked)).toMatchObject({ outcome: 'matches', citedActMissingFromData: true })
+    expect(await read({ ...asked, resolved: false })).toMatchObject({ citedActMissingFromData: false })
+    expect(await read({ ...asked, resolveHits: [LAW_98] })).toMatchObject({ citedActMissingFromData: false })
   })
 
   it('links a matched provision to its edition and place, with the consolidation it came from', async () => {
