@@ -324,6 +324,19 @@ describe('„Modifică grupul": the question before changes are dropped', () => 
     expect(sheet()).toBeInTheDocument()
   })
 
+  it('gives the focus back without a scroll, so a list the reader has scrolled stays where it was', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(nameField(), 'Zona')
+    const focus = vi.spyOn(nameField(), 'focus')
+
+    await user.keyboard('{Escape}')
+    await user.click(keepEditing())
+
+    await waitFor(() => expect(nameField()).toHaveFocus())
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
+  })
+
   it('is asked for an emptied list, and not once „Pune-le înapoi" undid it', async () => {
     const { user } = await setup(TWO)
     await user.click(await editButton())

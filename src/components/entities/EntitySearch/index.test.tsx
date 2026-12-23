@@ -44,7 +44,7 @@ describe('EntitySearchInput: its own texts', () => {
     await type('xyzq')
     const term = await screen.findByText('xyzq')
     expect(term.tagName).toBe('STRONG')
-    expect(term.parentElement?.textContent).toBe('Nicio instituție găsită pentru „xyzq".')
+    expect(term.parentElement?.textContent).toBe('Nicio instituție găsită pentru „xyzq”.')
   })
 
   it('says that the search did not answer', async () => {

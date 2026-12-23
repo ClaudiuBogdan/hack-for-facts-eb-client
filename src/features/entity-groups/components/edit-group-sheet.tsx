@@ -230,8 +230,8 @@ function EditGroupSheet({ open, members, name, onApply, onClose, onClosed }: Edi
         onStay={stay}
         onDiscard={discard}
         onClosed={() => {
-          // Given up, the sheet is closing too, and the page places the focus.
-          if (open) (lastFocus.current?.isConnected ? lastFocus.current : contentRef.current)?.focus()
+          // Given up, the sheet is closing too, and the page places the focus. No scroll: the list stays where the reader left it.
+          if (open) (lastFocus.current?.isConnected ? lastFocus.current : contentRef.current)?.focus({ preventScroll: true })
         }}
       />
     </>

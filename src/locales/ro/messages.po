@@ -45228,8 +45228,8 @@ msgid "Nicio instituție aleasă încă."
 msgstr "Nicio instituție aleasă încă."
 
 #: src/components/entities/EntitySearch/index.tsx:194
-msgid "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>\"."
-msgstr "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>\"."
+msgid "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>”."
+msgstr "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>”."
 
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:257
 msgid "Nicio instituție în această selecție."

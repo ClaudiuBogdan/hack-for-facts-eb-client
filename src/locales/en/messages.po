@@ -45232,8 +45232,8 @@ msgid "Nicio instituție aleasă încă."
 msgstr "No institution chosen yet."
 
 #: src/components/entities/EntitySearch/index.tsx:194
-msgid "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>\"."
-msgstr "No institutions found for \"<0>{debouncedSearchTerm}</0>\"."
+msgid "Nicio instituție găsită pentru „<0>{debouncedSearchTerm}</0>”."
+msgstr "No institutions found for “<0>{debouncedSearchTerm}</0>”."
 
 #: src/features/public-institutions/components/public-institutions-ranking.tsx:257
 msgid "Nicio instituție în această selecție."

@@ -191,7 +191,7 @@ export function EntitySearchInput({
                         </ul>
                     ) : (
                         <div className="p-6 text-xl text-slate-500 dark:text-slate-400 text-center">
-                            <Trans>Nicio instituție găsită pentru „<strong>{debouncedSearchTerm}</strong>".</Trans>
+                            <Trans>Nicio instituție găsită pentru „<strong>{debouncedSearchTerm}</strong>”.</Trans>
                         </div>
                     )}
                 </div>
