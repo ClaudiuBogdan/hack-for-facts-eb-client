@@ -28,7 +28,6 @@ export type MapSeriesWarningType =
   | 'domain_mismatch'
   | 'missing_grouping'
   | 'invalid_grouped_series'
-  | 'url_budget'
   | 'bins_invalid_config'
   | 'bins_auto_regenerated'
   | 'bins_no_active_series'
