@@ -3,7 +3,6 @@ import { getSiteUrl } from '@/config/env'
 import { cleanPnrrSearch, type PnrrSearchState } from '@/schemas/pnrr'
 import type { SupportedLocale } from '@/lib/i18n'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
-import { PNRR_FILESET_ID } from '../lib/snapshot'
 
 const PNRR_ROUTE_PATH = '/pnrr'
 const PNRR_SHARE_IMAGE_PATH = '/pnrr/share-image.png'
@@ -306,7 +305,6 @@ export function buildPnrrRouteHead(params: {
     name: copy.datasetName,
     description: copy.description,
     url: canonical,
-    identifier: PNRR_FILESET_ID,
     ...(snapshot?.lastUpdated ? { dateModified: snapshot.lastUpdated } : {}),
     spatialCoverage: { '@type': 'Place', name: 'Romania' },
     publisher: {

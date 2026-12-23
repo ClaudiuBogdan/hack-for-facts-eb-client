@@ -2,37 +2,31 @@
 
 **Date:** May 2026
 
-The PNRR dashboard uses the official raw JSON files as the source of truth.
-The server fetches and caches those files, renders a compact SSR snapshot for
-first paint, and exposes same-origin raw endpoints for the browser worker.
+The PNRR dashboard reads one published release of the PNRR data through the
+site's own API. It no longer reads raw source files, and the browser gets only
+what a view needs.
 
 ## Data Flow
 
 ```
-Official raw gzip files on Cloudflare
+PNRR release in the API
     ↓
-SSR raw cache and compact snapshot
+src/server/handlers/pnrr-dashboard-release.ts reads the active release
     ↓
-/api/pnrr/raw/projects, /api/pnrr/raw/payments, /api/pnrr/raw/indicators
+/api/pnrr/overview: summaries, one page of rows, details, CSV
     ↓
-Browser Web Worker parses, normalizes, groups, filters, sorts, and aggregates
-    ↓
-React receives only view models, rows, summaries, and selected details
+React receives view models, rows, summaries and selected details
 ```
 
 ## Current Architecture
 
-- `src/server/handlers/pnrr-data-proxy.ts` fetches raw official files, caches
-  raw JSON text and gzip bytes, and serves raw same-origin endpoints.
-- `src/features/pnrr/seo/pnrr-seo-loader.ts` builds the compact SSR snapshot
-  used for header and first-paint metrics.
-- `src/features/pnrr/workers/pnrr-data.worker.ts` owns full-data processing in
-  the browser: normalization, grouping, filtering, search, pagination,
-  beneficiary summaries, map series, anomaly rows, and CSV export.
-- `src/features/pnrr/hooks/usePnrrData.ts` exposes worker-backed hooks for
-  React view models and detail lookups.
-- `src/features/pnrr/lib/data-transform.ts` contains shared pure data helpers
-  used by SSR and the worker.
+- `src/server/handlers/pnrr-overview.ts` answers the parts of the page for one
+  release, and decides which of them need a signed-in visitor.
+- `src/features/pnrr/hooks/usePnrrData.ts` holds the hooks for view models and
+  details.
+- `src/features/pnrr/workers/pnrr-query-model.ts` groups, filters, sorts and
+  sums; the server runs it.
+- `src/features/pnrr/lib/data-transform.ts` contains the shared pure helpers.
 
 ## Data Semantics
 
@@ -43,12 +37,3 @@ React receives only view models, rows, summaries, and selected details
 - Listed/contracted values are summed from row-level `valoare_fe`.
 - Filters apply to records first, then matching records are regrouped into
   projects for display.
-
-## Endpoints
-
-- `/api/pnrr/raw/projects`
-- `/api/pnrr/raw/payments`
-- `/api/pnrr/raw/indicators`
-
-These endpoints return `application/json`, set `Vary: Accept-Encoding`, and
-serve gzip when the client supports it.

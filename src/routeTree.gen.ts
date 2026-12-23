@@ -192,9 +192,6 @@ import { Route as AdminCampaignsCampaignKeyEntitiesRouteImport } from './routes/
 import { Route as AdminCampaignsCampaignKeyNotificationsRouteImport } from './routes/admin/campaigns/$campaignKey/notifications'
 import { Route as AdminCampaignsCampaignKeyUserInteractionsRouteImport } from './routes/admin/campaigns/$campaignKey/user-interactions'
 import { Route as AdminCampaignsCampaignKeyUsersRouteImport } from './routes/admin/campaigns/$campaignKey/users'
-import { Route as ApiPnrrRawIndicatorsRouteImport } from './routes/api/pnrr/raw/indicators'
-import { Route as ApiPnrrRawPaymentsRouteImport } from './routes/api/pnrr/raw/payments'
-import { Route as ApiPnrrRawProjectsRouteImport } from './routes/api/pnrr/raw/projects'
 import { Route as InsSeturiCodShareImageDotpngRouteImport } from './routes/ins/seturi/$cod_.share-image[.]png'
 import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/cases/$code/$'
 import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
@@ -1425,21 +1422,6 @@ const AdminCampaignsCampaignKeyUsersRoute =
       (d) => d.Route,
     ),
   )
-const ApiPnrrRawIndicatorsRoute = ApiPnrrRawIndicatorsRouteImport.update({
-  id: '/api/pnrr/raw/indicators',
-  path: '/api/pnrr/raw/indicators',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPnrrRawPaymentsRoute = ApiPnrrRawPaymentsRouteImport.update({
-  id: '/api/pnrr/raw/payments',
-  path: '/api/pnrr/raw/payments',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPnrrRawProjectsRoute = ApiPnrrRawProjectsRouteImport.update({
-  id: '/api/pnrr/raw/projects',
-  path: '/api/pnrr/raw/projects',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const InsSeturiCodShareImageDotpngRoute =
   InsSeturiCodShareImageDotpngRouteImport.update({
     id: '/ins/seturi/$cod_/share-image.png',
@@ -1971,9 +1953,6 @@ export interface FileRoutesByFullPath {
   '/admin/campaigns/$campaignKey/notifications': typeof AdminCampaignsCampaignKeyNotificationsRoute
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
-  '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
-  '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
-  '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
@@ -2180,9 +2159,6 @@ export interface FileRoutesByTo {
   '/admin/campaigns/$campaignKey/notifications': typeof AdminCampaignsCampaignKeyNotificationsRoute
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
-  '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
-  '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
-  '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
@@ -2410,9 +2386,6 @@ export interface FileRoutesById {
   '/admin/campaigns/$campaignKey/notifications': typeof AdminCampaignsCampaignKeyNotificationsRoute
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
-  '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
-  '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
-  '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/ins/seturi/$cod_/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
@@ -2641,9 +2614,6 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/notifications'
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
-    | '/api/pnrr/raw/indicators'
-    | '/api/pnrr/raw/payments'
-    | '/api/pnrr/raw/projects'
     | '/ins/seturi/$cod/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
@@ -2850,9 +2820,6 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/notifications'
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
-    | '/api/pnrr/raw/indicators'
-    | '/api/pnrr/raw/payments'
-    | '/api/pnrr/raw/projects'
     | '/ins/seturi/$cod/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
@@ -3079,9 +3046,6 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/notifications'
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
-    | '/api/pnrr/raw/indicators'
-    | '/api/pnrr/raw/payments'
-    | '/api/pnrr/raw/projects'
     | '/ins/seturi/$cod_/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId_/share-image.png'
@@ -3239,9 +3203,6 @@ export interface RootRouteChildren {
   ParlamentMembriIndexRoute: typeof ParlamentMembriIndexRoute
   PrimarieHartaIndexRoute: typeof PrimarieHartaIndexRoute
   PublicEnterprisesAuthoritiesIndexRoute: typeof PublicEnterprisesAuthoritiesIndexRoute
-  ApiPnrrRawIndicatorsRoute: typeof ApiPnrrRawIndicatorsRoute
-  ApiPnrrRawPaymentsRoute: typeof ApiPnrrRawPaymentsRoute
-  ApiPnrrRawProjectsRoute: typeof ApiPnrrRawProjectsRoute
   InsSeturiCodShareImageDotpngRoute: typeof InsSeturiCodShareImageDotpngRoute
   LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
@@ -4548,27 +4509,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCampaignsCampaignKeyUsersRouteImport
       parentRoute: typeof AdminCampaignsCampaignKeyRouteRoute
     }
-    '/api/pnrr/raw/indicators': {
-      id: '/api/pnrr/raw/indicators'
-      path: '/api/pnrr/raw/indicators'
-      fullPath: '/api/pnrr/raw/indicators'
-      preLoaderRoute: typeof ApiPnrrRawIndicatorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/pnrr/raw/payments': {
-      id: '/api/pnrr/raw/payments'
-      path: '/api/pnrr/raw/payments'
-      fullPath: '/api/pnrr/raw/payments'
-      preLoaderRoute: typeof ApiPnrrRawPaymentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/pnrr/raw/projects': {
-      id: '/api/pnrr/raw/projects'
-      path: '/api/pnrr/raw/projects'
-      fullPath: '/api/pnrr/raw/projects'
-      preLoaderRoute: typeof ApiPnrrRawProjectsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ins/seturi/$cod_/share-image.png': {
       id: '/ins/seturi/$cod_/share-image.png'
       path: '/ins/seturi/$cod/share-image.png'
@@ -5486,9 +5426,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrimarieHartaIndexRoute: PrimarieHartaIndexRoute,
   PublicEnterprisesAuthoritiesIndexRoute:
     PublicEnterprisesAuthoritiesIndexRoute,
-  ApiPnrrRawIndicatorsRoute: ApiPnrrRawIndicatorsRoute,
-  ApiPnrrRawPaymentsRoute: ApiPnrrRawPaymentsRoute,
-  ApiPnrrRawProjectsRoute: ApiPnrrRawProjectsRoute,
   InsSeturiCodShareImageDotpngRoute: InsSeturiCodShareImageDotpngRoute,
   LegislationActsActIdShareImageDotpngRoute:
     LegislationActsActIdShareImageDotpngRoute,
