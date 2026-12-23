@@ -457,6 +457,7 @@ function mapStatusEvidence(value: unknown) {
     contradictedAbrogations: count(evidence.contradicted_abrogations),
     abrogatedByCount: Array.isArray(evidence.abrogated_by) ? evidence.abrogated_by.length : 0,
     futureEventCount: Array.isArray(evidence.future_events) ? evidence.future_events.length : 0,
+    signal: asString(evidence.signal),
   }
 }
 

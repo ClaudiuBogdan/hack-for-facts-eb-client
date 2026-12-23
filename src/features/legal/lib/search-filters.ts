@@ -201,8 +201,8 @@ export function searchCategoryLabel(key: string): string {
 }
 
 /**
- * Whether the answer to `q` holds repealed acts too: the reader asked for them (or for one status by name), or the query
- * is exactly one citation with no filter, which finds its act whatever its status (server 07c321c5).
+ * Whether a search that found nothing looked among repealed acts too: the reader asked for them (or for one status by
+ * name), or the query is exactly one citation with no filter, whose act is found whatever its status (server 07c321c5).
  */
 export const repealedActsSearched = (q: string, filters: SearchFilters): boolean =>
   filters.stare !== 'implicit' || (Object.keys(searchArgs(filters).filter).length === 0 && parseExactCitation(q) !== null)

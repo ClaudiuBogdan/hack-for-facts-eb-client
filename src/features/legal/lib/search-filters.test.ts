@@ -122,6 +122,7 @@ describe('the act name', () => {
     expect(portalNameCase('COD DE ETICĂ din 29 septembrie 2009')).toBe('Cod de etică din 29 septembrie 2009')
     expect(portalNameCase('AMENDAMENT 08/12/2006')).toBe('Amendament 08/12/2006')
     expect(portalNameCase('ORDIN nr. 1600 al CNAS')).toBe('Ordin nr. 1600 al CNAS')
+    expect(portalNameCase('CODUL AMENAJĂRII TERITORIULUI, URBANISMULUI ȘI CONSTRUCȚIILOR din 5 august 2026')).toBe('Codul amenajării teritoriului, urbanismului și construcțiilor din 5 august 2026')
     expect(portalNameCase('Amendamente din 2010')).toBe('Amendamente din 2010')
   })
 

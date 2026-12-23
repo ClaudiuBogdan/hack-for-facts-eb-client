@@ -327,7 +327,7 @@ describe('get_legal_act', () => {
     expect(searchOf((out['edition'] as { readonly shown: { readonly url: string } }).shown.url)).toEqual({ doc: 'f900012' })
   })
 
-  it('says when a text states the status, since when the act is repealed and by which law', async () => {
+  it('says when a text repeals the act, since when the act is repealed and by which law', async () => {
     const context = actContext()
     const stated = { ...context.act, bridgedFields: ['links', 'summary'], repeal: { from: '2026-08-25', by: { actId: '2861289', name: 'Legea nr. 169/2026' } } }
     expect((await read({ act: { ...stated, status: 'abrogat' } }))['reportedStatus']).toMatchObject({
@@ -335,7 +335,13 @@ describe('get_legal_act', () => {
       origin: 'stated-in-legal-text',
       repeal: { state: 'repealed', from: '2026-08-25', by: { citation: 'Legea nr. 169/2026', url: `${SITE}/legislation/acts/2861289` } },
     })
-    expect((await read({ act: { ...stated, status: 'modificat', repeal: { from: '2999-12-31', by: null } } }))['reportedStatus']).toMatchObject({ value: 'modificat', repeal: { state: 'repeal-ahead', from: '2999-12-31', by: null } })
+    // Read against the texts, with no whole repeal in force: no text states this status.
+    const reviewed = { modifiedByCount: 0, contradictedAbrogations: 0, abrogatedByCount: 0, futureEventCount: 0, signal: 'reviewed_text' }
+    expect((await read({ act: { ...stated, status: 'modificat', statusEvidence: reviewed, repeal: { from: '2999-12-31', by: null } } }))['reportedStatus']).toMatchObject({
+      value: 'modificat',
+      origin: 'reviewed-against-legal-texts',
+      repeal: { state: 'repeal-ahead', from: '2999-12-31', by: null },
+    })
     expect((await read({ act: { ...stated, status: null, repeal: null } }))['reportedStatus']).toMatchObject({ origin: 'not-held', repeal: null })
     expect((await read())['reportedStatus']).toMatchObject({ repeal: null })
   })

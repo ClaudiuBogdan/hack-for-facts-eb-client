@@ -142,6 +142,8 @@ export const legalStatusEvidenceSchema = z.object({
   contradictedAbrogations: z.number().int(),
   abrogatedByCount: z.number().int(),
   futureEventCount: z.number().int(),
+  /** `held_text` or `reviewed_text` when texts were read for the status; absent on a derived one. */
+  signal: z.string().nullable().optional(),
 })
 export type LegalStatusEvidence = z.infer<typeof legalStatusEvidenceSchema>
 
