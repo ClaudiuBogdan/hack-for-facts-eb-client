@@ -22,7 +22,7 @@ export function placeText({ isUat, locality, county }: InstitutionPlace): string
   const name = known?.name ?? (county === null ? null : formatEntityDisplayName(county, 'ro'))
   const countyLabel = name === null ? null : known?.code === 'B' ? name : t`Jud. ${name}`
   // București is its own county: said once. „Iași · Jud. Iași" is said in full, or it would read as a county-wide institution's.
-  const noTown = locality === null || COUNTY_WIDE.test(locality) || countyOf(locality)?.code === 'B'
+  const noTown = locality === null || COUNTY_WIDE.test(locality) || (known?.code === 'B' && countyOf(locality)?.code === 'B')
   const town = noTown ? null : formatEntityDisplayName(locality.replace(KIND, ''), 'ro')
   return [isUat ? t`Primărie` : town, countyLabel].filter(Boolean).join(' · ') || null
 }

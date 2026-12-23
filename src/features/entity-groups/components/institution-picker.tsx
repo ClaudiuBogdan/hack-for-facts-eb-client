@@ -193,6 +193,14 @@ export function InstitutionPicker({
     if (first && !chosen.has(first.cui)) press(first.cui)
   }
 
+  /** From the field's ✕ or the foot of the list, Escape goes the same way as from the field, which takes the focus. */
+  const onKeyDownBeside = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || event.target === inputRef.current) return
+    if (open) setIsOpen(false)
+    else setTerm('')
+    focusField({ detail: 0 })
+  }
+
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
     if (onPasteText(event.clipboardData.getData('text'))) event.preventDefault()
   }
@@ -229,7 +237,8 @@ export function InstitutionPicker({
       openOnInputClick
       autoHighlight={false}
     >
-      <div ref={fieldRef} className="relative w-full scroll-mt-3">
+      {/* Marked, so that a window around it can tell an Escape that is the search's from one that closes the window. */}
+      <div ref={fieldRef} data-institution-search="" onKeyDown={onKeyDownBeside} className="relative w-full scroll-mt-3">
         <Combobox.InputGroup
           onPointerDown={() => {
             pointerFocus.current = true
@@ -304,6 +313,7 @@ export function InstitutionPicker({
         <Combobox.Positioner align="start" className="z-30 outline-hidden">
           <Combobox.Popup
             aria-busy={busy || undefined}
+            onKeyDown={onKeyDownBeside}
             className={cn(
               'flex max-h-[min(var(--available-height),31rem)] w-[var(--anchor-width)] max-w-[var(--available-width)] flex-col overflow-hidden rounded-lg border border-foreground/55 bg-card shadow-lg',
               'data-[side=bottom]:rounded-t-none data-[side=bottom]:border-t-0 data-[side=top]:rounded-b-none data-[side=top]:border-b-0',

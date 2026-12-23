@@ -48,6 +48,13 @@ describe('GroupPanel: the name', () => {
 })
 
 describe('GroupPanel: the rows', () => {
+  it('are counted in the caption, unless the owner says it elsewhere at some widths', () => {
+    const { rerender } = setup({ rows: [CLUJ, HOSPITAL] })
+    expect(screen.getByText('2 instituții')).not.toHaveClass('max-md:hidden')
+    rerender({ countClassName: 'max-md:hidden' })
+    expect(screen.getByText('2 instituții')).toHaveClass('max-md:hidden')
+  })
+
   it('say the name, the place and the code', () => {
     setup({ rows: [CLUJ, HOSPITAL] })
     const [town, hospital] = within(region()).getAllByRole('listitem')
@@ -150,9 +157,17 @@ describe('GroupPanel: what its owner moves the focus with', () => {
 })
 
 describe('GroupPanel: the foot', () => {
+  it('is out of the region’s box, or on a phone it could not stay at the bottom of the screen while the group is under it', () => {
+    setup({ children: <button type="button">Vezi</button> })
+    const box = region().parentElement as HTMLElement
+    expect(box).toContainElement(screen.getByRole('button', { name: 'Vezi' }))
+    expect(region()).not.toContainElement(screen.getByRole('button', { name: 'Vezi' }))
+    expect(box).toHaveClass('max-md:contents')
+  })
+
   it('holds the buttons given, once, and is not drawn without them', () => {
     const { rerender } = setup({ footClassName: 'max-md:sticky', children: <button type="button">Vezi</button> })
-    expect(within(region()).getByRole('button', { name: 'Vezi' }).parentElement).toHaveClass('max-md:sticky', 'rounded-b-lg')
+    expect(screen.getByRole('button', { name: 'Vezi' }).parentElement).toHaveClass('max-md:sticky')
     rerender({ children: undefined })
     expect(document.querySelector('.max-md\\:sticky')).toBeNull()
   })

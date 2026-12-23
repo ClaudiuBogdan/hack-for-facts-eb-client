@@ -1,3 +1,4 @@
+import { Suspense, use, useState } from 'react'
 import { createBrowserHistory, createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useLoaderData } from '@tanstack/react-router'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +12,7 @@ import { GroupPage } from './group-page'
 
 const graphqlQueryMock = vi.hoisted(() => vi.fn())
 const searchMock = vi.hoisted(() => vi.fn())
-/** Called at each render of a section of the page behind the sheet. */
+/** Called at each render of a section of the page behind the window. */
 const sectionRendered = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()), graphqlQuery: graphqlQueryMock }))
 vi.mock('../api/group-institution-search', () => ({ searchGroupInstitutions: searchMock }))
@@ -28,7 +29,7 @@ vi.mock('./group-breakdown', () => ({
 }))
 vi.mock('./group-map', () => ({ GroupMapSection: () => null }))
 
-const APAHIDA: EntitySearchNode = { cui: '4485243', name: 'COMUNA APAHIDA', uat: { name: 'COMUNA APAHIDA', county_name: 'CLUJ' } }
+const APAHIDA: EntitySearchNode = { cui: '4485243', name: 'COMUNA APAHIDA', is_uat: true, uat: { name: 'COMUNA APAHIDA', county_name: 'CLUJ' } }
 const NAMES: Readonly<Record<string, string>> = { '4305857': 'MUNICIPIUL CLUJ-NAPOCA', '4485243': 'COMUNA APAHIDA', '4485391': 'COMUNA FLORESTI' }
 const UNKNOWN = '999999991'
 const TWO = '/entities/group/4305857-4485391'
@@ -40,14 +41,24 @@ const identityAnswer = (cuis: readonly string[]) => ({
   },
 })
 
+/** A part of the page whose code can come late: until it does, React hides the whole page and disconnects its refs and effects. */
+let suspendPage: (code: Promise<void>) => void
+function LatePart() {
+  const [code, setCode] = useState<Promise<void> | null>(null)
+  suspendPage = setCode
+  if (code !== null) use(code)
+  return null
+}
+
 /** As the app's route: the codes come from the loader, so the page before stays while the next one opens. */
 function GroupRoute() {
   const { cuis } = useLoaderData({ strict: false }) as unknown as { readonly cuis: readonly string[] }
   return (
-    <>
+    <Suspense>
+      <LatePart />
       <button type="button">Meniul site-ului</button>
       <GroupPage cuis={cuis} tooMany={false} />
-    </>
+    </Suspense>
   )
 }
 
@@ -99,7 +110,7 @@ async function setup(address: string, { before = '/public-institutions', history
   })
   const push = vi.spyOn(history, 'push')
   const replace = vi.spyOn(history, 'replace')
-  // A press outside lands on the page behind, which Radix keeps from the pointer while the sheet is open.
+  // A press outside lands on the page behind, which Radix keeps from the pointer while the window is open.
   const user = userEvent.setup({ pointerEventsCheck: 0 })
   render(<RouterProvider router={router as never} />, { queryClient: createTestQueryClient() })
   return {
@@ -123,12 +134,15 @@ async function setup(address: string, { before = '/public-institutions', history
 }
 
 const editButton = () => screen.findByRole('button', { name: 'Modifică grupul' })
-const sheet = () => screen.queryByRole('dialog', { name: 'Modifică grupul' })
-const inSheet = () => within(screen.getByRole('dialog', { name: 'Modifică grupul' }))
-const showButton = () => inSheet().getByRole('button', { name: 'Arată grupul' })
-const field = () => inSheet().getByRole('combobox', { name: 'Caută după nume sau CUI' })
-const nameField = () => inSheet().getByRole('textbox', { name: 'Numele grupului (opțional)' })
-const removeButtons = () => inSheet().queryAllByRole('button', { name: /^Scoate/u })
+const dialog = () => screen.queryByRole('dialog', { name: 'Modifică grupul' })
+const inDialog = () => within(screen.getByRole('dialog', { name: 'Modifică grupul' }))
+// While the results are open, Base UI hides the rest of the window from assistive tech.
+const showButton = () => inDialog().getByRole('button', { name: 'Arată grupul', hidden: true })
+const field = () => inDialog().getByRole('combobox', { name: 'Caută după nume sau CUI' })
+const nameField = () => inDialog().getByRole('textbox', { name: 'Numele grupului (opțional)', hidden: true })
+const removeButtons = () => inDialog().queryAllByRole('button', { name: /^Scoate/u, hidden: true })
+const result = () => inDialog().findByRole('option')
+const clearSearch = () => inDialog().getByRole('button', { name: 'Șterge căutarea', hidden: true })
 const question = () => screen.queryByRole('alertdialog', { name: 'Renunți la modificări?' })
 const keepEditing = () => within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Continuă modificarea' })
 const discard = () => within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Renunță la ele' })
@@ -145,8 +159,8 @@ beforeEach(() => {
 })
 
 const WAYS_OUT = [
-  ['„Renunță"', (user: ReturnType<typeof userEvent.setup>) => user.click(inSheet().getByRole('button', { name: 'Renunță' }))],
-  ['the ✕', (user: ReturnType<typeof userEvent.setup>) => user.click(inSheet().getByRole('button', { name: 'Închide' }))],
+  ['„Renunță"', (user: ReturnType<typeof userEvent.setup>) => user.click(inDialog().getByRole('button', { name: 'Renunță' }))],
+  ['the ✕', (user: ReturnType<typeof userEvent.setup>) => user.click(inDialog().getByRole('button', { name: 'Close' }))],
   ['Escape', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
   ['a press outside', (user: ReturnType<typeof userEvent.setup>) => user.click(document.body)],
 ] as const
@@ -157,10 +171,10 @@ describe('„Modifică grupul": the draft', () => {
 
     await user.click(await editButton())
 
-    expect(inSheet().getByText('Municipiul Cluj-Napoca')).toBeInTheDocument()
-    expect(inSheet().getByText('CUI 4485391 · Cluj')).toBeInTheDocument()
+    expect(inDialog().getByText('Municipiul Cluj-Napoca')).toBeInTheDocument()
+    expect(inDialog().getByText('4485391')).toBeInTheDocument()
+    expect(inDialog().getAllByText('Loc · Jud. Cluj')).toHaveLength(2)
     expect(nameField()).toHaveValue('Zona Cluj')
-    expect(field()).toHaveFocus()
     expect(showButton()).toBeDisabled()
     expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
   })
@@ -182,7 +196,7 @@ describe('„Modifică grupul": the draft', () => {
     await user.click(removeButtons()[0] as HTMLElement)
 
     expect(showButton()).toBeDisabled()
-    expect(inSheet().getByText('Mai alege o instituție.')).toBeInTheDocument()
+    expect(inDialog().getByText('Mai alege o instituție.')).toBeInTheDocument()
   })
 
   it('leaves out a code the page named as unknown, and stays off until something else changes', async () => {
@@ -207,7 +221,7 @@ describe('„Modifică grupul": the draft', () => {
     await leave(user)
     await user.click(discard())
 
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
     expect(question()).not.toBeInTheDocument()
     await waitFor(async () => expect(await editButton()).toHaveFocus())
     expect(address()).toBe(`${TWO}?name=Zona`)
@@ -219,59 +233,135 @@ describe('„Modifică grupul": the draft', () => {
     expect(nameField()).toHaveValue('Zona')
   })
 
-  it('stays when Escape closes the results; the next Escape closes the sheet', async () => {
+  it('draws „Arată grupul" once, for every width', async () => {
     const { user } = await setup(TWO)
     await user.click(await editButton())
-    await user.type(field(), 'apahida')
-    await inSheet().findByRole('listbox')
-
-    await user.keyboard('{Escape}')
-    expect(sheet()).toBeInTheDocument()
-    expect(inSheet().queryByRole('listbox')).not.toBeInTheDocument()
-
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    expect(screen.getAllByText('Arată grupul')).toHaveLength(1)
+    expect(screen.getAllByText('Renunță')).toHaveLength(1)
   })
+})
 
-  it('stays too when the focus had gone from the field to a result', async () => {
-    const { user } = await setup(TWO)
-    await user.click(await editButton())
-    await user.type(field(), 'apahida')
-    const result = await inSheet().findByRole('link', { name: /APAHIDA/u })
-    result.focus()
-
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(inSheet().queryByRole('listbox')).not.toBeInTheDocument())
-    expect(sheet()).toHaveFocus()
-
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+describe('„Modifică grupul": the focus as it opens', () => {
+  const screenIs = (phone: boolean) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: phone && query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it.each([
-    ['the search is on its way', () => new Promise(() => undefined), 'Se caută…', false],
-    ['the search found nothing', async () => [], /Nicio instituție găsită/u, false],
-    // The shared field ignores the first blur after a press in it.
-    ['the search is on its way, after a press in the field', () => new Promise(() => undefined), 'Se caută…', true],
-    ['the search found nothing, after a press in the field', async () => [], /Nicio instituție găsită/u, true],
-  ])('stays when Escape leaves the field while %s; the next Escape closes the sheet', async (_case, answer, text, press) => {
+    ['a wide screen goes to the search', false],
+    ['a phone, whose keyboard would cover the group, stays on the window', true],
+  ])('on %s', async (_case, phone) => {
+    screenIs(phone)
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    expect(phone ? dialog() : field()).toHaveFocus()
+  })
+
+  it('stays in the open window when the page behind is hidden for a moment, as a part of it still loads', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    let answer: () => void = () => undefined
+
+    await act(async () => suspendPage(new Promise((resolve) => (answer = resolve))))
+    await act(async () => answer())
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    expect(dialog()).toBeInTheDocument()
+    expect(field()).toHaveFocus()
+  })
+})
+
+describe('„Modifică grupul": the search', () => {
+  it('draws its results in the window, so a press on one is no press outside: the group grows and nothing is asked', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    // Already changed: a press outside would ask.
+    await user.type(nameField(), 'Zona')
+    await user.type(field(), 'apahida')
+
+    await user.click(await result())
+
+    expect(removeButtons()).toHaveLength(3)
+    expect(question()).not.toBeInTheDocument()
+    expect(field()).toHaveFocus()
+    // Pressed again it goes, as quietly.
+    await user.click(await result())
+    expect(removeButtons()).toHaveLength(2)
+    expect(question()).not.toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
+  })
+
+  it.each([
+    ['its results', 'apahida', async () => [APAHIDA], () => result()],
+    ['a search on its way', 'apahida', () => new Promise(() => undefined), () => inDialog().findByText('Se caută.')],
+    ['„nothing found"', 'apahida', async () => [], () => inDialog().findByText(/^Niciun rezultat pentru/u)],
+    ['a hint for a short text', 'ap', async () => [APAHIDA], () => inDialog().findByText('Încă un caracter pentru a căuta.')],
+  ])('closes the list with %s on Escape, then empties the text, then leaves, and asks', async (_case, text, answer, drawn) => {
     searchMock.mockImplementation(answer)
     const { user } = await setup(TWO)
     await user.click(await editButton())
     paste('4485243, 4305857')
-    if (press) await user.click(field())
-    await user.keyboard('apahida')
-    await inSheet().findByText(text)
+    await user.type(field(), text)
+    await drawn()
+    expect(field()).toHaveAttribute('aria-expanded', 'true')
 
     await user.keyboard('{Escape}')
-    await waitFor(() => expect(inSheet().queryByText(text)).not.toBeInTheDocument())
-    expect(removeButtons()).toHaveLength(3)
-    expect(sheet()).toHaveFocus()
+    await waitFor(() => expect(field()).toHaveAttribute('aria-expanded', 'false'))
+    expect(field()).toHaveValue(text)
+    expect(field()).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    expect(field()).toHaveValue('')
+    expect(field()).toHaveFocus()
     expect(question()).not.toBeInTheDocument()
+    expect(removeButtons()).toHaveLength(3)
 
     await user.keyboard('{Escape}')
     await user.click(discard())
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
+  })
+
+  it('goes the same way from the field’s ✕ and from the foot of the list, and never loses the focus', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(field(), 'apahida')
+    await result()
+    act(() => inDialog().getByText('Gata').focus())
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(field()).toHaveAttribute('aria-expanded', 'false'))
+    await waitFor(() => expect(field()).toHaveFocus())
+    expect(field()).toHaveValue('apahida')
+
+    act(() => clearSearch().focus())
+    await user.keyboard('{Escape}')
+    expect(dialog()).toBeInTheDocument()
+    expect(field()).toHaveValue('')
+    expect(field()).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
+  })
+
+  it('leaves on the first Escape from the rest of the window, whatever text the search still has', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    const search = field()
+    await user.type(search, 'apahida')
+    await user.click(await result())
+    await user.keyboard('{Escape}')
+    await user.click(nameField())
+
+    await user.keyboard('{Escape}')
+
+    expect(question()).toBeInTheDocument()
+    expect(search).toHaveValue('apahida')
   })
 })
 
@@ -286,7 +376,7 @@ describe('„Modifică grupul": the question before changes are dropped', () => 
     await leave(user)
 
     expect(question()).not.toBeInTheDocument()
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
   })
 
   it.each(WAYS_OUT)('is asked by %s, and „Continuă modificarea" leaves everything as it was', async (_case, leave) => {
@@ -321,7 +411,7 @@ describe('„Modifică grupul": the question before changes are dropped', () => 
       await waitFor(() => expect(question()).not.toBeInTheDocument())
       await waitFor(() => expect(nameField()).toHaveFocus())
     }
-    expect(sheet()).toBeInTheDocument()
+    expect(dialog()).toBeInTheDocument()
   })
 
   it('gives the focus back without a scroll, so a list the reader has scrolled stays where it was', async () => {
@@ -340,16 +430,16 @@ describe('„Modifică grupul": the question before changes are dropped', () => 
   it('is asked for an emptied list, and not once „Pune-le înapoi" undid it', async () => {
     const { user } = await setup(TWO)
     await user.click(await editButton())
-    await user.click(inSheet().getByRole('button', { name: 'Golește lista' }))
+    await user.click(inDialog().getByRole('button', { name: 'Șterge tot' }))
     await user.keyboard('{Escape}')
     await user.click(keepEditing())
-    await waitFor(() => expect(inSheet().getByRole('button', { name: 'Pune-le înapoi' })).toHaveFocus())
+    await waitFor(() => expect(inDialog().getByRole('button', { name: 'Pune-le înapoi' })).toHaveFocus())
 
-    await user.click(inSheet().getByRole('button', { name: 'Pune-le înapoi' }))
+    await user.click(inDialog().getByRole('button', { name: 'Pune-le înapoi' }))
     await user.keyboard('{Escape}')
 
     expect(question()).not.toBeInTheDocument()
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
   })
 
   it('is not asked by „Arată grupul"', async () => {
@@ -363,9 +453,9 @@ describe('„Modifică grupul": the question before changes are dropped', () => 
   })
 })
 
-describe('„Modifică grupul": Back, Forward and links with the sheet open', () => {
+describe('„Modifică grupul": Back, Forward and links with the window open', () => {
   const documentAddress = () => `${window.location.pathname}${window.location.search}`
-  /** The group's page, three steps into the history and one from its end, with its sheet open and a name typed. */
+  /** The group's page, three steps into the history and one from its end, with its window open and a name typed. */
   const openChanged = async ({ change = true }: { readonly change?: boolean } = {}) => {
     const page = await setup(THREE, { before: ['/public-institutions', TWO], history: 'document' })
     await editButton()
@@ -382,7 +472,7 @@ describe('„Modifică grupul": Back, Forward and links with the sheet open', ()
     await go(-1)
     await waitFor(() => expect(address()).toBe(TWO))
     expect(question()).not.toBeInTheDocument()
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
   })
 
   it.each([
@@ -417,7 +507,7 @@ describe('„Modifică grupul": Back, Forward and links with the sheet open', ()
     await user.click(discard())
     await waitFor(() => expect(address()).toBe(target))
     expect(documentAddress()).toBe(target)
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
     expect(question()).not.toBeInTheDocument()
   })
 
@@ -431,7 +521,7 @@ describe('„Modifică grupul": Back, Forward and links with the sheet open', ()
     await user.click(discard())
 
     await waitFor(() => expect(address()).toBe(TWO))
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
     await waitFor(async () => expect(await editButton()).toHaveFocus())
   })
 
@@ -442,7 +532,7 @@ describe('„Modifică grupul": Back, Forward and links with the sheet open', ()
     await go(-1)
     await waitFor(() => expect(question()).toBeInTheDocument())
     await user.click(discard())
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
 
     await openPage()
 
@@ -464,16 +554,16 @@ describe('„Modifică grupul": Back, Forward and links with the sheet open', ()
     await waitFor(() => expect(question()).toBeInTheDocument())
     await user.click(discard())
     await waitFor(() => expect(address()).toBe('/public-institutions'))
-    expect(sheet()).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
   })
 
   it('one answer settles both the ✕ and a Back pressed after it', async () => {
     const { user, address, go } = await openChanged()
-    await user.click(inSheet().getByRole('button', { name: 'Închide' }))
+    await user.click(inDialog().getByRole('button', { name: 'Close' }))
     await go(-1)
     await user.click(discard())
     await waitFor(() => expect(address()).toBe(TWO))
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
     expect(question()).not.toBeInTheDocument()
   })
 
@@ -498,12 +588,12 @@ describe('„Modifică grupul": the address', () => {
     const { user, address, push, replace, go } = await setup(`${TWO}?lang=en&year=2024&report_type=DETAILED&transferFilter=no-transfers&map=income`)
     await user.click(await editButton())
     await user.type(field(), 'apahida')
-    await user.click(await inSheet().findByRole('link', { name: /APAHIDA/u }))
+    await user.click(await result())
     await user.type(nameField(), '  Zona   Cluj ')
 
     await user.click(showButton())
 
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
     const [path, search] = address().split('?')
     expect(path).toBe(THREE)
     expect(Object.fromEntries(new URLSearchParams(search))).toEqual({
@@ -540,7 +630,7 @@ describe('„Modifică grupul": the address', () => {
     const { user, address } = await setup(TWO)
     await user.click(await editButton())
     paste(`4485243, ${UNKNOWN}`)
-    expect(await inSheet().findByRole('status')).toHaveTextContent(UNKNOWN)
+    expect(await inDialog().findByRole('status')).toHaveTextContent(UNKNOWN)
 
     await user.click(showButton())
 
@@ -558,7 +648,7 @@ describe('„Modifică grupul": the address', () => {
 
     await go(-1)
 
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
     await waitFor(async () => expect(await editButton()).toHaveFocus())
     expect(address()).toBe(TWO)
     expect(push).toHaveBeenCalledTimes(1)
@@ -574,20 +664,20 @@ describe('„Modifică grupul": the address', () => {
     await user.click(await editButton())
 
     await go(-1)
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
     expect(address()).toBe(TWO)
     await waitFor(async () => expect(await editButton()).toHaveFocus())
 
     await go(1)
     await editButton()
     expect(address()).toBe(THREE)
-    expect(sheet()).not.toBeInTheDocument()
+    expect(dialog()).not.toBeInTheDocument()
   })
 })
 
-describe('„Modifică grupul": a sheet that is closing', () => {
-  // As in the browser: the sheet stays on the screen for its exit animation, with its buttons. jsdom knows no animations, so the
-  // closed sheet is given the name of one, which Radix waits for.
+describe('„Modifică grupul": a window that is closing', () => {
+  // As in the browser: the window stays on the screen for its exit animation, with its buttons. jsdom knows no animations, so the
+  // closed window is given the name of one, which Radix waits for.
   beforeEach(() => {
     const read = window.getComputedStyle.bind(window)
     vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
@@ -605,13 +695,13 @@ describe('„Modifică grupul": a sheet that is closing', () => {
   afterEach(() => {
     vi.mocked(window.getComputedStyle).mockRestore()
   })
-  const isClosing = () => waitFor(() => expect(sheet()).toHaveAttribute('data-state', 'closed'))
+  const isClosing = () => waitFor(() => expect(dialog()).toHaveAttribute('data-state', 'closed'))
 
   it('applies nothing after „Renunță"', async () => {
     const { user, address, push } = await setup(TWO)
     await user.click(await editButton())
     await user.type(nameField(), 'Zona')
-    await user.click(inSheet().getByRole('button', { name: 'Renunță' }))
+    await user.click(inDialog().getByRole('button', { name: 'Renunță' }))
     await user.click(discard())
     await isClosing()
 
@@ -651,7 +741,7 @@ describe('„Modifică grupul": a sheet that is closing', () => {
   })
 })
 
-it('renders nothing of the page behind while the sheet opens, changes and closes', async () => {
+it('renders nothing of the page behind while the window opens, changes and closes', async () => {
   const { user } = await setup(TWO)
   const button = await editButton()
   await waitFor(() => expect(sectionRendered).toHaveBeenCalled())
@@ -660,8 +750,8 @@ it('renders nothing of the page behind while the sheet opens, changes and closes
   await user.click(button)
   await user.type(nameField(), 'Zona')
   paste('4485243, 4305857')
-  await inSheet().findByText('Comuna Apahida')
-  await user.click(inSheet().getByRole('button', { name: 'Renunță' }))
+  await inDialog().findByText('Comuna Apahida')
+  await user.click(inDialog().getByRole('button', { name: 'Renunță' }))
   await user.click(discard())
   await waitFor(() => expect(button).toHaveFocus())
 
@@ -672,9 +762,9 @@ describe('„Modifică grupul": the focus after „Arată grupul"', () => {
   const addApahida = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(await editButton())
     await user.type(field(), 'apahida')
-    await user.click(await inSheet().findByRole('link', { name: /APAHIDA/u }))
+    await user.click(await result())
     await user.click(showButton())
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument())
   }
   /** Only the names of the three-member group wait for the returned function. */
   const holdNames = () => {

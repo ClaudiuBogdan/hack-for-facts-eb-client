@@ -16,6 +16,8 @@ describe('placeText', () => {
     // Only București is not said twice: „Jud. Iași" alone would be a county-wide institution's.
     [false, 'MUNICIPIUL BUCUREȘTI', 'MUNICIPIUL BUCUREȘTI', 'București'],
     [false, 'BUCURESTI', 'BUCURESTI', 'București'],
+    // Without a county nothing else would say it.
+    [false, 'MUNICIPIUL BUCUREȘTI', null, 'București'],
     [false, 'MUNICIPIUL IAȘI', 'IAȘI', 'Iași · Jud. Iași'],
     [false, 'JUDETUL IAȘI', 'IAȘI', 'Jud. Iași'],
     // The shared search spells its counties in other ways, and may know none.

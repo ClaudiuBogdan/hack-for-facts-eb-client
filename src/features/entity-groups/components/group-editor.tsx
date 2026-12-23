@@ -1,40 +1,53 @@
-import { useId, useRef, useState, type ClipboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { plural, t } from '@lingui/core/macro'
-import { Check, Plus, X } from 'lucide-react'
 
-import { EntitySearchInput } from '@/components/entities/EntitySearch'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { maskValidCnps } from '@/lib/privacy/cnp'
 import { cn } from '@/lib/utils'
 import type { EntitySearchNode } from '@/schemas/entities'
-import { searchGroupInstitutions } from '../api/group-institution-search'
 import { rowName, type DraftMembers, type DraftRow } from '../hooks/use-draft-members'
-import { MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH } from '../lib/group-address'
+import { MAX_GROUP_MEMBERS } from '../lib/group-address'
 import { addCodes, addPick, clearMembers, parsePastedCuis, putBackMembers, removeMember, renameDraft, withoutCodes, type DraftMember, type GroupDraft } from '../lib/group-draft'
-import { automaticTitle } from '../lib/group-title'
 import { placeOfNode } from '../lib/institution-place'
-import { GroupLeftOutNotice } from './group-messages'
-
-const QUIET_BUTTON =
-  'inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:min-h-0'
+import { GroupPanel } from './group-panel'
+import { InstitutionPicker } from './institution-picker'
 
 /** A phone, as `useKeyboardRoom` knows it: a narrow screen with a keyboard that rises over it. */
 const PHONE = '(max-width: 767px) and (pointer: coarse)'
 
-/** Keeps a control that takes the focus clear of the bar at the bottom of a phone's page (139 px). */
-const ABOVE_BAR = 'max-md:scroll-mb-40'
+/** Keeps the group's controls that take the focus clear of the bar at the bottom of a phone's screen (145 px on the page). */
+const ABOVE_BAR = 'max-md:[&>section_:is(button,input)]:scroll-mb-40'
 
-/** The main search, limited to the institutions a group can have; the field keeps its answers apart from the shared search's. */
-const INSTITUTION_SEARCH = { key: 'group-institutions', search: searchGroupInstitutions } as const
+/** What differs between the page and the window. In both, below md the panel's foot is a bar over the bottom of the screen. */
+const LAYOUT = {
+  page: {
+    groupBesideFrom: 'lg',
+    root: 'flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:items-start',
+    search: 'lg:sticky lg:top-20 lg:col-span-7',
+    notices: '',
+    panel: 'min-w-0 lg:col-span-5 lg:max-h-[calc(100dvh-10rem)]',
+    list: 'lg:overflow-y-auto',
+    // In the flow and sticky, so it never covers the last row nor the site's footer. It reaches the bottom of the screen: the empty strip
+    // at its foot is where the site's own bar comes and goes (`MobileBottomDock`), so no row shows there in either state. One pixel short of
+    // the edges, where the frame's lines go on.
+    foot: 'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-[calc(1.25rem-1px)] max-md:-mt-2 max-md:bg-background max-md:px-[calc(1.25rem-1px)] max-md:pb-[calc(env(safe-area-inset-bottom)_+_5.25rem)] max-md:pt-2.5 sm:max-md:-mx-[calc(2rem-1px)] sm:max-md:px-[calc(2rem-1px)]',
+  },
+  dialog: {
+    groupBesideFrom: 'md',
+    // On a phone the one part of the window that scrolls. Wider, nothing here may cut the results, which reach over the window's edge.
+    root: 'flex min-h-0 flex-1 flex-col gap-5 max-md:overflow-y-auto max-md:px-5 max-md:pt-5 md:grid md:grid-cols-2 md:gap-7 md:p-7',
+    // The panel's height is the window's (its place, head and padding take 8 rem and a tenth of the screen); a long notice scrolls in it.
+    search: 'max-md:shrink-0 md:flex md:max-h-[min(34rem,calc(90dvh-8rem))] md:flex-col',
+    notices: 'md:min-h-0 md:overflow-y-auto',
+    panel: 'min-w-0 md:max-h-[min(34rem,calc(90dvh-8rem))] md:min-h-[min(20rem,calc(90dvh-8rem))]',
+    list: 'md:overflow-y-auto',
+    foot: 'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:mt-auto max-md:bg-background max-md:px-5 max-md:pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] max-md:pt-3',
+  },
+} as const
 
 /** A pasted personal code is never printed back, nor read out. */
 const withoutPersonalCodes = (text: string) => maskValidCnps(text, '•••')
-
-const countLabel = (count: number) => plural(count, { one: '# instituție', few: '# instituții', other: '# de instituții' })
 
 /** Why the group cannot be shown yet, or null when it can. */
 const missingReason = (count: number) => (count === 0 ? t`Alege cel puțin două instituții.` : count === 1 ? t`Mai alege o instituție.` : null)
@@ -47,90 +60,102 @@ const limitText = (overflow: number) => {
   return `${limit} ${plural(overflow, { one: 'Ultimul cod nu a mai încăput.', few: 'Ultimele # coduri nu au mai încăput.', other: 'Ultimele # de coduri nu au mai încăput.' })}`
 }
 
+/** The codes that are no public institution, in the group page's own words. */
+function LeftOut({ codes: leftOut }: { readonly codes: readonly string[] }) {
+  if (leftOut.length === 0) return null
+  const codes = leftOut.map(withoutPersonalCodes).join(', ')
+  return (
+    <p role="status" className="mt-3 break-words border-l-2 border-foreground/30 pl-3 text-sm text-foreground">
+      {plural(leftOut.length, {
+        one: `# cod nu este o instituție publică cunoscută și a fost lăsat deoparte: ${codes}`,
+        few: `# coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: ${codes}`,
+        other: `# de coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: ${codes}`,
+      })}
+    </p>
+  )
+}
+
 type GroupEditorProps = {
   readonly draft: GroupDraft
   /** The draft's names, as `useDraftMembers` reads them: the owner of the draft needs them for its buttons too. */
   readonly members: DraftMembers
   readonly onChange: (next: GroupDraft) => void
-  /** `page`: in the page's flow, its foot a bar at the bottom of a phone's screen. `sheet`: fills the sheet, only the middle scrolls. */
-  readonly layout: 'page' | 'sheet'
-  /** The foot's buttons; the editor says beside them why they are off. */
+  /** `page`: in the page's flow, the group beside the search from lg. `dialog`: fills the window, side by side from md. */
+  readonly layout: keyof typeof LAYOUT
+  /** Above the search: the page's title and its sentence. */
+  readonly intro?: ReactNode
+  /** The window the editor is in: its results are drawn there. */
+  readonly portalContainer?: HTMLElement | null
+  /** Read at mount: the search takes the focus. */
+  readonly autoFocus?: boolean
+  /** The buttons at the foot of the group; on a phone the editor says beside them why they are off. */
   readonly children: ReactNode
 }
 
-/** The one editor of a group: search or paste, the list, the name. It changes a draft and reads no figure. */
-export function GroupEditor({ draft, members, onChange, layout, children }: GroupEditorProps) {
+/** The one editor of a group: the search, where a list can be pasted too, and the group with its name. It changes a draft and reads no figure. */
+export function GroupEditor({ draft, members, onChange, layout, intro, portalContainer, autoFocus, children }: GroupEditorProps) {
   const { rows, unknownCuis, retry } = members
   const [announcement, setAnnouncement] = useState('')
   /** The draft as a pasted list with nothing new left it: the hint under the field says so until the next change makes another draft. */
   const [unchangedByPaste, setUnchangedByPaste] = useState<GroupDraft | null>(null)
-  /** What „Golește" took out: the empty list offers it back until an institution is in the group again. */
+  /** What „Șterge tot" took out: the empty group offers it back until an institution is in it again. */
   const [cleared, setCleared] = useState<readonly DraftMember[] | null>(null)
   // A code still being read may turn out to be no institution: only one that stays ends the offer.
   if (cleared !== null && rows.some((row) => !row.reading)) setCleared(null)
-  /** Set by „Golește": the button that takes it back is not there yet, and takes the focus as it appears. */
+  /** Set by „Șterge tot": the button that takes it back is not there yet, and takes the focus as it appears. */
   const putBackWantsFocus = useRef(false)
   const fieldRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
-  const listTitleRef = useRef<HTMLHeadingElement>(null)
-  const nameId = useId()
-  const listTitleId = useId()
+  const groupRef = useRef<HTMLElement>(null)
   // Every change starts without the codes already named as no institution: they take no place in the group.
   const base = withoutCodes(draft, unknownCuis)
   const leftOut = [...unknownCuis, ...draft.refused]
-  const inGroup = new Set(rows.map((row) => row.cui))
-  const full = rows.length >= MAX_GROUP_MEMBERS
-  const inSheet = layout === 'sheet'
+  const count = rows.length
+  const full = count >= MAX_GROUP_MEMBERS
+  const onPage = layout === 'page'
+  const classes = LAYOUT[layout]
   const phone = useMediaQuery(PHONE)
-  const ListTitle = inSheet ? 'h3' : 'h2'
-  const reason = missingReason(rows.length)
-  const placeholder = t`Caută după nume sau CUI`
+  const reason = missingReason(count)
   const nothingNew = t`Lista nu a adus nimic nou în grup.`
 
   const say = (text: string) => setAnnouncement(withoutPersonalCodes(text))
 
-  const pick = (entity: EntitySearchNode) => {
+  const add = (entity: EntitySearchNode) => {
     const name = formatEntityDisplayName(entity.name, 'ro')
     const next = addPick(base, { cui: entity.cui, name: entity.name, place: placeOfNode(entity) })
     if (next !== base) onChange(next)
-    say(next !== base ? t`Am adăugat ${name}.` : inGroup.has(entity.cui) ? t`${name} este deja în grup.` : limitText(0))
-    fieldRef.current?.focus()
+    say(next !== base ? t`Am adăugat ${name}.` : limitText(0))
   }
 
-  // Caught before the shared field sees it; a paste that is no list goes on into the field.
-  const paste = (event: ClipboardEvent<HTMLDivElement>) => {
-    const list = parsePastedCuis(event.clipboardData.getData('text'))
-    if (list === null) return
-    event.preventDefault()
+  /** False for a text that is no list: it goes on into the field. */
+  const paste = (text: string) => {
+    const list = parsePastedCuis(text)
+    if (list === null) return false
     const next = addCodes(base, list)
     const added = next.members.length - base.members.length
     onChange(next)
     if (added === 0 && next.overflow === 0) setUnchangedByPaste(next)
-    const news =
-      added === 0
-        ? nothingNew
-        : plural(added, { one: 'Am adăugat # cod din listă.', few: 'Am adăugat # coduri din listă.', other: 'Am adăugat # de coduri din listă.' })
+    const news = added === 0 ? nothingNew : plural(added, { one: 'Am adăugat # cod din listă.', few: 'Am adăugat # coduri din listă.', other: 'Am adăugat # de coduri din listă.' })
     // Into a full group nothing went in for lack of room: the limit alone says why.
     say(next.overflow === 0 ? news : added === 0 ? limitText(next.overflow) : `${news} ${limitText(next.overflow)}`)
+    return true
   }
 
-  // A press on a result would take the focus to its link, and giving it back opens the old results again for a moment. The same for the
-  // field's own ✕: on a phone the focus coming back would scroll the page.
-  const keepFieldFocus = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target instanceof Element && event.target.closest('[role="listbox"], button')) event.preventDefault()
+  const takeOut = (cui: string, name: string) => {
+    // The unknown codes leave the draft here; the box goes on naming them, in the same words.
+    onChange(removeMember({ ...base, refused: leftOut }, cui))
+    say(t`Am scos ${name}.`)
   }
 
   const remove = (row: DraftRow, index: number) => {
     // The focus moves first, while the next ✕ is there to take it; the rows keep their keys, so it stays.
-    const buttons = listRef.current?.querySelectorAll('button')
+    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('[data-remove]')
     const next = buttons?.[index + 1]
     // The next ✕ takes the place of this one: with a scroll, a second tap in the same place would skip a row. The one before the last
     // is a row higher and may be off the screen: there the page follows the focus.
     if (next) next.focus({ preventScroll: true })
     else (buttons?.[index - 1] ?? fieldRef.current)?.focus()
-    // The unknown codes leave the draft here; the box goes on naming them, in the same words.
-    onChange(removeMember({ ...base, refused: leftOut }, row.cui))
-    say(t`Am scos ${rowName(row)}.`)
+    takeOut(row.cui, rowName(row))
   }
 
   const clear = () => {
@@ -138,7 +163,7 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
     putBackWantsFocus.current = true
     setCleared(base.members)
     onChange(clearMembers(base))
-    say(t`Am golit lista.`)
+    say(t`Am șters tot.`)
   }
 
   const focusPutBack = (button: HTMLButtonElement | null) => {
@@ -147,153 +172,77 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
     button.focus()
   }
 
+  /** For a control of the group that goes away as it is pressed: the focus stays at the group, not on the page. It was on the screen, so no scroll. */
+  const focusGroup = () => groupRef.current?.focus({ preventScroll: true })
+
   const putBack = (taken: readonly DraftMember[]) => {
-    listTitleRef.current?.focus()
+    focusGroup()
     setCleared(null)
     onChange(putBackMembers(base, taken))
     say(t`Am pus instituțiile înapoi.`)
   }
 
   const readNamesAgain = () => {
-    // The line and its button go as soon as the names are read again: the focus goes to the list, not to the page.
-    listTitleRef.current?.focus()
+    // The line and its button go as soon as the names are read again.
+    focusGroup()
     retry?.()
   }
 
   return (
-    <div className={cn(inSheet && 'flex min-h-0 flex-1 flex-col')}>
-      <div className={cn('space-y-6', inSheet && 'min-h-0 flex-1 overflow-y-auto px-4 py-4')}>
-        <div className="space-y-2">
-          <div onPasteCapture={paste} onMouseDown={keepFieldFocus}>
-            <EntitySearchInput
-              className="max-w-none scroll-mt-3 pt-0"
-              inputRef={fieldRef}
-              // The results end at the keyboard, so the field makes room for them. The sheet has it at its top already.
-              scrollToTopOnFocus={phone && !inSheet}
-              source={INSTITUTION_SEARCH}
-              placeholder={placeholder}
-              selectionBehavior="callback-only"
-              onSelect={pick}
-              renderResultTrailing={(entity) => (inGroup.has(entity.cui) ? <span className="whitespace-nowrap text-xs text-muted-foreground">{t`În grup`}</span> : null)}
-              // A press adds; it opens no page.
-              renderResultIcon={(entity) => (inGroup.has(entity.cui) ? <Check /> : <Plus />)}
-              wrapResultNames
-            />
-          </div>
-          <p className="text-sm text-muted-foreground">{draft === unchangedByPaste ? nothingNew : t`Poți lipi și o listă de CUI-uri.`}</p>
+    <div className={classes.root}>
+      <div className={cn('min-w-0', classes.search)}>
+        {intro}
+        <InstitutionPicker
+          chosen={new Set(rows.map((row) => row.cui))}
+          inputRef={fieldRef}
+          onAdd={add}
+          onRemove={(entity) => takeOut(entity.cui, formatEntityDisplayName(entity.name, 'ro'))}
+          onPasteText={paste}
+          portalContainer={portalContainer}
+          autoFocus={autoFocus}
+          // The results end at the keyboard, so the field makes room for them. The window has it at its top already.
+          scrollToTopOnFocus={phone && onPage}
+          groupBesideFrom={classes.groupBesideFrom}
+        />
+        <div className={classes.notices}>
+          <p className="mt-3 text-sm text-muted-foreground">{draft === unchangedByPaste ? nothingNew : t`Poți lipi și o listă de CUI-uri.`}</p>
+          <LeftOut codes={leftOut} />
+          {full || draft.overflow > 0 ? <p className="mt-3 text-sm text-muted-foreground">{limitText(draft.overflow)}</p> : null}
         </div>
-
-        <GroupLeftOutNotice unknownCuis={leftOut.map(withoutPersonalCodes)} />
-        {full || draft.overflow > 0 ? <p className="text-sm text-muted-foreground">{limitText(draft.overflow)}</p> : null}
-
-        <section aria-labelledby={listTitleId}>
-          <div className="flex min-h-11 flex-wrap items-center gap-x-3 sm:min-h-8">
-            <ListTitle
-              ref={listTitleRef}
-              id={listTitleId}
-              tabIndex={-1}
-              className="rounded-sm text-base font-bold tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            >
-              {t`Instituțiile din grup`}
-            </ListTitle>
-            {/* On a phone's page the bar at the bottom says it; here it would push „Golește" to a second line. */}
-            {rows.length > 0 ? <span className={cn('text-sm text-muted-foreground tabular-nums', !inSheet && 'max-md:hidden')}>{countLabel(rows.length)}</span> : null}
-            {rows.length > 1 ? (
-              // On a phone 44 px wide in English too. The extra goes to the right, to the edge of the ✕ column, so the text and the row stay as they are.
-              <button
-                type="button"
-                onClick={clear}
-                aria-label={t`Golește lista`}
-                className={cn(QUIET_BUTTON, !inSheet && ABOVE_BAR, 'ml-auto max-sm:-mr-2 max-sm:min-w-11 max-sm:justify-end max-sm:pr-2')}
-              >
-                {t`Golește`}
-              </button>
-            ) : null}
-          </div>
-          {retry === null ? null : (
-            <p role="status" className="py-1 text-sm text-muted-foreground">
-              {t`Numele nu s-au putut citi.`}{' '}
-              <button type="button" onClick={readNamesAgain} className={cn(QUIET_BUTTON, !inSheet && ABOVE_BAR, 'underline')}>
-                {t`Încearcă din nou`}
-              </button>
-            </p>
-          )}
-          {rows.length === 0 && cleared !== null ? (
-            <p className="flex flex-wrap items-center gap-x-2 border-t border-border/40 py-1 text-sm text-muted-foreground sm:py-4">
-              {t`Am golit lista.`}
-              <button ref={focusPutBack} type="button" onClick={() => putBack(cleared)} className={cn(QUIET_BUTTON, !inSheet && ABOVE_BAR, 'underline')}>
-                {t`Pune-le înapoi`}
-              </button>
-            </p>
-          ) : rows.length === 0 ? (
-            <p className="border-t border-border/40 py-4 text-sm text-muted-foreground">{t`Nicio instituție aleasă încă.`}</p>
-          ) : (
-            <ul ref={listRef} className="divide-y divide-border/40 border-t border-border/40">
-              {rows.map((row, index) => (
-                <li key={row.cui} className="flex items-center gap-2 py-1.5">
-                  <div className="min-w-0 flex-1" aria-busy={row.reading}>
-                    {row.name !== null ? (
-                      <p className="break-words text-sm font-semibold leading-snug">{rowName(row)}</p>
-                    ) : row.reading ? (
-                      <Skeleton className="my-0.5 h-3.5 w-1/2" />
-                    ) : null}
-                    <p className="text-xs leading-5 text-muted-foreground tabular-nums">
-                      CUI {row.cui}
-                      {row.place === null || row.place.county === null ? null : ` · ${formatEntityDisplayName(row.place.county, 'ro')}`}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => remove(row, index)}
-                    aria-label={t`Scoate ${rowName(row)}`}
-                    className={cn(
-                      '-mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:size-9',
-                      !inSheet && ABOVE_BAR,
-                    )}
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <div className="space-y-2">
-          <Label htmlFor={nameId} className="block">{t`Numele grupului (opțional)`}</Label>
-          <Input
-            id={nameId}
-            value={draft.name}
-            maxLength={MAX_GROUP_NAME_LENGTH}
-            autoComplete="off"
-            placeholder={automaticTitle(rows.length < 2 ? 0 : rows.length)}
-            onChange={(event) => onChange(renameDraft(draft, event.target.value))}
-            className={cn('h-11 sm:h-10', !inSheet && ABOVE_BAR)}
-          />
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          'flex items-center justify-between gap-3',
-          inSheet
-            ? 'border-t px-4 pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] pt-3'
-            : // In the flow and sticky, so it never covers the last row. On a phone it reaches the bottom of the screen: the empty strip at its
-              // foot is where the site's own bar comes and goes (`MobileBottomDock`), so no row shows there in either state.
-              'sticky bottom-0 z-10 -mx-5 mt-6 rounded-b-[20px] border-t bg-background px-5 pb-[calc(env(safe-area-inset-bottom)_+_5.25rem)] pt-2.5 sm:-mx-6 sm:px-6 md:static md:mx-0 md:flex-row-reverse md:justify-end md:rounded-none md:border-0 md:bg-transparent md:p-0',
-        )}
-      >
-        {/* A phone's sheet keeps room for the reason's three lines (English at 360 px), so the foot stays as high when it goes. */}
-        <p className={cn('min-w-0 text-xs leading-4 text-muted-foreground md:text-sm', inSheet && 'max-sm:flex max-sm:min-h-12 max-sm:items-center')}>
-          {/* On a phone's sheet the two buttons leave it no room; the list's heading has it. */}
-          <span className={cn('block whitespace-nowrap text-sm font-semibold leading-5 text-foreground tabular-nums', inSheet ? 'max-sm:hidden' : 'md:hidden')}>{countLabel(rows.length)}</span>
-          {reason}
+        <p data-testid="group-editor-news" aria-live="polite" className="sr-only">
+          {announcement}
         </p>
-        <div className="flex shrink-0 items-center gap-2">{children}</div>
       </div>
-      <p aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
+
+      <GroupPanel
+        rows={rows}
+        name={draft.name}
+        onRename={(name) => onChange(renameDraft(draft, name))}
+        onRemove={remove}
+        onClear={clear}
+        onPutBack={cleared === null ? null : () => putBack(cleared)}
+        onReadNames={retry === null ? null : readNamesAgain}
+        onFill={() => fieldRef.current?.focus()}
+        regionRef={groupRef}
+        listRef={listRef}
+        putBackRef={focusPutBack}
+        className={cn(ABOVE_BAR, classes.panel)}
+        listClassName={classes.list}
+        // Once at every width: from two institutions on, the bar at the bottom of a phone's page says it.
+        countClassName={onPage && reason === null ? 'max-md:hidden' : undefined}
+        footClassName={cn('flex items-center justify-between gap-3', classes.foot)}
+      >
+        {onPage ? (
+          <p className={cn('min-w-0 text-sm tabular-nums md:hidden', reason === null ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+            {reason ?? plural(count, { one: '# instituție', few: '# instituții', other: '# de instituții' })}
+          </p>
+        ) : (
+          // Two buttons leave no room for the count, which is in the group's caption. Room for three lines of the reason (English at 360 px),
+          // so the bar stays as high when it goes.
+          <p className="flex min-h-12 min-w-0 items-center text-xs leading-4 text-muted-foreground md:hidden">{reason}</p>
+        )}
+        <div className="flex shrink-0 items-center gap-2 md:w-full md:justify-end">{children}</div>
+      </GroupPanel>
     </div>
   )
 }
