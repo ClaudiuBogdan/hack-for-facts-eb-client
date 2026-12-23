@@ -666,8 +666,8 @@ from the live API through a generated snapshot (first `hub.data.json`, since
 
 Data rules the hub keeps:
 
-- **The reference year is the last whole year of the capture** (2025: the
-  Portal's newest modification is 22 June 2026). Its cases are counted by
+- **The reference year is the last whole year of the capture** (the year
+  before the Portal's newest modification: 2025). Its cases are counted by
   their source date („dosare cu data din 2025"), never called new filings.
 - **One matter, one row:** the ÎCCJ's raw labels are merged into the Portal's
   codes by name.
@@ -679,10 +679,11 @@ Data rules the hub keeps:
   residents (INS, 1 January 2025), the country on the same basis; computed by
   Transparenta.eu and labelled so; a case is judged where the court is
   competent, not where its parties live.
-- **Decisions:** ECHR judgments only, one per ECLI; CCR and CNSC counted as
-  „preluate" (captured), never as the bodies' totals.
-- One source line with the caveats behind one amber marker (four notes:
-  source date, partial capture, frozen capture, privacy).
+- **Decisions:** ECHR judgments only, one per ECLI; CCR counted as
+  „preluate" (captured), never as the body's total.
+- One source line with the caveats behind one amber marker (five notes:
+  source date, partial capture, the days the figures were read, the High Court
+  archive's stopped capture, privacy).
 
 The prototype is now an adapter over the live components (§14): `registru`
 renders the live front door with its choices in local state; `drum` and
@@ -712,11 +713,22 @@ through `translatorFor`).
 
 **Decisions.**
 
-- **The front door reads a snapshot.** The portal's capture stopped in June
-  2026, and its figures take some forty aggregate reads (the ECHR series pages
-  through 7,350 rows), so `scripts/generate-justice-hub-snapshot.mjs` reads
-  them once into `hub-snapshot.ts`, dated in the source line. Rerun it when
-  the capture resumes. The court and case pages read live.
+- **The front door reads a snapshot.** Its figures take some forty aggregate
+  reads, so `scripts/generate-justice-hub-snapshot.mjs` reads them once into
+  `hub-snapshot.ts`. The analysis, court and case pages read live.
+  - The portal's capture runs every day again (December 2026; the High Court
+    archive's is still stopped), so the snapshot ages: the page says the day it
+    runs to beside the number of cases and in the source line.
+  - The owner's choice (22 December 2026): refresh every court figure together,
+    not the total alone, which would stand a million cases above the charts
+    under it.
+  - Rerun the script against production, not while it loads the day's cases,
+    and in the first days of each year (the years a reader can choose come from
+    it). The ECHR and CCR series stay as last read: past a list's first page
+    the API asks for a sign-in. The page says their day beside the ECHR figure
+    and under each chart; the ECHR's lacks what was loaded since (JUST-002).
+  - The CNSC series was taken off the same day: its months were those of
+    registration, not of decisions, and the API withholds the source.
 - **The court page opens on the front door's year** (the capture's last
   whole year, 2025); the year list offers the whole years of the capture and
   its last part-year, never the partial ones before 2023. Its stages are the

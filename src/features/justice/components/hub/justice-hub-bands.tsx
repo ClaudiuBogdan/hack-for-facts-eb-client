@@ -17,7 +17,6 @@ import {
   echrJudgmentsTotal,
   filledYears,
   firstCaseYear,
-  firstWholeYear,
   hubYearBars,
   judecatoriiPerThousand,
   levelCount,
@@ -32,6 +31,7 @@ import {
 import { ECHR_FIRST_WHOLE_YEAR, ECHR_HUDOC_JUDGMENTS_BEFORE_WHOLE } from '../../lib/echr-model'
 import { ECHR_NEWEST, ECHR_REFERENCE_YEAR } from '../../lib/echr-years'
 import type { JusticeHubSnapshot } from '../../lib/hub-snapshot-types'
+import { JUSTICE_FIRST_WHOLE_YEAR } from '../../lib/hub-years'
 import { countText, dayText, millionsText, monthText, percentText, rateText } from '../../lib/judicial-format'
 import { caseCategoryLabel, courtLevelGenitive, courtLevelLabel, courtLevelPlural, courtName, stageLabel } from '../../lib/judicial-labels'
 import { STAGE_KEYS, type StageKey } from '../../lib/judicial-model'
@@ -65,7 +65,7 @@ export function JusticeHubFigures({ snapshot }: { readonly snapshot: JusticeHubS
       digits: 2,
       unit: t`mil.`,
       label: <Trans>Dosare cu data din {year}</Trans>,
-      note: <Trans>{millionsText(snapshot.cases.total)} de dosare în total, cu arhiva ÎCCJ</Trans>,
+      note: <Trans>{millionsText(snapshot.cases.total)} în total la {dayText(snapshot.asOf.portalModifiedAt)}, cu arhiva ÎCCJ</Trans>,
       link: bandLink('timp'),
     },
     {
@@ -90,7 +90,7 @@ export function JusticeHubFigures({ snapshot }: { readonly snapshot: JusticeHubS
       value: echr,
       digits: 0,
       label: <Trans>Hotărâri CEDO în cauze cu România</Trans>,
-      note: <Trans>din {echrFrom}, una pentru fiecare hotărâre</Trans>,
+      note: <Trans>din {echrFrom}, citite pe {dayText(snapshot.decisions.readAt)}</Trans>,
       link: bandLink('decizii'),
     },
   ]
@@ -209,7 +209,7 @@ export function JusticeLevelsBand({ snapshot }: { readonly snapshot: JusticeHubS
         lede={
           <Trans>
             {percentText(fondAtFirst)} dintre dosarele din {snapshot.year} sunt judecate în fond la judecătorii. Apelurile ajung mai ales la tribunale,
-            recursurile la curțile de apel și la Înalta Curte.
+            recursurile, la curțile de apel.
           </Trans>
         }
       />
@@ -342,7 +342,7 @@ export function JusticeYearsBand({ snapshot }: { readonly snapshot: JusticeHubSn
             title={<Trans>Dosarele, an de an</Trans>}
             lede={
               <Trans>
-                Preluarea portalului e densă din {firstWholeYear(snapshot)}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii
+                Preluarea portalului e densă din {JUSTICE_FIRST_WHOLE_YEAR}, dar nicio numărătoare independentă nu arată că vreun an e complet. Anii
                 dinainte au doar dosarele modificate mai târziu, o parte necunoscută din fiecare an, iar ultimul an se oprește în{' '}
                 {monthText(lastMonth, 'long')} (arhiva Înaltei Curți, în {monthText(archiveMonth, 'long')}). Arhiva, numărată și ea, e parțială în fiecare
                 an și mai plină în anii recenți.
@@ -474,26 +474,26 @@ export function JusticeDecisionsBand({ snapshot }: { readonly snapshot: JusticeH
   const echr = sortedSeries(snapshot.decisions.echrJudgments)
   // CCR's captured decisions are dense from 2013; the one earlier captured decision keeps its year, the years between drawn empty.
   const ccr = filledYears(sortedSeries(snapshot.decisions.ccrByYear))
-  const cnsc = sortedSeries(snapshot.decisions.cnscByMonth)
-  const cnscFrom = cnsc[0]
   return (
     <HomeBand id="decizii" labelledBy="justice-hub-decisions-title">
       <HubSectionHead
         titleId="justice-hub-decisions-title"
-        title={<Trans>Alte instanțe și autorități</Trans>}
+        title={<Trans>Alte instanțe</Trans>}
         lede={
-          <Trans>
-            Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a
-            Contestațiilor din achiziții.
-          </Trans>
+          <Trans>Hotărârile Curții Europene a Drepturilor Omului în cauze cu România și deciziile Curții Constituționale.</Trans>
         }
       />
-      <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-8">
+      <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-8">
         <SeriesBars
           title={<Trans>Hotărâri CEDO, pe ani</Trans>}
           series={echr}
           label={(key) => key}
-          caveat={<Trans>Doar hotărârile, câte una (nu și traducerea), fără deciziile de admisibilitate și comunicări.</Trans>}
+          caveat={
+            <Trans>
+              Hotărârile din {echr[0]?.key ?? ''} încoace, citite pe {dayText(snapshot.decisions.readAt)}, câte una (nu și traducerea), fără deciziile de admisibilitate și
+              comunicări.
+            </Trans>
+          }
           states={echrStates(echr)}
           more={
             <Link to="/justice/echr" className={SHOW_MORE_CLASS}>
@@ -506,19 +506,7 @@ export function JusticeDecisionsBand({ snapshot }: { readonly snapshot: JusticeH
           title={<Trans>Decizii CCR preluate, pe ani</Trans>}
           series={ccr}
           label={(key) => key}
-          caveat={<Trans>Doar deciziile preluate până acum, nu toate deciziile Curții; fără dată, doar anul.</Trans>}
-        />
-        <SeriesBars
-          title={<Trans>Decizii CNSC preluate, pe luni</Trans>}
-          series={cnsc}
-          label={(key) => monthText(key)}
-          caveat={
-            cnscFrom ? (
-              <Trans>
-                Doar o parte din decizii, din {monthText(cnscFrom.key, 'long')}; firmele și instituțiile din ele sunt legate de CUI-uri încă nevalidate.
-              </Trans>
-            ) : null
-          }
+          caveat={<Trans>Doar deciziile preluate până la {dayText(snapshot.decisions.readAt)}, nu toate deciziile Curții; fără dată, doar anul.</Trans>}
         />
       </div>
     </HomeBand>

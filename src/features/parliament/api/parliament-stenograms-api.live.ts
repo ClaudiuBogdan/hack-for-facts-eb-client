@@ -59,12 +59,14 @@ const refusedByName = new Set<string>()
 
 /**
  * A read of the ranked search. The site can be newer than its API: one that does not know the search refuses the
- * document by name, which to the reader is the search being off (`SEARCH_UNAVAILABLE`), not a list that failed.
+ * document by name, which to the reader is the search being off (`SEARCH_UNAVAILABLE`), not a list that failed. An API
+ * that has the search and does not offer it answers that code itself: expected, so no alert, and asked again for new
+ * words, so that the search works here as soon as the API offers it.
  */
 async function askSearch(query: string, variables: Record<string, unknown>, options: Parameters<typeof graphqlQuery>[2]): Promise<unknown> {
   if (refusedByName.has(query)) throw searchUnavailable('This API has no ranked search')
   try {
-    return await graphqlQuery<unknown>(query, variables, options)
+    return await graphqlQuery<unknown>(query, variables, { ...options, expectedErrorCodes: ['SEARCH_UNAVAILABLE'] })
   } catch (error) {
     const byName = error instanceof GraphQLRequestError && error.graphQLErrors.some(({ message }) => /^(Cannot query field|Unknown (type|argument)) "/.test(message))
     if (!byName) throw error

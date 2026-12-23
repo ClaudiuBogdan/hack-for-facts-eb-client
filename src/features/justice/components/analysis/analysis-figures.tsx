@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand } from '@/features/statistics/components/hub/hub-figures'
-import { useAnalysisFigures } from '../../hooks/use-justice-analysis'
+import { useAnalysisFigures, useSourceDates } from '../../hooks/use-justice-analysis'
 import type { Question } from '../../lib/analysis-model'
 import { analysisFacts } from './analysis-view'
 
@@ -11,6 +11,7 @@ import { analysisFacts } from './analysis-view'
 export function AnalysisFigures({ question }: { readonly question: Question }) {
   const { i18n } = useLingui()
   const figures = useAnalysisFigures(question)
+  const dates = useSourceDates()
   return (
     <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
       <RuledFrame>
@@ -21,7 +22,7 @@ export function AnalysisFigures({ question }: { readonly question: Question }) {
         ) : !figures.data ? (
           <div className="h-32 animate-pulse" aria-hidden="true" />
         ) : (
-          <HubFiguresBand facts={analysisFacts(question, figures.data)} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+          <HubFiguresBand facts={analysisFacts(question, figures.data, dates)} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
         )}
       </RuledFrame>
     </section>

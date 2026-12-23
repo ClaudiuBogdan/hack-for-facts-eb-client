@@ -4,8 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { analysisSeedFixture } from '../../fixtures/judicial-fixtures'
-import { AnalysisSeedContext, analysisSeedMap } from '../../hooks/use-justice-analysis'
+import { AnalysisSeedContext, analysisSeedMap, SourceDatesSeedContext } from '../../hooks/use-justice-analysis'
 import { DEFAULT_QUESTION, type Question } from '../../lib/analysis-model'
+import type { SourceDates } from '../../lib/analysis-notes'
+import { caseloadKey, yearsPlan, type AnalysisSeed } from '../../lib/analysis-plans'
 import { JusticeAnalysis } from './justice-analysis-page'
 
 /**
@@ -33,16 +35,21 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('../../api/judicial-analysis-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/judicial-analysis-api')>()),
   fetchCaseload: vi.fn(() => new Promise(() => undefined)),
+  fetchSourceDates: vi.fn(() => new Promise(() => undefined)),
 }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
 const seeds = analysisSeedMap(analysisSeedFixture())
 
-const render = (question: Question) =>
+const DATES: SourceDates = { portal: '2026-12-21T21:36:47.997Z', iccj: '2026-07-24' }
+
+const render = (question: Question, dates: SourceDates | null = DATES, seed: AnalysisSeed = []) =>
   renderToStaticMarkup(
     <QueryClientProvider client={createTestQueryClient()}>
-      <AnalysisSeedContext value={seeds}>
-        <JusticeAnalysis question={question} onChange={() => undefined} />
+      <AnalysisSeedContext value={new Map([...seeds, ...analysisSeedMap(seed)])}>
+        <SourceDatesSeedContext value={dates}>
+          <JusticeAnalysis question={question} onChange={() => undefined} />
+        </SourceDatesSeedContext>
       </AnalysisSeedContext>
     </QueryClientProvider>,
   )
@@ -92,6 +99,33 @@ describe('the justice analysis page', () => {
     ])
     expect(html).toContain('href="/justice/courts/TribunalulBUCURESTI?an=2025"')
     expect(page).toContain('Primele 100')
+  })
+
+  it('dates its figures by what the API holds now, at the head, on the years and at the source', () => {
+    const page = text(render({ ...DEFAULT_QUESTION, year: 2026 }))
+    inOrder(page, [
+      'Date până la 21 decembrie 2026 (Înalta Curte: 24 iulie 2026)',
+      '2026 (până în decembrie; ÎCCJ: iulie)',
+      'înainte de 2023: preluare parțială; 2026: până în decembrie; ÎCCJ: iulie',
+      'date până la 21 decembrie 2026 (arhiva ÎCCJ: 24 iulie 2026)',
+    ])
+    expect(page).not.toContain('iunie')
+  })
+
+  it('names under the years the one still running in the question’s source, of those it draws', () => {
+    // The archive stopped in July: 2026 stays its part-year after New Year. For the portal it is over, and 2027 is not drawn.
+    const next: SourceDates = { portal: '2027-01-02T20:00:00.000Z', iccj: DATES.iccj }
+    const years = (question: Question) => yearsPlan(question).reads.map((read) => ({ key: caseloadKey(read), data: { total: 9, groups: [{ key: '2026', count: 9 }] } }))
+    const caption = (question: Question) => /înainte de 2023: preluare parțială(?:; [^<]*)?/u.exec(render(question, next, years(question)).replace(/<!-- -->/g, '').replace(/\s+/g, ' '))?.[0].trim()
+    expect(caption({ ...DEFAULT_QUESTION, levels: ['inalta_curte'] })).toBe('înainte de 2023: preluare parțială; 2026: până în iulie')
+    expect(caption(DEFAULT_QUESTION)).toBe('înainte de 2023: preluare parțială')
+  })
+
+  it('leaves the date out while it is not read, and keeps the answer', () => {
+    const page = text(render(DEFAULT_QUESTION, null))
+    expect(page).toContain('Toate 1.677.596')
+    expect(page).toContain('înainte de 2023: preluare parțială')
+    expect(page).not.toMatch(/[Dd]ate până la|până în/u)
   })
 
   it('asks of a partial year: the long years band reads the year above its scroller (JC26-UI-01)', () => {

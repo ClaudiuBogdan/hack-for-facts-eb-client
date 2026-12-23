@@ -180,7 +180,7 @@ describe("entity-config-clipboard", () => {
       "Campaign Key\tEntity CUI\tEntity Name\tUsers Configured\tbudgetPublicationDate\tofficialBudgetUrl\tpublic_debate.date\tpublic_debate.time\tpublic_debate.location\tpublic_debate.online_participation_link\tpublic_debate.announcement_link\tpublic_debate.description\tUpdated At\tUpdated By\tUser ID\n"
         + "funky\t14756536\tMUNICIPIUL TIMISOARA\t10\tFALSE\n"
         + "funky\t15226406\tCOMUNA BARAGANU\t2\tFALSE\n"
-        + "funky\t2540813\tMUNICIPIUL RAMNICU VALCEA\t4\tTRUE\t2026-04-14\thttps://primariavl.ro/consiliul-local/dezbateri-vl/10856-proiect-de-buget-al-municipiului-ramnicului-valcea-pe-anul-2026\t\t\t\t\t2026-04-23T13:24:50.979Z\tuser_34QaVGwRWxrn8ScB9adgz3FOSTa\n",
+        + "funky\t2540813\tMUNICIPIUL RAMNICU VALCEA\t4\tTRUE\t2026-04-14\thttps://primariavl.ro/consiliul-local/dezbateri-vl/10856-proiect-de-buget-al-municipiului-ramnicului-valcea-pe-anul-2026\t\t\t\t\t2026-04-23T13:24:50.979Z\tuser_exampleAdministrator0001\n",
     );
 
     expect(parsed.issues).toEqual([]);
@@ -204,7 +204,7 @@ describe("entity-config-clipboard", () => {
   it("normalizes single-digit public debate hours from exported rows", () => {
     const parsed = parseCampaignAdminEntityConfigClipboard(
       "Campaign Key\tEntity CUI\tEntity Name\tUsers Configured\tbudgetPublicationDate\tofficialBudgetUrl\tpublic_debate.date\tpublic_debate.time\tpublic_debate.location\tpublic_debate.online_participation_link\tpublic_debate.announcement_link\tpublic_debate.description\tUpdated At\tUpdated By\tUser ID\n"
-        + "funky\t2612790\tMUNICIPIUL PIATRA-NEAMT\t2\tTRUE\t\t\t2026-04-24\t8:30\tSala de sedinte a Primariei Piatra-Neamt - str. Stefan cel Mare nr. 6-8\thttps://meet.google.com/ctb-xbcx-fcn\thttps://www.primariapn.ro/dezbateri/-/asset_publisher/d8F7ynMHzZPK/event/id/5926595\t\t2026-04-22T18:48:05.493Z\tuser_34QaVGwRWxrn8ScB9adgz3FOSTa\n",
+        + "funky\t2612790\tMUNICIPIUL PIATRA-NEAMT\t2\tTRUE\t\t\t2026-04-24\t8:30\tSala de sedinte a Primariei Piatra-Neamt - str. Stefan cel Mare nr. 6-8\thttps://meet.google.com/ctb-xbcx-fcn\thttps://www.primariapn.ro/dezbateri/-/asset_publisher/d8F7ynMHzZPK/event/id/5926595\t\t2026-04-22T18:48:05.493Z\tuser_exampleAdministrator0001\n",
     );
 
     expect(parsed.issues).toEqual([]);

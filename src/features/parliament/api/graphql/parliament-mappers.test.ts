@@ -47,7 +47,7 @@ const abrudean: RawParliamentMember = {
   fullName: "Abrudean Mircea",
   groupName: "PNL",
   constituencyName: "CLUJ",
-  birthDate: "1984-07-23",
+  birthDate: "1980-02-03",
 };
 
 describe("mapGroup", () => {

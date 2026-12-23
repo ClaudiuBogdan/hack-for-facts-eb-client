@@ -29,7 +29,6 @@ import { buildFinancialMapGroups, financialMapGroupKey, matchesFinancialMapGroup
 import { useOptionalUser } from '@/lib/auth';
 import { useMapPopulationSeries } from './useMapPopulationSeries';
 
-const DRAFT_SIZE_WARNING_THRESHOLD = 1800;
 const isBrowser = typeof window !== 'undefined';
 
 interface UseAdvancedMapAnalyticsSeriesDataParams {
@@ -41,7 +40,6 @@ interface UseAdvancedMapAnalyticsSeriesDataParams {
   activeSeriesId?: string;
   defaultCurrency: Currency;
   defaultInflationAdjusted: boolean;
-  serializedDraftLength?: number;
   enabled?: boolean;
   valueFilterRules?: AdvancedMapAnalyticsValueFilterRule[];
   localValuesBySeriesId?: MapSeriesVectorCache;
@@ -304,14 +302,6 @@ export function useAdvancedMapAnalyticsSeriesData(
       groupWorkspaces: params.groupWorkspaces ?? [],
     });
 
-    if ((params.serializedDraftLength ?? 0) > DRAFT_SIZE_WARNING_THRESHOLD) {
-      warnings.push({
-        type: 'url_budget',
-        message: `Draft state is large (${params.serializedDraftLength} characters).` +
-          ' Consider reducing the number of series/filters.',
-      });
-    }
-
     return {
       valuesBySeriesId: valueFilterResult.valuesBySeriesId,
       unfilteredValuesBySeriesId: calculationResult.valuesBySeriesId,
@@ -337,7 +327,6 @@ export function useAdvancedMapAnalyticsSeriesData(
     params.valueFilterRules,
     relevantWarningSeriesIds,
     resolvedActiveSeriesId,
-    params.serializedDraftLength,
   ]);
 
   return {

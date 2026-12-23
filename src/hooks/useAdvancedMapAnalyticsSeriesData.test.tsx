@@ -92,7 +92,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           activeSeriesId,
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 100,
         }),
       {
         wrapper,
@@ -278,7 +277,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           activeSeriesId: baseSeries.id,
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 100,
         }),
       {
         wrapper,
@@ -301,36 +299,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
     expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(1);
   });
 
-  it('emits URL budget warning when search payload is too large', async () => {
-    const baseSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
-
-    fetchGroupedSeriesDataMock.mockResolvedValue(
-      makeGroupedResponse({
-        series: [{ id: baseSeries.id, unit: 'RON' }],
-        rows: [{ series_id: baseSeries.id, siruta_code: '1001', value: 10 }],
-      })
-    );
-
-    const wrapper = createWrapper();
-    const { result } = renderHook(
-      () =>
-        useAdvancedMapAnalyticsSeriesData({
-          series: [baseSeries],
-          activeSeriesId: baseSeries.id,
-          defaultCurrency: 'RON',
-          defaultInflationAdjusted: false,
-          serializedDraftLength: 2200,
-        }),
-      { wrapper }
-    );
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(result.current.warnings.some((warning) => warning.type === 'url_budget')).toBe(true);
-  });
-
   it('does not fetch when hook is disabled', async () => {
     const baseSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
 
@@ -349,7 +317,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           activeSeriesId: baseSeries.id,
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 120,
           enabled: false,
         }),
       { wrapper }
@@ -380,7 +347,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           activeSeriesId: baseSeries.id,
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 120,
           enabled,
         }),
       {
@@ -437,7 +403,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           activeSeriesId: insSeries.id,
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 100,
         }),
       { wrapper }
     );
@@ -476,7 +441,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           activeSeriesId: insSeries.id,
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 100,
         }),
       { wrapper }
     );
@@ -510,7 +474,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           activeSeriesId: insSeries.id,
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 100,
         }),
       { wrapper }
     );
@@ -793,7 +756,6 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
           valueFilterRules: [rule],
           defaultCurrency: 'RON',
           defaultInflationAdjusted: false,
-          serializedDraftLength: 100,
         }),
       { wrapper }
     );

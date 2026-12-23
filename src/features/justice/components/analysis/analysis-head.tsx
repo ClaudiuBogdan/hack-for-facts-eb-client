@@ -6,6 +6,7 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { cn } from '@/lib/utils'
+import { useSourceDates } from '../../hooks/use-justice-analysis'
 import { filterCount, sourceOf, toggled, type LevelKey, type Question } from '../../lib/analysis-model'
 import { freshnessText } from '../../lib/analysis-notes'
 import { headlineOf, headlineText, unsaidChips, type PhraseRole } from '../../lib/analysis-text'
@@ -89,7 +90,8 @@ function Headline({ question, onChange, onFilters }: { readonly question: Questi
 export function AnalysisHead({ question, onChange, onFilters }: { readonly question: Question; readonly onChange: Change; readonly onFilters: (opener: HTMLElement) => void }) {
   const chips = unsaidChips(question)
   const count = filterCount(question)
-  const fresh = freshnessText(sourceOf(question))
+  const source = sourceOf(question)
+  const fresh = freshnessText(source, useSourceDates())
   return (
     <section className="relative border-b" aria-labelledby="justice-analysis-title">
       <TwoLayerLattice idPrefix="justice-analysis-head" />
@@ -107,14 +109,15 @@ export function AnalysisHead({ question, onChange, onFilters }: { readonly quest
             </span>
           </MonoLabel>
           <div className="flex items-center gap-4">
-            <span className="hidden text-xs text-muted-foreground sm:inline">{fresh}</span>
+            {fresh ? <span className="hidden text-xs text-muted-foreground sm:inline">{fresh}</span> : null}
             <span className="flex items-center gap-2">
               <MonoLabel className="sr-only text-muted-foreground sm:not-sr-only">{t`Anul`}</MonoLabel>
               <YearMenu question={question} onChange={onChange} />
             </span>
           </div>
         </div>
-        <p className="mt-2 text-right text-xs text-muted-foreground sm:hidden">{fresh}</p>
+        {/* Its room stays while the date is read (two sources' dates take two lines), so the headline under it does not move. */}
+        <p className={cn('mt-2 text-right text-xs text-muted-foreground sm:hidden', source === 'both' ? 'min-h-8' : 'min-h-4')}>{fresh}</p>
         <Headline question={question} onChange={onChange} onFilters={onFilters} />
         {chips.length > 0 ? (
           <ul className="mt-4 flex flex-wrap gap-2" aria-label={t`Filtre aplicate`}>
