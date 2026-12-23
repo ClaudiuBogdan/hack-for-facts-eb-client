@@ -533,9 +533,9 @@ export const DA_FIXTURES: Readonly<Record<string, RawDaFixture>> = {
     "displayName": "ASOCIATIA DE DEZVOLTARE INTERCOMUNITARA IPATELE-DRAGUSENI"
    },
    "supplier": {
-    "cui": "37443554",
-    "name": "CABINET DE EXPERTIZA CONTABILA POPA IOANA ANDA",
-    "displayName": "CABINET DE EXPERTIZA CONTABILA POPA IOANA ANDA"
+    "cui": "10000001",
+    "name": "CABINET DE EXPERTIZA CONTABILA EXEMPLU",
+    "displayName": "CABINET DE EXPERTIZA CONTABILA EXEMPLU"
    },
    "cpvCode": "79211000",
    "cpvDivisionCode": "79",
@@ -672,7 +672,7 @@ export const DA_FIXTURES: Readonly<Record<string, RawDaFixture>> = {
    },
    "detail": {
     "description": "Produs refrigerat.Termen de garantie 7 zile.\nEMITEREA FACTURILOR SI/SAU A E-FACTURILOR  PRIN IMPLEMENTAREA PREVEDERILOR OUG 138/2024 PRIN EMITEREA ACESTORA CU MENTIONAREA CODURILOR CPV CORESPUNZATOARE ACHIZITIEI\nTRANSPORT ASIGURAT SI SUPORTAT DE FURNIZOR",
-    "deliveryCondition": "GPPNR16- STR DR CZAKO JOZSEF NR 2, TG MURES; \nPERS DE CONTACT : ADMINISTRATOR LAZAR GIULIA- 0724294173",
+    "deliveryCondition": "GPPNR16- STR DR CZAKO JOZSEF NR 2, TG MURES; \nPERS DE CONTACT : NUME EXEMPLU- 0700000000",
     "paymentCondition": "PLATA ROFACTURII LA TERMEN 30 ZILE CU OP PRIN TREZORERIA TG MURES",
     "contractTypeText": "Furnizare",
     "isEuFunded": false,

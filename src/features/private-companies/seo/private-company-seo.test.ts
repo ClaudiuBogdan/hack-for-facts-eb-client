@@ -34,7 +34,7 @@ const PETROM: CompanySeoSnapshot = {
 }
 
 const SOLE_TRADER: CompanySeoSnapshot = {
-  cui: '33741620',
+  cui: '10000000',
   name: 'Ion Popescu PFA',
   legalName: 'POPESCU ION PERSOANA FIZICA AUTORIZATA',
   open: false,
@@ -158,7 +158,7 @@ describe('the closed company head (PRIV-GC4D)', () => {
   const head = buildPrivateCompanyRouteHead({ seo: SOLE_TRADER, locale: 'ro', siteUrl: SITE, search: {} })
 
   it('titles the page without the name', () => {
-    expect(titleOf(head)).toBe('Profil firmă — CUI 33741620 — Transparenta.eu')
+    expect(titleOf(head)).toBe('Profil firmă — CUI 10000000 — Transparenta.eu')
   })
 
   it('carries no name, figure or place anywhere in the head', () => {
@@ -190,6 +190,6 @@ describe('buildPrivateCompanyDocumentTitle', () => {
 
   it('is the same for the head and the browser tab', () => {
     expect(buildPrivateCompanyDocumentTitle({ cui: '1590082', name: 'OMV Petrom SA', open: true }, translate)).toBe('OMV Petrom SA — CUI 1590082 — Transparenta.eu')
-    expect(buildPrivateCompanyDocumentTitle({ cui: '33741620', name: 'Ion Popescu PFA', open: false }, translate)).toBe('Profil firmă — CUI 33741620 — Transparenta.eu')
+    expect(buildPrivateCompanyDocumentTitle({ cui: '10000000', name: 'Ion Popescu PFA', open: false }, translate)).toBe('Profil firmă — CUI 10000000 — Transparenta.eu')
   })
 })

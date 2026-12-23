@@ -4,7 +4,6 @@ import {
   flattenPnrrProjectRecords,
   getProjectIdentity,
   groupPnrrProjects,
-  PNRR_FILESET_ID,
   processPnrrApiObservations,
   processPnrrBeneficiaryPayments,
   processPnrrData,
@@ -63,12 +62,10 @@ import type {
 } from './pnrr-worker-types'
 
 /*
- * The PNRR dashboard's models, built from the processed MIPE files. The browser
- * worker (`pnrr-data.worker.ts`) runs them over the whole dataset for the
- * explorer tabs, and the server (`server/handlers/pnrr-overview.ts`) runs the
- * same functions over the same files for the default overview, so both paths
- * show the same figures. Keep this module free of side effects and of browser
- * or Node-only APIs.
+ * The PNRR dashboard's models, built from one release's projects. The server
+ * (`server/handlers/pnrr-overview.ts`) runs them for the overview and for every
+ * explorer tab. Keep this module free of side effects and of browser or
+ * Node-only APIs.
  */
 
 const PROJECT_PAGE_SIZE_DEFAULT = 25
@@ -1456,9 +1453,9 @@ function formatProgressForCsv(
 
 export function buildCsv(
   projects: readonly PnrrProject[],
-  search: Partial<PnrrSearchState> = {},
-  /** The file set or API release the rows come from. */
-  sourceId: string = PNRR_FILESET_ID,
+  search: Partial<PnrrSearchState>,
+  /** The API release the rows come from. */
+  sourceId: string,
 ): string {
   const headers = [
     'source_fileset_id',

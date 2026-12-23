@@ -17,11 +17,6 @@ import {
   usePnrrProjectPage,
 } from './usePnrrData'
 
-// The dashboard reads answers from the web server only: no worker, no raw file.
-vi.mock('../workers/pnrr-worker-client', () => {
-  throw new Error('the PNRR dashboard must not start the raw-data worker')
-})
-
 const fetchMock = vi.fn<typeof fetch>()
 
 function answer(body: unknown, releaseId: string | null, status = 200) {
@@ -96,10 +91,7 @@ describe('the dashboard reads', () => {
     expect(url?.searchParams.get('release')).toBe(FIXTURE_RELEASE_ID)
     expect(url?.searchParams.get('part')).toBe('projects')
     expect(url?.searchParams.get('sortBy')).toBe('title')
-    // Nothing of the frozen file set: no raw file, no file-set version.
-    expect(requestedUrls().some((u) => u.pathname.startsWith('/api/pnrr/raw'))).toBe(
-      false,
-    )
+    // The release names the data; there is no file-set version.
     expect(url?.searchParams.has('v')).toBe(false)
   })
 
