@@ -9,6 +9,8 @@ import type { ShareImageFallback, ShareImageLocale, ShareTemplate } from './type
 
 const GENERAL_PICTURE = 'assets/images/share-image.png'
 const RETRY_AFTER_SECONDS = 10
+/** A crawler waits "a few seconds" at most (Facebook), and the gateway of k8s/base gives one try 4 s. */
+const DEADLINE_MS = 3500
 const pictures = new Map<string, Promise<PngBody>>()
 
 // Node's own Blob, which `Response` streams. At runtime in Node it is the global Blob; TypeScript's DOM and Node
@@ -80,13 +82,10 @@ export class ShareImageService {
   private atWork = 0
 
   /**
-   * The numbers come from bursts of 200 company cards on a built server with four processors: one drawing process makes
-   * about 20 cards a second, and eight cards at work keep it busy.
-   * - `deadlineMs`: a crawler waits "a few seconds" at most (Facebook), and a gateway that gives up after 4 s would ask twice.
-   * - `capacity`: the cards being made or waiting, about as many as are drawn within the deadline. More would wait in vain.
-   * - `places`: the cards that read and draw at once. Reads and models are work of the thread that renders the pages.
+   * - `capacity`: the cards being made or waiting at one time; the next one is refused.
+   * - `places`: how many of them read and draw at once. Reads and models are work of the thread that renders the pages.
    */
-  constructor(private readonly pool = new ShareWorkerPool(), private readonly deadlineMs = 3500, private readonly capacity = 60, private readonly places = 8) {}
+  constructor(private readonly pool = new ShareWorkerPool(), private readonly deadlineMs = DEADLINE_MS, private readonly capacity = 60, private readonly places = 8) {}
 
   async serve<Params, Id extends CardId>({ request, template, params, locale, seconds, memorySeconds = seconds, validateBeforeHit = false }: {
     readonly request: Request
@@ -190,4 +189,11 @@ export class ShareImageService {
   }
 }
 
-export const shareImages = new ShareImageService()
+/**
+ * One drawing process for all cards. The numbers come from bursts of 200 different cards on a built server with four
+ * processors and an API of 0.2 s: eight places keep the process busy, and it draws about 60 cards within the deadline.
+ */
+const pool = new ShareWorkerPool()
+export const shareImages = new ShareImageService(pool, DEADLINE_MS, 60, 8)
+/** Maps wait in a queue of their own: each takes 46 ms of the pages' thread, six times as much as any other card. */
+export const mapImages = new ShareImageService(pool, DEADLINE_MS, 15, 2)
