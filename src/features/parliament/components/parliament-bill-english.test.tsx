@@ -6,7 +6,7 @@
  * reaches the catalogue, so it would still render Romanian here, and a wrapped string whose English entry is missing or
  * still holds the Romanian source would too. The suite's `useLingui` reports `en`, so dates are English as well.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { romanianGuard } from '../test-utils/english-lingui'
@@ -91,8 +91,7 @@ function fullBill(overrides: Record<string, unknown> = {}): ParliamentBillDetail
       keywords: ['tenders'],
       valueClass: 'standard',
       model: 'test-model',
-      loadedAt: '2026-05-22T10:00:00Z',
-      disclaimer: 'Generated automatically.',
+      generatedAt: '2026-06-20T22:53:03Z',
       trustClass: 'derived',
       privacyClass: 'public',
     },
@@ -191,7 +190,8 @@ describe('the bill dossier in English', () => {
     expect(screen.getByRole('region', { name: 'AI-generated summary' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'AI-generated summary' })).toBeInTheDocument()
     expect(screen.getByText('Topic:')).toBeInTheDocument()
-    expect(screen.getByText(/^model test-model/u)).toHaveTextContent('model test-model · 22 May 2026')
+    expect(screen.getByText(/^model test-model/u)).toHaveTextContent('model test-model · summary generated on 21 June 2026')
+    expect(screen.getByText('Summary generated automatically by an AI model. It is not an official document and may contain errors — check the official source.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What the bill regulates' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Current status' })).toBeInTheDocument()
     expect(screen.getByText('Current stage')).toBeInTheDocument()
@@ -239,6 +239,9 @@ describe('the bill dossier in English', () => {
     render(<BillDetailsTab bill={fullBill({ lawMilestone: { lawNumber: '78', lawYear: 2026 }, summary: 'Devenit Legea nr. 78/2026.' })} />)
 
     expect(screen.getByText('Became Law no. 78/2026.')).toBeInTheDocument()
+    cleanup()
+    render(<BillDetailsTab bill={fullBill({ lawMilestone: { lawNumber: '78', lawYear: 2020, actId: '107163' } })} />)
+    expect(screen.getByRole('link', { name: 'Law no. 78/2020' }).closest('p')).toHaveTextContent('Became Law no. 78/2020.')
     expect(pageText()).not.toMatch(ROMANIAN)
   })
 

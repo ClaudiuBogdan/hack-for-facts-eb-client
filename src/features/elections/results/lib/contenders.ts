@@ -37,6 +37,8 @@ export interface Contender {
   readonly suspect: boolean
   /** The independents counted together: several people, never one. */
   readonly bucket: boolean
+  /** A national minority's organisation, whose seat Parliament keeps for it. */
+  readonly minority: boolean
 }
 
 const YES: Paint = { fill: 'fill-choropleth-5', swatch: 'bg-choropleth-5', light: false }
@@ -61,16 +63,23 @@ export function listName(competitor: Competitor, line: Line = lineFor(competitor
   return line === 'other' || line === 'ind' || isJoinedList(competitor.label) ? ballotName(competitor.label) : lineLabel(line)
 }
 
+/** „Da" or „Nu", from a read that has only its share. */
+export const answerOf = (name: 'Da' | 'Nu', share: number): Contender => ({
+  key: name, name, line: 'other', paint: name === 'Da' ? YES : NO, votes: null, share, seats: null, awarded: false, suspect: false, bucket: false, minority: false,
+})
+
 /** The printed competitor. The API names the candidate on the votes and not on the seat, so a candidate is no part of it. */
 const identityOf = ({ competitor }: ElectionTally) => JSON.stringify([competitor.kind, competitor.label])
 
-type Named = Pick<Contender, 'name' | 'party' | 'full' | 'line' | 'paint' | 'bucket'>
+type Named = Pick<Contender, 'name' | 'party' | 'full' | 'line' | 'paint' | 'bucket' | 'minority'>
 
 function nameOf({ competitor, candidate }: ElectionTally, singleSeat: boolean): Named {
   const printed = ballotName(competitor.label)
-  if (competitor.kind === 'ballot_option') return { name: printed, line: 'other', paint: competitor.label.trim().toUpperCase() === 'DA' ? YES : NO, bucket: false }
+  if (competitor.kind === 'ballot_option') return { name: printed, line: 'other', paint: competitor.label.trim().toUpperCase() === 'DA' ? YES : NO, bucket: false, minority: false }
   const line = lineFor(competitor)
-  const base = { line, paint: paintOf(line), bucket: competitor.kind === 'independents_bucket' }
+  const base = { line, paint: paintOf(line), bucket: competitor.kind === 'independents_bucket', minority: competitor.kind === 'minority_org' }
+  // The source names them „~independent" or „Candidat independent": they are several people.
+  if (base.bucket) return { ...base, name: lineLabel('ind') }
   const person = singleSeat && candidate ? ballotName(candidate.label) : null
   if (line === 'ind') return { ...base, name: person ?? printed }
   const list = listName(competitor, line)
@@ -88,8 +97,9 @@ export function loneAwardsOf(result: ElectionResult, office: string): readonly s
   return result.tallies.filter((row) => row.measure === 'mandates' && row.allocationPhase === 'final' && countOf(row) > 0 && votes.length > 0 && !isUnique(votes, row)).map((row) => nameOf(row, true).name)
 }
 
-export function contendersOf(result: ElectionResult, office: string): readonly Contender[] {
-  const singleSeat = isSingleSeatOffice(office)
+/** `isTotal`: an office's figures for the whole country, where a list holds many of the single seats. */
+export function contendersOf(result: ElectionResult, office: string, isTotal = false): readonly Contender[] {
+  const singleSeat = !isTotal && isSingleSeatOffice(office)
   const awards = result.tallies.filter((row) => row.measure === 'mandates' && row.allocationPhase === 'final')
   const votes = result.tallies.filter((row) => row.measure === 'votes')
   // Two contenders one label cannot tell apart share no seat: it is said on its own (`loneAwardsOf`).
@@ -188,6 +198,16 @@ export const isDuel = (rows: readonly Contender[]): boolean =>
 
 /** The source does not establish everyone who ran. */
 export const isIncompleteRoster = (result: ElectionResult): boolean => [...result.tallies, ...result.turnout].some((row) => row.issues.includes('INCOMPLETE_BALLOT_ROSTER'))
+
+/**
+ * Whether the votes listed are all the valid votes, so nobody is missing from the order. The lists of Parliament from
+ * 1992 to 2016 are marked incomplete and still add up exactly (measured 22 December 2026).
+ */
+export function listsEveryVote(result: ElectionResult): boolean {
+  const valid = result.turnout.find((figure) => figure.measure === 'valid')
+  if (!valid || valid.geographicCompleteness === 'partial' || valid.status === 'SUSPECT') return false
+  return Number(valid.value) === result.tallies.reduce((sum, row) => sum + (row.measure === 'votes' ? Number(row.value) : 0), 0)
+}
 
 export type First =
   | { readonly kind: 'tie' }

@@ -47,15 +47,16 @@ type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' 
 
 /**
  * The next search: every key the address had (children merge over the root's search, so a dropped key comes back),
- * the patch over it, a default as no value, and only the quarter or month key the period type reads.
+ * the patch over it, and a default as no value. Of `quarter` and `month`, only the key the period reads takes the
+ * patch's value (the controls send both); the other stays as the address had it.
  */
 function patchGroupSearch<S extends GroupSearch>(previous: S, patch: GroupViewPatch): S {
   const period = patch.periodType === undefined ? previous.period : patch.periodType === 'YEAR' ? undefined : patch.periodType
   const changes: GroupSearch = {
     ...(patch.year === undefined ? {} : { year: patch.year === DEFAULT_SELECTED_YEAR ? undefined : patch.year }),
     period,
-    quarter: period === 'QUARTER' ? (patch.quarter ?? previous.quarter) : undefined,
-    month: period === 'MONTH' ? (patch.month ?? previous.month) : undefined,
+    ...(period === 'QUARTER' && patch.quarter !== undefined ? { quarter: patch.quarter } : {}),
+    ...(period === 'MONTH' && patch.month !== undefined ? { month: patch.month } : {}),
     ...(patch.reportType === undefined ? {} : { report_type: patch.reportType === 'PRINCIPAL_AGGREGATED' ? undefined : patch.reportType }),
     ...(patch.measure === undefined ? {} : { normalization: patch.measure === 'total' ? undefined : patch.measure }),
     ...(patch.excludeTransfers === undefined ? {} : { transferFilter: patch.excludeTransfers ? 'no-transfers' : undefined }),
@@ -276,8 +277,8 @@ function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBu
         onPeriodChange={onControlsChange}
         title={title}
         locale={locale}
-        // As the cards: transfers come off only when they are known and there is something to leave out.
-        excludeTransfers={view.excludeTransfers && transfers.summary !== null}
+        // The rows leave even when they add up to zero and the cards do not change; a failed read keeps them.
+        excludeTransfers={transfers.leaveOutRows}
       />
     </>
   )

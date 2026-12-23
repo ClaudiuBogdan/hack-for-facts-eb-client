@@ -9,6 +9,7 @@ import {
 import { formatVoteDayLong } from '../lib/formatting'
 import { useParliamentLocale } from '../hooks/use-parliament-locale'
 import { getBillVoteVerdictLabel } from '../lib/bill-labels'
+import { BillLawName } from './bill-law-name'
 import { ParliamentCardChevron } from './parliament-card-chevron'
 
 /** Law + headline-vote summary (the key result), above whichever view is chosen. */
@@ -52,8 +53,6 @@ export function BillOutcomeSummary({
   const voteLine = verdict
     ? [getBillVoteVerdictLabel(verdict), voteDay].filter(Boolean).join(' · ')
     : voteDay
-  const lawNumber = bill.lawMilestone?.lawNumber ?? ''
-  const lawYear = bill.lawMilestone?.lawYear ?? ''
 
   // The other half of the confusion: a final vote is not necessarily the last
   // thing that happened. Proven from EVENT DATES alone — a step dated after the
@@ -77,7 +76,7 @@ export function BillOutcomeSummary({
               {t`Promulgată ca lege`}
             </p>
             <p className="mt-1 text-lg font-black text-parliament-fg">
-              {bill.lawMilestone.actTitle ?? t`Legea nr. ${lawNumber}/${lawYear}`}
+              <BillLawName law={bill.lawMilestone} />
             </p>
           </div>
         ) : null}
