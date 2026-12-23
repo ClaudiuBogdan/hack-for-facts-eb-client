@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import userEvent from '@testing-library/user-event'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { formatNumber } from '@/lib/utils'
-import { createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
+import { act, createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
 import type { GroupSearch } from '../lib/group-search'
 
 const graphqlQueryMock = vi.fn()
@@ -23,7 +23,23 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ),
   useSearch: () => search,
   useNavigate: () => navigateMock,
+  // „Modifică grupul" asks for them; no step of the history is under test here.
+  useRouter: () => ({}),
+  useBlocker: () => undefined,
 }))
+/** Set while the classification names are on their way: as in the browser, the first part that needs one waits for them. */
+let namesOnTheirWay: Promise<void> | null = null
+vi.mock('@/lib/classifications', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/classifications')>()
+  return {
+    ...original,
+    getClassificationName: (code: string) => {
+      if (namesOnTheirWay !== null) throw namesOnTheirWay
+      return original.getClassificationName(code)
+    },
+  }
+})
+vi.mock('../api/group-institution-search', () => ({ searchGroupInstitutions: async () => [] }))
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: graphqlQueryMock }))
 vi.mock('@/lib/api/charts', () => ({ getChartAnalytics: getChartAnalyticsMock }))
 vi.mock('@/lib/api/entity-analytics', () => ({ fetchEntityAnalytics: fetchEntityAnalyticsMock, fetchCompleteAggregatedLineItems: fetchCompleteAggregatedLineItemsMock }))
@@ -117,6 +133,7 @@ describe('GroupPage', () => {
 
   beforeEach(() => {
     search = { year: 2025 }
+    namesOnTheirWay = null
     for (const mock of [graphqlQueryMock, navigateMock, trendsPropsMock, ...analyticsMocks()]) mock.mockReset()
     getChartAnalyticsMock.mockImplementation(async (inputs: readonly SeriesInput[]) => (isTransfersRead(inputs) ? transfersAnswer(inputs) : seriesAnswer(inputs)))
     fetchCompleteAggregatedLineItemsMock.mockResolvedValue({
@@ -236,6 +253,52 @@ describe('GroupPage', () => {
     expect(await screen.findByText(compactFigure(23_610_000_000))).toBeInTheDocument()
     expect(await screen.findByText('66,7%')).toBeInTheDocument()
     expect(within(screen.getByTestId('entity-group-members')).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('stays on the screen, an open window with it, while the classification names are on their way', async () => {
+    let namesHere = () => {}
+    namesOnTheirWay = new Promise((resolve) => {
+      namesHere = () => {
+        namesOnTheirWay = null
+        resolve()
+      }
+    })
+    let rowsHere: (rows: unknown) => void = () => undefined
+    fetchCompleteAggregatedLineItemsMock.mockReturnValue(new Promise((resolve) => (rowsHere = resolve)))
+    graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [memberNode('4267117', 10_000), memberNode('4505359', 5_000)] })
+    const user = userEvent.setup()
+    // As the route: a part that waits with no boundary of its own hides everything.
+    render(
+      <Suspense fallback={<p>Pagina așteaptă</p>}>
+        <GroupPage cuis={['4267117', '4505359']} tooMany={false} />
+      </Suspense>,
+      { queryClient: createTestQueryClient() },
+    )
+    await user.click(await screen.findByRole('button', { name: 'Modifică grupul' }))
+    const field = within(screen.getByRole('dialog')).getByRole('combobox')
+    await user.type(field, 'cluj')
+
+    // The rows come, and need the names.
+    await act(async () => rowsHere({ nodes: [{ fn_c: '65.02', fn_n: 'Învățământ', ec_c: '10.01.01', ec_n: 'Salarii de bază', amount: 1_000, count: 1 }] }))
+    await user.type(field, ' napoca')
+
+    expect(screen.queryByText('Pagina așteaptă')).not.toBeInTheDocument()
+    expect(field).toHaveValue('cluj napoca')
+    expect(field).toHaveFocus()
+    // Behind the window the page has no roles.
+    expect(screen.getByRole('heading', { level: 1, hidden: true })).toBeVisible()
+    expect(screen.getByTestId('entity-group-members')).toBeVisible()
+    const waiting = screen.getAllByTestId('entity-group-breakdown').filter((card) => card.style.display !== 'none')
+    expect(waiting).toHaveLength(1)
+    expect(waiting[0]).toHaveTextContent('Distribuția cheltuielilor')
+    expect(waiting[0]?.querySelector('[aria-busy="true"]')).toBeVisible()
+    expect(screen.queryByTestId('budget-treemap')).not.toBeInTheDocument()
+
+    await act(async () => namesHere())
+    expect(await screen.findByTestId('budget-treemap')).toBeVisible()
+    expect(screen.getByTestId('entity-group-breakdown').querySelector('[aria-busy="true"]')).toBeNull()
+    expect(field).toHaveValue('cluj napoca')
   })
 
   it('names the group and its members’ count, with the combined population', async () => {

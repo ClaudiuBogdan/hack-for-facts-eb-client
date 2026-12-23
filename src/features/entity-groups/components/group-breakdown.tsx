@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
 
@@ -57,12 +57,43 @@ type GroupBreakdownProps = {
 }
 
 /**
+ * The breakdown waits here for the classification names (`classificationTree` throws until they have loaded): with no boundary of its own
+ * the whole page would hide meanwhile, and a window open over it would lose letters. It waits as it does for its rows, so nothing moves.
+ */
+export function GroupBreakdown(props: GroupBreakdownProps) {
+  return (
+    <Suspense fallback={<BreakdownSections {...props} withoutNames />}>
+      <BreakdownSections {...props} />
+    </Suspense>
+  )
+}
+
+type BreakdownSectionsProps = GroupBreakdownProps & {
+  /** The names are on their way: drawn as if the rows were too, since only rows need names. */
+  readonly withoutNames?: boolean
+}
+
+/**
  * The entity page's breakdown card on the group's rows: the treemap and the grouped lines, the income/expense and the
  * functional/economic pills. The income rows are read only once the reader asks for them. With transfers left out, the
  * expense rows on their codes are filtered out here (no other read), as the approved prototype does. After it, the
  * entity page's evolution by category, on the whole list.
  */
-export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodType, quarter, month, normalization, onPeriodChange, title, locale, excludeTransfers }: GroupBreakdownProps) {
+function BreakdownSections({
+  base,
+  reportPeriod,
+  year,
+  trendPeriod,
+  periodType,
+  quarter,
+  month,
+  normalization,
+  onPeriodChange,
+  title,
+  locale,
+  excludeTransfers,
+  withoutNames = false,
+}: BreakdownSectionsProps) {
   const [accountCategory, setAccountCategory] = useState<'ch' | 'vn'>('ch')
   const [primary, setPrimary] = useState<'fn' | 'ec'>('fn')
   const [path, setPath] = useState<string[]>([])
@@ -73,17 +104,19 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
     setPath([])
   }
   const rows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, accountCategory))
+  const rowsData = withoutNames ? undefined : rows.data
   // The evolution's own toggles, local as the treemap's; its rows are the same breakdown read (one key per category).
   const [evolutionCategory, setEvolutionCategory] = useState<'ch' | 'vn'>('ch')
   const [evolutionPrimary, setEvolutionPrimary] = useState<'fn' | 'ec'>('fn')
   const evolutionRows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, evolutionCategory))
+  const evolutionData = withoutNames ? undefined : evolutionRows.data
   const evolutionLineItems = useMemo(
-    () => (evolutionRows.data === undefined ? undefined : [...toLineItems(evolutionRows.data, evolutionCategory)]),
-    [evolutionRows.data, evolutionCategory],
+    () => (evolutionData === undefined ? undefined : [...toLineItems(evolutionData, evolutionCategory)]),
+    [evolutionData, evolutionCategory],
   )
   const [firstCui = ''] = base.cuis
 
-  const readyRows = rows.data ?? NO_ROWS
+  const readyRows = rowsData ?? NO_ROWS
   const withoutTransfers = accountCategory === 'ch' && excludeTransfers
   const shownRows = useMemo(() => (withoutTransfers ? readyRows.filter((row) => !isTransferRow(row)) : readyRows), [withoutTransfers, readyRows])
   const nodes = useMemo(() => [...shownRows], [shownRows])
@@ -153,7 +186,7 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
               text={isIncome ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
               onRetry={() => void rows.refetch()}
             />
-          ) : rows.data === undefined ? (
+          ) : rowsData === undefined ? (
             <BreakdownSkeleton />
           ) : (
             <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
@@ -182,7 +215,7 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
             )}
           </div>
 
-          {rows.data === undefined ? null : (
+          {rowsData === undefined ? null : (
             <ChallengeEntityGroupedLineItems
               accountTitle={isIncome ? t`Venituri` : t`Cheltuieli`}
               lineItems={lineItems}

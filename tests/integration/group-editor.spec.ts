@@ -661,6 +661,47 @@ test.describe('Group editor, a group changed on its page', () => {
     await expect(dialog).toHaveCount(0)
   })
 
+  test('the page stays while the classification names load, and a text typed in the window at once arrives whole', async ({ page }) => {
+    await answerReads(page, { found: [SECTOR_1] })
+    let letNamesGo = () => {}
+    const namesMayGo = new Promise<void>((resolve) => (letNamesGo = resolve))
+    const namesAsked = new Set<string>()
+    await page.route(/\/(?:functional|economic)-classifications-general-[^/]*$/u, async (route) => {
+      namesAsked.add(route.request().url())
+      await namesMayGo
+      await route.fallback()
+    })
+    await page.goto(SEVEN_PATH)
+    await waitForHydration(page)
+    // The breakdown's rows have come and need the names of their codes.
+    await expect.poll(() => namesAsked.size, { message: 'the lists of names asked for', timeout: 15_000 }).toBe(2)
+    const title = page.locator('h1')
+    const open = page.getByRole('button', { name: 'Modifică grupul', includeHidden: true })
+    // React may keep the part that waits in the page, hidden, beside what stands in for it.
+    const breakdown = page.getByTestId('entity-group-breakdown').filter({ visible: true })
+    const expectOnlyTheBreakdownWaits = async () => {
+      await expect(title).toBeVisible()
+      await expect(open).toBeVisible()
+      await expect(page.getByTestId('entity-group-members')).toBeVisible()
+      await expect(breakdown).toContainText('Distribuția cheltuielilor')
+      await expect(breakdown.locator('[aria-busy="true"]')).toBeVisible()
+    }
+    await expectOnlyTheBreakdownWaits()
+
+    await open.click()
+    const { field } = editorIn(page.getByRole('dialog', { name: 'Modifică grupul' }))
+    await expect(field).toBeFocused()
+    await page.keyboard.type('sectorul 1')
+    await expect(field).toHaveValue('sectorul 1')
+    await expect(page.getByRole('option')).toHaveCount(1)
+    await expectOnlyTheBreakdownWaits()
+
+    letNamesGo()
+    await expect(breakdown.locator('[aria-busy="true"]')).toHaveCount(0)
+    await expect(breakdown).toContainText('Învățământ')
+    await expect(field).toHaveValue('sectorul 1')
+  })
+
   test('Escape in the window closes the results, then empties the search, then leaves: a changed group asks first, one as it was does not', async ({ page }) => {
     const reads = await answerReads(page, { found: [SECTOR_1, SECTOR_2] })
     await page.goto(SEVEN_PATH)
