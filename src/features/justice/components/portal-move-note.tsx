@@ -2,11 +2,12 @@ import { Trans } from '@lingui/react/macro'
 import { Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-/** What the move means for one court's cases, or for one case. */
+/** What the move means for one court's cases, or for one case: a moved court's new ones are missing, and its old ones stand still. */
 export function PortalMoveCases() {
   return (
     <Trans>
-      Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici.
+      Din noiembrie 2026, instanțele trec pe rând la un portal nou, pe care nu îl citim încă: dosarele înregistrate după trecere lipsesc de aici, iar la cele
+      vechi lipsesc ședințele și schimbările de etapă de după ea.
     </Trans>
   )
 }

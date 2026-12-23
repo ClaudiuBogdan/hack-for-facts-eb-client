@@ -113,6 +113,7 @@ function CaseSourceLine({ sheet }: { readonly sheet: CaseSheet }) {
       ]
     : [
         <Trans key="state">Dosarul e așa cum îl arăta portalul când a fost preluat, nu istoria lui completă.</Trans>,
+        <PortalMoveCases key="move" />,
         <Trans key="privacy">Numele părților și soluțiile din ședințe nu sunt afișate aici, deși portalul le publică. Persoanele sunt doar numărate.</Trans>,
         <Trans key="object">Obiectul e textul instanței, așa cum apare pe portal.</Trans>,
       ]

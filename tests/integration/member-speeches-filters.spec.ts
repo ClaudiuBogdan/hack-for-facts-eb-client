@@ -27,6 +27,7 @@ async function openHeatmap(page: Page): Promise<void> {
 
 async function setupMocks(mockApi: MockApiFixture): Promise<void> {
   await mockApi.mockGraphQL('ParliamentMember', 'member')
+  await mockApi.mockGraphQL('ParliamentTranscriptReach', 'transcript-reach')
 
   // Heatmap aggregate — filtered variants first, unfiltered last.
   await mockApi.mockGraphQL('ParliamentMemberSpeechActivity', 'activity-comun', {
@@ -66,6 +67,8 @@ test.describe('Member interventii — heatmap + filters + search', () => {
     await expect(cells.first()).toBeVisible({ timeout: 15000 })
     expect(await cells.count()).toBe(3)
     await expect(page.getByText(/din 83 de intervenții/)).toBeVisible({ timeout: 15000 })
+    // A senator in office, and the Senate's transcripts stop before its votes do: said over the interventions.
+    await expect(page.locator('[data-transcript-gap="senat"]')).toContainText('din 16 noiembrie 2026')
   })
 
   test('clicking a day writes from/to (+ keeps an) and narrows the list', async ({
