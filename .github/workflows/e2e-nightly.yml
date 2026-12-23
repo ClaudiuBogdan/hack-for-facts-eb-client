@@ -98,7 +98,14 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
+
+      # As above: the tests start with or without them.
+      - name: Install system packages
+        timeout-minutes: 3
+        continue-on-error: true
+        run: npx playwright install-deps chromium
 
       - name: Run E2E Tests
         run: npx playwright test --project=e2e --reporter=list --max-failures=3
