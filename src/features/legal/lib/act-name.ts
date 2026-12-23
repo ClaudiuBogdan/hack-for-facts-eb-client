@@ -1,8 +1,8 @@
 /** The API's citation for a `doc` act, which names nothing („Doc nr. 41627"; LEG-PDYY). */
 const BARE_DOC = /^Doc nr\.\s/u
 
-/** A word of capitals only (two letters or more), which the Portal uses for an act's kind at the head of its name. */
-const CAPITALS = /^[\p{Lu}][\p{Lu}\p{M}'’-]+$/u
+/** A word of capitals only (two letters or more), with the comma after it, which the Portal uses at the head of an act's name. */
+const CAPITALS = /^[\p{Lu}][\p{Lu}\p{M}'’-]+,?$/u
 
 /**
  * The Portal's name in sentence case: the head of the name in capitals (its kind, „AMENDAMENTE", „COD DE ETICĂ")

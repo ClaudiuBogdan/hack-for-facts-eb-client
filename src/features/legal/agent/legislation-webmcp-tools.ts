@@ -35,7 +35,7 @@ import {
   type DefaultReadingBasis,
   type ShownVersion,
 } from '../lib/legal-versions'
-import { isUnknownStatus, legalIssuerLabel } from '../lib/legal-vocabulary'
+import { legalIssuerLabel } from '../lib/legal-vocabulary'
 import { groupProvisions, type ProvisionGroup } from '../lib/search-marks'
 import {
   SEARCH_CATEGORIES,
@@ -46,7 +46,6 @@ import {
   finderBrowseQueryKey,
   isSearchFiltered,
   searchArgs,
-  repealedActsSearched,
   searchHitName,
   searchOfFilters,
   usesSummaries,
@@ -117,6 +116,18 @@ export function linkLang(addressLang: Locale | null | undefined, locale: Locale)
 
 function actAddress(siteUrl: string, lang: Locale | undefined, actId: string, search: { readonly doc?: string | undefined; readonly nod?: string | undefined } = {}): string {
   return siteAddress(siteUrl, `/legislation/acts/${encodeURIComponent(actId)}`, { doc: search.doc, nod: search.nod, lang })
+}
+
+/**
+ * Where the act's status comes from: a text that repeals the act; the reading of the texts that name it, which found no
+ * whole repeal in force (the status then rests on its recorded changes); or the links between acts and the Portal's
+ * marks, on legal_v2 read from the previous corpus where that corpus holds the act.
+ */
+function statusOrigin(act: LegalActDetail) {
+  if (act.dataSource === 'legal') return 'legal-corpus' as const
+  if (act.bridgedFields.includes('status')) return 'bridged-from-previous-corpus' as const
+  if (repealSaid(act.repeal, act.status) === 'happened') return 'stated-in-legal-text' as const
+  return act.statusEvidence?.signal === 'reviewed_text' ? ('reviewed-against-legal-texts' as const) : ('not-held' as const)
 }
 
 /** The act's whole repeal, as the page says it beside the status: past or still ahead, and by which act; null when it says none. */
@@ -355,7 +366,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
         totalMatches: result.actsTotal,
         totalIsLowerBound: result.actsTotal !== null && !result.totalsExhaustive,
         serverCaveats: result.caveats.filter((caveat) => caveat !== LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT),
-        repealedActsIncluded: repealedActsSearched(q, filters),
+        repealedActsIncluded: filters.stare !== 'implicit',
       },
       lead:
         lead === null
@@ -588,10 +599,10 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
         issuer: issuerOf(act.issuerSlug),
         dataSource: act.dataSource,
       },
-      // The status is read in the acts' texts (the API then does not name it among the bridged fields), or the API derives it from the links between acts and the Portal's marks; on legal_v2 that one is read from the previous corpus, where that corpus holds the act.
+      // Where the status comes from (`statusOrigin`).
       reportedStatus: {
         value: act.status,
-        origin: act.dataSource === 'legal' ? 'legal-corpus' : act.bridgedFields.includes('status') ? 'bridged-from-previous-corpus' : act.status === null || isUnknownStatus(act.status) ? 'not-held' : 'stated-in-legal-text',
+        origin: statusOrigin(act),
         contradictedAbrogations: act.statusEvidence?.contradictedAbrogations ?? null,
         repeal: repealOut(act.repeal, act.status, siteUrl, lang),
       },
