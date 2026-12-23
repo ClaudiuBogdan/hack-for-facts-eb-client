@@ -146,6 +146,17 @@ export const legalStatusEvidenceSchema = z.object({
 export type LegalStatusEvidence = z.infer<typeof legalStatusEvidenceSchema>
 
 /**
+ * The repeal of a whole act as a text states it (`LegalAct.repeal`, null unless a text gives the day): the first day
+ * without the act, past or still ahead, and the act that repeals it, null when it is not public. `name` is what the page
+ * prints (`lib/act-repeal.ts`), never a bare „Doc nr.".
+ */
+export const legalActRepealSchema = z.object({
+  from: z.string(),
+  by: z.object({ actId: z.string(), name: z.string() }).nullable(),
+})
+export type LegalActRepeal = z.infer<typeof legalActRepealSchema>
+
+/**
  * One entry of `document_summaries.key_dates`.
  *
  * `date` is nullable and genuinely null in the data — the model routinely emits
@@ -449,6 +460,8 @@ export const legalActDetailSchema = z.object({
   status: legalActStatusSchema.nullable(),
   /** Null when unknown — bridged and nullable like `status`. */
   statusEvidence: legalStatusEvidenceSchema.nullable(),
+  /** The act's whole repeal, stated by a text. Optional, so the fixtures, which carry none, still fit. */
+  repeal: legalActRepealSchema.nullable().optional(),
   entryIntoForce: z.string().nullable(),
   /** Null when unknown — bridged and nullable like `status`. */
   inDegree: z.number().int().nullable(),
@@ -769,6 +782,8 @@ export const legalSearchActHitSchema = z.object({
    * often in capitals. The page uses it only where the citation names nothing („Doc nr. 41627", LEG-PDYY).
    */
   name: z.string().nullable(),
+  /** The act's whole repeal, stated by a text: the numbered card says it. Optional, as on the act page. */
+  repeal: legalActRepealSchema.nullable().optional(),
 })
 export type LegalSearchActHit = z.infer<typeof legalSearchActHitSchema>
 

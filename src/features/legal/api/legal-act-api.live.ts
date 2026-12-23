@@ -1,11 +1,11 @@
-import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   legalActDetailSchema,
   type LegalActDetail,
   type LegalActStatus,
 } from '@/schemas/legal'
 import { noticePortal } from '../lib/act-notices'
-import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
+import { mapRepeal } from '../lib/act-repeal'
+import { queryActsWithRepeal, REPEAL_FIELD } from './repeal-field'
 
 /**
  * Live act-detail adapter — one `legalAct` round-trip for the whole page.
@@ -49,6 +49,7 @@ const ACT_DETAIL_QUERY = /* GraphQL */ `
       issuerSlug
       status
       statusEvidence
+      ${REPEAL_FIELD}
       entryIntoForce
       inDegree
       aliases
@@ -267,10 +268,6 @@ function mapStatus(value: unknown): LegalActStatus | null {
   return STATUS_BY_ENUM[value] ?? 'necunoscut'
 }
 
-/** An act's status as served, unless its whole repeal was reviewed by hand (`act-reviewed-repeals.ts`). */
-const statusOf = (raw: { readonly actId?: unknown; readonly status?: unknown }): LegalActStatus | null =>
-  reviewedRepealOf(String(raw.actId)) === null ? mapStatus(raw.status) : 'abrogat'
-
 /** The legal_v2 form fields of a document expression (null on legacy). */
 function mapFormFields(item: Record<string, unknown>) {
   return {
@@ -345,7 +342,7 @@ function mapListItem(value: unknown) {
     actNumber: asString(raw.actNumber),
     actYear: typeof raw.actYear === 'number' ? raw.actYear : null,
     issuerSlug: asString(raw.issuerSlug),
-    status: statusOf(raw),
+    status: mapStatus(raw.status),
     inDegree: asNullableInt(raw.inDegree),
   }
 }
@@ -476,8 +473,9 @@ function mapAct(raw: RawAct): LegalActDetail {
     actNumber: asString(raw.actNumber),
     actYear: typeof raw.actYear === 'number' ? raw.actYear : null,
     issuerSlug: asString(raw.issuerSlug),
-    status: statusOf(raw),
+    status: mapStatus(raw.status),
     statusEvidence: mapStatusEvidence(raw.statusEvidence),
+    repeal: mapRepeal(raw.repeal),
     entryIntoForce: asString(raw.entryIntoForce),
     inDegree: asNullableInt(raw.inDegree),
     aliases: asStringArray(raw.aliases),
@@ -602,7 +600,7 @@ export async function fetchLegalActDetailLive(
   actId: string,
   signal?: AbortSignal,
 ): Promise<LegalActDetail | null> {
-  const data = await graphqlQuery<{ legalAct?: RawAct | null }>(
+  const data = await queryActsWithRepeal<{ legalAct?: RawAct | null }>(
     ACT_DETAIL_QUERY,
     {
       actId,

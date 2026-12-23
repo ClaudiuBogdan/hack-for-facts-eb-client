@@ -9,6 +9,7 @@ import {
   legalActStatusSchema,
   type LegalActDetail,
   type LegalActsPage,
+  type LegalActRepeal,
   type LegalActStatus,
   type LegalFinderSearch,
   type LegalOutlineEntry,
@@ -21,7 +22,7 @@ import type { LegalSearchFilter } from '../api/legal-search-api'
 import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { headPublication, originalPortalUrl, portalAddress, uniqueGazettePublication, webAddress } from '../lib/act-facts'
 import { noticePortal } from '../lib/act-notices'
-import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
+import { repealSaid } from '../lib/act-repeal'
 import { finderResolverAnswer, parseExactCitation } from '../lib/legal-citation'
 import { ARTICLE_TYPED_MAX, findArticles, isArticleEntry, outlineAncestors, tocLabel } from '../lib/legal-outline'
 import type { LegalRenderFailure } from '../lib/legal-render-error'
@@ -34,7 +35,7 @@ import {
   type DefaultReadingBasis,
   type ShownVersion,
 } from '../lib/legal-versions'
-import { legalIssuerLabel } from '../lib/legal-vocabulary'
+import { isUnknownStatus, legalIssuerLabel } from '../lib/legal-vocabulary'
 import { groupProvisions, type ProvisionGroup } from '../lib/search-marks'
 import {
   SEARCH_CATEGORIES,
@@ -45,6 +46,7 @@ import {
   finderBrowseQueryKey,
   isSearchFiltered,
   searchArgs,
+  repealedActsSearched,
   searchHitName,
   searchOfFilters,
   usesSummaries,
@@ -115,6 +117,13 @@ export function linkLang(addressLang: Locale | null | undefined, locale: Locale)
 
 function actAddress(siteUrl: string, lang: Locale | undefined, actId: string, search: { readonly doc?: string | undefined; readonly nod?: string | undefined } = {}): string {
   return siteAddress(siteUrl, `/legislation/acts/${encodeURIComponent(actId)}`, { doc: search.doc, nod: search.nod, lang })
+}
+
+/** The act's whole repeal, as the page says it beside the status: past or still ahead, and by which act; null when it says none. */
+function repealOut(repeal: LegalActRepeal | null | undefined, status: LegalActStatus | null, siteUrl: string, lang: Locale | undefined) {
+  const said = repealSaid(repeal, status)
+  if (!repeal || said === null) return null
+  return { state: said === 'happened' ? ('repealed' as const) : ('repeal-ahead' as const), from: repeal.from, by: repeal.by === null ? null : { citation: repeal.by.name, url: actAddress(siteUrl, lang, repeal.by.actId) } }
 }
 
 const issuerOf = (slug: string | null) => (slug === null ? null : { slug, label: legalIssuerLabel(slug) })
@@ -346,7 +355,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
         totalMatches: result.actsTotal,
         totalIsLowerBound: result.actsTotal !== null && !result.totalsExhaustive,
         serverCaveats: result.caveats.filter((caveat) => caveat !== LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT),
-        repealedActsIncluded: filters.stare !== 'implicit',
+        repealedActsIncluded: repealedActsSearched(q, filters),
       },
       lead:
         lead === null
@@ -355,6 +364,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
               actId: lead.value,
               citation: leadHit !== null ? searchHitName(leadHit) : lead.label,
               reportedStatus: leadHit !== null ? leadHit.act.status : hintedStatus(lead.hint),
+              repeal: leadHit !== null ? repealOut(leadHit.repeal, leadHit.act.status, siteUrl, lang) : null,
               url: actUrl(lead.value),
               matchedProvisions: provisionsOut(lead.value, leadGroups),
             },
@@ -563,7 +573,6 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
 
   const actFacts = () => {
     const publication = headPublication(act)
-    const repeal = reviewedRepealOf(act.actId)
     const ordered = orderVersionsNewestFirst(act.documents)
     const onScreen = shownId()
     const entries = context.outline.entries
@@ -579,12 +588,12 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
         issuer: issuerOf(act.issuerSlug),
         dataSource: act.dataSource,
       },
-      // The status the API derives from the links between acts and the Portal's marks; on legal_v2 it is read from the previous corpus, where that corpus holds the act.
+      // The status is read in the acts' texts (the API then does not name it among the bridged fields), or the API derives it from the links between acts and the Portal's marks; on legal_v2 that one is read from the previous corpus, where that corpus holds the act.
       reportedStatus: {
         value: act.status,
-        origin: repeal !== null ? 'reviewed-repeal' : act.dataSource === 'legal' ? 'legal-corpus' : act.bridgedFields.includes('status') ? 'bridged-from-previous-corpus' : 'not-held',
+        origin: act.dataSource === 'legal' ? 'legal-corpus' : act.bridgedFields.includes('status') ? 'bridged-from-previous-corpus' : act.status === null || isUnknownStatus(act.status) ? 'not-held' : 'stated-in-legal-text',
         contradictedAbrogations: act.statusEvidence?.contradictedAbrogations ?? null,
-        repealedBy: repeal === null ? null : { citation: repeal.repealedBy.citation, url: actAddress(siteUrl, lang, repeal.repealedBy.actId) },
+        repeal: repealOut(act.repeal, act.status, siteUrl, lang),
       },
       // As the page says beside the status and the text: a repeal or an amendment published after this day may be
       // missing from both; null when the data is current.

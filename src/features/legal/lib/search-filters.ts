@@ -1,5 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { LegalSearchFilter } from '../api/legal-search-api'
+import { actName } from './act-name'
+import { parseExactCitation } from './legal-citation'
 import { LEGAL_DOMAIN_SLUGS } from './legal-domains'
 
 /**
@@ -198,30 +200,14 @@ export function searchCategoryLabel(key: string): string {
   }
 }
 
-/** The API's citation for a `doc` act, which names nothing („Doc nr. 41627"; LEG-PDYY). */
-const BARE_DOC = /^Doc nr\.\s/u
-
-/** A word of capitals only (two letters or more), which the Portal uses for an act's kind at the head of its name. */
-const CAPITALS = /^[\p{Lu}][\p{Lu}\p{M}'’-]+$/u
-
 /**
- * The Portal's name in sentence case: the head of the name in capitals (its kind, „AMENDAMENTE", „COD DE ETICĂ")
- * lowered, the rest as written, so the acronyms and names after it keep their capitals („…al CNAS").
+ * Whether the answer to `q` holds repealed acts too: the reader asked for them (or for one status by name), or the query
+ * is exactly one citation with no filter, which finds its act whatever its status (server 07c321c5).
  */
-export function portalNameCase(name: string): string {
-  const words = name.trim().split(/(\s+)/u)
-  let head = true
-  const out = words.map((word) => {
-    if (!head || /^\s+$/u.test(word)) return word
-    if (CAPITALS.test(word)) return word.toLocaleLowerCase('ro')
-    head = false
-    return word
-  })
-  const joined = out.join('')
-  return joined.charAt(0).toLocaleUpperCase('ro') + joined.slice(1)
-}
+export const repealedActsSearched = (q: string, filters: SearchFilters): boolean =>
+  filters.stare !== 'implicit' || (Object.keys(searchArgs(filters).filter).length === 0 && parseExactCitation(q) !== null)
 
 /** How a search hit is named: its citation, or the Portal's name where the citation is a bare „Doc nr.". */
 export function searchHitName(hit: { readonly act: { readonly displayCitation: string }; readonly name: string | null }): string {
-  return BARE_DOC.test(hit.act.displayCitation) && hit.name ? portalNameCase(hit.name) : hit.act.displayCitation
+  return actName(hit.act.displayCitation, hit.name)
 }

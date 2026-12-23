@@ -38,6 +38,11 @@ const fold = (value: string): string =>
     .replace(/[̀-ͯ]/gu, '')
     .toLowerCase()
 
+const DIN_YEAR = /(\d) din (?:\d{1,2} (?:ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie) )?(\d{4})\b/u
+
+/** „227 din 2015" and „227 din 8 septembrie 2015" written „227/2015", as the server does: the date's year is the act's. */
+const yearAfterSlash = (text: string): string => text.replace(DIN_YEAR, '$1/$2')
+
 export type LegalCitationShape = {
   readonly actType: string
   readonly actNumber: string
@@ -52,10 +57,12 @@ export type LegalCitationShape = {
 export function parseLegalCitationShape(
   raw: string,
 ): LegalCitationShape | null {
-  const text = fold(raw)
-    .replace(/nr\.?/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim()
+  const text = yearAfterSlash(
+    fold(raw)
+      .replace(/nr\.?/gu, ' ')
+      .replace(/\s+/gu, ' ')
+      .trim(),
+  )
   const match = /^([a-z]+)\b.*?(\d{1,5})\s*\/\s*(\d{4})\b/u.exec(text)
   if (match === null) return null
   const [, typeWord, num, year] = match
@@ -69,17 +76,20 @@ export function parseLegalCitationShape(
 
 /**
  * The server's spelling of a query before its whole-query grammar reads it (`normalize` in the server's
- * `core/citation.ts`): folded, a dotted type abbreviation („O.U.G.", „H.G.") joined into its word, „nr." dropped.
+ * `core/citation.ts`): folded, a dotted type abbreviation („O.U.G.", „H.G.") joined into its word, „nr." dropped, the year after „din" written
+ * after a slash.
  */
 function normalizeCitation(raw: string): string {
   const text = fold(raw).trim()
   const dotted = /^(?:[a-z] ?\. ?)+/u.exec(text)?.[0]
   const joined = dotted?.replace(/[ .]/gu, '')
   const head = dotted !== undefined && joined !== undefined && TYPE_ALIASES[joined] !== undefined ? `${joined} ${text.slice(dotted.length)}` : text
-  return head
-    .replace(/\bnr *\.?/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim()
+  return yearAfterSlash(
+    head
+      .replace(/\bnr *\.?/gu, ' ')
+      .replace(/\s+/gu, ' ')
+      .trim(),
+  )
 }
 
 /**
