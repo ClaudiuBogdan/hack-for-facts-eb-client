@@ -1,6 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SHARE_CARDS, shareCardFor, shareCardMeta, type ShareCardId } from './share-cards'
+import { SHARE_IMAGE_VERSIONS } from './share-image-version'
 
 /** Every route of the site, by its id (`/companies/$cui`, `/parlament/_lists/voturi/`), as the router generated them. */
 const ROUTES = [...readFileSync('src/routeTree.gen.ts', 'utf8').split('export interface FileRoutesById')[1]!.split('\n}')[0]!.matchAll(/^ {2}'(\/[^']*)': typeof/gmu)].map((match) => match[1]!)
@@ -60,8 +62,20 @@ describe('shareCardMeta', () => {
       expect(contentOf(meta, 'og:image:height')).toEqual(['630'])
       expect(contentOf(meta, 'twitter:card')).toEqual(['summary_large_image'])
       const [alt] = contentOf(meta, 'og:image:alt')
-      for (const words of SHARE_CARDS[card][locale]) expect(alt).toContain(words)
+      // The no-break spaces are the drawing's; what is read aloud has plain ones.
+      expect(alt).not.toMatch(/[\u00a0<>&]/u)
+      for (const words of SHARE_CARDS[card][locale]) expect(alt).toContain(words.replace(/\u00a0/gu, ' '))
       expect(contentOf(meta, 'twitter:image:alt')).toEqual([alt])
     },
   )
+})
+
+describe('the version in a card’s address', () => {
+  it('goes up when a picture changes: the apps and the CDN keep a picture by its address for up to a year', () => {
+    const folder = 'public/assets/images/share'
+    const hash = createHash('sha256')
+    for (const file of readdirSync(folder).sort()) hash.update(file).update(readFileSync(`${folder}/${file}`))
+    // Changed a card? Raise SHARE_IMAGE_VERSIONS.card, then write the new pair here.
+    expect({ version: SHARE_IMAGE_VERSIONS.card, pictures: hash.digest('hex').slice(0, 16) }).toEqual({ version: 1, pictures: 'f16f152fa580f96e' })
+  })
 })

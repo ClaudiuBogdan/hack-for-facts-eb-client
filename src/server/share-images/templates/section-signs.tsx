@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import type { ShareCardId } from '@/lib/share-cards'
 import countyShapes from '@/features/statistics/data/county-shapes.json'
 import { at } from './kit/kit'
-import { SECTION_SIGN } from './kit/metrics'
+import { ARTICLE_ONE, LEI } from './kit/metrics'
 
 /**
  * The section cards' signs, one large flat drawing each, all by one rule: whole, in one tone, standing on the same line in
@@ -25,13 +25,27 @@ function block(x: number, y: number, w: number, h: number, r = 0): string {
 }
 const disc = (x: number, y: number, r: number) => `M${p(x - r, y)}A${r} ${r} 0 1 1 ${p(x + r, y)}A${r} ${r} 0 1 1 ${p(x - r, y)}Z`
 const poly = (...points: readonly (readonly [number, number])[]) => `M${points.map(([x, y]) => p(x, y)).join('L')}Z`
+/** A doorway from the ground up, round at the top. */
+const arch = (x: number, y: number, w: number, h: number) => `M${p(x, y + h)}L${p(x, y + w / 2)}A${w / 2} ${w / 2} 0 0 1 ${p(x + w, y + w / 2)}L${p(x + w, y + h)}Z`
 const every = (count: number, shape: (index: number) => string) => Array.from({ length: count }, (_, index) => shape(index)).join('')
 
-/** The § of the law cards, its box `height` high with its left top at (x, y). */
-function sectionSign(x: number, y: number, height: number): string {
-  const [left, top, , bottom] = SECTION_SIGN.box
-  const k = height / (bottom - top)
-  return SECTION_SIGN.d.replace(/(-?\d+)[ ]?(-?\d+)/g, (_, a: string, b: string) => `${p(x + (Number(a) - left) * k, y + (Number(b) - top) * k)} `)
+/** A word kept as an outline, `width` wide, its left top at (x, y). */
+function word(outline: typeof ARTICLE_ONE | typeof LEI, x: number, y: number, width: number): string {
+  const [left, top, right] = outline.box
+  const k = width / (right - left)
+  return outline.d.replace(/(-?\d+) (-?\d+)/g, (_, a: string, b: string) => `${p(x + (Number(a) - left) * k, y + (Number(b) - top) * k)} `)
+}
+
+/** An arrow of one stroke's strength, 76 wide and 120 high, pointing down or up from its left top. */
+const arrow = (x: number, y: number, down: boolean) =>
+  down
+    ? poly([x + 24, y], [x + 52, y], [x + 52, y + 62], [x + 76, y + 62], [x + 38, y + 120], [x, y + 62], [x + 24, y + 62])
+    : poly([x + 38, y], [x + 76, y + 58], [x + 52, y + 58], [x + 52, y + 120], [x + 24, y + 120], [x + 24, y + 58], [x, y + 58])
+
+/** A heart, `k` times 164 × 170, its left top at (x, y). */
+const heart = (x: number, y: number, k: number) => {
+  const q = (a: number, b: number) => p(x + a * k, y + b * k)
+  return `M${q(82, 176)}C${q(54, 148)} ${q(0, 118)} ${q(0, 62)}C${q(0, 6)} ${q(64, -4)} ${q(82, 44)}C${q(100, -4)} ${q(164, 6)} ${q(164, 62)}C${q(164, 118)} ${q(110, 148)} ${q(82, 176)}Z`
 }
 
 /** The country by counties, `width` wide in card coordinates from (x, y); points nearer than `near` px are left out. */
@@ -54,15 +68,12 @@ export function romania({ x, y, width, near }: { readonly x: number; readonly y:
 const person = (x: number, y: number) => disc(x + 26, y + 16, 16) + block(x, y + 38, 52, 58, 16) + block(x + 8, y + 84, 16, 58, 5) + block(x + 28, y + 84, 16, 58, 5)
 
 export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> = {
-  // A parliament building: a low dome over a long colonnade.
+  // The Palace of the Parliament in Bucharest: wide, in steps, arches at its foot. No dome, which would be another country's.
   parliament: (tone) => (
-    <path
-      fill={tone}
-      d={
-        block(154, 0, 12, 50, 6) + `M${p(82, 122)}A78 78 0 0 1 ${p(238, 122)}Z` + block(70, 132, 180, 22) + block(0, 164, 320, 28) +
-        every(6, (i) => block(16 + i * 51.6, 204, 30, 58)) + block(0, 274, 320, 26)
-      }
-    />
+    <g>
+      <path fill={tone} d={block(96, 70, 128, 60) + block(44, 122, 232, 72) + block(0, 186, 320, 114)} />
+      <path fill={CUT} d={every(5, (i) => block(114 + i * 20, 88, 11, 26)) + every(9, (i) => block(62 + i * 23, 146, 11, 26)) + every(3, (i) => arch(98 + i * 45, 212, 34, 88)) + every(3, (i) => block(16 + i * 25, 212, 12, 28) + block(242 + i * 25, 212, 12, 28) + block(16 + i * 25, 256, 12, 28) + block(242 + i * 25, 256, 12, 28))} />
+    </g>
   ),
   // A ballot going into its box.
   elections: (tone) => (
@@ -87,11 +98,11 @@ export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> 
       <path fill="none" stroke={tone} strokeWidth={9} strokeLinejoin="round" d={`M${p(14, 180)}L${p(62, 62)}L${p(110, 180)}M${p(210, 180)}L${p(258, 62)}L${p(306, 180)}`} />
     </g>
   ),
-  // A law book.
+  // A law book, open at how our laws begin. A § says nothing to most readers here.
   legislation: (tone) => (
     <g>
       <path fill={tone} d={block(44, 0, 232, 300, 18)} />
-      <path fill={CUT} d={block(78, 262, 198, 16) + block(66, 0, 8, 248) + sectionSign(122, 44, 172)} />
+      <path fill={CUT} d={block(78, 262, 198, 16) + block(66, 0, 8, 248) + word(ARTICLE_ONE, 92, 66, 164) + block(92, 140, 164, 14) + block(92, 174, 164, 14) + block(92, 208, 104, 14)} />
     </g>
   ),
   // A briefcase.
@@ -102,26 +113,28 @@ export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> 
       <path fill={CUT} d={block(0, 176, 136, 12) + block(184, 176, 136, 12) + block(148, 160, 24, 44, 4)} />
     </g>
   ),
-  // A town hall: a clock tower over the roof, windows, a door. Unlike the Parliament's colonnade at a glance.
+  // Money that comes in and goes out. A building read as a school.
   institutions: (tone) => (
     <g>
-      <path fill={tone} d={poly([160, 0], [212, 58], [108, 58]) + block(118, 66, 84, 78) + poly([0, 164], [28, 132], [292, 132], [320, 164]) + block(14, 174, 292, 126)} />
-      <path fill={CUT} d={disc(160, 104, 24) + block(136, 226, 48, 74) + every(4, (i) => block([38, 82, 212, 256][i]!, 200, 26, 46))} />
-      <path fill="none" stroke={tone} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" d={`M${p(160, 90)}L${p(160, 105)}L${p(170, 110)}`} />
+      <path fill={tone} d={disc(160, 198, 102) + arrow(0, 0, true) + arrow(244, 0, false)} />
+      <path fill="none" stroke={CUT} strokeWidth={9} d={disc(160, 198, 82)} />
+      <path fill={CUT} d={word(LEI, 112, 162, 96)} />
     </g>
   ),
-  // A hand that holds out a heart.
+  // People with one cause. A hand that holds a heart asks for a donation.
   ngos: (tone) => (
     <g>
-      <path fill={tone} d={`M${p(178, 166)}C${p(150, 138)} ${p(96, 108)} ${p(96, 52)}C${p(96, -4)} ${p(160, -14)} ${p(178, 34)}C${p(196, -14)} ${p(260, -4)} ${p(260, 52)}C${p(260, 108)} ${p(206, 138)} ${p(178, 166)}Z` + block(0, 186, 46, 114, 6)} />
-      <path fill={tone} d={`M${p(58, 200)}C${p(92, 180)} ${p(118, 188)} ${p(140, 200)}L${p(196, 200)}C${p(222, 200)} ${p(222, 232)} ${p(196, 232)}L${p(150, 232)}L${p(150, 240)}L${p(214, 240)}L${p(286, 196)}C${p(312, 184)} ${p(332, 212)} ${p(310, 230)}L${p(222, 288)}C${p(210, 296)} ${p(200, 298)} ${p(186, 298)}L${p(58, 298)}Z`} />
+      <path fill={tone} d={heart(111, 0, 0.6) + every(2, (i) => disc(56 + i * 208, 168, 28) + `M${p(i * 208, 300)}L${p(i * 208, 262)}A56 56 0 0 1 ${p(112 + i * 208, 262)}L${p(112 + i * 208, 300)}Z`)} />
+      <path fill={tone} stroke={CUT} strokeWidth={14} d={disc(160, 158, 40) + `M${p(84, 307)}L${p(84, 286)}A76 76 0 0 1 ${p(236, 286)}L${p(236, 307)}Z`} />
     </g>
   ),
-  // A factory.
+  // A city bus: what most people know a public company by. A factory read as old heavy industry.
   'public-enterprises': (tone) => (
     <g>
-      <path fill={tone} d={poly([18, 0], [66, 0], [78, 300], [6, 300]) + poly([90, 300], [90, 176], [166, 124], [166, 176], [242, 124], [242, 176], [320, 124], [320, 300])} />
-      <path fill={CUT} d={every(3, (i) => block(116 + i * 66, 210, 40, 36))} />
+      <path fill={tone} d={block(0, 62, 320, 192, 26)} />
+      <path fill={CUT} d={every(3, (i) => block(24 + i * 66, 90, 52, 58, 6)) + block(230, 90, 66, 58, 6) + block(0, 172, 320, 10)} />
+      <path fill={tone} stroke={CUT} strokeWidth={14} d={disc(78, 254, 39) + disc(238, 254, 39)} />
+      <path fill={CUT} d={disc(78, 254, 13) + disc(238, 254, 13)} />
     </g>
   ),
   // People, counted.

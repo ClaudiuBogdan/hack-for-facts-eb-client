@@ -30,6 +30,8 @@ vi.mock('@/config/env', () => ({
   isAnafSecondaryLinksEnabled: () => false,
 }))
 
+// The tests' stand-in for Lingui keeps no messages; the language switch between two pages adds to them, as the real one does.
+Object.assign((await import('@lingui/core')).i18n, { messages: {} })
 const { routeTree } = await import('@/routeTree.gen')
 
 function everyRoute(route: AnyRoute): AnyRoute[] {
@@ -80,7 +82,7 @@ function expectCard(tags: Awaited<ReturnType<typeof shareTags>>, card: ShareCard
   expect(tags.twitterImage).toEqual([address])
   expect(tags.size).toEqual(['1200', '630'])
   expect(tags.card).toEqual(['summary_large_image'])
-  expect(tags.alt).toEqual([`${SHARE_CARDS[card][locale].join('. ')}. Transparenta.eu`])
+  expect(tags.alt).toEqual([`${SHARE_CARDS[card][locale].join('. ')}. Transparenta.eu`.replace(/\u00a0/gu, ' ')])
   expect(tags.twitterAlt).toEqual(tags.alt)
 }
 
@@ -144,6 +146,21 @@ describe('the share picture in the server’s head', () => {
     const tags = await shareTags('/companies/1590082', { cui: '1590082', siteUrl: 'https://transparenta.eu', seo: { cui: '1590082', name: 'Popescu Exemplu PFA', legalName: 'Popescu Exemplu PFA', open: false } })
     expectCard(tags, 'companies', 'ro')
     expect(tags.html).not.toContain('Popescu')
+  })
+
+  const LAW = {
+    actId: '105735', citation: 'Decizia nr. 12/2020', actType: 'decizie', actYear: 2020, issuerSlug: null, issuerNamed: false, status: null, entryIntoForce: null,
+    publication: null, portalUrl: null, aiDescription: null, subject: null,
+  }
+
+  it('a law marked for a person shows the legislation card; any other law keeps its own', async () => {
+    const closed = await shareTags('/legislation/acts/105735', { act: {}, siteUrl: 'https://transparenta.eu', seo: { ...LAW, indexable: false } })
+    expectCard(closed, 'legislation', 'ro')
+    const open = await shareTags('/legislation/acts/105735?lang=en', { act: {}, siteUrl: 'https://transparenta.eu', seo: { ...LAW, indexable: true } })
+    expect(open.image).toEqual([`https://transparenta.eu/legislation/acts/105735/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS['legal-act']}`])
+    expect(open.twitterImage).toEqual(open.image)
+    expect(open.alt).toHaveLength(1)
+    expect(open.alt[0]).toContain('Decizia nr. 12/2020')
   })
 
   it('a page with a card of its own keeps it, with its own words', async () => {

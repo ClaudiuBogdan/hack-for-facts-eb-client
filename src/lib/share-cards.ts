@@ -30,8 +30,8 @@ export const SHARE_CARDS = {
     en: ['Justice', 'What Romania’s courts judge'],
   },
   legislation: {
-    ro: ['Legislația României', 'Textul legilor și cum se schimbă'],
-    en: ['Romania’s legislation', 'The text of the laws and how they change'],
+    ro: ['Legislația României', 'Textul legilor și ce\u00a0s-a\u00a0schimbat în ele'],
+    en: ['Romania’s legislation', 'The text of the laws and what changed in them'],
   },
   companies: {
     ro: ['Firmele din România', 'Cifră de afaceri, profit, salariați'],
@@ -91,7 +91,8 @@ export function shareCardFor(routeId: string | undefined): ShareCardId {
  */
 export function shareCardMeta({ card, locale, siteUrl }: { readonly card: ShareCardId; readonly locale: 'ro' | 'en'; readonly siteUrl: string }) {
   const image = `${siteUrl.replace(/\/+$/u, '')}/assets/images/share/${card}-${locale}.png?iv=${SHARE_IMAGE_VERSIONS.card}`
-  const alt = `${SHARE_CARDS[card][locale].join('. ')}. Transparenta.eu`
+  // The no-break spaces hold a line of the drawing together; a reader's text has plain ones.
+  const alt = `${SHARE_CARDS[card][locale].join('. ')}. Transparenta.eu`.replace(/\u00a0/gu, ' ')
   return [
     { property: 'og:image', content: image },
     { property: 'og:image:width', content: '1200' },
