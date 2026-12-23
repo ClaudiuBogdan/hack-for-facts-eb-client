@@ -17,9 +17,7 @@ jobs:
   integration-tests:
     name: Integration Tests (Mocked API, ${{ matrix.shard }}/${{ matrix.total_shards }})
     runs-on: ubuntu-latest
-    # The specs and commands of ci.yml, in more shards. The slow specs stand side by side in the list: with six, one
-    # shard took 18 minutes and another 6 (23 December 2026), and eight would not part them. With ten, the slowest
-    # should take about 15, setup included.
+    # The specs, commands and shards of ci.yml, which says why there are ten.
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -40,7 +38,15 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
+
+      # Fonts and small updates: the runner already has every library Chromium needs. A slow Ubuntu mirror once took
+      # 17 minutes for these 22 MB, so they get 3 minutes, and the tests start with or without them.
+      - name: Install system packages
+        timeout-minutes: 3
+        continue-on-error: true
+        run: npx playwright install-deps chromium
 
       - name: Run Integration Tests
         run: npx playwright test --project=integration --grep-invert 'statistics-.*\.spec\.ts' --reporter=list --max-failures=5 --retries=2 --shard=${{ matrix.shard }}/${{ matrix.total_shards }}
