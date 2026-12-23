@@ -5,7 +5,7 @@ import {
 } from '@/schemas/legal'
 import { noticePortal } from '../lib/act-notices'
 import { mapRepeal } from '../lib/act-repeal'
-import { queryActsWithRepeal, REPEAL_FIELD } from './repeal-field'
+import { queryActs, REPEAL_FIELD, WITHHELD_FIELD } from './act-fields'
 
 /**
  * Live act-detail adapter — one `legalAct` round-trip for the whole page.
@@ -50,6 +50,7 @@ const ACT_DETAIL_QUERY = /* GraphQL */ `
       status
       statusEvidence
       ${REPEAL_FIELD}
+      ${WITHHELD_FIELD}
       entryIntoForce
       inDegree
       aliases
@@ -477,6 +478,7 @@ function mapAct(raw: RawAct): LegalActDetail {
     status: mapStatus(raw.status),
     statusEvidence: mapStatusEvidence(raw.statusEvidence),
     repeal: mapRepeal(raw.repeal),
+    withheldReason: asString(raw.withheldReason),
     entryIntoForce: asString(raw.entryIntoForce),
     inDegree: asNullableInt(raw.inDegree),
     aliases: asStringArray(raw.aliases),
@@ -601,7 +603,7 @@ export async function fetchLegalActDetailLive(
   actId: string,
   signal?: AbortSignal,
 ): Promise<LegalActDetail | null> {
-  const data = await queryActsWithRepeal<{ legalAct?: RawAct | null }>(
+  const data = await queryActs<{ legalAct?: RawAct | null }>(
     ACT_DETAIL_QUERY,
     {
       actId,

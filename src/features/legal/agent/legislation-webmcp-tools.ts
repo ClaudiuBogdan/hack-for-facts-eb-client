@@ -610,6 +610,9 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
         contradictedAbrogations: act.statusEvidence?.contradictedAbrogations ?? null,
         repeal: repealOut(act.repeal, act.status, siteUrl, lang),
       },
+      // Set when the page leaves out the act's summary, status, days, links and text: `several_acts` means several different
+      // acts are held under this number, and the editions and gazette issues below belong to different ones.
+      factsWithheld: act.withheldReason ?? null,
       // As the page says beside the status and the text: a repeal or an amendment published after this day may be
       // missing from both; null when the data is current.
       changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,

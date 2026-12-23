@@ -335,6 +335,12 @@ describe('get_legal_act', () => {
     expect(searchOf((out['edition'] as { readonly shown: { readonly url: string } }).shown.url)).toEqual({ doc: 'f900012' })
   })
 
+  it('says when the act’s facts are left out, and names no publication then', async () => {
+    const context = actContext()
+    expect(await read({ act: { ...context.act, withheldReason: 'several_acts', status: null } })).toMatchObject({ factsWithheld: 'several_acts', publication: null, reportedStatus: { value: null } })
+    expect(await read()).toMatchObject({ factsWithheld: null })
+  })
+
   it('says when a text repeals the act, since when the act is repealed and by which law', async () => {
     const context = actContext()
     const stated = { ...context.act, bridgedFields: ['links', 'summary'], repeal: { from: '2026-08-25', by: { actId: '2861289', name: 'Legea nr. 169/2026' } } }

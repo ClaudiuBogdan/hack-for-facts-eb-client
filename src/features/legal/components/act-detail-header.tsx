@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import type { LegalActDetail } from '@/schemas/legal'
 import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { headPublication, originalPortalUrl, webAddress } from '../lib/act-facts'
+import { isWithheld } from '../lib/act-withheld'
 import { formatLegalDate } from '../lib/legal-format'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import {
@@ -249,7 +250,7 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
             corpus and BRIDGES the rest from the previous one by act id.
             One quiet line says so; an act the previous corpus does not
             hold has no status, links or summary at all, and says that. */}
-        {act.dataSource === 'legal_v2' ? (
+        {act.dataSource === 'legal_v2' && !isWithheld(act) ? (
           <p className="text-xs leading-5">
             {/* The status is out of this line when it is not from there, or is unknown and says why above. */}
             {act.bridgedFields.length > 0 && (!act.bridgedFields.includes('status') || isUnknownStatus(act.status)) ? (

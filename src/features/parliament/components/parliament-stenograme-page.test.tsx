@@ -73,6 +73,9 @@ vi.mock('../hooks/use-parliament-data', () => ({
   useParliamentMember: () => ({ data: { firstName: 'Ana', lastName: 'Exemplu' } }),
 }))
 
+const useTranscriptGaps = vi.fn()
+vi.mock('../hooks/use-transcript-gaps', () => ({ useTranscriptGaps: () => useTranscriptGaps() as unknown }))
+
 const { ParliamentStenogramePage } = await import('./parliament-stenograme-page')
 
 const idle = {
@@ -142,11 +145,57 @@ beforeEach(() => {
   // The ranked search is off unless a test turns it on: the interventions then keep the search by year.
   useStenogrameSpeechSearch.mockReset().mockReturnValue(searchOff)
   useStenogramePerson.mockReset().mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
+  useTranscriptGaps.mockReset().mockReturnValue([])
   useParliamentSpeechActivity.mockReset().mockReturnValue({ data: { year: 2026, days: [], availableYears: [2026, 2025], searchDepth: null }, isLoading: false, isError: false })
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+describe("where a chamber's transcripts stop", () => {
+  const noteFor = (search: ParliamentSpeechesSearch) => {
+    useTranscriptGaps.mockReturnValue([{ chamber: 'senat', lastSitting: '2026-11-16', lastVote: '2026-12-21' }])
+    const { unmount } = render(<ParliamentStenogramePage search={search} />)
+    const note = screen.queryAllByRole('note').find((element) => element.textContent?.includes('Cea mai nouă stenogramă a Senatului'))
+    const text = note?.textContent
+    unmount()
+    return text
+  }
+
+  it('is said over the sittings, the interventions and a search, with both days', () => {
+    expect(noteFor({})).toMatch(/16.*2026.*Senatul a votat și după aceea.*21/u)
+    expect(noteFor({ camera: 'senat' })).toBeDefined()
+    expect(noteFor({ view: 'interventii' })).toBeDefined()
+    useStenogrameSpeechSearch.mockReturnValue({ ...idle, data: { pages: [{ speeches: [], search: undefined, hasNextPage: false, endCursor: null }] } })
+    expect(noteFor({ view: 'interventii', q: 'buget' })).toBeDefined()
+  })
+
+  it('is left out where the list does not show that chamber, or ends before that day', () => {
+    expect(noteFor({ camera: 'camera' })).toBeUndefined()
+    expect(noteFor({ vorbitor: '2:2024:6' })).toBeUndefined()
+    expect(noteFor({ an: 2025 })).toBeUndefined()
+    expect(noteFor({ from: '2026-11-01', to: '2026-11-16' })).toBeUndefined()
+    // The period wins over the year, as in the list; a year that holds the gap keeps the note.
+    expect(noteFor({ an: 2025, from: '2026-11-01' })).toBeDefined()
+    expect(noteFor({ an: 2026 })).toBeDefined()
+  })
+
+  it('follows the interventions where they bound themselves', () => {
+    // A start alone ends with its year there; the sittings and the ranked search go on to today.
+    expect(noteFor({ view: 'interventii', from: '2025-03-01' })).toBeUndefined()
+    expect(noteFor({ view: 'interventii', from: '2026-03-01' })).toBeDefined()
+    expect(noteFor({ from: '2025-03-01' })).toBeDefined()
+    // Words with no match this year, and the ranked search off: the page moves to the newest year with one.
+    useStenogrameSpeeches.mockReturnValue(speechesAnswer([], { total: 0 }))
+    useParliamentSpeechActivity.mockReturnValue({ data: { year: 2026, days: [], availableYears: [2019], searchDepth: null }, isLoading: false, isError: false })
+    expect(noteFor({ view: 'interventii', q: 'buget' })).toBeUndefined()
+  })
+
+  it('says nothing while nothing is missing', () => {
+    render(<ParliamentStenogramePage search={{}} />)
+    expect(screen.queryByText(/Cea mai nouă stenogramă/u)).not.toBeInTheDocument()
+  })
 })
 
 function renderPage(search: ParliamentSpeechesSearch = {}) {

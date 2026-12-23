@@ -7,6 +7,7 @@ import { Plural, Trans } from '@lingui/react/macro'
 import type { LegalActDetail, LegalActDocumentVersion } from '@/schemas/legal'
 import { ArrowUpRight } from 'lucide-react'
 import { portalAddress } from '../lib/act-facts'
+import { isWithheld } from '../lib/act-withheld'
 import { formatLegalDate } from '../lib/legal-format'
 import {
   defaultReadingOf,
@@ -60,25 +61,28 @@ export function ActVersionsBand({ act, shownDocumentId }: Props) {
 
   const ordered = orderVersionsNewestFirst(documents)
   const defaultReading = defaultReadingOf(act)
-  const newerNotAvailable = act.newerNotAvailable ?? 0
+  // The pages belong to several acts: none is a version of „the" act, and no name is known to be its own.
+  const withheld = isWithheld(act)
+  const newerNotAvailable = withheld ? 0 : (act.newerNotAvailable ?? 0)
   const formatDate = (value: string) => formatLegalDate(value, i18n.locale)
 
   return (
     <ActAccordionItem
       id="act-versions-heading"
-      title={t`Versiunile textului`}
+      title={withheld ? t`Paginile de pe Portalul Legislativ` : t`Versiunile textului`}
       // One of the rows a reader most often needs: open from the first render
       // (owner, 26 November 2026, the act page's redesign).
       defaultOpen
       meta={
-        <Plural
-          value={documents.length}
-          one="# expresie"
-          few="# expresii"
-          other="# de expresii"
-        />
+        withheld ? (
+          <Plural value={documents.length} one="# pagină" few="# pagini" other="# de pagini" />
+        ) : (
+          <Plural value={documents.length} one="# expresie" few="# expresii" other="# de expresii" />
+        )
       }
-      description={t`Expresiile de text pe care le ținem pentru acest act, cu data lor și ce anume putem afișa.`}
+      description={
+        withheld ? t`Fiecare pagină ține de unul dintre actele cu acest număr.` : t`Expresiile de text pe care le ținem pentru acest act, cu data lor și ce anume putem afișa.`
+      }
       footnote={
         <Trans>
           Consolidările portalului sunt reproduceri neoficiale; forma
@@ -106,7 +110,7 @@ export function ActVersionsBand({ act, shownDocumentId }: Props) {
         lines={ordered.map((doc) => (
           <VersionRow
             key={doc.documentId}
-            doc={doc}
+            doc={withheld ? { ...doc, title: null } : doc}
             actId={act.actId}
             formatDate={formatDate}
             notCurrentDefault={

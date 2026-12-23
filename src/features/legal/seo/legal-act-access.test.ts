@@ -22,6 +22,10 @@ describe('legalActAccess', () => {
     }
   })
 
+  it('closes an act whose facts are left out because several acts share its number (23 December 2026)', () => {
+    expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'SEVERAL_ACTS', subject: null })).toEqual({ indexable: false, open: false, subject: null })
+  })
+
   it('closes a person-marked act to indexing', () => {
     expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'PERSON_MARKER', subject: null })).toEqual({ indexable: false, open: false, subject: null })
   })
