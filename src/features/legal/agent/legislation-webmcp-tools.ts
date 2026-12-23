@@ -9,6 +9,7 @@ import {
   legalActStatusSchema,
   type LegalActDetail,
   type LegalActsPage,
+  type LegalActRepeal,
   type LegalActStatus,
   type LegalFinderSearch,
   type LegalOutlineEntry,
@@ -21,8 +22,8 @@ import type { LegalSearchFilter } from '../api/legal-search-api'
 import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { headPublication, originalPortalUrl, portalAddress, uniqueGazettePublication, webAddress } from '../lib/act-facts'
 import { noticePortal } from '../lib/act-notices'
-import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
-import { finderResolverAnswer, parseExactCitation } from '../lib/legal-citation'
+import { repealSaid } from '../lib/act-repeal'
+import { finderResolverAnswer, numberNotHeld, parseExactCitation } from '../lib/legal-citation'
 import { ARTICLE_TYPED_MAX, findArticles, isArticleEntry, outlineAncestors, tocLabel } from '../lib/legal-outline'
 import type { LegalRenderFailure } from '../lib/legal-render-error'
 import {
@@ -117,6 +118,25 @@ function actAddress(siteUrl: string, lang: Locale | undefined, actId: string, se
   return siteAddress(siteUrl, `/legislation/acts/${encodeURIComponent(actId)}`, { doc: search.doc, nod: search.nod, lang })
 }
 
+/**
+ * Where the act's status comes from: a text that repeals the act; the reading of the texts that name it, which found no
+ * whole repeal in force (the status then rests on its recorded changes); or the links between acts and the Portal's
+ * marks, on legal_v2 read from the previous corpus where that corpus holds the act.
+ */
+function statusOrigin(act: LegalActDetail) {
+  if (act.dataSource === 'legal') return 'legal-corpus' as const
+  if (act.bridgedFields.includes('status')) return 'bridged-from-previous-corpus' as const
+  if (repealSaid(act.repeal, act.status) === 'happened') return 'stated-in-legal-text' as const
+  return act.statusEvidence?.signal === 'reviewed_text' ? ('reviewed-against-legal-texts' as const) : ('not-held' as const)
+}
+
+/** The act's whole repeal, as the page says it beside the status: past or still ahead, and by which act; null when it says none. */
+function repealOut(repeal: LegalActRepeal | null | undefined, status: LegalActStatus | null, siteUrl: string, lang: Locale | undefined) {
+  const said = repealSaid(repeal, status)
+  if (!repeal || said === null) return null
+  return { state: said === 'happened' ? ('repealed' as const) : ('repeal-ahead' as const), from: repeal.from, by: repeal.by === null ? null : { citation: repeal.by.name, url: actAddress(siteUrl, lang, repeal.by.actId) } }
+}
+
 const issuerOf = (slug: string | null) => (slug === null ? null : { slug, label: legalIssuerLabel(slug) })
 
 /** A fragment as the page prints it: the engine's `<em>` marks dropped, the words kept, cut to a few lines. */
@@ -163,6 +183,8 @@ export type LegislationFinderToolsContext = {
   readonly resolveHits: readonly LegalResolveHit[]
   /** The resolver has not answered this question yet and the page still waits for it. */
   readonly resolving: boolean
+  /** The resolver answered this question; false while it is read and after it failed. */
+  readonly resolved: boolean
   readonly readBrowse: () => FinderBrowseRead
   /** Writes the finder's address as its own controls do (a new history entry); resolves to the new path and search. */
   readonly navigate: (search: LegalFinderSearch) => Promise<string>
@@ -333,6 +355,8 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
     return {
       status: 'ready' as const,
       outcome,
+      // The question is one citation and no act on this site carries it: missing from the site's data, not proof that no such act exists.
+      citedActMissingFromData: numberNotHeld({ q, hits: context.resolved ? context.resolveHits : null, acts, unhydratedHits: result.unhydratedHits, narrowed, stale: false }),
       // As the page says above its list: the statuses below may miss a later repeal or amendment.
       changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       // Matches the engine found but could not load (the page then says so); 0 when none.
@@ -355,6 +379,7 @@ export function buildLegislationFinderTools(context: LegislationFinderToolsConte
               actId: lead.value,
               citation: leadHit !== null ? searchHitName(leadHit) : lead.label,
               reportedStatus: leadHit !== null ? leadHit.act.status : hintedStatus(lead.hint),
+              repeal: leadHit !== null ? repealOut(leadHit.repeal, leadHit.act.status, siteUrl, lang) : null,
               url: actUrl(lead.value),
               matchedProvisions: provisionsOut(lead.value, leadGroups),
             },
@@ -563,7 +588,6 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
 
   const actFacts = () => {
     const publication = headPublication(act)
-    const repeal = reviewedRepealOf(act.actId)
     const ordered = orderVersionsNewestFirst(act.documents)
     const onScreen = shownId()
     const entries = context.outline.entries
@@ -579,13 +603,16 @@ export function buildLegalActTools(context: LegalActToolsContext): readonly WebM
         issuer: issuerOf(act.issuerSlug),
         dataSource: act.dataSource,
       },
-      // The status the API derives from the links between acts and the Portal's marks; on legal_v2 it is read from the previous corpus, where that corpus holds the act.
+      // Where the status comes from (`statusOrigin`).
       reportedStatus: {
         value: act.status,
-        origin: repeal !== null ? 'reviewed-repeal' : act.dataSource === 'legal' ? 'legal-corpus' : act.bridgedFields.includes('status') ? 'bridged-from-previous-corpus' : 'not-held',
+        origin: statusOrigin(act),
         contradictedAbrogations: act.statusEvidence?.contradictedAbrogations ?? null,
-        repealedBy: repeal === null ? null : { citation: repeal.repealedBy.citation, url: actAddress(siteUrl, lang, repeal.repealedBy.actId) },
+        repeal: repealOut(act.repeal, act.status, siteUrl, lang),
       },
+      // Set when the page leaves out the act's summary, status, days, links and text: `several_acts` means several different
+      // acts are held under this number, and the editions and gazette issues below belong to different ones.
+      factsWithheld: act.withheldReason ?? null,
       // As the page says beside the status and the text: a repeal or an amendment published after this day may be
       // missing from both; null when the data is current.
       changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,

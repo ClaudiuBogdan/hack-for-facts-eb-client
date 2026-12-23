@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { labelCarriesCitation, parseExactCitation, parseLegalCitationShape } from './legal-citation'
+import { labelCarriesCitation, numberNotHeld, parseExactCitation, parseLegalCitationShape } from './legal-citation'
 
 /**
  * The shape decides which empty-state message the Caută tab shows, so both
@@ -58,6 +58,15 @@ describe('parseExactCitation', () => {
     expect(parseExactCitation('Hotărârea nr. 206/1996')?.actType).toBe('hotarare')
   })
 
+  it('reads the year after „din”, alone or in the act’s date (server 0edb8555)', () => {
+    const law = { actType: 'lege', actNumber: '227', actYear: 2015 }
+    expect(parseExactCitation('legea 227 din 2015')).toEqual(law)
+    expect(parseExactCitation('Legea nr. 227 din 8 septembrie 2015')).toEqual(law)
+    expect(parseLegalCitationShape('Legea nr. 227 din 8 septembrie 2015 privind Codul fiscal')).toEqual(law)
+    expect(parseExactCitation('Legea nr. 227 din 8 septembrie 2015 privind Codul fiscal')).toBeNull()
+    expect(parseExactCitation('legea 227 din toamna 2015')).toBeNull()
+  })
+
   it('refuses a query that says more than one citation: words around it, a second citation, issuer words', () => {
     expect(parseExactCitation('Legea de modificare a Legii 53/2003')).toBeNull()
     expect(parseExactCitation('legea 227/2015 și legea 95/2006')).toBeNull()
@@ -90,5 +99,29 @@ describe('labelCarriesCitation', () => {
   it('reads the label’s whole number, never its tail (astra-client-12)', () => {
     expect(labelCarriesCitation('Legea nr. 123456/2020', citation('Legea 23456/2020'))).toBe(false)
     expect(labelCarriesCitation('Legea nr. 53/20030', citation('Legea 53/2003'))).toBe(false)
+  })
+})
+
+describe('numberNotHeld', () => {
+  const act = (actType: string, displayCitation: string) => ({ act: { actType, displayCitation } })
+  const asked = { q: 'legea 393/2004', hits: [], acts: [act('rectificare', 'Rectificare nr. 393/2004'), act('lege', 'Legea nr. 216/2005')], unhydratedHits: 0, narrowed: false, stale: false }
+
+  it('is said when neither the resolver nor the search has the act, whatever else carries its number', () => {
+    expect(numberNotHeld(asked)).toBe(true)
+    expect(numberNotHeld({ ...asked, acts: [] })).toBe(true)
+  })
+
+  it('is never said without both answers to this question, under a filter, or of words', () => {
+    expect(numberNotHeld({ ...asked, hits: null })).toBe(false)
+    expect(numberNotHeld({ ...asked, stale: true })).toBe(false)
+    expect(numberNotHeld({ ...asked, narrowed: true })).toBe(false)
+    expect(numberNotHeld({ ...asked, unhydratedHits: 2 })).toBe(false)
+    expect(numberNotHeld({ ...asked, q: 'statutul aleșilor locali' })).toBe(false)
+    expect(numberNotHeld({ ...asked, q: 'legea 393/2004 și legea 215/2001' })).toBe(false)
+  })
+
+  it('is not said when either of them has the act', () => {
+    expect(numberNotHeld({ ...asked, hits: [{}] })).toBe(false)
+    expect(numberNotHeld({ ...asked, acts: [act('lege', 'Legea nr. 393/2004')] })).toBe(false)
   })
 })

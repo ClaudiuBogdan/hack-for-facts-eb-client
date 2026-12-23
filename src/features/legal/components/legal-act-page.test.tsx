@@ -78,6 +78,57 @@ describe('LegalActPage', () => {
     ).toContain('legislatie.just.ro')
   })
 
+  /** What the API serves for an act whose number several acts share (23 December 2026), over the fixture's own pages. */
+  const withheld: LegalActDetail = {
+    ...legalActDetailV2Fixture,
+    displayCitation: 'OG nr. 1/2020',
+    withheldReason: 'several_acts',
+    status: null,
+    statusEvidence: null,
+    repeal: null,
+    entryIntoForce: null,
+    inDegree: null,
+    amendedAfterPublication: null,
+    summary: null,
+    canonical: null,
+    defaultBasis: 'latest_not_available',
+    newerNotAvailable: 3,
+    timeline: null,
+    timelineComplete: null,
+    outLinks: null,
+    inLinks: null,
+    incomingAnchors: null,
+    aliases: [],
+    bridgedFields: [],
+    documents: legalActDetailV2Fixture.documents.map((doc) => ({ ...doc, title: 'ORDONANTA 1 17/03/2020', isCanonical: false, readable: false })),
+    gazettePublications: [65, 219].map((issueNumber) => ({ moIssueId: String(issueNumber), partCode: 'PI', issueNumber, issueYear: 2020, issueDate: `2020-0${issueNumber === 65 ? 1 : 3}-18`, pdfUrl: null, resolution: 'unique', matchedVia: 'act_year' })),
+  }
+
+  it('says why an act has no summary when several acts share its number, and states nothing of one as the other’s', () => {
+    mockAct(withheld)
+    render(<LegalActPage actId="104073" />)
+
+    expect(screen.getByText('Sub acest număr sunt mai multe acte diferite. Le separăm; până atunci nu afișăm un rezumat.')).toBeInTheDocument()
+    const head = within(screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement)
+    // Neither of the two issues is „the" publication, and what is left out is not „missing from the earlier corpus".
+    expect(head.queryByText('Publicat în')).not.toBeInTheDocument()
+    expect(head.queryByText(/corpusul anterior/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Statutul afișat este dedus|Nu avem un rezumat generat/)).not.toBeInTheDocument()
+    // The pages stay, as pages of several acts: no version of „the" act, no newest one, no name.
+    expect(screen.getByRole('heading', { name: /Paginile de pe Portalul Legislativ/ })).toBeInTheDocument()
+    expect(screen.getByText('Fiecare pagină ține de unul dintre actele cu acest număr.')).toBeInTheDocument()
+    expect(screen.queryByText(/Versiunile textului|ORDONANTA 1|versiuni fără text|Versiunea cea mai nouă/)).not.toBeInTheDocument()
+    expect(screen.getByText(/nr\. 65/)).toBeInTheDocument()
+    expect(screen.getByText(/nr\. 219/)).toBeInTheDocument()
+  })
+
+  it('leaves the facts out without a sentence for a reason it does not know', () => {
+    mockAct({ ...withheld, withheldReason: 'another_reason' })
+    render(<LegalActPage actId="104073" />)
+    expect(screen.queryByText(/mai multe acte diferite/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Nu avem un rezumat generat|corpusul anterior/)).not.toBeInTheDocument()
+  })
+
   it('suppresses every empty block on a thin act', () => {
     render(<LegalActPage actId="103524" />)
 
