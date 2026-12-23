@@ -12,10 +12,10 @@ export async function handleEntityShareImageRequest({ request, cui, routeId = 'e
   readonly cui?: string
   readonly routeId?: EntityPageRouteId
 }) {
-  if (!isShareCui(cui)) return staticImage(request)
+  if (!isShareCui(cui)) return staticImage(request, templates.entity)
   const url = new URL(request.url)
   const context = parseEntityShareFilterContext(url.searchParams)
-  if (context.mainCreditorCui && !isShareCui(context.mainCreditorCui)) return staticImage(request)
+  if (context.mainCreditorCui && !isShareCui(context.mainCreditorCui)) return staticImage(request, templates.entity)
   const locale = imageLocale(url.searchParams)
   return shareImages.serve({
     request, template: templates.entity, params: { cui, context: { ...context, lang: locale }, siteUrl: url.origin, routeId },

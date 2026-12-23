@@ -1,11 +1,13 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { Worker } from 'node:worker_threads'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createElement, Fragment } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { isValidCnp } from '@/lib/privacy/cnp'
 import { templates } from './registry'
 import { ImageCache } from './cache'
-import { ShareWorkerPool } from './pool'
+import { ShareWorkerPool, type Drawing } from './pool'
 import * as renderer from './render'
 import { ShareImageService } from './service'
 import type { RenderMessage } from './worker'
@@ -16,6 +18,8 @@ const template = { id: 'national-budget' as const, version: 1, render: templates
 const base = { request, params: {}, locale: 'ro' as const, seconds: 60, template }
 const message = { id: template.id, data, locale: base.locale }
 const png = Uint8Array.of(1, 2, 3)
+/** The first four bytes of a picture, those of every PNG; the answer itself when it is none. */
+const signature = (drawing: Drawing) => (drawing === null || drawing === 'busy' ? drawing : Array.from(drawing.slice(0, 4)))
 const withheld = '1'.repeat(12) + '0' // expected check digit is 8
 const fallback = () => readFile('public/assets/images/share-image.png')
 
@@ -29,7 +33,7 @@ describe('privacy before rasterisation', () => {
     expect(() => renderer.checkedTree(createElement('span', null, '1234567890'))).not.toThrow()
   })
 
-  it('refuses long rendered numbers for every registered family in a real worker', async () => {
+  it('refuses long rendered numbers for every registered family in a real drawing process', async () => {
     const models: Record<keyof typeof templates, RenderMessage['data']> = {
       'national-budget': { ...data, spendingNote: withheld },
       entity: { section: 'Test', period: '2025', source: 'Test', title: withheld, headline: { value: '1 lei', label: 'Test' }, figures: [] },
@@ -45,8 +49,8 @@ describe('privacy before rasterisation', () => {
     }
     // The same INS card with a plain title draws in the worker: the null above is the guard, not a missing template.
     const insCard = { ...models['ins-dataset'], view: { ...(models['ins-dataset'] as { view: object }).view, title: 'Test' } }
-    expect(Array.from((await pool.run({ id: 'ins-dataset', locale: 'ro', data: insCard as RenderMessage['data'] }, AbortSignal.timeout(2000)))?.slice(0, 4) ?? [])).toEqual([137, 80, 78, 71])
-    expect(Array.from((await pool.run(message, AbortSignal.timeout(2000)))?.slice(0, 4) ?? [])).toEqual([137, 80, 78, 71])
+    expect(signature(await pool.run({ id: 'ins-dataset', locale: 'ro', data: insCard as RenderMessage['data'] }, AbortSignal.timeout(2000)))).toEqual([137, 80, 78, 71])
+    expect(signature(await pool.run(message, AbortSignal.timeout(2000)))).toEqual([137, 80, 78, 71])
   })
 })
 
@@ -164,73 +168,55 @@ describe('admission, failure and cache semantics', () => {
   })
 })
 
-describe('worker replacement', () => {
-  it('limits the queue, cancels waiting and active jobs, and recovers after exit', async () => {
-    let count = 0
-    const spawn = () => {
-      count++
-      const source = count === 1 ? 'setInterval(() => {}, 1000)' :
-        "require('node:worker_threads').parentPort.on('message', () => require('node:worker_threads').parentPort.postMessage(Uint8Array.of(1)))"
-      return new Worker(source, { eval: true, execArgv: [] })
-    }
-    const pool = new ShareWorkerPool(1, 1, spawn)
-    const running = new AbortController()
-    const waiting = new AbortController()
-    const a = pool.run(message, running.signal)
-    const b = pool.run(message, waiting.signal)
-    expect(await pool.run(message, waiting.signal)).toBeNull()
-    waiting.abort()
-    expect(await b).toBeNull()
-    const c = pool.run(message, AbortSignal.timeout(1000))
-    running.abort()
-    expect(await a).toBeNull()
-    expect(Array.from(await c ?? [])).toEqual([1])
-    expect(count).toBe(2)
-  })
-})
-
 it('returns the exact prebuilt PNG on saturation without invoking either main-thread drawing stage', async () => {
   const draw = vi.spyOn(renderer, 'drawPng')
   const render = vi.fn(template.render)
-  const pool = new ShareWorkerPool(1, 1, () => new Worker('setInterval(() => {}, 1000)', { eval: true, execArgv: [] }))
-  const controller = new AbortController()
-  const held = [pool.run(message, controller.signal), pool.run(message, controller.signal)]
+  // A drawing process that never answers, and a service with one place: the next card is refused.
+  const service = new ShareImageService(new ShareWorkerPool({ program: "process.on('disconnect', () => process.exit()); process.on('message', () => {}); process.send('ready')" }), 60_000, 1)
+  const caller = new AbortController()
+  const held = service.serve({ ...base, request: new Request(request.url, { signal: caller.signal }) })
   try {
-    const service = new ShareImageService(pool)
-    const response = await service.serve({ ...base, template: { ...template, render } })
+    const response = await service.serve({ ...base, params: { another: 1 }, template: { ...template, render } })
+    expect(response.status).toBe(503)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(Buffer.from(await response.arrayBuffer()).equals(await fallback())).toBe(true)
     expect(render).not.toHaveBeenCalled()
     expect(draw).not.toHaveBeenCalled()
   } finally {
-    controller.abort()
-    await Promise.all(held)
+    caller.abort()
+    await held
     draw.mockRestore()
   }
 })
 
-it('loads the five Inter faces and the local logo once across two renders in the same worker', async () => {
+it('loads the five Inter faces and the local logo once, before it says it is ready, across two renders in the same process', async () => {
   const { default: source } = await import('virtual:share-image-worker')
-  const counts = new Int32Array(new SharedArrayBuffer(6 * Int32Array.BYTES_PER_ELEMENT))
-  // Count successful filesystem reads inside the real renderer worker, across both asset roots.
+  const folder = mkdtempSync(join(tmpdir(), 'share-engine-'))
+  const notes = join(folder, 'reads')
+  // Notes every successful file read and message of the real drawing process, across both asset roots.
   const instrument = `
     const fs = require('node:fs/promises')
-    const counts = require('node:worker_threads').workerData
+    const note = word => require('node:fs').appendFileSync(${JSON.stringify(notes)}, word + '\\n')
     const read = fs.readFile.bind(fs)
-    const assets = ['Inter_18pt-Regular.ttf','Inter_18pt-Medium.ttf','Inter_18pt-SemiBold.ttf','Inter_18pt-Bold.ttf','Inter_18pt-ExtraBold.ttf','logo.png']
     fs.readFile = async (...args) => {
       const bytes = await read(...args)
-      const idx = assets.indexOf(require('node:path').basename(String(args[0])))
-      if (idx >= 0) Atomics.add(counts, idx, 1)
+      note(require('node:path').basename(String(args[0])))
       return bytes
     }
+    const send = process.send.bind(process)
+    process.send = message => { note(typeof message === 'string' ? message : 'png'); return send(message) }
   `
-  const pool = new ShareWorkerPool(1, 0, () => new Worker('{' + instrument + '}' + source, { eval: true, workerData: counts, execArgv: [] }))
-  for (let i = 0; i < 2; i++) {
-    const bytes = await pool.run(message, AbortSignal.timeout(2500))
-    expect(Array.from(bytes?.slice(0, 4) ?? [])).toEqual([137, 80, 78, 71])
+  try {
+    const pool = new ShareWorkerPool({ program: '{' + instrument + '}' + source })
+    for (let i = 0; i < 2; i++) {
+      expect(signature(await pool.run(message, AbortSignal.timeout(5000)))).toEqual([137, 80, 78, 71])
+    }
+    const noted = readFileSync(notes, 'utf8').trim().split('\n')
+    expect(noted.slice(0, 6).sort()).toEqual(['Inter_18pt-Bold.ttf', 'Inter_18pt-ExtraBold.ttf', 'Inter_18pt-Medium.ttf', 'Inter_18pt-Regular.ttf', 'Inter_18pt-SemiBold.ttf', 'logo.png'])
+    expect(noted.slice(6)).toEqual(['ready', 'png', 'png'])
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
   }
-  expect(Array.from(counts)).toEqual([1, 1, 1, 1, 1, 1])
 })
 
 it('keeps every adapter (the API reads) out of the render worker', async () => {

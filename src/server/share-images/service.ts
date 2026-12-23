@@ -3,10 +3,13 @@ import { createHash } from 'node:crypto'
 import { readPublicAsset } from './assets'
 import { ImageCache, type PngBody } from './cache'
 import type { CardData, CardId } from './registry'
+import { imageLocale } from './locale'
 import { ShareWorkerPool } from './pool'
-import type { ShareImageLocale, ShareTemplate } from './types'
+import type { ShareImageFallback, ShareImageLocale, ShareTemplate } from './types'
 
-let fallback: Promise<PngBody> | undefined
+const GENERAL_PICTURE = 'assets/images/share-image.png'
+const RETRY_AFTER_SECONDS = 10
+const pictures = new Map<string, Promise<PngBody>>()
 
 // Node's own Blob, which `Response` streams. At runtime in Node it is the global Blob; TypeScript's DOM and Node
 // typings differ only in stream reader generics, hence the one cast. (Under jsdom the global Blob is jsdom's, which
@@ -24,26 +27,66 @@ export function imageHeaders(seconds = 0): Record<string, string> {
   }
 }
 
-export async function staticImage(request: Request) {
-  const headers = imageHeaders()
+/** A ready-made picture, read once. A read that fails is tried again by the next request. */
+function picture(asset: string): Promise<PngBody> {
+  const kept = pictures.get(asset)
+  if (kept) return kept
+  const read = readPublicAsset(asset).then(asBody)
+  pictures.set(asset, read)
+  read.catch(() => pictures.delete(asset))
+  return read
+}
+
+/**
+ * The kind's fallback picture in the language of the address, or the general one: kept by no cache. `busy`: the card could
+ * not be made in time, and the same request may get it later. It is answered as 503, so that nobody keeps the fallback as
+ * this page's picture: Facebook, for one, keeps an image by its address until the address changes.
+ */
+export async function staticImage(request: Request, kind?: { readonly id: string; readonly fallback?: ShareImageFallback }, { busy = false } = {}) {
+  const headers = { ...imageHeaders(), ...(busy ? { 'retry-after': String(RETRY_AFTER_SECONDS) } : {}) }
   try {
-    fallback ??= readPublicAsset('assets/images/share-image.png')
-      .then(bytes => asBody(bytes))
-      .catch(error => { fallback = undefined; throw error })
-    const body = await fallback
-    return new Response(request.method === 'HEAD' ? null : body, { headers })
+    const own = kind?.fallback?.[imageLocale(new URL(request.url).searchParams)]
+    const body = await (own ? picture(own).catch(() => picture(GENERAL_PICTURE)) : picture(GENERAL_PICTURE))
+    return new Response(request.method === 'HEAD' ? null : body, { status: busy ? 503 : 200, headers })
   } catch {
     return new Response(null, { status: 503, headers })
   }
 }
 
+/** One job for several callers. It is given up only when every caller has left. */
+type Shared<T> = { readonly promise: Promise<T>; readonly controller: AbortController; waiters: number }
+
+function join<T>(job: Shared<T>, caller: AbortSignal): Promise<T> {
+  job.waiters += 1
+  const leave = () => {
+    job.waiters -= 1
+    if (job.waiters === 0) job.controller.abort()
+  }
+  caller.addEventListener('abort', leave, { once: true })
+  return job.promise.finally(() => caller.removeEventListener('abort', leave))
+}
+
+/** A drawn image and whether its data were complete (only then cacheable). */
+type Drawn = { readonly png: PngBody; readonly complete: boolean }
+/** The image; null when these data give none (the fallback); 'busy' when it could not be made in time. */
+type Outcome = Drawn | null | 'busy'
 type Registered<Params, Id extends CardId> = ShareTemplate<Params, CardData<Id>> & { readonly id: Id }
+
 export class ShareImageService {
   private readonly cache = new ImageCache()
-  private readonly flights = new Map<string | symbol, Flight>()
-  private readonly renders = new Map<string, Promise<PngBody | null>>()
+  private readonly flights = new Map<string | symbol, Shared<Outcome>>()
+  private readonly renders = new Map<string, Shared<PngBody | null | 'busy'>>()
+  private readonly queue: (() => void)[] = []
+  private atWork = 0
 
-  constructor(private readonly pool = new ShareWorkerPool(), private readonly deadlineMs = 2500, private readonly capacity = 3) {}
+  /**
+   * The numbers come from bursts of 200 company cards on a built server with four processors: one drawing process makes
+   * about 20 cards a second, and eight cards at work keep it busy.
+   * - `deadlineMs`: a crawler waits "a few seconds" at most (Facebook), and a gateway that gives up after 4 s would ask twice.
+   * - `capacity`: the cards being made or waiting, about as many as are drawn within the deadline. More would wait in vain.
+   * - `places`: the cards that read and draw at once. Reads and models are work of the thread that renders the pages.
+   */
+  constructor(private readonly pool = new ShareWorkerPool(), private readonly deadlineMs = 3500, private readonly capacity = 60, private readonly places = 8) {}
 
   async serve<Params, Id extends CardId>({ request, template, params, locale, seconds, memorySeconds = seconds, validateBeforeHit = false }: {
     readonly request: Request
@@ -55,13 +98,13 @@ export class ShareImageService {
     readonly validateBeforeHit?: boolean
   }): Promise<Response> {
     const version = new URL(request.url).searchParams.get('iv')
-    if (version !== null && version !== String(template.version)) return staticImage(request)
+    if (version !== null && version !== String(template.version)) return staticImage(request, template)
     const prefix = JSON.stringify([template.id, template.version, locale])
     const key = JSON.stringify([prefix, params])
     const hit = memorySeconds && !validateBeforeHit ? this.cache.get(key) : null
     // A company request must independently pass its gate, even if an earlier render is still running.
     const admissionKey = seconds === 0 ? Symbol() : key
-    const drawn = hit ? { png: hit, complete: true } : await this.singleFlight(admissionKey, request.signal, async signal => {
+    const outcome = hit ? { png: hit, complete: true } : await this.singleFlight(admissionKey, request.signal, async signal => {
       const data = await template.load({ params, locale, signal })
       if (data === null || signal.aborted) return null
       // Only an image of complete data is kept or shared at the edge (only such images are in the memory cache).
@@ -77,60 +120,74 @@ export class ShareImageService {
       const renderKey = complete ? imageKey : `${imageKey}|partial`
       let render = this.renders.get(renderKey)
       if (!render) {
-        render = this.pool.run({ id: template.id, data, locale }, signal)
-          .then(bytes => bytes && asBody(bytes))
+        const controller = new AbortController()
+        const promise = this.pool.run({ id: template.id, data, locale }, controller.signal)
+          .then(drawing => {
+            if (drawing === null || drawing === 'busy') return drawing
+            const body = asBody(drawing)
+            // Kept even if its callers have left meanwhile: they may ask again.
+            if (memorySeconds && complete) this.cache.put(imageKey, body, memorySeconds * 1000)
+            return body
+          })
           .finally(() => this.renders.delete(renderKey))
+        render = { promise, controller, waiters: 0 }
         this.renders.set(renderKey, render)
       }
-      const bytes = await render
-      if (signal.aborted || !bytes) return null
-      if (memorySeconds && complete) this.cache.put(imageKey, bytes, memorySeconds * 1000)
-      return { png: bytes, complete }
+      const png = await join(render, signal)
+      return png === null || png === 'busy' ? png : { png, complete }
     })
-    if (!drawn) return staticImage(request)
-    return new Response(request.method === 'HEAD' ? null : drawn.png, { headers: imageHeaders(drawn.complete ? seconds : 0) })
+    if (outcome === null || outcome === 'busy') return staticImage(request, template, { busy: outcome === 'busy' })
+    return new Response(request.method === 'HEAD' ? null : outcome.png, { headers: imageHeaders(outcome.complete ? seconds : 0) })
   }
 
-  /**
-   * One shared job per key. Each caller's request signal is attached: when every waiting caller has disconnected,
-   * the job is aborted and its admission slot freed (Astra-high review #6).
-   */
-  private singleFlight(key: string | symbol, requestSignal: AbortSignal, generate: (signal: AbortSignal) => Promise<Drawn | null>): Promise<Drawn | null> {
+  /** One shared job per key, admitted at once or refused, and answered within the deadline, its wait for a place included. */
+  private singleFlight(key: string | symbol, caller: AbortSignal, generate: (signal: AbortSignal) => Promise<Outcome>): Promise<Outcome> {
     const pending = this.flights.get(key)
-    if (pending) return this.join(pending, requestSignal)
-    if (this.flights.size >= this.capacity || requestSignal.aborted) return Promise.resolve(null)
+    if (pending) return join(pending, caller)
+    if (this.flights.size >= this.capacity || caller.aborted) return Promise.resolve('busy')
 
     const controller = new AbortController()
+    const { signal } = controller
     const timeout = setTimeout(() => controller.abort(), this.deadlineMs)
-    const expired = new Promise<null>(resolve => {
-      controller.signal.addEventListener('abort', () => resolve(null), { once: true })
-    })
-    // Reserve admission before calling an adapter. Even an adapter ignoring abort occupies a slot until settled.
-    const work = Promise.resolve()
-      .then(() => generate(controller.signal))
+    const expired = new Promise<'busy'>(resolve => signal.addEventListener('abort', () => resolve('busy'), { once: true }))
+    // Even an adapter ignoring abort occupies its place until settled.
+    const work = this.place(signal)
+      .then(mine => mine ? generate(signal).finally(() => this.leavePlace()) : 'busy')
       .catch(() => null)
       .finally(() => {
         clearTimeout(timeout)
         this.flights.delete(key)
       })
-    const flight: Flight = { promise: Promise.race([work, expired]), controller, waiters: 0 }
+    const flight: Shared<Outcome> = { promise: Promise.race([work, expired]), controller, waiters: 0 }
     this.flights.set(key, flight)
-    return this.join(flight, requestSignal)
+    return join(flight, caller)
   }
 
-  private join(flight: Flight, requestSignal: AbortSignal): Promise<Drawn | null> {
-    flight.waiters += 1
-    const leave = () => {
-      flight.waiters -= 1
-      if (flight.waiters === 0) flight.controller.abort()
+  /** Waits for a place at work, first come first served. False when the job was given up before its turn. */
+  private place(signal: AbortSignal): Promise<boolean> {
+    if (this.atWork < this.places) {
+      this.atWork += 1
+      return Promise.resolve(true)
     }
-    requestSignal.addEventListener('abort', leave, { once: true })
-    return flight.promise.finally(() => requestSignal.removeEventListener('abort', leave))
+    return new Promise(resolve => {
+      const begin = () => {
+        signal.removeEventListener('abort', giveUp)
+        this.atWork += 1
+        resolve(true)
+      }
+      const giveUp = () => {
+        this.queue.splice(this.queue.indexOf(begin), 1)
+        resolve(false)
+      }
+      signal.addEventListener('abort', giveUp, { once: true })
+      this.queue.push(begin)
+    })
+  }
+
+  private leavePlace() {
+    this.atWork -= 1
+    this.queue.shift()?.()
   }
 }
-
-/** A drawn image and whether its data were complete (only then cacheable). */
-type Drawn = { readonly png: PngBody; readonly complete: boolean }
-type Flight = { readonly promise: Promise<Drawn | null>; readonly controller: AbortController; waiters: number }
 
 export const shareImages = new ShareImageService()

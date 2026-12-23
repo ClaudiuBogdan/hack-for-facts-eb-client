@@ -8,7 +8,7 @@ import { shareImages, staticImage } from './service'
 type CompanyLoad = ShareTemplate<{ cui: string }, ProfileShareModel>['load']
 
 export async function handleCompanyShareImageRequest(request: Request, cui: string, load: CompanyLoad = templates.company.load) {
-  if (!isShareCui(cui)) return staticImage(request)
+  if (!isShareCui(cui)) return staticImage(request, templates.company)
   const locale = imageLocale(new URL(request.url).searchParams)
   return shareImages.serve({
     // The read and the gate run on every request; no edge cache. A drawn picture is kept in memory, keyed by the data it

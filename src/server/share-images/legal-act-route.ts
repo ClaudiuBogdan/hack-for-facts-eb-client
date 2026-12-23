@@ -14,7 +14,7 @@ type LegalActLoad = ShareTemplate<{ actId: string }, LegalActShareModel>['load']
  */
 export async function handleLegalActShareImageRequest(request: Request, actId: string, load: LegalActLoad = templates['legal-act'].load) {
   // The page's own spelling only (a zero-padded alias is the page's 301, never a second cache key).
-  if (legalActRouteId(actId) !== actId) return staticImage(request)
+  if (legalActRouteId(actId) !== actId) return staticImage(request, templates['legal-act'])
   const locale = imageLocale(new URL(request.url).searchParams)
   // The act's signal is rechecked on every request, as the company image's gate is (review round 1): no copy at the edge,
   // and a memory copy keyed by the drawn data, so a card drawn while the act was OPEN never outlives its closing.
