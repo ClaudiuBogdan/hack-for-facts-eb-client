@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import type { EchrQuestion, EchrView } from '../../lib/echr-address'
-import { ECHR_FIRST_WHOLE_YEAR, hudocUrl, judgmentsIn, medianWaitByYear, referenceYear, waitYears, yearSpan, yearState } from '../../lib/echr-model'
+import { hudocUrl, judgmentsIn, medianWaitByYear, referenceYear, waitYears, yearSpan, yearState } from '../../lib/echr-model'
 import type { EchrJudgment, EchrSnapshot } from '../../lib/echr-snapshot-types'
 import { countryName, ECHR_FLOW_COLUMNS, flowLabel, lastMonthText, medianWaitText, moreApplicationsText, yearsCount, yearText } from '../../lib/echr-text'
 import { countText, dayText } from '../../lib/judicial-format'
@@ -64,6 +64,16 @@ export function EchrAnswer({ snapshot, question, onChange }: { readonly snapshot
   )
 }
 
+/** A year's count HUDOC does not publish: a dash, read out as what it means. */
+function NotPublished() {
+  return (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">{t`nepublicat pe HUDOC`}</span>
+    </>
+  )
+}
+
 /** A column's head: in full from `sm`, a word on a phone; the full one is always the accessible name. */
 function ColumnHead({ full, short }: { readonly full: string; readonly short: string }) {
   return (
@@ -83,15 +93,15 @@ function ColumnHead({ full, short }: { readonly full: string; readonly short: st
  * column's largest from `sm`) and the median wait. A click anywhere on a
  * row opens its year (the row's handler: WebKit never made a table row the
  * containing block a stretched overlay needs); the year's button is the
- * keyboard's. A year the capture holds in part is dashed under its number,
- * as its bar is elsewhere, and the legend says why.
+ * keyboard's. The running year is dashed under its number, and the legend
+ * says why. A dash stands for what HUDOC does not publish for a year.
  */
 function EchrYearsTable({ snapshot, year, onYear }: { readonly snapshot: EchrSnapshot; readonly year: number; readonly onYear: (year: number) => void }) {
   const waits = medianWaitByYear(snapshot)
-  const partialYear = ECHR_FIRST_WHOLE_YEAR - 1
   const runningYear = referenceYear(snapshot) + 1
   const lastMonth = lastMonthText(snapshot)
-  const max = Object.fromEntries(ECHR_FLOW_COLUMNS.map((column) => [column, Math.max(1, ...snapshot.years.map((entry) => entry[column]))])) as Record<(typeof ECHR_FLOW_COLUMNS)[number], number>
+  const firstCommunicated = snapshot.years.find((entry) => entry.communicated !== null)?.year
+  const max = Object.fromEntries(ECHR_FLOW_COLUMNS.map((column) => [column, Math.max(1, ...snapshot.years.map((entry) => entry[column] ?? 0))])) as Record<(typeof ECHR_FLOW_COLUMNS)[number], number>
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm sm:min-w-[40rem]">
@@ -135,21 +145,24 @@ function EchrYearsTable({ snapshot, year, onYear }: { readonly snapshot: EchrSna
                     aria-current={chosen ? 'true' : undefined}
                     className={cn(
                       'tabular-nums underline-offset-4 group-hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      yearState(snapshot, entry.year) !== 'whole' && 'underline decoration-primary/60 decoration-dashed',
+                      yearState(snapshot, entry.year) === 'running' && 'underline decoration-primary/60 decoration-dashed',
                       chosen && 'font-semibold',
                     )}
                   >
                     {entry.year}
                   </button>
                 </th>
-                {ECHR_FLOW_COLUMNS.map((column) => (
-                  <td key={column} className="py-2 pr-2 sm:pr-4">
-                    <span className="flex items-center gap-2">
-                      <span className="shrink-0 tabular-nums sm:w-10 sm:text-right">{countText(entry[column])}</span>
-                      <span className="hidden h-2 bg-primary/35 sm:block" style={{ width: `${(entry[column] / max[column]) * 6}rem` }} aria-hidden="true" />
-                    </span>
-                  </td>
-                ))}
+                {ECHR_FLOW_COLUMNS.map((column) => {
+                  const count = entry[column]
+                  return (
+                    <td key={column} className="py-2 pr-2 sm:pr-4">
+                      <span className="flex items-center gap-2">
+                        <span className={cn('shrink-0 tabular-nums sm:w-10 sm:text-right', count === null && 'text-muted-foreground')}>{count === null ? <NotPublished /> : countText(count)}</span>
+                        <span className="hidden h-2 bg-primary/35 sm:block" style={{ width: `${((count ?? 0) / max[column]) * 6}rem` }} aria-hidden="true" />
+                      </span>
+                    </td>
+                  )
+                })}
                 <td className="py-2 pr-2 text-right tabular-nums text-muted-foreground">{wait === null ? '—' : medianWaitText(wait)}</td>
                 <td className="py-2 text-right text-muted-foreground group-hover:text-foreground" aria-hidden="true">
                   <ChevronRight className="ml-auto size-4" />
@@ -161,8 +174,16 @@ function EchrYearsTable({ snapshot, year, onYear }: { readonly snapshot: EchrSna
       </table>
       <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
         <span className="w-4 border-b border-dashed border-primary/60" aria-hidden="true" />
-        {t`${partialYear}: preluare parțială; ${runningYear}: până în ${lastMonth}`}
+        {t`${runningYear}: până în ${lastMonth}`}
       </p>
+      {firstCommunicated !== undefined && firstCommunicated !== snapshot.years[0]?.year ? (
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="w-4 text-center" aria-hidden="true">
+            —
+          </span>
+          {t`pe HUDOC, cauzele comunicate încep din ${firstCommunicated}`}
+        </p>
+      ) : null}
     </div>
   )
 }

@@ -3,7 +3,6 @@ import { JUDICIAL_COURT_LEVELS } from '@/schemas/judicial'
 import { JUSTICE_HUB_SNAPSHOT as snapshot } from './hub-snapshot'
 import {
   courtsOf,
-  echrJudgmentsTotal,
   filledYears,
   firstCaseYear,
   hubYearBars,
@@ -96,10 +95,6 @@ describe('the years and decisions', () => {
     // The capture is dense from 2023, whatever year the snapshot describes: a new year does not make 2023 partial.
     expect(hubYearBars({ ...snapshot, year: 2026 }).filter((bar) => bar.partial).map((bar) => bar.year)).toEqual([2019, 2020, 2021, 2022])
     expect(bars[bars.length - 1]).toMatchObject({ year: lastCaptureYear(snapshot), running: true })
-  })
-
-  it('counts the ECHR judgments once each', () => {
-    expect(echrJudgmentsTotal(snapshot)).toBe(snapshot.decisions.echrJudgments.reduce((sum, entry) => sum + entry.count, 0))
   })
 })
 

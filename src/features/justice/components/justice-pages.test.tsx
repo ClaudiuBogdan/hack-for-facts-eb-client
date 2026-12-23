@@ -6,8 +6,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { FIXTURE_CASE, FIXTURE_COURT, FIXTURE_YEAR, caseDetailFixture, caseSheetFixture, courtSheetFixture } from '../fixtures/judicial-fixtures'
 import { JUSTICE_HUB_DEFAULTS } from '@/schemas/judicial'
+import { ECHR_NEWEST } from '../lib/echr-years'
 import { JUSTICE_HUB_SNAPSHOT } from '../lib/hub-snapshot'
 import type { JusticeHubSnapshot } from '../lib/hub-snapshot-types'
+import { dayText } from '../lib/judicial-format'
 import { JusticeCasePage } from './case/justice-case-page'
 import { JusticeCourtPage } from './court/justice-court-page'
 import { JusticeHub, JusticeHubPage } from './hub/justice-hub-page'
@@ -71,6 +73,9 @@ const PINNED: JusticeHubSnapshot = {
   decisions: { ...JUSTICE_HUB_SNAPSHOT.decisions, readAt: '2026-10-07' },
 }
 
+/** The ECHR's documents run to a day of their own. */
+const ECHR_TO = dayText(ECHR_NEWEST)
+
 describe('the front door', () => {
   const html = wrap(<JusticeHub snapshot={PINNED} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
   const page = text(html)
@@ -87,8 +92,8 @@ describe('the front door', () => {
       'date până la 21 decembrie 2026 (arhiva ÎCCJ: 24 iulie 2026)',
       'Dosare cu data din 2025',
       '7,33 mil. în total la 21 decembrie 2026, cu arhiva ÎCCJ',
-      // The ECHR's judgments were read on another day than the courts' figures: said beside the number.
-      'din 2009, citite pe 7 octombrie 2026',
+      // The ECHR's documents stop on another day than the courts' figures: said beside the number.
+      `din 1998, documente până la ${ECHR_TO}`,
       'Cât se judecă în județul tău',
       'Ce se judecă',
       'Pe ce treaptă sunt dosarele',
@@ -96,7 +101,7 @@ describe('the front door', () => {
       'Dosarele, an de an',
       'Alte instanțe',
       'Hotărâri CEDO, pe ani',
-      'Hotărârile din 2009 încoace, citite pe 7 octombrie 2026',
+      `2026: documente până la ${ECHR_TO}`,
       'Decizii CCR preluate, pe ani',
       // Not of the day the courts' figures were read.
       'Doar deciziile preluate până la 7 octombrie 2026',
@@ -132,7 +137,8 @@ describe('the capture notes', () => {
 
   it('says on the front door that only the ÎCCJ archive’s capture stopped, and when the page’s figures were read', async () => {
     const notes = await open(<JusticeHub snapshot={PINNED} choices={{ ...JUSTICE_HUB_DEFAULTS }} onChoose={() => undefined} />)
-    expect(notes).toContain('Cifrele instanțelor au fost citite pe 22 decembrie 2026; cea mai nouă modificare de pe portal era atunci din 21 decembrie 2026. Hotărârile CEDO și deciziile CCR au fost citite pe 7 octombrie 2026.')
+    expect(notes).toContain('Cifrele instanțelor au fost citite pe 22 decembrie 2026; cea mai nouă modificare de pe portal era atunci din 21 decembrie 2026. Documentele CEDO merg până la '
+      + `${ECHR_TO}; deciziile CCR au fost citite pe 7 octombrie 2026.`)
     expect(notes).toContain('Preluarea arhivei Înaltei Curți s-a oprit: ultima ei dată e din 24 iulie 2026.')
     expect(notes).not.toMatch(/Preluarea s-a oprit/u)
   })

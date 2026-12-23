@@ -36,29 +36,26 @@ export function yearsOf(snapshot: EchrSnapshot): readonly number[] {
   return snapshot.years.map((entry) => entry.year)
 }
 
-/** „2009–2026": the years the snapshot holds. */
+/** „1998–2026": the years the snapshot holds. */
 export function yearSpan(snapshot: EchrSnapshot): string {
   const years = yearsOf(snapshot)
   return years.length > 0 ? `${Math.min(...years)}–${Math.max(...years)}` : ''
 }
 
 /**
- * The first year the capture holds whole. Checked against HUDOC's own search
- * on 2026-10-07: every year from 2010 holds HUDOC's judgments against Romania,
- * ECLI for ECLI; 2009 holds 153 of its 168.
+ * Every year from the first judgment's (1998) to `to` was checked against HUDOC's own search on the day `at`: the same
+ * judgments against Romania, ECLI for ECLI, and as many decisions and communicated cases. By hand, after a check: a new
+ * snapshot does not move it, and a test fails when the page opens on a year not checked.
  */
-export const ECHR_FIRST_WHOLE_YEAR = 2010
-/** HUDOC's judgments against Romania in the year before (2009), of which the capture holds fewer. */
-export const ECHR_HUDOC_JUDGMENTS_BEFORE_WHOLE = 168
+export const ECHR_CHECKED = { at: '2026-12-23', to: 2025 } as const
 
 /** The last year the capture holds whole: the one before its newest document's. */
 export function referenceYear(snapshot: EchrSnapshot): number {
   return Number(snapshot.newest.slice(0, 4)) - 1
 }
 
-/** How whole a year is: before the capture went whole, the capture's last (running) year, or whole. */
-export function yearState(snapshot: EchrSnapshot, year: number): 'partial' | 'running' | 'whole' {
-  if (year < ECHR_FIRST_WHOLE_YEAR) return 'partial'
+/** Whether a year is whole or the capture's last, still running. */
+export function yearState(snapshot: EchrSnapshot, year: number): 'running' | 'whole' {
   return year > referenceYear(snapshot) ? 'running' : 'whole'
 }
 
@@ -92,19 +89,23 @@ export type EchrFigures = {
   readonly joined: number
   /** The later judgments in cases already judged. */
   readonly followUps: number
-  readonly communicated: number
+  /** Null in the years before HUDOC publishes any. */
+  readonly communicated: number | null
   readonly decisions: number
-  readonly state: 'partial' | 'running' | 'whole'
-  /** The judgments' change on the year before, only between two whole years. */
+  readonly state: 'running' | 'whole'
+  /** The judgments' change on the year before, only between two whole years and from a count large enough to compare. */
   readonly change: number | null
 }
+
+/** Under this many judgments a percentage says nothing (1 in 2001, 27 in 2002). */
+const COMPARABLE_FROM = 10
 
 export function figuresOf(snapshot: EchrSnapshot, year: number): EchrFigures {
   const entry = yearEntry(snapshot, year)
   const first = firstJudgmentsIn(snapshot, year)
   const before = yearEntry(snapshot, year - 1)?.judgments ?? null
   const count = entry?.judgments ?? 0
-  const compares = yearState(snapshot, year) === 'whole' && yearState(snapshot, year - 1) === 'whole' && before !== null && before > 0
+  const compares = yearState(snapshot, year) === 'whole' && yearState(snapshot, year - 1) === 'whole' && before !== null && before >= COMPARABLE_FROM
   return {
     year,
     judgments: count,
@@ -113,7 +114,7 @@ export function figuresOf(snapshot: EchrSnapshot, year: number): EchrFigures {
     medianWait: medianWaitOf(first),
     joined: first.filter((judgment) => judgment.applications.length > 1).length,
     followUps: judgmentsIn(snapshot, year).length - first.length,
-    communicated: entry?.communicated ?? 0,
+    communicated: entry?.communicated ?? null,
     decisions: entry?.decisions ?? 0,
     state: yearState(snapshot, year),
     change: compares ? (count - before) / before : null,
