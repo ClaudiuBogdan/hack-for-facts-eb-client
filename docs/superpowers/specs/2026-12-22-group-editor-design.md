@@ -62,5 +62,18 @@ took 0.1 to 0.25 s together. Known limit: „consiliul judetean cluj" does not f
 ## Not in this version
 
 Ready-made groups; „Adaugă într-un grup" on an institution's page (that page must not change); a filtered
-`/public-institutions` ranking turned into a group; the editor in place of the „prea puține instituții" page; the shared
-field's own English texts („Searching...", „No entities found"), seen on Romanian pages too.
+`/public-institutions` ranking turned into a group; the editor in place of the „prea puține instituții" page.
+
+## Added on 23 December
+
+Four improvements the owner chose after the final reviews:
+
+- **The shared field speaks the page's language.** „Se caută…", „Nicio instituție găsită pentru …" and „Căutarea nu a răspuns. Încearcă
+  din nou." on every page that has it; a long name ends in „…".
+- **A long list is not lost by one press.** After „Golește" the place of the list offers „Pune-le înapoi" until an institution is added
+  (a pasted code that is none does not count); a newer name stays. A changed sheet asks „Renunți la modificări?" before every way
+  out: „Renunță", ✕, Escape, a press outside, Back, Forward and links. „Arată grupul" never asks, nor does closing the tab, or a Back that
+  leaves the site. Back and Forward are undone by the sheet itself: the router's own undoing is one step forward, whatever was pressed.
+- **A plus sign in the editor's results**, a check mark for an institution already in the group. Other pages keep the icon for
+  opening a page.
+- **No data notice on `/entities/group`,** which shows no figure. A group's own page keeps it.

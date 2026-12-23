@@ -70,7 +70,7 @@ export function parsePastedCuis(text: string): PastedCuis | null {
 
 const EMPTY: GroupDraft = { members: [], name: '', refused: [], overflow: 0 }
 
-/** An addition or an emptied list: what the last paste left out is no longer news. */
+/** An addition, an emptied list or one put back: what the last paste left out is no longer news. */
 const withMembers = (draft: GroupDraft, members: readonly DraftMember[]): GroupDraft => ({ ...draft, members, refused: [], overflow: 0 })
 
 /** At most `MAX_GROUP_MEMBERS` of the members and codes given, the members first; the rest are counted in `overflow`. */
@@ -107,6 +107,9 @@ export function addCodes(draft: GroupDraft, { cuis, refused }: PastedCuis): Grou
 export const removeMember = (draft: GroupDraft, cui: string): GroupDraft => ({ ...draft, members: draft.members.filter((member) => member.cui !== cui) })
 
 export const clearMembers = (draft: GroupDraft): GroupDraft => withMembers(draft, [])
+
+/** What „Golește" took out, back as it was. The name stays the draft's own: it may have changed since. */
+export const putBackMembers = (draft: GroupDraft, members: readonly DraftMember[]): GroupDraft => withMembers(draft, members)
 
 export const renameDraft = (draft: GroupDraft, name: string): GroupDraft => ({ ...draft, name })
 

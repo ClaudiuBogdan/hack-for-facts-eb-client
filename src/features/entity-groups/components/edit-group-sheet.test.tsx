@@ -1,4 +1,4 @@
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useLoaderData } from '@tanstack/react-router'
+import { createBrowserHistory, createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider, useLoaderData } from '@tanstack/react-router'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -51,8 +51,32 @@ function GroupRoute() {
   )
 }
 
+/** The document's own history, as in the app: only it asks before Back and Forward (the one in memory asks before a link alone). */
+function documentHistory(entries: readonly string[]) {
+  const [first = '/', ...rest] = entries
+  window.history.pushState(null, '', first)
+  const history = createBrowserHistory()
+  for (const entry of rest) {
+    history.push(entry)
+    history.flush()
+  }
+  leaveDocumentHistory = () => history.destroy()
+  return history
+}
+let leaveDocumentHistory: () => void = () => undefined
+afterEach(() => {
+  leaveDocumentHistory()
+  leaveDocumentHistory = () => undefined
+})
+
+type Setup = {
+  /** The step of the history before the group's page, or the steps. */
+  readonly before?: string | readonly string[]
+  readonly history?: 'memory' | 'document'
+}
+
 /** The group page on its own address, over the app's search codec, with a root that keeps every key, as the app's root does. */
-async function setup(address: string, { before = '/public-institutions' }: { readonly before?: string } = {}) {
+async function setup(address: string, { before = '/public-institutions', history: kind = 'memory' }: Setup = {}) {
   let loading: Promise<void> | undefined
   const rootRoute = createRootRoute({ validateSearch: (search: Record<string, unknown>) => search })
   const groupRoute = createRoute({
@@ -65,7 +89,8 @@ async function setup(address: string, { before = '/public-institutions' }: { rea
     },
     component: GroupRoute,
   })
-  const history = createMemoryHistory({ initialEntries: [before, address] })
+  const entries = [before, address].flat()
+  const history = kind === 'document' ? documentHistory(entries) : createMemoryHistory({ initialEntries: entries })
   const router = createRouter({
     routeTree: rootRoute.addChildren([groupRoute, createRoute({ getParentRoute: () => rootRoute, path: '/public-institutions', component: () => <p>Clasament</p> })]),
     history,
@@ -83,6 +108,11 @@ async function setup(address: string, { before = '/public-institutions' }: { rea
     replace,
     address: () => router.state.location.href,
     go: (delta: number) => act(async () => history.go(delta)),
+    /** As a link of the page, or its menu, goes. */
+    follow: (to: string) =>
+      act(async () => {
+        void router.navigate({ to } as never)
+      }),
     /** The next pages wait until the returned function is called. */
     holdPages: () => {
       let release: () => void = () => undefined
@@ -99,6 +129,9 @@ const showButton = () => inSheet().getByRole('button', { name: 'Arată grupul' }
 const field = () => inSheet().getByRole('combobox', { name: 'Caută după nume sau CUI' })
 const nameField = () => inSheet().getByRole('textbox', { name: 'Numele grupului (opțional)' })
 const removeButtons = () => inSheet().queryAllByRole('button', { name: /^Scoate/u })
+const question = () => screen.queryByRole('alertdialog', { name: 'Renunți la modificări?' })
+const keepEditing = () => within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Continuă modificarea' })
+const discard = () => within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Renunță la ele' })
 const paste = (text: string) => fireEvent.paste(field(), { clipboardData: { getData: () => text } })
 
 beforeEach(() => {
@@ -110,6 +143,13 @@ beforeEach(() => {
   searchMock.mockReset()
   searchMock.mockResolvedValue([APAHIDA])
 })
+
+const WAYS_OUT = [
+  ['„Renunță"', (user: ReturnType<typeof userEvent.setup>) => user.click(inSheet().getByRole('button', { name: 'Renunță' }))],
+  ['the ✕', (user: ReturnType<typeof userEvent.setup>) => user.click(inSheet().getByRole('button', { name: 'Închide' }))],
+  ['Escape', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+  ['a press outside', (user: ReturnType<typeof userEvent.setup>) => user.click(document.body)],
+] as const
 
 describe('„Modifică grupul": the draft', () => {
   it('starts from the group on the page, named without another read, with „Arată grupul" off', async () => {
@@ -157,12 +197,7 @@ describe('„Modifică grupul": the draft', () => {
     await waitFor(() => expect(address()).toBe(`${TWO}?name=Zona`))
   })
 
-  it.each([
-    ['„Renunță"', (user: ReturnType<typeof userEvent.setup>) => user.click(inSheet().getByRole('button', { name: 'Renunță' }))],
-    ['the ✕', (user: ReturnType<typeof userEvent.setup>) => user.click(inSheet().getByRole('button', { name: 'Închide' }))],
-    ['Escape', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
-    ['a press outside', (user: ReturnType<typeof userEvent.setup>) => user.click(document.body)],
-  ])('is dropped by %s: the address stays, the focus returns, and the next opening starts again', async (_case, leave) => {
+  it.each(WAYS_OUT)('is dropped by %s and „Renunță la ele": the address stays, the focus returns, and the next opening starts again', async (_case, leave) => {
     const { user, address, push, replace } = await setup(`${TWO}?name=Zona`)
     await user.click(await editButton())
     paste('4485243, 4305857')
@@ -170,9 +205,11 @@ describe('„Modifică grupul": the draft', () => {
     expect(removeButtons()).toHaveLength(3)
 
     await leave(user)
+    await user.click(discard())
 
     await waitFor(() => expect(sheet()).not.toBeInTheDocument())
-    expect(await editButton()).toHaveFocus()
+    expect(question()).not.toBeInTheDocument()
+    await waitFor(async () => expect(await editButton()).toHaveFocus())
     expect(address()).toBe(`${TWO}?name=Zona`)
     expect(push).not.toHaveBeenCalled()
     expect(replace).not.toHaveBeenCalled()
@@ -230,9 +267,216 @@ describe('„Modifică grupul": the draft', () => {
     await waitFor(() => expect(inSheet().queryByText(text)).not.toBeInTheDocument())
     expect(removeButtons()).toHaveLength(3)
     expect(sheet()).toHaveFocus()
+    expect(question()).not.toBeInTheDocument()
 
     await user.keyboard('{Escape}')
+    await user.click(discard())
     await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+  })
+})
+
+describe('„Modifică grupul": the question before changes are dropped', () => {
+  it.each(WAYS_OUT)('is not asked by %s when nothing changed', async (_case, leave) => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    // Changed and changed back: the same group.
+    await user.type(nameField(), 'Z')
+    await user.clear(nameField())
+
+    await leave(user)
+
+    expect(question()).not.toBeInTheDocument()
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+  })
+
+  it.each(WAYS_OUT)('is asked by %s, and „Continuă modificarea" leaves everything as it was', async (_case, leave) => {
+    const { user, address, push } = await setup(TWO)
+    await user.click(await editButton())
+    paste('4485243, 4305857')
+    await user.type(nameField(), 'Zona')
+
+    await leave(user)
+    expect(question()).toHaveAccessibleDescription('Grupul rămâne cum era.')
+    expect(keepEditing()).toHaveFocus()
+    await user.click(keepEditing())
+
+    await waitFor(() => expect(question()).not.toBeInTheDocument())
+    expect(removeButtons()).toHaveLength(3)
+    expect(nameField()).toHaveValue('Zona')
+    expect(showButton()).toBeEnabled()
+    expect(address()).toBe(TWO)
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('gives the focus back to the field it came from, also when Escape answers the question', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(nameField(), 'Zona')
+
+    // A press outside takes the focus off the field before the question opens.
+    for (const leave of [() => user.keyboard('{Escape}'), () => user.click(document.body)]) {
+      await leave()
+      expect(keepEditing()).toHaveFocus()
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(question()).not.toBeInTheDocument())
+      await waitFor(() => expect(nameField()).toHaveFocus())
+    }
+    expect(sheet()).toBeInTheDocument()
+  })
+
+  it('is asked for an emptied list, and not once „Pune-le înapoi" undid it', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    await user.click(inSheet().getByRole('button', { name: 'Golește lista' }))
+    await user.keyboard('{Escape}')
+    await user.click(keepEditing())
+    await waitFor(() => expect(inSheet().getByRole('button', { name: 'Pune-le înapoi' })).toHaveFocus())
+
+    await user.click(inSheet().getByRole('button', { name: 'Pune-le înapoi' }))
+    await user.keyboard('{Escape}')
+
+    expect(question()).not.toBeInTheDocument()
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+  })
+
+  it('is not asked by „Arată grupul"', async () => {
+    const { user, address } = await setup(TWO, { history: 'document' })
+    await user.click(await editButton())
+    await user.type(nameField(), 'Zona')
+    await user.click(showButton())
+
+    await waitFor(() => expect(address()).toBe(`${TWO}?name=Zona`))
+    expect(question()).not.toBeInTheDocument()
+  })
+})
+
+describe('„Modifică grupul": Back, Forward and links with the sheet open', () => {
+  const documentAddress = () => `${window.location.pathname}${window.location.search}`
+  /** The group's page, three steps into the history and one from its end, with its sheet open and a name typed. */
+  const openChanged = async ({ change = true }: { readonly change?: boolean } = {}) => {
+    const page = await setup(THREE, { before: ['/public-institutions', TWO], history: 'document' })
+    await editButton()
+    await page.follow('/public-institutions')
+    await screen.findByText('Clasament')
+    await page.go(-1)
+    await page.user.click(await editButton())
+    if (change) await page.user.type(nameField(), 'Zona')
+    return page
+  }
+
+  it('closes without a question on Back when nothing changed', async () => {
+    const { address, go } = await openChanged({ change: false })
+    await go(-1)
+    await waitFor(() => expect(address()).toBe(TWO))
+    expect(question()).not.toBeInTheDocument()
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['Back', [-1], TWO],
+    ['Back pressed twice', [-1, -1], '/public-institutions'],
+    ['two steps back at once', [-2], '/public-institutions'],
+    ['Forward', [1], '/public-institutions'],
+  ])('%s asks: the reader stays where they were, or goes on', async (_case, steps, target) => {
+    const { user, address, go } = await openChanged()
+    const press = async () => {
+      for (const step of steps) {
+        const from = documentAddress()
+        await go(step)
+        await waitFor(() => expect(documentAddress()).not.toBe(from))
+      }
+      // The browser has moved by the time the question is asked.
+      expect(documentAddress()).toBe(target)
+      await waitFor(() => expect(question()).toBeInTheDocument())
+    }
+
+    await press()
+    expect(address()).toBe(THREE)
+    await user.click(keepEditing())
+    await waitFor(() => expect(question()).not.toBeInTheDocument())
+    await waitFor(() => expect(documentAddress()).toBe(THREE))
+    expect(address()).toBe(THREE)
+    expect(nameField()).toHaveValue('Zona')
+    await waitFor(() => expect(nameField()).toHaveFocus())
+
+    // And again: the history is as it was.
+    await press()
+    await user.click(discard())
+    await waitFor(() => expect(address()).toBe(target))
+    expect(documentAddress()).toBe(target)
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    expect(question()).not.toBeInTheDocument()
+  })
+
+  it('asks between two names of the same group too', async () => {
+    const { user, address, go } = await setup(`${TWO}?name=Zona`, { before: TWO, history: 'document' })
+    await user.click(await editButton())
+    await user.type(nameField(), ' nouă')
+
+    await go(-1)
+    await waitFor(() => expect(question()).toBeInTheDocument())
+    await user.click(discard())
+
+    await waitFor(() => expect(address()).toBe(TWO))
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    await waitFor(async () => expect(await editButton()).toHaveFocus())
+  })
+
+  it('gives the focus to the button of the group Back went to, also when it opens late', async () => {
+    const { user, address, go, holdPages } = await openChanged()
+    const old = screen.getByRole('button', { name: 'Modifică grupul', hidden: true })
+    const openPage = holdPages()
+    await go(-1)
+    await waitFor(() => expect(question()).toBeInTheDocument())
+    await user.click(discard())
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+
+    await openPage()
+
+    await waitFor(() => expect(old).not.toBeInTheDocument())
+    expect(address()).toBe(TWO)
+    await waitFor(async () => expect(await editButton()).toHaveFocus())
+  })
+
+  it('a link asks: it is dropped, or followed', async () => {
+    const { user, address, follow } = await openChanged()
+    await follow('/public-institutions')
+    await waitFor(() => expect(question()).toBeInTheDocument())
+    await user.click(keepEditing())
+    await waitFor(() => expect(question()).not.toBeInTheDocument())
+    expect(documentAddress()).toBe(THREE)
+    expect(nameField()).toHaveValue('Zona')
+
+    await follow('/public-institutions')
+    await waitFor(() => expect(question()).toBeInTheDocument())
+    await user.click(discard())
+    await waitFor(() => expect(address()).toBe('/public-institutions'))
+    expect(sheet()).not.toBeInTheDocument()
+  })
+
+  it('one answer settles both the ✕ and a Back pressed after it', async () => {
+    const { user, address, go } = await openChanged()
+    await user.click(inSheet().getByRole('button', { name: 'Închide' }))
+    await go(-1)
+    await user.click(discard())
+    await waitFor(() => expect(address()).toBe(TWO))
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument())
+    expect(question()).not.toBeInTheDocument()
+  })
+
+  it('a change of the page’s own address, for the same group and name, asks nothing', async () => {
+    const { follow, address } = await openChanged()
+    await follow(`${THREE}?year=2024`)
+    await waitFor(() => expect(address()).toBe(`${THREE}?year=2024`))
+    expect(question()).not.toBeInTheDocument()
+    expect(nameField()).toHaveValue('Zona')
+  })
+
+  it('never asks as the tab is closed', async () => {
+    await openChanged()
+    const closing = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(closing)
+    expect(closing.defaultPrevented).toBe(false)
   })
 })
 
@@ -315,7 +559,6 @@ describe('„Modifică grupul": the address', () => {
   it('closes when Back shows another group under it, and stays closed on the way forward', async () => {
     const { user, address, go } = await setup(THREE, { before: TWO })
     await user.click(await editButton())
-    await user.type(nameField(), 'Zona')
 
     await go(-1)
     await waitFor(() => expect(sheet()).not.toBeInTheDocument())
@@ -356,6 +599,7 @@ describe('„Modifică grupul": a sheet that is closing', () => {
     await user.click(await editButton())
     await user.type(nameField(), 'Zona')
     await user.click(inSheet().getByRole('button', { name: 'Renunță' }))
+    await user.click(discard())
     await isClosing()
 
     await user.click(showButton())
@@ -365,11 +609,15 @@ describe('„Modifică grupul": a sheet that is closing', () => {
   })
 
   it('applies nothing to the group Back went to', async () => {
-    const { user, address, push, go } = await setup(THREE, { before: TWO })
+    const { user, address, push, go } = await setup(THREE, { before: TWO, history: 'document' })
     await user.click(await editButton())
     await user.type(nameField(), 'Zona')
+    push.mockClear()
     await go(-1)
+    await waitFor(() => expect(question()).toBeInTheDocument())
+    await user.click(discard())
     await isClosing()
+    await waitFor(() => expect(address()).toBe(TWO))
 
     await user.click(showButton())
 
@@ -401,6 +649,7 @@ it('renders nothing of the page behind while the sheet opens, changes and closes
   paste('4485243, 4305857')
   await inSheet().findByText('Comuna Apahida')
   await user.click(inSheet().getByRole('button', { name: 'Renunță' }))
+  await user.click(discard())
   await waitFor(() => expect(button).toHaveFocus())
 
   expect(sectionRendered).not.toHaveBeenCalled()

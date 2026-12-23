@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { MAX_GROUP_MEMBERS } from './group-address'
-import { addCodes, addPick, clearMembers, createDraft, memberCuis, parsePastedCuis, removeMember, renameDraft, sameGroup, withoutCodes } from './group-draft'
+import { addCodes, addPick, clearMembers, createDraft, memberCuis, parsePastedCuis, putBackMembers, removeMember, renameDraft, sameGroup, withoutCodes } from './group-draft'
 
 const CLUJ = { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' }
 const FLORESTI = { cui: '4485391', name: 'COMUNA FLORESTI', county: 'CLUJ' }
@@ -204,6 +204,12 @@ describe('the draft', () => {
     expect(draft.name).toBe('Zona ')
     expect(cuisOf(removeMember(draft, CLUJ.cui))).toEqual([FLORESTI.cui])
     expect(clearMembers(draft)).toMatchObject({ members: [], name: 'Zona ' })
+  })
+
+  it('takes an emptied list back in its order, under the name it has by then', () => {
+    const draft = createDraft({ members: [FLORESTI, CLUJ], name: 'Zona' })
+    const later = addCodes(renameDraft(clearMembers(draft), 'Zona nouă'), { cuis: [], refused: ['98765432109'] })
+    expect(putBackMembers(later, draft.members)).toEqual({ members: [FLORESTI, CLUJ], name: 'Zona nouă', refused: [], overflow: 0 })
   })
 
   it('starts from members with their names, and a name', () => {

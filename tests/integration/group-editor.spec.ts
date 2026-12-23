@@ -363,7 +363,7 @@ async function expectKeyFigures(page: Page, shown: readonly RegExp[]) {
 // ────────────────────────────────────────────────────────────────── tests ──
 
 test.describe('Group editor, a new group', () => {
-  test('from /public-institutions to the budget of the institutions chosen: search, paste, remove, name, reload', async ({ page }) => {
+  test('from /public-institutions to the budget of the institutions chosen: search, paste, remove, name, reload, clear and put back', async ({ page }) => {
     const reads = await answerReads(page, { found: [SECTOR_1, UNKNOWN, CITY] })
     await page.goto('/public-institutions')
     // Only the link: the page's breakdown stays a skeleton until the reader scrolls to it.
@@ -424,6 +424,18 @@ test.describe('Group editor, a new group', () => {
     await expect(name).toHaveValue('Nord și vest')
     await expect(leftOut).toHaveCount(0)
     expect(addressOf(page)).toEqual(draft)
+
+    // „Golește" is taken back in place, and the address follows both.
+    await list.getByRole('button', { name: 'Golește lista' }).click()
+    await expect(rows).toHaveCount(0)
+    await expect(list).toContainText('Am golit lista.')
+    await expectAddress(page, { pathname: '/entities/group', name: 'Nord și vest' })
+    const putBack = list.getByRole('button', { name: 'Pune-le înapoi' })
+    await expect(putBack).toBeFocused()
+    await putBack.click()
+    await expect.poll(codes).toEqual([SECTOR_6, SECTOR_1])
+    await expect(list.getByRole('heading', { name: 'Instituțiile din grup' })).toBeFocused()
+    await expectAddress(page, draft)
 
     // Until here no figure was read for any institution; from here every one is for the two on the screen.
     expect(reads.money.filter((read) => read.cuis !== null)).toEqual([])
@@ -510,6 +522,7 @@ test.describe('Group editor, a group changed on its page', () => {
     await name.fill('Fără primărie')
     await expect(show).toBeEnabled()
     await sheet.getByRole('button', { name: 'Renunță' }).click()
+    await page.getByRole('alertdialog', { name: 'Renunți la modificări?' }).getByRole('button', { name: 'Renunță la ele' }).click()
     await expect(sheet).toHaveCount(0)
     expect(addressOf(page)).toEqual({ pathname: SEVEN_PATH, ...view })
     await expect(title).toHaveText('Grup de 7 instituții publice')
@@ -547,6 +560,59 @@ test.describe('Group editor, a group changed on its page', () => {
     await expectSumsOfTheRows(page, reads, { from: beforeBack, listed: SEVEN, sums: [] })
     // From the first view to the last, no sum of any other list.
     expect(reads.money.filter((read) => read.cuis !== dashed(SEVEN) && read.cuis !== dashed(six))).toEqual([])
+  })
+
+  test('a changed sheet asks before it is left, by Escape and by Back: the reader goes on editing, or gives the changes up', async ({ page }) => {
+    await answerReads(page)
+    await page.goto(SEVEN_PATH)
+    await waitForHydration(page)
+    const title = page.getByRole('heading', { level: 1 })
+    const open = page.getByRole('button', { name: 'Modifică grupul' })
+    const sheet = page.getByRole('dialog', { name: 'Modifică grupul' })
+    const { name, codes, remove } = editorIn(sheet)
+    const question = page.getByRole('alertdialog', { name: 'Renunți la modificări?' })
+    const stay = question.getByRole('button', { name: 'Continuă modificarea' })
+
+    // A step of the app's own to go back from. „Arată grupul" asks nothing.
+    await open.click()
+    await remove(CITY).click()
+    await sheet.getByRole('button', { name: 'Arată grupul' }).click()
+    const six = SEVEN.filter((cui) => cui !== CITY)
+    const sixPath = `/entities/group/${dashed(six)}`
+    await expectAddress(page, { pathname: sixPath })
+    await expect(title).toHaveText('Grup de 6 instituții publice')
+    await expect(sheet).toHaveCount(0)
+    await expect(question).toHaveCount(0)
+
+    await open.click()
+    await remove(SECTOR_2).click()
+    await name.fill('Fără doi')
+    const five = six.filter((cui) => cui !== SECTOR_2)
+    for (const leave of [() => page.keyboard.press('Escape'), () => page.evaluate(() => window.history.back())]) {
+      await leave()
+      await expect(question).toContainText('Grupul rămâne cum era.')
+      await expect(stay).toBeFocused()
+      await stay.click()
+      await expect(question).toHaveCount(0)
+      await expectAddress(page, { pathname: sixPath })
+      await expect(name).toHaveValue('Fără doi')
+      await expect(name).toBeFocused()
+      expect(dashed(await codes())).toBe(dashed(five))
+      // The page behind an open sheet has no roles: found by its tag.
+      await expect(page.locator('h1')).toHaveText('Grup de 6 instituții publice')
+    }
+
+    await page.evaluate(() => window.history.back())
+    await question.getByRole('button', { name: 'Renunță la ele' }).click()
+    await expectAddress(page, { pathname: SEVEN_PATH })
+    await expect(title).toHaveText('Grup de 7 instituții publice')
+    await expect(sheet).toHaveCount(0)
+    await expect(open).toBeFocused()
+    // The group left behind is as it was.
+    await page.goForward()
+    await expectAddress(page, { pathname: sixPath })
+    await expect(title).toHaveText('Grup de 6 instituții publice')
+    await expect(sheet).toHaveCount(0)
   })
 })
 

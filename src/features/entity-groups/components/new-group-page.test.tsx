@@ -136,6 +136,20 @@ describe('NewGroupPage: the draft in the address', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('follows „Golește" and „Pune-le înapoi"', async () => {
+    const user = userEvent.setup()
+    const { address, push } = await setup('/entities/group?cuis=4305857-4485391&name=Zona')
+
+    await user.click(screen.getByRole('button', { name: 'Golește lista' }))
+    await settle()
+    expect(address()).toBe('/entities/group?name=Zona')
+    await user.click(screen.getByRole('button', { name: 'Pune-le înapoi' }))
+    await settle()
+
+    expect(address()).toBe('/entities/group?name=Zona&cuis=4305857-4485391')
+    expect(push).not.toHaveBeenCalled()
+  })
+
   it('writes a pick at once', async () => {
     const user = userEvent.setup()
     const { address } = await setup('/entities/group?cuis=4485391')

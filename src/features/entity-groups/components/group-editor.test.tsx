@@ -61,6 +61,7 @@ async function setup(initial: GroupDraft = createDraft(), layout: 'page' | 'shee
 
 const list = () => screen.getByRole('region', { name: 'Instituțiile din grup' })
 const removeButtons = () => within(list()).queryAllByRole('button', { name: /^Scoate/u })
+const putBack = () => screen.getByRole('button', { name: 'Pune-le înapoi' })
 const live = () => document.querySelector('[aria-live="polite"]')
 const paste = (field: HTMLElement, text: string) => fireEvent.paste(field, { clipboardData: { getData: () => text } })
 
@@ -113,6 +114,10 @@ describe('GroupEditor: the search', () => {
     const [member, other] = await screen.findAllByRole('option')
     expect(member).toHaveTextContent('În grup')
     expect(other).not.toHaveTextContent('În grup')
+    // A press adds, it opens no page: a plus, and a check mark for a member.
+    expect(member?.querySelectorAll('[aria-hidden="true"] > .lucide-check')).toHaveLength(1)
+    expect(other?.querySelectorAll('[aria-hidden="true"] > .lucide-plus')).toHaveLength(1)
+    expect(document.querySelector('.lucide-external-link')).toBeNull()
     await user.click(within(member as HTMLElement).getByRole('link'))
 
     expect(changes).not.toHaveBeenCalled()
@@ -370,13 +375,15 @@ describe('GroupEditor: the list', () => {
     expect(fieldFocus).toHaveBeenCalledExactlyOnceWith()
   })
 
-  it('empties the list with „Golește", and gives the focus to the field', async () => {
-    const { user, field } = await setup(createDraft({ cuis: ['4305857', '4485391'], name: 'Zona' }))
+  it('empties the list with „Golește", and gives the focus to the button that takes it back', async () => {
+    const { user } = await setup(createDraft({ cuis: ['4305857', '4485391'], name: 'Zona' }))
 
     await user.click(screen.getByRole('button', { name: 'Golește lista' }))
 
     expect(removeButtons()).toHaveLength(0)
-    expect(field).toHaveFocus()
+    expect(list()).toHaveTextContent('Am golit lista.')
+    expect(screen.queryByText('Nicio instituție aleasă încă.')).not.toBeInTheDocument()
+    expect(putBack()).toHaveFocus()
     expect(live()).toHaveTextContent('Am golit lista.')
     expect(latest.name).toBe('Zona')
     // One institution has its own ✕: no button to empty a list of one, or none.
@@ -396,6 +403,67 @@ describe('GroupEditor: the list', () => {
     expect(await screen.findByText('Municipiul Cluj-Napoca')).toBeInTheDocument()
     expect(screen.queryByText('Numele nu s-au putut citi.')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Instituțiile din grup' })).toHaveFocus()
+  })
+})
+
+describe('GroupEditor: „Pune-le înapoi"', () => {
+  const members = [
+    { cui: '4485391', name: 'COMUNA FLORESTI', county: 'CLUJ' },
+    { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' },
+    { cui: '4485243', name: 'COMUNA APAHIDA', county: 'CLUJ' },
+  ]
+  const clear = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Golește lista' }))
+
+  it.each(['page', 'sheet'] as const)('puts the institutions back as they were, and keeps the newer name (%s)', async (layout) => {
+    const { user } = await setup(createDraft({ members, name: 'Zona' }), layout)
+    await clear(user)
+    await user.type(screen.getByRole('textbox', { name: 'Numele grupului (opțional)' }), ' nouă')
+
+    await user.click(putBack())
+
+    expect(latest).toEqual({ members, name: 'Zona nouă', refused: [], overflow: 0 })
+    expect(removeButtons().map((button) => button.getAttribute('aria-label'))).toEqual(['Scoate Comuna Floresti', 'Scoate Municipiul Cluj-Napoca', 'Scoate Comuna Apahida'])
+    expect(screen.getByRole('heading', { name: 'Instituțiile din grup' })).toHaveFocus()
+    expect(live()).toHaveTextContent('Am pus instituțiile înapoi.')
+  })
+
+  it('shows the names of pasted codes again at once', async () => {
+    const { user, field } = await setup()
+    paste(field, '4305857, 4485391')
+    await screen.findByText('Municipiul Cluj-Napoca')
+    await clear(user)
+    graphqlQueryMock.mockReturnValue(new Promise(() => undefined))
+
+    await user.click(putBack())
+
+    expect(screen.getByText('Municipiul Cluj-Napoca')).toBeInTheDocument()
+    expect(screen.getByText('Comuna Floresti')).toBeInTheDocument()
+  })
+
+  it('is offered until an institution is added, and not again after it is taken out', async () => {
+    const { user, field } = await setup(createDraft({ members }))
+    await clear(user)
+    await user.type(field, 'apahida')
+    await user.click(await screen.findByRole('link', { name: /APAHIDA/u }))
+
+    await user.click(screen.getByRole('button', { name: 'Scoate Comuna Apahida' }))
+
+    expect(screen.getByText('Nicio instituție aleasă încă.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pune-le înapoi' })).not.toBeInTheDocument()
+  })
+
+  it('stays after a pasted list with no institution in it, and leaves the focus where it is', async () => {
+    const { user, field } = await setup(createDraft({ members }))
+    await clear(user)
+    await user.click(field)
+
+    paste(field, '999999991, 999999983')
+    expect(await screen.findByRole('status')).toHaveTextContent('999999983, 999999991')
+
+    expect(putBack()).not.toHaveFocus()
+    expect(field).toHaveFocus()
+    await user.click(putBack())
+    expect(latest.members).toEqual(members)
   })
 })
 

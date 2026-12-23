@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ClipboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { plural, t } from '@lingui/core/macro'
-import { X } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 
 import { EntitySearchInput } from '@/components/entities/EntitySearch'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,7 @@ import type { EntitySearchNode } from '@/schemas/entities'
 import { searchGroupInstitutions } from '../api/group-institution-search'
 import type { DraftMembers, DraftRow } from '../hooks/use-draft-members'
 import { MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH } from '../lib/group-address'
-import { addCodes, addPick, clearMembers, parsePastedCuis, removeMember, renameDraft, withoutCodes, type GroupDraft } from '../lib/group-draft'
+import { addCodes, addPick, clearMembers, parsePastedCuis, putBackMembers, removeMember, renameDraft, withoutCodes, type DraftMember, type GroupDraft } from '../lib/group-draft'
 import { automaticTitle } from '../lib/group-title'
 import { GroupLeftOutNotice } from './group-messages'
 
@@ -66,6 +66,12 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
   const [announcement, setAnnouncement] = useState('')
   /** The draft as a pasted list with nothing new left it: the hint under the field says so until the next change makes another draft. */
   const [unchangedByPaste, setUnchangedByPaste] = useState<GroupDraft | null>(null)
+  /** What „Golește" took out: the empty list offers it back until an institution is in the group again. */
+  const [cleared, setCleared] = useState<readonly DraftMember[] | null>(null)
+  // A code still being read may turn out to be no institution: only one that stays ends the offer.
+  if (cleared !== null && rows.some((row) => !row.reading)) setCleared(null)
+  /** Set by „Golește": the button that takes it back is not there yet, and takes the focus as it appears. */
+  const putBackWantsFocus = useRef(false)
   const fieldRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const listTitleRef = useRef<HTMLHeadingElement>(null)
@@ -130,9 +136,24 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
   }
 
   const clear = () => {
-    fieldRef.current?.focus()
+    // Not to the field: on a phone the keyboard would open.
+    putBackWantsFocus.current = true
+    setCleared(base.members)
     onChange(clearMembers(base))
     say(t`Am golit lista.`)
+  }
+
+  const focusPutBack = (button: HTMLButtonElement | null) => {
+    if (button === null || !putBackWantsFocus.current) return
+    putBackWantsFocus.current = false
+    button.focus()
+  }
+
+  const putBack = (taken: readonly DraftMember[]) => {
+    listTitleRef.current?.focus()
+    setCleared(null)
+    onChange(putBackMembers(base, taken))
+    say(t`Am pus instituțiile înapoi.`)
   }
 
   const readNamesAgain = () => {
@@ -156,6 +177,8 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
               selectionBehavior="callback-only"
               onSelect={pick}
               renderResultTrailing={(entity) => (inGroup.has(entity.cui) ? <span className="whitespace-nowrap text-xs text-muted-foreground">{t`În grup`}</span> : null)}
+              // A press adds; it opens no page.
+              renderResultIcon={(entity) => (inGroup.has(entity.cui) ? <Check /> : <Plus />)}
             />
           </div>
           <p className="text-sm text-muted-foreground">{draft === unchangedByPaste ? nothingNew : t`Poți lipi și o listă de CUI-uri.`}</p>
@@ -196,7 +219,14 @@ export function GroupEditor({ draft, members, onChange, layout, children }: Grou
               </button>
             </p>
           )}
-          {rows.length === 0 ? (
+          {rows.length === 0 && cleared !== null ? (
+            <p className="flex flex-wrap items-center gap-x-2 border-t border-border/40 py-1 text-sm text-muted-foreground sm:py-4">
+              {t`Am golit lista.`}
+              <button ref={focusPutBack} type="button" onClick={() => putBack(cleared)} className={cn(QUIET_BUTTON, !inSheet && ABOVE_BAR, 'underline')}>
+                {t`Pune-le înapoi`}
+              </button>
+            </p>
+          ) : rows.length === 0 ? (
             <p className="border-t border-border/40 py-4 text-sm text-muted-foreground">{t`Nicio instituție aleasă încă.`}</p>
           ) : (
             <ul ref={listRef} className="divide-y divide-border/40 border-t border-border/40">

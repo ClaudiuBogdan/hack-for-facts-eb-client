@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { t } from '@lingui/core/macro'
-import { useNavigate } from '@tanstack/react-router'
+import { useBlocker, useNavigate, useRouter, type RouterHistory } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
 
 import { SHEET_CLOSE } from '@/components/filters/filter-sheet/filter-sheet-parts'
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -52,32 +53,6 @@ export function EditGroupButton({ members }: { readonly members: readonly GroupI
   )
 }
 
-type EditGroupFormProps = {
-  readonly members: readonly GroupIdentity[]
-  readonly name: string
-  readonly onApply: (draft: GroupDraft) => void
-}
-
-/** The draft of one opening: closing the sheet drops it, so the group stays as it was. */
-function EditGroupForm({ members, name, onApply }: EditGroupFormProps) {
-  const current = createDraft({ members: members.map((member) => ({ cui: member.cui, name: member.name, county: member.countyName })), name })
-  const [draft, setDraft] = useState(current)
-  const draftMembers = useDraftMembers(draft)
-  const next = withoutCodes(draft, draftMembers.unknownCuis)
-  return (
-    <GroupEditor draft={draft} members={draftMembers} onChange={setDraft} layout="sheet">
-      <SheetClose asChild>
-        <Button type="button" variant="ghost" className={FOOT_BUTTON}>
-          {t`Renunță`}
-        </Button>
-      </SheetClose>
-      <Button type="button" className={FOOT_BUTTON} disabled={next.members.length < 2 || sameGroup(current, next)} onClick={() => onApply(next)}>
-        {t`Arată grupul`}
-      </Button>
-    </GroupEditor>
-  )
-}
-
 /** The search closes when the focus leaves it, but not the first time after a press in it (the field's guard for iOS): so it leaves twice. */
 function leaveSearch(field: HTMLElement, sheet: HTMLElement) {
   sheet.focus()
@@ -85,69 +60,194 @@ function leaveSearch(field: HTMLElement, sheet: HTMLElement) {
   sheet.focus()
 }
 
-type EditGroupSheetProps = {
+/** What the question is about: the sheet alone, or also a step in the history or a link, held until the reader answers. */
+type Question = {
+  /** The group the reader is going to, if it is one. */
+  readonly nextCodes: string | null
+  readonly leave?: () => void
+  readonly stay?: () => void
+}
+
+const nameIn = (search: object) => cleanGroupName((search as { readonly name?: unknown }).name)
+
+/**
+ * By the time Back or Forward is asked about, the browser has already moved. A blocked step is undone by the router with one step
+ * forward, right only after a single Back; Forward, or Back pressed twice, would leave another page's address on this one. False when
+ * the browser's place is not known.
+ */
+function returnToOwnStep(history: RouterHistory): boolean {
+  const { __TSR_index: own } = history.location.state
+  const browser: unknown = (window.history.state as { readonly __TSR_index?: unknown } | null)?.__TSR_index
+  if (typeof browser !== 'number') return false
+  if (browser !== own) history.go(own - browser)
+  return true
+}
+
+type DiscardQuestionProps = {
   readonly open: boolean
-  readonly onOpenChange: (open: boolean) => void
-  /** The group the sheet was opened on: its confirmed members and the address's name. */
-  readonly members: readonly GroupIdentity[]
-  readonly name: string
-  /** The changed group, without the codes that are no public institution. */
-  readonly onApply: (draft: GroupDraft) => void
-  /** Once the sheet is gone: the button is in the page, so the focus is placed from there. */
+  readonly onStay: () => void
+  readonly onDiscard: () => void
+  /** Once the question is gone: it has no button of its own to give the focus back to. */
   readonly onClosed: () => void
 }
 
-/** The group editor over the group's page: from the right, or from the bottom on a phone. */
-function EditGroupSheet({ open, onOpenChange, members, name, onApply, onClosed }: EditGroupSheetProps) {
-  const phone = useIsMobile()
-  const contentRef = useRef<HTMLDivElement>(null)
+/** Asked before a changed group is given up. Escape keeps the changes. */
+function DiscardQuestion({ open, onStay, onDiscard, onClosed }: DiscardQuestionProps) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        ref={contentRef}
-        side={phone ? 'bottom' : 'right'}
-        // On a phone the whole height: the search's results need the room above the keyboard. Its head and ✕ stay under the notch.
-        className={cn('flex flex-col gap-0 p-0', phone ? 'h-dvh pt-[env(safe-area-inset-top)]' : 'w-full max-w-md sm:max-w-md')}
-        closeClassName={cn(SHEET_CLOSE, phone && 'mt-[env(safe-area-inset-top)]')}
-        onOpenAutoFocus={(event) => {
-          // On a phone the field would open the keyboard over the list: the sheet's own first stop stays.
-          if (phone) return
-          event.preventDefault()
-          contentRef.current?.querySelector('input')?.focus()
-        }}
-        onEscapeKeyDown={(event) => {
-          // With the search open under the field, Escape leaves the search; the next one closes the sheet.
-          const content = contentRef.current
-          const field = content?.querySelector<HTMLElement>('[role="combobox"][aria-expanded="true"]')
-          if (!content || !field) return
-          event.preventDefault()
-          // With results, the field empties itself on its own Escape. From a result or the field's ✕, or with no results
-          // („Searching…", nothing found), the field does nothing.
-          if (document.activeElement !== field || !content.querySelector('[role="listbox"]')) leaveSearch(field, content)
-        }}
+    <AlertDialog open={open} onOpenChange={(next) => (next ? undefined : onStay())}>
+      <AlertDialogContent
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           onClosed()
         }}
       >
-        <SheetHeader className="border-b px-4 py-3 text-left">
-          <SheetTitle className="text-base">{t`Modifică grupul`}</SheetTitle>
-          <SheetDescription className="sr-only">{t`Adaugă sau scoate instituții și schimbă numele grupului.`}</SheetDescription>
-        </SheetHeader>
-        <EditGroupForm members={members} name={name} onApply={onApply} />
-      </SheetContent>
-    </Sheet>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t`Renunți la modificări?`}</AlertDialogTitle>
+          <AlertDialogDescription>{t`Grupul rămâne cum era.`}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className={FOOT_BUTTON}>{t`Continuă modificarea`}</AlertDialogCancel>
+          <Button type="button" variant="ghost" className={cn(FOOT_BUTTON, 'text-destructive hover:text-destructive')} onClick={onDiscard}>
+            {t`Renunță la ele`}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+type EditGroupSheetProps = {
+  readonly open: boolean
+  /** The group the sheet was opened on: its confirmed members and the address's name. */
+  readonly members: readonly GroupIdentity[]
+  readonly name: string
+  /** The changed group, without the codes that are no public institution. */
+  readonly onApply: (draft: GroupDraft) => void
+  /** The draft is given up; `nextCodes`: the group the reader goes on to, if it is one. */
+  readonly onClose: (nextCodes: string | null) => void
+  /** Once the sheet is gone: the button is in the page, so the focus is placed from there. */
+  readonly onClosed: () => void
+}
+
+/**
+ * The group editor over the group's page: from the right, or from the bottom on a phone. One opening, one draft: closing the sheet drops
+ * it, so the group stays as it was. Every way out of a changed draft asks first.
+ */
+function EditGroupSheet({ open, members, name, onApply, onClose, onClosed }: EditGroupSheetProps) {
+  const { history } = useRouter()
+  const phone = useIsMobile()
+  const contentRef = useRef<HTMLDivElement>(null)
+  /** What had the focus in the sheet last: a press outside takes it off before the question opens. */
+  const lastFocus = useRef<HTMLElement | null>(null)
+  const current = createDraft({ members: members.map((member) => ({ cui: member.cui, name: member.name, county: member.countyName })), name })
+  const [draft, setDraft] = useState(current)
+  const draftMembers = useDraftMembers(draft)
+  const next = withoutCodes(draft, draftMembers.unknownCuis)
+  const changed = !sameGroup(current, next)
+  const [question, setQuestion] = useState<Question | null>(null)
+
+  useBlocker({
+    disabled: !open || !changed,
+    // Closing the tab asks nothing.
+    enableBeforeUnload: false,
+    shouldBlockFn: ({ action, current: from, next: to }) => {
+      // The same group under the same name stays on the screen, and the sheet with it.
+      if (from.pathname === to.pathname && nameIn(from.search) === nameIn(to.search)) return false
+      return new Promise<boolean>((block) =>
+        setQuestion({
+          nextCodes: 'cuis' in to.params ? to.params.cuis : null,
+          leave: () => block(false),
+          stay: () => {
+            if (action === 'PUSH' || action === 'REPLACE' || !returnToOwnStep(history)) block(true)
+          },
+        }),
+      )
+    },
+  })
+
+  const close = () => (changed ? setQuestion({ nextCodes: null }) : onClose(null))
+  const stay = () => {
+    setQuestion(null)
+    question?.stay?.()
+  }
+  const discard = () => {
+    setQuestion(null)
+    onClose(question?.nextCodes ?? null)
+    question?.leave?.()
+  }
+
+  return (
+    <>
+      <Sheet open={open} onOpenChange={(opened) => (opened ? undefined : close())}>
+        <SheetContent
+          ref={contentRef}
+          side={phone ? 'bottom' : 'right'}
+          // On a phone the whole height: the search's results need the room above the keyboard. Its head and ✕ stay under the notch.
+          className={cn('flex flex-col gap-0 p-0', phone ? 'h-dvh pt-[env(safe-area-inset-top)]' : 'w-full max-w-md sm:max-w-md')}
+          closeClassName={cn(SHEET_CLOSE, phone && 'mt-[env(safe-area-inset-top)]')}
+          onFocus={(event) => {
+            lastFocus.current = event.target
+          }}
+          onOpenAutoFocus={(event) => {
+            // On a phone the field would open the keyboard over the list: the sheet's own first stop stays.
+            if (phone) return
+            event.preventDefault()
+            contentRef.current?.querySelector('input')?.focus()
+          }}
+          onEscapeKeyDown={(event) => {
+            // With the search open under the field, Escape leaves the search; the next one closes the sheet.
+            const content = contentRef.current
+            const field = content?.querySelector<HTMLElement>('[role="combobox"][aria-expanded="true"]')
+            if (!content || !field) return
+            event.preventDefault()
+            // With results, the field empties itself on its own Escape. From a result or the field's ✕, or with no results
+            // („Se caută…", nothing found), the field does nothing.
+            if (document.activeElement !== field || !content.querySelector('[role="listbox"]')) leaveSearch(field, content)
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            onClosed()
+          }}
+        >
+          <SheetHeader className="border-b px-4 py-3 text-left">
+            <SheetTitle className="text-base">{t`Modifică grupul`}</SheetTitle>
+            <SheetDescription className="sr-only">{t`Adaugă sau scoate instituții și schimbă numele grupului.`}</SheetDescription>
+          </SheetHeader>
+          <GroupEditor draft={draft} members={draftMembers} onChange={setDraft} layout="sheet">
+            <SheetClose asChild>
+              <Button type="button" variant="ghost" className={FOOT_BUTTON}>
+                {t`Renunță`}
+              </Button>
+            </SheetClose>
+            <Button type="button" className={FOOT_BUTTON} disabled={next.members.length < 2 || !changed} onClick={() => onApply(next)}>
+              {t`Arată grupul`}
+            </Button>
+          </GroupEditor>
+        </SheetContent>
+      </Sheet>
+      <DiscardQuestion
+        open={open && question !== null}
+        onStay={stay}
+        onDiscard={discard}
+        onClosed={() => {
+          // Given up, the sheet is closing too, and the page places the focus.
+          if (open) (lastFocus.current?.isConnected ? lastFocus.current : contentRef.current)?.focus()
+        }}
+      />
+    </>
   )
 }
 
 /** One opening of the sheet. */
 type Opening = {
+  /** Another one for each opening: the sheet starts again from the group on the page. */
+  readonly id: number
   readonly open: boolean
   /** The address's codes and name when it was opened, and the members confirmed for them. */
   readonly codes: string
   readonly name: string
   readonly members: readonly GroupIdentity[]
-  /** The codes „Arată grupul" is on its way to; null until it is pressed. */
+  /** The codes the page is on its way to, by „Arată grupul" or by a step in the history the reader chose; null for none. */
   readonly nextCodes: string | null
 }
 
@@ -171,7 +271,11 @@ export function GroupEditing({ codes, name, children }: GroupEditingProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const wantsFocus = useRef(false)
   const context = useMemo(
-    () => ({ open: (members: readonly GroupIdentity[]) => setOpening({ open: true, codes, name, members, nextCodes: null }), buttonRef, wantsFocus }),
+    () => ({
+      open: (members: readonly GroupIdentity[]) => setOpening((previous) => ({ id: (previous?.id ?? 0) + 1, open: true, codes, name, members, nextCodes: null })),
+      buttonRef,
+      wantsFocus,
+    }),
     [codes, name],
   )
 
@@ -187,6 +291,8 @@ export function GroupEditing({ codes, name, children }: GroupEditingProps) {
       params: { cuis: nextCodes },
       search: (previous) => ({ ...previous, name: cleanGroupName(draft.name) ?? undefined }),
       resetScroll: false,
+      // The one way out that keeps the changes: nothing to ask.
+      ignoreBlocker: true,
     })
   }
   const placeFocus = () => {
@@ -198,14 +304,17 @@ export function GroupEditing({ codes, name, children }: GroupEditingProps) {
   return (
     <EditingContext.Provider value={context}>
       {children}
-      <EditGroupSheet
-        open={opening?.open ?? false}
-        onOpenChange={(open) => setOpening((previous) => previous && { ...previous, open })}
-        members={opening?.members ?? []}
-        name={opening?.name ?? ''}
-        onApply={apply}
-        onClosed={placeFocus}
-      />
+      {opening === null ? null : (
+        <EditGroupSheet
+          key={opening.id}
+          open={opening.open}
+          members={opening.members}
+          name={opening.name}
+          onApply={apply}
+          onClose={(nextCodes) => setOpening({ ...opening, open: false, nextCodes })}
+          onClosed={placeFocus}
+        />
+      )}
     </EditingContext.Provider>
   )
 }
