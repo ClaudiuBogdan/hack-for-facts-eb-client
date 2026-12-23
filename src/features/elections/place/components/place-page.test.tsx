@@ -44,9 +44,9 @@ it('renders historical ballots, exact-day validity, absent figures and one share
   expect(within(president).getByText('0 voturi')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Prezidențiale 2000, turul 2' })).toHaveTextContent('—')
   for (const [title, validity] of [
-    ['Referendum național · 2007-05-19 · întrebarea 1', 'valid, cu efect obligatoriu'],
-    ['Referendum național · 2007-11-25 · întrebarea 1', 'nevalid: cvorum neatins'],
-    ['Referendum local · 2026-06-14 · întrebarea 1', 'validitatea nu e în date'],
+    ['Referendum național · May 19, 2007 · întrebarea 1', 'valid, cu efect obligatoriu'],
+    ['Referendum național · November 25, 2007 · întrebarea 1', 'nevalid: cvorum neatins'],
+    ['Referendum local · June 14, 2026 · întrebarea 1', 'validitatea nu e în date'],
   ]) {
     const question = screen.getByRole('region', { name: title })
     expect(question).toHaveTextContent('Întrebare exemplu?')
@@ -54,7 +54,9 @@ it('renders historical ballots, exact-day validity, absent figures and one share
     expect(question).toHaveTextContent(validity)
     expect(question).not.toHaveTextContent('Clasament')
   }
-  expect(screen.queryByRole('region', { name: /Referendum local · 2024/u })).toBeNull()
+  expect(screen.queryByRole('region', { name: /Referendum local · .*2024/u })).toBeNull()
+  // The turnout table names the day the same way.
+  expect(await screen.findByRole('row', { name: /Referendum local · June 14, 2026 · întrebarea 1/u })).toBeInTheDocument()
   const marker = screen.getByRole('button', { name: /De știut despre aceste cifre/u })
   fireEvent.click(marker)
   expect(await screen.findByText('Rezultatul corespunde limitelor administrative ale localității la data votului. Acestea pot diferi de limitele actuale.')).toBeInTheDocument()
@@ -66,7 +68,7 @@ it('keeps the whole printed name and party visible in share and counts-only rows
   for (const title of ['Primar, 2024', 'Prezidențiale 2000, turul 1']) {
     const row = within(screen.getByRole('region', { name: title }))
     const label = await row.findByText(longName)
-    expect(label).toHaveAttribute('title', longName)
+    expect(label).toHaveAttribute('title', 'Ana Maria Alexandra Exemplu · Partidul Social Democrat')
     expect(label).not.toHaveClass('truncate')
     expect(row.getByRole('listitem')).toHaveTextContent(longName)
   }
@@ -75,7 +77,7 @@ it('keeps the whole printed name and party visible in share and counts-only rows
 const testedBallots = [
   { key: 'mayor2024', title: 'Primar, 2024', label: longName },
   { key: 'p2000a', title: 'Prezidențiale 2000, turul 1', label: longName },
-  { key: 'r2007b', title: 'Referendum național · 2007-11-25 · întrebarea 1', label: 'Întrebare exemplu?' },
+  { key: 'r2007b', title: 'Referendum național · November 25, 2007 · întrebarea 1', label: 'Întrebare exemplu?' },
 ]
 
 it.each([...testedBallots.map(ballot => ({ ...ballot, omit: false })), { ...testedBallots[2], omit: true }])(

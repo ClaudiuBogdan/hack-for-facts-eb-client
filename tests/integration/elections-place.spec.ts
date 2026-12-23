@@ -55,7 +55,7 @@ test.describe('Elections place page', () => {
     await expect(mayors.getByRole('region', { name: 'Primar, 2024' }).getByRole('listitem').first()).toBeVisible()
     await expect(mayors.getByRole('link', { name: 'Toate voturile, pe pagina cursei' }).first()).toHaveAttribute('href', /^\/alegeri\/contest\/ro%3Alocal%3A2024/u)
     await expect(mayors.getByRole('region', { name: 'Primar, 2024' })).toContainText('Candidat Exemplu')
-    const question = page.getByRole('region', { name: 'Referendum național · 2019-05-26 · întrebarea 2' })
+    const question = page.getByRole('region', { name: 'Referendum național · 26 mai 2019 · întrebarea 2' })
     await expect(question).toContainText('Întrebarea exemplu?')
     await expect(question).toContainText('0 voturi')
     expect(asked.filter(name => name === 'ElectionsPlacePageBallotsReferendums')).toHaveLength(1)

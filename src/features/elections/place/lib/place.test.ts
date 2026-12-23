@@ -179,6 +179,13 @@ it('shows a printed candidate beside the party only on a single-seat ballot', ()
   for (const key of ['mayor2024', 'generalMayor2024', 'p2019a']) expect(ballots[key]?.contenders[0].name).toBe('Ana Exemplu · PSD')
   const alliance = { ...named, competitor: { kind: 'list' as const, label: 'ALIANȚA USR PLUS' } }
   expect(placeBallotsOf({ mayor2016: { tallies: [alliance] } }).mayor2016?.contenders[0].name).toBe('Ana Exemplu · Alianța USR PLUS')
+  // A list with a short name of its own carries it here too, as on the contest page.
+  const usl = { ...named, competitor: { kind: 'list' as const, label: 'UNIUNEA SOCIAL LIBERALĂ' } }
+  expect(placeBallotsOf({ mayor2012: { tallies: [usl] } }).mayor2012?.contenders[0]).toMatchObject({ name: 'Ana Exemplu · USL', full: 'Ana Exemplu · Uniunea Social Liberală' })
+  const independent = { ...named, competitor: { kind: 'independent' as const, label: 'ANA EXEMPLU' } }
+  const alone = placeBallotsOf({ mayor2012: { tallies: [independent] } }).mayor2012?.contenders[0]
+  expect(alone?.name).toBe('Ana Exemplu')
+  expect(alone?.full).toBeUndefined()
   expect(ballots.council2024?.contenders[0].name).toBe('PSD')
   expect(ballots.mayor2020?.contenders[0].name).toBe('PSD')
 })

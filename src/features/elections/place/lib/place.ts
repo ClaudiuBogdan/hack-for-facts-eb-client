@@ -2,7 +2,6 @@ import { MAYOR_YEARS, mayorOccurrence } from '../../lib/mayor-ballots'
 import { MAP_BALLOT_OCCURRENCE } from '../../analytics/lib/map-ballots'
 import { REFERENDUM_QUESTIONS } from '../../analytics/lib/referendum-questions'
 import { ELECTIONS_REFERENDUMS } from '@/schemas/elections-search'
-import { printedCandidate } from '../../lib/ballot-candidate'
 import { ballotName } from '../../analytics/lib/display-name'
 import { lineFor, listName } from '../../results/lib/contenders'
 import type { PlaceJurisdiction, PlaceTalliesResponse, PlaceTurnoutsResponse } from '@/schemas/elections-results'
@@ -230,12 +229,13 @@ function ballotOf(result: NonNullable<PlaceTalliesResponse[string]>, byLine: boo
     const percent = tally.share?.percent
     const share = percent == null ? null : Number(percent) / 100
     const was = groups.get(key)
-    const candidate = byLine ? null : printedCandidate(tally.candidate, tally.competitor)
+    const candidate = !byLine && tally.candidate ? ballotName(tally.candidate.label) : null
     const printed = ballotName(tally.competitor.label)
-    const name = candidate ?? (tally.competitor.kind === 'independent' ? printed : listName(tally.competitor, line))
+    const independent = tally.competitor.kind === 'independent'
+    const party = independent ? printed : listName(tally.competitor, line)
     groups.set(key, {
-      name,
-      ...(candidate === null && name !== printed ? { full: printed } : {}),
+      name: candidate === null ? party : independent ? candidate : `${candidate} · ${party}`,
+      ...(party !== printed ? { full: candidate === null ? printed : `${candidate} · ${printed}` } : {}),
       line,
       list,
       votes: (was?.votes ?? 0) + Number(tally.value),
