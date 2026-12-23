@@ -4,7 +4,7 @@ import { fetchCourtCases, fetchCourtSheet, type CourtCasesPage } from '../api/ju
 import type { CourtSheet } from '../lib/court-model'
 import { justiceKeys } from '../lib/justice-keys'
 
-/** The portal's capture is frozen: an hour keeps a return visit from reading again. A partial sheet is read again sooner. */
+/** The portal's capture runs once a day: an hour keeps a return visit from reading again. A partial sheet is read again sooner. */
 const STALE_TIME = 60 * 60 * 1000
 const PARTIAL_STALE_TIME = 60 * 1000
 

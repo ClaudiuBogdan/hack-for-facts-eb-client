@@ -40,12 +40,14 @@ export function JusticeYearsChart({
         <div className={cn(long && 'min-w-max')}>
       <ol className="flex h-56 items-end gap-1.5 border-b border-border/70 sm:gap-3">
         {bars.map((bar) => (
-          <li key={bar.year} className={cn('flex h-full flex-1 flex-col justify-end', column)}>
-            <span className="mb-1 block truncate text-center text-[0.6875rem] tabular-nums text-muted-foreground">{figure(bar.count)}</span>
+          // The figure stands in the room above the tallest bar: within the bar's own column it would press the tall bars to one height.
+          <li key={bar.year} className={cn('flex h-full flex-1 flex-col justify-end pt-5', column)}>
             <span
-              className={cn('block w-full', bar.partial ? 'border border-dashed border-primary/50 bg-primary/10' : bar.running ? 'bg-primary/45' : 'bg-primary/75')}
+              className={cn('relative block w-full', bar.partial ? 'border border-dashed border-primary/50 bg-primary/10' : bar.running ? 'bg-primary/45' : 'bg-primary/75')}
               style={{ height: `${Math.max((bar.count / top) * 100, 1).toFixed(1)}%` }}
-            />
+            >
+              <span className="absolute inset-x-0 bottom-full mb-1 truncate text-center text-[0.6875rem] tabular-nums text-muted-foreground">{figure(bar.count)}</span>
+            </span>
             <span className="sr-only">
               {bar.year}: {countText(bar.count)}
               {bar.partial ? <> ({t`preluare parțială`})</> : bar.running ? <> ({t`an în curs`})</> : null}

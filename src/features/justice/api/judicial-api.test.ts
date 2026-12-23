@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FIXTURE_CASE, FIXTURE_COURT, FIXTURE_YEAR, rawCasePage, rawCaseRelated, rawCourtChildren, rawCourtPage } from '../fixtures/judicial-fixtures'
+import { JUSTICE_LAST_CAPTURE_YEAR } from '../lib/hub-years'
+import { fetchSourceDates, SOURCE_DATES_QUERY } from './judicial-analysis-api'
 import { fetchCaseSheet } from './judicial-case-api'
 import { fetchCourtCases, fetchCourtSheet } from './judicial-court-api'
 import { CASE_QUERY, CASES_QUERY, CHILDREN_QUERY, COURT_QUERY, relatedCasesQuery } from './judicial-queries'
@@ -11,11 +13,30 @@ beforeEach(() => graphql.query.mockReset())
 
 describe('the documents', () => {
   it('never ask for a party’s name or a hearing’s solution, and a court’s list never for what a case is about', () => {
-    for (const document of [COURT_QUERY, CHILDREN_QUERY, CASES_QUERY, CASE_QUERY, relatedCasesQuery(['1', '2'])]) {
+    for (const document of [COURT_QUERY, CHILDREN_QUERY, CASES_QUERY, CASE_QUERY, SOURCE_DATES_QUERY, relatedCasesQuery(['1', '2'])]) {
       expect(document).not.toMatch(/\b(name|displayName|companyName|solution|solutionSummary|nameKeyId)\b/)
     }
     expect(COURT_QUERY).not.toMatch(/\bobject\b/)
     expect(CASES_QUERY).not.toMatch(/\bobject\b/)
+  })
+})
+
+describe('fetchSourceDates', () => {
+  const edge = (node: Record<string, string | null>) => ({ edges: [{ node }] })
+
+  it('reads the portal’s newest modification among recent cases only, and the ÎCCJ archive’s newest date', async () => {
+    graphql.query.mockResolvedValueOnce({ portal: edge({ latestSourceModifiedAt: '2026-12-21T21:36:47.997Z' }), iccj: edge({ sourceOpenedAt: '2026-07-24' }) })
+    expect(await fetchSourceDates()).toEqual({ portal: '2026-12-21T21:36:47.997Z', iccj: '2026-07-24' })
+    const [document, variables] = graphql.query.mock.calls[0] ?? []
+    expect(document).toBe(SOURCE_DATES_QUERY)
+    // Bounded by year: across every year the API takes twice as long for the same day. The year before the last too:
+    // in January's first days the newest change is on a case of that year.
+    expect(variables).toEqual({ portal: { year: { gte: JUSTICE_LAST_CAPTURE_YEAR - 1 } }, iccj: { courtLevel: { in: ['inalta_curte'] } } })
+  })
+
+  it('has no date where the API holds none', async () => {
+    graphql.query.mockResolvedValueOnce({ portal: { edges: [] }, iccj: edge({ sourceOpenedAt: null }) })
+    expect(await fetchSourceDates()).toEqual({ portal: null, iccj: null })
   })
 })
 

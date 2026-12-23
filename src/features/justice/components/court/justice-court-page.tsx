@@ -181,15 +181,9 @@ function CourtSourceLine({ sheet, className }: { readonly sheet: CourtSheet; rea
   if (sheet.total === 0)
     notes.push(<Trans key="empty">Preluarea nu are niciun dosar al acestei instanțe. Asta nu înseamnă că instanța nu are dosare pe portal.</Trans>)
   const lastYear = courtLastYear(sheet)
-  if (lastYear !== null && sheet.newestAt) {
-    notes.push(
-      iccj ? (
-        <Trans key="frozen">Preluarea s-a oprit: cea mai nouă dată din arhiva Înaltei Curți e din {dayText(sheet.newestAt)}.</Trans>
-      ) : (
-        <Trans key="frozen">Preluarea s-a oprit: cea mai nouă dată a instanței pe portal e din {dayText(sheet.newestAt)}.</Trans>
-      ),
-    )
-  }
+  // Only the archive's capture stopped: the portal's runs every day, and the source line says how far.
+  if (iccj && lastYear !== null && sheet.newestAt)
+    notes.push(<Trans key="frozen">Preluarea s-a oprit: cea mai nouă dată din arhiva Înaltei Curți e din {dayText(sheet.newestAt)}.</Trans>)
   return <JusticeSourceLine asOf={sheet.newestAt} source={iccj ? 'iccj' : 'portal'} notes={notes} className={className} />
 }
 

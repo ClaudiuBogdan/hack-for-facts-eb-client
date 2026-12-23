@@ -3,9 +3,9 @@ import type { JudicialCourtLevel } from '@/schemas/judicial'
 /**
  * The shape of the justice front door's snapshot (`hub-snapshot.ts`): the
  * court portal's figures read once from the judicial API and kept in the
- * client. The capture of portal.just.ro stopped in June 2026, so the figures
- * hold until it resumes; the generator
- * (`scripts/generate-justice-hub-snapshot.mjs`) reads them again then.
+ * client. The portal's capture runs every day, so they are true of the day they
+ * were read (`capturedAt`); the generator
+ * (`scripts/generate-justice-hub-snapshot.mjs`) reads them again.
  */
 
 export interface HubCount {
@@ -58,11 +58,11 @@ export interface JusticeHubSnapshot {
   readonly stages: readonly HubStage[]
   readonly courts: readonly HubCourt[]
   readonly decisions: {
+    /** The day the two series were read: past a list's first page the API asks for a sign-in, so the generator keeps them. */
+    readonly readAt: string
     /** ECHR judgments (English and French one), one per ECLI, by the year of their date. */
     readonly echrJudgments: readonly HubCount[]
     /** CCR decisions captured so far, by their stored year. */
     readonly ccrByYear: readonly HubCount[]
-    /** CNSC decisions captured so far, by month. */
-    readonly cnscByMonth: readonly HubCount[]
   }
 }

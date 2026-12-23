@@ -3,11 +3,10 @@ import { t } from '@lingui/core/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { groupByOf, type AnalysisPlan, type Caseload, type CaseloadGroupBy, type CaseloadRead } from '@/features/justice/lib/analysis-plans'
-import { useAnalysisPlan } from '@/features/justice/hooks/use-justice-analysis'
+import { useAnalysisPlan, useSourceDates } from '@/features/justice/hooks/use-justice-analysis'
 import { changeOf, comparable, countsBy, drilled, filterOf, GROUPINGS, LEVEL_KEYS, OTHER_STAGES, sourceOf, UNRANKED, YEARS, type CaseloadFilter, type Counts, type Grouping, type LevelKey, type Question } from '@/features/justice/lib/analysis-model'
 import { groupingLabel, levelLabel, rowLabel, stageName } from '@/features/justice/lib/analysis-text'
-import { lastMonthText } from '@/features/justice/lib/analysis-notes'
-import { JUSTICE_LAST_CAPTURE_YEAR } from '@/features/justice/lib/hub-years'
+import { partYearText } from '@/features/justice/lib/analysis-notes'
 import { countText, signedPercentText } from '@/features/justice/lib/judicial-format'
 import { STAGE_KEYS, type StageKey } from '@/features/justice/lib/judicial-model'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
@@ -149,6 +148,11 @@ function tintOf(share: number): string {
 export function CrossTable({ question, columns: asked, onChange }: { readonly question: Question; readonly columns: Columns; readonly onChange: (question: Question) => void }) {
   const columns: Columns = crossable(question.dupa, asked) ? asked : (COLUMNS.find((key) => crossable(question.dupa, key)) ?? 'ani')
   const cross = useAnalysisPlan(crossPlan(question, question.dupa, columns))
+  const dates = useSourceDates()
+  const untilText = (column: string) => {
+    const month = partYearText(Number(column), sourceOf(question), dates)
+    return month === null ? null : t`până în ${month}`
+  }
   const [expandedFor, setExpandedFor] = useState<string | null>(null)
   const questionKey = JSON.stringify([question, columns])
   const expanded = expandedFor === questionKey
@@ -187,7 +191,7 @@ export function CrossTable({ question, columns: asked, onChange }: { readonly qu
             {keys.map((column) => (
               <TableHead key={column} className={cn('whitespace-nowrap text-right', years && column === year && 'font-semibold text-foreground')} title={columnLabel(columns, column)}>
                 {columnLabel(columns, column, 'short')}
-                {years && column === String(JUSTICE_LAST_CAPTURE_YEAR) ? <span className="block text-[0.6875rem] font-normal text-muted-foreground">{t`până în ${lastMonthText(sourceOf(question))}`}</span> : null}
+                {years && untilText(column) ? <span className="block text-[0.6875rem] font-normal text-muted-foreground">{untilText(column)}</span> : null}
               </TableHead>
             ))}
             {showChange ? <TableHead className="hidden whitespace-nowrap text-right sm:table-cell">{`${before}→${year}`}</TableHead> : null}
