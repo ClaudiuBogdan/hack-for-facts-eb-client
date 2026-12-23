@@ -10,6 +10,12 @@ const searchMock = vi.hoisted(() => vi.fn())
 const captureMock = vi.hoisted(() => vi.fn())
 vi.mock('../api/group-institution-search', () => ({ searchGroupInstitutions: searchMock }))
 vi.mock('@/lib/hooks/useDebouncedValue', () => ({ useDebouncedValue: <T,>(value: T) => value }))
+/** What the mask is told is a personal code: no valid one is written here (repository rule). */
+const PERSONAL = '12345678901'
+vi.mock('@/lib/privacy/cnp', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/privacy/cnp')>()),
+  maskValidCnps: (text: string, mask: string) => text.split(PERSONAL).join(mask),
+}))
 vi.mock('@/lib/analytics', async (importOriginal) => {
   const { Analytics } = await importOriginal<typeof import('@/lib/analytics')>()
   return { Analytics: { EVENTS: Analytics.EVENTS, capture: captureMock } }
@@ -109,9 +115,28 @@ describe('InstitutionPicker: the search', () => {
     const text = await screen.findByText(/^Niciun rezultat pentru/u)
     expect(text).toHaveTextContent('Niciun rezultat pentru qwerty. Încearcă numele complet sau CUI-ul.')
   })
+
+  it('never prints a personal code back when nothing was found for it', async () => {
+    // Pasted alone it is no list, so it goes into the field.
+    searchMock.mockResolvedValue([])
+    const { user, field } = setup()
+    await user.click(field)
+    await user.paste(PERSONAL)
+    expect(await screen.findByText(/^Niciun rezultat pentru/u)).toHaveTextContent('Niciun rezultat pentru •••. Încearcă')
+    expect(document.body.textContent).not.toContain(PERSONAL)
+  })
 })
 
 describe('InstitutionPicker: choosing', () => {
+  it('has a plus on a result that can be added and a check mark on one in the group', async () => {
+    const { user, field } = setup({ initial: ['4305857'] })
+    const [town, hospital] = await search(user, field, 'cluj')
+    expect(town?.querySelectorAll('.lucide-check')).toHaveLength(1)
+    expect(town?.querySelector('.lucide-plus')).toBeNull()
+    expect(hospital?.querySelectorAll('.lucide-plus')).toHaveLength(1)
+    expect(hospital?.querySelector('.lucide-check')).toBeNull()
+  })
+
   it('adds the result pressed once, keeps the list, and leaves the text selected for the next name', async () => {
     const { user, field } = setup()
     const [town] = await search(user, field, 'cluj')
@@ -254,6 +279,18 @@ describe('InstitutionPicker: the keyboard', () => {
       await user.click(row)
       expect(onRemove).toHaveBeenCalledTimes(1)
     })
+  })
+
+  // A list that goes while the focus is leaving the field makes the window around it take the focus.
+  it.each([{ shiftKey: false }, { shiftKey: true }])('closes the list at the press of Tab, before the focus moves, and keeps the text (%j)', async (keys) => {
+    const { user, field } = setup()
+    await search(user, field, 'cluj')
+    // `true`: the browser still moves the focus.
+    expect(fireEvent.keyDown(field, { key: 'Tab', ...keys })).toBe(true)
+    expect(field).toHaveFocus()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(field).toHaveValue('cluj')
+    expect(calls()).toBe(0)
   })
 
   it('takes nobody out with Backspace in the empty field', async () => {

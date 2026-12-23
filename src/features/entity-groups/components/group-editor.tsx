@@ -3,13 +3,13 @@ import { plural, t } from '@lingui/core/macro'
 
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { maskValidCnps } from '@/lib/privacy/cnp'
 import { cn } from '@/lib/utils'
 import type { EntitySearchNode } from '@/schemas/entities'
 import { rowName, type DraftMembers, type DraftRow } from '../hooks/use-draft-members'
 import { MAX_GROUP_MEMBERS } from '../lib/group-address'
 import { addCodes, addPick, clearMembers, parsePastedCuis, putBackMembers, removeMember, renameDraft, withoutCodes, type DraftMember, type GroupDraft } from '../lib/group-draft'
 import { placeOfNode } from '../lib/institution-place'
+import { withoutPersonalCodes } from '../lib/personal-codes'
 import { GroupPanel } from './group-panel'
 import { InstitutionPicker } from './institution-picker'
 
@@ -45,9 +45,6 @@ const LAYOUT = {
     foot: 'max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-5 max-md:mt-auto max-md:bg-background max-md:px-5 max-md:pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] max-md:pt-3',
   },
 } as const
-
-/** A pasted personal code is never printed back, nor read out. */
-const withoutPersonalCodes = (text: string) => maskValidCnps(text, '•••')
 
 /** Why the group cannot be shown yet, or null when it can. */
 const missingReason = (count: number) => (count === 0 ? t`Alege cel puțin două instituții.` : count === 1 ? t`Mai alege o instituție.` : null)

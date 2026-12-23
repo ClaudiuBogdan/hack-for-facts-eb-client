@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { t } from '@lingui/core/macro'
 import { useBlocker, useNavigate, useRouter, type RouterHistory } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
@@ -142,6 +142,10 @@ function EditGroupDialog({ open, members, name, onApply, onClose, onClosed }: Ed
   const phone = useIsMobile()
   /** Kept in the state, not in a ref: the search draws its results in it. */
   const [content, setContent] = useState<HTMLDivElement | null>(null)
+  // Not the null of a moment when React disconnects the refs, as a part of the page behind still loads: the results would be drawn again.
+  const keepContent = useCallback((element: HTMLDivElement | null) => {
+    if (element !== null) setContent(element)
+  }, [])
   /** What had the focus in the window last: a press outside takes it off before the question opens. */
   const lastFocus = useRef<HTMLElement | null>(null)
   const current = createDraft({ members: members.map((member) => ({ cui: member.cui, name: member.name, place: placeOfIdentity(member) })), name })
@@ -185,7 +189,7 @@ function EditGroupDialog({ open, members, name, onApply, onClose, onClosed }: Ed
     <>
       <Dialog open={open} onOpenChange={(opened) => (opened ? undefined : close())}>
         <DialogContent
-          ref={setContent}
+          ref={keepContent}
           className={cn(
             'flex flex-col gap-0 p-0 focus:outline-hidden',
             // On a phone its head and ✕ stay under the notch.

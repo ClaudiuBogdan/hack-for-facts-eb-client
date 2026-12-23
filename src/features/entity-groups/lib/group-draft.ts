@@ -109,7 +109,7 @@ export const removeMember = (draft: GroupDraft, cui: string): GroupDraft => ({ .
 
 export const clearMembers = (draft: GroupDraft): GroupDraft => withMembers(draft, [])
 
-/** What „Golește" took out, back as it was. The name stays the draft's own: it may have changed since. */
+/** What „Șterge tot" took out, back as it was. The name stays the draft's own: it may have changed since. */
 export const putBackMembers = (draft: GroupDraft, members: readonly DraftMember[]): GroupDraft => withMembers(draft, members)
 
 export const renameDraft = (draft: GroupDraft, name: string): GroupDraft => ({ ...draft, name })

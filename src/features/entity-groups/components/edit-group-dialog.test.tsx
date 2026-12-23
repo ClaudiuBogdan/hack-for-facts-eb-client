@@ -275,6 +275,20 @@ describe('„Modifică grupul": the focus as it opens', () => {
     expect(dialog()).toBeInTheDocument()
     expect(field()).toHaveFocus()
   })
+
+  it('keeps the same results drawn while the page behind is hidden for a moment', async () => {
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(field(), 'apahida')
+    const row = await result()
+    let answer: () => void = () => undefined
+
+    await act(async () => suspendPage(new Promise((resolve) => (answer = resolve))))
+    expect(row).toBeInTheDocument()
+    await act(async () => answer())
+
+    expect(await result()).toBe(row)
+  })
 })
 
 describe('„Modifică grupul": the search', () => {
@@ -347,6 +361,29 @@ describe('„Modifică grupul": the search', () => {
 
     await user.keyboard('{Escape}')
     await waitFor(() => expect(dialog()).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['its results', 'apahida', async () => [APAHIDA], () => result()],
+    ['„nothing found"', 'apahida', async () => [], () => inDialog().findByText(/^Niciun rezultat pentru/u)],
+    ['a hint for a short text', 'ap', async () => [APAHIDA], () => inDialog().findByText('Încă un caracter pentru a căuta.')],
+  ])('goes on to the next control with Tab from the open list with %s, and back with Shift+Tab', async (_case, text, answer, drawn) => {
+    searchMock.mockImplementation(answer)
+    const { user } = await setup(TWO)
+    await user.click(await editButton())
+    await user.type(field(), text)
+    await drawn()
+
+    await user.tab()
+    // The window takes a focus it finds lost only after the nodes have gone.
+    await act(async () => undefined)
+    expect(clearSearch()).toHaveFocus()
+    expect(field()).toHaveAttribute('aria-expanded', 'false')
+    await user.tab()
+    expect(nameField()).toHaveFocus()
+    await user.tab({ shift: true })
+    await user.tab({ shift: true })
+    expect(field()).toHaveFocus()
   })
 
   it('leaves on the first Escape from the rest of the window, whatever text the search still has', async () => {

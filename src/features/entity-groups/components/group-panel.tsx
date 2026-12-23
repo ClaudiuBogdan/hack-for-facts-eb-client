@@ -144,9 +144,10 @@ export function GroupPanel({
                 <span className="min-w-0 flex-1" aria-busy={row.reading}>
                   {row.name !== null ? (
                     <span className="block break-words text-sm font-medium leading-5 text-card-foreground">{rowName(row)}</span>
-                  ) : row.reading ? (
-                    <Skeleton className="my-1 h-3.5 w-2/3" />
-                  ) : null}
+                  ) : (
+                    // As high as the name and with its baseline (the empty character), so the code beside it does not move as the name comes.
+                    <span className="flex h-5 items-center text-sm leading-5 before:content-['\200b']">{row.reading ? <Skeleton className="h-3.5 w-2/3" /> : null}</span>
+                  )}
                   {place === null ? null : <span className="block truncate text-xs text-muted-foreground">{place}</span>}
                 </span>
                 <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{row.cui}</span>

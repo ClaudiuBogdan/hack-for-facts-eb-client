@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 import type { EntitySearchNode } from '@/schemas/entities'
 import { searchGroupInstitutions } from '../api/group-institution-search'
 import { placeOfNode, placeText } from '../lib/institution-place'
+import { withoutPersonalCodes } from '../lib/personal-codes'
 
 const LIMIT = 8
 
@@ -176,6 +177,8 @@ export function InstitutionPicker({
   const onKeyDown = (event: BaseUIEvent<KeyboardEvent<HTMLInputElement>>) => {
     // A letter still being composed: its Enter and Escape are not the field's. Safari says it only by the key code.
     if (event.nativeEvent.isComposing || event.keyCode === 229) return event.preventBaseUIHandler()
+    // Now, not as the focus leaves: a window around the search takes the focus when a part of it goes while nothing has the focus.
+    if (event.key === 'Tab') return setIsOpen(false)
     // Up from the first row returns to the field and stays there, as on the landing.
     if (event.key === 'ArrowUp' && open && highlighted.current === undefined) return event.preventBaseUIHandler()
     if (event.key === 'Escape' && !open) {
@@ -344,7 +347,7 @@ export function InstitutionPicker({
               ) : (
                 <Message>
                   <Trans>
-                    Niciun rezultat pentru <strong className="font-medium text-foreground">{trimmed}</strong>.{' '}
+                    Niciun rezultat pentru <strong className="font-medium text-foreground">{withoutPersonalCodes(trimmed)}</strong>.{' '}
                     <span className="text-muted-foreground/55">Încearcă numele complet sau CUI-ul.</span>
                   </Trans>
                 </Message>
