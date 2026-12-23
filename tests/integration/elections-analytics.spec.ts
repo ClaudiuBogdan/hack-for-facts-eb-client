@@ -299,7 +299,9 @@ test.describe('Elections analysis — the Hartă view', () => {
     await waitForPageReady(page)
     await page.locator('#harta-putere').scrollIntoViewIfNeeded()
     const map = page.locator('#harta-putere svg[data-county-map]')
-    await map.scrollIntoViewIfNeeded()
+    // To the middle of the screen: scrolled only as far as needed, the capital sits under the phone's quick-actions bar,
+    // which takes the pointer until it has slid away.
+    await map.evaluate((svg) => svg.scrollIntoView({ block: 'center' }))
     // The shapes load as the map nears the screen: read the points only once the counties are drawn.
     await expect(map.getByRole('button', { name: /^București:/u })).toBeVisible()
     // Screen points for map coordinates: one each side of the capital's border with Ilfov, and one inside Cluj.
