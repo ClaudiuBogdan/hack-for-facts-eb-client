@@ -17,6 +17,8 @@ describe('ballotName', () => {
   })
 
   it('keeps a local list’s acronyms joined by a plus, known or not', () => {
+    expect(ballotName('ALIANȚA ELECTORALĂ PSD-PUSL')).toBe('Alianța Electorală PSD-PUSL')
+    expect(ballotName('ALIANȚA USR - SENS')).toBe('Alianța USR - SENS')
     expect(ballotName('ALIANȚA UNIȚI PENTRU FLOREȘTI USR + ARI')).toBe('Alianța Uniți pentru Florești USR + ARI')
   })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MayorTable } from '@/schemas/election-uat-table'
 import { electionUatTableSchema, mayorTableSchema } from '@/schemas/election-uat-table'
-import { compareMayoralties, keptShare, mayoraltyEditions, mayorFlows, resolveMayoraltyEdition } from './mayoralties'
+import { MAYORALTY_DAYS, compareMayoralties, keptShare, mayoraltyYears, mayorFlows, resolveMayoraltyEdition } from './mayoralties'
 
 const competitors: MayorTable['competitors'] = [
   { kind: 'list', actorKey: null, label: 'PARTIDUL SOCIAL DEMOCRAT' },
@@ -85,8 +85,8 @@ describe('the 2020 mayoralty edition', () => {
   })
 
   it('requests three occurrences per edition, including the January 2021 repeat under 2020', () => {
-    expect(mayoraltyEditions('2020-2024')).toEqual([keys, ['ro:local:2024:2024-06-09', 'ro:local:2024:2024-06-23', 'ro:local:2024:2024-07-07']])
-    expect(mayoraltyEditions('2012-2020')).toEqual([])
+    expect(mayoraltyYears('2020-2024').map((year) => MAYORALTY_DAYS[year])).toEqual([keys, ['ro:local:2024:2024-06-09', 'ro:local:2024:2024-06-23', 'ro:local:2024:2024-07-07']])
+    expect(mayoraltyYears('2012-2020')).toEqual([])
   })
 
   it('uses the October leaders for the three ties and the September leader for an ordinary locality', () => {

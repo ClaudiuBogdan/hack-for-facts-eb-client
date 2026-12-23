@@ -62,6 +62,29 @@ test.describe('Elections place page', () => {
     await expect(page.getByTestId('loc-prezenta').getByRole('row')).not.toHaveCount(0)
   })
 
+  test('on a phone a share’s bar takes the width of the page, under a name that is not cut; on a desktop it stands between the name and the share', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await page.goto('/alegeri/loc/54975')
+    await waitForPageReady(page)
+    const row = page.getByTestId('loc-primaria').getByRole('region', { name: 'Primar, 2024' }).getByRole('listitem').first()
+    await expect(row).toBeVisible()
+    const boxes = async () => {
+      const [name, track, share] = await Promise.all([0, 1, 2].map((index) => row.locator(':scope > span').nth(index).boundingBox()))
+      if (!name || !track || !share) throw new Error('A share row draws a name, a bar and a share')
+      return { name, track, share }
+    }
+    const phone = await boxes()
+    expect(phone.track.width).toBeGreaterThan(280)
+    expect(phone.track.y).toBeGreaterThanOrEqual(phone.name.y + phone.name.height)
+    expect(phone.share.x).toBeGreaterThan(phone.name.x)
+    expect(await row.locator('[title]').first().evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false)
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const desktop = await boxes()
+    expect(desktop.track.x).toBeGreaterThanOrEqual(desktop.name.x + desktop.name.width)
+    expect(desktop.share.x).toBeGreaterThanOrEqual(desktop.track.x + desktop.track.width)
+  })
+
   test('the places search’s CUI lands on the place page', async ({ page }) => {
     await page.goto('/alegeri/loc?cui=4305857')
     await waitForPageReady(page)

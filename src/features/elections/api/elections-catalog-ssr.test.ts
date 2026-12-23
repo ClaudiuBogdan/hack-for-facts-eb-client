@@ -3,8 +3,7 @@ import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import type { ElectionContestsSearch, ElectionEvent, ElectionOccurrence } from '@/schemas/elections-catalog'
 import { contest as contestOf, day as dayOf, event as eventOf, pageOf, result as resultOf } from '../test/catalog-fixtures'
 
-const { fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, readMayoraltyEdition, loggerError } = vi.hoisted(() => ({
-  fetchElectionEvents: vi.fn(),
+const { fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, readMayoraltyEdition, loggerError } = vi.hoisted(() => ({
   fetchElectionEvent: vi.fn(),
   fetchElectionContests: vi.fn(),
   fetchElectionContest: vi.fn(),
@@ -13,13 +12,13 @@ const { fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchEle
   loggerError: vi.fn(),
 }))
 
-vi.mock('./elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult }))
+vi.mock('./elections-catalog-api', () => ({ fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult }))
 vi.mock('../analytics/api/elections-analytics-api', () => ({ readMayoraltyEdition }))
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: loggerError, warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }))
 
-const { SSR_DEADLINE_MS, readElectionContestForSsr, readElectionEventForSsr, readElectionEventsForSsr } = await import('./elections-catalog-ssr')
+const { SSR_DEADLINE_MS, readElectionContestForSsr, readElectionEventForSsr } = await import('./elections-catalog-ssr')
 
 const EVENT = eventOf()
 const CONTEST = contestOf()
@@ -32,7 +31,7 @@ const notFound = () =>
   })
 
 beforeEach(() => {
-  for (const mock of [fetchElectionEvents, fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, readMayoraltyEdition, loggerError]) mock.mockReset()
+  for (const mock of [fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, readMayoraltyEdition, loggerError]) mock.mockReset()
 })
 
 afterEach(() => {
@@ -41,11 +40,11 @@ afterEach(() => {
 
 describe('the server reads', () => {
   it('read under a deadline of their own, tied to the request', async () => {
-    fetchElectionEvents.mockResolvedValue(PAGE)
+    fetchElectionContest.mockResolvedValue(null)
     const request = new AbortController()
-    await expect(readElectionEventsForSsr({ pagina: 2 }, request.signal)).resolves.toBe(PAGE)
-    const signal = fetchElectionEvents.mock.calls[0]?.[1] as AbortSignal
-    expect(fetchElectionEvents).toHaveBeenCalledWith({ pagina: 2 }, expect.any(AbortSignal))
+    await expect(readElectionContestForSsr('k', request.signal)).resolves.toEqual({ contest: null })
+    const signal = fetchElectionContest.mock.calls[0]?.[1] as AbortSignal
+    expect(fetchElectionContest).toHaveBeenCalledWith('k', expect.any(AbortSignal))
     expect(signal).not.toBe(request.signal)
     request.abort()
     expect(signal.aborted).toBe(true)
@@ -54,20 +53,20 @@ describe('the server reads', () => {
   it('give up on a slow API after a second, so the first byte is not held', async () => {
     vi.useFakeTimers()
     expect(SSR_DEADLINE_MS).toBe(1_000)
-    fetchElectionEvents.mockImplementation(
-      (_search: unknown, signal: AbortSignal) =>
+    fetchElectionContest.mockImplementation(
+      (_key: unknown, signal: AbortSignal) =>
         new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new GraphQLRequestError('deadline', { timedOut: true })))),
     )
-    const read = readElectionEventsForSsr({}, new AbortController().signal)
+    const read = readElectionContestForSsr('k', new AbortController().signal)
     await vi.advanceTimersByTimeAsync(SSR_DEADLINE_MS)
-    await expect(read).resolves.toBeUndefined()
+    await expect(read).resolves.toEqual({})
     // A read past its deadline was logged by the GraphQL client already.
     expect(loggerError).not.toHaveBeenCalled()
   })
 
   it('leave a failed read to the browser, and report it', async () => {
-    fetchElectionEvents.mockRejectedValue(failure())
-    await expect(readElectionEventsForSsr({}, new AbortController().signal)).resolves.toBeUndefined()
+    fetchElectionContest.mockRejectedValue(failure())
+    await expect(readElectionContestForSsr('k', new AbortController().signal)).resolves.toEqual({})
     expect(loggerError).toHaveBeenCalledTimes(1)
   })
 
