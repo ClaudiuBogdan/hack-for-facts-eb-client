@@ -656,7 +656,7 @@ export const legalRecentChangeSchema = z.object({
     .nullable(),
   actId: z.string(),
   displayCitation: z.string(),
-  status: legalActStatusSchema,
+  status: legalActStatusSchema.nullable(),
 })
 export type LegalRecentChange = z.infer<typeof legalRecentChangeSchema>
 

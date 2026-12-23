@@ -60,6 +60,7 @@ function ImportForm({
   const [fileFailed, setFileFailed] = useState(false)
   const [overwrite, setOverwrite] = useState(true)
   const [showProblems, setShowProblems] = useState(false)
+  const fileRead = useRef(0)
   const picker = useRef<HTMLInputElement>(null)
 
   const lines = useMemo(() => {
@@ -71,13 +72,15 @@ function ImportForm({
   const bad = lines.filter((line) => line.problem !== null)
 
   const readFile = async (chosen: File) => {
+    const read = ++fileRead.current
+    setFile(null)
     setFileFailed(false)
     try {
-      setFile({ name: chosen.name, matrix: await readImportFile(chosen) })
+      const matrix = await readImportFile(chosen)
+      if (read === fileRead.current) setFile({ name: chosen.name, matrix })
     } catch {
       // A file that is not a table (or a damaged one): said in words, the dialog stays open.
-      setFile(null)
-      setFileFailed(true)
+      if (read === fileRead.current) setFileFailed(true)
     }
   }
 

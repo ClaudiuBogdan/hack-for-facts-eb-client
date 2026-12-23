@@ -13,6 +13,14 @@ function areValidBins(bins: AdvancedMapAnalyticsBin[]): boolean {
 }
 
 describe('AdvancedMapAnalyticsBinsList', () => {
+  it('uses the singular and plural for the number of bins', () => {
+    const bin = makeBin({ min: 0, max: null });
+    const { rerender } = render(<AdvancedMapAnalyticsBinsList bins={[bin]} onApplyBins={vi.fn()} />);
+    expect(screen.getByText('1 bin')).toBeInTheDocument();
+    rerender(<AdvancedMapAnalyticsBinsList bins={[makeBin({ min: -1, max: 0 }), bin]} onApplyBins={vi.fn()} />);
+    expect(screen.getByText('2 bins')).toBeInTheDocument();
+  });
+
   it('moves a label and colour down while the ranges stay in place', () => {
     const onApplyBins = vi.fn((_nextBins: AdvancedMapAnalyticsBin[]) => ({ ok: true }));
     const lowBin = makeBin({ min: 0, max: 10, label: 'Low', color: '#ff0000' });

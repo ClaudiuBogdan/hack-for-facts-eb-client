@@ -2,6 +2,7 @@ import { BarChart3, Database, FileText, Sigma, Shapes } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Calculation, Operand } from '@/schemas/charts';
 import { CopiedSeriesSchema } from '@/schemas/charts';
+import { getAdvancedMapDatasetCopyTitle } from '@/features/maps-hub/utils/copy-title';
 import { mapPopulationYear } from '@/lib/map-series/population-year';
 import type {
   CopiedAdvancedMapSeries,
@@ -329,7 +330,7 @@ export function duplicateSeriesAfterSource(
     preferredDuplicatedSeriesId && !usedIds.has(preferredDuplicatedSeriesId)
       ? preferredDuplicatedSeriesId
       : createUniqueAdvancedMapAnalyticsId(usedIds);
-  duplicatedSeries.label = `${sourceLabel} (copy)`;
+  duplicatedSeries.label = getAdvancedMapDatasetCopyTitle(sourceLabel);
   duplicatedSeries.createdAt = nextTimestamp;
   duplicatedSeries.updatedAt = nextTimestamp;
   duplicatedSeries.groupWorkspaceId =

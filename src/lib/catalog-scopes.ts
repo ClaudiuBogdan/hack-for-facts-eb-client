@@ -2,9 +2,11 @@
 // Keep each scope stable: browser activation compares the arrays by identity.
 export const SPLIT_SCOPES = [
   { pattern: /^\/$/u, scope: ['core', 'landing'] },
+  { pattern: /^\/national-budget(?:\/analytics)?\/?$/u, scope: ['core', 'budget'] },
   { pattern: /^\/legislation\/acts\/[^/]+\/?$/u, scope: ['core', 'legislation'] },
   { pattern: /^\/parlament(?:\/|$)/u, scope: ['core', 'parliament'] },
   { pattern: /^\/companies(?:\/|$)/u, scope: ['core', 'companies'] },
+  { pattern: /^\/mos-craciun\/?$/u, scope: ['core', 'campaigns'] },
   { pattern: /^\/(?:entities|entity-analytics|provocare|primarie)(?:\/|$)/u, scope: ['core', 'entities'] },
 ] as const
 

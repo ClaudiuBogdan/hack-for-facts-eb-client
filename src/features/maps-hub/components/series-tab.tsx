@@ -246,7 +246,7 @@ function SeriesBody({
 
   // A search or the name sort over part of the list says so, and offers the rest.
   const partial = (controls.query !== '' || controls.sort === 'name') && pages.hasNextPage
-  const footer = <SeriesFooter shown={controls.visible.length} total={partial ? controls.matched.length : controls.matched.length + pages.unread} partial={partial} pages={pages} />
+  const footer = <SeriesFooter limit={controls.shown} shown={controls.visible.length} total={partial ? controls.matched.length : controls.matched.length + pages.unread} partial={partial} pages={pages} />
   if (controls.matched.length === 0)
     return (
       <>
@@ -334,7 +334,7 @@ function DraftsJump({ count }: Readonly<{ count: number }>) {
  * „Arată încă 20” first reveals rows already read, then reads the next page. Over part of the list (a search or the
  * name sort), „Se caută în {n} din {total}” and „Încarcă restul”, which reads every page left.
  */
-function SeriesFooter({ shown, total, partial, pages }: Readonly<{ shown: number; total: number; partial: boolean; pages: SeriesPaging }>) {
+function SeriesFooter({ limit, shown, total, partial, pages }: Readonly<{ limit: number; shown: number; total: number; partial: boolean; pages: SeriesPaging }>) {
   const patch = usePatchHubSearch()
   const { locale } = useLingui().i18n
   const [reading, setReading] = useState(false)
@@ -354,8 +354,9 @@ function SeriesFooter({ shown, total, partial, pages }: Readonly<{ shown: number
   }
 
   const showMore = () => {
-    patch({ n: shown + MAPS_LIST_PAGE })
-    if (!partial && pages.hasNextPage && shown + MAPS_LIST_PAGE > pages.loaded) void read(() => true)
+    const nextLimit = limit + MAPS_LIST_PAGE
+    patch({ n: nextLimit })
+    if (!partial && pages.hasNextPage && nextLimit > pages.loaded) void read(() => true)
   }
 
   const shownCount = formatCount({ value: shown, locale })

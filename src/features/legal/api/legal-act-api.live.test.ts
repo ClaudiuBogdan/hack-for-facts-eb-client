@@ -76,6 +76,18 @@ describe('fetchLegalActDetailLive', () => {
     graphqlQueryMock.mockReset()
   })
 
+  it('gives the two acts whose repeal was reviewed by hand the repealed status, and no other act', async () => {
+    for (const [actId, served] of [['50717', 'ABROGAT_PARTIAL'], ['158578', 'MODIFICAT'], ['50717', null], ['158578', 'NECUNOSCUT']] as const) {
+      respond({ actId, status: served })
+      expect((await fetchLegalActDetailLive(actId))?.status).toBe('abrogat')
+    }
+    // The badge beside the act in another act's references is the same status.
+    respond({ actId: '2861289', outLinks: { edges: [edge('158578')], totalCount: 1 } })
+    expect((await fetchLegalActDetailLive('2861289'))?.outLinks?.items[0]?.act).toMatchObject({ actId: '158578', status: 'abrogat' })
+    respond({ actId: '66150', status: 'MODIFICAT' })
+    expect((await fetchLegalActDetailLive('66150'))?.status).toBe('modificat')
+  })
+
   it('keeps a totalCount that came back below the page size', async () => {
     respond({ outLinks: { totalCount: 3, edges: [edge('2'), edge('3')] } })
 

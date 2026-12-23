@@ -631,14 +631,22 @@ const aiBillMetaBase = {
   model: "glm-5.2",
   validationStatus: "valid",
   confidence: "high",
-  sourceUpdatedAt: null,
-  loadedAt: "2026-05-22T09:00:00+03:00",
+  sourceUpdatedAt: "2026-06-20 22:53:03.478+00",
   privacyClass: "public",
   trustClass: "ai_generated",
-  disclaimer: "Rezumat generat automat; poate conține erori.",
 };
 
 describe("mapBillDetail aiMetadata (C1)", () => {
+  it("dates a summary by when the model wrote it, in a form every browser reads, and by nothing else", () => {
+    const meta = { ...aiBillMetaBase, summary: "X.", topic: null, domains: [], keywords: [], valueClass: "standard" };
+    const dateOf = (sourceUpdatedAt: string | null) =>
+      mapBillDetail({ ...goldenBill, aiMetadata: { ...meta, sourceUpdatedAt } }).aiMetadata?.generatedAt;
+    // Safari reads no "2026-06-20 22:53:03+00": a T, and an offset with its minutes.
+    expect(dateOf("2026-06-20 22:53:03.478+00")).toMatch(/^2026-06-20T22:53:03(\.\d+)?(Z|\+00:00)$/);
+    expect(dateOf(null)).toBeUndefined();
+    expect(dateOf("x")).toBeUndefined();
+  });
+
   it("maps a standard bill aiMetadata and lifts valueClass to the model", () => {
     const detail = mapBillDetail({
       ...goldenBill,
@@ -658,7 +666,6 @@ describe("mapBillDetail aiMetadata (C1)", () => {
       domains: ["Finanțe publice"],
       keywords: ["oug", "aprobare"],
       valueClass: "standard",
-      disclaimer: "Rezumat generat automat; poate conține erori.",
       model: "glm-5.2",
     });
   });
@@ -832,11 +839,9 @@ describe("mapMemberProfile", () => {
               model: "glm-5.2",
               validationStatus: "valid",
               confidence: "medium",
-              sourceUpdatedAt: null,
-              loadedAt: "2026-04-23T09:00:00+03:00",
+              sourceUpdatedAt: "2026-06-19 05:42:00.1+00",
               privacyClass: "public",
               trustClass: "ai_generated",
-              disclaimer: "Rezumat generat automat.",
             },
           },
         ],
@@ -849,7 +854,6 @@ describe("mapMemberProfile", () => {
       issueTypes: ["solicitare"],
       urgency: "medie",
       keywords: ["spital"],
-      disclaimer: "Rezumat generat automat.",
     });
   });
 });
@@ -931,5 +935,27 @@ describe("mapBillDetail canonicalBillKey (gsc-duplicates-20261207)", () => {
   it("keeps the API's canonical bill for a twin view, and none for the canonical view", () => {
     expect(mapBillDetail({ ...goldenBill, canonicalBillKey: "464" }).canonicalBillId).toBe("464");
     expect(mapBillDetail({ ...goldenBill, canonicalBillKey: null }).canonicalBillId).toBeUndefined();
+  });
+});
+
+describe("the law a bill became, for the link to its page", () => {
+  const link = (resolutionStatus: string, actId: string | null) => ({
+    relationshipKind: "becomes_law",
+    resolutionStatus,
+    confidenceLabel: "high",
+    legalAct: actId ? { actId, title: "Legea nr. 423/2023", actType: "lege" } : null,
+  });
+  const actIdOf = (actLinks: ReturnType<typeof link>[]) =>
+    mapBillDetail({ ...goldenBill, actLinks }).lawMilestone?.actId;
+
+  it("counts once a link that both chambers' views of the bill return", () => {
+    expect(actIdOf([link("linked", "145905"), link("linked", "145905")])).toBe("145905");
+  });
+
+  it("gives no page for a law found only in the gazette, and skips it for a linked one", () => {
+    expect(actIdOf([link("linked_mo", null)])).toBeUndefined();
+    expect(actIdOf([link("linked_mo", "9"), link("linked", "145905")])).toBe("145905");
+    // The law itself is still named.
+    expect(mapBillDetail({ ...goldenBill, actLinks: [link("linked_mo", null)] }).lawMilestone?.lawNumber).toBe("423");
   });
 });

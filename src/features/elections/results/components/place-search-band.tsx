@@ -1,0 +1,17 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import { Vote } from 'lucide-react'
+import { DeferredLandingSearch } from '@/features/landing/components/search/deferred-landing-search'
+import { electionsHrefOf } from '../../front-door/lib/front-door'
+import { ResultBand } from './result-frame'
+
+/** A local election's first question: how one's own place voted. The hub's search, held to localities; it never takes the focus here. */
+export function PlaceSearchBand() {
+  return (
+    <ResultBand id="localitate" title={<Trans>Cum s-a votat la tine</Trans>} lede={<Trans>Caută o localitate pentru primar, consilii și toate celelalte alegeri de acolo.</Trans>}>
+      <div className="max-w-xl">
+        <DeferredLandingSearch docTypes={['organization']} isUat fixedScope={{ label: t`Alegeri`, Icon: Vote }} placeholder={t`Localitatea ta…`} autoFocus={false} scrollToTopOnFocus={false} hrefOf={electionsHrefOf} />
+      </div>
+    </ResultBand>
+  )
+}

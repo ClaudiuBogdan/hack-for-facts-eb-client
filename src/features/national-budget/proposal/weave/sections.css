@@ -1,0 +1,499 @@
+/* The lower charts use the same gradient and lettering as the front page.
+   Only the consolidated balance changes the background and denominator. */
+[data-budget] .budget-stories {
+  padding-block: clamp(38px, 5cqw, 90px);
+  h2 {
+    margin-bottom: 24px;
+  }
+}
+[data-budget] .budget-story {
+  --run: clamp(120px, 20cqw, 290px);
+  display: grid;
+  grid-template-columns: var(--run) 1fr;
+  gap: clamp(24px, 3cqw, 46px);
+  padding-block: clamp(22px, 2.4cqw, 38px);
+  align-items: center;
+  border-top: 1px solid var(--budget-rule);
+  > span {
+    margin-inline-start: calc(-1 * var(--edge));
+  }
+  svg {
+    width: 100%;
+    height: 84px;
+    overflow: visible;
+    mask-image: linear-gradient(to right, transparent, #000 var(--edge));
+  }
+  h3 {
+    max-width: 38ch;
+    text-wrap: balance;
+    font: 610 clamp(22px, 2.38cqw, 36px)/1.18 var(--budget-serif);
+    letter-spacing: -0.043em;
+  }
+  p {
+    margin-top: 8px;
+    font-size: clamp(17px, 1.35cqw, 21px);
+    line-height: 1.35;
+  }
+  u {
+    font-weight: 655;
+    text-underline-offset: 0.18em;
+  }
+  &:hover u {
+    color: #2c3494;
+    text-decoration-thickness: 2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    svg {
+      transform-origin: left center;
+      transition: transform 240ms ease-out;
+    }
+    &:hover svg {
+      transform: scaleX(1.025) scaleY(1.09);
+    }
+  }
+}
+[data-budget] .budget-night {
+  --sky-mint: #bdebd9;
+  --sky-fire: #ffb261;
+  --sky-pink: #ffb4c6;
+  padding-block: clamp(44px, 5.25cqw, 90px);
+  background: #181b45;
+  border-image: linear-gradient(#181b45, #181b45) fill 0 / 0 / 0 50vw;
+  color: #fff;
+  .sky-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 22px;
+    font-size: clamp(15px, 1.21cqw, 18px);
+    font-weight: 590;
+    > a {
+      font-size: 15px;
+      text-align: right;
+    }
+  }
+  .sky-intro {
+    margin-top: 17px;
+    max-width: 52em;
+    font-size: clamp(18px, 1.55cqw, 24px);
+    line-height: 1.38;
+    text-wrap: pretty;
+    strong {
+      font-weight: 660;
+    }
+  }
+  .budget-sky {
+    margin-block: clamp(38px, 4cqw, 72px);
+    container: sky / inline-size;
+  }
+  .sky-labels {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: clamp(16px, 1.6cqw, 24px);
+    font-weight: 560;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+    color: var(--sky-mint);
+    span:last-child {
+      text-align: right;
+      color: var(--sky-fire);
+    }
+    b {
+      font: 600 clamp(18px, 2cqw, 32px)/1.12 var(--budget-serif);
+      letter-spacing: -0.045em;
+      margin-inline: 4px;
+    }
+  }
+  .sky-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 38cqw;
+    p {
+      font-size: clamp(19px, 2cqw, 31px);
+      width: 40%;
+      line-height: 1.34;
+      font-weight: 475;
+      letter-spacing: -0.015em;
+      position: relative;
+      text-wrap: pretty;
+      padding-left: 1.8cqw;
+    }
+    strong {
+      color: var(--sky-mint);
+      font-weight: 670;
+      font-size: 1.21em;
+      white-space: nowrap;
+    }
+    strong:last-child {
+      color: var(--sky-fire);
+    }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to right,
+        rgb(189 235 217 / 0.12),
+        rgb(189 235 217 / 0.16) 38%,
+        rgb(189 235 217 / 0.43) 47%,
+        rgb(189 235 217 / 0.43) var(--income),
+        rgb(255 176 92 / 0.7) var(--income)
+      );
+      mask-image: repeating-linear-gradient(to right, black 0 1px, transparent 1px 2px);
+    }
+  }
+  .sky-print {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 1.5cqw;
+    font:
+      900 42cqw/1 BudgetEngraved,
+      var(--budget-narrow);
+    letter-spacing: -0.015em;
+    background: linear-gradient(to right, var(--sky-mint) var(--income), var(--sky-fire) var(--income));
+    background-clip: text;
+    color: transparent;
+    mask-image: repeating-linear-gradient(to right, black 0 1.8px, rgb(0 0 0/0.6) 1.8px 2px);
+  }
+  .sky-total {
+    margin-top: 22px;
+    text-align: center;
+    font-size: clamp(17px, 1.75cqw, 26px);
+    strong {
+      font: 610 clamp(23px, 2.6cqw, 40px)/1.2 var(--budget-serif);
+      letter-spacing: -0.04em;
+    }
+  }
+  .budget-investment {
+    padding-top: clamp(36px, 4cqw, 70px);
+    border-top: 1px solid rgb(255 255 255 / 0.26);
+    h3 {
+      max-width: 24ch;
+      font: 590 clamp(28px, 3.8cqw, 60px)/1.12 var(--budget-serif);
+      letter-spacing: -0.045em;
+      text-wrap: balance;
+    }
+    strong {
+      font-weight: 620;
+    }
+    h3 strong {
+      color: var(--sky-pink);
+    }
+  }
+  .sky-investment-row,
+  .sky-scale {
+    display: grid;
+    grid-template-columns: clamp(170px, 15cqw, 225px) 1fr;
+    align-items: end;
+    font-size: clamp(16px, 1.4cqw, 22px);
+    font-weight: 540;
+  }
+  .sky-scale {
+    display: flex;
+    align-items: baseline;
+    margin-top: clamp(32px, 3.6cqw, 58px);
+    font-size: clamp(15px, 1.25cqw, 20px);
+    span:first-child {
+      width: clamp(170px, 15cqw, 225px);
+    }
+    span:nth-child(2) {
+      color: var(--sky-pink);
+      margin-right: 28px;
+    }
+  }
+  .sky-investment-row {
+    margin-top: clamp(44px, 4cqw, 66px);
+  }
+  .investment-label {
+    font-variant-numeric: tabular-nums;
+  }
+  .investment-label strong {
+    display: block;
+  }
+  .investment-chart {
+    display: flex;
+    height: clamp(40px, 4.35cqw, 70px);
+    > div {
+      position: relative;
+    }
+    > div:first-child {
+      color: var(--sky-pink);
+    }
+    > div::before {
+      display: block;
+      position: absolute;
+      inset: 0;
+      content: '';
+      background: repeating-linear-gradient(to right, currentColor 0 1.5px, transparent 1.5px 2.5px);
+      opacity: 0.8;
+    }
+    > div:first-child::before {
+      opacity: 0.94;
+    }
+    > div > span {
+      position: absolute;
+      bottom: calc(100% + 9px);
+      font: 600 clamp(17px, 1.9cqw, 29px)/1.1 var(--budget-serif);
+      letter-spacing: -0.04em;
+    }
+    > div:first-child > span {
+      right: 10px;
+    }
+    > div:last-child > span {
+      left: 10px;
+    }
+  }
+  .sky-foot {
+    margin-top: 22px;
+    font-size: 15px;
+  }
+}
+@container budget-page (width < 950px) {
+  [data-budget] .budget-night {
+    .sky-field {
+      height: auto;
+      display: block;
+    }
+    .sky-field::before,
+    .sky-print {
+      height: 43cqw;
+    }
+    .sky-print {
+      font-size: 56cqw;
+      justify-content: center;
+      letter-spacing: 0;
+      padding: 0;
+    }
+    .sky-field p {
+      padding: calc(43cqw + 18px) 0 0;
+      width: 100%;
+      max-width: 36em;
+      margin: auto;
+      text-align: center;
+      font-size: 18px;
+    }
+    .sky-total strong {
+      display: block;
+    }
+    .sky-labels b {
+      display: block;
+      margin-inline: 0;
+      margin-block: 3px;
+    }
+  }
+}
+@container budget-page (width < 700px) {
+  [data-budget] .budget-story {
+    display: block;
+    > span {
+      display: block;
+      margin: 0 0 18px -18px;
+      width: 144px;
+    }
+    svg {
+      height: 41px;
+      mask-image: none;
+    }
+  }
+  [data-budget] .budget-night {
+    .sky-investment-row {
+      display: block;
+      margin-top: 24px;
+    }
+    .investment-chart {
+      margin-top: 40px;
+      height: 34px;
+    }
+    .investment-label {
+      display: flex;
+      justify-content: space-between;
+    }
+    .sky-scale span:first-child {
+      display: none;
+    }
+    .sky-scale {
+      font-size: 16px;
+      border-bottom: 1px solid rgb(255 255 255/0.24);
+      padding-bottom: 10px;
+    }
+    .investment-chart > div:first-child > span {
+      right: 4px;
+    }
+    .investment-chart > div:last-child > span {
+      left: 7px;
+    }
+    .investment-chart > div > span {
+      font-size: clamp(14px, 4.2cqw, 20px);
+    }
+    .sky-foot {
+      font-size: 14px;
+    }
+  }
+}
+[data-budget] .change-weave {
+  display: none;
+}
+[data-budget] .ledger-strip {
+  display: none;
+}
+@container budget-page (width >= 1024px) {
+  [data-budget] {
+    .ledger-strip {
+      display: block;
+      flex: 0 0 8cqw;
+      margin-left: auto;
+      height: 1em;
+      i {
+        display: block;
+        height: 100%;
+        mask-image: repeating-linear-gradient(to right, #000 0 1.2px, rgb(0 0 0/0.3) 1.2px 2px);
+      }
+    }
+    .change-phone,
+    .change-phone-note {
+      display: none;
+    }
+    .change-weave {
+      margin-top: 42px;
+      display: block;
+      figcaption {
+        margin-top: 22px;
+        font-size: 15px;
+      }
+    }
+    .change-half {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    .change-half[data-up] {
+      flex-direction: column;
+      border-bottom: 1px solid currentColor;
+    }
+    .change-caption {
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-block: 8px;
+      h3 {
+        font-weight: 620;
+        font-size: clamp(16px, 1.4cqw, 22px);
+      }
+      b {
+        font: 600 clamp(21px, 2.1cqw, 34px)/1.15 var(--budget-serif);
+        letter-spacing: -0.04em;
+      }
+    }
+    .change-strips {
+      display: flex;
+      height: clamp(180px, 15cqw, 230px);
+    }
+    .change-strip,
+    .change-space {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 18px 5px;
+      text-align: center;
+      text-wrap: balance;
+      span {
+        max-width: 22ch;
+        font: 660 clamp(15px, 1.3cqw, 20px)/1.05 var(--budget-narrow);
+      }
+      b {
+        font: 760 clamp(22px, 2.15cqw, 34px)/1.3 var(--budget-sans);
+        letter-spacing: -0.035em;
+        font-variant-numeric: tabular-nums;
+      }
+      small {
+        font-size: clamp(14px, 1.13cqw, 18px);
+        font-weight: 570;
+      }
+    }
+    .change-space {
+      flex: 1;
+      justify-content: center;
+      min-width: 0;
+      overflow: hidden;
+      padding-inline: 0;
+    }
+    .change-strip {
+      position: relative;
+      isolation: isolate;
+      border-left: 2px solid transparent;
+      &:first-child {
+        border-left: none;
+      }
+      &::before {
+        position: absolute;
+        inset: 0;
+        content: '';
+        z-index: -1;
+        background: repeating-linear-gradient(to right, currentColor 0 1.4px, transparent 1.4px 2.4px);
+        mask-image: linear-gradient(to bottom, rgb(0 0 0/0.82), rgb(0 0 0/0.08) 60%, rgb(0 0 0/0.19));
+        @media (prefers-reduced-motion: no-preference) {
+          transition: background-color 145ms ease-out;
+        }
+      }
+      &:hover,
+      &:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      &:hover::before,
+      &:focus-visible::before {
+        background-color: rgb(44 52 148/0.23);
+        transition-duration: 48ms;
+      }
+    }
+    .change-half[data-up] .change-strip {
+      justify-content: flex-start;
+      &::before {
+        transform: scaleY(-1);
+      }
+    }
+  }
+}
+/* The links stay in the column, but the sticky bar covers the whole window
+   when it passes over the dark section. */
+[data-budget] > nav::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px -50vw;
+  border: inherit;
+  background: inherit;
+}
+:root:not(.dark) main:has(article[data-budget]) {
+  background: var(--budget-paper);
+}
+:root:not(.dark) [data-budget] {
+  background: none;
+  color: var(--budget-ink);
+  --foreground: var(--budget-ink);
+  --primary: #2c3494;
+  --border: var(--budget-rule);
+  > nav {
+    background: var(--budget-paper);
+  }
+  #tabel tbody th,
+  #tabel tbody td {
+    font-size: clamp(15px, 1.12cqw, 17px);
+  }
+  #tabel tbody tr:hover {
+    background: rgb(255 255 255/0.45);
+  }
+}
+@media print {
+  [data-budget] .budget-night {
+    print-color-adjust: exact;
+  }
+}

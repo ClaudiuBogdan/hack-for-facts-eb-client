@@ -12,12 +12,13 @@ import { hundredOf, isDuel, strengths, type Contender, type HundredPart, type Se
 
 const votesText = (count: number) => plural(count, { one: '# vot', few: '# voturi', other: '# de voturi' })
 const seatsText = (count: number) => plural(count, { one: '# mandat', few: '# mandate', other: '# de mandate' })
+const townHallsText = (count: number) => plural(count, { one: '# primărie', few: '# primării', other: '# de primării' })
 
 export function Swatch({ row, className }: { readonly row: Contender; readonly className?: string }) {
   return <span className={cn('inline-block size-2.5 shrink-0 rounded-[2px]', row.paint.swatch, className)} aria-hidden="true" />
 }
 
-function LegendItem({ row, strength, count }: { readonly row: Contender; readonly strength?: string; readonly count: ReactNode }) {
+export function LegendItem({ row, strength, count }: { readonly row: Contender; readonly strength?: string; readonly count: ReactNode }) {
   return (
     <li className="inline-flex min-w-0 items-center gap-1.5" title={row.full}>
       <Swatch row={row} className={strength} />
@@ -34,6 +35,7 @@ export function Ranking({
   marked,
   compact = false,
   columns = false,
+  townHalls = false,
 }: {
   readonly rows: readonly Contender[]
   readonly top?: number
@@ -43,6 +45,8 @@ export function Ranking({
   readonly compact?: boolean
   /** Nothing stands beside it: two columns from `lg`. */
   readonly columns?: boolean
+  /** The seats counted are mayoralties. */
+  readonly townHalls?: boolean
 }) {
   const format = useAnalyticsFormat()
   const [open, setOpen] = useState(false)
@@ -69,7 +73,7 @@ export function Ranking({
                 {marked?.names.has(row.name) ? <span className="ml-2 whitespace-nowrap text-xs font-medium text-primary">{marked.text}</span> : null}
               </span>
               <span className="shrink-0 font-semibold tabular-nums text-foreground">
-                {bySeats ? (row.seats === null ? null : seatsText(row.seats)) : row.share === null ? <span aria-label={t`Fără procent`}>–</span> : format.pct(row.share, compact ? 1 : 2)}
+                {bySeats ? (row.seats === null ? null : (townHalls ? townHallsText : seatsText)(row.seats)) : row.share === null ? <span aria-label={t`Fără procent`}>–</span> : format.pct(row.share, compact ? 1 : 2)}
               </span>
             </div>
             {measured ? (

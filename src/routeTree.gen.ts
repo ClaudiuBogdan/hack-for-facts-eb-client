@@ -26,6 +26,7 @@ import { Route as EntityAnalyticsRouteImport } from './routes/entity-analytics'
 import { Route as InvestitiiPubliceRouteRouteImport } from './routes/investitii-publice/route'
 import { Route as JusticeRouteRouteImport } from './routes/justice/route'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as MosCraciunRouteImport } from './routes/mos-craciun'
 import { Route as NgosRouteImport } from './routes/ngos'
 import { Route as OngRouteImport } from './routes/ong'
 import { Route as PnrrRouteImport } from './routes/pnrr'
@@ -151,6 +152,7 @@ import { Route as MapsEditorIndexRouteImport } from './routes/maps/editor/index'
 import { Route as MapsEditorMapIdRouteImport } from './routes/maps/editor/$mapId'
 import { Route as MapsEditorNewRouteImport } from './routes/maps/editor/new'
 import { Route as MapsPublicMapIdRouteImport } from './routes/maps/public/$mapId'
+import { Route as NationalBudget2027ProiectRouteImport } from './routes/national-budget.2027.proiect'
 import { Route as NgosRegistryIndexRouteImport } from './routes/ngos.registry.index'
 import { Route as NgosRegistryNumberRouteImport } from './routes/ngos.registry.$number'
 import { Route as ParlamentAgendaAgendaKeyRouteImport } from './routes/parlament/agenda/$agendaKey'
@@ -320,6 +322,11 @@ const MapRoute = MapRouteImport.update({
   path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/map.lazy').then((d) => d.Route))
+const MosCraciunRoute = MosCraciunRouteImport.update({
+  id: '/mos-craciun',
+  path: '/mos-craciun',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/mos-craciun.lazy').then((d) => d.Route))
 const NgosRoute = NgosRouteImport.update({
   id: '/ngos',
   path: '/ngos',
@@ -1099,6 +1106,14 @@ const MapsPublicMapIdRoute = MapsPublicMapIdRouteImport.update({
 } as any).lazy(() =>
   import('./routes/maps/public/$mapId.lazy').then((d) => d.Route),
 )
+const NationalBudget2027ProiectRoute =
+  NationalBudget2027ProiectRouteImport.update({
+    id: '/national-budget/2027/proiect',
+    path: '/national-budget/2027/proiect',
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import('./routes/national-budget.2027.proiect.lazy').then((d) => d.Route),
+  )
 const NgosRegistryIndexRoute = NgosRegistryIndexRouteImport.update({
   id: '/registry/',
   path: '/registry/',
@@ -1797,6 +1812,7 @@ export interface FileRoutesByFullPath {
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
@@ -1915,6 +1931,7 @@ export interface FileRoutesByFullPath {
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
   '/maps/editor/new': typeof MapsEditorNewRoute
   '/maps/public/$mapId': typeof MapsPublicMapIdRoute
+  '/national-budget/2027/proiect': typeof NationalBudget2027ProiectRoute
   '/ngos/registry/$number': typeof NgosRegistryNumberRoute
   '/parlament/agenda/$agendaKey': typeof ParlamentAgendaAgendaKeyRoute
   '/parlament/comisii/$committeeKey': typeof ParlamentComisiiCommitteeKeyRoute
@@ -2017,6 +2034,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
   '/privacy': typeof PrivacyRoute
@@ -2124,6 +2142,7 @@ export interface FileRoutesByTo {
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
   '/maps/editor/new': typeof MapsEditorNewRoute
   '/maps/public/$mapId': typeof MapsPublicMapIdRoute
+  '/national-budget/2027/proiect': typeof NationalBudget2027ProiectRoute
   '/ngos/registry/$number': typeof NgosRegistryNumberRoute
   '/parlament/agenda/$agendaKey': typeof ParlamentAgendaAgendaKeyRoute
   '/parlament/comisii/$committeeKey': typeof ParlamentComisiiCommitteeKeyRoute
@@ -2234,6 +2253,7 @@ export interface FileRoutesById {
   '/development': typeof DevelopmentRouteWithChildren
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/mos-craciun': typeof MosCraciunRoute
   '/ngos': typeof NgosRouteWithChildren
   '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
@@ -2352,6 +2372,7 @@ export interface FileRoutesById {
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
   '/maps/editor/new': typeof MapsEditorNewRoute
   '/maps/public/$mapId': typeof MapsPublicMapIdRoute
+  '/national-budget/2027/proiect': typeof NationalBudget2027ProiectRoute
   '/ngos/registry/$number': typeof NgosRegistryNumberRoute
   '/parlament/agenda/$agendaKey': typeof ParlamentAgendaAgendaKeyRoute
   '/parlament/comisii/$committeeKey': typeof ParlamentComisiiCommitteeKeyRoute
@@ -2464,6 +2485,7 @@ export interface FileRouteTypes {
     | '/development'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ngos'
     | '/ong'
     | '/pnrr'
@@ -2582,6 +2604,7 @@ export interface FileRouteTypes {
     | '/maps/editor/$mapId'
     | '/maps/editor/new'
     | '/maps/public/$mapId'
+    | '/national-budget/2027/proiect'
     | '/ngos/registry/$number'
     | '/parlament/agenda/$agendaKey'
     | '/parlament/comisii/$committeeKey'
@@ -2684,6 +2707,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ong'
     | '/pnrr'
     | '/privacy'
@@ -2791,6 +2815,7 @@ export interface FileRouteTypes {
     | '/maps/editor/$mapId'
     | '/maps/editor/new'
     | '/maps/public/$mapId'
+    | '/national-budget/2027/proiect'
     | '/ngos/registry/$number'
     | '/parlament/agenda/$agendaKey'
     | '/parlament/comisii/$committeeKey'
@@ -2900,6 +2925,7 @@ export interface FileRouteTypes {
     | '/development'
     | '/entity-analytics'
     | '/map'
+    | '/mos-craciun'
     | '/ngos'
     | '/ong'
     | '/pnrr'
@@ -3018,6 +3044,7 @@ export interface FileRouteTypes {
     | '/maps/editor/$mapId'
     | '/maps/editor/new'
     | '/maps/public/$mapId'
+    | '/national-budget/2027/proiect'
     | '/ngos/registry/$number'
     | '/parlament/agenda/$agendaKey'
     | '/parlament/comisii/$committeeKey'
@@ -3129,6 +3156,7 @@ export interface RootRouteChildren {
   DevelopmentRoute: typeof DevelopmentRouteWithChildren
   EntityAnalyticsRoute: typeof EntityAnalyticsRoute
   MapRoute: typeof MapRoute
+  MosCraciunRoute: typeof MosCraciunRoute
   NgosRoute: typeof NgosRouteWithChildren
   OngRoute: typeof OngRoute
   PnrrRoute: typeof PnrrRouteWithChildren
@@ -3206,6 +3234,7 @@ export interface RootRouteChildren {
   MapsEditorMapIdRoute: typeof MapsEditorMapIdRoute
   MapsEditorNewRoute: typeof MapsEditorNewRoute
   MapsPublicMapIdRoute: typeof MapsPublicMapIdRoute
+  NationalBudget2027ProiectRoute: typeof NationalBudget2027ProiectRoute
   ParlamentAgendaAgendaKeyRoute: typeof ParlamentAgendaAgendaKeyRoute
   ParlamentComisiiCommitteeKeyRoute: typeof ParlamentComisiiCommitteeKeyRoute
   ParlamentGrupuriGroupIdRoute: typeof ParlamentGrupuriGroupIdRoute
@@ -3341,6 +3370,13 @@ declare module '@tanstack/react-router' {
       path: '/map'
       fullPath: '/map'
       preLoaderRoute: typeof MapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mos-craciun': {
+      id: '/mos-craciun'
+      path: '/mos-craciun'
+      fullPath: '/mos-craciun'
+      preLoaderRoute: typeof MosCraciunRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ngos': {
@@ -4244,6 +4280,13 @@ declare module '@tanstack/react-router' {
       path: '/maps/public/$mapId'
       fullPath: '/maps/public/$mapId'
       preLoaderRoute: typeof MapsPublicMapIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/national-budget/2027/proiect': {
+      id: '/national-budget/2027/proiect'
+      path: '/national-budget/2027/proiect'
+      fullPath: '/national-budget/2027/proiect'
+      preLoaderRoute: typeof NationalBudget2027ProiectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ngos/registry/': {
@@ -5363,6 +5406,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevelopmentRoute: DevelopmentRouteWithChildren,
   EntityAnalyticsRoute: EntityAnalyticsRoute,
   MapRoute: MapRoute,
+  MosCraciunRoute: MosCraciunRoute,
   NgosRoute: NgosRouteWithChildren,
   OngRoute: OngRoute,
   PnrrRoute: PnrrRouteWithChildren,
@@ -5444,6 +5488,7 @@ const rootRouteChildren: RootRouteChildren = {
   MapsEditorMapIdRoute: MapsEditorMapIdRoute,
   MapsEditorNewRoute: MapsEditorNewRoute,
   MapsPublicMapIdRoute: MapsPublicMapIdRoute,
+  NationalBudget2027ProiectRoute: NationalBudget2027ProiectRoute,
   ParlamentAgendaAgendaKeyRoute: ParlamentAgendaAgendaKeyRoute,
   ParlamentComisiiCommitteeKeyRoute: ParlamentComisiiCommitteeKeyRoute,
   ParlamentGrupuriGroupIdRoute: ParlamentGrupuriGroupIdRoute,

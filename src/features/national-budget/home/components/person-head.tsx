@@ -22,7 +22,7 @@ import { usePageYear } from '../hooks/use-page-year'
 /**
  * The page's head (promoted from the prototype `national-budget/persoana`,
  * variant `lucru`): the title per resident with the year's balance beside
- * it, the year, a link to the analysis page; the pinned bar with the page's
+ * it, the year, and shortcuts; the pinned bar with the page's
  * name, its year and its sections; the figures band; and the questions to
  * go further. In the landing's type (Inter's round commas, the headline's
  * spacing, words in sentence case).
@@ -155,10 +155,19 @@ export function Hero() {
             <YearScope fallback={<div className="mt-6 h-10 w-40 animate-pulse rounded-md bg-muted" aria-hidden="true" />}>
               <YearPicker className="mt-6" />
             </YearScope>
-            <nav aria-label={t`Scurtături`} className="mt-4 sm:flex sm:items-baseline sm:gap-x-4">
-              <span className="block text-sm text-muted-foreground">{t`Sau mergi direct la`}</span>
+            <nav aria-label={t`Scurtături`} className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+              <span className="w-full text-sm text-muted-foreground sm:w-auto">{t`Sau mergi direct la`}</span>
               <Link to="/national-budget/analytics" search={((previous: Record<string, unknown>) => siteKeys(previous)) as never} className={SHORTCUT_LINK}>
                 {t`Analize avansate`}
+              </Link>
+              <Link
+                to="/national-budget/2027/proiect"
+                data-no-warmup=""
+                preload={false}
+                search={siteKeys}
+                className={cn(SHORTCUT_LINK, 'text-primary hover:underline')}
+              >
+                {t`Proiectul bugetului pe 2027`}
               </Link>
             </nav>
           </div>

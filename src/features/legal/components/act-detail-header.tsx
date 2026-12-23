@@ -6,14 +6,19 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { DataStatusBadge } from '@/components/data-trust'
 import { cn } from '@/lib/utils'
 import type { LegalActDetail } from '@/schemas/legal'
+import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { headPublication, originalPortalUrl, webAddress } from '../lib/act-facts'
+import { reviewedRepealOf } from '../lib/act-reviewed-repeals'
 import { formatLegalDate } from '../lib/legal-format'
 import { isLegalMockEnabled } from '../lib/mock-mode'
 import {
   legalActTypeLabel,
   legalGazettePartLabel,
   legalIssuerLabel,
+  isUnknownStatus,
+  unknownStatusReason,
 } from '../lib/legal-vocabulary'
+import { ActReviewedRepeal } from './act-reviewed-repeal'
 import { LegalStatusBadge } from './legal-status-badge'
 import { ACT_COLUMN, ACT_GRID, ACT_GRID_THREE, ACT_LINK, ACT_TITLE_ID } from './reader/act-page-grid'
 
@@ -122,6 +127,8 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
     gazetteUrl !== null ? { href: gazetteUrl, label: t`Monitorul Oficial` } : null,
   ].filter((source): source is Source => source !== null)
 
+  const changesLimit = LEGAL_CHANGES_KNOWN_UNTIL === null ? null : formatLegalDate(LEGAL_CHANGES_KNOWN_UNTIL, i18n.locale)
+
   const actType = act.actType.trim()
   // Each fact under its name. The long one comes last: in the band it is the
   // cell that takes what is left of the row, and wraps.
@@ -154,6 +161,16 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <LegalStatusBadge status={act.status} strong />
           {isMock ? <DataStatusBadge status="mock" /> : null}
+          {/* What is unknown, and why, in sight: the word alone reads as an error (owner, 22 December 2026). */}
+          {isUnknownStatus(act.status) ? <p className="text-sm leading-6 text-muted-foreground">{unknownStatusReason()}</p> : null}
+          <ActReviewedRepeal actId={act.actId} />
+          {/* Beside the status, never behind a click, and on an act with no status too: the act's changes may be
+              missing all the same (owner, 22 December 2026). */}
+          {changesLimit !== null ? (
+            <p className="text-sm leading-6 text-muted-foreground">
+              <Trans>Abrogările și modificările publicate după {changesLimit} pot lipsi de pe această pagină.</Trans>
+            </p>
+          ) : null}
         </div>
 
         {/* Takes the focus when the reader comes back to the act's start. */}
@@ -235,7 +252,10 @@ export function ActDetailHeader({ act, textSubject = null }: Props) {
             hold has no status, links or summary at all, and says that. */}
         {act.dataSource === 'legal_v2' ? (
           <p className="text-xs leading-5">
-            {act.bridgedFields.length > 0 ? (
+            {/* The status is out of this line when it is not from there, or is unknown and says why above. */}
+            {act.bridgedFields.length > 0 && (reviewedRepealOf(act.actId) !== null || isUnknownStatus(act.status)) ? (
+              <Trans>Legăturile și rezumatul provin din corpusul anterior.</Trans>
+            ) : act.bridgedFields.length > 0 ? (
               <Trans>
                 Starea, legăturile și rezumatul provin din corpusul anterior.
               </Trans>

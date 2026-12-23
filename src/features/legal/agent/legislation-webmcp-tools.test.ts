@@ -4,6 +4,7 @@ import { parseAppSearch } from '@/lib/router-search-codec'
 import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
 import type { LegalActsPage, LegalOutlineEntry, LegalSearchActHit, LegalSearchResultData, LegalSearchSectionHit } from '@/schemas/legal'
 import { LEGAL_ACT_NEWER_VERSION_NOTICE, legalActDetailV2Fixture, legalActDetailV2LatestNotAvailableFixture } from '../mocks/fixtures/legal-act-detail'
+import { LEGAL_CHANGES_KNOWN_UNTIL } from '../lib/act-data-limit'
 import { defaultReadingOf, findVersion } from '../lib/legal-versions'
 import { browseFilter, finderBrowseQueryKey, NO_SEARCH_FILTERS, readSearchFilters, searchOfFilters } from '../lib/search-filters'
 import {
@@ -203,6 +204,7 @@ describe('get_legislation_results', () => {
       answer: { status: 'ready', data: answerOf([actHit('72159', 'Legea nr. 98/2016', 'modificat'), actHit('80000', 'HG nr. 395/2016', null)]), stale: false },
       resolveHits: [LAW_98],
     })
+    expect(out['changesMayBeMissingAfter']).toBe(LEGAL_CHANGES_KNOWN_UNTIL)
     expect(out).toMatchObject({ status: 'ready', outcome: 'matches', lead: { actId: '72159', citation: 'Legea nr. 98/2016', reportedStatus: 'modificat', url: `${SITE}/legislation/acts/72159` } })
     expect(out['rows']).toEqual([expect.objectContaining({ actId: '80000', reportedStatus: null, automatedDescription: 'Rezumat automat.', issuer: { slug: 'parlamentul', label: expect.any(String) } })])
     expect(out['search']).toMatchObject({ engine: 'opensearch', searched: 'numbers-names-titles-and-text', totalMatches: 2, totalIsLowerBound: false, repealedActsIncluded: false })
@@ -309,6 +311,7 @@ describe('get_legal_act', () => {
       url: `${SITE}/legislation/acts/900001`,
       act: { actId: '900001', citation: 'Hotărârea nr. 206/1996', dataSource: 'legal_v2' },
       reportedStatus: { value: 'in-vigoare', origin: 'bridged-from-previous-corpus', contradictedAbrogations: 0 },
+      changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       entryIntoForce: null,
       // No sure gazette match: the Portal's own masthead line, for the day the original came out.
       publication: { gazette: 'Monitorul Oficial', issueNumber: 67, issueDate: '1996-04-03', basis: 'portal-masthead', portalUrl: 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/900011' },
@@ -322,6 +325,13 @@ describe('get_legal_act', () => {
     })
     // The edition's own link pins it: the site default may move on when the corpus is updated.
     expect(searchOf((out['edition'] as { readonly shown: { readonly url: string } }).shown.url)).toEqual({ doc: 'f900012' })
+  })
+
+  it('says when the status comes from a repeal reviewed by hand, and which law did it', async () => {
+    const context = actContext()
+    const out = await read({ act: { ...context.act, actId: '50717', status: 'abrogat' } })
+    expect(out['reportedStatus']).toMatchObject({ value: 'abrogat', origin: 'reviewed-repeal', repealedBy: { citation: 'Legea nr. 169/2026', url: `${SITE}/legislation/acts/2861289` } })
+    expect((await read())['reportedStatus']).toMatchObject({ repealedBy: null })
   })
 
   it('lists the editions newest first, with on-site links only for those with text here', async () => {
@@ -416,6 +426,7 @@ describe('get_act_provision', () => {
       edition: { shown: { documentId: 'f900012', unofficialConsolidation: true, date: '2024-03-12' } },
       text: 'Articolul 8^1 (1) Autoritatea contractantă publică anunțul.',
       textState: 'whole',
+      changesMayBeMissingAfter: LEGAL_CHANGES_KNOWN_UNTIL,
       amendmentNotesOmitted: 1,
     })
     expect(searchOf(out['url'])).toEqual({ doc: 'f900012', nod: '1.2' })

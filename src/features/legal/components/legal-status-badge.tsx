@@ -1,11 +1,13 @@
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
 import type { LegalActStatus } from '@/schemas/legal'
+import { unknownStatusLabel } from '../lib/legal-vocabulary'
 
 type Props = {
   /**
    * Null when the server does not know the status (legal_v2 bridges it from
    * the previous corpus, which may not hold the act): no badge renders.
+   * Only the status the server itself calls unknown is said to be (owner, 22 December 2026).
    */
   readonly status: LegalActStatus | null
   /**
@@ -80,7 +82,7 @@ function statusWord(status: LegalActStatus): string {
     case 'iesit-din-vigoare':
       return t`Ieșit din vigoare`
     case 'necunoscut':
-      return t`Necunoscut`
+      return unknownStatusLabel()
   }
 }
 

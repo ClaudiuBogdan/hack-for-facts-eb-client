@@ -18,7 +18,7 @@ const SECTIONS: Record<string, readonly string[]> = {
   statistics: ['statistics', 'ins'],
   maps: ['maps', 'map', 'advanced-map-analytics', 'advanced-map-datasets', 'budget-map', 'map-analysis', 'map-viewer', 'maps-hub'],
   charts: ['charts'],
-  campaigns: ['campaigns', 'bugete-locale-2026', 'budget-2026', 'buget-national-2026'],
+  campaigns: ['campaigns', 'bugete-locale-2026', 'budget-2026', 'buget-national-2026', 'mos-craciun'],
   learning: ['learning', '$lang'],
   ngos: ['ngos', 'ong'],
   enterprises: ['public-enterprises', 'intreprinderi-publice'],
@@ -55,6 +55,11 @@ const SECTIONS: Record<string, readonly string[]> = {
 }
 
 export function routeSection({ file }: { readonly file: string }): string {
+  if (
+    file.startsWith('src/features/national-budget/proposal/') ||
+    file.startsWith('src/routes/national-budget.2027.proiect.') ||
+    file === 'src/routes/national-budget/2027/proiect'
+  ) return 'proposal'
   const [, folder, name] = file.split('/')
   if (folder === 'components' && !['entities', 'entity-analytics', 'charts', 'maps', 'commitments'].includes(name)) return 'core'
   if (!['features', 'routes', 'components'].includes(folder) || name === '__root.tsx') return 'core'
@@ -113,10 +118,10 @@ function sectionFiles() {
       }
     }
   }
-  // The eager tree imports admin and PNRR heads but calls them only on their own routes.
+  // The eager tree imports the heads for routes with separate catalogues but calls them only on their own routes.
   // Their descriptors are checked with their existing extra catalogues below.
   for (const file of common.keys()) {
-    if (!['admin', 'pnrr'].includes(routeSection({ file }))) sections.get('core')!.add(file)
+    if (!['admin', 'pnrr', 'proposal'].includes(routeSection({ file }))) sections.get('core')!.add(file)
   }
   return sections
 }
@@ -153,7 +158,7 @@ export async function localeParts() {
   const shell = await descriptors({ files: sections.get('core')!, config })
   const startup = new Set([...shell.values()].flat())
   const ids = new Map<string, Set<string>>()
-  for (const name of sections.keys()) if (name !== 'admin' && name !== 'pnrr') ids.set(name, new Set())
+  for (const name of sections.keys()) if (!['admin', 'pnrr', 'proposal'].includes(name)) ids.set(name, new Set())
   for (const [id, entry] of Object.entries(entries)) {
     const origins = (entry.origin ?? []).map(([file]) => file)
     const owners = new Set(origins.map((file) => routeSection({ file })))
