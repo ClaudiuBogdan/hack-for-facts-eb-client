@@ -113,7 +113,7 @@ describe('NewGroupPage: the draft in the address', () => {
     await setup(`/entities/group?cuis=${cuis.join('-')}`)
 
     expect(removeButtons()).toHaveLength(100)
-    expect(screen.getByText('Un grup poate avea cel mult 100 de instituții. 50 de coduri nu au mai încăput.')).toBeInTheDocument()
+    expect(screen.getByText('Un grup poate avea cel mult 100 de instituții. Ultimele 50 de coduri nu au mai încăput.')).toBeInTheDocument()
     for (const [, { filter }] of graphqlQueryMock.mock.calls as [string, { filter: { cui: { in: string[] } } }][]) expect(filter.cui.in).toHaveLength(100)
   })
 
@@ -124,9 +124,10 @@ describe('NewGroupPage: the draft in the address', () => {
     paste('4485391, 4305857')
     await settle()
     expect(address()).toBe('/entities/group?lang=en&cuis=4305857-4485391')
+    // The list has the order it was pasted in: its first row is 4485391.
     await user.click(removeButtons()[0] as HTMLElement)
     await settle()
-    expect(address()).toBe('/entities/group?lang=en&cuis=4485391')
+    expect(address()).toBe('/entities/group?lang=en&cuis=4305857')
     await user.click(removeButtons()[0] as HTMLElement)
     await settle()
     // The key leaves: the root's copy does not bring it back.

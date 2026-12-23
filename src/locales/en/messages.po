@@ -5002,9 +5002,9 @@ msgstr "{others, plural, one {one firm} other {# firms}}"
 msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 msgstr "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
 
-#: src/features/entity-groups/components/group-editor.tsx:42
-msgid "{overflow, plural, one {# cod nu a mai încăput.} few {# coduri nu au mai încăput.} other {# de coduri nu au mai încăput.}}"
-msgstr "{overflow, plural, one {# code did not fit.} other {# codes did not fit.}}"
+#: src/features/entity-groups/components/group-editor.tsx:49
+msgid "{overflow, plural, one {Ultimul cod nu a mai încăput.} few {Ultimele # coduri nu au mai încăput.} other {Ultimele # de coduri nu au mai încăput.}}"
+msgstr "{overflow, plural, one {The last code did not fit.} other {The last # codes did not fit.}}"
 
 #: src/features/map-analysis/components/relations-section.tsx:161
 msgid "{pairCount} with values in both series"

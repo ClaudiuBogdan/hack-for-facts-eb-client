@@ -150,6 +150,9 @@ export function useEntitySearch({
                 break;
             case "Enter":
                 e.preventDefault();
+                // Until the new term is asked, the results on the screen still answer the one before. A source's results go into a
+                // list, where a wrong one is easily missed: there Enter waits for its own. The shared search takes them, as always.
+                if (source && searchTerm.trim() !== normalizedSearchTerm) return;
                 if (activeIndex !== -1) {
                     handleSelection(activeIndex);
                 } else {
@@ -161,7 +164,7 @@ export function useEntitySearch({
                 handleClearSearch();
                 break;
         }
-    }, [isDropdownOpen, results, activeIndex, handleSelection, handleClearSearch]);
+    }, [isDropdownOpen, results, activeIndex, handleSelection, handleClearSearch, source, searchTerm, normalizedSearchTerm]);
 
     // Generate SSR-stable IDs for ARIA attributes.
     const reactId = useId();

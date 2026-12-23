@@ -106,8 +106,9 @@ function EditGroupSheet({ open, onOpenChange, members, name, onApply, onClosed }
       <SheetContent
         ref={contentRef}
         side={phone ? 'bottom' : 'right'}
-        className={cn('flex flex-col gap-0 p-0', phone ? 'h-[88dvh]' : 'w-full max-w-md sm:max-w-md')}
-        closeClassName={SHEET_CLOSE}
+        // On a phone the whole height: the search's results need the room above the keyboard. Its head and ✕ stay under the notch.
+        className={cn('flex flex-col gap-0 p-0', phone ? 'h-dvh pt-[env(safe-area-inset-top)]' : 'w-full max-w-md sm:max-w-md')}
+        closeClassName={cn(SHEET_CLOSE, phone && 'mt-[env(safe-area-inset-top)]')}
         onOpenAutoFocus={(event) => {
           // On a phone the field would open the keyboard over the list: the sheet's own first stop stays.
           if (phone) return

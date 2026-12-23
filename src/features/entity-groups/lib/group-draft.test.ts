@@ -18,7 +18,7 @@ describe('parsePastedCuis', () => {
     ['long dashes', '4305857 – 4485391'],
     ['tabs and quotes', '"4305857"\t"4485391"'],
     ['the RO prefix, joined or apart', 'RO4305857, RO 4485391'],
-    ['brackets, after names', 'Comuna Florești (4485391), Municipiul Cluj-Napoca [4305857]'],
+    ['brackets, after names', 'Municipiul Cluj-Napoca (4305857), Comuna Florești [4485391]'],
     ['labels and colons', 'CUI:4305857, CIF:4485391'],
     ['bars', '4305857|4485391'],
     ['Romanian and English quotes', '„4305857” “4485391”'],
@@ -63,8 +63,8 @@ describe('parsePastedCuis', () => {
     expect(parsePastedCuis(`${'.'.repeat(50_000)}a`)).toBeNull()
   })
 
-  it('keeps each code once, sorted as the page does', () => {
-    expect(parsePastedCuis('4485391 4305857 04485391')?.cuis).toEqual(['4305857', '4485391'])
+  it('keeps each code once, in the order of the list', () => {
+    expect(parsePastedCuis('4485391 4305857 04485391')?.cuis).toEqual(['4485391', '4305857'])
   })
 
   it('names the numbers that are no code', () => {
@@ -119,7 +119,7 @@ describe('the draft', () => {
     expect(pasted.members[1]).toEqual(CLUJ)
   })
 
-  it('adds pasted codes without a name, and says what the last paste left out until the next change', () => {
+  it('adds pasted codes without a name, and says what the last paste left out until the next addition', () => {
     const first = addCodes(createDraft(), { cuis: ['4305857', '4485391'], refused: [] })
     expect(first.members).toEqual([
       { cui: '4305857', name: null, county: null },
@@ -127,7 +127,10 @@ describe('the draft', () => {
     ])
     const second = addCodes(first, { cuis: ['4505359'], refused: ['12345678901'] })
     expect(second.refused).toEqual(['12345678901'])
-    expect(removeMember(second, '4505359').refused).toEqual([])
+    expect(removeMember(second, '4505359').refused).toEqual(['12345678901'])
+    expect(addPick(second, { cui: '999', name: null, county: null }).refused).toEqual([])
+    expect(addCodes(second, { cuis: ['999', '4505359'], refused: [] }).refused).toEqual([])
+    expect(clearMembers(second).refused).toEqual([])
   })
 
   it('stops at the cap and counts what stayed out', () => {
@@ -135,7 +138,10 @@ describe('the draft', () => {
     expect(full.members).toHaveLength(MAX_GROUP_MEMBERS)
     expect(full.overflow).toBe(5)
     expect(addPick(full, FLORESTI)).toBe(full)
-    expect(removeMember(full, CLUJ.cui).overflow).toBe(0)
+    const lessOne = removeMember(full, CLUJ.cui)
+    expect(lessOne.overflow).toBe(5)
+    expect(addPick(lessOne, FLORESTI).overflow).toBe(0)
+    expect(clearMembers(full).overflow).toBe(0)
   })
 
   it('keeps the first 100 of 150 pasted codes', () => {
@@ -143,6 +149,21 @@ describe('the draft', () => {
     const draft = addCodes(createDraft(), pasted ?? { cuis: [], refused: [] })
     expect(cuisOf(draft)).toEqual(codes(100))
     expect(draft.overflow).toBe(50)
+  })
+
+  it('keeps the first lines of a long list, whatever the size of their codes, beside those already in the group', () => {
+    const lines = codes(120).reverse()
+    const present = [3, 20, 50, 77, 90].map((index) => lines[index] as string)
+    const pasted = parsePastedCuis(lines.join('\n'))
+    expect(pasted?.cuis).toEqual(lines)
+
+    const draft = addCodes(createDraft({ cuis: present }), pasted ?? { cuis: [], refused: [] })
+
+    expect(new Set(cuisOf(draft))).toEqual(new Set(lines.slice(0, 100)))
+    expect(cuisOf(draft).slice(0, 95)).toEqual(lines.slice(0, 100).filter((cui) => !present.includes(cui)))
+    expect(draft.overflow).toBe(20)
+    // Only the address sorts.
+    expect(memberCuis(draft)).toEqual(lines.slice(0, 100).reverse())
   })
 
   it('caps the codes it starts from', () => {
@@ -195,6 +216,8 @@ describe('the draft', () => {
     expect(sameGroup(draft, renameDraft(addPick(addPick(createDraft(), FLORESTI), CLUJ), 'Zona '))).toBe(true)
     expect(sameGroup(draft, removeMember(draft, CLUJ.cui))).toBe(false)
     expect(sameGroup(draft, renameDraft(draft, 'Alta'))).toBe(false)
+    // What stayed out is no part of the group.
+    expect(sameGroup(draft, { ...draft, refused: ['999999991'], overflow: 3 })).toBe(true)
   })
 
   it('leaves codes that are no public institution out', () => {

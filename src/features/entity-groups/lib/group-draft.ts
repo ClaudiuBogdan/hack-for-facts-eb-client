@@ -1,9 +1,10 @@
 /**
  * The group editor's draft: pure steps, no React. A draft is only a list and a name; the figures are read once, when the
- * reader asks for the group. Codes follow the group page's own rules (`parseGroupCuis`, `cleanGroupName`, the cap).
+ * reader asks for the group. Codes follow the group page's own rules (`canonicalEntityCui`, `cleanGroupName`, the cap).
  * Spec: docs/superpowers/specs/2026-12-22-group-editor-design.md.
  */
-import { cleanGroupName, MAX_GROUP_MEMBERS, parseGroupCuis } from './group-address'
+import { canonicalEntityCui } from '@/features/entities/lib/entity-page-views'
+import { cleanGroupName, MAX_GROUP_MEMBERS } from './group-address'
 
 export type DraftMember = {
   readonly cui: string
@@ -17,7 +18,7 @@ export type GroupDraft = {
   readonly members: readonly DraftMember[]
   /** As typed: a cleaned value would eat the space before the next word. */
   readonly name: string
-  /** Of the last paste: the numbers that are no code, as written. */
+  /** Of the last paste: the numbers that are no code, as written, and after a removal its codes that are no public institution. */
   readonly refused: readonly string[]
   /** Of the last paste or the address: how many codes stayed out because the group was full. */
   readonly overflow: number
@@ -47,16 +48,20 @@ const FINAL_STOPS = /(?<!\.)\.+$/u
 /** The header of a copied column names the codes; it is no word that makes a short number doubtful. */
 const CODE_LABEL = /^(?:cui|cif)$/iu
 
-/** The codes of a pasted list, or null when the text is no list of codes: then it is an ordinary paste into the field. */
+/**
+ * The codes of a pasted list, each once and in the list's own order (of a list too long, the first lines go in and the last stay out;
+ * only the address sorts), or null when the text is no list of codes: then it is an ordinary paste into the field.
+ */
 export function parsePastedCuis(text: string): PastedCuis | null {
-  const dashed = text
+  const parts = text
     .replace(WEB_ADDRESS, lastSegment)
     .replace(ROW_NUMBER, '')
     .replace(/\bro\s+(?=\d)/giu, '')
     .split(SEPARATORS)
     .map((part) => part.replace(FINAL_STOPS, ''))
-    .join('-')
-  const { cuis, rejected } = parseGroupCuis(dashed)
+    .filter((part) => part !== '')
+  const cuis = [...new Set(parts.map(canonicalEntityCui).filter((cui) => cui !== null))]
+  const rejected = [...new Set(parts.filter((part) => canonicalEntityCui(part) === null))]
   const refused = rejected.filter((part) => /\d/u.test(part))
   const hasWords = rejected.some((part) => !/\d/u.test(part) && !CODE_LABEL.test(part))
   const codes = hasWords ? cuis.filter(isCertainCode) : cuis
@@ -65,7 +70,7 @@ export function parsePastedCuis(text: string): PastedCuis | null {
 
 const EMPTY: GroupDraft = { members: [], name: '', refused: [], overflow: 0 }
 
-/** A member change: what the last paste left out is no longer news. */
+/** An addition or an emptied list: what the last paste left out is no longer news. */
 const withMembers = (draft: GroupDraft, members: readonly DraftMember[]): GroupDraft => ({ ...draft, members, refused: [], overflow: 0 })
 
 /** At most `MAX_GROUP_MEMBERS` of the members and codes given, the members first; the rest are counted in `overflow`. */
@@ -98,11 +103,8 @@ export function addCodes(draft: GroupDraft, { cuis, refused }: PastedCuis): Grou
   }
 }
 
-export const removeMember = (draft: GroupDraft, cui: string): GroupDraft =>
-  withMembers(
-    draft,
-    draft.members.filter((member) => member.cui !== cui),
-  )
+/** What the last paste left out stays: its lines stand above the list, and without them the next row would not be where this one was. */
+export const removeMember = (draft: GroupDraft, cui: string): GroupDraft => ({ ...draft, members: draft.members.filter((member) => member.cui !== cui) })
 
 export const clearMembers = (draft: GroupDraft): GroupDraft => withMembers(draft, [])
 

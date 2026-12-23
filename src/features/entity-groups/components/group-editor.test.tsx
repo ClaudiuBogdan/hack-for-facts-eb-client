@@ -121,6 +121,52 @@ describe('GroupEditor: the search', () => {
   })
 })
 
+describe('GroupEditor: the field and the keyboard', () => {
+  const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView')
+  /** The media queries that match: a narrow screen, a finger. */
+  const screenIs = (...matching: readonly RegExp[]) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.split(' and ').every((part) => matching.some((known) => known.test(part))),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+  beforeEach(() => {
+    scrolled.mockClear()
+  })
+
+  it.each([
+    ['a phone’s page', 'page', [/max-width: 767px/u, /pointer: coarse/u], 1],
+    ['a phone’s sheet, which has the field at its top', 'sheet', [/max-width: 767px/u, /pointer: coarse/u], 0],
+    ['a narrow desktop window', 'page', [/max-width: 767px/u], 0],
+    ['a desktop', 'page', [], 0],
+  ] as const)('puts the field at the top as it gets the focus only where the keyboard needs the room: %s', async (_case, layout, matching, times) => {
+    screenIs(...matching)
+    const { user, field } = await setup(createDraft(), layout)
+
+    await user.click(field)
+
+    expect(scrolled).toHaveBeenCalledTimes(times)
+  })
+
+  it('moves nothing while the field has the focus: neither a press in it, nor on its ✕, nor on a result', async () => {
+    screenIs(/max-width: 767px/u, /pointer: coarse/u)
+    const { user, field } = await setup()
+    await user.click(field)
+    scrolled.mockClear()
+
+    await user.click(field)
+    await user.type(field, 'cluj')
+    await user.click(await screen.findByRole('button', { name: 'Clear search' }))
+    expect(field).toHaveValue('')
+    await user.type(field, 'cluj')
+    await user.click(await screen.findByRole('link', { name: /CLUJ-NAPOCA/u }))
+
+    expect(field).toHaveFocus()
+    expect(scrolled).not.toHaveBeenCalled()
+  })
+})
+
 describe('GroupEditor: a pasted list', () => {
   it('adds every code, names them, and leaves the field empty', async () => {
     const { field } = await setup()
@@ -141,15 +187,31 @@ describe('GroupEditor: a pasted list', () => {
     expect(changes).not.toHaveBeenCalled()
   })
 
-  it('says when the list brings nothing new', async () => {
-    const { field } = await setup(createDraft({ cuis: ['4305857', '4485391'] }))
+  it('says under the field too when the list brings nothing new, until the next change, and announces it once', async () => {
+    const { user, field } = await setup(createDraft({ cuis: ['4305857', '4485391'] }))
+    const hint = screen.getByText('Poți lipi și o listă de CUI-uri.')
 
     paste(field, '4305857, 4485391')
 
+    expect(hint).toHaveTextContent(/^Lista nu a adus nimic nou în grup\.$/u)
+    expect(hint.closest('[aria-live], [role="status"]')).toBeNull()
     expect(live()).toHaveTextContent('Lista nu a adus nimic nou în grup.')
+
+    await user.click(await screen.findByRole('button', { name: 'Scoate Comuna Floresti' }))
+    expect(hint).toHaveTextContent(/^Poți lipi și o listă de CUI-uri\.$/u)
   })
 
-  it('names a code that is no public institution, and the next change drops it', async () => {
+  it('keeps its hint under the field when the list brought something, or found the group full', async () => {
+    const { field } = await setup(createDraft({ cuis: numbered(99) }))
+
+    paste(field, '1000001, 4305857')
+    expect(screen.getByText('Poți lipi și o listă de CUI-uri.')).toBeInTheDocument()
+    paste(field, '4485391, 4485243')
+    expect(latest.overflow).toBe(2)
+    expect(screen.getByText('Poți lipi și o listă de CUI-uri.')).toBeInTheDocument()
+  })
+
+  it('names a code that is no public institution, and keeps it out of the next draft', async () => {
     const { user, field } = await setup()
 
     paste(field, '4305857, 4485391, 999999991')
@@ -158,6 +220,50 @@ describe('GroupEditor: a pasted list', () => {
     expect(removeButtons()).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Scoate Comuna Floresti' }))
     expect(latest.members.map((member) => member.cui)).toEqual(['4305857'])
+  })
+
+  it('keeps the box of the codes left out as it is while rows are removed, until the next pick', async () => {
+    const { user, field } = await setup()
+    paste(field, '4305857, 4485391, 1000001, 999999991, 98765432109')
+    const box = await screen.findByRole('status')
+    const text = '2 coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: 999999991, 98765432109'
+    await waitFor(() => expect(box).toHaveTextContent(text))
+    // A changed text would be read out again.
+    const changed = vi.fn()
+    const watcher = new MutationObserver(changed)
+    watcher.observe(box, { characterData: true, childList: true, subtree: true })
+
+    await user.click(screen.getByRole('button', { name: 'Scoate Municipiul Cluj-Napoca' }))
+    await user.click(screen.getByRole('button', { name: 'Scoate Comuna Floresti' }))
+    // The new list's names are read too: the code left out is not asked for again.
+    await waitFor(() => expect(graphqlQueryMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ filter: { cui: { in: ['1000001'] } } }), expect.anything()))
+    await act(async () => undefined)
+
+    expect(screen.getByRole('status')).toBe(box)
+    expect(box).toHaveTextContent(text)
+    expect(changed).not.toHaveBeenCalled()
+    watcher.disconnect()
+    expect(removeButtons()).toHaveLength(1)
+    // The address, the count and the action are made of the members alone.
+    expect(latest.members.map((member) => member.cui)).toEqual(['1000001'])
+
+    await user.type(field, 'apahida')
+    await user.click(await screen.findByRole('link', { name: /APAHIDA/u }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['another paste', async (field: HTMLElement) => void paste(field, '4485243, 1000002')],
+    ['„Golește"', async () => void fireEvent.click(screen.getByRole('button', { name: 'Golește lista' }))],
+  ])('drops the box with %s', async (_case, change) => {
+    const { user, field } = await setup()
+    paste(field, '4305857, 4485391, 1000001, 999999991')
+    await screen.findByRole('status')
+    await user.click(screen.getByRole('button', { name: 'Scoate Municipiul Cluj-Napoca' }))
+    expect(screen.getByRole('status')).toHaveTextContent('999999991')
+
+    await change(field)
+
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
@@ -197,10 +303,17 @@ describe('GroupEditor: a pasted list', () => {
 
     paste(field, numbered(103).join('\n'))
 
-    const limit = 'Un grup poate avea cel mult 100 de instituții. 3 coduri nu au mai încăput.'
+    const limit = 'Un grup poate avea cel mult 100 de instituții. Ultimele 3 coduri nu au mai încăput.'
     expect(await screen.findByText(limit)).toBeInTheDocument()
     expect(latest.members).toHaveLength(100)
     expect(live()).toHaveTextContent(`Am adăugat 100 de coduri din listă. ${limit}`)
+
+    // Still what became of that list: it goes with the next addition, not with a removal.
+    fireEvent.click(removeButtons()[0] as HTMLElement)
+    expect(latest.members).toHaveLength(99)
+    expect(screen.getByText(limit)).toBeInTheDocument()
+    paste(field, '1000001, 4305857')
+    expect(screen.queryByText(limit)).not.toBeInTheDocument()
   })
 
   it('says the limit, not „nimic nou", for a list pasted into a full group', async () => {
@@ -208,7 +321,7 @@ describe('GroupEditor: a pasted list', () => {
 
     paste(field, '4305857, 4485391')
 
-    expect(live()).toHaveTextContent(/^Un grup poate avea cel mult 100 de instituții\. 2 coduri nu au mai încăput\.$/u)
+    expect(live()).toHaveTextContent(/^Un grup poate avea cel mult 100 de instituții\. Ultimele 2 coduri nu au mai încăput\.$/u)
   })
 })
 
@@ -240,6 +353,23 @@ describe('GroupEditor: the list', () => {
     expect(screen.getByText('Nicio instituție aleasă încă.')).toBeInTheDocument()
   })
 
+  it('keeps the page still as the focus goes to the next ✕, so the next press in the same place removes the next row', async () => {
+    const { user, field } = await setup(createDraft({ cuis: ['4305857', '4485243', '4485391'] }))
+    await screen.findByText('Municipiul Cluj-Napoca')
+    const next = vi.spyOn(screen.getByRole('button', { name: 'Scoate Comuna Floresti' }), 'focus')
+    const before = vi.spyOn(screen.getByRole('button', { name: 'Scoate Municipiul Cluj-Napoca' }), 'focus')
+    const fieldFocus = vi.spyOn(field, 'focus')
+
+    await user.click(screen.getByRole('button', { name: 'Scoate Comuna Apahida' }))
+    expect(next).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
+    await user.click(screen.getByRole('button', { name: 'Scoate Comuna Floresti' }))
+    // Neither the row before the last nor the field takes the place of the row removed, and may be off the screen: the page goes to it.
+    expect(before).toHaveBeenCalledExactlyOnceWith()
+    expect(fieldFocus).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Scoate Municipiul Cluj-Napoca' }))
+    expect(fieldFocus).toHaveBeenCalledExactlyOnceWith()
+  })
+
   it('empties the list with „Golește", and gives the focus to the field', async () => {
     const { user, field } = await setup(createDraft({ cuis: ['4305857', '4485391'], name: 'Zona' }))
 
@@ -257,12 +387,15 @@ describe('GroupEditor: the list', () => {
     graphqlQueryMock.mockRejectedValueOnce(new Error('down'))
     const { user } = await setup(createDraft({ cuis: ['4305857', '4485391'] }))
 
-    expect(await screen.findByText('Numele nu s-au putut citi.')).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent('Numele nu s-au putut citi.')
     expect(screen.getByRole('button', { name: 'Scoate CUI 4305857' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
 
+    // The button is gone with its line: the focus stays at the list, not on the page.
+    expect(screen.getByRole('heading', { name: 'Instituțiile din grup' })).toHaveFocus()
     expect(await screen.findByText('Municipiul Cluj-Napoca')).toBeInTheDocument()
     expect(screen.queryByText('Numele nu s-au putut citi.')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Instituțiile din grup' })).toHaveFocus()
   })
 })
 
