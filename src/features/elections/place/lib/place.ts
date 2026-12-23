@@ -4,8 +4,9 @@ import { REFERENDUM_QUESTIONS } from '../../analytics/lib/referendum-questions'
 import { ELECTIONS_REFERENDUMS } from '@/schemas/elections-search'
 import { printedCandidate } from '../../lib/ballot-candidate'
 import { ballotName } from '../../analytics/lib/display-name'
+import { lineFor, listName } from '../../results/lib/contenders'
 import type { PlaceJurisdiction, PlaceTalliesResponse, PlaceTurnoutsResponse } from '@/schemas/elections-results'
-import { lineLabel, lineOfCompetitor, printedPartyLine, type Line } from '../../analytics/lib/lines'
+import { isJoinedList, type Line } from '../../analytics/lib/lines'
 import { LOCAL_2024 } from '../../analytics/lib/mandates'
 import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024 } from '../../analytics/lib/parties'
 import { PRESIDENT_2025_ROUNDS } from '../../analytics/lib/president'
@@ -198,6 +199,8 @@ export function placeTurnoutsOf(raw: PlaceTurnoutsResponse): Readonly<Record<str
 export type Contender = {
   /** The printed candidate and backing party, or the competitor label when no candidate is served. */
   readonly name: string
+  /** The printed label, where the name shortens it. */
+  readonly full?: string
   readonly line: Line
   readonly votes: number
   /** Of the place's valid votes (0–1), as the API serves it; `null` where it serves none (votes that count other voters). */
@@ -215,25 +218,24 @@ export type PlaceBallot = {
   readonly incomplete: boolean
 }
 
-type Tally = NonNullable<PlaceTalliesResponse[string]>['tallies'][number]
-
-const nameOf = (competitor: Tally['competitor'], line: Line) => (competitor.kind === 'party' && line !== 'other' && line !== 'ind' ? lineLabel(line) : competitor.label)
-
-/** A ballot's vote rows, largest first; `byLine` joins a party's own rows on its line (the party elections). */
+/** A ballot's vote rows, largest first, named and coloured as on the contest page; `byLine` joins a party's own rows on its line (the party elections). */
 function ballotOf(result: NonNullable<PlaceTalliesResponse[string]>, byLine: boolean): PlaceBallot | null {
   const rows = result.tallies.filter((tally) => tally.measure === 'votes')
   if (rows.length === 0) return null
   const groups = new Map<string, Contender>()
   rows.forEach((tally, index) => {
-    const line = tally.competitor.kind === 'party' ? printedPartyLine(tally.competitor.label) : lineOfCompetitor({ ...tally.competitor, actorKey: null })
-    const list = tally.competitor.kind !== 'party'
+    const line = lineFor(tally.competitor)
+    const list = tally.competitor.kind !== 'party' || isJoinedList(tally.competitor.label)
     const key = byLine && !list && line !== 'other' && line !== 'ind' ? line : `${index}`
     const percent = tally.share?.percent
     const share = percent == null ? null : Number(percent) / 100
     const was = groups.get(key)
     const candidate = byLine ? null : printedCandidate(tally.candidate, tally.competitor)
+    const printed = ballotName(tally.competitor.label)
+    const name = candidate ?? (tally.competitor.kind === 'independent' ? printed : listName(tally.competitor, line))
     groups.set(key, {
-      name: candidate ?? (tally.competitor.kind === 'independent' ? ballotName(tally.competitor.label) : nameOf(tally.competitor, line)),
+      name,
+      ...(candidate === null && name !== printed ? { full: printed } : {}),
       line,
       list,
       votes: (was?.votes ?? 0) + Number(tally.value),

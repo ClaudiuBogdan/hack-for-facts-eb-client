@@ -26,8 +26,12 @@ export const PARTY_ACRONYMS: ReadonlySet<string> = new Set([
   'pdsr', 'cdr', 'fsn', 'fdsn', 'punr', 'pdar', 'apr', 'usd', 'acl', 'acd', 'ard', 'pro', 'ari',
 ])
 
-/** Written in capitals in a list's name („Alianța USR PLUS"), without being a party's code. */
-const isCapitals = (word: string) => PARTY_ACRONYMS.has(word) || word === 'plus'
+/**
+ * Written in capitals in a list's name („Alianța USR PLUS", „PSD-PUSL"), and only written so: the acronyms above also
+ * decide which local lists count as one party in the mayoralties, so a word added there would change those counts.
+ */
+const DISPLAY_CAPITALS: ReadonlySet<string> = new Set(['plus', 'pusl', 'sens'])
+const isCapitals = (word: string) => PARTY_ACRONYMS.has(word) || DISPLAY_CAPITALS.has(word)
 
 /**
  * A candidate's or a list's ballot name, with the party acronyms in capitals: the known ones, and any word a plus

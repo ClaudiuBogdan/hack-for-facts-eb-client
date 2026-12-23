@@ -65,6 +65,8 @@ export type ShareRow<Share extends number | null = number> = {
   readonly key: string
   /** What the row is called: a party's short name, or a candidate's name as on the ballot. */
   readonly name: string
+  /** The printed label, where the name shortens it. */
+  readonly full?: string
   readonly line: Line
   /** Of the election's valid votes (0–1). */
   readonly share: Share
@@ -77,7 +79,8 @@ export type ShareRow<Share extends number | null = number> = {
 
 /**
  * Vote shares as bars, the largest first: the 5% threshold drawn where there is one, an earlier election's share as
- * a short mark on the same row. The names, the shares and the earlier shares are words beside the bars.
+ * a short mark on the same row. The names, the shares and the earlier shares are words beside the bars. On a phone the
+ * bar takes the whole width under its name; a name is never cut.
  */
 export function ShareBars({
   rows,
@@ -90,19 +93,25 @@ export function ShareBars({
   readonly pct: (share: number) => string
   readonly threshold?: boolean
   readonly beforeYear?: string
-  /** Room for a candidate's full name. */
+  /** Room for a candidate's or an alliance's full name, where the bar stands beside it. */
   readonly wide?: boolean
 }) {
   const max = Math.max(0.05, ...rows.map((row) => Math.max(row.share ?? 0, row.before ?? 0)))
   return (
-    <ol className="space-y-2.5">
+    <ol className="space-y-4 sm:space-y-2.5">
       {rows.map((row) => (
-        <li key={row.key} className={cn('grid items-center gap-3 text-sm', wide ? 'grid-cols-[minmax(0,14rem)_minmax(0,1fr)_3.75rem]' : 'grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_3.75rem]')}>
-          <span className={cn('text-foreground', wide ? 'min-w-0 break-words' : 'truncate')} title={row.name}>
+        <li
+          key={row.key}
+          className={cn(
+            'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm',
+            wide ? 'sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_3.75rem]' : 'sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_3.75rem]',
+          )}
+        >
+          <span className="min-w-0 break-words text-foreground" title={row.full ?? row.name}>
             {row.name}
             {row.suspect ? <SuspectMark /> : null}
           </span>
-          <span className="relative h-3 bg-muted/60" aria-hidden="true">
+          <span className="relative col-span-full row-start-2 h-3 bg-muted/60 sm:col-span-1 sm:row-start-auto" aria-hidden="true">
             {row.share !== null ? <span className={cn('absolute inset-y-0 left-0', lineStyle(row.line).swatch)} style={{ width: `${(100 * row.share) / max}%` }} /> : null}
             {row.before !== undefined ? <span className="absolute -inset-y-1 w-0.5 bg-foreground/60" style={{ left: `${(100 * row.before) / max}%` }} /> : null}
             {threshold ? <span className="absolute -inset-y-1.5 w-px bg-foreground/40" style={{ left: `${(100 * 0.05) / max}%` }} /> : null}
@@ -111,7 +120,7 @@ export function ShareBars({
             {row.share === null ? '—' : pct(row.share)}
             {row.before !== undefined && beforeYear ? <span className="sr-only">{`, ${beforeYear}: ${pct(row.before)}`}</span> : null}
           </span>
-          {row.share !== null && row.reportedBasis ? <small className="col-span-full -mt-2 text-right text-muted-foreground">{' '}{t`din voturile raportate`}</small> : null}
+          {row.share !== null && row.reportedBasis ? <small className="col-span-full text-right sm:-mt-1 text-muted-foreground">{' '}{t`din voturile raportate`}</small> : null}
         </li>
       ))}
     </ol>

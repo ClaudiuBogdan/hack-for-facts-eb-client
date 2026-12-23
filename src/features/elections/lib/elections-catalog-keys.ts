@@ -58,7 +58,6 @@ export const electionsAnalyticsKeys = {
   presidentMap: (ballot: string) => ['elections-analytics', 'president-map', ballot] as const,
   referendums: () => ['elections-analytics', 'referendums'] as const,
   referendumCounties: (key: string) => ['elections-analytics', 'referendum-counties', key] as const,
-  chamberPlaces: (county: string) => ['elections-analytics', 'chamber-places', county] as const,
   mapGeometry: () => ['elections-analytics', 'map-geometry'] as const,
   president2025: () => ['elections-analytics', 'president-2025'] as const,
 }
