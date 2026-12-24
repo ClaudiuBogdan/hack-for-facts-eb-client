@@ -66252,6 +66252,10 @@ msgstr "Titlu (A–Z)"
 msgid "Titlu (Z–A)"
 msgstr "Titlu (Z–A)"
 
+#: src/components/data-trust/withheld-title-text.ts:4
+msgid "Titlu neafișat"
+msgstr "Titlu neafișat"
+
 #. A budget title (economic) code in a value’s evidence
 #: src/features/national-budget/analytics/components/analytics-law.tsx:59
 msgid "titlu {title}"
@@ -66290,6 +66294,10 @@ msgstr "Titlul de cheltuieli"
 #: src/features/procurement/lib/direct-purchase-value-text.ts:114
 msgid "Titlul de mai sus e categoria achiziției."
 msgstr "Titlul de mai sus e categoria achiziției."
+
+#: src/components/data-trust/withheld-title-text.ts:7
+msgid "Titlul nu este afișat, deoarece poate conține numele unei persoane."
+msgstr "Titlul nu este afișat, deoarece poate conține numele unei persoane."
 
 #: src/features/procurement/components/contract/contract-head.tsx:160
 msgid "Titlul procedurii: SEAP nu dă contractului un titlu al lui."

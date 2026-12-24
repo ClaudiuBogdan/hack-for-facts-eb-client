@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { WithheldTitle, WithheldTitleLegend } from '@/components/data-trust/withheld-title'
+import { pnrrTitleState } from '@/features/pnrr/lib/withheld-title'
 import { supplierRecordsSearch } from '@/features/procurement/lib/home-links'
 import { DIRECT_COMPARABLE_FROM } from '@/features/procurement/lib/home-model'
 import { isCaWinnerCode } from '@/features/procurement/lib/contract-award-model'
@@ -11,7 +13,7 @@ import { count, dateText, moneyText, monthText } from '@/features/private-compan
 import { institutionName } from '@/features/private-companies/lib/company-profile-text'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import type { NgoBuyerDirectRead, NgoPnrrRead } from '../public-money-api'
+import type { NgoBuyerDirectRead, NgoPnrrProject, NgoPnrrRead } from '../public-money-api'
 import { institutionCode, publicMoneyBlocks, supplierFacts, type NgoPublicMoney, type Part } from '../public-money'
 
 /**
@@ -76,6 +78,8 @@ function Failed({ retry, children }: { readonly retry: () => void; readonly chil
   )
 }
 
+const isWithheld = (project: NgoPnrrProject) => pnrrTitleState(project.contractTitle, project.contractTitleWithheld) === 'withheld'
+
 const projectWords = (total: number) => plural(total, { one: 'proiect PNRR', few: 'proiecte PNRR', other: 'de proiecte PNRR' })
 
 /** The projects MIPE lists with the NGO as beneficiary: how many, the first few as served, and the PNRR page on its CUI. */
@@ -105,7 +109,9 @@ function PnrrBlock({ cui, part }: { readonly cui: string; readonly part: Part<Ng
                   className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5', ROW_LINK_CLASS)}
                 >
                   <span className="min-w-0">
-                    <span className="line-clamp-2 text-sm leading-snug text-foreground">{project.contractTitle ?? t`Proiect fără titlu publicat`}</span>
+                    <span className="line-clamp-2 text-sm leading-snug text-foreground">
+                      {isWithheld(project) ? <WithheldTitle /> : (project.contractTitle ?? t`Proiect fără titlu publicat`)}
+                    </span>
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {[project.componentCode, project.status ? project.status.toLowerCase() : null, projectSpan(project.startDate, project.endDate)].filter(Boolean).join(' · ')}
                     </span>
@@ -120,6 +126,7 @@ function PnrrBlock({ cui, part }: { readonly cui: string; readonly part: Part<Ng
               </li>
             ))}
           </ul>
+          {part.value.projects.some(isWithheld) ? <WithheldTitleLegend className="mt-3 text-xs text-muted-foreground" /> : null}
           <div className="mt-3">
             <Link to="/pnrr" search={{ view: 'projects', beneficiaryCui: cui }} className={OUT_LINK_CLASS}>
               <Trans>Proiectele PNRR ale organizației →</Trans>

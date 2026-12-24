@@ -2993,6 +2993,10 @@ msgstr "Această vizualizare are acoperire parțială"
 msgid "Title, beneficiary, CUI, or locality..."
 msgstr "Titlu, beneficiar, CUI sau localitate..."
 
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:422
+msgid "Titles that are not shown cannot be searched."
+msgstr "Titlurile neafișate nu pot fi căutate."
+
 #. placeholder {0}: formatSourceDate(search.to)
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1013
 msgid "To: {0}"

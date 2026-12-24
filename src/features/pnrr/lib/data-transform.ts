@@ -29,6 +29,7 @@ import {
 
 import { pnrrSourcePageUrl } from './pnrr-source-url'
 import { PNRR_MIPE_SOURCE_URL } from './snapshot'
+import { pnrrTitleState } from './withheld-title'
 
 export { PNRR_MIPE_SOURCE_URL } from './snapshot'
 
@@ -553,6 +554,7 @@ export function normalizePnrrApiObservation(
     {
       engagementId: nullableStringValue(observation.commitmentBusinessId),
       title: stringValue(observation.contractTitle),
+      titleWithheld: pnrrTitleState(observation.contractTitle, observation.contractTitleWithheld) === 'withheld',
       beneficiary: stringValue(observation.beneficiaryName),
       cui: nullableStringValue(observation.beneficiaryCui),
       county: stringValue(observation.countyName),
@@ -646,6 +648,7 @@ function buildPnrrProjectRecord(
       : {}),
     engagementId: normalized.engagementId,
     title: normalized.title,
+    ...(normalized.titleWithheld ? { titleWithheld: true as const } : {}),
     beneficiary: normalized.beneficiary,
     cui,
     county,
@@ -782,6 +785,7 @@ export function processPnrrOfficialIndicators(
 type NormalizedRawProject = {
   readonly engagementId: string | null
   readonly title: string
+  readonly titleWithheld?: boolean
   readonly beneficiary: string
   readonly cui: string | null
   readonly county: string
