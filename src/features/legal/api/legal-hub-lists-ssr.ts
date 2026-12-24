@@ -42,7 +42,7 @@ type CodesRead = {
 }
 
 const readCodes = createKeptSideRead<CodesRead>(CODES_KEPT)
-/** The codes whose pages are in search: slower to read than their texts, so read and kept apart. */
+/** The codes whose pages are in search, read and kept apart from their texts. */
 const readLinkedCodes = createKeptSideRead<ReadonlySet<string>>(CODES_KEPT)
 
 async function fetchCodes(signal: AbortSignal | undefined): Promise<CodesRead> {

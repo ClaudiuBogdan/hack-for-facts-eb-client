@@ -33,11 +33,14 @@ export function createKeptSideRead<T>({
   keepMs,
   maxAgeMs,
   isWhole = () => true,
+  maxKeys = Number.POSITIVE_INFINITY,
 }: {
   readonly keepMs: number
   readonly maxAgeMs: number
   /** An answer that is not whole is a failed read. */
   readonly isWhole?: (value: T) => boolean
+  /** Bounds the answers kept: the one asked for longest ago goes first. */
+  readonly maxKeys?: number
 }) {
   const reads = new Map<string, Kept<T>>()
 
@@ -74,7 +77,10 @@ export function createKeptSideRead<T>({
   ): Promise<T | undefined> {
     dropOld()
     const kept = reads.get(key) ?? { answer: null, flight: null, triedAt: Number.NEGATIVE_INFINITY, failed: false }
+    // Set anew, so that the first key is the one asked for longest ago.
+    reads.delete(key)
     reads.set(key, kept)
+    if (reads.size > maxKeys) reads.delete(reads.keys().next().value ?? key)
 
     const isFresh = kept.answer !== null && Date.now() - kept.answer.readAt < keepMs && isCurrent(kept.answer.value)
     const isRetry = kept.failed

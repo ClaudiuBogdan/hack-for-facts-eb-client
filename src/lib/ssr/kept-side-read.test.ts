@@ -128,6 +128,17 @@ describe('a side read kept in the server process', () => {
     expect(read).toHaveBeenCalledTimes(1)
   })
 
+  it('bounds the answers it keeps: the one asked for longest ago goes first', async () => {
+    const read = vi.fn(async () => 'answer')
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, maxAgeMs: 60 * MINUTE, maxKeys: 2 })
+    for (const key of ['a', 'b', 'a', 'c']) await keep(key, read)
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(await keep('a', read)).toBe('answer')
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(await keep('b', read)).toBe('answer')
+    expect(read).toHaveBeenCalledTimes(4)
+  })
+
   it('gives each read a limit of its own, and never a reader\'s signal', async () => {
     const signals: (AbortSignal | undefined)[] = []
     const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, maxAgeMs: 60 * MINUTE })
