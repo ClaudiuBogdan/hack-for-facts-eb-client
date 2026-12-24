@@ -35,12 +35,12 @@ export function useClassificationData(type: ClassificationType) {
       mergedMap.set(classification.code, classification)
     }
 
-    // Then, merge in API classifications (update existing or add new)
+    // Then, the API's codes: the site's own list names a code in the reader's language, the API in Romanian alone
     for (const apiClass of apiClassifications) {
       const existing = mergedMap.get(apiClass.code)
       mergedMap.set(apiClass.code, {
         code: apiClass.code,
-        name: apiClass.name,
+        name: existing?.name || apiClass.name,
         description: existing?.description, // Keep description from static data if exists
       })
     }

@@ -2,7 +2,7 @@
  * ClassificationInfo Component Tests
  *
  * This file tests the ClassificationInfo component which displays
- * classification details including parent link, title, and description.
+ * classification details: the parent link and what the lists say of the code.
  *
  * Pattern: Feature Component Testing
  * - Mock hooks
@@ -62,12 +62,9 @@ vi.mock('./hooks/useClassificationData', () => ({
   }),
 }))
 
-const mockDescriptionData = { data: '', isLoading: false }
-
-vi.mock('./ClassificationDescription', () => ({
-  useClassificationDescription: () => mockDescriptionData,
-  ClassificationDescription: ({ type, code }: { type: string; code: string }) => (
-    <div data-testid="description" data-type={type} data-code={code} />
+vi.mock('./ClassificationShortText', () => ({
+  ClassificationShortText: ({ type, code, isOnItsPage }: { type: string; code: string; isOnItsPage?: boolean }) => (
+    <div data-testid="short-text" data-type={type} data-code={code} data-on-its-page={isOnItsPage} />
   ),
 }))
 
@@ -104,8 +101,6 @@ describe('ClassificationInfo', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetByCode.mockReturnValue(undefined)
-    mockDescriptionData.data = ''
-    mockDescriptionData.isLoading = false
   })
 
   describe('card structure', () => {
@@ -125,11 +120,11 @@ describe('ClassificationInfo', () => {
       expect(screen.getByTestId('actions')).toBeInTheDocument()
     })
 
-    it('renders description component', () => {
+    it('renders what the lists say of the code, for its own page', () => {
       const node = createNode('51', 'Education')
       render(<ClassificationInfo type="functional" node={node} />)
 
-      expect(screen.getByTestId('description')).toBeInTheDocument()
+      expect(screen.getByTestId('short-text')).toHaveAttribute('data-on-its-page', 'true')
     })
   })
 
@@ -181,36 +176,6 @@ describe('ClassificationInfo', () => {
     })
   })
 
-  describe('title display', () => {
-    it('shows code and title when no description', () => {
-      const node = createNode('51', 'Education')
-      mockDescriptionData.data = ''
-      render(<ClassificationInfo type="functional" node={node} />)
-
-      expect(screen.getByText('51')).toBeInTheDocument()
-      expect(screen.getByText('Education')).toBeInTheDocument()
-    })
-
-    it('shows "Missing title" when no name', () => {
-      const node = createNode('51', '')
-      mockDescriptionData.data = ''
-      render(<ClassificationInfo type="functional" node={node} />)
-
-      expect(screen.getByText('Missing title')).toBeInTheDocument()
-    })
-
-    it('hides title section when description exists', () => {
-      const node = createNode('51', 'Education')
-      mockDescriptionData.data = 'This is a description'
-      render(<ClassificationInfo type="functional" node={node} />)
-
-      // The code "51" should not appear in title section (but may appear in parent link)
-      const headings = screen.queryAllByText('Education')
-      // Should not have the heading-style title
-      expect(headings.length).toBeLessThanOrEqual(1)
-    })
-  })
-
   describe('prop passing', () => {
     it('passes type to actions', () => {
       const node = createNode('51', 'Education')
@@ -229,21 +194,21 @@ describe('ClassificationInfo', () => {
       expect(screen.getByTestId('actions')).toHaveAttribute('data-code', '51')
     })
 
-    it('passes type to description', () => {
+    it('passes type to the short text', () => {
       const node = createNode('51', 'Education')
       render(<ClassificationInfo type="economic" node={node} />)
 
-      expect(screen.getByTestId('description')).toHaveAttribute(
+      expect(screen.getByTestId('short-text')).toHaveAttribute(
         'data-type',
         'economic'
       )
     })
 
-    it('passes code to description', () => {
+    it('passes code to the short text', () => {
       const node = createNode('51', 'Education')
       render(<ClassificationInfo type="functional" node={node} />)
 
-      expect(screen.getByTestId('description')).toHaveAttribute(
+      expect(screen.getByTestId('short-text')).toHaveAttribute(
         'data-code',
         '51'
       )
