@@ -30,7 +30,8 @@ const VIEW: InsShareView = {
 }
 const data = (current: boolean): InsDatasetShareData => ({ view: VIEW, current })
 const url = (path: string) => new Request(`https://example.test/ins/seturi/${path}`)
-const staticBytes = () => readFile('public/assets/images/share-image.png')
+/** The section's card: what the route shows when it has none of its own to give. */
+const staticBytes = () => readFile('public/assets/images/share/ins-ro.png')
 const isPng = (bytes: Buffer) => bytes.subarray(0, 4).equals(Buffer.from([137, 80, 78, 71]))
 
 afterEach(() => vi.restoreAllMocks())
@@ -89,7 +90,7 @@ it('keeps a current image for a day, and an image of an older address for no one
   expect(stale.headers.get('cache-control')).toBe('no-store')
 })
 
-it('serves the static image, uncached, where the page refuses the view or the read fails', async () => {
+it('serves the static image, uncached, where the page refuses the view', async () => {
   const response = await handleInsDatasetShareImageRequest(url('POP107D/share-image.png?din=2003&iv=1'), 'POP107D', vi.fn(async () => null))
   expect(Buffer.from(await response.arrayBuffer()).equals(await staticBytes())).toBe(true)
   expect(response.headers.get('cache-control')).toBe('no-store')

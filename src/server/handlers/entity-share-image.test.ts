@@ -62,7 +62,7 @@ it('serves static before lookup or admission for an invalid entity or primărie 
   expect(isValidCnp(invalid)).toBe(false)
   const api = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue(null)
   const admission = vi.spyOn(shareImages, 'serve')
-  const staticBytes = await readFile('public/assets/images/share-image.png')
+  const staticBytes = await readFile('public/assets/images/share/institutions-ro.png')
   try {
     for (const routeId of ['entities', 'primarie'] as const) {
       for (const cui of [invalid, '00', '0', '01234', 'RO1234', 'x']) {

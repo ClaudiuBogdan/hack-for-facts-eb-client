@@ -1,6 +1,6 @@
 # Create and change a group of institutions (design, 22 Dec 2026)
 
-Status: Implemented on 22–23 Dec 2026 (branch feat/entity-groups-20261205), not on dev yet.
+Status: The first version is live since 23 Dec 2026, about 15:00Z. The redesign (last section) is built and reviewed, 24 Dec 2026; it waits for the owner's word for dev.
 Extends `2026-12-05-entity-groups-design.md` (the group page). Prototype: `src/development/prototypes/entities/group-editor.*`
 (`/development/entities/group-editor`, variants `creare`, `modifica`, `intrare`), with its `group-editor.RATIONALE.md`.
 
@@ -66,7 +66,7 @@ Ready-made groups; „Adaugă într-un grup" on an institution's page (that page
 
 ## Added on 23 December
 
-Five improvements the owner chose after the final reviews:
+Improvements the owner chose after the final reviews:
 
 - **The shared field speaks the page's language.** „Se caută…", „Nicio instituție găsită pentru …" and „Căutarea nu a răspuns. Încearcă
   din nou." on every page that has it; a long name ends in „…".
@@ -78,3 +78,49 @@ Five improvements the owner chose after the final reviews:
   opening a page.
 - **Two lines for a long name in the editor's results** (page and sheet), then „…"; the other pages keep one line.
 - **No data notice on `/entities/group`,** which shows no figure. A group's own page keeps it.
+- **The arrow keys keep the selected result in view** on every page with the shared field: the list scrolls just enough to show it.
+
+Known limits:
+
+- **A page that reloads itself loses the sheet's changes, without a question.** When a script of the page fails to download, the site
+  loads the page again once (`src/lib/chunk-recovery.ts`); the open sheet and what was changed in it are gone. The group page still
+  downloads scripts after „Modifică grupul" appears, so one failed answer is enough. `/entities/group` keeps its list in the address.
+- A Back that leaves the site, and closing the tab, do not ask.
+
+## The redesign (23 December, approved by the owner)
+
+The owner, about the live editor: „I don't like the search component and dropdown. I prefer the new search like in the landing page search
+and dropdown. We want a better design." Then, on the prototype: „I would use "delete all" or "sterge tot" instead of goleste", and „Yes, build it".
+Prototype: `src/development/prototypes/entities/group-editor.new-*` (`?v=creare-nou`, `?v=modifica-nou`), with the last section of its
+RATIONALE. It decides the layout, the look and the texts. Everything this document says above still holds, except:
+
+- **The search is the landing's,** made for choosing several: its field, dropdown, row, marks and messages. A press on a result adds it and the
+  list stays open; a press on a chosen one takes it out. After a press the text is selected, so the next name typed replaces it. Enter with no
+  row chosen adds the first result, never takes one out. The search behind it stays `searchGroupInstitutions`.
+- **A result and a chosen institution are the same row:** the name (two lines at most in the results), „Primărie · Jud. Cluj" for a place's own
+  institution or „Cluj-Napoca · Jud. Cluj" for any other, the CUI at the right, then + or ✓ in the results and ✕ in the group.
+- **The group is a panel beside the search** from 1024 px on the page and 768 px in the window, under it below that. Its title is the group's
+  name, written in place; its foot has the buttons. The list scrolls inside the panel on a wide screen, so the buttons stay in view.
+- **Two places to fill:** while a group has under two institutions, the missing ones are empty places that lead to the search.
+- **„Modifică grupul" is a window** as tall as what it holds, the whole screen on a phone, in place of the side sheet. Its question before changes
+  are dropped, and its rules for Back, Forward, links and focus, stay as they are. Escape closes the list, then empties the text, then leaves.
+- **On a phone** the results cover the group, so their foot says how many are in it and has „Gata".
+- **„Șterge tot" / „Delete all"** in place of „Golește".
+
+### Approaches
+
+- **A picker of the editor's own, on Base UI's `Combobox` with `multiple`, drawn with what the landing's search exports (chosen).** No file of the
+  landing changes. It tells a screen reader which results are chosen.
+- **A „choose" mode inside `LandingSearch`.** One component, but its rows are links, it closes after a press, takes ⌘K and is used on some fifteen
+  pages of other sessions.
+- **The old shared field with the landing's look.** Changes four other places nobody asked to change, and still covers the group.
+
+The three options of the shared field that only the editor used (`source`, `renderResultIcon`, `wrapResultNames`) go away with it.
+
+### Added while building it
+
+- A search nobody answered can be asked again: Enter, or „Încearcă din nou" in the list. It never asks by itself.
+- A text with a personal code is not searched for: the list says there is no result, with the code masked.
+- The group's page no longer hides itself for a moment after loading, while the breakdown waits for the names of the categories. A window open at that time lost letters.
+
+Known limits: Safari, a real phone and a real screen reader were not tried. When the scripts with the categories' names cannot be downloaded, the page reloads once and then says so, as every page of the site does.

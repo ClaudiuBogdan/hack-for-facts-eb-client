@@ -18,17 +18,17 @@ const SOURCE_DATE = /^\d{4}-\d{2}-\d{2}$/u
  * current source update is kept for a day; one drawn for an older `v` is served but kept nowhere.
  */
 export async function handleInsDatasetShareImageRequest(request: Request, code: string, load: InsDatasetLoad = templates['ins-dataset'].load) {
-  if (!insDatasetCodeAdmissible(code)) return staticImage(request)
+  if (!insDatasetCodeAdmissible(code)) return staticImage(request, templates['ins-dataset'])
   const url = new URL(request.url)
   let parsed: Record<string, unknown>
   try {
     parsed = parseAppSearch(url.search)
   } catch {
-    return staticImage(request)
+    return staticImage(request, templates['ins-dataset'])
   }
   const search = insShareViewSearch(parsed)
   const v = url.searchParams.get('v')
-  if (search === null || (v !== null && !SOURCE_DATE.test(v))) return staticImage(request)
+  if (search === null || (v !== null && !SOURCE_DATE.test(v))) return staticImage(request, templates['ins-dataset'])
   const params: InsDatasetShareParams = { code, search, v }
   return shareImages.serve({ request, params, locale: imageLocale(url.searchParams), seconds: 86400, template: { ...templates['ins-dataset'], load } })
 }

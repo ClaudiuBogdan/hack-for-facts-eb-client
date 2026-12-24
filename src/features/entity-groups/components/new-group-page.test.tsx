@@ -14,7 +14,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({ ...(await i
 vi.mock('../api/group-institution-search', () => ({ searchGroupInstitutions: searchMock }))
 vi.mock('@/lib/hooks/useDebouncedValue', () => ({ useDebouncedValue: <T,>(value: T) => value }))
 
-const CLUJ: EntitySearchNode = { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', uat: { name: 'MUNICIPIUL CLUJ-NAPOCA', county_name: 'CLUJ' } }
+const CLUJ: EntitySearchNode = { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', is_uat: true, uat: { name: 'MUNICIPIUL CLUJ-NAPOCA', county_name: 'CLUJ' } }
 const UNKNOWN = '999999991'
 
 /** The page on its own address, over the app's search codec, with a root that keeps every key, as the app's root does. */
@@ -136,11 +136,11 @@ describe('NewGroupPage: the draft in the address', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
-  it('follows „Golește" and „Pune-le înapoi"', async () => {
+  it('follows „Șterge tot" and „Pune-le înapoi"', async () => {
     const user = userEvent.setup()
     const { address, push } = await setup('/entities/group?cuis=4305857-4485391&name=Zona')
 
-    await user.click(screen.getByRole('button', { name: 'Golește lista' }))
+    await user.click(screen.getByRole('button', { name: 'Șterge tot' }))
     await settle()
     expect(address()).toBe('/entities/group?name=Zona')
     await user.click(screen.getByRole('button', { name: 'Pune-le înapoi' }))
@@ -155,7 +155,7 @@ describe('NewGroupPage: the draft in the address', () => {
     const { address } = await setup('/entities/group?cuis=4485391')
 
     await user.type(field(), 'cluj')
-    await user.click(await screen.findByRole('link', { name: /CLUJ-NAPOCA/u }))
+    await user.click(await screen.findByRole('option'))
     await settle()
 
     expect(address()).toBe('/entities/group?cuis=4305857-4485391')
@@ -314,6 +314,18 @@ describe('NewGroupPage: another history entry', () => {
 })
 
 describe('NewGroupPage: the action', () => {
+  it('is one link and one button at most, for every width', async () => {
+    await setup('/entities/group?cuis=4305857-4485391')
+    // On a phone it says less; both name what opens.
+    expect(screen.getAllByRole('link', { name: /Vezi bugetul/u, hidden: true })).toHaveLength(1)
+    expect(within(action()).getByText('Vezi bugetul')).toHaveClass('md:hidden')
+    expect(within(action()).getByText('Vezi bugetul grupului')).toHaveClass('hidden', 'md:inline')
+    fireEvent.click(removeButtons()[0] as HTMLElement)
+    await settle()
+    expect(screen.queryByRole('link', { name: /Vezi bugetul/u, hidden: true })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Vezi bugetul/u, hidden: true })).toHaveLength(1)
+  })
+
   it('opens the group’s page: the codes sorted, the name and the language, no other key', async () => {
     const user = userEvent.setup()
     const { address, push } = await setup('/entities/group?lang=en&cuis=4485391-4305857&name=Zona%20Cluj&year=2024')

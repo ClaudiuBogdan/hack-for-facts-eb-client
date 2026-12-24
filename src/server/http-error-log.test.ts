@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { createServer, request } from "node:http";
 import { it, expect, vi } from "vitest";
 
-import installHttpLogging, { accessRoute } from "./http-error-log";
+import plugin, { accessRoute, installHttpLogging } from "./http-error-log";
 
 it("emits separate, newline-terminated 5xx and access records without raw request data", async () => {
   vi.stubEnv("TRANSPARENTA_API_ACCESS_LOG", "production");
@@ -25,7 +25,7 @@ it("emits separate, newline-terminated 5xx and access records without raw reques
   server.listen(0, "127.0.0.1");
   try {
     await Promise.resolve(
-      installHttpLogging({} as Parameters<typeof installHttpLogging>[0]),
+      plugin({} as Parameters<typeof plugin>[0]),
     );
     await ready;
     const address = server.address();
@@ -75,6 +75,52 @@ it("emits separate, newline-terminated 5xx and access records without raw reques
     stdout.mockRestore();
     stderr.mockRestore();
     vi.unstubAllEnvs();
+  }
+});
+
+it("counts the share pictures that are too busy in one line of their own, and keeps every real fault a 5xx line", async () => {
+  // The clock is the test's: the count closes when the test says so, however slow the requests are.
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  const answers: Record<string, [status: number, headers: Record<string, string>]> = {
+    "/companies/1/share-image.png?iv=2": [503, { "retry-after": "10" }],
+    "/maps/public/private-sentinel/share-image": [503, { "retry-after": "10" }],
+    // The fallback picture itself cannot be read; a page past its deadline; a page whose address only looks alike: 5xx, all three.
+    "/companies/2/share-image.png": [500, {}],
+    "/companies/3": [503, { "retry-after": "5" }],
+    "/companies/share-image.png/4": [503, { "retry-after": "10" }],
+  };
+  const server = createServer((incoming, reply) => {
+    const [status, headers] = answers[incoming.url ?? ""]!;
+    reply.writeHead(status, headers);
+    reply.end("x");
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    installHttpLogging(undefined, { busyEveryMs: 60 });
+    stderr.mockClear();
+    const { port } = server.address() as { port: number };
+    const linesOf = (event: string) => stderr.mock.calls.map(([chunk]) => String(chunk)).filter((line) => line.includes(event));
+    const own = () => linesOf("transparenta.share.busy");
+    const before = linesOf("transparenta.http.5xx").length;
+    for (const path of [...Object.keys(answers), "/companies/1/share-image.png?iv=2"]) await (await fetch(`http://127.0.0.1:${port}${path}`)).text();
+    expect(own()).toEqual([]);
+    vi.advanceTimersByTime(60);
+    // This file installs the plugin more than once, and each one writes its 5xx lines: three faults each.
+    const written = linesOf("transparenta.http.5xx").length - before;
+    expect(written % 3).toBe(0);
+    expect(own()).toEqual(['{"event":"transparenta.share.busy","count":3}\n']);
+    expect(stderr.mock.calls.map(([chunk]) => String(chunk)).join("")).not.toMatch(/sentinel|companies/u);
+    // Quiet again: no line without a busy answer.
+    stderr.mockClear();
+    vi.advanceTimersByTime(600);
+    expect(own()).toEqual([]);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+    vi.useRealTimers();
+    stderr.mockRestore();
   }
 });
 

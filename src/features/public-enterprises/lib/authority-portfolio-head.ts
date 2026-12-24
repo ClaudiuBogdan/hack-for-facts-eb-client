@@ -10,8 +10,6 @@ import { serializeForInlineScript } from '@/lib/inline-script-json'
  * works out (`authority-portfolio-seo.ts`), never the page's model.
  */
 
-const SHARE_IMAGE_PATH = '/assets/images/share-image.png'
-
 export function authorityPortfolioPath(cui: string): string {
   return `/public-enterprises/authorities/${cui}`
 }
@@ -46,7 +44,6 @@ export function buildAuthorityPortfolioHead(seo: AuthorityPortfolioSeo, locale: 
   const romanianUrl = `${siteUrl}${authorityPortfolioPath(seo.cui)}`
   const englishUrl = `${romanianUrl}?lang=en`
   const canonical = english ? englishUrl : romanianUrl
-  const image = `${siteUrl}${SHARE_IMAGE_PATH}`
   const { cui, listed, announcedOnly, year } = seo
   const name = seo.name ?? translator._(msg`Autoritatea cu CUI ${cui}`)
   const title = `${translator._(msg`${name}: întreprinderile publice`)} — Transparenta.eu`
@@ -67,15 +64,9 @@ export function buildAuthorityPortfolioHead(seo: AuthorityPortfolioSeo, locale: 
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
-      { property: 'og:image', content: image },
-      { property: 'og:image:width', content: '1200' },
-      { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: title },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image },
-      { name: 'twitter:image:alt', content: title },
     ],
     links: [
       { rel: 'canonical', href: canonical },

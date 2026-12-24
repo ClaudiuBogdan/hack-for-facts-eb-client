@@ -14,4 +14,11 @@ export type ShareTemplate<Params, Data> = {
    * image is still drawn, but served `no-store` with no memory copy, so the next request reads again. Default: complete.
    */
   readonly complete?: (data: Data) => boolean
+  readonly fallback?: ShareImageFallback
 }
+
+/**
+ * The picture of a kind when it has no card to give (closed, not found, unreadable, too busy): an asset under `public/`
+ * for each language. Default: the general picture.
+ */
+export type ShareImageFallback = Readonly<Record<ShareImageLocale, string>>

@@ -9,7 +9,7 @@ import { createLogger } from '@/lib/logger'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { PnrrAggregates } from '@/schemas/pnrr'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
-import { readReadyPnrrOverview } from '@/server/handlers/pnrr-overview'
+import { readReadyPnrrOverview, warmPnrrOverview } from '@/server/handlers/pnrr-overview'
 import type { ProfileShareModel } from '../templates/profile'
 import { compactMoney, upToTwoDecimals, wholeNumber } from '../templates/format'
 
@@ -114,13 +114,15 @@ export function pnrrShareModel({ facts, locale }: { readonly facts: PnrrShareIma
 
 /**
  * The active release, and the `/pnrr` overview from this server's memory only (`readReadyPnrrOverview`): the image never
- * loads a release model. Null under an abstained release, before the model is in memory, or for a model of another
- * release.
+ * waits for a release model. Null under an abstained release: there is nothing to draw. While the model is not in memory
+ * or belongs to another release, the read fails, as it does when the API does not answer, and the load starts beside it as
+ * the page starts it: without that, a server that no reader has asked for /pnrr would refuse the card for good.
  */
 export async function readPnrrShareImageFacts(
   deadlineMs = PNRR_SHARE_IMAGE_DEADLINE_MS,
   parent?: AbortSignal,
   readOverview: (releaseId: string) => PnrrShareOverview | null = readReadyPnrrOverview,
+  warm: (releaseId: string) => void = warmPnrrOverview,
 ): Promise<PnrrShareImageFacts | null> {
   const signal = withDeadline(parent, deadlineMs)
   try {
@@ -128,12 +130,16 @@ export async function readPnrrShareImageFacts(
     const releaseId = getPnrrFactReleaseId(release)
     if (!releaseId) return null
     const overview = readOverview(releaseId)
-    return overview && overview.fileSetId === releaseId ? { release, overview } : null
+    if (overview?.fileSetId !== releaseId) {
+      warm(releaseId)
+      throw new Error('The release model is not in memory')
+    }
+    return { release, overview }
   } catch (error) {
     logger.warn('PNRR share image release read failed', {
       error: error instanceof Error ? error.message : String(error),
     })
-    return null
+    throw error
   }
 }
 

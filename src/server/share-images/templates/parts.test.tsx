@@ -9,7 +9,7 @@ const opentype = createRequire(import.meta.url)('@shuding/opentype.js') as {
 import { describe, expect, it } from 'vitest'
 import { checkedTree } from '../render'
 import { shortMoney } from './format'
-import { SQUARE_SAFE_WIDTH } from './parts'
+import { SQUARE_SAFE_WIDTH, clipToLines } from './parts'
 import { renderProfileShare, type ProfileShareModel } from './profile'
 import { SHARE_THEMES } from './theme'
 
@@ -204,5 +204,23 @@ describe('share image parts: new rules', () => {
 
   it('ships only the split theme', () => {
     expect(Object.keys(SHARE_THEMES)).toEqual(['split'])
+  })
+})
+
+describe('clipToLines', () => {
+  const texts = ['Harta cheltuielilor pe locuitor în comunele județului Cluj', 'ab '.repeat(40).trim(), 'Imbunatatiri '.repeat(9).trim(), 'x'.repeat(300), 'Ă'.repeat(90), 'un-singur-cuvânt-foarte-lung-fără-spații și apoi altele']
+
+  it('cuts nothing that fits, and cuts the rest after a word', () => {
+    expect(clipToLines(texts[0]!, 425, 6, 46)).toBe(texts[0])
+    expect(clipToLines(texts[2]!, 425, 2, 46)).toBe('Imbunatatiri Imbunatatiri…')
+  })
+
+  it('takes no longer for a text of any length than for one that nearly fits', () => {
+    const started = performance.now()
+    const cut = clipToLines('ab '.repeat(200_000), 1050, 6, 46)
+    expect(performance.now() - started).toBeLessThan(250)
+    expect(cut).toMatch(/^(ab )+ab…$/u)
+    // The same words as from a text that is only just too long.
+    expect(cut).toBe(clipToLines('ab '.repeat(150), 1050, 6, 46))
   })
 })

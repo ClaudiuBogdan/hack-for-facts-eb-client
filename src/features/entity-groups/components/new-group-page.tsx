@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 
+import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Button } from '@/components/ui/button'
-import { CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME, CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
-import { ChallengesContentFrame } from '@/features/challenges/components/layout/challenges-content-frame'
 import { useDraftMembers } from '../hooks/use-draft-members'
 import { cleanGroupName } from '../lib/group-address'
 import { createDraft, memberCuis, withoutCodes, type GroupDraft } from '../lib/group-draft'
@@ -66,42 +65,48 @@ function NewGroupForm({ step, search }: { readonly step: number; readonly search
 
   const cuis = memberCuis(withoutCodes(draft, members.unknownCuis))
   const name = cleanGroupName(draft.name)
-  // One line beside the count on a phone's bar; both say what opens.
+  // Short beside the count on a phone's bar; both say what opens.
   const label = (
     <>
       <span className="md:hidden">{t`Vezi bugetul`}</span>
       <span className="hidden md:inline">{t`Vezi bugetul grupului`}</span>
     </>
   )
-  const buttonClassName = 'h-11 rounded-full px-5 font-semibold md:h-10'
+  const buttonClassName = 'h-11 rounded-md px-5 text-sm font-semibold md:w-full'
 
   return (
-    <div onBlur={flush}>
-      <ChallengesContentFrame>
-        <div className={CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME}>
-          <section className={CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME}>
-            <h1 className="text-balance break-words text-[2.25rem] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground lg:text-5xl">{t`Grup nou de instituții`}</h1>
-            <p className="mb-6 mt-4 text-sm leading-6 text-muted-foreground">{t`Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc.`}</p>
-            <GroupEditor draft={draft} members={members} onChange={change} layout="page">
-              {cuis.length < 2 ? (
-                <Button type="button" disabled className={buttonClassName}>
-                  {label}
-                </Button>
-              ) : (
-                <Button asChild className={buttonClassName}>
-                  <Link
-                    to="/entities/group/$cuis"
-                    params={{ cuis: cuis.join('-') }}
-                    search={((previous: Record<string, unknown>) => ({ ...keepLanguage(previous), ...(name === null ? {} : { name }) })) as never}
-                  >
-                    {label}
-                  </Link>
-                </Button>
-              )}
-            </GroupEditor>
-          </section>
-        </div>
-      </ChallengesContentFrame>
+    // As tall as the screen leaves it, so the frame's lines reach the footer.
+    <div onBlur={flush} className="flex flex-1 flex-col">
+      <RuledFrame className="flex-1 py-8 max-md:pb-0 sm:py-14 lg:py-20">
+        <GroupEditor
+          draft={draft}
+          members={members}
+          onChange={change}
+          layout="page"
+          intro={
+            <>
+              <h1 className="text-balance text-[2.5rem] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl">{t`Grup nou de instituții`}</h1>
+              <p className="mb-6 mt-4 max-w-xl text-balance text-base leading-relaxed text-muted-foreground sm:mb-8 sm:mt-5">{t`Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc.`}</p>
+            </>
+          }
+        >
+          {cuis.length < 2 ? (
+            <Button type="button" disabled className={buttonClassName}>
+              {label}
+            </Button>
+          ) : (
+            <Button asChild className={buttonClassName}>
+              <Link
+                to="/entities/group/$cuis"
+                params={{ cuis: cuis.join('-') }}
+                search={((previous: Record<string, unknown>) => ({ ...keepLanguage(previous), ...(name === null ? {} : { name }) })) as never}
+              >
+                {label}
+              </Link>
+            </Button>
+          )}
+        </GroupEditor>
+      </RuledFrame>
     </div>
   )
 }

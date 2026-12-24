@@ -75,7 +75,8 @@ describe('Index route', () => {
     const meta = new Map(head.meta.map((entry) => ['title' in entry ? 'title' : ((entry as { name?: string; property?: string }).name ?? (entry as { property?: string }).property), 'title' in entry ? entry.title : (entry as { content: string }).content]))
     expect(meta.get('title')).toBe('en:Transparenta.eu – Date publice, pe înțeles')
     expect(meta.get('description')?.startsWith('en:')).toBe(true)
-    expect(meta.get('og:image:alt')?.startsWith('en:')).toBe(true)
+    // The picture is the site's own card, from the root route (`-share-card-heads.test.tsx`).
+    expect([...meta.keys()].filter((key) => key?.includes('image'))).toEqual([])
     expect(meta.get('og:locale')).toBe('en_US')
     expect(meta.get('og:url')).toBe('https://transparenta.eu/?lang=en')
     expect(head.links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/?lang=en' })
