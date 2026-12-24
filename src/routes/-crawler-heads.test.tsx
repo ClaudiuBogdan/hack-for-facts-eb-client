@@ -537,10 +537,10 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
     href: '/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975',
     data: {
       contestKey: 'ro:local:2024:2024-06-09:mayor:uat:54975',
-      contest: { office: 'mayor', eventKey: 'ro:local:2024', jurisdiction: { placeType: 'uat', placeKey: 'uat:54975', name: 'Cluj-Napoca', countyName: 'Cluj' } },
+      contest: { office: 'mayor', eventKey: 'ro:local:2024', jurisdiction: { placeType: 'uat', placeKey: 'uat:54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ' } },
       event: ELECTION,
     },
-    crumbs: 'Acasă > Alegeri > Alegeri locale 2024 > Cluj-Napoca (Cluj) · Primar',
+    crumbs: 'Acasă > Alegeri > Alegeri locale 2024 > Municipiul Cluj-Napoca · Primar',
   },
   '/alegeri/loc/$siruta': { href: '/alegeri/loc/54975', data: { siruta: '54975', identity: { name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', shape: 'uat' } }, crumbs: 'Acasă > Alegeri > Municipiul Cluj-Napoca' },
   '/alerts/$alertId/': { href: '/alerts/1' },
@@ -636,7 +636,7 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/procurement/categories/$code': { href: '/procurement/categories/45' },
   '/procurement/contract-awards/$id': {
     href: '/procurement/contract-awards/elicitatie_api_pub%3Aca%3A1%3A2',
-    data: { read: { kind: 'found', award: { title: 'Un drum', buyer: { kind: 'company', authority: true, name: 'Comuna Exemplu', code: '4305857' } } } },
+    data: { read: { kind: 'found', award: { title: 'Un drum', buyer: { kind: 'company', authority: true, name: 'COMUNA EXEMPLU', code: '4305857' } } } },
     crumbs: 'Achiziții publice > Comuna Exemplu > Un drum',
   },
   '/procurement/contract-awards/winners/$cui': { href: '/procurement/contract-awards/winners/1590082' },

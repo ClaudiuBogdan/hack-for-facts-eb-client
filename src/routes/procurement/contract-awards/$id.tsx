@@ -10,6 +10,7 @@ import type { ProcurementContractAwardInitialData } from '@/features/procurement
 import type { ContractAwardRead } from '@/features/procurement/api/procurement-contract-award-api'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { procurementContractAwardKeys } from '@/features/procurement/lib/contract-award-keys'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { authorityNameOf } from '@/features/procurement/lib/contract-award-identity'
 import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 
@@ -30,6 +31,9 @@ import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/proc
  */
 // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
 const NO_STORE = { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }
+
+/** The buyer as its own page writes it: the register spells names in capitals. */
+const readerCase = (name: string) => (name === name.toLocaleUpperCase('ro-RO') ? formatEntityDisplayName(name, 'ro') : name)
 
 export const Route = createFileRoute('/procurement/contract-awards/$id')({
   ssr: true,
@@ -78,7 +82,7 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
       breadcrumb: {
         above: [
           { name: translator._(msg`Achiziții publice`), path: '/procurement' },
-          ...(authority && buyer?.kind === 'company' && buyer.code ? [{ name: authority, path: `/procurement/institutions/${buyer.code}` }] : []),
+          ...(authority && buyer?.kind === 'company' && buyer.code ? [{ name: readerCase(authority), path: `/procurement/institutions/${buyer.code}` }] : []),
         ],
         name: award?.title ?? translator._(msg`Contract atribuit`),
       },
