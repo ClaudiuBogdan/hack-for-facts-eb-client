@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchPlaceBallots, fetchPlaceIdentity, fetchPlaceTurnouts, readPlaceForSsr } from './place-api'
 import { placeElections, type PlaceIdentity } from '../lib/place'
 
@@ -93,3 +93,62 @@ it.each([new DOMException('Deadline passed', 'TimeoutError'), new Error('Offline
   expect(await readPlaceForSsr('9999999', new AbortController().signal)).toEqual({})
   expect(graphqlQuery.mock.calls.map(call => call[2].operationName)).toEqual(['ElectionsPlaceIdentity', 'ElectionsHistoricalPlace'])
 })
+
+describe('the first places the server keeps', () => {
+  const VOTES = { tallies: [{ measure: 'votes', allocationPhase: 'none', value: '60', status: 'VERIFIED', issues: [], share: { percent: '60' }, competitor: { kind: 'independent', label: 'ANA EXEMPLU' }, candidate: { label: 'ANA EXEMPLU' } }], turnout: [], participation: null, race: { tied: false }, contest: { status: 'held' } }
+  /** The API with one mayor's ballot; counts the reads of ballots for each place. */
+  function serveBallots(failing?: () => Promise<unknown>) {
+    const asked: string[] = []
+    graphqlQuery.mockReset().mockImplementation(async (query: string, variables: Record<string, unknown>) => {
+      const siruta = /uat:(\d+)/u.exec(JSON.stringify(variables))?.[1] ?? ''
+      if (query.includes('ElectionsPlaceIdentity')) return { electionContest: { jurisdiction: { placeKey: `uat:${siruta}`, sirutaCode: siruta, countyCode: 'CJ', countyName: 'Cluj', name: 'EXEMPLU', placeType: 'uat' } } }
+      const { tallies: _tallies, ...turnout } = VOTES
+      if (query.includes('tallies')) asked.push(siruta)
+      if (query.includes('tallies') && failing) return failing()
+      return Object.fromEntries([...query.matchAll(/(\w+): electionResult\(/gu)].map(([, key]) => [key, key === 'mayor2024' ? (query.includes('tallies') ? VOTES : turnout) : null]))
+    })
+    return asked
+  }
+  const read = (siruta: string) => readPlaceForSsr(siruta, new AbortController().signal)
+  afterEach(() => void vi.useRealTimers())
+
+  it('are bounded: the place asked for longest ago is read again', async () => {
+    const asked = serveBallots()
+    for (let i = 0; i <= 200; i++) expect((await read(String(30_000 + i))).leads).toHaveProperty('mayor2024')
+    const reads = asked.length
+    await read('30200')
+    await read('30001')
+    expect(asked).toHaveLength(reads)
+    await read('30000')
+    expect(asked.slice(reads)).toEqual(['30000', '30000', '30000'])
+  })
+
+  it('stand an hour at most', async () => {
+    vi.useFakeTimers()
+    serveBallots()
+    expect((await read('31000')).leads).toHaveProperty('mayor2024')
+    serveBallots(() => Promise.reject(new Error('offline')))
+    await vi.advanceTimersByTimeAsync(59 * 60_000)
+    expect((await read('31000')).leads).toHaveProperty('mayor2024')
+    await vi.advanceTimersByTimeAsync(2 * 60_000)
+    expect(await read('31000')).not.toHaveProperty('leads')
+  })
+
+  it('come later for a place past the bound of the reads', async () => {
+    vi.useFakeTimers()
+    serveBallots(() => new Promise(() => undefined))
+    const pages = Array.from({ length: 5 }, (_, i) => read(String(32_000 + i)))
+    await vi.advanceTimersByTimeAsync(1_000)
+    for (const page of await Promise.all(pages)) {
+      expect(page).toHaveProperty('identity')
+      expect(page).not.toHaveProperty('leads')
+    }
+    const ballots = graphqlQuery.mock.calls.filter(([query]) => String(query).includes('tallies'))
+    expect(ballots.length).toBeLessThan(15)
+    expect(ballots.length % 3).toBe(0)
+    await vi.advanceTimersByTimeAsync(10_000)
+    serveBallots()
+    expect((await read('33000')).leads).toHaveProperty('mayor2024')
+  })
+})
+

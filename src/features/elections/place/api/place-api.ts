@@ -3,6 +3,7 @@ import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { placeIdentityResponseSchema, placeJurisdictionSchema, placeTalliesResponseSchema, placeTurnoutsResponseSchema } from '@/schemas/elections-results'
 import { deadline, settle } from '../../api/elections-catalog-ssr'
 import { isSingleSeatOffice } from '../../lib/ballot-candidate'
+import { createBoundedRead } from '@/lib/ssr/bounded-read'
 import { createKeptSideRead } from '@/lib/ssr/kept-side-read'
 import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, type PlaceBallot, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
 
@@ -107,7 +108,8 @@ const BATCHES = ['base', 'earlier', 'referendums'] as const satisfies readonly P
  * The ballots beside the page's own reads, one by family as the browser asks them, kept in the server process and
  * bounded: the figures move only with a new publication. A late or failed one leaves its blocks to the browser.
  */
-const readKeptBallots = createKeptSideRead<Awaited<ReturnType<typeof fetchPlaceBallots>>>({ keepMs: 10 * 60_000, maxAgeMs: 24 * 60 * 60_000, maxKeys: 200 * BATCHES.length })
+const readKeptBallots = createKeptSideRead<Awaited<ReturnType<typeof fetchPlaceBallots>>>({ keepMs: 10 * 60_000, maxAgeMs: 60 * 60_000, maxKeys: 200 * BATCHES.length })
+const ballotsRead = createBoundedRead('place-ballots', { atOnce: 3 * BATCHES.length, limitMs: 10_000 })
 
 /** Cut to the first contestant before they are kept: the server's page names nobody else. */
 async function fetchTopOfBallots(place: PlaceIdentity, batch: PlaceBatch, signal?: AbortSignal) {
@@ -130,7 +132,7 @@ export async function readPlaceForSsr(siruta: string, signal: AbortSignal): Prom
   }
   const [turnouts, ...families] = await Promise.all([
     settle('place-turnout', () => fetchPlaceTurnouts(identity, budget)),
-    ...BATCHES.map((batch) => readKeptBallots(`${siruta}:${batch}`, (own) => fetchTopOfBallots(identity, batch, own))),
+    ...BATCHES.map((batch) => readKeptBallots(`${siruta}:${batch}`, () => ballotsRead((limit) => fetchTopOfBallots(identity, batch, limit)))),
   ])
   const read = families.filter((family) => family !== undefined)
   const leads = placeLeadsOf({
