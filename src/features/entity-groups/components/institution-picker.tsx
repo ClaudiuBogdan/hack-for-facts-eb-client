@@ -373,7 +373,7 @@ export function InstitutionPicker({
                 </Message>
               ) : failed ? (
                 <Message>
-                  <span className="text-destructive">{t`Căutarea nu a răspuns.`}</span>{' '}
+                  <span className="text-foreground">{t`Căutarea nu a răspuns.`}</span>{' '}
                   <button
                     type="button"
                     tabIndex={-1}

@@ -112,7 +112,8 @@ describe('InstitutionPicker: the search', () => {
     searchMock.mockRejectedValue(new Error('down'))
     const { user, field } = setup()
     await user.type(field, 'cluj')
-    expect(await failure()).toBeInTheDocument()
+    // Not the destructive colour: on the dark theme it cannot be read.
+    expect(await failure()).toHaveClass('text-foreground', { exact: true })
     const asked = searchMock.mock.calls.length
     searchMock.mockResolvedValue([CLUJ, HOSPITAL])
 
