@@ -10,10 +10,12 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
  * address; one kept out says so and names no address; an address that only leads elsewhere is a permanent redirect.
  */
 
+/** Where the request came in, and the site's configured address: none, unless a test sets it. */
+const site = vi.hoisted(() => ({ request: 'https://transparenta.eu/', env: { VITE_APP_ENVIRONMENT: 'test', VITE_API_URL: 'http://localhost:3000', NODE_ENV: 'test' } as Record<string, string> }))
 vi.mock('@tanstack/react-start/server', () => ({
   setResponseStatus: vi.fn(),
-  getRequest: () => new Request('https://transparenta.eu/'),
-  getRequestUrl: () => new URL('https://transparenta.eu/'),
+  getRequest: () => new Request(site.request),
+  getRequestUrl: () => new URL(site.request),
 }))
 // The preferences the root reads from cookies; an English language cookie stands for any reader's.
 vi.mock('@/lib/user-preferences', async (importOriginal) => ({
@@ -27,7 +29,7 @@ vi.mock('@/components/data-trust/page-notice-cookie', async (importOriginal) => 
   readDismissedNotices: async () => [],
 }))
 vi.mock('@/config/env', () => ({
-  env: { VITE_APP_ENVIRONMENT: 'test', VITE_API_URL: 'http://localhost:3000', NODE_ENV: 'test' },
+  env: site.env,
   // What a head reads when it does not take the request's address: another one than the browser reads, which would then
   // add a second canonical.
   getSiteUrl: () => 'https://fallback.example',
@@ -95,6 +97,8 @@ for (const route of ROUTES) {
 }
 beforeEach(() => {
   read = null
+  site.request = 'https://transparenta.eu/'
+  delete site.env.VITE_SITE_URL
   vi.stubGlobal('fetch', async () => new Response('{"errors":[{"message":"down"}]}', { status: 500, headers: { 'content-type': 'application/json' } }))
 })
 
@@ -151,6 +155,23 @@ async function serverAnswer(href: string) {
 const SITE = 'https://transparenta.eu'
 /** The same page in English: `lang=en`, or the language of its path. */
 const english = (href: string) => (href.startsWith('/ro/') ? href.replace(/^\/ro\//u, '/en/') : `${href}${href.includes('?') ? '&' : '?'}lang=en`)
+
+describe('the site’s address in a head', () => {
+  // The render Cloudflare may share is rebuilt from its address alone, without the header that says it came over https.
+  it.each(['/', '/?lang=en', '/public-institutions', '/entity-analytics'])('%s on the site’s own host is https, with no address configured', async (href) => {
+    const answer = await serverAnswer(href)
+    site.request = 'http://transparenta.eu/'
+    expect(await serverAnswer(href)).toMatchObject({ canonical: answer.canonical, pair: answer.pair, markdown: answer.markdown })
+    expect(answer.canonical![0]).toMatch(/^https:\/\/transparenta\.eu/u)
+  })
+
+  it('on another host it is the configured one, else the request’s own', async () => {
+    site.request = 'http://localhost:3000/'
+    expect(await serverAnswer('/')).toMatchObject({ canonical: ['http://localhost:3000'] })
+    site.env.VITE_SITE_URL = 'https://configured.example'
+    expect(await serverAnswer('/')).toMatchObject({ canonical: ['https://configured.example'] })
+  })
+})
 
 /** `address`: `own` is one address per language; `romanian` is one address, for a page written in Romanian only. */
 const INDEXED = [
