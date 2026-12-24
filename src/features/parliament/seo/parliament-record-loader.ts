@@ -32,6 +32,7 @@ import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-err
 import { speechFocusKey } from '../lib/speech-focus'
 import { countSittingSpeakers } from '../lib/stenogram-sitting-model'
 import { countStenogramContributions } from '../lib/stenogram-speaker-filter'
+import { isFinalBillVote } from '../api/graphql/parliament-mappers'
 import { parseMandateKey } from '../api/graphql/parliament-translate'
 import type { ParliamentChamberKey, ParliamentRecordFacts } from './parliament-head'
 
@@ -148,6 +149,7 @@ export function voteFacts(vote: ParliamentVoteDetail): ParliamentRecordFacts {
     votesFor: vote.tally.pentru,
     votesAgainst: vote.tally.impotriva,
     abstentions: vote.tally.abtinere ?? null,
+    final: vote.chamber !== 'comun' && vote.billLinks.length > 0 && vote.billLinks.every(({ role }) => isFinalBillVote({ linkRole: role })),
   }
 }
 

@@ -3,7 +3,8 @@ import { msg, plural } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
-import { buildRouteHead, type BreadcrumbLevel, type SeoLocale } from '@/lib/page-head'
+import { buildRouteHead, type BreadcrumbLevel, type RouteHeadImage, type SeoLocale } from '@/lib/page-head'
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { createDegradedHeaders } from '@/lib/ssr/page-response'
 import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
 import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
@@ -42,6 +43,8 @@ export type ParliamentRecordFacts =
       readonly votesFor: number
       readonly votesAgainst: number
       readonly abstentions: number | null
+      /** The final vote on a bill, in one chamber: only such a vote has a picture of its own. */
+      readonly final: boolean
     }
   | {
       readonly kind: 'member'
@@ -221,6 +224,19 @@ function pagesAbove(kind: ParliamentRecordFacts['kind'], translator: I18n): read
   ]
 }
 
+const IMAGE_SIZE = { width: 1200, height: 630 } as const
+
+/**
+ * The picture of a bill or of a final vote. Its text names the record and says nothing of what became of it: only the picture's own read
+ * knows whether the record can be drawn, else the section's picture is given at the same address.
+ */
+function shareImageOf(facts: ParliamentRecordFacts, input: { readonly siteUrl: string; readonly title: string; readonly locale: SeoLocale; readonly lang?: 'en'; readonly translator: I18n }): RouteHeadImage | undefined {
+  if (facts.kind !== 'bill' && !(facts.kind === 'vote' && facts.final)) return undefined
+  const url = `${input.siteUrl.replace(/\/+$/u, '')}${facts.path}/share-image.png?${input.lang ? 'lang=en&' : ''}iv=${SHARE_IMAGE_VERSIONS[facts.kind]}`
+  const alt = facts.kind === 'bill' ? input.title : `${input.translator._(msg`Vot`)}: ${join([input.translator._(CHAMBER[facts.chamber]), formatDate(facts.heldAt, input.locale)])}`
+  return { url, alt, ...IMAGE_SIZE }
+}
+
 /**
  * A parliament record page's head. `view` names a tab or a filtered view of the record: such a page says
  * `noindex,follow` and names no canonical; the base page is indexed under its own address, in the response's
@@ -230,6 +246,8 @@ export function buildParliamentRecordHead(input: {
   readonly facts: ParliamentRecordFacts
   readonly siteUrl: string
   readonly locale: SeoLocale
+  /** English only when the page's own address says so (`shareImageLang`). */
+  readonly imageLang?: 'en'
   readonly view?: MessageDescriptor | null
 }) {
   const { facts, siteUrl, locale } = input
@@ -245,6 +263,7 @@ export function buildParliamentRecordHead(input: {
     description: record.description,
     indexable,
     breadcrumb: { above: pagesAbove(facts.kind, translator), name: facts.kind === 'bill' && facts.number ? facts.number : record.title },
+    image: shareImageOf(facts, { siteUrl, title: record.title, locale, lang: input.imageLang, translator }),
   })
 }
 
@@ -283,11 +302,11 @@ const UNLISTED_HEAD = { meta: [{ name: 'robots', content: 'noindex,follow' }] }
  * turn); nothing for a degraded shell or a client navigation still reading, so the site's generic tags stay and no
  * canonical points anywhere.
  */
-export function parliamentRecordRouteHead(input: { readonly load: unknown; readonly siteUrl: string | undefined; readonly locale: SeoLocale; readonly view?: MessageDescriptor | null }) {
+export function parliamentRecordRouteHead(input: { readonly load: unknown; readonly siteUrl: string | undefined; readonly locale: SeoLocale; readonly imageLang?: 'en'; readonly view?: MessageDescriptor | null }) {
   const load = input.load as ParliamentRecordHeadLoad | undefined
   if (load?.status === 'unlisted') return UNLISTED_HEAD
   if (load?.status !== 'found') return {}
-  return buildParliamentRecordHead({ facts: load.facts, siteUrl: input.siteUrl ?? getSiteUrl(), locale: input.locale, view: input.view })
+  return buildParliamentRecordHead({ facts: load.facts, siteUrl: input.siteUrl ?? getSiteUrl(), locale: input.locale, imageLang: input.imageLang, view: input.view })
 }
 
 /**

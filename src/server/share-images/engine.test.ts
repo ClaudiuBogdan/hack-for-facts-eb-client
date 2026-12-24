@@ -46,6 +46,8 @@ describe('privacy before rasterisation', () => {
       company: { source: 'ANAF', name: withheld, figure: '1', unit: 'lei', line: 'Test', columns: [] },
       'legal-act': { section: 'Legislație', period: '2020', source: 'Test', kind: 'Lege', status: null, citation: 'Legea nr. 2/2020', subject: withheld, summary: null, cited: null, facts: [] },
       map: { title: withheld, image: null },
+      vote: { source: 'Test', who: 'Test', shortWho: 'Test', subjects: [withheld], outcome: null, parts: [{ id: 'for', count: 2, label: 'pentru' }, { id: 'against', count: 1, label: 'împotrivă' }] },
+      bill: { source: 'Test', who: 'Test', subjects: [withheld], status: 'Test', line: null, path: [{ name: 'Senat', state: 'here', words: null }] },
       'ins-dataset': { current: true, view: { code: 'POP107D', title: withheld, officialName: 'Test', place: 'România', siruta: null, filters: [], selection: [], unitName: null, unitWord: '', cadence: 'ANNUAL', updated: '2026-04-02', state: { kind: 'card', reason: 'Test' } } },
     }
     const pool = new ShareWorkerPool()
