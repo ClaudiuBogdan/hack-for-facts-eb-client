@@ -141,6 +141,29 @@ describe('switch on', () => {
   })
 })
 
+describe('answers that go out as Markdown', () => {
+  const LOG = crawlGuardOf({ REQUEST_UA_LOG: 'true' })
+  const typed = (type: string | null): FetchHandler => () => new Response('x', { headers: type === null ? {} : { 'content-type': type } })
+  const lineFor = async (type: string | null, path: string, headers: Record<string, string> = {}) => {
+    const log = vi.fn()
+    await guardedFetch(LOG, typed(type), log, () => 0)(request(path, { headers }))
+    return JSON.parse(log.mock.calls[0][0] as string) as unknown
+  }
+
+  it('are marked, by the answer’s own type alone: the path tells a `.md` address from a page asked for Markdown', async () => {
+    const line = { msg: 'request', method: 'GET', status: 200, ms: 0, ua: '' }
+    expect(await lineFor('text/markdown; charset=utf-8', '/companies/1.md?lang=en')).toEqual({ ...line, path: '/companies/1.md', md: true })
+    // Nothing of what the request asked for is logged, its `Accept` included.
+    expect(await lineFor('Text/Markdown', '/companies/1', { accept: 'text/markdown;q=0.9, x/secret' })).toEqual({ ...line, path: '/companies/1', md: true })
+  })
+
+  it('are told from every other answer by the field’s absence, whatever the request asked for', async () => {
+    for (const type of ['text/html; charset=utf-8', 'text/plain', 'text/markdownish', null]) {
+      expect(await lineFor(type, '/legislation', { accept: 'text/markdown' }), String(type)).not.toHaveProperty('md')
+    }
+  })
+})
+
 describe('production: the UA log alone (owner via root, 5 Dec 2026)', () => {
   const PROD = crawlGuardOf({ REQUEST_UA_LOG: 'true' })
 
