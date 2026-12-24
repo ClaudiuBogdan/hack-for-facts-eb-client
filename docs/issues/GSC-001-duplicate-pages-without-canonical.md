@@ -130,8 +130,10 @@ Not checked live: `/studii/**` and `/investitii-publice/**` answer 404 on prod (
   `scripts/lib/record-heads.mjs`; the built-server check fails any other. It needs an API that answers: GitHub's machines
   are refused, and there it says "NOT CHECKED". Run it on a build from a machine the API answers before a release that
   touches route heads or their reads.
-- Suggested guard (not built): a built-server check, beside `check-built-page-cache-headers.mjs`, that fetches one
-  address per public route pattern and fails when an indexable 200 has no canonical or the generic title.
+- The guard: `src/routes/-crawler-heads.test.tsx` reads every route of the site as a crawler does. A page that may be in
+  search has one title and one description of its own, one canonical, the pair of languages and, for a record, a breadcrumb
+  whose levels are themselves in search. A page without one of them stands in a short list with its reason; a new route
+  fails until it has them. The built-server check asks the same of real records with the API up and down.
 
 ## To do
 
@@ -144,16 +146,18 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 | T3 | Classification pages' body draws only in the browser: the raw HTML has the head and the "work in progress" notice, no code text, no H1 | `ClassificationExplorer` (useQuery + browser lists) | Titles and canonicals now tell codes apart; server-render the code's name and chapter at least. |
 | T4 | Learning lessons and path outlines render a pending shell in the raw HTML though the loader read the MDX | `$lessonId.lazy.tsx`, the path page | Render the public text on the server; defer only progress-dependent controls. |
 | T5 | Learning pages have no way in for a crawler: the hub is not indexed and there are no sitemap entries | learning hub, `child-sitemaps.ts` | A public path list for guests, or sitemap entries for paths and lessons. |
-| T6 | Election contest canonical built from `getSiteUrl()`: two canonicals on a preview host without `VITE_SITE_URL` | `src/routes/alegeri/contest/$contestKey.tsx` | Carry `readRequestOrigin()` in loader data, as the election place route does (pre-existing). |
+| T6 | Fixed on `feat/seo-pairs-20261224`: the root gives every head the site's address (`match.context.siteUrl`: the configured one, else the request's own), so the browser names the same canonical as the server on a host without `VITE_SITE_URL` | `src/routes/__root.tsx` | |
 | T7 | A Parliament sitemap type (bills, votes, members, sittings) | server list + `child-sitemaps.ts` | Needs an API list and a privacy review (G6). |
 | T8 | A chart opened straight from a link is not added to Saved charts | `src/routes/charts/$chartId/route.tsx` | `onEnter` does not run on the first client load (pre-existing). |
 | T9 | Deferred review minors: a joint-sitting (`comun`) vote's description names the Camera Deputaților; an unknown Parliament group id answers 200 `noindex` like a group of another term; the cookie settings' way back drops a `#fragment` | Parliament heads, cookie link | Small. |
-| T10 | Public map datasets serve the generic shell: title "Transparenta.eu", no canonical, no robots | `src/routes/maps/datasets/public/$publicId.tsx` (`ssr: false`) | The owner decides: a server-read title and self-canonical, or `noindex,follow` as the other dataset pages. |
+| T10 | Public map datasets are `noindex,follow` under a title of their kind (`feat/seo-pairs-20261224`) | `src/routes/maps/datasets/public/$publicId.tsx` (`ssr: false`) | A title of their own and a canonical need a server read, and the owner's word. |
 | T11 | The six Parliament lists (`voturi`, `proiecte`, `grupuri`, `comisii`, `agenda`, `stenograme`) have no record links in their server HTML; the rows are read in the browser. On dev, 21 December 2026: 0 record links on each, 35 on `/parlament` | `src/routes/parlament/_lists` | Render page one of each list on the server, as `/parlament` does. Needs the owner's go. |
 | T12 | Section pages with no limit on the server's reads: with the API 15 s late, `/national-budget` and its analytics answered after 30 s, `/entity-analytics`, `/ins/seturi`, `/public-institutions` and `/share/$code` after 15 s (24 December 2026). They name themselves, so nothing wrong is kept | their loaders | A limit as the hubs beside them have; measure the normal time first. |
 | T13 | INS territories come near their 5 s limit: 20 real territories on dev took 2.5 s (median), 3.1 s (90%) and 3.2 s (slowest), 24 December 2026. A slower database makes them a 503 that passes | `src/routes/ins/teritorii/$siruta.tsx`, its two reads one after the other | The first read (`StatisticsTerritoryHub`) is the slow one: 1.9–2.2 s of it, single calls; the second (the county's and the country's references) takes 0.2–0.3 s and, late, no longer holds the page. Find why before touching the limit. |
 | T14 | The error pages of institutions carry a code for a title: `/primarie/4305857` with a failed `GetEntityMetadata`, `GetEntityBudget` or `GetEntityLineItems` is a 500 titled "CUI 4305857 — Transparenta.eu", `noindex,follow` (1.6–1.8 s); `/entities/4305857` with a late one is a 503 under the same title (2.6 s). 24 December 2026 | their heads | An error status is not kept by a search engine, but a chat app may show the title. The site's generic head, as the other records. |
 | T15 | Contract awards or the direct-purchase release switched off on purpose cannot be told from a gap while a new release is published: both are `SERVICE_UNAVAILABLE`, `procurementDaRelease.enabled` is false in both, and the API keeps the reason (`not_enabled`, `no_data`, `not_readable`, `not_deployed`, `republished`) in its log. So the pages are a 503 in both cases, right for a gap and wrong for a switch left off. In production all switches are on and none is planned off | API: `ca-records-schema.ts`, `da-release-schema.ts`; client: `contract-awards/$id.tsx`, `direct-acquisitions/$id.tsx`, `suppliers/$cui.tsx` | The API would have to say `extensions.reason: "not_enabled"` on the error, and give `procurementDaRelease` a field that tells switched off from not readable. Then: off is a 200, `noindex`, no-store, under a plain title without the code. Never by the wording of a message: a wrong `noindex` in a gap costs more than a 503. |
+| T16 | `/budget-explorer` with a choice of its own (`?view=…`, `?primary=…`) answers 200 with the site's generic head and no robots line; the bare address leads to `/national-budget` | `src/routes/budget-explorer.tsx` | A filtered view of a tool: `noindex,follow`. |
+| T17 | The civic lessons (`/primarie/$cui/buget/calendar`, `/provocari/<module>`, `/provocari/<module>/<challenge>/<step>`) are in the index once per city hall with the same text: 22 pages for each | `buildCampaignSeoMetadata` | Titles of their own since `feat/seo-pairs-20261224`; the canonical waits for a decision. |
 
 ## Test notes
 
@@ -164,4 +168,4 @@ The owner asked (8 December 2026) for every other issue found to be listed here,
 
 ## Follow-ups
 
-- See "To do" above (T1–T15).
+- See "To do" above (T1–T17).

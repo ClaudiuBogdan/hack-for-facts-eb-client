@@ -1,6 +1,7 @@
 import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, type AnyRoute } from '@tanstack/react-router'
 import { renderToString } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FUNKY } from '@/features/ngos/organization/test/fixtures'
 import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 
 /**
@@ -9,7 +10,11 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
  * address; one kept out says so and names no address; an address that only leads elsewhere is a permanent redirect.
  */
 
-vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus: vi.fn(), getRequestUrl: () => new URL('https://transparenta.eu/') }))
+vi.mock('@tanstack/react-start/server', () => ({
+  setResponseStatus: vi.fn(),
+  getRequest: () => new Request('https://transparenta.eu/'),
+  getRequestUrl: () => new URL('https://transparenta.eu/'),
+}))
 // The preferences the root reads from cookies; an English language cookie stands for any reader's.
 vi.mock('@/lib/user-preferences', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/user-preferences')>()),
@@ -23,13 +28,16 @@ vi.mock('@/components/data-trust/page-notice-cookie', async (importOriginal) => 
 }))
 vi.mock('@/config/env', () => ({
   env: { VITE_APP_ENVIRONMENT: 'test', VITE_API_URL: 'http://localhost:3000', NODE_ENV: 'test' },
-  getSiteUrl: () => 'https://transparenta.eu',
+  // What a head reads when it does not take the request's address: another one than the browser reads, which would then
+  // add a second canonical.
+  getSiteUrl: () => 'https://fallback.example',
+  getApiBaseUrl: () => 'http://api.test',
   getRuntimeConfigBootstrapScript: () => '',
   isNgoRegistryEnabled: () => false,
   isAnafSecondaryLinksEnabled: () => false,
 }))
-// The stand-in for Lingui answers with the source text. A head is read here in the catalogues' own words: a text not
-// extracted, or left without a translation, shows as it would on the site.
+// The stand-in for Lingui answers with the source text. A head is read here in the catalogues' own words, so a text left
+// without its translation shows; one with a value in it keeps its source words.
 vi.mock('@lingui/core', async (importOriginal) => {
   const standIn = await importOriginal<typeof import('@/test/mocks/lingui-core')>()
   const { generateMessageId } = await import('@lingui/message-utils/generateMessageId')
@@ -43,10 +51,12 @@ vi.mock('@lingui/core', async (importOriginal) => {
       return {
         load: (locale: string, messages: Record<string, unknown>) => void (catalogs[locale] = { ...catalogs[locale], ...messages }),
         activate: (locale: string) => void (active = locale),
-        _: (source: string) => {
-          const id = generateMessageId(source)
-          const text = catalogs[active]?.[id]
-          return Array.isArray(text) ? text.join('') : id
+        _: (source: string | { readonly id: string }) => {
+          const text = catalogs[active]?.[typeof source === 'string' ? generateMessageId(source) : source.id]
+          return Array.isArray(text) && text.every((part) => typeof part === 'string') ? text.join('') : source
+        },
+        get locale() {
+          return active
         },
       }
     },
@@ -54,6 +64,7 @@ vi.mock('@lingui/core', async (importOriginal) => {
 })
 
 const { createQueryClient } = await import('@/lib/queryClient')
+const { MARKDOWN_RENDERERS } = await import('@/server/agent/markdown-response')
 const { routeTree } = await import('@/routeTree.gen')
 
 const routerFor = (href: string) =>
@@ -69,12 +80,23 @@ function everyRoute(route: AnyRoute): AnyRoute[] {
   return [route, ...Object.values((route.children ?? {}) as Record<string, AnyRoute>).flatMap(everyRoute)]
 }
 routerFor('/')
-for (const route of everyRoute(routeTree as unknown as AnyRoute)) {
-  if (route.id === '__root__') continue
+/** What a record page's loader read, in place of its own read: every other loader runs, against an API that fails. */
+let read: { readonly loader: string; readonly data: unknown } | null = null
+const ROUTES = everyRoute(routeTree as unknown as AnyRoute).filter((route) => route.id !== '__root__')
+for (const route of ROUTES) {
   // The page's own code: only what decides the answer and the head runs here.
   route.lazyFn = undefined
   route.options.component = undefined
+  const { loader } = route.options
+  route.options.loader = (input: unknown) => {
+    const sample = read
+    return sample !== null && sample.loader === route.id ? sample.data : loader?.(input)
+  }
 }
+beforeEach(() => {
+  read = null
+  vi.stubGlobal('fetch', async () => new Response('{"errors":[{"message":"down"}]}', { status: 500, headers: { 'content-type': 'application/json' } }))
+})
 
 const realWindow = globalThis.window
 beforeAll(() => {
@@ -84,6 +106,19 @@ beforeAll(() => {
 afterAll(() => {
   Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
 })
+
+type Crumb = { readonly position: number; readonly name: string; readonly item: string }
+/** Every BreadcrumbList of the page's structured data, on its own or inside the page's node. */
+function breadcrumbsIn(html: string): Crumb[][] {
+  const found: Crumb[][] = []
+  const walk = (node: unknown): void => {
+    if (typeof node !== 'object' || node === null) return
+    if ((node as { '@type'?: unknown })['@type'] === 'BreadcrumbList') found.push((node as unknown as { itemListElement: Crumb[] }).itemListElement)
+    Object.values(node).forEach(walk)
+  }
+  for (const [, json] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gsu)) walk(JSON.parse(json!))
+  return found
+}
 
 /** The answer the server sends for `href`: where it leads, or the head of its page. */
 async function serverAnswer(href: string) {
@@ -106,6 +141,9 @@ async function serverAnswer(href: string) {
     robots: all(/<meta name="robots" content="([^"]*)"/gu),
     canonical: all(/<link rel="canonical" href="([^"]*)"/gu),
     languages: all(/<link rel="alternate" hrefLang="([^"]*)"/giu),
+    pair: [...html.matchAll(/<link rel="alternate" hrefLang="([^"]*)" href="([^"]*)"/giu)].map(([, language, href]) => `${language} ${href}`),
+    crumbs: breadcrumbsIn(html),
+    markdown: all(/<link rel="alternate" type="text\/markdown" href="([^"]*)"/gu),
     html,
   }
 }
@@ -265,12 +303,306 @@ describe('an address that only opens a view of the PNRR dashboard', () => {
   })
 
   it.each(['/pnrr', ...PNRR_VIEWS.map(([, view]) => `/pnrr?view=${view}`)])('%s, the section, stays in search', async (path) => {
-    expect(await serverAnswer(path)).toMatchObject({ status: 200, robots: ['index,follow'], canonical: ['https://transparenta.eu/pnrr'] })
+    expect(await serverAnswer(path)).toMatchObject({ status: 200, robots: ['index,follow'], canonical: [`${SITE}/pnrr`] })
   })
 
   it('a county that is no SIRUTA code is a 404 under the site’s own head', async () => {
     const answer = await serverAnswer('/pnrr/judete/nu-e-siruta')
     expect(answer).toMatchObject({ status: 404, title: ['Transparenta.eu'], canonical: [] })
     expect(answer.html).not.toContain('nu-e-siruta')
+  })
+})
+
+/**
+ * The sweep: every route the site has. A page that may be in a search engine names itself, itself alone, and its
+ * English twin; a record says where it stands. A new route is swept too: it names itself, is kept out of search, or has
+ * its line and its reason below.
+ */
+
+/** Not served to a visitor of the site: a 404 in production. */
+const NOT_SERVED: Readonly<Record<string, string>> = {
+  '/achizitii/contracte/$id': 'PROC-001: hidden record page',
+  '/achizitii/proceduri/$id': 'PROC-001: hidden record page',
+  '/procurement/contracts/$id': 'PROC-001: hidden record page',
+  '/procurement/procedures/$id': 'PROC-001: hidden record page',
+  '/investitii-publice/': 'not released',
+  '/investitii-publice/cautare': 'not released',
+  '/investitii-publice/judete/$countyCode': 'not released',
+  '/investitii-publice/localitati/$siruta': 'not released',
+  '/investitii-publice/obiective/$id': 'not released',
+  '/test-error': 'local only',
+  '/share/$code': 'a short link: it leads on once the API knows it',
+}
+
+/** In search without a pair of languages. */
+const NO_PAIR: Readonly<Record<string, string>> = {
+  '/achizitii/metodologie': 'written in Romanian only',
+  '/research/employees-data': 'written in Romanian only',
+  '/provocare_/termeni-si-conditii': 'written in Romanian only',
+  '/entity-analytics': 'gives its place to /public-institutions (owner, 25 November 2026)',
+  '/studii/$slug/': 'the study is in Romanian: study-head.test.ts',
+  '/studii/$slug/demografie': 'the study is in Romanian: study-head.test.ts',
+  '/studii/$slug/editii': 'the study is in Romanian: study-head.test.ts',
+  '/studii/$slug/metodologie': 'the study is in Romanian: study-head.test.ts',
+  '/studii/$slug/play': 'the study is in Romanian: study-head.test.ts',
+  '/studii/$slug/sinteza': 'the study is in Romanian: study-head.test.ts',
+}
+
+/** A record without a breadcrumb. */
+const NO_CRUMBS: Readonly<Record<string, string>> = {
+  '/maps/public/$mapId': 'no page above it is in search',
+  '/$lang/learning/$pathId/': 'the hub above it is kept out of search',
+  '/primarie/$cui/buget/calendar': 'the challenges above it are kept out of search',
+  '/primarie/$cui/buget/provocari/$moduleSlug/': 'the challenges above it are kept out of search',
+}
+
+/** The page another page names as its canonical. */
+const CANONICAL: Readonly<Record<string, string>> = { '/entity-analytics': '/public-institutions' }
+
+type Sample = {
+  readonly href: string
+  /** What its loader read (in the page's language), and the route it belongs to where that is a layout above the page. */
+  readonly data?: unknown
+  readonly loader?: string
+  /** In Romanian. */
+  readonly crumbs?: string
+}
+const parliament = (id: string, facts: Record<string, unknown>) => ({ loader: `/parlament/${id}`, data: { status: 'found', siteUrl: SITE, facts } })
+const CITY_HALL = { entityPageBootstrap: { loaderPayload: { requestSiteUrl: SITE, entitySeoSnapshot: { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ', filterContext: { year: 2025, currency: 'RON' } } } } }
+const ELECTION = { key: 'ro:local:2024', family: 'local', year: 2024, occurrences: [{ occurrenceKey: 'x', ballotDate: '2024-06-09', kind: 'general' }] }
+const SEO_LAW = {
+  actId: '105735', citation: 'Decizia nr. 12/2020', actType: 'decizie', actYear: 2020, issuerSlug: null, issuerNamed: false, status: null, entryIntoForce: null,
+  publication: null, portalUrl: null, aiDescription: null, knownAs: null, subject: null, indexable: true,
+}
+
+/** An address for each route with a parameter, what the API says of the record, and the trail its page shows. */
+const SAMPLES: Readonly<Record<string, Sample>> = {
+  '/$lang/learning/': { href: '/ro/learning' },
+  '/$lang/learning/onboarding': { href: '/ro/learning/onboarding' },
+  '/$lang/learning/certificates/$id': { href: '/ro/learning/certificates/1' },
+  '/$lang/learning/$pathId/': { href: '/ro/learning/budget-basics' },
+  '/$lang/learning/$pathId/$moduleId/$lessonId': {
+    href: '/ro/learning/local-budgets-guide/revenue-sources/types-of-revenue',
+    data: (lang: string) => ({ siteUrl: SITE, facts: { kind: 'lesson', lang, title: 'Tipuri de venituri', moduleTitle: 'Surse', pathTitle: 'Ghid', homePathTitle: 'Ghid', description: 'x', home: { pathId: 'local-budgets-guide', moduleId: 'revenue-sources', lessonId: 'types-of-revenue' }, languages: ['ro', 'en'] } }),
+    crumbs: 'Ghid > Tipuri de venituri',
+  },
+  '/achizitii/achizitii-directe/$id': { href: '/achizitii/achizitii-directe/1' },
+  '/achizitii/contracte/$id': { href: '/achizitii/contracte/1' },
+  '/achizitii/cpv/$code': { href: '/achizitii/cpv/45' },
+  '/achizitii/proceduri/$id': { href: '/achizitii/proceduri/1' },
+  '/admin/campaigns/$campaignKey/': { href: '/admin/campaigns/buget' },
+  '/admin/campaigns/$campaignKey/analytics': { href: '/admin/campaigns/buget/analytics' },
+  '/admin/campaigns/$campaignKey/entities': { href: '/admin/campaigns/buget/entities' },
+  '/admin/campaigns/$campaignKey/users': { href: '/admin/campaigns/buget/users' },
+  '/admin/campaigns/$campaignKey/entities/$entityCui': { href: '/admin/campaigns/buget/entities/1' },
+  '/admin/campaigns/$campaignKey/notifications': { href: '/admin/campaigns/buget/notifications' },
+  '/admin/campaigns/$campaignKey/user-interactions': { href: '/admin/campaigns/buget/user-interactions' },
+  '/admin/campaigns/$campaignKey/users/$userId': { href: '/admin/campaigns/buget/users/1' },
+  '/alegeri/$electionKey': { href: '/alegeri/ro%3Alocal%3A2024', data: { electionKey: 'ro:local:2024', event: ELECTION }, crumbs: 'Acasă > Alegeri > Alegeri locale 2024' },
+  '/alegeri/contest/$contestKey': {
+    href: '/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975',
+    data: {
+      contestKey: 'ro:local:2024:2024-06-09:mayor:uat:54975',
+      contest: { office: 'mayor', eventKey: 'ro:local:2024', jurisdiction: { placeType: 'uat', placeKey: 'uat:54975', name: 'Cluj-Napoca', countyName: 'Cluj' } },
+      event: ELECTION,
+    },
+    crumbs: 'Acasă > Alegeri > Alegeri locale 2024 > Cluj-Napoca (Cluj) · Primar',
+  },
+  '/alegeri/loc/$siruta': { href: '/alegeri/loc/54975', data: { siruta: '54975', origin: SITE, identity: { name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', shape: 'uat' } }, crumbs: 'Acasă > Alegeri > Municipiul Cluj-Napoca' },
+  '/alerts/$alertId/': { href: '/alerts/1' },
+  '/certificates/$id': { href: '/certificates/1' },
+  '/charts/$chartId/': { href: '/charts/1' },
+  '/classifications/economic/$code': { href: '/classifications/economic/10.01', crumbs: 'Toate clasificările > 10 - Cheltuieli de personal > 10.01 - Cheltuieli salariale in bani' },
+  '/classifications/functional/$code': { href: '/classifications/functional/65.02', crumbs: 'Toate clasificările > 65 - Învățământ > 65.02 - Servicii publice descentralizate' },
+  '/companies/$cui': { href: '/companies/1590082', data: { cui: '1590082', siteUrl: SITE, seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } }, crumbs: 'Acasă > Firme > Exemplu SA' },
+  '/development/$': { href: '/development/x' },
+  '/entities/$cui': {
+    href: '/entities/4305857',
+    data: CITY_HALL,
+    crumbs: 'Acasă > Municipiul Cluj-Napoca',
+  },
+  '/entities/group/$cuis': { href: '/entities/group/4267117-4305857' },
+  '/ins/seturi/$cod': {
+    href: '/ins/seturi/POP107D',
+    data: { siteUrl: SITE, scopeKey: 'x', failed: false, tier0: { dataset: { code: 'POP107D', name_ro: 'Populația după domiciliu', name_en: 'Population by domicile', definition_ro: 'Persoanele cu domiciliul în țară.' } } },
+    crumbs: 'Statistici INS > Seturi de date INS > Populația după domiciliu',
+  },
+  '/ins/teritorii/$siruta': {
+    href: '/ins/teritorii/54975',
+    data: { siteUrl: SITE, failed: false, hub: { identity: { siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'Cluj' } } },
+    crumbs: 'Statistici INS > Cluj-Napoca',
+  },
+  '/intreprinderi-publice/$cui': { href: '/intreprinderi-publice/1590082' },
+  '/investitii-publice/judete/$countyCode': { href: '/investitii-publice/judete/CJ' },
+  '/investitii-publice/localitati/$siruta': { href: '/investitii-publice/localitati/54975' },
+  '/investitii-publice/obiective/$id': { href: '/investitii-publice/obiective/1' },
+  '/justice/cases/$code/$': { href: '/justice/cases/JudecatoriaBUFTEA/1/94/2024' },
+  '/justice/courts/$code': { href: '/justice/courts/JudecatoriaBUFTEA', crumbs: 'Justiție > Judecătoria Buftea' },
+  '/justitie/$': { href: '/justitie/x' },
+  '/legislation/acts/$actId': { href: '/legislation/acts/105735', data: { act: {}, siteUrl: SITE, seo: SEO_LAW }, crumbs: 'Acasă > Legislație > Decizia nr. 12/2020' },
+  '/legislation/acts/$actId_/text': { href: '/legislation/acts/105735/text' },
+  '/maps/datasets/$datasetId': { href: '/maps/datasets/1' },
+  '/maps/datasets/public/$publicId': { href: '/maps/datasets/public/1' },
+  '/maps/editor/$mapId': { href: '/maps/editor/1' },
+  '/maps/public/$mapId': { href: '/maps/public/73dyMJXG1FLg', data: { requestSiteUrl: SITE, head: { title: 'Harta mea', description: 'O hartă.' } } },
+  '/ngos/$cui': { href: '/ngos/30339344', data: { organization: FUNKY, statementsRead: { status: 'failed' } }, crumbs: 'ONG-uri > Funky Citizens' },
+  '/ngos/registry/$number': { href: '/ngos/registry/1471-A-2012', data: { read: { status: 'resolved', organization: { ...FUNKY, cui: null } } }, crumbs: 'ONG-uri > Funky Citizens' },
+  '/ong_/$': { href: '/ong/x' },
+  ...Object.fromEntries(['', 'alegeri', 'contact', 'initiative', 'interese', 'interventii', 'intrebari', 'portret', 'voturi'].map((tab) => [
+    `/parlament/membri/$memberId/${tab}`,
+    {
+      href: `/parlament/membri/2%3A2024%3A302${tab && `/${tab}`}`,
+      ...parliament('membri/$memberId', { kind: 'member', path: '/parlament/membri/2%3A2024%3A302', name: 'Exemplu Exemplescu', chamber: 'camera', group: 'X', county: null, term: '2024' }),
+      ...(tab === '' ? { crumbs: 'Acasă > Parlament > Parlamentari > Exemplu Exemplescu, deputat, legislatura 2024' } : {}),
+    },
+  ])),
+  ...Object.fromEntries(['', 'documente', 'etape', 'voturi'].map((tab) => [
+    `/parlament/proiecte/$billId/${tab}`,
+    {
+      href: `/parlament/proiecte/23604${tab && `/${tab}`}`,
+      ...parliament('proiecte/$billId', { kind: 'bill', path: '/parlament/proiecte/23604', number: 'PL-x 690/2026', title: 'Proiect de lege', summary: null, status: null }),
+      ...(tab === '' ? { crumbs: 'Acasă > Parlament > Proiecte > PL-x 690/2026' } : {}),
+    },
+  ])),
+  '/parlament/voturi/$chamber/$voteId': {
+    href: '/parlament/voturi/camera/cdep%3A37554',
+    ...parliament('voturi/$chamber/$voteId', { kind: 'vote', path: '/parlament/voturi/camera/cdep%3A37554', chamber: 'camera', title: 'Vot final', heldAt: '2026-12-09', outcome: 'adoptat', votesFor: 2, votesAgainst: 1, abstentions: null }),
+    crumbs: 'Acasă > Parlament > Voturi > Vot: Vot final (9 decembrie 2026)',
+  },
+  '/parlament/grupuri/$groupId': { href: '/parlament/grupuri/psd-camera', ...parliament('grupuri/$groupId', { kind: 'group', path: '/parlament/grupuri/psd-camera', name: 'PSD', chamber: 'camera', members: 86 }), crumbs: 'Parlament > Grupuri > PSD — Camera Deputaților' },
+  '/parlament/comisii/$committeeKey': {
+    href: '/parlament/comisii/cdep%3A2%3A2024%3A13',
+    ...parliament('comisii/$committeeKey', { kind: 'committee', path: '/parlament/comisii/cdep%3A2%3A2024%3A13', name: 'Comisia juridică', chamber: 'camera', legislature: '2024' }),
+    crumbs: 'Parlament > Comisii > Comisia juridică — Camera Deputaților, legislatura 2024',
+  },
+  '/parlament/agenda/$agendaKey': {
+    href: '/parlament/agenda/x',
+    ...parliament('agenda/$agendaKey', { kind: 'agenda', path: '/parlament/agenda/x', title: 'Ordinea de zi din 14 decembrie', chamber: 'camera', date: '2026-12-14', items: 3, bills: 2 }),
+    crumbs: 'Acasă > Parlament > Ordinea de zi > Ordinea de zi din 14 decembrie — Camera Deputaților',
+  },
+  '/parlament/stenograme/sedinte/$sessionKey': {
+    href: '/parlament/stenograme/sedinte/cdep%3A8734',
+    ...parliament('stenograme/sedinte/$sessionKey', { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8734', chamber: 'camera_deputatilor', date: '2024-05-14', speeches: 3, speakers: 2, transcribed: true }),
+    crumbs: 'Acasă > Parlament > Stenograme > Stenograma: Ședința Camerei Deputaților din 14 mai 2024',
+  },
+  '/parlament/stenograme/$speechKey': { href: '/parlament/stenograme/1', data: { status: 'unlisted' } },
+  '/pnrr_/judete_/$countySiruta': { href: '/pnrr/judete/127' },
+  '/pnrr_/organizatii_/$cui': { href: '/pnrr/organizatii/4270740' },
+  '/pnrr_/proiecte_/$projectKey': { href: '/pnrr/proiecte/x' },
+  '/primarie/$cui/': { href: '/primarie/4305857', data: CITY_HALL },
+  '/primarie/$cui/buget/': { href: '/primarie/4305857/buget' },
+  '/primarie/$cui/buget/calendar': { href: '/primarie/4305857/buget/calendar' },
+  '/primarie/$cui/buget/resurse': { href: '/primarie/4305857/buget/resurse' },
+  '/primarie/$cui/buget/provocari/': { href: '/primarie/4305857/buget/provocari' },
+  '/primarie/$cui/buget/provocari/$moduleSlug/': { href: '/primarie/4305857/buget/provocari/budget-basics' },
+  '/primarie/$cui/buget/provocari/$moduleSlug/$challengeSlug/$stepSlug': {
+    href: '/primarie/4305857/buget/provocari/budget-basics/understand-budget/01-what-is-the-local-budget',
+    data: { lesson: { title: { ro: 'Ce este bugetul local?', en: 'What Is the Local Budget?' }, description: { ro: 'x', en: 'x' }, module: { ro: 'Bazele bugetului local', en: 'Budget Basics' } } },
+    crumbs: 'Bazele bugetului local > Ce este bugetul local?',
+  },
+  '/procurement/categories/$code': { href: '/procurement/categories/45' },
+  '/procurement/contract-awards/$id': {
+    href: '/procurement/contract-awards/elicitatie_api_pub%3Aca%3A1%3A2',
+    data: { read: { kind: 'found', award: { title: 'Un drum', buyer: { kind: 'company', authority: true, name: 'Comuna Exemplu', code: '4305857' } } } },
+    crumbs: 'Achiziții publice > Comuna Exemplu > Un drum',
+  },
+  '/procurement/contract-awards/winners/$cui': { href: '/procurement/contract-awards/winners/1590082' },
+  '/procurement/contracts/$id': { href: '/procurement/contracts/1' },
+  '/procurement/direct-acquisitions/$id': { href: '/procurement/direct-acquisitions/137738531', data: { purchase: { title: 'Flori', authority: { name: 'Comuna Exemplu' } } }, crumbs: 'Achiziții publice > Flori' },
+  '/procurement/institutions/$cui': { href: '/procurement/institutions/4305857', data: { siteUrl: SITE, profile: { identity: { name: 'Comuna Exemplu' }, awards: { count: null }, directYears: [], awardYears: [] } }, crumbs: 'Achiziții publice > Comuna Exemplu' },
+  '/procurement/procedures/$id': { href: '/procurement/procedures/1' },
+  '/procurement/suppliers/$cui': { href: '/procurement/suppliers/1590082', data: { siteUrl: SITE, awarded: true, profile: { name: 'Exemplu SA', directYears: [], years: [] } }, crumbs: 'Achiziții publice > Exemplu SA' },
+  '/public-enterprises/$cui': { href: '/public-enterprises/1590082', data: { cui: '1590082', complete: true, seo: { cui: '1590082', name: 'Exemplu SA', authority: null, authoritySource: null, historical: false } }, crumbs: 'Întreprinderi publice > Exemplu SA' },
+  '/public-enterprises/authorities/$cui': { href: '/public-enterprises/authorities/4305857', data: { seo: { cui: '4305857', name: 'Primăria Exemplu', listed: 1, announcedOnly: 0, year: 2025 } }, crumbs: 'Întreprinderi publice > Primăria Exemplu' },
+  '/share/$code': { href: '/share/x' },
+  '/sign-in/$': { href: '/sign-in/x' },
+  '/sign-up/$': { href: '/sign-up/x' },
+  '/studies/$': { href: '/studies/x' },
+  '/studii/$slug/exploreaza': { href: '/studii/populatia-si-mobilitatea-romaniei/exploreaza' },
+  ...Object.fromEntries(([['', ''], ['demografie', 'Analiză demografică'], ['editii', 'Ediții și corecturi'], ['metodologie', 'Metodologie și surse'], ['play', 'Play'], ['sinteza', 'Sinteză vizuală']] as const).map(([page, title]) => [
+      `/studii/$slug/${page}`,
+      { href: `/studii/populatia-si-mobilitatea-romaniei${page && `/${page}`}`, crumbs: ['Studii', 'România dincolo de granițele administrative', ...(title ? [title] : [])].join(' > ') },
+    ])),
+  '/unsubscribe/$token': { href: '/unsubscribe/x' },
+}
+
+const english = (href: string) => (href.startsWith('/ro/') ? href.replace(/^\/ro\//u, '/en/') : `${href}?lang=en`)
+
+/** The routes that answer a page: not a layout above others, not a file or a feed. */
+const PAGES = ROUTES.filter((route) => {
+  const children = Object.values((route.children ?? {}) as Record<string, AnyRoute>)
+  return route.path !== undefined && !children.some((child) => child.path === '/') && !(route.options.server && !route.options.head)
+}).map((route) => {
+  const id = route.id as string
+  const fullPath = (route.fullPath as string).replace(/(.)\/$/u, '$1')
+  // A pathless layout (`/parlament/_lists`) is no part of an address.
+  return { id: id.replace('/_lists', ''), sample: SAMPLES[id.replace('/_lists', '')] ?? (fullPath.includes('$') ? undefined : { href: fullPath }) }
+})
+/** The routes of the pages a search engine may keep: what a breadcrumb may name. */
+const inSearch = new Set<string>()
+/** Each page a breadcrumb named, and the page that named it. */
+const above: { readonly of: string; readonly item: string; readonly locale: 'ro' | 'en' }[] = []
+
+describe('every route of the site', () => {
+  it('has an address to be read at', () => {
+    expect(PAGES.filter(({ sample }) => !sample).map(({ id }) => id)).toEqual([])
+    const ids = new Set(PAGES.map(({ id }) => id))
+    for (const list of [SAMPLES, NOT_SERVED, NO_PAIR, NO_CRUMBS, CANONICAL]) expect(Object.keys(list).filter((id) => !ids.has(id))).toEqual([])
+  })
+
+  it.each(PAGES.filter(({ sample }) => sample))('$id', async ({ id, sample }) => {
+    const { href, data, loader = id, crumbs } = sample!
+    for (const locale of ['ro', 'en'] as const) {
+      if (data !== undefined) read = { loader, data: typeof data === 'function' ? data(locale) : data }
+      const address = locale === 'en' ? english(href) : href
+      const page = await serverAnswer(address)
+      if (id in NOT_SERVED) {
+        expect(page.status, NOT_SERVED[id]).toBe(import.meta.env.DEV && id === '/test-error' ? 200 : 404)
+        continue
+      }
+      if (page.location !== undefined) return
+      expect(page.status, address).toBe(200)
+      if (page.robots?.some((robots) => robots.includes('noindex'))) {
+        expect(page.crumbs, `${address} is kept out of search: no breadcrumb`).toEqual([])
+        if (locale === 'ro') expect(crumbs, `${address} is kept out of search`).toBeUndefined()
+        continue
+      }
+      inSearch.add(id)
+      const path = CANONICAL[id] ?? href
+      const inRomanian = path === '/' ? SITE : `${SITE}${path}`
+      const inEnglish = NO_PAIR[id] === 'written in Romanian only' ? inRomanian : `${SITE}${english(path)}`
+      expect(page.title, address).toHaveLength(1)
+      expect(page.title![0], address).not.toBe('Transparenta.eu')
+      expect(page.description, address).toHaveLength(1)
+      expect(page.description![0], address).not.toMatch(/^Explore Romania public finance data/u)
+      expect(page.canonical, address).toEqual([locale === 'en' ? inEnglish : inRomanian])
+      if (id in NO_PAIR) expect(page.pair, NO_PAIR[id]).toEqual([])
+      else expect(page.pair, address).toEqual([`ro ${inRomanian}`, `en ${inEnglish}`, `x-default ${inRomanian}`])
+      // A page with a version for agents names it, in the language of the page.
+      const markdown = `${path === '/' ? `${SITE}/index` : inRomanian}.md${locale === 'en' ? '?lang=en' : ''}`
+      expect(page.markdown, address).toEqual(id in MARKDOWN_RENDERERS ? [markdown] : [])
+
+      const record = id.replace('/$lang', '').includes('$')
+      if (!record || id in NO_CRUMBS) {
+        expect(page.crumbs, NO_CRUMBS[id] ?? address).toEqual([])
+        continue
+      }
+      expect(page.crumbs, `${address}: one breadcrumb`).toHaveLength(1)
+      const [trail] = page.crumbs!
+      expect(trail!.map(({ position }) => position)).toEqual(trail!.map((_, index) => index + 1))
+      if (locale === 'ro') expect(trail!.map(({ name }) => name).join(' > ')).toBe(crumbs)
+      expect(trail![trail!.length - 1]!.item).toBe(page.canonical![0])
+      above.push(...trail!.slice(0, -1).map(({ item }) => ({ of: address, item, locale })))
+    }
+  })
+
+  it('names in a breadcrumb only pages that are in search, in the language of the page', () => {
+    for (const { of, item, locale } of above) {
+      const url = new URL(item)
+      expect(url.origin, of).toBe(SITE)
+      const { foundRoute } = routerFor('/').getMatchedRoutes(url.pathname)
+      expect(inSearch, `${of} names ${item}`).toContain(foundRoute?.id.replace('/_lists', ''))
+      expect(locale === 'en' ? url.searchParams.get('lang') === 'en' || url.pathname.startsWith('/en/') : url.search === '', item).toBe(true)
+    }
   })
 })
