@@ -6,6 +6,9 @@ import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead } from '@/lib/page-head'
 
+/** The years whose bulletins print the totals without their lines: the picture shows the total then, and not where 100 lei go. */
+const TOTAL_ONLY_YEARS: ReadonlySet<number> = new Set([2008, 2011, 2013])
+
 export type NationalBudgetHomeSearch = { readonly an?: number }
 
 /**
@@ -51,7 +54,10 @@ export const Route = createFileRoute('/national-budget/')({
     // page's URL says so, never by the request's language (owner, 3 Dec 2026).
     const lang = shareImageLang(match.search)
     const image = `${siteUrl}/national-budget/share-image.png?${an === undefined ? '' : `an=${an}&`}${lang ? `lang=${lang}&` : ''}iv=${SHARE_IMAGE_VERSIONS['national-budget']}`
-    const imageAlt = translator._(msg`Partea fiecărui locuitor din cheltuielile publice ale anului`)
+    const imageAlt =
+      an !== undefined && TOTAL_ONLY_YEARS.has(an)
+        ? translator._(msg`Bugetul național: cheltuielile din toate bugetele publice în ${an}`)
+        : translator._(msg`Bugetul național: pe ce se duc 100 de lei cheltuiți din toate bugetele publice`)
     return buildRouteHead({
       siteUrl,
       path: '/national-budget',

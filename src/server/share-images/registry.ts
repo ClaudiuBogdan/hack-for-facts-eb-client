@@ -1,7 +1,7 @@
 import { renderMapShare } from './templates/map'
 import type { loadMapShare } from './adapters/map'
 import { renderEntityShare, type EntityShareModel } from './templates/entity'
-import { renderNationalBudgetBalance, type NationalBudgetShareData } from './templates/national-budget'
+import { renderNationalBudgetShare, type NationalBudgetShareData } from './templates/national-budget'
 import { renderPnrrShare } from './templates/pnrr'
 import type { ShareCardId } from '../../lib/share-cards'
 import { SHARE_IMAGE_VERSIONS } from '../../lib/share-image-version'
@@ -37,9 +37,9 @@ export const templates = {
     complete: (data: EntityShareModel) => data.complete,
   },
   'national-budget': {
-    id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetBalance, fallback: sectionCard('general'),
+    id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetShare, fallback: sectionCard('general'),
     load: async (input: Parameters<typeof loadNationalBudgetCard>[0]) => (await import('./adapters/national-budget')).loadNationalBudgetCard(input),
-    // Drawn without its lines or GDP share (a read failed or ran out of time): served uncached, read again next time.
+    // Drawn without its lines (a read failed or ran out of time): served uncached, read again next time.
     complete: (data: NationalBudgetShareData) => data.complete,
   },
   pnrr: {

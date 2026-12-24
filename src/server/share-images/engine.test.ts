@@ -11,12 +11,13 @@ import { ShareWorkerPool, type Drawing } from './pool'
 import { TALK } from './pool.fixture'
 import * as renderer from './render'
 import { renderEntityShare, type EntityShareModel } from './templates/entity'
+import type { NationalBudgetShareData } from './templates/national-budget'
 import { readPlaces } from './templates/kit/places'
 import { ShareImageService } from './service'
 import type { RenderMessage } from './worker'
 
 const request = new Request('https://example.test/national-budget/share-image.png')
-const data = { complete: true, period: '2025', spending: '12 lei', spendingNote: 'pe locuitor', revenue: null, balance: null, interest: null, uses: [] }
+const data: NationalBudgetShareData = { complete: true, source: 'Test', who: 'Exemplu', name: 'Bugetul național', figure: '12', unit: 'lei', line: 'cheltuiți în 2025', hundred: null }
 const template = { id: 'national-budget' as const, version: 1, render: templates['national-budget'].render, load: async () => data }
 const base = { request, params: {}, locale: 'ro' as const, seconds: 60, template }
 const message = { id: template.id, data, locale: base.locale }
@@ -39,7 +40,7 @@ describe('privacy before rasterisation', () => {
 
   it('refuses long rendered numbers for every registered family in a real drawing process', async () => {
     const models: Record<keyof typeof templates, RenderMessage['data']> = {
-      'national-budget': { ...data, spendingNote: withheld },
+      'national-budget': { ...data, line: withheld },
       entity: { ...office, name: withheld },
       pnrr: { section: 'PNRR', period: '2026', source: 'Test', title: 'Test', subtitle: withheld, headline: { value: '1 EUR', label: 'Test' }, figures: [] },
       company: { section: 'Firme', period: '2025', source: 'ANAF', title: withheld, headline: { value: '1 leu', label: 'Test' }, figures: [] },
