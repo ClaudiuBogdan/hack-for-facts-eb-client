@@ -33,6 +33,13 @@ describe('discovery files', () => {
     expect(intro).toContain('https://transparenta.eu/terms')
   })
 
+  it('names no PNRR project or beneficiary: record pages are kept out of search', () => {
+    expect(Object.keys(MARKDOWN_RENDERERS).filter((route) => route.startsWith('/pnrr'))).toEqual([])
+    const files = readdirSync(PUBLIC, { recursive: true, encoding: 'utf8' }).filter((name) => /^(?:ai\/|\.well-known\/|sitemap)|^[^/]+\.(?:md|txt|xml)$/u.test(name) && /\.(?:json|md|txt|xml)$/u.test(name))
+    expect(files).toEqual(expect.arrayContaining(['llms.txt', 'api-guide.md', 'robots.txt', 'sitemap-sections.xml', 'ai/index.json']))
+    for (const name of files) expect(readFileSync(path.join(PUBLIC, name), 'utf8'), name).not.toMatch(/\/pnrr\/(?:proiecte|organizatii)/u)
+  })
+
   it('documents institution redirects and the budget explorer fallback', () => {
     const guide = readFileSync(path.join(PUBLIC, 'api-guide.md'), 'utf8')
     expect(guide).toContain('`percent_gdp` links redirect to `total`')
