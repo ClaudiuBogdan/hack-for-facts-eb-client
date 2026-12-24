@@ -59,6 +59,7 @@ export const Route = createFileRoute('/pnrr')({
       facts: loaderData?.head ?? null,
       locale,
       translator: translatorFor(locale, '/pnrr'),
+      siteUrl: match.context.siteUrl,
       imageLang: shareImageLang(match.search),
       search: match.search as Partial<PnrrSearchState>,
     })

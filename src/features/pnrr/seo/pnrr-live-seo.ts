@@ -3,19 +3,13 @@ import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
 import type { SupportedLocale } from "@/lib/i18n";
-import { serializeForInlineScript } from "@/lib/inline-script-json";
+import { buildRouteHead, localizedPageUrl } from "@/lib/page-head";
 import type { PnrrLiveHeadFacts } from "../lib/pnrr-live-route-loader";
 import type { PnrrSearchState } from "@/schemas/pnrr";
 import { normalizePnrrSeoSnapshotSearch } from "./pnrr-seo";
 
 const PNRR_ROUTE_PATH = "/pnrr";
 const PNRR_SHARE_IMAGE_PATH = "/pnrr/share-image.png";
-const PNRR_SOCIAL_IMAGE_WIDTH = "1200";
-const PNRR_SOCIAL_IMAGE_HEIGHT = "630";
-const PNRR_OG_LOCALE: Readonly<Record<SupportedLocale, string>> = {
-  ro: "ro_RO",
-  en: "en_US",
-};
 
 /**
  * The share card's address for a release. The versioned URL lets crawlers and
@@ -58,7 +52,7 @@ export function buildPnrrLiveRouteHead({
   /** The page's search: the card states the unfiltered overview, so only that page names it (final review, #2). */
   readonly search?: Partial<PnrrSearchState>;
 }) {
-  const canonical = `${siteUrl}${PNRR_ROUTE_PATH}`;
+  const canonical = localizedPageUrl({ siteUrl, path: PNRR_ROUTE_PATH, locale });
   const title = translator._(
     msg`PNRR - National Recovery and Resilience Plan | Transparenta.eu`,
   );
@@ -114,44 +108,16 @@ export function buildPnrrLiveRouteHead({
     about: dataset,
   };
 
-  const imageMeta = image
-    ? [
-        { property: "og:image", content: image },
-        { property: "og:image:width", content: PNRR_SOCIAL_IMAGE_WIDTH },
-        { property: "og:image:height", content: PNRR_SOCIAL_IMAGE_HEIGHT },
-        { property: "og:image:alt", content: imageAlt },
-        { name: "twitter:image", content: image },
-        { name: "twitter:image:alt", content: imageAlt },
-      ]
-    : [];
-
-  return {
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { name: "robots", content: "index,follow" },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "Transparenta.eu" },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:url", content: canonical },
-      { property: "og:locale", content: PNRR_OG_LOCALE[locale] },
-      ...imageMeta,
-      // Without a card of its own the page shows the site's (`__root.tsx`), as large.
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: title },
-      { name: "twitter:description", content: description },
-    ],
-    links: [{ rel: "canonical", href: canonical }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: serializeForInlineScript(dataset),
-      },
-      {
-        type: "application/ld+json",
-        children: serializeForInlineScript(webPage),
-      },
-    ],
-  };
+  // A view of the dashboard is the same page: every address of it names the bare one, in its language.
+  return buildRouteHead({
+    siteUrl,
+    path: PNRR_ROUTE_PATH,
+    locale,
+    title,
+    description,
+    indexable: true,
+    // Without a card of its own the page shows the site's (`__root.tsx`).
+    ...(image ? { image: { url: image, alt: imageAlt, width: 1200, height: 630 } } : {}),
+    jsonLd: [dataset, webPage],
+  });
 }
