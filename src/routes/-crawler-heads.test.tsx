@@ -481,6 +481,14 @@ const NO_CRUMBS: Readonly<Record<string, string>> = {
   '/$lang/learning/$pathId/': 'the hub above it is kept out of search',
 }
 
+/** Kept out of search and still naming an address, its own: any other such page names none. */
+const NAMES_ITSELF: Readonly<Record<string, string>> = {
+  '/cookies': 'the way back in its address is no page of its own',
+  '/entities/group/': 'its draft is in the address (owner, 5 December 2026)',
+  '/entities/group/$cuis': 'one address per group (owner, 5 December 2026)',
+  '/justice/cases/$code/$': 'GSC-001 T21',
+}
+
 /** The page another page names as its canonical. */
 const CANONICAL: Readonly<Record<string, string>> = { '/entity-analytics': '/public-institutions' }
 
@@ -687,7 +695,7 @@ describe('every route of the site', () => {
   it('has an address to be read at', () => {
     expect(PAGES.filter(({ sample }) => !sample).map(({ id }) => id)).toEqual([])
     const ids = new Set(PAGES.map(({ id }) => id))
-    for (const list of [SAMPLES, NOT_SERVED, NO_PAIR, NO_CRUMBS, CANONICAL, REDIRECTS]) expect(Object.keys(list).filter((id) => !ids.has(id))).toEqual([])
+    for (const list of [SAMPLES, NOT_SERVED, NO_PAIR, NO_CRUMBS, NAMES_ITSELF, CANONICAL, REDIRECTS]) expect(Object.keys(list).filter((id) => !ids.has(id))).toEqual([])
     expect(IN_SEARCH.filter((id) => !ids.has(id))).toEqual([])
   })
 
@@ -727,7 +735,8 @@ describe('every route of the site', () => {
       const kept = IN_SEARCH.includes(id) && !(locale === 'en' && NO_PAIR[id] === ROMANIAN_STUDY)
       expect(page.robots, `${address}: a page in search stands in IN_SEARCH, in both languages`).toEqual([kept ? 'index,follow' : expect.stringMatching(/^noindex/u)])
       if (!kept) {
-        expect(page.crumbs, `${address} is kept out of search: no breadcrumb`).toEqual([])
+        expect({ crumbs: page.crumbs, pair: page.pair, markdown: page.markdown }, `${address} is kept out of search: no breadcrumb, no other address`).toEqual({ crumbs: [], pair: [], markdown: [] })
+        expect(page.canonical, address).toHaveLength(id in NAMES_ITSELF ? 1 : 0)
         if (locale === 'ro') expect(crumbs, `${address} is kept out of search`).toBeUndefined()
         continue
       }

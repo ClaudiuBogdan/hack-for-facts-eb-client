@@ -278,6 +278,7 @@ export function buildCampaignRouteHead(params: {
   readonly siteUrl?: string
 }) {
   const metadata = buildCampaignSeoMetadata(params)
+  const indexed = metadata.robots === 'index,follow'
   const ogLocale = params.locale === 'en' ? 'en_US' : 'ro_RO'
 
   return {
@@ -285,11 +286,10 @@ export function buildCampaignRouteHead(params: {
       { title: metadata.title },
       { name: 'description', content: metadata.description },
       { name: 'robots', content: metadata.robots },
-      { name: 'canonical', content: metadata.canonicalUrl },
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: metadata.title },
       { property: 'og:description', content: metadata.description },
-      { property: 'og:url', content: metadata.canonicalUrl },
+      ...(indexed ? [{ property: 'og:url', content: metadata.canonicalUrl }] : []),
       { property: 'og:locale', content: ogLocale },
       { property: 'og:image', content: metadata.image.url },
       { property: 'og:image:width', content: String(metadata.image.width) },
@@ -301,12 +301,15 @@ export function buildCampaignRouteHead(params: {
       { name: 'twitter:image', content: metadata.image.url },
       { name: 'twitter:image:alt', content: metadata.image.alt },
     ],
-    links: [
-      { rel: 'canonical', href: metadata.canonicalUrl },
-      { rel: 'alternate', hrefLang: 'ro', href: metadata.alternateUrls.ro },
-      { rel: 'alternate', hrefLang: 'en', href: metadata.alternateUrls.en },
-      { rel: 'alternate', hrefLang: 'x-default', href: metadata.alternateUrls.xDefault },
-    ],
+    // A page kept out of search names no address, as `buildRouteHead` has it.
+    links: indexed
+      ? [
+          { rel: 'canonical', href: metadata.canonicalUrl },
+          { rel: 'alternate', hrefLang: 'ro', href: metadata.alternateUrls.ro },
+          { rel: 'alternate', hrefLang: 'en', href: metadata.alternateUrls.en },
+          { rel: 'alternate', hrefLang: 'x-default', href: metadata.alternateUrls.xDefault },
+        ]
+      : [],
     scripts: metadata.jsonLd.map((item) => ({
       type: 'application/ld+json',
       children: serializeForInlineScript(item),
