@@ -38,6 +38,11 @@ For [municipal comparisons](https://transparenta.eu/.well-known/agent-skills/com
 - [Parameter schema](https://transparenta.eu/ai/budget-explorer-parameters.json)
 - The explorer's figures are read in the browser. `/national-budget` has its figures in the server's answer.
 
+## Budget codes
+
+- `/classifications/functional` and `/classifications/economic` list the codes of public budgets: the [functional ones](https://transparenta.eu/classifications/functional) say where revenue comes from and what spending is for, the [economic ones](https://transparenta.eu/classifications/economic) what the money is spent on.
+- One code is `/classifications/functional/{code}` or `/classifications/economic/{code}`, with its name and its subcategories: for example [65, Education](https://transparenta.eu/classifications/functional/65) and [10, Personnel expenses](https://transparenta.eu/classifications/economic/10).
+
 ## Procurement
 
 Open `/procurement/analytics` with `dupa=inregistrari` for the records list. The server's answer holds the first 25 records. An award or a direct purchase links to its own page.
@@ -79,6 +84,13 @@ What the amounts mean:
 ## Parliamentary records
 
 Follow a [bill](https://transparenta.eu/parlament/proiecte/21971) to its [votes](https://transparenta.eu/parlament/proiecte/21971/voturi), then follow the chamber and vote ID in the [record link](https://transparenta.eu/parlament/voturi/camera/cdep%3A37078). These are HTML pages. Read the subject before treating a vote as the final decision.
+
+- Search by number or by words with `q`: [bill 555/2025](https://transparenta.eu/parlament/proiecte?q=555%2F2025) and [its votes](https://transparenta.eu/parlament/voturi?q=555%2F2025). The server's answer holds the first page of results. A bill's own address has the site's number, not the bill's.
+
+## Elections
+
+- A place is `/alegeri/loc/{siruta}`, by its SIRUTA code, for example [Cluj-Napoca](https://transparenta.eu/alegeri/loc/54975). The server's answer gives each ballot's link and, where this is known, who received the most votes in that place, with the day and the round. The first of a first round is not yet elected, and the first list of a council need not have a majority.
+- A contest is `/alegeri/contest/{contestKey}`, with the votes of everyone who stood, for example [mayor of Cluj-Napoca, 9 June 2024](https://transparenta.eu/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975).
 
 ## Browser tools
 
