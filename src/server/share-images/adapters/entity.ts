@@ -155,6 +155,7 @@ const TEXT = {
       sector: (name: string) => `București, ${name.toLocaleLowerCase('ro-RO')}`,
       county: (_: string, county: string) => `Județul ${county}`,
     },
+    central: { ministry: 'Minister', ministryWhole: 'Minister, cu instituțiile subordonate', agency: 'Agenție', institution: 'Instituție publică' },
     rest: 'restul',
   },
   en: {
@@ -183,6 +184,7 @@ const TEXT = {
       sector: (name: string) => `Bucharest, ${name.toLocaleLowerCase('en-US')}`,
       county: (_: string, county: string) => `${county} County`,
     },
+    central: { ministry: 'Ministry', ministryWhole: 'Ministry, with subordinate institutions', agency: 'Agency', institution: 'Public institution' },
     rest: 'the rest',
   },
 } as const
@@ -274,9 +276,19 @@ function territoryOf({ uat }: EntityShareSnapshotData, locale: ShareLocale) {
 }
 
 /**
+ * What a central institution is, by its name; of a ministry whose main report is shown, also that the sum holds what the institutions under it
+ * spent, which no other central one's record says. Undefined for the ministry's „acțiuni generale", an account of the state's and no institution.
+ */
+function centralKind({ name, default_report_type: report }: EntityShareSnapshotData): keyof (typeof TEXT)['ro']['central'] | undefined {
+  if (/\bac[tțţ]iuni generale\b/iu.test(name)) return undefined
+  if (/^ministerul (?!public\b)/iu.test(name)) return report === 'PRINCIPAL_AGGREGATED' ? 'ministryWhole' : 'ministry'
+  return /^agen[tțţ]ia /iu.test(name) ? 'agency' : 'institution'
+}
+
+/**
  * Who the card is about. A town hall or county council, by the rule of the page's population (`is_territorial_executive`), is
  * named by its place, with its shape; communes and towns often share a name, so they carry their county. Any other institution
- * keeps its own name, and the line above it says where it is, but for those of the whole country.
+ * keeps its own name, and the line above it says where it is; of those of the whole country, what they are.
  */
 function subjectOf(entity: EntityShareSnapshotData, locale: ShareLocale): Pick<EntityShareModel, 'who' | 'name' | 'place'> {
   const territory = territoryOf(entity, locale)
@@ -285,8 +297,10 @@ function subjectOf(entity: EntityShareSnapshotData, locale: ShareLocale): Pick<E
     const { kind, county, name, code } = territory
     return { who: TEXT[locale].hall[kind](county), name, place: { level: kind === 'county' ? 'county' : 'locality', code: String(code) } }
   }
-  const seat = territory && entity.entity_type !== 'central_authority' ? TEXT[locale].seat[territory.kind](territory.name, territory.county) : null
-  return { ...(seat ? { who: seat } : {}), name: institutionName(entity.name, locale) }
+  const central = entity.entity_type === 'central_authority'
+  const kind = central ? centralKind(entity) : undefined
+  const who = kind ? TEXT[locale].central[kind] : territory && !central ? TEXT[locale].seat[territory.kind](territory.name, territory.county) : null
+  return { ...(who ? { who } : {}), name: institutionName(entity.name, locale) }
 }
 
 type ChapterAmount = Awaited<ReturnType<typeof fetchSpendingByChapter>>['chapters'][number]

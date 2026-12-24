@@ -1146,6 +1146,51 @@ Append-only. Newest first. Each entry: date · decision · why.
   `templates/{ins-dataset,kit/series}.tsx`.
   *Why:* INS's names are long and its sets have up to eight axes: a card made from any
   of them by rule named a part as the whole, or drew a new way of counting as a fall.
+- **2026-12-24 — Above a share card's name stands what the name does not tell.** Over
+  „PNRR" that it is the recovery plan and the EU's money; its source is the ministry's
+  address, for the short name says little and the full one has no room. Over a ministry
+  that the sum holds the institutions under it, where its main report is shown; over any
+  other central institution what it is („Agenție", „Instituție publică"). An account of
+  the state's that the register lists among them has no such line. Code:
+  `src/server/share-images/adapters/{entity,pnrr}.ts`.
+  *Why:* a reader who knew nothing of the site could not tell what the four letters
+  were, nor whether the money was the ministry's own.
+- **2026-12-24 — A final vote's share card draws the hall, a bill's its way; and where
+  the steps, the title and the count do not tell one story, the section's card comes.**
+  Both open with what the bill is about, in the words of its own title without those
+  every title begins with, at the fullest length that fits. An article is left out only
+  where its act is changed: to repeal an article is not to repeal the act; and never
+  where the words between hold another verb or another act. An ordinance keeps its
+  official name, and is approved or rejected by the text that was adopted, which may say
+  the other thing than the title; where the Chamber's record is silent its committees
+  are the witness, if they asked for the approval in the ninety days before. The vote: a
+  bar as wide as the hall, those for at the left and those against at the right, in
+  tones of one colour; the larger side carries every count in words („205 pentru", „29
+  împotrivă, 1 abținere"), so a crop to the centre square loses none, and a zero is left
+  out where there are others. An outcome stands over it only where the page states one
+  („Respins"). Without the chamber's record more than half of all seats must be for; a
+  change of the Constitution always needs the record. The bill: where it is now or how
+  it ended, and three steps, the first chamber, the deciding one, the law, in the order
+  they happened; the step it is at has a dashed frame, as an unfinished year has. A law
+  that came back, asked by the President or challenged at the Constitutional Court, has
+  its chambers by name and no more: of a second round the source writes the decisions
+  in words, late, or not at all. A chamber that let its term pass is „fără vot" on the
+  day the term ran out. Two chambers that wanted opposite things of an ordinance say
+  what: „aprobare", „respingere"; that a text changed on the way is left out. A law is
+  about the title that was adopted, where the record gives it whole; a small figure
+  the source prints as a plain one („art. 29 1") names no article. A bill the Chamber
+  handed to the Senate is „Trimis la Senat", with no word of what came of it: the Senate
+  takes it up under another number. Without a step in twelve months the card says when
+  the last one was, for an old status reads like news; and of a bill on its way whose
+  record was read more than thirty days ago, on which day („la 17 iun. 2026: în
+  comisii"). A final vote later than the last step: the section's card, unless the bill
+  has a law's number. No forecast,
+  no initiator, no group and no party colour. Code:
+  `src/server/share-images/{adapters,templates}/{vote,bill}.*`,
+  `adapters/{bill-steps,bill-subject}.ts`.
+  *Why:* compared with the records of 6,060 bills and 5,632 votes, the title alone said
+  „aprobarea" over 86 laws that rejected the ordinance, and a count alone is wrong for
+  laws that need more than half of all seats. A card that is missing costs nothing.
 - **2026-12-24 — The national budget, the PNRR and a company have a share card each,
   for one question a reader would ask.** Budget: „of 100 lei, how many go on what?" The
   parts are the page's own whole lei, and the bar takes the height of the figure; the

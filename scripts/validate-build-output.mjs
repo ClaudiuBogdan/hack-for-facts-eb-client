@@ -206,6 +206,27 @@ for (const { css } of inlineStylesheets) {
   }
 }
 
+// The page server has no server functions: pages read the API, and an endpoint of
+// our own is a route (`src/routes`). The framework writes them into one table in
+// the server bundle, so an entry there is a new public endpoint and needs a
+// decision first. If the table is ever written another way, this check fails
+// rather than passing without having looked at it.
+const serverFunctionTables = serverJavaScriptFiles
+  .filter((file) => readFileSync(file, "utf8").includes("function getServerFnById("))
+  .map((file) => ({
+    file,
+    empty: /\bmanifest(?:\$\d+)? = \{\s*\};?\s*(?:async )?function getServerFnById\(/.test(readFileSync(file, "utf8")),
+  }));
+if (serverFunctionTables.length === 0) {
+  fail("The server bundle holds no table of server functions; see how the framework writes it now and update this check.");
+}
+for (const { file, empty } of serverFunctionTables) {
+  if (!empty) {
+    fail(`${file}: the table of server functions is not empty. Use a route instead, or ask for a decision first.`);
+  }
+}
+
 console.log(`Validated ${outputJavaScriptFiles.length} JavaScript files in ${outputDir}`);
 console.log(`Checked ${inlineStylesheets.length} inlined stylesheet(s) against the emitted CSS`);
 console.log(`Checked ${scannedFiles.length} files for /development leakage`);
+console.log(`Checked ${serverFunctionTables.length} table(s) of server functions: empty`);

@@ -69,6 +69,30 @@ msgstr " and "
 #~ msgid "— forma consolidată, în vigoare, a fiecărui act;"
 #~ msgstr "— the consolidated form in force of each act;"
 
+#: src/components/classification-explorer/ClassificationShortText.tsx:59
+msgid "Cod din clasificația economică a bugetelor publice."
+msgstr "A code of the economic classification of public budgets."
+
+#: src/components/classification-explorer/ClassificationShortText.tsx:61
+msgid "Cod din clasificația funcțională a bugetelor publice, la cheltuieli."
+msgstr "A code of the functional classification of public budgets, on the expenditure side."
+
+#: src/components/classification-explorer/ClassificationShortText.tsx:60
+msgid "Cod din clasificația funcțională a bugetelor publice, la venituri."
+msgstr "A code of the functional classification of public budgets, on the revenue side."
+
+#: src/components/classification-explorer/ClassificationShortText.tsx:74
+msgid "Cuprinde {count, plural, few {# coduri} other {# de coduri}}. Primele sunt:"
+msgstr "It contains {count, plural, one {# code} other {# codes}}. The first ones are:"
+
+#: src/components/classification-explorer/ClassificationShortText.tsx:72
+msgid "Cuprinde:"
+msgstr "It contains:"
+
+#: src/components/classification-explorer/ClassificationShortText.tsx:43
+msgid "Face parte din <0/>."
+msgstr "It belongs to <0/>."
+
 #: src/features/elections/analytics/components/partide-charts.tsx:249
 msgid "— mandate"
 msgstr "— seats"
@@ -7586,6 +7610,7 @@ msgstr "This purchase is not available yet"
 msgid "achiziție directă"
 msgstr "direct purchase"
 
+#: src/features/private-companies/agent/company-markdown.ts:251
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:112
 #: src/routes/procurement/direct-acquisitions/$id.tsx:102
 #: src/routes/procurement/direct-acquisitions/$id.tsx:136
@@ -41755,7 +41780,6 @@ msgstr "Loading your datasets..."
 msgid "Loading your series"
 msgstr "Loading your series"
 
-#: src/components/classification-explorer/ClassificationDescription.tsx:23
 #: src/components/entities/FloatingEntitySearch.tsx:133
 #: src/routes/alerts/$alertId/index.lazy.tsx:138
 #: src/routes/alerts/new.lazy.tsx:99
@@ -44079,11 +44103,6 @@ msgstr "Missing content id"
 msgid "Missing data"
 msgstr "Missing data"
 
-#: src/components/classification-explorer/ClassificationDescription.tsx:30
-#: src/components/classification-explorer/ClassificationDescription.tsx:39
-msgid "Missing description"
-msgstr "Missing description"
-
 #: src/features/learning/hooks/use-learning-progress.tsx:1909
 msgid "Missing path id"
 msgstr "Missing path id"
@@ -44098,7 +44117,6 @@ msgstr "Missing required siruta_code and group CSV headers."
 
 #: src/components/classification-explorer/ClassificationChildren.tsx:46
 #: src/components/classification-explorer/ClassificationGrid.tsx:99
-#: src/components/classification-explorer/ClassificationInfo.tsx:66
 #: src/components/classification-explorer/ClassificationSiblings.tsx:51
 msgid "Missing title"
 msgstr "Missing title"
@@ -66418,6 +66436,10 @@ msgstr "Title (A–Z)"
 msgid "Titlu (Z–A)"
 msgstr "Title (Z–A)"
 
+#: src/components/data-trust/withheld-title-text.ts:4
+msgid "Titlu neafișat"
+msgstr "Title not shown"
+
 #. A budget title (economic) code in a value’s evidence
 #: src/features/national-budget/analytics/components/analytics-law.tsx:59
 msgid "titlu {title}"
@@ -66456,6 +66478,10 @@ msgstr "Spending title"
 #: src/features/procurement/lib/direct-purchase-value-text.ts:114
 msgid "Titlul de mai sus e categoria achiziției."
 msgstr "The title above is the purchase's category."
+
+#: src/components/data-trust/withheld-title-text.ts:7
+msgid "Titlul nu este afișat, deoarece poate conține numele unei persoane."
+msgstr "The title is not shown because it may contain a person's name."
 
 #: src/features/procurement/components/contract/contract-head.tsx:160
 msgid "Titlul procedurii: SEAP nu dă contractului un titlu al lui."

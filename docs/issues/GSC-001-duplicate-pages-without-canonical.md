@@ -122,10 +122,11 @@ Not checked live: `/studii/**` and `/investitii-publice/**` answer 404 on prod (
   pages). `staticData.title`, a `.lazy.tsx` head or a browser-only read is not a head for crawlers.
 - A view of the same content keeps the base canonical; a different view is `noindex,follow` and names none.
 - Two records never share a title: put what tells them apart (number, year, legislature, place) in it.
-- A record page the server could not name is a 503 (`markRecordUnread`), never a 200 named by its address and never
-  `noindex`; the built-server check (`check-built-page-cache-headers.mjs`) asks it of every record route.
-- `noindex` says what a page is, never that a read failed: a page still named keeps its robots line. The one
-  exception is an act without its access signal.
+- A record the server could not name returns 503 (`markRecordUnread`). Keep the generic head and avoid adding
+  `noindex` just because the read failed. Single direct purchases also require a positive decision under
+  [PROC-007](PROC-007-purchase-records-out-of-search.md), so their 503 keeps the exclusion.
+- A named page keeps its robots line unless required evidence is missing. This includes an act without its access
+  signal and a direct purchase without clearance for all the records shown.
 - A read the page can do without goes through `sideRead`. Which failed read may take a page down, and why, is the list in
   `scripts/lib/record-heads.mjs`; the built-server check fails any other. It needs an API that answers: GitHub's machines
   are refused, and there it says "NOT CHECKED". Run it on a build from a machine the API answers before a release that

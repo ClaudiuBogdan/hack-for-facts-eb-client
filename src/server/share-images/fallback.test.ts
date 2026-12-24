@@ -59,7 +59,7 @@ describe('the section card each kind falls back to', () => {
     const { templates } = await vi.importActual<typeof import('./registry')>('./registry')
     const sections = Object.fromEntries(Object.entries(templates).map(([id, { fallback }]) => [id, /share\/(.+)-ro\.png$/u.exec(fallback.ro)?.[1]]))
     expect(sections).toEqual({
-      map: 'general', company: 'companies', entity: 'institutions', 'national-budget': 'general', pnrr: 'general', 'legal-act': 'legislation', 'ins-dataset': 'ins', 'ins-place': 'ins',
+      map: 'general', company: 'companies', entity: 'institutions', 'national-budget': 'general', pnrr: 'general', 'legal-act': 'legislation', 'ins-dataset': 'ins', 'ins-place': 'ins', vote: 'parliament', bill: 'parliament',
     })
     for (const { fallback } of Object.values(templates)) {
       expect(fallback.en).toBe(fallback.ro.replace('-ro.png', '-en.png'))

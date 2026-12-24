@@ -56,7 +56,7 @@ describe("buildPnrrLiveRouteHead", () => {
     });
 
     expect(metaContent(head, "og:image")).toBe(
-      `${SITE}/pnrr/share-image.png?release=pnrr-release-v1%3Amipe-20261015T000000Z&iv=3`,
+      `${SITE}/pnrr/share-image.png?release=pnrr-release-v1%3Amipe-20261015T000000Z&iv=4`,
     );
     expect(metaContent(head, "twitter:card")).toBe("summary_large_image");
     expect(metaContent(head, "og:locale")).toBe("ro_RO");
@@ -73,7 +73,7 @@ describe("buildPnrrLiveRouteHead", () => {
     const image = (imageLang?: "en") => new URL(metaContent(buildPnrrLiveRouteHead({ facts, locale: "en", translator, siteUrl: SITE, imageLang }), "og:image") ?? "");
     expect(image().searchParams.has("lang")).toBe(false);
     expect(image("en").searchParams.get("lang")).toBe("en");
-    expect(image("en").searchParams.get("iv")).toBe("3");
+    expect(image("en").searchParams.get("iv")).toBe("4");
   });
 
   it("names the share card only on the unfiltered overview, whose figures it shows (final review, #2)", () => {
@@ -95,7 +95,7 @@ describe("buildPnrrLiveRouteHead", () => {
 
     // The picture reads the active release when it is fetched, and is the site's own under an abstained one.
     expect(metaContent(head, "og:image")).toBe(
-      `${SITE}/pnrr/share-image.png?iv=3`,
+      `${SITE}/pnrr/share-image.png?iv=4`,
     );
     expect(metaContent(head, "twitter:card")).toBe("summary_large_image");
     expect(metaContent(head, "og:locale")).toBe("en_US");

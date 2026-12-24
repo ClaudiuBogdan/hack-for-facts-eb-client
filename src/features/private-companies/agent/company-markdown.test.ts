@@ -15,6 +15,9 @@ import { awardsLede, recordsWindow, statusText } from '../lib/company-profile-te
 import { buildCompanySeoSnapshot } from '../seo/company-seo-snapshot'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
 
+// Exercise the planned rollout even while the deployed switch remains off.
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({ PURCHASE_RECORDS_IN_SEARCH: true }))
+
 /**
  * `/companies/$cui` for agents (contract C8; companies-profile-plan §2): written from the loader's profile, no React
  * render, only what the page prints (C13), the statements year by year with their gaps, public money with PNRR
@@ -206,13 +209,35 @@ describe('the payers (markdown only, Q1)', () => {
     expect(markdown).toMatch(/PRIMARIA \\<X\\>/u)
   })
 
+  it.each([
+    ['direct_acquisition', 'Achiziție directă', '/procurement/direct-acquisitions/12345'],
+    ['contract', 'Obiectul înregistrării', '/procurement/contract-awards/12345'],
+  ] as const)('uses the public label for %s when individual pages can enter search', (grain, named, path) => {
+    const row = { id: '12345', grain, date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A' }, title: 'Obiectul înregistrării', valueRon: 1_000, framework: false }
+    const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
+    const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
+    const line = render({ payers: { status: 'ok', read, directWithheld: false } }).split('\n').find((text) => text.includes(path)) ?? ''
+    expect(line).toContain(`[${named}](${SITE}${path})`)
+    // The day, the buyer and the value stand as before.
+    expect(line).toMatch(/2025-03-01 \| PRIMARIA A \|/u)
+    if (grain === 'direct_acquisition') {
+      expect(line).not.toContain('Obiectul înregistrării')
+      const en = renderCompanyMarkdown({
+        loaderData: loaderData(), head: HEAD, locale: 'en', siteUrl: SITE, search: '', now: NOW,
+        extras: { payers: { status: 'ok', read, directWithheld: false } },
+      })
+      expect(en).not.toContain('Obiectul înregistrării')
+      expect(en).toContain(`[[en] Achiziție directă](${SITE}${path}?lang=en)`)
+    }
+  })
+
   it('escapes a pipe in a table cell once, so the row keeps its columns (GFM reads `\\\\|` as a break)', () => {
-    const row = { id: '12345', grain: 'direct_acquisition', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
+    const row = { id: '12345', grain: 'contract', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
     const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
     const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
     const markdown = render({ payers: { status: 'ok', read, directWithheld: false } })
     const line = markdown.split('\n').find((text) => text.includes('etapa 2')) ?? ''
-    expect(line).toContain('](' + SITE + '/procurement/direct-acquisitions/12345)')
+    expect(line).toContain('](' + SITE + '/procurement/contract-awards/12345)')
     expect(line).toContain('Reparații \\| etapa 2')
     expect(line).toContain('PRIMARIA A \\| B')
     expect(markdown).not.toContain('\\\\|')

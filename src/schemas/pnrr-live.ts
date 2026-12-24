@@ -163,6 +163,8 @@ export const pnrrProjectSchema = z.object({
   commitmentBusinessId: z.string().nullable(),
   contractNumber: z.string().nullable(),
   contractTitle: z.string().nullable(),
+  /** "privacy" beside a title the API withholds; missing until the API serves it (`features/pnrr/lib/title-flag.ts`). */
+  contractTitleWithheld: z.string().nullish(),
   beneficiaryCui: z.string().nullable(),
   beneficiaryName: z.string().nullable(),
   beneficiaryType: z.string().nullable(),
@@ -472,6 +474,7 @@ export const pnrrDashboardObservationSchema = pnrrProjectSchema.pick({
   snapshotDate: true,
   commitmentBusinessId: true,
   contractTitle: true,
+  contractTitleWithheld: true,
   beneficiaryName: true,
   beneficiaryCui: true,
   countyName: true,

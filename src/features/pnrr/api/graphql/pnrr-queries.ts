@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PNRR_TITLE_FIELDS } from "../../lib/withheld-title";
 import {
   pnrrCapabilitySchema,
   pnrrCatalogResourceConnectionSchema,
@@ -48,7 +49,7 @@ const COMMITMENT_FIELDS = /* GraphQL */ `
 const PROJECT_FIELDS = /* GraphQL */ `
   projectKey projectKeyVersion sourceObservationId
   snapshotId snapshotDate endpointName itemKey
-  commitmentBusinessId contractNumber contractTitle
+  commitmentBusinessId contractNumber ${PNRR_TITLE_FIELDS}
   beneficiaryCui beneficiaryName beneficiaryType
   componentCode measureCode submeasureCode
   responsibleInstitutionCode responsibleInstitutionName financingSource

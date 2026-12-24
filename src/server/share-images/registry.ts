@@ -17,6 +17,10 @@ import { renderInsDatasetShare, type InsDatasetShareData } from './templates/ins
 import type { loadInsDatasetShare } from './adapters/ins-dataset'
 import { renderInsPlaceShare, type InsPlaceShareData } from './templates/ins-place'
 import type { loadInsPlaceShare } from './adapters/ins-place'
+import { renderVoteShare } from './templates/vote'
+import type { loadVoteShare } from './adapters/vote'
+import { renderBillShare } from './templates/bill'
+import type { loadBillShare } from './adapters/bill'
 
 /** The ready-made card of the section a kind of page stands in (`yarn share:cards`): what is shown when it has none to give. */
 const sectionCard = (card: ShareCardId): ShareImageFallback => ({ ro: `assets/images/share/${card}-ro.png`, en: `assets/images/share/${card}-en.png` })
@@ -64,6 +68,15 @@ export const templates = {
     load: async (input: Parameters<typeof loadInsPlaceShare>[0]) => (await import('./adapters/ins-place')).loadInsPlaceShare(input),
     // Drawn without the country's shapes: served uncached, drawn again next time.
     complete: (data: InsPlaceShareData) => data.complete,
+  },
+  // One final vote on one bill; any other vote has the section's card (adapters/vote.ts).
+  vote: {
+    id: 'vote', version: SHARE_IMAGE_VERSIONS.vote, render: renderVoteShare, fallback: sectionCard('parliament'),
+    load: async (input: Parameters<typeof loadVoteShare>[0]) => (await import('./adapters/vote')).loadVoteShare(input),
+  },
+  bill: {
+    id: 'bill', version: SHARE_IMAGE_VERSIONS.bill, render: renderBillShare, fallback: sectionCard('parliament'),
+    load: async (input: Parameters<typeof loadBillShare>[0]) => (await import('./adapters/bill')).loadBillShare(input),
   },
 } as const
 
