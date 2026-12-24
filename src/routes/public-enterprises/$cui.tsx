@@ -79,7 +79,7 @@ export const Route = createFileRoute('/public-enterprises/$cui')({
   // with no head of its own: a crawler must not keep a page drawn from nothing, nor drop the good one.
   head: ({ params, loaderData, match }) => {
     if (loaderData?.recordUnread) return {}
-    if (loaderData?.seo) return buildPublicEnterpriseHead(loaderData.seo, match.context.locale)
+    if (loaderData?.seo) return buildPublicEnterpriseHead(loaderData.seo, match.context.locale, match.context.siteUrl)
     const cui = parsePublicEnterpriseCuiParam(params.cui)
     return { meta: [{ title: cui ? neutralEnterpriseTitle(cui) : 'Transparenta.eu' }, { name: 'robots', content: 'noindex' }] }
   },

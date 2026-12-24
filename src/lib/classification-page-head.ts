@@ -44,6 +44,7 @@ export function buildClassificationCodeHead(input: {
   const path = `/classifications/${facts.kind}/${encodeURIComponent(facts.code)}`
   const translator = translatorFor(locale, path)
   const kind = translator._(KIND[facts.kind].label)
+  const chapterCode = facts.code.split('.')[0]
   const named = facts.chapter ? `${facts.chapter}: ${facts.name}` : facts.name
   return buildRouteHead({
     siteUrl,
@@ -54,6 +55,14 @@ export function buildClassificationCodeHead(input: {
     description: translator._(msg`Codul ${facts.code} din ${kind}: ${named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el.`),
     indexable: true,
     languageAlternates: facts.inBothLanguages,
+    breadcrumb: {
+      above: [
+        { name: translator._(msg`All Classifications`), path: `/classifications/${facts.kind}` },
+        // The lists have two levels: a chapter and its codes.
+        ...(facts.chapter ? [{ name: `${chapterCode} - ${facts.chapter}`, path: `/classifications/${facts.kind}/${chapterCode}` }] : []),
+      ],
+      name: `${facts.code} - ${facts.name}`,
+    },
   })
 }
 

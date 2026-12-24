@@ -3,8 +3,9 @@ import { msg, plural } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
-import { buildRouteHead, type SeoLocale } from '@/lib/page-head'
+import { buildRouteHead, type BreadcrumbLevel, type SeoLocale } from '@/lib/page-head'
 import { createDegradedHeaders } from '@/lib/ssr/page-response'
+import { parliamentListSection, type ParliamentListSectionId } from '../lib/parliament-sections'
 import { formatSittingHeadingDay, sittingHeadingMessage } from '../lib/stenogram-sitting-heading'
 
 /**
@@ -200,6 +201,26 @@ function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: 
   }
 }
 
+const RECORD_SECTION: Readonly<Record<ParliamentRecordFacts['kind'], ParliamentListSectionId>> = {
+  bill: 'proiecte',
+  vote: 'voturi',
+  member: 'grupuri',
+  sitting: 'stenograme',
+  committee: 'comisii',
+  group: 'grupuri',
+  agenda: 'agenda',
+}
+
+/** The pages above a record, as its way-back line writes them (a committee's and a group's page start at Parliament). */
+function pagesAbove(kind: ParliamentRecordFacts['kind'], translator: I18n): readonly BreadcrumbLevel[] {
+  const { path, label } = parliamentListSection(RECORD_SECTION[kind])
+  return [
+    ...(kind === 'committee' || kind === 'group' ? [] : [{ name: translator._(msg`Acasă`), path: '/' }]),
+    { name: translator._(msg`Parlament`), path: '/parlament' },
+    { name: translator._(kind === 'group' ? msg`Grupuri` : label), path },
+  ]
+}
+
 /**
  * A parliament record page's head. `view` names a tab or a filtered view of the record: such a page says
  * `noindex,follow` and names no canonical; the base page is indexed under its own address, in the response's
@@ -223,6 +244,7 @@ export function buildParliamentRecordHead(input: {
     title: `${view ? `${view} — ` : ''}${record.title}${SITE_SUFFIX}`,
     description: record.description,
     indexable,
+    breadcrumb: { above: pagesAbove(facts.kind, translator), name: facts.kind === 'bill' && facts.number ? facts.number : record.title },
   })
 }
 

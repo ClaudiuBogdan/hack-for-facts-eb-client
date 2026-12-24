@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { serializeForInlineScript } from '@/lib/inline-script-json'
+import { breadcrumbList, localizedPageUrl } from '@/lib/page-head'
 
 /**
  * `/public-enterprises/$cui`'s head, light enough for the route's eager file:
@@ -57,6 +58,10 @@ export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: stri
   // A tax id is a fact; a name no source gave is not: the CUI is never put forward as one.
   const organization = { '@context': 'https://schema.org', '@type': 'Organization', ...(seo.name ? { name: seo.name } : {}), taxID: seo.cui, url: canonical }
   const indexed = !seo.historical && seo.name !== null
+  const trail = breadcrumbList([
+    { name: translator._(msg`Întreprinderi publice`), url: localizedPageUrl({ siteUrl, path: '/public-enterprises', locale: english ? 'en' : 'ro' }) },
+    { name, url: canonical },
+  ])
   return {
     meta: [
       { title },
@@ -78,6 +83,6 @@ export function buildPublicEnterpriseHead(seo: PublicEnterpriseSeo, locale: stri
       { rel: 'alternate', hrefLang: 'en', href: englishUrl },
       { rel: 'alternate', hrefLang: 'x-default', href: romanianUrl },
     ],
-    scripts: [{ type: 'application/ld+json', children: serializeForInlineScript(organization) }],
+    scripts: [organization, ...(indexed ? [trail] : [])].map((value) => ({ type: 'application/ld+json', children: serializeForInlineScript(value) })),
   }
 }
