@@ -27,7 +27,8 @@ export function ClassificationDetail({ type, hierarchy }: ClassificationDetailPr
       {/* One-column flow: primary (item) → secondary (lists) */}
       <div className="space-y-6">
         <ClassificationInfo type={type} hierarchy={hierarchy} />
-        <ClassificationChildren type={type} children={children} />
+        {/* That a code has none under it is said only once every list was read */}
+        {children.length > 0 || hierarchy.isWhole !== false ? <ClassificationChildren type={type} children={children} /> : null}
         {siblings.length > 0 && (
           <ClassificationSiblings type={type} siblings={siblings} />
         )}

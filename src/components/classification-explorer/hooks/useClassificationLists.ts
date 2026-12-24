@@ -28,9 +28,10 @@ async function loadStaticList(type: ClassificationType): Promise<readonly FlatCl
 
 /**
  * The explorer's data: the site's own list, and the codes only the API holds (a name of the site's own wins), flat and as
- * a tree. The same merge as `useClassificationData`, without its suspension.
+ * a tree. The same merge as `useClassificationData`, without its suspension. Until the API answers, and when it does not,
+ * the codes the server drew (`served`) stand in for the API's: nothing the reader has seen goes away.
  */
-export function useClassificationLists(type: ClassificationType) {
+export function useClassificationLists(type: ClassificationType, served?: readonly FlatClassification[]) {
   // Fetch classifications from API
   const { data: apiClassifications, isLoading: isApiLoading } = useQuery({
     queryKey: ['native-classifications', type],
@@ -48,8 +49,8 @@ export function useClassificationLists(type: ClassificationType) {
 
   // Merge API and static classifications
   const flatClassifications = useMemo(
-    () => mergeClassifications(staticClassifications ?? [], apiClassifications ?? []),
-    [staticClassifications, apiClassifications]
+    () => mergeClassifications(staticClassifications ?? [], apiClassifications ?? served ?? []),
+    [staticClassifications, apiClassifications, served]
   )
 
   // Build tree structure
@@ -61,7 +62,9 @@ export function useClassificationLists(type: ClassificationType) {
   return {
     flatClassifications,
     treeData,
-    /** Nothing can be drawn yet: a list is still on its way. */
+    /** The site's own list is here: with it every page but that of a code only the API holds can be drawn. */
+    hasOwnList: staticClassifications !== undefined,
+    /** A list is still on its way. */
     isLoading: (!staticClassifications && !error) || isApiLoading,
     /** Both lists were read: the data hold every code the page can show. */
     isComplete: staticClassifications !== undefined && apiClassifications !== undefined,

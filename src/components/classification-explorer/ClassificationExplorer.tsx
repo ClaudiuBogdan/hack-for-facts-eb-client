@@ -19,6 +19,8 @@ import { useServedClassificationChapters, useServedClassificationCode } from './
 import { keepLanguage } from '@/lib/keep-language'
 import type { ClassificationNode, ClassificationType, FlatClassification } from '@/types/classification-explorer'
 
+const NO_CODES: readonly ClassificationNode[] = []
+
 type ClassificationExplorerProps = {
   readonly type: ClassificationType
   readonly selectedCode?: string
@@ -35,21 +37,21 @@ export function ClassificationExplorer({
   const viewMode = searchParams.view || 'grid'
   const initialSearchTerm = searchParams.q || ''
 
-  // Load classification data
-  const data = useClassificationLists(type)
-
   // What the server drew the page from: it stands until the lists are here
   const servedCode = useServedClassificationCode(type, selectedCode)
   const servedChapters = useServedClassificationChapters(type)
   const served = selectedCode ? servedCode : servedChapters
-  const isLoading = data.isLoading && !served
-  const pendingChapters = data.isLoading || data.error ? servedChapters : undefined
-  const treeData = pendingChapters ?? data.treeData
-  const flatClassifications = pendingChapters ?? data.flatClassifications
 
-  // Get hierarchy for selected code
-  const ownHierarchy = useClassificationHierarchy(data.treeData, selectedCode)
-  const hierarchy = data.isComplete ? (ownHierarchy ?? servedCode) : (servedCode ?? ownHierarchy)
+  // Load classification data
+  const data = useClassificationLists(type, servedChapters)
+  const treeData = data.hasOwnList ? data.treeData : (servedChapters ?? NO_CODES)
+  const flatClassifications = data.hasOwnList ? data.flatClassifications : (servedChapters ?? NO_CODES)
+
+  // Get hierarchy for selected code: from the site's own list at once, whatever the API does
+  const ownHierarchy = useClassificationHierarchy(treeData, data.hasOwnList ? selectedCode : undefined)
+  const place = data.isComplete ? (ownHierarchy ?? servedCode) : (servedCode ?? ownHierarchy)
+  const hierarchy = useMemo(() => (place && place === ownHierarchy ? { ...place, isWhole: data.isComplete } : place), [place, ownHierarchy, data.isComplete])
+  const isLoading = selectedCode ? data.isLoading && !hierarchy : !data.hasOwnList && !data.error && !servedChapters
 
   // Search state with URL integration
   const searchState = useClassificationSearch(flatClassifications, initialSearchTerm)

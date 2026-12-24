@@ -2,7 +2,7 @@ import { act } from 'react'
 import { i18n } from '@lingui/core'
 import { dehydrate, hydrate, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, isNotFound, RouterProvider } from '@tanstack/react-router'
-import { hydrateRoot, type Root } from 'react-dom/client'
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClassificationExplorer } from '@/components/classification-explorer/ClassificationExplorer'
@@ -51,10 +51,10 @@ async function pageAt(type: ClassificationType, code: string | undefined, queryC
 }
 
 /** The loader, then the render, as the server runs them. */
-async function serve(type: ClassificationType, code?: string, { search = {} }: { readonly search?: object } = {}) {
+async function serve(type: ClassificationType, code?: string, { search = {}, locale = 'ro' }: { readonly search?: object; readonly locale?: 'ro' | 'en' } = {}) {
   const queryClient = new QueryClient()
   const { Route } = await (code ? ROUTES[type].code() : ROUTES[type].list())
-  const loaded = await (Route.options as unknown as { loader: Loader }).loader({ params: { code: code ?? '' }, context: { locale: 'ro', queryClient }, location: { search } })
+  const loaded = await (Route.options as unknown as { loader: Loader }).loader({ params: { code: code ?? '' }, context: { locale, queryClient }, location: { search } })
   const html = renderToString(await pageAt(type, code, queryClient))
   return { html, loaded, queryClient, state: JSON.parse(JSON.stringify(dehydrate(queryClient))) as unknown }
 }
@@ -69,7 +69,7 @@ function read(html: string) {
 }
 
 let root: Root | null = null
-async function open(served: Awaited<ReturnType<typeof serve>>, type: ClassificationType, code?: string) {
+async function open(served: Awaited<ReturnType<typeof serve>>, type: ClassificationType, code?: string, { waitForApi = true }: { readonly waitForApi?: boolean } = {}) {
   const { openPage } = (await import('#classification-trees')) as unknown as { openPage: () => void }
   openPage()
   stage.browser = true
@@ -88,7 +88,7 @@ async function open(served: Awaited<ReturnType<typeof serve>>, type: Classificat
     root = hydrateRoot(box, page, { onRecoverableError: (error) => errors.push(error) })
   })
   // The lists and the API's names arrive after the first render.
-  await act(async () => vi.waitFor(() => expect(queryClient.getQueryState(['native-classifications', type])?.fetchStatus).toBe('idle')))
+  if (waitForApi) await act(async () => vi.waitFor(() => expect(queryClient.getQueryState(['native-classifications', type])?.fetchStatus).toBe('idle')))
   await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
   watch.disconnect()
   return { box, before, errors, texts: [...texts] }
@@ -163,6 +163,24 @@ describe('a classification page in the server\'s HTML', () => {
     }
   })
 
+  it.each(['ro', 'en'] as const)('every page has one h1 in the HTML, in %s: the lists, a code of each level, one the API alone holds, and one without a name', async (locale) => {
+    ;(i18n as { locale: string }).locale = locale
+    api.functional.mockResolvedValue([
+      { code: '65.02.99', name: 'Alte servicii' },
+      { code: '72.09.01', name: 'Alte servicii' },
+    ])
+    const pages = [undefined, '65', '65.06', '03', '65.02.99', '72.09'].map((code) => ['functional', code] as const).concat([undefined, '20', '20.04', '91.01'].map((code) => ['economic', code] as const) as never)
+    for (const [type, code] of pages) {
+      const { headings } = read((await serve(type, code, { locale })).html)
+      expect(headings, `${type} ${code ?? 'list'}`).toHaveLength(1)
+      expect(headings[0], `${type} ${code ?? 'list'}`).toMatch(code ? new RegExp(`^${code.replace('.', '\\.')}`, 'u') : /\p{L}/u)
+    }
+  })
+
+  it('the Romanian list names no code in English', async () => {
+    expect(read((await serve('economic', '00')).html).headings).toEqual(['00 Fără clasificație economică'])
+  })
+
   it('hides nothing until the scripts run', async () => {
     for (const code of ['65', '65.02.99', undefined]) {
       const view = document.createElement('div')
@@ -230,5 +248,58 @@ describe('the same page once the browser has it', () => {
     const page = await open(served, 'functional', '65.02')
     expect(read(page.box.innerHTML).links).toContain('/classifications/functional/65.02.99')
     expect(page.box.textContent).toBe(page.before.text)
+  })
+
+  it.each([
+    ['refuses', () => Promise.reject(new Error('down'))],
+    ['never answers', () => new Promise(() => undefined)],
+  ] as const)('the API %s, on the server and in the browser: a full load keeps the code\'s name and codes', async (_how, answer) => {
+    api.functional.mockImplementation(answer)
+    const page = await open(await serve('functional', '65'), 'functional', '65', { waitForApi: false })
+    expect(page.errors).toEqual([])
+    expect(page.box.querySelector('h1')).toBe(page.before.heading)
+    expect(read(page.box.innerHTML).links).toEqual(expect.arrayContaining(['/classifications/functional/65.02', '/classifications/functional/65.06']))
+    expect(page.texts.filter((text) => text !== page.before.text)).toEqual([])
+  })
+
+  it.each([
+    ['refuses', () => Promise.reject(new Error('down'))],
+    ['never answers', () => new Promise(() => undefined)],
+  ] as const)('the API %s: a click from the list opens the code with its name and codes', async (_how, answer) => {
+    api.functional.mockImplementation(answer)
+    stage.browser = true
+    const box = document.createElement('div')
+    document.body.append(box)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 1_000 } } })
+    const root_ = createRootRoute()
+    const code = createRoute({ getParentRoute: () => root_, path: '/classifications/functional/$code', component: () => <ClassificationExplorer type="functional" selectedCode={code.useParams().code} /> })
+    const list = createRoute({ getParentRoute: () => root_, path: '/classifications/functional', component: () => <ClassificationExplorer type="functional" /> })
+    const router = createRouter({ routeTree: root_.addChildren([list, code]), history: createMemoryHistory({ initialEntries: ['/classifications/functional'] }) })
+    await act(async () => {
+      root = createRoot(box)
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router as never} />
+        </QueryClientProvider>,
+      )
+    })
+    const link = await vi.waitFor(() => {
+      const found = box.querySelector<HTMLAnchorElement>('a[href="/classifications/functional/65"]')
+      expect(found).not.toBeNull()
+      return found!
+    })
+    await act(async () => link.click())
+    await act(async () => vi.waitFor(() => expect(read(box.innerHTML).headings).toEqual(['65 Învățământ']), { timeout: 900 }))
+    expect(read(box.innerHTML).links).toEqual(expect.arrayContaining(['/classifications/functional/65.02', '/classifications/functional/65.06']))
+  })
+
+  it('does not say that a code has none under it before the API\'s codes are known', async () => {
+    api.functional.mockRejectedValue(new Error('down'))
+    const served = await serve('functional', '65.06')
+    expect(read(served.html).text).not.toContain('This classification has no subcategories')
+    vi.resetModules()
+    stage.browser = false
+    api.functional.mockResolvedValue([{ code: '65', name: 'Invatamant' }])
+    expect(read((await serve('functional', '65.06')).html).text).toContain('This classification has no subcategories')
   })
 })

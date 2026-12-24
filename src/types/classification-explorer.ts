@@ -39,6 +39,8 @@ export type ClassificationHierarchy = {
   readonly parents: readonly ClassificationEntry[]
   readonly children: readonly ClassificationEntry[]
   readonly siblings: readonly ClassificationEntry[]
+  /** False while the API's list was not read: codes only it holds may be missing. */
+  readonly isWhole?: boolean
 }
 
 /**

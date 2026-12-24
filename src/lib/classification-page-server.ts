@@ -59,6 +59,7 @@ export async function readClassificationCodePage(type: ClassificationType, rawCo
       parents: place.parents.map(entry),
       children: place.children.map(entry),
       siblings: place.siblings.map(entry),
+      isWhole: apiList !== undefined,
     },
   }
 }

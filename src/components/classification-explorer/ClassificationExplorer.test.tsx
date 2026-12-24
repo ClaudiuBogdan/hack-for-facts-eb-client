@@ -91,6 +91,7 @@ vi.mock('./hooks/useClassificationLists', () => ({
   useClassificationLists: () => ({
     treeData: mockTreeData,
     flatClassifications: mockFlatClassifications,
+    hasOwnList: !mockIsLoading(),
     isLoading: mockIsLoading(),
   }),
 }))
