@@ -7,4 +7,5 @@ export const procurementDirectPurchaseKeys = {
   all: ['procurement', 'direct-purchase'] as const,
   purchase: (id: string) => [...procurementDirectPurchaseKeys.all, id] as const,
   context: (id: string) => [...procurementDirectPurchaseKeys.all, id, 'context'] as const,
+  supplierOwnPage: (id: string) => [...procurementDirectPurchaseKeys.all, id, 'supplier-own-page'] as const,
 }

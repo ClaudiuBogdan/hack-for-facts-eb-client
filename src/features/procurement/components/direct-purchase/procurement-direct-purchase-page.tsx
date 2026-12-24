@@ -12,10 +12,11 @@ import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { DaReleaseOffError } from '../../api/procurement-da-release-api'
-import { useProcurementDirectPurchase, useProcurementDirectPurchaseContext } from '../../hooks/use-procurement-direct-purchase'
+import { useProcurementDirectPurchase, useProcurementDirectPurchaseContext, useProcurementSupplierOwnPage } from '../../hooks/use-procurement-direct-purchase'
 import { contextInputOf, dayOf, redoOf, type DirectPurchase, type DpContext } from '../../lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '../../lib/direct-purchase-keys'
 import { buildDirectPurchaseDocumentTitle } from '../../lib/procurement-page-titles'
+import type { SupplierOwnPage } from '../../lib/supplier-own-page'
 import { DirectPurchaseBlock } from './direct-purchase-block'
 import { DirectPurchaseContextBand } from './direct-purchase-context'
 import { DirectPurchaseHead, DirectPurchaseHeadPending, DirectPurchaseHeadShell } from './direct-purchase-head'
@@ -37,6 +38,8 @@ export interface ProcurementDirectPurchaseInitialData {
   readonly purchase?: DirectPurchase | null
   /** `null`: the purchase has no context to read. */
   readonly context?: DpContext | null
+  /** Absent: the supplier is never linked, or its page was not read. */
+  readonly supplierOwnPage?: SupplierOwnPage
   /** A release id while the API does not serve the release: not available yet. */
   readonly releaseOff?: true
 }
@@ -68,7 +71,10 @@ export function ProcurementDirectPurchasePage({ id, initialData }: { readonly id
             : { status: 'loading' },
   })
 
-  if (purchase) return <DirectPurchaseSheet purchase={purchase} initialContext={initialData?.id === id ? (initialData.context ?? undefined) : undefined} />
+  if (purchase) {
+    const seed = initialData?.id === id ? initialData : undefined
+    return <DirectPurchaseSheet purchase={purchase} initialContext={seed?.context ?? undefined} initialSupplierOwnPage={seed?.supplierOwnPage} />
+  }
   if (purchase === null) return <DirectPurchaseMissing id={id} />
   if (notServed) return <DirectPurchaseNotServed />
   return (
@@ -89,8 +95,17 @@ export function ProcurementDirectPurchasePage({ id, initialData }: { readonly id
   )
 }
 
-function DirectPurchaseSheet({ purchase, initialContext }: { readonly purchase: DirectPurchase; readonly initialContext?: DpContext }) {
+function DirectPurchaseSheet({
+  purchase,
+  initialContext,
+  initialSupplierOwnPage,
+}: {
+  readonly purchase: DirectPurchase
+  readonly initialContext?: DpContext
+  readonly initialSupplierOwnPage?: SupplierOwnPage
+}) {
   const contextQuery = useProcurementDirectPurchaseContext(purchase, initialContext)
+  const supplierOwnPage = useProcurementSupplierOwnPage(purchase, initialSupplierOwnPage)
   // Only while the purchase still has a context to read: a supplier withheld since must not keep its sales from a cached read (D6).
   const readable = contextInputOf(purchase) !== null
   const context = readable ? (contextQuery.data ?? null) : null
@@ -101,7 +116,11 @@ function DirectPurchaseSheet({ purchase, initialContext }: { readonly purchase: 
       <RuledFrame className="py-10 sm:py-14">
         <DirectPurchaseBlock purchase={purchase} year={context?.year ?? (day ? Number(day.slice(0, 4)) : null)} />
       </RuledFrame>
-      <DirectPurchaseContextBand purchase={purchase} context={{ data: readable ? contextQuery.data : null, isError: readable && contextQuery.isError, retry: () => void contextQuery.refetch() }} />
+      <DirectPurchaseContextBand
+        purchase={purchase}
+        context={{ data: readable ? contextQuery.data : null, isError: readable && contextQuery.isError, retry: () => void contextQuery.refetch() }}
+        supplierOwnPage={supplierOwnPage}
+      />
     </div>
   )
 }

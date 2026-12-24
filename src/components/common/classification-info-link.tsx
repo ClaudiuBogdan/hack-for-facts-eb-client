@@ -33,29 +33,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Skeleton } from '@/components/ui/skeleton'
 import type { ClassificationType } from '@/types/classification-explorer'
 import { Link } from '@tanstack/react-router'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 
-// The description and its Markdown renderer load when the dialog opens: every
+// The code's text and the lists it reads load when the dialog opens: every
 // filter list and line-item row carries this link.
-const ClassificationDescription = lazy(() =>
-  import('@/components/classification-explorer/ClassificationDescription').then((module) => ({
-    default: module.ClassificationDescription,
+const ClassificationShortText = lazy(() =>
+  import('@/components/classification-explorer/ClassificationShortText').then((module) => ({
+    default: module.ClassificationShortText,
   })),
 )
-
-function DescriptionFallback() {
-  return (
-    <div className="space-y-2" aria-hidden>
-      <Skeleton className="h-4 w-3/4" />
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-5/6" />
-    </div>
-  )
-}
 
 // Static classes extracted outside component to avoid recreation
 const BASE_CLASSES =
@@ -92,13 +82,14 @@ function NavigationButton({
   normalizedCode: string | undefined
   onClose: () => void
 }>) {
+  const language = useLinkLanguage()
   if (normalizedCode) {
     const route = type === 'functional'
       ? '/classifications/functional/$code' as const
       : '/classifications/economic/$code' as const
     return (
       <Button asChild variant="default" size="sm" onClick={onClose}>
-        <Link to={route} params={{ code: normalizedCode }}>
+        <Link to={route} params={{ code: normalizedCode }} search={language as never}>
           <Trans>View full details</Trans>
           <ExternalLink className="ml-2 h-3.5 w-3.5" />
         </Link>
@@ -111,7 +102,7 @@ function NavigationButton({
     : '/classifications/economic' as const
   return (
     <Button asChild variant="default" size="sm" onClick={onClose}>
-      <Link to={route}>
+      <Link to={route} search={language as never}>
         <Trans>View all classifications</Trans>
         <ExternalLink className="ml-2 h-3.5 w-3.5" />
       </Link>
@@ -150,8 +141,8 @@ function DialogContentInner({
       </DialogHeader>
       <div className="py-2">
         {normalizedCode ? (
-          <Suspense fallback={<DescriptionFallback />}>
-            <ClassificationDescription type={type} code={normalizedCode} />
+          <Suspense fallback={<p className="font-mono text-lg font-bold">{normalizedCode}</p>}>
+            <ClassificationShortText type={type} code={normalizedCode} />
           </Suspense>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -197,8 +188,8 @@ function SheetContentInner({
       </SheetHeader>
       <div className="py-2">
         {normalizedCode ? (
-          <Suspense fallback={<DescriptionFallback />}>
-            <ClassificationDescription type={type} code={normalizedCode} />
+          <Suspense fallback={<p className="font-mono text-lg font-bold">{normalizedCode}</p>}>
+            <ClassificationShortText type={type} code={normalizedCode} />
           </Suspense>
         ) : (
           <p className="text-sm text-muted-foreground">

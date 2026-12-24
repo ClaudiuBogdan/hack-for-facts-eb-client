@@ -17,7 +17,8 @@ type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & RecordUnr
 
 /**
  * A server render with every part read, under a known publication (D6). A
- * purchase with no context to read (`null`) is whole without one.
+ * purchase with no context to read (`null`) is whole without one, and so is one
+ * whose supplier's own page was not read.
  */
 function isWholeRender(data: DirectPurchaseLoaderData | undefined): data is DirectPurchaseLoaderData & { readonly purchase: DirectPurchase } {
   return Boolean(data?.purchase && !data.purchase.partial && data.context !== undefined && !data.context?.partial && data.disclosure)
@@ -35,7 +36,7 @@ function namesBothLanguages(data: DirectPurchaseLoaderData | undefined): boolean
 }
 
 /**
- * One direct purchase. The purchase and its context are read on the server
+ * One direct purchase. The purchase, its context and the supplier's own page are read on the server
  * (kept there ten minutes, under a deadline — see
  * `procurement-direct-purchase-ssr.ts`) and seed the page's queries; on a
  * client-side navigation the loader starts the purchase's read and returns at

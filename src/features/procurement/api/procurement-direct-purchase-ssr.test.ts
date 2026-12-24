@@ -9,6 +9,8 @@ vi.mock('./procurement-da-release-status', async (importOriginal) => ({
   disclosureVersion: status.disclosureVersion,
 }))
 vi.mock('./procurement-direct-purchase-api', () => api)
+const page = vi.hoisted(() => ({ fetchSupplierOwnPage: vi.fn() }))
+vi.mock('./procurement-supplier-own-page', () => page)
 const release = vi.hoisted(() => ({ fetchPurchaseForPage: vi.fn() }))
 vi.mock('./procurement-da-release-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./procurement-da-release-api')>()),
@@ -38,6 +40,7 @@ describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server pr
     api.fetchDirectPurchase.mockReset()
     api.fetchDirectPurchaseContext.mockReset()
     api.fetchDirectPurchaseContext.mockResolvedValue(context)
+    page.fetchSupplierOwnPage.mockReset().mockResolvedValue('company')
   })
 
   it('reads the purchase and its context on every render, the context by the code the purchase read just served', async () => {
@@ -66,6 +69,51 @@ describe('readProcurementDirectPurchaseForSsr (D6: nothing kept in the server pr
       expect(read).toEqual({ id: purchase.id, purchase, context: null })
     }
     expect(api.fetchDirectPurchaseContext).not.toHaveBeenCalled()
+    // Nor is the page the site has about it looked up: the code goes into no further read.
+    expect(page.fetchSupplierOwnPage).not.toHaveBeenCalled()
+  })
+
+  it('a withheld supplier: no page looked up, even with a code left on the record', async () => {
+    api.fetchDirectPurchase.mockResolvedValue({ id: '9000003', partial: false, supplier: { cui: '30111222', name: '', identity: null, hasBudget: false, withheld: 'natural-person', listedOnly: false } })
+    await expect(readProcurementDirectPurchaseForSsr('9000003')).resolves.not.toHaveProperty('supplierOwnPage')
+    expect(page.fetchSupplierOwnPage).not.toHaveBeenCalled()
+  })
+
+  it('reads which page the site has about the supplier, also for a purchase with no context to read', async () => {
+    api.fetchDirectPurchase.mockResolvedValue(purchaseOf('9000004'))
+    page.fetchSupplierOwnPage.mockResolvedValue('institution')
+    await expect(readProcurementDirectPurchaseForSsr('9000004')).resolves.toMatchObject({ context, supplierOwnPage: 'institution' })
+    expect(page.fetchSupplierOwnPage).toHaveBeenCalledWith('14837428', expect.any(AbortSignal))
+
+    const { directPurchase } = await import('../lib/direct-purchase.fixture')
+    const withoutBuyerCode = { ...directPurchase(), authority: { ...directPurchase().authority, cui: null } }
+    api.fetchDirectPurchase.mockResolvedValue({ ...withoutBuyerCode, supplier: { ...withoutBuyerCode.supplier, listedOnly: false } })
+    await expect(readProcurementDirectPurchaseForSsr(withoutBuyerCode.id)).resolves.toMatchObject({ context: null, supplierOwnPage: 'institution' })
+  })
+
+  it('a failed context or a failed supplier page leaves out itself alone', async () => {
+    api.fetchDirectPurchase.mockResolvedValue(purchaseOf('9000005'))
+    page.fetchSupplierOwnPage.mockRejectedValueOnce(new Error('down'))
+    await expect(readProcurementDirectPurchaseForSsr('9000005')).resolves.toEqual({ id: '9000005', purchase: purchaseOf('9000005'), context })
+    api.fetchDirectPurchaseContext.mockRejectedValueOnce(new Error('down'))
+    await expect(readProcurementDirectPurchaseForSsr('9000005')).resolves.toEqual({ id: '9000005', purchase: purchaseOf('9000005'), supplierOwnPage: 'company' })
+  })
+
+  it('a slow supplier page holds the render two seconds at most', async () => {
+    vi.useFakeTimers()
+    try {
+      api.fetchDirectPurchase.mockResolvedValue(purchaseOf('9000006'))
+      page.fetchSupplierOwnPage.mockImplementation((_code: string, signal: AbortSignal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason as Error))))
+      const settled = vi.fn()
+      const read = readProcurementDirectPurchaseForSsr('9000006').then((value) => (settled(), value))
+      await vi.advanceTimersByTimeAsync(1_900)
+      expect(settled).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(200)
+      expect(settled).toHaveBeenCalled()
+      await expect(read).resolves.toEqual({ id: '9000006', purchase: purchaseOf('9000006'), context })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a failed purchase read leaves the page to the browser, with no context lookup', async () => {

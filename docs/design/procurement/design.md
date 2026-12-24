@@ -1507,6 +1507,15 @@ themselves once served), the raw state with its reasons for a record whose
 detail is not read, the CUI SEAP writes inside a name, and the per-line
 price and repeat reads.
 
+**The supplier's second link** (23 December 2026). Not every supplier is a
+company, and `/companies/<code>` answers 404 for one that is not. One small
+read asks which page the site has about the code: the company's („Firma"),
+else the institution's („Instituția"), else the registered association's or
+foundation's („Organizația"). With none, while it is read and when it fails
+there is no second link. The block is headed „Firma" for a company and
+„Furnizorul" for any other supplier. One never linked (§24, D6) is not looked
+up.
+
 ### 16.7 The API prototype: today and target (28 September 2026)
 
 A second prototype of the promoted page, kept (the owner: no prototype is
