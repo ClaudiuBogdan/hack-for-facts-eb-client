@@ -155,4 +155,14 @@ describe('/ins/teritorii/$siruta loader', () => {
     expect(route.head({ match, loaderData: { ...loaderData, hub: { ...hub, benchmarksUnavailable: true } } })).toEqual(route.head({ match, loaderData }))
     expect(route.head({ match })).toEqual({})
   })
+
+  it('names the place\'s own share image, in English only when the address says so, and none of its own for a period', async () => {
+    const route = await importRoute()
+    const image = (search: Record<string, unknown>, locale = 'ro') =>
+      route.head({ loaderData: { hub: territoryHubFixture('54975'), failed: false }, match: { context: { locale, siteUrl: DEV_ORIGIN }, search } }).meta.find(({ property }) => property === 'og:image')?.content
+    expect(image({})).toBe(`${DEV_ORIGIN}/ins/teritorii/54975/share-image.png?iv=1`)
+    expect(image({}, 'en')).toBe(`${DEV_ORIGIN}/ins/teritorii/54975/share-image.png?iv=1`)
+    expect(image({ lang: 'en' }, 'en')).toBe(`${DEV_ORIGIN}/ins/teritorii/54975/share-image.png?lang=en&iv=1`)
+    expect(image({ period: '2024' })).toBeUndefined()
+  })
 })

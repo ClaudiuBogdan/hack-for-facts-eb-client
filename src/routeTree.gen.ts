@@ -196,6 +196,7 @@ import { Route as AdminCampaignsCampaignKeyNotificationsRouteImport } from './ro
 import { Route as AdminCampaignsCampaignKeyUserInteractionsRouteImport } from './routes/admin/campaigns/$campaignKey/user-interactions'
 import { Route as AdminCampaignsCampaignKeyUsersRouteImport } from './routes/admin/campaigns/$campaignKey/users'
 import { Route as InsSeturiCodShareImageDotpngRouteImport } from './routes/ins/seturi/$cod_.share-image[.]png'
+import { Route as InsTeritoriiSirutaShareImageDotpngRouteImport } from './routes/ins/teritorii/$siruta_.share-image[.]png'
 import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/cases/$code/$'
 import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
 import { Route as LegislationActsActIdTextRouteImport } from './routes/legislation/acts/$actId_.text'
@@ -1433,6 +1434,12 @@ const InsSeturiCodShareImageDotpngRoute =
     path: '/ins/seturi/$cod/share-image.png',
     getParentRoute: () => rootRouteImport,
   } as any)
+const InsTeritoriiSirutaShareImageDotpngRoute =
+  InsTeritoriiSirutaShareImageDotpngRouteImport.update({
+    id: '/ins/teritorii/$siruta_/share-image.png',
+    path: '/ins/teritorii/$siruta/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const JusticeCasesCodeSplatRoute = JusticeCasesCodeSplatRouteImport.update({
   id: '/cases/$code/$',
   path: '/cases/$code/$',
@@ -1960,6 +1967,7 @@ export interface FileRoutesByFullPath {
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
+  '/ins/teritorii/$siruta/share-image.png': typeof InsTeritoriiSirutaShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
@@ -2167,6 +2175,7 @@ export interface FileRoutesByTo {
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
   '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
+  '/ins/teritorii/$siruta/share-image.png': typeof InsTeritoriiSirutaShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
@@ -2395,6 +2404,7 @@ export interface FileRoutesById {
   '/admin/campaigns/$campaignKey/user-interactions': typeof AdminCampaignsCampaignKeyUserInteractionsRoute
   '/admin/campaigns/$campaignKey/users': typeof AdminCampaignsCampaignKeyUsersRouteWithChildren
   '/ins/seturi/$cod_/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
+  '/ins/teritorii/$siruta_/share-image.png': typeof InsTeritoriiSirutaShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId_/text': typeof LegislationActsActIdTextRoute
@@ -2624,6 +2634,7 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
     | '/ins/seturi/$cod/share-image.png'
+    | '/ins/teritorii/$siruta/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
@@ -2831,6 +2842,7 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
     | '/ins/seturi/$cod/share-image.png'
+    | '/ins/teritorii/$siruta/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
@@ -3058,6 +3070,7 @@ export interface FileRouteTypes {
     | '/admin/campaigns/$campaignKey/user-interactions'
     | '/admin/campaigns/$campaignKey/users'
     | '/ins/seturi/$cod_/share-image.png'
+    | '/ins/teritorii/$siruta_/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId_/share-image.png'
     | '/legislation/acts/$actId_/text'
@@ -3215,6 +3228,7 @@ export interface RootRouteChildren {
   PrimarieHartaIndexRoute: typeof PrimarieHartaIndexRoute
   PublicEnterprisesAuthoritiesIndexRoute: typeof PublicEnterprisesAuthoritiesIndexRoute
   InsSeturiCodShareImageDotpngRoute: typeof InsSeturiCodShareImageDotpngRoute
+  InsTeritoriiSirutaShareImageDotpngRoute: typeof InsTeritoriiSirutaShareImageDotpngRoute
   LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
   MapsDatasetsPublicPublicIdRoute: typeof MapsDatasetsPublicPublicIdRoute
@@ -4534,6 +4548,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InsSeturiCodShareImageDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ins/teritorii/$siruta_/share-image.png': {
+      id: '/ins/teritorii/$siruta_/share-image.png'
+      path: '/ins/teritorii/$siruta/share-image.png'
+      fullPath: '/ins/teritorii/$siruta/share-image.png'
+      preLoaderRoute: typeof InsTeritoriiSirutaShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/justice/cases/$code/$': {
       id: '/justice/cases/$code/$'
       path: '/cases/$code/$'
@@ -5447,6 +5468,8 @@ const rootRouteChildren: RootRouteChildren = {
   PublicEnterprisesAuthoritiesIndexRoute:
     PublicEnterprisesAuthoritiesIndexRoute,
   InsSeturiCodShareImageDotpngRoute: InsSeturiCodShareImageDotpngRoute,
+  InsTeritoriiSirutaShareImageDotpngRoute:
+    InsTeritoriiSirutaShareImageDotpngRoute,
   LegislationActsActIdShareImageDotpngRoute:
     LegislationActsActIdShareImageDotpngRoute,
   LegislationActsActIdTextRoute: LegislationActsActIdTextRoute,
@@ -5459,13 +5482,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -132,6 +132,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'InsNationalLatest',
   'InsObservations',
   'InsObservationsBatch',
+  'InsPlaceShare',
   'InsSourceObservations',
   'InsTerritories',
   'JudicialCaseExists',

@@ -47,6 +47,7 @@ describe('privacy before rasterisation', () => {
       'legal-act': { section: 'Legislație', period: '2020', source: 'Test', kind: 'Lege', status: null, citation: 'Legea nr. 2/2020', subject: withheld, summary: null, cited: null, facts: [] },
       map: { title: withheld, image: null },
       'ins-dataset': { current: true, card: { source: 'Test', who: 'Test', title: withheld, figure: '1', unit: '', when: 'Test', against: null, notes: [], columns: [], first: null } },
+      'ins-place': { complete: true, card: { who: 'Test', name: withheld, siruta: '1', people: { figure: '1', unit: 'Test', when: 'Test', note: 'Test' }, others: [{ figure: '1', unit: 'Test', when: 'Test' }, { figure: '2', unit: 'Test', when: 'Test 2' }] } },
     }
     const pool = new ShareWorkerPool()
     for (const id of Object.keys(templates) as (keyof typeof templates)[]) {

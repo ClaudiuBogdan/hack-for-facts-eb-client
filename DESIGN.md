@@ -1121,6 +1121,15 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-24 — A place's INS share card: its shape and three counts, each with its own
+  time.** Its population by domicile stands large, with INS's own limit under it
+  („inclusiv cei plecați din țară"); below, the employees who work there, by INS's rule
+  not those who live there, and its homes. All three or the section's card: one that is
+  missing, marked by INS or old takes the card with it. The registered unemployed, a share
+  that wants an explanation, stay on the page. No figure stands for another year than it
+  says, none is set against another, and no place is compared with one. Code:
+  `src/server/share-images/{adapters,templates}/ins-place.*`.
+  *Why:* a shared place says where and how large it is, before anybody opens the page.
 - **2026-12-24 — An INS set's share card says one figure that needs no explanation; every
   other set keeps the section's card.** The titles are written by hand, for the sets that
   the site's own pages lead to and some more (178): INS's own name up to its breakdowns,
