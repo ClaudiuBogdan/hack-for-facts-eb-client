@@ -87,10 +87,17 @@ describe('readPnrrShareImageFacts', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('fails while the release model is not in memory: the page loads it, never the image, and it may be there next time', async () => {
+  it('fails while the release model is not in memory, and starts loading it beside the request, so that the next try finds it', async () => {
     answerGraphql()
+    const warm = vi.fn()
 
-    await expect(readPnrrShareImageFacts(undefined, undefined, () => null)).rejects.toThrow('not in memory')
+    await expect(readPnrrShareImageFacts(undefined, undefined, () => null, warm)).rejects.toThrow('not in memory')
+    expect(warm.mock.calls).toEqual([[RELEASE_ID]])
+
+    // In memory: nothing to load.
+    warm.mockClear()
+    await readPnrrShareImageFacts(undefined, undefined, () => pnrrFixtureOverview(), warm)
+    expect(warm).not.toHaveBeenCalled()
   })
 
   it('reads no facts under an abstained release', async () => {
@@ -104,7 +111,7 @@ describe('readPnrrShareImageFacts', () => {
   it('refuses an overview built from another release', async () => {
     answerGraphql()
 
-    await expect(readPnrrShareImageFacts(undefined, undefined, () => pnrrFixtureOverview({ releaseId: 'pnrr-release-v1:other' }))).rejects.toThrow('not in memory')
+    await expect(readPnrrShareImageFacts(undefined, undefined, () => pnrrFixtureOverview({ releaseId: 'pnrr-release-v1:other' }), vi.fn())).rejects.toThrow('not in memory')
   })
 
   it('gives up at its deadline instead of holding the request open', async () => {

@@ -241,6 +241,17 @@ setPnrrDashboardModelBuiltHook((model) => {
   readOrBuildOverview(model, {})
 })
 
+/** Starts loading a release's model beside the request, if it is the active one; a load under way is not started again. */
+export function warmPnrrOverview(releaseId: string): void {
+  void readPnrrActiveRelease(releaseId)
+    .then((active) => {
+      if (active.releaseId === releaseId) warmPnrrReleaseModel(active)
+    })
+    .catch(() => {
+      // The page's own request reports the failure.
+    })
+}
+
 /**
  * The overview for the server render of `/pnrr`, from memory only: null while
  * this release's model is not built yet (the load starts in the background and
@@ -253,13 +264,7 @@ export function readPnrrOverviewForSsr(
 ): PnrrServerOverview | null {
   const model = readReadyPnrrReleaseModel(releaseId)
   if (model) return readOrBuildOverview(model, search)
-  void readPnrrActiveRelease(releaseId)
-    .then((active) => {
-      if (active.releaseId === releaseId) warmPnrrReleaseModel(active)
-    })
-    .catch(() => {
-      // The page's own request reports the failure.
-    })
+  warmPnrrOverview(releaseId)
   return null
 }
 
