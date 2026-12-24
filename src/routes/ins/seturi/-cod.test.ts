@@ -3,6 +3,7 @@ import {
   detailDataset,
   detailTier0,
 } from '@/features/statistics/test/detail-fixtures'
+import { indexedLinks } from '@/test/route-head'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const notFoundError = new Error('not-found')
@@ -131,7 +132,7 @@ describe('/ins/seturi/$cod loader', () => {
     const data = await route.loader(input())
     expect(data).toEqual({ scopeKey: expect.any(String), siteUrl: DEV_ORIGIN, failed: false, headDataset: tier0.dataset })
     const head = route.head({ match: ROMANIAN, loaderData: data })
-    expect(head.links).toEqual([{ rel: 'canonical', href: `${DEV_ORIGIN}/ins/seturi/POP107D` }])
+    expect(head.links).toEqual(indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`))
     expect(head.meta[0]).toEqual({
       title: 'Populația după domiciliu (POP107D) — Transparenta.eu',
     })
@@ -172,20 +173,20 @@ describe('/ins/seturi/$cod loader', () => {
     expect(schema).not.toHaveProperty('license')
     // The set is described from its own record, whether its series was read or not.
     expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).scripts).toEqual(route.head({ match, loaderData }).scripts)
-    expect(route.head({ match: { ...match, search: { din: 2020 } }, loaderData }).scripts).toBeUndefined()
+    expect(route.head({ match: { ...match, search: { din: 2020 } }, loaderData }).scripts).toEqual([])
     const control = detailTier0({ dataset: { ...dataset, code: 'POP201D' } })
-    expect(route.head({ match, loaderData: { ...loaderData, tier0: control } }).scripts).toBeUndefined()
+    // Any other set says only where it stands.
+    const types = (route.head({ match, loaderData: { ...loaderData, tier0: control } }).scripts ?? []).map(({ children }) => (JSON.parse(children) as { '@type': string })['@type'])
+    expect(types).toEqual(['BreadcrumbList'])
   })
 
   it('only gives the default dataset view a canonical in the request language', async () => {
     const route = await importRoute()
     const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
     const match = { context: { locale: 'en' }, search: { lang: 'en', utm_source: 'example' } }
-    expect(route.head({ match, loaderData }).links).toEqual([
-      { rel: 'canonical', href: `${DEV_ORIGIN}/ins/seturi/POP107D?lang=en` },
-    ])
+    expect(route.head({ match, loaderData }).links).toEqual(indexedLinks(`${DEV_ORIGIN}/ins/seturi/POP107D`, 'en'))
     const selected = route.head({ match: { ...match, search: { ...match.search, din: 2020 } }, loaderData })
-    expect(selected.links).toBeUndefined()
+    expect(selected.links).toEqual([])
     expect(selected.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     // Its series unread, the set is still named: the page stays in the index, served once.
     const partial = route.head({ match, loaderData: { ...loaderData, failed: true } })
