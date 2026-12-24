@@ -4,7 +4,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
-import { buildRouteHead } from '@/lib/page-head'
+import { buildRouteHead, describeTitled } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementDirectPurchaseInitialData } from '@/features/procurement/components/direct-purchase/procurement-direct-purchase-page'
@@ -75,7 +75,11 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
     // D6: the head never names the supplier — it outlives the body (a refresh, a new publication), and is shared beyond the page.
     const description =
       what && buyer
-        ? translator._(msg`${what}: achiziția directă a instituției ${buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`)
+        ? describeTitled(
+            what,
+            (what) => translator._(msg`${what}: achiziția directă a instituției ${buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`),
+            (what) => translator._(msg`${what}: achiziția directă a instituției ${buyer}, din SEAP.`),
+          )
         : translator._(msg`O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.`)
     return buildRouteHead({
       siteUrl: match.context.siteUrl ?? getSiteUrl(),

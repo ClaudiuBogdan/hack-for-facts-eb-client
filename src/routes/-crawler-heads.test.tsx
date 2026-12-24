@@ -755,6 +755,8 @@ describe('every route of the site', () => {
       expect(page.markdown, address).toEqual(id in MARKDOWN_RENDERERS ? [markdown] : [])
 
       const record = id.replace('/$lang', '').includes('$')
+      // A section's words are its own: whole sentences, never cut. A record's may be its source's.
+      if (!record) expect(page.description![0], address).toMatch(/[.?]$/u)
       if (!record || id in NO_CRUMBS) {
         expect(page.crumbs, NO_CRUMBS[id] ?? address).toEqual([])
         continue

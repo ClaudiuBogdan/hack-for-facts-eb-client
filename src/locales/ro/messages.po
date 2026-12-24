@@ -3183,8 +3183,8 @@ msgstr "{0}: cifrele din {unchecked} județe nu sunt încă toate verificate de 
 
 #. placeholder {0}: award.title
 #: src/routes/procurement/contract-awards/$id.tsx:65
-msgid "{0}: contractul atribuit de {authority}, din SEAP — cui, cu cât și când."
-msgstr "{0}: contractul atribuit de {authority}, din SEAP — cui, cu cât și când."
+#~ msgid "{0}: contractul atribuit de {authority}, din SEAP — cui, cu cât și când."
+#~ msgstr "{0}: contractul atribuit de {authority}, din SEAP — cui, cu cât și când."
 
 #. placeholder {0}: componentLabel(budget)
 #: src/features/national-budget/analytics/components/analytics-controls.tsx:230
@@ -3247,8 +3247,8 @@ msgstr "{0}: ultima modificare raportată, neadunată la valoare."
 
 #. placeholder {0}: award.title
 #: src/routes/procurement/contract-awards/$id.tsx:66
-msgid "{0}: un contract atribuit, din SEAP — cui, cu cât și când."
-msgstr "{0}: un contract atribuit, din SEAP — cui, cu cât și când."
+#~ msgid "{0}: un contract atribuit, din SEAP — cui, cu cât și când."
+#~ msgstr "{0}: un contract atribuit, din SEAP — cui, cu cât și când."
 
 #. placeholder {0}: metricLabel(chosen)
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:830
@@ -3883,7 +3883,7 @@ msgid "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni}
 msgstr "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
 
 #: src/features/entity-groups/lib/group-title.ts:5
-#: src/routes/entities.group.$cuis.tsx:140
+#: src/routes/entities.group.$cuis.tsx:134
 msgid "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 msgstr "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 
@@ -4855,7 +4855,7 @@ msgstr "{name} (CUI {code})"
 msgid "{name} a fost întreprindere publică; nu mai apare în listele întreprinderilor publice."
 msgstr "{name} a fost întreprindere publică; nu mai apare în listele întreprinderilor publice."
 
-#: src/routes/procurement/suppliers/$cui.tsx:115
+#: src/routes/procurement/suppliers/$cui.tsx:114
 msgid "{name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 msgstr "{name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 
@@ -5967,9 +5967,13 @@ msgstr "{warningCount} avertismente"
 #~ msgid "{what}: achiziția directă a instituției {buyer} de la {seller}, din SEAP — ce s-a cumpărat, cu cât și cum s-a făcut."
 #~ msgstr "{what}: achiziția directă a instituției {buyer} de la {seller}, din SEAP — ce s-a cumpărat, cu cât și cum s-a făcut."
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:78
+#: src/routes/procurement/direct-acquisitions/$id.tsx:80
 msgid "{what}: achiziția directă a instituției {buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 msgstr "{what}: achiziția directă a instituției {buyer}, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
+
+#: src/routes/procurement/direct-acquisitions/$id.tsx:81
+msgid "{what}: achiziția directă a instituției {buyer}, din SEAP."
+msgstr "{what}: achiziția directă a instituției {buyer}, din SEAP."
 
 #: src/routes/procurement/contracts/$id.tsx:70
 msgid "{what}: acordul-cadru încheiat de {buyer} cu {seller}, din SEAP — cât se poate cheltui prin el, cu cine și cum s-a atribuit."
@@ -5983,6 +5987,14 @@ msgstr "{what}: anunțul de atribuire publicat de {buyer} în SEAP și ce s-a î
 msgid "{what}: anunțul de participare publicat de {buyer} în SEAP — ce s-a cerut, cu ce valoare estimată și ce s-a întâmplat cu el."
 msgstr "{what}: anunțul de participare publicat de {buyer} în SEAP — ce s-a cerut, cu ce valoare estimată și ce s-a întâmplat cu el."
 
+#: src/routes/procurement/contract-awards/$id.tsx:70
+msgid "{what}: contractul atribuit de {authority}, din SEAP — cui, cu cât și când."
+msgstr "{what}: contractul atribuit de {authority}, din SEAP — cui, cu cât și când."
+
+#: src/routes/procurement/contract-awards/$id.tsx:71
+msgid "{what}: contractul atribuit de {authority}, din SEAP."
+msgstr "{what}: contractul atribuit de {authority}, din SEAP."
+
 #: src/routes/procurement/contracts/$id.tsx:71
 msgid "{what}: contractul atribuit de {buyer} firmei {seller}, din SEAP — ce s-a atribuit, cu cât, cum și ce s-a schimbat după."
 msgstr "{what}: contractul atribuit de {buyer} firmei {seller}, din SEAP — ce s-a atribuit, cu cât, cum și ce s-a schimbat după."
@@ -5994,6 +6006,14 @@ msgstr "{what}: nu s-a putut citi acum."
 #: src/routes/procurement/procedures/$id.tsx:68
 msgid "{what}: procedura prin care {buyer} a atribuit contracte, din SEAP — cui, cu cât, față de cât estimase și când."
 msgstr "{what}: procedura prin care {buyer} a atribuit contracte, din SEAP — cui, cu cât, față de cât estimase și când."
+
+#: src/routes/procurement/contract-awards/$id.tsx:70
+msgid "{what}: un contract atribuit, din SEAP — cui, cu cât și când."
+msgstr "{what}: un contract atribuit, din SEAP — cui, cu cât și când."
+
+#: src/routes/procurement/contract-awards/$id.tsx:71
+msgid "{what}: un contract atribuit, din SEAP."
+msgstr "{what}: un contract atribuit, din SEAP."
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:733
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:807
@@ -7283,7 +7303,7 @@ msgstr "Abțineri"
 #: src/features/public-institutions/components/public-institutions-head.tsx:190
 #: src/features/statistics/components/hub/hub-chrome.tsx:59
 #: src/routes/alegeri/$electionKey.tsx:89
-#: src/routes/alegeri/contest/$contestKey.tsx:90
+#: src/routes/alegeri/contest/$contestKey.tsx:91
 msgid "Acasă"
 msgstr "Acasă"
 
@@ -7533,7 +7553,7 @@ msgid "achiziție directă"
 msgstr "achiziție directă"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:99
-#: src/routes/procurement/direct-acquisitions/$id.tsx:87
+#: src/routes/procurement/direct-acquisitions/$id.tsx:91
 msgid "Achiziție directă"
 msgstr "Achiziție directă"
 
@@ -7712,11 +7732,11 @@ msgstr "achiziții directe, până în {0}"
 #: src/features/procurement/components/procedure/procedure-head.tsx:234
 #: src/features/procurement/components/supplier/supplier-head.tsx:41
 #: src/features/procurement/lib/procurement-page-titles.ts:18
-#: src/routes/procurement/contract-awards/$id.tsx:78
-#: src/routes/procurement/direct-acquisitions/$id.tsx:87
-#: src/routes/procurement/index.tsx:73
-#: src/routes/procurement/institutions/$cui.tsx:122
-#: src/routes/procurement/suppliers/$cui.tsx:126
+#: src/routes/procurement/contract-awards/$id.tsx:84
+#: src/routes/procurement/direct-acquisitions/$id.tsx:91
+#: src/routes/procurement/index.tsx:71
+#: src/routes/procurement/institutions/$cui.tsx:121
+#: src/routes/procurement/suppliers/$cui.tsx:125
 msgid "Achiziții publice"
 msgstr "Achiziții publice"
 
@@ -7913,7 +7933,7 @@ msgstr "Achizițiile organizației nu s-au încărcat. Asta nu spune nimic despr
 #~ msgid "Achizițiile publice ale instituției {name}: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP."
 #~ msgstr "Achizițiile publice ale instituției {name}: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP."
 
-#: src/routes/procurement/institutions/$cui.tsx:111
+#: src/routes/procurement/institutions/$cui.tsx:110
 msgid "Achizițiile publice ale instituției {name}: ce cumpără, de la ce firme, când și cum, din SEAP."
 msgstr "Achizițiile publice ale instituției {name}: ce cumpără, de la ce firme, când și cum, din SEAP."
 
@@ -7921,7 +7941,7 @@ msgstr "Achizițiile publice ale instituției {name}: ce cumpără, de la ce fir
 #~ msgid "Achizițiile publice ale unei instituții: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP."
 #~ msgstr "Achizițiile publice ale unei instituții: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP."
 
-#: src/routes/procurement/institutions/$cui.tsx:112
+#: src/routes/procurement/institutions/$cui.tsx:111
 msgid "Achizițiile publice ale unei instituții: ce cumpără, de la ce firme, când și cum, din SEAP."
 msgstr "Achizițiile publice ale unei instituții: ce cumpără, de la ce firme, când și cum, din SEAP."
 
@@ -9094,7 +9114,7 @@ msgstr "Adaugă o notă"
 msgid "Add a note for {name}, {county}"
 msgstr "Adaugă o notă pentru {name}, {county}"
 
-#: src/routes/connect/mcp.tsx:51
+#: src/routes/connect/mcp.tsx:49
 msgid "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
 msgstr "Adaugă un server MCP la distanță în clientul tău și lipește adresa de mai sus. Transportul este Streamable HTTP."
 
@@ -9794,7 +9814,7 @@ msgid "Alege ce vrei să vezi"
 msgstr "Alege ce vrei să vezi"
 
 #: src/features/entity-groups/components/new-group-page.tsx:84
-#: src/routes/entities.group.index.tsx:31
+#: src/routes/entities.group.index.tsx:24
 msgid "Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc."
 msgstr "Alege cel puțin două instituții publice și vezi-le veniturile și cheltuielile la un loc."
 
@@ -9980,7 +10000,7 @@ msgstr "Alegerea nu s-a putut salva. Urmărirea opțională este oprită în ace
 #: src/features/landing/lib/landing-groups.ts:145
 #: src/features/parliament/seo/parliament-head.ts:260
 #: src/routes/alegeri/$electionKey.tsx:90
-#: src/routes/alegeri/contest/$contestKey.tsx:91
+#: src/routes/alegeri/contest/$contestKey.tsx:92
 msgid "Alegeri"
 msgstr "Alegeri"
 
@@ -11036,7 +11056,7 @@ msgstr "Analiza bilanțurilor, ediția {0}: persoanele juridice din ediția ONRC
 msgid "Analiza completă"
 msgstr "Analiza completă"
 
-#: src/features/studies/lib/study-route-head.ts:43
+#: src/features/studies/lib/study-route-head.ts:45
 msgid "Analiză demografică"
 msgstr ""
 
@@ -11117,7 +11137,7 @@ msgstr "Analize avansate"
 msgid "Analize pe date publice verificate. Fiecare cifră are sursa, perioada și definiția ei, ca să poată fi verificată."
 msgstr "Analize pe date publice verificate. Fiecare cifră are sursa, perioada și definiția ei, ca să poată fi verificată."
 
-#: src/routes/studii/index.tsx:44
+#: src/routes/studii/index.tsx:38
 msgid "Analize Transparenta.eu pe date publice verificate: unde trăiesc, muncesc și se deplasează românii, cu sursele și metodele fiecărei cifre."
 msgstr "Analize Transparenta.eu pe date publice verificate: unde trăiesc, muncesc și se deplasează românii, cu sursele și metodele fiecărei cifre."
 
@@ -11958,7 +11978,7 @@ msgstr "Apelant"
 #~ msgid "Apeluri"
 #~ msgstr ""
 
-#: src/routes/connect/mcp.tsx:69
+#: src/routes/connect/mcp.tsx:67
 msgid "API guide"
 msgstr "Ghid API"
 
@@ -14088,11 +14108,11 @@ msgstr "Bugetul instituției"
 msgid "Bugetul instituțiilor parlamentare"
 msgstr "Bugetul instituțiilor parlamentare"
 
-#: src/routes/entities.group.$cuis.tsx:153
+#: src/routes/entities.group.$cuis.tsx:147
 msgid "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 msgstr "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 
-#: src/routes/entities.group.$cuis.tsx:151
+#: src/routes/entities.group.$cuis.tsx:145
 msgid "Bugetul însumat al unui grup de instituții publice: venituri, cheltuieli și instituțiile din grup."
 msgstr "Bugetul însumat al unui grup de instituții publice: venituri, cheltuieli și instituțiile din grup."
 
@@ -15214,8 +15234,12 @@ msgid "Cât a cheltuit fiecare buget public în {when}?"
 msgstr "Cât a cheltuit fiecare buget public în {when}?"
 
 #: src/routes/national-budget.analytics.tsx:52
-msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor."
-msgstr "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor."
+#~ msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor."
+#~ msgstr "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor."
+
+#: src/routes/national-budget.analytics.tsx:52
+msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
+msgstr "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
 
 #: src/features/national-budget/home/components/person-receipt.tsx:124
 msgid "Cât a cheltuit statul pe fiecare dintre noi"
@@ -15291,7 +15315,7 @@ msgstr "Cât cumpără județul tău"
 msgid "Cât de <0/>mari sunt"
 msgstr "Cât de <0/>mari sunt"
 
-#: src/features/studies/lib/study-route-head.ts:55
+#: src/features/studies/lib/study-route-head.ts:57
 msgid "Cât de bine îți cunoști localitatea? Alege un loc și răspunde la întrebări pe baza datelor din studiu."
 msgstr ""
 
@@ -15411,7 +15435,7 @@ msgstr "Catalogul INS este gol"
 #~ msgstr ""
 
 #: src/features/statistics/pages/statistics-dataset-explorer-page.tsx:106
-#: src/routes/ins/seturi/index.tsx:72
+#: src/routes/ins/seturi/index.tsx:68
 msgid "Catalogul INS Tempo, pe domenii, periodicitate și acoperire teritorială. Fiecare set deschide seria lui."
 msgstr "Catalogul INS Tempo, pe domenii, periodicitate și acoperire teritorială. Fiecare set deschide seria lui."
 
@@ -15460,8 +15484,12 @@ msgid "Câte dosare au instanțele din România, pe instanțe, județe, materii,
 msgstr "Câte dosare au instanțele din România, pe instanțe, județe, materii, etape și ani: întreabă și compară, de pe portalul instanțelor. Persoanele nu sunt numite."
 
 #: src/routes/companies.analytics.tsx:41
-msgid "Câte firme, câte au depus bilanț și cât au raportat — cifra de afaceri, rezultatul net, salariații — pe județe, activități, forme juridice și ani fiscali, din 2008. Date ONRC, ANAF și Ministerul Finanțelor."
-msgstr "Câte firme, câte au depus bilanț și cât au raportat — cifra de afaceri, rezultatul net, salariații — pe județe, activități, forme juridice și ani fiscali, din 2008. Date ONRC, ANAF și Ministerul Finanțelor."
+msgid "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
+msgstr "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
+
+#: src/routes/companies.analytics.tsx:41
+#~ msgid "Câte firme, câte au depus bilanț și cât au raportat — cifra de afaceri, rezultatul net, salariații — pe județe, activități, forme juridice și ani fiscali, din 2008. Date ONRC, ANAF și Ministerul Finanțelor."
+#~ msgstr "Câte firme, câte au depus bilanț și cât au raportat — cifra de afaceri, rezultatul net, salariații — pe județe, activități, forme juridice și ani fiscali, din 2008. Date ONRC, ANAF și Ministerul Finanțelor."
 
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:417
 #~ msgid "Câte firme<0/>apar în fiecare an"
@@ -16475,6 +16503,10 @@ msgstr "Ce a prevăzut fiecare lege pentru fiecare an, din 2016."
 msgid "ce a vândut firma în această categorie, în analiză"
 msgstr "ce a vândut firma în această categorie, în analiză"
 
+#: src/features/legal/seo/legislation-section-seo.ts:24
+msgid "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+msgstr "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:126
 #~ msgid "Ce act s-a schimbat, prin ce act și de când. Data e cea a intrării în vigoare, așa cum o înregistrează sursa."
 #~ msgstr "Ce act s-a schimbat, prin ce act și de când. Data e cea a intrării în vigoare, așa cum o înregistrează sursa."
@@ -16555,7 +16587,7 @@ msgstr "Ce citești"
 #~ msgid "Ce conține modulul de legislație și de unde vin datele."
 #~ msgstr "Ce conține modulul de legislație și de unde vin datele."
 
-#: src/routes/cookie-policy.tsx:19
+#: src/routes/cookie-policy.tsx:16
 msgid "Ce cookie-uri și ce date păstrate în browser folosește Transparenta.eu: care sunt necesare, care sunt opționale și cum vă schimbați alegerea."
 msgstr "Ce cookie-uri și ce date păstrate în browser folosește Transparenta.eu: care sunt necesare, care sunt opționale și cum vă schimbați alegerea."
 
@@ -16574,7 +16606,7 @@ msgstr "Ce cumpără direct, {period}"
 msgid "Ce cumpără statul și de la cine: contracte și achiziții directe din SEAP."
 msgstr "Ce cumpără statul și de la cine: contracte și achiziții directe din SEAP."
 
-#: src/routes/procurement/index.tsx:75
+#: src/routes/procurement/index.tsx:73
 msgid "Ce cumpără statul și de la cine: contractele și achizițiile directe ale instituțiilor publice, pe categorii, firme, județe și ani, din SEAP."
 msgstr "Ce cumpără statul și de la cine: contractele și achizițiile directe ale instituțiilor publice, pe categorii, firme, județe și ani, din SEAP."
 
@@ -16595,7 +16627,7 @@ msgstr "Ce cuprinde „Alte liste”"
 #~ msgid "Ce date avem"
 #~ msgstr "Ce date avem"
 
-#: src/routes/privacy.tsx:19
+#: src/routes/privacy.tsx:16
 msgid "Ce date personale prelucrează Transparenta.eu, în ce scop, cât timp le păstrează, cui le transmite și ce drepturi aveți."
 msgstr "Ce date personale prelucrează Transparenta.eu, în ce scop, cât timp le păstrează, cui le transmite și ce drepturi aveți."
 
@@ -18090,6 +18122,10 @@ msgstr "Cheltuielile primăriilor și consiliilor județene"
 #: src/features/national-budget/analytics/lib/analytics-view.ts:388
 msgid "cheltuielile publice"
 msgstr "cheltuielile publice"
+
+#: src/routes/public-institutions.tsx:41
+msgid "Cheltuielile și veniturile primăriilor, consiliilor județene, ministerelor, școlilor și spitalelor, an de an, în total sau pe locuitor, din date ANAF."
+msgstr "Cheltuielile și veniturile primăriilor, consiliilor județene, ministerelor, școlilor și spitalelor, an de an, în total sau pe locuitor, din date ANAF."
 
 #: src/features/landing/lib/landing-groups.ts:64
 #~ msgid "Cheltuielile statului pe capitole, de la minister la linie bugetară."
@@ -20109,7 +20145,7 @@ msgstr "Compară cu țara"
 #: src/features/statistics/components/detail/detail-body.tsx:363
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:346
 #: src/features/statistics/pages/statistics-hub-page.tsx:188
-#: src/routes/ins/comparatii/index.tsx:20
+#: src/routes/ins/comparatii/index.tsx:17
 msgid "Compară teritorii"
 msgstr "Compară teritorii"
 
@@ -20175,7 +20211,7 @@ msgstr "Comparații gata făcute"
 #~ msgid "Comparații predefinite"
 #~ msgstr "Comparații predefinite"
 
-#: src/routes/connect/mcp.tsx:62
+#: src/routes/connect/mcp.tsx:60
 msgid "Compare Bucharest city hall’s own spending in 2023 and 2024, excluding funded institutions. Cite each year’s exact result link, reporting scope, currency and publisher."
 msgstr "Compară cheltuielile proprii ale Primăriei Municipiului București din 2023 și 2024, fără instituțiile finanțate. Pentru fiecare an, indică linkul exact al rezultatului, ce include totalul, moneda și instituția care publică datele."
 
@@ -20392,11 +20428,11 @@ msgstr "Conectare"
 #~ msgid "conectat"
 #~ msgstr ""
 
-#: src/routes/connect/mcp.tsx:27
+#: src/routes/connect/mcp.tsx:25
 msgid "Conectează un asistent AI la serverul MCP public, cu acces doar în citire, pentru a consulta bugete, achiziții publice și alte date din România."
 msgstr "Conectează un asistent AI la serverul MCP public, cu acces doar în citire, pentru a consulta bugete, achiziții publice și alte date din România."
 
-#: src/routes/connect/mcp.tsx:26
+#: src/routes/connect/mcp.tsx:24
 msgid "Conectează-te la Transparenta MCP"
 msgstr "Conectează-te la Transparenta MCP"
 
@@ -20521,11 +20557,11 @@ msgstr "Conflicte în sursă: {0}"
 msgid "Congratulations!"
 msgstr "Felicitări!"
 
-#: src/routes/connect/mcp.tsx:49
+#: src/routes/connect/mcp.tsx:47
 msgid "Connect a client"
 msgstr "Conectează un client"
 
-#: src/routes/connect/mcp.tsx:38
+#: src/routes/connect/mcp.tsx:36
 msgid "Connect to Transparenta MCP"
 msgstr "Conectează-te la Transparenta MCP"
 
@@ -20991,7 +21027,7 @@ msgstr "contract atribuit"
 #: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:157
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:206
 #: src/features/procurement/lib/procurement-page-titles.ts:62
-#: src/routes/procurement/contract-awards/$id.tsx:81
+#: src/routes/procurement/contract-awards/$id.tsx:87
 msgid "Contract atribuit"
 msgstr "Contract atribuit"
 
@@ -22972,7 +23008,7 @@ msgstr ""
 msgid "Cum am numărat"
 msgstr "Cum am numărat"
 
-#: src/features/studies/lib/study-route-head.ts:60
+#: src/features/studies/lib/study-route-head.ts:62
 msgid "Cum arată situația în localitatea ta: populație, vârstă, locuințe, muncă și servicii, comparate cu județul și cu țara."
 msgstr "Cum arată situația în localitatea ta: populație, vârstă, locuințe, muncă și servicii, comparate cu județul și cu țara."
 
@@ -23028,7 +23064,7 @@ msgstr ""
 msgid "Cum citim aceste cifre"
 msgstr ""
 
-#: src/routes/achizitii/metodologie.tsx:20
+#: src/routes/achizitii/metodologie.tsx:17
 msgid "Cum citim banii din achizițiile publice"
 msgstr "Cum citim banii din achizițiile publice"
 
@@ -24762,8 +24798,12 @@ msgstr "De unde vin banii"
 #~ msgstr "De unde vin banii publici"
 
 #: src/routes/national-budget.index.tsx:47
-msgid "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
-msgstr "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
+msgid "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
+msgstr "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
+
+#: src/routes/national-budget.index.tsx:47
+#~ msgid "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
+#~ msgstr "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
 
 #: src/features/national-budget/home/components/person-head.tsx:35
 msgid "De unde vin banii publici și pe ce se duc, prin ce bugete trec, cât e deficitul și cât revine fiecăruia dintre noi, an de an din 2006."
@@ -27157,7 +27197,7 @@ msgstr "Distribuie"
 msgid "Distribuția cheltuielilor"
 msgstr "Distribuția cheltuielilor"
 
-#: src/features/studies/lib/study-route-head.ts:57
+#: src/features/studies/lib/study-route-head.ts:59
 msgid "Distribuția populației, vârstele, domiciliul și generațiile din România. Date și metode de calcul."
 msgstr ""
 
@@ -27834,8 +27874,12 @@ msgstr "dosarele de pe portalul instanțelor (portal.just.ro)"
 #~ msgstr "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR și CNSC. Persoanele nu sunt numite."
 
 #: src/routes/justice/index.tsx:30
-msgid "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
-msgstr "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
+#~ msgid "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
+#~ msgstr "Dosarele de pe portalul instanțelor din România: ce se judecă, la ce instanțe, pe ce treaptă și în ce județ, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
+
+#: src/routes/justice/index.tsx:30
+msgid "Dosarele de pe portalul instanțelor din România: ce se judecă, unde și pe ce treaptă, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
+msgstr "Dosarele de pe portalul instanțelor din România: ce se judecă, unde și pe ce treaptă, cu hotărârile CEDO și deciziile CCR. Persoanele nu sunt numite."
 
 #: src/features/justice/components/case/justice-case-page.tsx:106
 #~ msgid "Dosarele Înaltei Curți vin din arhiva ei de ședințe, fără părți și fără ședințe detaliate."
@@ -28763,7 +28807,7 @@ msgstr "Ediție nouă"
 
 #: src/features/studies/components/study-article-end.tsx:101
 #: src/features/studies/components/study-editions-page.tsx:53
-#: src/features/studies/lib/study-route-head.ts:40
+#: src/features/studies/lib/study-route-head.ts:42
 msgid "Ediții și corecturi"
 msgstr "Ediții și corecturi"
 
@@ -28797,7 +28841,7 @@ msgstr "Ediții și corecturi"
 #~ msgid "Edițiile Monitorului Oficial: numărul, data, partea și PDF-ul oficial."
 #~ msgstr "Edițiile Monitorului Oficial: numărul, data, partea și PDF-ul oficial."
 
-#: src/features/studies/lib/study-route-head.ts:62
+#: src/features/studies/lib/study-route-head.ts:64
 msgid "Edițiile studiului „{studyTitle}” și fiecare corectură, cu data ei și cifrele pe care le-a schimbat."
 msgstr "Edițiile studiului „{studyTitle}” și fiecare corectură, cu data ei și cifrele pe care le-a schimbat."
 
@@ -30007,7 +30051,7 @@ msgstr "Explorează mai multe parcursuri"
 #~ msgid "Explorează dosare și instanțe din Portal Just fără căutare după persoane fizice și fără text de soluții."
 #~ msgstr ""
 
-#: src/features/studies/lib/study-route-head.ts:39
+#: src/features/studies/lib/study-route-head.ts:41
 msgid "Explorează localitățile"
 msgstr "Explorează localitățile"
 
@@ -33213,8 +33257,8 @@ msgid "Fluxul banilor"
 msgstr "Fluxul banilor"
 
 #: src/features/legal/seo/legislation-section-seo.ts:24
-msgid "Fluxul modificărilor legislative: ce act s-a schimbat, prin ce act, felul schimbării și data intrării în vigoare — inclusiv modificările anunțate pentru viitor și cele fără dată înregistrată."
-msgstr "Fluxul modificărilor legislative: ce act s-a schimbat, prin ce act, felul schimbării și data intrării în vigoare — inclusiv modificările anunțate pentru viitor și cele fără dată înregistrată."
+#~ msgid "Fluxul modificărilor legislative: ce act s-a schimbat, prin ce act, felul schimbării și data intrării în vigoare — inclusiv modificările anunțate pentru viitor și cele fără dată înregistrată."
+#~ msgstr "Fluxul modificărilor legislative: ce act s-a schimbat, prin ce act, felul schimbării și data intrării în vigoare — inclusiv modificările anunțate pentru viitor și cele fără dată înregistrată."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:47
 msgid "Fluxuri"
@@ -33386,7 +33430,7 @@ msgstr "Pentru date puternic asimetrice, compară cu IQR sau scor z robust MAD."
 msgid "for the selected filters."
 msgstr "pentru filtrele selectate."
 
-#: src/routes/connect/mcp.tsx:53
+#: src/routes/connect/mcp.tsx:51
 msgid "For VS Code, use this MCP configuration."
 msgstr "Pentru VS Code, folosește această configurație MCP."
 
@@ -34161,7 +34205,7 @@ msgstr "Grafic salvat ca {name}"
 msgid "Grafice"
 msgstr "Grafice"
 
-#: src/features/studies/lib/study-route-head.ts:54
+#: src/features/studies/lib/study-route-head.ts:56
 msgid "Graficele studiului „{studyTitle}”, cu datele și sursele fiecărei comparații."
 msgstr ""
 
@@ -34387,7 +34431,7 @@ msgid "Grup / membru"
 msgstr "Grup / membru"
 
 #: src/features/entity-groups/lib/group-title.ts:5
-#: src/routes/entities.group.$cuis.tsx:139
+#: src/routes/entities.group.$cuis.tsx:133
 msgid "Grup de instituții publice"
 msgstr "Grup de instituții publice"
 
@@ -34400,7 +34444,7 @@ msgid "Grup european de interes economic"
 msgstr "Grup european de interes economic"
 
 #: src/features/entity-groups/components/new-group-page.tsx:83
-#: src/routes/entities.group.index.tsx:29
+#: src/routes/entities.group.index.tsx:22
 msgid "Grup nou de instituții"
 msgstr "Grup nou de instituții"
 
@@ -34870,6 +34914,10 @@ msgstr "Hotărârile CEDO"
 msgid "Hotărârile CEDO în cauze cu România"
 msgstr "Hotărârile CEDO în cauze cu România"
 
+#: src/features/justice/lib/justice-page-titles.ts:64
+msgid "Hotărârile CEDO în cauze cu România, din 1998: câte sunt pe an, câte cereri soluționează și cât au așteptat. Reclamanții nu sunt numiți."
+msgstr "Hotărârile CEDO în cauze cu România, din 1998: câte sunt pe an, câte cereri soluționează și cât au așteptat. Reclamanții nu sunt numiți."
+
 #: src/features/justice/lib/echr-text.ts:102
 msgid "Hotărârile CEDO în cauze cu România, în {year}"
 msgstr "Hotărârile CEDO în cauze cu România, în {year}"
@@ -34883,8 +34931,8 @@ msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România
 #~ msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, deciziile Curții Constituționale și ale Consiliului Național de Soluționare a Contestațiilor din achiziții."
 
 #: src/features/justice/lib/justice-page-titles.ts:64
-msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 1998: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
-msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 1998: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
+#~ msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 1998: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
+#~ msgstr "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 1998: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
 
 #: src/features/justice/lib/justice-page-titles.ts:64
 #~ msgid "Hotărârile Curții Europene a Drepturilor Omului în cauze cu România, din 2009: câte pe an, câte cereri soluționează, cât au așteptat, cu legătura la textul de pe HUDOC. Reclamanții nu sunt numiți."
@@ -37167,7 +37215,7 @@ msgstr "Indicatorii calculați din bilanț pe {0}; în formularul pe {1}, rându
 #~ msgid "Indicatorii financiari sunt in curs de incarcare"
 #~ msgstr ""
 
-#: src/routes/ins/teritorii/$siruta.tsx:97
+#: src/routes/ins/teritorii/$siruta.tsx:96
 msgid "Indicatorii INS Tempo pentru {where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară."
 msgstr "Indicatorii INS Tempo pentru {where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară."
 
@@ -43270,7 +43318,7 @@ msgstr "Mai"
 msgid "Maybe Later"
 msgstr "Poate mai târziu"
 
-#: src/routes/connect/mcp.tsx:68
+#: src/routes/connect/mcp.tsx:66
 msgid "MCP server card"
 msgstr "Fișa serverului MCP"
 
@@ -43578,7 +43626,7 @@ msgid "Metodologie"
 msgstr "Metodologie"
 
 #: src/features/studies/components/study-methodology-page.tsx:59
-#: src/features/studies/lib/study-route-head.ts:38
+#: src/features/studies/lib/study-route-head.ts:40
 msgid "Metodologie și surse"
 msgstr "Metodologie și surse"
 
@@ -48866,7 +48914,7 @@ msgstr "numiri și eliberări din funcție"
 #~ msgid "Numite în decizii"
 #~ msgstr ""
 
-#: src/routes/procurement/direct-acquisitions/$id.tsx:79
+#: src/routes/procurement/direct-acquisitions/$id.tsx:83
 msgid "O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 msgstr "O achiziție directă din SEAP: ce s-a cumpărat, de la cine, cu cât și cum s-a făcut."
 
@@ -48970,7 +49018,7 @@ msgstr "O filă desenată în pixeli, ruptă în două, care strânge ochii"
 msgid "O firmă adevărată"
 msgstr "O firmă adevărată"
 
-#: src/routes/procurement/suppliers/$cui.tsx:116
+#: src/routes/procurement/suppliers/$cui.tsx:115
 msgid "O firmă ca furnizor al statului: ce instituții cumpără de la ea, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 msgstr "O firmă ca furnizor al statului: ce instituții cumpără de la ea, ce vinde, unde, cum câștigă și cu cine, din SEAP."
 
@@ -52514,7 +52562,7 @@ msgstr "Personal, persoane"
 msgid "Personalized paths and interactive lessons."
 msgstr "Parcursuri personalizate și lecții interactive."
 
-#: src/routes/research/employees-data.tsx:20
+#: src/routes/research/employees-data.tsx:17
 msgid "Personalul din primării și consilii județene"
 msgstr "Personalul din primării și consilii județene"
 
@@ -52980,7 +53028,7 @@ msgstr "politica de calificare nu poate fi aplicată"
 
 #: src/components/footer/AppFooter.tsx:70
 #: src/features/privacy/components/cookie-settings-page.tsx:282
-#: src/routes/privacy.tsx:18
+#: src/routes/privacy.tsx:15
 msgid "Politica de confidențialitate"
 msgstr "Politica de confidențialitate"
 
@@ -52990,7 +53038,7 @@ msgstr "Politica de confidențialitate"
 msgid "Politica de cookie-uri"
 msgstr "Politica de cookie-uri"
 
-#: src/routes/cookie-policy.tsx:18
+#: src/routes/cookie-policy.tsx:15
 msgid "Politica privind cookie-urile"
 msgstr "Politica privind cookie-urile"
 
@@ -54383,8 +54431,8 @@ msgid "Primăriile, 2024"
 msgstr "Primăriile, 2024"
 
 #: src/routes/public-institutions.tsx:41
-msgid "Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF."
-msgstr "Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF."
+#~ msgid "Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF."
+#~ msgstr "Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF."
 
 #: src/features/elections/results/components/election-picture.tsx:63
 msgid "Primăriile, după lista câștigătoare"
@@ -57172,7 +57220,7 @@ msgstr ""
 msgid "reguli noi"
 msgstr "reguli noi"
 
-#: src/routes/terms.tsx:19
+#: src/routes/terms.tsx:16
 msgid "Regulile de folosire a platformei Transparenta.eu: conturi, forum, funcții cu AI, citarea sursei și preluarea datelor."
 msgstr "Regulile de folosire a platformei Transparenta.eu: conturi, forum, funcții cu AI, citarea sursei și preluarea datelor."
 
@@ -59185,7 +59233,7 @@ msgstr "Scrutinul care l-a înlocuit"
 msgid "Scrutinul nu a fost găsit"
 msgstr "Scrutinul nu a fost găsit"
 
-#: src/routes/alegeri/contest/$contestKey.tsx:83
+#: src/routes/alegeri/contest/$contestKey.tsx:84
 msgid "Scrutinul pentru funcția {office} în {place}: voturile la nivel de partid și prezența la vot."
 msgstr "Scrutinul pentru funcția {office} în {place}: voturile la nivel de partid și prezența la vot."
 
@@ -61002,7 +61050,7 @@ msgstr "Seria urmărește firmele selectate într-un an după situația lor din 
 msgid "Serie"
 msgstr "Serie"
 
-#: src/routes/ins/seturi/$cod.tsx:204
+#: src/routes/ins/seturi/$cod.tsx:202
 msgid "Serie de date INS Tempo cu valori pe teritorii și perioade."
 msgstr "Serie de date INS Tempo cu valori pe teritorii și perioade."
 
@@ -61288,7 +61336,7 @@ msgstr "Set de date"
 msgid "Set de date fără observații încărcate"
 msgstr "Set de date fără observații încărcate"
 
-#: src/routes/ins/seturi/$cod.tsx:187
+#: src/routes/ins/seturi/$cod.tsx:185
 msgid "Set de date INS"
 msgstr "Set de date INS"
 
@@ -61363,8 +61411,8 @@ msgstr "Setul în INS Tempo"
 #~ msgstr ""
 
 #: src/features/statistics/pages/statistics-dataset-explorer-page.tsx:101
-#: src/routes/ins/seturi/$cod.tsx:233
-#: src/routes/ins/seturi/index.tsx:71
+#: src/routes/ins/seturi/$cod.tsx:231
+#: src/routes/ins/seturi/index.tsx:67
 msgid "Seturi de date INS"
 msgstr "Seturi de date INS"
 
@@ -61985,7 +62033,7 @@ msgstr "Singurul contract atribuit în {year} a fost negociat fără anunț prea
 msgid "Singurul contract din {year} a fost câștigat împreună cu alți câștigători, în asociere."
 msgstr "Singurul contract din {year} a fost câștigat împreună cu alți câștigători, în asociere."
 
-#: src/features/studies/lib/study-route-head.ts:47
+#: src/features/studies/lib/study-route-head.ts:49
 msgid "Sinteză vizuală"
 msgstr ""
 
@@ -63046,7 +63094,7 @@ msgstr "Statistică INS"
 #~ msgid "Statistica oficială a României, pe înțelesul tuturor: inflație, salarii, șomaj, populație, locuințe și turism, din datele Institutului Național de Statistică, pentru țară, județe și fiecare localitate."
 #~ msgstr "Statistica oficială a României, pe înțelesul tuturor: inflație, salarii, șomaj, populație, locuințe și turism, din datele Institutului Național de Statistică, pentru țară, județe și fiecare localitate."
 
-#: src/routes/ins/index.tsx:85
+#: src/routes/ins/index.tsx:82
 msgid "Statistica oficială a României, pe înțelesul tuturor: salarii, inflație, șomaj și populație, pentru țară, județe și fiecare localitate, din datele INS."
 msgstr "Statistica oficială a României, pe înțelesul tuturor: salarii, inflație, șomaj și populație, pentru țară, județe și fiecare localitate, din datele INS."
 
@@ -63082,11 +63130,11 @@ msgstr "Statistici de utilizare"
 #: src/features/statistics/pages/statistics-hub-page.tsx:162
 #: src/features/statistics/pages/statistics-hub-page.tsx:211
 #: src/features/statistics/pages/statistics-territory-hub-page.tsx:89
-#: src/routes/ins/comparatii/index.tsx:20
-#: src/routes/ins/index.tsx:84
-#: src/routes/ins/seturi/$cod.tsx:233
-#: src/routes/ins/teritorii/$siruta.tsx:96
-#: src/routes/ins/teritorii/$siruta.tsx:98
+#: src/routes/ins/comparatii/index.tsx:17
+#: src/routes/ins/index.tsx:81
+#: src/routes/ins/seturi/$cod.tsx:231
+#: src/routes/ins/teritorii/$siruta.tsx:95
+#: src/routes/ins/teritorii/$siruta.tsx:97
 msgid "Statistici INS"
 msgstr "Statistici INS"
 
@@ -63095,7 +63143,7 @@ msgstr "Statistici INS"
 msgid "Statistici și instrumente"
 msgstr "Statistici și instrumente"
 
-#: src/routes/ins/teritorii/$siruta.tsx:86
+#: src/routes/ins/teritorii/$siruta.tsx:85
 msgid "Statistici teritoriu"
 msgstr "Statistici teritoriu"
 
@@ -63464,8 +63512,8 @@ msgid "studenți"
 msgstr "studenți"
 
 #: src/features/studies/components/study-catalogue-page.tsx:24
-#: src/features/studies/lib/study-route-head.ts:37
-#: src/routes/studii/index.tsx:42
+#: src/features/studies/lib/study-route-head.ts:39
+#: src/routes/studii/index.tsx:36
 msgid "Studii"
 msgstr "Studii"
 
@@ -64402,7 +64450,7 @@ msgstr "Sursele indică mai multe proiecte de lege diferite pentru acest vot, a�
 msgid "Sursele nu sunt de acord despre ce s-a abrogat."
 msgstr "Sursele nu sunt de acord despre ce s-a abrogat."
 
-#: src/features/studies/lib/study-route-head.ts:58
+#: src/features/studies/lib/study-route-head.ts:60
 msgid "Sursele, definițiile și calculele din spatele fiecărei cifre din studiul „{studyTitle}”."
 msgstr "Sursele, definițiile și calculele din spatele fiecărei cifre din studiul „{studyTitle}”."
 
@@ -64515,7 +64563,7 @@ msgstr "Tăbăcirea şi finisarea pieilor; fabricarea articolelor de voiaj şi m
 msgid "Tabel"
 msgstr "Tabel"
 
-#: src/routes/research/employees-data.tsx:21
+#: src/routes/research/employees-data.tsx:18
 msgid "Tabel cu posturile ocupate, plafonul legal, angajații la 1.000 de locuitori și cheltuielile din 2024 pentru fiecare primărie și consiliu județean."
 msgstr "Tabel cu posturile ocupate, plafonul legal, angajații la 1.000 de locuitori și cheltuielile din 2024 pentru fiecare primărie și consiliu județean."
 
@@ -64783,7 +64831,7 @@ msgstr "Teritoriul există, dar nu avem observații INS încărcate pentru indic
 msgid "Termene scurtate față de procedura obișnuită."
 msgstr "Termene scurtate față de procedura obișnuită."
 
-#: src/routes/terms.tsx:18
+#: src/routes/terms.tsx:15
 msgid "Termeni de utilizare"
 msgstr "Termeni de utilizare"
 
@@ -67781,7 +67829,7 @@ msgstr "Trimiterile de la un act la altul, citite din titluri."
 msgid "Try a different search term or sorting."
 msgstr "Încercați un alt termen de căutare sau o altă sortare."
 
-#: src/routes/connect/mcp.tsx:60
+#: src/routes/connect/mcp.tsx:58
 msgid "Try a public-data question"
 msgstr "Încearcă o întrebare despre datele publice"
 
@@ -68360,7 +68408,7 @@ msgstr "un cod"
 msgid "Un cod substitut (precum 0000 sau 9999) nu indică o activitate: nicio activitate principală presupusă."
 msgstr "Un cod substitut (precum 0000 sau 9999) nu indică o activitate: nicio activitate principală presupusă."
 
-#: src/routes/procurement/contract-awards/$id.tsx:67
+#: src/routes/procurement/contract-awards/$id.tsx:73
 msgid "Un contract de achiziție publică atribuit, din SEAP: ce s-a atribuit, cui, cu cât și când."
 msgstr "Un contract de achiziție publică atribuit, din SEAP: ce s-a atribuit, cui, cu cât și când."
 
@@ -68443,7 +68491,7 @@ msgid "Un grup poate avea cel mult {max} de instituții. Adresa are {count}."
 msgstr "Un grup poate avea cel mult {max} de instituții. Adresa are {count}."
 
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:349
-#: src/routes/ins/comparatii/index.tsx:21
+#: src/routes/ins/comparatii/index.tsx:18
 msgid "Un indicator INS pentru până la șase locuri — localități, județe sau toată țara: cum stau acum, cum s-au schimbat și unde se află printre județe."
 msgstr "Un indicator INS pentru până la șase locuri — localități, județe sau toată țara: cum stau acum, cum s-au schimbat și unde se află printre județe."
 
@@ -68490,7 +68538,7 @@ msgstr "Un rând este o divizare: o singură chemare la vot din plen. Ședințel
 msgid "Un rând fără valoare în această perioadă („—\", motivul la indicator) rămâne în arbore; grupa lui nu mai e suma rândurilor arătate."
 msgstr "Un rând fără valoare în această perioadă („—\", motivul la indicator) rămâne în arbore; grupa lui nu mai e suma rândurilor arătate."
 
-#: src/routes/alegeri/contest/$contestKey.tsx:84
+#: src/routes/alegeri/contest/$contestKey.tsx:85
 msgid "Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot."
 msgstr "Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot."
 
@@ -69333,7 +69381,7 @@ msgstr "Folosiți agregarea când mai multe rânduri INS corespund aceleiași pe
 msgid "Use alongside natural increase to separate demographic change from movement-driven change."
 msgstr "Folosiți împreună cu sporul natural pentru a separa schimbarea demografică de schimbarea determinată de migrație."
 
-#: src/routes/connect/mcp.tsx:41
+#: src/routes/connect/mcp.tsx:39
 msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
 msgstr "Folosește un client MCP pentru a consulta bugete publice, achiziții și alte registre publice din România. Serverul este public și permite doar citirea datelor."
 
@@ -69341,7 +69389,7 @@ msgstr "Folosește un client MCP pentru a consulta bugete publice, achiziții ș
 msgid "Use both sides when you want high and low extremes."
 msgstr "Folosiți ambele părți când doriți extreme maxime și minime."
 
-#: src/routes/connect/mcp.tsx:65
+#: src/routes/connect/mcp.tsx:63
 msgid "Use EXECUTION_DETAILED for the municipality alone or EXECUTION_AGG_PRINCIPAL to include funded institutions. Keep every parameter in the returned link."
 msgstr "Folosește EXECUTION_DETAILED pentru primărie sau EXECUTION_AGG_PRINCIPAL pentru a include instituțiile finanțate. Păstrează toți parametrii din linkul primit."
 
@@ -69589,7 +69637,7 @@ msgstr ""
 #~ msgid "Valoare atribuită pe lună pentru acest furnizor."
 #~ msgstr ""
 
-#: src/routes/achizitii/metodologie.tsx:21
+#: src/routes/achizitii/metodologie.tsx:18
 msgid "Valoare atribuită, valoare estimată, plafon de acord-cadru, contracte subsecvente, acte adiționale: ce arată fiecare sumă și de ce nu se adună."
 msgstr "Valoare atribuită, valoare estimată, plafon de acord-cadru, contracte subsecvente, acte adiționale: ce arată fiecare sumă și de ce nu se adună."
 
@@ -71556,8 +71604,12 @@ msgid "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din 
 msgstr "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din 2019."
 
 #: src/features/parliament/seo/parliament-head.ts:314
-msgid "Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile parlamentare, comisiile, ordinea de zi și stenogramele ședințelor, din datele publice ale Parlamentului."
-msgstr "Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile parlamentare, comisiile, ordinea de zi și stenogramele ședințelor, din datele publice ale Parlamentului."
+#~ msgid "Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile parlamentare, comisiile, ordinea de zi și stenogramele ședințelor, din datele publice ale Parlamentului."
+#~ msgstr "Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile parlamentare, comisiile, ordinea de zi și stenogramele ședințelor, din datele publice ale Parlamentului."
+
+#: src/features/parliament/seo/parliament-head.ts:314
+msgid "Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile, comisiile, ordinea de zi și stenogramele, din datele publice ale Parlamentului."
+msgstr "Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile, comisiile, ordinea de zi și stenogramele, din datele publice ale Parlamentului."
 
 #: src/features/parliament/seo/parliament-head.ts:319
 msgid "Voturile din Camera Deputaților și Senat: rezultatul, voturile pe grupuri parlamentare și pe fiecare parlamentar."

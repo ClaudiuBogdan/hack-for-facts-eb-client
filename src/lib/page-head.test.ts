@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRouteHead, clampDescription, localizedPageUrl } from './page-head'
+import { buildRouteHead, clampDescription, DESCRIPTION_MAX_LENGTH, describeTitled, localizedPageUrl } from './page-head'
 
 const BASE = {
   siteUrl: 'https://transparenta.eu',
@@ -30,6 +30,23 @@ describe('clampDescription', () => {
     const clamped = clampDescription(text)
     expect(clamped.length).toBeLessThanOrEqual(160)
     expect(clamped.endsWith('cuvânt…')).toBe(true)
+  })
+})
+
+describe('describeTitled', () => {
+  const buyer = 'COMPANIA NAŢIONALĂ DE ADMINISTRARE A INFRASTRUCTURII RUTIERE S.A.'
+  const say = (title: string) => `${title}: contractul atribuit de ${buyer}, din SEAP — cui, cu cât și când.`
+  const sayShort = (title: string) => `${title}: contractul atribuit de ${buyer}, din SEAP.`
+
+  it('says the whole sentence where it fits', () => {
+    expect(describeTitled('Un drum', say, sayShort)).toBe(say('Un drum'))
+  })
+
+  it('cuts the title at a word, never what is said of it', () => {
+    const description = describeTitled('Proiectarea și execuția Autostrăzii Brașov – Târgu Mureș – Cluj – Oradea, Secțiunea 3B', say, sayShort)
+    expect(description).toMatch(/^Proiectarea și execuția [^…]+…: contractul atribuit de COMPANIA .+ S\.A\., din SEAP\.$/u)
+    expect(description.length).toBeLessThanOrEqual(DESCRIPTION_MAX_LENGTH)
+    expect(clampDescription(description)).toBe(description)
   })
 })
 

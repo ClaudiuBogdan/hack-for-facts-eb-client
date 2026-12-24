@@ -33,6 +33,16 @@ export function clampDescription(text: string, maxLength: number = DESCRIPTION_M
   return `${cut}…`
 }
 
+/**
+ * A record's description, its title inside a sentence: where the whole one (`say`) is too long, the shorter one with the
+ * title cut, so what is said of the title (who bought it) always stands.
+ */
+export function describeTitled(title: string, say: (title: string) => string, sayShort: (title: string) => string): string {
+  const whole = say(title)
+  if (whole.length <= DESCRIPTION_MAX_LENGTH) return whole
+  return sayShort(clampDescription(title, Math.max(DESCRIPTION_MAX_LENGTH - sayShort('').length, 20)))
+}
+
 export type RouteHeadImage = {
   readonly url: string
   readonly alt: string

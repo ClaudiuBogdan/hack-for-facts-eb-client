@@ -38,7 +38,7 @@ export const Route = createFileRoute('/public-institutions')({
     const translator = translatorFor(match.context.locale, match.pathname)
     const bare = !Object.keys(match.search as Record<string, unknown>).some((key) => ADDRESS_KEYS.includes(key))
     const title = translator._(msg`Instituții publice: cheltuieli și venituri, instituție cu instituție — Transparenta.eu`)
-    const description = translator._(msg`Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF.`)
+    const description = translator._(msg`Cheltuielile și veniturile primăriilor, consiliilor județene, ministerelor, școlilor și spitalelor, an de an, în total sau pe locuitor, din date ANAF.`)
     return buildRouteHead({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/public-institutions', locale: match.context.locale, title, description, indexable: bare })
   },
 })

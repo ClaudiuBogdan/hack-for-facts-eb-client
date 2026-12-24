@@ -311,7 +311,7 @@ const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; r
   hub: {
     path: '/parlament',
     title: msg`Parlamentul României: voturi, proiecte de lege și parlamentari`,
-    description: msg`Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile parlamentare, comisiile, ordinea de zi și stenogramele ședințelor, din datele publice ale Parlamentului.`,
+    description: msg`Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile, comisiile, ordinea de zi și stenogramele, din datele publice ale Parlamentului.`,
   },
   voturi: {
     path: '/parlament/voturi',

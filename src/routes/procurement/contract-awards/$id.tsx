@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
-import { buildRouteHead } from '@/lib/page-head'
+import { buildRouteHead, describeTitled } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementContractAwardInitialData } from '@/features/procurement/components/contract-award/procurement-contract-award-page'
@@ -61,9 +61,11 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
     const buyer = award?.buyer
     const title = buildContractAwardDocumentTitle(translator, { title: award?.title, authorityName: authority })
     const description = award?.title
-      ? authority
-        ? translator._(msg`${award.title}: contractul atribuit de ${authority}, din SEAP — cui, cu cât și când.`)
-        : translator._(msg`${award.title}: un contract atribuit, din SEAP — cui, cu cât și când.`)
+      ? describeTitled(
+          award.title,
+          (what) => (authority ? translator._(msg`${what}: contractul atribuit de ${authority}, din SEAP — cui, cu cât și când.`) : translator._(msg`${what}: un contract atribuit, din SEAP — cui, cu cât și când.`)),
+          (what) => (authority ? translator._(msg`${what}: contractul atribuit de ${authority}, din SEAP.`) : translator._(msg`${what}: un contract atribuit, din SEAP.`)),
+        )
       : translator._(msg`Un contract de achiziție publică atribuit, din SEAP: ce s-a atribuit, cui, cu cât și când.`)
     return buildRouteHead({
       siteUrl: match.context.siteUrl ?? getSiteUrl(),

@@ -21,7 +21,7 @@ const PAGES: Readonly<Record<LegislationSection, { readonly path: string; readon
   changes: {
     path: '/legislation/changes',
     title: msg`Modificări legislative`,
-    description: msg`Fluxul modificărilor legislative: ce act s-a schimbat, prin ce act, felul schimbării și data intrării în vigoare — inclusiv modificările anunțate pentru viitor și cele fără dată înregistrată.`,
+    description: msg`Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată.`,
   },
   analytics: {
     path: '/legislation/analytics',
