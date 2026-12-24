@@ -1,6 +1,7 @@
 import { GraphQLRequestError, isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createLogger } from '@/lib/logger'
-import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { isTimeoutReason, untilAborted, withDeadline } from '@/lib/ssr/deadline-signal'
+import { createServerMemo } from '@/lib/ssr/server-memo'
 import type {
   ElectionContest,
   ElectionContestPage,
@@ -9,6 +10,7 @@ import type {
   ElectionResult,
 } from '@/schemas/elections-catalog'
 import { readMayoraltyEdition } from '../analytics/api/elections-analytics-api'
+import type { MayoraltyYear } from '../analytics/lib/mayoralties'
 import { ballotDaysOf } from '../lib/election-days'
 import { electionResultTarget } from '../lib/elections-catalog-keys'
 import { mayorCountsOf, mayorYearOf, questionSource, seedKeyOfSource, type ElectionSeed, type ResultSource } from '../results/lib/election-views'
@@ -24,7 +26,7 @@ import { fetchElectionContest, fetchElectionContests, fetchElectionEvent, fetchE
  * or runs past it is left out: the page's own query reads it again in the
  * browser and shows its retry, and the render goes out uncached like every
  * elections render. A superseded request's abort travels on to the router.
- * Nothing is kept between requests.
+ * Nothing is kept between requests but the mayoralties' counted lines.
  */
 
 /** Reads answer in 30–250 ms; a slow API costs the first byte at most this. */
@@ -42,13 +44,37 @@ export async function settle<T>(what: string, read: () => Promise<T>): Promise<T
   } catch (error) {
     if (isAbortError(error)) throw error
     // A read past its deadline was logged by the GraphQL client already; a missing day's list is no fault.
-    if (!isGraphQLTimeout(error) && !isNotFound(error)) logger.error('Elections server read failed', { what, error })
+    if (!isGraphQLTimeout(error) && !isTimeoutReason(error) && !isNotFound(error)) logger.error('Elections server read failed', { what, error })
     return undefined
   }
 }
 
 /** The request's signal, aborted at the elections pages' deadline too. */
 export const deadline = (signal: AbortSignal) => withDeadline(signal, SSR_DEADLINE_MS) ?? signal
+
+/**
+ * An edition's mayoralties, counted. The table behind them is the large read of these pages, and one given up with its
+ * page keeps the API busy all the same: a few of them held up the next pages' events past the deadline (24 December
+ * 2026). So one read per edition serves every page that asks, under a limit of its own, and its few lines, long final,
+ * are kept ten minutes, and served once more while they are read again. A page waits for it no longer than its own deadline.
+ */
+const MAYOR_COUNTS_KEEP_MS = 10 * 60 * 1000
+const MAYOR_COUNTS_DEADLINE_MS = 10_000
+const newMayorCounts = () => createServerMemo<ReturnType<typeof mayorCountsOf>>(MAYOR_COUNTS_KEEP_MS)
+let mayorCounts = newMayorCounts()
+const readMayorCounts = (year: MayoraltyYear, budget: AbortSignal) =>
+  untilAborted(
+    mayorCounts(year, async () => {
+      const own = withDeadline(undefined, MAYOR_COUNTS_DEADLINE_MS) ?? budget
+      return mayorCountsOf(await readMayoraltyEdition(year, own))
+    }),
+    budget,
+  )
+
+/** Tests only: forget the mayoralties counted. */
+export function forgetMayorCountsForTests(): void {
+  mayorCounts = newMayorCounts()
+}
 
 export interface ElectionEventServerRead {
   /** `null`: the API has no such event. Absent: the read failed. */
@@ -60,15 +86,14 @@ export interface ElectionEventServerRead {
 }
 
 /**
- * The event, then what its first screen needs, inside one deadline. The mayoralties are read beside the event, since the
- * event's key names their year, and only their few counted lines are kept: the locality table never enters the HTML. A
- * result or a list that fails or comes late leaves the event standing.
+ * The event, then what its first screen needs, inside one deadline. The event names the page, so nothing is asked beside it:
+ * the mayoralties' table is a large read, and beside the event it held it from about 40 ms to 270–600 ms (24 December
+ * 2026), past the deadline when several pages were asked for at once. Only its few counted lines are kept: the locality
+ * table never enters the HTML. A result, a list or a count that fails or comes late leaves the event standing.
  */
 export async function readElectionEventForSsr(eventKey: string, search: ElectionContestsSearch, signal: AbortSignal, readable: ElectionContestsSearch = search): Promise<ElectionEventServerRead> {
   const budget = deadline(signal)
   const year = mayorYearOf({ eventKey })
-  // Also where the address names another office: the figures and the map beside it are the mayoralties'.
-  const counting = year === null ? undefined : settle('mayoralties', async () => mayorCountsOf(await readMayoraltyEdition(year, budget)))
   const event = await settle('event', () => fetchElectionEvent(eventKey, budget))
   if (!event) return event === null ? { event: null } : {}
   const asked = contestsAskedFor(event, search, readable)
@@ -81,7 +106,8 @@ export async function readElectionEventForSsr(eventKey: string, search: Election
     )
   const [page, mayors, read] = await Promise.all([
     asked ? settle('contests', () => fetchElectionContests(asked.occurrenceKey, asked.search, budget)) : undefined,
-    counting,
+    // Also where the address names another office: the figures and the map beside it are the mayoralties'.
+    year === null ? undefined : settle('mayoralties', () => readMayorCounts(year, budget)),
     readSources(firstScreenOf(event, search)),
   ])
   const [first] = ballotDaysOf(event)

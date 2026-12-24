@@ -18,7 +18,7 @@ vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: loggerError, warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }))
 
-const { SSR_DEADLINE_MS, readElectionContestForSsr, readElectionEventForSsr } = await import('./elections-catalog-ssr')
+const { SSR_DEADLINE_MS, forgetMayorCountsForTests, readElectionContestForSsr, readElectionEventForSsr } = await import('./elections-catalog-ssr')
 
 const EVENT = eventOf()
 const CONTEST = contestOf()
@@ -32,6 +32,7 @@ const notFound = () =>
 
 beforeEach(() => {
   for (const mock of [fetchElectionEvent, fetchElectionContests, fetchElectionContest, fetchElectionResult, readMayoraltyEdition, loggerError]) mock.mockReset()
+  forgetMayorCountsForTests()
 })
 
 afterEach(() => {
@@ -110,13 +111,45 @@ describe('an event’s server read', () => {
     expect(served.seed?.results[0]?.key).toContain('2019-11-10')
   })
 
-  it('counts a local edition’s mayoralties beside the event, and sends the counted lines alone', async () => {
+  it('counts a local edition’s mayoralties after the event, and sends the counted lines alone', async () => {
     readMayoraltyEdition.mockResolvedValue({ places: new Map([['1', { county: 'CJ', winner: { key: 'psd', label: 'PSD', families: ['psd'] } }]]), unmatched: new Set() })
     const served = await read(election('local', 2024, [['2024-06-09', { offices: office('mayor', true, 3186) }]]))
-    expect(readMayoraltyEdition).toHaveBeenCalledWith('2024', fetchElectionEvent.mock.calls[0]?.[1])
+    expect(readMayoraltyEdition).toHaveBeenCalledWith('2024', expect.any(AbortSignal))
     expect(served.seed).toEqual({ results: [], mayors: { lines: [{ key: 'psd', line: 'psd', name: 'PSD', value: 1 }], rest: 0, counted: 1, missing: 0 } })
     expect(JSON.stringify(served)).not.toContain('winner')
     expect(fetchElectionResult).not.toHaveBeenCalled()
+  })
+
+  it('asks for the mayoralty table only once the event is read: the large read beside it held the event past the deadline', async () => {
+    let answer!: (event: ElectionEvent) => void
+    fetchElectionEvent.mockReturnValue(new Promise<ElectionEvent>((resolve) => (answer = resolve)))
+    readMayoraltyEdition.mockResolvedValue({ places: new Map(), unmatched: new Set() })
+    const reading = readElectionEventForSsr('ro:local:2024', {}, new AbortController().signal)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fetchElectionEvent).toHaveBeenCalledOnce()
+    expect(readMayoraltyEdition).not.toHaveBeenCalled()
+    answer(election('local', 2024, [['2024-06-09', { offices: office('mayor', true, 3186) }]]))
+    expect((await reading).seed?.mayors).toBeDefined()
+    expect(readMayoraltyEdition).toHaveBeenCalledOnce()
+  })
+
+  it('reads an edition’s mayoralties once for every page that asks: a page past its limit leaves the read running for the next', async () => {
+    vi.useFakeTimers()
+    let table!: (edition: unknown) => void
+    let asked: AbortSignal | undefined
+    readMayoraltyEdition.mockImplementation((_year: string, signal: AbortSignal) => {
+      asked = signal
+      return new Promise((resolve) => (table = resolve))
+    })
+    const local = election('local', 2024, [['2024-06-09', { offices: office('mayor', true, 3186) }]])
+    const first = Promise.all([read(local), read(local)])
+    await vi.advanceTimersByTimeAsync(SSR_DEADLINE_MS)
+    expect(await first).toEqual([{ event: local }, { event: local }])
+    expect(asked?.aborted).toBe(false)
+    table({ places: new Map(), unmatched: new Set() })
+    await vi.advanceTimersByTimeAsync(0)
+    expect((await read(local)).seed?.mayors).toBeDefined()
+    expect(readMayoraltyEdition).toHaveBeenCalledOnce()
   })
 
   it('keeps the event when the mayoralty table is late, and counts it beside an office the address names', async () => {
