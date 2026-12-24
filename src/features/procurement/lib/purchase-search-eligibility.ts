@@ -37,7 +37,7 @@ function isNamedAndLinked(party: DpParty): boolean {
 function isClearedPurchase(purchase: DirectPurchase): boolean {
   const { detail, supplier, withheldText } = purchase
   return (
-    purchase.searchCleared === true &&
+    Boolean(purchase.searchClearedUnder?.trim()) &&
     purchase.listedNow === true &&
     // A legacy record has no release money.
     purchase.money !== null &&
@@ -60,15 +60,11 @@ function isSelf(other: DpOther, purchase: DirectPurchase): boolean {
   return other.id === purchase.id && other.code === purchase.code && other.title === purchase.title
 }
 
-/**
- * Every neighbour shown is cleared, in the purchase's own publication — an
- * empty list too: under another one it may no longer be empty. `null` is a
- * purchase with no context to read, so none is shown; absent, not read.
- */
+/** Compare keys exactly. The loader uses null only when no list applies, undefined for a missing read. */
 function areNeighboursCleared(context: DpContext | null | undefined, purchase: DirectPurchase): boolean {
   if (context === null) return true
   if (context === undefined || context.partial || context.searchSnapshot !== true) return false
-  return context.others.every((other) => other.searchCleared === true || isSelf(other, purchase))
+  return context.others.every((other) => isSelf(other, purchase) || other.searchClearedUnder === purchase.searchClearedUnder)
 }
 
 function isCleared(render: PurchaseRender | undefined): boolean {
@@ -77,7 +73,7 @@ function isCleared(render: PurchaseRender | undefined): boolean {
   if (!purchase || purchase.id !== render.id) return false
   const publication = publicationOf(render.disclosure)
   if (!publication || purchase.dataAsOf !== publication.dataAsOf) return false
-  // The page drops a seed older than the newest supplier-privacy publication seen (`isSeedCurrent`): its body would be empty.
+  // The page drops a seed older than the newest disclosure publication seen (`isSeedCurrent`): its body would be empty.
   if (isOlderThanNewest(publication.privacyAsOf)) return false
   return isClearedPurchase(purchase) && areNeighboursCleared(render.context, purchase)
 }

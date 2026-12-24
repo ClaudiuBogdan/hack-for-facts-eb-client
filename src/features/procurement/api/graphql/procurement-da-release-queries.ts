@@ -89,6 +89,7 @@ export const rawDaPurchaseSchema = z.object({
   /** Free text is withheld until its privacy review: null, with `titleWithheld` / `descriptionWithheld` = "privacy". */
   title: z.string().nullable(),
   indexing: z.string().nullish().catch(null),
+  indexingKey: z.string().regex(/\S/u).nullish().catch(null),
   titleWithheld: z.string().nullable(),
   description: z.string().nullable(),
   descriptionWithheld: z.string().nullable(),
@@ -123,7 +124,7 @@ const meta = z.object({ disclosureKey: z.string().nullish() }).nullish()
 export const purchaseQuery = (withIndexing: boolean) => /* GraphQL */ `
   query ProcurementDaPurchase($purchaseId: ID!) {
     procurementDaPurchase(purchaseId: $purchaseId) {
-      purchase { ${PURCHASE_FIELDS}${withIndexing ? ' indexing' : ''} }
+      purchase { ${PURCHASE_FIELDS}${withIndexing ? ' indexing indexingKey' : ''} }
       items {
         itemIndex name nameWithheld unit unitWithheld quantity requestedQuantity unitPrice cataloguePrice
         reportedLineValue supplierRejected quantityCorrection
@@ -210,8 +211,8 @@ const AROUND_FIELDS = 'purchaseId code outcome publicationDay finalizationDay re
 export const aroundQuery = (withIndexing: boolean) => /* GraphQL */ `
   query ProcurementDaAround($all: ProcurementDaPurchaseFilter!, $newer: ProcurementDaPurchaseFilter!, $older: ProcurementDaPurchaseFilter!, $perSide: Int!) {
     all: procurementDaPurchases(filter: $all, pageSize: 1) { total totalCapped dataAsOf meta { disclosureKey } items { purchaseId } }
-    newer: procurementDaPurchases(filter: $newer, sort: finalizationAsc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS}${withIndexing ? ' indexing' : ''} } }
-    older: procurementDaPurchases(filter: $older, sort: finalizationDesc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS}${withIndexing ? ' indexing' : ''} } }
+    newer: procurementDaPurchases(filter: $newer, sort: finalizationAsc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS}${withIndexing ? ' indexing indexingKey' : ''} } }
+    older: procurementDaPurchases(filter: $older, sort: finalizationDesc, pageSize: $perSide) { dataAsOf meta { disclosureKey } items { ${AROUND_FIELDS}${withIndexing ? ' indexing indexingKey' : ''} } }
   }
 `
 
@@ -233,6 +234,7 @@ export const rawDaAroundItemSchema = rawDaPurchaseSchema.pick({
   symbolicPrice: true,
   title: true,
   indexing: true,
+  indexingKey: true,
   titleWithheld: true,
   categoryLabel: true,
 })

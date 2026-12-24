@@ -270,8 +270,9 @@ describe('/procurement/direct-acquisitions/$id', () => {
       const english = headOf(whole, 'en')
       expect(english.links).toEqual([{ rel: 'canonical', href: `https://transparenta.eu${path}?lang=en` }, ...alternates])
       expect(ogUrl(english)).toBe(`https://transparenta.eu${path}?lang=en`)
-      // A purchase with no context to read is whole without one.
-      expect(headOf({ ...whole, context: null }, 'en').links).toEqual(english.links)
+      // A purchase before the comparable period has no list to request.
+      const early = clearedRender({ published: '2018-02-01', finalized: '2018-02-03' }, { context: null })
+      expect(headOf(early, 'en').links).toEqual(english.links)
       // The two addresses are all the head gains: no crawler rule, and never the supplier (D6).
       expect(english.meta.some((entry) => entry.name === 'robots')).toBe(false)
       expect(JSON.stringify([romanian, english])).not.toMatch(/Floraria/iu)

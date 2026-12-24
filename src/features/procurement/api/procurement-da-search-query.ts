@@ -14,7 +14,7 @@ export async function readPurchaseQuery(
   } catch (error) {
     if (options.signal?.aborted || !(error instanceof GraphQLRequestError) || !error.graphQLErrors.length) throw error
     const unsupported = error.graphQLErrors.every(
-      (entry) => !entry.path && entry.message.startsWith('Cannot query field "indexing" on type "ProcurementDaPurchase".'),
+      (entry) => !entry.path && (/^Cannot query field "indexing(?:Key)?" on type "ProcurementDaPurchase"\./u).test(entry.message),
     )
     if (!unsupported) throw error
     return read(false)

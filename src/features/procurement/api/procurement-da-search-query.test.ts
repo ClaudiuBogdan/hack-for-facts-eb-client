@@ -17,7 +17,7 @@ vi.mock('./procurement-direct-purchase-api', () => ({ readNames: () => Promise.r
 const key = rawReleaseDetail().dataAsOf
 const meta = { disclosureKey: key }
 const line = rawReleaseItem({ name: 'Paper', nameWithheld: null })
-const detail = { ...rawReleaseDetail({ ...SERVED_TEXT, indexing: 'OPEN' }, [line]), meta }
+const detail = { ...rawReleaseDetail({ ...SERVED_TEXT, indexing: 'OPEN', indexingKey: 'release/rule-1' }, [line]), meta }
 const { purchase, dataAsOf } = detail
 const read = () => fetchReleasePurchase(purchase.purchaseId)
 const around = () => fetchReleaseAround({ supplierCui: '1', authorityCui: '2', dataAsOf, day: '2026-01-01' }, 2, undefined, newestKey())
@@ -35,7 +35,7 @@ describe('selection on a purchase and the rows it displays', () => {
   it('keeps the original documents and ignores unsolicited fields while disabled', async () => {
     state.enabled = false
     state.query.mockResolvedValueOnce({ procurementDaPurchase: detail }).mockResolvedValueOnce(pages)
-    expect((await read())?.searchCleared).toBeUndefined()
+    expect((await read())?.searchClearedUnder).toBeUndefined()
     expect((await around()).searchSnapshot).toBeUndefined()
     for (const [document] of state.query.mock.calls) expect(document).not.toContain('indexing')
   })
@@ -44,19 +44,30 @@ describe('selection on a purchase and the rows it displays', () => {
     state.query.mockResolvedValueOnce({ procurementDaPurchase: detail }).mockResolvedValueOnce({
       ...pages, older: { ...page, items: [{ ...purchase, indexing: 'CLOSED' }, { ...purchase, titleWithheld: 'withheld' }] },
     })
-    expect((await read())?.searchCleared).toBe(true)
+    expect((await read())?.searchClearedUnder).toBe('release/rule-1')
     const result = await around()
     expect(result.searchSnapshot).toBe(true)
-    expect(result.newer[0]?.searchCleared).toBe(true)
-    expect(result.older.some((row) => row.searchCleared)).toBe(false)
-    expect(state.query.mock.calls.map(([doc]) => String(doc).match(/indexing/gu)?.length)).toEqual([1, 2])
+    expect(result.newer[0]?.searchClearedUnder).toBe('release/rule-1')
+    expect(result.older.some((row) => row.searchClearedUnder)).toBe(false)
+    expect(state.query.mock.calls.map(([doc]) => String(doc).match(/indexing indexingKey/gu)?.length)).toEqual([1, 2])
+    for (const [doc] of state.query.mock.calls) expect(doc).not.toContain('indexingReason')
   })
 
   it.each([undefined, null, '', 'CLOSED', 'open', 'UNKNOWN', true])('rejects %s without losing the page', async (indexing) => {
     state.query.mockResolvedValueOnce({ procurementDaPurchase: { ...detail, purchase: { ...purchase, indexing } } })
     const record = await read()
     expect(record?.id).toBe(purchase.purchaseId)
-    expect(record?.searchCleared).toBeUndefined()
+    expect(record?.searchClearedUnder).toBeUndefined()
+  })
+
+  it.each([undefined, null, '', '  ', 42])('ignores OPEN without a usable key (%s)', async (indexingKey) => {
+    const row = { ...purchase, indexingKey }
+    state.query.mockResolvedValueOnce({ procurementDaPurchase: { ...detail, purchase: row } })
+      .mockResolvedValueOnce({ ...pages, newer: { ...page, items: [row] } })
+    const record = await read()
+    expect(record?.id).toBe(purchase.purchaseId)
+    expect(record?.searchClearedUnder).toBeUndefined()
+    expect((await around()).newer[0]?.searchClearedUnder).toBeUndefined()
   })
 
   it('requires matching metadata, parties and all lines', async () => {
@@ -70,7 +81,7 @@ describe('selection on a purchase and the rows it displays', () => {
       { items: [line, { ...line, nameWithheld: 'other' }] }, { items: [{ ...line, unitWithheld: 'other' }] },
     ]) {
       state.query.mockResolvedValueOnce({ procurementDaPurchase: { ...detail, ...change } })
-      expect((await read())?.searchCleared).toBeUndefined()
+      expect((await read())?.searchClearedUnder).toBeUndefined()
     }
   })
 
@@ -84,12 +95,23 @@ describe('selection on a purchase and the rows it displays', () => {
     expect((await around()).searchSnapshot).toBeUndefined()
   })
 
-  it('falls back only for the unsupported selection and keeps the result closed', async () => {
-    const unsupported = new GraphQLRequestError('validation', { graphQLErrors: [{ message: 'Cannot query field "indexing" on type "ProcurementDaPurchase".' }] })
+  it('handles both missing fields across aliases, without retrying unrelated validation failures', async () => {
+    const errors = ['indexing', 'indexingKey'].map((field) => ({ message: `Cannot query field "${field}" on type "ProcurementDaPurchase".` }))
+    state.query.mockRejectedValueOnce(new GraphQLRequestError('validation', { graphQLErrors: [...errors, ...errors] })).mockResolvedValueOnce(pages)
+    expect((await around()).searchSnapshot).toBeUndefined()
+    expect(state.query.mock.calls[1]?.[0]).not.toContain('indexing')
+    const mixed = new GraphQLRequestError('validation', { graphQLErrors: [...errors, { message: 'Unexpected selection' }] })
+    state.query.mockRejectedValueOnce(mixed)
+    await expect(read()).rejects.toBe(mixed)
+    expect(state.query).toHaveBeenCalledTimes(3)
+  })
+
+  it.each(['indexing', 'indexingKey'])('supports servers missing %s without opening the page', async (field) => {
+    const unsupported = new GraphQLRequestError('validation', { graphQLErrors: [{ message: `Cannot query field "${field}" on type "ProcurementDaPurchase".` }] })
     state.query.mockRejectedValueOnce(unsupported).mockResolvedValueOnce({ procurementDaPurchase: detail })
     const record = await read()
     expect(record?.id).toBe(purchase.purchaseId)
-    expect(record?.searchCleared).toBeUndefined()
+    expect(record?.searchClearedUnder).toBeUndefined()
     expect(state.query.mock.calls[1]?.[0]).not.toContain('indexing')
     const failed = new GraphQLRequestError('other')
     state.query.mockRejectedValueOnce(failed)

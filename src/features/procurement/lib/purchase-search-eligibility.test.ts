@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { noteKey, resetNewestKeyForTests } from '@/lib/disclosure-key'
-import { clearedPurchase, clearedRender, CLOSED_RENDERS, contextAround, PRIVACY_AS_OF } from './purchase-search-eligibility.fixture'
+import { clearedPurchase, clearedRender, CLOSED_RENDERS, contextAround, DISCLOSURE_AS_OF } from './purchase-search-eligibility.fixture'
 
 const search = vi.hoisted(() => ({ open: true }))
 vi.mock('./purchase-records-search', () => ({
@@ -24,13 +24,13 @@ describe('whether a direct purchase’s page is open to search', () => {
     // Its own row stands among them with no clearance of its own: the purchase's is its.
     const own = render.context?.others.find((other) => other.id === render.id)
     expect(own).toBeDefined()
-    expect(own?.searchCleared).toBeUndefined()
+    expect(own?.searchClearedUnder).toBeUndefined()
     expect(render.context?.others).toHaveLength(3)
   })
 
-  it('opens a page with no neighbour to show: none listed, or no context to read', () => {
+  it('accepts an empty list or a record without an applicable list', () => {
     expect(isPurchaseInSearch(clearedRender({}, { context: contextAround(clearedPurchase(), {}, { others: [] }) }))).toBe(true)
-    expect(isPurchaseInSearch(clearedRender({}, { context: null }))).toBe(true)
+    expect(isPurchaseInSearch(clearedRender({ published: null, finalized: null }, { context: null }))).toBe(true)
   })
 
   it.each(Object.entries(CLOSED_RENDERS))('stays closed on %s', (_name, render) => {
@@ -44,13 +44,13 @@ describe('whether a direct purchase’s page is open to search', () => {
   it('asks every neighbour, not the first', () => {
     const context = contextAround(clearedPurchase())
     for (const at of [0, 2]) {
-      const others = context.others.map((other, index) => (index === at ? { ...other, searchCleared: false } : other))
+      const others = context.others.map((other, index) => (index === at ? { ...other, searchClearedUnder: undefined } : other))
       expect(isPurchaseInSearch(clearedRender({}, { context: { ...context, others } })), `row ${at}`).toBe(false)
     }
   })
 
-  it('closes a render read under an older supplier-privacy publication than one seen since', () => {
-    noteKey(PRIVACY_AS_OF)
+  it('closes a render read under an older disclosure publication than one seen since', () => {
+    noteKey(DISCLOSURE_AS_OF)
     expect(isPurchaseInSearch(clearedRender())).toBe(true)
     noteKey('2026-11-19T02:00:00Z')
     expect(isPurchaseInSearch(clearedRender())).toBe(false)

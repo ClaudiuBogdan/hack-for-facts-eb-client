@@ -165,7 +165,7 @@ export function mapReleasePurchase(raw: RawDaPurchaseDetail, names: DpNames, pub
     purchase.titleWithheld === null && purchase.descriptionWithheld === null &&
     raw.items.every((item) => item.nameWithheld === null && item.unitWithheld === null)
   return {
-    ...(cleared ? { searchCleared: true } : {}),
+    ...(cleared && purchase.indexingKey ? { searchClearedUnder: purchase.indexingKey } : {}),
     id: purchase.purchaseId,
     code: purchase.code,
     title,

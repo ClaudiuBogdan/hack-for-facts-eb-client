@@ -72,7 +72,7 @@ export async function fetchReleaseAround(
     [raw.all, raw.newer, raw.older].every((page) => page.meta?.disclosureKey === disclosureSeen)
   const other = (item: RawDaAroundItem) => ({
     ...releaseOtherOf(item),
-    ...(current && item.indexing === 'OPEN' && item.titleWithheld === null ? { searchCleared: true } : {}),
+    ...(current && item.indexing === 'OPEN' && item.titleWithheld === null && item.indexingKey ? { searchClearedUnder: item.indexingKey } : {}),
   })
   return {
     ...(current ? { searchSnapshot: true } : {}),
