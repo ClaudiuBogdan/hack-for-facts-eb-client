@@ -25,7 +25,8 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 - The procurement and MCP guides use the response language as canonical. The footer links the MCP guide. The public guides show a real parliamentary bill and associated vote. Existing HTML already includes those links.
 - The fixed INS pilot covers POP107D, POP105A, FOM106G, SOM103B and LOC101B. Only complete, unfiltered, translated views get Dataset markup. Every set has reciprocal links and a breadcrumb since 24 December 2026, so the pilot compares the markup alone. INS created the source data. Transparenta.eu independently presents it. Keep the existing source update date when available and omit unsupported licenses. Compare search impressions and indexed share with unmodified matrices 28 days after recrawl. Keep the court pilot, Parliament list controls, filtered pages and historical budget indexing policy unchanged.
 - On buyer, supplier, company and direct-purchase pages, links between profiles keep `lang=en` and any year the link already selected. Links to direct purchases and redirects from legacy purchase URLs carry only the language. Romanian links omit `lang`. Shared components receive the language from the page’s `useLinkLanguage` hook.
-- The page of a direct purchase is out of search for now (`PURCHASE_RECORDS_IN_SEARCH`, PROC-007). Once open, each language names itself as canonical and lists the Romanian, English and default URLs with `hreflang`, as every page does (`buildRouteHead`). A purchase that holds back its supplier or any of its text names the Romanian address alone, in both languages. A read beside the purchase that is late or failed changes neither. The English template keeps original SEAP text. Never add supplier names to metadata (D6).
+- The page of a direct purchase is out of search for now (`PURCHASE_RECORDS_IN_SEARCH`, PROC-007).
+- The rule for a direct-purchase page that is open to search: each language names itself as canonical and lists the Romanian, English and default URLs with `hreflang`, as every page does (`buildRouteHead`). A purchase that holds back its supplier or any of its text names the Romanian address alone, in both languages. A read beside the purchase that is late or failed changes neither. The English template keeps original SEAP text. Never add supplier names to metadata (D6).
 
 ## Decisions every domain inherits (owner, 2026-11-28)
 
@@ -61,7 +62,7 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 
 ```ts
 buildRouteHead({
-  siteUrl,                 // the request origin carried in loader data, the same on server and client
+  siteUrl,                 // match.context.siteUrl, the same on server and client
   path: '/entities/4267117',
   locale,                  // match.context.locale
   title, description,      // Lingui, request language; the description is clamped at 160
@@ -74,7 +75,7 @@ buildRouteHead({
 
 - **`siteUrl`:** never pass `getSiteUrl()` alone. Its fallback differs between server and
   browser when `VITE_SITE_URL` is unset, and the browser's head re-run then adds a second
-  canonical. Pass the request origin from loader data.
+  canonical. Pass `match.context.siteUrl`, which the root resolves once for every head.
 - **Missing match:** return `{}` from `head` when there is no loader data. The server renders
   only the root head for a not-found match, so the browser must not add one.
 - **Variants:** `isEntityPageStateVariant(search, Object.keys(schema.shape))` counts only the

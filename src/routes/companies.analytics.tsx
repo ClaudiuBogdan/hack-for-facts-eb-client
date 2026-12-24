@@ -38,7 +38,7 @@ export const Route = createFileRoute('/companies/analytics')({
     const bare = Object.keys(match.search as Record<string, unknown>).filter((key) => (SEARCH_KEYS as readonly string[]).includes(key)).length === 0
     const title = translator._(msg`Analiza firmelor: cifra de afaceri, profitul și salariații, pe județe și ani — Transparenta.eu`)
     const description = translator._(
-      msg`Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice.`,
+      msg`Câte firme sunt, câte au depus bilanț, cu ce cifră de afaceri, rezultat net și număr de salariați, din 2008, pe județe, activități și forme juridice.`,
     )
     return buildRouteHead({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/companies/analytics', locale: match.context.locale, title, description, indexable: bare })
   },

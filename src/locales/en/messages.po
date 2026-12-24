@@ -15251,13 +15251,17 @@ msgstr "How much did each budget spend on "
 msgid "Cât a cheltuit fiecare buget public în {when}?"
 msgstr "How much did each public budget spend in {when}?"
 
+#: src/routes/national-budget.analytics.tsx:52
+msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe capitole și ministere."
+msgstr "How much the state spent and collected, month by month since 2006, by category and budget, and what the budget laws approve, by chapter and ministry."
+
 #: src/routes/national-budget.analytics.tsx:51
 #~ msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor."
 #~ msgstr "How much the state spent and collected, month by month, since 2006, by category and by budget, and what the budget laws approve, by fund, chapter and ministry. Data from the Ministry of Finance's budget execution bulletins and budget laws."
 
 #: src/routes/national-budget.analytics.tsx:52
-msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
-msgstr "How much the state spent and collected, month by month since 2006, by category and by budget. And what the budget laws approve, by chapter and ministry."
+#~ msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
+#~ msgstr "How much the state spent and collected, month by month since 2006, by category and by budget. And what the budget laws approve, by chapter and ministry."
 
 #: src/features/national-budget/home/components/person-receipt.tsx:124
 msgid "Cât a cheltuit statul pe fiecare dintre noi"
@@ -15483,7 +15487,7 @@ msgstr "how many purchases"
 
 #: src/routes/procurement/analytics.tsx:97
 msgid "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2019."
-msgstr "How many direct purchases, contracts and framework agreements, for how many lei, by institution, company, category and place. From SEAP, since 2019."
+msgstr "How many direct purchases, contracts and framework agreements, for how many lei, by institution, company, category and place, from SEAP, since 2019."
 
 #: src/features/legal/components/analytics/analysis-acts.tsx:34
 msgid "Câte acte din corpus îl citează"
@@ -15502,8 +15506,12 @@ msgid "Câte dosare au instanțele din România, pe instanțe, județe, materii,
 msgstr "How many cases Romania's courts hold, by court, county, matter, stage and year: ask and compare, from the courts' portal. No person is named."
 
 #: src/routes/companies.analytics.tsx:41
-msgid "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
-msgstr "How many companies there are, how many filed accounts and what turnover, profit and staff they reported since 2008. By county, activity and legal form."
+#~ msgid "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
+#~ msgstr "How many companies there are, how many filed accounts and what turnover, profit and staff they reported since 2008. By county, activity and legal form."
+
+#: src/routes/companies.analytics.tsx:41
+msgid "Câte firme sunt, câte au depus bilanț, cu ce cifră de afaceri, rezultat net și număr de salariați, din 2008, pe județe, activități și forme juridice."
+msgstr "How many companies there are, how many filed accounts and what turnover, net result and staff they reported since 2008, by county, activity and legal form."
 
 #: src/routes/companies.analytics.tsx:40
 #~ msgid "Câte firme, câte au depus bilanț și cât au raportat — cifra de afaceri, rezultatul net, salariații — pe județe, activități, forme juridice și ani fiscali, din 2008. Date ONRC, ANAF și Ministerul Finanțelor."
@@ -16526,8 +16534,12 @@ msgid "ce a vândut firma în această categorie, în analiză"
 msgstr "what the firm sold in this category, in the analysis"
 
 #: src/features/legal/seo/legislation-section-seo.ts:24
-msgid "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
-msgstr "Which act changed, by which act, how and from when. With the changes announced for the future and those with no recorded date."
+msgid "Ce act normativ s-a schimbat, prin ce act, cum și de când, cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+msgstr "Which act changed, by which act, how and from when, with the changes announced for the future and those with no recorded date."
+
+#: src/features/legal/seo/legislation-section-seo.ts:24
+#~ msgid "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+#~ msgstr "Which act changed, by which act, how and from when. With the changes announced for the future and those with no recorded date."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:126
 #~ msgid "Ce act s-a schimbat, prin ce act și de când. Data e cea a intrării în vigoare, așa cum o înregistrează sursa."
@@ -24829,12 +24841,16 @@ msgstr "Where the money comes from"
 #~ msgstr "Where public money comes from"
 
 #: src/routes/national-budget.index.tsx:47
-msgid "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
-msgstr "Where Romania's public money comes from and what it goes on, the deficit each year since 2006 and each resident's share. See how the current year is going."
+#~ msgid "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
+#~ msgstr "Where Romania's public money comes from and what it goes on, the deficit each year since 2006 and each resident's share. See how the current year is going."
 
 #: src/routes/national-budget.index.tsx:46
 #~ msgid "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
 #~ msgstr "Where Romania's public money comes from and what it goes on, which budgets it passes through, the deficit year by year since 2006, each resident's share and how the year in progress is going. Data from the Ministry of Finance execution bulletins, the state budget execution reported to ANAF and the population according to INS."
+
+#: src/routes/national-budget.index.tsx:47
+msgid "De unde vin banii publici ai României, pe ce se duc și cât din cheltuieli revine fiecărui locuitor. Vezi și deficitul din 2006 încoace și anul în curs."
+msgstr "Where Romania's public money comes from, what it goes on and how much is spent per resident. See also the deficit since 2006 and the current year."
 
 #: src/features/national-budget/home/components/person-head.tsx:35
 msgid "De unde vin banii publici și pe ce se duc, prin ce bugete trec, cât e deficitul și cât revine fiecăruia dintre noi, an de an din 2006."

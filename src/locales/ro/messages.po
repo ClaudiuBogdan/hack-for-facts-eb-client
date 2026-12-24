@@ -15251,13 +15251,17 @@ msgstr "Cât a cheltuit fiecare buget pe "
 msgid "Cât a cheltuit fiecare buget public în {when}?"
 msgstr "Cât a cheltuit fiecare buget public în {when}?"
 
+#: src/routes/national-budget.analytics.tsx:52
+msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe capitole și ministere."
+msgstr "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe capitole și ministere."
+
 #: src/routes/national-budget.analytics.tsx:51
 #~ msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor."
 #~ msgstr "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor."
 
 #: src/routes/national-budget.analytics.tsx:52
-msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
-msgstr "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
+#~ msgid "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
+#~ msgstr "Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete. Și ce aprobă legile bugetului, pe capitole și ministere."
 
 #: src/features/national-budget/home/components/person-receipt.tsx:124
 msgid "Cât a cheltuit statul pe fiecare dintre noi"
@@ -15502,8 +15506,12 @@ msgid "Câte dosare au instanțele din România, pe instanțe, județe, materii,
 msgstr "Câte dosare au instanțele din România, pe instanțe, județe, materii, etape și ani: întreabă și compară, de pe portalul instanțelor. Persoanele nu sunt numite."
 
 #: src/routes/companies.analytics.tsx:41
-msgid "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
-msgstr "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
+#~ msgid "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
+#~ msgstr "Câte firme sunt, câte au depus bilanț și ce cifră de afaceri, profit și salariați au raportat, din 2008. Pe județe, activități și forme juridice."
+
+#: src/routes/companies.analytics.tsx:41
+msgid "Câte firme sunt, câte au depus bilanț, cu ce cifră de afaceri, rezultat net și număr de salariați, din 2008, pe județe, activități și forme juridice."
+msgstr "Câte firme sunt, câte au depus bilanț, cu ce cifră de afaceri, rezultat net și număr de salariați, din 2008, pe județe, activități și forme juridice."
 
 #: src/routes/companies.analytics.tsx:40
 #~ msgid "Câte firme, câte au depus bilanț și cât au raportat — cifra de afaceri, rezultatul net, salariații — pe județe, activități, forme juridice și ani fiscali, din 2008. Date ONRC, ANAF și Ministerul Finanțelor."
@@ -16526,8 +16534,12 @@ msgid "ce a vândut firma în această categorie, în analiză"
 msgstr "ce a vândut firma în această categorie, în analiză"
 
 #: src/features/legal/seo/legislation-section-seo.ts:24
-msgid "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
-msgstr "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+msgid "Ce act normativ s-a schimbat, prin ce act, cum și de când, cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+msgstr "Ce act normativ s-a schimbat, prin ce act, cum și de când, cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+
+#: src/features/legal/seo/legislation-section-seo.ts:24
+#~ msgid "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
+#~ msgstr "Ce act normativ s-a schimbat, prin ce act, cum și de când. Cu modificările anunțate pentru viitor și cele fără dată înregistrată."
 
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:126
 #~ msgid "Ce act s-a schimbat, prin ce act și de când. Data e cea a intrării în vigoare, așa cum o înregistrează sursa."
@@ -24829,12 +24841,16 @@ msgstr "De unde vin banii"
 #~ msgstr "De unde vin banii publici"
 
 #: src/routes/national-budget.index.tsx:47
-msgid "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
-msgstr "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
+#~ msgid "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
+#~ msgstr "De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs."
 
 #: src/routes/national-budget.index.tsx:46
 #~ msgid "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
 #~ msgstr "De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS."
+
+#: src/routes/national-budget.index.tsx:47
+msgid "De unde vin banii publici ai României, pe ce se duc și cât din cheltuieli revine fiecărui locuitor. Vezi și deficitul din 2006 încoace și anul în curs."
+msgstr "De unde vin banii publici ai României, pe ce se duc și cât din cheltuieli revine fiecărui locuitor. Vezi și deficitul din 2006 încoace și anul în curs."
 
 #: src/features/national-budget/home/components/person-head.tsx:35
 msgid "De unde vin banii publici și pe ce se duc, prin ce bugete trec, cât e deficitul și cât revine fiecăruia dintre noi, an de an din 2006."

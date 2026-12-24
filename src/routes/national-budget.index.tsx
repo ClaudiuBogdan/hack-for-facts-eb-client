@@ -44,7 +44,7 @@ export const Route = createFileRoute('/national-budget/')({
     const bare = an === undefined
     const title = translator._(msg`Bugetul național: de unde vin banii publici și pe ce se duc — Transparenta.eu`)
     const description = translator._(
-      msg`De unde vin banii publici ai României și pe ce se duc, cât e deficitul an de an din 2006 și cât revine fiecărui locuitor. Vezi și cum merge anul în curs.`,
+      msg`De unde vin banii publici ai României, pe ce se duc și cât din cheltuieli revine fiecărui locuitor. Vezi și deficitul din 2006 încoace și anul în curs.`,
     )
     const siteUrl = match.context.siteUrl ?? getSiteUrl()
     // The share card for the year shown (server-made, `/national-budget/share-image.png`): in English only when the
