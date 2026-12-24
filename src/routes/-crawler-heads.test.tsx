@@ -265,6 +265,14 @@ describe('the campaign’s pages of a city hall', () => {
     expect(await serverAnswer(href)).toMatchObject({ status: 200, title: ['Ce este bugetul local? — Cu ochii pe bugetele locale | Transparenta.eu'], robots: ['noindex,follow'] })
     expect(await serverAnswer(`${hall}/calendar`)).toMatchObject({ status: 200, robots: ['noindex,follow'] })
   })
+
+  it.each(['4305857', 'RO4305857'])('%s, a city hall, has its pages', async (cui) => {
+    expect(await serverAnswer(`/primarie/${cui}/buget/calendar`)).toMatchObject({ status: 200 })
+  })
+
+  it.each(['/primarie/abc/buget/calendar', '/primarie/999999999/buget', '/primarie/999999999/buget/provocari/budget-basics', '/primarie/999999999/buget/resurse'])('%s, a city hall that does not exist, is a 404', async (href) => {
+    expect(await serverAnswer(href)).toMatchObject({ status: 404, title: ['Transparenta.eu'], canonical: [] })
+  })
 })
 
 /** The PNRR addresses that only ever opened a view of the dashboard. */
