@@ -76,6 +76,6 @@ describe('the version in a card’s address', () => {
     const hash = createHash('sha256')
     for (const file of readdirSync(folder).sort()) hash.update(file).update(readFileSync(`${folder}/${file}`))
     // Changed a card? Raise SHARE_IMAGE_VERSIONS.card, then write the new pair here.
-    expect({ version: SHARE_IMAGE_VERSIONS.card, pictures: hash.digest('hex').slice(0, 16) }).toEqual({ version: 1, pictures: 'f16f152fa580f96e' })
+    expect({ version: SHARE_IMAGE_VERSIONS.card, pictures: hash.digest('hex').slice(0, 16) }).toEqual({ version: 2, pictures: '124a9169bf4c5b8e' })
   })
 })
