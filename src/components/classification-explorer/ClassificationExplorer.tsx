@@ -124,7 +124,7 @@ export function ClassificationExplorer({
   // Show detail view if we have a selected code
   const showDetailView = selectedCode && hierarchy
 
-  // Check if classification not found
+  // No list that was read holds the code. Missing it is only once both were read whole
   const isNotFound = selectedCode && !hierarchy && !isLoading
 
   // Without the site's own list there is no page to draw, unless the server drew it
@@ -148,7 +148,7 @@ export function ClassificationExplorer({
 
   // Show not found state
   if (isNotFound) {
-    return <ClassificationNotFound type={type} code={selectedCode} />
+    return <ClassificationNotFound type={type} code={selectedCode} unread={data.isComplete ? undefined : data} />
   }
 
   return (

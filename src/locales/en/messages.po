@@ -19235,7 +19235,7 @@ msgstr "Classification"
 msgid "Classification Details"
 msgstr "Classification Details"
 
-#: src/components/classification-explorer/ClassificationNotFound.tsx:29
+#: src/components/classification-explorer/ClassificationNotFound.tsx:34
 msgid "Classification Not Found"
 msgstr "Classification Not Found"
 
@@ -34141,7 +34141,7 @@ msgstr "Go to homepage"
 msgid "Go to Main Categories"
 msgstr "Go to Main Categories"
 
-#: src/components/classification-explorer/ClassificationNotFound.tsx:39
+#: src/components/classification-explorer/ClassificationNotFound.tsx:55
 msgid "Go to Main List"
 msgstr "Go to Main List"
 
@@ -65267,9 +65267,13 @@ msgstr "The change could not be saved in this browser."
 msgid "The chart shows the latest periods. Earlier observations remain in the table and export."
 msgstr "The chart shows the latest periods. Earlier observations remain in the table and export."
 
-#: src/components/classification-explorer/ClassificationNotFound.tsx:32
+#: src/components/classification-explorer/ClassificationNotFound.tsx:41
 msgid "The classification code \"{selectedCode}\" could not be found."
 msgstr "The classification code \"{selectedCode}\" could not be found."
+
+#: src/components/classification-explorer/ClassificationNotFound.tsx:39
+msgid "The classification code \"{selectedCode}\" could not be read."
+msgstr "The classification code \"{selectedCode}\" could not be read."
 
 #: src/lib/companies-chart-series.ts:136
 msgid "The companies analysis cannot answer this series as saved (its year, figure or filters). Edit the series."
@@ -67947,6 +67951,7 @@ msgstr "Try a different search term or sorting."
 msgid "Try a public-data question"
 msgstr "Try a public-data question"
 
+#: src/components/classification-explorer/ClassificationNotFound.tsx:50
 #: src/components/commitments/IntervalTable.tsx:97
 #: src/components/errors/ErrorBoundary.tsx:66
 #: src/features/advanced-map-analytics/components/map-analysis-editor-view-loader.tsx:49

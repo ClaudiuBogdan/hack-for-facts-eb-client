@@ -93,6 +93,7 @@ vi.mock('./hooks/useClassificationLists', () => ({
     flatClassifications: mockFlatClassifications,
     hasOwnList: !mockIsLoading(),
     isLoading: mockIsLoading(),
+    isComplete: !mockIsLoading(),
   }),
 }))
 

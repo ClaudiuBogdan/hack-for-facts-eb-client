@@ -33,7 +33,7 @@ async function loadStaticList(type: ClassificationType): Promise<readonly FlatCl
  */
 export function useClassificationLists(type: ClassificationType, served?: readonly FlatClassification[]) {
   // Fetch classifications from API
-  const { data: apiClassifications, isLoading: isApiLoading } = useQuery({
+  const { data: apiClassifications, isLoading: isApiLoading, isFetching: isApiFetching, refetch } = useQuery({
     queryKey: ['native-classifications', type],
     queryFn: ({ signal }) => type === 'functional' ? getAllFunctionalClassifications(signal) : getAllEconomicClassifications(signal),
     staleTime: 1000 * 60 * 60, // 1 hour
@@ -46,6 +46,9 @@ export function useClassificationLists(type: ClassificationType, served?: readon
     queryFn: () => loadStaticList(type),
     staleTime: Number.POSITIVE_INFINITY,
   })
+
+  // An empty answer is no list, as on the server
+  const isApiListRead = apiClassifications !== undefined && apiClassifications.length > 0
 
   // Merge API and static classifications
   const flatClassifications = useMemo(
@@ -67,7 +70,10 @@ export function useClassificationLists(type: ClassificationType, served?: readon
     /** A list is still on its way. */
     isLoading: (!staticClassifications && !error) || isApiLoading,
     /** Both lists were read: the data hold every code the page can show. */
-    isComplete: staticClassifications !== undefined && apiClassifications !== undefined,
+    isComplete: staticClassifications !== undefined && isApiListRead,
+    /** Asks the API for its list again. */
+    retry: () => void refetch(),
+    isRetrying: isApiFetching,
     /** The site's own list could not be loaded. */
     error,
   }

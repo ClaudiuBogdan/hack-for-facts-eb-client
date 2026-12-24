@@ -311,6 +311,31 @@ describe('the same page once the browser has it', () => {
     expect(read(page.box.innerHTML).headings).toEqual(['65.02.99 Alte servicii'])
   })
 
+  it('a code whose list the API refuses could not be read: never \u201enot found\u201d, and a press asks again', async () => {
+    api.functional.mockRejectedValue(new Error('down'))
+    const { box, errors } = await open(await serve('functional', '65.02.99'), 'functional', '65.02.99')
+    expect(errors).toEqual([])
+    expect(box.textContent).toContain('The classification code "65.02.99" could not be read.')
+    expect(box.textContent).not.toMatch(/not found/iu)
+    const again = () => [...box.querySelectorAll('button')].find((button) => button.textContent === 'Try again')!
+    await act(async () => again().click())
+    expect(box.textContent).toContain('could not be read')
+    api.functional.mockResolvedValue([{ code: '65.02.99', name: 'Alte servicii' }])
+    await act(async () => again().click())
+    await act(async () => vi.waitFor(() => expect(read(box.innerHTML).headings).toEqual(['65.02.99 Alte servicii'])))
+  })
+
+  it.each([
+    ['not found once the API\'s list was read whole', [{ code: '65', name: 'Invatamant' }], /Classification Not Found/u, /could not be read/u],
+    ['unread while the API gives an empty list', [], /could not be read/u, /Not Found/u],
+  ] as const)('a code no list holds is %s', async (_what, list, said, unsaid) => {
+    api.functional.mockResolvedValue(list)
+    stage.browser = true
+    const { box } = await open({ html: '', loaded: {}, queryClient: new QueryClient(), state: { mutations: [], queries: [] } }, 'functional', '999')
+    expect(box.textContent).toMatch(said)
+    expect(box.textContent).not.toMatch(unsaid)
+  })
+
   it('does not say that a code has none under it before the API\'s codes are known', async () => {
     api.functional.mockRejectedValue(new Error('down'))
     const served = await serve('functional', '65.06')
