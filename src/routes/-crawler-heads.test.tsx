@@ -3,6 +3,7 @@ import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, 
 import { renderToString } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FUNKY } from '@/features/ngos/organization/test/fixtures'
+import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 
 /**
@@ -404,7 +405,7 @@ const IN_SEARCH = [
   '/', '/map', '/entity-analytics', '/public-institutions', '/entities/$cui', '/charts/',
   '/national-budget/', '/national-budget/analytics', '/national-budget/2027/proiect',
   '/classifications/economic/', '/classifications/economic/$code', '/classifications/functional/', '/classifications/functional/$code',
-  '/procurement/', '/procurement/analytics', '/procurement/contract-awards/$id', '/procurement/direct-acquisitions/$id', '/procurement/institutions/$cui', '/procurement/suppliers/$cui', '/achizitii/metodologie',
+  '/procurement/', '/procurement/analytics', '/procurement/contract-awards/$id', '/procurement/institutions/$cui', '/procurement/suppliers/$cui', '/achizitii/metodologie',
   '/pnrr',
   '/companies/', '/companies/analytics', '/companies/$cui',
   '/public-enterprises/', '/public-enterprises/$cui', '/public-enterprises/authorities/$cui',
@@ -418,6 +419,8 @@ const IN_SEARCH = [
   '/studii/', '/studii/$slug/', '/studii/$slug/demografie', '/studii/$slug/editii', '/studii/$slug/metodologie', '/studii/$slug/play', '/studii/$slug/sinteza',
   '/$lang/learning/$pathId/', '/$lang/learning/$pathId/$moduleId/$lessonId', '/maps/public/$mapId', '/research/employees-data',
   '/provocare', '/provocare_/termeni-si-conditii', '/connect/mcp', '/privacy', '/terms', '/cookie-policy',
+  // Closed for now: in search again with its switch.
+  ...(PURCHASE_RECORDS_IN_SEARCH ? ['/procurement/direct-acquisitions/$id'] : []),
 ]
 
 /** An address that only leads elsewhere, and the page it leads to. */
@@ -649,7 +652,7 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   },
   '/procurement/contract-awards/winners/$cui': { href: '/procurement/contract-awards/winners/1590082' },
   '/procurement/contracts/$id': { href: '/procurement/contracts/1' },
-  '/procurement/direct-acquisitions/$id': { href: '/procurement/direct-acquisitions/137738531', data: { purchase: { title: 'Flori', authority: { name: 'Comuna Exemplu' } } }, crumbs: 'Achiziții publice > Flori' },
+  '/procurement/direct-acquisitions/$id': { href: '/procurement/direct-acquisitions/137738531', data: { purchase: { title: 'Flori', authority: { name: 'Comuna Exemplu' }, supplier: {}, withheldText: {} } }, ...(PURCHASE_RECORDS_IN_SEARCH ? { crumbs: 'Achiziții publice > Flori' } : {}) },
   '/procurement/institutions/$cui': { href: '/procurement/institutions/4305857', data: { profile: { identity: { name: 'Comuna Exemplu' }, awards: { count: null }, directYears: [], awardYears: [] } }, crumbs: 'Achiziții publice > Comuna Exemplu' },
   '/procurement/procedures/$id': { href: '/procurement/procedures/1' },
   '/procurement/suppliers/$cui': { href: '/procurement/suppliers/1590082', data: { awarded: true, profile: { name: 'Exemplu SA', directYears: [], years: [] } }, crumbs: 'Achiziții publice > Exemplu SA' },

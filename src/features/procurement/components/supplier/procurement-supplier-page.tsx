@@ -17,6 +17,7 @@ import { HubFiguresBand, type HubFact } from '@/features/statistics/components/h
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { ProcurementSupplierGrain, ProcurementSupplierSearch } from '@/schemas/procurement-supplier'
 import { useProcurementSupplier, useProcurementSupplierAwards, useProcurementSupplierDirect, useProcurementSupplierProcedures } from '../../hooks/use-procurement-supplier'
@@ -497,6 +498,7 @@ function SupplierBody({
 
 /** A year with no sale: said once, with the way to the newest year that has them. */
 function EmptyYearBand({ profile }: { readonly profile: SupplierView }) {
+  const language = useLinkLanguage()
   const anyYear = hasAnyRecord(profile)
   const other = newestYearWithRecords(periodYear(profile.period), profile.directYears, profile.contractYears)
   return (
@@ -510,7 +512,7 @@ function EmptyYearBand({ profile }: { readonly profile: SupplierView }) {
           <>
             <Trans>SEAP nu are achiziții directe sau contracte ale firmei în {periodText(profile.period)}.</Trans>{' '}
             {other ? (
-              <Link to="/procurement/suppliers/$cui" params={{ cui: profile.cui }} search={{ year: other }} className="font-medium text-foreground underline underline-offset-4">
+              <Link to="/procurement/suppliers/$cui" params={{ cui: profile.cui }} search={{ year: other, ...language }} className="font-medium text-foreground underline underline-offset-4">
                 <Trans>Vezi {other}</Trans>
               </Link>
             ) : (
@@ -525,7 +527,7 @@ function EmptyYearBand({ profile }: { readonly profile: SupplierView }) {
               // Some year's awards were not counted: nothing is said of them.
               <Trans>SEAP nu are achiziții directe cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace.</Trans>
             )}{' '}
-            <Link to="/procurement/institutions/$cui" params={{ cui: profile.cui }} className="font-medium text-foreground underline underline-offset-4">
+            <Link to="/procurement/institutions/$cui" params={{ cui: profile.cui }} search={language} className="font-medium text-foreground underline underline-offset-4">
               <Trans>Vezi-l ca cumpărător</Trans>
             </Link>
           </>

@@ -192,7 +192,7 @@ function getGlobalHead({ card, english }: { readonly card: ShareCardId; readonly
       { rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon.png" },
       // The agents' guide to the site (llmstxt.org): the standard discovery link,
       // in place of the made-up `ai:*` meta tags this head used to carry.
-      { rel: "describedby", type: "text/markdown", href: "/llms.txt" },
+      { rel: "describedby", type: "text/plain", href: "/llms.txt" },
       ...fontPreloads,
       { rel: "stylesheet", href: appCss },
     ],

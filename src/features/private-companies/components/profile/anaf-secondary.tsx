@@ -7,6 +7,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Button } from '@/components/ui/button'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { AnafEdition, AnafLink } from '@/schemas/company-anaf-secondary'
 import { ANAF_PAGE_SIZE, fetchAnafPage, groupAnafBranches, type AnafEvidence, type AnafPage } from '../../api/anaf-secondary'
@@ -69,13 +70,14 @@ function Coverage() {
 }
 
 function ParentLinks({ evidence }: { readonly evidence: AnafEvidence }) {
+  const language = useLinkLanguage()
   return (
     <div className="space-y-4 text-sm leading-relaxed tabular-nums">
       {evidence.historical && <p><Trans>Legătura apare într-o listă anterioară și lipsește din cele mai recente liste ANAF.</Trans></p>}
       {evidence.page.parents.map(({ branchCui, parentCui, edition, pdf }) => (
         <div key={`${edition.effectiveDate}-${edition.taxpayerClass}-${parentCui}`}>
           <p>
-            <Trans>ANAF listează codul fiscal {branchCui} ca sediu secundar al contribuabilului cu CUI <Link className={LINK} to="/companies/$cui" params={{ cui: parentCui }}>{parentCui}</Link>.</Trans>
+            <Trans>ANAF listează codul fiscal {branchCui} ca sediu secundar al contribuabilului cu CUI <Link className={LINK} to="/companies/$cui" params={{ cui: parentCui }} search={language}>{parentCui}</Link>.</Trans>
           </p>
           <p className="mt-1 text-muted-foreground"><Edition edition={edition} /> · <Source pdf={pdf} /></p>
         </div>
@@ -89,6 +91,7 @@ export function AnafBranchNote({ evidence }: { readonly evidence: AnafEvidence }
 }
 
 function BranchGroup({ links, paged }: { readonly links: readonly AnafLink[]; readonly paged: boolean }) {
+  const language = useLinkLanguage()
   const { edition, pdf, branchCui } = links[0]
   // ANAF's list is not sorted by code, so one page of codes usually spans many of its pages: each code then names its own.
   const onePdfPage = links.every((link) => link.pdf.sourceUrl === pdf.sourceUrl && link.pdf.page === pdf.page)
@@ -105,13 +108,13 @@ function BranchGroup({ links, paged }: { readonly links: readonly AnafLink[]; re
       </div>
       {!paged && links.length === 1 ? (
         <p className="mt-2 text-base">
-          <Trans>ANAF listează un singur sediu secundar, cu codul fiscal <Link className={LINK} to="/companies/$cui" params={{ cui: branchCui }}>{branchCui}</Link>.</Trans>
+          <Trans>ANAF listează un singur sediu secundar, cu codul fiscal <Link className={LINK} to="/companies/$cui" params={{ cui: branchCui }} search={language}>{branchCui}</Link>.</Trans>
         </p>
       ) : (
         <ul className="mt-3 grid grid-cols-2 gap-x-6 sm:grid-cols-4 lg:grid-cols-5">
           {links.map((link) => (
             <li key={link.branchCui} className="border-b py-1">
-              <Link className={`${LINK} ${ROW_LINK_CLASS} flex min-h-9 items-center`} to="/companies/$cui" params={{ cui: link.branchCui }}>{link.branchCui}</Link>
+              <Link className={`${LINK} ${ROW_LINK_CLASS} flex min-h-9 items-center`} to="/companies/$cui" params={{ cui: link.branchCui }} search={language}>{link.branchCui}</Link>
               {!onePdfPage && <PdfPage pdf={link.pdf} />}
             </li>
           ))}

@@ -24,7 +24,7 @@ import { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions, pe
 import { useGroupTransfers } from '../hooks/use-group-transfers'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
 import { automaticTitle } from '../lib/group-title'
-import { EditGroupButton, GroupEditing } from './edit-group-sheet'
+import { EditGroupButton, GroupEditing } from './edit-group-dialog'
 import { GroupBreakdown } from './group-breakdown'
 import { GroupHeader } from './group-header'
 import { GroupMapSection } from './group-map'

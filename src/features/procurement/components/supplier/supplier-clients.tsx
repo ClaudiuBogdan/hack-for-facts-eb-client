@@ -13,6 +13,7 @@ import { periodLinkSearch, periodYear } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import { clientName, contractClients, type ClientRanking, type SupplierView } from '../../lib/supplier-model'
 import { clientsLede, noRowsText, steadyLede } from '../../lib/supplier-text'
+import { useLinkLanguage, type LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { linkCodeOf, analyticsLinkOf } from '../../lib/supplier-links'
 import { AnalyticsLink, Band, CAPTION_CLASS, EMPTY_CLASS, FillRows, QUIET_LINK_CLASS, QUIET_NOTE_CLASS, ShareStrip, type StripSegment } from './supplier-parts'
@@ -42,6 +43,7 @@ function stripOf(view: SupplierView): readonly StripSegment[] {
 
 export function SupplierClientsBand({ view }: { readonly view: SupplierView }) {
   const [all, setAll] = useState(false)
+  const language = useLinkLanguage()
   const contracts = contractClients(view)
   const limit = all ? CLIENTS_ALL : CLIENTS_SHOWN
   const more = Math.max(view.directClients.rows.length, contracts.rows.length) > CLIENTS_SHOWN
@@ -102,7 +104,7 @@ export function SupplierClientsBand({ view }: { readonly view: SupplierView }) {
             <span className={CAPTION_CLASS}>
               <Trans>Achiziții directe, după valoare</Trans>
             </span>
-            <ClientRows className="mt-3" view={view} ranking={view.directClients} grain="direct" limit={limit} />
+            <ClientRows className="mt-3" view={view} ranking={view.directClients} grain="direct" limit={limit} language={language} />
           </div>
         ) : null}
         {hasContracts ? (
@@ -110,7 +112,7 @@ export function SupplierClientsBand({ view }: { readonly view: SupplierView }) {
             <span className={CAPTION_CLASS}>
               {view.contracts.complete ? <Trans>Contracte câștigate, după număr</Trans> : <Trans>Cele mai mari {view.contracts.scanned} contracte, după număr</Trans>}
             </span>
-            <ClientRows className="mt-3" view={view} ranking={contracts} grain="contract" limit={limit} />
+            <ClientRows className="mt-3" view={view} ranking={contracts} grain="contract" limit={limit} language={language} />
           </div>
         ) : null}
         {!hasDirect && !hasContracts ? <p className={EMPTY_CLASS}>{noRowsText(view, 'clients')}</p> : null}
@@ -143,6 +145,7 @@ export function SupplierClientsBand({ view }: { readonly view: SupplierView }) {
                 year={periodYear(view.period)}
                 kind="authority"
                 nameOf={(cui) => clientName(view, cui)}
+                language={language}
                 caption={t`Achiziții directe de la firmă, lei fără TVA`}
                 tips
               />
@@ -183,12 +186,14 @@ function ClientRows({
   ranking,
   grain,
   limit,
+  language,
   className,
 }: {
   readonly view: SupplierView
   readonly ranking: ClientRanking
   readonly grain: 'direct' | 'contract'
   readonly limit: number
+  readonly language: LinkLanguage
   readonly className?: string
 }) {
   const rows = ranking.rows.slice(0, limit)
@@ -211,7 +216,7 @@ function ClientRows({
         return {
           key: row.cui,
           label: (
-            <Link to="/procurement/institutions/$cui" params={{ cui: row.cui }} search={periodLinkSearch(view.period)} className={NAME_LINK}>
+            <Link to="/procurement/institutions/$cui" params={{ cui: row.cui }} search={{ ...periodLinkSearch(view.period), ...language }} className={NAME_LINK}>
               {clientName(view, row.cui)}
             </Link>
           ),

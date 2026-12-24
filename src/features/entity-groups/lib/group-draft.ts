@@ -5,12 +5,13 @@
  */
 import { canonicalEntityCui } from '@/features/entities/lib/entity-page-views'
 import { cleanGroupName, MAX_GROUP_MEMBERS } from './group-address'
+import type { InstitutionPlace } from './institution-place'
 
 export type DraftMember = {
   readonly cui: string
   /** What the search pick returned; null for a code pasted or read from the address (its name is read apart). */
   readonly name: string | null
-  readonly county: string | null
+  readonly place: InstitutionPlace | null
 }
 
 export type GroupDraft = {
@@ -97,7 +98,7 @@ export function addCodes(draft: GroupDraft, { cuis, refused }: PastedCuis): Grou
   const taken = fresh.slice(0, Math.max(0, MAX_GROUP_MEMBERS - draft.members.length))
   return {
     ...draft,
-    members: [...taken.map((cui) => ({ cui, name: null, county: null })), ...draft.members],
+    members: [...taken.map((cui) => ({ cui, name: null, place: null })), ...draft.members],
     refused,
     overflow: fresh.length - taken.length,
   }
@@ -108,7 +109,7 @@ export const removeMember = (draft: GroupDraft, cui: string): GroupDraft => ({ .
 
 export const clearMembers = (draft: GroupDraft): GroupDraft => withMembers(draft, [])
 
-/** What „Golește" took out, back as it was. The name stays the draft's own: it may have changed since. */
+/** What „Șterge tot" took out, back as it was. The name stays the draft's own: it may have changed since. */
 export const putBackMembers = (draft: GroupDraft, members: readonly DraftMember[]): GroupDraft => withMembers(draft, members)
 
 export const renameDraft = (draft: GroupDraft, name: string): GroupDraft => ({ ...draft, name })

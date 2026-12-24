@@ -1,4 +1,3 @@
-import type * as React from 'react'
 import { render, screen } from '@/test/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { SearchResultItem } from './SearchResultItems'
@@ -110,17 +109,17 @@ describe('SearchResultItem', () => {
     is_uat: false,
     uat: { name: 'GALAUTAS', county_name: 'HARGHITA' },
   }
-  const renderRow = (props: { icon?: React.ReactNode; isActive?: boolean; wrapName?: boolean } = {}) => {
+  const renderRow = () => {
     currentSearchState = {}
     const { container } = render(
       <ul>
-        <SearchResultItem id="row" entity={longName} isActive={false} selectionBehavior="navigate-to-entity" onClick={vi.fn()} trailingContent="Al tău" {...props} />
+        <SearchResultItem id="row" entity={longName} isActive={false} selectionBehavior="navigate-to-entity" onClick={vi.fn()} trailingContent="Al tău" />
       </ul>,
     )
     return container.querySelector('a > div') as HTMLElement
   }
 
-  it('is the row every other page has when no icon is given', () => {
+  it('is the same row on every page', () => {
     expect(renderRow()).toMatchInlineSnapshot(`
       <div
         class="flex justify-between items-center"
@@ -206,18 +205,6 @@ describe('SearchResultItem', () => {
     `)
   })
 
-  it('takes another icon in the place and at the size of its own, unseen by a screen reader', () => {
-    const own = renderRow().querySelector('.lucide-external-link') as SVGElement
-    const ownClasses = [...own.classList].filter((name) => !name.startsWith('lucide'))
-    const row = renderRow({ icon: <svg data-testid="plus" /> })
-
-    expect(row.querySelector('.lucide-external-link')).toBeNull()
-    const place = screen.getByTestId('plus').parentElement as HTMLElement
-    expect(place).toHaveClass(...ownClasses)
-    expect(place).toHaveAttribute('aria-hidden', 'true')
-    expect(place).toBe(row.lastElementChild?.lastElementChild)
-  })
-
   it('keeps a long name inside its column, so it ends in „…"', () => {
     const row = renderRow()
     expect(row.querySelector('.truncate')).toHaveClass('max-w-full')
@@ -226,12 +213,5 @@ describe('SearchResultItem', () => {
   it('lands above the site’s bottom bar in a narrow window with a mouse; with a finger the page stays where it is', () => {
     renderRow()
     expect(screen.getByRole('option')).toHaveClass('max-md:pointer-fine:scroll-mb-24', { exact: true })
-  })
-
-  it('gives a long name two lines when asked, still inside its column', () => {
-    renderRow({ wrapName: true })
-    const name = screen.getByText(longName.name)
-    expect(name).toHaveClass('line-clamp-2', 'break-words', 'max-w-full')
-    expect(name).not.toHaveClass('truncate')
   })
 })

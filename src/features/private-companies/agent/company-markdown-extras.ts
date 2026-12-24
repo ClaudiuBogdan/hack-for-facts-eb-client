@@ -4,7 +4,7 @@ import type { CompanyMoneyRead } from '../lib/company-profile-model'
 import { hasCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
 
 /**
- * Who pays the company, read on the server for a markdown request only (owner's Q1, 30 Nov 2026), never for a
+ * Who buys from the company, read on the server for a markdown request only (owner's Q1, 30 Nov 2026), never for a
  * browser's HTML. The page reads the same thing in the browser (`fetchCompanyProcurement`). Root's D6 conditions and
  * procurement-da-api's budget (30 Nov 2026):
  * - the API's answer as it is: a withheld code (PROC-DG0B) stays withheld, and nothing fills a gap from elsewhere;
