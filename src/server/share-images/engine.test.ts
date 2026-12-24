@@ -42,7 +42,7 @@ describe('privacy before rasterisation', () => {
     const models: Record<keyof typeof templates, RenderMessage['data']> = {
       'national-budget': { ...data, line: withheld },
       entity: { ...office, name: withheld },
-      pnrr: { section: 'PNRR', period: '2026', source: 'Test', title: 'Test', subtitle: withheld, headline: { value: '1 EUR', label: 'Test' }, figures: [] },
+      pnrr: { source: 'Test', name: 'PNRR', figure: '1', unit: 'euro', line: withheld, received: null, missing: null },
       company: { section: 'Firme', period: '2025', source: 'ANAF', title: withheld, headline: { value: '1 leu', label: 'Test' }, figures: [] },
       'legal-act': { section: 'Legislație', period: '2020', source: 'Test', kind: 'Lege', status: null, citation: 'Legea nr. 2/2020', subject: withheld, summary: null, cited: null, facts: [] },
       map: { title: withheld, image: null },

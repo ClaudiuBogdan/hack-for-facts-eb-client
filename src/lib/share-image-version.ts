@@ -1,5 +1,5 @@
 /** Shared by the HTML head and the server registry. Bump when a card's pixels change. `card`: the ready-made ones (`share-cards.ts`). */
-export const SHARE_IMAGE_VERSIONS = { card: 2, map: 1, company: 2, entity: 3, 'national-budget': 3, pnrr: 2, 'legal-act': 3, 'ins-dataset': 1 } as const
+export const SHARE_IMAGE_VERSIONS = { card: 2, map: 1, company: 2, entity: 3, 'national-budget': 3, pnrr: 3, 'legal-act': 3, 'ins-dataset': 1 } as const
 
 /**
  * A share image's language from the page's own URL (`?lang=en`), never from the request's language, which a cookie can
