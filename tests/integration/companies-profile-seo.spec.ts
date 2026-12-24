@@ -84,7 +84,7 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     expect(html).not.toMatch(/#company"|"taxID"/)
   })
 
-  test('C8: agents get the company as markdown, with who pays it; other Accept headers get HTML', async ({ request }) => {
+  test('C8: agents get the company as markdown, with who buys from it; other Accept headers get HTML', async ({ request }) => {
     const markdown = await request.get(`/companies/${DACIA}`, { headers: { accept: 'text/markdown' } })
     expect(markdown.status()).toBe(200)
     expect(markdown.headers()['content-type']).toBe('text/markdown; charset=utf-8')
@@ -96,10 +96,11 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     // The public money, read for the markdown alone since the page's server render no longer reads it (owner,
     // 11 December 2026): there, never a missing section read as "none".
     expect(body).toContain('## Bani publici')
-    expect(body).toMatch(/- Contracte de achiziție publică: 52\.572\.143 lei \(82\)/u)
-    expect(body).toContain('## Cine plătește firma (SEAP)')
-    // The payer read answered (the heading alone is also written when it could not be read): Dacia won no contract award.
-    expect(body).toContain('SEAP nu listează contracte atribuite acestei firme.')
+    expect(body).toMatch(/- Contracte de achiziție publică, 2007–2011 și fără an: 52\.572\.143 lei \(82 de contracte\)/u)
+    expect(body).toContain('## Cine cumpără de la firmă (SEAP)')
+    // The buyers' read answered (the heading alone is also written when it could not be read): the list has no record
+    // for this code, said beside the total it does not cover.
+    expect(body).toContain('Lista contractelor atribuite nu are înregistrări publicate pentru acest CUI. Totalul de la „Bani publici” (82 de contracte) e numărat separat și nu se adună cu lista.')
     expect(body).not.toMatch(/nu au putut fi citi/u)
     expect(body).toMatch(/\n```json\n\{"@context":"https:\/\/schema\.org","@graph":\[[\s\S]*\]\}\n```\n$/)
 

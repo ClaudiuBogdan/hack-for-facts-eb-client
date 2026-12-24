@@ -5,13 +5,15 @@ import type {
   FinancialSourceMetric,
   PrivateCompanyFinancialYear,
   PrivateCompanyMetricStatus,
+  PrivateCompanyPublicMoney,
   PrivateCompanyStatementPublisher,
 } from '@/schemas/private-company'
 import { caenDivisionLabel } from './caen-divisions'
 import type { ActivitySelector } from './company-analytics-url'
 import { legalFormIsFeminine } from './company-legal-forms'
-import { count, moneyText, percent, yearRanges } from './company-profile-format'
+import { count, dateText, moneyText, monthText, percent, yearRanges } from './company-profile-format'
 import { caenEdition, type CompanyProfileModel, type NetPoint, type SizeClass, type StatementValues } from './company-profile-model'
+import type { CompanyContractsRead, ProcurementGrainStats } from './company-procurement-read'
 import { cuiStateText, statusLabelText } from './company-registry-text'
 import { admittedNet, comparable, reportedNumber, reportedSummary, sameReportingForm } from './financial-qualification'
 import { formatHubNumber } from './hub-format'
@@ -481,12 +483,44 @@ function listing(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')} ${t`și`} ${parts[parts.length - 1]}`
 }
 
-/** The receipts' period, with the undated ones said: „2009–2025 și fără an". */
+/** A period of records from its first and last year, with the undated ones said: „2009–2025 și fără an". */
+function periodText(firstYear: number | null, lastYear: number | null, undated: boolean): string | null {
+  if (firstYear === null || lastYear === null) return undated ? t`fără an în sursă` : null
+  const range = firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`
+  return undated ? t`${range} și fără an` : range
+}
+
+/** The receipts' period. */
 export function moneyPeriod(model: CompanyProfileModel): string | null {
   const { firstYear, lastYear, undated } = model.money
-  if (firstYear === null || lastYear === null) return undated.count > 0 ? t`fără an în sursă` : null
-  const range = firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`
-  return undated.count > 0 ? t`${range} și fără an` : range
+  return periodText(firstYear, lastYear, undated.count > 0)
+}
+
+/** One instrument's own period, from the public money's rows by year. */
+export function flowPeriod(flowType: string, rows: PrivateCompanyPublicMoney['byYear']): string | null {
+  const own = rows.filter((row) => row.flowType === flowType && row.count > 0)
+  const years = own.flatMap((row) => (row.year === null ? [] : [row.year]))
+  return periodText(years.length > 0 ? Math.min(...years) : null, years.length > 0 ? Math.max(...years) : null, years.length < own.length)
+}
+
+/**
+ * The contract awards the company won, as the winner's list serves them: from which year, how many, how many carry a
+ * value, and the date the data runs to. Counted apart from the contracts of `moneyLede`.
+ */
+export function awardsLede(contracts: Pick<CompanyContractsRead, 'count' | 'withValue' | 'dataAsOf' | 'floor'>): string {
+  const from = contracts.floor.slice(0, 4)
+  const awards = plural(contracts.count, { one: '# contract atribuit', few: '# contracte atribuite', other: '# de contracte atribuite' })
+  return [
+    t`Din ${from}, SEAP numește firma câștigătoare în ${awards}.`,
+    contracts.withValue < contracts.count ? t`Valoarea e publicată pentru ${count(contracts.withValue)} din ${awards}.` : t`Toate au valoarea publicată.`,
+    t`Date până la ${dateText(contracts.dataAsOf.slice(0, 10))}.`,
+  ].join(' ')
+}
+
+/** The months of the company's own records in a SEAP list — not the source's coverage. */
+export function recordsWindow(stats: Pick<ProcurementGrainStats, 'firstMonth' | 'lastMonth'>): string | null {
+  const window = stats.firstMonth && stats.lastMonth ? `${monthText(stats.firstMonth)} – ${monthText(stats.lastMonth)}` : null
+  return window ? t`Înregistrările firmei în SEAP, ${window}.` : null
 }
 
 /** The receipt instruments, in the order the public-money figure names them. */
