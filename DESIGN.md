@@ -1121,6 +1121,26 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-24 — The national budget, the PNRR and a company have a share card each,
+  for one question a reader would ask.** Budget: „of 100 lei, how many go on what?" The
+  parts are the page's own whole lei, and the bar takes the height of the figure; the
+  year's total stands only where the lines are missing. A third part is named from 10
+  lei on, where its words fit at 28 px. „Asistență socială" reads
+  „pensii și alocații" and „Cheltuieli de personal" „salarii", after the page's own
+  explanations. PNRR: „how much of the money has come?" The plan's total, and what
+  Romania has received filling its part of the bar, with its day where that is the day
+  the page prints, and what is still missing quietly at the right; no project, component or beneficiary (the components are shares of the listed
+  funding, not of the plan). Company: „how large is it, and does it grow?" The turnover
+  („vânzări (cifra de afaceri)", for some read the page's term as profit) and five years
+  of it as columns, on the companies' ground; the sign where there is one year only.
+  The figure is of the last year with a turnover, and a firm with none in the years
+  shown has the section card. The amounts of one row of columns, an institution's too,
+  stand all in the unit of the largest: „984 mil." beside „3,85 mld." reads as the
+  larger. A year without data is quieter than a zero. No profit or loss, and no public money: a sum over „2007–2011 și fără an"
+  says nothing without the page's notes. Code: `src/server/share-images/{adapters,
+  templates}/{national-budget,pnrr,company}.*`, `templates/kit/statement.tsx`.
+  *Why:* the old cards set six figures beside one another, and at the size of a chat
+  none of them was read.
 - **2026-12-24 — An institution's share card draws its own figures; a place shows
   what its money went to, any other institution its years.** The line above the name
   says whose money it is („Primăria comunei · județul Ialomița") or where an

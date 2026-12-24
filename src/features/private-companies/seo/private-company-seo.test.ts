@@ -30,6 +30,7 @@ const PETROM: CompanySeoSnapshot = {
   legalForm: 'SA',
   place: 'București',
   county: 'București',
+  pictured: true,
   latest: { year: 2024, turnover: 30_123_456_789, employees: 7_512 },
 }
 
@@ -41,6 +42,7 @@ const SOLE_TRADER: CompanySeoSnapshot = {
   legalForm: 'PFA',
   place: 'Gherla, Cluj',
   county: 'Cluj',
+  pictured: false,
   latest: { year: 2024, turnover: 81_000, employees: 0 },
 }
 
@@ -134,11 +136,27 @@ describe('the open company head in English', () => {
     expect(metaOf(head, 'description')).toContain('[en]')
     expect(metaOf(head, 'og:locale')).toBe('en_US')
     // English by the request (a cookie can set it), not by the URL: the image stays Romanian (owner, 3 Dec 2026).
-    expect(metaOf(head, 'og:image')).toBe(`${SITE}/companies/1590082/share-image.png?iv=2`)
+    expect(metaOf(head, 'og:image')).toBe(`${SITE}/companies/1590082/share-image.png?iv=3`)
     expect(metaOf(head, 'twitter:image')).toBe(metaOf(head, 'og:image'))
     const english = buildPrivateCompanyRouteHead({ seo: PETROM, locale: 'en', siteUrl: SITE, search: {}, imageLang: 'en' })
-    expect(metaOf(english, 'og:image')).toBe(`${SITE}/companies/1590082/share-image.png?lang=en&iv=2`)
+    expect(metaOf(english, 'og:image')).toBe(`${SITE}/companies/1590082/share-image.png?lang=en&iv=3`)
     expect(linksOf(head, 'canonical')).toEqual([{ rel: 'canonical', href: `${SITE}/companies/1590082?lang=en` }])
+  })
+})
+
+describe('the picture of an open company', () => {
+  const pictureOf = (seo: CompanySeoSnapshot, locale: 'ro' | 'en' = 'ro') => {
+    const head = buildPrivateCompanyRouteHead({ seo, locale, siteUrl: SITE, search: {} })
+    return [metaOf(head, 'og:image'), metaOf(head, 'og:image:alt')]
+  }
+
+  it('is described by what it shows', () => {
+    expect(pictureOf(PETROM)[1]).toBe('OMV Petrom SA: vânzări (cifra de afaceri), an de an')
+    expect(pictureOf(PETROM, 'en')[1]).toContain('OMV Petrom SA')
+  })
+
+  it('is the section\'s, with the section\'s words, where the card has nothing to show', () => {
+    expect(pictureOf({ ...PETROM, pictured: false })).toEqual([undefined, undefined])
   })
 })
 

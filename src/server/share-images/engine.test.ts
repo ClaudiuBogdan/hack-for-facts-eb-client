@@ -43,7 +43,7 @@ describe('privacy before rasterisation', () => {
       'national-budget': { ...data, line: withheld },
       entity: { ...office, name: withheld },
       pnrr: { source: 'Test', name: 'PNRR', figure: '1', unit: 'euro', line: withheld, received: null, missing: null },
-      company: { section: 'Firme', period: '2025', source: 'ANAF', title: withheld, headline: { value: '1 leu', label: 'Test' }, figures: [] },
+      company: { source: 'ANAF', name: withheld, figure: '1', unit: 'lei', line: 'Test', columns: [] },
       'legal-act': { section: 'Legislație', period: '2020', source: 'Test', kind: 'Lege', status: null, citation: 'Legea nr. 2/2020', subject: withheld, summary: null, cited: null, facts: [] },
       map: { title: withheld, image: null },
       'ins-dataset': { current: true, view: { code: 'POP107D', title: withheld, officialName: 'Test', place: 'România', siruta: null, filters: [], selection: [], unitName: null, unitWord: '', cadence: 'ANNUAL', updated: '2026-04-02', state: { kind: 'card', reason: 'Test' } } },

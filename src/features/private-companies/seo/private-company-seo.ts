@@ -153,6 +153,9 @@ export function buildPrivateCompanyRouteHead({
   return buildRouteHead({
     siteUrl, path, locale, title, description, indexable, jsonLd, markdownAlternate: true,
     // English only when the page's URL says so, never by the request's language (owner, 3 Dec 2026).
-    image: { url: `${siteUrl}${path}/share-image.png?${imageLang ? `lang=${imageLang}&` : ''}iv=${SHARE_IMAGE_VERSIONS.company}`, alt: title, width: 1200, height: 630 },
+    // A company without a picture of its own has the section's, which describes itself.
+    image: seo.pictured
+      ? { url: `${siteUrl}${path}/share-image.png?${imageLang ? `lang=${imageLang}&` : ''}iv=${SHARE_IMAGE_VERSIONS.company}`, alt: translator._(msg`${seo.name}: vânzări (cifra de afaceri), an de an`), width: 1200, height: 630 }
+      : undefined,
   })
 }
