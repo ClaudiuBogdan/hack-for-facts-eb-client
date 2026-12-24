@@ -4,6 +4,7 @@ import { usePnrrCurrency } from '../lib/usePnrrCurrency'
 import { formatPnrrCurrency } from '../lib/formatting'
 import type { PnrrProject } from '@/schemas/pnrr'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
+import { PnrrProjectTitle, PnrrWithheldLegend } from './PnrrProjectTitle'
 import { PnrrProjectDrawer } from './table/PnrrProjectDrawer'
 import { usePnrrProjectDetail } from '../hooks/usePnrrData'
 import type { PnrrWorkerProjectRow } from '../workers/pnrr-worker-types'
@@ -69,7 +70,7 @@ export function PnrrProjectsPreview({
               {/* Left: Title + meta */}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-black text-[var(--pnrr-fg)]">
-                  {project.title}
+                  <PnrrProjectTitle project={project} />
                 </p>
                 <p className="truncate text-sm text-[var(--pnrr-muted)]">
                   {project.beneficiary} · {project.county}
@@ -85,6 +86,7 @@ export function PnrrProjectsPreview({
               </div>
             </button>
           ))}
+          <PnrrWithheldLegend projects={topProjects} className="px-5 py-3 text-sm text-[var(--pnrr-muted)]" />
         </div>
       </div>
 

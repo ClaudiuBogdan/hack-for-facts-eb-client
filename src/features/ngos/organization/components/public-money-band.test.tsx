@@ -79,6 +79,21 @@ describe('NgoPublicMoneyBand', () => {
     expect(screen.queryByRole('region', { name: 'Bani publici' })).not.toBeInTheDocument()
   })
 
+  it('says in two words that a PNRR title is not shown, and why once; one the source does not have keeps its own words', () => {
+    const untitled = { ...PNRR.projects[0]!, contractTitle: null }
+    const draw = (...projects: NgoPnrrRead['projects']) => render(<NgoPublicMoneyBand cui={CUI} money={{ ...NONE, pnrr: { status: 'ready', value: { total: projects.length, projects } } }} />)
+    const { unmount } = draw({ ...untitled, contractTitleWithheld: 'privacy' }, { ...untitled, projectKey: 'pnrr-project-v1:def', startDate: '2023-01-10', contractTitleWithheld: 'privacy' })
+    const links = within(block('Beneficiar PNRR')).getAllByRole('link', { name: /^Titlu neafișat/u })
+    expect(links).toHaveLength(2)
+    expect(links[0]!.textContent).not.toBe(links[1]!.textContent)
+    expect(screen.getAllByText('Titlul nu este afișat, deoarece poate conține numele unei persoane.')).toHaveLength(1)
+    unmount()
+
+    draw({ ...untitled, contractTitleWithheld: null })
+    expect(linkTo(block('Beneficiar PNRR'), /^Proiect fără titlu publicat/u)).toBeInTheDocument()
+    expect(screen.queryByText(/nu este afișat/u)).not.toBeInTheDocument()
+  })
+
   it('links each source to its full page on the CUI: the PNRR projects, the supplier, its contracts and direct purchases, the buyer', () => {
     render(<NgoPublicMoneyBand cui={CUI} money={ALL} />)
     const pnrr = block('Beneficiar PNRR')

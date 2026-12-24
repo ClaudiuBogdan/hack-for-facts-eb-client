@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { ArrowUpRight } from 'lucide-react'
 
+import { WithheldTitle, WithheldTitleLegend } from '@/components/data-trust/withheld-title'
+import { pnrrTitleState } from '@/features/pnrr/lib/withheld-title'
 import { formatLei } from '@/features/public-enterprises/lib/hub-format'
 import type { PnrrLiveProject } from '@/schemas/pnrr-live'
 import { cn } from '@/lib/utils'
@@ -152,6 +154,13 @@ function pnrrFacts(model: PnrrModel, locale: PageLocale): readonly Fact[] {
   ]
 }
 
+const isWithheld = (project: PnrrLiveProject) => pnrrTitleState(project.contractTitle, project.contractTitleWithheld) === 'withheld'
+
+/** What names the link of a project without its title: the contract, which also stands under it, and the component. */
+function projectFacts({ contractNumber: contract, componentCode }: PnrrLiveProject): readonly string[] {
+  return [contract ? t`Contractul ${contract}` : null, componentCode].filter((fact): fact is string => Boolean(fact))
+}
+
 /** A source title in capitals reads as shouting in a list: set it in sentence case; mixed-case titles stay as written. */
 function projectTitle(project: PnrrLiveProject): string {
   const title = project.contractTitle?.replace(/\s+/gu, ' ').trim()
@@ -174,6 +183,7 @@ function ProjectList({ rows, complete, locale }: { readonly rows: readonly PnrrL
           <ProjectRow key={project.projectKey} project={project} locale={locale} />
         ))}
       </ol>
+      {top.some(isWithheld) ? <WithheldTitleLegend className="mt-2 text-xs text-muted-foreground" /> : null}
     </>
   )
 }
@@ -191,7 +201,7 @@ function ProjectRow({ project, locale }: { readonly project: PnrrLiveProject; re
           preload="intent"
           className={cn(LINK, 'text-sm font-medium leading-snug text-foreground [overflow-wrap:anywhere]')}
         >
-          {projectTitle(project)}
+          {isWithheld(project) ? <WithheldTitle facts={projectFacts(project)} /> : projectTitle(project)}
         </Link>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           {status ? <StatusMark tone={pnrrTone(project.status)}>{status}</StatusMark> : null}

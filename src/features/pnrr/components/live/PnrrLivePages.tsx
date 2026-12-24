@@ -54,6 +54,12 @@ import {
 } from "../../lib/pnrr-live-export";
 import { formatPnrrSourceDate } from "../../lib/pnrr-release-context";
 import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
+import {
+  PnrrProjectTitle,
+  PnrrWithheldLegend,
+  PnrrWithheldNote,
+} from "../PnrrProjectTitle";
+import { pnrrProjectTitleState } from "../../lib/project-title";
 import { PnrrReleaseSourceDates } from "./PnrrReleaseSourceDates";
 import { PnrrSourceCard } from "./pnrr-source-card";
 
@@ -126,13 +132,11 @@ function progressPercent(value: number | null): number | null {
 
 const formatSourceDate = formatPnrrSourceDate;
 
-function projectDisplayTitle(project: PnrrLiveProject): string {
+/** The contract stands under the title, except where it already stands for one the source does not have. */
+function hasContractLine(project: PnrrLiveProject): boolean {
   return (
-    project.contractTitle ??
-    (project.contractNumber
-      ? t`Contract ${project.contractNumber}`
-      : project.itemKey) ??
-    t`PNRR project`
+    Boolean(project.contractNumber) &&
+    pnrrProjectTitleState(project) !== "absent"
   );
 }
 
@@ -1292,6 +1296,10 @@ export function PnrrLiveProjectsPage({
                 </tbody>
               </table>
             </div>
+            <PnrrWithheldLegend
+              projects={projects.data.edges.map(({ node }) => node)}
+              className="mt-4 text-sm text-[var(--pnrr-muted)]"
+            />
             {projects.data.edges.length === 0 && (
               <p className="mt-6 border-2 border-[var(--pnrr-border)] p-5">
                 <Trans>No projects match these filters.</Trans>
@@ -1382,9 +1390,9 @@ function ProjectCard({ project }: { readonly project: PnrrLiveProject }) {
             params={{ projectKey: project.projectKey }}
             className="text-lg font-black leading-snug hover:underline"
           >
-            {projectDisplayTitle(project)}
+            <PnrrProjectTitle project={project} />
           </Link>
-          {project.contractNumber && project.contractTitle && (
+          {hasContractLine(project) && (
             <p className="mt-1 text-xs font-bold text-[var(--pnrr-muted)]">
               <Trans>Contract</Trans> {project.contractNumber}
             </p>
@@ -1457,9 +1465,9 @@ function ProjectRow({ project }: { readonly project: PnrrLiveProject }) {
           params={{ projectKey: project.projectKey }}
           className="font-black leading-snug hover:underline"
         >
-          {projectDisplayTitle(project)}
+          <PnrrProjectTitle project={project} />
         </Link>
-        {project.contractNumber && project.contractTitle && (
+        {hasContractLine(project) && (
           <p className="mt-1 text-xs text-[var(--pnrr-muted)]">
             <Trans>Contract</Trans> {project.contractNumber}
           </p>
@@ -1724,9 +1732,13 @@ export function PnrrLiveProjectPage({
                     )}
                   </div>
                   <h2 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">
-                    {projectDisplayTitle(projectData)}
+                    <PnrrProjectTitle project={projectData} named={false} />
                   </h2>
-                  {projectData.contractNumber && projectData.contractTitle && (
+                  <PnrrWithheldNote
+                    project={projectData}
+                    className="mt-2 max-w-prose text-base"
+                  />
+                  {hasContractLine(projectData) && (
                     <p className="mt-2 text-sm text-[var(--pnrr-muted)]">
                       <Trans>Contract</Trans>{" "}
                       <span className="font-mono font-bold">
@@ -2279,9 +2291,9 @@ export function PnrrLiveOrganizationPage({ cui }: { readonly cui: string }) {
                             {node.status && <span>· {node.status}</span>}
                           </span>
                           <span className="mt-3 block text-lg font-black leading-snug">
-                            {projectDisplayTitle(node)}
+                            <PnrrProjectTitle project={node} named={false} />
                           </span>
-                          {node.contractNumber && node.contractTitle && (
+                          {hasContractLine(node) && (
                             <span className="mt-2 block font-mono text-xs">
                               <Trans>Contract</Trans> {node.contractNumber}
                             </span>
@@ -2296,6 +2308,10 @@ export function PnrrLiveOrganizationPage({ cui }: { readonly cui: string }) {
                         </span>
                       </Link>
                     ))}
+                    <PnrrWithheldLegend
+                      projects={projectEdges.map(({ node }) => node)}
+                      className="text-sm text-[var(--pnrr-muted)]"
+                    />
                     {projectEdges.length === 0 && (
                       <p className="border-2 border-[var(--pnrr-border)] p-5 text-sm">
                         <Trans>

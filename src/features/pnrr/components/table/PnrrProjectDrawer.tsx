@@ -40,6 +40,7 @@ import {
 } from "../../lib/anomaly-definitions";
 import { cn, formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
+import { PnrrProjectTitle, PnrrWithheldNote } from "../PnrrProjectTitle";
 import { formatCurrency } from "@/lib/utils";
 import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
 import { usePnrrDashboardReleaseId } from "../../lib/pnrr-release-context";
@@ -104,8 +105,12 @@ export function PnrrProjectDrawer({
             )}
           </div>
           <SheetTitle className="text-left text-xl font-bold leading-snug text-[var(--pnrr-fg)]">
-            {project.title}
+            <PnrrProjectTitle project={project} />
           </SheetTitle>
+          <PnrrWithheldNote
+            project={project}
+            className="text-left text-sm text-[var(--pnrr-fg)]"
+          />
           <SheetDescription className="text-left text-sm font-medium text-[var(--pnrr-muted)]">
             {project.measureFullCode}
             {measure ? ` · ${measure.nameRo}` : ""}
