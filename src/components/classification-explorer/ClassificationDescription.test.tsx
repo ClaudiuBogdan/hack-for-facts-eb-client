@@ -44,6 +44,16 @@ describe('ClassificationDescription', () => {
     expect(siblingLink).toHaveAttribute('href', '/classifications/functional/04')
   })
 
+  it('keeps a link to a law whose address ends in a number', async () => {
+    vi.mocked(loadClassificationDescription).mockResolvedValue('[Legea nr. 273/2006](https://legislatie.just.ro/Public/DetaliiDocument/73527)')
+
+    render(<ClassificationDescription type="functional" code="65" />, {
+      queryClient: createTestQueryClient(),
+    })
+
+    expect(await screen.findByRole('link', { name: 'Legea nr. 273/2006' })).toHaveAttribute('href', 'https://legislatie.just.ro/Public/DetaliiDocument/73527')
+  })
+
   it('keeps safe external links and blocks unsafe schemes', async () => {
     vi.mocked(loadClassificationDescription).mockResolvedValue(`
 [Official docs](https://example.com)

@@ -35,6 +35,8 @@ export function resolveClassificationHref(
   if (isSafeInternalAppHref(href)) {
     return href ?? null
   }
+  // Another site's address is never a code, also when it ends in a number (a law's own page).
+  if (isSafeExternalHref(href)) return null
 
   const classificationCode = extractClassificationCodeFromHref(href)
   if (!classificationCode) {
