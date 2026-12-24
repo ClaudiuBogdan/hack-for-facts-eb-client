@@ -20,6 +20,8 @@ production:
 
 - `src/start.ts` + `src/client.tsx` are the entrypoints; `src/server/handlers/`
   holds server-side handlers. Nitro builds the server output.
+- **No server functions** (`createServerFn`): an endpoint of our own is a route under
+  `src/routes/`. `scripts/validate-build-output.mjs` fails a build that has one.
 - Routing is **file-based TanStack Router** under `src/routes/` — `routeTree.gen.ts`
   is generated, never hand-edited (`yarn router:generate`).
 - Server state is TanStack Query, hydrated through `@tanstack/react-router-ssr-query`.

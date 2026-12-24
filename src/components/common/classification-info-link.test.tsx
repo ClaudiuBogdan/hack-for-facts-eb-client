@@ -13,9 +13,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ClassificationInfoLink } from './classification-info-link'
 
-vi.mock('@/components/classification-explorer/ClassificationDescription', () => ({
-  ClassificationDescription: () => <div>Classification description</div>,
+vi.mock('@/components/classification-explorer/ClassificationShortText', () => ({
+  ClassificationShortText: ({ type, code }: { type: string; code: string }) => <div>{`Short text of ${type} ${code}`}</div>,
 }))
+
+const language = vi.hoisted(() => ({ link: undefined as { readonly lang: 'en' } | undefined }))
+vi.mock('@/lib/hooks/use-link-language', () => ({ useLinkLanguage: () => language.link }))
 
 vi.mock('@/hooks/use-mobile', () => ({
   useIsMobile: () => false,
@@ -26,10 +29,12 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     params,
+    search,
   }: {
     children: ReactNode
     to: string
     params?: Record<string, string>
+    search?: Record<string, string>
   }) => {
     const href = Object.entries(params ?? {}).reduce(
       (resolvedPath, [key, value]) =>
@@ -37,7 +42,7 @@ vi.mock('@tanstack/react-router', () => ({
       to,
     )
 
-    return <a href={href}>{children}</a>
+    return <a href={search ? `${href}?${new URLSearchParams(search)}` : href}>{children}</a>
   },
 }))
 
@@ -268,8 +273,8 @@ describe('ClassificationInfoLink', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('Classification Details')).toBeInTheDocument()
-    // The description loads with the dialog.
-    expect(await screen.findByText('Classification description')).toBeInTheDocument()
+    // The code's text loads with the dialog.
+    expect(await screen.findByText('Short text of functional 84.03.03')).toBeInTheDocument()
   })
 
   it('does nothing when disabled', () => {
@@ -411,7 +416,17 @@ describe('ClassificationInfoLink', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Info' }))
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(await screen.findByText('Classification description')).toBeInTheDocument()
+    expect(await screen.findByText('Short text of economic 10.01')).toBeInTheDocument()
   })
 
+  it('leads to the code\'s page in the language of this one', () => {
+    language.link = { lang: 'en' }
+    try {
+      render(<ClassificationInfoLink type="functional" code="65.00" showOnHoverOnly={false} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Open functional classification 65' }))
+      expect(screen.getByRole('link', { name: /View full details/u })).toHaveAttribute('href', '/classifications/functional/65?lang=en')
+    } finally {
+      language.link = undefined
+    }
+  })
 })
