@@ -36,12 +36,6 @@ function word(outline: typeof ARTICLE_ONE | typeof LEI, x: number, y: number, wi
   return outline.d.replace(/(-?\d+) (-?\d+)/g, (_, a: string, b: string) => `${p(x + (Number(a) - left) * k, y + (Number(b) - top) * k)} `)
 }
 
-/** An arrow of one stroke's strength, 76 wide and 120 high, pointing down or up from its left top. */
-const arrow = (x: number, y: number, down: boolean) =>
-  down
-    ? poly([x + 24, y], [x + 52, y], [x + 52, y + 62], [x + 76, y + 62], [x + 38, y + 120], [x, y + 62], [x + 24, y + 62])
-    : poly([x + 38, y], [x + 76, y + 58], [x + 52, y + 58], [x + 52, y + 120], [x + 24, y + 120], [x + 24, y + 58], [x, y + 58])
-
 /** A heart, `k` times 164 × 170, its left top at (x, y). */
 const heart = (x: number, y: number, k: number) => {
   const q = (a: number, b: number) => p(x + a * k, y + b * k)
@@ -63,9 +57,6 @@ export function romania({ x, y, width, near }: { readonly x: number; readonly y:
   }
   return countyShapes.counties.flatMap(({ d }) => d.split('M').slice(1).map(ring)).join('')
 }
-
-/** A person, 52 × 142: head, shoulders, two legs. */
-const person = (x: number, y: number) => disc(x + 26, y + 16, 16) + block(x, y + 38, 52, 58, 16) + block(x + 8, y + 84, 16, 58, 5) + block(x + 28, y + 84, 16, 58, 5)
 
 export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> = {
   // The Palace of the Parliament in Bucharest: wide, in steps, arches at its foot. No dome, which would be another country's.
@@ -113,12 +104,13 @@ export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> 
       <path fill={CUT} d={block(0, 176, 136, 12) + block(184, 176, 136, 12) + block(148, 160, 24, 44, 4)} />
     </g>
   ),
-  // Money that comes in and goes out. A building read as a school.
+  // A public office and its money: pediment and columns, a coin before them. With a clock tower it read as a school, the coin
+  // alone, between two arrows, as an exchange office.
   institutions: (tone) => (
     <g>
-      <path fill={tone} d={disc(160, 198, 102) + arrow(0, 0, true) + arrow(244, 0, false)} />
-      <path fill="none" stroke={CUT} strokeWidth={9} d={disc(160, 198, 82)} />
-      <path fill={CUT} d={word(LEI, 112, 162, 96)} />
+      <path fill={tone} d={poly([134, 0], [268, 74], [0, 74]) + block(0, 84, 268, 26) + every(4, (i) => block(18 + i * 64, 122, 40, 122)) + block(0, 256, 268, 44)} />
+      <path fill={tone} stroke={CUT} strokeWidth={16} d={disc(238, 222, 82)} />
+      <path fill={CUT} d={word(LEI, 192, 190, 92)} />
     </g>
   ),
   // People with one cause. A hand that holds a heart asks for a donation.
@@ -128,17 +120,18 @@ export const SIGNS: Readonly<Record<SectionId, (tone: string) => ReactElement>> 
       <path fill={tone} stroke={CUT} strokeWidth={14} d={disc(160, 158, 40) + `M${p(84, 307)}L${p(84, 286)}A76 76 0 0 1 ${p(236, 286)}L${p(236, 307)}Z`} />
     </g>
   ),
-  // A city bus: what most people know a public company by. A factory read as old heavy industry.
+  // What such companies bring: water, power, a city bus. A factory read as old heavy industry, a bus alone as a timetable.
   'public-enterprises': (tone) => (
     <g>
-      <path fill={tone} d={block(0, 62, 320, 192, 26)} />
-      <path fill={CUT} d={every(3, (i) => block(24 + i * 66, 90, 52, 58, 6)) + block(230, 90, 66, 58, 6) + block(0, 172, 320, 10)} />
-      <path fill={tone} stroke={CUT} strokeWidth={14} d={disc(78, 254, 39) + disc(238, 254, 39)} />
-      <path fill={CUT} d={disc(78, 254, 13) + disc(238, 254, 13)} />
+      <path fill={tone} d={`M${p(92, 0)}C${p(112, 34)} ${p(130, 56)} ${p(130, 80)}A38 38 0 0 1 ${p(54, 80)}C${p(54, 56)} ${p(72, 34)} ${p(92, 0)}Z` + poly([236, 0], [186, 66], [218, 66], [204, 118], [262, 48], [228, 48])} />
+      <path fill={tone} d={block(0, 140, 320, 128, 20)} />
+      <path fill={CUT} d={every(4, (i) => block(20 + i * 74, 160, 58, 44, 6)) + block(0, 220, 320, 8)} />
+      <path fill={tone} stroke={CUT} strokeWidth={12} d={disc(78, 266, 32) + disc(242, 266, 32)} />
+      <path fill={CUT} d={disc(78, 266, 11) + disc(242, 266, 11)} />
     </g>
   ),
-  // People, counted.
-  ins: (tone) => <path fill={tone} d={every(5, (i) => person(i * 67, 0) + person(i * 67, 158))} />,
+  // Bars of no order: figures, and no claim that something rises. A row of people read as population alone.
+  ins: (tone) => <path fill={tone} d={[132, 226, 176, 300].map((height, i) => block(i * 84, 300 - height, 68, height, 10)).join('')} />,
   // Romania by counties.
   map: (tone) => <path fill={tone} stroke={CUT} strokeWidth={3} strokeLinejoin="round" d={romania({ x: 794, y: 338, width: 374, near: 3 })} />,
 }
