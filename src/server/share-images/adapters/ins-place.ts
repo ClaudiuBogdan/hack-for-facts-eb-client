@@ -47,8 +47,6 @@ const TEXT = {
 
 /** INS names a place in capitals, and a town or municipality by its rank. */
 const kindOf = (name: string) => (/^MUNICIPIUL\s/u.test(name) ? 'municipality' : /^ORA[SŞȘ]\s/u.test(name) ? 'town' : 'commune')
-/** „C.a.rosetti", „Ștefan Cel Mare": initials and small words, as they are written once a name in capitals is not. */
-const spelled = (name: string) => name.replace(/\.(\p{L})/gu, (_, letter: string) => `.${letter.toUpperCase()}`).replace(/\.(\p{Lu}\p{Ll})/gu, '. $1').replace(/ Cel /gu, ' cel ')
 
 export function insPlaceCard({ read, locale, now }: { readonly read: InsPlaceRead; readonly locale: ShareImageLocale; readonly now: Date }): InsPlaceCard | null {
   const place = read.identity.nodes[0]
@@ -74,7 +72,7 @@ export function insPlaceCard({ read, locale, now }: { readonly read: InsPlaceRea
   const kind = text[kindOf(place.name_ro)]
   return {
     who: capital ? kind : `${kind} · ${text.county(place.parent_name_ro)}`,
-    name: capital && locale === 'en' ? 'Bucharest' : spelled(comparisonPlaceName(place.name_ro).name),
+    name: capital && locale === 'en' ? 'Bucharest' : comparisonPlaceName(place.name_ro).name,
     siruta: place.siruta_code,
     people: { ...said(people, text.people), when: text.on(people.year), note: text.note },
     others: [
