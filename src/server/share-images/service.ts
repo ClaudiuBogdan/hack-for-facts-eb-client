@@ -9,7 +9,7 @@ import type { ShareImageFallback, ShareImageLocale, ShareTemplate } from './type
 
 const GENERAL_PICTURE = 'assets/images/share-image.png'
 const RETRY_AFTER_SECONDS = 10
-/** A crawler waits "a few seconds" at most (Facebook), and the gateway of k8s/base gives one try 4 s. */
+/** A crawler waits "a few seconds" at most (Facebook); the gateway in front of the site sets no shorter limit. */
 const DEADLINE_MS = 3500
 const pictures = new Map<string, Promise<PngBody>>()
 

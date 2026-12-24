@@ -10,6 +10,8 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { apiAnswers, checkBuiltShareImage, sectionCards } from "./lib/built-share-image.mjs";
+
 const outputDir = process.argv[2] ?? ".output";
 const policy = JSON.parse(readFileSync(new URL("../config/cloudflare-public-html.json", import.meta.url), "utf8"));
 const PUBLIC_SHELLS = new Set(["/", "/primarie", "/provocare"]);
@@ -105,22 +107,6 @@ async function walk(base, paths, label, failures) {
   return statuses;
 }
 
-/** The same picture with a cookie or without, still public, never varying on or setting a cookie. */
-async function checkShareImage(base, path, failures) {
-  const read = async (cookie) => {
-    const response = await fetch(`${base}${path}`, { headers: { accept: "image/png", ...(cookie ? { cookie } : {}) }, signal: AbortSignal.timeout(90_000) });
-    return { status: response.status, cache: response.headers.get("cache-control") ?? "", vary: response.headers.get("vary") ?? "", setCookie: response.headers.get("set-cookie"), bytes: Buffer.from(await response.arrayBuffer()) };
-  };
-  const plain = await read(null);
-  const withCookie = await read("user-locale=en; ui-theme=dark; currency=EUR");
-  // Bytes are compared between two full cards only: an API slow for one request draws a card without figures (no-store).
-  const full = plain.cache.startsWith("public") && withCookie.cache.startsWith("public");
-  const same = plain.status === withCookie.status && (!full || plain.bytes.equals(withCookie.bytes));
-  const clean = !/cookie/iu.test(plain.vary + withCookie.vary) && !plain.setCookie && !withCookie.setCookie;
-  if (plain.status === 200 && same && clean) console.log(`ok  ${path}: ${full ? `public, the same ${plain.bytes.length} bytes` : "a card without figures"} with a cookie or without`);
-  else failures.push(`${path}: HTTP ${plain.status}/${withCookie.status}, same ${same}, vary "${plain.vary}"/"${withCookie.vary}", set-cookie ${Boolean(plain.setCookie || withCookie.setCookie)}`);
-}
-
 const paths = pagePaths();
 const failures = [];
 
@@ -157,7 +143,13 @@ try {
     if (headers.cookie?.includes("ui-theme=dark") && !new RegExp(`<html[^>]+lang="${lang}"[^>]+class="dark"`, "u").test(body)) failures.push(`${path}: personalized request lost its theme, or took its language from a cookie (expected lang="${lang}")`);
     if (body.includes("test-only") || body.includes("window.__APP_AUTH__=")) failures.push(`${path}: a request credential or SSR auth identity entered the document`);
   }
-  for (const path of SHARE_IMAGES) await checkShareImage(reading.base, path, failures);
+  const apiUp = await apiAnswers();
+  const cards = sectionCards(outputDir);
+  for (const path of SHARE_IMAGES) {
+    const { ok, said } = await checkBuiltShareImage({ base: reading.base, path, cookie: "user-locale=en; ui-theme=dark; currency=EUR", apiUp, cards });
+    if (ok) console.log(`ok  ${said}`);
+    else failures.push(said);
+  }
 } finally {
   reading.server.kill();
 }

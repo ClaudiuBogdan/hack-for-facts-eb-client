@@ -79,6 +79,8 @@ it("emits separate, newline-terminated 5xx and access records without raw reques
 });
 
 it("counts the share pictures that are too busy in one line of their own, and keeps every real fault a 5xx line", async () => {
+  // The clock is the test's: the count closes when the test says so, however slow the requests are.
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
   const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
   const answers: Record<string, [status: number, headers: Record<string, string>]> = {
     "/companies/1/share-image.png?iv=2": [503, { "retry-after": "10" }],
@@ -103,19 +105,21 @@ it("counts the share pictures that are too busy in one line of their own, and ke
     const own = () => linesOf("transparenta.share.busy");
     const before = linesOf("transparenta.http.5xx").length;
     for (const path of [...Object.keys(answers), "/companies/1/share-image.png?iv=2"]) await (await fetch(`http://127.0.0.1:${port}${path}`)).text();
-    await vi.waitFor(() => expect(own().length).toBeGreaterThan(0));
-    // This file installs the plugin more than once, and each one writes: whole lines, three faults and three busy answers each.
+    expect(own()).toEqual([]);
+    vi.advanceTimersByTime(60);
+    // This file installs the plugin more than once, and each one writes its 5xx lines: three faults each.
     const written = linesOf("transparenta.http.5xx").length - before;
     expect(written % 3).toBe(0);
-    expect(new Set(own())).toEqual(new Set(['{"event":"transparenta.share.busy","count":3}\n']));
+    expect(own()).toEqual(['{"event":"transparenta.share.busy","count":3}\n']);
     expect(stderr.mock.calls.map(([chunk]) => String(chunk)).join("")).not.toMatch(/sentinel|companies/u);
     // Quiet again: no line without a busy answer.
     stderr.mockClear();
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    vi.advanceTimersByTime(600);
     expect(own()).toEqual([]);
   } finally {
     server.closeAllConnections();
     server.close();
+    vi.useRealTimers();
     stderr.mockRestore();
   }
 });
