@@ -1146,19 +1146,20 @@ Append-only. Newest first. Each entry: date · decision · why.
   („Respins"). Without the chamber's record more than half of all seats must be for; a
   change of the Constitution always needs the record. The bill: where it is now or how
   it ended, and three steps, the first chamber, the deciding one, the law, in the order
-  they happened; the step it is at has a dashed frame, as an unfinished year has. Of a
-  law that came back, by the President or the Court, it tells the last round; a chamber
-  whose last decision the record does not say keeps its name alone. A chamber that let
-  its term pass is „fără vot" on the day the term ran out. Two chambers that wanted
-  opposite things of an ordinance say what: „aprobare", „respingere"; that a text
-  changed on the way is left out. A law is about the title that was adopted, where the
-  record gives it whole; a small figure the source prints as a plain one („art. 29 1")
-  names no article. A bill the Chamber
+  they happened; the step it is at has a dashed frame, as an unfinished year has. A law
+  that came back, asked by the President or challenged at the Constitutional Court, has
+  its chambers by name and no more: of a second round the source writes the decisions
+  in words, late, or not at all. A chamber that let its term pass is „fără vot" on the
+  day the term ran out. Two chambers that wanted opposite things of an ordinance say
+  what: „aprobare", „respingere"; that a text changed on the way is left out. A law is
+  about the title that was adopted, where the record gives it whole; a small figure
+  the source prints as a plain one („art. 29 1") names no article. A bill the Chamber
   handed to the Senate is „Trimis la Senat", with no word of what came of it: the Senate
   takes it up under another number. Without a step in twelve months the card says when
   the last one was, for an old status reads like news; and of a bill on its way whose
   record was read more than thirty days ago, on which day („la 17 iun. 2026: în
-  comisii"). A final vote later than the last step: the section's card. No forecast,
+  comisii"). A final vote later than the last step: the section's card, unless the bill
+  has a law's number. No forecast,
   no initiator, no group and no party colour. Code:
   `src/server/share-images/{adapters,templates}/{vote,bill}.*`,
   `adapters/{bill-steps,bill-subject}.ts`.

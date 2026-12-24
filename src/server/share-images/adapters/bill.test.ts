@@ -142,7 +142,9 @@ describe('billShareModel: a record older than the bill', () => {
     expect([voted('final_adoption', '2026-03-03'), voted('final_rejection', '2026-03-03T10:00:00Z')]).toEqual([null, null])
     // The vote the last step tells of, one on an amendment, one without a day.
     for (const other of [voted('final_adoption', '2026-03-02'), voted('amendment', '2026-03-03'), voted('final_adoption', null)]) expect(other?.status).toBe('La Camera Deputaților')
-    expect(model(law({ voteLinks: [{ role: 'final_adoption', vote: { voteDate: '2026-07-01' } }] }))).toBeNull()
+    // The number of a law wins over a later vote; the step its record lacks has no month, also where the vote has one.
+    const numbered = law({ events: [SENATE_ADOPTED, RECEIVED], voteLinks: [{ role: 'final_adoption', vote: { voteDate: '2026-07-01' } }] })
+    expect(said(numbered)).toEqual(['A devenit lege', 'Legea 3/2026', 'Senat, done: adoptat, feb. 2026', 'Camera, done: adoptat', 'Lege, done: 3/2026'])
   })
 
   it('says of which day the state of a bill on its way is, when the record is more than thirty days old', () => {
@@ -186,19 +188,15 @@ describe('billShareModel: an ordinance', () => {
     expect(said(ordinance('adoptat de Senat ca urmare a depasirii termenului de adoptare', rejecting))?.[2]).toBe('Senat, done: aprobare, fără vot')
   })
 
-  it('gives the first chamber its name alone where the other text became law and its own steps do not say which it adopted', () => {
-    expect(subject(ordinance(null, rejecting))).toBe('Respingerea OUG')
-    expect(said(ordinance(null, rejecting))?.slice(2, 4)).toEqual(['Senat, done: null', 'Camera, done: adoptat, mai 2026'])
-  })
-
   it('has no card where the steps do not say which, or not the same', () => {
     expect(subject(ordinance(approving, null))).toBeNull()
+    expect(subject(ordinance(null, rejecting))).toBeNull()
     expect(subject(ordinance(null, approving))).toBe('Aprobarea OUG')
     expect(said(ordinance(null, approving))?.[2]).toBe('Senat, done: adoptat, feb. 2026')
     // One record of a day approves it, the other rejects it; and a law that came back was adopted in the other form.
     expect(subject(ordinance(approving, approving, [step(null, null, '2026-05-20', 'cu titlul: Lege pentru respingerea Ordonanţei de urgenţă, adoptată')]))).toBeNull()
     expect(subject(ordinance(approving, approving, [step('SE', null, '2026-07-01', 'legea pentru respingerea ordonantei adoptata de Senat (ca urmare a cererii de reexaminare)')]))).toBeNull()
-    expect(subject(ordinance(approving, approving, [step('SE', 'adopted', '2026-07-01', 'legea pentru aprobarea ordonantei adoptata de Senat')]))).toBe('Aprobarea OUG')
+    expect(subject(ordinance(approving, approving, [step('SE', 'adopted', '2026-07-01', 'legea pentru aprobarea ordonantei adoptata de Senat')]))).toBeNull()
   })
 
   it('is approved where the Chamber\'s record is silent and its committees asked for it shortly before', () => {
@@ -239,91 +237,52 @@ describe('billShareModel: an ordinance', () => {
 })
 
 describe('billShareModel: a law that came back', () => {
-  const [ACT, AGAIN] = [step('PA', null, '2026-06-11', 'Preşedintele României cere reexaminarea legii'), '(ca urmare a cererii de reexaminare)']
-  const back = (...after: readonly BillShareStep[]) => said(law({ events: [SENATE_ADOPTED, RECEIVED, CHAMBER_ADOPTED, ACT, ...after] }))
+  const ACT = step('PA', null, '2026-06-11', 'Preşedintele României cere reexaminarea legii')
+  const NAMES = ['Senat, done: null', 'Camera, done: null']
+  const back = (...acts: readonly BillShareStep[]) => said(law({ events: [SENATE_ADOPTED, RECEIVED, CHAMBER_ADOPTED, ...acts] }))?.slice(2, 4)
 
-  it('tells what the chambers decided on it last, in the order they did', () => {
-    // The Chamber first wanted the ordinance rejected, and so it did again; the source gives the second decision no kind.
-    expect(said(bill('adouaOara'))?.slice(1)).toEqual(['Legea 134/2015', 'Camera, done: respingere, feb. 2015', 'Senat, done: aprobare, mai 2015', 'Lege, done: 134/2015'])
-    expect(said(bill('aceleasiCamere'))?.slice(2, 4)).toEqual(['Camera, done: adoptat, mai 2013', 'Senat, done: adoptat, iun. 2013'])
+  it('is one that was asked back by the President or challenged at the Constitutional Court, by any word of its steps', () => {
+    for (const words of [
+      'Preşedintele României solicită reexaminarea;cererea de reexaminare este înaintată Senatului', 'legea a fost reexaminată de Senat', 'Înregistrat la Senat pentru reexaminare cu nr.L2', 'legea pentru aprobarea ordonantei adoptata de Senat (ca urmare a cererii de reexaminare)',
+      's-a depus sesizare de neconstituţionalitate; autor: 50 deputati', 'Curtea Constituţională acceptă obiecţiunile de neconstituţionalitate(Decizia nr.1/ 11/06/2026)', 'plenul Senatului respinge obiecţiunile Preşedintelui României',
+    ]) expect(back(step('PA', null, null, words)), words).toEqual(NAMES)
+    // Every law is laid out for this right, and chambers have objectives.
+    for (const words of ['pentru exercitarea dreptului de sesizare asupra constituţionalităţii legii', 'realizarea unor obiective de interes naţional', null]) {
+      expect(back(step('PA', 'promulgation', '2026-05-25', words)), String(words)).toEqual(['Senat, done: adoptat, feb. 2026', 'Camera, done: adoptat, mai 2026'])
+    }
+  })
+
+  it('has its number and its chambers by name, and nothing of what they decided or when', () => {
+    expect(said({ ...bill('lege'), voteLinks: [] })).toEqual(['A devenit lege', 'Legea 204/2026', ...NAMES, 'Lege, done: 204/2026'])
+    for (const id of ['camerePeRand', 'inapoi', 'adouaOara']) expect(model(bill(id))?.path.map(({ state, words }) => `${state}: ${words}`).slice(0, 2), id).toEqual(['done: null', 'done: null'])
+    expect(said(bill('reexaminat'))).toEqual(['Respins definitiv', null, ...NAMES, 'Lege, ahead: nu'])
+    expect(back(ACT, step('SE', 'rejected', '2026-07-01'), step('CD', 'adopted', '2026-09-01'))).toEqual(NAMES)
+  })
+
+  it('is about the text adopted last, where the texts differ the one of the chamber that decides', () => {
+    expect(model(bill('adouaOara'))?.subjects[0]).toMatch(/^Aprobarea OUG/u)
     expect(model(bill('aceleasiCamere'))?.subjects[0]).toMatch(/^Respingerea OUG/u)
-    // The chamber that decides had it first the second time.
-    expect(said(bill('camerePeRand'))?.slice(2, 4)).toEqual(['Camera, done: adoptat, oct. 2015', 'Senat, done: adoptat, nov. 2015'])
-    expect(said(bill('reexaminat'))).toEqual(['Respins definitiv', null, 'Senat, refused: respins, iun. 2021', 'Camera, refused: respins, sept. 2022', 'Lege, ahead: nu'])
-    const words = (chamber: string) => `legea a fost adoptata de ${chamber} ${AGAIN}`
-    expect(back(step('SE', null, '2026-07-01', words('Senat')), step('CD', 'promulgation', '2026-09-01', words('Camera Deputatilor')))?.slice(2, 4)).toEqual(['Senat, done: adoptat, iul. 2026', 'Camera, done: adoptat, sept. 2026'])
+    const ordinance = (title: string, ...texts: readonly (readonly [string, 'aprobarea' | 'respingerea' | null])[]) => ({
+      title: `Proiect de Lege privind ${title} Ordonanţei de urgenţă a Guvernului nr.1/2026 pentru modificarea Legii exemplelor`,
+      events: [...texts.map(([chamber, text], index) => step(chamber, index > 1 && text ? null : 'adopted', `2026-0${index + 1}-10`, text ? `legea pentru ${text} ordonantei de urgenta adoptata de ${chamber === 'SE' ? 'Senat' : 'Camera Deputatilor'}` : 'adoptat')), ACT],
+    })
+    const subject = (changes: Partial<ParliamentBillShare>) => model(law(changes))?.subjects[0]?.split('\u00a0')[0] ?? null
+    expect(subject(ordinance('aprobarea', ['SE', 'aprobarea'], ['CD', 'aprobarea'], ['SE', 'respingerea'], ['CD', 'respingerea']))).toBe('Respingerea OUG')
+    expect(subject(ordinance('respingerea', ['SE', 'aprobarea'], ['CD', null]))).toBe('Aprobarea OUG')
+    // However the source lists them.
+    const { title, events } = ordinance('aprobarea', ['SE', 'aprobarea'], ['CD', 'aprobarea'], ['SE', 'respingerea'], ['CD', 'respingerea'])
+    expect(subject({ title, events: [...events].reverse() })).toBe('Respingerea OUG')
+    // The last word of the chamber that decides is not in the record, or does not say which; and no text at all.
+    expect(subject(ordinance('aprobarea', ['SE', 'aprobarea'], ['CD', 'aprobarea'], ['SE', 'respingerea']))).toBeNull()
+    expect(subject(ordinance('aprobarea', ['SE', 'aprobarea'], ['CD', 'respingerea'], ['CD', null]))).toBeNull()
+    expect(subject(ordinance('aprobarea', ['SE', null], ['CD', null]))).toBeNull()
+    // Refused after it came back: the law they refused, not the title.
+    const refused = ordinance('aprobarea', ['SE', 'respingerea'], ['CD', 'respingerea'])
+    expect(model(invented({ ...refused, statusText: 'respins' }))?.subjects[0]).toMatch(/^Respingerea OUG/u)
   })
 
-  it('begins a round with the act that brought the law back, whoever did, and with the words of a decision where no step tells of one', () => {
-    for (const [chamber, words] of [['PA', 'Curtea Constituţională acceptă obiecţiunile de neconstituţionalitate(Decizia nr.1/ 11/06/2026)'], ['PA', 's-a depus sesizare de neconstituţionalitate; autor: 50 deputati'], ['SE', 'Înregistrat la Senat pentru reexaminare cu nr.L2']] as const) {
-      const once = said(law({ events: [SENATE_ADOPTED, RECEIVED, CHAMBER_ADOPTED, step(chamber, null, '2026-06-11', words), step('SE', 'adopted', '2026-07-01')] }))
-      expect(once?.slice(2, 4), words).toEqual(['Senat, done: adoptat, iul. 2026', 'Camera, done: null'])
-    }
-    // The Chamber's first vote is not among the steps; the registration at the Senat begins no round of its own.
-    const missing = [step('SE', 'adopted', '2026-02-23'), ACT, step('CD', 'adopted', '2026-07-01', `adoptata de Camera Deputatilor ${AGAIN}`), step('SE', null, '2026-07-10', 'Înregistrat la Senat pentru reexaminare cu nr.L2'), step('SE', 'adopted', '2026-09-01')]
-    expect(said(law({ decisionChamber: 'Senatul', events: missing }))?.slice(2, 4)).toEqual(['Camera, done: adoptat, iul. 2026', 'Senat, done: adoptat, sept. 2026'])
-    // Twice back: the second time only the words say it, and the chamber that decides had it first.
-    const again = [step('CD', 'adopted', '2026-07-01'), step('SE', 'adopted', '2026-09-01')]
-    const twice = [...again, step('CD', null, '2026-11-01', `legea este respinsa de catre Camera Deputatilor ${AGAIN}`), step('SE', null, '2026-11-02', 'Înregistrat la Senat pentru reexaminare cu nr.L2'), step('SE', 'rejected', '2026-12-01')]
-    expect(said(invented({ statusText: 'respinsa', decisionChamber: 'Senatul', events: [SENATE_ADOPTED, CHAMBER_ADOPTED, ACT, ...twice] }))?.slice(2, 4)).toEqual(['Camera, refused: respins, nov. 2026', 'Senat, refused: respins, dec. 2026'])
-  })
-
-  it('has none where one record of the day says both', () => {
-    // The name of what is attached is no word of the decision: „Forma adoptată de Senat".
-    expect(back(step('SE', null, '2026-07-01', `legea este respinsa de catre Senat ${AGAIN} Forma adoptată de Senat`), step('SE', 'adopted', '2026-07-01'), step('CD', 'adopted', '2026-09-01'))).toBeNull()
-  })
-
-  it('gives a chamber whose last decision cannot be told its name alone', () => {
-    // It was sent back in June and has its number: the record does not yet say when the chambers decided again.
-    expect(said({ ...bill('lege'), voteLinks: [] })).toEqual(['A devenit lege', 'Legea 204/2026', 'Senat, done: null', 'Camera, done: null', 'Lege, done: 204/2026'])
-    expect(back()?.slice(2, 4)).toEqual(['Senat, done: null', 'Camera, done: null'])
-    expect(back(step('SE', 'adopted', '2026-07-01'))?.slice(2)).toEqual(['Senat, done: adoptat, iul. 2026', 'Camera, done: null', 'Lege, done: 3/2026'])
-    // „Examined again" is no decision: the law may have been adopted or refused.
-    expect(back(step('SE', null, '2026-07-01', 'legea a fost reexaminată de Senat Forma adoptată de Senat'), step('CD', 'adopted', '2026-09-01'))?.slice(2, 4)).toEqual(['Senat, done: null', 'Camera, done: adoptat, sept. 2026'])
-  })
-
-  it('says of an ordinance what every text before it said, where the last one is missing, and nothing where they differ', () => {
-    const title = 'Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.1/2026 pentru modificarea Legii exemplelor'
-    const texts = (senate: string, chamber: string) => model(law({ title, events: [step('SE', 'adopted', '2026-02-23', senate), step('CD', 'adopted', '2026-05-20', chamber), ACT] }))?.subjects[0]?.split('\u00a0')[0]
-    const [approving, rejecting] = ['proiectul de lege pentru aprobarea ordonantei de urgenta adoptat', 'proiectul de lege pentru respingerea ordonantei de urgenta adoptat']
-    expect([texts(approving, approving), texts(approving, rejecting), texts(rejecting, rejecting)]).toEqual(['Aprobarea OUG', undefined, undefined])
-  })
-
-  it('takes a refusal for one of the text that lay before the chamber, which may say the other thing than the title', () => {
-    const title = (does: string) => `Proiect de Lege privind ${does} Ordonanţei de urgenţă a Guvernului nr.1/2026 pentru modificarea Legii exemplelor`
-    const text = (does: string) => `proiectul de lege pentru ${does} ordonantei de urgenta adoptat`
-    const round = (does: string) => [step('SE', 'adopted', '2026-02-23', text(does)), step('CD', 'adopted', '2026-05-20', text(does)), ACT]
-    const approved = step('CD', null, '2026-09-01', `legea pentru aprobarea ordonantei de urgenta adoptata de Camera Deputatilor ${AGAIN}`)
-    const told = (of: ParliamentBillShare) => [model(of)?.subjects[0]?.split('\u00a0')[0], ...(said(of)?.slice(2, 4) ?? [])]
-    // The Senat refused the law that rejects the ordinance; the Chamber then approved the ordinance. „Respins" would say the opposite.
-    expect(told(law({ title: title('respingerea'), events: [...round('respingerea'), step('SE', 'rejected', '2026-07-01'), approved] }))).toEqual(['Aprobarea OUG', 'Senat, done: null', 'Camera, done: adoptat, sept. 2026'])
-    expect(told(law({ title: title('aprobarea'), events: [...round('aprobarea'), step('SE', 'rejected', '2026-07-01'), approved] }))).toEqual(['Aprobarea OUG', 'Senat, refused: respins, iul. 2026', 'Camera, done: adoptat, sept. 2026'])
-    // Also where the title says what the law says in the end.
-    expect(told(law({ title: title('aprobarea'), events: [...round('respingerea'), step('SE', 'rejected', '2026-07-01'), approved] }))).toEqual(['Aprobarea OUG', 'Senat, done: null', 'Camera, done: adoptat, sept. 2026'])
-    // One adopted the other text and the other refused it: neither title says what was refused.
-    expect(model(invented({ title: title('aprobarea'), statusText: 'respins', events: [step('SE', 'adopted', '2026-02-23', text('respingerea')), step('CD', 'rejected', '2026-05-20')] }))).toBeNull()
-    // Both refused the law that rejects it: that law is what the card is about.
-    const both = [step('SE', 'rejected', '2026-07-01'), step('CD', 'rejected', '2026-09-01')]
-    expect(told(invented({ title: title('aprobarea'), statusText: 'respins', events: [...round('respingerea'), ...both] }))).toEqual(['Respingerea OUG', 'Senat, refused: respins, iul. 2026', 'Camera, refused: respins, sept. 2026'])
-    // By the passing of the term it adopted that law again, not the text of the title.
-    const tacit = step('SE', 'adopted', '2026-07-01', 'adoptat ca urmare a depasirii termenului')
-    expect(told(law({ title: title('aprobarea'), events: [...round('respingerea'), tacit, approved] }))).toEqual(['Aprobarea OUG', 'Senat, done: respingere, fără vot', 'Camera, done: aprobare, sept. 2026'])
-  })
-
-  it('does not call a chamber done whose decision on a refused bill cannot be told', () => {
-    const examined = step('SE', null, '2026-07-01', 'legea a fost reexaminată de Senat Forma adoptată de Senat')
-    expect(said(invented({ statusText: 'respins', events: [SENATE_ADOPTED, CHAMBER_ADOPTED, ACT, examined, step('CD', 'rejected', '2026-09-01')] }))?.slice(2, 4)).toEqual(['Senat, left: null', 'Camera, refused: respins, sept. 2026'])
-  })
-
-  it('takes a bare row that repeats an old decision for no new one', () => {
-    expect(said(bill('randRepetat'))?.slice(2, 4)).toEqual(['Senat, done: adoptat, nov. 2013', 'Camera, done: adoptat, mai 2014'])
-    // Two records of one decision, a day apart, are not a third round.
-    const twice = ['2026-09-01', '2026-09-02'].map((day) => step('CD', null, day, `legea a fost adoptata de Camera Deputatilor ${AGAIN}`))
-    expect(back(step('SE', 'adopted', '2026-07-01'), ...twice)?.slice(2, 4)).toEqual(['Senat, done: adoptat, iul. 2026', 'Camera, done: adoptat, sept. 2026'])
-    // Whatever act there is before the two decisions or after the repeated row: it did not bring the law back between them.
-    for (const acts of [[], [step('PA', null, '2026-03-10', 'Curtea Constituţională decide: …')], [step('PA', null, '2026-06-11', 'sesizare de neconstituţionalitate')]]) {
-      expect(said(law({ events: [SENATE_ADOPTED, RECEIVED, CHAMBER_ADOPTED, step('SE', 'adopted', '2026-06-01'), ...acts] }))?.slice(2, 4)).toEqual(['Senat, done: adoptat, feb. 2026', 'Camera, done: adoptat, mai 2026'])
-    }
+  it('has no card on its way: nobody can say from its steps whose turn it is', () => {
+    for (const statusText of ['la comisii', 'la promulgare 3.06.2026', 'retrasa']) expect(model(invented({ statusText, events: [SENATE_ADOPTED, RECEIVED, CHAMBER_ADOPTED, ACT] })), statusText).toBeNull()
   })
 })
 
@@ -395,6 +354,10 @@ describe('billShareModel: the section\'s card where the steps, the title and the
     expect(model(invented({ events: [SENATE_ADOPTED, CHAMBER_ADOPTED] }))).toBeNull()
     expect(model(invented({ events: [SENATE_ADOPTED, RECEIVED, REFUSED] }))).toBeNull()
     expect(model(invented({ statusText: 'respinsa', events: [SENATE_ADOPTED] }))).toBeNull()
+    expect(model(invented({ statusText: 'respinsa', events: [SENATE_ADOPTED, CHAMBER_ADOPTED] }))).toBeNull()
+    // Of an ordinance: the one adopted the other text, and the other refused it.
+    const [title, other] = ['Proiect de Lege privind aprobarea Ordonanţei de urgenţă a Guvernului nr.1/2026', step('SE', 'adopted', '2026-02-23', 'proiectul de lege pentru respingerea ordonantei de urgenta adoptat')]
+    expect(model(invented({ title, statusText: 'respinsa', events: [other, REFUSED] }))).toBeNull()
     expect(model(invented({ statusText: 'respinsa', events: [REFUSED] }))).toBeNull()
     expect(model(invented({ statusText: 'la promulgare', events: [SENATE_ADOPTED] }))).toBeNull()
     expect(model(law({ events: [SENATE_ADOPTED, REFUSED] }))).toBeNull()
@@ -411,14 +374,24 @@ describe('billShareModel: the section\'s card where the steps, the title and the
     expect(model(law({ events: [SENATE_ADOPTED] }))).toBeNull()
     expect(model(law({ events: [SENATE_ADOPTED, step('CD', 'registered', '2026-02-01')] }))).toBeNull()
     expect(model(law({ events: [SENATE_ADOPTED, RECEIVED, step('CD', 'rejected', null)] }))).toBeNull()
-    expect(model(law({ events: [SENATE_ADOPTED, RECEIVED, step('PA', null, '2026-07-01', 'Preşedintele României cere reexaminarea legii')] }))).toBeNull()
     expect(model(law({ finalLawYear: 2025, events: [SENATE_ADOPTED, RECEIVED] }))).toBeNull()
     expect(model(invented({ statusText: 'la promulgare', events: [SENATE_ADOPTED, RECEIVED] }))).toBeNull()
   })
 
   it('tells the decisions in the order they were made, however the source lists them', () => {
-    // The Senate decided again on a law that came back: its word before the Chamber's is the one on the way.
-    expect(said(law({ events: [step('SE', 'adopted', '2026-06-30'), CHAMBER_ADOPTED, SENATE_ADOPTED] }))?.slice(2, 4)).toEqual(['Senat, done: adoptat, feb. 2026', 'Camera, done: adoptat, mai 2026'])
+    expect(said(law({ events: [CHAMBER_ADOPTED, SENATE_ADOPTED] }))?.slice(2, 4)).toEqual(['Senat, done: adoptat, feb. 2026', 'Camera, done: adoptat, mai 2026'])
+    // A row without a day says none.
+    expect(said(law({ events: [step('SE', 'adopted', null), SENATE_ADOPTED, CHAMBER_ADOPTED] }))?.[2]).toBe('Senat, done: adoptat, feb. 2026')
+    // Written down again after the other chamber decided: the day of the count stands.
+    expect(said(bill('randRepetat'))?.slice(2, 4)).toEqual(['Senat, done: adoptat, nov. 2013', 'Camera, done: adoptat, mai 2014'])
+    const counted = step('SE', 'adopted', '2026-02-23', 'adoptat de Senat rezultat vot pentru= 80 contra=3')
+    expect(said(law({ events: [step('SE', 'adopted', '2026-06-30'), CHAMBER_ADOPTED, counted] }))?.[2]).toBe('Senat, done: adoptat, feb. 2026')
+    // On one day the term passed in the Senat and the Chamber counted its votes, in a row without a chamber.
+    const [term, count] = [step('SE', 'adopted', '2026-05-20', 'adoptat ca urmare a depasirii termenului'), step(null, 'adopted', '2026-05-20', 'adoptat de Camera Deputatilor rezultat vot pentru= 200 contra=3')]
+    expect(said(law({ events: [term, CHAMBER_ADOPTED, count] }))?.slice(2, 4)).toEqual(['Senat, done: fără vot, mai 2026', 'Camera, done: adoptat, mai 2026'])
+    // The Chamber's vote had no majority; the term passed on the same day.
+    const failed = step(null, 'vote', '2026-02-23', 'vot final adoptare - fără majoritate calificată rezultat vot: pentru=130 contra=62 Forma adoptată de Cameră')
+    expect(said(law({ decisionChamber: 'Senatul', events: [step('CD', 'adopted', '2026-02-23', 'adoptat ca urmare a depasirii termenului'), failed, step('SE', 'adopted', '2026-05-20')] }))?.[2]).toBe('Camera, done: adoptat, feb. 2026')
     expect(said(law({ events: [CHAMBER_ADOPTED, step('CD', 'adopted', '2026-04-01'), SENATE_ADOPTED] }))?.[3]).toBe('Camera, done: adoptat, mai 2026')
     expect(model(law({ events: [step('SE', 'adopted', '2026-06-30'), CHAMBER_ADOPTED] }))).toBeNull()
     expect(model(law({ finalLawYear: 2025 }))).toBeNull()
@@ -428,16 +401,6 @@ describe('billShareModel: the section\'s card where the steps, the title and the
     const refused = (...steps: readonly BillShareStep[]) => model(invented({ statusText: 'respinsa', events: [...steps, step('CD', 'rejected', '2026-09-20')] }))
     const [ADOPTED, REJECTED] = [step('SE', 'adopted', '2025-09-09'), step('SE', 'rejected', '2026-03-08')]
     expect(refused(ADOPTED, REJECTED)).toBeNull()
-    // A law comes back only after both chambers have decided on it.
-    expect(refused(ADOPTED, step('PA', null, '2025-12-01', 'Preşedintele României cere reexaminarea legii'), REJECTED)).toBeNull()
-    expect(refused(ADOPTED, step('CD', 'adopted', '2025-11-01'), step('PA', null, '2025-12-01', 'Preşedintele României cere reexaminarea legii'), REJECTED)?.path[0]?.words).toBe('respins, mar. 2026')
-    // Of a law that came back the source gives the decision no kind: only its words say that it went the other way.
-    const BACK = 'legea este respinsă de către Senat rezultat vot (pentru respingere): pentru=93'
-    expect(refused(ADOPTED, step('SE', null, '2026-03-30', BACK))).toBeNull()
-    expect(refused(REJECTED, step('SE', null, '2026-03-30', BACK))?.path[0]?.words).toBe('respins, mar. 2026')
-    expect(refused(step('SE', null, '2025-08-30', BACK), ADOPTED)).toBeNull()
-    expect(said(law({ events: [step('SE', 'rejected', '2026-02-23'), CHAMBER_ADOPTED, step('SE', null, '2026-06-10', 'legea a fost reexaminată de Senat Forma adoptată de Senat')] }))?.slice(2, 4)).toEqual(['Senat, done: null', 'Camera, done: null'])
-    expect(model(law({ events: [SENATE_ADOPTED, CHAMBER_ADOPTED, step('CD', null, '2026-06-10', BACK)] }))).toBeNull()
   })
 
   it('has none for a bill in progress that was challenged or came back', () => {

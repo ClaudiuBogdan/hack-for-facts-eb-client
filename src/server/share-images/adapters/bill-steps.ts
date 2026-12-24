@@ -31,82 +31,63 @@ export function stanceOf(rows: readonly BillShareStep[]): Decision['stance'] | '
   return said.length > 1 ? 'unclear' : (said[0] ?? (rows.some(isTacit) ? 'as it came' : null))
 }
 
+/** What a chamber decided on a bill, once: a law that came back (`cameBack`) has no such decisions. */
 export type Decision = {
-  /** `unknown`: the bill came back to the chamber, and no step says what it decided then. */
-  readonly kind: 'adopted' | 'rejected' | 'unknown'
+  readonly kind: 'adopted' | 'rejected'
   readonly day: string | null
-  /** What the text the chamber decided on says of the ordinance: `as it came` by the passing of the term; null when the steps do not say. */
+  /** What the text the chamber adopted says of the ordinance: `as it came` by the passing of the term; null when the steps do not say. */
   readonly stance: Stance | 'as it came' | null
   /** By the passing of the term: the chamber did not vote. */
   readonly tacit: boolean
-  /** The rows that say it. */
-  readonly rows: readonly BillShareStep[]
 }
-const UNKNOWN: Decision = { kind: 'unknown', day: null, stance: null, tacit: false, rows: [] }
-
-const NAMES = { SE: 'senat(?:ului)?', CD: 'camer(?:a|ei) deputatilor' } as const
-/** Of a bill that came back the source gives a decision no kind, only words, and sometimes the other chamber's code: „legea pentru respingerea ordonanței adoptată de Camera Deputaților (ca urmare a cererii de reexaminare)". */
-const told = (chamber: ChamberCode) =>
-  [
-    // „Examined again, the form adopted by the Senate" stands beside refusals too.
-    [new RegExp(`^legea a fost reexaminata (?:de|la) ${NAMES[chamber]}|^plenul ${NAMES[chamber]} (?:admite obiectiunile|adopta raportul)`, 'u'), 'unknown'],
-    // Before the next one: „Forma adoptată de Senat" may be the name of what is attached to it.
-    [new RegExp(`^\\W*legea este respinsa de (?:catre )?${NAMES[chamber]}`, 'u'), 'rejected'],
-    [new RegExp(`^\\W*legea [^;]*?\\badoptata de (?:catre )?${NAMES[chamber]}|^plenul ${NAMES[chamber]} respinge obiectiunile|^de ${NAMES[chamber]} \\(adoptat`, 'u'), 'adopted'],
-  ] as const
-const TOLD = { CD: told('CD'), SE: told('SE') } as const
-
-/** What a step says the chamber decided; undefined for any other step. The source's `tacit_adoption` is none: its rows say that the chamber gave itself a longer term. */
-function decidedIn(step: BillShareStep, chamber: ChamberCode): Decision['kind'] | undefined {
-  if (step.stepKind === 'adopted' || step.stepKind === 'rejected') return step.chamberCode === chamber ? step.stepKind : undefined
-  const text = textOf(step)
-  return TOLD[chamber].find(([pattern]) => pattern.test(text))?.[1]
-}
-
-type Told = {
-  readonly chamber: ChamberCode
-  readonly day: string
-  readonly kind: Decision['kind'] | 'unclear'
-  readonly rows: readonly BillShareStep[]
-  /** The words themselves say that the law had come back. */
-  readonly anew: boolean
-  /** No more than the source's own kind: no words that it is a law's. */
-  readonly bare: boolean
-}
-/** What a chamber decided, day by day. Rows without a chamber repeat another record: they count for what they say of the text. */
-function daysOf(steps: readonly BillShareStep[], chamber: ChamberCode): readonly Told[] {
-  const other = new RegExp(`adoptat[a-z]* de (?:catre )?${NAMES[chamber === 'CD' ? 'SE' : 'CD']}`, 'u')
-  const days = [...new Set(steps.flatMap((step) => (step.eventDate && decidedIn(step, chamber) ? [step.eventDate] : [])))]
-  return days.map((day) => {
-    const ofDay = steps.filter(({ eventDate }) => eventDate === day)
-    const kinds = [...new Set(ofDay.map((step) => decidedIn(step, chamber)).filter((kind) => kind === 'adopted' || kind === 'rejected'))]
-    const rows = ofDay.filter((step) => decidedIn(step, chamber) || (step.chamberCode === null && /\badoptat/u.test(textOf(step)) && !other.test(textOf(step))))
-    const own = rows.filter((step) => decidedIn(step, chamber))
-    const anew = own.some((step) => /reexamina/u.test(textOf(step)))
-    const bare = own.every(({ stepKind }) => stepKind === 'adopted' || stepKind === 'rejected')
-    return { chamber, day, kind: kinds.length > 1 ? 'unclear' : (kinds[0] ?? 'unknown'), rows, anew, bare } as const
-  })
-}
-
-/** The acts that bring a law back: the President's request, a challenge at the Constitutional Court and its decision, its registration for it. */
-const BRINGS_BACK = /^\W*(?:presedintele romaniei (?:solicita|cere) reexaminarea|(?:s-a depus )?sesizare de neconstitu|curtea constitutionala|inregistrat la senat pentru reexaminare)/u
-/** Of these, the ones after which both chambers decide again: a challenge may be turned down. */
-const SENDS_BACK = /^\W*(?:presedintele romaniei (?:solicita|cere) reexaminarea|curtea constitutionala accepta)/u
+const isKind = ({ stepKind }: BillShareStep) => stepKind === 'adopted' || stepKind === 'rejected'
 
 /**
- * The rows of one chamber with nothing between them that would make it decide again are one decision, written down several times: on the
- * day of its count; else, where the term had passed, on the first day that says so; else on the last. Null when they contradict one another.
+ * What a chamber decided. The source writes a decision down several times, some of them weeks later: it is of the day of its count, else, where
+ * the term had passed, of the first day that says so, else of the last. The rows without a chamber repeat another record: they count for what they
+ * say of the text. Null where there is none, „unclear" where they contradict one another.
  */
-function oneOf(run: readonly Told[]): Decision | null {
-  const known = run.filter(({ kind }) => kind !== 'unknown')
-  if (known.length === 0) return { ...UNKNOWN, day: run[run.length - 1]!.day }
-  const kind = known[0]!.kind
-  const rows = known.flatMap((told) => told.rows)
+export function decisionOf(steps: readonly BillShareStep[], chamber: ChamberCode): Decision | 'unclear' | null {
+  const own = steps.filter((step) => step.eventDate && step.chamberCode === chamber && (isKind(step) || (!step.stepKind && isTacit(step))))
+  if (own.length === 0) return null
+  const other = chamber === 'CD' ? /adoptat[a-z]* de (?:catre )?senat/u : /adoptat[a-z]* de (?:catre )?camera/u
+  const rows = steps.filter((step) => own.includes(step) || (!step.chamberCode && own.some(({ eventDate }) => eventDate === step.eventDate) && /\badoptat/u.test(textOf(step)) && !other.test(textOf(step))))
+  const kinds = new Set(own.map(({ stepKind }) => stepKind ?? 'adopted'))
   const stance = stanceOf(rows)
-  if (kind === 'unclear' || stance === 'unclear' || known.some((told) => told.kind !== kind)) return null
-  const counted = known.filter((told) => told.rows.some((row) => COUNTED.test(textOf(row)))).pop()
-  const passed = !counted ? known.find((told) => told.rows.some(isTacit)) : undefined
-  return { kind: kind as 'adopted' | 'rejected', day: (counted ?? passed ?? known[known.length - 1]!).day, stance, tacit: passed !== undefined, rows }
+  if (kinds.size > 1 || stance === 'unclear') return 'unclear'
+  const days = (of: readonly BillShareStep[]) => of.map(({ eventDate }) => eventDate!).sort()
+  const kind = kinds.has('rejected') ? 'rejected' : 'adopted'
+  const counted = days(rows.filter((step) => COUNTED.test(textOf(step)))).pop()
+  const passed = !counted ? days(own.filter(isTacit))[0] : undefined
+  return { kind, day: counted ?? passed ?? days(own).pop()!, stance, tacit: passed !== undefined }
+}
+
+/**
+ * Whether the law came back to the chambers, or may have: the President asked them to look at it again, or it was challenged at the
+ * Constitutional Court. What they decided then the source writes in words, late, or not at all: of such a law the card names the chambers and no
+ * more. „Asupra constituționalității", the right every law is laid out for, is none.
+ */
+export const cameBack = (steps: readonly BillShareStep[]): boolean => steps.some((step) => /neconstitu|reexamin|obiectiunile/u.test(textOf(step)))
+
+/** The rows by which a chamber adopted a text, of a law that came back too: those have no kind, only words. */
+const adoptions = (steps: readonly BillShareStep[]) =>
+  steps
+    .filter((step) => step.eventDate && (step.stepKind === 'adopted' || /^\W*legea [^;]*?\badoptata de/u.test(textOf(step))))
+    .sort((a, b) => a.eventDate!.localeCompare(b.eventDate!))
+
+/** What the text adopted last says of the ordinance: what all adopted ones say; where they differ, that of the chamber that decides, if it is the last. */
+export function lastStance(steps: readonly BillShareStep[], deciding: ChamberCode): Stance | null {
+  const rows = adoptions(steps)
+  const last = rows[rows.length - 1]?.eventDate
+  const all = stanceOf(rows)
+  const stance = all === 'unclear' ? stanceOf(rows.filter(({ eventDate, chamberCode }) => eventDate === last && chamberCode === deciding)) : all
+  return stance === 'approves' || stance === 'rejects' ? stance : null
+}
+
+/** The last title an adoption gives; the bill may have been filed under another. */
+export function lastTitle(steps: readonly BillShareStep[]): string | null {
+  const rows = adoptions(steps)
+  return [...new Set(rows.map(({ eventDate }) => eventDate))].reduce<string | null>((latest, day) => adoptedTitle(rows.filter(({ eventDate }) => eventDate === day)) ?? latest, null)
 }
 
 /** What follows a title in the row that gives it. */
@@ -130,51 +111,6 @@ export function adoptedTitle(rows: readonly BillShareStep[]): string | null {
   })
   const marks = (title: string) => (SMALL_FIGURE.test(title) || /indice/iu.test(title) ? 1000 : 0) + (title.match(/[ăâîșşțţ]/giu)?.length ?? 0)
   return titles.reduce<string | null>((best, title) => (best === null || marks(title) > marks(best) ? title : best), null)
-}
-
-const lastOf = <T,>(list: readonly T[]): T | undefined => list[list.length - 1]
-
-type Round = { readonly anew: boolean; readonly told: readonly Told[] }
-/**
- * The bill's rounds: a law comes back only after both chambers have decided on it, so an act dated between their two decisions, as the
- * publication of the Court's own may be, begins none. Where no step tells of an act, the words of a decision do. A last round without a
- * decision: the law was sent back, and the record does not say what they decided then.
- */
-function roundsOf(steps: readonly BillShareStep[], first: ChamberCode, second: ChamberCode): readonly Round[] {
-  const decisions = [...daysOf(steps, first), ...daysOf(steps, second)].sort((a, b) => a.day.localeCompare(b.day) || Number(a.chamber === second) - Number(b.chamber === second))
-  const daysOfActs = (pattern: RegExp) => steps.flatMap((step) => (step.eventDate && !decidedIn(step, 'CD') && !decidedIn(step, 'SE') && pattern.test(textOf(step)) ? [step.eventDate] : []))
-  const acts = daysOfActs(BRINGS_BACK)
-  const both = ({ told }: Round) => told.some(({ chamber }) => chamber === first) && told.some(({ chamber }) => chamber === second)
-  const rounds = decisions.reduce<Round[]>((all, told) => {
-    const round = lastOf(all)!
-    const latest = lastOf(round.told)
-    const back = both(round) ? acts.some((act) => act >= latest!.day && act < told.day) || (told.anew && told.chamber !== latest!.chamber) : told.anew && !round.anew
-    return back ? [...all, { anew: true, told: [told] }] : [...all.slice(0, -1), { ...round, told: [...round.told, told] }]
-  }, [{ anew: false, told: [] }])
-  const last = lastOf(rounds)!
-  return both(last) && daysOfActs(SENDS_BACK).some((act) => act > lastOf(last.told)!.day) ? [...rounds, { anew: true, told: [] }] : rounds
-}
-
-/** What each chamber decided in the last round; „unclear" when the steps contradict one another. */
-export type LastRound = { readonly first: Decision | null; readonly second: Decision | null; /** The second chamber decided before the first. */ readonly turned: boolean; /** The last title an adoption gives, in any round. */ readonly title: string | null; /** What the adopted texts of all rounds say of the ordinance. */ readonly voices: readonly Stance[]; /** What the text says that lay before the chambers in the last round: the one adopted before it came back. Null in the first round. */ readonly came: Stance | null }
-export function lastRound(steps: readonly BillShareStep[], first: ChamberCode, second: ChamberCode): LastRound | 'unclear' {
-  const rounds = roundsOf(steps, first, second)
-  const { anew, told } = lastOf(rounds)!
-  const runs = told.reduce<Told[][]>((list, one) => (lastOf(list)?.[0]!.chamber === one.chamber ? [...list.slice(0, -1), [...lastOf(list)!, one]] : [...list, [one]]), [])
-  // In the first round a bare row of the first chamber after the other one decided repeats its old decision.
-  if (!anew && runs.length > 1 && lastOf(runs)!.every(({ chamber, bare }) => chamber === first && bare)) runs.pop()
-  const decisions = runs.map((run) => ({ chamber: run[0]!.chamber, decision: oneOf(run) }))
-  if (decisions.some(({ decision }) => decision === null)) return 'unclear'
-  const latest = (chamber: ChamberCode) => decisions.filter((one) => one.chamber === chamber).pop()?.decision ?? (anew ? UNKNOWN : null)
-  const [ofFirst, ofSecond] = [latest(first), latest(second)]
-  const title = rounds.flatMap((round) => round.told).reduce<string | null>((latest, { kind, rows }) => (kind === 'adopted' ? (adoptedTitle(rows) ?? latest) : latest), null)
-  const adopted = rounds.flatMap((round) => round.told).filter(({ kind }) => kind === 'adopted')
-  const voices = (['approves', 'rejects'] as const).filter((stance) => adopted.some(({ rows }) => rows.some((row) => SAYS[stance].test(textOf(row)))))
-  const came = rounds.slice(0, -1).flatMap((round) => round.told).reduce<Stance | null>((latest, { kind, rows }) => {
-    const stance = kind === 'adopted' ? stanceOf(rows) : null
-    return stance === 'approves' || stance === 'rejects' ? stance : latest
-  }, null)
-  return { first: ofFirst, second: ofSecond, title, voices, came, turned: Boolean(ofFirst?.day && ofSecond?.day && ofFirst.day > ofSecond.day) }
 }
 
 /** How many days `earlier` lies before `day`; without end where it lies after it or has no date. */
@@ -204,7 +140,3 @@ export function handedToSenate(steps: readonly BillShareStep[]): string | null |
   const day = ends.reduce<string | null>((latest, { eventDate }) => (eventDate && (!latest || eventDate > latest) ? eventDate : latest), null)
   return day && steps.some(({ description, eventDate }) => eventDate && eventDate > day && SENT_BACK.test(foldText(description ?? ''))) ? undefined : day
 }
-
-/** A challenge at the Constitutional Court, or the President's request to look at the law again, from a day on and up to another: „asupra constituționalității", which every law passes, is none. */
-export const wasChallenged = (steps: readonly BillShareStep[], from = '', to = '9'): boolean =>
-  steps.some(({ description, eventDate }) => /neconstitu|reexamin/u.test(foldText(description ?? '')) && (!eventDate || (eventDate >= from && eventDate <= to)))
