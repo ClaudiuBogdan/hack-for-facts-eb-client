@@ -38,11 +38,6 @@ export const SITE = 'https://transparenta.eu'
  * included (`status`, not `isStudyStatusVisible`).
  */
 export const STUDIES_SITEMAP_PATH = '/sitemap-studii-1.xml'
-/**
- * The learning paths and lessons, built from the bundled content like the studies. The section's hub is the reader's
- * own page and no page of the site links to a lesson, so this list is a crawler's way in (GSC-001 T5).
- */
-export const LEARNING_SITEMAP_PATH = '/sitemap-learning-1.xml'
 export const SECTIONS_PATH = '/sitemap-sections.xml'
 export const MAX_KEYS_PER_PART = 50_000
 
@@ -231,22 +226,17 @@ export async function publishedStudyPaths(): Promise<readonly string[]> {
   ]
 }
 
-/** The files built from the site's own content, unless it is under the crawl guard: the learning pages, and the studies when one is published. */
-function ownFiles(env: SitemapContext['env']): readonly string[] {
+/** The studies' file in the index, when a study is published and the site is not under the crawl guard. */
+function studyFiles(env: SitemapContext['env']): readonly string[] {
   if (env.ROBOTS_DISALLOW_ALL === 'true') return []
-  return [LEARNING_SITEMAP_PATH, ...(STUDY_INDEX.some((entry) => entry.status === 'published') ? [STUDIES_SITEMAP_PATH] : [])]
+  return STUDY_INDEX.some((entry) => entry.status === 'published') ? [STUDIES_SITEMAP_PATH] : []
 }
 
-const OWN_PATHS: Readonly<Record<string, () => Promise<readonly string[]>>> = {
-  [LEARNING_SITEMAP_PATH]: async () => (await import('@/features/learning/seo/learning-sitemap')).learningSitemapPaths(),
-  [STUDIES_SITEMAP_PATH]: publishedStudyPaths,
-}
-
-/** `/sitemap.xml`: the sections, the site's own content, then every part of each released, non-empty type the API lists. */
+/** `/sitemap.xml`: the sections, the studies, then every part of each released, non-empty type the API lists. */
 export async function respondSitemapIndex({ env, fetchApi = defaultFetchApi }: SitemapContext): Promise<Response> {
   const released = releasedTypes(env)
-  const own = ownFiles(env)
-  if (released.size === 0) return xmlResponse(sitemapIndex([SECTIONS_PATH, ...own]), SECTIONS_ONLY_TTL)
+  const studies = studyFiles(env)
+  if (released.size === 0) return xmlResponse(sitemapIndex([SECTIONS_PATH, ...studies]), SECTIONS_ONLY_TTL)
   let answer: Response
   try {
     answer = await fetchApi('/api/v1/sitemap')
@@ -255,7 +245,7 @@ export async function respondSitemapIndex({ env, fetchApi = defaultFetchApi }: S
     return unavailable(null)
   }
   // An API without the lists yet: the sections stand alone.
-  if (answer.status === 404) return xmlResponse(sitemapIndex([SECTIONS_PATH, ...own]), NO_API_LIST_TTL)
+  if (answer.status === 404) return xmlResponse(sitemapIndex([SECTIONS_PATH, ...studies]), NO_API_LIST_TTL)
   if (answer.status !== 200) {
     console.error('[sitemap] index unavailable', { status: answer.status })
     return unavailable(answer.headers.get('retry-after'))
@@ -268,15 +258,14 @@ export async function respondSitemapIndex({ env, fetchApi = defaultFetchApi }: S
   const files = entries
     .filter(({ type, total }) => total > 0 && released.has(type))
     .flatMap(({ type, parts }) => Array.from({ length: parts }, (_, index) => `/sitemap-${type}-${index + 1}.xml`))
-  return xmlResponse(sitemapIndex([SECTIONS_PATH, ...own, ...files]), ttlOf(answer))
+  return xmlResponse(sitemapIndex([SECTIONS_PATH, ...studies, ...files]), ttlOf(answer))
 }
 
 /** `/sitemap-<type>-<part>.xml`: one part of one type's pages, from the API's list. */
 export async function respondChildSitemap(file: string, { env, fetchApi = defaultFetchApi }: SitemapContext): Promise<Response> {
-  const ownPaths = OWN_PATHS[`/sitemap-${file}`]
-  if (ownPaths) {
-    if (!ownFiles(env).includes(`/sitemap-${file}`)) return notFound()
-    return xmlResponse(urlset(await ownPaths()), SECTIONS_ONLY_TTL)
+  if (`/sitemap-${file}` === STUDIES_SITEMAP_PATH) {
+    if (studyFiles(env).length === 0) return notFound()
+    return xmlResponse(urlset(await publishedStudyPaths()), SECTIONS_ONLY_TTL)
   }
   const match = CHILD_FILE.exec(file)
   if (!match || !releasedTypes(env).has(match[1])) return notFound()

@@ -214,7 +214,6 @@ buildRouteHead({
     - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/agent`;
     - `/classifications/*`: an empty shell then. Since 24 Dec 2026 the server's HTML holds the page (GSC-001 T3); whether it joins the list is open.
     - redirects and 404s.
-- **The learning sitemap** (`/sitemap-learning-1.xml`, 24 Dec 2026) lists the learning paths and lessons that are in search, from the bundled content, by the rule of their own heads.
 - **The child sitemaps** (`/sitemap-<type>-<part>.xml`, `src/server/sitemap/child-sitemaps.ts`) list detail pages.
   - **Decision:** the owner approved the design on 1 Dec 2026 ("Approve as reviewed"), with personal-data's conditions G1–G6. Step 1 (public bodies, with the server-built snapshot) is approved too: the owner, "Ok, go ahead".
   - **Rollout:**
