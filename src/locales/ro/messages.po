@@ -7538,6 +7538,7 @@ msgstr "Achiziția nu este disponibilă încă"
 msgid "achiziție directă"
 msgstr "achiziție directă"
 
+#: src/features/private-companies/agent/company-markdown.ts:251
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:99
 #: src/routes/procurement/direct-acquisitions/$id.tsx:108
 msgid "Achiziție directă"

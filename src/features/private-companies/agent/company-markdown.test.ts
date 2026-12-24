@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // `msg` is mocked to the interpolated Romanian source (`src/test/mocks/lingui-core-macro.ts`); the stand-in translator
 // marks English, as in the entity markdown's tests.
@@ -14,6 +14,17 @@ import { buildCompanyProfileModel } from '../lib/company-profile-model'
 import { awardsLede, recordsWindow, statusText } from '../lib/company-profile-text'
 import { buildCompanySeoSnapshot } from '../seo/company-seo-snapshot'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
+
+// Whether single direct purchases are open to search (PROC-007): the other tests read the page as it is with them open.
+const search = vi.hoisted(() => ({ open: true }))
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({
+  get PURCHASE_RECORDS_IN_SEARCH() {
+    return search.open
+  },
+}))
+beforeEach(() => {
+  search.open = true
+})
 
 /**
  * `/companies/$cui` for agents (contract C8; companies-profile-plan §2): written from the loader's profile, no React
@@ -204,6 +215,21 @@ describe('the payers (markdown only, Q1)', () => {
   it('lists who paid, escaped', () => {
     const markdown = render({ payers: { status: 'ok', read: READ, directWithheld: false } })
     expect(markdown).toMatch(/PRIMARIA \\<X\\>/u)
+  })
+
+  it.each([
+    ['direct_acquisition', 'Achiziție directă', '/procurement/direct-acquisitions/12345'],
+    ['contract', 'Obiectul înregistrării', '/procurement/contract-awards/12345'],
+  ] as const)('names a %s as its own page is named in search', (grain, named, path) => {
+    search.open = false
+    const row = { id: '12345', grain, date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A' }, title: 'Obiectul înregistrării', valueRon: 1_000, framework: false }
+    const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
+    const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
+    const line = render({ payers: { status: 'ok', read, directWithheld: false } }).split('\n').find((text) => text.includes(path)) ?? ''
+    expect(line).toContain(`[${named}](${SITE}${path})`)
+    // The day, the buyer and the value stand as before.
+    expect(line).toMatch(/2025-03-01 \| PRIMARIA A \|/u)
+    if (grain === 'direct_acquisition') expect(line).not.toContain('Obiectul înregistrării')
   })
 
   it('escapes a pipe in a table cell once, so the row keeps its columns (GFM reads `\\\\|` as a break)', () => {
