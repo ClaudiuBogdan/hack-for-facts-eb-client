@@ -1,6 +1,11 @@
-import { withDeadline } from './deadline-signal'
+import { untilAborted, withDeadline } from './deadline-signal'
 import { sideRead } from './side-read'
 
+/**
+ * How long a render waits when nothing is kept yet: an older answer is better than a wait, and no answer better than a
+ * long one. For what stands beside a page's own content; a list that is the page may take longer (`parliament-list-ssr.ts`).
+ */
+const WAIT_MS = 300
 /** How long the read itself may take: longer than any render waits, so that a late answer still serves the next one. */
 const READ_DEADLINE_MS = 10_000
 const RETRY_MS = 60_000
@@ -15,32 +20,41 @@ type Kept<T> = {
 
 /**
  * A read a page can do without (`sideRead`), kept in the server process: `undefined` when it failed and when it was not
- * here within `waitMs`.
+ * here in time.
  *
- * For `keepMs` an answer serves every render. After that it still does, while one read behind it brings the next; past
- * `maxAgeMs` it is not served any more, and a render waits for a fresh one as the first render did. A failed read is
- * tried again once a minute, and no render waits for that try: a page costs the same while the API is down.
+ * For `keepMs` an answer serves every render. After that, and once it is not current any more (`isCurrent`), it still
+ * does, while one read behind it brings the next: a render waits only where nothing is kept, and never longer than
+ * `WAIT_MS`. Past `maxAgeMs` an answer is dropped. A failed read is tried again once a minute, and no render waits for
+ * that try: a page costs the same while the API is down.
  *
  * For public answers every reader gets alike: the read carries no reader's signal and no identity.
  */
 export function createKeptSideRead<T>({
   keepMs,
-  maxAgeMs = Number.POSITIVE_INFINITY,
-  waitMs,
+  maxAgeMs,
   isWhole = () => true,
 }: {
   readonly keepMs: number
-  readonly maxAgeMs?: number
-  readonly waitMs: number
+  readonly maxAgeMs: number
   /** An answer that is not whole is a failed read. */
   readonly isWhole?: (value: T) => boolean
 }) {
   const reads = new Map<string, Kept<T>>()
 
+  const dropOld = () => {
+    const oldest = Date.now() - maxAgeMs
+    for (const [key, kept] of reads) {
+      if (kept.answer && kept.answer.readAt < oldest) kept.answer = null
+      if (!kept.answer && !kept.flight && kept.triedAt < oldest) reads.delete(key)
+    }
+  }
+
   const start = (kept: Kept<T>, read: (signal: AbortSignal | undefined) => Promise<T>) => {
     const readAt = Date.now()
     kept.triedAt = readAt
-    kept.flight = new Promise<T>((resolve) => resolve(read(withDeadline(undefined, READ_DEADLINE_MS)))).then(
+    const limit = withDeadline(undefined, READ_DEADLINE_MS)
+    // Against the limit itself: a read that takes no signal would otherwise be under way for good.
+    kept.flight = untilAborted(new Promise<T>((resolve) => resolve(read(limit))), limit).then(
       (value) => {
         kept.flight = null
         kept.failed = !isWhole(value)
@@ -53,16 +67,20 @@ export function createKeptSideRead<T>({
     )
   }
 
-  return async function readKept(key: string, read: (signal: AbortSignal | undefined) => Promise<T>): Promise<T | undefined> {
+  return async function readKept(
+    key: string,
+    read: (signal: AbortSignal | undefined) => Promise<T>,
+    { isCurrent = () => true }: { readonly isCurrent?: (value: T) => boolean } = {},
+  ): Promise<T | undefined> {
+    dropOld()
     const kept = reads.get(key) ?? { answer: null, flight: null, triedAt: Number.NEGATIVE_INFINITY, failed: false }
     reads.set(key, kept)
-    const served = () => (kept.answer && Date.now() - kept.answer.readAt <= maxAgeMs ? kept.answer.value : undefined)
 
-    const isFresh = kept.answer !== null && Date.now() - kept.answer.readAt < keepMs
+    const isFresh = kept.answer !== null && Date.now() - kept.answer.readAt < keepMs && isCurrent(kept.answer.value)
     const isRetry = kept.failed
     if (!isFresh && !kept.flight && (!kept.failed || Date.now() - kept.triedAt >= RETRY_MS)) start(kept, read)
     const { flight } = kept
-    if (served() === undefined && flight && !isRetry) await sideRead(() => flight, undefined, { ms: waitMs, isServer: true })
-    return served()
+    if (!kept.answer && flight && !isRetry) await sideRead(() => flight, undefined, { ms: WAIT_MS, isServer: true })
+    return kept.answer?.value
   }
 }

@@ -33,7 +33,7 @@ async function freshServer() {
   vi.resetModules()
   return import('./legal-hub-lists-ssr')
 }
-const seedOf = (seeds: readonly { readonly queryKey: readonly unknown[]; readonly data: unknown }[], key: readonly unknown[]) => seeds.find((seed) => JSON.stringify(seed.queryKey) === JSON.stringify(key))
+const seedOf = (seeds: readonly { readonly queryKey: readonly unknown[]; readonly data: unknown; readonly readAt: number }[], key: readonly unknown[]) => seeds.find((seed) => JSON.stringify(seed.queryKey) === JSON.stringify(key))
 
 describe('the lists of the legislation hub, read on the server', () => {
   beforeEach(() => {
@@ -111,17 +111,51 @@ describe('the lists of the legislation hub, read on the server', () => {
     expect(api.calls).toHaveLength(6)
   })
 
-  it('fills nothing for a list whose signal could not be read, and leaves the other list alone', async () => {
+  it('names the codes without a link while their signal could not be read, and leaves the changes alone', async () => {
     api.answers.legislationActsIndexing = (variables) => {
       if (Object.keys(variables).length === HUB_CODES.length) throw new Error('down')
       return aliased(variables, () => OPEN)
     }
     const { readHubListsForSsr } = await freshServer()
     const seeds = await readHubListsForSsr(TODAY)
-    expect(seedOf(seeds, hubCodesKey)).toBeUndefined()
+    expect(seedOf(seeds, hubCodesKey)).toBeDefined()
+    expect(seedOf(seeds, hubCodesHeldKey)?.data).toEqual(HUB_CODES.map((code) => code.actId))
     expect(seedOf(seeds, hubChangesKey(TODAY))).toBeDefined()
   })
 
+  it('fills no changes while the signal of their acts could not be read', async () => {
+    api.answers.legislationActsIndexing = (variables) => {
+      if (Object.keys(variables).length !== HUB_CODES.length) throw new Error('down')
+      return aliased(variables, () => OPEN)
+    }
+    const { readHubListsForSsr } = await freshServer()
+    const seeds = await readHubListsForSsr(TODAY)
+    expect(seedOf(seeds, hubChangesKey(TODAY))).toBeUndefined()
+    expect(seedOf(seeds, hubCodesHeldKey)?.data).toEqual([])
+  })
+
+  it('holds a render 300 ms at most, however slow the API, and the next one finds the answers', async () => {
+    vi.useFakeTimers()
+    const { graphqlQuery } = await import('@/lib/graphql/graphql-client')
+    const quick = vi.mocked(graphqlQuery).getMockImplementation()
+    vi.mocked(graphqlQuery).mockImplementation(async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      return quick?.(...args)
+    })
+    try {
+      const { readHubListsForSsr } = await freshServer()
+      const settled = vi.fn()
+      void readHubListsForSsr(TODAY).then(settled)
+      await vi.advanceTimersByTimeAsync(299)
+      expect(settled).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(settled).toHaveBeenCalledExactlyOnceWith([])
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(seedOf(await readHubListsForSsr(TODAY), hubChangesKey(TODAY))).toBeDefined()
+    } finally {
+      if (quick) vi.mocked(graphqlQuery).mockImplementation(quick)
+    }
+  })
   it('says when each list was read, so that the browser reads an old one again', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
     const { readHubListsForSsr } = await freshServer()
@@ -131,20 +165,20 @@ describe('the lists of the legislation hub, read on the server', () => {
     expect(new Set(seeds.map((seed) => seed.readAt))).toEqual(new Set([new Date('2026-12-24T08:00:00Z').getTime()]))
   })
 
-  it('never serves lists kept from before an outage', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
+  it('serves what it kept through an outage: the changes for six hours, the codes and their signal for a day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T04:00:00Z') })
     const { readHubListsForSsr } = await freshServer()
     expect(await readHubListsForSsr(TODAY)).not.toEqual([])
     api.answers = {}
-    // The codes are kept twice their ten minutes, the changes twice their five.
-    vi.setSystemTime(new Date('2026-12-24T08:12:00Z'))
+    vi.setSystemTime(new Date('2026-12-24T09:59:00Z'))
+    expect(seedOf(await readHubListsForSsr(TODAY), hubChangesKey(TODAY))).toBeDefined()
+    vi.setSystemTime(new Date('2026-12-24T10:01:00Z'))
     const later = await readHubListsForSsr(TODAY)
-    expect(seedOf(later, hubCodesKey)).toBeDefined()
     expect(seedOf(later, hubChangesKey(TODAY))).toBeUndefined()
-    vi.setSystemTime(new Date('2026-12-24T08:21:00Z'))
-    expect(await readHubListsForSsr(TODAY)).toEqual([])
+    expect(seedOf(later, hubCodesHeldKey)?.data).toEqual([])
+    vi.setSystemTime(new Date('2026-12-25T04:01:00Z'))
+    expect(await readHubListsForSsr('2026-12-25')).toEqual([])
   })
-
   it('a count that could not be read leaves the rows of the changes in place', async () => {
     api.answers.legislationChangesCount = () => {
       throw new Error('down')
@@ -155,11 +189,21 @@ describe('the lists of the legislation hub, read on the server', () => {
     expect(seedOf(seeds, hubChangesCountKey('2026-11-25', TODAY))).toBeUndefined()
   })
 
-  it('asks a new day\'s changes anew', async () => {
+  it('lets the dated rows of the day before stand while the new day\'s are read, without the count of its last thirty days', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T21:58:00Z') })
     const { readHubListsForSsr } = await freshServer()
     await readHubListsForSsr(TODAY)
+    vi.setSystemTime(new Date('2026-12-24T22:01:00Z'))
     const seeds = await readHubListsForSsr('2026-12-25')
-    expect(seedOf(seeds, hubChangesKey('2026-12-25'))).toBeDefined()
-    expect(seedOf(seeds, hubChangesKey(TODAY))).toBeUndefined()
+    const rows = seedOf(seeds, hubChangesKey('2026-12-25'))
+    expect(rows?.data).toMatchObject({ items: [{ actId: '121318', effectiveDate: '2026-12-01' }, { actId: '53515' }] })
+    // Three minutes old, and yet the browser has to read the new day's list.
+    expect(rows?.readAt).toBe(0)
+    expect(seedOf(seeds, hubChangesCountKey('2026-11-26', '2026-12-25'))).toBeUndefined()
+    await vi.waitFor(async () => {
+      const next = await readHubListsForSsr('2026-12-25')
+      expect(seedOf(next, hubChangesCountKey('2026-11-26', '2026-12-25'))?.data).toBe(7)
+      expect(seedOf(next, hubChangesKey('2026-12-25'))?.readAt).toBe(new Date('2026-12-24T22:01:00Z').getTime())
+    })
   })
 })

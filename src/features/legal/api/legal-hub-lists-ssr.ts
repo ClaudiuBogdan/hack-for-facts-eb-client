@@ -12,56 +12,58 @@ import { fetchHubCodesFormDates, fetchHubCodesTexts } from './legal-hub-codes-ap
  * The legislation hub's two lists of acts, for its server render: the codes and the newest changes, as the bands read
  * them in the browser, so that the HTML holds their rows as links.
  *
- * The server links only an act whose page is in search (`fetchIndexedActs`, one request per list). A code that is not is
- * named without its link; the changes, which name whatever act changed last, are then left to the browser whole.
+ * The server links only an act whose page is in search (`fetchIndexedActs`, one request per list). A code that is not,
+ * or whose signal could not be read, is named without its link; the changes, which name whatever act changed last, are
+ * then left to the browser whole.
  *
- * Each list is kept in the server process for the time its band takes an answer for fresh, and served for as long again
- * while the next one is read, as the analytics answers are (`legal-analytics-ssr.ts`): never on a signal older than
- * that. It carries the time it was read, and the browser reads an old one again. A list that could not be read, or not
- * in time, is the browser's, as every list was before.
+ * Each list is kept in the server process (`createKeptSideRead`): an older one is served while the next is read behind
+ * it, for as long as the limits below say, so that no reader waits for a list another reader has seen. It carries the
+ * time it was read, and the browser reads an old one again. A list the server does not have is the browser's, as every
+ * list was before.
  */
 
 /** One of the page's reads, filled. */
 export type HubListSeed = { readonly queryKey: readonly unknown[]; readonly data: unknown; readonly readAt: number }
 
-/** How long a render waits for a list; it can do without them. */
-const LIST_WAIT_MS = 1_500
-const CODES_KEEP_MS = 10 * 60_000
-const CHANGES_KEEP_MS = 5 * 60_000
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+/** Read again after the time the band takes an answer for fresh; served no longer than `maxAgeMs`. */
+const CODES_KEPT = { keepMs: 10 * MINUTE, maxAgeMs: 24 * HOUR }
+const CHANGES_KEPT = { keepMs: 5 * MINUTE, maxAgeMs: 6 * HOUR }
+
+const CODE_ACTS = HUB_CODES.map((code) => code.actId)
 
 type CodesRead = {
   readonly readAt: number
   readonly texts: ReadonlyMap<string, ServedText | null>
-  readonly held: readonly string[]
   readonly forms: readonly HubCodeForm[]
   /** Null when only this read failed: the rows and their links do not wait on it. */
   readonly dates: ReadonlyMap<string, string | null> | null
 }
 
-const readCodes = createKeptSideRead<CodesRead>({ keepMs: CODES_KEEP_MS, maxAgeMs: 2 * CODES_KEEP_MS, waitMs: LIST_WAIT_MS })
+const readCodes = createKeptSideRead<CodesRead>(CODES_KEPT)
+/** The codes whose pages are in search: slower to read than their texts, so read and kept apart. */
+const readLinkedCodes = createKeptSideRead<ReadonlySet<string>>(CODES_KEPT)
 
 async function fetchCodes(signal: AbortSignal | undefined): Promise<CodesRead> {
   const readAt = Date.now()
-  const actIds = HUB_CODES.map((code) => code.actId)
-  const [[texts, forms, dates], indexed] = await Promise.all([
-    fetchHubCodesTexts(signal).then(async (served) => {
-      const older = olderForms(served)
-      return [served, older, older.length > 0 ? await fetchHubCodesFormDates(older, signal).catch(() => null) : null] as const
-    }),
-    fetchIndexedActs(actIds, signal),
-  ])
-  return { readAt, texts, forms, dates, held: actIds.filter((actId) => !indexed.has(actId)) }
+  const texts = await fetchHubCodesTexts(signal)
+  const forms = olderForms(texts)
+  const dates = forms.length > 0 ? await fetchHubCodesFormDates(forms, signal).catch(() => null) : null
+  return { readAt, texts, forms, dates }
 }
 
 type ChangesRead = {
   readonly readAt: number
+  /** The Bucharest day the list goes up to. */
+  readonly today: string
   /** Null when an act the rows name is not in search. */
   readonly page: LegalChangesPage | null
   /** Null when the API gives none; `undefined` when this read failed: the rows do not wait on it. */
   readonly count: number | null | undefined
 }
 
-const readChanges = createKeptSideRead<ChangesRead>({ keepMs: CHANGES_KEEP_MS, maxAgeMs: 2 * CHANGES_KEEP_MS, waitMs: LIST_WAIT_MS })
+const readChanges = createKeptSideRead<ChangesRead>(CHANGES_KEPT)
 
 async function fetchChanges(today: string, signal: AbortSignal | undefined): Promise<ChangesRead> {
   const readAt = Date.now()
@@ -72,25 +74,32 @@ async function fetchChanges(today: string, signal: AbortSignal | undefined): Pro
   ])
   const named = [...new Set(page.items.flatMap((row) => (row.sourceAct ? [row.actId, row.sourceAct.actId] : [row.actId])))]
   const indexed = await fetchIndexedActs(named, signal)
-  if (!named.every((actId) => indexed.has(actId))) return { readAt, page: null, count: undefined }
+  if (!named.every((actId) => indexed.has(actId))) return { readAt, today, page: null, count: undefined }
   // The band shows no summary: none goes out with the page.
   const items = page.items.map((row) => (row.sourceAct ? { ...row, sourceAct: { ...row.sourceAct, description: null } } : row))
-  return { readAt, page: { ...page, items }, count }
+  return { readAt, today, page: { ...page, items }, count }
 }
 
 /** The bands' reads the server could fill; `today` is the Bucharest day, as the changes band takes it. */
 export async function readHubListsForSsr(today: string): Promise<readonly HubListSeed[]> {
-  const [codes, changes] = await Promise.all([readCodes('codes', fetchCodes), readChanges(today, (signal) => fetchChanges(today, signal))])
+  const [codes, linked, changes] = await Promise.all([
+    readCodes('codes', fetchCodes),
+    readLinkedCodes('codes', (signal) => fetchIndexedActs(CODE_ACTS, signal)),
+    readChanges('changes', (signal) => fetchChanges(today, signal), { isCurrent: (kept) => kept.today === today }),
+  ])
   const seeds: HubListSeed[] = []
   if (codes) {
-    const { readAt, texts, held, forms, dates } = codes
-    seeds.push({ queryKey: hubCodesKey, data: texts, readAt }, { queryKey: hubCodesHeldKey, data: held, readAt })
+    const { readAt, texts, forms, dates } = codes
+    seeds.push({ queryKey: hubCodesKey, data: texts, readAt }, { queryKey: hubCodesHeldKey, data: CODE_ACTS.filter((actId) => !linked?.has(actId)), readAt })
     if (dates) seeds.push({ queryKey: hubCodesDatesKey(forms), data: dates, readAt })
   }
   if (changes?.page) {
     const { since, until } = changesWindow(today)
-    seeds.push({ queryKey: hubChangesKey(until), data: changes.page, readAt: changes.readAt })
-    if (changes.count !== undefined) seeds.push({ queryKey: hubChangesCountKey(since, until), data: changes.count, readAt: changes.readAt })
+    // After midnight the rows of the day before stand, each with its own date, until the new day's are read; the
+    // browser takes them for old whatever their age. The count is of the last thirty days, so it does not stand.
+    const isToday = changes.today === today
+    seeds.push({ queryKey: hubChangesKey(until), data: changes.page, readAt: isToday ? changes.readAt : 0 })
+    if (isToday && changes.count !== undefined) seeds.push({ queryKey: hubChangesCountKey(since, until), data: changes.count, readAt: changes.readAt })
   }
   return seeds
 }

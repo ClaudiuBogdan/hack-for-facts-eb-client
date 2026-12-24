@@ -21,16 +21,15 @@ export type ClassificationCodePage =
   /** The site's own list does not hold the code and the API's was not read: the browser asks again. */
   | { readonly status: 'unknown' }
 
-/** How long a render waits for the API's list; it can do without it. */
-export const API_LIST_WAIT_MS = 800
-
 const READ_API_LIST: Readonly<Record<ClassificationType, (signal?: AbortSignal) => Promise<ApiList>>> = {
   functional: getAllFunctionalClassifications,
   economic: getAllEconomicClassifications,
 }
 
-// The API's lists change with the budget's nomenclature: an hour is short for them.
-const readApiList = createKeptSideRead<ApiList>({ keepMs: 60 * 60_000, waitMs: API_LIST_WAIT_MS, isWhole: (list) => list.length > 0 })
+const HOUR = 60 * 60_000
+// The API's lists change with the budget's nomenclature: an hour is short for them. After a day without an answer the
+// list is not known any more, so that no code is called missing by an old one.
+const readApiList = createKeptSideRead<ApiList>({ keepMs: HOUR, maxAgeMs: 24 * HOUR, isWhole: (list) => list.length > 0 })
 
 // One tree per list and language, built again only when the API's list was read again.
 const trees = new Map<string, { readonly apiList: ApiList | undefined; readonly tree: readonly ClassificationNode[] }>()

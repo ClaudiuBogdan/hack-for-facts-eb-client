@@ -105,15 +105,40 @@ describe('what the server reads for a classification page', () => {
     vi.useFakeTimers()
     let answer: (rows: { code: string; name: string }[]) => void = () => undefined
     api.functional.mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    const { readClassificationCodePage, API_LIST_WAIT_MS } = await freshServer()
-    expect(API_LIST_WAIT_MS).toBeLessThanOrEqual(1_000)
+    const { readClassificationCodePage } = await freshServer()
     const first = readClassificationCodePage('functional', '65.02.99', 'ro')
-    await vi.advanceTimersByTimeAsync(API_LIST_WAIT_MS)
+    await vi.advanceTimersByTimeAsync(300)
     vi.useRealTimers()
     expect(await first).toEqual({ status: 'unknown' })
     answer([{ code: '65.02.99', name: 'Alte servicii' }])
     expect(await readClassificationCodePage('functional', '65.02.99', 'ro')).toMatchObject({ status: 'found', hierarchy: { node: { name: 'Alte servicii' } } })
     expect(api.functional).toHaveBeenCalledTimes(1)
+  })
+
+  it('a list a day old calls no code missing: it is read again, and until then the code is not known', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
+    const { readClassificationCodePage } = await freshServer()
+    expect(await readClassificationCodePage('functional', '999', 'ro')).toEqual({ status: 'missing' })
+    api.functional.mockRejectedValue(new Error('down'))
+    vi.setSystemTime(new Date('2026-12-25T07:59:00Z'))
+    expect(await readClassificationCodePage('functional', '999', 'ro')).toEqual({ status: 'missing' })
+    vi.setSystemTime(new Date('2026-12-25T08:01:00Z'))
+    expect(await readClassificationCodePage('functional', '999', 'ro')).toEqual({ status: 'unknown' })
+    expect(await readClassificationCodePage('functional', '65.02.99', 'ro')).toEqual({ status: 'unknown' })
+    expect(await readClassificationCodePage('functional', '65', 'ro')).toMatchObject({ status: 'found' })
+  })
+
+  it('one code in Romanian and then in English, in one process: each page has its own names', async () => {
+    const { readClassificationCodePage, readClassificationChapters } = await freshServer()
+    const nameIn = async (locale: 'ro' | 'en') => {
+      const read = await readClassificationCodePage('functional', '65', locale)
+      if (read.status !== 'found') throw new Error(read.status)
+      return read.hierarchy.node.name
+    }
+    expect(await nameIn('ro')).toBe('Învățământ')
+    expect(await nameIn('en')).toBe('Education')
+    expect(await nameIn('ro')).toBe('Învățământ')
+    expect((await readClassificationChapters('functional', 'en')).find((node) => node.code === '65')?.name).toBe('Education')
   })
 
   it('asks the API once for all the pages of a list', async () => {
