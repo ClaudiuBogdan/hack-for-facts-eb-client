@@ -31,6 +31,8 @@ const HEAP_MB = 256
 /** The memory of the whole process, native memory included; it stays under 350 MB over thousands of cards. */
 const MEMORY_MB = 600
 const HEAD_BYTES = 12
+/** The longest answer taken; a card has at most 0.2 MB. */
+const LARGEST_PNG = 8 * 1024 * 1024
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 
 /** No drawing process outlives the server, not even one that hangs. (One whose server was killed ends with its channel.) */
@@ -80,8 +82,8 @@ const digest = (text: string) => createHash('sha256').update(text).digest('hex')
  */
 export class ShareWorkerPool {
   private readonly waiting: Task[] = []
-  /** By the digest of the data: how often they ended the process, and until when that counts. */
-  private readonly deadly = new Map<string, { readonly deaths: number; readonly until: number }>()
+  /** By the digest of the data: how often they ended the process, whether it ever ended by its own fault, and until when that counts. */
+  private readonly deadly = new Map<string, { readonly deaths: number; readonly ownFault: boolean; readonly until: number }>()
   /** By the kind of card: the deaths in a row over it, and until when it pauses. */
   private readonly kinds = new Map<CardId, { readonly deaths: number; readonly until: number }>()
   private drawer: Drawer | null = null
@@ -124,11 +126,14 @@ export class ShareWorkerPool {
     })
   }
 
-  /** The answer to a job that is not drawn: null for data known to end the process, 'busy' for a kind that pauses. */
+  /**
+   * The answer to a job that is not drawn: null for data known to break the process; 'busy' for data it was only killed over
+   * twice (a machine under load, or from outside: a wrong picture must not come from that), and for a kind that pauses.
+   */
   private refusal(kind: CardId, text: string): null | 'busy' | undefined {
     const now = performance.now()
     const known = this.deadly.size ? this.deadly.get(digest(text)) : undefined
-    if (known && known.deaths >= 2 && now < known.until) return null
+    if (known && known.deaths >= 2 && now < known.until) return known.ownFault ? null : 'busy'
     return now < (this.kinds.get(kind)?.until ?? 0) ? 'busy' : undefined
   }
 
@@ -201,7 +206,7 @@ export class ShareWorkerPool {
       const png = got.subarray(HEAD_BYTES)
       const { task } = drawer
       const whole = png.length === length
-      if (job !== drawer.awaited || png.length > length || (whole && length && !png.subarray(0, 8).equals(PNG_SIGNATURE))) {
+      if (job !== drawer.awaited || length > LARGEST_PNG || png.length > length || (whole && length && !png.subarray(0, 8).equals(PNG_SIGNATURE))) {
         drawer.process.kill('SIGKILL')
         report({ event: 'transparenta.share-image.answer-refused', kind: task?.kind })
         drawer.task = undefined
@@ -230,9 +235,11 @@ export class ShareWorkerPool {
     report({ event: 'transparenta.share-image.process-died', kind, code, signal })
     const now = performance.now()
     const key = digest(text)
-    const before = this.deadly.get(key)
+    const known = this.deadly.get(key)
+    const before = known && now < known.until ? known : undefined
+    const ownFault = OWN_FAULT.has(signal)
     this.deadly.delete(key)
-    this.deadly.set(key, { deaths: (before && now < before.until ? before.deaths : 0) + (OWN_FAULT.has(signal) ? 2 : 1), until: now + REMEMBER_MS })
+    this.deadly.set(key, { deaths: (before?.deaths ?? 0) + (ownFault ? 2 : 1), ownFault: ownFault || (before?.ownFault ?? false), until: now + REMEMBER_MS })
     if (this.deadly.size > (this.limits.remembered ?? 500)) this.deadly.delete(this.deadly.keys().next().value!)
     const deaths = (this.kinds.get(kind)?.deaths ?? 0) + 1
     this.kinds.set(kind, { deaths, until: deaths >= KIND_DEATHS ? now + KIND_PAUSE_MS : 0 })

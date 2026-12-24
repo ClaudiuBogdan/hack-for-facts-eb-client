@@ -200,16 +200,28 @@ export function buildServerOverview(
   }
 }
 
+const DEFAULT_OVERVIEW_KEY = buildPnrrOverviewSearchKey(normalizePnrrSeoSnapshotSearch({}))
+/**
+ * Each model's overview without filters, for as long as the model lives. It stands outside `overviewCache`, where readers'
+ * filters push each other out: the share image reads it and never builds one, so its card would be refused from then on.
+ */
+const defaultOverviews = new WeakMap<PnrrReleaseModel, PnrrServerOverview>()
+
 function readOrBuildOverview(
   model: PnrrReleaseModel,
   search: Partial<PnrrSearchState>,
 ): PnrrServerOverview {
   const normalizedSearch = normalizePnrrSeoSnapshotSearch(search)
   const key = buildPnrrOverviewSearchKey(normalizedSearch)
-  const cached = readFromCache(model.overviewCache, key)
+  const isDefault = key === DEFAULT_OVERVIEW_KEY
+  const cached = isDefault ? defaultOverviews.get(model) : readFromCache(model.overviewCache, key)
   if (cached) return cached
 
   const value = buildServerOverview(model, normalizedSearch)
+  if (isDefault) {
+    defaultOverviews.set(model, value)
+    return value
+  }
   rememberInCache(model.overviewCache, key, value, OVERVIEW_CACHE_LIMIT)
   return value
 }
@@ -276,7 +288,7 @@ export function readPnrrOverviewForSsr(
 export function readReadyPnrrOverview(releaseId: string): PnrrServerOverview | null {
   const model = readReadyPnrrReleaseModel(releaseId)
   if (!model) return null
-  return model.overviewCache.get(buildPnrrOverviewSearchKey(normalizePnrrSeoSnapshotSearch({}))) ?? null
+  return defaultOverviews.get(model) ?? null
 }
 
 type PartAnswer = {

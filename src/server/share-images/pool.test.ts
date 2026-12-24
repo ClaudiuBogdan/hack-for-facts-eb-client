@@ -104,8 +104,12 @@ describe('the drawing process', () => {
     expect(await one(pool, 'killed')).toBe('busy')
     expect(await one(pool, 'killed')).toBe('busy')
     expect(noted('job killed')).toHaveLength(2)
-    expect(await one(pool, 'killed')).toBeNull()
+    // Not drawn for a while, but still „busy": nobody has shown that these data can have no picture.
+    expect(await one(pool, 'killed')).toBe('busy')
     expect(noted('job killed')).toHaveLength(2)
+    later(10 * 60_000)
+    expect(await one(pool, 'killed')).toBe('busy')
+    expect(noted('job killed')).toHaveLength(3)
   })
 
   it('remembers a bounded number of data, the oldest forgotten first', async () => {
@@ -225,6 +229,7 @@ describe('an answer the pool cannot trust', () => {
     ['bytes in no order at all', "channel.write(Buffer.from([0, 0, 0, 8, 1, 2, 3, 4, 5, 6, 7, 8, 9]))"],
     ['more bytes than it said', "answer(job, picture(title)); channel.write('more')"],
     ['a length nobody would believe', "channel.write(Buffer.concat([Buffer.from([job, 0, 0, 0, 1, 0, 0, 0]), Buffer.alloc(4, 255)]))"],
+    ['a length no picture has', "const head = Buffer.alloc(12); head.writeUInt32LE(job, 0); head.writeUInt32LE(1, 4); head.writeUInt32LE(9 * 1024 * 1024, 8); channel.write(head)"],
     ['a closed channel', "channel.removeAllListeners('close'); setInterval(() => {}, 1000); channel.destroy()"],
   ])('%s: that process ends, and no job gets anything but its own picture', async (_, odd) => {
     quiet()
@@ -234,6 +239,14 @@ describe('an answer the pool cannot trust', () => {
     for (const [index, title] of ['a', 'odd', ...slow].entries()) expect(['busy', title]).toContain(answers[index])
     expect(noted('start')).toHaveLength(2)
     expect(await all(pool, slow)).toEqual(slow)
+  })
+
+  it('a length no picture has is refused from its head alone, not after the time a drawing may take', async () => {
+    quiet()
+    const huge = "if (title === 'odd') { const head = Buffer.alloc(12); head.writeUInt32LE(job, 0); head.writeUInt32LE(1, 4); head.writeUInt32LE(9 * 1024 * 1024, 8); return channel.write(head) }"
+    const pool = new ShareWorkerPool({ program: drawer('', huge), drawMs: 60_000 })
+    expect(await one(pool, 'odd')).toBe('busy')
+    expect(await one(pool, 'bb')).toBe('bb')
   })
 
   it('a channel closed while nothing is asked: the next job is drawn by a new process', async () => {
