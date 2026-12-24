@@ -12,8 +12,8 @@ export const Route = createFileRoute('/parlament/_lists/stenograme/')({
   // indexed (owner, 7 Dec 2026, gsc-duplicates-20261207).
   loaderDeps: ({ search }) => ({ firstPage: isPageOne(search) }),
   loader: ({ context, deps }) => loadTranscriptsList(context.queryClient, deps.firstPage),
-  head: ({ loaderData, match }) =>
-    buildParliamentListHead({ page: 'stenograme', siteUrl: loaderData?.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),
+  head: ({ match }) =>
+    buildParliamentListHead({ page: 'stenograme', siteUrl: match.context.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),
   headers: ({ loaderData }) => parliamentListHeaders(loaderData?.complete),
 })
 

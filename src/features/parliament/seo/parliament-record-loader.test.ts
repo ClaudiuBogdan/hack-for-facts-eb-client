@@ -7,7 +7,7 @@ import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-err
 const state = vi.hoisted(() => ({ server: true, deadlineMs: 0 }))
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => state.server }))
 const markResponseDegraded = vi.hoisted(() => vi.fn(async () => undefined))
-vi.mock('@/lib/ssr/page-response', () => ({ markResponseDegraded, readRequestOrigin: async () => 'https://transparenta.eu' }))
+vi.mock('@/lib/ssr/page-response', () => ({ markResponseDegraded }))
 vi.mock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')>()),
   createEntityPageSsrDeadline: () => (state.deadlineMs > 0 ? { deadlineMs: state.deadlineMs, startedAt: Date.now(), now: Date.now } : undefined),
@@ -55,7 +55,6 @@ describe('a parliament record page on the server', () => {
     expect(client.getQueryData(parliamentBillQuery('23604').queryKey)).toBe(BILL)
     expect(load).toEqual({
       status: 'found',
-      siteUrl: 'https://transparenta.eu',
       facts: {
         kind: 'bill',
         path: '/parlament/proiecte/23604',

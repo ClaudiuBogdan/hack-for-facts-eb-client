@@ -2,16 +2,13 @@ import { Trans } from '@lingui/react/macro'
 import { Link } from '@tanstack/react-router'
 import { Card, CardHeader, CardContent } from '@/components/ui/card'
 import { ClassificationActions } from './ClassificationActions'
-import { ClassificationDescription } from './ClassificationDescription'
-import { useClassificationDescription } from './useClassificationDescription'
+import { ClassificationShortText } from './ClassificationShortText'
 import { keepLanguage } from '@/lib/keep-language'
-import type { ClassificationEntry, ClassificationType } from '@/types/classification-explorer'
+import type { ClassificationHierarchy, ClassificationType } from '@/types/classification-explorer'
 
 type ClassificationInfoProps = {
   readonly type: ClassificationType
-  readonly node: ClassificationEntry
-  /** The code above this one, for its name. */
-  readonly parent?: ClassificationEntry
+  readonly hierarchy: ClassificationHierarchy
 }
 
 function getClassificationRoutes(type: ClassificationType) {
@@ -20,12 +17,11 @@ function getClassificationRoutes(type: ClassificationType) {
     : { list: '/classifications/economic' as const, detail: '/classifications/economic/$code' as const }
 }
 
-export function ClassificationInfo({ type, node, parent }: ClassificationInfoProps) {
+export function ClassificationInfo({ type, hierarchy }: ClassificationInfoProps) {
+  const { node, parents } = hierarchy
+  /** The code above this one, for its name. */
+  const parent = parents[parents.length - 1]
   const routes = getClassificationRoutes(type)
-  
-  const { data: descriptionData } = useClassificationDescription(type, node.code)
-  // The text opens with a heading of its own; without one the code and its name are the page's heading.
-  const hasOwnHeading = /^# +\S/mu.test(descriptionData ?? '')
 
   return (
     <Card>
@@ -61,14 +57,8 @@ export function ClassificationInfo({ type, node, parent }: ClassificationInfoPro
           <ClassificationActions type={type} code={node.code} />
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {!hasOwnHeading && (
-          <h1 className="flex items-baseline gap-3">
-            <span className="font-mono text-2xl font-bold text-foreground">{node.code}</span>{' '}
-            {node.name ? <span className="font-semibold tracking-tight text-2xl leading-tight">{node.name}</span> : null}
-          </h1>
-        )}
-        <ClassificationDescription type={type} code={node.code} />
+      <CardContent>
+        <ClassificationShortText type={type} code={node.code} hierarchy={hierarchy} isOnItsPage />
       </CardContent>
     </Card>
   )

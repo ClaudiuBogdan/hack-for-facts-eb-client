@@ -49,7 +49,7 @@ export const Route = createFileRoute('/national-budget/analytics')({
     const bare = Object.keys(match.search as Record<string, unknown>).filter((key) => (SEARCH_KEYS as readonly string[]).includes(key)).length === 0
     const title = translator._(msg`Bugetul național: execuția și legile bugetului, pe rânduri, bugete și ani — Transparenta.eu`)
     const description = translator._(
-      msg`Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor.`,
+      msg`Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe capitole și ministere.`,
     )
     return buildRouteHead({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/national-budget/analytics', locale: match.context.locale, title, description, indexable: bare })
   },

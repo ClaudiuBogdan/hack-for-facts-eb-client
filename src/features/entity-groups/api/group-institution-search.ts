@@ -8,6 +8,7 @@ import { searchEntitiesLive } from '@/features/entity-search/api/entity-search-a
 import { searchEntities } from '@/lib/api/entities'
 import { graphqlQuery, GraphQLRequestError, isAbortError } from '@/lib/graphql/graphql-client'
 import { createLogger } from '@/lib/logger'
+import { holdsValidCnp } from '@/lib/privacy/cnp'
 import { errorName, withDeadline } from '@/lib/ssr/deadline-signal'
 import type { EntitySearchNode } from '@/schemas/entities'
 import { GROUP_IDENTITY_QUERY, groupIdentityVariables, parseGroupIdentities, splitMembers, type GroupIdentity } from './group-queries'
@@ -42,6 +43,8 @@ const toSearchNode = ({ cui, name, isUat, localityName, countyName }: GroupIdent
 })
 
 export async function searchGroupInstitutions(term: string, limit: number, signal?: AbortSignal): Promise<EntitySearchNode[]> {
+  // A personal code never leaves the browser. The picker does not ask with one either: there it would stay in the query's key.
+  if (holdsValidCnp(term)) return []
   // „RO4305857" finds nothing in either search: a code is asked for as the lists spell it.
   const query = canonicalEntityCui(term) ?? term
   const cuis = await foundCuis(query, limit, signal)

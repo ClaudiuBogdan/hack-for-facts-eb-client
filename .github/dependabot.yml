@@ -1,0 +1,13 @@
+# Security updates only, all npm packages on one branch. Version updates are
+# made by hand (limit 0); GitHub has no schedule or limit for security updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ['*']

@@ -29,7 +29,7 @@ export const Route = createFileRoute('/parlament/voturi/$chamber/$voteId')({
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
   head: ({ loaderData, match }) =>
-    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: match.search.alegere ? FILTERED_VIEW : null }),
+    parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale, view: match.search.alegere ? FILTERED_VIEW : null }),
 })
 
 function ParliamentVoteRouteNotFound() {

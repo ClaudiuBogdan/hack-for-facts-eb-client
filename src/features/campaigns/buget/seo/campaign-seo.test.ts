@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 import { buildCampaignRouteHead, buildCampaignSeoMetadata } from './campaign-seo'
 
 vi.mock('../hooks/use-campaign-content', () => ({
@@ -93,20 +94,16 @@ describe('campaign-seo', () => {
     expect(metadata.canonicalUrl).not.toContain('?lang=en')
   })
 
-  it('includes canonical and hreflang links in route head', () => {
-    const head = buildCampaignRouteHead({
-      pageKind: 'challenges',
-      locale: 'ro',
-      entityCui: '12345678',
-    })
+  it('names an address and its pair on the page in search only', () => {
+    const addressesOf = (head: ReturnType<typeof buildCampaignRouteHead>) => [...head.links, ...head.meta.filter((tag) => ('name' in tag && tag.name === 'canonical') || ('property' in tag && tag.property === 'og:url'))]
+    const siteUrl = 'https://transparenta.eu'
 
-    expect(head.links).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ rel: 'canonical' }),
-        expect.objectContaining({ rel: 'alternate', hrefLang: 'ro' }),
-        expect.objectContaining({ rel: 'alternate', hrefLang: 'en' }),
-        expect.objectContaining({ rel: 'alternate', hrefLang: 'x-default' }),
-      ]),
-    )
+    expect(addressesOf(buildCampaignRouteHead({ pageKind: 'landing', locale: 'ro', siteUrl }))).toEqual([
+      ...indexedLinks(`${siteUrl}/provocare`),
+      { property: 'og:url', content: `${siteUrl}/provocare` },
+    ])
+    for (const pageKind of ['hub', 'primarie', 'resources', 'principal-selector', 'principal-map', 'challenges', 'calendar'] as const) {
+      expect(addressesOf(buildCampaignRouteHead({ pageKind, locale: 'ro', entityCui: '12345678', siteUrl })), pageKind).toEqual([])
+    }
   })
 })

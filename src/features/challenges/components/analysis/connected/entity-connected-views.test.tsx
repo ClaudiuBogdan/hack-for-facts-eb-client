@@ -95,6 +95,24 @@ describe('EntityPnrrView', () => {
     expect(screen.getByRole('link', { name: /Toate proiectele/u })).toHaveAttribute('href', '/pnrr/organizatii/4270740')
   })
 
+  it('says in two words that a title is not shown, tells two such projects apart, and gives the reason once', () => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    const untitled = (projectKey: string, contractNumber: string, flag: string | null) => ({ ...project, projectKey, contractNumber, componentCode: 'C5', contractTitle: null, contractTitleWithheld: flag }) as never
+    const withRows = (rows: readonly never[]) => ({ kind: 'ready', data: { ...ready.data, projects: { kind: 'ready', data: { rows, complete: true } } } })
+    reads.pnrr = withRows([untitled('pk-2', '200', 'privacy'), untitled('pk-3', '300', 'privacy')])
+    const { unmount } = render(<EntityPnrrView cui="4270740" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.getByRole('link', { name: 'Titlu neafișat, Contractul 200, C5' })).toHaveAttribute('href', '/pnrr/proiecte/pk-2')
+    expect(screen.getByRole('link', { name: 'Titlu neafișat, Contractul 300, C5' })).toHaveAttribute('href', '/pnrr/proiecte/pk-3')
+    expect(screen.getAllByText('Titlul nu este afișat, deoarece poate conține numele unei persoane.')).toHaveLength(1)
+    unmount()
+
+    // Without the flag, today's name: the contract.
+    reads.pnrr = withRows([untitled('pk-4', '400', null)])
+    render(<EntityPnrrView cui="4270740" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.getByRole('link', { name: 'Contractul 400' })).toBeInTheDocument()
+    expect(screen.queryByText(/nu este afișat/u)).not.toBeInTheDocument()
+  })
+
   it('says progress was not read when the project list failed, never „not reported"', () => {
     const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
     reads.pnrr = { kind: 'ready', data: { ...ready.data, projects: { kind: 'error', retry: vi.fn() }, value: null, physical: null, financial: null } }

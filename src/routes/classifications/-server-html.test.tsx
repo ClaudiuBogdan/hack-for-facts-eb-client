@@ -9,8 +9,8 @@ import { ClassificationExplorer } from '@/components/classification-explorer/Cla
 import type { ClassificationType } from '@/types/classification-explorer'
 
 /**
- * The classification pages as the server sends them: the code's name as the page's heading, the path above it, the codes
- * under it and the page's own text, all in the HTML — and the same page once the browser has taken it over.
+ * The classification pages as the server sends them: the code's name as the page's heading, what the official list says of
+ * it, the path above it and the codes under it, all in the HTML — and the same page once the browser has taken it over.
  */
 
 const stage = vi.hoisted(() => ({ browser: false }))
@@ -24,7 +24,6 @@ vi.mock('#classification-trees', async () => {
   }
 })
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => !stage.browser }))
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => 'https://transparenta.eu' }))
 const api = vi.hoisted(() => ({ functional: vi.fn(), economic: vi.fn() }))
 vi.mock('@/lib/api/labels', () => ({ getAllFunctionalClassifications: api.functional, getAllEconomicClassifications: api.economic }))
 
@@ -113,14 +112,15 @@ describe('a classification page in the server\'s HTML', () => {
     vi.clearAllMocks()
   })
 
-  it('a chapter with a text: one heading, the text, its codes and the way back, all as links', async () => {
+  it('a chapter: one heading, what the list says of it, its codes and the way back, all as links', async () => {
     const page = read((await serve('functional', '65')).html)
-    expect(page.headings).toEqual(['Capitol 65 - Învățământ'])
-    expect(page.text).toContain('Definiție și scop')
+    expect(page.headings).toEqual(['65 Învățământ'])
+    expect(page.text).toContain('Cod din clasificația funcțională a bugetelor publice, la cheltuieli.')
+    expect(page.text).not.toMatch(/Definiție și scop|Loading|Se încarcă/u)
     expect(page.links).toEqual(expect.arrayContaining(['/classifications/functional', '/classifications/functional/65.02', '/classifications/functional/65.03']))
   })
 
-  it('a code without a text: its number and name are the heading, under the codes above it', async () => {
+  it('a code only the API holds: its number and name are the heading, under the codes above it', async () => {
     const page = read((await serve('functional', '65.02.99')).html)
     expect(page.headings).toEqual(['65.02.99 Alte servicii'])
     expect(page.links).toEqual(expect.arrayContaining(['/classifications/functional/65', '/classifications/functional/65.02']))
@@ -141,7 +141,7 @@ describe('a classification page in the server\'s HTML', () => {
     expect(read(html).headings).toEqual(['72.09'])
     expect(read(html).text).not.toMatch(/Missing|Titlu lipsă/u)
     const { Route } = await ROUTES.functional.code()
-    const head = (Route.options as unknown as { head: (input: object) => { meta?: readonly { title?: string }[] } }).head({ loaderData: loaded, match: { context: { locale: 'ro' } } })
+    const head = (Route.options as unknown as { head: (input: object) => { meta?: readonly { title?: string }[] } }).head({ loaderData: loaded, match: { context: { locale: 'ro', siteUrl: 'https://transparenta.eu' } } })
     expect(head.meta?.find((tag) => tag.title)?.title).toBe('72.09 — Clasificația funcțională — Transparenta.eu')
     const chapter = document.createElement('div')
     chapter.innerHTML = (await serve('functional', '72')).html
@@ -179,13 +179,6 @@ describe('a classification page in the server\'s HTML', () => {
     vi.resetModules()
     api.functional.mockRejectedValue(new Error('down'))
     await expect(serve('functional', '999')).resolves.toBeDefined()
-  })
-
-  it('a text the server could not read is the browser\'s to ask for, not a page without one', async () => {
-    const folder = vi.spyOn(process, 'cwd').mockReturnValue('/nowhere')
-    const { state } = await serve('functional', '65').finally(() => folder.mockRestore())
-    expect(JSON.stringify(state)).not.toContain('classification-description')
-    expect(JSON.stringify((await serve('functional', '65')).state)).toContain('classification-description')
   })
 
   it('reads nothing for a search or the tree, which the browser draws from its lists', async () => {

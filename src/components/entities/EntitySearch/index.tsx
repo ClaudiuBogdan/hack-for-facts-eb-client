@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { Search, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useEntitySearch, type EntitySearchSource } from "./useEntitySearch";
+import { useEntitySearch } from "./useEntitySearch";
 import { SearchResultItem } from "./SearchResultItems";
 import { EntitySearchNode } from "@/schemas/entities";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -22,16 +22,10 @@ interface EntitySearchInputProps {
         isUat?: boolean;
         excludeCounty?: boolean;
     };
-    /** A search asked in place of the shared one. */
-    source?: EntitySearchSource;
     autoFocus?: boolean;
     /** When true, scroll the input into view (top) on focus. Useful for mobile UX. */
     scrollToTopOnFocus?: boolean;
     renderResultTrailing?: (entity: EntitySearchNode) => ReactNode;
-    /** In place of the icon for opening a page, where a press on a result does something else. Decorative. */
-    renderResultIcon?: (entity: EntitySearchNode) => ReactNode;
-    /** Up to two lines for a long name in the results, where one line makes them look alike. */
-    wrapResultNames?: boolean;
     /** What the reader typed before this input arrived. */
     initialTerm?: string;
     /** Where the reader's caret or selection was in it (the end of it if unknown). */
@@ -44,12 +38,9 @@ export function EntitySearchInput({
     onSelect,
     selectionBehavior = 'navigate-to-entity',
     entitySearchFilter,
-    source,
     autoFocus,
     scrollToTopOnFocus,
     renderResultTrailing,
-    renderResultIcon,
-    wrapResultNames,
     initialTerm,
     inputRef: suppliedInputRef,
     initialSelection,
@@ -69,7 +60,7 @@ export function EntitySearchInput({
         handleKeyDown,
         debouncedSearchTerm,
         id: searchId,
-    } = useEntitySearch({ onSelect, selectionBehavior, entitySearchFilter, initialTerm, source });
+    } = useEntitySearch({ onSelect, selectionBehavior, entitySearchFilter, initialTerm });
 
     const { containerRef, onBlur } = useGuardedBlur<HTMLDivElement>(closeDropdown);
     const localInputRef = useRef<HTMLInputElement>(null);
@@ -184,8 +175,6 @@ export function EntitySearchInput({
                                     isActive={activeIndex === index}
                                     selectionBehavior={selectionBehavior}
                                     trailingContent={renderResultTrailing?.(entity)}
-                                    icon={renderResultIcon?.(entity)}
-                                    wrapName={wrapResultNames}
                                     onClick={(e) => {
                                         // Allow browser default for new-tab/window gestures
                                         if (e.metaKey || e.ctrlKey) {

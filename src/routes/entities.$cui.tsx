@@ -11,7 +11,6 @@ import {
   createEntityPageSsrDeadline,
   getEntityPageQueryPlan,
   markEntityPageResponseDegraded,
-  readEntityPageRequestOrigin,
   resolveEntityPageQueryInputs,
   runEntityPageBootstrapWithinDeadline,
   settleWithinDeadline,
@@ -213,7 +212,6 @@ export const Route = createFileRoute('/entities/$cui')({
   },
   loader: async ({ context, params, location, abortController }): Promise<EntityRouteLoaderData> => {
     const queryClient = context.queryClient
-    const requestSiteUrl = await readEntityPageRequestOrigin()
     const search = entitySearchSchema.parse(location.search)
     const { adapter, executionContext, ssrSettings, forcedOverrides } =
       resolveEntitiesExecutionContext(params.cui, search)
@@ -239,7 +237,6 @@ export const Route = createFileRoute('/entities/$cui')({
         buildEntityPageLoaderPayload({
           executionContext: payloadAdapter.executionContext,
           exactQueryInputs: payloadAdapter.exactQueryInputs,
-          requestSiteUrl,
         }),
       ),
       ...settings,
@@ -309,7 +306,6 @@ export const Route = createFileRoute('/entities/$cui')({
         queryClient,
         executionContext,
         exactQueryInputs: adapter.exactQueryInputs,
-        requestSiteUrl,
         deadline,
       })
       if (bootstrapOutcome.status === 'timed-out') {
@@ -360,7 +356,6 @@ export const Route = createFileRoute('/entities/$cui')({
           queryClient,
           executionContext: activeAdapter.executionContext,
           exactQueryInputs: activeAdapter.exactQueryInputs,
-          requestSiteUrl,
           deadline,
         })
         if (bootstrapOutcome.status === 'timed-out') {
@@ -438,7 +433,7 @@ export const Route = createFileRoute('/entities/$cui')({
         routeId: 'entities',
         cui: params.cui,
         seoSnapshot: loaderPayload?.entitySeoSnapshot,
-        requestOrigin: loaderPayload?.requestSiteUrl,
+        requestOrigin: match.context.siteUrl,
         localeSearchContext: {
           lang: match.search.lang,
         },

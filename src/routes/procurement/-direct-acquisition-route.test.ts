@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { directPurchase, dpContext } from '@/features/procurement/lib/direct-purchase.fixture'
 import { procurementDirectPurchaseKeys } from '@/features/procurement/lib/direct-purchase-keys'
+import { clearedPurchase, clearedRender, CLOSED_RENDERS } from '@/features/procurement/lib/purchase-search-eligibility.fixture'
 // The publication a server render was read under (D6): known unless a test says otherwise.
 vi.mock('@/features/procurement/api/procurement-da-release-status', () => ({ seededUnder: async (read: () => Promise<object>) => ({ ...(await read()), disclosure: 'v1' }) }))
 
@@ -32,21 +33,29 @@ vi.mock('@/lib/i18n', () => ({
   }),
 }))
 
+// The switch, on unless a test says otherwise: which pages it opens is the rule's own (`purchase-search-eligibility.ts`, not mocked).
+const search = vi.hoisted(() => ({ open: true }))
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({
+  get PURCHASE_RECORDS_IN_SEARCH() {
+    return search.open
+  },
+}))
+
 const { Route } = await import('./direct-acquisitions/$id')
 
-type Input = { readonly context: { readonly queryClient: QueryClientStub }; readonly params: { readonly id: string } }
+type Input = { readonly context: { readonly queryClient: QueryClientStub; readonly locale?: 'ro' | 'en' }; readonly params: { readonly id: string } }
 interface QueryClientStub {
   readonly prefetchQuery: ReturnType<typeof vi.fn>
   readonly getQueryData: ReturnType<typeof vi.fn>
 }
 const route = Route as unknown as {
   readonly loader: (input: Input) => Promise<Record<string, unknown>>
-  readonly headers: (input: { readonly loaderData?: Record<string, unknown> }) => Record<string, string>
+  readonly headers: (input: { readonly loaderData?: object }) => Record<string, string>
   readonly head: (input: {
     readonly params: { readonly id: string }
-    readonly loaderData?: Record<string, unknown>
-    readonly match: { readonly context: { readonly locale: string; readonly queryClient: QueryClientStub } }
-  }) => { readonly meta: readonly Record<string, string>[] }
+    readonly loaderData?: object
+    readonly match: { readonly context: { readonly locale: string; readonly siteUrl?: string; readonly queryClient: QueryClientStub } }
+  }) => { readonly meta: readonly Record<string, string>[]; readonly links?: readonly Record<string, string>[]; readonly scripts?: readonly unknown[] }
 }
 
 function queryClient(): QueryClientStub {
@@ -65,6 +74,7 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
 }
 
 beforeEach(() => {
+  search.open = true
   readForSsr.mockReset()
   resolveForSsr.mockReset().mockResolvedValue({ kind: 'legacy' })
 })
@@ -87,23 +97,38 @@ describe('/procurement/direct-acquisitions/$id', () => {
     expect(readForSsr).not.toHaveBeenCalled()
   })
 
-  it('a link it could not resolve serves nothing the next read could contradict: no read, a 503 without a head', async () => {
+  it('keeps the address’s language on that redirect: English named, Romanian bare, and no purchase read for either', async () => {
+    const id = 'a'.repeat(64)
+    resolveForSsr.mockResolvedValue({ kind: 'release', id })
+    const redirected = (locale: 'ro' | 'en') => asServerRender(() => route.loader({ context: { queryClient: queryClient(), locale }, params: { id: '10120196' } }))
+    const to = { to: '/procurement/direct-acquisitions/$id', params: { id }, replace: true, statusCode: 302 }
+    await expect(redirected('en')).rejects.toEqual({ redirect: { ...to, search: { lang: 'en' } } })
+    await expect(redirected('ro')).rejects.toEqual({ redirect: to })
+    expect(readForSsr).not.toHaveBeenCalled()
+  })
+
+  it('a link it could not resolve serves nothing the next read could contradict: no read, a 503 that says only „noindex", the switch on or not', async () => {
     resolveForSsr.mockResolvedValue({ kind: 'failed' })
     const data = await asServerRender(() => route.loader({ context: { queryClient: queryClient() }, params: { id: '10120196' } }))
     expect(data).toEqual({ id: '10120196', recordUnread: true })
     expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
-    expect(route.head({ params: { id: '10120196' }, loaderData: data, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({})
+    for (const open of [true, false]) {
+      search.open = open
+      expect(route.head({ params: { id: '10120196' }, loaderData: data, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({ meta: [{ name: 'robots', content: 'noindex,follow' }] })
+      expect(route.headers({ loaderData: data })).toMatchObject({ 'X-Robots-Tag': 'noindex, follow', 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
+    }
     expect(readForSsr).not.toHaveBeenCalled()
-    expect(route.headers({ loaderData: data })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
   })
 
   it('never names a supplier in the head — a withheld one least of all, even one left on the record', () => {
+    const headOf = (loaderData: object) => route.head({ params: { id: 'x' }, loaderData, match: { context: { locale: 'ro', queryClient: queryClient() } } })
     // A distinctive name on the withheld party: the head must not carry it from any field.
     const purchase = { ...directPurchase(), supplier: { cui: null, name: 'ION POPESCU-FORBIDDEN', identity: null, hasBudget: false, withheld: 'natural-person' as const } }
-    const head = route.head({ params: { id: 'x' }, loaderData: { purchase }, match: { context: { locale: 'ro', queryClient: queryClient() } } })
-    expect(JSON.stringify(head)).not.toMatch(/FORBIDDEN|Floraria/u)
-    // The head never names a supplier, withheld or not: it outlives the body.
-    expect(head.meta.find((entry) => entry.name === 'description')?.content).toContain('achiziția directă a instituției')
+    expect(JSON.stringify(headOf({ purchase }))).not.toMatch(/FORBIDDEN|Floraria/u)
+    // The head never names a supplier, a company on an open page included: it outlives the body.
+    const open = headOf(clearedRender())
+    expect(JSON.stringify(open)).not.toMatch(/Floraria/iu)
+    expect(open.meta.find((entry) => entry.name === 'description')?.content).toContain('achiziția directă a instituției')
   })
 
   it('answers a record SEAP does not have with a 404 on the server', async () => {
@@ -141,16 +166,122 @@ describe('/procurement/direct-acquisitions/$id', () => {
     }
   })
 
-  it('names the page by what was bought and who bought it', () => {
-    const head = route.head({
-      params: { id: '10120196' },
-      loaderData: { id: '10120196', purchase: directPurchase() },
-      match: { context: { locale: 'ro', queryClient: queryClient() } },
-    })
+  it('names an open page by what was bought and who bought it', () => {
+    const loaderData = clearedRender()
+    const head = route.head({ params: { id: loaderData.id }, loaderData, match: { context: { locale: 'ro', siteUrl: 'https://transparenta.eu', queryClient: queryClient() } } })
     const meta = Object.fromEntries(head.meta.map((entry) => [entry.name ?? entry.property ?? 'title', entry.content ?? entry.title]))
-    expect(meta.title).toBe('Aranjamente florale — Banca Nationala a Romaniei — Achiziții publice — Transparenta.eu')
+    expect(meta.title).toBe('Aranjamente florale pentru eveniment — Banca Nationala a Romaniei — Achiziții publice — Transparenta.eu')
     // D6: never the supplier, even a company — the head outlives the body and is shared beyond the page.
-    expect(meta.description).toBe('Aranjamente florale: achiziția directă a instituției Banca Nationala a Romaniei, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.')
-    expect(meta['og:url']).toBe('http://localhost:3000/procurement/direct-acquisitions/10120196')
+    expect(meta.description).toBe('Aranjamente florale pentru eveniment: achiziția directă a instituției Banca Nationala a Romaniei, din SEAP.')
+    expect(meta['og:url']).toBe(`https://transparenta.eu/procurement/direct-acquisitions/${loaderData.id}`)
+  })
+
+  describe('open to search, page by page', () => {
+    const answer = (loaderData: object | undefined, locale: 'ro' | 'en') => ({
+      head: route.head({ params: { id: clearedPurchase().id }, loaderData, match: { context: { locale, queryClient: queryClient() } } }),
+      headers: route.headers({ loaderData }),
+    })
+
+    it.each(['ro', 'en'] as const)('opens a page the API clears, %s: open in the head, no crawler rule in the headers', (locale) => {
+      const { head, headers } = answer(clearedRender(), locale)
+      expect(head.meta.filter((entry) => entry.name === 'robots')).toEqual([{ name: 'robots', content: 'index,follow' }])
+      expect(head.links?.[0]?.rel).toBe('canonical')
+      expect(headers).not.toHaveProperty('X-Robots-Tag')
+      // Open to search is not open to caches: the page still shows a supplier (CACHE-002).
+      expect(headers['CDN-Cache-Control']).toBe('no-store')
+    })
+
+    it.each(Object.entries(CLOSED_RENDERS))('closes %s, in the head and in the headers alike', (_name, loaderData) => {
+      for (const locale of ['ro', 'en'] as const) {
+        const { head, headers } = answer(loaderData, locale)
+        expect(head.meta.filter((entry) => entry.name === 'robots'), locale).toEqual([{ name: 'robots', content: 'noindex,follow' }])
+        expect(headers['X-Robots-Tag'], locale).toBe('noindex, follow')
+        // No address of its own, and nothing of the supplier's.
+        expect(head.links ?? [], locale).toEqual([])
+        expect(head.meta.some((entry) => entry.property === 'og:url'), locale).toBe(false)
+        expect(JSON.stringify(head), locale).not.toMatch(/Floraria|TEST-SUPPLIER/iu)
+      }
+    })
+
+    it('closes an answer with no loader data: a 404, a redirect', () => {
+      expect(route.headers({})).toMatchObject({ 'X-Robots-Tag': 'noindex, follow' })
+    })
+  })
+
+  describe('kept out of search, the switch off', () => {
+    const whole = { id: '10120196', purchase: directPurchase(), context: dpContext(), disclosure: 'v1' }
+    const renders: Readonly<Record<string, object>> = {
+      'a page the API clears': clearedRender(),
+      'a whole page': whole,
+      'a partial page': { ...whole, purchase: { ...directPurchase(), partial: true } },
+      'a page that was not read': { id: '10120196' },
+    }
+    beforeEach(() => {
+      search.open = false
+    })
+
+    it('says so on a 503 too, and nothing else: the site’s own head stands', () => {
+      const loaderData = { id: '10120196', recordUnread: true }
+      expect(route.head({ params: { id: '10120196' }, loaderData, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({ meta: [{ name: 'robots', content: 'noindex,follow' }] })
+      expect(route.headers({ loaderData })).toMatchObject({ 'X-Robots-Tag': 'noindex, follow', 'CDN-Cache-Control': 'no-store' })
+    })
+
+    it('is so today', async () => {
+      const actual = await vi.importActual<typeof import('@/features/procurement/lib/purchase-records-search')>('@/features/procurement/lib/purchase-records-search')
+      expect(actual.PURCHASE_RECORDS_IN_SEARCH).toBe(false)
+    })
+
+    it.each(Object.entries(renders).flatMap(([name, loaderData]) => (['ro', 'en'] as const).map((locale) => ({ name, loaderData, locale }))))(
+      '$name, $locale: says so in the head and in the header, names no address and what kind of page it is',
+      ({ loaderData, locale }) => {
+        const head = route.head({ params: { id: '10120196' }, loaderData, match: { context: { locale, queryClient: queryClient() } } })
+        expect(head.meta.filter((entry) => entry.name === 'robots')).toEqual([{ name: 'robots', content: 'noindex,follow' }])
+        expect(head.links).toEqual([])
+        expect(head.scripts ?? [], 'no breadcrumb').toEqual([])
+        expect(route.headers({ loaderData })).toMatchObject({ 'X-Robots-Tag': 'noindex, follow', 'CDN-Cache-Control': 'no-store' })
+        // The reader's tab keeps the page's title; everything a preview shows names the kind of page and the buyer.
+        const shown = JSON.stringify(head.meta.filter((entry) => !('title' in entry)))
+        expect(shown).not.toContain('Aranjamente florale')
+        expect(shown).toContain('Achiziție directă')
+        expect(head.meta.some((entry) => entry.property === 'og:url' || 'script:ld+json' in entry)).toBe(false)
+      },
+    )
+  })
+
+  describe('its address in each language', () => {
+    const whole = clearedRender()
+    const path = `/procurement/direct-acquisitions/${whole.id}`
+    const headOf = (loaderData: object, locale: 'ro' | 'en', client = queryClient()) =>
+      route.head({ params: { id: whole.id }, loaderData, match: { context: { locale, siteUrl: 'https://transparenta.eu', queryClient: client } } })
+    const ogUrl = (head: ReturnType<typeof headOf>) => head.meta.find((entry) => entry.property === 'og:url')?.content
+
+    it('names itself and its translation on an open page, the same pair from both sides', () => {
+      const alternates = [
+        { rel: 'alternate', hrefLang: 'ro', href: `https://transparenta.eu${path}` },
+        { rel: 'alternate', hrefLang: 'en', href: `https://transparenta.eu${path}?lang=en` },
+        { rel: 'alternate', hrefLang: 'x-default', href: `https://transparenta.eu${path}` },
+      ]
+      const romanian = headOf(whole, 'ro')
+      expect(romanian.links).toEqual([{ rel: 'canonical', href: `https://transparenta.eu${path}` }, ...alternates])
+      expect(ogUrl(romanian)).toBe(`https://transparenta.eu${path}`)
+      const english = headOf(whole, 'en')
+      expect(english.links).toEqual([{ rel: 'canonical', href: `https://transparenta.eu${path}?lang=en` }, ...alternates])
+      expect(ogUrl(english)).toBe(`https://transparenta.eu${path}?lang=en`)
+      // A purchase before the comparable period has no list to request.
+      const early = clearedRender({ published: '2018-02-01', finalized: '2018-02-03' }, { context: null })
+      expect(headOf(early, 'en').links).toEqual(english.links)
+      expect(english.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+      // Never the supplier (D6).
+      expect(JSON.stringify([romanian, english])).not.toMatch(/Floraria/iu)
+    })
+
+    it('names none from the browser’s cache after a client-side navigation: a purchase held only there titles the tab, and opens nothing', () => {
+      const client = { ...queryClient(), getQueryData: vi.fn(() => clearedPurchase()) }
+      const head = headOf({ id: whole.id }, 'en', client)
+      expect(head.links).toEqual([])
+      expect(ogUrl(head)).toBeUndefined()
+      expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+      expect(head.meta.find((entry) => 'title' in entry)?.title).toContain('Aranjamente florale pentru eveniment')
+    })
   })
 })

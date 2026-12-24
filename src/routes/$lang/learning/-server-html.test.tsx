@@ -34,7 +34,6 @@ vi.mock('@/features/learning/utils/module-content-resource', () => {
     learningContentLocales: () => ['ro', 'en'],
   }
 })
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => 'https://transparenta.eu' }))
 
 const PATH = '/ro/learning/budget-basics'
 const LESSON = `${PATH}/budget-basics/pb101-what-is-a-budget`

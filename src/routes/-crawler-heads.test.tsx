@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, type AnyRoute } from '@tanstack/react-router'
 import { renderToString } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FUNKY } from '@/features/ngos/organization/test/fixtures'
+import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 
 /**
@@ -10,10 +12,15 @@ import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
  * address; one kept out says so and names no address; an address that only leads elsewhere is a permanent redirect.
  */
 
+/** Where the request came in, and the site's configured address: none, unless a test sets it. */
+const site = vi.hoisted(() => ({
+  request: 'https://transparenta.eu/',
+  env: { VITE_APP_ENVIRONMENT: 'test', VITE_API_URL: 'http://localhost:3000', NODE_ENV: 'test' } as Record<string, string>,
+}))
 vi.mock('@tanstack/react-start/server', () => ({
   setResponseStatus: vi.fn(),
-  getRequest: () => new Request('https://transparenta.eu/'),
-  getRequestUrl: () => new URL('https://transparenta.eu/'),
+  getRequest: () => new Request(site.request),
+  getRequestUrl: () => new URL(site.request),
 }))
 // The preferences the root reads from cookies; an English language cookie stands for any reader's.
 vi.mock('@/lib/user-preferences', async (importOriginal) => ({
@@ -27,7 +34,7 @@ vi.mock('@/components/data-trust/page-notice-cookie', async (importOriginal) => 
   readDismissedNotices: async () => [],
 }))
 vi.mock('@/config/env', () => ({
-  env: { VITE_APP_ENVIRONMENT: 'test', VITE_API_URL: 'http://localhost:3000', NODE_ENV: 'test' },
+  env: site.env,
   // What a head reads when it does not take the request's address: another one than the browser reads, which would then
   // add a second canonical.
   getSiteUrl: () => 'https://fallback.example',
@@ -65,6 +72,7 @@ vi.mock('@lingui/core', async (importOriginal) => {
 
 const { createQueryClient } = await import('@/lib/queryClient')
 const { MARKDOWN_RENDERERS } = await import('@/server/agent/markdown-response')
+const { knownSitemapTypes, sitemapPathOf } = await import('@/server/sitemap/child-sitemaps')
 const { routeTree } = await import('@/routeTree.gen')
 
 const routerFor = (href: string) =>
@@ -95,6 +103,8 @@ for (const route of ROUTES) {
 }
 beforeEach(() => {
   read = null
+  site.request = 'https://transparenta.eu/'
+  delete site.env.VITE_SITE_URL
   vi.stubGlobal('fetch', async () => new Response('{"errors":[{"message":"down"}]}', { status: 500, headers: { 'content-type': 'application/json' } }))
 })
 
@@ -151,6 +161,23 @@ async function serverAnswer(href: string) {
 const SITE = 'https://transparenta.eu'
 /** The same page in English: `lang=en`, or the language of its path. */
 const english = (href: string) => (href.startsWith('/ro/') ? href.replace(/^\/ro\//u, '/en/') : `${href}${href.includes('?') ? '&' : '?'}lang=en`)
+
+describe('the site’s address in a head', () => {
+  // The render Cloudflare may share is rebuilt from its address alone, without the header that says it came over https.
+  it.each(['/', '/?lang=en', '/public-institutions', '/entity-analytics'])('%s on the site’s own host is https, with no address configured', async (href) => {
+    const answer = await serverAnswer(href)
+    site.request = 'http://transparenta.eu/'
+    expect(await serverAnswer(href)).toMatchObject({ canonical: answer.canonical, pair: answer.pair, markdown: answer.markdown })
+    expect(answer.canonical![0]).toMatch(/^https:\/\/transparenta\.eu/u)
+  })
+
+  it('on another host it is the configured one, else the request’s own', async () => {
+    site.request = 'http://localhost:3000/'
+    expect(await serverAnswer('/')).toMatchObject({ canonical: ['http://localhost:3000'] })
+    site.env.VITE_SITE_URL = 'https://configured.example'
+    expect(await serverAnswer('/')).toMatchObject({ canonical: ['https://configured.example'] })
+  })
+})
 
 /** `address`: `own` is one address per language; `romanian` is one address, for a page written in Romanian only. */
 const INDEXED = [
@@ -212,8 +239,7 @@ describe('a page kept in search names itself and its own address', () => {
 
 /**
  * A chat behind a sign-in, a filtered view of a tool, and the PNRR records: the head says what kind of page it is, for
- * every record alike. The server answers the record pages before it reads anything, so it cannot tell what kind of record a
- * page is about. Every record page is kept out of search until it can.
+ * every record alike. Those are kept out of search until the server reads the record (PNRR-001).
  */
 const NOT_INDEXED = [
   {
@@ -334,6 +360,15 @@ describe('an address that only opens a view of the PNRR dashboard', () => {
     expect(await serverAnswer(path)).toMatchObject({ status: 200, robots: ['index,follow'], canonical: [`${SITE}/pnrr`] })
   })
 
+  it('/pnrr with a value it cannot read leads to the section without it, never to an error', async () => {
+    expect(await serverAnswer('/pnrr?view=bogus')).toEqual({ status: 307, location: '/pnrr' })
+    expect(await serverAnswer('/pnrr?view=bogus&search=drum&lang=en')).toEqual({ status: 307, location: '/pnrr?search=drum&lang=en' })
+    for (const query of ['?view=bogus', '?view=projects&view=map', '?page=x&sortBy=x&fundingSources=x', ...BAD_QUERIES]) {
+      const answer = await serverAnswer(`/pnrr${query}`)
+      expect(answer.location === undefined ? answer : await serverAnswer(answer.location!), query).toMatchObject({ status: 200, robots: ['index,follow'], canonical: [`${SITE}/pnrr`] })
+    }
+  })
+
   it('a county that is no SIRUTA code is a 404 under the site’s own head', async () => {
     const answer = await serverAnswer('/pnrr/judete/nu-e-siruta')
     expect(answer).toMatchObject({ status: 404, title: ['Transparenta.eu'], canonical: [] })
@@ -362,24 +397,107 @@ const NOT_SERVED: Readonly<Record<string, string>> = {
   '/share/$code': 'a short link: it leads on once the API knows it',
 }
 
+/**
+ * In search, in both languages: the sections, and every kind of record that is open. A page that says `noindex`, or leads
+ * elsewhere, by mistake is missed here first.
+ */
+const IN_SEARCH = [
+  '/', '/map', '/entity-analytics', '/public-institutions', '/entities/$cui', '/charts/',
+  '/national-budget/', '/national-budget/analytics', '/national-budget/2027/proiect',
+  '/classifications/economic/', '/classifications/economic/$code', '/classifications/functional/', '/classifications/functional/$code',
+  '/procurement/', '/procurement/analytics', '/procurement/contract-awards/$id', '/procurement/institutions/$cui', '/procurement/suppliers/$cui', '/achizitii/metodologie',
+  '/pnrr',
+  '/companies/', '/companies/analytics', '/companies/$cui',
+  '/public-enterprises/', '/public-enterprises/$cui', '/public-enterprises/authorities/$cui',
+  '/ngos/', '/ngos/$cui', '/ngos/registry/$number',
+  '/legislation/', '/legislation/analytics', '/legislation/changes', '/legislation/search', '/legislation/acts/$actId',
+  '/justice/', '/justice/analytics', '/justice/echr', '/justice/courts/$code',
+  '/alegeri/', '/alegeri/analize', '/alegeri/$electionKey', '/alegeri/contest/$contestKey', '/alegeri/loc/$siruta',
+  '/parlament/', '/parlament/voturi/', '/parlament/proiecte/', '/parlament/grupuri/', '/parlament/comisii/', '/parlament/agenda/', '/parlament/stenograme/',
+  '/parlament/voturi/$chamber/$voteId', '/parlament/proiecte/$billId/', '/parlament/membri/$memberId/', '/parlament/grupuri/$groupId', '/parlament/comisii/$committeeKey', '/parlament/agenda/$agendaKey', '/parlament/stenograme/sedinte/$sessionKey',
+  '/ins/', '/ins/comparatii/', '/ins/seturi/', '/ins/seturi/$cod', '/ins/teritorii/$siruta',
+  '/studii/', '/studii/$slug/', '/studii/$slug/demografie', '/studii/$slug/editii', '/studii/$slug/metodologie', '/studii/$slug/play', '/studii/$slug/sinteza',
+  '/$lang/learning/$pathId/', '/$lang/learning/$pathId/$moduleId/$lessonId', '/maps/public/$mapId', '/research/employees-data',
+  '/provocare', '/provocare_/termeni-si-conditii', '/connect/mcp', '/privacy', '/terms', '/cookie-policy',
+  // Closed for now: in search again with its switch.
+  ...(PURCHASE_RECORDS_IN_SEARCH ? ['/procurement/direct-acquisitions/$id'] : []),
+]
+
+/** An address that only leads elsewhere, and the page it leads to. */
+const REDIRECTS: Readonly<Record<string, string>> = {
+  '/achizitii/': '/procurement/',
+  '/achizitii/achizitii-directe/$id': '/procurement/direct-acquisitions/$id',
+  '/achizitii/cautare': '/procurement/analytics',
+  '/achizitii/cpv/$code': '/procurement/analytics',
+  '/admin/campaigns/$campaignKey/entities': '/admin/campaigns/$campaignKey/entities',
+  '/admin/campaigns/$campaignKey/entities/$entityCui': '/admin/campaigns/$campaignKey/entities/$entityCui',
+  '/admin/campaigns/$campaignKey/notifications': '/admin/campaigns/$campaignKey/notifications',
+  '/admin/campaigns/$campaignKey/user-interactions': '/admin/campaigns/$campaignKey/user-interactions',
+  '/admin/campaigns/$campaignKey/users': '/admin/campaigns/$campaignKey/users',
+  '/admin/campaigns/$campaignKey/users/$userId': '/admin/campaigns/$campaignKey/users/$userId',
+  '/alegeri/loc/': '/alegeri/',
+  '/alerts/$alertId/': '/alerts/$alertId/',
+  '/alerts/new': '/alerts/new',
+  '/budget-explorer': '/national-budget/',
+  '/buget-national-2026': '/national-budget/',
+  '/bugete-locale-2026': '/provocare',
+  '/bugete-locale-2026/termeni-si-conditii': '/provocare',
+  '/charts/$chartId/': '/charts/$chartId/',
+  '/charts/new': '/charts/$chartId/',
+  '/companies/search': '/companies/',
+  '/entities/': '/public-institutions',
+  '/intreprinderi-publice/': '/public-enterprises/',
+  '/intreprinderi-publice/$cui': '/public-enterprises/$cui',
+  '/justitie/': '/justice/',
+  '/justitie/$': '/justice/',
+  '/legislation/acts/': '/legislation/search',
+  '/legislation/acts/$actId_/text': '/legislation/acts/$actId',
+  '/legislation/gazette': '/legislation/',
+  '/legislation/guide': '/legislation/',
+  '/ong': '/ngos/',
+  '/ong_/$': '/ngos/$cui',
+  '/parlament/membri/': '/parlament/grupuri/',
+  '/pnrr_/judete': '/pnrr',
+  '/pnrr_/judete_/$countySiruta': '/pnrr',
+  '/pnrr_/organizatii': '/pnrr',
+  '/pnrr_/proiecte': '/pnrr',
+  '/pnrr_/surse': '/pnrr',
+  '/pnrr_/verificare': '/pnrr',
+  '/procurement/categories/$code': '/procurement/analytics',
+  '/procurement/search': '/procurement/analytics',
+  '/public-enterprises/authorities/': '/public-enterprises/',
+  '/studies/$': '/studii/$slug/',
+  '/studii/$slug/exploreaza': '/studii/$slug/play',
+}
+
 /** In search without a pair of languages. */
+const ROMANIAN_ONLY = 'written in Romanian only'
+const ROMANIAN_STUDY = 'written in Romanian: its English address is kept out of search (study-head.test.ts)'
 const NO_PAIR: Readonly<Record<string, string>> = {
-  '/achizitii/metodologie': 'written in Romanian only',
-  '/research/employees-data': 'written in Romanian only',
-  '/provocare_/termeni-si-conditii': 'written in Romanian only',
+  '/achizitii/metodologie': ROMANIAN_ONLY,
+  '/research/employees-data': ROMANIAN_ONLY,
+  '/provocare_/termeni-si-conditii': ROMANIAN_ONLY,
   '/entity-analytics': 'gives its place to /public-institutions (owner, 25 November 2026)',
-  '/studii/$slug/': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/demografie': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/editii': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/metodologie': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/play': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/sinteza': 'the study is in Romanian: study-head.test.ts',
+  '/studii/$slug/': ROMANIAN_STUDY,
+  '/studii/$slug/demografie': ROMANIAN_STUDY,
+  '/studii/$slug/editii': ROMANIAN_STUDY,
+  '/studii/$slug/metodologie': ROMANIAN_STUDY,
+  '/studii/$slug/play': ROMANIAN_STUDY,
+  '/studii/$slug/sinteza': ROMANIAN_STUDY,
 }
 
 /** A record without a breadcrumb. */
 const NO_CRUMBS: Readonly<Record<string, string>> = {
   '/maps/public/$mapId': 'no page above it is in search',
   '/$lang/learning/$pathId/': 'the hub above it is kept out of search',
+}
+
+/** Kept out of search and still naming an address, its own: any other such page names none. */
+const NAMES_ITSELF: Readonly<Record<string, string>> = {
+  '/cookies': 'the way back in its address is no page of its own',
+  '/entities/group/': 'its draft is in the address (owner, 5 December 2026)',
+  '/entities/group/$cuis': 'one address per group (owner, 5 December 2026)',
+  '/justice/cases/$code/$': 'GSC-001 T21',
 }
 
 /** The page another page names as its canonical. */
@@ -393,8 +511,8 @@ type Sample = {
   /** In Romanian. */
   readonly crumbs?: string
 }
-const parliament = (id: string, facts: Record<string, unknown>) => ({ loader: `/parlament/${id}`, data: { status: 'found', siteUrl: SITE, facts } })
-const CITY_HALL = { entityPageBootstrap: { loaderPayload: { requestSiteUrl: SITE, entitySeoSnapshot: { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ', filterContext: { year: 2025, currency: 'RON' } } } } }
+const parliament = (id: string, facts: Record<string, unknown>) => ({ loader: `/parlament/${id}`, data: { status: 'found', facts } })
+const CITY_HALL = { entityPageBootstrap: { loaderPayload: { entitySeoSnapshot: { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ', filterContext: { year: 2025, currency: 'RON' } } } } }
 const LESSON = { title: { ro: 'Ce este bugetul local?', en: 'What Is the Local Budget?' }, description: { ro: 'Despre buget.', en: 'About the budget.' } }
 const ELECTION = { key: 'ro:local:2024', family: 'local', year: 2024, occurrences: [{ occurrenceKey: 'x', ballotDate: '2024-06-09', kind: 'general' }] }
 const SEO_LAW = {
@@ -410,7 +528,7 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/$lang/learning/$pathId/': { href: '/ro/learning/budget-basics' },
   '/$lang/learning/$pathId/$moduleId/$lessonId': {
     href: '/ro/learning/local-budgets-guide/revenue-sources/types-of-revenue',
-    data: (lang: string) => ({ siteUrl: SITE, facts: { kind: 'lesson', lang, title: 'Tipuri de venituri', moduleTitle: 'Surse', pathTitle: 'Ghid', homePathTitle: 'Ghid', description: 'x', home: { pathId: 'local-budgets-guide', moduleId: 'revenue-sources', lessonId: 'types-of-revenue' }, languages: ['ro', 'en'] } }),
+    data: (lang: string) => ({ facts: { kind: 'lesson', lang, title: 'Tipuri de venituri', moduleTitle: 'Surse', pathTitle: 'Ghid', homePathTitle: 'Ghid', description: 'x', home: { pathId: 'local-budgets-guide', moduleId: 'revenue-sources', lessonId: 'types-of-revenue' }, languages: ['ro', 'en'] } }),
     crumbs: 'Ghid > Tipuri de venituri',
   },
   '/achizitii/achizitii-directe/$id': { href: '/achizitii/achizitii-directe/1' },
@@ -430,18 +548,18 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
     href: '/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975',
     data: {
       contestKey: 'ro:local:2024:2024-06-09:mayor:uat:54975',
-      contest: { office: 'mayor', eventKey: 'ro:local:2024', jurisdiction: { placeType: 'uat', placeKey: 'uat:54975', name: 'Cluj-Napoca', countyName: 'Cluj' } },
+      contest: { office: 'mayor', eventKey: 'ro:local:2024', jurisdiction: { placeType: 'uat', placeKey: 'uat:54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ' } },
       event: ELECTION,
     },
-    crumbs: 'Acasă > Alegeri > Alegeri locale 2024 > Cluj-Napoca (Cluj) · Primar',
+    crumbs: 'Acasă > Alegeri > Alegeri locale 2024 > Municipiul Cluj-Napoca · Primar',
   },
-  '/alegeri/loc/$siruta': { href: '/alegeri/loc/54975', data: { siruta: '54975', origin: SITE, identity: { name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', shape: 'uat' } }, crumbs: 'Acasă > Alegeri > Municipiul Cluj-Napoca' },
+  '/alegeri/loc/$siruta': { href: '/alegeri/loc/54975', data: { siruta: '54975', identity: { name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', shape: 'uat' } }, crumbs: 'Acasă > Alegeri > Municipiul Cluj-Napoca' },
   '/alerts/$alertId/': { href: '/alerts/1' },
   '/certificates/$id': { href: '/certificates/1' },
   '/charts/$chartId/': { href: '/charts/1' },
   '/classifications/economic/$code': { href: '/classifications/economic/10.01', crumbs: 'Toate clasificările > 10 - Cheltuieli de personal > 10.01 - Cheltuieli salariale in bani' },
   '/classifications/functional/$code': { href: '/classifications/functional/65.02', crumbs: 'Toate clasificările > 65 - Învățământ > 65.02 - Servicii publice descentralizate' },
-  '/companies/$cui': { href: '/companies/1590082', data: { cui: '1590082', siteUrl: SITE, seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } }, crumbs: 'Acasă > Firme > Exemplu SA' },
+  '/companies/$cui': { href: '/companies/1590082', data: { cui: '1590082', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } }, crumbs: 'Acasă > Firme > Exemplu SA' },
   '/development/$': { href: '/development/x' },
   '/entities/$cui': {
     href: '/entities/4305857',
@@ -451,12 +569,12 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/entities/group/$cuis': { href: '/entities/group/4267117-4305857' },
   '/ins/seturi/$cod': {
     href: '/ins/seturi/POP107D',
-    data: { siteUrl: SITE, scopeKey: 'x', failed: false, tier0: { dataset: { code: 'POP107D', name_ro: 'Populația după domiciliu', name_en: 'Population by domicile', definition_ro: 'Persoanele cu domiciliul în țară.' } } },
+    data: { scopeKey: 'x', failed: false, tier0: { dataset: { code: 'POP107D', name_ro: 'Populația după domiciliu', name_en: 'Population by domicile', definition_ro: 'Persoanele cu domiciliul în țară.' } } },
     crumbs: 'Statistici INS > Seturi de date INS > Populația după domiciliu',
   },
   '/ins/teritorii/$siruta': {
     href: '/ins/teritorii/54975',
-    data: { siteUrl: SITE, failed: false, hub: { identity: { siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'Cluj' } } },
+    data: { failed: false, hub: { identity: { siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'Cluj' } } },
     crumbs: 'Statistici INS > Cluj-Napoca',
   },
   '/intreprinderi-publice/$cui': { href: '/intreprinderi-publice/1590082' },
@@ -466,12 +584,12 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/justice/cases/$code/$': { href: '/justice/cases/JudecatoriaBUFTEA/1/94/2024' },
   '/justice/courts/$code': { href: '/justice/courts/JudecatoriaBUFTEA', crumbs: 'Justiție > Judecătoria Buftea' },
   '/justitie/$': { href: '/justitie/x' },
-  '/legislation/acts/$actId': { href: '/legislation/acts/105735', data: { act: {}, siteUrl: SITE, seo: SEO_LAW }, crumbs: 'Acasă > Legislație > Decizia nr. 12/2020' },
+  '/legislation/acts/$actId': { href: '/legislation/acts/105735', data: { act: {}, seo: SEO_LAW }, crumbs: 'Acasă > Legislație > Decizia nr. 12/2020' },
   '/legislation/acts/$actId_/text': { href: '/legislation/acts/105735/text' },
   '/maps/datasets/$datasetId': { href: '/maps/datasets/1' },
   '/maps/datasets/public/$publicId': { href: '/maps/datasets/public/1' },
   '/maps/editor/$mapId': { href: '/maps/editor/1' },
-  '/maps/public/$mapId': { href: '/maps/public/73dyMJXG1FLg', data: { requestSiteUrl: SITE, head: { title: 'Harta mea', description: 'O hartă.' } } },
+  '/maps/public/$mapId': { href: '/maps/public/73dyMJXG1FLg', data: { head: { title: 'Harta mea', description: 'O hartă.' } } },
   '/ngos/$cui': { href: '/ngos/30339344', data: { organization: FUNKY, statementsRead: { status: 'failed' } }, crumbs: 'ONG-uri > Funky Citizens' },
   '/ngos/registry/$number': { href: '/ngos/registry/1471-A-2012', data: { read: { status: 'resolved', organization: { ...FUNKY, cui: null } } }, crumbs: 'ONG-uri > Funky Citizens' },
   '/ong_/$': { href: '/ong/x' },
@@ -529,15 +647,15 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/procurement/categories/$code': { href: '/procurement/categories/45' },
   '/procurement/contract-awards/$id': {
     href: '/procurement/contract-awards/elicitatie_api_pub%3Aca%3A1%3A2',
-    data: { read: { kind: 'found', award: { title: 'Un drum', buyer: { kind: 'company', authority: true, name: 'Comuna Exemplu', code: '4305857' } } } },
+    data: { read: { kind: 'found', award: { title: 'Un drum', buyer: { kind: 'company', authority: true, name: 'COMUNA EXEMPLU', code: '4305857' } } } },
     crumbs: 'Achiziții publice > Comuna Exemplu > Un drum',
   },
   '/procurement/contract-awards/winners/$cui': { href: '/procurement/contract-awards/winners/1590082' },
   '/procurement/contracts/$id': { href: '/procurement/contracts/1' },
-  '/procurement/direct-acquisitions/$id': { href: '/procurement/direct-acquisitions/137738531', data: { purchase: { title: 'Flori', authority: { name: 'Comuna Exemplu' } } }, crumbs: 'Achiziții publice > Flori' },
-  '/procurement/institutions/$cui': { href: '/procurement/institutions/4305857', data: { siteUrl: SITE, profile: { identity: { name: 'Comuna Exemplu' }, awards: { count: null }, directYears: [], awardYears: [] } }, crumbs: 'Achiziții publice > Comuna Exemplu' },
+  '/procurement/direct-acquisitions/$id': { href: '/procurement/direct-acquisitions/137738531', data: { purchase: { title: 'Flori', authority: { name: 'Comuna Exemplu' }, supplier: {}, withheldText: {} } }, ...(PURCHASE_RECORDS_IN_SEARCH ? { crumbs: 'Achiziții publice > Flori' } : {}) },
+  '/procurement/institutions/$cui': { href: '/procurement/institutions/4305857', data: { profile: { identity: { name: 'Comuna Exemplu' }, awards: { count: null }, directYears: [], awardYears: [] } }, crumbs: 'Achiziții publice > Comuna Exemplu' },
   '/procurement/procedures/$id': { href: '/procurement/procedures/1' },
-  '/procurement/suppliers/$cui': { href: '/procurement/suppliers/1590082', data: { siteUrl: SITE, awarded: true, profile: { name: 'Exemplu SA', directYears: [], years: [] } }, crumbs: 'Achiziții publice > Exemplu SA' },
+  '/procurement/suppliers/$cui': { href: '/procurement/suppliers/1590082', data: { awarded: true, profile: { name: 'Exemplu SA', directYears: [], years: [] } }, crumbs: 'Achiziții publice > Exemplu SA' },
   '/public-enterprises/$cui': { href: '/public-enterprises/1590082', data: { cui: '1590082', complete: true, seo: { cui: '1590082', name: 'Exemplu SA', authority: null, authoritySource: null, historical: false } }, crumbs: 'Întreprinderi publice > Exemplu SA' },
   '/public-enterprises/authorities/$cui': { href: '/public-enterprises/authorities/4305857', data: { seo: { cui: '4305857', name: 'Primăria Exemplu', listed: 1, announcedOnly: 0, year: 2025 } }, crumbs: 'Întreprinderi publice > Primăria Exemplu' },
   '/share/$code': { href: '/share/x' },
@@ -556,15 +674,31 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
 /** The routes that answer a page: not a layout above others, not a file or a feed. */
 const PAGES = ROUTES.filter((route) => {
   const children = Object.values((route.children ?? {}) as Record<string, AnyRoute>)
-  return route.path !== undefined && !children.some((child) => child.path === '/') && !(route.options.server && !route.options.head)
+  return route.path !== undefined && !(route.id as string).endsWith('/_lists') && !children.some((child) => child.path === '/') && !(route.options.server && !route.options.head)
 }).map((route) => {
   const id = route.id as string
   const fullPath = (route.fullPath as string).replace(/(.)\/$/u, '$1')
   // A pathless layout (`/parlament/_lists`) is no part of an address.
   return { id: id.replace('/_lists', ''), sample: SAMPLES[id.replace('/_lists', '')] ?? (fullPath.includes('$') ? undefined : { href: fullPath }) }
 })
-/** The routes of the pages a search engine may keep: what a breadcrumb may name. */
-const inSearch = new Set<string>()
+const CONFIGURED = 'https://configured.example'
+/** Every address a head writes. The 2027 proposal is in search on the site's own host only: elsewhere it names its address alone. */
+const addressesOf = (id: string, { canonical, pair, markdown, crumbs }: Awaited<ReturnType<typeof serverAnswer>>) =>
+  JSON.stringify(id === '/national-budget/2027/proiect' ? { canonical } : { canonical, pair, markdown, crumbs })
+const routeAt = (pathname: string) => routerFor('/').getMatchedRoutes(pathname).foundRoute?.id.replace('/_lists', '')
+/** An address in each list of the sitemap the API fills. */
+const LISTED: Readonly<Record<string, string>> = {
+  entities: '4305857',
+  'procurement-institutions': '4305857',
+  'public-enterprises': '1590082',
+  'public-enterprise-authorities': '4305857',
+  courts: 'JudecatoriaBUFTEA',
+  'ins-datasets': 'POP107D',
+  'ins-territories': '54975',
+  elections: 'ro:local:2024',
+  'election-places': '54975',
+  companies: '1590082',
+}
 /** Each page a breadcrumb named, and the page that named it. */
 const above: { readonly of: string; readonly item: string; readonly locale: 'ro' | 'en' }[] = []
 
@@ -572,7 +706,16 @@ describe('every route of the site', () => {
   it('has an address to be read at', () => {
     expect(PAGES.filter(({ sample }) => !sample).map(({ id }) => id)).toEqual([])
     const ids = new Set(PAGES.map(({ id }) => id))
-    for (const list of [SAMPLES, NOT_SERVED, NO_PAIR, NO_CRUMBS, CANONICAL]) expect(Object.keys(list).filter((id) => !ids.has(id))).toEqual([])
+    for (const list of [SAMPLES, NOT_SERVED, NO_PAIR, NO_CRUMBS, NAMES_ITSELF, CANONICAL, REDIRECTS]) expect(Object.keys(list).filter((id) => !ids.has(id))).toEqual([])
+    expect(IN_SEARCH.filter((id) => !ids.has(id))).toEqual([])
+  })
+
+  it('keeps in search every page the sitemap lists', () => {
+    const sections = [...readFileSync('public/sitemap-sections.xml', 'utf8').matchAll(/<loc>([^<]*)<\/loc>/gu)].map(([, loc]) => new URL(loc!).pathname)
+    expect(sections.length).toBeGreaterThan(30)
+    expect(Object.keys(LISTED)).toEqual([...knownSitemapTypes()])
+    const records = Object.entries(LISTED).map(([type, key]) => sitemapPathOf(type, key) ?? type)
+    for (const path of [...sections, ...records]) expect(IN_SEARCH, path).toContain(routeAt(path))
   })
 
   it.each(PAGES.filter(({ sample }) => sample))('$id', async ({ id, sample }) => {
@@ -585,17 +728,32 @@ describe('every route of the site', () => {
         expect(page.status, NOT_SERVED[id]).toBe(import.meta.env.DEV && id === '/test-error' ? 200 : 404)
         continue
       }
-      if (page.location !== undefined) return
+      if (id in REDIRECTS || page.location !== undefined) {
+        const to = new URL(page.location ?? address, SITE)
+        expect({ leads: page.location !== undefined, to: routeAt(to.pathname), english: to.searchParams.get('lang') === 'en' }, `${address}: a redirect stands in REDIRECTS`).toEqual({
+          leads: true,
+          to: REDIRECTS[id],
+          // A new chart drops the language of its address (GSC-001 T18).
+          english: locale === 'en' && id !== '/charts/new',
+        })
+        continue
+      }
       expect(page.status, address).toBe(200)
-      if (page.robots?.some((robots) => robots.includes('noindex'))) {
-        expect(page.crumbs, `${address} is kept out of search: no breadcrumb`).toEqual([])
+      // One address for every head, wherever the request came in: the configured one.
+      site.env.VITE_SITE_URL = CONFIGURED
+      expect(addressesOf(id, await serverAnswer(address)), address).toBe(addressesOf(id, page).split(SITE).join(CONFIGURED))
+      delete site.env.VITE_SITE_URL
+      const kept = IN_SEARCH.includes(id) && !(locale === 'en' && NO_PAIR[id] === ROMANIAN_STUDY)
+      expect(page.robots, `${address}: a page in search stands in IN_SEARCH, in both languages`).toEqual([kept ? 'index,follow' : expect.stringMatching(/^noindex/u)])
+      if (!kept) {
+        expect({ crumbs: page.crumbs, pair: page.pair, markdown: page.markdown }, `${address} is kept out of search: no breadcrumb, no other address`).toEqual({ crumbs: [], pair: [], markdown: [] })
+        expect(page.canonical, address).toHaveLength(id in NAMES_ITSELF ? 1 : 0)
         if (locale === 'ro') expect(crumbs, `${address} is kept out of search`).toBeUndefined()
         continue
       }
-      inSearch.add(id)
       const path = CANONICAL[id] ?? href
       const inRomanian = path === '/' ? SITE : `${SITE}${path}`
-      const inEnglish = NO_PAIR[id] === 'written in Romanian only' ? inRomanian : `${SITE}${english(path)}`
+      const inEnglish = NO_PAIR[id] === ROMANIAN_ONLY ? inRomanian : `${SITE}${english(path)}`
       expect(page.title, address).toHaveLength(1)
       expect(page.title![0], address).not.toBe('Transparenta.eu')
       expect(page.description, address).toHaveLength(1)
@@ -608,6 +766,8 @@ describe('every route of the site', () => {
       expect(page.markdown, address).toEqual(id in MARKDOWN_RENDERERS ? [markdown] : [])
 
       const record = id.replace('/$lang', '').includes('$')
+      // A section's words are its own: whole sentences, never cut. A record's may be its source's.
+      if (!record) expect(page.description![0], address).toMatch(/[.?]$/u)
       if (!record || id in NO_CRUMBS) {
         expect(page.crumbs, NO_CRUMBS[id] ?? address).toEqual([])
         continue
@@ -625,8 +785,7 @@ describe('every route of the site', () => {
     for (const { of, item, locale } of above) {
       const url = new URL(item)
       expect(url.origin, of).toBe(SITE)
-      const { foundRoute } = routerFor('/').getMatchedRoutes(url.pathname)
-      expect(inSearch, `${of} names ${item}`).toContain(foundRoute?.id.replace('/_lists', ''))
+      expect(IN_SEARCH, `${of} names ${item}`).toContain(routeAt(url.pathname))
       expect(locale === 'en' ? url.searchParams.get('lang') === 'en' || url.pathname.startsWith('/en/') : url.search === '', item).toBe(true)
     }
   })

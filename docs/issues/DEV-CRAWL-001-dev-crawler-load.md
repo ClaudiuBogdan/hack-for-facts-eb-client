@@ -29,7 +29,8 @@ fetch handler, so it sees every request, `public/` files included:
     500. Not covered: the 400 Node's HTTP parser writes straight to the socket for a malformed request, and
     HTTP/2, which this server does not speak.
 - `REQUEST_UA_LOG="true"`: one JSON stdout line per request the app's handler answers (method, path, status, ms,
-  user agent). Node's own 417 and 400 are not logged. There is no
+  user agent, and since 24 December 2026 `md: true` on an answer whose own type is Markdown). Node's own 417 and 400
+  are not logged. There is no
   IP, query string or cookies. Paths are read decoded, as the router reads them. `/unsubscribe/…` and
   `/share/…` paths, and any segment that could be a token (20+ characters with a digit, or 40+), are redacted.
   The status is the app's response status; a stream that fails after the headers are sent is not reflected.

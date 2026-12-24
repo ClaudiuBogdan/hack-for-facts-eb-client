@@ -1,4 +1,3 @@
-import { createIsomorphicFn } from '@tanstack/react-start'
 import { getAllEconomicClassifications, getAllFunctionalClassifications } from '@/lib/api/labels'
 import type { ClassificationEntry, ClassificationNode, ClassificationType, FlatClassification } from '@/types/classification-explorer'
 import { buildClassificationTree, classificationHierarchy, getAllClassifications, mergeClassifications } from './classification-explorer-utils'
@@ -15,7 +14,7 @@ import { createKeptSideRead } from './ssr/kept-side-read'
 type ApiList = readonly Pick<FlatClassification, 'code' | 'name'>[]
 
 export type ClassificationCodePage =
-  | { readonly status: 'found'; readonly hierarchy: ServedClassificationCode; readonly description: string | null | undefined }
+  | { readonly status: 'found'; readonly hierarchy: ServedClassificationCode }
   /** Neither list holds the code. */
   | { readonly status: 'missing' }
   /** The site's own list does not hold the code and the API's was not read: the browser asks again. */
@@ -46,25 +45,7 @@ async function readTree(type: ClassificationType, locale: SeoLocale) {
 
 const entry = ({ code, name }: ClassificationEntry): ClassificationEntry => ({ code, name })
 
-/**
- * The page's own text on a code, from the site's public files (`.output/public` of a built server, `public` of a
- * checkout). Null for a code without one, said only where the texts are there to look through: `undefined` leaves the
- * question to the browser, which asks for the file.
- */
-const readDescription = createIsomorphicFn()
-  .client(async (_type: ClassificationType, _code: string, _locale: SeoLocale): Promise<string | null | undefined> => undefined)
-  .server(async (type: ClassificationType, code: string, locale: SeoLocale): Promise<string | null | undefined> => {
-    const [{ readFile, stat }, { resolve }] = await Promise.all([import('node:fs/promises'), import('node:path')])
-    const texts = (root: string) => resolve(root, 'assets/text')
-    for (const root of ['.output/public', 'public']) {
-      const text = await readFile(resolve(texts(root), locale, type, `${code}.md`), 'utf8').catch(() => undefined)
-      if (text !== undefined) return text
-      if (await stat(texts(root)).catch(() => undefined)) return null
-    }
-    return undefined
-  })
-
-/** One code's page. The code comes from the address: a file is read only for a code a list holds. */
+/** One code's page, by the number in the address. */
 export async function readClassificationCodePage(type: ClassificationType, rawCode: string, locale: SeoLocale): Promise<ClassificationCodePage> {
   const code = normalizeClassificationCode(rawCode)
   if (!/^\d+(\.\d+)*$/u.test(code)) return { status: 'missing' }
@@ -79,7 +60,6 @@ export async function readClassificationCodePage(type: ClassificationType, rawCo
       children: place.children.map(entry),
       siblings: place.siblings.map(entry),
     },
-    description: await readDescription(type, code, locale),
   }
 }
 

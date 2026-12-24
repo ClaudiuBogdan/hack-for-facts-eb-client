@@ -24,6 +24,9 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 - Company Markdown links published rows to the same award and direct-acquisition records as WebMCP. The list supplies no official per-row URL. The public detail page provides the SEAP evidence when available. Keep all withheld and closed-profile guards.
 - The procurement and MCP guides use the response language as canonical. The footer links the MCP guide. The public guides show a real parliamentary bill and associated vote. Existing HTML already includes those links.
 - The fixed INS pilot covers POP107D, POP105A, FOM106G, SOM103B and LOC101B. Only complete, unfiltered, translated views get Dataset markup. Every set has reciprocal links and a breadcrumb since 24 December 2026, so the pilot compares the markup alone. INS created the source data. Transparenta.eu independently presents it. Keep the existing source update date when available and omit unsupported licenses. Compare search impressions and indexed share with unmodified matrices 28 days after recrawl. Keep the court pilot, Parliament list controls, filtered pages and historical budget indexing policy unchanged.
+- On buyer, supplier, company and direct-purchase pages, links between profiles keep `lang=en` and any year the link already selected. Links to direct purchases and redirects from legacy purchase URLs carry only the language. Romanian links omit `lang`. Shared components receive the language from the page’s `useLinkLanguage` hook.
+- The page of a direct purchase is out of search for now (`PURCHASE_RECORDS_IN_SEARCH`, PROC-007).
+- The rule for a direct-purchase page that is open to search: `isPurchaseInSearch` decides, page by page, for the head and the header alike. An open page goes through `buildRouteHead` as every page does: each language names itself as canonical and lists the Romanian, English and default URLs with `hreflang`. Every other one, a late or partial read included, is `noindex` and names no address. The English template keeps original SEAP text. Never add supplier names to metadata (D6).
 
 ## Decisions every domain inherits (owner, 2026-11-28)
 
@@ -59,7 +62,7 @@ Use the [server runbook](https://github.com/ClaudiuBogdan/hack-for-facts-eb-serv
 
 ```ts
 buildRouteHead({
-  siteUrl,                 // the request origin carried in loader data, the same on server and client
+  siteUrl,                 // match.context.siteUrl, the same on server and client
   path: '/entities/4267117',
   locale,                  // match.context.locale
   title, description,      // Lingui, request language; the description is clamped at 160
@@ -72,7 +75,7 @@ buildRouteHead({
 
 - **`siteUrl`:** never pass `getSiteUrl()` alone. Its fallback differs between server and
   browser when `VITE_SITE_URL` is unset, and the browser's head re-run then adds a second
-  canonical. Pass the request origin from loader data.
+  canonical. Pass `match.context.siteUrl`, which the root resolves once for every head.
 - **Missing match:** return `{}` from `head` when there is no loader data. The server renders
   only the root head for a not-found match, so the browser must not add one.
 - **Variants:** `isEntityPageStateVariant(search, Object.keys(schema.shape))` counts only the
@@ -173,8 +176,8 @@ buildRouteHead({
   - The readers use the page's settled data or report its current status. Tools register after hydration on
     their own pages. Integration tests exercise the analytics tools with the existing records fixture and
     a synthetic `AUTH_REQUIRED` response for page two. Unit fixtures cover withheld suppliers, excluded
-    purchase amounts and framework ceilings. See the [agent guide](../public/api-guide.md#procurement)
-    for example tasks.
+    purchase amounts and framework ceilings. The [agent guide](../public/api-guide.md#procurement)
+    says what the amounts mean.
 - **Origin trial:** the token is supplied through the runtime config var
   `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
   nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's
@@ -183,7 +186,13 @@ buildRouteHead({
 ### Discovery files
 
 - **`public/llms.txt`** follows the llmstxt.org shape: H1, summary blockquote, notes, then an H2
-  per domain with `[name](url): notes`. A domain adds its line when it gains markdown or tools.
+  per domain with `[name](url): notes`. A domain adds its line when it gains markdown or a parameters file.
+  Its readers fetch addresses, so an entry says what the server's answer holds and what only a browser
+  loads; browser tools get one sentence there and the last section of `public/api-guide.md`.
+- **`src/server/agent/discovery-files.test.ts`** checks what can go stale: every address the files name is
+  served by a file, a handler or a route; the skills index carries the digest of each skill (after an edit,
+  put `sha256sum` of the file in the index); the browser tools listed are the ones the pages register; the
+  MCP server card holds only the fields its schema has.
 - **`public/robots.txt`** is pinned by hash in `crawl-guard.test.ts`, so a change is always
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
@@ -356,7 +365,7 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   - Public money by year, with PNRR commitments apart: they are obligations, never summed with
     payments.
   - The full CAEN list and the sources.
-  - A markdown-only extra (owner's Q1): who pays the company, read by `prepare`
+  - A markdown-only extra (owner's Q1): who buys from the company, read by `prepare`
     (`company-markdown-extras.ts`). The read has its own cap of one in flight per pod and a 4 s
     deadline. Its slot is freed when the read settles, or at 15 s, when the read is aborted,
     whether it settles or not. There is no retry. A miss says the payers "could not be read just

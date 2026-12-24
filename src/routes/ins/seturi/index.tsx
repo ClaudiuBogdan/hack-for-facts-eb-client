@@ -5,7 +5,6 @@ import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createLogger } from '@/lib/logger'
 import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { parseStatisticsDatasetExplorerSearch } from '@/schemas/statistics-search'
 import type { StatisticsDatasetPage } from '@/schemas/statistics'
 
@@ -16,8 +15,6 @@ export type StatisticsDatasetExplorerLoaderData = {
   readonly page?: StatisticsDatasetPage
   /** The catalog page the read was for: a seed is used only under the same key. */
   readonly pageKey: string
-  /** The request's origin, for the canonical: the same on the server and in the browser. */
-  readonly siteUrl?: string
 }
 
 /**
@@ -42,29 +39,28 @@ export const Route = createFileRoute('/ins/seturi/')({
     ])
     void context.queryClient.prefetchQuery(statisticsContextTreeQueryOptions()).catch(() => undefined)
     const pageKey = explorerPageKey(deps)
-    const siteUrl = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
     if (!shouldBlockLoaderForSsr()) {
       void context.queryClient.prefetchQuery(datasetExplorerQueryOptions(deps)).catch(() => undefined)
-      return { pageKey, siteUrl }
+      return { pageKey }
     }
     // Fetched directly, not through the query client: the SSR integration
     // dehydrates every query the server created, a failed one included, so a
     // read that failed here would reach the browser as that query's error
     // rather than as a page whose own query reads again.
     try {
-      return { page: await fetchDatasetPage(deps, {}, insLoaderSignal(abortController.signal)), pageKey, siteUrl }
+      return { page: await fetchDatasetPage(deps, {}, insLoaderSignal(abortController.signal)), pageKey }
     } catch (error) {
       if (isAbortError(error)) throw error
       if (!isGraphQLTimeout(error)) logger.error('Dataset catalog loader failed', { search: deps, error })
       // The page's own query reads again and draws its retry.
-      return { pageKey, siteUrl }
+      return { pageKey }
     }
   },
   // The whole catalog's first page is indexed under its own address, in the request's language; a search, a filter
   // or a later page is crawled, not indexed, and names no canonical (GSC-001 T2).
-  head: ({ loaderData, match }) =>
+  head: ({ match }) =>
     buildRouteHead({
-      siteUrl: loaderData?.siteUrl ?? match.context.siteUrl ?? getSiteUrl(),
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: '/ins/seturi',
       locale: match.context.locale,
       indexable: Object.values(parseStatisticsDatasetExplorerSearch(match.search)).every((value) => value === undefined),

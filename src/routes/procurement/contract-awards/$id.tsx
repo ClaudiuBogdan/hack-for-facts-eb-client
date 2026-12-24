@@ -3,13 +3,14 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
-import { buildRouteHead } from '@/lib/page-head'
+import { buildRouteHead, describeTitled } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementContractAwardInitialData } from '@/features/procurement/components/contract-award/procurement-contract-award-page'
 import type { ContractAwardRead } from '@/features/procurement/api/procurement-contract-award-api'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { procurementContractAwardKeys } from '@/features/procurement/lib/contract-award-keys'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { authorityNameOf } from '@/features/procurement/lib/contract-award-identity'
 import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 
@@ -30,6 +31,9 @@ import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/proc
  */
 // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
 const NO_STORE = { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }
+
+/** The buyer as its own page writes it: the register spells names in capitals. */
+const readerCase = (name: string) => (name === name.toLocaleUpperCase('ro-RO') ? formatEntityDisplayName(name, 'ro') : name)
 
 export const Route = createFileRoute('/procurement/contract-awards/$id')({
   ssr: true,
@@ -61,9 +65,11 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
     const buyer = award?.buyer
     const title = buildContractAwardDocumentTitle(translator, { title: award?.title, authorityName: authority })
     const description = award?.title
-      ? authority
-        ? translator._(msg`${award.title}: contractul atribuit de ${authority}, din SEAP — cui, cu cât și când.`)
-        : translator._(msg`${award.title}: un contract atribuit, din SEAP — cui, cu cât și când.`)
+      ? describeTitled(
+          award.title,
+          (what) => (authority ? translator._(msg`${what}: contractul atribuit de ${authority}, din SEAP — cui, cu cât și când.`) : translator._(msg`${what}: un contract atribuit, din SEAP — cui, cu cât și când.`)),
+          (what) => (authority ? translator._(msg`${what}: contractul atribuit de ${authority}, din SEAP.`) : translator._(msg`${what}: un contract atribuit, din SEAP.`)),
+        )
       : translator._(msg`Un contract de achiziție publică atribuit, din SEAP: ce s-a atribuit, cui, cu cât și când.`)
     return buildRouteHead({
       siteUrl: match.context.siteUrl ?? getSiteUrl(),
@@ -76,7 +82,7 @@ export const Route = createFileRoute('/procurement/contract-awards/$id')({
       breadcrumb: {
         above: [
           { name: translator._(msg`Achiziții publice`), path: '/procurement' },
-          ...(authority && buyer?.kind === 'company' && buyer.code ? [{ name: authority, path: `/procurement/institutions/${buyer.code}` }] : []),
+          ...(authority && buyer?.kind === 'company' && buyer.code ? [{ name: readerCase(authority), path: `/procurement/institutions/${buyer.code}` }] : []),
         ],
         name: award?.title ?? translator._(msg`Contract atribuit`),
       },

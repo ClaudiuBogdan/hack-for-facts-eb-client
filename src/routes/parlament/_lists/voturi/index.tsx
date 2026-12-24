@@ -16,8 +16,8 @@ export const Route = createFileRoute('/parlament/_lists/voturi/')({
   // not indexed (owner, 7 Dec 2026, gsc-duplicates-20261207).
   loaderDeps: ({ search }) => ({ firstPage: isPageOne(search) }),
   loader: ({ context, deps }) => loadParliamentList('voturi', context.queryClient, deps.firstPage),
-  head: ({ loaderData, match }) =>
-    buildParliamentListHead({ page: 'voturi', siteUrl: loaderData?.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),
+  head: ({ match }) =>
+    buildParliamentListHead({ page: 'voturi', siteUrl: match.context.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),
   headers: ({ loaderData }) => parliamentListHeaders(loaderData?.complete),
 })
 

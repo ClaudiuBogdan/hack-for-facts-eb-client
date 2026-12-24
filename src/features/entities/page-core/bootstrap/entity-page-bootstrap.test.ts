@@ -93,7 +93,6 @@ describe('entity-page-bootstrap', () => {
         queryClient,
         executionContext,
         exactQueryInputs,
-        requestSiteUrl: 'https://transparenta.test',
         blockingQueryIds: ['entityDetails', 'entityExecutionLineItems'],
       },
       harness.dependencies,
@@ -130,7 +129,6 @@ describe('entity-page-bootstrap', () => {
       },
       ssrEntityDetailsParams: exactQueryInputs.entityDetails,
       ssrEntityExecutionLineItemsParams: exactQueryInputs.entityExecutionLineItems,
-      requestSiteUrl: 'https://transparenta.test',
     })
   })
 

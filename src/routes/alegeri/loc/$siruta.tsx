@@ -4,14 +4,12 @@ import { isSiruta } from '@/features/elections/place/lib/cui-map'
 import type { PlaceIdentity, PlaceTurnout } from '@/features/elections/place/lib/place'
 import { placeHead } from '@/features/elections/place/lib/place-head'
 import { electionsNoStoreHeaders } from '@/features/elections/lib/elections-head'
-import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
+import { markRecordUnread, type RecordUnread } from '@/lib/ssr/page-response'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 
 export interface ElectionsPlaceLoaderData extends RecordUnread {
   readonly siruta: string
-  /** The request's origin, the same on the server and in the browser, for the canonical (never two canonicals). */
-  readonly origin?: string
   /** Present on a server render whose read succeeded; the page's own queries read it otherwise. */
   readonly identity?: PlaceIdentity
   readonly turnouts?: Readonly<Record<string, PlaceTurnout | null>>
@@ -27,26 +25,24 @@ export const Route = createFileRoute('/alegeri/loc/$siruta')({
   loader: async ({ context, params, abortController }): Promise<ElectionsPlaceLoaderData> => {
     const { siruta } = params
     if (!isSiruta(siruta)) throw notFound()
-    const origin = await readRequestOrigin()
-    const base = { siruta, ...(origin ? { origin } : {}) }
     if (!shouldBlockLoaderForSsr()) {
       // Wait for identity on navigation so a historical SIRUTA has the same head as a current place.
       const hooks = await import('@/features/elections/place/hooks/use-place')
       const identity = await context.queryClient.ensureQueryData(hooks.placeIdentityQueryOptions(siruta)).catch(() => undefined)
       if (identity === null) throw notFound()
-      return { ...base, ...(identity ? { identity } : {}) }
+      return { siruta, ...(identity ? { identity } : {}) }
     }
     const { readPlaceForSsr } = await import('@/features/elections/place/api/place-api')
     const read = await readPlaceForSsr(siruta, abortController.signal)
     if (read.identity === null) throw notFound()
-    if (!read.identity) return { ...base, ...(await markRecordUnread()) }
-    return { ...base, identity: read.identity, ...(read.turnouts ? { turnouts: read.turnouts } : {}) }
+    if (!read.identity) return { siruta, ...(await markRecordUnread()) }
+    return { siruta, identity: read.identity, ...(read.turnouts ? { turnouts: read.turnouts } : {}) }
   },
   headers: electionsNoStoreHeaders,
   // In the request's own language. A 404 has no loader data, and its head names nothing.
   head: ({ params, loaderData, match }) => {
     if (!loaderData || loaderData.recordUnread) return {}
     const locale = match.context.locale === 'en' ? 'en' : 'ro'
-    return placeHead({ i18n: translatorFor(locale, match.pathname), locale, siteUrl: loaderData.origin ?? getSiteUrl(), siruta: params.siruta, place: loaderData.identity })
+    return placeHead({ i18n: translatorFor(locale, match.pathname), locale, siteUrl: match.context.siteUrl ?? getSiteUrl(), siruta: params.siruta, place: loaderData.identity })
   },
 })

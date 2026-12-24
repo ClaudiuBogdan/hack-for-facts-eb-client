@@ -35,7 +35,9 @@ function setup(draft: GroupDraft) {
 }
 
 const pasted = (...cuis: readonly string[]) => createDraft({ cuis })
-const CLUJ = { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' }
+/** As the list below gives it, and as a search pick may: another place, so the tests see which one a row takes. */
+const READ_PLACE = { isUat: false, locality: 'LOC', county: 'CLUJ' }
+const CLUJ = { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', place: { isUat: true, locality: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ' } }
 
 beforeEach(() => {
   graphqlQueryMock.mockReset()
@@ -52,13 +54,13 @@ describe('useDraftMembers', () => {
   it('names the codes, newest first, in one read the group page finds again', async () => {
     const { result, queryClient } = setup(pasted('4485391', '4305857'))
     expect(result.current.rows).toEqual([
-      { cui: '4485391', name: null, county: null, reading: true },
-      { cui: '4305857', name: null, county: null, reading: true },
+      { cui: '4485391', name: null, place: null, reading: true },
+      { cui: '4305857', name: null, place: null, reading: true },
     ])
     await waitFor(() => {
       expect(result.current.rows).toEqual([
-        { cui: '4485391', name: 'COMUNA FLORESTI', county: 'CLUJ', reading: false },
-        { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ', reading: false },
+        { cui: '4485391', name: 'COMUNA FLORESTI', place: READ_PLACE, reading: false },
+        { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', place: READ_PLACE, reading: false },
       ])
     })
     expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
@@ -79,8 +81,8 @@ describe('useDraftMembers', () => {
     rerender(addCodes(removeMember(draft, UNKNOWN), { cuis: ['4485243'], refused: [] }))
     expect(result.current.unknownCuis).toEqual([])
     expect(result.current.rows).toEqual([
-      { cui: '4485243', name: null, county: null, reading: true },
-      { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', county: 'CLUJ', reading: false },
+      { cui: '4485243', name: null, place: null, reading: true },
+      { cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', place: READ_PLACE, reading: false },
     ])
   })
 
@@ -111,6 +113,27 @@ describe('useDraftMembers', () => {
       expect(result.current.rows[0]?.name).toBe('COMUNA FLORESTI')
     })
     expect(result.current.retry).toBeNull()
+  })
+
+  it('keeps the place a pick came with, and takes the list’s when the pick had none', async () => {
+    const nowhere = { ...CLUJ, place: { isUat: true, locality: null, county: null } }
+    const { result, rerender } = setup(createDraft({ members: [CLUJ] }))
+    expect(result.current.rows[0]?.place).toEqual(CLUJ.place)
+    await waitFor(() => {
+      expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
+    })
+    await act(async () => undefined)
+    expect(result.current.rows[0]?.place).toEqual(CLUJ.place)
+
+    rerender(createDraft({ members: [nowhere] }))
+    expect(result.current.rows[0]?.place).toEqual(READ_PLACE)
+  })
+
+  it('shows the place of a pick, however little it says, until the list is read', () => {
+    answerWith(never)
+    const place = { isUat: true, locality: null, county: null }
+    const { result } = setup(createDraft({ members: [{ ...CLUJ, place }] }))
+    expect(result.current.rows[0]).toEqual({ ...CLUJ, place, reading: false })
   })
 
   it('still knows the name of a code taken out and put back', async () => {

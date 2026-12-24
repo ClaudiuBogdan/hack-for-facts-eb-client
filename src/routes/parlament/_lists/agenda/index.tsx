@@ -24,8 +24,8 @@ export const Route = createFileRoute('/parlament/_lists/agenda/')({
   // indexed (owner, 7 Dec 2026, gsc-duplicates-20261207).
   loaderDeps: ({ search }) => ({ firstPage: isPageOne(search as Record<string, unknown>) }),
   loader: ({ context, deps }) => loadParliamentList('agenda', context.queryClient, deps.firstPage),
-  head: ({ loaderData, match }) =>
-    buildParliamentListHead({ page: 'agenda', siteUrl: loaderData?.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),
+  head: ({ match }) =>
+    buildParliamentListHead({ page: 'agenda', siteUrl: match.context.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),
   headers: ({ loaderData }) => parliamentListHeaders(loaderData?.complete),
 })
 

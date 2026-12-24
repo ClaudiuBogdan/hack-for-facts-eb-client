@@ -5,15 +5,18 @@ import { describe, expect, it, vi } from 'vitest'
 const { translatorFor } = vi.hoisted(() => ({
   translatorFor: vi.fn((locale: string) => ({ _: (message: string) => (locale === 'en' ? `[en] ${message}` : message) })),
 }))
-vi.mock('@/lib/i18n', () => ({ translatorFor }))
+vi.mock('@/lib/i18n', async (importOriginal) => ({ ...(await importOriginal<object>()), translatorFor }))
 
 import type { CompanyProcurementRead } from '../lib/company-procurement-read'
 import { companyProfile, financialYear } from '../lib/company-profile.fixture'
 import { admittedQualification } from '../mocks/fixtures/qualification'
 import { buildCompanyProfileModel } from '../lib/company-profile-model'
-import { statusText } from '../lib/company-profile-text'
+import { awardsLede, recordsWindow, statusText } from '../lib/company-profile-text'
 import { buildCompanySeoSnapshot } from '../seo/company-seo-snapshot'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
+
+// Exercise the planned rollout even while the deployed switch remains off.
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({ PURCHASE_RECORDS_IN_SEARCH: true }))
 
 /**
  * `/companies/$cui` for agents (contract C8; companies-profile-plan §2): written from the loader's profile, no React
@@ -206,13 +209,35 @@ describe('the payers (markdown only, Q1)', () => {
     expect(markdown).toMatch(/PRIMARIA \\<X\\>/u)
   })
 
+  it.each([
+    ['direct_acquisition', 'Achiziție directă', '/procurement/direct-acquisitions/12345'],
+    ['contract', 'Obiectul înregistrării', '/procurement/contract-awards/12345'],
+  ] as const)('uses the public label for %s when individual pages can enter search', (grain, named, path) => {
+    const row = { id: '12345', grain, date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A' }, title: 'Obiectul înregistrării', valueRon: 1_000, framework: false }
+    const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
+    const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
+    const line = render({ payers: { status: 'ok', read, directWithheld: false } }).split('\n').find((text) => text.includes(path)) ?? ''
+    expect(line).toContain(`[${named}](${SITE}${path})`)
+    // The day, the buyer and the value stand as before.
+    expect(line).toMatch(/2025-03-01 \| PRIMARIA A \|/u)
+    if (grain === 'direct_acquisition') {
+      expect(line).not.toContain('Obiectul înregistrării')
+      const en = renderCompanyMarkdown({
+        loaderData: loaderData(), head: HEAD, locale: 'en', siteUrl: SITE, search: '', now: NOW,
+        extras: { payers: { status: 'ok', read, directWithheld: false } },
+      })
+      expect(en).not.toContain('Obiectul înregistrării')
+      expect(en).toContain(`[[en] Achiziție directă](${SITE}${path}?lang=en)`)
+    }
+  })
+
   it('escapes a pipe in a table cell once, so the row keeps its columns (GFM reads `\\\\|` as a break)', () => {
-    const row = { id: '12345', grain: 'direct_acquisition', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
+    const row = { id: '12345', grain: 'contract', date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
     const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
     const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
     const markdown = render({ payers: { status: 'ok', read, directWithheld: false } })
     const line = markdown.split('\n').find((text) => text.includes('etapa 2')) ?? ''
-    expect(line).toContain('](' + SITE + '/procurement/direct-acquisitions/12345)')
+    expect(line).toContain('](' + SITE + '/procurement/contract-awards/12345)')
     expect(line).toContain('Reparații \\| etapa 2')
     expect(line).toContain('PRIMARIA A \\| B')
     expect(markdown).not.toContain('\\\\|')
@@ -256,8 +281,75 @@ describe('the payers (markdown only, Q1)', () => {
   })
 
   it('says nothing about direct purchases when withheld', () => {
-    const payers = section(render({ payers: { status: 'ok', read: READ, directWithheld: true } }), 'Cine plătește')
+    const payers = section(render({ payers: { status: 'ok', read: READ, directWithheld: true } }), 'Cine cumpără')
     expect(payers).toContain('### Contracte')
     expect(payers).not.toMatch(/PRIMARIA|Achiziții directe|achiziții directe/u)
+  })
+})
+
+/**
+ * The page counts the firm's SEAP records twice: the totals under „Bani publici" (every year in the data) and the
+ * lists that name buyers (awards from the list's first day; the release's direct purchases). They are counted
+ * separately and need not agree, so each sentence names its own set and none says "none" where the other counts some.
+ */
+describe('two counts of the same records, never read against each other', () => {
+  const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
+  const awards = { count: 28, withValue: 27, dataAsOf: '2026-12-23T12:21:17.023808Z', floor: '2018-01-01', recent: [] }
+  const read = (patch: object) => ({ payers: { status: 'ok', read: { ...READ, ...patch } as unknown as CompanyProcurementRead, directWithheld: false } }) as const
+  const buyers = (extras: CompanyMarkdownExtras, data = loaderData()) => section(render(extras, data), 'Cine cumpără de la firmă (SEAP)')
+  const noDirect = { status: 'ready', value: { ...direct, stats: { ...direct?.stats, count: 0, firstMonth: null, lastMonth: null }, topAuthorities: [], recent: [] } }
+
+  it('names the years and the kind of record each total counts', () => {
+    const money = section(render(), 'Bani publici')
+    expect(money).toContain('- Contracte de achiziție publică, 2024: 514.500 lei (7 contracte)')
+    expect(money).toContain('- Achiziții directe, 2025: 3.400 lei (2 achiziții directe)')
+    const undated = { ...PROFILE.publicMoney!, byYear: [...PROFILE.publicMoney!.byYear, { year: 2007, flowType: 'procurement_contract', totalRon: 1, count: 1 }, { year: null, flowType: 'procurement_contract', totalRon: 0, count: 1 }] }
+    expect(section(render(undefined, loaderData({ ...PROFILE, publicMoney: undated })), 'Bani publici')).toContain('- Contracte de achiziție publică, 2007–2024 și fără an: 514.500 lei (7 contracte)')
+  })
+
+  it('says SEAP values are awards, and calls no buyer a payer', () => {
+    const markdown = render(read({}))
+    expect(section(markdown, 'Bani publici')).toContain('Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.')
+    expect(markdown).not.toMatch(/plătește|plătitori/iu)
+  })
+
+  it('says a list without records as a list, beside the total it does not cover', () => {
+    const said = buyers(read({ contracts: { status: 'ready', value: null } }))
+    expect(said).toContain('Lista contractelor atribuite nu are înregistrări publicate pentru acest CUI. Totalul de la „Bani publici” (7 contracte) e numărat separat și nu se adună cu lista.')
+    // No answer about the code and a count of zero read the same: the API does not say which it is.
+    expect(buyers(read({ contracts: { status: 'ready', value: { ...awards, count: 0, withValue: 0 } } }))).toBe(said)
+    expect(said).not.toContain('SEAP nu listează')
+  })
+
+  it('counts the listed awards in the page’s own words, from the list’s first year, beside the total', () => {
+    const said = buyers(read({ contracts: { status: 'ready', value: awards } }))
+    expect(awardsLede(awards)).toMatch(/^Din 2018, SEAP numește firma câștigătoare în 28 de contracte atribuite\. .*Date până la 23 .+ 2026\.$/u)
+    expect(said).toContain(`${awardsLede(awards)} Totalul de la „Bani publici” (7 contracte) e numărat separat și nu se adună cu lista.`)
+    expect(said).not.toContain('T12:21')
+  })
+
+  it('never counts zero direct purchases beside a total that counts some', () => {
+    const said = buyers(read({ directAcquisitions: noDirect }))
+    expect(said).toContain('Lista achizițiilor directe nu are înregistrări publicate pentru acest CUI. Totalul de la „Bani publici” (2 achiziții directe) e numărat separat și nu se adună cu lista.')
+    expect(said).not.toMatch(/\b0 achiziții/u)
+  })
+
+  it('says which of the direct purchases listed count in the sums, and their months, beside the total', () => {
+    const listed = (count: number, withValue: number | null) => buyers(read({ directAcquisitions: { status: 'ready', value: { ...direct, stats: { ...direct?.stats, count, withValue } } } }))
+    const said = listed(6_713, 6_349)
+    const window = recordsWindow({ firstMonth: '2025-01', lastMonth: '2025-06' })
+    expect(window).toMatch(/^Înregistrările firmei în SEAP, .+ 2025 – .+ 2025\.$/u)
+    // The list also holds the purchases that were refused or expired: its count is no count of purchases made.
+    expect(said).toContain(`Lista cuprinde 6.713 achiziții directe, iar în sume intră 6.349; restul: refuzate, expirate sau fără valoare confirmată. ${window} Totalul de la „Bani publici” (2 achiziții directe) e numărat separat și nu se adună cu lista.`)
+    for (const all of [listed(4, 4), listed(4, null)]) expect(all).toContain(`4 achiziții directe. ${window} Totalul`)
+  })
+
+  it('speaks of no total where the page shows none', () => {
+    const none = loaderData({ ...PROFILE, publicMoney: null })
+    expect(buyers(read({ directAcquisitions: noDirect }), none)).not.toContain('Bani publici')
+    const unread = loaderData({ ...PROFILE, publicMoney: null, publicMoneyUnread: true })
+    expect(buyers({ ...read({ directAcquisitions: noDirect }), money: { status: 'failed' } }, unread)).not.toContain('Bani publici')
+    // A total the page leaves out (`directWithheld`) is not named beside the list either.
+    expect(buyers({ payers: { status: 'ok', read: READ, directWithheld: true } })).not.toContain('achiziții directe')
   })
 })

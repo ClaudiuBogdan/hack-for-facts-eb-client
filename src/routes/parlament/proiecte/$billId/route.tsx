@@ -16,5 +16,5 @@ export const Route = createFileRoute('/parlament/proiecte/$billId')({
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
   head: ({ loaderData, matches, match }) =>
-    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: BILL_TAB_VIEWS[leafRouteId(matches) ?? ''] }),
+    parliamentRecordRouteHead({ load: loaderData, siteUrl: match.context.siteUrl, locale: match.context.locale, view: BILL_TAB_VIEWS[leafRouteId(matches) ?? ''] }),
 })

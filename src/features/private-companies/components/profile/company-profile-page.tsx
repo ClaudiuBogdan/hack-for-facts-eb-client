@@ -7,6 +7,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
 import { HubFiguresBand } from '@/features/statistics/components/hub/hub-figures'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import type { CompanyPaymentGrain, PrivateCompanyProfile, PrivateCompanySearchState } from '@/schemas/private-company'
 import { useCompanyRegistryScope } from '../../hooks/use-company-registry-scope'
 import { useCompanyLitigationShown } from '../../hooks/use-company-litigation-shown'
@@ -91,6 +92,7 @@ export function CompanyProfilePage(props: CompanyProfilePageProps) {
 function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePageProps) {
   const { i18n } = useLingui()
   const navigate = useNavigate({ from: '/companies/$cui' })
+  const language = useLinkLanguage()
   const rootRef = useRef<HTMLDivElement>(null)
   // The SEAP read and the public money, each taking the read its loader started at the click (`readsAgainOnMount`).
   const slice = useCompanySupplierSlice(cui)
@@ -201,7 +203,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
       <CompanyActivitiesBand model={model} onCompanyGone={reportGone} onAnafWithdrawn={setAnafWithdrawnUnder} />
       {years ? <CompanyYearsBand model={model} cui={cui} /> : null}
       {/* The money band numbers its head by `index`, which the page no longer sets: an empty caption draws none. */}
-      <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} onRetryMoney={() => void moneyRead.refetch()} />
+      <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} onRetryMoney={() => void moneyRead.refetch()} language={language} />
       {litigation ? <CompanyLitigationBand cui={cui} litigation={litigation} /> : null}
       {evidence?.page.branches.length ? <AnafSecondaryBand cui={cui} evidence={evidence} date={search.listaAnaf} /> : null}
       <CompanyRegistryBand model={model} procurement={read} diffText={diffText} courts={litigation !== null} last />

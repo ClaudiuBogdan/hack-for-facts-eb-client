@@ -27,7 +27,7 @@ describe('what the server reads for a classification page', () => {
     vi.clearAllMocks()
   })
 
-  it('a chapter: its name as the list of the site writes it, its children, the other chapters and what the page says about it', async () => {
+  it('a chapter: its name as the list of the site writes it, its children and the other chapters', async () => {
     const { readClassificationCodePage } = await freshServer()
     const read = await readClassificationCodePage('functional', '65', 'ro')
     if (read.status !== 'found') throw new Error(read.status)
@@ -35,7 +35,6 @@ describe('what the server reads for a classification page', () => {
     expect(read.hierarchy.parents).toEqual([])
     expect(codes(read.hierarchy.children)).toContain('65.02')
     expect(codes(read.hierarchy.siblings)).toContain('68')
-    expect(read.description).toMatch(/^# Capitol 65/u)
   })
 
   it('sends codes and names only, never the subtree of a neighbour', async () => {
@@ -58,30 +57,16 @@ describe('what the server reads for a classification page', () => {
   it('reads the code the page shows for 65.00, and a code only the API lists', async () => {
     const { readClassificationCodePage } = await freshServer()
     expect(await readClassificationCodePage('functional', '65.00', 'ro')).toMatchObject({ status: 'found', hierarchy: { node: { code: '65' } } })
-    expect(await readClassificationCodePage('functional', '65.02.99', 'ro')).toMatchObject({ status: 'found', description: null, hierarchy: { node: { name: 'Alte servicii', parent: '65.02' } } })
+    expect(await readClassificationCodePage('functional', '65.02.99', 'ro')).toMatchObject({ status: 'found', hierarchy: { node: { name: 'Alte servicii', parent: '65.02' } } })
   })
 
-  it('the list in the language of the address, without a text that language does not have', async () => {
+  it('the list in the language of the address', async () => {
     const { readClassificationCodePage } = await freshServer()
     const read = await readClassificationCodePage('functional', '68', 'en')
     if (read.status !== 'found') throw new Error(read.status)
     expect(read.hierarchy.node.name).toMatch(/^[A-Z][a-z]+ /u)
-    expect(read.description).toBeNull()
     // A code only the API holds has its Romanian name on the English page too.
     expect(await readClassificationCodePage('functional', '65.02.99', 'en')).toMatchObject({ hierarchy: { node: { name: 'Alte servicii' } } })
-  })
-
-  it('says that a code has no text only where the texts can be read; else the browser asks for the file', async () => {
-    const { readClassificationCodePage } = await freshServer()
-    expect(await readClassificationCodePage('functional', '65.02', 'ro')).toMatchObject({ status: 'found', description: null })
-    const folder = vi.spyOn(process, 'cwd').mockReturnValue('/nowhere')
-    try {
-      const read = await readClassificationCodePage('functional', '65', 'ro')
-      expect(read).toMatchObject({ status: 'found' })
-      expect(read).toHaveProperty('description', undefined)
-    } finally {
-      folder.mockRestore()
-    }
   })
 
   it('a code neither list holds is missing; so is a text that is no code', async () => {

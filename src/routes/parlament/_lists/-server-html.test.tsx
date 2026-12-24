@@ -18,12 +18,11 @@ import { ParliamentStenogramePage } from '@/features/parliament/components/parli
 
 const stage = vi.hoisted(() => ({ browser: false }))
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => !stage.browser }))
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: () => 'https://transparenta.eu' }))
 // How far the transcripts reach: nothing in the mock lane, scripted where a test is about the note.
 const reach = vi.hoisted(() => vi.fn<(due: string) => Promise<unknown>>())
 vi.mock('@/features/parliament/api/transcript-reach-api', () => ({ fetchTranscriptReach: reach }))
 
-type Loaded = { readonly siteUrl?: string; readonly complete?: boolean; readonly transcriptsDue?: string }
+type Loaded = { readonly complete?: boolean; readonly transcriptsDue?: string }
 type RouteOptions = {
   readonly loader: (input: { readonly context: { readonly queryClient: QueryClient }; readonly deps: { readonly firstPage: boolean } }) => Promise<Loaded>
   readonly headers: (input: { readonly loaderData?: Loaded }) => Record<string, string>

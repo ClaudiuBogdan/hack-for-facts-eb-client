@@ -27,7 +27,7 @@ import {
   type ResolvedTheme,
 } from "@/components/theme/theme-provider";
 import { createNoStoreHeaders } from "@/lib/http-cache";
-import { readRequestOrigin } from "@/lib/ssr/page-response";
+import { readSiteUrl } from "@/lib/ssr/page-response";
 import {
   readCookieValue,
   readRequestCookie,
@@ -76,10 +76,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     const dismissedNotices = await readDismissedNotices();
 
     // The locale this request resolved, for a route's `head` (`translatorFor`
-    // in lib/i18n), and the site's address for its canonical: the configured
-    // one, else the request's own. `getSiteUrl()` falls back to another address
-    // on the server than in the browser, which then adds a second canonical.
-    const siteUrl = env.VITE_SITE_URL || (await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined));
+    // in lib/i18n), and the site's address for its canonical. `getSiteUrl()`
+    // falls back to another address on the server than in the browser, which
+    // then adds a second canonical.
+    const siteUrl = await readSiteUrl();
     return { ssrTheme, ssrCurrency, ssrInflationAdjusted, locale, siteUrl, dismissedNotices };
   },
   // After `beforeLoad`: TypeScript reads the context's type from it, in this order. When the root's `beforeLoad` failed
@@ -192,7 +192,7 @@ function getGlobalHead({ card, english }: { readonly card: ShareCardId; readonly
       { rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon.png" },
       // The agents' guide to the site (llmstxt.org): the standard discovery link,
       // in place of the made-up `ai:*` meta tags this head used to carry.
-      { rel: "describedby", type: "text/markdown", href: "/llms.txt" },
+      { rel: "describedby", type: "text/plain", href: "/llms.txt" },
       ...fontPreloads,
       { rel: "stylesheet", href: appCss },
     ],

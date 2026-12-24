@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { buildContestDocumentTitle, contestPlaceLabel, eventName, officeLabel } from '@/features/elections/catalog/elections-catalog-text'
+import { placeTitle } from '@/features/elections/results/lib/contest-words'
 import { electionResultTarget, electionsCatalogKeys } from '@/features/elections/lib/elections-catalog-keys'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
@@ -91,7 +92,8 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
           { name: translator._(msg`Alegeri`), path: '/alegeri' },
           ...(event ? [{ name: eventName(translator, event), path: `/alegeri/${encodeURIComponent(event.eventKey)}` }] : []),
         ],
-        name: [place, office].filter(Boolean).join(' · ') || params.contestKey,
+        // The place as the page's heading writes it.
+        name: contest && office ? `${placeTitle(translator, contest)} · ${office}` : params.contestKey,
       },
     })
   },

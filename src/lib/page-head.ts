@@ -33,6 +33,16 @@ export function clampDescription(text: string, maxLength: number = DESCRIPTION_M
   return `${cut}…`
 }
 
+/**
+ * A record's description, its title inside a sentence: where the whole one (`say`) is too long, the shorter one with the
+ * title cut first, so what is said of the title (who bought it) stands, unless it fills the description by itself.
+ */
+export function describeTitled(title: string, say: (title: string) => string, sayShort: (title: string) => string): string {
+  const whole = say(title)
+  if (whole.length <= DESCRIPTION_MAX_LENGTH) return whole
+  return sayShort(clampDescription(title, Math.max(DESCRIPTION_MAX_LENGTH - sayShort('').length, 20)))
+}
+
 export type RouteHeadImage = {
   readonly url: string
   readonly alt: string
@@ -117,9 +127,9 @@ export function markdownPageUrl({ siteUrl, path, locale }: { readonly siteUrl: s
  * - JSON-LD goes through `serializeForInlineScript`: source data can hold `</script>`.
  * - `siteUrl` must be the same on the server and in the browser, or the
  *   browser's head re-run adds a second canonical beside the server's: pass
- *   `match.context.siteUrl`, from the root's `beforeLoad` (or the request's
- *   origin in the page's own loader data), not `getSiteUrl()` alone, whose
- *   fallback differs between the two when `VITE_SITE_URL` is unset (CI, local).
+ *   `match.context.siteUrl`, from the root's `beforeLoad`, not `getSiteUrl()`
+ *   alone, whose fallback differs between the two when `VITE_SITE_URL` is
+ *   unset (CI, local).
  */
 export function buildRouteHead(input: RouteHeadInput) {
   const { siteUrl, path, locale, title, indexable, image } = input

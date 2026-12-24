@@ -1,17 +1,14 @@
 import { msg } from '@lingui/core/macro'
 import { createFileRoute } from '@tanstack/react-router'
+import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead } from '@/lib/page-head'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
 
 export const Route = createFileRoute('/terms')({
-  // The request's origin, so the browser's head re-run names the same canonical as the server's (GSC-001 T2).
-  loader: async () => ({ siteUrl: await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined) }),
-  head: ({ loaderData, match }) => {
-    if (!loaderData?.siteUrl) return {}
+  head: ({ match }) => {
     const t = translatorFor(match.context.locale, '/terms')
     return buildRouteHead({
-      siteUrl: loaderData.siteUrl,
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
       path: '/terms',
       locale: match.context.locale,
       indexable: true,

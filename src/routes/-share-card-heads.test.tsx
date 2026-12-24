@@ -144,7 +144,7 @@ describe('the share picture in the server’s head', () => {
   })
 
   it('a page closed to previews shows its section’s card, and nothing of its subject', async () => {
-    const tags = await shareTags('/companies/1590082', { cui: '1590082', siteUrl: 'https://transparenta.eu', seo: { cui: '1590082', name: 'Popescu Exemplu PFA', legalName: 'Popescu Exemplu PFA', open: false } })
+    const tags = await shareTags('/companies/1590082', { cui: '1590082', seo: { cui: '1590082', name: 'Popescu Exemplu PFA', legalName: 'Popescu Exemplu PFA', open: false } })
     expectCard(tags, 'companies', 'ro')
     expect(tags.html).not.toContain('Popescu')
   })
@@ -155,9 +155,9 @@ describe('the share picture in the server’s head', () => {
   }
 
   it('a law marked for a person shows the legislation card; any other law keeps its own', async () => {
-    const closed = await shareTags('/legislation/acts/105735', { act: {}, siteUrl: 'https://transparenta.eu', seo: { ...LAW, indexable: false } })
+    const closed = await shareTags('/legislation/acts/105735', { act: {}, seo: { ...LAW, indexable: false } })
     expectCard(closed, 'legislation', 'ro')
-    const open = await shareTags('/legislation/acts/105735?lang=en', { act: {}, siteUrl: 'https://transparenta.eu', seo: { ...LAW, indexable: true } })
+    const open = await shareTags('/legislation/acts/105735?lang=en', { act: {}, seo: { ...LAW, indexable: true } })
     expect(open.image).toEqual([`https://transparenta.eu/legislation/acts/105735/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS['legal-act']}`])
     expect(open.twitterImage).toEqual(open.image)
     expect(open.alt).toHaveLength(1)
@@ -178,7 +178,7 @@ describe('the share picture in the server’s head', () => {
     expect(pnrr.image).toEqual([`https://transparenta.eu/pnrr/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS.pnrr}`])
     expect(pnrr.twitterImage).toEqual(pnrr.image)
 
-    const company = await shareTags('/companies/1590082', { cui: '1590082', siteUrl: 'https://transparenta.eu', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } })
+    const company = await shareTags('/companies/1590082', { cui: '1590082', seo: { cui: '1590082', name: 'Exemplu SA', legalName: 'Exemplu SA', open: true } })
     expect(company.image).toEqual([`https://transparenta.eu/companies/1590082/share-image.png?iv=${SHARE_IMAGE_VERSIONS.company}`])
     expect(company.alt[0]).toContain('Exemplu SA')
     expect(company.twitterAlt).toEqual(company.alt)

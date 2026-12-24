@@ -1,3 +1,4 @@
+import { droppedSearchKeys, lazySchema } from '@/lib/route-contract'
 import { z } from 'zod'
 import { currencySchema } from './analytics-filter-search'
 
@@ -168,7 +169,9 @@ export type PnrrProjectRecord = {
   readonly beneficiaryGroupKey?: string
   readonly beneficiaryNormalizedGroupKey?: string
   readonly engagementId: string | null
+  /** Empty where the API sends no title; `titleWithheld` then tells whether it withholds one. */
   readonly title: string
+  readonly titleWithheld?: true
   readonly beneficiary: string
   readonly cui: string | null
   readonly county: string
@@ -657,8 +660,21 @@ export function cleanPnrrSearch(
   return cleaned
 }
 
+/** Strict: the API's part requests refuse a value they cannot read. */
 export function parsePnrrSearch(search: unknown): Partial<PnrrSearchState> {
   return cleanPnrrSearch(PnrrSearchSchema.parse(search))
+}
+
+const PnrrPageSearchSchema = lazySchema(() => PnrrSearchSchema, { dropUnreadableKeys: true })
+
+/**
+ * The page's own search: a value it cannot read (`?view=bogus`) is dropped, so the address opens the page without it. The
+ * key stays, as undefined: left out, the root's passthrough search would hand its raw value back.
+ */
+export function parsePnrrPageSearch(search: unknown): Partial<PnrrSearchState> {
+  const read = PnrrPageSearchSchema.parse(search)
+  const dropped = droppedSearchKeys(PnrrPageSearchSchema, search, read)
+  return { ...cleanPnrrSearch(read), ...Object.fromEntries(dropped.map((key) => [key, undefined])) }
 }
 
 const arraySearchKeySet = new Set<string>(arraySearchKeys)
@@ -742,6 +758,7 @@ function parseSearchValue(key: string, value: string): unknown {
 
 export function parsePnrrSearchString(
   searchStr: string,
+  parse: typeof parsePnrrSearch = parsePnrrSearch,
 ): Partial<PnrrSearchState> {
   const rawSearch: Record<string, unknown> = {}
   const params = new URLSearchParams(searchStr)
@@ -750,5 +767,5 @@ export function parsePnrrSearchString(
     rawSearch[key] = parseSearchValue(key, value)
   })
 
-  return parsePnrrSearch(rawSearch)
+  return parse(rawSearch)
 }

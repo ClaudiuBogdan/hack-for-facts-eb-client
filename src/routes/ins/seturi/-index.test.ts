@@ -25,12 +25,11 @@ vi.mock('@/features/statistics/hooks/use-dataset-explorer', () => ({
   datasetExplorerQueryOptions: pageOptions,
   explorerPageKey: (search: Record<string, unknown>) => `key:${JSON.stringify(search)}`,
 }))
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => ORIGIN }))
 
 const ORIGIN = 'https://transparenta.eu'
 
-type LoaderData = { readonly page?: unknown; readonly pageKey: string; readonly siteUrl?: string }
-type HeadInput = { readonly loaderData?: LoaderData; readonly match: { readonly context: { readonly locale: 'ro' | 'en' }; readonly search: Record<string, unknown> } }
+type LoaderData = { readonly page?: unknown; readonly pageKey: string }
+type HeadInput = { readonly loaderData?: LoaderData; readonly match: { readonly context: { readonly locale: 'ro' | 'en'; readonly siteUrl: string }; readonly search: Record<string, unknown> } }
 type Head = { readonly meta: ReadonlyArray<Record<string, unknown>>; readonly links?: ReadonlyArray<Record<string, unknown>> }
 type LoaderInput = {
   readonly context: { readonly queryClient: { readonly prefetchQuery: typeof prefetchQueryMock } }
@@ -48,8 +47,8 @@ async function importRoute() {
 }
 
 const headInput = (locale: 'ro' | 'en' = 'ro', search: Record<string, unknown> = {}): HeadInput => ({
-  loaderData: { pageKey: 'key:{}', siteUrl: ORIGIN },
-  match: { context: { locale }, search },
+  loaderData: { pageKey: 'key:{}' },
+  match: { context: { locale, siteUrl: ORIGIN }, search },
 })
 
 const input = (deps: Record<string, unknown> = { context: '1508' }): LoaderInput => ({
@@ -87,7 +86,7 @@ describe('/ins/seturi loader', () => {
   it('starts the page and the tree under their own keys in the browser and returns at once', async () => {
     const route = await importRoute()
     prefetchQueryMock.mockImplementation(() => new Promise(() => {}))
-    await expect(route.loader(input({ q: 'somaj' }))).resolves.toEqual({ pageKey: 'key:{"q":"somaj"}', siteUrl: ORIGIN })
+    await expect(route.loader(input({ q: 'somaj' }))).resolves.toEqual({ pageKey: 'key:{"q":"somaj"}' })
     expect(prefetchQueryMock.mock.calls.map(([options]) => options)).toEqual([treeOptions, pageOptions({ q: 'somaj' })])
     expect(fetchDatasetPageMock).not.toHaveBeenCalled()
   })
@@ -98,7 +97,7 @@ describe('/ins/seturi loader', () => {
     const route = await importRoute()
     const data = await asServerRender(() => route.loader(input({ context: '1508' })))
     expect(fetchDatasetPageMock).toHaveBeenCalledWith({ context: '1508' }, {}, expect.any(AbortSignal))
-    expect(data).toEqual({ page, pageKey: 'key:{"context":"1508"}', siteUrl: ORIGIN })
+    expect(data).toEqual({ page, pageKey: 'key:{"context":"1508"}' })
     // The tree is still only prefetched: the list never waits for the rail.
     expect(prefetchQueryMock.mock.calls.map(([options]) => options)).toEqual([treeOptions])
   })
@@ -106,7 +105,7 @@ describe('/ins/seturi loader', () => {
   it('leaves a failed server read to the page’s own query, and reports it', async () => {
     fetchDatasetPageMock.mockRejectedValue(new Error('upstream down'))
     const route = await importRoute()
-    await expect(asServerRender(() => route.loader(input()))).resolves.toEqual({ pageKey: 'key:{"context":"1508"}', siteUrl: ORIGIN })
+    await expect(asServerRender(() => route.loader(input()))).resolves.toEqual({ pageKey: 'key:{"context":"1508"}' })
     expect(loggerError).toHaveBeenCalledTimes(1)
   })
 
@@ -114,7 +113,7 @@ describe('/ins/seturi loader', () => {
     const { GraphQLRequestError } = await import('@/lib/graphql/graphql-client')
     fetchDatasetPageMock.mockRejectedValue(new GraphQLRequestError('deadline', { timedOut: true }))
     const route = await importRoute()
-    await expect(asServerRender(() => route.loader(input()))).resolves.toEqual({ pageKey: 'key:{"context":"1508"}', siteUrl: ORIGIN })
+    await expect(asServerRender(() => route.loader(input()))).resolves.toEqual({ pageKey: 'key:{"context":"1508"}' })
     expect(loggerError).not.toHaveBeenCalled()
   })
 

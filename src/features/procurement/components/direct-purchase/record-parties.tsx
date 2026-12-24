@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { DpParty } from '../../lib/direct-purchase-model'
 import { PartyName } from './direct-purchase-head'
@@ -21,6 +22,7 @@ export function RecordParties({
   authority,
   supplier,
   year,
+  language,
   supplierNote,
   rows,
   className,
@@ -29,6 +31,7 @@ export function RecordParties({
   readonly supplier: DpParty & { readonly sme?: boolean | null }
   /** The year the parties' pages open on: the record's. */
   readonly year: number | undefined
+  readonly language?: LinkLanguage
   /** What the firm shares the record with: an association, a framework's other firms. */
   readonly supplierNote?: string | null
   readonly rows?: number
@@ -36,8 +39,8 @@ export function RecordParties({
 }) {
   return (
     <dl className={cn('grid gap-x-8 gap-y-5 sm:grid-cols-2', rows && 'lg:grid-rows-subgrid lg:gap-y-6', className)} style={rows ? { gridRow: `1 / span ${rows}` } : undefined}>
-      <Party label={t`Cumpărătorul`} party={authority} role="authority" year={year} />
-      <Party label={t`Furnizorul`} party={supplier} role="supplier" year={year} tag={supplier.sme ? t`IMM` : null} className={rows ? 'lg:row-start-2 lg:supports-[grid-template-rows:subgrid]:row-end-[-1]' : undefined}>
+      <Party label={t`Cumpărătorul`} party={authority} role="authority" year={year} language={language} />
+      <Party label={t`Furnizorul`} party={supplier} role="supplier" year={year} language={language} tag={supplier.sme ? t`IMM` : null} className={rows ? 'lg:row-start-2 lg:supports-[grid-template-rows:subgrid]:row-end-[-1]' : undefined}>
         {supplierNote ? <span className="mt-1 block text-muted-foreground">{supplierNote}</span> : null}
       </Party>
     </dl>
@@ -49,6 +52,7 @@ function Party({
   party,
   role,
   year,
+  language,
   tag,
   className,
   children,
@@ -57,6 +61,7 @@ function Party({
   readonly party: DpParty
   readonly role: 'authority' | 'supplier'
   readonly year: number | undefined
+  readonly language: LinkLanguage
   readonly tag?: string | null
   readonly className?: string
   readonly children?: ReactNode
@@ -67,7 +72,7 @@ function Party({
         <MonoLabel className="text-muted-foreground">{label}</MonoLabel>
       </dt>
       <dd className="mt-2 text-sm leading-snug text-foreground [overflow-wrap:anywhere]">
-        <PartyName party={party} role={role} year={year} />
+        <PartyName party={party} role={role} year={year} language={language} />
         {/* D6: a withheld supplier has no code to show, and no absence of one to note. */}
         {party.withheld ? null : (
           <span className="mt-1 block font-mono text-xs tabular-nums text-muted-foreground">
