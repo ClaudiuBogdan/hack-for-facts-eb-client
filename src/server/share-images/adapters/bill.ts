@@ -136,22 +136,24 @@ function storyOf(bill: ParliamentBillShare, title: string, first: ChamberCode, s
   const titled = titleStance(title)
   if (!titled) return { before: before && { ...before, says: null }, last: last && { ...last, says: null }, title: round.title }
   const lastDay = steps.reduce((latest, { eventDate }) => (eventDate && eventDate > latest ? eventDate : latest), '')
-  // By the passing of the term the text stays as it came: from the title, or from the first chamber. Silent steps leave the word to the committees.
+  // By the passing of the term the text stays as it came: from the title, from the law that came back, or from the first chamber. Silent steps leave the word to the committees.
+  const lay = round.came ?? titled
   const said = (decision: (Decision & { readonly chamber: ChamberCode }) | null, asItCame: Stance | null): Stance | null => {
     if (decision?.kind !== 'adopted') return null
     if (decision.stance === 'as it came') return asItCame
     return decision.stance ?? (decision.chamber === 'CD' && asItCame === 'approves' && titled === 'approves' && wasReported(steps, decision.day ?? lastDay) ? 'approves' : null)
   }
-  const ofBefore = said(before, titled)
-  const told = { before: before && { ...before, says: ofBefore }, last: last && { ...last, says: said(last, ofBefore ?? (before ? null : titled)) } }
+  const ofBefore = said(before, lay)
+  const told = { before: before && { ...before, says: ofBefore }, last: last && { ...last, says: said(last, ofBefore ?? (before ? null : lay)) } }
   const standing = last ?? before
   // The deciding chamber's last word is missing: only where every text before it, and the title, says the same.
   if (standing?.kind === 'unknown') return round.voices.length === 1 && round.voices[0] === titled ? { ...told, stance: titled } : null
-  if (standing?.kind !== 'adopted') return ofBefore === null || ofBefore === titled ? { ...told, stance: titled } : null
+  if (standing?.kind !== 'adopted') return ofBefore === null || ofBefore === lay ? { ...told, stance: lay } : null
   const stance = last ? told.last!.says : ofBefore
   if (!stance) return null
-  // What the first one adopted is not said, and may have been the other text: its name alone.
-  return last && before?.kind === 'adopted' && ofBefore === null && stance !== titled ? { ...told, before: { ...told.before!, kind: 'unknown' }, stance } : { ...told, stance }
+  // What the first one adopted is not said and may have been the other text, or it was the other text that it refused: its name alone.
+  const other = lay !== stance && (before?.kind === 'rejected' || (before?.kind === 'adopted' && ofBefore === null))
+  return last && other ? { ...told, before: { ...told.before!, kind: 'unknown' }, stance } : { ...told, stance }
 }
 
 /** The one chamber that decides last; null for a bill both chambers decide on together, which has no such way. */

@@ -156,7 +156,7 @@ function roundsOf(steps: readonly BillShareStep[], first: ChamberCode, second: C
 }
 
 /** What each chamber decided in the last round; „unclear" when the steps contradict one another. */
-export type LastRound = { readonly first: Decision | null; readonly second: Decision | null; /** The second chamber decided before the first. */ readonly turned: boolean; /** The last title an adoption gives, in any round. */ readonly title: string | null; /** What the adopted texts of all rounds say of the ordinance. */ readonly voices: readonly Stance[] }
+export type LastRound = { readonly first: Decision | null; readonly second: Decision | null; /** The second chamber decided before the first. */ readonly turned: boolean; /** The last title an adoption gives, in any round. */ readonly title: string | null; /** What the adopted texts of all rounds say of the ordinance. */ readonly voices: readonly Stance[]; /** What the text says that lay before the chambers in the last round: the one adopted before it came back. Null in the first round. */ readonly came: Stance | null }
 export function lastRound(steps: readonly BillShareStep[], first: ChamberCode, second: ChamberCode): LastRound | 'unclear' {
   const rounds = roundsOf(steps, first, second)
   const { anew, told } = lastOf(rounds)!
@@ -170,7 +170,11 @@ export function lastRound(steps: readonly BillShareStep[], first: ChamberCode, s
   const title = rounds.flatMap((round) => round.told).reduce<string | null>((latest, { kind, rows }) => (kind === 'adopted' ? (adoptedTitle(rows) ?? latest) : latest), null)
   const adopted = rounds.flatMap((round) => round.told).filter(({ kind }) => kind === 'adopted')
   const voices = (['approves', 'rejects'] as const).filter((stance) => adopted.some(({ rows }) => rows.some((row) => SAYS[stance].test(textOf(row)))))
-  return { first: ofFirst, second: ofSecond, title, voices, turned: Boolean(ofFirst?.day && ofSecond?.day && ofFirst.day > ofSecond.day) }
+  const came = rounds.slice(0, -1).flatMap((round) => round.told).reduce<Stance | null>((latest, { kind, rows }) => {
+    const stance = kind === 'adopted' ? stanceOf(rows) : null
+    return stance === 'approves' || stance === 'rejects' ? stance : latest
+  }, null)
+  return { first: ofFirst, second: ofSecond, title, voices, came, turned: Boolean(ofFirst?.day && ofSecond?.day && ofFirst.day > ofSecond.day) }
 }
 
 /** How many days `earlier` lies before `day`; without end where it lies after it or has no date. */
