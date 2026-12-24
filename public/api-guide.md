@@ -89,7 +89,7 @@ Follow a [bill](https://transparenta.eu/parlament/proiecte/21971) to its [votes]
 
 ## Elections
 
-- A place is `/alegeri/loc/{siruta}`, by its SIRUTA code, for example [Cluj-Napoca](https://transparenta.eu/alegeri/loc/54975). The server's answer gives each ballot's link and, where this is known, who received the most votes in that place, with the day and the round. The first of a first round is not yet elected, and the first list of a council need not have a majority.
+- A place is `/alegeri/loc/{siruta}`, by its SIRUTA code, for example [Cluj-Napoca](https://transparenta.eu/alegeri/loc/54975). The server's answer gives each ballot's link and, where this is known, who received the most votes in that place, with the day and, for a president, the round. The first of a first round is not yet elected, and the first list of a council need not have a majority.
 - A contest is `/alegeri/contest/{contestKey}`, with the votes of everyone who stood, for example [mayor of Cluj-Napoca, 9 June 2024](https://transparenta.eu/alegeri/contest/ro%3Alocal%3A2024%3A2024-06-09%3Amayor%3Auat%3A54975).
 
 ## Browser tools
