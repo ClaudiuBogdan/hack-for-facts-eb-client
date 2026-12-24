@@ -1,6 +1,6 @@
 # Create and change a group of institutions (design, 22 Dec 2026)
 
-Status: Live since 23 Dec 2026, about 15:00Z, by a full promotion of dev; the owner on 23 Dec: it stays live until the redesign (last section) is ready.
+Status: The first version is live since 23 Dec 2026, about 15:00Z. The redesign (last section) is built and reviewed, 24 Dec 2026; it waits for the owner's word for dev.
 Extends `2026-12-05-entity-groups-design.md` (the group page). Prototype: `src/development/prototypes/entities/group-editor.*`
 (`/development/entities/group-editor`, variants `creare`, `modifica`, `intrare`), with its `group-editor.RATIONALE.md`.
 
@@ -116,3 +116,11 @@ RATIONALE. It decides the layout, the look and the texts. Everything this docume
 - **The old shared field with the landing's look.** Changes four other places nobody asked to change, and still covers the group.
 
 The three options of the shared field that only the editor used (`source`, `renderResultIcon`, `wrapResultNames`) go away with it.
+
+### Added while building it
+
+- A search nobody answered can be asked again: Enter, or „Încearcă din nou" in the list. It never asks by itself.
+- A text with a personal code is not searched for: the list says there is no result, with the code masked.
+- The group's page no longer hides itself for a moment after loading, while the breakdown waits for the names of the categories. A window open at that time lost letters.
+
+Known limits: Safari, a real phone and a real screen reader were not tried. When the scripts with the categories' names cannot be downloaded, the page reloads once and then says so, as every page of the site does.

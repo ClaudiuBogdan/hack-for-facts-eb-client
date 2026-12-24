@@ -41,7 +41,7 @@ What wraps is the copy icon, and with a filter on often the new link too; the ro
 
 ## The redesign of 23 December 2026 (`creare-nou`, `modifica-nou`)
 
-A proposal for the owner to decide on; the live editor is unchanged. The owner, about the live one: „I don't like the search component and
+Approved by the owner on 23 December and built in `src/features/entity-groups`; this prototype stays as the reference. The owner, about the live one: „I don't like the search component and
 dropdown. I prefer the new search like in the landing page search and dropdown. We want a better design".
 
 - **The landing's search, for choosing several.** Its field, dropdown, row, marks and messages come from `search-field` and `search-parts`; no
