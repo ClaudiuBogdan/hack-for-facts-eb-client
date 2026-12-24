@@ -5,6 +5,7 @@ import { createTestQueryClient, render, screen, waitFor, within } from '@/test/t
 import userEvent from '@testing-library/user-event'
 
 vi.mock('@tanstack/react-router', () => ({
+  useHydrated: () => true,
   // Honours `to` and fills its `$actId`, so a changed destination fails the tests.
   Link: ({ children, to, params, className }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly className?: string }) => (
     <a href={to.replace('$actId', params?.actId ?? '')} className={className}>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { Link, useHydrated } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -18,6 +18,7 @@ import {
   type HubCode,
   type NewerOnPortal,
 } from '../../lib/legal-hub-codes'
+import { hubCodesDatesKey, hubCodesHeldKey, hubCodesKey } from '../../lib/legal-hub-lists'
 import { formatLegalDate } from '../../lib/legal-format'
 import { Band, BandNote, Figure, MORE_LINK_CLASS, PendingBar } from './legislation-hub-parts'
 
@@ -43,15 +44,15 @@ const STATE_STACK = 'flex flex-row flex-wrap items-center gap-x-2 gap-y-0.5 sm:f
  * not the current version. Only a name whose act has no text here stays plain. A linked row gives its form's date,
  * never „la zi": the Portal may list newer consolidations (legislation-prod; owner, 29 November 2026: "Show the text's
  * date"), and when the server's notice says it does, the row says so under the date (owner, 9 December 2026, option
- * B). The state is read live, in the browser like the hub's other act-naming bands (the page goes out publicly cached),
- * so the band follows the server as texts land: one request for the rows, and a second, small one for the older forms'
- * dates, only when some act page shows one. Rows flow across the two columns, so opening the rest only adds rows under
- * them.
+ * B). The state is read live, so the band follows the server as texts land: one request for the rows, and a second,
+ * small one for the older forms' dates, only when some act page shows one. The server's render fills both when it can
+ * (`legal-hub-lists-ssr.ts`), so the rows are links in the HTML; an answer older than ten minutes is read again in the
+ * browser. Rows flow across the two columns, so opening the rest only adds rows under them.
  */
 export function CodesBand() {
   const [open, setOpen] = useState(false)
   const texts = useQuery({
-    queryKey: ['legal', 'landing', 'codes'] as const,
+    queryKey: hubCodesKey,
     queryFn: ({ signal }) => fetchHubCodesTexts(signal),
     staleTime: 10 * 60 * 1000,
   })
@@ -62,7 +63,7 @@ export function CodesBand() {
   // those rows without a date, never counting as the texts read failing.
   const forms = served ? olderForms(served) : []
   const dates = useQuery({
-    queryKey: ['legal', 'landing', 'codes-dates', forms] as const,
+    queryKey: hubCodesDatesKey(forms),
     queryFn: ({ signal }) => fetchHubCodesFormDates(forms, signal),
     enabled: forms.length > 0,
     staleTime: 10 * 60 * 1000,
@@ -125,6 +126,15 @@ export function CodesBand() {
   )
 }
 
+/**
+ * Whether the HTML may link the code: the server holds back the link of an act whose page is not in search. A reader has
+ * every link, from the moment the page is the browser's.
+ */
+function useLinkedInHtml(actId: string): boolean {
+  const queryClient = useQueryClient()
+  return useHydrated() || !queryClient.getQueryData<readonly string[]>(hubCodesHeldKey)?.includes(actId)
+}
+
 /** A row: the name (a link when its act page shows a text), the act under it, the text's state beside it (under it on a phone). */
 function CodeRow({
   code,
@@ -138,7 +148,7 @@ function CodeRow({
   readonly datePending: boolean
 }) {
   const { i18n } = useLingui()
-  const linked = linksToActPage(state)
+  const linked = useLinkedInHtml(code.actId) && linksToActPage(state)
   const body = (
     <>
       <span className="min-w-0">
