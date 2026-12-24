@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, type AnyRoute } from '@tanstack/react-router'
 import { renderToString } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,6 +71,7 @@ vi.mock('@lingui/core', async (importOriginal) => {
 
 const { createQueryClient } = await import('@/lib/queryClient')
 const { MARKDOWN_RENDERERS } = await import('@/server/agent/markdown-response')
+const { knownSitemapTypes, sitemapPathOf } = await import('@/server/sitemap/child-sitemaps')
 const { routeTree } = await import('@/routeTree.gen')
 
 const routerFor = (href: string) =>
@@ -386,18 +388,91 @@ const NOT_SERVED: Readonly<Record<string, string>> = {
   '/share/$code': 'a short link: it leads on once the API knows it',
 }
 
+/**
+ * In search, in both languages: the sections, and every kind of record that is open. A page that says `noindex`, or leads
+ * elsewhere, by mistake is missed here first.
+ */
+const IN_SEARCH = [
+  '/', '/map', '/entity-analytics', '/public-institutions', '/entities/$cui', '/charts/',
+  '/national-budget/', '/national-budget/analytics', '/national-budget/2027/proiect',
+  '/classifications/economic/', '/classifications/economic/$code', '/classifications/functional/', '/classifications/functional/$code',
+  '/procurement/', '/procurement/analytics', '/procurement/contract-awards/$id', '/procurement/direct-acquisitions/$id', '/procurement/institutions/$cui', '/procurement/suppliers/$cui', '/achizitii/metodologie',
+  '/pnrr',
+  '/companies/', '/companies/analytics', '/companies/$cui',
+  '/public-enterprises/', '/public-enterprises/$cui', '/public-enterprises/authorities/$cui',
+  '/ngos/', '/ngos/$cui', '/ngos/registry/$number',
+  '/legislation/', '/legislation/analytics', '/legislation/changes', '/legislation/search', '/legislation/acts/$actId',
+  '/justice/', '/justice/analytics', '/justice/echr', '/justice/courts/$code',
+  '/alegeri/', '/alegeri/analize', '/alegeri/$electionKey', '/alegeri/contest/$contestKey', '/alegeri/loc/$siruta',
+  '/parlament/', '/parlament/voturi/', '/parlament/proiecte/', '/parlament/grupuri/', '/parlament/comisii/', '/parlament/agenda/', '/parlament/stenograme/',
+  '/parlament/voturi/$chamber/$voteId', '/parlament/proiecte/$billId/', '/parlament/membri/$memberId/', '/parlament/grupuri/$groupId', '/parlament/comisii/$committeeKey', '/parlament/agenda/$agendaKey', '/parlament/stenograme/sedinte/$sessionKey',
+  '/ins/', '/ins/comparatii/', '/ins/seturi/', '/ins/seturi/$cod', '/ins/teritorii/$siruta',
+  '/studii/', '/studii/$slug/', '/studii/$slug/demografie', '/studii/$slug/editii', '/studii/$slug/metodologie', '/studii/$slug/play', '/studii/$slug/sinteza',
+  '/$lang/learning/$pathId/', '/$lang/learning/$pathId/$moduleId/$lessonId', '/maps/public/$mapId', '/research/employees-data',
+  '/provocare', '/provocare_/termeni-si-conditii', '/connect/mcp', '/privacy', '/terms', '/cookie-policy',
+]
+
+/** An address that only leads elsewhere, and the page it leads to. */
+const REDIRECTS: Readonly<Record<string, string>> = {
+  '/achizitii/': '/procurement/',
+  '/achizitii/achizitii-directe/$id': '/procurement/direct-acquisitions/$id',
+  '/achizitii/cautare': '/procurement/analytics',
+  '/achizitii/cpv/$code': '/procurement/analytics',
+  '/admin/campaigns/$campaignKey/entities': '/admin/campaigns/$campaignKey/entities',
+  '/admin/campaigns/$campaignKey/entities/$entityCui': '/admin/campaigns/$campaignKey/entities/$entityCui',
+  '/admin/campaigns/$campaignKey/notifications': '/admin/campaigns/$campaignKey/notifications',
+  '/admin/campaigns/$campaignKey/user-interactions': '/admin/campaigns/$campaignKey/user-interactions',
+  '/admin/campaigns/$campaignKey/users': '/admin/campaigns/$campaignKey/users',
+  '/admin/campaigns/$campaignKey/users/$userId': '/admin/campaigns/$campaignKey/users/$userId',
+  '/alegeri/loc/': '/alegeri/',
+  '/alerts/$alertId/': '/alerts/$alertId/',
+  '/alerts/new': '/alerts/new',
+  '/budget-explorer': '/national-budget/',
+  '/buget-national-2026': '/national-budget/',
+  '/bugete-locale-2026': '/provocare',
+  '/bugete-locale-2026/termeni-si-conditii': '/provocare',
+  '/charts/$chartId/': '/charts/$chartId/',
+  '/charts/new': '/charts/$chartId/',
+  '/companies/search': '/companies/',
+  '/entities/': '/public-institutions',
+  '/intreprinderi-publice/': '/public-enterprises/',
+  '/intreprinderi-publice/$cui': '/public-enterprises/$cui',
+  '/justitie/': '/justice/',
+  '/justitie/$': '/justice/',
+  '/legislation/acts/': '/legislation/search',
+  '/legislation/acts/$actId_/text': '/legislation/acts/$actId',
+  '/legislation/gazette': '/legislation/',
+  '/legislation/guide': '/legislation/',
+  '/ong': '/ngos/',
+  '/ong_/$': '/ngos/$cui',
+  '/parlament/membri/': '/parlament/grupuri/',
+  '/pnrr_/judete': '/pnrr',
+  '/pnrr_/judete_/$countySiruta': '/pnrr',
+  '/pnrr_/organizatii': '/pnrr',
+  '/pnrr_/proiecte': '/pnrr',
+  '/pnrr_/surse': '/pnrr',
+  '/pnrr_/verificare': '/pnrr',
+  '/procurement/categories/$code': '/procurement/analytics',
+  '/procurement/search': '/procurement/analytics',
+  '/public-enterprises/authorities/': '/public-enterprises/',
+  '/studies/$': '/studii/$slug/',
+  '/studii/$slug/exploreaza': '/studii/$slug/play',
+}
+
 /** In search without a pair of languages. */
+const ROMANIAN_ONLY = 'written in Romanian only'
+const ROMANIAN_STUDY = 'written in Romanian: its English address is kept out of search (study-head.test.ts)'
 const NO_PAIR: Readonly<Record<string, string>> = {
-  '/achizitii/metodologie': 'written in Romanian only',
-  '/research/employees-data': 'written in Romanian only',
-  '/provocare_/termeni-si-conditii': 'written in Romanian only',
+  '/achizitii/metodologie': ROMANIAN_ONLY,
+  '/research/employees-data': ROMANIAN_ONLY,
+  '/provocare_/termeni-si-conditii': ROMANIAN_ONLY,
   '/entity-analytics': 'gives its place to /public-institutions (owner, 25 November 2026)',
-  '/studii/$slug/': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/demografie': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/editii': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/metodologie': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/play': 'the study is in Romanian: study-head.test.ts',
-  '/studii/$slug/sinteza': 'the study is in Romanian: study-head.test.ts',
+  '/studii/$slug/': ROMANIAN_STUDY,
+  '/studii/$slug/demografie': ROMANIAN_STUDY,
+  '/studii/$slug/editii': ROMANIAN_STUDY,
+  '/studii/$slug/metodologie': ROMANIAN_STUDY,
+  '/studii/$slug/play': ROMANIAN_STUDY,
+  '/studii/$slug/sinteza': ROMANIAN_STUDY,
 }
 
 /** A record without a breadcrumb. */
@@ -580,7 +655,7 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
 /** The routes that answer a page: not a layout above others, not a file or a feed. */
 const PAGES = ROUTES.filter((route) => {
   const children = Object.values((route.children ?? {}) as Record<string, AnyRoute>)
-  return route.path !== undefined && !children.some((child) => child.path === '/') && !(route.options.server && !route.options.head)
+  return route.path !== undefined && !(route.id as string).endsWith('/_lists') && !children.some((child) => child.path === '/') && !(route.options.server && !route.options.head)
 }).map((route) => {
   const id = route.id as string
   const fullPath = (route.fullPath as string).replace(/(.)\/$/u, '$1')
@@ -591,8 +666,20 @@ const CONFIGURED = 'https://configured.example'
 /** Every address a head writes. The 2027 proposal is in search on the site's own host only: elsewhere it names its address alone. */
 const addressesOf = (id: string, { canonical, pair, markdown, crumbs }: Awaited<ReturnType<typeof serverAnswer>>) =>
   JSON.stringify(id === '/national-budget/2027/proiect' ? { canonical } : { canonical, pair, markdown, crumbs })
-/** The routes of the pages a search engine may keep: what a breadcrumb may name. */
-const inSearch = new Set<string>()
+const routeAt = (pathname: string) => routerFor('/').getMatchedRoutes(pathname).foundRoute?.id.replace('/_lists', '')
+/** An address in each list of the sitemap the API fills. */
+const LISTED: Readonly<Record<string, string>> = {
+  entities: '4305857',
+  'procurement-institutions': '4305857',
+  'public-enterprises': '1590082',
+  'public-enterprise-authorities': '4305857',
+  courts: 'JudecatoriaBUFTEA',
+  'ins-datasets': 'POP107D',
+  'ins-territories': '54975',
+  elections: 'ro:local:2024',
+  'election-places': '54975',
+  companies: '1590082',
+}
 /** Each page a breadcrumb named, and the page that named it. */
 const above: { readonly of: string; readonly item: string; readonly locale: 'ro' | 'en' }[] = []
 
@@ -600,7 +687,16 @@ describe('every route of the site', () => {
   it('has an address to be read at', () => {
     expect(PAGES.filter(({ sample }) => !sample).map(({ id }) => id)).toEqual([])
     const ids = new Set(PAGES.map(({ id }) => id))
-    for (const list of [SAMPLES, NOT_SERVED, NO_PAIR, NO_CRUMBS, CANONICAL]) expect(Object.keys(list).filter((id) => !ids.has(id))).toEqual([])
+    for (const list of [SAMPLES, NOT_SERVED, NO_PAIR, NO_CRUMBS, CANONICAL, REDIRECTS]) expect(Object.keys(list).filter((id) => !ids.has(id))).toEqual([])
+    expect(IN_SEARCH.filter((id) => !ids.has(id))).toEqual([])
+  })
+
+  it('keeps in search every page the sitemap lists', () => {
+    const sections = [...readFileSync('public/sitemap-sections.xml', 'utf8').matchAll(/<loc>([^<]*)<\/loc>/gu)].map(([, loc]) => new URL(loc!).pathname)
+    expect(sections.length).toBeGreaterThan(30)
+    expect(Object.keys(LISTED)).toEqual([...knownSitemapTypes()])
+    const records = Object.entries(LISTED).map(([type, key]) => sitemapPathOf(type, key) ?? type)
+    for (const path of [...sections, ...records]) expect(IN_SEARCH, path).toContain(routeAt(path))
   })
 
   it.each(PAGES.filter(({ sample }) => sample))('$id', async ({ id, sample }) => {
@@ -613,21 +709,31 @@ describe('every route of the site', () => {
         expect(page.status, NOT_SERVED[id]).toBe(import.meta.env.DEV && id === '/test-error' ? 200 : 404)
         continue
       }
-      if (page.location !== undefined) return
+      if (id in REDIRECTS || page.location !== undefined) {
+        const to = new URL(page.location ?? address, SITE)
+        expect({ leads: page.location !== undefined, to: routeAt(to.pathname), english: to.searchParams.get('lang') === 'en' }, `${address}: a redirect stands in REDIRECTS`).toEqual({
+          leads: true,
+          to: REDIRECTS[id],
+          // A new chart drops the language of its address (GSC-001 T18).
+          english: locale === 'en' && id !== '/charts/new',
+        })
+        continue
+      }
       expect(page.status, address).toBe(200)
       // One address for every head, wherever the request came in: the configured one.
       site.env.VITE_SITE_URL = CONFIGURED
       expect(addressesOf(id, await serverAnswer(address)), address).toBe(addressesOf(id, page).split(SITE).join(CONFIGURED))
       delete site.env.VITE_SITE_URL
-      if (page.robots?.some((robots) => robots.includes('noindex'))) {
+      const kept = IN_SEARCH.includes(id) && !(locale === 'en' && NO_PAIR[id] === ROMANIAN_STUDY)
+      expect(page.robots, `${address}: a page in search stands in IN_SEARCH, in both languages`).toEqual([kept ? 'index,follow' : expect.stringMatching(/^noindex/u)])
+      if (!kept) {
         expect(page.crumbs, `${address} is kept out of search: no breadcrumb`).toEqual([])
         if (locale === 'ro') expect(crumbs, `${address} is kept out of search`).toBeUndefined()
         continue
       }
-      inSearch.add(id)
       const path = CANONICAL[id] ?? href
       const inRomanian = path === '/' ? SITE : `${SITE}${path}`
-      const inEnglish = NO_PAIR[id] === 'written in Romanian only' ? inRomanian : `${SITE}${english(path)}`
+      const inEnglish = NO_PAIR[id] === ROMANIAN_ONLY ? inRomanian : `${SITE}${english(path)}`
       expect(page.title, address).toHaveLength(1)
       expect(page.title![0], address).not.toBe('Transparenta.eu')
       expect(page.description, address).toHaveLength(1)
@@ -657,8 +763,7 @@ describe('every route of the site', () => {
     for (const { of, item, locale } of above) {
       const url = new URL(item)
       expect(url.origin, of).toBe(SITE)
-      const { foundRoute } = routerFor('/').getMatchedRoutes(url.pathname)
-      expect(inSearch, `${of} names ${item}`).toContain(foundRoute?.id.replace('/_lists', ''))
+      expect(IN_SEARCH, `${of} names ${item}`).toContain(routeAt(url.pathname))
       expect(locale === 'en' ? url.searchParams.get('lang') === 'en' || url.pathname.startsWith('/en/') : url.search === '', item).toBe(true)
     }
   })
