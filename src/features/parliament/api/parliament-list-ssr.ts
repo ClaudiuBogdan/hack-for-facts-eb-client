@@ -1,6 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { ParliamentAgendaList } from '@/schemas/parliament'
-import { parliamentAgendasQuery, parliamentFreshnessQuery, parliamentHubFollowUpQuery, parliamentHubQuery, votesBrowseKey } from '../hooks/parliament-hub-queries'
+import { createInFlightCap } from '@/lib/ssr/in-flight-cap'
+import { sideRead } from '@/lib/ssr/side-read'
+import type { ParliamentAgendaList, ParliamentVotesSearch } from '@/schemas/parliament'
+import { ParliamentBillsListSearchSchema, ParliamentVotesListSearchSchema } from '@/schemas/parliament-search'
+import { parliamentAgendasQuery, parliamentFreshnessQuery, parliamentHubFollowUpQuery, parliamentHubQuery, votesBrowseKey, type ParliamentQuery } from '../hooks/parliament-hub-queries'
 import { parliamentBillsListQuery, parliamentBillStatusCountsQuery } from '../hooks/use-bills-list'
 import { chamberCommitteesRead, committeesListQuery } from '../hooks/use-committees-list'
 import { stenogrameSittingsKey } from '../hooks/use-stenograme-lists'
@@ -13,21 +16,18 @@ import { votesListRead } from '../lib/votes-register'
 import { fetchParliamentStenogramSessions, fetchParliamentVotes } from './parliament-api'
 import { seedRead } from './parliament-hub-ssr'
 
-/** Longer than what stands beside a page's own content may take (`kept-side-read.ts`, 300 ms): here the list is the page, and a late one leaves it out of every cache. */
+/** Longer than what stands beside a page's own content may take (`kept-side-read.ts`): here the list is the page. */
 const LIST_WAIT_MS = 2_000
+
+/** The register consumes an infinite query. Hydrate only its first page. */
+const firstVotesPage = (search: ParliamentVotesSearch): ParliamentQuery<unknown> => ({
+  queryKey: votesBrowseKey(search),
+  queryFn: async () => ({ pages: [await fetchParliamentVotes(search, undefined)], pageParams: [undefined] }),
+})
 
 /** What each list reads for its first page, without a filter: whether every read was there in time. */
 const SEEDS: Readonly<Record<ParliamentListSectionId, (queryClient: QueryClient, now: Date) => Promise<readonly boolean[]>>> = {
-  voturi: async (queryClient) => {
-    const search = votesListRead({})
-    return [
-      await seedRead(queryClient, {
-        queryKey: votesBrowseKey(search),
-        // The register consumes an infinite query. Hydrate only its first page.
-        queryFn: async () => ({ pages: [await fetchParliamentVotes(search, undefined)], pageParams: [undefined] }),
-      }, LIST_WAIT_MS),
-    ]
-  },
+  voturi: async (queryClient) => [await seedRead(queryClient, firstVotesPage(votesListRead({})), LIST_WAIT_MS)],
   proiecte: (queryClient) => {
     const search = billsReadSearch(readBillsQuestion({}), 1)
     return Promise.all([
@@ -58,6 +58,32 @@ const SEEDS: Readonly<Record<ParliamentListSectionId, (queryClient: QueryClient,
       // Where a chamber's transcripts stop is said over the rows.
       seedRead(queryClient, transcriptReachQuery(transcriptDueDay(now)), LIST_WAIT_MS),
     ]),
+}
+
+/** The reads of a search are bounded. */
+const SEARCHES_AT_ONCE = 8
+const searchRead = createInFlightCap('parliament-list-search', SEARCHES_AT_ONCE)
+
+/** One read for an address of its own, waited for as long as a list's first page. It never goes into the shared memo. */
+async function seedOwnRead(queryClient: QueryClient, { queryKey, queryFn }: ParliamentQuery<unknown>): Promise<boolean> {
+  const data = await sideRead(() => searchRead(queryFn), undefined, { ms: LIST_WAIT_MS, isServer: true })
+  if (data === undefined) return false
+  queryClient.setQueryData(queryKey, data)
+  return true
+}
+
+/** The bills of a search or a filter: the first page. A later one is read for a signed-in reader only, in the browser. */
+export async function seedSearchedBills(queryClient: QueryClient, address: object): Promise<boolean> {
+  const question = readBillsQuestion(ParliamentBillsListSearchSchema.parse(address))
+  if (question.page > 1) return true
+  const search = billsReadSearch(question, 1)
+  return (await Promise.all([seedOwnRead(queryClient, parliamentBillsListQuery(search)), seedOwnRead(queryClient, parliamentBillStatusCountsQuery(search))])).every(Boolean)
+}
+
+/** The votes of a search or a filter: the first page of the register. A list filtered by a group is read in the browser. */
+export async function seedSearchedVotes(queryClient: QueryClient, address: object): Promise<boolean> {
+  const search = votesListRead(ParliamentVotesListSearchSchema.parse(address))
+  return search.grupVot !== undefined || seedOwnRead(queryClient, firstVotesPage(search))
 }
 
 /** Fixed anonymous reads only. Never pass a request's filters, cursor or later pages to the shared memo. */

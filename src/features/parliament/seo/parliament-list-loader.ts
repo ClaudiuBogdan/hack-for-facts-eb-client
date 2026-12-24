@@ -20,6 +20,16 @@ export async function loadTranscriptsList(queryClient: QueryClient, firstPage: b
   return { ...(await loadParliamentList('stenograme', queryClient, firstPage, now)), transcriptsDue: transcriptDueDay(now) }
 }
 
+/**
+ * The bills or the votes for their address: a search or a filter too, so that its rows are in the HTML. The address is
+ * not a dependency of the route: in the browser the page's own queries follow it, and the loader has nothing to do again.
+ */
+export async function loadSearchableList(page: 'proiecte' | 'voturi', queryClient: QueryClient, firstPage: boolean, search: object) {
+  if (firstPage || !shouldBlockLoaderForSsr()) return loadParliamentList(page, queryClient, firstPage)
+  const { seedSearchedBills, seedSearchedVotes } = await import('../api/parliament-list-ssr')
+  return { complete: await (page === 'proiecte' ? seedSearchedBills : seedSearchedVotes)(queryClient, search) }
+}
+
 export function parliamentListHeaders(complete: boolean | undefined) {
   return complete === true
     ? createPublicPageCacheHeaders({ sharedMaxAgeSeconds: 600, staleWhileRevalidateSeconds: 3600 })
