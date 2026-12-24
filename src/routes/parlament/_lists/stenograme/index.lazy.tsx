@@ -8,9 +8,10 @@ export const Route = createLazyFileRoute('/parlament/_lists/stenograme/')({
 
 function RouteComponent() {
   const search = Route.useSearch()
+  const { transcriptsDue } = Route.useLoaderData()
   return (
     <ParliamentListFrame section="stenograme" source={<StenogrameSourceLine />}>
-      <ParliamentStenogramePage search={search} />
+      <ParliamentStenogramePage search={search} transcriptsDue={transcriptsDue} />
     </ParliamentListFrame>
   )
 }

@@ -18,7 +18,7 @@ describe('first-page Parliament reads', () => {
     vi.useFakeTimers()
     read.mockImplementationOnce(() => new Promise(() => {}))
     const client = new QueryClient()
-    const result = seedParliamentList(client, 'voturi')
+    const result = seedParliamentList(client, 'voturi', new Date())
     await vi.advanceTimersByTimeAsync(2_000)
     expect(await result).toBe(false)
     expect(parliamentListHeaders(false)['CDN-Cache-Control']).toBe('no-store')
@@ -26,7 +26,7 @@ describe('first-page Parliament reads', () => {
     await vi.advanceTimersByTimeAsync(3_001)
     const page = { votes: [], hasNextPage: false, pageSize: 50 }
     read.mockResolvedValueOnce(page)
-    expect(await seedParliamentList(client, 'voturi')).toBe(true)
+    expect(await seedParliamentList(client, 'voturi', new Date())).toBe(true)
     expect(read).toHaveBeenLastCalledWith({ pageSize: 50 }, undefined)
     expect(client.getQueryData(votesBrowseKey(votesListRead({})))).toEqual({ pages: [page], pageParams: [undefined] })
   })

@@ -27,6 +27,12 @@ import { StenogrameFoundSpeeches, StenogrameSearchList } from './stenograme-sear
 import { StenogrameSpeechGroups } from './stenograme-speech-groups'
 import { TranscriptGapNotes } from './transcript-gap-notes'
 
+type StenogrameListProps = {
+  readonly model: StenogrameModel
+  /** The day the note about missing transcripts is asked by (`loadTranscriptsList`): never from this page's clock. */
+  readonly transcriptsDue: string
+}
+
 /**
  * `/parlament/stenograme` (owner, 9 Dec 2026: design B, journal by day). Two views, both in the address: the sittings
  * (default) as a journal, one row per day and one column per assembly, and the interventions under their sitting. One
@@ -37,13 +43,19 @@ import { TranscriptGapNotes } from './transcript-gap-notes'
  * are read first, and the lists wait for them. An anonymous reader gets the first page (30 sittings, 20
  * interventions); more needs sign-in.
  */
-export function ParliamentStenogramePage({ search }: { readonly search: ParliamentSpeechesSearch }) {
+export function ParliamentStenogramePage({ search, transcriptsDue }: { readonly search: ParliamentSpeechesSearch } & Pick<StenogrameListProps, 'transcriptsDue'>) {
   const model = useStenogrameModel(search)
   return (
     <div data-steno-page>
       <Sheet>
         <StenogrameToolbar model={model} />
-        {model.view === 'sedinte' ? <Sittings model={model} /> : model.ranked ? <FoundSpeeches model={model} /> : <Speeches model={model} />}
+        {model.view === 'sedinte' ? (
+          <Sittings model={model} transcriptsDue={transcriptsDue} />
+        ) : model.ranked ? (
+          <FoundSpeeches model={model} transcriptsDue={transcriptsDue} />
+        ) : (
+          <Speeches model={model} transcriptsDue={transcriptsDue} />
+        )}
         <StenogrameFilterSheet model={model} />
       </Sheet>
     </div>
@@ -75,8 +87,8 @@ function useCalendar(model: StenogrameModel) {
 }
 
 /** Under the count, where a chamber's transcripts stop: only on a list that shows that chamber and goes past that day. */
-function GapNotes({ model, lastDay }: { readonly model: StenogrameModel; readonly lastDay: string | undefined }) {
-  const gaps = useTranscriptGaps()
+function GapNotes({ model, transcriptsDue, lastDay }: StenogrameListProps & { readonly lastDay: string | undefined }) {
+  const gaps = useTranscriptGaps(true, transcriptsDue)
   const { camera, vorbitor } = model.search
   if (speakerBlocks(model)) return null
   const chambers = chambersInView({ camera, mandateKeys: vorbitor ? [vorbitor] : model.mandateKeys, today: isoOf(new Date()) })
@@ -127,7 +139,7 @@ function SearchHeadLine({ order, index }: { readonly order: string | undefined; 
   )
 }
 
-function Sittings({ model }: { readonly model: StenogrameModel }) {
+function Sittings({ model, transcriptsDue }: StenogrameListProps) {
   const locale = useParliamentLocale()
   const filter = useMemo(() => buildStenogramSessionsFilter(model.search, { mandateKeys: model.mandateKeys }), [model.search, model.mandateKeys])
   const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useStenogrameSittings(filter, model.q, model.speakerReady)
@@ -166,7 +178,7 @@ function Sittings({ model }: { readonly model: StenogrameModel }) {
         ) : null}
       </StenogrameHeadLine>
       {calendar.band}
-      <GapNotes model={model} lastDay={lastDayOf(model.search)} />
+      <GapNotes model={model} transcriptsDue={transcriptsDue} lastDay={lastDayOf(model.search)} />
       {/* The chips stand under the calendar, just above the rows: a day clicked there adds one without moving the calendar. */}
       <StenogrameActiveChips model={model} />
       {speakerBlocks(model) ? (
@@ -234,7 +246,7 @@ const SEARCH_PAGES_MAX = 10
  * The interventions under a text search (owner, 22 Dec 2026): the best matches out of every speech since 1996, all
  * years unless one is chosen. Where the API has no such search, the page shows `Speeches`, with its own.
  */
-function FoundSpeeches({ model }: { readonly model: StenogrameModel }) {
+function FoundSpeeches({ model, transcriptsDue }: StenogrameListProps) {
   const { data, isError, error, isFetchNextPageError, isRefetching, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = model.speechSearch
   const { from, to } = model.search
   const pages = data?.pages ?? []
@@ -253,7 +265,7 @@ function FoundSpeeches({ model }: { readonly model: StenogrameModel }) {
       <StenogrameHeadLine>
         {first && model.speakerReady ? <SearchHeadLine order={speeches.length > 0 ? t`Cele mai potrivite intervenții primele` : undefined} index={first.search} /> : null}
       </StenogrameHeadLine>
-      <GapNotes model={model} lastDay={lastDayOf(model.search)} />
+      <GapNotes model={model} transcriptsDue={transcriptsDue} lastDay={lastDayOf(model.search)} />
       <StenogrameActiveChips model={model} />
       {speakerBlocks(model) ? (
         <SpeakerGate model={model} pendingLabel={pendingLabel} />
@@ -325,7 +337,7 @@ function DepthLine({ model, depth, readYear }: { readonly model: StenogrameModel
   )
 }
 
-function Speeches({ model }: { readonly model: StenogrameModel }) {
+function Speeches({ model, transcriptsDue }: StenogrameListProps) {
   const locale = useParliamentLocale()
   const filter = useMemo(() => buildParliamentSpeechesFilter(model.search, { year: model.year, mandateKeys: model.mandateKeys }), [model.search, model.year, model.mandateKeys])
   const range = filter?.spokenAt
@@ -371,7 +383,7 @@ function Speeches({ model }: { readonly model: StenogrameModel }) {
       {calendar.band}
       {model.q && first ? <DepthLine model={model} depth={depth} readYear={readYear} /> : null}
       {/* This list bounds itself: a start alone ends with its year, and the page may have picked the year. */}
-      <GapNotes model={model} lastDay={range?.lte} />
+      <GapNotes model={model} transcriptsDue={transcriptsDue} lastDay={range?.lte} />
       <StenogrameActiveChips model={model} />
       {speakerBlocks(model) ? (
         <SpeakerGate model={model} pendingLabel={pendingLabel} />

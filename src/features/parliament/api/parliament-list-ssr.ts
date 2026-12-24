@@ -13,10 +13,11 @@ import { votesListRead } from '../lib/votes-register'
 import { fetchParliamentStenogramSessions, fetchParliamentVotes } from './parliament-api'
 import { seedRead } from './parliament-hub-ssr'
 
+/** Longer than what stands beside a page's own content may take (`kept-side-read.ts`, 300 ms): here the list is the page, and a late one leaves it out of every cache. */
 const LIST_WAIT_MS = 2_000
 
 /** What each list reads for its first page, without a filter: whether every read was there in time. */
-const SEEDS: Readonly<Record<ParliamentListSectionId, (queryClient: QueryClient) => Promise<readonly boolean[]>>> = {
+const SEEDS: Readonly<Record<ParliamentListSectionId, (queryClient: QueryClient, now: Date) => Promise<readonly boolean[]>>> = {
   voturi: async (queryClient) => {
     const search = votesListRead({})
     return [
@@ -48,18 +49,18 @@ const SEEDS: Readonly<Record<ParliamentListSectionId, (queryClient: QueryClient)
   },
   // The groups and the source line. The seats and the list of members are read in the browser.
   grupuri: (queryClient) => Promise.all([parliamentHubQuery(), parliamentFreshnessQuery()].map((query) => seedRead(queryClient, query, LIST_WAIT_MS))),
-  stenograme: (queryClient) =>
+  stenograme: (queryClient, now) =>
     Promise.all([
       seedRead(queryClient, {
         queryKey: stenogrameSittingsKey(undefined, undefined),
         queryFn: async () => ({ pages: [await fetchParliamentStenogramSessions(undefined, undefined, undefined)], pageParams: [undefined] }),
       }, LIST_WAIT_MS),
       // Where a chamber's transcripts stop is said over the rows.
-      seedRead(queryClient, transcriptReachQuery(transcriptDueDay(new Date())), LIST_WAIT_MS),
+      seedRead(queryClient, transcriptReachQuery(transcriptDueDay(now)), LIST_WAIT_MS),
     ]),
 }
 
 /** Fixed anonymous reads only. Never pass a request's filters, cursor or later pages to the shared memo. */
-export async function seedParliamentList(queryClient: QueryClient, page: ParliamentListSectionId): Promise<boolean> {
-  return (await SEEDS[page](queryClient)).every(Boolean)
+export async function seedParliamentList(queryClient: QueryClient, page: ParliamentListSectionId, now: Date): Promise<boolean> {
+  return (await SEEDS[page](queryClient, now)).every(Boolean)
 }

@@ -19,8 +19,11 @@ import { ParliamentStenogramePage } from '@/features/parliament/components/parli
 const stage = vi.hoisted(() => ({ browser: false }))
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => !stage.browser }))
 vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: () => 'https://transparenta.eu' }))
+// How far the transcripts reach: nothing in the mock lane, scripted where a test is about the note.
+const reach = vi.hoisted(() => vi.fn<(due: string) => Promise<unknown>>())
+vi.mock('@/features/parliament/api/transcript-reach-api', () => ({ fetchTranscriptReach: reach }))
 
-type Loaded = { readonly siteUrl?: string; readonly complete?: boolean }
+type Loaded = { readonly siteUrl?: string; readonly complete?: boolean; readonly transcriptsDue?: string }
 type RouteOptions = {
   readonly loader: (input: { readonly context: { readonly queryClient: QueryClient }; readonly deps: { readonly firstPage: boolean } }) => Promise<Loaded>
   readonly headers: (input: { readonly loaderData?: Loaded }) => Record<string, string>
@@ -39,16 +42,16 @@ const LISTS = [
       </>
     ),
   },
-  { page: 'stenograme', record: /^\/parlament\/stenograme\/sedinte\/[^/?]+$/u, route: () => import('./stenograme/index'), view: () => <ParliamentStenogramePage search={{}} /> },
+  { page: 'stenograme', record: /^\/parlament\/stenograme\/sedinte\/[^/?]+$/u, route: () => import('./stenograme/index'), view: ({ transcriptsDue = '' }: Loaded) => <ParliamentStenogramePage search={{}} transcriptsDue={transcriptsDue} /> },
 ] as const
 type List = (typeof LISTS)[number]
 
-async function pageOf(list: List, queryClient: QueryClient): Promise<ReactNode> {
+async function pageOf(list: List, queryClient: QueryClient, loaded: Loaded): Promise<ReactNode> {
   const root = createRootRoute()
   const at = `/parlament/${list.page}`
   const paths = [at, '/parlament/agenda/$agendaKey', '/parlament/proiecte/$billId', '/parlament/comisii/$committeeKey', '/parlament/grupuri/$groupId', '/parlament/membri/$memberId', '/parlament/stenograme/sedinte/$sessionKey']
   const router = createRouter({
-    routeTree: root.addChildren(paths.map((path) => createRoute({ getParentRoute: () => root, path, component: list.view }))),
+    routeTree: root.addChildren(paths.map((path) => createRoute({ getParentRoute: () => root, path, component: () => list.view(loaded) }))),
     history: createMemoryHistory({ initialEntries: [at] }),
   })
   await router.load()
@@ -70,8 +73,10 @@ describe('a Parliament list in the server\'s HTML', () => {
     stage.browser = false
     vi.stubEnv('VITE_USE_MOCK_DATA', 'false')
     vi.stubEnv('VITE_MOCK_DATASETS', 'political-parliament')
+    reach.mockReset().mockResolvedValue(null)
   })
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllEnvs()
     act(() => root?.unmount())
     root = null
@@ -84,7 +89,7 @@ describe('a Parliament list in the server\'s HTML', () => {
     expect(loaded.complete).toBe(true)
 
     const box = document.createElement('div')
-    box.innerHTML = renderToString(await pageOf(list, server))
+    box.innerHTML = renderToString(await pageOf(list, server, loaded))
     document.body.append(box)
     const records = linksIn(box).filter((href) => list.record.test(href))
     expect(records.length).toBeGreaterThan(1)
@@ -94,7 +99,7 @@ describe('a Parliament list in the server\'s HTML', () => {
     hydrate(browser, JSON.parse(JSON.stringify(dehydrate(server))))
     const errors: unknown[] = []
     const nodes = [...box.querySelectorAll('a, h2, h3')]
-    const page = await pageOf(list, browser)
+    const page = await pageOf(list, browser, loaded)
     await act(async () => {
       root = hydrateRoot(box, page, { onRecoverableError: (error) => errors.push(error) })
     })
@@ -105,12 +110,42 @@ describe('a Parliament list in the server\'s HTML', () => {
     expect(linksIn(box).filter((href) => list.record.test(href)).slice(0, records.length)).toEqual(records)
   })
 
+  it('the transcripts page says in the HTML where a chamber\'s transcripts stop, and keeps it over midnight', async () => {
+    const list = LISTS[3]
+    reach.mockResolvedValue({
+      camera: { lastSitting: '2026-12-16', lastVote: '2026-12-22', lastDueVote: '2026-12-02' },
+      senat: { lastSitting: '2026-11-16', lastVote: '2026-12-21', lastDueVote: '2026-12-02' },
+    })
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T23:55:00Z') })
+    const server = new QueryClient()
+    const loaded = await (await optionsOf(list)).loader({ context: { queryClient: server }, deps: { firstPage: true } })
+    const box = document.createElement('div')
+    box.innerHTML = renderToString(await pageOf(list, server, loaded))
+    document.body.append(box)
+    const note = [...box.querySelectorAll('[role="note"]')].find((element) => element.textContent?.includes('Cea mai nouă stenogramă a Senatului'))
+    expect(note).toBeDefined()
+
+    // The shared cache gives the same page after midnight.
+    vi.setSystemTime(new Date('2026-12-24T00:05:00Z'))
+    stage.browser = true
+    reach.mockReturnValue(new Promise(() => undefined))
+    const browser = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60 * 60_000 } } })
+    hydrate(browser, JSON.parse(JSON.stringify(dehydrate(server))))
+    const errors: unknown[] = []
+    const page = await pageOf(list, browser, loaded)
+    await act(async () => {
+      root = hydrateRoot(box, page, { onRecoverableError: (error) => errors.push(error) })
+    })
+    expect(errors).toEqual([])
+    expect(note?.isConnected).toBe(true)
+  })
+
   it('the groups page names no member in the HTML: the seats and the list of members stay the browser\'s', async () => {
     const list = LISTS[2]
     const server = new QueryClient()
-    await (await optionsOf(list)).loader({ context: { queryClient: server }, deps: { firstPage: true } })
+    const loaded = await (await optionsOf(list)).loader({ context: { queryClient: server }, deps: { firstPage: true } })
     const box = document.createElement('div')
-    box.innerHTML = renderToString(await pageOf(list, server))
+    box.innerHTML = renderToString(await pageOf(list, server, loaded))
     expect(linksIn(box).filter((href) => href.includes('/parlament/membri/'))).toEqual([])
     expect(JSON.stringify(dehydrate(server))).not.toContain('members-list')
   })
