@@ -16,6 +16,7 @@ import { recentOptionOf } from '../../lib/profile-period-text'
 import type { SupplierView } from '../../lib/supplier-model'
 import { headFacts, headLead, headSentence, type HeadFact } from '../../lib/supplier-text'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { analyticsLinkOf, exactPrefixOf, linkCodeOf } from '../../lib/supplier-links'
 import { LinkedSentence, OUT_LINK, OutLink, type FactLink } from '../profile/profile-head-parts'
@@ -163,6 +164,7 @@ export function SupplierHead({
   readonly choice: PeriodChoice
   readonly onChoice: (choice: PeriodChoice) => void
 }) {
+  const language = useLinkLanguage()
   const { company } = profile
   const firm = firmSentence(profile)
   return (
@@ -190,7 +192,7 @@ export function SupplierHead({
             {company ? <StatusNotice model={company} registryCaveats={false} className="mt-4 max-w-[60ch]" /> : null}
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
               {company || profile.registryFailed ? (
-                <Link to="/companies/$cui" params={{ cui: profile.cui }} className={OUT_LINK}>
+                <Link to="/companies/$cui" params={{ cui: profile.cui }} search={language} className={OUT_LINK}>
                   <Trans>Profilul firmei</Trans>
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </Link>

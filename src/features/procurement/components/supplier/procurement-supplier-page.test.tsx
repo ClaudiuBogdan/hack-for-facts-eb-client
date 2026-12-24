@@ -28,8 +28,11 @@ import { recentPeriod, yearPeriod } from '../../lib/profile-period.fixture'
  */
 
 const navigate = vi.fn()
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
   Link: ({
     children,
     to,
@@ -83,6 +86,7 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
 }))
 beforeEach(() => {
+  address.locale = 'ro'
   auth.value = SIGNED_IN
   procedures.read.mockReset()
   procedures.read.mockResolvedValue({ served: true, rows: [{ key: 'Licitatie deschisa', count: 1 }], unlisted: 0, total: 1 })
@@ -440,6 +444,67 @@ describe('ProcurementSupplierPage', () => {
     expect(analyticsLinks('head-all-frameworks')[0]).toMatchObject({ tip: 'acorduri', furnizor: 9813902, dupa: 'inregistrari' })
     // Each link says where it leads.
     expect(document.querySelector('a[data-analytics-link="head-direct"]')?.getAttribute('title')).toBe('achizițiile directe de la firmă din perioadă, în analiză')
+  })
+
+  describe('in the page’s language', () => {
+    /** The searches written by the links a selector finds, once each. */
+    const searchesOf = (selector: string) => [...new Set([...document.querySelectorAll(selector)].map((link) => link.getAttribute('data-search')))]
+
+    it('keeps an English reader in English on the company, the institutions and the partners, with the page’s year and nothing else', async () => {
+      address.locale = 'en'
+      awards.read.mockResolvedValue({ kind: 'found', awards: supplierAwards(consortiumContracts()) })
+      render(page({ timp: 'luni', mari: 'contracte' }))
+      await pinned()
+      await vi.waitFor(() => expect(document.querySelector('#cu-cine a[href="/procurement/suppliers/15993042"]')).not.toBeNull())
+      expect(searchesOf('#cu-cine a[href="/procurement/suppliers/15993042"]')).toEqual(['{"year":2025,"lang":"en"}'])
+      // The head's and the firm's band.
+      expect(document.querySelectorAll('a[href="/companies/9813902"]')).toHaveLength(2)
+      expect(searchesOf('a[href="/companies/9813902"]')).toEqual(['{"lang":"en"}'])
+      expect(searchesOf('#clienti ol a[href^="/procurement/institutions/"]')).toEqual(['{"year":2025,"lang":"en"}'])
+      expect(searchesOf('#clienti table a[href^="/procurement/institutions/"]')).toEqual(['{"lang":"en"}'])
+    })
+
+    it('leads to the largest direct purchases in it, with the language alone', async () => {
+      const largest = '#cele-mai-mari a[href^="/procurement/direct-acquisitions/"]'
+      const romanian = render(page({ timp: 'luni', mari: 'directe' }))
+      await pinned()
+      expect(searchesOf(largest)).toEqual(['{}'])
+      romanian.unmount()
+      address.locale = 'en'
+      render(page({ timp: 'luni', mari: 'directe' }))
+      await pinned()
+      expect(searchesOf(largest)).toEqual(['{"lang":"en"}'])
+    })
+
+    it('keeps it on the ways out of a year, and of a code, with no sale', async () => {
+      address.locale = 'en'
+      const none = { count: 0, valued: 0, value: null, clients: 0, clientsAtLeast: false }
+      const noContracts = supplierAwards(supplierContracts({ count: 0, clients: [], buyers: 0 }))
+      awards.read.mockResolvedValue({ kind: 'found', awards: noContracts })
+      const year = render(page({}, { choice: 2025, profile: supplierProfile({ direct: none }) }))
+      expect(await screen.findByRole('link', { name: 'Vezi 2024' })).toHaveAttribute('data-search', '{"year":2024,"lang":"en"}')
+      year.unmount()
+      awards.read.mockResolvedValue({ kind: 'found', awards: { ...noContracts, years: [] } })
+      render(page({}, { choice: 2025, profile: supplierProfile({ direct: none, directYears: [] }) }))
+      expect(await screen.findByRole('link', { name: 'Vezi-l ca cumpărător' })).toHaveAttribute('data-search', '{"lang":"en"}')
+    })
+
+    it('writes no language on a Romanian page', async () => {
+      render(page())
+      await pinned()
+      expect(searchesOf('a[href="/companies/9813902"]')).toEqual(['{}'])
+      expect(searchesOf('#clienti ol a[href^="/procurement/institutions/"]')).toEqual(['{"year":2025}'])
+      expect(searchesOf('#clienti table a[href^="/procurement/institutions/"]')).toEqual(['{}'])
+    })
+
+    it('links no company for a withheld code in English either (D6)', async () => {
+      address.locale = 'en'
+      registry.company.mockResolvedValue(supplierProfile().registry)
+      render(page({}, { choice: 2025, profile: supplierProfile({ withheld: true }), direct: supplierDirect() }))
+      await pinned()
+      expect(document.querySelector('a[href^="/companies/"]')).toBeNull()
+      expect(document.body.textContent).not.toContain('Costalex')
+    })
   })
 
   it('names a code the API answered as withheld by nothing, and writes no address with it', async () => {

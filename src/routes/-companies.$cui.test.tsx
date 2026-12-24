@@ -41,6 +41,7 @@ vi.mock('@tanstack/react-router', () => ({
   }),
   useParams: () => ({ cui: route.loaderData.cui }),
   useNavigate: () => vi.fn(),
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: 'ro' } }]),
   Link: ({ children, to, search: _search, params: _params, preload: _preload, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown; readonly params?: unknown; readonly preload?: unknown }) => (
     <a href={to} {...props}>
       {children}
