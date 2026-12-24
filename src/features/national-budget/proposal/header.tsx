@@ -4,7 +4,8 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { type BudgetLine, type Kind, total, breakdown } from './api/proposal'
+import { type BudgetLine, type Kind, total as chartTotal, breakdown } from './api/proposal'
+import { useProposalTotals } from './api/use-proposal-totals'
 import { lineLink, PATH } from './navigation'
 import { amount, billion, percent } from './numbers'
 import { label } from './names'
@@ -14,6 +15,7 @@ import { endName } from './weave/labels'
 import type { Focus } from './weave/use-weave'
 
 function Lead({ line }: { readonly line?: BudgetLine }) {
+  const { total } = useProposalTotals()
   if (!line)
     return (
       <>
@@ -56,7 +58,7 @@ export function Trace({ focus }: { readonly focus: Focus }) {
     )
   return (
     <>
-      {endName(focus, 1200)} · <strong>{amount(focus.amount)}</strong> · {percent((focus.amount / total.draft27) * 100, false)}{' '}
+      {endName(focus, 1200)} · <strong>{amount(focus.amount)}</strong> · {percent((focus.amount / chartTotal.draft27) * 100, false)}{' '}
       {t`din bugetul de stat`}
     </>
   )

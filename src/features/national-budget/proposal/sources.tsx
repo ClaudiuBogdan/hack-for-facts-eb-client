@@ -1,11 +1,13 @@
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ChevronDown } from 'lucide-react'
-import { edition, findLine, publicBudget, state, total } from './api/proposal'
+import { edition, findLine, publicBudget, state } from './api/proposal'
+import { useProposalTotals } from './api/use-proposal-totals'
 import { exact } from './numbers'
 import { Outbound, Section, sectionTitle } from './shared'
 
 export function Sources() {
+  const { total } = useProposalTotals()
   const { docket, law2026, bill, release } = edition
   const proposed = publicBudget.proposalRon
   const before = publicBudget.preliminary2026Ron
