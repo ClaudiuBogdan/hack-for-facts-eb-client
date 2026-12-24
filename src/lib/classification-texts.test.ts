@@ -71,16 +71,21 @@ describe('the texts of the classification pages', () => {
     expect(searches.map(({ kind, code }) => `${kind} ${code}`)).toEqual([])
   })
 
-  it('speak to a reader of the page, not to whoever asked for the text, and never deny their own code', () => {
+  it('speak to a reader of the page, not to whoever asked for the text', () => {
     const asides = [
       /din (?:cerere|întrebare)|cererea inițială|as requested|your (?:question|request)/iu,
       /nu (?:este|apare|face parte|se regăsește|există)[^.\n]{0,80} (?:în|din) (?:\*\*)?(?:clasificați|structura oficial|versiunea originală|documentele publice)[^.\n]{0,40}(?:oficial|original)/iu,
       /nu (?:este|a fost|a putut fi|au fost) identificat|nu (?:am|a fost|au fost) găsit/iu,
-      /codul [\d.]+ (?:\*\*)?nu(?:\*\*)? desemnează|confuzie terminologică|probabil asociat/iu,
+      /confuzie terminologică|["”]\**, nu \**["„]|probabil asociat|nivel de încredere/iu,
       /Cercetarea (?:nu a|a (?:relevat|revelat|evidențiat)|indică)|inițial presupus/iu,
       /(?:verificarea|validarea|confirmarea)(?: exactă| definitivă)? a (?:existenței|denumirii)|(?:verificarea|confirmarea) existenței (?:sale|și)/iu,
     ]
     const speaking = texts.flatMap(({ kind, code, body }) => asides.flatMap((aside) => (aside.exec(body) ? [`${kind} ${code}: ${aside.exec(body)?.[0]}`] : [])))
     expect(speaking).toEqual([])
+  })
+
+  it('never say that the code is not what the list names it', () => {
+    const denied = texts.filter(({ kind, code, body }) => [...body.matchAll(/\bnu\b[^.\n„"”]{0,60}[„"”]([^„"”\n]+)[„"”]/giu)].some(([, name]) => fold(name) === NAMES[kind].get(code)))
+    expect(denied.map(({ kind, code }) => `${kind} ${code}`)).toEqual([])
   })
 })
