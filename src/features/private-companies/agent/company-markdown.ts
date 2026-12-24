@@ -1,5 +1,6 @@
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
+import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 import { procurementRecordPath } from '@/features/procurement/lib/record-path'
 import { cell, mdText, mdUrl } from '@/lib/markdown-text'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
@@ -7,7 +8,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
 import { legalFormName } from '../lib/company-legal-forms'
 import { buildCompanyProfileModel, caenEdition, type CompanyMoneyRead } from '../lib/company-profile-model'
-import { flowLabel, statusText } from '../lib/company-profile-text'
+import { awardsLede, flowCount, flowLabel, flowPeriod, recordsWindow, statusText } from '../lib/company-profile-text'
 import type { CompanySeoSnapshot } from '../seo/company-seo-snapshot'
 
 /**
@@ -18,6 +19,9 @@ import type { CompanySeoSnapshot } from '../seo/company-seo-snapshot'
  * registry facts of the head, every filed year's turnover, net result and employees (the chart's gaps kept), public
  * money by year with PNRR commitments apart (an obligation, not a payment), the full activity list (D2: behind a
  * button on the page), and the sources. A closed company (PRIV-GC4D) has no markdown (`hasCompanyMarkdown`).
+ *
+ * The SEAP records stand in it twice, counted separately: the totals of „Bani publici" and the lists that name buyers.
+ * Each sentence names the set it counts (its years, its list), so that no two of them read against each other.
  */
 
 export type CompanyMarkdownLoaderData = {
@@ -47,6 +51,9 @@ export type CompanyMarkdownInput = {
   readonly extras?: CompanyMarkdownExtras
   readonly now?: Date
 }
+
+/** The instruments that SEAP records: their amounts are what was awarded. */
+const SEAP_FLOWS: ReadonlySet<string> = new Set(['procurement_contract', 'direct_acquisition'])
 
 /** An open company the server rendered: the only one with a markdown form (a closed one answers HTML, its `.md` a 404). */
 export function hasCompanyMarkdown(loaderData: CompanyMarkdownLoaderData): boolean {
@@ -134,6 +141,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   const payers = input.extras?.payers
   const { money } = model
   const directWithheld = payers?.status === 'ok' && payers.directWithheld
+  const moneyRead = input.extras?.money
+  const moneyRows = (moneyRead ? (moneyRead.status === 'ready' ? moneyRead.data : null) : profile.publicMoney)?.byYear ?? []
   // No year with a direct purchase: no column of dashes either, which would read as "none" (CSEO-034).
   const directShown = !directWithheld && money.byYear.some((year) => year.direct !== 0)
   const receipts = money.flows.filter((flow) => flow.receipt && (!directWithheld || flow.flowType !== 'direct_acquisition'))
@@ -159,21 +168,35 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
         '',
       )
     }
-    lines.push(...receipts.map((flow) => `- ${mdText(flowLabel(flow.flowType))}: ${flow.total === null ? t._(msg`valoare nepublicată`) : lei(flow.total)} (${whole(flow.count)})`))
+    lines.push(
+      ...receipts.map((flow) => {
+        // The years and the kind of record each total counts: the lists below count others.
+        const counted = [flowLabel(flow.flowType), flowPeriod(flow.flowType, moneyRows)].filter((part) => part !== null).join(', ')
+        return `- ${mdText(counted)}: ${flow.total === null ? t._(msg`valoare nepublicată`) : lei(flow.total)} (${flowCount(flow.flowType, flow.count)})`
+      }),
+    )
     // Commitments with no published value are still said: a count without a sum is not "none".
     if (money.commitments.count > 0) {
       const pledged = { amount: money.commitments.total > 0 ? lei(money.commitments.total) : t._(msg`valoare nepublicată`) }
       lines.push(`- ${t._(msg`Angajamente PNRR, de ${pledged.amount}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
     }
+    if (receipts.some((flow) => SEAP_FLOWS.has(flow.flowType))) lines.push('', t._(msg`Valorile din SEAP sunt cele atribuite, nu ce s-a plătit efectiv.`))
     lines.push('')
   }
 
   if (payers) {
-    lines.push(`## ${t._(msg`Cine plătește firma (SEAP)`)}`, '')
+    lines.push(`## ${t._(msg`Cine cumpără de la firmă (SEAP)`)}`, '')
     if (payers.status === 'unreadable') {
-      lines.push(t._(msg`Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată.`), '')
+      lines.push(t._(msg`Cumpărătorii din SEAP nu au putut fi citiți acum; pagina îi arată.`), '')
     } else {
-      lines.push(...payerLines(payers.read, payers.directWithheld, { t, lei, whole }, siteUrl, locale))
+      // The same instrument's total above, where the section prints one: named beside its list, never read as the list's.
+      const totalApart = (flowType: string) => {
+        const total = receipts.find((flow) => flow.flowType === flowType && flow.count > 0)
+        if (!total) return []
+        const records = flowCount(flowType, total.count)
+        return [t._(msg`Totalul de la „Bani publici” (${records}) e numărat separat și nu se adună cu lista.`)]
+      }
+      lines.push(...payerLines(payers.read, payers.directWithheld, { t, lei, whole, totalApart }, siteUrl, locale))
     }
   }
 
@@ -216,19 +239,25 @@ type Formatters = {
   readonly t: ReturnType<typeof translatorFor>
   readonly lei: (value: number | null | undefined) => string
   readonly whole: (value: number | null | undefined) => string
+  /** The sentence that sets the total of „Bani publici" apart from an instrument's list; none without a total. */
+  readonly totalApart: (flowType: string) => readonly string[]
 }
 
 /** The payers the page's SEAP part lists: contracts and, unless the API withholds them, direct purchases. */
-function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, lei, whole }: Formatters, siteUrl: string, locale: SeoLocale): string[] {
+function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, lei, whole, totalApart }: Formatters, siteUrl: string, locale: SeoLocale): string[] {
   const lines: string[] = []
   const subject = (row: ProcurementRecordRow) => {
-    const label = mdText(row.title) || mdText(row.id)
+    // While the page of a single direct purchase is out of search, it is named here as there: by its kind (PROC-007).
+    const kind = !PURCHASE_RECORDS_IN_SEARCH && row.grain === 'direct_acquisition' ? t._(msg`Achiziție directă`) : null
+    const label = kind ?? (mdText(row.title) || mdText(row.id))
     if (!row.id || row.id === '.' || row.id === '..') return label
     const path = procurementRecordPath(row.grain, row.id)
     const url = mdUrl(localizedPageUrl({ siteUrl, path, locale }))
     return url ? `[${label}](${url})` : label
   }
-  const records = (rows: readonly ProcurementRecordRow[]) => [
+  const newest = (rows: readonly ProcurementRecordRow[]) => rows.length === 0 ? [] : [
+    `${t._(msg`Cele mai recente`)}:`,
+    '',
     `| ${t._(msg`Data`)} | ${t._(msg`Cumpărător`)} | ${t._(msg`Obiect`)} | ${t._(msg`Valoare`)} |`,
     '|---|---|---|---:|',
     ...rows.map((row) => `| ${cell(row.date ?? '—')} | ${mdText(row.authority.name ?? '—')} | ${subject(row)} | ${cell(row.framework ? '—' : lei(row.valueRon))} |`),
@@ -237,10 +266,12 @@ function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, 
 
   lines.push(`### ${t._(msg`Contracte`)}`, '')
   if (read.contracts.status === 'failed') lines.push(t._(msg`Contractele nu au putut fi citite acum; pagina le arată.`), '')
-  else if (read.contracts.value === null || read.contracts.value.count === 0) lines.push(t._(msg`SEAP nu listează contracte atribuite acestei firme.`), '')
-  else {
+  else if (read.contracts.value === null || read.contracts.value.count === 0) {
+    // The list's own state, in one wording for no answer and for zero: neither says that the firm won nothing.
+    lines.push([t._(msg`Lista contractelor atribuite nu are înregistrări publicate pentru acest CUI.`), ...totalApart('procurement_contract')].join(' '), '')
+  } else {
     const contracts = read.contracts.value
-    lines.push(t._(msg`${whole(contracts.count)} contracte atribuite, publicate până la ${contracts.dataAsOf}; cele mai noi:`), '', ...records(contracts.recent))
+    lines.push([awardsLede(contracts), ...totalApart('procurement_contract')].join(' '), '', ...newest(contracts.recent))
   }
 
   // A withheld code (PROC-DG0B): nothing at all about the firm's direct purchases — no "none", no count.
@@ -251,7 +282,19 @@ function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, 
     return lines
   }
   const direct = read.directAcquisitions.value
-  if (direct.stats.count !== null) lines.push(t._(msg`${whole(direct.stats.count)} achiziții directe.`), '')
+  const { stats } = direct
+  const apart = totalApart('direct_acquisition')
+  if (stats.count === 0 && direct.topAuthorities.length === 0 && direct.recent.length === 0) {
+    lines.push([t._(msg`Lista achizițiilor directe nu are înregistrări publicate pentru acest CUI.`), ...apart].join(' '), '')
+  } else if (stats.count) {
+    const listed = flowCount('direct_acquisition', stats.count)
+    // The list's count holds every purchase SEAP records for the firm, those that never took place too; the sums do not.
+    const held =
+      stats.withValue !== null && stats.withValue < stats.count
+        ? t._(msg`Lista cuprinde ${listed}, iar în sume intră ${whole(stats.withValue)}; restul: refuzate, expirate sau fără valoare confirmată.`)
+        : `${listed}.`
+    lines.push([held, recordsWindow(stats), ...apart].filter((part) => part !== null).join(' '), '')
+  }
   if (direct.topAuthorities.length > 0) {
     lines.push(
       `| ${t._(msg`Cumpărător`)} | CUI | ${t._(msg`Valoare`)} | ${t._(msg`Achiziții`)} |`,
@@ -260,6 +303,6 @@ function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, 
       '',
     )
   }
-  if (direct.recent.length > 0) lines.push(...records(direct.recent))
+  lines.push(...newest(direct.recent))
   return lines
 }

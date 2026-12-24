@@ -38,3 +38,25 @@ What wraps is the copy icon, and with a filter on often the new link too; the ro
 - The editor in place of the „prea puține instituții" page.
 
 **At implementation.** Use the group page's identity read (`groupIdentityQueryOptions`) with `territory { countyName }` added; the prototype has a read of its own. The search matches the words of the official name: „primaria apahida" finds nothing, „comuna Apahida" does, and „cluj-napoca" lists a culture house first. The shared field also has two English texts of its own („Searching…", „No entities found"), seen in Romanian too.
+
+## The redesign of 23 December 2026 (`creare-nou`, `modifica-nou`)
+
+Approved by the owner on 23 December and built in `src/features/entity-groups`; this prototype stays as the reference. The owner, about the live one: „I don't like the search component and
+dropdown. I prefer the new search like in the landing page search and dropdown. We want a better design".
+
+- **The landing's search, for choosing several.** Its field, dropdown, row, marks and messages come from `search-field` and `search-parts`; no
+  shared file changes. `LandingSearch` itself opens a page and closes after a press, so the picker is its own, on Base UI's `Combobox` with
+  `multiple`: a press adds and the list stays, a press on a chosen row takes it out. After a pick the text is selected, so the next name typed
+  replaces it. The search behind it is still `searchGroupInstitutions` (owner, 22 Dec).
+- **The group is a panel like the landing's list of institutions,** beside the search, so the list of results never covers it. A chosen row
+  is the result row: name, place, CUI at the right. The group's name is the panel's title, written in place.
+- **Two places to fill.** Until a group has two institutions the missing ones are drawn as empty places; a press on one goes to the search.
+  They say the rule of two where it applies.
+- **„Modifică grupul" is a window** as tall as what it holds, with the same two halves, in place of the tall side sheet. The whole screen on a phone.
+- **Phone.** One column. The results cover the group there, so their foot says how many are in and has „Gata". The page's action stays in the
+  bar at the bottom.
+- **„Șterge tot" / „Delete all"** in place of „Golește" (owner, 23 December).
+
+At implementation: the sheet's question „Renunți la modificări?" and its Back and Forward rules move to the window unchanged; Escape closes the
+list, then empties the text, then asks; the identity read is the page's own (`groupIdentityQueryOptions`); check the route's weight; the
+options only the editor uses on `EntitySearchInput` can go.

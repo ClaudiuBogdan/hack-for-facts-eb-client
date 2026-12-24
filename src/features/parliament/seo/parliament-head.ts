@@ -335,15 +335,13 @@ export function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
  * The head of the parliament main page and its lists (owner, 7 Dec 2026; addresses of 9 Dec 2026): page one of each,
  * without a filter, is indexed under its own address (`/parlament`, `/parlament/voturi`, `/parlament/comisii`) — the
  * lists are Google's way to the records until a parliament sitemap exists. A filtered view, a page size or a later
- * page is crawled, not indexed, and names no canonical. A render whose server read failed (`degraded`) keeps its own
- * title and description and names no canonical either.
+ * page is crawled, not indexed, and names no canonical.
  */
 export function buildParliamentListHead(input: {
   readonly page: ParliamentListPage
   readonly siteUrl: string
   readonly locale: SeoLocale
   readonly search: Readonly<Record<string, unknown>>
-  readonly degraded?: boolean
 }) {
   const page = LIST_PAGES[input.page]
   const translator = translatorFor(input.locale, page.path)
@@ -353,7 +351,7 @@ export function buildParliamentListHead(input: {
     locale: input.locale,
     title: `${translator._(page.title)}${SITE_SUFFIX}`,
     description: translator._(page.description),
-    indexable: input.degraded !== true && isPageOne(input.search),
+    indexable: isPageOne(input.search),
   })
 }
 

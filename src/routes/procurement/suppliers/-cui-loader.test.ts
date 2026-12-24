@@ -21,6 +21,11 @@ vi.mock('@/features/procurement/api/procurement-supplier-ssr', () => ({
   readProcurementSupplierForSsr: readForSsrMock,
 }))
 
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+const reader = vi.hoisted(() => new AbortController())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus, getRequest: () => ({ signal: reader.signal }) }))
+
 // Stubbed rather than partially mocked: `@/config/env` validates `import.meta.env`
 // at import time, and the query-options module pulls it in via the GraphQL client.
 vi.mock('@/config/env', () => ({
@@ -100,10 +105,48 @@ describe('/procurement/suppliers/$cui', () => {
     const queryClient = createQueryClient()
     const route = await importRoute()
     const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cui: '9813902' }, deps: { year: homeYear() + 1 } }))
-    expect(readForSsrMock).toHaveBeenCalledWith('9813902', homeYear() + 1)
+    // With the reader's own signal: one who leaves gives up the place in the awards question's line.
+    expect(readForSsrMock).toHaveBeenCalledWith('9813902', homeYear() + 1, reader.signal)
     expect(data.profile).toBe(PROFILE)
     // Read directly, not seeded into the query client (its server clock would dehydrate stale).
     expect(queryClient.prefetchQuery).not.toHaveBeenCalled()
+  })
+
+  it('is a 503 when a read that could name the firm failed, and a page of its own when nothing names it', async () => {
+    const route = await importRoute()
+    const load = () => asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '9813902' }, deps: {} }))
+    const unnamed = { ...PROFILE, name: '9813902' }
+    readForSsrMock.mockResolvedValue({ choice: 'recent', profile: { ...unnamed, partial: true, nameUnread: true } })
+    expect(await load()).toMatchObject({ recordUnread: true })
+    readForSsrMock.mockResolvedValue({ choice: 'recent', profile: { ...unnamed, partial: true } })
+    expect(await load()).not.toHaveProperty('recordUnread')
+    // A code the API answers as withheld: an answer, not a failed read.
+    readForSsrMock.mockResolvedValue({ choice: 'recent', profile: { ...unnamed, withheld: true } })
+    expect(await load()).not.toHaveProperty('recordUnread')
+    // Named by its own records, whatever else failed.
+    readForSsrMock.mockResolvedValue({ choice: 'recent', profile: { ...PROFILE, partial: true } })
+    expect(await load()).not.toHaveProperty('recordUnread')
+  })
+
+  it('stays the firm’s own page, kept by no cache, when its figures could not be read but its name could', async () => {
+    const route = await importRoute()
+    const load = (read: object) => {
+      readForSsrMock.mockResolvedValue({ choice: 'recent', direct: [], ...read })
+      return asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '9813902' }, deps: {} }))
+    }
+    const headFor = (loaderData: Record<string, unknown>) =>
+      route.head({ params: { cui: '9813902' }, loaderData, match: { context: { locale: 'ro', queryClient: { getQueriesData: () => [] } } } })
+    const sold = await load({ named: { name: 'Costalex Construct SRL', soldDirectly: true } })
+    expect(sold).not.toHaveProperty('recordUnread')
+    expect(JSON.stringify(headFor(sold))).toContain('Costalex Construct SRL')
+    expect(headFor(sold).meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    expect(route.headers({ loaderData: sold })['CDN-Cache-Control']).toBe('no-store')
+    // No direct purchase: its awards decide, as for a whole profile, and unread they decide nothing.
+    const awarded = await load({ named: { name: 'Verizon Art SRL', soldDirectly: false }, awarded: true })
+    expect(headFor(awarded).meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    const none = await load({ named: { name: 'Verizon Art SRL', soldDirectly: false }, awarded: false })
+    expect(headFor(none).meta).toContainEqual({ name: 'robots', content: 'noindex' })
+    expect(await load({ named: { name: 'Verizon Art SRL', soldDirectly: false } })).toMatchObject({ recordUnread: true })
   })
 
   it('answers 404 for an identifier the API refuses as an organisation’s', async () => {
@@ -116,9 +159,9 @@ describe('/procurement/suppliers/$cui', () => {
     readForSsrMock.mockResolvedValue({ choice: 'recent' })
     const route = await importRoute()
     await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '9813902' }, deps: { year: 2015 } }))
-    expect(readForSsrMock).toHaveBeenLastCalledWith('9813902', 'recent')
+    expect(readForSsrMock).toHaveBeenLastCalledWith('9813902', 'recent', reader.signal)
     await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '9813902' }, deps: {} }))
-    expect(readForSsrMock).toHaveBeenLastCalledWith('9813902', 'recent')
+    expect(readForSsrMock).toHaveBeenLastCalledWith('9813902', 'recent', reader.signal)
   })
 
   it('starts both reads and returns at once on a client-side navigation', async () => {
@@ -204,16 +247,15 @@ describe('/procurement/suppliers/$cui', () => {
         expect(route.head({ params: { cui: '37443961' }, loaderData, match: { context: { ...context, locale: 'en' } } }).links).toEqual([])
         expect(route.headers({ loaderData })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
       }
-      // A server render whose profile failed (a withheld code's figures timing out, say) can't tell: noindex, served once.
-      // The loader carries the render's publication through whatever the read returned.
+      // A server render whose profile failed (a withheld code's figures timing out, say) can't tell: a 503 whose head
+      // names no code and no address.
       readForSsrMock.mockResolvedValueOnce({ choice: 2025, direct: [] })
       const rendered = await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '37443961' }, deps: {} }))
       expect(rendered).not.toHaveProperty('profile')
-      expect(route.head({ params: { cui: '37443961' }, loaderData: rendered, match: { context } }).meta).toContainEqual(noindex)
+      expect(setResponseStatus).toHaveBeenLastCalledWith(503)
+      expect(route.head({ params: { cui: '37443961' }, loaderData: rendered, match: { context } })).toEqual({})
       for (const disclosure of ['v1', null]) {
-        const failed = { choice: 2025, direct: [], disclosure }
-        expect(route.head({ params: { cui: '37443961' }, loaderData: failed, match: { context } }).meta).toContainEqual(noindex)
-        expect(route.headers({ loaderData: failed })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
+        expect(route.headers({ loaderData: { ...rendered, disclosure } })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
       }
       // A client navigation's loader returns only the choice: no robots line of its own.
       expect(route.head({ params: { cui: '37443961' }, loaderData: { choice: 2025 }, match: { context } }).meta).not.toContainEqual(noindex)
@@ -222,7 +264,7 @@ describe('/procurement/suppliers/$cui', () => {
     }
   })
 
-  it('serves once, as noindex, a render whose robots line could not be settled: no direct purchase, the awards question failed or over the cap', async () => {
+  it('is a 503 while its robots line can’t be settled: no direct purchase, the awards question failed or over the cap', async () => {
     const route = await importRoute()
     vi.stubEnv('DEV', false)
     try {
@@ -231,7 +273,11 @@ describe('/procurement/suppliers/$cui', () => {
       const unsettled = route.headers({ loaderData: unsettledData })
       expect(unsettled).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
       const context = { locale: 'ro', queryClient: { getQueriesData: () => [] } }
-      expect(route.head({ params: { cui: '36744060' }, loaderData: unsettledData, match: { context } }).meta).toContainEqual({ name: 'robots', content: 'noindex' })
+      // Neither indexed nor dropped from the index: the page's robots line is not known.
+      readForSsrMock.mockResolvedValueOnce({ choice: 2025, profile: empty, direct: [] })
+      const loaded = await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '36744060' }, deps: {} }))
+      expect(loaded).toMatchObject({ profile: empty, recordUnread: true })
+      expect(route.head({ params: { cui: '36744060' }, loaderData: loaded, match: { context } })).toEqual({})
       for (const awarded of [true, false]) {
         expect(route.headers({ loaderData: { choice: 2025, profile: empty, direct: [], disclosure: 'v1', awarded } })['Cache-Control']).not.toBe('no-store')
       }

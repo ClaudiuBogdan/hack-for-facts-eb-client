@@ -43,6 +43,20 @@ describe('the NGO profile route’s loader', () => {
     expect(await settled(load('30339344'))).toMatchObject({ error: { message: '503' } })
   })
 
+  it('on the server, keeps the page when only the statements are late, as when they fail', async () => {
+    vi.stubEnv('ENTITY_PAGE_SSR_DEADLINE_MS', '50')
+    const realWindow = globalThis.window
+    Reflect.deleteProperty(globalThis, 'window')
+    try {
+      api.fetchNgoOrganization.mockResolvedValueOnce(FUNKY)
+      api.fetchNgoStatements.mockReturnValueOnce(new Promise(() => undefined))
+      expect(await load('30339344')).toEqual({ organization: FUNKY, statementsRead: { status: 'failed' } })
+    } finally {
+      Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('lets a navigation’s abort through the statements read', async () => {
     api.fetchNgoOrganization.mockResolvedValueOnce(FUNKY)
     api.fetchNgoStatements.mockRejectedValueOnce(new DOMException('aborted', 'AbortError'))

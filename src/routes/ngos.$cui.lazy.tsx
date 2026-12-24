@@ -1,6 +1,7 @@
 import { createLazyFileRoute, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { NgoOrganizationPage } from '@/features/ngos/organization/components/ngo-organization-page'
-import { NgoProfileNotFound, NgoProfileUnavailable } from '@/features/ngos/organization/components/profile-fallbacks'
+import { NgoProfileNotFound, NgoProfilePending, NgoProfileUnavailable } from '@/features/ngos/organization/components/profile-fallbacks'
+import { useReadUnreadRecord } from '@/lib/ssr/use-unread-record'
 
 export const Route = createLazyFileRoute('/ngos/$cui')({
   component: NgoProfileRoutePage,
@@ -9,11 +10,14 @@ export const Route = createLazyFileRoute('/ngos/$cui')({
 })
 
 function NgoProfileRoutePage() {
-  const { organization, statementsRead } = Route.useLoaderData()
+  const loaded = Route.useLoaderData()
+  useReadUnreadRecord('recordUnread' in loaded ? loaded : undefined)
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/ngos/$cui' })
   const router = useRouter()
   const retrying = useRouterState({ select: (state) => state.isLoading })
+  if ('recordUnread' in loaded) return <NgoProfilePending />
+  const { organization, statementsRead } = loaded
   return (
     <NgoOrganizationPage
       organization={organization}

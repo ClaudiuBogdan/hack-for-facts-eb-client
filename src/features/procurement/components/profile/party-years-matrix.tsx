@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { moneyFigure, moneyText } from '../../lib/home-format'
 import type { PartyYears } from '../../lib/profile-model'
@@ -35,6 +36,7 @@ export function PartyYearsMatrix({
   kind,
   nameOf,
   linked,
+  language,
   caption,
   tips = false,
   className,
@@ -47,6 +49,7 @@ export function PartyYearsMatrix({
   readonly nameOf: (cui: string) => string
   /** Whether a row's name links to its page; every row when absent. A masked or code-only seller is plain text (PROC-KR9T). */
   readonly linked?: (cui: string) => boolean
+  readonly language?: LinkLanguage
   /** What the cells count, said above the table until a cell is pointed at. */
   readonly caption: string
   /** A tooltip on each cell, in place of the line above the table. */
@@ -108,11 +111,11 @@ export function PartyYearsMatrix({
                 {linked && !linked(row.cui) ? (
                   <span className="block truncate text-foreground">{nameOf(row.cui)}</span>
                 ) : kind === 'supplier' ? (
-                  <Link to="/procurement/suppliers/$cui" params={{ cui: row.cui }} className={linkClass}>
+                  <Link to="/procurement/suppliers/$cui" params={{ cui: row.cui }} search={language} className={linkClass}>
                     {nameOf(row.cui)}
                   </Link>
                 ) : (
-                  <Link to="/procurement/institutions/$cui" params={{ cui: row.cui }} className={linkClass}>
+                  <Link to="/procurement/institutions/$cui" params={{ cui: row.cui }} search={language} className={linkClass}>
                     {nameOf(row.cui)}
                   </Link>
                 )}

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { isAttempt, isPurchase, linkYearOf, shownDayOf, type DirectPurchase } from '../../lib/direct-purchase-model'
 import {
@@ -483,6 +484,7 @@ function ReleaseNotes({ purchase }: { readonly purchase: DirectPurchase }) {
 // ──────────────────────────────────────────────────────────── the block ──
 
 export function DirectPurchaseBlock({ purchase, year, className }: { readonly purchase: DirectPurchase; readonly year: number | null; readonly className?: string }) {
+  const language = useLinkLanguage()
   const detail = purchase.detail
   const hasLines = (detail?.items.length ?? 0) > 0
   return (
@@ -499,6 +501,7 @@ export function DirectPurchaseBlock({ purchase, year, className }: { readonly pu
           authority={purchase.authority}
           supplier={purchase.supplier}
           year={linkYearOf(purchase)}
+          language={language}
           className="border-t pt-7 md:col-span-2 lg:col-span-1 lg:grid-cols-1 lg:self-center lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0"
         />
       </div>

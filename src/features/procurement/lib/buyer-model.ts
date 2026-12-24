@@ -175,6 +175,8 @@ export interface BuyerProfile {
   readonly partial: boolean
   /** The follow-up failed: the firms show their CUIs, and the matrix and the county share are left out. */
   readonly namesUnread: boolean
+  /** The buyer goes by its CUI because a read that could name it failed, not because nothing names it. */
+  readonly nameUnread?: true
 }
 
 export interface BuyerRecords {

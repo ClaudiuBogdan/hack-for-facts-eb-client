@@ -254,6 +254,35 @@ describe('runEntityPageBootstrapWithinDeadline', () => {
     expect(outcome).toStrictEqual({ status: 'complete', result: direct })
   })
 
+  it('keeps the entity that arrived when only its budget lines are late, and drops their query', async () => {
+    const executionContext = createExecutionContext()
+    const exactQueryInputs = resolveEntityPageQueryInputs({ context: executionContext })
+    const queryClient = new QueryClient()
+    const { dependencies } = createBootstrapDependencies({ entityDetails: createEntityDetails() })
+    const lineItemsKey = ['test', 'late-line-items']
+
+    const outcome = await runEntityPageBootstrapWithinDeadline(
+      {
+        queryClient,
+        executionContext,
+        exactQueryInputs,
+        blockingQueryIds: ['entityDetails', 'entityExecutionLineItems'],
+        deadline: { deadlineMs: 20, startedAt: Date.now(), now: Date.now },
+      },
+      {
+        ...dependencies,
+        createEntityExecutionLineItemsQueryOptions: (() => ({ queryKey: lineItemsKey, queryFn: () => new Promise<never>(() => undefined) })) as never,
+      },
+    )
+
+    expect(outcome.status).toBe('complete')
+    if (outcome.status !== 'complete') throw new Error('unreachable')
+    expect(outcome.result.payload.entitySeoSnapshot.name).toBe('Consiliul Judetean Test')
+    // The browser reads the lines afresh, never the server's pending promise.
+    expect(queryClient.getQueryState(lineItemsKey)).toBeUndefined()
+    queryClient.clear()
+  })
+
   it('times out, aborts the blocking fetch and drops the query from the cache', async () => {
     const executionContext = createExecutionContext()
     const exactQueryInputs = resolveEntityPageQueryInputs({ context: executionContext })

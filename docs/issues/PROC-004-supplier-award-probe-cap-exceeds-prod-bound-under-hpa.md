@@ -57,3 +57,7 @@ reads a field that procurement-prod agrees needs no such bound.
 - 2026-11-28 · decided · procurement-prod: one in flight per pod in production (eight at most), to be checked against their
   measurement of eight concurrent scans before the switch. Fix on branch `fix/proc-004-probe-cap-prod-20261128`:
   `probeInFlight` gives 1 for `production`, 2 elsewhere.
+- 2026-12-24 · changed · a code past the cap waits its turn (at most twelve in the line, 1.2 s each) instead of being refused
+  at once; the cap itself is as it was, so the bound holds. With one read at a time, ten such pages asked for at once: nine
+  had no verdict before, none after, at dev's timing (58 ms a question, median of 20 firms). At this file's 0.6 s a question
+  most of ten would still have none; production answers faster today: median 52 ms, p95 160 ms (51 answers, 24 December, 03Z).

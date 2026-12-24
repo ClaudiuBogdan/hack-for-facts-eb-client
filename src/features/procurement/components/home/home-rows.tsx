@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { CategoryFigure } from '../../lib/home-categories'
 import { countText, dayText, firmsCount, moneyText, percentText, unitCount } from '../../lib/home-format'
@@ -254,7 +255,7 @@ export function CategoryRows({
   )
 }
 
-function RecordLink({ record, className, children }: { readonly record: RecentRecord; readonly className: string; readonly children: ReactNode }) {
+function RecordLink({ record, language, className, children }: { readonly record: RecentRecord; readonly language: LinkLanguage; readonly className: string; readonly children: ReactNode }) {
   // PROC-001: a contract's page is hidden for now (`legacy-pages.ts`); its row stays, unlinked.
   if (record.grain === 'contract' && LEGACY_RECORD_PAGES_HIDDEN) return <div className={className}>{children}</div>
   return record.grain === 'contract' ? (
@@ -262,7 +263,7 @@ function RecordLink({ record, className, children }: { readonly record: RecentRe
       {children}
     </Link>
   ) : (
-    <Link to="/procurement/direct-acquisitions/$id" params={{ id: record.id }} className={className}>
+    <Link to="/procurement/direct-acquisitions/$id" params={{ id: record.id }} search={language} className={className}>
       {children}
     </Link>
   )
@@ -279,6 +280,7 @@ export function RecordRows({
   fallbackTitle,
   showBuyer = true,
   plain = false,
+  language,
   className,
 }: {
   readonly records: readonly RecentRecord[]
@@ -288,6 +290,8 @@ export function RecordRows({
   /** Off on a buyer's own page, where every row would name it. */
   readonly showBuyer?: boolean
   readonly plain?: boolean
+  /** The page's language, for the direct purchases' links. */
+  readonly language?: LinkLanguage
   readonly className?: string
 }) {
   return (
@@ -298,7 +302,7 @@ export function RecordRows({
         const title = record.title ?? fallbackTitle?.(record) ?? t`Fără titlu publicat`
         return (
           <li key={`${record.grain}:${record.id}`}>
-            <RecordLink record={record} className={cn(ROW, ROW_LINK, 'py-3')}>
+            <RecordLink record={record} language={language} className={cn(ROW, ROW_LINK, 'py-3')}>
               <span className="min-w-0">
                 <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:underline group-hover:underline-offset-4">
                   {lead === 'winners' ? winners : title}

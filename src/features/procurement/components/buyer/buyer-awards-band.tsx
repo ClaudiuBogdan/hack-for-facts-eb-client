@@ -18,6 +18,7 @@ import { contractsCount, countText, dayText } from '../../lib/home-format'
 import { frameworksCount } from '../../lib/buyer-text'
 import { periodYear } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
+import { useLinkLanguage, type LinkLanguage } from '@/lib/hooks/use-link-language'
 import { getUserLocale } from '@/lib/utils'
 import { HomeBand } from '../home/home-chrome'
 import { CaPartyName } from '../contract-award/contract-award-party'
@@ -58,6 +59,7 @@ export function BuyerAwardsBand({
   readonly onOrder: (order: ProcurementBuyerAwardOrder) => void
   readonly onPage: (page: number) => void
 }) {
+  const language = useLinkLanguage()
   // Asked as it is: the answer says the floor, and whether the period lies before it or is cut by it.
   const published = caWindowOf(profile.period)
   // A later page is a signed-in reader's (owner, 1 December 2026): until the browser knows one, the first page; the address keeps the page asked.
@@ -122,7 +124,7 @@ export function BuyerAwardsBand({
             ) : (
               <ol className="border-b">
                 {data.rows.map((row) => (
-                  <AwardRow key={row.recordId} row={row} year={periodYear(profile.period) ?? undefined} />
+                  <AwardRow key={row.recordId} row={row} year={periodYear(profile.period) ?? undefined} language={language} />
                 ))}
               </ol>
             )}
@@ -182,7 +184,17 @@ function awardsLede(data: Pick<BuyerContractAwards, 'recordCount' | 'valuedCount
  * day. `compact` fits it into a narrower column (the entity page's summary): the title clamped to two lines, a
  * two-column grid instead of eight and four of twelve.
  */
-export function AwardRow({ row, year, compact = false }: { readonly row: CaRecordRow; readonly year: number | undefined; readonly compact?: boolean }) {
+export function AwardRow({
+  row,
+  year,
+  language,
+  compact = false,
+}: {
+  readonly row: CaRecordRow
+  readonly year: number | undefined
+  readonly language?: LinkLanguage
+  readonly compact?: boolean
+}) {
   const { i18n } = useLingui()
   const title = row.title ?? (row.cpvCode ? i18n._(categoryOfCode(row.cpvCode).label) : t`Contract atribuit`)
   const shown = compact ? COMPACT_WINNERS_SHOWN : WINNERS_SHOWN
@@ -206,7 +218,7 @@ export function AwardRow({ row, year, compact = false }: { readonly row: CaRecor
               {row.winners.slice(0, shown).map((winner, index) => (
                 <span key={`${winner.order ?? 'x'}-${index}`}>
                   {index > 0 ? ', ' : null}
-                  <CaPartyName shown={winner.shown} role="winner" disclosed={winner.disclosed} year={year} />
+                  <CaPartyName shown={winner.shown} role="winner" disclosed={winner.disclosed} year={year} language={language} />
                 </span>
               ))}
               {more > 0 ? <> {plural(more, { one: 'și încă un câștigător', few: 'și încă # câștigători', other: 'și încă # de câștigători' })}</> : null}

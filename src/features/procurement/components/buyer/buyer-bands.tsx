@@ -4,6 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import type { ProcurementBuyerGrain } from '@/schemas/procurement-buyer'
 import { institutionLinkOf, sellerName } from '../../lib/buyer-links'
@@ -75,6 +76,7 @@ function contractsUnreadText(): string {
 // ─────────────────────────────────────────────────────── from whom ──
 
 export function WhoBand({ profile }: { readonly profile: BuyerProfile }) {
+  const language = useLinkLanguage()
   const cui = profile.identity.cui
   const period = periodText(profile.period)
   const concentration = concentrationOf(profile)
@@ -138,7 +140,7 @@ export function WhoBand({ profile }: { readonly profile: BuyerProfile }) {
                 <Trans>Nicio achiziție directă în {period}.</Trans>
               </p>
             ) : (
-              <SupplierRankRows className="mt-3" profile={profile} ranking={profile.directSuppliers} grain="direct" />
+              <SupplierRankRows className="mt-3" profile={profile} ranking={profile.directSuppliers} grain="direct" language={language} />
             )}
           </div>
         ) : null}
@@ -148,7 +150,7 @@ export function WhoBand({ profile }: { readonly profile: BuyerProfile }) {
           </span>
           {profile.awardSuppliers.rows.length > 0 ? (
             <>
-              <SupplierRankRows className="mt-3" profile={profile} ranking={profile.awardSuppliers} grain="contract" />
+              <SupplierRankRows className="mt-3" profile={profile} ranking={profile.awardSuppliers} grain="contract" language={language} />
               {/* The firms past the listed ones, together: the list's shares add up with them. */}
               {awardRest ? <p className={cn('mt-2', QUIET_NOTE_CLASS)}>{t`Alte firme, împreună: ${contractsCount(awardRest.count)}.`}</p> : null}
             </>
@@ -194,6 +196,7 @@ export function WhoBand({ profile }: { readonly profile: BuyerProfile }) {
                 kind="supplier"
                 nameOf={(code) => sellerName(code, (cui) => daSupplierName(profile, cui))}
                 linked={(code) => profile.daLinked.has(code)}
+                language={language}
                 caption={t`Achiziții directe de la fiecare firmă, pe ani, lei fără TVA`}
                 tips
               />
@@ -454,6 +457,7 @@ export function WhatBand({
 /** Shown only for a period whose direct purchases are published (2019 on). */
 export function LargestDirectBand({ profile, records }: { readonly profile: BuyerProfile; readonly records: ReadState<BuyerRecords> }) {
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   const period = periodText(profile.period)
   const list = records.data?.direct
   const fallbackTitle = (record: { readonly cpvCode: string | null }) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
@@ -471,7 +475,7 @@ export function LargestDirectBand({ profile, records }: { readonly profile: Buye
         <HubLoadError onRetry={records.retry} />
       ) : list ? (
         list.length > 0 ? (
-          <RecordRows records={list} lead="title" fallbackTitle={fallbackTitle} showBuyer={false} plain className={COLUMNS} />
+          <RecordRows records={list} lead="title" fallbackTitle={fallbackTitle} showBuyer={false} plain language={language} className={COLUMNS} />
         ) : (
           <p className={EMPTY_CLASS}>
             <Trans>Nicio achiziție directă în {period} cu valoare publicată.</Trans>
