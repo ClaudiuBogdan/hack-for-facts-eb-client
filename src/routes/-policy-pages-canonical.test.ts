@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { indexedLinks } from '@/test/route-head'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
@@ -25,8 +26,8 @@ describe('the policy and terms pages name their own address', () => {
     it(`${path}: its own address, in the request’s language, from the origin its loader read`, async () => {
       const { loader, head } = await options(load)
       const loaderData = await loader()
-      expect(head({ loaderData, match: { context: { locale: 'ro' } } }).links).toEqual([{ rel: 'canonical', href: `https://transparenta.eu${path}` }])
-      expect(head({ loaderData, match: { context: { locale: 'en' } } }).links).toEqual([{ rel: 'canonical', href: `https://transparenta.eu${path}?lang=en` }])
+      expect(head({ loaderData, match: { context: { locale: 'ro' } } }).links).toEqual(indexedLinks(`https://transparenta.eu${path}`))
+      expect(head({ loaderData, match: { context: { locale: 'en' } } }).links).toEqual(indexedLinks(`https://transparenta.eu${path}`, 'en'))
       // No origin read: no canonical rather than one the browser would name differently.
       expect(head({ loaderData: undefined, match: { context: { locale: 'ro' } } }).links).toBeUndefined()
     })

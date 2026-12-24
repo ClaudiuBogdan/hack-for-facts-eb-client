@@ -14,7 +14,6 @@ export const Route = createFileRoute('/privacy')({
       siteUrl: loaderData.siteUrl,
       path: '/privacy',
       locale: match.context.locale,
-      languageAlternates: false,
       indexable: true,
       title: `${t._(msg`Politica de confidențialitate`)} — Transparenta.eu`,
       description: t._(msg`Ce date personale prelucrează Transparenta.eu, în ce scop, cât timp le păstrează, cui le transmite și ce drepturi aveți.`),

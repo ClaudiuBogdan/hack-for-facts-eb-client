@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { SEARCH_KEYS } from '@/features/national-budget/analytics/lib/analytics-route-contract'
 import type { AdvancedState } from '@/features/national-budget/analytics/lib/analytics-state'
 
@@ -50,19 +51,6 @@ export const Route = createFileRoute('/national-budget/analytics')({
     const description = translator._(
       msg`Cât a cheltuit și cât a încasat statul, lună de lună, din 2006, pe categorii și pe bugete, și ce aprobă legile bugetului, pe fonduri, capitole și ministere. Date din buletinele de execuție și legile bugetului ale Ministerului Finanțelor.`,
     )
-    const canonical = `${getSiteUrl()}/national-budget/analytics`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...(bare ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        ...(bare ? [{ property: 'og:url', content: canonical }] : []),
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: bare ? [{ rel: 'canonical', href: canonical }] : [],
-    }
+    return buildRouteHead({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/national-budget/analytics', locale: match.context.locale, title, description, indexable: bare })
   },
 })

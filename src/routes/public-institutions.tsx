@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { readUserCurrencyPreference, readUserInflationAdjustedPreference } from '@/lib/user-preferences'
 
@@ -38,19 +39,6 @@ export const Route = createFileRoute('/public-institutions')({
     const bare = !Object.keys(match.search as Record<string, unknown>).some((key) => ADDRESS_KEYS.includes(key))
     const title = translator._(msg`Instituții publice: cheltuieli și venituri, instituție cu instituție — Transparenta.eu`)
     const description = translator._(msg`Primăriile, consiliile județene, ministerele, școlile și spitalele, după cheltuieli și venituri, în total sau pe locuitor, an de an, din execuțiile bugetare publicate de ANAF.`)
-    const canonical = `${getSiteUrl()}/public-institutions`
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...(bare ? [] : [{ name: 'robots', content: 'noindex, follow' }]),
-        { property: 'og:title', content: title },
-        { property: 'og:description', content: description },
-        ...(bare ? [{ property: 'og:url', content: canonical }] : []),
-        { name: 'twitter:title', content: title },
-        { name: 'twitter:description', content: description },
-      ],
-      links: bare ? [{ rel: 'canonical', href: canonical }] : [],
-    }
+    return buildRouteHead({ siteUrl: match.context.siteUrl ?? getSiteUrl(), path: '/public-institutions', locale: match.context.locale, title, description, indexable: bare })
   },
 })

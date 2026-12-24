@@ -14,7 +14,6 @@ export const Route = createFileRoute('/terms')({
       siteUrl: loaderData.siteUrl,
       path: '/terms',
       locale: match.context.locale,
-      languageAlternates: false,
       indexable: true,
       title: `${t._(msg`Termeni de utilizare`)} — Transparenta.eu`,
       description: t._(msg`Regulile de folosire a platformei Transparenta.eu: conturi, forum, funcții cu AI, citarea sursei și preluarea datelor.`),

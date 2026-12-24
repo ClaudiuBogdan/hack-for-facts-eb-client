@@ -14,7 +14,6 @@ export const Route = createFileRoute('/cookie-policy')({
       siteUrl: loaderData.siteUrl,
       path: '/cookie-policy',
       locale: match.context.locale,
-      languageAlternates: false,
       indexable: true,
       title: `${t._(msg`Politica privind cookie-urile`)} — Transparenta.eu`,
       description: t._(msg`Ce cookie-uri și ce date păstrate în browser folosește Transparenta.eu: care sunt necesare, care sunt opționale și cum vă schimbați alegerea.`),
