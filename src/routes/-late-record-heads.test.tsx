@@ -129,6 +129,10 @@ const RECORDS = [
   '/procurement/analytics?cpv=336',
   // A court the site's own list does not name.
   '/justice/courts/TribunalulNOU',
+  // Codes only the API's list holds, and one that no list does: the server cannot tell them apart.
+  '/classifications/functional/65.06.01',
+  '/classifications/economic/20.04.01',
+  '/classifications/economic/1',
 ] as const
 
 /** A failed read is these pages' own error; a late one had no limit (NGOs 15 s, city halls over a minute). */
@@ -166,6 +170,13 @@ describe.each([
       title: 'Tribunalul Cluj — Justiție — Transparenta.eu',
       canonical: 'https://transparenta.eu/justice/courts/TribunalulCLUJ',
     })
+  })
+
+  it.each([
+    ['/classifications/functional/65', '65 Învățământ — Clasificația funcțională — Transparenta.eu'],
+    ['/classifications/economic/20', '20 Bunuri si servicii — Clasificația economică — Transparenta.eu'],
+  ])('%s, a code of the site’s own list, keeps its name and its address', async (href, title) => {
+    expect(await serverAnswer(href, api)).toMatchObject({ status: 200, title, canonical: `https://transparenta.eu${href}`, robots: 'index,follow' })
   })
 
   it('/parlament, a page the site names itself, stays in the index', async () => {

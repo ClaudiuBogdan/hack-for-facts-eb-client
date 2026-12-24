@@ -23,6 +23,9 @@ vi.mock('#classification-trees', async () => {
     openPage: () => void (inBrowser = createClassificationTrees()),
   }
 })
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const request = vi.hoisted(() => ({ setResponseStatus: vi.fn() }))
+vi.mock('@tanstack/react-start/server', () => request)
 vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => !stage.browser }))
 const api = vi.hoisted(() => ({ functional: vi.fn(), economic: vi.fn() }))
 vi.mock('@/lib/api/labels', () => ({ getAllFunctionalClassifications: api.functional, getAllEconomicClassifications: api.economic }))
@@ -191,12 +194,19 @@ describe('a classification page in the server\'s HTML', () => {
     }
   })
 
-  it('a code neither list holds is not found; while the API is silent the browser decides', async () => {
+  it('a code neither list holds is not found; while the API is silent the answer is a 503 that names nothing', async () => {
     await expect(serve('functional', '999')).rejects.toSatisfy(isNotFound)
     await expect(serve('economic', 'abc')).rejects.toSatisfy(isNotFound)
+    expect(request.setResponseStatus).not.toHaveBeenCalled()
     vi.resetModules()
     api.functional.mockRejectedValue(new Error('down'))
-    await expect(serve('functional', '999')).resolves.toBeDefined()
+    const { loaded, html } = await serve('functional', '65.02.99')
+    expect(loaded).toEqual({ facts: undefined, unlisted: undefined, recordUnread: true })
+    expect(request.setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(read(html).headings).toEqual([])
+    request.setResponseStatus.mockClear()
+    await serve('functional', '65')
+    expect(request.setResponseStatus).not.toHaveBeenCalled()
   })
 
   it('reads nothing for a search or the tree, which the browser draws from its lists', async () => {
@@ -291,6 +301,14 @@ describe('the same page once the browser has it', () => {
     await act(async () => link.click())
     await act(async () => vi.waitFor(() => expect(read(box.innerHTML).headings).toEqual(['65 Învățământ']), { timeout: 900 }))
     expect(read(box.innerHTML).links).toEqual(expect.arrayContaining(['/classifications/functional/65.02', '/classifications/functional/65.06']))
+  })
+
+  it('a code the server could not read fills in once the browser has the API\'s list', async () => {
+    api.functional.mockRejectedValueOnce(new Error('down'))
+    const page = await open(await serve('functional', '65.02.99'), 'functional', '65.02.99')
+    expect(page.before.heading).toBeNull()
+    expect(page.errors).toEqual([])
+    expect(read(page.box.innerHTML).headings).toEqual(['65.02.99 Alte servicii'])
   })
 
   it('does not say that a code has none under it before the API\'s codes are known', async () => {
