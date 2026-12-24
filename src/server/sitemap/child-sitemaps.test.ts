@@ -103,9 +103,9 @@ describe('sharedTtl', () => {
 })
 
 describe('respondSitemapIndex', () => {
-  const localSitemaps = ['https://transparenta.eu/sitemap-sections.xml', 'https://transparenta.eu/sitemap-studii-1.xml']
+  const localSitemaps = ['https://transparenta.eu/sitemap-sections.xml', 'https://transparenta.eu/sitemap-learning-1.xml', 'https://transparenta.eu/sitemap-studii-1.xml']
 
-  it('lists sections and published studies when no API type is released, without asking the API', async () => {
+  it('lists sections, learning and published studies when no API type is released, without asking the API', async () => {
     const fetchApi = api(200, { types: [] })
     const response = await respondSitemapIndex({ env: {}, fetchApi })
     expect(response.status).toBe(200)
@@ -142,7 +142,7 @@ describe('respondSitemapIndex', () => {
     ])
   })
 
-  it('lists sections and published studies while the API has no sitemap endpoint (404)', async () => {
+  it('lists sections, learning and published studies while the API has no sitemap endpoint (404)', async () => {
     const response = await respondSitemapIndex({ env: ON, fetchApi: api(404, { error: 'not found' }) })
     expect(response.status).toBe(200)
     expect(locsOf(await response.text())).toEqual(localSitemaps)
