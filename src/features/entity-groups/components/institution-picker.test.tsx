@@ -578,11 +578,11 @@ describe('InstitutionPicker: the caption of the list', () => {
 })
 
 describe('InstitutionPicker: the look of the list', () => {
-  it('stands over the site’s bar at the bottom of a phone', async () => {
+  it('stands over the site’s bar at the bottom of a phone, and under its side menu on a wider screen', async () => {
     const { user, field } = setup()
     await search(user, field, 'cluj')
-    // The bar has z-40, windows and menus z-50.
-    expect(document.querySelector('[data-side][role="presentation"]')).toHaveClass('z-45')
+    // Both have z-40, the bar below md alone and the side menu from md alone; windows and menus have z-50.
+    expect(document.querySelector('[data-side][role="presentation"]')).toHaveClass('max-md:z-45', 'md:z-30')
   })
 
   it.each([

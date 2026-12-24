@@ -345,8 +345,8 @@ export function InstitutionPicker({
       </div>
 
       <Combobox.Portal container={portalContainer ?? undefined}>
-        {/* Over the site's own bar at the bottom of a narrow screen (z-40), which would cover „Gata"; under the windows and menus (z-50). */}
-        <Combobox.Positioner align="start" className="z-45 outline-hidden">
+        {/* Below md over the site's bottom bar (z-40), which would cover „Gata"; from md under its side menu (z-40), or a press on a link there would add a row. */}
+        <Combobox.Positioner align="start" className="max-md:z-45 md:z-30 outline-hidden">
           <Combobox.Popup
             aria-busy={busy || undefined}
             onKeyDown={onKeyDownBeside}
