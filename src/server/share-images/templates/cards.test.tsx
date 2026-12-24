@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SHARE_CARDS, type ShareCardId } from '@/lib/share-cards'
 import { GeneralCard } from './general-card'
 import { CARD_HEIGHT, CARD_WIDTH } from './kit/kit'
-import { drawCard, layOut, type LaidOut } from './kit/draw'
+import { drawCard, layOut, type LaidOut } from '../render'
 import { SectionCard } from './section-card'
 
 const LOGO = `data:image/png;base64,${readFileSync('public/logo.png').toString('base64')}`

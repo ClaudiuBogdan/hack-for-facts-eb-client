@@ -1,6 +1,6 @@
 import { renderMapShare } from './templates/map'
 import type { loadMapShare } from './adapters/map'
-import { renderEntityShare } from './templates/entity'
+import { renderEntityShare, type EntityShareModel } from './templates/entity'
 import { renderNationalBudgetBalance, type NationalBudgetShareData } from './templates/national-budget'
 import { renderPnrrShare } from './templates/pnrr'
 import type { ShareCardId } from '../../lib/share-cards'
@@ -33,6 +33,8 @@ export const templates = {
   entity: {
     id: 'entity', version: SHARE_IMAGE_VERSIONS.entity, render: renderEntityShare, fallback: sectionCard('institutions'),
     load: async (input: Parameters<typeof loadEntityCard>[0]) => (await import('./adapters/entity')).loadEntityCard(input),
+    // Drawn without what a place's money went to (that read failed): served uncached, read again next time.
+    complete: (data: EntityShareModel) => data.complete,
   },
   'national-budget': {
     id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetBalance, fallback: sectionCard('general'),

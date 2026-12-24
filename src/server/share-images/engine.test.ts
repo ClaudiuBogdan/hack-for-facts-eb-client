@@ -10,6 +10,8 @@ import { ImageCache } from './cache'
 import { ShareWorkerPool, type Drawing } from './pool'
 import { TALK } from './pool.fixture'
 import * as renderer from './render'
+import { renderEntityShare, type EntityShareModel } from './templates/entity'
+import { readPlaces } from './templates/kit/places'
 import { ShareImageService } from './service'
 import type { RenderMessage } from './worker'
 
@@ -18,6 +20,7 @@ const data = { complete: true, period: '2025', spending: '12 lei', spendingNote:
 const template = { id: 'national-budget' as const, version: 1, render: templates['national-budget'].render, load: async () => data }
 const base = { request, params: {}, locale: 'ro' as const, seconds: 60, template }
 const message = { id: template.id, data, locale: base.locale }
+const office: EntityShareModel = { complete: true, source: 'Test', name: 'Instituția Exemplu', figure: '1', unit: 'mil. lei', line: 'cheltuiți în 2025', bar: null, columns: [] }
 const png = Uint8Array.of(1, 2, 3)
 /** The first four bytes of a picture, those of every PNG; the answer itself when it is none. */
 const signature = (drawing: Drawing) => (drawing === null || drawing === 'busy' ? drawing : Array.from(drawing.slice(0, 4)))
@@ -37,7 +40,7 @@ describe('privacy before rasterisation', () => {
   it('refuses long rendered numbers for every registered family in a real drawing process', async () => {
     const models: Record<keyof typeof templates, RenderMessage['data']> = {
       'national-budget': { ...data, spendingNote: withheld },
-      entity: { section: 'Test', period: '2025', source: 'Test', title: withheld, headline: { value: '1 lei', label: 'Test' }, figures: [] },
+      entity: { ...office, name: withheld },
       pnrr: { section: 'PNRR', period: '2026', source: 'Test', title: 'Test', subtitle: withheld, headline: { value: '1 EUR', label: 'Test' }, figures: [] },
       company: { section: 'Firme', period: '2025', source: 'ANAF', title: withheld, headline: { value: '1 leu', label: 'Test' }, figures: [] },
       'legal-act': { section: 'Legislație', period: '2020', source: 'Test', kind: 'Lege', status: null, citation: 'Legea nr. 2/2020', subject: withheld, summary: null, cited: null, facts: [] },
@@ -190,7 +193,7 @@ it('returns the exact prebuilt PNG on saturation without invoking either main-th
   }
 })
 
-it('loads the five Inter faces and the local logo once, before it says it is ready, across two renders in the same process', async () => {
+it('loads all faces, the logo and the country\'s shapes once, before it says it is ready, across two renders in the same process', async () => {
   const { default: source } = await import('virtual:share-image-worker')
   const folder = mkdtempSync(join(tmpdir(), 'share-engine-'))
   const notes = join(folder, 'reads')
@@ -214,17 +217,48 @@ it('loads the five Inter faces and the local logo once, before it says it is rea
       expect(signature(await pool.run(message, AbortSignal.timeout(5000)))).toEqual([137, 80, 78, 71])
     }
     const noted = readFileSync(notes, 'utf8').trim().split('\n')
-    expect(noted.slice(0, 6).sort()).toEqual(['Inter_18pt-Bold.ttf', 'Inter_18pt-ExtraBold.ttf', 'Inter_18pt-Medium.ttf', 'Inter_18pt-Regular.ttf', 'Inter_18pt-SemiBold.ttf', 'logo.png'])
-    expect(noted.slice(6)).toEqual(['ready', 'png', 'png'])
+    const read = ['Inter_18pt-Bold.ttf', 'Inter_18pt-ExtraBold.ttf', 'Inter_18pt-Medium.ttf', 'Inter_18pt-Regular.ttf', 'Inter_18pt-SemiBold.ttf', 'Inter_28pt-Black.ttf', 'Inter_28pt-Bold.ttf', 'Inter_28pt-ExtraBold.ttf', 'Inter_28pt-SemiBold.ttf', 'logo.png', 'places.json']
+    expect(noted.slice(0, read.length).sort()).toEqual(read)
+    expect(noted.slice(read.length)).toEqual(['ready', 'png', 'png'])
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
 })
 
+it('draws a card of the kit in the drawing process as the tests see it: in its own type, with its place on the map', async () => {
+  const data: EntityShareModel = { ...office, who: 'Primăria comunei · județul Exemplu', place: { level: 'locality', code: '104270' } }
+  const [logo, places] = await Promise.all([readFile('public/logo.png'), readFile('public/assets/share/places.json', 'utf8')])
+  const assets = { logo: 'data:image/png;base64,' + logo.toString('base64'), places: readPlaces(JSON.parse(places)) }
+  const drawing = await new ShareWorkerPool().run({ id: 'entity', data, locale: 'ro' }, AbortSignal.timeout(5000))
+  expect(Buffer.from(drawing as Uint8Array).equals(Buffer.from(await renderer.drawPng(renderEntityShare({ data, locale: 'ro', assets }))))).toBe(true)
+})
+
+it('draws every card but a place\'s map when the country\'s shapes cannot be read', async () => {
+  const { default: source } = await import('virtual:share-image-worker')
+  const broken = `
+    const fs = require('node:fs/promises')
+    const read = fs.readFile.bind(fs)
+    let left = LEFT
+    fs.readFile = (...args) => String(args[0]).endsWith('places.json') && left-- > 0 ? Promise.reject(new Error('no such file')) : read(...args)
+  `
+  const place: EntityShareModel = { ...office, name: 'Exemplu', place: { level: 'locality', code: '104270' } }
+  const whole = new ShareWorkerPool()
+  const failing = (times: number) => new ShareWorkerPool({ program: '{' + broken.replace('LEFT', String(times)) + '}' + source })
+  const pool = failing(1e9)
+  const draw = async (from: ShareWorkerPool, job: RenderMessage) => Buffer.from((await from.run(job, AbortSignal.timeout(8000))) as Uint8Array)
+  for (const job of [message, { id: 'entity', data: office, locale: 'ro' } as const]) expect((await draw(pool, job)).equals(await draw(whole, job))).toBe(true)
+  const plain = await draw(pool, { id: 'entity', data: place, locale: 'ro' })
+  expect(Array.from(plain.subarray(0, 4))).toEqual([137, 80, 78, 71])
+  const mapped = await draw(whole, { id: 'entity', data: place, locale: 'ro' })
+  expect(plain.equals(mapped)).toBe(false)
+  // Unreadable once, at the start, in both folders it may lie in: the first card of a place tries again.
+  expect((await draw(failing(2), { id: 'entity', data: place, locale: 'ro' })).equals(mapped)).toBe(true)
+})
+
 it('keeps every adapter (the API reads) out of the render worker', async () => {
   const { default: source } = await import('virtual:share-image-worker')
   // The worker only renders: no company profile read, no budget or PNRR read, no GraphQL client.
-  for (const read of ['fetchPrivateCompanyProfile', 'readCompanyForShare', 'fetchExecutionGrid', 'readPnrrShareImageFacts', 'getEntityShareSnapshot', 'graphqlQuery']) {
+  for (const read of ['fetchPrivateCompanyProfile', 'readCompanyForShare', 'fetchExecutionGrid', 'readPnrrShareImageFacts', 'getEntityShareSnapshot', 'fetchSpendingByChapter', 'graphqlQuery']) {
     expect(source, read).not.toContain(read)
   }
 })

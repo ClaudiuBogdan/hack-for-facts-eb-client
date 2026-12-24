@@ -338,6 +338,7 @@ describe('primarie index route', () => {
       locale: 'en',
       isStateVariant: false,
       showsBudget: true,
+      search: { lang: 'en' },
     })
   })
 

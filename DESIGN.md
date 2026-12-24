@@ -1121,6 +1121,33 @@ auto-join on names** (NGO ↔ company, candidate ↔ official, supplier ↔ supp
 
 Append-only. Newest first. Each entry: date · decision · why.
 
+- **2026-12-24 — An institution's share card draws its own figures; a place shows
+  what its money went to, any other institution its years.** The line above the name
+  says whose money it is („Primăria comunei · județul Ialomița") or where an
+  institution with a name of its own is. The amount has three digits and its size
+  written out („2,29 miliarde de lei"), and stands in full below a million: at the size
+  of a chat „mil." and „mld." look alike. A town hall or county council: its shape in
+  white among its neighbours, and across the foot a bar of 100%: up to three chapters
+  by a short plain name, the same on every card („educație", not the budget's own
+  „Învățământ"; „social" for „Asigurări și asistență socială"), the third only
+  from 12%, and „restul" at the right margin, smaller and softer, for it is the
+  largest share and says the least. A part that cannot hold its own words goes into
+  the rest, and where less than a fifth is left to name there is no bar. Any other
+  institution: five periods at most as columns from zero, each with its amount; the
+  unfinished year is hatched in a dashed frame, and the line names its months
+  („ianuarie–noiembrie 2026") or, when they are not known, says „până acum" (the
+  pages keep „(parțial)"); a quarter of the running year is whole only with its three
+  months. A view of a part of the money says so under the period: „doar o parte: un
+  singur finanțator", „fără instituțiile subordonate"; a part without figures has the
+  section's picture, for „no data" is said of an institution. The line under a figure
+  keeps 12 px from the tail of its comma. An address without a period shows the last
+  year with figures, never „no data" of an institution that closed. A crop to the centre square
+  never cuts a number. A drawing with values stands over a strip that holds the brand
+  and the source. Code: `src/server/share-images/{adapters,templates}/entity.*`,
+  `templates/kit/`; shapes: `yarn share:places`.
+  *Why:* a reader took the county's budget beside its city's for an error, because
+  nothing said whose it was. Nine in ten other institutions spend almost all in one
+  chapter, where a bar would say „100%".
 - **2026-12-23 — A share card is one strong flat ground, a few bold words and one
   large simple drawing.** The picture a shared link shows (Open Graph): the words
   start on one axis (x = 300, inside the centre square some apps crop to), in
