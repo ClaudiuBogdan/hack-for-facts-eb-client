@@ -87,10 +87,10 @@ describe('readPnrrShareImageFacts', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('reads no facts while the release model is not in memory (the page loads it, never the image)', async () => {
+  it('fails while the release model is not in memory: the page loads it, never the image, and it may be there next time', async () => {
     answerGraphql()
 
-    expect(await readPnrrShareImageFacts(undefined, undefined, () => null)).toBeNull()
+    await expect(readPnrrShareImageFacts(undefined, undefined, () => null)).rejects.toThrow('not in memory')
   })
 
   it('reads no facts under an abstained release', async () => {
@@ -104,7 +104,7 @@ describe('readPnrrShareImageFacts', () => {
   it('refuses an overview built from another release', async () => {
     answerGraphql()
 
-    expect(await readPnrrShareImageFacts(undefined, undefined, () => pnrrFixtureOverview({ releaseId: 'pnrr-release-v1:other' }))).toBeNull()
+    await expect(readPnrrShareImageFacts(undefined, undefined, () => pnrrFixtureOverview({ releaseId: 'pnrr-release-v1:other' }))).rejects.toThrow('not in memory')
   })
 
   it('gives up at its deadline instead of holding the request open', async () => {
@@ -117,7 +117,7 @@ describe('readPnrrShareImageFacts', () => {
         options?.signal?.addEventListener('abort', () => reject(options.signal?.reason))
       })) as typeof graphqlQuery)
 
-    expect(await readPnrrShareImageFacts(10)).toBeNull()
+    await expect(readPnrrShareImageFacts(10)).rejects.toThrow()
   })
 })
 
@@ -158,7 +158,7 @@ describe('handlePnrrShareImageRequest', () => {
     expect(render).not.toHaveBeenCalled()
   })
 
-  it('serves an uncached card without figures when no release could be read', async () => {
+  it('serves the section card, uncached, when the API has no active release', async () => {
     const render = vi.spyOn(ShareWorkerPool.prototype, 'run').mockResolvedValue(png)
 
     const response = await handlePnrrShareImageRequest(
@@ -171,7 +171,7 @@ describe('handlePnrrShareImageRequest', () => {
     expect(render).not.toHaveBeenCalled()
   })
 
-  it('serves the static image, uncached, when rendering fails', async () => {
+  it('asks to come again when the card could not be drawn', async () => {
     vi.spyOn(ShareWorkerPool.prototype, 'run').mockRejectedValue(new Error('no fonts'))
     const response = await handlePnrrShareImageRequest(
       new Request('https://transparenta.eu/pnrr/share-image.png'),
@@ -180,7 +180,7 @@ describe('handlePnrrShareImageRequest', () => {
       },
     )
 
-    expect(response.status).toBe(200)
+    expect(response.status).toBe(503)
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 })

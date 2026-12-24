@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import publicRead from '@/features/map-viewer/model/__fixtures__/public-read-test-map.json'
+import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
 import { handleCompanyShareImageRequest } from './company-route'
 import { handleMapShareImage } from './map-route'
 import { staticImage } from './service'
@@ -41,6 +42,17 @@ describe('public map share image', () => {
     expect((await load())?.image).toBeNull()
   })
 
+  it('draws at most 200 characters of a map\'s name, and none of half a character', async () => {
+    const { loadMapShare } = await import('./adapters/map')
+    const data = structuredClone(publicRead.data)
+    data.title = 'Untitled map'
+    data.snapshot.state.mapName = '🗺️ harta '.repeat(5000)
+    read.mockResolvedValue(data)
+    const title = (await loadMapShare({ params: { publicId }, signal: request.signal }))!.title
+    expect([...title].length).toBe(200)
+    expect(title).not.toMatch(/\p{Cs}/u)
+  })
+
   it('draws public values and rechecks visibility even after a successful render', async () => {
     const data = structuredClone(publicRead.data)
     const state = data.snapshot.state
@@ -48,7 +60,7 @@ describe('public map share image', () => {
     state.groupWorkspaces = []
     state.activeGroupWorkspaceId = ''
     state.activeBinPresetId = ''
-    read.mockResolvedValueOnce(data).mockRejectedValueOnce(new Error('Unpublished'))
+    read.mockResolvedValueOnce(data).mockRejectedValueOnce(new AdvancedMapAnalyticsApiError('Requested map resource was not found.', 404)).mockRejectedValueOnce(new Error('API down'))
     const fallback = await (await staticImage(request)).arrayBuffer()
     const result = await handleMapShareImage(request, publicId)
     expect(result.headers.get('cache-control')).toBe('no-store')
@@ -59,12 +71,17 @@ describe('public map share image', () => {
     expect(new DataView(bytes).getUint32(20)).toBe(630)
     const hidden = await handleMapShareImage(request, publicId)
     expect(read).toHaveBeenCalledTimes(2)
+    expect(hidden.status).toBe(200)
     expect(await hidden.arrayBuffer()).toEqual(fallback)
+    // Unread, and not unpublished: the same card, but to be asked again.
+    const unread = await handleMapShareImage(request, publicId)
+    expect(unread.status).toBe(503)
+    expect(await unread.arrayBuffer()).toEqual(fallback)
   })
 
   it('prepares two maps at a time, and a burst of maps leaves the other cards their places', async () => {
     const answers: (() => void)[] = []
-    read.mockImplementation(() => new Promise((_, reject) => { answers.push(() => reject(new Error('Unpublished'))) }))
+    read.mockImplementation(() => new Promise((_, reject) => { answers.push(() => reject(new AdvancedMapAnalyticsApiError('Requested map resource was not found.', 404))) }))
     const maps = Array.from({ length: 20 }, (_, n) => handleMapShareImage(request, `burst${1000000 + n}`))
     await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2))
     const company = await handleCompanyShareImageRequest(new Request('https://example.test/companies/12345678/share-image.png'), '12345678', async () => ({

@@ -114,8 +114,8 @@ export function pnrrShareModel({ facts, locale }: { readonly facts: PnrrShareIma
 
 /**
  * The active release, and the `/pnrr` overview from this server's memory only (`readReadyPnrrOverview`): the image never
- * loads a release model. Null under an abstained release, before the model is in memory, or for a model of another
- * release.
+ * loads a release model. Null under an abstained release: there is nothing to draw. While the model is not in memory
+ * (the page loads it) or belongs to another release, the read fails, as it does when the API does not answer.
  */
 export async function readPnrrShareImageFacts(
   deadlineMs = PNRR_SHARE_IMAGE_DEADLINE_MS,
@@ -128,12 +128,13 @@ export async function readPnrrShareImageFacts(
     const releaseId = getPnrrFactReleaseId(release)
     if (!releaseId) return null
     const overview = readOverview(releaseId)
-    return overview && overview.fileSetId === releaseId ? { release, overview } : null
+    if (overview?.fileSetId !== releaseId) throw new Error('The release model is not in memory')
+    return { release, overview }
   } catch (error) {
     logger.warn('PNRR share image release read failed', {
       error: error instanceof Error ? error.message : String(error),
     })
-    return null
+    throw error
   }
 }
 

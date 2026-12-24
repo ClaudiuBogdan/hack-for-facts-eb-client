@@ -1,6 +1,6 @@
 // The INS dataset image's data adapter (spec 2026-12-06): the route loader's own reads, then the page's own view of
-// the address (`insShareView`), worded in the image's language. Null where the page shows its retry or refuses the
-// address: the engine then serves the static image, uncached.
+// the address (`insShareView`), worded in the image's language. Null where there is no such set, or the page refuses the
+// address: the engine then serves the section card. A read that fails is no answer, and fails here too.
 import { fetchDatasetTier0 } from '@/features/statistics/api/dataset-detail-api'
 import { getDatasetDataStatus } from '@/features/statistics/lib/dataset-status'
 import { resolveDatasetSeries } from '@/features/statistics/lib/detail-series-resolution'
@@ -22,18 +22,13 @@ export type InsDatasetShareParams = {
 export async function loadInsDatasetShare({ params, locale, signal }: { readonly params: InsDatasetShareParams; readonly locale: ShareImageLocale; readonly signal: AbortSignal }): Promise<InsDatasetShareData | null> {
   const search = parseStatisticsDatasetDetailSearch(params.search)
   const deps = { teritoriu: search.teritoriu, clasificari: search.clasificari, unitate: search.unitate }
-  try {
-    const tier0 = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
-    if (!tier0.dataset) return null
-    const resolved = getDatasetDataStatus(tier0.dataset) === 'catalog-only'
-      ? null
-      : await resolveDatasetSeries({ code: params.code, search: deps, dataset: tier0.dataset, latest: tier0.latest, signal })
-    await dynamicActivate(locale)
-    const view = insShareView({ dataset: tier0.dataset, latest: tier0.latest, resolved, search, locale })
-    if (!view) return null
-    return { view, current: params.v !== null && params.v === view.updated }
-  } catch {
-    // A failed or abandoned read: the static image now, a fresh read on the next request.
-    return null
-  }
+  const tier0 = await fetchDatasetTier0({ code: params.code, entity: detailBootstrapEntity(deps), signal })
+  if (!tier0.dataset) return null
+  const resolved = getDatasetDataStatus(tier0.dataset) === 'catalog-only'
+    ? null
+    : await resolveDatasetSeries({ code: params.code, search: deps, dataset: tier0.dataset, latest: tier0.latest, signal })
+  await dynamicActivate(locale)
+  const view = insShareView({ dataset: tier0.dataset, latest: tier0.latest, resolved, search, locale })
+  if (!view) return null
+  return { view, current: params.v !== null && params.v === view.updated }
 }

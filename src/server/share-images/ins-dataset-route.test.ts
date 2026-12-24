@@ -90,7 +90,7 @@ it('keeps a current image for a day, and an image of an older address for no one
   expect(stale.headers.get('cache-control')).toBe('no-store')
 })
 
-it('serves the static image, uncached, where the page refuses the view or the read fails', async () => {
+it('serves the static image, uncached, where the page refuses the view', async () => {
   const response = await handleInsDatasetShareImageRequest(url('POP107D/share-image.png?din=2003&iv=1'), 'POP107D', vi.fn(async () => null))
   expect(Buffer.from(await response.arrayBuffer()).equals(await staticBytes())).toBe(true)
   expect(response.headers.get('cache-control')).toBe('no-store')

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, expect, it, vi } from 'vitest'
 import { ShareWorkerPool, type Drawing } from './pool'
+import { TALK, textOf } from './pool.fixture'
 import { ShareImageService } from './service'
 import type { MapShareData } from './templates/map'
 import { templates } from './registry'
@@ -12,7 +13,8 @@ const GENERAL = 'the general picture'
 /** What a response shows: the title of the card it carries, or the general picture. */
 async function shown(response: Response): Promise<string> {
   const bytes = Buffer.from(await response.arrayBuffer())
-  return bytes.equals(await readFile('public/assets/images/share-image.png')) ? GENERAL : bytes.toString('utf8', 0, 40)
+  if (bytes.equals(await readFile('public/assets/images/share/general-ro.png'))) return GENERAL
+  return bytes[0] === 137 ? textOf(bytes)! : bytes.toString()
 }
 const address = 'https://example.test/maps/public/x/share-image'
 
@@ -99,9 +101,7 @@ describe('more cards than can be made at once', () => {
 })
 
 it('gives the picture to the second of two callers of the same data when the first one leaves', async () => {
-  const waiting = new ShareWorkerPool({ program: `
-    process.on('message', ({ data: { title } }) => setTimeout(() => process.send(new TextEncoder().encode(title)), 150))
-    process.on('disconnect', () => process.exit()); process.send('ready')` })
+  const waiting = new ShareWorkerPool({ program: `${TALK} serve((job, title) => setTimeout(() => answer(job, picture(title)), 150))` })
   const engine = new ShareImageService(waiting)
   const caller = new AbortController()
   const others = engine.serve(card('something before'))
@@ -116,15 +116,43 @@ it('gives the picture to the second of two callers of the same data when the fir
 
 it('answers every request when the drawing process dies in the middle of a burst', async () => {
   const lines = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
-  const mortal = new ShareWorkerPool({ program: `
-    process.on('message', ({ data: { title } }) => title.startsWith('die') ? process.kill(process.pid, 'SIGKILL') : process.send(new TextEncoder().encode(title)))
-    process.on('disconnect', () => process.exit()); process.send('ready')` })
+  const mortal = new ShareWorkerPool({ program: `${TALK} serve((job, title) => title.startsWith('die') ? process.kill(process.pid, 'SIGABRT') : answer(job, picture(title)))` })
   const engine = new ShareImageService(mortal, 10_000, 40, 6)
   // The same deadly data at two addresses, and another one, among thirty good cards.
   const titles = Array.from({ length: 33 }, (_, n) => (n === 5 || n === 20 ? 'die' : n === 12 ? 'die too' : `card ${n}`))
   const answers = await Promise.all(titles.map((title, n) => engine.serve(card(title, { key: String(n) }))))
-  expect(answers.map(({ status }) => status)).toEqual(titles.map(() => 200))
+  // Whose drawing died is told to ask again; the same data are known by then, and have no picture to give.
+  expect(answers.map(({ status }) => status)).toEqual(titles.map((_, n) => (n === 5 || n === 12 ? 503 : 200)))
   expect(await Promise.all(answers.map(shown))).toEqual(titles.map((title) => (title.startsWith('die') ? GENERAL : title)))
   expect(lines).toHaveBeenCalledTimes(2)
   lines.mockRestore()
+})
+
+describe('what a read says about the page', () => {
+  const answerTo = async (load: () => Promise<MapShareData | null>) => {
+    const response = await new ShareImageService(pool().fake, 200).serve(card('x', { load }))
+    return [response.status, response.headers.get('cache-control'), await shown(response)]
+  }
+
+  it('is its answer when it says there is nothing to show: the section card, as this page\'s picture', async () => {
+    expect(await answerTo(async () => null)).toEqual([200, 'no-store', GENERAL])
+  })
+
+  it('is nothing when it failed or took too long: the same card, but to be asked again', async () => {
+    expect(await answerTo(async () => { throw new Error('GraphQL request failed: 503') })).toEqual([503, 'no-store', GENERAL])
+    expect(await answerTo(() => new Promise(() => {}))).toEqual([503, 'no-store', GENERAL])
+  })
+})
+
+it('gives up a job when its last caller leaves, though one came who had left already', async () => {
+  let given: AbortSignal | undefined
+  const load = ({ signal }: { signal: AbortSignal }) => { given = signal; return new Promise<never>(() => {}) }
+  const engine = new ShareImageService(pool().fake, 60_000)
+  const caller = new AbortController()
+  const shared = (signal: AbortSignal) => engine.serve({ ...card('k', { signal }), seconds: 60, validateBeforeHit: false, template: { ...templates.map, load } })
+  const [first, late] = [shared(caller.signal), shared(AbortSignal.abort())]
+  await vi.waitFor(() => expect(given).toBeDefined())
+  caller.abort()
+  await Promise.all([first, late])
+  expect(given?.aborted).toBe(true)
 })

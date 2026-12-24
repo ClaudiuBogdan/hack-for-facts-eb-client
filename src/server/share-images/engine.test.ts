@@ -8,6 +8,7 @@ import { isValidCnp } from '@/lib/privacy/cnp'
 import { templates } from './registry'
 import { ImageCache } from './cache'
 import { ShareWorkerPool, type Drawing } from './pool'
+import { TALK } from './pool.fixture'
 import * as renderer from './render'
 import { ShareImageService } from './service'
 import type { RenderMessage } from './worker'
@@ -172,7 +173,7 @@ it('returns the exact prebuilt PNG on saturation without invoking either main-th
   const draw = vi.spyOn(renderer, 'drawPng')
   const render = vi.fn(template.render)
   // A drawing process that never answers, and a service with one place: the next card is refused.
-  const service = new ShareImageService(new ShareWorkerPool({ program: "process.on('disconnect', () => process.exit()); process.on('message', () => {}); process.send('ready')" }), 60_000, 1)
+  const service = new ShareImageService(new ShareWorkerPool({ program: `${TALK} serve(() => {})` }), 60_000, 1)
   const caller = new AbortController()
   const held = service.serve({ ...base, request: new Request(request.url, { signal: caller.signal }) })
   try {
@@ -203,8 +204,9 @@ it('loads the five Inter faces and the local logo once, before it says it is rea
       note(require('node:path').basename(String(args[0])))
       return bytes
     }
-    const send = process.send.bind(process)
-    process.send = message => { note(typeof message === 'string' ? message : 'png'); return send(message) }
+    const { Socket } = require('node:net')
+    const write = Socket.prototype.write
+    Socket.prototype.write = function (bytes, ...rest) { note(bytes.readUInt32LE(0) === 0 ? 'ready' : 'png'); return write.call(this, bytes, ...rest) }
   `
   try {
     const pool = new ShareWorkerPool({ program: '{' + instrument + '}' + source })

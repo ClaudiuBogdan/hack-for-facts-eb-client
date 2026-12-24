@@ -41,7 +41,7 @@ function picture(asset: string): Promise<PngBody> {
 
 /**
  * The kind's fallback picture in the language of the address, or the general one: kept by no cache. `busy`: the card could
- * not be made in time, and the same request may get it later. It is answered as 503, so that nobody keeps the fallback as
+ * not be read or made in time, and the same request may get it later. It is answered as 503, so that nobody keeps the fallback as
  * this page's picture: Facebook, for one, keeps an image by its address until the address changes.
  */
 export async function staticImage(request: Request, kind?: { readonly id: string; readonly fallback?: ShareImageFallback }, { busy = false } = {}) {
@@ -65,13 +65,14 @@ function join<T>(job: Shared<T>, caller: AbortSignal): Promise<T> {
     job.waiters -= 1
     if (job.waiters === 0) job.controller.abort()
   }
-  caller.addEventListener('abort', leave, { once: true })
+  if (caller.aborted) leave()
+  else caller.addEventListener('abort', leave, { once: true })
   return job.promise.finally(() => caller.removeEventListener('abort', leave))
 }
 
 /** A drawn image and whether its data were complete (only then cacheable). */
 type Drawn = { readonly png: PngBody; readonly complete: boolean }
-/** The image; null when these data give none (the fallback); 'busy' when it could not be made in time. */
+/** The image; null when the page has none (closed, not found, nothing to draw); 'busy' when that could not be found out or drawn. */
 type Outcome = Drawn | null | 'busy'
 type Registered<Params, Id extends CardId> = ShareTemplate<Params, CardData<Id>> & { readonly id: Id }
 
@@ -106,7 +107,8 @@ export class ShareImageService {
     const admissionKey = seconds === 0 ? Symbol() : key
     const outcome = hit ? { png: hit, complete: true } : await this.singleFlight(admissionKey, request.signal, async signal => {
       const data = await template.load({ params, locale, signal })
-      if (data === null || signal.aborted) return null
+      if (signal.aborted) return 'busy'
+      if (data === null) return null
       // Only an image of complete data is kept or shared at the edge (only such images are in the memory cache).
       const complete = template.complete?.(data) ?? true
       const imageKey = validateBeforeHit
@@ -153,7 +155,8 @@ export class ShareImageService {
     // Even an adapter ignoring abort occupies its place until settled.
     const work = this.place(signal)
       .then(mine => mine ? generate(signal).finally(() => this.leavePlace()) : 'busy')
-      .catch(() => null)
+      // A read that failed says nothing about the page: its next crawler asks again.
+      .catch(() => 'busy' as const)
       .finally(() => {
         clearTimeout(timeout)
         this.flights.delete(key)

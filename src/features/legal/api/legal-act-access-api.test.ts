@@ -7,7 +7,7 @@ vi.mock('@/lib/graphql/graphql-client', () => ({
 vi.mock('../lib/mock-mode', () => ({ isLegalMockEnabled: () => false }))
 
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
-import { fetchLegalActAccess } from './legal-act-access-api'
+import { fetchLegalActAccess, readLegalActAccess } from './legal-act-access-api'
 
 const graphqlQueryMock = vi.mocked(graphqlQuery)
 
@@ -38,6 +38,13 @@ describe('fetchLegalActAccess', () => {
     await expect(fetchLegalActAccess('999999999')).resolves.toBeNull()
     graphqlQueryMock.mockResolvedValueOnce({})
     await expect(fetchLegalActAccess('6753')).resolves.toBeNull()
+  })
+
+  it('tells a failed read from a missing act, for a caller that needs to know', async () => {
+    graphqlQueryMock.mockRejectedValueOnce(new Error('GraphQL errors: indexing could not be read'))
+    await expect(readLegalActAccess('6753')).rejects.toThrow('could not be read')
+    graphqlQueryMock.mockResolvedValueOnce({ legalAct: null })
+    await expect(readLegalActAccess('999999999')).resolves.toBeNull()
   })
 
   it('keeps only text values: anything else the API might send is no value', async () => {

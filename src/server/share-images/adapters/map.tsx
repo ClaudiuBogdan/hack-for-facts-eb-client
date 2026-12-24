@@ -1,21 +1,31 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { decodePublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api'
-import { fetchPublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
+import { AdvancedMapAnalyticsApiError, fetchPublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport'
 import { publicMapHeadOf } from '@/features/map-viewer/page/map-viewer-public-head'
 import { publicMapQueryKey } from '@/features/advanced-map-analytics/hooks/public-map-read'
 import type { MapShareData } from '../templates/map'
 import { boundaries } from './map-boundaries'
 import { MapDrawing } from './map-drawing'
 
+/** The name is the user's own, and of any length. */
+const NAME_CHARACTERS = 200
+/** The API's answers for a map that is no public one (unpublished, deleted, never there). Any other failure is none. */
+const NO_PUBLIC_MAP: ReadonlySet<number> = new Set([400, 403, 404, 410])
+
 export async function loadMapShare({ params: { publicId }, signal }: {
   readonly params: { readonly publicId: string }
   readonly signal: AbortSignal
 }): Promise<MapShareData | null> {
-  const map = decodePublicMapPayload(await fetchPublicMapPayload(publicId, signal))
+  const payload = await fetchPublicMapPayload(publicId, signal).catch((error: unknown) => {
+    if (error instanceof AdvancedMapAnalyticsApiError && NO_PUBLIC_MAP.has(error.status)) return null
+    throw error
+  })
+  if (payload === null) return null
+  const map = decodePublicMapPayload(payload)
   if (map.publicId !== publicId || signal.aborted) return null
   const config = map.lastSnapshot.config
-  const title = publicMapHeadOf(map)?.title ?? ''
+  const title = [...publicMapHeadOf(map)?.title ?? ''].slice(0, NAME_CHARACTERS).join('')
   // Reuse the viewer's server render, including its calculation, filtering and missing-data rules.
   const client = new QueryClient()
   try {

@@ -87,10 +87,31 @@ describe('a kept picture is only ever reused after the gate of the same request 
     expect((await bytesOf(await handleCompanyShareImageRequest(request('20000002'), '20000002', load))).equals(await sectionCard())).toBe(true)
   })
 
-  it('answers a read that fails with the section card, though a picture is kept', async () => {
+  it('answers a read that fails with the section card and asks to come again, though a picture is kept', async () => {
     const load = answers([{ ...data, title: 'A Treia Fabrică SA' }, new Error('unreadable')])
     expect((await bytesOf(await handleCompanyShareImageRequest(request('20000003'), '20000003', load))).equals(await sectionCard())).toBe(false)
-    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000003'), '20000003', load))).equals(await sectionCard())).toBe(true)
+    const unread = await handleCompanyShareImageRequest(request('20000003'), '20000003', load)
+    expect([unread.status, unread.headers.get('cache-control')]).toEqual([503, 'no-store'])
+    expect((await bytesOf(unread)).equals(await sectionCard())).toBe(true)
+  })
+
+  it('is never given out after 24 hours, though the same data are read again', async () => {
+    const draw = draws()
+    const load = vi.fn(async () => ({ ...data, title: 'A Cincea Fabrică SA' }))
+    const ask = () => handleCompanyShareImageRequest(request('20000005'), '20000005', load)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const drawnAt = Date.now()
+      await ask()
+      vi.setSystemTime(drawnAt + 24 * 3_600_000 - 60_000)
+      await ask()
+      expect(draw).toHaveBeenCalledTimes(1)
+      vi.setSystemTime(drawnAt + 24 * 3_600_000 + 60_000)
+      await ask()
+      expect(draw).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('draws a new picture for a company open again with other figures', async () => {
