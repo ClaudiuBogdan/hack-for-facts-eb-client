@@ -51,3 +51,17 @@ describe('the fallback picture of a kind', () => {
     expect((await bytesOf(await closed())).equals(section)).toBe(true)
   })
 })
+
+describe('the section card each kind falls back to', () => {
+  it('exists in both languages, and is the card of the section the page stands in', async () => {
+    const { templates } = await vi.importActual<typeof import('./registry')>('./registry')
+    const sections = Object.fromEntries(Object.entries(templates).map(([id, { fallback }]) => [id, /share\/(.+)-ro\.png$/u.exec(fallback.ro)?.[1]]))
+    expect(sections).toEqual({
+      map: 'general', company: 'companies', entity: 'institutions', 'national-budget': 'general', pnrr: 'general', 'legal-act': 'legislation', 'ins-dataset': 'ins',
+    })
+    for (const { fallback } of Object.values(templates)) {
+      expect(fallback.en).toBe(fallback.ro.replace('-ro.png', '-en.png'))
+      for (const asset of Object.values(fallback)) expect((await readFile(`public/${asset}`)).length).toBeGreaterThan(10_000)
+    }
+  })
+})

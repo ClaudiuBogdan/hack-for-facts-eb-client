@@ -13,7 +13,7 @@ const data: ProfileShareModel = {
 
 it('serves static by default and rejects noncanonical identifiers before a fixture loader runs', async () => {
   const request = new Request('https://example.test/companies/12345678/share-image.png')
-  const staticBytes = await readFile('public/assets/images/share-image.png')
+  const staticBytes = await readFile('public/assets/images/share/companies-ro.png')
   const load = vi.fn(async () => data)
   const service = vi.spyOn(shareImages, 'serve')
   const invalid = '1'.repeat(12) + '0' // expected check digit is 8
@@ -31,7 +31,7 @@ it('serves static by default and rejects noncanonical identifiers before a fixtu
 
 it('passes locale and signal to a fixture loader, and rechecks even a previously open CUI', async () => {
   const request = new Request('https://example.test/companies/12345678/share-image.png?lang=en&iv=2')
-  const staticBytes = await readFile('public/assets/images/share-image.png')
+  const staticBytes = await readFile('public/assets/images/share/companies-en.png')
   const eligibility = ['eligible', 'eligible', 'excluded', 'unresolved']
   const load = vi.fn(async () => eligibility.shift() === 'eligible' ? data : null)
   const draw = vi.spyOn(ShareWorkerPool.prototype, 'run')
@@ -57,7 +57,7 @@ it('passes locale and signal to a fixture loader, and rechecks even a previously
 describe('a kept picture is only ever reused after the gate of the same request (personal-data, 23 Dec 2026)', () => {
   const request = (cui: string) => new Request(`https://example.test/companies/${cui}/share-image.png`)
   const bytesOf = async (response: Response) => Buffer.from(await response.arrayBuffer())
-  const general = () => readFile('public/assets/images/share-image.png')
+  const sectionCard = () => readFile('public/assets/images/share/companies-ro.png')
   /** One company's answers in turn: a model, null for a closed profile, an error for a read that fails. */
   const answers = (list: (ProfileShareModel | null | Error)[]) => vi.fn(async () => {
     const next = list.shift()
@@ -81,16 +81,16 @@ describe('a kept picture is only ever reused after the gate of the same request 
     expect(draw).toHaveBeenCalledTimes(1)
   })
 
-  it('answers a company closed since its picture was kept with the general picture', async () => {
+  it('answers a company closed since its picture was kept with the section card', async () => {
     const load = answers([{ ...data, title: 'A Doua Fabrică SA' }, null])
-    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000002'), '20000002', load))).equals(await general())).toBe(false)
-    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000002'), '20000002', load))).equals(await general())).toBe(true)
+    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000002'), '20000002', load))).equals(await sectionCard())).toBe(false)
+    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000002'), '20000002', load))).equals(await sectionCard())).toBe(true)
   })
 
-  it('answers a read that fails with the general picture, though a picture is kept', async () => {
+  it('answers a read that fails with the section card, though a picture is kept', async () => {
     const load = answers([{ ...data, title: 'A Treia Fabrică SA' }, new Error('unreadable')])
-    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000003'), '20000003', load))).equals(await general())).toBe(false)
-    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000003'), '20000003', load))).equals(await general())).toBe(true)
+    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000003'), '20000003', load))).equals(await sectionCard())).toBe(false)
+    expect((await bytesOf(await handleCompanyShareImageRequest(request('20000003'), '20000003', load))).equals(await sectionCard())).toBe(true)
   })
 
   it('draws a new picture for a company open again with other figures', async () => {
@@ -101,7 +101,7 @@ describe('a kept picture is only ever reused after the gate of the same request 
     await handleCompanyShareImageRequest(request('20000004'), '20000004', load)
     const again = await bytesOf(await handleCompanyShareImageRequest(request('20000004'), '20000004', load))
     expect(again.equals(first)).toBe(false)
-    expect(again.equals(await general())).toBe(false)
+    expect(again.equals(await sectionCard())).toBe(false)
     expect(draw).toHaveBeenCalledTimes(2)
   })
 })

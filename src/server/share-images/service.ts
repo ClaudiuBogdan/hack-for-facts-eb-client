@@ -51,7 +51,8 @@ export async function staticImage(request: Request, kind?: { readonly id: string
     const body = await (own ? picture(own).catch(() => picture(GENERAL_PICTURE)) : picture(GENERAL_PICTURE))
     return new Response(request.method === 'HEAD' ? null : body, { status: busy ? 503 : 200, headers })
   } catch {
-    return new Response(null, { status: 503, headers })
+    // No picture at all: a fault of this server, never to be taken for „busy" (http-error-log.ts counts those apart).
+    return new Response(null, { status: 500, headers })
   }
 }
 
