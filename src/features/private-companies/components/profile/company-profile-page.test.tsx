@@ -39,11 +39,14 @@ import { CompanyProfilePage } from './company-profile-page'
  */
 
 const navigate = vi.fn()
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
 
 // An info note's popover unmounts with the page, and Radix's focus scope dispatches its unmount event on a 0 ms
 // timer: run it while this file's document still exists, not after the environment is gone (an unhandled
 // „parameter 1 is not of type 'Event'" under a loaded run).
 afterEach(async () => {
+  address.locale = 'ro'
   cleanup()
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
@@ -75,6 +78,7 @@ vi.mock('@tanstack/react-router', () => ({
     )
   },
   useNavigate: () => navigate,
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
 }))
 
 vi.mock('@/features/procurement/hooks/use-procurement-data', () => ({
@@ -383,6 +387,31 @@ describe('CompanyProfilePage', () => {
     // Beside them, the month SEAP's direct purchases run to — the population shown.
     expect(within(money).getByText(new RegExp(`Date SEAP până în ${monthText('2026-05')}\\.`))).toBeInTheDocument()
     expect(screen.getByText(/înregistrările firmei în SEAP din 2019/)).toBeInTheDocument()
+  })
+
+  it('keeps an English reader in English on the way back to the supplier’s and the institutions’ procurement pages, and carries none of the page’s own state', async () => {
+    slice.current = { data: builderSlice(), isError: false, refetch: vi.fn() }
+    const money = () => document.getElementById('bani-publici') as HTMLElement
+    const searchOf = (href: string) => money().querySelector(`a[href="${href}"]`)?.getAttribute('data-search')
+    const awardSearches = () => [...new Set([...money().querySelectorAll('a[href^="/procurement/contract-awards/"]')].map((link) => link.getAttribute('data-search')))]
+    const romanian = render(page(builder()))
+    await registryPinned()
+    expect(searchOf('/procurement/suppliers/23617561')).toBe('{}')
+    romanian.rerender(page(builder(), { plati: 'achizitii-directe' }))
+    expect(searchOf(`/procurement/direct-acquisitions/${PURCHASE_ID}`)).toBe('{}')
+    romanian.unmount()
+
+    address.locale = 'en'
+    const { rerender } = render(page(builder()))
+    await registryPinned()
+    expect(searchOf('/procurement/suppliers/23617561')).toBe('{"lang":"en"}')
+    // The awards and the winner's list are no confirmed translation: their links stay as they were.
+    expect(searchOf('/procurement/contract-awards/winners/23617561')).toBe('{}')
+    expect(awardSearches()).toEqual(['{}'])
+    rerender(page(builder(), { plati: 'achizitii-directe' }))
+    expect(searchOf(`/procurement/direct-acquisitions/${PURCHASE_ID}`)).toBe('{"lang":"en"}')
+    expect(searchOf('/procurement/suppliers/23617561')).toBe('{"lang":"en"}')
+    expect(searchOf('/procurement/institutions/4540712')).toBe('{"lang":"en"}')
   })
 
   it('says SEAP’s date only when the company’s own months do not run past it, and not without it', async () => {

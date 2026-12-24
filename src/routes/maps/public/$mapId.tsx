@@ -8,9 +8,9 @@ import { mapViewerWarmViewOf, publicMapViewTypeOf, warmMapViewerCode, warmMapVie
 import { MapViewerPublicPagePending } from '@/features/map-viewer/page/map-viewer-public-page-pending'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
 
-export type PublicMapRouteLoaderData = {
+export type PublicMapRouteLoaderData = RecordUnread & {
   /** The request's origin, so the head's canonical is the same on the server and in the browser. */
   readonly requestSiteUrl: string | undefined
   /**
@@ -77,14 +77,32 @@ export const Route = createFileRoute('/maps/public/$mapId')({
     }
 
     // The server reads and decodes the map before rendering it (its code is the server's own, never a chunk the
-    // browser fetches), so the page's frame, title and description are in the HTML and hydrate with no new read.
-    const { advancedMapAnalyticsPublicMapQueryOptions } = await import('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics')
-    const publicMap = await queryClient.ensureQueryData(advancedMapAnalyticsPublicMapQueryOptions(publicId)).catch((error: unknown) => {
+    // browser fetches), so the page's frame, title and description are in the HTML and hydrate with no new read. Past the
+    // deadline of a company's page the frame goes out as a 503, and the page reads the map itself.
+    const [{ advancedMapAnalyticsPublicMapQueryOptions }, { createEntityPageSsrDeadline, settleWithinDeadline }] = await Promise.all([
+      import('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics'),
+      import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+    ])
+    const outcome = await settleWithinDeadline(
+      queryClient.ensureQueryData({
+        ...advancedMapAnalyticsPublicMapQueryOptions(publicId),
+        // One retry, as every query, but none for a map the API says it lacks: that answer would come after the deadline.
+        retry: (failures, error) => failures < 1 && !isApiNotFound(error),
+      }),
+      createEntityPageSsrDeadline(),
+    ).catch((error: unknown) => {
       // The API answers 404 alike for an unknown id and for a map that is not public: the page answers 404 too. Any
       // other failure stays an error.
       if (isApiNotFound(error)) throw notFound()
       throw error
     })
+    if (outcome.status === 'timed-out') {
+      // Dropped, not left pending: the browser would adopt the server's promise instead of reading.
+      const { abandonServerQuery } = await import('@/features/entities/page-core/bootstrap/entity-page-bootstrap')
+      await abandonServerQuery(queryClient, publicMapQueryKey(publicId))
+      return { requestSiteUrl, head: undefined, ...(await markRecordUnread()) }
+    }
+    const publicMap = outcome.value
     // The Table's rows and the Analysis report's lists name places: both views opened by the address read the names.
     const view = (location.search as Readonly<Record<string, unknown>>).view
     if (view === 'table' || view === 'analysis') await prefetchServerTableNames(queryClient, publicMap)

@@ -7,7 +7,6 @@ import { registrationsIn } from './registry-figures'
 import type { NgoRegistrySummary } from './registry-summary-types'
 
 const HUB_PATH = '/ngos'
-const SHARE_IMAGE_PATH = '/assets/images/share-image.png'
 
 /** The few figures the head quotes: small enough for the route's loader to hand over. */
 export type NgoHubSeoFigures = {
@@ -57,7 +56,6 @@ export function buildNgoHubHead(figures: NgoHubSeoFigures, locale: string, siteU
   const romanianUrl = `${siteUrl}${HUB_PATH}`
   const englishUrl = `${siteUrl}${HUB_PATH}?lang=en`
   const canonical = english ? englishUrl : romanianUrl
-  const image = `${siteUrl}${SHARE_IMAGE_PATH}`
   const name = translator._(msg`ONG-urile din România`)
   const title = `${name} — Transparenta.eu`
   const added = numbers.format(figures.added)
@@ -103,15 +101,9 @@ export function buildNgoHubHead(figures: NgoHubSeoFigures, locale: string, siteU
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
-      { property: 'og:image', content: image },
-      { property: 'og:image:width', content: '1200' },
-      { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: title },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image },
-      { name: 'twitter:image:alt', content: title },
     ],
     links: [
       { rel: 'canonical', href: canonical },

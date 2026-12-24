@@ -23,6 +23,7 @@ import { contractsClippedText, contractsStateText, noRowsText, partnersLede, whe
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
+import { useLinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn, getUserLocale } from '@/lib/utils'
 import type { ProcurementSupplierGrain } from '@/schemas/procurement-supplier'
 import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
@@ -385,6 +386,7 @@ export function SupplierWhereBand({ view }: { readonly view: SupplierView }) {
 // ───────────────────────────────────────────────────────── with whom ──
 
 export function SupplierPartnersBand({ view }: { readonly view: SupplierView }) {
+  const language = useLinkLanguage()
   const { contracts } = view
   return (
     <Band
@@ -417,7 +419,7 @@ export function SupplierPartnersBand({ view }: { readonly view: SupplierView }) 
               // A supplier the API shows opens its own page; a company named from the register, its contracts in the analysis; anyone else stays a name.
               label:
                 partner.link?.to === 'supplier' ? (
-                  <Link to="/procurement/suppliers/$cui" params={{ cui: partner.link.code }} search={periodLinkSearch(view.period)} className={ROW_NAME_LINK}>
+                  <Link to="/procurement/suppliers/$cui" params={{ cui: partner.link.code }} search={{ ...periodLinkSearch(view.period), ...language }} className={ROW_NAME_LINK}>
                     {partner.label}
                   </Link>
                 ) : partner.link?.to === 'winner' ? (
@@ -457,6 +459,7 @@ export function SupplierLargestBand({
   readonly onChoice: (choice: ProcurementSupplierGrain) => void
 }) {
   const { i18n } = useLingui()
+  const language = useLinkLanguage()
   const grain = choice === 'directe' ? 'direct' : 'contract'
   const both = view.contracts.count > 0 && (view.direct.count ?? 0) > 0
   const period = periodText(view.period)
@@ -486,7 +489,7 @@ export function SupplierLargestBand({
         <HubLoadError onRetry={direct.retry} />
       ) : direct.data ? (
         direct.data.length > 0 ? (
-          <RecordList records={direct.data} cui={view.cui} fallbackTitle={fallbackTitle} className={COLUMNS} />
+          <RecordList records={direct.data} cui={view.cui} fallbackTitle={fallbackTitle} language={language} className={COLUMNS} />
         ) : (
           <p className={EMPTY_CLASS}>
             <Trans>Nicio achiziție directă cu valoare publicată în {period}.</Trans>
@@ -603,6 +606,7 @@ function SupplierAwardTotals({ cui, window, listed }: { readonly cui: string; re
 
 /** The firm's size and its history in SEAP, late, and the source, said once for the page. */
 export function SupplierFirmBand({ view }: { readonly view: SupplierView }) {
+  const language = useLinkLanguage()
   const cutoff = view.cutoff.direct
   const { company } = view
   const latest = company?.latest ?? null
@@ -625,7 +629,7 @@ export function SupplierFirmBand({ view }: { readonly view: SupplierView }) {
       }
       aside={
         company ? (
-          <Link to="/companies/$cui" params={{ cui: view.cui }} className={OUT_LINK_CLASS}>
+          <Link to="/companies/$cui" params={{ cui: view.cui }} search={language} className={OUT_LINK_CLASS}>
             <Trans>Profilul firmei</Trans>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>

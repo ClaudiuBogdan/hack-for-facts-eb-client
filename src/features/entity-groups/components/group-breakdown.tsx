@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
 
@@ -57,12 +57,44 @@ type GroupBreakdownProps = {
 }
 
 /**
+ * The breakdown waits here for the classification names (`classificationTree` throws until they have loaded): with no boundary of its own
+ * the whole page would hide meanwhile, and a window open over it would lose letters. It waits as it does for its rows, so nothing moves.
+ * What stands in for it is dropped as the names come, with any choice made in it: its buttons are off.
+ */
+export function GroupBreakdown(props: GroupBreakdownProps) {
+  return (
+    <Suspense fallback={<BreakdownSections {...props} withoutNames />}>
+      <BreakdownSections {...props} />
+    </Suspense>
+  )
+}
+
+type BreakdownSectionsProps = GroupBreakdownProps & {
+  /** The names are on their way: drawn as if the rows were too, since only rows need names. */
+  readonly withoutNames?: boolean
+}
+
+/**
  * The entity page's breakdown card on the group's rows: the treemap and the grouped lines, the income/expense and the
  * functional/economic pills. The income rows are read only once the reader asks for them. With transfers left out, the
  * expense rows on their codes are filtered out here (no other read), as the approved prototype does. After it, the
  * entity page's evolution by category, on the whole list.
  */
-export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodType, quarter, month, normalization, onPeriodChange, title, locale, excludeTransfers }: GroupBreakdownProps) {
+function BreakdownSections({
+  base,
+  reportPeriod,
+  year,
+  trendPeriod,
+  periodType,
+  quarter,
+  month,
+  normalization,
+  onPeriodChange,
+  title,
+  locale,
+  excludeTransfers,
+  withoutNames = false,
+}: BreakdownSectionsProps) {
   const [accountCategory, setAccountCategory] = useState<'ch' | 'vn'>('ch')
   const [primary, setPrimary] = useState<'fn' | 'ec'>('fn')
   const [path, setPath] = useState<string[]>([])
@@ -73,17 +105,19 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
     setPath([])
   }
   const rows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, accountCategory))
+  const rowsData = withoutNames ? undefined : rows.data
   // The evolution's own toggles, local as the treemap's; its rows are the same breakdown read (one key per category).
   const [evolutionCategory, setEvolutionCategory] = useState<'ch' | 'vn'>('ch')
   const [evolutionPrimary, setEvolutionPrimary] = useState<'fn' | 'ec'>('fn')
   const evolutionRows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, evolutionCategory))
+  const evolutionData = withoutNames ? undefined : evolutionRows.data
   const evolutionLineItems = useMemo(
-    () => (evolutionRows.data === undefined ? undefined : [...toLineItems(evolutionRows.data, evolutionCategory)]),
-    [evolutionRows.data, evolutionCategory],
+    () => (evolutionData === undefined ? undefined : [...toLineItems(evolutionData, evolutionCategory)]),
+    [evolutionData, evolutionCategory],
   )
   const [firstCui = ''] = base.cuis
 
-  const readyRows = rows.data ?? NO_ROWS
+  const readyRows = rowsData ?? NO_ROWS
   const withoutTransfers = accountCategory === 'ch' && excludeTransfers
   const shownRows = useMemo(() => (withoutTransfers ? readyRows.filter((row) => !isTransferRow(row)) : readyRows), [withoutTransfers, readyRows])
   const nodes = useMemo(() => [...shownRows], [shownRows])
@@ -137,6 +171,41 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
     treemap: { title: cardTitle, subtitle, visibleNodes: treemapData },
   }
 
+  const evolution = (
+    <ChallengeEntityCategoryEvolution
+      locale={locale}
+      entityCui={firstCui}
+      entityCuis={base.cuis}
+      lineItems={evolutionLineItems}
+      reportPeriod={reportPeriod}
+      lineItemsFallback={
+        evolutionRows.isError ? (
+          <GroupSectionError
+            className="min-h-[200px]"
+            text={evolutionCategory === 'vn' ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
+            onRetry={() => void evolutionRows.refetch()}
+          />
+        ) : undefined
+      }
+      hasLineItemsError={evolutionRows.isError}
+      currentYear={year}
+      reportType={base.reportType}
+      periodType={periodType}
+      trendPeriod={trendPeriod}
+      queryNormalizationOptions={normalization}
+      displayNormalizationOptions={normalization}
+      onPeriodChange={onPeriodChange}
+      selectedQuarter={quarter}
+      selectedMonth={month}
+      accountCategory={evolutionCategory}
+      primary={evolutionPrimary}
+      onStateChange={(patch) => {
+        if (patch.evolutionAccountCategory !== undefined) setEvolutionCategory(patch.evolutionAccountCategory)
+        if (patch.evolutionPrimary !== undefined) setEvolutionPrimary(patch.evolutionPrimary)
+      }}
+    />
+  )
+
   return (
     <>
       <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME} data-testid="entity-group-breakdown">
@@ -153,7 +222,7 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
               text={isIncome ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
               onRetry={() => void rows.refetch()}
             />
-          ) : rows.data === undefined ? (
+          ) : rowsData === undefined ? (
             <BreakdownSkeleton />
           ) : (
             <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
@@ -172,17 +241,17 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
           )}
 
           <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
-            <Button type="button" variant="outline" size="sm" className={PILL} onClick={toggleCategory}>
+            <Button type="button" variant="outline" size="sm" className={PILL} disabled={withoutNames} onClick={toggleCategory}>
               {isIncome ? t`Arată cheltuieli` : t`Arată venituri`}
             </Button>
             {isIncome ? null : (
-              <Button type="button" variant="outline" size="sm" className={PILL} onClick={togglePrimary}>
+              <Button type="button" variant="outline" size="sm" className={PILL} disabled={withoutNames} onClick={togglePrimary}>
                 {activePrimary === 'ec' ? t`Arată cum s-au cheltuit banii` : t`Arată pe ce s-au cheltuit banii`}
               </Button>
             )}
           </div>
 
-          {rows.data === undefined ? null : (
+          {rowsData === undefined ? null : (
             <ChallengeEntityGroupedLineItems
               accountTitle={isIncome ? t`Venituri` : t`Cheltuieli`}
               lineItems={lineItems}
@@ -197,38 +266,14 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
         </CardContent>
       </Card>
 
-      <ChallengeEntityCategoryEvolution
-        locale={locale}
-        entityCui={firstCui}
-        entityCuis={base.cuis}
-        lineItems={evolutionLineItems}
-        reportPeriod={reportPeriod}
-        lineItemsFallback={
-          evolutionRows.isError ? (
-            <GroupSectionError
-              className="min-h-[200px]"
-              text={evolutionCategory === 'vn' ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
-              onRetry={() => void evolutionRows.refetch()}
-            />
-          ) : undefined
-        }
-        hasLineItemsError={evolutionRows.isError}
-        currentYear={year}
-        reportType={base.reportType}
-        periodType={periodType}
-        trendPeriod={trendPeriod}
-        queryNormalizationOptions={normalization}
-        displayNormalizationOptions={normalization}
-        onPeriodChange={onPeriodChange}
-        selectedQuarter={quarter}
-        selectedMonth={month}
-        accountCategory={evolutionCategory}
-        primary={evolutionPrimary}
-        onStateChange={(patch) => {
-          if (patch.evolutionAccountCategory !== undefined) setEvolutionCategory(patch.evolutionAccountCategory)
-          if (patch.evolutionPrimary !== undefined) setEvolutionPrimary(patch.evolutionPrimary)
-        }}
-      />
+      {/* The entity page's own part, which cannot be told that its buttons are off: a fieldset turns them off. */}
+      {withoutNames ? (
+        <fieldset disabled className="min-w-0">
+          {evolution}
+        </fieldset>
+      ) : (
+        evolution
+      )}
     </>
   )
 }

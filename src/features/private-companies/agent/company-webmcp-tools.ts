@@ -15,7 +15,7 @@ import { isCompanyProfileOpen } from '../seo/company-profile-access'
  *
  * - `get_company_summary`: the company and its latest filed year, public money by instrument (PNRR commitments apart).
  * - `get_company_financials`: every filed year's turnover, net result and employees.
- * - `get_company_public_money`: public money by year, and who pays once the page has read it.
+ * - `get_company_public_money`: public money by year, and the SEAP buyers once the page has read them.
  * - `show_company_payments`: contracts or direct purchases (the page's `plati`).
  *
  * Off for a closed company (PRIV-GC4D: a person's business): no tool is registered. Outputs carry only what the page
@@ -215,7 +215,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       name: 'get_company_public_money',
       title: 'Company public money',
       description:
-        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), the current year partial; PNRR commitments apart. Also who pays (SEAP buyers) and the newest records, each with its kind and on-site record link, once the page has read them; "loading" until then.',
+        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), the current year partial; PNRR commitments apart. Also the SEAP buyers (`payers`) and the newest records, each with its kind and on-site record link, once the page has read them; "loading" until then. SEAP amounts are what was awarded, not what was paid. The buyers’ records are counted separately from the sums by year.',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {
@@ -251,7 +251,7 @@ function commitmentsOf(model: CompanyProfileModel): { readonly total: number | n
 }
 
 /**
- * Who pays, as the page's SEAP part lists them; a withheld code (PROC-DG0B) gets no direct-purchase field at all. Each
+ * The buyers, as the page's SEAP part lists them; a withheld code (PROC-DG0B) gets no direct-purchase field at all. Each
  * record with its kind as the row labels it and the record page its row links to (webmcp-procurement-07).
  */
 function payersOf(read: CompanyProcurementRead, recordUrl: (row: ProcurementRecordRow) => string) {

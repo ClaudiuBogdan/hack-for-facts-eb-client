@@ -85,7 +85,7 @@ describe("buildPnrrLiveRouteHead", () => {
     expect(image({ view: "projects" })).toBeUndefined();
   });
 
-  it("shows no share card or release facts when no release was read", () => {
+  it("names the card without a release, and no release facts, when no release was read", () => {
     const head = buildPnrrLiveRouteHead({
       facts: null,
       locale: "en",
@@ -93,8 +93,11 @@ describe("buildPnrrLiveRouteHead", () => {
       siteUrl: SITE,
     });
 
-    expect(metaContent(head, "og:image")).toBeUndefined();
-    expect(metaContent(head, "twitter:card")).toBe("summary");
+    // The picture reads the active release when it is fetched, and is the site's own under an abstained one.
+    expect(metaContent(head, "og:image")).toBe(
+      `${SITE}/pnrr/share-image.png?iv=2`,
+    );
+    expect(metaContent(head, "twitter:card")).toBe("summary_large_image");
     expect(metaContent(head, "og:locale")).toBe("en_US");
     expect(dataset(head)).not.toHaveProperty("identifier");
     expect(dataset(head)).not.toHaveProperty("measurementTechnique");

@@ -24,6 +24,12 @@ export default defineNitroConfig({
     "/map-glyphs/**": {
       headers: { "cache-control": "public, max-age=31536000, immutable" },
     },
+    // The general share card's old address, without a version, still in links
+    // saved before December 2026: its picture is replaced in place, so it must
+    // not get the year that Nitro gives everything under /assets/.
+    "/assets/images/share-image.png": {
+      headers: { "cache-control": "public, max-age=3600" },
+    },
     // A withdrawn companies analytics release must stop reaching readers at the
     // next request: every render reads the API afresh, and none is ever kept.
     "/companies/analytics": { cache: false },

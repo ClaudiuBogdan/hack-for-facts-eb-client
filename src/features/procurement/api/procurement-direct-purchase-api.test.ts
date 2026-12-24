@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { daDetail, daRecord, directPurchase } from '../lib/direct-purchase.fixture'
 import { homeYear } from '../lib/home-model'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
 
 const graphqlQuery = vi.fn()
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
@@ -132,6 +133,24 @@ describe('the purchase', () => {
     const purchase = await fetchDirectPurchase('10120196')
     expect(purchase).toMatchObject({ partial: true, detail: null, availability: 'NOT_CAPTURED' })
     expect(purchase?.authority.name).toBe('Banca Nationala a Romaniei')
+  })
+
+  it('stands on them too when the names are late on the server, before the page’s own limit', async () => {
+    const realWindow = globalThis.window
+    Reflect.deleteProperty(globalThis, 'window')
+    vi.useFakeTimers()
+    try {
+      answer({
+        ProcurementDirectAcquisitionDetail: () => ({ procurementDirectAcquisition: { directAcquisition: rawRecord(), detail: null, detailAvailability: 'NOT_CAPTURED', duplicates: [] } }),
+        ProcurementDirectPurchaseNames: () => new Promise(() => undefined),
+      })
+      const reading = fetchDirectPurchase('10120196', withDeadline(undefined, 6_000))
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(await reading).toMatchObject({ partial: true, authority: { name: 'Banca Nationala a Romaniei' } })
+    } finally {
+      vi.useRealTimers()
+      Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+    }
   })
 
   it('reads the record alone when the API errors inside its detail, the detail said unavailable', async () => {

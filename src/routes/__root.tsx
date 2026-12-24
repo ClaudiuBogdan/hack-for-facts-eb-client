@@ -10,6 +10,7 @@ import type { RouterContext } from "@/router-context";
 import appCss from "@/index.css?url";
 import interLatinFont from "@/assets/fonts/inter-latin.woff2?url";
 import { env, getRuntimeConfigBootstrapScript, getSiteUrl } from "@/config/env";
+import { shareCardFor, shareCardMeta, type ShareCardId } from "@/lib/share-cards";
 import { siteOrganizationId } from "@/lib/site-organization";
 import {
   DEFAULT_LOCALE,
@@ -42,7 +43,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   validateSearch: globalSearchSchema,
   ssr: true,
   headers: () => createNoStoreHeaders(),
-  head: getGlobalHead,
   beforeLoad: async ({ location, cause, preload }) => {
     // The address alone decides the language (owner, 3 Dec 2026): never a cookie or storage.
     const locale = resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
@@ -78,6 +78,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     // in lib/i18n).
     return { ssrTheme, ssrCurrency, ssrInflationAdjusted, locale, dismissedNotices };
   },
+  // After `beforeLoad`: TypeScript reads the context's type from it, in this order. When the root's `beforeLoad` failed
+  // there is no language, and the head is Romanian.
+  head: ({ matches, match }) => getGlobalHead({ card: shareCardFor(matches[matches.length - 1]?.routeId), english: match.context.locale === "en" }),
   errorComponent: ({ error }) => <GlobalErrorPage error={error} />,
   notFoundComponent: NotFoundPage,
   shellComponent: RootDocument,
@@ -121,12 +124,12 @@ function RootComponent() {
   );
 }
 
-function getGlobalHead() {
+/** The site's head. `card` is the share card of the page asked, `english` whether its address is English. */
+function getGlobalHead({ card, english }: { readonly card: ShareCardId; readonly english: boolean }) {
   const site = getSiteUrl();
   const title = "Transparenta.eu";
   const description =
     "Explore Romania public finance data with charts, maps, and analytics.";
-  const shareImage = `${site}/assets/images/share-image.png`;
   const fontPreloads = import.meta.env.PROD
     ? [
         {
@@ -167,21 +170,14 @@ function getGlobalHead() {
         content: `${title} - Romania Public Finance Data`,
       },
       { property: "og:description", content: description },
-      { property: "og:image", content: shareImage },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "Transparenta.eu platform preview" },
-      { name: "twitter:card", content: "summary_large_image" },
+      // The picture a shared link shows: the card of the page's section, in the language of its address (the root's
+      // `beforeLoad` reads it there, never from a cookie). A page with a card of its own sets all of these tags.
+      ...shareCardMeta({ card, locale: english ? "en" : "ro", siteUrl: site }),
       {
         name: "twitter:title",
         content: `${title} - Romania Public Finance Data`,
       },
       { name: "twitter:description", content: description },
-      { name: "twitter:image", content: shareImage },
-      {
-        name: "twitter:image:alt",
-        content: "Transparenta.eu platform preview",
-      },
       {
         name: "keywords",
         content:
@@ -192,7 +188,7 @@ function getGlobalHead() {
       { rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon.png" },
       // The agents' guide to the site (llmstxt.org): the standard discovery link,
       // in place of the made-up `ai:*` meta tags this head used to carry.
-      { rel: "describedby", type: "text/markdown", href: "/llms.txt" },
+      { rel: "describedby", type: "text/plain", href: "/llms.txt" },
       ...fontPreloads,
       { rel: "stylesheet", href: appCss },
     ],

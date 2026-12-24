@@ -44,6 +44,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => vi.fn(),
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: 'ro' } }]),
 }))
 
 // The page's SEAP read (`useCompanySupplierSlice`, over these options): never answering, as the SEAP part is not under test.

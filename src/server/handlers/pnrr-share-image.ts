@@ -12,7 +12,7 @@ export async function handlePnrrShareImageRequest(request: Request, options: {
   const query = new URL(request.url).searchParams
   const release = query.get('release')
   // The page's own release check, before admission or any read (Astra-high review #2).
-  if (release !== null && !PNRR_RELEASE_ID_PATTERN.test(release)) return staticImage(request)
+  if (release !== null && !PNRR_RELEASE_ID_PATTERN.test(release)) return staticImage(request, templates.pnrr)
   return shareImages.serve({
     request, params: { release }, locale: imageLocale(query), seconds: 3600, validateBeforeHit: true,
     template: options.readFacts ? { ...templates.pnrr, load: input => loadPnrrCard(input, options.readFacts) } : templates.pnrr,

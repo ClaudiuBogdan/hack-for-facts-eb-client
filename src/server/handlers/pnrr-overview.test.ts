@@ -498,7 +498,7 @@ describe('readPnrrOverviewForSsr', () => {
 })
 
 describe('readReadyPnrrOverview (the share image)', () => {
-  it('answers only the default overview already built in memory: it never loads a model or rebuilds an evicted overview (final review, #3)', async () => {
+  it('answers only the default overview already built in memory: it never loads a model or builds an overview (final review, #3)', async () => {
     expect(readReadyPnrrOverview(FIXTURE_RELEASE_ID)).toBeNull()
     expect(fetchSnapshot).not.toHaveBeenCalled()
 
@@ -506,8 +506,9 @@ describe('readReadyPnrrOverview (the share image)', () => {
     const body = await (await request({})).json()
     expect(JSON.parse(JSON.stringify(readReadyPnrrOverview(FIXTURE_RELEASE_ID)))).toEqual(body)
 
-    // Enough filtered overviews evict the default one; the image then answers nothing rather than rebuild it.
+    // Readers' filtered overviews push each other out, never the default one: without it the card would be refused until
+    // someone asked this server for the unfiltered page.
     for (let index = 0; index < 40; index += 1) await request({ search: `filtru ${index}` })
-    expect(readReadyPnrrOverview(FIXTURE_RELEASE_ID)).toBeNull()
+    expect(JSON.parse(JSON.stringify(readReadyPnrrOverview(FIXTURE_RELEASE_ID)))).toEqual(body)
   })
 })

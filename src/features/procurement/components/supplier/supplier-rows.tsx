@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { LEGACY_RECORD_PAGES_HIDDEN } from '../../lib/legacy-pages'
 import { t } from '@lingui/core/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { dayText, moneyText } from '../../lib/home-format'
 import type { RecentRecord } from '../../lib/home-model'
@@ -28,12 +29,15 @@ export function RecordList({
   records,
   cui,
   fallbackTitle,
+  language,
   className,
 }: {
   readonly records: readonly RecentRecord[]
   readonly cui: string
   /** What a record with no title is called: its category. */
   readonly fallbackTitle: (record: RecentRecord) => string | null
+  /** The page's language, for the direct purchases' links. */
+  readonly language?: LinkLanguage
   readonly className?: string
 }) {
   return (
@@ -67,7 +71,7 @@ export function RecordList({
                 {body}
               </Link>
             ) : (
-              <Link to="/procurement/direct-acquisitions/$id" params={{ id: record.id }} className={cn(ROW, ROW_LINK, 'py-3')}>
+              <Link to="/procurement/direct-acquisitions/$id" params={{ id: record.id }} search={language} className={cn(ROW, ROW_LINK, 'py-3')}>
                 {body}
               </Link>
             )}

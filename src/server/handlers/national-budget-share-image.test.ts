@@ -476,14 +476,14 @@ describe('readNationalBudgetShareFacts', () => {
     expect(facts?.gdpBalanceShare).toBeNull()
   })
 
-  it('reads no facts when the API fails', async () => {
+  it('fails when the API fails', async () => {
     answerGraphql({
       catalogRead: () => {
         throw new Error('API down')
       },
     })
 
-    expect(await readNationalBudgetShareFacts(2025)).toBeNull()
+    await expect(readNationalBudgetShareFacts(2025)).rejects.toThrow('API down')
     expect(gridReads()).toEqual([])
   })
 
@@ -497,7 +497,7 @@ describe('readNationalBudgetShareFacts', () => {
         options?.signal?.addEventListener('abort', () => reject(options.signal?.reason))
       })) as typeof graphqlQuery)
 
-    expect(await readNationalBudgetShareFacts(2025, 10)).toBeNull()
+    await expect(readNationalBudgetShareFacts(2025, 10)).rejects.toThrow()
   })
 })
 
@@ -550,7 +550,7 @@ describe('handleNationalBudgetShareImageRequest', () => {
     render.mockRestore()
   })
 
-  it('serves an uncached card without figures when the API fails', async () => {
+  it('asks to come again, with the section card, when the API fails', async () => {
     answerGraphql({
       catalogRead: () => {
         throw new Error('API down')
@@ -560,19 +560,19 @@ describe('handleNationalBudgetShareImageRequest', () => {
 
     const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2025'))
 
-    expect(response.status).toBe(200)
+    expect(response.status).toBe(503)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('cdn-cache-control')).toBeNull()
     expect(render).not.toHaveBeenCalled()
   })
 
-  it('serves the static image, uncached, when rendering fails', async () => {
+  it('asks to come again when the card could not be drawn', async () => {
     vi.spyOn(ShareWorkerPool.prototype, 'run').mockRejectedValue(new Error('no fonts'))
     const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png'), {
       readFacts: async () => makeFacts({ snapshot: 'e1.render-fails', now: { [TOTAL_ITEMS.spending]: '40000000' } }),
     })
 
-    expect(response.status).toBe(200)
+    expect(response.status).toBe(503)
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 

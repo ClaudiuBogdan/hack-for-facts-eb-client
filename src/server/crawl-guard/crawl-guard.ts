@@ -7,7 +7,7 @@
  *   `/robots.txt` (GET and HEAD) disallows everything and names no sitemap, and every response carries
  *   `X-Robots-Tag: noindex, nofollow`.
  * - `REQUEST_UA_LOG="true"`: one stdout line per request the app answers, with the method,
- *   path, status, duration and user agent, so impolite crawlers can be named.
+ *   path, status, duration and user agent, so impolite crawlers can be named, and `md` on an answer that is Markdown.
  *   No IP, query string or cookies, and tokens and personal codes redacted from the path.
  *   On in dev (DEV-CRAWL-001) and, since 5 December 2026 (owner via root), in production
  *   (`k8s/overlays/chronos-prod/deployment.yaml`).
@@ -124,9 +124,20 @@ export type UaLogInput = {
   readonly status: number
   readonly durationMs: number
   readonly userAgent: string | null
+  /** The answer's own content type; null when it has none. */
+  readonly contentType?: string | null
 }
 
-/** The path alone, tokens redacted: the query string can carry search terms or tokens, and some paths do. */
+const MARKDOWN_TYPE = /^text\/markdown\s*(?:;|$)/iu
+
+/**
+ * The path alone, tokens redacted: the query string can carry search terms or tokens, and some paths do.
+ *
+ * `md: true` marks an answer that went out as Markdown, so that these can be counted before more are written. It is
+ * read from the answer, never from what the request asked for: a path without `.md` beside it is a page served by
+ * `Accept`. It cannot see an answer that Cloudflare gave from its cache, which never reaches this server: only `.md`
+ * addresses and files can be cached there, so their count is a lower bound.
+ */
 export function uaLogLineOf(input: UaLogInput): string {
   return JSON.stringify({
     msg: 'request',
@@ -135,6 +146,7 @@ export function uaLogLineOf(input: UaLogInput): string {
     status: input.status,
     ms: Math.round(input.durationMs),
     ua: input.userAgent ?? '',
+    ...(MARKDOWN_TYPE.test(input.contentType ?? '') ? { md: true } : {}),
   })
 }
 
@@ -152,15 +164,16 @@ export function guardedFetch(
   onError: (error: unknown, request: Request) => void = () => {},
 ): FetchHandler {
   if (!isGuardOn(guard)) return handler
-  const logged = (request: Request, status: number, started: number) => {
+  const logged = (request: Request, response: Response, started: number) => {
     if (!guard.uaLog) return
     log(
       uaLogLineOf({
         method: request.method,
         url: request.url,
-        status,
+        status: response.status,
         durationMs: now() - started,
         userAgent: request.headers.get('user-agent'),
+        contentType: response.headers.get('content-type'),
       }),
     )
   }
@@ -183,7 +196,7 @@ export function guardedFetch(
       response = new Response(null, { status: 500 })
     }
     const guarded = guard.disallowAll ? withNoindex(response) : response
-    logged(request, guarded.status, started)
+    logged(request, guarded, started)
     return guarded
   }
 }

@@ -25,8 +25,11 @@ import { rawAwards, rawRow, rawTotals } from '../../lib/contract-award.fixture'
  */
 
 const navigate = vi.fn()
+/** The language of the page's address: Romanian unless a test says otherwise. */
+const address = vi.hoisted(() => ({ locale: 'ro' }))
 
 vi.mock('@tanstack/react-router', () => ({
+  useMatches: ({ select }: { readonly select: (matches: readonly unknown[]) => unknown }) => select([{ context: { locale: address.locale } }]),
   Link: ({
     children,
     to,
@@ -102,6 +105,7 @@ function lastSearch(previous: Record<string, unknown> = {}): Record<string, unkn
 
 describe('ProcurementBuyerPage', () => {
   beforeEach(() => {
+    address.locale = 'ro'
     auth.value = SIGNED_IN
     navigate.mockReset()
     directCategories.mockReset()
@@ -514,6 +518,58 @@ describe('ProcurementBuyerPage', () => {
     expect(analyticsSearches(head)).toContainEqual({ tip: 'contracte', cumparator: 4364446, perioada: '2019-01..2026-12', dupa: 'inregistrari' })
   })
 
+  describe('in the page’s language', () => {
+    /** The searches written by the links to one kind of page, once each. */
+    const searchesOf = (root: ParentNode, selector: string) => [...new Set([...root.querySelectorAll(selector)].map((link) => link.getAttribute('data-search')))]
+    const none = { count: 0, valued: 0, value: null, suppliers: 0 }
+
+    it('keeps an English reader in English on the suppliers and the budget, with the page’s year and nothing else', async () => {
+      address.locale = 'en'
+      awardsRead.mockResolvedValue(
+        mapBuyerContractAwards(
+          rawAwards({
+            rows: [
+              rawRow(),
+              rawRow({ recordId: 'e_licitatie:ca:100235:550012', winners: [{ order: 1, displayKind: 'company', fiscalCode: '14837428', name: 'CONSTRUCT TEST SRL', disclosed: false }] }),
+            ],
+          }),
+        ),
+      )
+      render(page({ ce: 'contracte', timp: 'luni' }))
+      expect(searchesOf(document, 'a[href^="/entities/"]')).toEqual(['{"lang":"en"}'])
+      // The largest direct purchases: the language alone.
+      expect(searchesOf(document, '#cele-mai-mari a[href^="/procurement/direct-acquisitions/"]')).toEqual(['{"lang":"en"}'])
+      const who = document.getElementById('de-la-cine')!
+      expect(searchesOf(who, 'ol a[href^="/procurement/suppliers/"]')).toEqual(['{"year":2025,"lang":"en"}'])
+      expect(searchesOf(who, 'table a[href^="/procurement/suppliers/"]')).toEqual(['{"lang":"en"}'])
+      // A reserved group stays plain text.
+      expect([...who.querySelectorAll('li')].find((item) => item.textContent?.includes('Furnizori nenumiți'))!.querySelector('a')).toBeNull()
+      const awarded = document.getElementById('contracte')!
+      await waitFor(() => expect(searchesOf(awarded, 'a[href="/procurement/suppliers/14837428"]')).toEqual(['{"year":2025,"lang":"en"}']))
+      // The winner's list is no confirmed translation: its link stays as it was.
+      expect(searchesOf(awarded, 'a[href="/procurement/contract-awards/winners/14837428"]')).toEqual(['{"year":2025}'])
+    })
+
+    it('keeps it on the ways out of a year, and of a code, with no purchase', () => {
+      address.locale = 'en'
+      render(page({}, { choice: 2025, profile: buyerProfile({ direct: none, awards: none, frameworks: 0, procedures: [] }) }))
+      expect(screen.getByRole('link', { name: 'Vezi 2026' })).toHaveAttribute('data-search', '{"year":2026,"lang":"en"}')
+      cleanup()
+      const identity = { ...buyerProfile().identity, entityType: null }
+      render(page({}, { choice: 2025, profile: buyerProfile({ direct: none, awards: none, frameworks: 0, procedures: [], directYears: [], awardYears: [], identity }) }))
+      expect(screen.getByRole('link', { name: 'Vezi-l ca furnizor' })).toHaveAttribute('data-search', '{"lang":"en"}')
+    })
+
+    it('writes no language on a Romanian page', () => {
+      render(page())
+      expect(searchesOf(document, 'a[href^="/entities/"]')).toEqual(['{}'])
+      expect(searchesOf(document, '#cele-mai-mari a[href^="/procurement/direct-acquisitions/"]')).toEqual(['{}'])
+      const who = document.getElementById('de-la-cine')!
+      expect(searchesOf(who, 'ol a[href^="/procurement/suppliers/"]')).toEqual(['{"year":2025}'])
+      expect(searchesOf(who, 'table a[href^="/procurement/suppliers/"]')).toEqual(['{}'])
+    })
+  })
+
   it('never names, prints or links a person’s 13-digit code: through the profile’s own mapping of the API’s answers', async () => {
     // The real mapping (the API module is mocked here for its reads only), fed the API's raw answers.
     const api = await vi.importActual<typeof import('../../api/procurement-buyer-api')>('../../api/procurement-buyer-api')
@@ -732,6 +788,23 @@ describe('ProcurementBuyerPage', () => {
     expect(options[1]).toHaveTextContent('în curs')
     fireEvent.click(screen.getByRole('option', { name: /^2019/ }))
     expect(lastSearch()).toEqual({ year: 2019 })
+  })
+
+  it('reads a partial seed again on mount, and a whole one not', async () => {
+    profileRead.mockClear()
+    const whole = render(page())
+    await act(async () => {})
+    expect(profileRead).not.toHaveBeenCalled()
+    whole.unmount()
+    render(page({}, { choice: 2025, profile: buyerProfile({ partial: true }), records: buyerRecords() }))
+    await waitFor(() => expect(profileRead).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps the name the server read in the tab while the browser reads the figures', async () => {
+    document.title = 'Comuna Surduc — Achiziții publice — Transparenta.eu'
+    render(page({}, { choice: 2025, name: 'Comuna Surduc' }))
+    await act(async () => {})
+    expect(document.title).toContain('Comuna Surduc')
   })
 
   it('shows the way back, the year and the CUI while the profile is on its way', () => {

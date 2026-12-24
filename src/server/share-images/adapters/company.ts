@@ -1,5 +1,6 @@
 // The company image's data adapter: the open company page's own read and gate, then the page's figure row, in the
-// request's language. Legal persons only, rechecked on every request (no copy of a company image is kept anywhere).
+// request's language. Legal persons only, rechecked on every request: a drawn picture is reused only after this read and
+// gate, and only for the same data, so whatever the template draws must be in the model below. Never kept at the edge.
 import type { MessageDescriptor } from '@lingui/core'
 import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/private-company-api'
 import { legalFormName } from '@/features/private-companies/lib/company-legal-forms'
@@ -169,11 +170,12 @@ export function companyShareModel({ profile, locale, translate, now = new Date()
 
 /**
  * The profile as the page reads it: under the direct-purchase publication read first, and stamped. A read stamped with
- * a publication older than one this process has seen is dropped, as the page drops such a seed (`isSeedCurrent`).
+ * a publication older than one this process has seen says nothing about the company today (`isSeedCurrent`): it fails.
  */
 export async function readCompanyForShare(cui: string, signal: AbortSignal): Promise<PrivateCompanyProfile | null> {
   const read = await seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui, signal) }))
-  return isSeedCurrent(read) ? read.profile : null
+  if (!isSeedCurrent(read)) throw new Error('Company profile read under an older publication')
+  return read.profile
 }
 
 /** The request language's translator, its catalogs loaded first: the image has no page render to load them. */

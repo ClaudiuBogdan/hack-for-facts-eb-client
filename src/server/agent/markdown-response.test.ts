@@ -52,7 +52,7 @@ describe('respondWithMarkdown', () => {
     expect(response?.headers.get('content-signal')).toBe(CONTENT_SIGNAL)
     expect(response?.headers.get('cache-control')).toBe('private, no-store')
     expect(response?.headers.get('cdn-cache-control')).toBe('no-store')
-    expect(response?.headers.get('link')).toBe('<https://transparenta.eu/entities/4267117>; rel="canonical", </llms.txt>; rel="describedby"; type="text/markdown"')
+    expect(response?.headers.get('link')).toBe('<https://transparenta.eu/entities/4267117>; rel="canonical", </llms.txt>; rel="describedby"; type="text/plain"')
     expect(response?.headers.get('x-robots-tag')).toBeNull()
     expect(response?.headers.get('x-markdown-tokens')).toBe('5')
     expect(await response?.text()).toBe('# Municipiul Bucuresti\n')
@@ -67,12 +67,21 @@ describe('respondWithMarkdown', () => {
     [{ routeId: '/' }, '# Transparenta.eu'],
     [ENTITY_LEAF, '# Municipiul Bucuresti'],
     [{ routeId: '/companies/$cui', loaderData: { seo: { open: true } } }, '# Company'],
-    [{ routeId: '/ins/seturi/$cod', params: { cod: 'POP107D' }, loaderData: { failed: true } }, 'POP107D'],
   ] as const)('serves the advertised Markdown through $routeId', async (leaf, expected) => {
     for (const kind of ['accept', 'suffix'] as const) {
       const response = await respond(leaf, 200, kind)
       expect(response?.headers.get('content-type')).toMatch(/^text\/markdown/u)
       expect(await response?.text()).toContain(expected)
+    }
+  })
+
+  it('answers a set whose read failed with the retry as a 503, though its page stays a 200: the Markdown holds none of it', async () => {
+    for (const kind of ['accept', 'suffix'] as const) {
+      const response = await respond({ routeId: '/ins/seturi/$cod', params: { cod: 'POP107D' }, loaderData: { failed: true } }, 200, kind)
+      expect(response?.status).toBe(503)
+      expect(response?.headers.get('retry-after')).toBe('5')
+      expect(response?.headers.get('cache-control')).toBe('private, no-store')
+      expect(await response?.text()).toContain('POP107D')
     }
   })
 
@@ -184,7 +193,7 @@ describe('respondWithMarkdown', () => {
     })
 
     expect(await missing?.text()).toContain('https://transparenta.eu/llms.txt')
-    expect(missing?.headers.get('link')).toBe('</llms.txt>; rel="describedby"; type="text/markdown"')
+    expect(missing?.headers.get('link')).toBe('</llms.txt>; rel="describedby"; type="text/plain"')
   })
 
   it('answers a missing page with a markdown 404', async () => {

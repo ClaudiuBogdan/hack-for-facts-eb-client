@@ -52,8 +52,10 @@ function linesAt(text: string, width: number, measure: (part: string) => number)
  */
 export function clipToLines(text: string, width: number, lines: number, size: number): string {
   const measure = (part: string) => extraBoldWidth(part, size)
-  if (linesAt(text, width, measure) <= lines) return text
-  const words = text.split(' ')
+  // No more characters than this stand on the lines, were they all as narrow as the space: the rest is not even measured.
+  const most = Math.ceil((width * lines) / measure(' ')) + lines
+  if (text.length <= most && linesAt(text, width, measure) <= lines) return text
+  const words = text.slice(0, most).split(' ')
   for (let count = words.length - 1; count > 0; count -= 1) {
     const cut = `${words.slice(0, count).join(' ').replace(/[,;:]$/u, '')}…`
     if (linesAt(cut, width, measure) <= lines) return cut

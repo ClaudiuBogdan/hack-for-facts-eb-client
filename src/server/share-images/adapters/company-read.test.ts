@@ -30,7 +30,7 @@ it('reads the profile the way the page does: under the publication read, with th
   expect(state.fetched).toEqual([['22202108', signal]])
 })
 
-it('drops a read stamped with a publication older than one this process has seen, as the page drops its seed', async () => {
+it('fails a read stamped with a publication older than one this process has seen: no answer about the company', async () => {
   state.current = false
-  expect(await readCompanyForShare('22202108', new AbortController().signal)).toBeNull()
+  await expect(readCompanyForShare('22202108', new AbortController().signal)).rejects.toThrow('older publication')
 })

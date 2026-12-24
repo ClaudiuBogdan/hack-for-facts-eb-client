@@ -20,6 +20,10 @@ vi.mock('@/features/procurement/api/procurement-buyer-ssr', () => ({
   readProcurementBuyerForSsr: readForSsrMock,
 }))
 
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
+
 // The contract awards' floor the API serves (owner, 1 December 2026): read only for a year before 2019.
 const cutoffOutcome = vi.hoisted(() => vi.fn(() => Promise.resolve({ contractFloor: '2018-01-01' as string | null })))
 vi.mock('@/features/procurement/api/procurement-cutoff', () => ({ readCutoffOutcome: cutoffOutcome }))
@@ -109,6 +113,36 @@ describe('/procurement/institutions/$cui', () => {
     expect(data.profile).toBe(PROFILE)
     // Read directly, not seeded into the query client (its server clock would dehydrate stale).
     expect(queryClient.prefetchQuery).not.toHaveBeenCalled()
+  })
+
+  it('is a 503 when the reads that name the buyer failed, and a page of its own when they answered that nothing does', async () => {
+    const route = await importRoute()
+    const load = () => asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: {} }))
+    const unnamed = { ...PROFILE, identity: { cui: '4291620', name: '4291620' } }
+    readForSsrMock.mockResolvedValue({ choice: 'recent', profile: { ...unnamed, partial: true, nameUnread: true } })
+    expect(await load()).toMatchObject({ recordUnread: true })
+    readForSsrMock.mockResolvedValue({ choice: 'recent', profile: { ...unnamed, partial: true } })
+    expect(await load()).not.toHaveProperty('recordUnread')
+    // Named by its own records, whatever else failed.
+    readForSsrMock.mockResolvedValue({ choice: 'recent', profile: { ...PROFILE, partial: true } })
+    expect(await load()).not.toHaveProperty('recordUnread')
+  })
+
+  it('answers 404 for an identifier the API refuses as an organisation’s', async () => {
+    readForSsrMock.mockResolvedValue({ choice: 'recent', notFound: true })
+    const route = await importRoute()
+    await expect(asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '12345678901' }, deps: {} }))).rejects.toThrow('not-found')
+  })
+
+  it('stays the buyer’s own page, kept by no cache, when its figures could not be read but its name could', async () => {
+    readForSsrMock.mockResolvedValue({ choice: 'recent', name: 'Comuna Surduc', records: { direct: [] } })
+    const route = await importRoute()
+    const loaderData = await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: {} }))
+    expect(loaderData).not.toHaveProperty('recordUnread')
+    const head = route.head({ params: { cui: '4291620' }, loaderData, match: { context: { locale: 'ro', queryClient: { getQueriesData: () => [] } } } })
+    expect(JSON.stringify(head)).toContain('Comuna Surduc')
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    expect(route.headers({ loaderData })['CDN-Cache-Control']).toBe('no-store')
   })
 
   it('describes the last twelve months when no year is asked, or the one asked is out of range', async () => {

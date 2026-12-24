@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import type { LinkLanguage } from '@/lib/hooks/use-link-language'
 import { cn } from '@/lib/utils'
 import { caPartyLabel, caWinnerLinkOf, type CaPartyShown } from '../../lib/contract-award-model'
 
@@ -16,6 +17,7 @@ export function CaPartyName({
   role,
   disclosed = null,
   year,
+  language,
   className,
 }: {
   readonly shown: CaPartyShown & { readonly authority?: boolean }
@@ -23,13 +25,15 @@ export function CaPartyName({
   /** A winner's `disclosed`, as served; a buyer has none. */
   readonly disclosed?: boolean | null
   readonly year?: number
+  /** Kept by the supplier's and the institution's links only: the winner's list is not confirmed translated. */
+  readonly language?: LinkLanguage
   readonly className?: string
 }) {
   const label = caPartyLabel(shown, role)
   const search = year === undefined ? {} : { year }
   if (role === 'buyer' && shown.kind === 'company' && shown.authority && shown.code) {
     return (
-      <Link to="/procurement/institutions/$cui" params={{ cui: shown.code }} search={search} className={cn(NAME_LINK, className)}>
+      <Link to="/procurement/institutions/$cui" params={{ cui: shown.code }} search={{ ...search, ...language }} className={cn(NAME_LINK, className)}>
         {label}
       </Link>
     )
@@ -37,7 +41,7 @@ export function CaPartyName({
   const link = role === 'winner' ? caWinnerLinkOf(shown, disclosed) : null
   if (link?.to === 'supplier') {
     return (
-      <Link to="/procurement/suppliers/$cui" params={{ cui: link.code }} search={search} className={cn(NAME_LINK, className)}>
+      <Link to="/procurement/suppliers/$cui" params={{ cui: link.code }} search={{ ...search, ...language }} className={cn(NAME_LINK, className)}>
         {label}
       </Link>
     )

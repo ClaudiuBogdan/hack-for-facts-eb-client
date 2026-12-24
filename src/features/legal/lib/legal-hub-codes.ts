@@ -21,32 +21,37 @@ export type HubCode = {
    * is a sentence: the layer serves it as „Doc nr. 47355".
    */
   readonly citation: MessageDescriptor
+  /**
+   * The citation the layer serves for `actId` (`displayCitation`). The act page takes the name only while the two agree:
+   * ids have moved before, and no act may carry the name of another.
+   */
+  readonly servedAs: string
 }
 
-const law = (reference: string): MessageDescriptor => msg`Legea nr. ${reference}`
-const ordinance = (reference: string): MessageDescriptor => msg`OUG nr. ${reference}`
+const law = (reference: string) => ({ citation: msg`Legea nr. ${reference}`, servedAs: `Legea nr. ${reference}` })
+const ordinance = (reference: string) => ({ citation: msg`OUG nr. ${reference}`, servedAs: `OUG nr. ${reference}` })
 
 /** The six a reader looks for first; the rest open with „Arată toate". */
 export const HUB_CODES_SHOWN_FIRST = 6
 
 /** In the band's order: the six first, then the other codes, then the laws people call codes. */
 export const HUB_CODES: readonly HubCode[] = [
-  { actId: '185829', name: msg`Constituția României`, citation: msg`1991, revizuită în 2003` },
-  { actId: '33629', name: msg`Codul civil`, citation: law('287/2009') },
-  { actId: '6753', name: msg`Codul penal`, citation: law('286/2009') },
-  { actId: '66150', name: msg`Codul fiscal`, citation: law('227/2015') },
-  { actId: '32323', name: msg`Codul muncii`, citation: law('53/2003') },
-  { actId: '99147', name: msg`Codul administrativ`, citation: ordinance('57/2019') },
-  { actId: '25405', name: msg`Codul de procedură civilă`, citation: law('134/2010') },
-  { actId: '25374', name: msg`Codul de procedură penală`, citation: law('135/2010') },
-  { actId: '65111', name: msg`Codul de procedură fiscală`, citation: law('207/2015') },
-  { actId: '207202', name: msg`Codul vamal`, citation: law('86/2006') },
-  { actId: '157642', name: msg`Codul silvic`, citation: law('331/2024') },
-  { actId: '56661', name: msg`Legea insolvenței`, citation: law('85/2014') },
-  { actId: '179881', name: msg`Circulația pe drumurile publice`, citation: ordinance('195/2002') },
-  { actId: '140146', name: msg`Legea învățământului preuniversitar`, citation: law('198/2023') },
-  { actId: '140148', name: msg`Legea învățământului superior`, citation: law('199/2023') },
-  { actId: '195373', name: msg`Legea contenciosului administrativ`, citation: law('554/2004') },
+  { actId: '185829', name: msg`Constituția României`, citation: msg`1991, revizuită în 2003`, servedAs: 'Doc nr. 47355' },
+  { actId: '33629', name: msg`Codul civil`, ...law('287/2009') },
+  { actId: '6753', name: msg`Codul penal`, ...law('286/2009') },
+  { actId: '66150', name: msg`Codul fiscal`, ...law('227/2015') },
+  { actId: '32323', name: msg`Codul muncii`, ...law('53/2003') },
+  { actId: '99147', name: msg`Codul administrativ`, ...ordinance('57/2019') },
+  { actId: '25405', name: msg`Codul de procedură civilă`, ...law('134/2010') },
+  { actId: '25374', name: msg`Codul de procedură penală`, ...law('135/2010') },
+  { actId: '65111', name: msg`Codul de procedură fiscală`, ...law('207/2015') },
+  { actId: '207202', name: msg`Codul vamal`, ...law('86/2006') },
+  { actId: '157642', name: msg`Codul silvic`, ...law('331/2024') },
+  { actId: '56661', name: msg`Legea insolvenței`, ...law('85/2014') },
+  { actId: '179881', name: msg`Circulația pe drumurile publice`, ...ordinance('195/2002') },
+  { actId: '140146', name: msg`Legea învățământului preuniversitar`, ...law('198/2023') },
+  { actId: '140148', name: msg`Legea învățământului superior`, ...law('199/2023') },
+  { actId: '195373', name: msg`Legea contenciosului administrativ`, ...law('554/2004') },
 ]
 
 /**

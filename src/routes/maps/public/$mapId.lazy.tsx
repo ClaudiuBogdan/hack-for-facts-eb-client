@@ -1,7 +1,9 @@
 import { useCallback, useRef } from 'react'
 import { createLazyFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { MapViewerPublicPage } from '@/features/map-viewer/page/map-viewer-public-page'
+import { MapViewerPublicPagePending } from '@/features/map-viewer/page/map-viewer-public-page-pending'
 import { MapAnalyticsPublicMapUnavailable } from '@/features/map-viewer/page/map-viewer-public-unavailable'
+import { useReadUnreadRecord } from '@/lib/ssr/use-unread-record'
 
 /** The public map page on the viewer (public map viewer, phase 1, Task 9). */
 export const Route = createLazyFileRoute('/maps/public/$mapId')({
@@ -19,7 +21,9 @@ export function PublicMapRouteComponent() {
   const search = Route.useSearch() as Readonly<Record<string, unknown>>
   const navigate = useNavigate({ from: '/maps/public/$mapId' })
   const router = useRouter()
-  const { head } = Route.useLoaderData()
+  const loaderData = Route.useLoaderData()
+  const { head } = loaderData
+  useReadUnreadRecord(loaderData)
 
   // Every change of the page's state replaces the address (no history entry per click) and keeps the scroll.
   const onSearchChange = useCallback(
@@ -44,5 +48,7 @@ export function PublicMapRouteComponent() {
     void router.invalidate()
   }, [head, publicId, router])
 
+  // The server could not wait for the map: its frame, as on a navigation, until the browser has read it.
+  if (loaderData.recordUnread) return <MapViewerPublicPagePending />
   return <MapViewerPublicPage publicId={publicId} search={search} onSearchChange={onSearchChange} onUnavailable={onUnavailable} onAvailable={onAvailable} />
 }
