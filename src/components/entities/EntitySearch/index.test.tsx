@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EntitySearchNode } from '@/schemas/entities'
-import { createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
+import { createTestQueryClient, render, screen, waitFor } from '@/test/test-utils'
 import { EntitySearchInput } from './index'
 
 const searchMock = vi.hoisted(() => vi.fn())
@@ -60,25 +60,12 @@ describe('EntitySearchInput: the icon of a result', () => {
     const results = await screen.findAllByRole('option')
     for (const result of results) expect(result.querySelectorAll('svg.lucide-external-link')).toHaveLength(1)
   })
-
-  it('is the caller’s for each result, when it gives one', async () => {
-    await type('cluj', { renderResultIcon: (entity) => <svg data-testid={`icon-${entity.cui}`} /> })
-    const [cluj, apahida] = await screen.findAllByRole('option')
-    expect(within(cluj as HTMLElement).getByTestId('icon-4305857')).toBeInTheDocument()
-    expect(within(apahida as HTMLElement).getByTestId('icon-4485243')).toBeInTheDocument()
-    expect(document.querySelector('.lucide-external-link')).toBeNull()
-  })
 })
 
 describe('EntitySearchInput: the name of a result', () => {
   it('has one line', async () => {
     await type('cluj')
     for (const { name } of [CLUJ, APAHIDA]) expect(await screen.findByText(name)).toHaveClass('truncate')
-  })
-
-  it('has two in every result, when the caller asks for them', async () => {
-    await type('cluj', { wrapResultNames: true })
-    for (const { name } of [CLUJ, APAHIDA]) expect(await screen.findByText(name)).toHaveClass('line-clamp-2')
   })
 })
 

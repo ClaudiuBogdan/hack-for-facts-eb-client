@@ -1,20 +1,26 @@
 /**
- * The names and counties of a draft's institutions: one identity read for the whole list, under the same key the group
+ * The names and places of a draft's institutions: one identity read for the whole list, under the same key the group
  * page asks for, so the page finds it already read. Every change is a new list; a name once known stays on the screen.
  */
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { groupIdentityQueryOptions, splitMembers, type GroupIdentity } from '../api/group-queries'
-import { memberCuis, type GroupDraft } from '../lib/group-draft'
+import { memberCuis, type DraftMember, type GroupDraft } from '../lib/group-draft'
+import { placeOfIdentity, type InstitutionPlace } from '../lib/institution-place'
 
 export type DraftRow = {
   readonly cui: string
   /** Null while it is read, or when the read failed. */
   readonly name: string | null
-  readonly county: string | null
+  /** Null for a pasted code until it is read. */
+  readonly place: InstitutionPlace | null
   readonly reading: boolean
 }
+
+/** What a row, its ✕ and the live region call the institution: its name, or its code until the name is read. */
+export const rowName = ({ name, cui }: DraftRow) => (name === null ? `CUI ${cui}` : formatEntityDisplayName(name, 'ro'))
 
 export type DraftMembers = {
   /** The draft's institutions, newest first, without the codes known to be no public institution. */
@@ -38,6 +44,12 @@ function useKnownIdentities(answer: readonly GroupIdentity[] | undefined): Reado
   return byCui
 }
 
+/** The place a member came with stays on its row; one that says no county gives way to the list's. */
+function placeOf({ place }: DraftMember, identity: GroupIdentity | undefined): InstitutionPlace | null {
+  if (place !== null && place.county !== null) return place
+  return identity === undefined ? place : placeOfIdentity(identity)
+}
+
 export function useDraftMembers(draft: GroupDraft): DraftMembers {
   const cuis = memberCuis(draft)
   const read = useQuery({ ...groupIdentityQueryOptions(cuis.length === 0 ? NO_CODES : cuis), enabled: cuis.length > 0 })
@@ -50,7 +62,7 @@ export function useDraftMembers(draft: GroupDraft): DraftMembers {
     .map((member): DraftRow => {
       const identity = known.get(member.cui)
       const name = member.name ?? identity?.name ?? null
-      return { cui: member.cui, name, county: member.county ?? identity?.countyName ?? null, reading: name === null && read.isPending }
+      return { cui: member.cui, name, place: placeOf(member, identity), reading: name === null && read.isPending }
     })
   const failed = read.isError && rows.some((row) => row.name === null)
   return { rows, unknownCuis, retry: failed ? () => void read.refetch() : null }

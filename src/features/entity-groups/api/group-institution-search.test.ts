@@ -9,6 +9,12 @@ const mocks = vi.hoisted(() => ({ searchEntitiesLive: vi.fn(), searchEntities: v
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ info: mocks.info, warn: mocks.warn, error: vi.fn() }) }))
 vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({ searchEntitiesLive: mocks.searchEntitiesLive }))
 vi.mock('@/lib/api/entities', () => ({ searchEntities: mocks.searchEntities }))
+/** What the rule is told is a personal code: no valid one is written here (repository rule). */
+const PERSONAL = '12345678901'
+vi.mock('@/lib/privacy/cnp', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/privacy/cnp')>()),
+  holdsValidCnp: (text: string) => text.includes(PERSONAL),
+}))
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
   graphqlQuery: mocks.graphqlQuery,
@@ -92,6 +98,14 @@ describe('searchGroupInstitutions', () => {
     await searchGroupInstitutions(term, 8)
     expect(mocks.searchEntitiesLive.mock.calls[0]?.[0]).toMatchObject({ q: '4305857' })
     expect(mocks.searchEntities).toHaveBeenCalledWith('4305857', 8)
+  })
+
+  it.each([[PERSONAL], [`RO ${PERSONAL}`], [`popescu ${PERSONAL}`]])('asks nobody for a text with a personal code in it, and finds nothing (%#)', async (term) => {
+    mocks.searchEntitiesLive.mockResolvedValue(hits(['4485243']))
+    expect(await searchGroupInstitutions(term, 8)).toEqual([])
+    expect(mocks.searchEntitiesLive).not.toHaveBeenCalled()
+    expect(mocks.searchEntities).not.toHaveBeenCalled()
+    expect(mocks.graphqlQuery).not.toHaveBeenCalled()
   })
 
   it('asks both searches with any other term as typed', async () => {
