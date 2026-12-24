@@ -1,5 +1,9 @@
+import { msg } from '@lingui/core/macro'
 import { createFileRoute, redirect } from '@tanstack/react-router'
+import { getSiteUrl } from '@/config/env'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead } from '@/lib/page-head'
 
 /** The explorer's own choices: a link carrying one asks for the explorer (a county, a locality, a classification), not for the national budget. */
 const EXPLORER_KEYS = ['view', 'primary', 'depth', 'transferFilter', 'search', 'filter', 'treemapPrimary', 'treemapPath'] as const
@@ -31,4 +35,17 @@ export const Route = createFileRoute('/budget-explorer')({
       sharedMaxAgeSeconds: 3600,
       staleWhileRevalidateSeconds: 86400,
     }),
+  // Every address that stays here is a filtered view of a tool: kept out of search (GSC-001 T16).
+  head: ({ match }) => {
+    const { locale } = match.context
+    const t = translatorFor(locale, '/budget-explorer')
+    return buildRouteHead({
+      siteUrl: match.context.siteUrl ?? getSiteUrl(),
+      path: '/budget-explorer',
+      locale,
+      indexable: false,
+      title: `${t._(msg`Exploratorul bugetului național`)} — Transparenta.eu`,
+      description: t._(msg`Veniturile și cheltuielile publice pe sectoare bugetare, după clasificația funcțională sau economică, pentru perioada aleasă.`),
+    })
+  },
 })

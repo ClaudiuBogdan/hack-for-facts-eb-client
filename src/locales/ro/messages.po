@@ -13823,7 +13823,7 @@ msgid "Budget Cycle Timeline"
 msgstr "Cronologia ciclului bugetar"
 
 #: src/components/entity-analytics/EntityAnalyticsTreemap.tsx:100
-#: src/routes/budget-explorer.lazy.tsx:583
+#: src/routes/budget-explorer.lazy.tsx:530
 msgid "Budget Distribution"
 msgstr "Distribuția bugetului"
 
@@ -17807,7 +17807,7 @@ msgstr "Modificat"
 msgid "Changing…"
 msgstr "Se modifică…"
 
-#: src/routes/budget-explorer.lazy.tsx:602
+#: src/routes/budget-explorer.lazy.tsx:549
 msgid "Chapter"
 msgstr "Capitol"
 
@@ -29954,6 +29954,10 @@ msgstr "Progresul explorării"
 msgid "Explorator"
 msgstr ""
 
+#: src/routes/budget-explorer.tsx:47
+msgid "Exploratorul bugetului național"
+msgstr "Exploratorul bugetului național"
+
 #: src/features/studies/components/study-article-end.tsx:46
 #: src/features/studies/components/study-explorer-page.tsx:50
 msgid "Exploratorul este în lucru."
@@ -30300,7 +30304,7 @@ msgstr "Eroare la încărcarea alertei"
 msgid "Failed to load alerts. Please try again."
 msgstr "Eroare la încărcarea alertelor. Vă rugăm să încercați din nou."
 
-#: src/routes/budget-explorer.lazy.tsx:659
+#: src/routes/budget-explorer.lazy.tsx:606
 msgid "Failed to load budget sectors. Falling back to predefined sectors 1-5."
 msgstr "Încărcarea sectoarelor bugetare a eșuat. Se folosesc sectoarele predefinite 1-5."
 
@@ -41436,7 +41440,7 @@ msgstr "Se încarcă alerta..."
 msgid "Loading analytics data..."
 msgstr "Se încarcă datele analitice..."
 
-#: src/routes/budget-explorer.lazy.tsx:649
+#: src/routes/budget-explorer.lazy.tsx:596
 msgid "Loading budget sectors…"
 msgstr "Se încarcă sectoarele bugetare…"
 
@@ -44682,7 +44686,7 @@ msgstr "Nașteri peste decese"
 msgid "Național"
 msgstr "Național"
 
-#: src/routes/budget-explorer.lazy.tsx:580
+#: src/routes/budget-explorer.lazy.tsx:527
 msgid "National Budget"
 msgstr "Buget Național"
 
@@ -50804,7 +50808,7 @@ msgstr "Păpușa vorbește doar finlandeză"
 msgid "paragraf"
 msgstr "paragraf"
 
-#: src/routes/budget-explorer.lazy.tsx:608
+#: src/routes/budget-explorer.lazy.tsx:555
 msgid "Paragraph"
 msgstr "Paragraf"
 
@@ -63532,7 +63536,7 @@ msgstr "Subcapitole"
 msgid "Subcategories"
 msgstr "Subcategorii"
 
-#: src/routes/budget-explorer.lazy.tsx:605
+#: src/routes/budget-explorer.lazy.tsx:552
 msgid "Subchapter"
 msgstr "Subcapitol"
 
@@ -70622,6 +70626,10 @@ msgstr "Veniturile sectorului non-profit, pe an"
 #: src/lib/classification-page-head.ts:23
 msgid "Veniturile și cheltuielile bugetelor publice din România, pe capitole și subcapitole: clasificația funcțională, cu codurile și denumirile lor."
 msgstr "Veniturile și cheltuielile bugetelor publice din România, pe capitole și subcapitole: clasificația funcțională, cu codurile și denumirile lor."
+
+#: src/routes/budget-explorer.tsx:48
+msgid "Veniturile și cheltuielile publice pe sectoare bugetare, după clasificația funcțională sau economică, pentru perioada aleasă."
+msgstr "Veniturile și cheltuielile publice pe sectoare bugetare, după clasificația funcțională sau economică, pentru perioada aleasă."
 
 #. placeholder {0}: periods[0]
 #. placeholder {1}: periods[periods.length - 1]

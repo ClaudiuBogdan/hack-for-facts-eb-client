@@ -149,6 +149,8 @@ async function serverAnswer(href: string) {
 }
 
 const SITE = 'https://transparenta.eu'
+/** The same page in English: `lang=en`, or the language of its path. */
+const english = (href: string) => (href.startsWith('/ro/') ? href.replace(/^\/ro\//u, '/en/') : `${href}${href.includes('?') ? '&' : '?'}lang=en`)
 
 /** `address`: `own` is one address per language; `romanian` is one address, for a page written in Romanian only. */
 const INDEXED = [
@@ -209,15 +211,20 @@ describe('a page kept in search names itself and its own address', () => {
 })
 
 /**
- * A chat behind a sign-in, and the PNRR records: the head says what kind of page it is, for every record alike. The server
- * answers the record pages before it reads anything, so it cannot tell what kind of record a page is about. Every record
- * page is kept out of search until it can.
+ * A chat behind a sign-in, a filtered view of a tool, and the PNRR records: the head says what kind of page it is, for
+ * every record alike. The server answers the record pages before it reads anything, so it cannot tell what kind of record a
+ * page is about. Every record page is kept out of search until it can.
  */
 const NOT_INDEXED = [
   {
     path: '/agent',
     ro: ['Agentul Transparenta', 'Autentifică-te pentru a discuta cu agentul despre datele publice din România.'],
     en: ['Transparenta Agent', 'Sign in to chat with the agent about Romanian public data.'],
+  },
+  {
+    path: '/budget-explorer?view=treemap',
+    ro: ['Exploratorul bugetului național', 'Veniturile și cheltuielile publice pe sectoare bugetare, după clasificația funcțională sau economică, pentru perioada aleasă.'],
+    en: ['National budget explorer', 'Public revenue and spending by budget sector, by functional or economic classification, for the chosen period.'],
   },
   {
     path: '/pnrr/organizatii/4270740',
@@ -234,7 +241,7 @@ const NOT_INDEXED = [
 ] as const
 
 describe('a page kept out of search says what kind of page it is', () => {
-  it.each(NOT_INDEXED.flatMap((page) => (['ro', 'en'] as const).map((locale) => ({ ...page, locale, href: locale === 'en' ? `${page.path}?lang=en` : page.path }))))(
+  it.each(NOT_INDEXED.flatMap((page) => (['ro', 'en'] as const).map((locale) => ({ ...page, locale, href: locale === 'en' ? english(page.path) : page.path }))))(
     '$href',
     async (page) => {
       const [title, description] = page[page.locale]
@@ -545,7 +552,6 @@ const SAMPLES: Readonly<Record<string, Sample>> = {
   '/unsubscribe/$token': { href: '/unsubscribe/x' },
 }
 
-const english = (href: string) => (href.startsWith('/ro/') ? href.replace(/^\/ro\//u, '/en/') : `${href}?lang=en`)
 
 /** The routes that answer a page: not a layout above others, not a file or a feed. */
 const PAGES = ROUTES.filter((route) => {
