@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { buildRouteHead } from '@/lib/page-head'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -47,7 +47,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
   },
   validateSearch: parseProcurementBuyerSearch,
   loaderDeps: ({ search }) => ({ year: search.year }),
-  loader: async ({ context, params, deps }): Promise<ProcurementBuyerInitialData & { readonly siteUrl?: string }> => {
+  loader: async ({ context, params, deps }): Promise<ProcurementBuyerInitialData & RecordUnread & { readonly siteUrl?: string }> => {
     const { DIRECT_COMPARABLE_FROM, homeYear } = await import('@/features/procurement/lib/home-model')
     const { periodChoice, profileFirstYear } = await import('@/features/procurement/lib/profile-period')
     const latest = homeYear()
@@ -70,7 +70,10 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
     const { readProcurementBuyerForSsr } = await import('@/features/procurement/api/procurement-buyer-ssr')
     const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
     const read = await seededUnder(() => readProcurementBuyerForSsr(params.cui, choice))
-    return { ...read, siteUrl }
+    // An identifier the API refuses as an organisation's has no page.
+    if (read.notFound) throw notFound()
+    const named = read.profile ? !read.profile.nameUnread : read.name !== undefined
+    return { ...read, siteUrl, ...(named ? {} : await markRecordUnread()) }
   },
   // A render with a failed or partial read is served once and read again, never
   // cached for everyone. The document follows the locale and theme cookies.
@@ -87,6 +90,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
   // In the request's own language: the shared Lingui instance may hold another
   // request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
     const profile = loaderData?.profile
     // After a period is picked in the browser the loader returns only the choice: any period's profile of the buyer names it.
@@ -95,10 +99,10 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
       : match.context.queryClient
           .getQueriesData<BuyerProfile>({ queryKey: procurementBuyerKeys.profiles(params.cui) })
           .find(([, data]) => data !== undefined)?.[1]
-    const found = profile?.identity.name ?? cached?.identity.name ?? null
+    const found = profile?.identity.name ?? loaderData?.name ?? cached?.identity.name ?? null
     const name = found && found !== params.cui ? found : null
     // A CUI with no record since 2019 (a supplier's, a mistyped one) is not a page for a search engine.
-    // Contracts unread (the API abstaining) are unknown: never a reason to keep the page from search engines.
+    // Contracts unread (the API abstaining), or no figure read at all, are unknown: never a reason to keep the page from search engines.
     const noRecords = profile ? profile.awards.count !== null && ![...profile.directYears, ...profile.awardYears].some((point) => (point.count ?? 0) > 0) && !profile.frameworks : false
     // The SSR loader resolved the buyer's name — a CUI-only title is a useless
     // search result. A client-side navigation corrects it once the read lands.

@@ -7,10 +7,13 @@ const pageProps = vi.fn()
 const navigate = vi.fn()
 const invalidate = vi.fn()
 
+const READ = { organization: FUNKY, statementsRead: { status: 'ready', statements: FUNKY_STATEMENTS } }
+const loaded: { data: unknown } = { data: READ }
+
 vi.mock('@tanstack/react-router', () => ({
   createLazyFileRoute: () => (options: Record<string, unknown>) => ({
     options,
-    useLoaderData: () => ({ organization: FUNKY, statementsRead: { status: 'ready', statements: FUNKY_STATEMENTS } }),
+    useLoaderData: () => loaded.data,
     useSearch: () => ({ an: 2023 }),
   }),
   useNavigate: () => navigate,
@@ -26,6 +29,7 @@ vi.mock('@/features/ngos/organization/components/ngo-organization-page', () => (
 vi.mock('@/features/ngos/organization/components/profile-fallbacks', () => ({
   NgoProfileNotFound: () => <div>No such NGO</div>,
   NgoProfileUnavailable: () => <div>Read unavailable</div>,
+  NgoProfilePending: () => <div>Reading</div>,
 }))
 
 describe('the NGO profile route', () => {
@@ -43,6 +47,20 @@ describe('the NGO profile route', () => {
     expect(call.replace).toBe(true)
     props.onRetry()
     expect(invalidate).toHaveBeenCalled()
+  })
+
+  it('holds the page’s frame and reads the profile again after a server render that could not wait for it', async () => {
+    loaded.data = { recordUnread: true }
+    invalidate.mockReset()
+    try {
+      const { Route } = await import('./ngos.$cui.lazy')
+      const Component = Route.options.component as ComponentType
+      render(<Component />)
+      expect(screen.getByText('Reading')).toBeInTheDocument()
+      expect(invalidate).toHaveBeenCalledExactlyOnceWith({ sync: true })
+    } finally {
+      loaded.data = READ
+    }
   })
 
   it('keeps „no such organisation" apart from a failed read', async () => {

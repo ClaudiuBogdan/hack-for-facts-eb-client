@@ -540,6 +540,12 @@ describe('ProcurementSupplierPage', () => {
     expect(screen.getByText('9813902')).toBeInTheDocument()
   })
 
+  it('keeps the name the server read in the tab while the browser reads the figures', async () => {
+    render(page({}, { choice: 2025, named: { name: 'Costalex Construct SRL', soldDirectly: true } }))
+    await pinned()
+    expect(document.title).toContain('Costalex Construct SRL')
+  })
+
   it('reads a partial seed again on mount, and a whole one not', async () => {
     const read = vi.mocked(fetchProcurementSupplier)
     read.mockClear()

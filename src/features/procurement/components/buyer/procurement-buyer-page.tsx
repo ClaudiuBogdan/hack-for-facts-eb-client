@@ -63,6 +63,8 @@ export interface ProcurementBuyerInitialData {
   /** What the page describes — the last twelve months, or a year: the loader's, so the server and the browser agree. */
   readonly choice: PeriodChoice
   readonly profile?: BuyerProfile
+  /** The buyer's name, from a server render whose profile could not be read. */
+  readonly name?: string
   readonly records?: BuyerRecords
 }
 
@@ -184,12 +186,20 @@ export function ProcurementBuyerPage({ cui, search, initial }: { readonly cui: s
   useEffect(() => {
     if (fellBack && recordsQuery.dataUpdatedAt > profileQuery.dataUpdatedAt) void refetchProfile()
   }, [fellBack, recordsQuery.dataUpdatedAt, profileQuery.dataUpdatedAt, refetchProfile])
+  // A seed a late or failed read left partial is read again once, when the page mounts: the cache's seed rule
+  // (`DA_QUERY_CACHE`) spares a mount its read, which is right for a whole seed only.
+  const partialSeed = useRef(initial.profile?.partial === true)
+  useEffect(() => {
+    if (!partialSeed.current) return
+    partialSeed.current = false
+    void refetchProfile()
+  }, [refetchProfile])
   // A client-side navigation mounts on skeletons: the blocks arrive, and count up, with the read.
   useRevealOnView(rootRef, startArrivalEffects, profile !== undefined)
   // The count-up driver is module state: an unmount mid-flight would leave it ticking.
   useEffect(() => () => stopCounting(), [])
   // The route `head` names the buyer on the server path only; a client-side navigation lands with its CUI.
-  const named = profile && profile.identity.name !== cui ? profile.identity.name : null
+  const named = profile ? (profile.identity.name !== cui ? profile.identity.name : null) : (initial.name ?? null)
   const { i18n } = useLingui()
   useClientDocumentTitle(buildInstitutionDocumentTitle(i18n, { cui, authorityName: named }))
 

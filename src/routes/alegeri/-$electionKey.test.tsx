@@ -11,6 +11,9 @@ vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (options: Reco
 vi.mock('@/features/elections/api/elections-catalog-ssr', () => ({ readElectionEventForSsr: readEventForSsr }))
 vi.mock('@/features/elections/results/hooks/prefetch-election', () => ({ prefetchElection }))
 // The test environment's values (the setup's stand-in), with this file's site address: the paging gate reads the auth module, which reads them on import.
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
 vi.mock('@/config/env', () => ({ env: { VITE_APP_ENVIRONMENT: 'test', NODE_ENV: 'test', VITE_CLERK_PUBLISHABLE_KEY: undefined }, getSiteUrl: () => 'https://transparenta.eu' }))
 vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: unknown) => String(descriptor) }) }))
 // Whether the browser may read a later page now (a signed-in visitor); unset, the real answer (false on the server).
@@ -140,9 +143,12 @@ describe('/alegeri/$electionKey', () => {
     await expect(asServerRender(() => route.loader(input('ro:local:1999')))).rejects.toBe(notFoundError)
   })
 
-  it('leaves a failed event read to the page, never to a 404', async () => {
+  it('answers a failed event read with a 503 the page reads again, never a 404 nor a head named by the key', async () => {
     readEventForSsr.mockResolvedValue({})
-    await expect(asServerRender(() => route.loader(input('ro:local:2024')))).resolves.toEqual({ electionKey: 'ro:local:2024' })
+    const loaderData = await asServerRender(() => route.loader(input('ro:local:2024')))
+    expect(loaderData).toEqual({ electionKey: 'ro:local:2024', recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(route.head({ params: { electionKey: 'ro:local:2024' }, loaderData, match: { context: { locale: 'ro', queryClient: queryClient() } } })).toEqual({})
   })
 
   it('answers a key the API could never hold with a 404, reading nothing', async () => {

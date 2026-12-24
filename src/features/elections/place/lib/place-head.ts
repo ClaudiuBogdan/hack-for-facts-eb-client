@@ -23,6 +23,9 @@ export function placeNameWithCounty(place: PlaceIdentity, locale: SeoLocale): st
   return fold(name).includes(fold(county)) ? name : `${name} (${county})`
 }
 
+/** The page's title, on the server and in the tab once the browser has read the place. */
+export const placeDocumentTitle = (i18n: I18n, locale: SeoLocale, place: PlaceIdentity) => `${placeNameWithCounty(place, locale)} — ${i18n._(msg`Alegeri`)} — Transparenta.eu`
+
 export function placeHead({
   i18n,
   locale,
@@ -55,7 +58,7 @@ export function placeHead({
     siteUrl,
     path,
     locale,
-    title: `${withCounty} — ${elections} — Transparenta.eu`,
+    title: placeDocumentTitle(i18n, locale, place),
     description: i18n._(msg`Cum a votat ${name}: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale.`),
     indexable: true,
     jsonLd: [

@@ -4,6 +4,7 @@ import { useReferendumValidity } from '../../analytics/hooks/use-elections-analy
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { ArrowLeft, Building2, Flag, Landmark, Star, Users, Vote } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
@@ -19,11 +20,13 @@ import { ValidityMark } from '../../catalog/referendum-validity-mark'
 import { dayLabel } from '../../analytics/lib/turnout-days'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
+import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { CountsNotes, NoteMarks } from '../../analytics/components/prezenta-charts'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
 import { NOTE_COUNT, distinctNotes } from '../../analytics/lib/turnout'
 import { BandPending, ShareBars, type ShareRow } from '../../front-door/components/front-door-parts'
 import { usePlaceBallots, usePlaceIdentity, usePlaceTurnouts } from '../hooks/use-place'
+import { placeDocumentTitle } from '../lib/place-head'
 import { COMPARISONS, EARLIER_EUROPEAN, EARLIER_PRESIDENT, placeBatchOf, placeElections, shareIn, type PlaceBallot, type PlaceElection, type PlaceIdentity, type PlaceTurnout } from '../lib/place'
 
 /**
@@ -376,6 +379,8 @@ export function PlacePage({
   const format = useAnalyticsFormat()
   const identity = usePlaceIdentity(siruta, initialIdentity)
   const place = identity.data ?? undefined
+  const { i18n } = useLingui()
+  useClientDocumentTitle(place ? placeDocumentTitle(i18n, format.locale, place) : null)
   const turnoutRead = usePlaceTurnouts(place, initialTurnouts)
   const ballots = {
     base: usePlaceBallots(place, 'base'),

@@ -3,6 +3,7 @@ import { Link, useRouter, useRouterState } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
+import { Skeleton } from '@/components/ui/skeleton'
 import { registrySearch } from '@/features/ngos/hub/registry-figures'
 import type { RegistrySearch } from '@/features/ngos/registry/api'
 import type { NgoOrganization } from '../api'
@@ -37,6 +38,19 @@ function Fallback({ title, children, search = {} }: { readonly title: ReactNode;
         </Link>
       </RuledFrame>
     </section>
+  )
+}
+
+/** The profile's frame while the browser reads what the server could not wait for. */
+export function NgoProfilePending() {
+  return (
+    <Fallback title={<Trans>Se încarcă…</Trans>}>
+      <div aria-hidden className="space-y-3">
+        {['w-full', 'w-11/12', 'w-2/3'].map((width) => (
+          <Skeleton key={width} className={`h-4 ${width}`} />
+        ))}
+      </div>
+    </Fallback>
   )
 }
 

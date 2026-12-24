@@ -61,18 +61,38 @@ describe('readProcurementSupplierForSsr', () => {
     expect(awarded).not.toHaveBeenCalled()
   })
 
+  it('says whose page it is when the profile could not be read, and asks about awards only for a firm that sold nothing directly', async () => {
+    const unread = (named: unknown) => async (_cui: string, _choice: unknown, _signal: unknown, onNaming?: (naming: Promise<unknown>) => void) => {
+      onNaming?.(Promise.resolve(named))
+      throw new Error('categories down')
+    }
+    direct.mockResolvedValue([])
+    profile.mockImplementationOnce(unread({ name: 'Costalex Construct SRL', soldDirectly: true }))
+    await expect(readProcurementSupplierForSsr('9813902', 2025)).resolves.toEqual({ choice: 2025, named: { name: 'Costalex Construct SRL', soldDirectly: true }, direct: [] })
+    expect(awarded).not.toHaveBeenCalled()
+    awarded.mockResolvedValueOnce(true)
+    profile.mockImplementationOnce(unread({ name: 'Verizon Art SRL', soldDirectly: false }))
+    await expect(readProcurementSupplierForSsr('34378400', 2025)).resolves.toMatchObject({ named: { name: 'Verizon Art SRL' }, awarded: true })
+    profile.mockImplementationOnce(unread(null))
+    await expect(readProcurementSupplierForSsr('37443961', 2025)).resolves.toEqual({ choice: 2025, direct: [] })
+    expect(awarded).toHaveBeenCalledOnce()
+  })
+
   it('asks whether a firm with no direct purchase won an award, for its robots line, and leaves it unsaid when that read fails', async () => {
     const none = { identity: { cui: '36744060' }, directYears: [{ year: 2025, value: null, count: 0 }] }
     profile.mockResolvedValue(none)
     direct.mockResolvedValue([])
     awarded.mockResolvedValueOnce(true)
     await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [], awarded: true })
-    expect(awarded).toHaveBeenCalledWith('36744060')
+    expect(awarded).toHaveBeenCalledWith('36744060', undefined)
+    // The reader's own signal: one who leaves gives up the place in the line.
+    const { signal } = new AbortController()
     awarded.mockResolvedValueOnce(false)
-    await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [], awarded: false })
+    await expect(readProcurementSupplierForSsr('36744060', 2025, signal)).resolves.toEqual({ choice: 2025, profile: none, direct: [], awarded: false })
+    expect(awarded).toHaveBeenLastCalledWith('36744060', signal)
     awarded.mockRejectedValueOnce(new Error('deadline'))
     await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [] })
-    // Over the probe's cap: unsaid, as a failure (the route then writes noindex and serves no-store).
+    // No turn in time, or the line full: unsaid, as a failure (the route then answers a 503).
     awarded.mockRejectedValueOnce(new AwardProbeBusyError())
     await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [] })
     // No profile: nothing to judge by, nothing asked.

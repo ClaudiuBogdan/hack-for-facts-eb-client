@@ -12,7 +12,10 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/features/elections/place/api/place-api', () => ({ readPlaceForSsr }))
 vi.mock('@/features/elections/place/hooks/use-place', () => ({ placeIdentityQueryOptions: identityOptions }))
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: async () => 'https://request.example' }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()), readRequestOrigin: async () => 'https://request.example' }))
 vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
 vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: { readonly message?: string; readonly values?: Record<string, unknown> }) => JSON.stringify(descriptor.values ?? descriptor) }) }))
 
@@ -50,6 +53,7 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
 const IDENTITY = { siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', countyName: 'CLUJ', shape: 'locality' }
 
 beforeEach(() => {
+  setResponseStatus.mockReset()
   readPlaceForSsr.mockReset()
   identityOptions.mockClear()
 })
@@ -66,18 +70,19 @@ describe('/alegeri/loc/$siruta', () => {
     await expect(asServerRender(() => route.loader(input('9999999')))).rejects.toBe(notFoundError)
   })
 
-  it('leaves an inconclusive identity lookup unindexed for a browser retry', async () => {
+  it('answers an inconclusive identity lookup with a 503 the browser reads again, never a noindex', async () => {
     readPlaceForSsr.mockResolvedValue({})
     const loaderData = await asServerRender(() => route.loader(input('9999999')))
     const head = route.head({ params: { siruta: '9999999' }, loaderData, match: { context: { locale: 'ro' } } })
-    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(head).toEqual({})
   })
 
-  it('renders the place and its turnout on the server with the request’s origin, and leaves a failed read to the page', async () => {
+  it('renders the place and its turnout on the server with the request’s origin, and marks a failed read for the page to read again', async () => {
     readPlaceForSsr.mockResolvedValue({ identity: IDENTITY, turnouts: { p2025b: null } })
     await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', origin: 'https://request.example', identity: IDENTITY, turnouts: { p2025b: null } })
     readPlaceForSsr.mockResolvedValue({})
-    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', origin: 'https://request.example' })
+    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', origin: 'https://request.example', recordUnread: true })
   })
 
   it('waits for the place’s small identity read in the browser, so the head names it and an unknown place is a 404', async () => {

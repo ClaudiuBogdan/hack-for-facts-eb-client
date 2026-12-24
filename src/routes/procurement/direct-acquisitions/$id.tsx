@@ -6,14 +6,14 @@ import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-c
 import { translatorFor } from '@/lib/i18n'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { markRecordUnread, readRequestOrigin, type RecordUnread } from '@/lib/ssr/page-response'
 import type { ProcurementDirectPurchaseInitialData } from '@/features/procurement/components/direct-purchase/procurement-direct-purchase-page'
 import type { DirectPurchase } from '@/features/procurement/lib/direct-purchase-model'
 import { procurementDirectPurchaseKeys } from '@/features/procurement/lib/direct-purchase-keys'
 import { buildDirectPurchaseDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 
-type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & { readonly siteUrl?: string }
+type DirectPurchaseLoaderData = ProcurementDirectPurchaseInitialData & RecordUnread & { readonly siteUrl?: string }
 
 /**
  * A server render with every part read, under a known publication (D6). A
@@ -71,12 +71,13 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
       throw redirect({ to: '/procurement/direct-acquisitions/$id', params: { id: link.id }, search, replace: true, statusCode: 302 })
     }
     // Unresolved: nothing is served that the next read could contradict — the browser reads it, and the render is not kept.
-    if (link.kind === 'failed') return { id: params.id, siteUrl }
+    if (link.kind === 'failed') return { id: params.id, siteUrl, ...(await markRecordUnread()) }
     const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
     const read = await seededUnder(() => readProcurementDirectPurchaseForSsr(params.id))
     if (read.purchase === null) throw notFound()
-    // A release id while the release is off: not available yet — no 404, and (no purchase) not kept.
-    return { ...read, siteUrl }
+    // A release id while the release is off: not available yet — no 404, and a 503, as a failed or late read is: nothing
+    // names the purchase (`markRecordUnread`).
+    return { ...read, siteUrl, ...(read.purchase ? {} : await markRecordUnread()) }
   },
   // A render with a failed or partial read is served once and read again, never cached for everyone.
   headers: ({ loaderData }) => ({
@@ -93,6 +94,7 @@ export const Route = createFileRoute('/procurement/direct-acquisitions/$id')({
   }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return PURCHASE_RECORDS_IN_SEARCH ? {} : { meta: [{ name: 'robots', content: 'noindex,follow' }] }
     const translator = translatorFor(match.context.locale, match.pathname)
     const path = `/procurement/direct-acquisitions/${params.id}`
     const urlIn = (locale: SeoLocale) => localizedPageUrl({ siteUrl: loaderData?.siteUrl ?? getSiteUrl(), path, locale })

@@ -10,6 +10,7 @@ import { hasInsDatasetMarkdown, renderInsDatasetMarkdown } from '@/features/stat
 import type { StatisticsDatasetDetailLoaderData } from '@/routes/ins/seturi/$cod'
 import type { SeoLocale } from '@/lib/page-head'
 import { holdsValidCnp } from '@/lib/privacy/cnp'
+import { createDegradedHeaders, DEGRADED_RESPONSE_STATUS } from '@/lib/ssr/page-response'
 import { getPublicHtmlCacheMode } from '@/server/public-html-cache'
 import type { MarkdownRequest } from './representation'
 
@@ -52,6 +53,8 @@ type MarkdownRenderer = {
   readonly static?: true
   /** Whether this match's view has a markdown form (a page's other tabs may answer in HTML only). */
   readonly covers: (loaderData: unknown) => boolean
+  /** Whether the read the markdown stands on failed: it then holds only a retry, and goes out as a 503 whatever the page is. */
+  readonly unread?: (loaderData: unknown) => boolean
   /** Reads made for the markdown only, after the loaders (never for a browser's HTML). */
   readonly prepare?: (input: { readonly loaderData: unknown; readonly queryClient: QueryClient }) => Promise<unknown>
   readonly render: (input: RendererInput) => string
@@ -97,6 +100,8 @@ export const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
   // markdown carries its HTML head's noindex.
   '/ins/seturi/$cod': {
     covers: (loaderData) => hasInsDatasetMarkdown(loaderData as StatisticsDatasetDetailLoaderData),
+    // The page still names a set whose series failed; its markdown holds nothing of it.
+    unread: (loaderData) => (loaderData as StatisticsDatasetDetailLoaderData).failed,
     render: (input) => renderInsDatasetMarkdown({ ...input, loaderData: input.loaderData as StatisticsDatasetDetailLoaderData }),
   },
 }
@@ -118,8 +123,8 @@ export function htmlVariesOnAccept(request: Request, env: Readonly<Record<string
   return getPublicHtmlCacheMode(request, env.CLOUDFLARE_PUBLIC_HTML) === undefined
 }
 
-/** The site's guide for agents, named on every page and markdown answer. */
-export const DESCRIBEDBY_LINK = '</llms.txt>; rel="describedby"; type="text/markdown"'
+/** The site's guide for agents, named on every page and markdown answer, by the type a `.txt` file is served as. */
+export const DESCRIBEDBY_LINK = '</llms.txt>; rel="describedby"; type="text/plain"'
 
 type HeadEntry = Readonly<Record<string, string | undefined>>
 type MatchLike = {
@@ -228,8 +233,8 @@ function markdownHeaders({
 export async function respondWithMarkdown({
   router,
   request,
-  responseHeaders,
-  status,
+  responseHeaders: pageHeaders,
+  status: pageStatus,
   kind,
   siteUrl,
 }: {
@@ -249,6 +254,10 @@ export async function respondWithMarkdown({
   const search = safeSearch(url)
   const htmlUrl = `${origin}${encodeURI(decodeURISafe(url.pathname))}${search}`
   const renderer = rendererFor(leaf)
+  const unread = pageStatus === 200 && renderer?.unread?.(leaf?.loaderData) === true
+  const status = unread ? DEGRADED_RESPONSE_STATUS : pageStatus
+  const responseHeaders = new Headers(pageHeaders)
+  if (unread) for (const [name, value] of Object.entries(createDegradedHeaders())) responseHeaders.set(name, value)
   const bodyFor = (body: string) => (request.method === 'HEAD' ? null : body)
 
   if (status === 404 || (kind === 'suffix' && !renderer && status < 400)) {

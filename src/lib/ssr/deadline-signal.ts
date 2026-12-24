@@ -56,3 +56,27 @@ export function isTimeoutReason(reason: unknown): boolean {
 export function throwIfCancelled(signal: AbortSignal | undefined): void {
   if (signal?.aborted && !isTimeoutReason(signal.reason)) signal.throwIfAborted()
 }
+
+/** Waits for a read the reader's signal cannot cancel (a shared one, or one without a signal), but not past the reader leaving. */
+export function untilAborted<T>(read: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return read
+  if (signal.aborted) {
+    // Not waited for: its own failure is nobody's.
+    read.catch(() => undefined)
+    return Promise.reject(signal.reason)
+  }
+  return new Promise<T>((resolve, reject) => {
+    const leave = () => reject(signal.reason)
+    signal.addEventListener('abort', leave, { once: true })
+    read.then(
+      (value) => {
+        signal.removeEventListener('abort', leave)
+        resolve(value)
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', leave)
+        reject(error)
+      },
+    )
+  })
+}

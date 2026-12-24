@@ -28,7 +28,10 @@ vi.mock('@/features/statistics/hooks/use-dataset-detail', () => ({
   datasetTier0Reads: datasetTier0ReadsMock,
 }))
 const readRequestOriginMock = vi.fn<() => string | undefined>()
-vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: readRequestOriginMock }))
+// The request: a loader marks a page it could not read as a 503 (`markRecordUnread`).
+const setResponseStatus = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus }))
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()), readRequestOrigin: readRequestOriginMock }))
 
 vi.mock('@/lib/http-cache', () => ({
   createNoStoreHeaders: () => ({ 'Cache-Control': 'no-store' }),
@@ -167,7 +170,8 @@ describe('/ins/seturi/$cod loader', () => {
       isBasedOn: 'http://statistici.insse.ro/tempoins/index.jsp?ind=POP107D&lang=en&page=tempo3',
     })
     expect(schema).not.toHaveProperty('license')
-    expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).scripts).toBeUndefined()
+    // The set is described from its own record, whether its series was read or not.
+    expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).scripts).toEqual(route.head({ match, loaderData }).scripts)
     expect(route.head({ match: { ...match, search: { din: 2020 } }, loaderData }).scripts).toBeUndefined()
     const control = detailTier0({ dataset: { ...dataset, code: 'POP201D' } })
     expect(route.head({ match, loaderData: { ...loaderData, tier0: control } }).scripts).toBeUndefined()
@@ -183,7 +187,10 @@ describe('/ins/seturi/$cod loader', () => {
     const selected = route.head({ match: { ...match, search: { ...match.search, din: 2020 } }, loaderData })
     expect(selected.links).toBeUndefined()
     expect(selected.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
-    expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).links).toBeUndefined()
+    // Its series unread, the set is still named: the page stays in the index, served once.
+    const partial = route.head({ match, loaderData: { ...loaderData, failed: true } })
+    expect(partial.links).toEqual(route.head({ match, loaderData }).links)
+    expect(partial.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
     expect(route.head({ match })).toEqual({})
   })
 
@@ -271,18 +278,21 @@ describe('/ins/seturi/$cod loader', () => {
     expect(route.headers({ loaderData: data })).toEqual({ 'Cache-Control': 'public' })
   })
 
-  it('serves a failed read uncached, and keeps the dataset when only the series failed', async () => {
+  it('answers a failed dataset read with a 503 without a head, and keeps the dataset, uncached, when only the series failed', async () => {
     const route = await importRoute()
     fetchDatasetTier0Mock.mockRejectedValue(new Error('upstream down'))
     const tier0Failed = await asServerRender(() => route.loader(input()))
-    expect(tier0Failed).toEqual({ scopeKey: expect.any(String), failed: true })
+    expect(tier0Failed).toEqual({ scopeKey: expect.any(String), failed: true, recordUnread: true })
+    expect(setResponseStatus).toHaveBeenCalledExactlyOnceWith(503)
+    expect(route.head({ loaderData: tier0Failed, match: ROMANIAN })).toEqual({})
     expect(route.headers({ loaderData: tier0Failed })).toEqual({ 'Cache-Control': 'no-store' })
 
     const tier0 = detailTier0()
     fetchDatasetTier0Mock.mockResolvedValue(tier0)
     resolveDatasetSeriesMock.mockRejectedValue(new Error('upstream down'))
     const seriesFailed = await asServerRender(() => route.loader(input()))
-    expect(seriesFailed).toEqual({ tier0, scopeKey: expect.any(String), failed: true })
+    expect(seriesFailed).toEqual({ tier0, scopeKey: expect.any(String), siteUrl: undefined, failed: true })
+    expect(setResponseStatus).toHaveBeenCalledOnce()
     expect(route.headers({ loaderData: seriesFailed })).toEqual({ 'Cache-Control': 'no-store' })
   })
 

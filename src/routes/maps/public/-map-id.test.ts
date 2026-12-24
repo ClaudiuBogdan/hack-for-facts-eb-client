@@ -228,7 +228,7 @@ describe('maps public route loader', () => {
     });
 
     // The server imports the decoding hooks, then reads the decoded map.
-    await vi.waitFor(() => expect(queryClient.ensureQueryData).toHaveBeenCalledWith({ queryKey: ['advanced-map-analytics', 'public', 'public-map-4'] }));
+    await vi.waitFor(() => expect(queryClient.ensureQueryData).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['advanced-map-analytics', 'public', 'public-map-4'] })));
     expect(finished).toBe(false);
 
     settle({ lastSnapshot: { config: { mapLayers: { countyBoundaries: true } } } });

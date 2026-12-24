@@ -21,6 +21,7 @@ import type {
 import { count, dateText, moneyCell, moneyText, moneyTick, monthText, percent } from '../../lib/company-profile-format'
 import type { CompanyProfileModel } from '../../lib/company-profile-model'
 import {
+  awardsLede,
   capitalised,
   flowCount,
   flowLabel,
@@ -28,6 +29,7 @@ import {
   grainLabel,
   institutionName,
   moneyLede,
+  recordsWindow,
   unvaluedNote,
 } from '../../lib/company-profile-text'
 import { BAND_GRID_CLASS, ProfileBand, ROW_LINK_CLASS } from './company-profile-band'
@@ -401,13 +403,6 @@ function ContractsDetail({
   readonly toggle: ReactNode
   readonly language: LinkLanguage
 }) {
-  const from = contracts.floor.slice(0, 4)
-  const awards = plural(contracts.count, { one: '# contract atribuit', few: '# contracte atribuite', other: '# de contracte atribuite' })
-  const parts = [
-    t`Din ${from}, SEAP numește firma câștigătoare în ${awards}.`,
-    contracts.withValue < contracts.count ? t`Valoarea e publicată pentru ${count(contracts.withValue)} din ${awards}.` : t`Toate au valoarea publicată.`,
-    t`Date până la ${dateText(contracts.dataAsOf.slice(0, 10))}.`,
-  ].filter((part): part is string => part !== null)
   return (
     <div className={cn('mt-14', BAND_GRID_CLASS)} data-reveal>
       <div className="min-w-0 lg:col-span-7">
@@ -417,7 +412,7 @@ function ContractsDetail({
           </p>
           <div className="w-full sm:w-fit">{toggle}</div>
         </div>
-        <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-foreground">{parts.join(' ')}</p>
+        <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-foreground">{awardsLede(contracts)}</p>
         <p className="mt-3 max-w-[60ch] text-xs text-muted-foreground">
           <Trans>Instituțiile care au atribuit contractele și categoriile lor sunt în lista contractelor atribuite firmei.</Trans>
         </p>
@@ -486,14 +481,13 @@ function CoverageNote({ direct, className }: { readonly direct: CompanyDirectRea
   // The release's newest purchases count too: one listed after the cutoff month would sit beside an earlier „end".
   const newest = [stats.lastMonth, ...direct.recent.map((record) => record.date?.slice(0, 7) ?? null)].reduce<string | null>((latest, month) => (month !== null && (latest === null || month > latest) ? month : latest), null)
   const seapMonth = through && !(newest && newest > through) ? monthText(through) : null
-  const window = stats.firstMonth && stats.lastMonth ? `${monthText(stats.firstMonth)} – ${monthText(stats.lastMonth)}` : null
   const lowerBound =
     stats.count !== null && stats.withValue !== null && stats.withValue < stats.count
       ? t`Valoarea e publicată pentru ${count(stats.withValue)} din ${grainCount(grain, stats.count)}, deci sumele sunt o limită de jos.`
       : null
   const ranking = stats.authoritiesRankedBy === 'count' ? t`Ordonate după numărul de înregistrări: prea puține au valoare publicată.` : null
   const parts = [
-    window ? t`Înregistrările firmei în SEAP, ${window}.` : null,
+    recordsWindow(stats),
     seapMonth ? t`Date SEAP până în ${seapMonth}.` : null,
     lowerBound,
     ranking,

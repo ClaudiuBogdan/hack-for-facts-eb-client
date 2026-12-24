@@ -96,30 +96,22 @@ export function readProcurementCutoff(latest: number, now: number = Date.now()):
   return read
 }
 
+export interface CutoffOutcome {
+  readonly cutoff: Cutoff
+  readonly build: string | null
+  readonly contractFloor: string | null
+  readonly failed: boolean
+}
+
+/** A cutoff that failed, or that a page did not wait for. */
+export const CUTOFF_UNREAD: CutoffOutcome = { cutoff: NO_CUTOFF, build: null, contractFloor: null, failed: true }
+
 /** The shared cutoff as a result rather than a failure: a failed read is no cutoff (no build, no contract floor), said. */
-export function readCutoffOutcome(latest: number): Promise<{ readonly cutoff: Cutoff; readonly build: string | null; readonly contractFloor: string | null; readonly failed: boolean }> {
+export function readCutoffOutcome(latest: number): Promise<CutoffOutcome> {
   return readProcurementCutoff(latest).then(
     ({ build, builds: _builds, contractFloor, ...cutoff }) => ({ cutoff, build, contractFloor, failed: false }),
-    () => ({ cutoff: NO_CUTOFF, build: null, contractFloor: null, failed: true }),
+    () => CUTOFF_UNREAD,
   )
 }
 
-/** Waits for a read the reader's signal cannot cancel (a shared one, or one without a signal), but not past the reader leaving. */
-export function untilAborted<T>(read: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (!signal) return read
-  if (signal.aborted) return Promise.reject(signal.reason)
-  return new Promise<T>((resolve, reject) => {
-    const leave = () => reject(signal.reason)
-    signal.addEventListener('abort', leave, { once: true })
-    read.then(
-      (value) => {
-        signal.removeEventListener('abort', leave)
-        resolve(value)
-      },
-      (error: unknown) => {
-        signal.removeEventListener('abort', leave)
-        reject(error)
-      },
-    )
-  })
-}
+export { untilAborted } from '@/lib/ssr/deadline-signal'

@@ -42,6 +42,7 @@ import {
   supplierView,
   type ProcedureMix,
   type SupplierAwardsState,
+  type SupplierNamed,
   type SupplierProfile,
   type SupplierView,
 } from '../../lib/supplier-model'
@@ -78,6 +79,8 @@ export interface ProcurementSupplierInitialData {
   /** What the page describes — the last twelve months, or a year: the loader's, so the server and the browser agree. */
   readonly choice: PeriodChoice
   readonly profile?: SupplierProfile
+  /** The firm's name, from a server render whose profile could not be read. */
+  readonly named?: SupplierNamed
   readonly direct?: readonly RecentRecord[]
   /** A server render's: whether a firm with no direct purchase won a contract award, for the robots line (`procurement-supplier-ssr.ts`). */
   readonly awarded?: boolean
@@ -298,7 +301,7 @@ function ProcurementSupplierPageBody({
   useEffect(() => () => stopCounting(), [])
   // The route `head` names the firm on the server path only; a client-side navigation lands with its CUI.
   const { i18n } = useLingui()
-  useClientDocumentTitle(buildSupplierDocumentTitle(i18n, { cui, supplierName: profile && profile.name !== cui ? profile.name : null }))
+  useClientDocumentTitle(buildSupplierDocumentTitle(i18n, { cui, supplierName: profile ? (profile.name !== cui ? profile.name : null) : (initial.named?.name ?? null) }))
 
   const choose = (patch: Partial<ProcurementSupplierSearch>) => void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true, resetScroll: false })
   // The last twelve months are the default: they stay out of the URL; a year picked is written.

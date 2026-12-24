@@ -19,7 +19,8 @@ const PNRR_OG_LOCALE: Readonly<Record<SupportedLocale, string>> = {
 
 /**
  * The share card's address for a release. The versioned URL lets crawlers and
- * CDNs fetch a fresh image when the active release changes.
+ * CDNs fetch a fresh image when the active release changes. Without one, the
+ * card reads the active release when it is fetched.
  */
 export function buildPnrrLiveShareImageUrl({
   siteUrl,
@@ -27,17 +28,18 @@ export function buildPnrrLiveShareImageUrl({
   locale = "ro",
 }: {
   readonly siteUrl: string;
-  readonly releaseId: string;
+  readonly releaseId?: string;
   readonly locale?: SupportedLocale;
 }): string {
-  return `${siteUrl}${PNRR_SHARE_IMAGE_PATH}?${new URLSearchParams({ release: releaseId, ...(locale === "en" ? { lang: locale } : {}), iv: String(SHARE_IMAGE_VERSIONS.pnrr) }).toString()}`;
+  return `${siteUrl}${PNRR_SHARE_IMAGE_PATH}?${new URLSearchParams({ ...(releaseId ? { release: releaseId } : {}), ...(locale === "en" ? { lang: locale } : {}), iv: String(SHARE_IMAGE_VERSIONS.pnrr) }).toString()}`;
 }
 
 /**
  * The `/pnrr` head, built only from the active release, in the request's own
  * language (`translatorFor`). It names the release, dates the dataset by the
- * MIPE project snapshot (never by the ORDS capture), and shows the share card
- * only when a non-abstained release was read.
+ * MIPE project snapshot (never by the ORDS capture), and shows no share card
+ * for an abstained release. A release not read in time leaves the card without
+ * a release, never the general picture: a chat app keeps the one it saw.
  */
 export function buildPnrrLiveRouteHead({
   facts,
@@ -70,8 +72,8 @@ export function buildPnrrLiveRouteHead({
   // The card's figures are the overview with no data filter (the same key the server caches it under), on its tab.
   const showsCard = Object.keys(normalizePnrrSeoSnapshotSearch(search)).length === 0 && (search.view === undefined || search.view === "overview");
   const image =
-    showsCard && facts && facts.releaseState !== "abstained"
-      ? buildPnrrLiveShareImageUrl({ siteUrl, releaseId: facts.releaseId, locale: imageLang ?? "ro" })
+    showsCard && facts?.releaseState !== "abstained"
+      ? buildPnrrLiveShareImageUrl({ siteUrl, releaseId: facts?.releaseId, locale: imageLang ?? "ro" })
       : null;
 
   const dataset = {

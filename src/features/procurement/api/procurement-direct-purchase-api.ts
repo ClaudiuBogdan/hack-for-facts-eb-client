@@ -1,3 +1,4 @@
+import { sideRead } from '@/lib/ssr/side-read'
 import { daSupplierReads } from './procurement-da-release-status'
 import { newestKey } from '@/lib/disclosure-key'
 import { fetchReleaseAround } from './procurement-da-release-around'
@@ -90,22 +91,20 @@ export function namesOf(parsed: RawDirectPurchaseNames, authorityCui: string | n
   return { labels, cpv, authority: authority && authority.name ? authority : null, failed: false }
 }
 
-/** The names the follow-up gives; a failed read is no names, said (`failed`), and a reader who left fails it. */
+/** The names the follow-up gives; a failed read, or a late one on the server, is no names, said (`failed`), and a reader who left fails it. */
 export async function readNames(cuis: readonly string[], codes: readonly string[], authorityCui: string | null, signal?: AbortSignal): Promise<DpNames> {
   const withEntity = authorityCui !== null && ENTITY_CUI.test(authorityCui)
   if (cuis.length === 0 && codes.length === 0) return NO_NAMES
-  try {
+  const names = await sideRead(async (limit) => {
     const raw = await graphqlQuery<unknown>(
       DIRECT_PURCHASE_NAMES_QUERY,
       // The entity is left out for a CUI the platform cannot hold; its variable still needs a value.
       { cuis, codes, entityCui: withEntity ? authorityCui : '0', withEntity },
-      { operationName: 'ProcurementDirectPurchaseNames', signal },
+      { operationName: 'ProcurementDirectPurchaseNames', signal: limit },
     )
     return namesOf(directPurchaseNamesSchema.parse(raw), authorityCui)
-  } catch (error) {
-    if (signal?.aborted) throw error
-    return { ...NO_NAMES, failed: true }
-  }
+  }, signal)
+  return names ?? { ...NO_NAMES, failed: true }
 }
 
 /** An error the API raised inside the detail, not the record: the record can be read without it. */

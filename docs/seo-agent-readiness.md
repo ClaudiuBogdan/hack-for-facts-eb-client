@@ -175,8 +175,8 @@ buildRouteHead({
   - The readers use the page's settled data or report its current status. Tools register after hydration on
     their own pages. Integration tests exercise the analytics tools with the existing records fixture and
     a synthetic `AUTH_REQUIRED` response for page two. Unit fixtures cover withheld suppliers, excluded
-    purchase amounts and framework ceilings. See the [agent guide](../public/api-guide.md#procurement)
-    for example tasks.
+    purchase amounts and framework ceilings. The [agent guide](../public/api-guide.md#procurement)
+    says what the amounts mean.
 - **Origin trial:** the token is supplied through the runtime config var
   `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
   nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's
@@ -185,7 +185,13 @@ buildRouteHead({
 ### Discovery files
 
 - **`public/llms.txt`** follows the llmstxt.org shape: H1, summary blockquote, notes, then an H2
-  per domain with `[name](url): notes`. A domain adds its line when it gains markdown or tools.
+  per domain with `[name](url): notes`. A domain adds its line when it gains markdown or a parameters file.
+  Its readers fetch addresses, so an entry says what the server's answer holds and what only a browser
+  loads; browser tools get one sentence there and the last section of `public/api-guide.md`.
+- **`src/server/agent/discovery-files.test.ts`** checks what can go stale: every address the files name is
+  served by a file, a handler or a route; the skills index carries the digest of each skill (after an edit,
+  put `sha256sum` of the file in the index); the browser tools listed are the ones the pages register; the
+  MCP server card holds only the fields its schema has.
 - **`public/robots.txt`** is pinned by hash in `crawl-guard.test.ts`, so a change is always
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
@@ -357,7 +363,7 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   - Public money by year, with PNRR commitments apart: they are obligations, never summed with
     payments.
   - The full CAEN list and the sources.
-  - A markdown-only extra (owner's Q1): who pays the company, read by `prepare`
+  - A markdown-only extra (owner's Q1): who buys from the company, read by `prepare`
     (`company-markdown-extras.ts`). The read has its own cap of one in flight per pod and a 4 s
     deadline. Its slot is freed when the read settles, or at 15 s, when the read is aborted,
     whether it settles or not. There is no retry. A miss says the payers "could not be read just

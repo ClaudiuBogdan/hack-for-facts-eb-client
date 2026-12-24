@@ -6,7 +6,7 @@ const navigateMock = vi.fn()
 const pagePropsSpy = vi.fn()
 
 let mockedSearch: Record<string, unknown> = {}
-let mockedLoaderData: { head?: unknown } = {}
+let mockedLoaderData: { head?: unknown; recordUnread?: true } = {}
 const invalidateMock = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
@@ -50,6 +50,15 @@ describe('PublicMapRouteComponent', () => {
     pagePropsSpy.mockReset()
     invalidateMock.mockReset()
     mockedLoaderData = {}
+  })
+
+  it('holds the page’s frame and reads the map after a server render that could not wait for it, never an untitled map', async () => {
+    const { PublicMapRouteComponent } = await import('./$mapId.lazy')
+    mockedLoaderData = { head: undefined, recordUnread: true }
+    render(<PublicMapRouteComponent />)
+    expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument()
+    expect(pagePropsSpy).not.toHaveBeenCalled()
+    expect(invalidateMock).toHaveBeenCalledExactlyOnceWith({ sync: true })
   })
 
   it("reloads the route's head when a map named by it turns out unavailable, and only then (Astra 1)", async () => {

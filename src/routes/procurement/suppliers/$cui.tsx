@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { buildRouteHead } from '@/lib/page-head'
-import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { markRecordUnread, readRequestOrigin, readRequestSignal, type RecordUnread } from '@/lib/ssr/page-response'
 import { getSiteUrl } from '@/config/env'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { translatorFor } from '@/lib/i18n'
@@ -46,7 +46,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   },
   validateSearch: parseProcurementSupplierSearch,
   loaderDeps: ({ search }) => ({ year: search.year }),
-  loader: async ({ context, params, deps }): Promise<ProcurementSupplierInitialData & { readonly siteUrl?: string }> => {
+  loader: async ({ context, params, deps }): Promise<ProcurementSupplierInitialData & RecordUnread & { readonly siteUrl?: string }> => {
     const { homeYear } = await import('@/features/procurement/lib/home-model')
     const { periodChoice } = await import('@/features/procurement/lib/profile-period')
     const choice = periodChoice(deps.year, homeYear())
@@ -57,15 +57,21 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
       return { choice }
     }
     const siteUrl = await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined)
+    const reader = await Promise.resolve().then(() => readRequestSignal()).catch(() => undefined)
     // Read directly, not through the query client: a query created on the
     // server is dehydrated with the server's clock, so a copy served from a
     // shared cache would look stale on mount and read again.
     const { readProcurementSupplierForSsr } = await import('@/features/procurement/api/procurement-supplier-ssr')
     const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
-    const read = await seededUnder(() => readProcurementSupplierForSsr(params.cui, choice))
+    const read = await seededUnder(() => readProcurementSupplierForSsr(params.cui, choice, reader))
     // An identifier the API refuses as an organisation's (a foreign or malformed key in a ranking) has no page.
     if (read.notFound) throw notFound()
-    return { ...read, siteUrl }
+    const { profile, named } = read
+    // Whether a firm with no direct purchase belongs in the index hangs on its contract awards (`head`). While they can't
+    // be asked about, the page's robots line is not known.
+    const awardsDecide = profile ? !profile.withheld && !soldDirectly(profile) : named?.soldDirectly === false
+    const unsettled = awardsDecide && read.awarded === undefined
+    return { ...read, siteUrl, ...((profile ? profile.nameUnread : !named) || unsettled ? await markRecordUnread() : {}) }
   },
   // A render with a failed or partial read is served once and read again, never
   // cached for everyone. The document follows the locale and theme cookies.
@@ -84,6 +90,7 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   // In the request's own language: the shared Lingui instance may hold another
   // request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    if (loaderData?.recordUnread) return {}
     const translator = translatorFor(match.context.locale, match.pathname)
     const profile = loaderData?.profile
     // After a period is picked in the browser the loader returns only the choice: any period's profile of the firm names it.
@@ -92,15 +99,17 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
       : match.context.queryClient
           .getQueriesData<SupplierProfile>({ queryKey: procurementSupplierKeys.profiles(params.cui) })
           .find(([, data]) => data !== undefined)?.[1]
-    const found = profile?.name ?? cached?.name ?? null
+    const found = profile?.name ?? loaderData?.named?.name ?? cached?.name ?? null
     const name = found && found !== params.cui ? found : null
     // A CUI with neither a direct purchase since 2019 nor a published contract award (a buyer's, a mistyped one) is not a
     // page for a search engine. A firm with awards alone is indexed as any supplier's page (owner, D5, via root 28 November
     // 2026); the server asks only whether it has any (`awarded`), and a code the API refuses (withheld, a person's) has none.
     // A code the API answers as withheld (D6, or not shown by its names view: PROC-DG0B) is never indexed, whatever it won.
-    // A server render (it names its `disclosure`) whose profile failed can't tell either: noindex, served once. A client
-    // navigation's loader returns only the choice.
-    const noRecords = profile ? profile.withheld === true || (!soldDirectly(profile) && loaderData?.awarded !== true) : loaderData?.disclosure !== undefined
+    // A server render whose profile failed goes by the reads that did answer (`named`), or is a 503 with no head of its
+    // own (above). A client navigation's loader returns only the choice.
+    const noRecords = profile
+      ? profile.withheld === true || (!soldDirectly(profile) && loaderData?.awarded !== true)
+      : loaderData?.named?.soldDirectly === false && loaderData.awarded !== true
     const title = buildSupplierDocumentTitle(translator, { cui: params.cui, supplierName: name })
     const description = name
       ? translator._(msg`${name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP.`)

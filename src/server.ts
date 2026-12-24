@@ -12,6 +12,7 @@ import {
   installRequestScopedI18n,
   runWithRequestI18n,
 } from '@/lib/i18n-request-scope'
+import { createDegradedHeaders, DEGRADED_RESPONSE_STATUS } from '@/lib/ssr/page-response'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
 import { withVisitorScope } from '@/server/visitor-scope'
@@ -31,8 +32,9 @@ installServerCatalogs()
  *   concurrent renders keep their own language and catalogs;
  * - a status a loader set with `setResponseStatus` reaches the HTML response.
  *   The stream renderer reads the router's status store, so without this the
- *   entity page's "served past the SSR deadline" 503 would go out as a 200
- *   (its headers do get merged). See `src/lib/ssr/response-status.ts`;
+ *   entity page's "served past the SSR deadline" 503 would go out as a 200.
+ *   See `src/lib/ssr/response-status.ts`. Every such 503 names when to come
+ *   back (`Retry-After`) and is kept by no cache, whatever its route's headers;
  * - a render that names a direct-purchase supplier goes out `no-store`, so no
  *   cache keeps the name (root ruling 2026-11-22 under API 22a47bb2). See
  *   `src/lib/ssr/da-name-scope.ts`;
@@ -53,6 +55,10 @@ const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   })
   if (status !== router.stores.statusCode.get()) {
     router.stores.statusCode.set(status)
+  }
+  if (status === DEGRADED_RESPONSE_STATUS) {
+    // The routes' headers merge key by key: a CDN directive of a layout's own would outlive a `no-store` for browsers.
+    for (const [name, value] of Object.entries({ ...createDegradedHeaders(), 'CDN-Cache-Control': 'no-store' })) ctx.responseHeaders.set(name, value)
   }
 
   // Only a GET or HEAD this entry marked itself (`routeAgentRequest` drops a client's own marker on those).

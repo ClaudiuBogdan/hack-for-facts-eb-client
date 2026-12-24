@@ -6,6 +6,7 @@ import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/pri
 import { displayCompanyName } from '@/features/private-companies/lib/company-profile-model'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { SIDE_READ_DEADLINE_MS, sideRead } from '@/lib/ssr/side-read'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import {
   buyerBreakdownSchema,
@@ -19,7 +20,7 @@ import {
   type RawBuyerStats,
 } from './graphql/procurement-buyer-queries'
 import { SUPPLIER_DAYS_PER_REQUEST, SUPPLIER_NAMES_QUERY, supplierDirectNameSchema, supplierDirectNamesQuery } from './graphql/procurement-supplier-queries'
-import { readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
+import { CUTOFF_UNREAD, readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
 import { PARTY_YEARS_DEADLINE_MS, partyYearFields, partyYearsOf } from './procurement-party-years'
 import { partyOf } from './procurement-home-api'
 import { buyerName } from '../lib/buyer-model'
@@ -27,7 +28,7 @@ import { levelCpvLeaves, readerCategories, type CpvBucket } from '../lib/home-ca
 import { DIRECT_COMPARABLE_FROM, homeYear, truncatePartYear, type RecentRecord, type YearPoint } from '../lib/home-model'
 import type { CountyFigureRow, PartyYears } from '../lib/profile-model'
 import { RECENT, needsCutoff, periodOf, profilePeriodOf, throughMonth, type Cutoff, type Period, type PeriodChoice } from '../lib/profile-period'
-import type { ClientRanking, ClientWeight, GrainFigures, SupplierProfile } from '../lib/supplier-model'
+import type { ClientRanking, ClientWeight, GrainFigures, SupplierNamed, SupplierProfile } from '../lib/supplier-model'
 import { markDaSupplierNamed } from '@/lib/da-supplier-name-mark'
 
 /** Records „Cele mai mari" lists of the period's direct purchases. */
@@ -116,16 +117,6 @@ function countyRows(raw: RawBuyerBreakdown | undefined): CountyFigureRow[] {
 function analysis(operationName: string, fields: readonly BuyerField[], signal?: AbortSignal): Promise<Raw> {
   const variables: Record<string, unknown> = Object.fromEntries(fields.map((field) => [field.alias, field.scope]))
   return graphqlQuery<Raw>(procurementBuyerQuery(operationName, fields, false), variables, { operationName, signal })
-}
-
-/** A read the page can do without: null on a failure, rethrown when the reader left. */
-async function settle<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T | null> {
-  try {
-    return await read()
-  } catch (error) {
-    if (signal?.aborted) throw error
-    return null
-  }
 }
 
 // ─────────────────────────────────────────────────────── the fields ──
@@ -282,6 +273,16 @@ export function showsDirectPurchases(profile: { readonly directYears: readonly u
   return profile.directYears.length > 0 || profile.directClients.rows.length > 0
 }
 
+/** The names the spine's labels give: positional, in the order they were asked for. */
+function labelNames({ cuis, raw }: { readonly cuis: readonly string[]; readonly raw: Raw | null }): Map<string, string> {
+  const names = new Map<string, string>()
+  buyerLabelsSchema.parse(raw?.labels ?? []).forEach((label, index) => {
+    const key = cuis[index]
+    if (key && label.status === 'named' && label.canonicalName) names.set(key, buyerName(label.canonicalName, null, false))
+  })
+  return names
+}
+
 export function mapSupplierProfile(cui: string, period: Period, latest: number, reads: SupplierReads): SupplierProfile {
   const { raw } = reads
   const part = latest + 1
@@ -290,13 +291,7 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
   const breakdown = (alias: string) => buyerBreakdownSchema.parse(raw[alias])
 
   // Names: the spine's labels, positional; the names on the firm's direct purchases where the spine has none.
-  const names = new Map<string, string>()
-  if (reads.names.raw) {
-    buyerLabelsSchema.parse(reads.names.raw.labels ?? []).forEach((label, index) => {
-      const key = reads.names.cuis[index]
-      if (key && label.status === 'named' && label.canonicalName) names.set(key, buyerName(label.canonicalName, null, false))
-    })
-  }
+  const names = labelNames(reads.names)
   for (const [buyer, known] of reads.names.fallback) if (!names.has(buyer)) names.set(buyer, known)
   // The registry's name, as the company page writes it; else the spine's label, else the code.
   const name = reads.registry ? displayCompanyName(reads.registry.legalName) : (names.get(cui) ?? cui)
@@ -351,6 +346,7 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
     name,
     registry: reads.registry ?? null,
     registryFailed: reads.registry === undefined,
+    ...(name === cui && (reads.registry === undefined || !reads.names.raw) ? { nameUnread: true as const } : {}),
     direct: { ...figures(stats('direct')), ...clientsOf(raw.directBuyers, period) },
     directPrev: period.before ? figures(stats('directPrev')) : null,
     directYears,
@@ -376,12 +372,19 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
 
 // ─────────────────────────────────────────────────────────── the reads ──
 
-/** The firm's page for a period: the reads side by side, the follow-ups on their keys. */
-export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice, signal?: AbortSignal): Promise<SupplierProfile> {
+/**
+ * The firm's page for a period: the reads side by side, the follow-ups on
+ * their keys. What the page can do without has a limit of its own on the
+ * server (`sideRead`): the registry's record, the names, the weights, the
+ * years. `onNaming` is handed the firm's name apart from the profile, for a
+ * server render whose keys, figures or categories failed.
+ */
+export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice, signal?: AbortSignal, onNaming?: (named: Promise<SupplierNamed | null>) => void): Promise<SupplierProfile> {
   const latest = homeYear()
-  const cutoffRead = untilAborted(readCutoffOutcome(latest), signal)
-  // `undefined` for a failed read: the page names the firm by its own records and says nothing of its status. No period: it starts at once.
-  const registryRead = REGISTRY_CUI.test(cui) ? untilAborted(fetchPrivateCompanyProfile(cui).catch(() => undefined), signal) : Promise.resolve(null)
+  // Late on the server it has failed: the page describes the last complete year, and the shared read goes on for the next page.
+  const cutoffRead = sideRead(() => readCutoffOutcome(latest), signal).then((outcome) => outcome ?? CUTOFF_UNREAD)
+  // `undefined` for a failed or late read: the page names the firm by its own records and says nothing of its status. No period: it starts at once.
+  const registryRead = REGISTRY_CUI.test(cui) ? sideRead(() => fetchPrivateCompanyProfile(cui), signal) : Promise.resolve(null)
   // Handled at once: it is awaited only after the cutoff, so a reader who leaves meanwhile would leave its rejection unhandled.
   registryRead.catch(() => undefined)
   // The last twelve months and the year in progress wait for the cutoff, which bounds their reads; a complete year starts at once.
@@ -402,27 +405,41 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   const weightsRead = keysRead.then(async (keys) => {
     const clients = ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.slice(0, WEIGHED_CLIENTS).map((row) => row.cui)
     const rankSuppliers = (await daSupplierReads()).figures
-    const raw = clients.length > 0 ? await settle(() => analysis('ProcurementSupplierWeights', weightFields(period, clients, rankSuppliers), signal), signal) : {}
-    return { clients, raw }
+    const raw = clients.length > 0 ? await sideRead((limit) => analysis('ProcurementSupplierWeights', weightFields(period, clients, rankSuppliers), limit), signal) : {}
+    return { clients, raw: raw ?? null }
   })
   const spanClients = figuresRead.then((figuresRaw) => topBuckets(buyerBreakdownSchema.parse(figuresRaw.spanClients)).map((bucket) => bucket.key))
   const spanRead = spanClients.then(async (clients) => {
-    const raw = clients.length > 0 ? await settle(() => analysis('ProcurementSupplierSpanYears', spanFields(cui, latest, clients), signal), signal) : {}
-    return { clients, raw }
+    const raw = clients.length > 0 ? await sideRead((limit) => analysis('ProcurementSupplierSpanYears', spanFields(cui, latest, clients), limit), signal) : {}
+    return { clients, raw: raw ?? null }
   })
-  const namesRead = Promise.all([keysRead, spanClients]).then(async ([keys, span]) => {
+  // Clients that could not be read fail the profile; the firm's own label is still asked for.
+  const listedRead = keysRead.then((keys) => ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui))
+  const namesRead = Promise.all([listedRead.catch(() => []), spanClients.catch(() => [])]).then(async ([listed, span]) => {
     // D6: the publication the institutions' codes were read under; the release names fallback sends them, so it goes under it.
     const seenWithKeys = newestKey()
-    const listed = ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui)
     const cuis = [...new Set([cui, ...listed, ...span])]
-    const raw = await settle(() => graphqlQuery<Raw>(SUPPLIER_NAMES_QUERY, { cuis }, { operationName: 'ProcurementSupplierNames', signal }), signal)
+    // Without the registry's record the label is what names the page: it may take as long as the page itself.
+    const ms = (await registryRead) ? SIDE_READ_DEADLINE_MS : Infinity
+    const raw = (await sideRead((limit) => graphqlQuery<Raw>(SUPPLIER_NAMES_QUERY, { cuis }, { operationName: 'ProcurementSupplierNames', signal: limit }), signal, { ms })) ?? null
     // The spine holds a placeholder for some institutions; the firm's own direct purchases from them carry their name.
     const labelled = new Set(raw ? buyerLabelsSchema.parse(raw.labels ?? []).flatMap((label, index) => (label.status === 'named' && label.canonicalName ? [cuis[index]] : [])) : [])
-    const directCuis = new Set([...ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui), ...span])
+    const directCuis = new Set([...listed, ...span])
     const unnamed = [...directCuis].filter((client) => !labelled.has(client))
-    const fallback = raw && unnamed.length > 0 ? await settle(() => readDirectNames(cui, unnamed, signal, seenWithKeys), signal) : null
+    const fallback = raw && unnamed.length > 0 ? await sideRead((limit) => readDirectNames(cui, unnamed, limit, seenWithKeys), signal) : null
     return { cuis, raw, fallback: fallback ?? new Map<string, string>() }
   })
+  const naming = Promise.all([registryRead, namesRead, figuresRead.catch(() => null), listedRead.catch(() => [])]).then(([registry, names, figures, listed]): SupplierNamed | null => {
+    // Named as the whole profile names it (PROC-DG0B): by the figures' echo, or, without the figures, by the clients the
+    // API lists for the code.
+    if (figures ? echoWithholds(figures.direct, cui) : listed.length === 0) return null
+    const soldDirectly = listed.length > 0 || [...pointsOf(buyerSeriesSchema.parse(figures?.directMonthsCount)).values()].some((count) => (count ?? 0) > 0)
+    const name = registry ? displayCompanyName(registry.legalName) : labelNames(names).get(cui)
+    return name ? { name, soldDirectly } : null
+  })
+  // Read by a server render whose profile failed, and by nobody else.
+  naming.catch(() => undefined)
+  onNaming?.(naming)
 
   const [keys, figuresRaw, categoriesRaw, names, span, weights, buyerYears, registry, cutoff] = await Promise.all([
     keysRead,
@@ -449,7 +466,7 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   // holds its name: not the registry's record of it nor the spine's label for it, both read side by side before the echo
   // said so. The page shows the code alone, and no company profile for it.
   const withheld = echoWithholds(figuresRaw.direct, cui)
-    ? { withheld: true as const, name: cui, registry: null, registryFailed: false, names: new Map([...profile.names].filter(([code]) => code !== cui)) }
+    ? { withheld: true as const, name: cui, nameUnread: undefined, registry: null, registryFailed: false, names: new Map([...profile.names].filter(([code]) => code !== cui)) }
     : {}
   // The last twelve months could not be told (no cutoff): the page describes the last complete year, served once and read again.
   return choice === RECENT && period.kind !== 'recent' ? { ...profile, ...withheld, partial: true } : { ...profile, ...withheld }
