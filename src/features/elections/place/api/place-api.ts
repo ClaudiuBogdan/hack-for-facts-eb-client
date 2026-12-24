@@ -5,8 +5,7 @@ import { deadline, settle } from '../../api/elections-catalog-ssr'
 import { isSingleSeatOffice } from '../../lib/ballot-candidate'
 import { createBoundedRead } from '@/lib/ssr/bounded-read'
 import { createKeptSideRead } from '@/lib/ssr/kept-side-read'
-import type { BallotTop } from '../lib/place-leads'
-import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
+import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, rowsShown, type PlaceBallot, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
 
 /** Resolve a current place from its own mayor's contest, including the general mayor for the capital. */
 export const PLACE_IDENTITY_QUERY = /* GraphQL */ `
@@ -112,10 +111,10 @@ const BATCHES = ['base', 'earlier', 'referendums'] as const satisfies readonly P
 const readKeptBallots = createKeptSideRead<Awaited<ReturnType<typeof fetchTopOfBallots>>>({ keepMs: 10 * 60_000, maxAgeMs: 60 * 60_000, maxKeys: 200 * BATCHES.length })
 const ballotsRead = createBoundedRead('place-ballots', { atOnce: 3 * BATCHES.length, limitMs: 10_000 })
 
-/** Cut to the first contestant before they are kept: the server's page names nobody else. */
+/** Cut to the rows the page draws before they are kept. */
 async function fetchTopOfBallots(place: PlaceIdentity, batch: PlaceBatch, signal?: AbortSignal) {
-  const [{ ballots, turnouts }, { topOf }] = await Promise.all([fetchPlaceBallots(place, batch, signal), import('../lib/place-leads')])
-  return { ballots: topOf(ballots), turnouts }
+  const { ballots, turnouts } = await fetchPlaceBallots(place, batch, signal)
+  return { ballots: Object.fromEntries(Object.entries(ballots).map(([key, ballot]) => [key, ballot && { ...ballot, contenders: ballot.contenders.slice(0, rowsShown(key)) }])), turnouts }
 }
 
 /**
@@ -137,10 +136,9 @@ export async function readPlaceForSsr(siruta: string, signal: AbortSignal): Prom
   ])
   const read = families.filter((family) => family !== undefined)
   if (read.length === 0) return { identity, ...(turnouts ? { turnouts } : {}) }
-  const { placeLeadsOf } = await import('../lib/place-leads')
   const leads = placeLeadsOf({
     place: identity,
-    ballots: Object.assign({}, ...read.map((family) => family.ballots)) as Readonly<Record<string, BallotTop | null>>,
+    ballots: Object.assign({}, ...read.map((family) => family.ballots)) as Readonly<Record<string, PlaceBallot | null>>,
     turnouts: Object.assign({}, turnouts, ...read.map((family) => family.turnouts)) as Readonly<Record<string, PlaceTurnout | null>>,
   })
   return { identity, ...(turnouts ? { turnouts } : {}), leads }

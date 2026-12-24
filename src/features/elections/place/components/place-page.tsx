@@ -71,7 +71,7 @@ function scopeLoc(place: PlaceIdentity, election: PlaceElection & { readonly con
 
 type BallotsState = { readonly data: Ballots | undefined; readonly pending: boolean; readonly failed: boolean; readonly retry: () => void }
 
-/** A ballot's room, from the server's HTML on: the bars take the place of the sentence and nothing moves. */
+/** A ballot's room, from the server's HTML on: the bars take the place of the sentence (`BALLOT_ROOM`). */
 const ROOM_CLASS = 'min-h-(--room-phone) sm:min-h-(--room-wide)'
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PlaceTalliesResponse } from '@/schemas/elections-results'
 import { sirutaOfCui } from './cui-map'
-import { COMPARISONS, firstOf, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
+import { BALLOT_ROOM, COMPARISONS, firstOf, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
 
 const place = (siruta: string, countyCode: string, name: string) =>
   identityOf({ placeKey: `uat:${siruta}`, placeType: 'uat', name, countyCode, countyName: null, sirutaCode: siruta }, siruta) as PlaceIdentity
@@ -234,5 +234,53 @@ describe('the first place of a ballot', () => {
 
   it('has no share where the source gives none, and an independent under the ballot\'s own label', () => {
     expect(first('mayor2024', [vote('ANA EXEMPLU', 7, null, 'independent')], { race: { tied: false } })).toMatchObject({ name: 'Ana Exemplu', votes: 7, share: null })
+  })
+})
+
+describe('a ballot as the server\'s page gets it', () => {
+  const cluj = place('54975', 'CJ', 'CLUJ-NAPOCA')
+  const NAMES = ['ANA EXEMPLU', 'ION AL DOILEA', 'MARIA A TREIA', 'VLAD AL PATRULEA', 'ALTUL EXEMPLU']
+  const votes = (rows: number, extra: Partial<Tally> = {}) => NAMES.slice(0, rows).map((name, i) => vote(name, 50 - 10 * i, String(50 - 10 * i), 'independent', extra))
+  const leadsOf = (tallies: Readonly<Record<string, Tally[] | null>>, result: object = {}) =>
+    placeLeadsOf({
+      place: cluj,
+      ballots: placeBallotsOf(Object.fromEntries(Object.entries(tallies).map(([key, rows]) => [key, rows && { tallies: rows }]))),
+      turnouts: placeTurnoutsOf(Object.fromEntries(Object.keys(tallies).map((key) => [key, { participation: null, turnout: [], race: { tied: false }, ...result }]))),
+    })
+  const room = (...args: Parameters<typeof leadsOf>) => Object.values(leadsOf(...args))[0]?.room
+
+  it('has a room by the rows it draws and the notes under them, on a phone and from `sm`', () => {
+    const { shareBarsRow: row, shareBarsGap: gap, votesRow, votesGap, incompleteNote, raceNote, tieNote, sharesNote, comparison } = BALLOT_ROOM
+    const high = (...parts: (readonly [number, number])[]) => [0, 1].map((screen) => parts.reduce((sum, part) => sum + part[screen as 0 | 1], 0))
+    expect(room({ mayor2024: votes(1) })).toEqual(high(row))
+    expect(room({ mayor2024: votes(3) })).toEqual(high(row, gap, row, gap, row))
+    // Four of a mayor's ballot, however many stood.
+    expect(room({ mayor2024: votes(5) })).toEqual(room({ mayor2024: votes(4) }))
+    expect(room({ mayor2016: votes(1, { issues: ['INCOMPLETE_BALLOT_ROSTER'] }) })).toEqual(high(row, incompleteNote))
+    expect(room({ mayor2020: votes(1) }, { race: null })).toEqual(high(row, raceNote))
+    expect(room({ mayor2020: votes(2) }, { race: { tied: true } })).toEqual(high(row, gap, row, tieNote))
+    expect(room({ mayor2020: votes(2, { share: null }) })).toEqual(high(votesRow, votesGap, votesRow, sharesNote))
+    expect(room({ p2025b: votes(1), p2025bNation: votes(2) })).toEqual(high(row, comparison))
+    // The note of an annulled ballot stands outside the room; a referendum has answers, not bars.
+    expect(room({ p2024: votes(1) }, { contest: { status: 'annulled' } })).toEqual(high(row))
+    expect(leadsOf({ r2019a: votes(2) })).toEqual({ r2019a: { first: null } })
+  })
+
+  it('names nobody but the first place: no other contestant, and nobody who is first in the county or the country', () => {
+    const others = { p2025bCounty: votes(5).slice(1), p2025bNation: votes(5).slice(2), chamber2020: votes(5).slice(3) }
+    const leads = leadsOf({ mayor2024: votes(5), p2025b: votes(2), ...others })
+    expect(Object.keys(leads).sort()).toEqual(['mayor2024', 'p2025b'])
+    expect(leads['mayor2024']?.first).toEqual({ name: 'Ana Exemplu', votes: 50, share: 0.5, line: 'ind' })
+    expect(leadsOf({ mayor2020: votes(5) }, { race: null })['mayor2020']?.first).toBeNull()
+    expect(JSON.stringify([leads, leadsOf({ mayor2020: votes(5) }, { race: null })])).not.toMatch(/doilea|treia|patrulea|altul/iu)
+  })
+
+  it('is null where the source has no votes, and tells the turnout the page does not have yet', () => {
+    const turnout = [{ measure: 'voted', value: '723', status: 'VERIFIED', issues: [], includesDiaspora: false }]
+    const leads = leadsOf({ p2000b: null, p2000a: votes(1), mayor2024: votes(1) }, { turnout })
+    expect(leads['p2000b']).toBeNull()
+    expect(leads).not.toHaveProperty('p2019a')
+    expect(leads['p2000a']?.turnout).toEqual({ rate: null, voted: 723 })
+    expect(leads['mayor2024']).not.toHaveProperty('turnout')
   })
 })
