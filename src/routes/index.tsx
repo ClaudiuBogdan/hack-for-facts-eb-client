@@ -54,10 +54,8 @@ export function buildHomeHead({ searchTerm, locale = 'ro' }: { readonly searchTe
   const description = translator._(
     msg`Bugete, achiziții, legislație, justiție și instituții — fiecare cifră cu sursa și perioada ei. Caută o entitate sau pornește de la domeniul care te interesează.`,
   )
-  const imageAlt = translator._(msg`Previzualizarea platformei Transparenta.eu`)
   const english = locale === 'en'
   const canonical = english ? `${site}/?lang=en` : site
-  const image = `${site}/assets/images/share-image.png`
 
   return {
     meta: [
@@ -68,19 +66,12 @@ export function buildHomeHead({ searchTerm, locale = 'ro' }: { readonly searchTe
       { property: 'og:title', content: pageTitle },
       { property: 'og:description', content: description },
       { property: 'og:url', content: canonical },
-      { property: 'og:image', content: image },
-      { property: 'og:image:width', content: '1200' },
-      { property: 'og:image:height', content: '630' },
-      { property: 'og:image:alt', content: imageAlt },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
       // The other language's page, as the shared head names it; a search link is no page of its own.
       ...(searchTerm ? [] : [{ property: 'og:locale:alternate', content: english ? 'ro_RO' : 'en_US' }]),
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: pageTitle },
       { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: image },
-      { name: 'twitter:image:src', content: image },
-      { name: 'twitter:image:alt', content: imageAlt },
       { name: 'robots', content: searchTerm ? 'noindex,follow' : 'index,follow' },
     ],
     // The landing's markdown twin (owner, 2 Dec 2026), as every page with markdown names its own. A search link names

@@ -58,6 +58,8 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
       /^src\/features\/private-companies\/lib\/company-analytics-url\.ts$/,
     ],
   },
+  // The root's head names the ready-made cards by address (`src/lib/share-cards.ts`); what draws them stays on the server.
+  { family: 'share cards', modules: [/^src\/server\/share-images\//] },
   { family: 'entity groups', modules: [/^src\/features\/entity-groups\/(api|components)\//] },
   // An allowlist (docs/studies/README.md): only the index (literals), its types and `localized`, the URL contract and
   // the head builders may load at start-up. Every other studies module, a new one included, loads with its routes.

@@ -207,15 +207,16 @@ describe('/justice/cases/$code/$', () => {
 })
 
 describe('/justitie', () => {
-  it('sends the front door and every old page to /justice, permanently, carrying nothing', async () => {
+  it('sends the front door and every old page to /justice, permanently, with the language of the link and nothing typed', async () => {
+    // An old search could hold a person's name: only `lang` may go along.
     for (const path of ['../justitie/index', '../justitie/$']) {
-      const { Route } = (await import(/* @vite-ignore */ path)) as { Route: { beforeLoad: () => never } }
-      expect(() => Route.beforeLoad()).toThrow()
+      const { Route } = (await import(/* @vite-ignore */ path)) as { Route: { beforeLoad: (input: { readonly search: object }) => never } }
+      expect(() => Route.beforeLoad({ search: { q: 'Popescu Exemplu', caseNumber: '1/2/2020' } })).toThrow()
+      expect(redirectMock).toHaveBeenLastCalledWith({ to: '/justice', search: {}, replace: true, statusCode: 301 })
+      expect(() => Route.beforeLoad({ search: { lang: 'en', q: 'Popescu Exemplu' } })).toThrow()
+      expect(redirectMock).toHaveBeenLastCalledWith({ to: '/justice', search: { lang: 'en' }, replace: true, statusCode: 301 })
     }
-    for (const [options] of redirectMock.mock.calls as [Record<string, unknown>][]) {
-      expect(options).toEqual({ to: '/justice', replace: true, statusCode: 301 })
-    }
-    expect(redirectMock).toHaveBeenCalledTimes(2)
+    expect(redirectMock).toHaveBeenCalledTimes(4)
   })
 })
 
