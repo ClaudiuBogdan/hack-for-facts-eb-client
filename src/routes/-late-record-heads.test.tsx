@@ -1,14 +1,17 @@
 import { createMemoryHistory, createRouter, HeadContent, RouterContextProvider, type AnyRoute } from '@tanstack/react-router'
 import { renderToString } from 'react-dom/server'
-import { PURCHASE_RECORDS_IN_SEARCH } from '@/features/procurement/lib/purchase-records-search'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * What a crawler is sent when the API fails or is late (GSC-001): the site's real route tree, each route's own loader
  * and `head`, and a `fetch` that fails or never answers. A record page that could not read its record is a 503 with the
- * site's generic head: never a 200 named by its address, never `noindex`. The 503's headers are the server entry's
+ * site's generic head: never a 200 named by its address, never `noindex` — but for a single direct purchase, which is
+ * open to search only once read and cleared. The 503's headers are the server entry's
  * (`src/server.degraded-headers.test.ts`).
  */
+
+// The switch on, the harder case: an unread purchase stays out of search with it too. Off, every such page does (PROC-007).
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({ PURCHASE_RECORDS_IN_SEARCH: true }))
 
 const request = vi.hoisted(() => ({ setResponseStatus: vi.fn(), getRequestUrl: () => new URL('https://transparenta.eu/') }))
 vi.mock('@tanstack/react-start/server', () => request)
@@ -132,8 +135,8 @@ const RECORDS = [
 const LATE_ONLY = ['/primarie/4305857', '/primarie/4305857?view=ins', '/ngos/30339344', '/ngos/registry/3460-A-2026', '/maps/public/73dyMJXG1FLg'] as const
 
 const UNREAD = { status: 503, title: 'Transparenta.eu', canonical: undefined, robots: undefined, ogUrl: undefined }
-/** Single direct purchases are out of search for now (PROC-007), and say so in every state. */
-const unreadOf = (href: string) => (href.startsWith('/procurement/direct-acquisitions/') && !PURCHASE_RECORDS_IN_SEARCH ? { ...UNREAD, robots: 'noindex,follow' } : UNREAD)
+/** A single direct purchase is out of search until it is read and cleared, and says so on its 503. */
+const unreadOf = (href: string) => (href.startsWith('/procurement/direct-acquisitions/') ? { ...UNREAD, robots: 'noindex,follow' } : UNREAD)
 
 describe('a record page whose read had no limit, when the API is late', () => {
   it.each(LATE_ONLY)('%s is a 503 under the site’s own head', async (href) => {

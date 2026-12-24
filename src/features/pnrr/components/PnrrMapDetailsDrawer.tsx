@@ -18,6 +18,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { AlertTriangle, MapPinned, ShieldAlert } from 'lucide-react'
+import { PnrrProjectTitle, PnrrWithheldLegend } from './PnrrProjectTitle'
 import { PnrrProjectDrawer } from './table/PnrrProjectDrawer'
 import { getAnomalyLabel } from '../lib/anomaly-definitions'
 import { PnrrEntityShortcutLinks } from './PnrrEntityShortcutLinks'
@@ -187,6 +188,7 @@ export function PnrrMapDetailsDrawer({
                     onClick={() => onProjectClick?.(project.id)}
                   />
                 ))}
+                <PnrrWithheldLegend projects={stats.topProjects} className="p-4 text-sm text-[var(--pnrr-muted)]" />
               </div>
             </section>
 
@@ -512,7 +514,7 @@ function TopProjectRow({
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">
           <p className="line-clamp-2 text-sm font-bold leading-snug text-[var(--pnrr-fg)]">
-            {project.title}
+            <PnrrProjectTitle project={project} />
           </p>
           <span
             className="shrink-0 rounded-sm border px-2 py-1 text-xs font-black"

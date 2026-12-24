@@ -1,8 +1,24 @@
 import { budgetProposalSchema, type BudgetEntry } from '@/schemas/budget-proposal'
-import snapshot from './budget.json'
+import reviewed from './budget.json'
+import { amounts } from './api-2027.json'
 
-// The PDF annexes and the XML archive are frozen together. Only the lazy page reads them.
-export const edition = budgetProposalSchema.parse(snapshot)
+// The public API supplies only the dated state-budget column. The comparison years,
+// consolidated report and links to the original PDFs have separate sources.
+const base = reviewed.stateBudget
+const ron: Readonly<Record<string, string | null>> = amounts
+export const edition = budgetProposalSchema.parse({
+  ...reviewed,
+  stateBudget: {
+    ...base,
+    expenditureRon: { ...base.expenditureRon, draft27: ron['/'] },
+    functions: base.functions.map(row => ({ ...row, valuesRon: { ...row.valuesRon, draft27: ron['/' + row.code] } })),
+    authorities: base.authorities.map(row => ({ ...row, valuesRon: { ...row.valuesRon, draft27: ron[row.code + '/'] } })),
+    crosswalk: base.crosswalk.map(row => ({
+      ...row,
+      valuesRon: { ...row.valuesRon, draft27: ron[row.authority + '/' + row.function] },
+    })),
+  },
+})
 export const state = edition.stateBudget
 export const total = state.expenditureRon
 export const publicBudget = edition.consolidated

@@ -246,7 +246,9 @@ type Formatters = {
 function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, lei, whole, totalApart }: Formatters, siteUrl: string, locale: SeoLocale): string[] {
   const lines: string[] = []
   const subject = (row: ProcurementRecordRow) => {
-    const label = mdText(row.title) || mdText(row.id)
+    // Company rows carry no per-record decision. Keep direct purchases generic even when some pages open (PROC-007).
+    const kind = row.grain === 'direct_acquisition' ? t._(msg`Achiziție directă`) : null
+    const label = kind ?? (mdText(row.title) || mdText(row.id))
     if (!row.id || row.id === '.' || row.id === '..') return label
     const path = procurementRecordPath(row.grain, row.id)
     const url = mdUrl(localizedPageUrl({ siteUrl, path, locale }))

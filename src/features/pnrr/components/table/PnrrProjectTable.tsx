@@ -31,6 +31,9 @@ import {
 } from 'lucide-react'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
+import { PNRR_TITLE_FLAG_SERVED } from '../../lib/title-flag'
+import { pnrrProjectName } from '../../lib/project-title'
+import { PnrrProjectTitle, PnrrWithheldLegend } from '../PnrrProjectTitle'
 import { PnrrProjectDrawer } from './PnrrProjectDrawer'
 import { usePnrrProjectDetail } from '../../hooks/usePnrrData'
 import type {
@@ -211,7 +214,7 @@ const ProjectRow = memo(function ProjectRow({
       className="cursor-pointer border-b border-[var(--pnrr-border)] transition-colors hover:bg-[var(--pnrr-bg)]"
       onClick={() => onSelect(project)}
       tabIndex={0}
-      aria-label={t`Open project details: ${project.title}`}
+      aria-label={t`Open project details: ${pnrrProjectName(project)}`}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
@@ -230,9 +233,9 @@ const ProjectRow = memo(function ProjectRow({
             )}
           <span
             className="truncate text-sm text-[var(--pnrr-fg)]"
-            title={project.title}
+            title={project.title || undefined}
           >
-            {project.title}
+            <PnrrProjectTitle project={project} />
           </span>
         </div>
       </TableCell>
@@ -297,7 +300,7 @@ const ProjectRow = memo(function ProjectRow({
         <button
           type="button"
           className="inline-flex h-8 w-8 items-center justify-center rounded-sm border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] text-[var(--pnrr-fg)] hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)]"
-          aria-label={t`Open project details: ${project.title}`}
+          aria-label={t`Open project details: ${pnrrProjectName(project)}`}
           onClick={(e) => {
             e.stopPropagation()
             onSelect(project)
@@ -414,6 +417,11 @@ export function PnrrProjectTable({
               </Trans>
             )}
           </p>
+          {PNRR_TITLE_FLAG_SERVED && filterState.search.search && !hasDimensionConflict ? (
+            <p className="mt-1 text-sm text-[var(--pnrr-muted)]">
+              <Trans>Titles that are not shown cannot be searched.</Trans>
+            </p>
+          ) : null}
           <button
             onClick={() => filterState.clearFilters()}
             className="mt-4 border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-bg)] px-4 py-2 text-sm font-bold uppercase tracking-wide text-[var(--pnrr-fg)] transition-colors hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]"
@@ -541,6 +549,8 @@ export function PnrrProjectTable({
           />
         ))}
       </div>
+
+      <PnrrWithheldLegend projects={page.rows} className="text-sm text-[var(--pnrr-muted)]" />
 
       {/* Pagination */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -677,7 +687,7 @@ function PnrrProjectCard({
       onClick={onClick}
       role="button"
       tabIndex={0}
-      aria-label={t`Open project details: ${project.title}`}
+      aria-label={t`Open project details: ${pnrrProjectName(project)}`}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -695,7 +705,7 @@ function PnrrProjectCard({
             <FileWarning className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pnrr-blue)]" />
           )}
         <p className="text-sm font-bold leading-snug line-clamp-2 text-[var(--pnrr-fg)]">
-          {project.title}
+          <PnrrProjectTitle project={project} />
         </p>
       </div>
 

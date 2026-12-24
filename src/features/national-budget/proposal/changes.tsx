@@ -3,7 +3,8 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { domains, institutions, change, flips, ordered, total, type BudgetLine, type Base } from './api/proposal'
+import { domains, change, flips, ordered, type BudgetLine, type Base } from './api/proposal'
+import { useProposalTotals } from './api/use-proposal-totals'
 import { ChangeWeave } from './weave/change-weave'
 import { label } from './names'
 import { lineLink, listByInstitution, PATH, route, useBase } from './navigation'
@@ -68,14 +69,14 @@ function ChangeColumn({
   )
 }
 
-function comparisonSummary(base: Base) {
-  const baseline = amount(total[base])
+function comparisonSummary(base: Base, baseline: string) {
   if (base === 'old27') return t`În martie 2026, Guvernul estima că va cheltui ${baseline} în 2027.`
   if (base === 'initial26') return t`În martie 2026, Parlamentul a aprobat cheltuieli de ${baseline} pentru anul 2026, înainte de rectificări.`
   return t`Pentru 2026, Guvernul estimează cheltuieli de ${baseline} din bugetul de stat.`
 }
 
 export function Changes() {
+  const { total, institutions } = useProposalTotals()
   const base = useBase()
   const byInstitution = listByInstitution(route.useSearch())
   const lines = ordered(byInstitution ? institutions : domains, base)
@@ -99,7 +100,7 @@ export function Changes() {
         <ReferenceSelect hash="schimbari" />
       </div>
       <p className="mt-4 max-w-[52rem] text-pretty leading-relaxed text-foreground/80">
-        {comparisonSummary(base)}{' '}
+        {comparisonSummary(base, amount(total[base]))}{' '}
         <strong className="font-semibold text-foreground">
           {delta > 0
             ? t`Pentru 2027, Guvernul propune ${proposal}, cu ${difference} mai mult.`

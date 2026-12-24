@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { newestKey } from '@/lib/disclosure-key'
+import { PNRR_TITLE_FIELDS } from '@/features/pnrr/lib/withheld-title'
 
 /**
  * The public records the platform serves by an NGO's CUI, beside its own
@@ -34,6 +35,7 @@ const money = z
 const pnrrProjectSchema = z.object({
   projectKey: z.string(),
   contractTitle: z.string().nullable(),
+  contractTitleWithheld: z.string().nullish(),
   componentCode: z.string().nullable(),
   status: z.string().nullable(),
   startDate: z.string().nullable(),
@@ -51,7 +53,7 @@ export interface NgoPnrrRead {
 export const NGO_PNRR_PROJECTS_QUERY = `query NgoPnrrProjects($filter: PnrrProjectsFilter!, $first: Int!) {
   facets: pnrrProjectFacets(filter: $filter) { totalCount }
   projects: pnrrProjects(filter: $filter, first: $first) {
-    edges { node { projectKey contractTitle componentCode status startDate endDate euContributionRon } }
+    edges { node { projectKey ${PNRR_TITLE_FIELDS} componentCode status startDate endDate euContributionRon } }
   }
 }`
 
