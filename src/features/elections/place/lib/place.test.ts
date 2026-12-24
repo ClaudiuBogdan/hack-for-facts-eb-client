@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PlaceTalliesResponse } from '@/schemas/elections-results'
 import { sirutaOfCui } from './cui-map'
-import { COMPARISONS, firstOf, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
+import { COMPARISONS, firstOf, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
 
 const place = (siruta: string, countyCode: string, name: string) =>
   identityOf({ placeKey: `uat:${siruta}`, placeType: 'uat', name, countyCode, countyName: null, sirutaCode: siruta }, siruta) as PlaceIdentity
@@ -234,14 +234,5 @@ describe('the first place of a ballot', () => {
 
   it('has no share where the source gives none, and an independent under the ballot\'s own label', () => {
     expect(first('mayor2024', [vote('ANA EXEMPLU', 7, null, 'independent')], { race: { tied: false } })).toMatchObject({ name: 'Ana Exemplu', votes: 7, share: null })
-  })
-
-  it('goes out alone: a ballot without one keeps its link, and no other contestant is in what the page gets', () => {
-    const elections = placeElections(cluj)
-    const ballots = placeBallotsOf({ mayor2024: { tallies: [person('ANA EXEMPLU', 7, '60'), person('ION AL DOILEA', 5, '40')] }, mayor2020: { tallies: [person('ION AL DOILEA', 5, '40')] }, mayor2012: null })
-    const turnouts = placeTurnoutsOf({ mayor2024: { ...counted, race: { tied: false } }, mayor2020: { ...counted, race: null } })
-    const leads = placeLeadsOf({ elections, ballots, turnouts })
-    expect(leads).toEqual({ mayor2024: { name: 'Ana Exemplu · PNL', votes: 7, share: 0.6, line: 'pnl' }, mayor2020: null })
-    expect(JSON.stringify(leads)).not.toContain('Doilea')
   })
 })

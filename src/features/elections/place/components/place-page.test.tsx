@@ -304,21 +304,73 @@ it.each([
   expect(box.textContent! + JSON.stringify(seed)).not.toMatch(/Exemplu ·|ANA EXEMPLU|doilea/iu)
 })
 
-it('keeps what the server said once the browser has the ballots', async () => {
-  const place = { siruta: '10022', name: 'COMUNA EXEMPLU', countyCode: 'CJ' }
-  const { box, seed, first } = await serve(place, { mayor2024: { rows: [['ION AL DOILEA', 40, '40', 'PARTIDUL SOCIAL DEMOCRAT'], ['ANA EXEMPLU', 60, '60', 'PARTIDUL NAȚIONAL LIBERAL']] } })
-  const said = first(/^Primar, 2024/u)
-  const [line, link] = ['[data-testid="loc-primul"]', 'a[href*="mayor"]'].map(selector => box.querySelector(selector))
-  document.body.append(box)
+const TWO: Scripted = { rows: [['ION AL DOILEA', 40, '40', 'PARTIDUL SOCIAL DEMOCRAT'], ['ANA EXEMPLU', 60, '60', 'PARTIDUL NAȚIONAL LIBERAL']] }
+/** The served page, woken by a browser whose ballots come, or do not. */
+async function wake(served: Awaited<ReturnType<typeof serve>>, siruta: string, ballotsFail = false) {
+  const answer = graphqlQuery.getMockImplementation()!
+  if (ballotsFail) graphqlQuery.mockImplementation((query: string, ...rest: unknown[]) => (query.includes('tallies') ? Promise.reject(new Error('offline')) : answer(query, ...rest)))
+  document.body.append(served.box)
   const errors: unknown[] = []
   let root: Root | undefined
-  await act(async () => { root = hydrateRoot(box, pageOf(seed, place.siruta), { onRecoverableError: error => errors.push(error) }) })
-  await waitFor(() => expect(box.textContent).toContain('Ion al Doilea · PSD'))
+  await act(async () => { root = hydrateRoot(served.box, pageOf(served.seed, siruta), { onRecoverableError: error => errors.push(error) }) })
+  return { errors, close: () => { act(() => root?.unmount()); served.box.remove() } }
+}
+const roomOf = (block: Element | null | undefined) => block?.querySelector<HTMLElement>('[data-ballot-room]')?.getAttribute('style')
+
+it('says the first place in the bars\' room, and gives it up to the bars: they say it, and the room stays', async () => {
+  const served = await serve({ siruta: '10022', name: 'COMUNA EXEMPLU', countyCode: 'CJ' }, { mayor2024: TWO })
+  const block = served.blockOf(/^Primar, 2024/u)!
+  const room = block.querySelector('[data-ballot-room]')!
+  expect(room.contains(block.querySelector('[data-testid="loc-primul"]'))).toBe(true)
+  expect(room.querySelector('.animate-pulse')).toBeNull()
+  const [link, kept] = [block.querySelector('a[href*="mayor"]')!, roomOf(block)]
+  expect(kept).toMatch(/--room-phone:\s?[\d.]+rem;\s?--room-wide:\s?[\d.]+rem/u)
+  const { errors, close } = await wake(served, '10022')
+  await waitFor(() => expect(served.box.textContent).toContain('Ion al Doilea · PSD'))
   expect(errors).toEqual([])
-  expect(line?.isConnected && link?.isConnected).toBe(true)
-  expect(line?.textContent).toBe(said)
-  act(() => root?.unmount())
-  box.remove()
+  expect(served.box.querySelector('[data-testid="loc-primul"]')).toBeNull()
+  expect(served.box.textContent).not.toContain('a primit cele mai multe voturi')
+  expect(link.isConnected).toBe(true)
+  expect(roomOf(block)).toBe(kept)
+  close()
+})
+
+it('keeps the first place beside the note where the browser cannot read the votes', async () => {
+  const served = await serve({ siruta: '10044', name: 'COMUNA EXEMPLU', countyCode: 'CJ' }, { mayor2024: TWO })
+  const { close } = await wake(served, '10044', true)
+  await waitFor(() => expect(served.blockOf(/^Primar, 2024/u)).toHaveTextContent('Nu am putut citi voturile.'))
+  expect(served.first(/^Primar, 2024/u)).toBe('June 9, 2024: Ana Exemplu · PNL a primit cele mai multe voturi aici, 60.0%.')
+  close()
+})
+
+it('keeps the empty frame of a ballot without a first place, as high as its bars, and a referendum\'s as it was', async () => {
+  const { blockOf } = await serve({ siruta: '10055', name: 'COMUNA EXEMPLU', countyCode: 'CJ' }, { mayor2016: { ...TWO, issues: ['INCOMPLETE_BALLOT_ROSTER'] }, r2019a: { rows: [['Da', 60, '60'], ['Nu', 40, '40']] } })
+  const mayor = blockOf(/^Primar, 2016/u)
+  expect(mayor?.querySelector('[data-ballot-room] .animate-pulse')?.className).toContain('min-h-(--room-phone)')
+  expect(mayor).not.toHaveTextContent('Sursa nu stabilește')
+  const referendum = blockOf(/^Referendum național · May 26, 2019 · întrebarea 1/u)
+  expect(roomOf(referendum)).toBeUndefined()
+  expect(referendum?.querySelector('.animate-pulse')?.className).toContain('h-24')
+})
+
+it('writes the dash of a ballot without votes from the start, without a link', async () => {
+  const served = await serve({ siruta: '10077', name: 'COMUNA EXEMPLU', countyCode: 'CJ' }, { mayor2024: TWO })
+  const block = served.blockOf(/^Prezidențiale 2000, turul 2/u)!
+  expect(block).toHaveTextContent('—')
+  expect(block.querySelector('.animate-pulse, a')).toBeNull()
+  const before = block.innerHTML
+  const { errors, close } = await wake(served, '10077')
+  await waitFor(() => expect(served.box.textContent).toContain('Ion al Doilea · PSD'))
+  expect(errors).toEqual([])
+  expect(block.innerHTML).toBe(before)
+  close()
+})
+
+it('never says it on a page the browser opened by itself: the bars come there without it', async () => {
+  scriptPlace({ siruta: '10066', name: 'COMUNA EXEMPLU', countyCode: 'CJ' }, { mayor2024: TWO })
+  render(<PlacePage siruta="10066" initialIdentity={{ siruta: '10066', name: 'COMUNA EXEMPLU', countyCode: 'CJ', countyName: 'Cluj', shape: 'locality' }} />, { queryClient: createTestQueryClient() })
+  await screen.findByText('Ana Exemplu · PNL')
+  expect(screen.queryByTestId('loc-primul')).toBeNull()
 })
 
 it('is the page of today when the first places are late, never an error', async () => {

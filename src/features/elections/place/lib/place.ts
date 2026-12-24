@@ -266,34 +266,24 @@ export function firstOf({ election, ballot, turnout }: CountedBallot): Contender
   return !turnout?.annulled && turnout?.race && !turnout.race.tied ? ballot.contenders[0] : undefined
 }
 
-/** A first place as the server's page gets it. */
-export type PlaceLead = Pick<Contender, 'name' | 'votes' | 'share' | 'line'>
-
-/**
- * What the server's page says of the ballots before the browser has read them: each ballot there are votes for, with its
- * first place or `null` where none is named. No other contestant goes out with the page.
- */
-export function placeLeadsOf({
-  elections,
-  ballots,
-  turnouts,
-}: {
-  readonly elections: readonly PlaceElection[]
-  readonly ballots: Readonly<Record<string, PlaceBallot | null>>
-  readonly turnouts: Readonly<Record<string, PlaceTurnout | null>>
-}): Readonly<Record<string, PlaceLead | null>> {
-  return Object.fromEntries(
-    elections.flatMap((election) => {
-      const ballot = ballots[election.key]
-      if (!ballot) return []
-      const first = firstOf({ election, ballot, turnout: turnouts[election.key] })
-      return [[election.key, first ? { name: first.name, votes: first.votes, share: first.share, line: first.line } : null]]
-    }),
-  )
+/** A ballot as the server's page gets it (`place-leads.ts`). */
+export type PlaceLead = {
+  readonly first: Pick<Contender, 'name' | 'votes' | 'share' | 'line'> | null
+  /** The height of its bars and of what stands under them, in rem: on a phone, and from `sm`. A referendum has none. */
+  readonly room?: readonly [phone: number, wide: number]
+  /** How many voted, for a ballot whose turnout the page does not have yet. */
+  readonly turnout?: Pick<PlaceTurnout, 'rate' | 'voted'>
 }
 
 /** Whether the ballot is for one seat, a person's; the others are for lists. */
 export const isPersonRace = (key: string) => PERSON_RACES.test(key)
+
+/** How many of a ballot's rows the page draws. */
+export function rowsShown(key: string): number {
+  if (key === 'p2025b' || key === 'p2019b') return 2
+  if (key.startsWith('mayor')) return 4
+  return isPersonRace(key) ? 5 : 6
+}
 
 /** The round a presidential ballot was, where there were two. */
 export function presidentialRound(key: string): 1 | 2 | undefined {

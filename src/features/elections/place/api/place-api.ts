@@ -5,7 +5,8 @@ import { deadline, settle } from '../../api/elections-catalog-ssr'
 import { isSingleSeatOffice } from '../../lib/ballot-candidate'
 import { createBoundedRead } from '@/lib/ssr/bounded-read'
 import { createKeptSideRead } from '@/lib/ssr/kept-side-read'
-import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeLeadsOf, placeQuery, placeTurnoutsOf, placeVariables, type PlaceBallot, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
+import type { BallotTop } from '../lib/place-leads'
+import { CAPITAL, identityContestKey, identityOf, placeBallotsOf, placeBatchOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, type PlaceBatch, type PlaceElection, type PlaceIdentity, type PlaceLead, type PlaceTurnout } from '../lib/place'
 
 /** Resolve a current place from its own mayor's contest, including the general mayor for the capital. */
 export const PLACE_IDENTITY_QUERY = /* GraphQL */ `
@@ -98,7 +99,7 @@ export type PlaceServerRead = {
   /** Null when both identity sources confirm absence. Omitted when a read failed or timed out. */
   readonly identity?: PlaceIdentity | null
   readonly turnouts?: Readonly<Record<string, PlaceTurnout | null>>
-  /** The ballots there are votes for, each with its first place alone. Omitted when none was read in time. */
+  /** The page's ballots, each with its first place alone. Omitted when none was read in time. */
   readonly leads?: Readonly<Record<string, PlaceLead | null>>
 }
 
@@ -108,13 +109,13 @@ const BATCHES = ['base', 'earlier', 'referendums'] as const satisfies readonly P
  * The ballots beside the page's own reads, one by family as the browser asks them, kept in the server process and
  * bounded: the figures move only with a new publication. A late or failed one leaves its blocks to the browser.
  */
-const readKeptBallots = createKeptSideRead<Awaited<ReturnType<typeof fetchPlaceBallots>>>({ keepMs: 10 * 60_000, maxAgeMs: 60 * 60_000, maxKeys: 200 * BATCHES.length })
+const readKeptBallots = createKeptSideRead<Awaited<ReturnType<typeof fetchTopOfBallots>>>({ keepMs: 10 * 60_000, maxAgeMs: 60 * 60_000, maxKeys: 200 * BATCHES.length })
 const ballotsRead = createBoundedRead('place-ballots', { atOnce: 3 * BATCHES.length, limitMs: 10_000 })
 
 /** Cut to the first contestant before they are kept: the server's page names nobody else. */
 async function fetchTopOfBallots(place: PlaceIdentity, batch: PlaceBatch, signal?: AbortSignal) {
-  const { ballots, turnouts } = await fetchPlaceBallots(place, batch, signal)
-  return { ballots: Object.fromEntries(Object.entries(ballots).map(([key, ballot]) => [key, ballot && { ...ballot, contenders: ballot.contenders.slice(0, 1) }])), turnouts }
+  const [{ ballots, turnouts }, { topOf }] = await Promise.all([fetchPlaceBallots(place, batch, signal), import('../lib/place-leads')])
+  return { ballots: topOf(ballots), turnouts }
 }
 
 /**
@@ -135,10 +136,12 @@ export async function readPlaceForSsr(siruta: string, signal: AbortSignal): Prom
     ...BATCHES.map((batch) => readKeptBallots(`${siruta}:${batch}`, () => ballotsRead((limit) => fetchTopOfBallots(identity, batch, limit)))),
   ])
   const read = families.filter((family) => family !== undefined)
+  if (read.length === 0) return { identity, ...(turnouts ? { turnouts } : {}) }
+  const { placeLeadsOf } = await import('../lib/place-leads')
   const leads = placeLeadsOf({
-    elections: placeElections(identity),
-    ballots: Object.assign({}, ...read.map((family) => family.ballots)) as Readonly<Record<string, PlaceBallot | null>>,
+    place: identity,
+    ballots: Object.assign({}, ...read.map((family) => family.ballots)) as Readonly<Record<string, BallotTop | null>>,
     turnouts: Object.assign({}, turnouts, ...read.map((family) => family.turnouts)) as Readonly<Record<string, PlaceTurnout | null>>,
   })
-  return { identity, ...(turnouts ? { turnouts } : {}), ...(read.length > 0 ? { leads } : {}) }
+  return { identity, ...(turnouts ? { turnouts } : {}), leads }
 }

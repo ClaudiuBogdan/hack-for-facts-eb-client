@@ -13,7 +13,7 @@ export interface ElectionsPlaceLoaderData extends RecordUnread {
   /** Present on a server render whose read succeeded; the page's own queries read it otherwise. */
   readonly identity?: PlaceIdentity
   readonly turnouts?: Readonly<Record<string, PlaceTurnout | null>>
-  /** Each ballot the server read in time, with its first place or null: the page's links and first lines. */
+  /** Each ballot the server read in time: the page's links, first places and the room of the bars. */
   readonly leads?: Readonly<Record<string, PlaceLead | null>>
 }
 
