@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { keepLanguage } from '@/lib/keep-language'
 import { fetchRecentChangesCount, fetchRecentChangesPage } from '../../api/legal-changes-api'
 import { CHANGE_KINDS } from '../../lib/legal-changes-blocks'
 import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
@@ -143,7 +144,7 @@ export function ChangesBand() {
                   <li key={row.eventId}>
                     {/* A link only to an act id the act page reads; anything else stays plain text. */}
                     {ACT_ID.test(row.actId) ? (
-                      <Link to="/legislation/acts/$actId" params={{ actId: row.actId }} className={`${rowClass} transition-colors hover:bg-muted/40`}>
+                      <Link to="/legislation/acts/$actId" params={{ actId: row.actId }} search={keepLanguage as never} className={`${rowClass} transition-colors hover:bg-muted/40`}>
                         {line(row)}
                       </Link>
                     ) : (

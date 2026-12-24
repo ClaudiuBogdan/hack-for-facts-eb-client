@@ -52,6 +52,28 @@ describe('a side read kept in the server process', () => {
     expect(await keep('a', read)).toBe('back')
   })
 
+  it('past its oldest age an answer is not served any more: the render waits for a fresh one, as at first', async () => {
+    let turn = 0
+    const read = vi.fn(async () => `answer ${++turn}`)
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, maxAgeMs: 20 * MINUTE, waitMs: 500 })
+    await keep('a', read)
+    await vi.advanceTimersByTimeAsync(21 * MINUTE)
+    expect(await keep('a', read)).toBe('answer 2')
+  })
+
+  it('past its oldest age, while the reads fail, nothing is served, and no render waits', async () => {
+    const read = vi.fn<() => Promise<string>>().mockResolvedValueOnce('answer').mockRejectedValue(new Error('down'))
+    const keep = createKeptSideRead<string>({ keepMs: 10 * MINUTE, maxAgeMs: 20 * MINUTE, waitMs: 500 })
+    await keep('a', read)
+    await vi.advanceTimersByTimeAsync(11 * MINUTE)
+    expect(await keep('a', read)).toBe('answer')
+    await vi.advanceTimersByTimeAsync(10 * MINUTE)
+    expect(await keep('a', read)).toBeUndefined()
+    const slow = keep('a', () => new Promise(() => undefined))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(await slow).toBeUndefined()
+  })
+
   it('an answer that is not whole counts as a failed read', async () => {
     const read = vi.fn(async (): Promise<readonly string[]> => [])
     const keep = createKeptSideRead<readonly string[]>({ keepMs: 10 * MINUTE, waitMs: 500, isWhole: (list) => list.length > 0 })

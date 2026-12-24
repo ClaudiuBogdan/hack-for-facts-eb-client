@@ -5,6 +5,7 @@ import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { History } from 'lucide-react'
+import { keepLanguage } from '@/lib/keep-language'
 import { cn } from '@/lib/utils'
 import { fetchHubCodesFormDates, fetchHubCodesTexts } from '../../api/legal-hub-codes-api'
 import {
@@ -160,7 +161,7 @@ function CodeRow({
   )
   const rowClass = 'grid grid-cols-1 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4'
   return linked ? (
-    <Link to="/legislation/acts/$actId" params={{ actId: code.actId }} className={cn(rowClass, 'group -mx-2 px-2 transition-colors hover:bg-muted/40')}>
+    <Link to="/legislation/acts/$actId" params={{ actId: code.actId }} search={keepLanguage as never} className={cn(rowClass, 'group -mx-2 px-2 transition-colors hover:bg-muted/40')}>
       {body}
     </Link>
   ) : (

@@ -15,9 +15,10 @@ import { fetchHubCodesFormDates, fetchHubCodesTexts } from './legal-hub-codes-ap
  * The server links only an act whose page is in search (`fetchIndexedActs`, one request per list). A code that is not is
  * named without its link; the changes, which name whatever act changed last, are then left to the browser whole.
  *
- * Each list is kept in the server process for the time its band takes an answer for fresh, and carries the time it was
- * read: the browser reads an older one again. A list that could not be read, or not in time, is the browser's, as every
- * list was before.
+ * Each list is kept in the server process for the time its band takes an answer for fresh, and served for as long again
+ * while the next one is read, as the analytics answers are (`legal-analytics-ssr.ts`): never on a signal older than
+ * that. It carries the time it was read, and the browser reads an old one again. A list that could not be read, or not
+ * in time, is the browser's, as every list was before.
  */
 
 /** One of the page's reads, filled. */
@@ -25,6 +26,8 @@ export type HubListSeed = { readonly queryKey: readonly unknown[]; readonly data
 
 /** How long a render waits for a list; it can do without them. */
 const LIST_WAIT_MS = 1_500
+const CODES_KEEP_MS = 10 * 60_000
+const CHANGES_KEEP_MS = 5 * 60_000
 
 type CodesRead = {
   readonly readAt: number
@@ -35,7 +38,7 @@ type CodesRead = {
   readonly dates: ReadonlyMap<string, string | null> | null
 }
 
-const readCodes = createKeptSideRead<CodesRead>({ keepMs: 10 * 60_000, waitMs: LIST_WAIT_MS })
+const readCodes = createKeptSideRead<CodesRead>({ keepMs: CODES_KEEP_MS, maxAgeMs: 2 * CODES_KEEP_MS, waitMs: LIST_WAIT_MS })
 
 async function fetchCodes(signal: AbortSignal | undefined): Promise<CodesRead> {
   const readAt = Date.now()
@@ -54,21 +57,22 @@ type ChangesRead = {
   readonly readAt: number
   /** Null when an act the rows name is not in search. */
   readonly page: LegalChangesPage | null
-  readonly count: number | null
+  /** Null when the API gives none; `undefined` when this read failed: the rows do not wait on it. */
+  readonly count: number | null | undefined
 }
 
-const readChanges = createKeptSideRead<ChangesRead>({ keepMs: 5 * 60_000, waitMs: LIST_WAIT_MS })
+const readChanges = createKeptSideRead<ChangesRead>({ keepMs: CHANGES_KEEP_MS, maxAgeMs: 2 * CHANGES_KEEP_MS, waitMs: LIST_WAIT_MS })
 
 async function fetchChanges(today: string, signal: AbortSignal | undefined): Promise<ChangesRead> {
   const readAt = Date.now()
   const { since, until } = changesWindow(today)
   const [page, count] = await Promise.all([
     fetchRecentChangesPage({ kinds: CHANGE_KINDS, until }, { first: CHANGES_SHOWN, signal }),
-    fetchRecentChangesCount({ kinds: CHANGE_KINDS, since, until }, { signal }),
+    fetchRecentChangesCount({ kinds: CHANGE_KINDS, since, until }, { signal }).catch(() => undefined),
   ])
   const named = [...new Set(page.items.flatMap((row) => (row.sourceAct ? [row.actId, row.sourceAct.actId] : [row.actId])))]
   const indexed = await fetchIndexedActs(named, signal)
-  if (!named.every((actId) => indexed.has(actId))) return { readAt, page: null, count: null }
+  if (!named.every((actId) => indexed.has(actId))) return { readAt, page: null, count: undefined }
   // The band shows no summary: none goes out with the page.
   const items = page.items.map((row) => (row.sourceAct ? { ...row, sourceAct: { ...row.sourceAct, description: null } } : row))
   return { readAt, page: { ...page, items }, count }
@@ -85,10 +89,8 @@ export async function readHubListsForSsr(today: string): Promise<readonly HubLis
   }
   if (changes?.page) {
     const { since, until } = changesWindow(today)
-    seeds.push(
-      { queryKey: hubChangesKey(until), data: changes.page, readAt: changes.readAt },
-      { queryKey: hubChangesCountKey(since, until), data: changes.count, readAt: changes.readAt },
-    )
+    seeds.push({ queryKey: hubChangesKey(until), data: changes.page, readAt: changes.readAt })
+    if (changes.count !== undefined) seeds.push({ queryKey: hubChangesCountKey(since, until), data: changes.count, readAt: changes.readAt })
   }
   return seeds
 }

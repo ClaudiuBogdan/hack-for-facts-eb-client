@@ -148,6 +148,7 @@ export const SENTRY_GRAPHQL_OPERATIONS: readonly string[] = [
   'LegalDocumentOutline',
   'LegalResolve',
   'LegalResolveDocument',
+  'LegislationActsIndexing',
   'LegislationChangesCount',
   'LegislationChangesFeed',
   'LegislationChangesPrototype',

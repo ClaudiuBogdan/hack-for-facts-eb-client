@@ -131,6 +131,30 @@ describe('the lists of the legislation hub, read on the server', () => {
     expect(new Set(seeds.map((seed) => seed.readAt))).toEqual(new Set([new Date('2026-12-24T08:00:00Z').getTime()]))
   })
 
+  it('never serves lists kept from before an outage', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T08:00:00Z') })
+    const { readHubListsForSsr } = await freshServer()
+    expect(await readHubListsForSsr(TODAY)).not.toEqual([])
+    api.answers = {}
+    // The codes are kept twice their ten minutes, the changes twice their five.
+    vi.setSystemTime(new Date('2026-12-24T08:12:00Z'))
+    const later = await readHubListsForSsr(TODAY)
+    expect(seedOf(later, hubCodesKey)).toBeDefined()
+    expect(seedOf(later, hubChangesKey(TODAY))).toBeUndefined()
+    vi.setSystemTime(new Date('2026-12-24T08:21:00Z'))
+    expect(await readHubListsForSsr(TODAY)).toEqual([])
+  })
+
+  it('a count that could not be read leaves the rows of the changes in place', async () => {
+    api.answers.legislationChangesCount = () => {
+      throw new Error('down')
+    }
+    const { readHubListsForSsr } = await freshServer()
+    const seeds = await readHubListsForSsr(TODAY)
+    expect(seedOf(seeds, hubChangesKey(TODAY))).toBeDefined()
+    expect(seedOf(seeds, hubChangesCountKey('2026-11-25', TODAY))).toBeUndefined()
+  })
+
   it('asks a new day\'s changes anew', async () => {
     const { readHubListsForSsr } = await freshServer()
     await readHubListsForSsr(TODAY)

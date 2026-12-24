@@ -11,8 +11,8 @@ import { changesWindow } from './legislation-hub-lib'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useHydrated: (await importOriginal<typeof import('@tanstack/react-router')>()).useHydrated,
-  Link: ({ children, to, params, className }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly className?: string }) => (
-    <a href={to.replace('$actId', params?.actId ?? '')} className={className}>
+  Link: ({ children, to, params, search, className }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string>; readonly search?: unknown; readonly className?: string }) => (
+    <a href={to.replace('$actId', params?.actId ?? '')} className={className} data-language={typeof search === 'function' ? search({ lang: 'en', clasament: 'citate' }).lang : undefined}>
       {children}
     </a>
   ),
@@ -73,6 +73,8 @@ describe('the hub lists the server filled', () => {
     const { before, box, errors } = await open(serverClient([]))
     expect(before.links).toEqual([...HUB_CODES.slice(0, 6).map((code) => `/legislation/acts/${code.actId}`), '/legislation/acts/121318', '/legislation/acts/53515'])
     expect(before.text).toContain('Codul fiscal')
+    // An English page leads to the acts' English pages.
+    expect(before.nodes.filter((node) => node.getAttribute('href')?.startsWith('/legislation/acts/') && node.getAttribute('data-language') !== 'en')).toEqual([])
     expect(errors).toEqual([])
     expect(before.nodes.filter((node) => !node.isConnected)).toEqual([])
     expect(box.textContent).toBe(before.text)
