@@ -13,6 +13,14 @@ This page lets someone who has never read a budget find a topic like „școli�
 - Try `?linie=i35`. Changing the 2026 reference reverses the sign. The forecast published in 2026 is for **2027**. The proposal stays the same.
 - Check that the home page and the existing national budget routes fetch no proposal module, catalogue or stylesheet. The proposal has its own lazy route and Tailwind utility sheet. Keep imports, including the snapshot below, inside that boundary. Give any new links to this route both `preload={false}` and `data-no-warmup=""`. The router and the app have separate ways of preloading a link.
 
+## API data for the proposal
+
+The server and chart use [the API extract](api/api-2027.json) for the 2027 state budget. The browser requests the national total and 55 institution totals together through `budgetApprovedTotals`. It keeps the extract if the response is incomplete, inconsistent or unavailable. A catalog change allows one retry against the new snapshot for the same edition. The API's `APPROVED` measure identifies the year column here. The page still describes the 23 December proposal.
+
+Run `node --import tsx scripts/refresh-budget-2027.ts` from the client root to check the extract against the existing API. Use `--write` to refresh it after reviewing a catalog change. The script reads annual state budget credits, converts thousands of lei to lei, and checks all 208 amounts and their source documents against the reviewed edition. The two missing pairs stay blank. A different edition requires a new review. Comparison columns, consolidated figures and source links still come from the frozen files below.
+
+Dev has a separate ID and catalog token for the same annexes. Run `VITE_API_URL=https://dev-api.transparenta.eu node --import tsx scripts/refresh-budget-2027.ts` to verify its source files and amounts against the production extract. Dev cannot overwrite the extract.
+
 ## Frozen edition
 
 [Snapshot](api/budget.json) `ro-bs-2027-asumare-20261223-r1` uses the 23 December proposal, SHA-256 `47401a31251fc9c41fc23ba57145c6468d5eab9f8e9da1bb92beba9673230fa4`. Match institution and function codes to `experimental/romania-budget-2027/editions/2026-12-23-asumare/output/reper.csv` in the data repository. The 2026 estimate and consolidated figures come from the original filing and report. The initial 2026 budget and its 2027 forecast remain unchanged. The updated state total follows the annexes, including the lower amount in Annex 3/65/02, title 61, compared with article 40(1).

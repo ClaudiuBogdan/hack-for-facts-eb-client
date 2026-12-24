@@ -6,7 +6,8 @@ import { ArrowDownWideNarrow, ChevronRight, Download, ListFilter, Search, Slider
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { domains, institutions, change, flips, ordered, type Base, type BudgetLine } from './api/proposal'
+import { domains, change, flips, ordered, type Base, type BudgetLine } from './api/proposal'
+import { useProposalTotals } from './api/use-proposal-totals'
 import { COLOR, remaining } from './flow-layout'
 import { download } from './api/download'
 import { label, title, matches } from './names'
@@ -34,6 +35,7 @@ function PhoneRates({ line, base, filtered }: { readonly line: BudgetLine; reado
 }
 
 export function LineTable() {
+  const { institutions } = useProposalTotals()
   const hydrated = useHydrated()
   const toolsId = useId()
   const [toolsOpen, setToolsOpen] = useState(false)
@@ -43,7 +45,7 @@ export function LineTable() {
   const byInstitution = listByInstitution(search)
   const axis = byInstitution ? 'institution' : 'domain'
   const base = useBase()
-  const lines = lista === 'rest' ? remaining : byInstitution ? institutions : domains
+  const lines = lista === 'rest' ? institutions.slice(-remaining.length) : byInstitution ? institutions : domains
   const filterFlips = sens === 'schimbat'
   const byDelta = ordine === 'diferenta'
   const candidates = byDelta ? ordered(lines, base) : lines
