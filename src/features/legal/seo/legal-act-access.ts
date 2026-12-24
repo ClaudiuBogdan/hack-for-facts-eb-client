@@ -28,20 +28,32 @@ export const INDEXED_REASONS: ReadonlySet<string> = new Set(['OPEN', 'INDIVIDUAL
 
 const CLOSED: LegalActAccess = { indexable: false, open: false, subject: null }
 
+/** „Legea nr. 287/2009" and nothing else, in brackets or not: some acts are served with their own citation as the subject. */
+const BARE_CITATION = /^\(? ?(?:Legea?|OUG|OG|HG|Ordonanța(?: de urgență)?(?: a Guvernului)?|Hotărârea(?: Guvernului| Parlamentului)?|Ordinul|Decretul|Decizia) nr\. ?[\d./]+ ?\)?$/u
+/** The Portal's footnote mark at the end of a title: „Codul muncii*)", „… drumurile publice**)"; a bracket it closes stays closed. */
+function withoutFootnoteMark(line: string): string {
+  const bare = line.replace(/ ?\*+ ?\)?$/u, '')
+  return bare !== line && bare.lastIndexOf('(') > bare.lastIndexOf(')') ? `${bare})` : bare
+}
+
+/** The served subject as it is shown: on one line, without invisible characters or the footnote mark, null when it says nothing. */
+function shownSubject(served: string | null): string | null {
+  const line = withoutFootnoteMark((served ?? '').replace(/\p{Cf}/gu, '').replace(/[ \t\r\n]+/gu, ' ').trim())
+  return line === '' || BARE_CITATION.test(line) || /\p{Nd}{11}/u.test(line) ? null : line
+}
+
 /**
  * The signal as the page publishes it. The two fields come from one server function and must agree: OPEN with OPEN, or
  * CLOSED with a category reason; anything else (a null or unknown `indexing`, a pair that disagrees) fails closed
  * (review round 1). The subject is read without invisible format characters, so a digit run split by one is still
- * caught by the 11-digit guard.
+ * caught by the 11-digit guard, and on one line, so every place that shows it shows the same text.
  */
 export function legalActAccess(read: LegalActAccessRead | null): LegalActAccess {
   if (read === null || read.indexingReason === null || !INDEXED_REASONS.has(read.indexingReason)) return CLOSED
   const open = read.indexing === 'OPEN' && read.indexingReason === 'OPEN'
   const categoryClosed = read.indexing === 'CLOSED' && read.indexingReason !== 'OPEN'
   if (!open && !categoryClosed) return CLOSED
-  const shown = read.subject?.replace(/\p{Cf}/gu, '').trim() ?? ''
-  const subject = open && shown !== '' && !/\p{Nd}{11}/u.test(shown) ? shown : null
-  return { indexable: true, open, subject }
+  return { indexable: true, open, subject: open ? shownSubject(read.subject) : null }
 }
 
 /** `promise`'s value if it settles within `ms`, else null; null on a failure too: never rejects. */
