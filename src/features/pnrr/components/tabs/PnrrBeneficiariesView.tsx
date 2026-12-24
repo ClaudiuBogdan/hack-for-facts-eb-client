@@ -51,6 +51,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { PnrrEntityShortcutLinks } from '../PnrrEntityShortcutLinks'
+import { PnrrProjectTitle, PnrrWithheldLegend } from '../PnrrProjectTitle'
 import type {
   PnrrWorkerBeneficiaryPage,
   PnrrWorkerBeneficiaryRow,
@@ -828,6 +829,7 @@ function BeneficiaryDrawer({
                   currency={currency}
                 />
               ))}
+              <PnrrWithheldLegend projects={topProjects} className="p-4 text-sm text-[var(--pnrr-muted)]" />
             </div>
           </section>
         </div>
@@ -904,7 +906,7 @@ function TopProjectItem({
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">
           <p className="line-clamp-2 text-sm font-bold leading-snug text-[var(--pnrr-fg)]">
-            {project.title}
+            <PnrrProjectTitle project={project} />
           </p>
           <span
             className="shrink-0 rounded-sm border px-2 py-1 text-xs font-black"

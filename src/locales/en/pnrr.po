@@ -2993,6 +2993,10 @@ msgstr "This view has partial coverage"
 msgid "Title, beneficiary, CUI, or locality..."
 msgstr "Title, beneficiary, CUI, or locality..."
 
+#: src/features/pnrr/components/table/PnrrProjectTable.tsx:422
+msgid "Titles that are not shown cannot be searched."
+msgstr "Titles that are not shown cannot be searched."
+
 #. placeholder {0}: formatSourceDate(search.to)
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1013
 msgid "To: {0}"

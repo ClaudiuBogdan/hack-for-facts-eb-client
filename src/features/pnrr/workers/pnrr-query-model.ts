@@ -9,6 +9,7 @@ import {
   processPnrrData,
   processPnrrOfficialIndicators,
 } from '../lib/data-transform'
+import { PNRR_TITLE_FLAG_SERVED } from '../lib/title-flag'
 import { pnrrSourcePageUrl } from '../lib/pnrr-source-url'
 import type { PnrrLiveProgram, PnrrDashboardObservation } from '@/schemas/pnrr-live'
 import { PNRR_COMPONENTS } from '../data/component-definitions'
@@ -316,6 +317,8 @@ function sortProjects(
   sortOrder: 'asc' | 'desc',
 ): readonly PnrrProject[] {
   return [...projects].sort((a, b) => {
+    // A project without a title has no place in the alphabet: after the titled ones, in either direction.
+    if (sortBy === 'title' && !a.title !== !b.title) return a.title ? -1 : 1
     let cmp = 0
     switch (sortBy) {
       case 'value':
@@ -1488,6 +1491,7 @@ export function buildCsv(
     'Progres financiar raportat',
     'Semnale de risc',
     'Anomalii de date',
+    ...(PNRR_TITLE_FLAG_SERVED ? ['Title note'] : []),
   ]
   const rows = sortProjects(
     projects,
@@ -1528,6 +1532,8 @@ export function buildCsv(
     formatProgressForCsv(project.finProgress),
     project.anomalies.join(', '),
     project.dataQualitySignals.join(', '),
+    // Beside an empty title, why: the API withholds it. Empty where the source gives none.
+    ...(PNRR_TITLE_FLAG_SERVED ? [project.titleWithheld ? "The title is not shown because it may contain a person's name." : ''] : []),
   ])
 
   return [
