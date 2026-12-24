@@ -7539,6 +7539,7 @@ msgid "achiziție directă"
 msgstr "achiziție directă"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:99
+#: src/routes/procurement/direct-acquisitions/$id.tsx:108
 msgid "Achiziție directă"
 msgstr "Achiziție directă"
 
@@ -7718,6 +7719,7 @@ msgstr "achiziții directe, până în {0}"
 #: src/features/procurement/components/supplier/supplier-head.tsx:41
 #: src/features/procurement/lib/procurement-page-titles.ts:18
 #: src/routes/procurement/index.tsx:73
+#: src/routes/procurement/direct-acquisitions/$id.tsx:108
 msgid "Achiziții publice"
 msgstr "Achiziții publice"
 

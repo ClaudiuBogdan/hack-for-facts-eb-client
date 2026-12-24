@@ -31,6 +31,14 @@ vi.mock('@/lib/i18n', () => ({
   }),
 }))
 
+// Whether these pages are open to search: the rules for an open page are tested as they stand, the closed page by itself.
+const search = vi.hoisted(() => ({ open: true }))
+vi.mock('@/features/procurement/lib/purchase-records-search', () => ({
+  get PURCHASE_RECORDS_IN_SEARCH() {
+    return search.open
+  },
+}))
+
 const { Route } = await import('./direct-acquisitions/$id')
 
 type Input = { readonly context: { readonly queryClient: QueryClientStub; readonly locale?: 'ro' | 'en' }; readonly params: { readonly id: string } }
@@ -64,6 +72,7 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
 }
 
 beforeEach(() => {
+  search.open = true
   readForSsr.mockReset()
   resolveForSsr.mockReset().mockResolvedValue({ kind: 'legacy' })
   readRequestOrigin.mockReset().mockResolvedValue(undefined)
@@ -161,6 +170,38 @@ describe('/procurement/direct-acquisitions/$id', () => {
     // D6: never the supplier, even a company — the head outlives the body and is shared beyond the page.
     expect(meta.description).toBe('Aranjamente florale: achiziția directă a instituției Banca Nationala a Romaniei, din SEAP — ce s-a cumpărat, de la cine, cu cât și cum s-a făcut.')
     expect(meta['og:url']).toBe('http://localhost:3000/procurement/direct-acquisitions/10120196')
+  })
+
+  describe('kept out of search', () => {
+    const whole = { id: '10120196', purchase: directPurchase(), context: dpContext(), disclosure: 'v1', siteUrl: 'https://transparenta.eu' }
+    const renders: Readonly<Record<string, Record<string, unknown>>> = {
+      'a whole page': whole,
+      'a partial page': { ...whole, purchase: { ...directPurchase(), partial: true } },
+      'a page that was not read': { id: '10120196' },
+    }
+    beforeEach(() => {
+      search.open = false
+    })
+
+    it('is so today', async () => {
+      const actual = await vi.importActual<typeof import('@/features/procurement/lib/purchase-records-search')>('@/features/procurement/lib/purchase-records-search')
+      expect(actual.PURCHASE_RECORDS_IN_SEARCH).toBe(false)
+    })
+
+    it.each(Object.entries(renders).flatMap(([name, loaderData]) => (['ro', 'en'] as const).map((locale) => ({ name, loaderData, locale }))))(
+      '$name, $locale: says so in the head and in the header, names no address and what kind of page it is',
+      ({ loaderData, locale }) => {
+        const head = route.head({ params: { id: '10120196' }, loaderData, match: { context: { locale, queryClient: queryClient() } } })
+        expect(head.meta.filter((entry) => entry.name === 'robots')).toEqual([{ name: 'robots', content: 'noindex,follow' }])
+        expect(head.links).toEqual([])
+        expect(route.headers({ loaderData })).toMatchObject({ 'X-Robots-Tag': 'noindex, follow', 'CDN-Cache-Control': 'no-store' })
+        // The reader's tab keeps the page's title; everything a preview shows names the kind of page and the buyer.
+        const shown = JSON.stringify(head.meta.filter((entry) => !('title' in entry)))
+        expect(shown).not.toContain('Aranjamente florale')
+        expect(shown).toContain('Achiziție directă')
+        expect(head.meta.some((entry) => entry.property === 'og:url' || 'script:ld+json' in entry)).toBe(false)
+      },
+    )
   })
 
   describe('its address in each language', () => {
