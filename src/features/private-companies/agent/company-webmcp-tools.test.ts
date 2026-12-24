@@ -54,6 +54,13 @@ describe('buildCompanyWebMcpTools', () => {
     expect(tools.slice(0, 3).every((tool) => tool.annotations?.readOnlyHint && tool.annotations.untrustedContentHint)).toBe(true)
   })
 
+  it('describes SEAP buyers and awarded amounts in the page’s words, never as payers and payments', () => {
+    const description = buildCompanyWebMcpTools(context()).find((tool) => tool.name === 'get_company_public_money')?.description
+    expect(description).toContain('SEAP amounts are what was awarded, not what was paid')
+    expect(description).toContain('counted separately')
+    expect(description).not.toMatch(/who pays/iu)
+  })
+
   it('registers no tools for a closed profile shown after client navigation', () => {
     expect(buildCompanyWebMcpTools(context({ shown: CLOSED }))).toEqual([])
   })

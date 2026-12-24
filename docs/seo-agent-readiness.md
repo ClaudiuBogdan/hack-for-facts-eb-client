@@ -361,7 +361,7 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   - Public money by year, with PNRR commitments apart: they are obligations, never summed with
     payments.
   - The full CAEN list and the sources.
-  - A markdown-only extra (owner's Q1): who pays the company, read by `prepare`
+  - A markdown-only extra (owner's Q1): who buys from the company, read by `prepare`
     (`company-markdown-extras.ts`). The read has its own cap of one in flight per pod and a 4 s
     deadline. Its slot is freed when the read settles, or at 15 s, when the read is aborted,
     whether it settles or not. There is no retry. A miss says the payers "could not be read just
